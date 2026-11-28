@@ -60,7 +60,17 @@ def main():
         zf = zipfile.ZipFile(io.BytesIO(z))
         for d, suf in (("east", "e"), ("west", "w"), ("north", "n"), ("south", "s")):
             open(os.path.join(SETTLE, f"raw_{a.name}_{suf}.png"), "wb").write(zf.read(f"rotations/{d}.png")); files[f"{a.name}_{suf}"] = f"{a.name}_{suf}"
-    g = register(a.name, files, a.glyph, a.hard); print("registered:", ", ".join(files), "| plan glyph:", repr(g) + (" (south-facing look)" if a.dirs == 1 else " is the first look only; add glyphs for the rotated looks with --glyph if you want them in plans"))
+    if a.dirs == 1:
+        g = register(a.name, files, a.glyph, a.hard); print("registered:", ", ".join(files), "| plan glyph:", repr(g) + " (south-facing look)")
+    else:   # 8 directions: a glyph each for the south, east and west looks, and the east<->west pair goes into glyph_swaps.json (plan.py and the editor mirror with it)
+        reg_p = os.path.join(SETTLE, "props_registry.json"); reg = json.load(open(reg_p)) if os.path.exists(reg_p) else {}; reg.update(files); json.dump(reg, open(reg_p, "w"), indent=1)
+        gl = {}
+        for suf in ("s", "e", "w"):
+            ip = os.path.join(ROOT, "Assets", "Scripts", "GameCore", "Interiors.cs"); src = open(ip).read(); g = free_glyph(src); look = f"{a.name}_{suf}"
+            k = src.index("static GroundType FloorOf"); end = src.rfind("};", 0, k)
+            open(ip, "w").write(src[:end] + "    " + f"['{g}'] = (\"{look}\", {'true' if a.hard else 'false'})," + "\n        " + src[end:]); gl[suf] = g
+        sp = os.path.join(SETTLE, "glyph_swaps.json"); sw = json.load(open(sp)) if os.path.exists(sp) else {}; sw[gl["e"]] = gl["w"]; sw[gl["w"]] = gl["e"]; json.dump(sw, open(sp, "w"), ensure_ascii=False, indent=1)
+        print("registered:", ", ".join(files), "| glyphs south", repr(gl["s"]), "east", repr(gl["e"]), "west", repr(gl["w"]))
     subprocess.run([sys.executable, os.path.join(ROOT, "Tools", "asset_qa", "make_manifest.py")])
     from PIL import Image
     ims = [Image.open(os.path.join(SETTLE, f"raw_{f}.png")).convert("RGBA") for f in files]; W = sum(i.width * 3 + 10 for i in ims) + 10

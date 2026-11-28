@@ -21,6 +21,9 @@ from collections import deque
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "Assets", "Scripts", "GameCore", "InteriorPlans.Generated.cs")
 SWAP = {"A": "I", "I": "A", "1": "2", "2": "1", "3": "4", "4": "3", "L": "Z", "Z": "L", "E": "W", "W": "E", "5": "6", "6": "5", "t": "j", "j": "t"}
+try:
+    import json as _json; SWAP.update(_json.load(open(os.path.join(ROOT, "ArtSource", "world", "settle_pl", "glyph_swaps.json"), encoding="utf8")))   # east<->west glyph pairs added by Tools/props/addprop.py
+except FileNotFoundError: pass
 def glyphs():
     src = open(os.path.join(ROOT, "Assets", "Scripts", "GameCore", "Interiors.cs")).read()
     return set(re.findall(r"\['(.)'\] = \(\"", src)) | set("#nD.")
