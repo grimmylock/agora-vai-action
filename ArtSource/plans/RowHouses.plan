@@ -1,0 +1,49 @@
+plan RowHouses
+floor k
+floorrows
+.....................................
+.....................................
+.....................................
+.....................................
+.....................................
+.ww..................................
+.ww.......ww.ww.......ww.ww.......ww.
+.ww.......ww.ww.......ww.ww.......ww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.....................................
+endfloor
+rows
+##nDn###nDn###nDn###nDn###nDn###nDn##
+#ks..¿#÷..sk#ks..f#÷..sk#ks..¿#f..sk#
+#.....#.....#.....#...*.#.....#.....#
+#.*.T.#.T*..#..*T.#.T...#.*..*#*T..p#
+#.....#.....#.....#.....#.....#.....#
+#.+#######D###D#######D###D#######D##
+#..#.α#α.#.p#p.#.α#α.#..#..#.α#α.#..#
+#..##D#D##..#..##D#D##..#..##D#D##..#
+#..lw.#.wl.*#..w..#..*..#λ.ib.#.wl..#
+#Ap*.π#K...I#A...π#λK..I#.....#K...I#
+#.....#.....#.....#.....#.....#.....#
+##nDn###nDn###nDn###nDn###nDn###nDn##
+end
+# autofix: RowHouses: moved 'p' 1,10 -> 2,9 (hidden row)
+# autofix: RowHouses: moved 'π' 5,10 -> 5,9 (hidden row)
+# autofix: RowHouses: moved 'K' 7,10 -> 7,9 (hidden row)
+# autofix: RowHouses: moved 'π' 17,10 -> 17,9 (hidden row)
+# autofix: RowHouses: moved 'K' 19,10 -> 20,9 (hidden row)
+# autofix: RowHouses: moved 'K' 31,10 -> 31,9 (hidden row)
+# autofix: RowHouses: REPORT 'ε' at 4,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: REPORT 'ζ' at 8,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: REPORT 'ε' at 16,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: REPORT 'ζ' at 20,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: REPORT 'ε' at 28,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: REPORT 'ζ' at 32,6 is in a hidden row and nothing near is free
+# autofix: RowHouses: moved '*' 9,4 -> 9,3 (hidden row)
+# autofix: RowHouses: moved '*' 31,4 -> 31,3 (hidden row)
+# autofix: RowHouses: moved 'p' 35,4 -> 35,3 (hidden row)
+# autofix: RowHouses: deleted decor 'x' at 1,6 (it sealed off floor)
+# autofix: RowHouses: deleted decor 'x' at 1,5 (it sealed off floor)
+
+# 2026-11-28: the six toilets in the 1-row closets (row 6, behind the wall of row 7) were removed: a wall hides the row behind it

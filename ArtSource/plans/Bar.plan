@@ -1,0 +1,19 @@
+plan Bar
+floor w
+floorrows
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+####n###
+#PP...g#
+#..VV.rn
+D..SS..#
+#......#
+########
+end
+# autofix: Bar: REPORT unreachable floor [(3, 1), (4, 1)] (no decor to remove)

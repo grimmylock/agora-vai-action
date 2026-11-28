@@ -6,6 +6,12 @@ static class Program {
     // RT 7z-d: the real JsonUtility stub (RT 7x) made SquadManager's offline_squads.json persist between runs, so every run started
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
+    if (args.Length > 0 && args[0] == "stamplist") {   // where each Interiors plan is stamped: plan name, map, x, y, w, h
+      var bySeed = new Dictionary<int, string>(); foreach (var zid in MapLayoutDatabase.All.Keys) bySeed[TerrainCanvas.Seed(zid)] = zid;
+      { var tmaps = new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }; for (int ti = 0; ti < 6; ti++) bySeed[TerrainCanvas.Seed("tier" + (ti + 1))] = tmaps[ti]; }
+      var names = Interiors.AllPlans().ToList();
+      foreach (var (seed, rows, x0, y0) in Interiors.Stamped) { var nm = names.FirstOrDefault(n => ReferenceEquals(n.rows, rows)).name ?? "?"; Console.WriteLine($"STAMP {nm} {(bySeed.TryGetValue(seed, out var z) ? z : "?")} {x0} {y0} {rows[0].Length} {rows.Length}"); }
+      return 0; }
     if (args.Length > 1 && args[0] == "dumpplans") {   // every Interiors plan as a .plan file (rows + per-tile floorrows) into args[1], skipping names that already have a .plan file in args[2]
       var have = new HashSet<string>(); if (args.Length > 2) foreach (var f in System.IO.Directory.GetFiles(args[2], "*.plan")) foreach (var l in System.IO.File.ReadAllLines(f)) if (l.StartsWith("plan ")) have.Add(l.Substring(5).Trim());
       System.IO.Directory.CreateDirectory(args[1]); int n = 0;
@@ -3380,7 +3386,7 @@ static class Program {
       int h = rows.Length, w = rows[0].Length; bool sameDims = floors.Length == h && floors.All(r => r.Length == w) && rows.All(r => r.Length == w);
       var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); for (int dy0 = 0; dy0 < h; dy0++) for (int dx0 = 0; dx0 < w; dx0++) if (rows[dy0][dx0] == 'D') foreach (var (ox, oy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int ax = dx0 + ox, ay = dy0 + oy; if (ax >= 0 && ay >= 0 && ax < w && ay < h && rows[ay][ax] == '.' && seen.Add((ax, ay))) q.Enqueue((ax, ay)); }
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen.Contains((nx, ny)) || rows[ny][nx] != '.' && rows[ny][nx] != 'D') continue; seen.Add((nx, ny)); q.Enqueue((nx, ny)); } }
-      int lost = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (rows[y][x] == '.' && floors[y][x] != '.' && !seen.Contains((x, y))) lost++;
+      int lost = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (rows[y][x] == '.' && floors[y][x] != '.' && !seen.Contains((x, y)) && !(y + 1 < h && (rows[y + 1][x] == '#' || rows[y + 1][x] == 'n'))) lost++;   // (a tile the wall in front hides is not seen or used)
       int hidden = 0; for (int y = 0; y < h - 1; y++) for (int x = 0; x < w; x++) if (rows[y][x] != '.' && rows[y][x] != '#' && rows[y][x] != 'n' && rows[y][x] != 'D' && (rows[y + 1][x] == '#' || rows[y + 1][x] == 'n')) hidden++;
       Check(sameDims && lost == 0 && hidden == 0, $"interior plan {name}: floor layer matches, every floor tile reachable from the way in ({lost} cut off), nothing in the row the wall below hides ({hidden})"); }
     { // 2026-11-27: plan integrity: after every map is fully built (roads, clears, dresser, upscaler), each plan's walls, windows and doors must still be on the map where it was stamped

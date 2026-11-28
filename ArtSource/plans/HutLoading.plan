@@ -1,0 +1,26 @@
+plan HutLoading
+floor w
+floorrows
+........
+.cccccc.
+.cccccc.
+.cccccc.
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+######D#
+#ggXX..#
+n...X.c#
+#......#
+#####D##
+#Nd...h#
+#..CC..#
+n.....s#
+#......#
+##nD#n##
+end

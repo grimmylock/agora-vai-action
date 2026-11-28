@@ -1,0 +1,26 @@
+plan HutSignal
+floor w
+floorrows
+........
+.cccccc.
+.cccccc.
+.cccccc.
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+######D#
+#.7hh..#
+n..c..r#
+#......#
+#####D##
+#00R..h#
+#......#
+nd....s#
+#......#
+##nD#n##
+end

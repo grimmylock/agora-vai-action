@@ -1,0 +1,27 @@
+plan HutB
+floor w
+floorrows
+........
+.cccccc.
+.cccccc.
+.cccccc.
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+#D######
+#..gggc#
+#r...ccn
+#......#
+##D#####
+#h.fskN#
+#......#
+#....Sdn
+#......#
+##n#Dn##
+end
+# autofix: HutB: moved 'c' 6,3 -> 5,2 (hidden row)

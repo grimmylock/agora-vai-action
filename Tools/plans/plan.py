@@ -92,7 +92,7 @@ def check(p, known):
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = x + dx, y + dy
             if 0 <= nx < w and 0 <= ny < h and rows[ny][nx] == "." and (nx, ny) not in seen: seen.add((nx, ny)); q.append((nx, ny))
-    lost = [(x, y) for y in range(h) for x in range(w) if rows[y][x] == "." and (x, y) not in seen]
+    lost = [(x, y) for y in range(h) for x in range(w) if rows[y][x] == "." and (x, y) not in seen and not (y + 1 < h and rows[y + 1][x] in "#n")]   # a floor tile the wall in front hides cannot be seen or used, so it need not be reachable
     if lost: errs.append(f"{len(lost)} floor tiles cannot be reached from a door, e.g. {lost[:6]}")
     if not any("D" in r for r in rows): errs.append("no door")
     return errs

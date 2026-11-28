@@ -1,0 +1,19 @@
+plan ClinicSmall
+floor k
+floorrows
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+###D####
+#HH...f#
+#...p..#
+n33...dn
+#......#
+########
+end
+# autofix: ClinicSmall: moved '3' 1,4 -> 2,3 (hidden row)

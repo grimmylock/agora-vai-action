@@ -1,25 +1,43 @@
-# Abandoned City tenement block (flats), ground floor, 19x13 inside (Gemini layout, 2026-11-28): four one-room flats off a corridor, entrance hall with lockers and stairs; kitchens and bathrooms use the sideways (east/west) props
 plan TenementBlock
 floor w
-region c 8 10 12 13
-region k 8 1 9 4
-region k 11 1 12 4
-region k 5 10 6 13
-region k 14 10 15 13
+floorrows
+.....................
+........kk.kk........
+........kk.kk........
+........kk.kk........
+........kk.kk........
+.....................
+.....................
+.....................
+.....................
+.....................
+.....kk.ccccc.kk.....
+.....kk.ccccc.kk.....
+.....kk.ccccc.kk.....
+.....kk.ccccc.kk.....
+.....................
+endfloor
 rows
 ###nn###########nn###
-#÷.ξ.κ.#θζ#ει#.κ.π.¿#
-n¤.....D..#..D.....±n
-nÀ..T..#.γ#β.#..T..Çn
+#fksdxl#¡δ#δv#νκ.skf#
+n...S..D..#..D......#
+nyξ.+.μ#Fθ#η.#cA..¥.n
 #......#..#..#......#
 ####D###########D####
-n.p..x............p.D
-#...................#
-#..............x....#
+np.*..x..+....+..*..D
+#+....*.....*..x....#
+#........x..........#
 ###D#####DD######D###
-n÷κ.#.ζ#....¶#ε.#.κ¿n
-n¤..D.γ#h...¶#β.D..±n
-#À.ξ#.ι#h...É#θ.#π.Ç#
+nÀ..#.ζ#É..B.#ε.#..±n
+n¤..D.γ#.....#β.D..Çn
+#÷λπ#.η#...Xc#η.#ξμ¿#
 #...#..#.....#..#...#
 ##nn#####DD######nn##
 end
+# hand-fixed 2026-11-28: props that sat in rows hidden by the wall in front moved up one row (Yan's layout otherwise unchanged)
+# autofix: TenementBlock: moved '+' 1,8 -> 1,7 (hidden row)
+# autofix: TenementBlock: moved 'x' 15,8 -> 15,7 (hidden row)
+# autofix: TenementBlock: deleted decor 'p' at 6,12 (it sealed off floor)
+# autofix: TenementBlock: deleted decor '+' at 10,11 (it sealed off floor)
+# autofix: TenementBlock: deleted decor '+' at 16,2 (it sealed off floor)
+# autofix: TenementBlock: REPORT unreachable floor [(8, 4), (9, 4), (6, 12), (1, 13)] (no decor to remove)

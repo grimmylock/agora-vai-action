@@ -1,0 +1,32 @@
+plan Barn
+floor d
+floorrows
+................
+...........wwww.
+...........wwww.
+...........wwww.
+................
+................
+................
+................
+................
+................
+endfloor
+rows
+###n####n####n##
+#8...#....#F7hR#
+n88..#.88.#....n
+#8...#..8.#....#
+#.........##D###
+D..............D
+#...........cc.#
+#c888888.r....Xn
+n..............#
+####n##D####n###
+end
+# autofix: Barn: moved '8' 1,8 -> 2,7 (hidden row)
+# autofix: Barn: moved '8' 2,8 -> 3,7 (hidden row)
+# autofix: Barn: moved '8' 3,8 -> 4,7 (hidden row)
+# autofix: Barn: moved '8' 4,8 -> 5,7 (hidden row)
+# autofix: Barn: moved '8' 5,8 -> 6,7 (hidden row)
+# autofix: Barn: moved '8' 6,8 -> 7,7 (hidden row)

@@ -1,0 +1,19 @@
+plan ScrapShack
+floor c
+floorrows
+.........
+.........
+.........
+.........
+.........
+.........
+endfloor
+rows
+###n###n#
+#{....7.#
+n.......#
+#cX.Sd.h#
+#.......#
+####D####
+end
+# autofix: ScrapShack: moved 'S' 5,4 -> 4,3 (hidden row)

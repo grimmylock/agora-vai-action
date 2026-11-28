@@ -1,0 +1,16 @@
+plan GuardE
+floor c
+floorrows
+......
+......
+......
+......
+......
+endfloor
+rows
+##n###
+#RRdF#
+#....D
+#....#
+###n##
+end

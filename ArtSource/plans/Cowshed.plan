@@ -1,0 +1,25 @@
+plan Cowshed
+floor d
+floorrows
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+endfloor
+rows
+###n######n#########n###
+#.9..9...9..9...9..9.88#
+#....................88#
+D..........cc.........8#
+#8888................88#
+#......................#
+###n##D###n######D##n###
+end
+# autofix: Cowshed: moved '8' 1,5 -> 2,4 (hidden row)
+# autofix: Cowshed: moved '8' 2,5 -> 3,4 (hidden row)
+# autofix: Cowshed: moved '8' 3,5 -> 4,4 (hidden row)
+# autofix: Cowshed: moved '8' 22,5 -> 21,4 (hidden row)
+# autofix: Cowshed: deleted decor 'r' at 20,3 (it sealed off floor)

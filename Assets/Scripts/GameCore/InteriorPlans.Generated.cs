@@ -3,6 +3,834 @@ namespace GameCore
 {
     public static partial class Interiors
     {
+        public static readonly string[] Armoury = {
+            "#####n######n#####",
+            "#0RRRRR+.XX.hhh.F#",
+            "#S...............#",
+            "#.*.CC....x+..XX.n",
+            "D.x..............#",
+            "#..*...x.....*.+c#",
+            "#................#",
+            "########n#####n###",
+        };
+        public static readonly string[] ArmouryFloor = {
+            "..................",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            "..................",
+        };
+
+        public static readonly string[] Bar = {
+            "####n###",
+            "#PP...g#",
+            "#..VV.rn",
+            "D..SS..#",
+            "#......#",
+            "########",
+        };
+        public static readonly string[] BarFloor = {
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] Barn = {
+            "###n####n####n##",
+            "#8...#....#F7hR#",
+            "n88..#.88.#....n",
+            "#8...#..8.#....#",
+            "#.........##D###",
+            "D..............D",
+            "#...........cc.#",
+            "#c888888.r....Xn",
+            "n..............#",
+            "####n##D####n###",
+        };
+        public static readonly string[] BarnFloor = {
+            "................",
+            ".dddd.dddd.wwww.",
+            ".dddd.dddd.wwww.",
+            ".dddd.dddd.wwww.",
+            ".ddddddddd......",
+            ".dddddddddddddd.",
+            ".dddddddddddddd.",
+            ".dddddddddddddd.",
+            ".dddddddddddddd.",
+            "................",
+        };
+
+        public static readonly string[] Barracks = {
+            "####n####n#######n####n###",
+            "#hy..hy.....h#.R.Ndd£....D",
+            "#.KF..KF..KF.#...........#",
+            "n............#.....M.....n",
+            "#.y.......y..#...........#",
+            "#hKF.hKF..KFh#.l.....y.FF#",
+            "#............#...........#",
+            "#######D#########D########",
+            "#zv#.N...ffqÈÑ.J...#.....#",
+            "#..#...............#R.R.R#",
+            "#D##T...T...T......#....h#",
+            "n..................D.....n",
+            "#....¥...¥....Q....#.X..X#",
+            "#pB...B...B......pp#F....#",
+            "#..................#.....#",
+            "######n###n##D##n#####n###",
+        };
+        public static readonly string[] BarracksFloor = {
+            "..........................",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            ".wwwwwwwwwwww.ccccccccccc.",
+            "..........................",
+            ".kk.ccccccccccccccc.ccccc.",
+            ".kk.ccccccccccccccc.ccccc.",
+            "....ccccccccccccccc.ccccc.",
+            ".cccccccccccccccccc.ccccc.",
+            ".cccccccccccccccccc.ccccc.",
+            ".cccccccccccccccccc.ccccc.",
+            ".cccccccccccccccccc.ccccc.",
+            "..........................",
+        };
+
+        public static readonly string[] BarracksHall = {
+            "###n#######n###",
+            "#hKFhKFhKF..RR#",
+            "#.............#",
+            "#.............#",
+            "nhKFhKFhKF....n",
+            "#...........M.#",
+            "#.............#",
+            "#.N..y.....T.X#",
+            "#.............#",
+            "###n###D###n###",
+        };
+        public static readonly string[] BarracksHallFloor = {
+            "...............",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            ".wwwwwwwwwwwww.",
+            "...............",
+        };
+
+        public static readonly string[] BarracksLong = {
+            "###n#####n####n###",
+            "#hKFyhK.yhKF..RRh#",
+            "#................#",
+            "#.....N.......M..n",
+            "D........T.......#",
+            "#...T........c..X#",
+            "#................#",
+            "#####n######n#####",
+        };
+        public static readonly string[] BarracksLongFloor = {
+            "..................",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            "..................",
+        };
+
+        public static readonly string[] BoatShed = {
+            "###n####n###",
+            "#7X..ks..=&#",
+            "#..........#",
+            "n^..¥.....!n",
+            "#..........#",
+            "#c........r#",
+            "#..........#",
+            "#####DD#####",
+        };
+        public static readonly string[] BoatShedFloor = {
+            "............",
+            ".dddddddddd.",
+            ".dddddddddd.",
+            ".dddddddddd.",
+            ".dddddddddd.",
+            ".dddddddddd.",
+            ".dddddddddd.",
+            "............",
+        };
+
+        public static readonly string[] Booth = {
+            "####n###",
+            "#.eN.dh#",
+            "#......n",
+            "D...SÇ±#",
+            "#......#",
+            "###n####",
+        };
+        public static readonly string[] BoothFloor = {
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] Bunkhouse = {
+            "####n####n####",
+            "#c.FK..K..FK.#",
+            "#............#",
+            "#............#",
+            "n....K..¥...2n",
+            "#..c.........#",
+            "#...B...T...y#",
+            "#............#",
+            "##n###D###n###",
+        };
+        public static readonly string[] BunkhouseFloor = {
+            "..............",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwww.",
+            "..............",
+        };
+
+        public static readonly string[] Cabin1 = {
+            "###D##",
+            "#ib.Ñ#",
+            "n...yn",
+            "#....#",
+            "######",
+        };
+        public static readonly string[] Cabin1Floor = {
+            "......",
+            ".wwww.",
+            ".wwww.",
+            ".wwww.",
+            "......",
+        };
+
+        public static readonly string[] CabinA = {
+            "###n###",
+            "#£K..s#",
+            "#.....#",
+            "n..T.μ#",
+            "#....6#",
+            "#c...|#",
+            "#.....#",
+            "###D###",
+        };
+        public static readonly string[] CabinAFloor = {
+            ".......",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".......",
+        };
+
+        public static readonly string[] CabinB = {
+            "###n###",
+            "#K..ks#",
+            "#.....#",
+            "np.T..#",
+            "#.....#",
+            "#c...|#",
+            "#.....#",
+            "###D###",
+        };
+        public static readonly string[] CabinBFloor = {
+            ".......",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".......",
+        };
+
+        public static readonly string[] CabinLogger = {
+            "####n##",
+            "#KaF.s#",
+            "#.....#",
+            "n.....#",
+            "#yT..|#",
+            "#....|#",
+            "#.....#",
+            "###D###",
+        };
+        public static readonly string[] CabinLoggerFloor = {
+            ".......",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".wwwww.",
+            ".......",
+        };
+
+        public static readonly string[] Church = {
+            "####n###n####n###n####",
+            "#*-.....-....-.....-.#",
+            "#..+......::.........#",
+            "#........p...........#",
+            "n.>???~......+.>???~.n",
+            "#...................*#",
+            "#.>???~........>???~*#",
+            "#....................#",
+            "n.>???~........>???~.n",
+            "#.....+..............#",
+            "#***.....,..,...+..__#",
+            "#....................#",
+            "####n#####DD#####n####",
+        };
+        public static readonly string[] ChurchFloor = {
+            "......................",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwwwwww.",
+            "......................",
+        };
+
+        public static readonly string[] Clinic = {
+            "##n###n##",
+            "#HHlFk.f#",
+            "#.......#",
+            "n3......n",
+            "#3......#",
+            "#3......#",
+            "#.......#",
+            "####D####",
+        };
+        public static readonly string[] ClinicFloor = {
+            ".........",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".........",
+        };
+
+        public static readonly string[] ClinicSmall = {
+            "###D####",
+            "#HH...f#",
+            "#...p..#",
+            "n33...dn",
+            "#......#",
+            "########",
+        };
+        public static readonly string[] ClinicSmallFloor = {
+            "........",
+            ".kkkkkk.",
+            ".kkkkkk.",
+            ".kkkkkk.",
+            ".kkkkkk.",
+            "........",
+        };
+
+        public static readonly string[] CommandPost = {
+            "###n##n####n##n###",
+            "#hh.0..N..M..0.RR#",
+            "#................#",
+            "n....d...T..d....n",
+            "#....S......S....#",
+            "#................#",
+            "#................#",
+            "###n####DD###n####",
+        };
+        public static readonly string[] CommandPostFloor = {
+            "..................",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            ".cccccccccccccccc.",
+            "..................",
+        };
+
+        public static readonly string[] CouncilHall = {
+            "###n###n##n###n###",
+            "#ll.N..d.M..N..ll#",
+            "#y..............y#",
+            "#................#",
+            "n................n",
+            "#.BB.BB....BB.BB.#",
+            "#................#",
+            "#.BB.BB....BB.BB.#",
+            "n................n",
+            "#................#",
+            "#................#",
+            "###n####DD####n###",
+        };
+        public static readonly string[] CouncilHallFloor = {
+            "..................",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwww.",
+            "..................",
+        };
+
+        public static readonly string[] Cowshed = {
+            "###n######n#########n###",
+            "#.9..9...9..9...9..9.88#",
+            "#....................88#",
+            "D..........cc.........8#",
+            "#8888................88#",
+            "#......................#",
+            "###n##D###n######D##n###",
+        };
+        public static readonly string[] CowshedFloor = {
+            "........................",
+            ".dddddddddddddddddddddd.",
+            ".dddddddddddddddddddddd.",
+            ".dddddddddddddddddddddd.",
+            ".dddddddddddddddddddddd.",
+            ".dddddddddddddddddddddd.",
+            "........................",
+        };
+
+        public static readonly string[] FieldBarracks = {
+            "###n#n###",
+            "#heFeFeh#",
+            "n.......n",
+            "#3.....4#",
+            "#.......#",
+            "####D####",
+        };
+        public static readonly string[] FieldBarracksFloor = {
+            ".........",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".........",
+        };
+
+        public static readonly string[] Garage = {
+            "###n#####n###",
+            "#7..h....@{@#",
+            "#...........#",
+            "#...].....rr#",
+            "n(..........n",
+            "#(......x####",
+            "#.*......#¡δ#",
+            "#........D..#",
+            "#####DD######",
+        };
+        public static readonly string[] GarageFloor = {
+            ".............",
+            ".ccccccccccc.",
+            ".ccccccccccc.",
+            ".ccccccccccc.",
+            ".ccccccccccc.",
+            ".cccccccc....",
+            ".cccccccc.kk.",
+            ".cccccccc.kk.",
+            ".............",
+        };
+
+        public static readonly string[] GuardE = {
+            "##n###",
+            "#RRdF#",
+            "#....D",
+            "#....#",
+            "###n##",
+        };
+        public static readonly string[] GuardEFloor = {
+            "......",
+            ".cccc.",
+            ".cccc.",
+            ".cccc.",
+            "......",
+        };
+
+        public static readonly string[] GuardW = {
+            "##n###",
+            "#F.RR#",
+            "D....#",
+            "#....#",
+            "###n##",
+        };
+        public static readonly string[] GuardWFloor = {
+            "......",
+            ".cccc.",
+            ".cccc.",
+            ".cccc.",
+            "......",
+        };
+
+        public static readonly string[] House = {
+            "###n#####n#####n###",
+            "#qk.s.f#ε.vι#lbd.w#",
+            "#......#....#.....#",
+            "np.¥...##D###.....n",
+            "#......#....#y...c#",
+            "#......J....#.....#",
+            "n**U.Q......###D###",
+            "#.................D",
+            "####D########D#####",
+            "#y.o..£l..#wF...ib#",
+            "#c.......xx...*...#",
+            "#cp.T....p..+.*..+n",
+            "#.........#.......#",
+            "###n##n#####n###n##",
+        };
+        public static readonly string[] HouseFloor = {
+            "...................",
+            ".kkkkkk.kkkk.wwwww.",
+            ".kkkkkk.kkkk.wwwww.",
+            ".kkkkkk......wwwww.",
+            ".kkkkkk.wwww.wwwww.",
+            ".wwwwwwwwwww.wwwww.",
+            ".wwwwwwwwwww.......",
+            ".wwwwwwwwwwwwwwwww.",
+            "...................",
+            ".wwwwwwwww.wwwwwww.",
+            ".wwwwwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwwwwww.",
+            ".wwwwwwwww.wwwwwww.",
+            "...................",
+        };
+
+        public static readonly string[] HutA = {
+            "######D#",
+            "#7ggg..#",
+            "n.....r#",
+            "#......#",
+            "#####D##",
+            "#Nksf.h#",
+            "#......#",
+            "ndS....#",
+            "#......#",
+            "##nD#n##",
+        };
+        public static readonly string[] HutAFloor = {
+            "........",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] HutB = {
+            "#D######",
+            "#..gggc#",
+            "#r...ccn",
+            "#......#",
+            "##D#####",
+            "#h.fskN#",
+            "#......#",
+            "#....Sdn",
+            "#......#",
+            "##n#Dn##",
+        };
+        public static readonly string[] HutBFloor = {
+            "........",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] HutLoading = {
+            "######D#",
+            "#ggXX..#",
+            "n...X.c#",
+            "#......#",
+            "#####D##",
+            "#Nd...h#",
+            "#..CC..#",
+            "n.....s#",
+            "#......#",
+            "##nD#n##",
+        };
+        public static readonly string[] HutLoadingFloor = {
+            "........",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] HutSignal = {
+            "######D#",
+            "#.7hh..#",
+            "n..c..r#",
+            "#......#",
+            "#####D##",
+            "#00R..h#",
+            "#......#",
+            "nd....s#",
+            "#......#",
+            "##nD#n##",
+        };
+        public static readonly string[] HutSignalFloor = {
+            "........",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            "........",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            ".wwwwww.",
+            "........",
+        };
+
+        public static readonly string[] KingHall = {
+            "##n###n##",
+            "#RR.}..F#",
+            "#.......#",
+            "nc...*.Xn",
+            "#.......#",
+            "#.......#",
+            "####D####",
+        };
+        public static readonly string[] KingHallFloor = {
+            ".........",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".........",
+        };
+
+        public static readonly string[] MessHall = {
+            "#####n######n#####",
+            "#ksqqf...N......p#",
+            "#................#",
+            "#.VVVV...........n",
+            "D.SSSS....T..T..T#",
+            "#......x.........#",
+            "#................#",
+            "########n#####n###",
+        };
+        public static readonly string[] MessHallFloor = {
+            "..................",
+            ".kkkkkkkkkkkkkkkk.",
+            ".kkkkkkkkkkkkkkkk.",
+            ".kkkkkkkkkkkkkkkk.",
+            ".kkkkkkkkkkkkkkkk.",
+            ".kkkkkkkkkkkkkkkk.",
+            ".kkkkkkkkkkkkkkkk.",
+            "..................",
+        };
+
+        public static readonly string[] PharmacyShop = {
+            "###n##n##",
+            "#HHg.g.f#",
+            "n.......#",
+            "#.CC..Þ*#",
+            "#.......#",
+            "##nnDnn##",
+        };
+        public static readonly string[] PharmacyShopFloor = {
+            ".........",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".kkkkkkk.",
+            ".........",
+        };
+
+        public static readonly string[] RowHouses = {
+            "##nDn###nDn###nDn###nDn###nDn###nDn##",
+            "#ks..¿#÷..sk#ks..f#÷..sk#ks..¿#f..sk#",
+            "#.....#.....#.....#...*.#.....#.....#",
+            "#.*.T.#.T*..#..*T.#.T...#.*..*#*T..p#",
+            "#.....#.....#.....#.....#.....#.....#",
+            "#.+#######D###D#######D###D#######D##",
+            "#..#.α#α.#.p#p.#.α#α.#..#..#.α#α.#..#",
+            "#..##D#D##..#..##D#D##..#..##D#D##..#",
+            "#..lw.#.wl.*#..w..#..*..#λ.ib.#.wl..#",
+            "#Ap*.π#K...I#A...π#λK..I#.....#K...I#",
+            "#.....#.....#.....#.....#.....#.....#",
+            "##nDn###nDn###nDn###nDn###nDn###nDn##",
+        };
+        public static readonly string[] RowHousesFloor = {
+            ".....................................",
+            ".kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.",
+            ".kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.",
+            ".kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.",
+            ".kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.",
+            ".ww..................................",
+            ".ww.kk.kk.ww.ww.kk.kk.ww.ww.kk.kk.ww.",
+            ".ww.......ww.ww.......ww.ww.......ww.",
+            ".wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.",
+            ".wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.",
+            ".wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.",
+            ".....................................",
+        };
+
+        public static readonly string[] ScrapShack = {
+            "###n###n#",
+            "#{....7.#",
+            "n.......#",
+            "#cX.Sd.h#",
+            "#.......#",
+            "####D####",
+        };
+        public static readonly string[] ScrapShackFloor = {
+            ".........",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".ccccccc.",
+            ".........",
+        };
+
+        public static readonly string[] Shack = {
+            "######",
+            "#b.ks#",
+            "n...^n",
+            "#....#",
+            "###D##",
+        };
+        public static readonly string[] ShackFloor = {
+            "......",
+            ".wwww.",
+            ".wwww.",
+            ".wwww.",
+            "......",
+        };
+
+        public static readonly string[] Shop = {
+            "#######n##############",
+            "#.g.g.g.g.g.g....g.g.#",
+            "#.*...........*++....#",
+            "#..........+..xxx....#",
+            "nc*+x..x.....x..xX.X.n",
+            "#..............#+....#",
+            "#..............#*..+c#",
+            "#.x..*.+..x....D.....#",
+            "#..............#.c...#",
+            "n...C.C........#.....n",
+            "#.X......x.....#..**.#",
+            "#c..x.......Xc.#.X..cD",
+            "#..............#.....#",
+            "###n###D###n##########",
+        };
+        public static readonly string[] ShopFloor = {
+            "......................",
+            ".cccccccccccccccccccc.",
+            ".cccccccccccccccccccc.",
+            ".cccccccccccccccccccc.",
+            ".cccccccccccccccccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            ".cccccccccccccc.ccccc.",
+            "......................",
+        };
+
+        public static readonly string[] Station = {
+            "###n###n#####n##",
+            "#.$$$$$$.N.#v.z#",
+            "#..........D...#",
+            "#.gggg..CC%#####",
+            "#c.+.......D.7X#",
+            "#...x..*ÞÞ.#..X#",
+            "#..........#...#",
+            "##nn##D##nn##D##",
+        };
+        public static readonly string[] StationFloor = {
+            "................",
+            ".kkkkkkkkkk.kkk.",
+            ".kkkkkkkkkk.kkk.",
+            ".kkkkkkkkkk.....",
+            ".kkkkkkkkkk.ccc.",
+            ".kkkkkkkkkk.ccc.",
+            ".kkkkkkkkkk.ccc.",
+            "................",
+        };
+
+        public static readonly string[] Tent = {
+            "##n###",
+            "#eF..#",
+            "#....D",
+            "######",
+        };
+        public static readonly string[] TentFloor = {
+            "......",
+            ".dddd.",
+            ".dddd.",
+            "......",
+        };
+
+        public static readonly string[] Workshop = {
+            "####D###",
+            "#mc...h#",
+            "#......#",
+            "nXd....n",
+            "#......#",
+            "########",
+        };
+        public static readonly string[] WorkshopFloor = {
+            "........",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            ".cccccc.",
+            "........",
+        };
+
         public static readonly string[] DepartmentStore = {
             "##########D######nn###nn##",
             "#.z.v#.....r+..#dy.F#fqks#",
@@ -80,18 +908,18 @@ namespace GameCore
 
         public static readonly string[] TenementBlock = {
             "###nn###########nn###",
-            "#÷.ξ.κ.#θζ#ει#.κ.π.¿#",
-            "n¤.....D..#..D.....±n",
-            "nÀ..T..#.γ#β.#..T..Çn",
+            "#fksdxl#¡δ#δv#νκ.skf#",
+            "n...S..D..#..D......#",
+            "nyξ.+.μ#Fθ#η.#cA..¥.n",
             "#......#..#..#......#",
             "####D###########D####",
-            "n.p..x............p.D",
-            "#..............x....#",
-            "#...................#",
+            "np.*..x..+....+..*..D",
+            "#+....*.....*..x....#",
+            "#........x..........#",
             "###D#####DD######D###",
-            "n÷κ.#.ζ#....¶#ε.#.κ¿n",
-            "n¤..D.γ#h...¶#β.D..±n",
-            "#À.ξ#.ι#h...É#θ.#π.Ç#",
+            "nÀ..#.ζ#É..B.#ε.#..±n",
+            "n¤..D.γ#.....#β.D..Çn",
+            "#÷λπ#.η#...Xc#η.#ξμ¿#",
             "#...#..#.....#..#...#",
             "##nn#####DD######nn##",
         };
