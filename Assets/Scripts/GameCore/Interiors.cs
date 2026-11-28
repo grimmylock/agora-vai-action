@@ -45,6 +45,16 @@ namespace GameCore
             ['Ö'] = ("clothesrack", true),
             ['Ü'] = ("storepost", true),
             ['É'] = ("stairs", true),
+            ['È'] = ("ksink_s", true),
+            ['À'] = ("ksink_e", true),
+            ['Ç'] = ("ksink_w", true),
+            ['Ñ'] = ("kstove_s", true),
+            ['¤'] = ("kstove_e", true),
+            ['±'] = ("kstove_w", true),
+            ['×'] = ("kfridge_s", true),
+            ['÷'] = ("kfridge_e", true),
+            ['¿'] = ("kfridge_w", true),
+            ['¡'] = ("basin_s", false),
         };
         static GroundType FloorOf(char f) => f == 'k' ? GroundType.KitchenTile : f == 't' ? GroundType.LabTile : f == 'c' ? GroundType.Concrete : f == 'd' ? GroundType.Dirt : f == 'g' ? GroundType.Gravel : f == 's' ? GroundType.Sand : GroundType.Floor;
 

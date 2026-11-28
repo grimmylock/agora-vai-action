@@ -15,5 +15,21 @@
  "standmirror": "standmirror",
  "clothesrack": "clothesrack",
  "storepost": "storepost",
- "stairs": "stairs"
+ "stairs": "stairs",
+ "ksink_e": "ksink_e",
+ "ksink_w": "ksink_w",
+ "ksink_n": "ksink_n",
+ "ksink_s": "ksink_s",
+ "kstove_e": "kstove_e",
+ "kstove_w": "kstove_w",
+ "kstove_n": "kstove_n",
+ "kstove_s": "kstove_s",
+ "kfridge_e": "kfridge_e",
+ "kfridge_w": "kfridge_w",
+ "kfridge_n": "kfridge_n",
+ "kfridge_s": "kfridge_s",
+ "basin_e": "basin_e",
+ "basin_w": "basin_w",
+ "basin_n": "basin_n",
+ "basin_s": "basin_s"
 }
