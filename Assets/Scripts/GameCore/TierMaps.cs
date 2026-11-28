@@ -241,7 +241,7 @@ namespace GameCore
             for (int x = 98; x <= 102; x++) c.Deco(x, 193, "barrierpole");
             // 2026-11-26 (place 1, BUILDING_REFERENCES.md): the guard booth (desk, stove, radio, bunk) and the sentry shelter are furnished plans
             c.Clear(104, 184, 10, 8, null); Interiors.Stamp(c, 105, 185, Interiors.Booth, Interiors.BoothFloor, "wall", "barracks");
-            c.Clear(89, 185, 8, 6, null); Interiors.Stamp(c, 90, 186, Interiors.Sentry, Interiors.SentryFloor, "concrete", "barracks");
+            c.Clear(89, 185, 8, 6, null); Interiors.Stamp(c, 90, 186, Interiors.Sentry, Interiors.SentryFloor, "slab", "barracks");
             c.Put(103, 187, ScatterCover, "lamp").Put(97, 187, ScatterCover, "lamp");
             c.Put(96, 191, HardCover, "jersey").Put(104, 194, HardCover, "jersey").Put(96, 195, HardCover, "jersey").Put(104, 191, HardCover, "jersey");
             Sandbags(c, 86, 194, 6, 4, 3);
@@ -274,7 +274,7 @@ namespace GameCore
             // 2026-11-24 (Yan: the buildings should be furnished for what they are; ArtSource/BUILDINGS_PLAN.md): the village's buildings are furnished plans (Interiors.cs), each with its own floors, furniture and small containers
             c.Clear(61, 149, 16, 11, Dirt); Interiors.Stamp(c, 62, 150, Interiors.Bunkhouse, Interiors.BunkhouseFloor, "plank", "bunkhouse");        // the bunkhouse: bunks, footlockers, a stove
             c.Landmark("Bunkhouse", 69, 160);
-            c.Clear(87, 149, 11, 10, Dirt); Interiors.Stamp(c, 88, 150, Interiors.Clinic, Interiors.ClinicFloor, "plaster", "clinic");               // the medic: tiled floor, medicine cabinets, cots
+            c.Clear(87, 149, 11, 10, Dirt); Interiors.Stamp(c, 88, 150, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");               // the medic: tiled floor, medicine cabinets, cots
             c.Landmark("Medic's House", 92, 159);
             c.Clear(61, 175, 10, 8, Dirt); Interiors.Stamp(c, 62, 176, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");           // the repair shed
             c.Landmark("Repair Bench", 66, 175);
@@ -318,7 +318,7 @@ namespace GameCore
             // the barn (stalls, a tack room, the tractor) and the cowshed (troughs along the wall) as furnished plans
             c.Clear(33, 112, 18, 12, Dirt); Interiors.Stamp(c, 34, 113, Interiors.Barn, Interiors.BarnFloor, "plank", "workshop");
             c.Put(38, 119, HardCover, "tractor");
-            c.Clear(16, 137, 26, 9, Dirt); Interiors.Stamp(c, 17, 138, Interiors.Cowshed, Interiors.CowshedFloor, "plaster", "house");
+            c.Clear(16, 137, 26, 9, Dirt); Interiors.Stamp(c, 17, 138, Interiors.Cowshed, Interiors.CowshedFloor, "stucco", "house");
             c.Rect(52, 114, 2, 2, Solid, 0, "part").Put(52, 115, Solid, "tank");
             c.Rect(52, 118, 2, 2, Solid, 0, "part").Put(52, 119, Solid, "tank");
             c.Fence(14, 110, 57, 110).Fence(14, 149, 57, 149, "fence", 30, 4).Fence(57, 110, 57, 149, "fence", 18, 4).Fence(14, 110, 14, 149);
@@ -874,8 +874,8 @@ namespace GameCore
             // NW a big warehouse, SW a big warehouse with the Anchor bar in its corner, NE houses and a long bunkhouse, SE a truck, the campfire, the repair yard and the Sentinels' long barracks.
             c.Paint(67, 165, 67, 7, Concrete);
             // Sentinel Checkpoint at the south gate
-            c.Clear(89, 185, 8, 7, Concrete); Interiors.Stamp(c, 90, 186, Interiors.GuardE, Interiors.GuardEFloor, "concrete", "barracks");
-            c.Clear(104, 185, 8, 7, Concrete); Interiors.Stamp(c, 105, 186, Interiors.GuardW, Interiors.GuardWFloor, "concrete", "barracks");
+            c.Clear(89, 185, 8, 7, Concrete); Interiors.Stamp(c, 90, 186, Interiors.GuardE, Interiors.GuardEFloor, "slab", "barracks");
+            c.Clear(104, 185, 8, 7, Concrete); Interiors.Stamp(c, 105, 186, Interiors.GuardW, Interiors.GuardWFloor, "slab", "barracks");
             Sandbags(c, 94, 180, 13, 4, 0, 3);
             for (int x = 97; x <= 103; x++) c.Deco(x, 193, "barrierpole");
             c.Landmark("Sentinel Checkpoint", 100, 189);
@@ -888,7 +888,7 @@ namespace GameCore
             // SW: the big storage warehouse
             c.Clear(67, 174, 22, 19, Dirt); Interiors.Stamp(c, 68, 174, Interiors.WarehouseS, Interiors.WarehouseSFloor, "concrete", "warehouse");
             // NE: houses and the long bunkhouse on the east edge
-            c.Clear(104, 143, 24, 19, Dirt); Interiors.Stamp(c, 106, 145, Interiors.ClinicSmall, Interiors.ClinicSmallFloor, "plaster", "clinic");
+            c.Clear(104, 143, 24, 19, Dirt); Interiors.Stamp(c, 106, 145, Interiors.ClinicSmall, Interiors.ClinicSmallFloor, "stucco", "clinic");
             c.Landmark("Hub Clinic", 109, 144);
             Interiors.Stamp(c, 117, 145, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");
             Interiors.Stamp(c, 106, 155, Interiors.Cabin2, Interiors.Cabin2Floor, "plank", "house");
@@ -1132,7 +1132,7 @@ namespace GameCore
             c.Clear(77, 125, 24, 17, Asphalt, false); Interiors.Stamp(c, 78, 126, Interiors.Church, Interiors.ChurchFloor, "wall", "church");     // 2026-11-26 (place 5): pews, altar, candles, font, confessionals
             c.Landmark("The Church", 88, 140);
             // the Town Hall and its basement stair (Secret Lab Beta below)
-            c.Clear(10, 154, 22, 16, null); Interiors.Stamp(c, 12, 156, Interiors.CouncilHall, Interiors.CouncilHallFloor, "plaster", "office");     // the council hall: dais, benches, notice boards
+            c.Clear(10, 154, 22, 16, null); Interiors.Stamp(c, 12, 156, Interiors.CouncilHall, Interiors.CouncilHallFloor, "stucco", "office");     // the council hall: dais, benches, notice boards
             c.Hut(31, 158, 7, 6, "concrete", 1, false);
             c.Deco(34, 160, "hatch");
             c.Landmark("Town Hall Basement", 34, 162).Exit("secret_lab_beta", 34, 160);
@@ -1202,7 +1202,7 @@ namespace GameCore
             Interiors.Stamp(c, 128, 147, Interiors.Armoury, Interiors.ArmouryFloor, "concrete", "barracks");
             Interiors.Stamp(c, 148, 147, Interiors.MessHall, Interiors.MessHallFloor, "concrete", "barracks");
             c.Landmark("Barracks Row", 155, 146);
-            Interiors.Stamp(c, 168, 147, Interiors.Clinic, Interiors.ClinicFloor, "concrete", "clinic");            // 2026-11-24: the aid post
+            Interiors.Stamp(c, 168, 147, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");            // 2026-11-24: the aid post
             c.Put(178, 152, ScatterCover, "lamp").Put(147, 146, ScatterCover, "lamp").Put(167, 146, ScatterCover, "lamp").Put(127, 146, ScatterCover, "lamp");
             c.Landmark("Aid Post", 172, 156);
             // the Parade Ground and the Motor Pool

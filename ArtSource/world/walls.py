@@ -267,6 +267,7 @@ MATERIALS = {
     "gothic":     (STOREY2, 10, False, plain_cap([P["gothic"][3]], P["gothic"][2]), weather(gothic_face(P["gothic"])), P["gothic"][4]),
     "brick":      (STOREY, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(brick_face(P["brick"])), P["concrete"][4]),   # 2026-11-26: the brick wall at ONE storey (the two-storey wall hid most of a house's rooms)
     "driftwood":  (STOREY, 10, False, plain_cap([DRIFT[3]], DRIFT[2]), weather(driftwood_face(DRIFT)), DRIFT[4]),
+    "slab":       (STOREY, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(panel_face(P["concrete"])), P["concrete"][4]),   # 2026-11-28: the concrete panel wall at ONE storey (two-storey concrete hid most of a guard post's room)
     "stucco":     (STOREY, 10, False, plain_cap([hx("#d8d0b8")], hx("#c9c1a8")), weather(stucco_face), hx("#efe9d8")),
     "hull":       (STOREY, 10, False, plain_cap([P["steel"][3]], P["rust"][2]), corrugated_face(P["steel"]), P["steel"][4]),
     "metal":      (STOREY, 10, False, plain_cap([P["tin"][2]], P["rust"][2]), corrugated_face(P["tin"]), P["tin"][3]),
@@ -307,13 +308,13 @@ TAR = ramp("#2f2c2a", "#3a3634", "#45403c", "#57524b")
 def roof_px(mat, x, y, r):
     if mat in ("hull", "metal", "plank"):
         return (P["tin"][1], P["tin"][2], P["tin"][2], P["tin"][3])[x % 4] if r.random() > .04 else P["rust"][2]
-    if mat == "concrete":
+    if mat in ("concrete", "slab"):
         return P["concrete"][1] if x % 16 == 15 or y % 16 == 15 else P["concrete"][2] if r.random() > .08 else P["concrete"][1]
     v = r.random()
     return TAR[3] if v < .05 else TAR[1] if v < .3 else TAR[2]
 
 NEW_DOORS = ('x_curtain', 'x_glass', 'x_barred', 'x_roller', 'x_cell', 'x_lab', 'x_arched', 'x_plank', 'x_gothic_l', 'x_gothic_r', 'x_barn_l', 'x_barn_r', 'x_steel_l', 'x_steel_r', 'x_glassd_l', 'x_glassd_r', 'x_gate_l', 'x_gate_r')   # 2026-11-20 door variety (doors_new.py)
-NEW_DOOR_MATS = ('concrete', 'plaster', 'wall', 'gothic', 'brick', 'stucco')   # 2026-11-27: + the one-storey brick and stucco walls
+NEW_DOOR_MATS = ('concrete', 'plaster', 'wall', 'gothic', 'brick', 'stucco', 'slab')   # 2026-11-27: + the one-storey brick and stucco walls
 
 def build(mat, mask, variant=0, extra=None, corners=0):
     """extra: None | 'window' | 'door' | 'metaldoor' | 'crack'"""
@@ -585,7 +586,7 @@ def all_tiles():
                 if mat in ("wall", "plaster", "plank", "driftwood", "brick"): t[f"w_{mat}_{key}_ruin"] = ruin_wall(mat, mask, cs, key)   # Batch 97
                 if mat in NEW_DOOR_MATS and (mask & 10) == 10:
                     for ex in NEW_DOORS: t[f"w_{mat}_{key}_{ex}"] = build(mat, mask, 0, ex, cs)
-                if mat in ("wall", "plaster", "plank", "concrete", "gothic", "stucco", "driftwood", "brick"):   # Batch 98: worn, for intact walls
+                if mat in ("wall", "plaster", "plank", "concrete", "gothic", "stucco", "driftwood", "brick", "slab"):   # Batch 98: worn, for intact walls
                     t[f"w_{mat}_{key}_worn"] = wear(build(mat, mask, 0, None, cs), __import__("zlib").crc32(f"worn{mat}{key}".encode()), mat)
     return t
 
