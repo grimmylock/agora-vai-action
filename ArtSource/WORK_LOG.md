@@ -7512,3 +7512,6 @@ South flats: the sink counter stood in front of the door; fridge and stove now s
 
 ## Batch 9gs (2026-11-28) - Sideways props for kitchens and bathrooms; tenement flats redone with them
 addprop.py: --dirs 8 now registers glyphs for the south, east and west looks and writes the east<->west pair to settle_pl/glyph_swaps.json (plan.py and the editor mirror with it); --resume recovers a job whose download was interrupted; more glyph characters. Nine new Pixel Lab 8-direction props (sink counter, stove, fridge, basin, toilet, bath, wardrobe, bed, worktop counter). Tenement block rebuilt: kitchens along the west/east walls facing into the room, bathrooms with side fixtures, door landings clear. Editor rebuilt. Harness passed; nothing run in Unity.
+
+## Batch 9gt (2026-11-28) - Plan editor: every building plan and every prop
+The 53 hand-written Interiors plans are dumped to ArtSource/plans/imported/ (new harness command dumpplans) and embedded in the editor with all 129 prop glyphs. plan.py: a .plan saved into ArtSource/plans/ now replaces the hand-written array of the same name in Interiors.cs, and mirrors keep per-tile floors. Round trip tested (Bunkhouse saved back, harness passes, then reverted). Editor opens in headless Chromium with no errors. Dungeon/lab plans (.txt) are not included. Harness passed; nothing run in Unity.

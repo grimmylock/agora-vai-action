@@ -6,6 +6,15 @@ static class Program {
     // RT 7z-d: the real JsonUtility stub (RT 7x) made SquadManager's offline_squads.json persist between runs, so every run started
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
+    if (args.Length > 1 && args[0] == "dumpplans") {   // every Interiors plan as a .plan file (rows + per-tile floorrows) into args[1], skipping names that already have a .plan file in args[2]
+      var have = new HashSet<string>(); if (args.Length > 2) foreach (var f in System.IO.Directory.GetFiles(args[2], "*.plan")) foreach (var l in System.IO.File.ReadAllLines(f)) if (l.StartsWith("plan ")) have.Add(l.Substring(5).Trim());
+      System.IO.Directory.CreateDirectory(args[1]); int n = 0;
+      foreach (var (name, rows, floors) in Interiors.AllPlans()) {
+        if (have.Contains(name) || name.EndsWith("M") && have.Contains(name.Substring(0, name.Length - 1))) continue;
+        var sb = new System.Text.StringBuilder("# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)\nplan " + name + "\nfloor w\nfloorrows\n");
+        foreach (var r in floors) sb.AppendLine(r); sb.AppendLine("endfloor"); sb.AppendLine("rows"); foreach (var r in rows) sb.AppendLine(r); sb.AppendLine("end");
+        System.IO.File.WriteAllText(System.IO.Path.Combine(args[1], name + ".plan"), sb.ToString()); n++; }
+      Console.WriteLine("dumped " + n + " plans"); return 0; }
     if (args.Length > 0 && args[0] == "lakeeel") { LakeEelDump(); return 0; }
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }

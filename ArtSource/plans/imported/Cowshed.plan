@@ -1,0 +1,21 @@
+# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)
+plan Cowshed
+floor w
+floorrows
+........................
+.dddddddddddddddddddddd.
+.dddddddddddddddddddddd.
+.dddddddddddddddddddddd.
+.dddddddddddddddddddddd.
+.dddddddddddddddddddddd.
+........................
+endfloor
+rows
+###n######n#########n###
+#.9..9...9..9...9..9...#
+#....................8.#
+D..........cc.7.....r..#
+#8.....................#
+#......................#
+###n##D###n######D##n###
+end

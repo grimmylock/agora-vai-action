@@ -20,6 +20,7 @@ for g, (look, hard) in pieces.items():
     x, y, w, h, ox, oy = meta[k]; buf = io.BytesIO(); atlas.crop((x, y, x + w, y + h)).save(buf, "PNG")
     out[g] = {"look": look, "hard": hard, "img": base64.b64encode(buf.getvalue()).decode(), "w": w, "h": h, "ox": ox, "oy": oy}
 plans = {os.path.basename(p): open(p, encoding="utf8").read() for p in sorted(glob.glob(os.path.join(ROOT, "ArtSource/plans/*.plan")))}
+for p in sorted(glob.glob(os.path.join(ROOT, "ArtSource/plans/imported/*.plan"))): plans["imported/" + os.path.basename(p)] = open(p, encoding="utf8").read()   # every hand-written Interiors plan (dumped by `dotnet /tmp/test.dll dumpplans ArtSource/plans/imported ArtSource/plans`)
 swap = {"A": "I", "I": "A", "1": "2", "2": "1", "3": "4", "4": "3", "L": "Z", "Z": "L", "E": "W", "W": "E", "5": "6", "6": "5", "t": "j", "j": "t"}
 import json as _j
 try: swap.update(_j.load(open(os.path.join(ROOT, "ArtSource/world/settle_pl/glyph_swaps.json"), encoding="utf8")))
