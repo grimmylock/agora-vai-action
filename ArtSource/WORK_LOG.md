@@ -7509,3 +7509,6 @@ Abandoned City: the empty plaster block at (140,88) is now a 19x12 ground floor 
 
 ## Batch 9gr (2026-11-28) - Tenement block: kitchen no longer blocks the south flats' doors
 South flats: the sink counter stood in front of the door; fridge and stove now sit in the west corner, the sink below them, the door column and the walk to the bathroom door are clear, bed and wardrobe at the bottom. Harness passed; nothing run in Unity.
+
+## Batch 9gs (2026-11-28) - Sideways props for kitchens and bathrooms; tenement flats redone with them
+addprop.py: --dirs 8 now registers glyphs for the south, east and west looks and writes the east<->west pair to settle_pl/glyph_swaps.json (plan.py and the editor mirror with it); --resume recovers a job whose download was interrupted; more glyph characters. Nine new Pixel Lab 8-direction props (sink counter, stove, fridge, basin, toilet, bath, wardrobe, bed, worktop counter). Tenement block rebuilt: kitchens along the west/east walls facing into the room, bathrooms with side fixtures, door landings clear. Editor rebuilt. Harness passed; nothing run in Unity.

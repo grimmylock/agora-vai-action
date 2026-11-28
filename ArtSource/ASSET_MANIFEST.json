@@ -64,9 +64,129 @@
    "issues": []
   },
   {
+   "id": "basin_e",
+   "path": "ArtSource/world/settle_pl/raw_basin_e.png",
+   "size": "48x48",
+   "colours": 17,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "basin_n",
+   "path": "ArtSource/world/settle_pl/raw_basin_n.png",
+   "size": "48x48",
+   "colours": 18,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "basin_s",
+   "path": "ArtSource/world/settle_pl/raw_basin_s.png",
+   "size": "48x48",
+   "colours": 18,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "basin_w",
+   "path": "ArtSource/world/settle_pl/raw_basin_w.png",
+   "size": "48x48",
+   "colours": 18,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
    "id": "bathtub",
    "path": "ArtSource/world/settle_pl/raw_bathtub.png",
    "size": "56x44",
+   "colours": 31,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bathtub2_e",
+   "path": "ArtSource/world/settle_pl/raw_bathtub2_e.png",
+   "size": "64x64",
+   "colours": 31,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bathtub2_n",
+   "path": "ArtSource/world/settle_pl/raw_bathtub2_n.png",
+   "size": "64x64",
+   "colours": 30,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bathtub2_s",
+   "path": "ArtSource/world/settle_pl/raw_bathtub2_s.png",
+   "size": "64x64",
+   "colours": 31,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bathtub2_w",
+   "path": "ArtSource/world/settle_pl/raw_bathtub2_w.png",
+   "size": "64x64",
    "colours": 31,
    "opaque_corner": false,
    "near_white_pixels": 0,
@@ -83,6 +203,66 @@
    "path": "ArtSource/world/settle_pl/raw_bed.png",
    "size": "56x48",
    "colours": 56,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bed2_e",
+   "path": "ArtSource/world/settle_pl/raw_bed2_e.png",
+   "size": "64x64",
+   "colours": 43,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bed2_n",
+   "path": "ArtSource/world/settle_pl/raw_bed2_n.png",
+   "size": "64x64",
+   "colours": 41,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bed2_s",
+   "path": "ArtSource/world/settle_pl/raw_bed2_s.png",
+   "size": "64x64",
+   "colours": 45,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "bed2_w",
+   "path": "ArtSource/world/settle_pl/raw_bed2_w.png",
+   "size": "64x64",
+   "colours": 43,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {
@@ -803,6 +983,66 @@
    "path": "ArtSource/world/settle_pl/raw_kcounter.png",
    "size": "48x48",
    "colours": 41,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "kcounter_e",
+   "path": "ArtSource/world/settle_pl/raw_kcounter_e.png",
+   "size": "48x48",
+   "colours": 35,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "kcounter_n",
+   "path": "ArtSource/world/settle_pl/raw_kcounter_n.png",
+   "size": "48x48",
+   "colours": 37,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "kcounter_s",
+   "path": "ArtSource/world/settle_pl/raw_kcounter_s.png",
+   "size": "48x48",
+   "colours": 39,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "kcounter_w",
+   "path": "ArtSource/world/settle_pl/raw_kcounter_w.png",
+   "size": "48x48",
+   "colours": 35,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {
@@ -1626,6 +1866,66 @@
    "issues": []
   },
   {
+   "id": "wardrobe2_e",
+   "path": "ArtSource/world/settle_pl/raw_wardrobe2_e.png",
+   "size": "64x64",
+   "colours": 17,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "wardrobe2_n",
+   "path": "ArtSource/world/settle_pl/raw_wardrobe2_n.png",
+   "size": "64x64",
+   "colours": 10,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "wardrobe2_s",
+   "path": "ArtSource/world/settle_pl/raw_wardrobe2_s.png",
+   "size": "64x64",
+   "colours": 13,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "wardrobe2_w",
+   "path": "ArtSource/world/settle_pl/raw_wardrobe2_w.png",
+   "size": "64x64",
+   "colours": 15,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
    "id": "washbasin",
    "path": "ArtSource/world/settle_pl/raw_washbasin.png",
    "size": "40x48",
@@ -1639,6 +1939,70 @@
     "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
    },
    "issues": []
+  },
+  {
+   "id": "wc_e",
+   "path": "ArtSource/world/settle_pl/raw_wc_e.png",
+   "size": "48x48",
+   "colours": 38,
+   "opaque_corner": false,
+   "near_white_pixels": 59,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": [
+    "59 near-white pixels (halo?)"
+   ]
+  },
+  {
+   "id": "wc_n",
+   "path": "ArtSource/world/settle_pl/raw_wc_n.png",
+   "size": "48x48",
+   "colours": 33,
+   "opaque_corner": false,
+   "near_white_pixels": 22,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "wc_s",
+   "path": "ArtSource/world/settle_pl/raw_wc_s.png",
+   "size": "48x48",
+   "colours": 43,
+   "opaque_corner": false,
+   "near_white_pixels": 21,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "wc_w",
+   "path": "ArtSource/world/settle_pl/raw_wc_w.png",
+   "size": "48x48",
+   "colours": 35,
+   "opaque_corner": false,
+   "near_white_pixels": 57,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": [
+    "57 near-white pixels (halo?)"
+   ]
   },
   {
    "id": "weaponrack",

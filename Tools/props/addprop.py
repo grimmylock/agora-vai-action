@@ -26,7 +26,7 @@ def free_glyph(src):
         if c not in used and c not in "'\"\\": return c
     for c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ":
         if c not in used: return c
-    for c in "§£¥µÆØÞßÐÅÄÖÜÉÈÀÇÑ¤¶±×÷¿¡":
+    for c in "§£¥µÆØÞßÐÅÄÖÜÉÈÀÇÑ¤¶±×÷¿¡αβγδεζηθικλμνξπρστυφχψωΓΔΘΛΞΠΣΦΨΩБГДЖЗИЙЛПФЦЧШЩЭЮЯ":
         if c not in used: return c
     raise SystemExit("no free glyph left")
 def register(name, files, glyph, hard):
@@ -40,18 +40,19 @@ def register(name, files, glyph, hard):
     return g
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("name"); ap.add_argument("description"); ap.add_argument("size"); ap.add_argument("--dirs", type=int, default=1, choices=(1, 8))
-    ap.add_argument("--glyph"); ap.add_argument("--hard", action="store_true"); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--yes", action="store_true"); a = ap.parse_args()
+    ap.add_argument("--glyph"); ap.add_argument("--hard", action="store_true"); ap.add_argument("--seed", type=int, default=0); ap.add_argument("--resume", help="object id of a job that was already submitted: download and register it instead of generating again"); ap.add_argument("--yes", action="store_true"); a = ap.parse_args()
     w, h = map(int, a.size.lower().split("x")); assert w % 4 == 0 and h % 4 == 0 and 16 <= w <= 256 and 16 <= h <= 256, "size: multiples of 4, 16..256"
     est = (5 if max(w, h) <= 96 else 6 if max(w, h) <= 208 else 9) if a.dirs == 1 else (6 if max(w, h) <= 88 else 8 if max(w, h) <= 128 else 10)
     print(f"{a.name}: {w}x{h}, {a.dirs} direction(s), about {est} generations"); 
     if not a.yes: raise SystemExit("add --yes to spend them")
     body = {"description": a.description, "name": a.name, "view": "low top-down", "image_size": {"width": w, "height": h}, "n_directions": a.dirs, "seed": a.seed,
             "style_image": anchor()}
-    r = api("/v2/create-object-pro-flash", body); oid, jid = r["object_id"], r["background_job_id"]; print("object", oid, "job", jid)
-    for _ in range(120):
+    if a.resume: oid, jid = a.resume, None; print("resuming object", oid)
+    else: r = api("/v2/create-object-pro-flash", body); oid, jid = r["object_id"], r["background_job_id"]; print("object", oid, "job", jid)
+    for _ in range(0 if a.resume else 120):
         time.sleep(6); j = api("/v2/background-jobs/" + jid)
         if j.get("status") in ("completed", "failed"): break
-    if j.get("status") != "completed": raise SystemExit("job " + str(j.get("status")))
+    if not a.resume and j.get("status") != "completed": raise SystemExit("job " + str(j.get("status")))
     z = subprocess.run(["curl", "-s", f"https://api.pixellab.ai/mcp/objects/{oid}/download"], capture_output=True).stdout
     files = {}
     if a.dirs == 1:

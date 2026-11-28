@@ -1,4 +1,4 @@
-# Abandoned City tenement block (flats), ground floor, 19x12 inside (Gemini layout, 2026-11-28): four one-room flats off a corridor, entrance hall with mailboxes and stairs
+# Abandoned City tenement block (flats), ground floor, 19x13 inside (Gemini layout, 2026-11-28): four one-room flats off a corridor, entrance hall with lockers and stairs; kitchens and bathrooms use the sideways (east/west) props
 plan TenementBlock
 floor w
 region c 8 10 12 13
@@ -8,18 +8,18 @@ region k 5 10 6 13
 region k 14 10 15 13
 rows
 ###nn###########nn###
-#f.b.w.#zv#vz#.w.b.f#
-ns.....D..#..D.....sn
-nk..T..#.u#u.#..T..kn
+#÷.ξ.κ.#θζ#ει#.κ.π.¿#
+n¤.....D..#..D.....±n
+nÀ..T..#.γ#β.#..T..Çn
 #......#..#..#......#
 ####D###########D####
 n.p..x............p.D
 #...................#
 #..............x....#
 ###D#####DD######D###
-#fs.#zv#....¶#vz#.sf#
-nk..D..#h...¶#..D..kn
-nw.b#.u#h...É#u.#b.wn
+n÷κ.#.ζ#....¶#ε.#.κ¿n
+n¤..D.γ#h...¶#β.D..±n
+#À.ξ#.ι#h...É#θ.#π.Ç#
 #...#..#.....#..#...#
 ##nn#####DD######nn##
 end
