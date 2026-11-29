@@ -7527,3 +7527,6 @@ The bare 24x16 plaster block is now a 26x14 ground floor (ArtSource/plans/field_
 
 ## Batch 9gx (2026-11-29) - Doorways in vertical walls, separate toilet stalls, pharmacy counter
 Doors in north-south walls were drawn as wooden planks across the wall cap (Yan: why is the top of some parts of the structure wood); they are now open doorways: the floor shows through with two wooden jamb posts and a thin leaf along one side (walls.py, every map and material). Field hospital: toilets split by a partition, the pharmacy counter moved off its shelves. Harness passed; nothing run in Unity.
+
+## Batch 9gy (2026-11-29) - Field hospital counters no longer clipped by wall faces; editor warns
+Counters two rows above a wall were covered by the wall face (a one-storey face is 28 px, about 1.75 tiles, so it hides the row north of the wall and 3/4 of the next). Reception moved to the row below the north wall, pharmacy counter up one row. Plan editor Check now flags props two rows above a wall (yellow). Harness passed; nothing run in Unity.

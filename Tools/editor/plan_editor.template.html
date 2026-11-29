@@ -57,11 +57,12 @@ function text(){const nm=$("name").value.trim()||"NewPlan";const cnt={};for(let 
 function check(){const m=[];const hard=g=>P[g]&&P[g].hard;
  let doors=0,seen=new Set(),q=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(rows[y][x]=="D"){doors++;seen.add(y*W+x);q.push([x,y])}
  while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=W||b>=H||seen.has(b*W+a))continue;const c=rows[b][a];if(c=="."||c=="D"){seen.add(b*W+a);q.push([a,b])}}}
- const un=[],hid=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=rows[y][x];if(c=="."&&!seen.has(y*W+x))un.push([x,y]);
-  if(!"#nD.".includes(c)&&y+1<H&&"#n".includes(rows[y+1][x]))hid.push([x,y])}
- marks={un,hid};if(!doors)m.push('<span class="bad">no doors: nothing can be reached</span>');
+ const un=[],hid=[],part=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=rows[y][x];if(c=="."&&!seen.has(y*W+x))un.push([x,y]);
+  if(!"#nD.".includes(c)&&y+1<H&&"#n".includes(rows[y+1][x]))hid.push([x,y]);
+  else if(!"#nD.".includes(c)&&y+2<H&&"#n".includes(rows[y+2][x])&&!"#nD.".includes(rows[y+1][x]===undefined?'.':'x')&&rows[y+1][x]===".")part.push([x,y])}
+ marks={un,hid,part};if(!doors)m.push('<span class="bad">no doors: nothing can be reached</span>');
  m.push(un.length?`<span class="bad">${un.length} floor tile(s) cannot be reached from a door (red), e.g. ${un.slice(0,4).map(p=>p.join(",")).join(" ")}</span>`:'<span class="good">every floor tile is reachable from a door</span>');
- m.push(hid.length?`<span class="bad">${hid.length} prop(s) sit in the row the wall below hides (orange): ${hid.slice(0,4).map(p=>p.join(",")).join(" ")}. Move them up one row.</span>`:'<span class="good">nothing hidden by a wall</span>');
+ m.push(part.length?`<span class="bad">${part.length} prop(s) two rows above a wall are partly covered by its face (yellow): ${part.slice(0,4).map(p=>p.join(",")).join(" ")}. Move them up one more row if they look cut off.</span>`:'');m.push(hid.length?`<span class="bad">${hid.length} prop(s) sit in the row the wall below hides (orange): ${hid.slice(0,4).map(p=>p.join(",")).join(" ")}. Move them up one row.</span>`:'<span class="good">nothing hidden by a wall</span>');
  $("msg").innerHTML=m.join("<br>");draw()}
 function size(){cv.width=W*S;cv.height=H*S;cx.imageSmoothingEnabled=false;draw()}
 function draw(){cx.clearRect(0,0,cv.width,cv.height);
@@ -74,7 +75,7 @@ function draw(){cx.clearRect(0,0,cv.width,cv.height);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=rows[y][x];if("#nD.".includes(c))continue;const p=P[c],k=S/48;
   if(img[c]&&!gl){const i=img[c];cx.drawImage(i,x*S+S/2-p.ox*k,y*S+S*.94-p.oy*k,p.w*k,p.h*k)}else{cx.fillStyle="#d8b040";cx.font=`bold ${S*.5}px sans-serif`;cx.textAlign="center";cx.fillText(c,x*S+S/2,y*S+S*.68)}}
  cx.strokeStyle="rgba(255,255,255,.12)";cx.lineWidth=1;cx.beginPath();for(let x=0;x<=W;x++){cx.moveTo(x*S+.5,0);cx.lineTo(x*S+.5,H*S)}for(let y=0;y<=H;y++){cx.moveTo(0,y*S+.5);cx.lineTo(W*S,y*S+.5)}cx.stroke();
- if(marks){cx.fillStyle="rgba(255,40,40,.4)";for(const[x,y]of marks.un)cx.fillRect(x*S,y*S,S,S);cx.strokeStyle="#ff9a20";cx.lineWidth=3;for(const[x,y]of marks.hid)cx.strokeRect(x*S+2,y*S+2,S-4,S-4)}
+ if(marks){cx.fillStyle="rgba(255,40,40,.4)";for(const[x,y]of marks.un)cx.fillRect(x*S,y*S,S,S);cx.strokeStyle="#ff9a20";cx.lineWidth=3;for(const[x,y]of marks.hid)cx.strokeRect(x*S+2,y*S+2,S-4,S-4);cx.strokeStyle="#f0e040";for(const[x,y]of marks.part)cx.strokeRect(x*S+2,y*S+2,S-4,S-4)}
  if(rectStart&&cur){cx.strokeStyle="#fff";cx.lineWidth=2;const a=Math.min(rectStart[0],cur[0]),b=Math.min(rectStart[1],cur[1]),c2=Math.max(rectStart[0],cur[0]),d=Math.max(rectStart[1],cur[1]);cx.strokeRect(a*S,b*S,(c2-a+1)*S,(d-b+1)*S)}}
 function paint(x,y,erase){if(x<0||y<0||x>=W||y>=H)return;
  if(tool.k=="f"&&!erase){fl[y][x]=tool.v;return}
