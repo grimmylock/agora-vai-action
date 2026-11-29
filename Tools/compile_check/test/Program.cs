@@ -6,6 +6,14 @@ static class Program {
     // RT 7z-d: the real JsonUtility stub (RT 7x) made SquadManager's offline_squads.json persist between runs, so every run started
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
+    if (args.Length > 0 && args[0] == "doorscan") {   // doors that are not embedded in a wall run (free-standing), and doors in vertical walls, per tier map
+      foreach (var dtm in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }) {
+        MacroState.Current.CurrentZoneId = dtm; TerrainMap.BuildTerrainForZone(dtm); int W = MapLayoutDatabase.All[dtm].Tiles[0].Length, H = MapLayoutDatabase.All[dtm].Tiles.Length; int free = 0, vert = 0, horiz = 0; var sample = new List<string>();
+        bool Wall(int wx, int wy) { if (wx < 0 || wy < 0 || wx >= W || wy >= H) return false; var t = TerrainMap.GetTile(wx, wy); return t.Type == TileType.Solid || t.Type == TileType.Door; }
+        for (int gy = 0; gy < H; gy++) for (int gx = 0; gx < W; gx++) { if (TerrainMap.GetTile(gx, gy).Type != TileType.Door) continue; bool hh = Wall(gx - 1, gy) && Wall(gx + 1, gy), vv = Wall(gx, gy - 1) && Wall(gx, gy + 1);
+          if (!hh && !vv) { free++; if (sample.Count < 12) sample.Add($"{gx},{gy} {TerrainMap.GetTile(gx, gy).Look}"); } else if (vv && !hh) vert++; else horiz++; }
+        Console.WriteLine($"DOORS {dtm}: horizontal-wall {horiz}, vertical-wall {vert}, free-standing {free} {string.Join(" | ", sample)}"); }
+      return 0; }
     if (args.Length > 0 && args[0] == "stamplist") {   // where each Interiors plan is stamped: plan name, map, x, y, w, h
       var bySeed = new Dictionary<int, string>(); foreach (var zid in MapLayoutDatabase.All.Keys) bySeed[TerrainCanvas.Seed(zid)] = zid;
       { var tmaps = new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }; for (int ti = 0; ti < 6; ti++) bySeed[TerrainCanvas.Seed("tier" + (ti + 1))] = tmaps[ti]; }

@@ -14,6 +14,16 @@ def rects(rows):
             e = SC.extents(c)
             if e: out.append((x, y, c, e[0] + x * 16, e[1] + y * 16, e[2] + x * 16, e[3] + y * 16))
     return out
+def pocket(rows):
+    """floor tiles no door reaches (so a decor tile there is a filler we must keep)"""
+    from collections import deque
+    h, w = len(rows), len(rows[0]); seen = set(); q = deque((x, y) for y in range(h) for x in range(w) if rows[y][x] == "D"); seen.update(q)
+    while q:
+        x, y = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            a, b = x + dx, y + dy
+            if 0 <= a < w and 0 <= b < h and (a, b) not in seen and rows[b][a] in ".D": seen.add((a, b)); q.append((a, b))
+    return {(x, y) for y in range(h) for x in range(w) if rows[y][x] == "." and (x, y) not in seen}
 def overlaps(rows):
     rs = rects(rows); res = []
     for i, a in enumerate(rs):
@@ -34,6 +44,8 @@ def main():
                 (a, b) = ov[0]; fixed = False
                 for (x, y, c, *_r), (x2, y2, c2, *_r2) in ((a, b), (b, a)):
                     if c in DECOR and c2 not in DECOR:
+                        trial = [r[:] for r in rows]; trial[y][x] = "."
+                        if pocket(["".join(r) for r in trial]) - pocket(["".join(r) for r in rows]): continue   # it fills a pocket: keep it
                         rows[y][x] = "."; log.append(f"{p['name']}: deleted decor {c!r} at {x},{y} (overlapped {c2!r} at {x2},{y2})"); fixed = True; break
                 if fixed: continue
                 (x, y, c, *_r), (x2, y2, c2, *_r2) = a, b
