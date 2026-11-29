@@ -23,17 +23,12 @@ rows
 np.¥...##D###.....n
 #......#....#y...c#
 #......J....#.....#
-n**U.Q......###D###
-#.................D
+n..U.Q......###D###
+#**...............D
 ####D########D#####
 #y.o..£l..#wF...ib#
-#c.......xx...*...#
-#cp.T....p..+.*..+n
-#.........#.......#
+#c........x...*...#
+#c..T....px.+.*...n
+#p........#......+#
 ###n##n#####n###n##
 end
-# autofix: House: moved 'p' 1,12 -> 2,11 (hidden row)
-# autofix: House: moved '+' 17,12 -> 17,11 (hidden row)
-# autofix: House: moved 'x' 10,11 -> 9,10 (hidden row)
-# autofix: House: moved '*' 1,7 -> 1,6 (hidden row)
-# autofix: House: moved '*' 2,7 -> 2,6 (hidden row)

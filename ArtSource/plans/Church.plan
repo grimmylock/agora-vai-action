@@ -26,11 +26,8 @@ n.>???~......+.>???~.n
 #....................#
 n.>???~........>???~.n
 #.....+..............#
-#***.....,..,...+..__#
-#....................#
+#*..............+..__#
+#**......,..,........#
 ####n#####DD#####n####
 end
-# autofix: Church: moved '*' 1,11 -> 2,10 (hidden row)
-# autofix: Church: moved '*' 2,11 -> 3,10 (hidden row)
-# autofix: Church: moved ',' 9,11 -> 9,10 (hidden row)
-# autofix: Church: moved ',' 12,11 -> 12,10 (hidden row)
+# spacefix: Church: REPORT '~' at 19,8 overlaps '_' at 19,10

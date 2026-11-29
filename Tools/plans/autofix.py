@@ -17,7 +17,7 @@ def fix(path, known):
         rows = [list(r) for r in p["rows"]]; h, w = len(rows), len(rows[0])
         for _ in range(200):
             changed = False
-            for y in range(h - 2, -1, -1):
+            for y in (range(h - 2, -1, -1) if "--hidden" in sys.argv else []):
                 for x in range(w):
                     c = rows[y][x]
                     if c in "#nD." or y + 1 >= h or rows[y + 1][x] not in "#n": continue
@@ -58,7 +58,7 @@ def fix(path, known):
     out = out.rstrip("\n") + "\n" + "".join(f"# autofix: {l}\n" for l in log)
     open(path, "w", encoding="utf8").write(out); return log
 def main():
-    known = P.glyphs(); names = sys.argv[1:]
+    known = P.glyphs(); names = [a for a in sys.argv[1:] if not a.startswith("--")]
     files = sorted(glob.glob(os.path.join(P.ROOT, "ArtSource", "plans", "*.plan")))
     allp = sum([[(f, p) for p in P.parse(f)] for f in files], []); todo = []
     for f, p in allp:

@@ -14,11 +14,10 @@ rows
 #####n######n#####
 #0RRRRR+.XX.hhh.F#
 #S...............#
-#.*.CC....x+..XX.n
+#.*.CC....x.+.XX.n
 D.x..............#
-#..*...x.....*.+c#
-#................#
+#......x.....*..c#
+#..*............+#
 ########n#####n###
 end
-# autofix: Armoury: moved '*' 3,6 -> 3,5 (hidden row)
-# autofix: Armoury: moved '+' 16,6 -> 15,5 (hidden row)
+# spacefix: Armoury: moved '+' 11,3 -> 12,3 (overlapped 'x')

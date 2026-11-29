@@ -73,13 +73,7 @@ def check(p, known):
         for x, c in enumerate(r):
             if c not in known: errs.append(f"unknown glyph {c!r} at {x},{y}")
     if errs: return errs
-    # furniture in the row the wall below hides: nudge up one row (as the harness demands), report it
-    for y in range(h - 2, 0, -1):
-        for x in range(w):
-            c = rows[y][x]
-            if c not in "#nD." and rows[y + 1][x] in "#n":
-                if rows[y - 1][x] != ".": errs.append(f"{c!r} at {x},{y} is hidden by the wall below and the tile above is taken")
-                else: rows[y - 1] = rows[y - 1][:x] + c + rows[y - 1][x + 1:]; rows[y] = rows[y][:x] + "." + rows[y][x + 1:]; print(f"  nudged {c!r} at {x},{y} up one row (hidden by the wall below)")
+    # (2026-11-29, Yan: things behind walls are fine - a wall turns see-through when the player is inside, so the rows a wall covers are usable; no hidden-row rule any more)
     seen, q = set(), deque()
     for y in range(h):
         for x in range(w):
@@ -92,7 +86,7 @@ def check(p, known):
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = x + dx, y + dy
             if 0 <= nx < w and 0 <= ny < h and rows[ny][nx] == "." and (nx, ny) not in seen: seen.add((nx, ny)); q.append((nx, ny))
-    lost = [(x, y) for y in range(h) for x in range(w) if rows[y][x] == "." and (x, y) not in seen and not (y + 1 < h and rows[y + 1][x] in "#n")]   # a floor tile the wall in front hides cannot be seen or used, so it need not be reachable
+    lost = [(x, y) for y in range(h) for x in range(w) if rows[y][x] == "." and (x, y) not in seen]
     if lost: errs.append(f"{len(lost)} floor tiles cannot be reached from a door, e.g. {lost[:6]}")
     if not any("D" in r for r in rows): errs.append("no door")
     return errs

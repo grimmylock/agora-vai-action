@@ -15,11 +15,11 @@ rows
 ###n#####n###
 #7..h....@{@#
 #...........#
-#...].....rr#
-n(..........n
+#...]......r#
+n(.........rn
 #(......x####
 #.*......#¡δ#
 #........D..#
 #####DD######
 end
-# autofix: Garage: moved 'r' 11,4 -> 10,3 (hidden row)
+# spacefix: Garage: REPORT '@' at 9,1 overlaps '{' at 10,1

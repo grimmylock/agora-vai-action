@@ -32,12 +32,9 @@ n............#.....M.....n
 #D##T...T...T......#....h#
 n..................D.....n
 #....¥...¥....Q....#.X..X#
-#pB...B...B......pp#F....#
-#..................#.....#
+#pB...B...B........#F....#
+#p...............pp#.....#
 ######n###n##D##n#####n###
 end
-# autofix: Barracks: deleted decor 'p' at 1,14 (hidden row, no room)
-# autofix: Barracks: moved 'p' 17,14 -> 17,13 (hidden row)
-# autofix: Barracks: moved 'p' 18,14 -> 18,13 (hidden row)
-# autofix: Barracks: REPORT unreachable floor [(11, 1)] (no decor to remove)
 # autofix: Barracks: deleted decor 'y' at 10,1 (it sealed off floor)
+# spacefix: Barracks: REPORT 'R' at 24,9 overlaps 'h' at 24,10

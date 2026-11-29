@@ -19,25 +19,21 @@ floorrows
 endfloor
 rows
 ###nn###########nn###
-#fksdxl#¡δ#δv#νκ.skf#
+#fksd.l#¡δ#δv#νκ.skf#
 n...S..D..#..D......#
-nyξ.+.μ#Fθ#η.#cA..¥.n
-#......#..#..#......#
+ny..+..#..#..#c...¥.n
+#ξ....μ#Fθ#η.#A.....#
 ####D###########D####
 np.*..x..+....+..*..D
-#+....*.....*..x....#
-#........x..........#
+#.....*.....*.......#
+#+.......x.....x....#
 ###D#####DD######D###
 nÀ..#.ζ#É..B.#ε.#..±n
-n¤..D.γ#.....#β.D..Çn
-#÷λπ#.η#...Xc#η.#ξμ¿#
-#...#..#.....#..#...#
+n¤..D.γ#..+..#β.D..Çn
+#÷.*#..#....c#..#y.¿#
+#λ.π#ηp#...Xc#η.#ξ.μ#
 ##nn#####DD######nn##
 end
-# hand-fixed 2026-11-28: props that sat in rows hidden by the wall in front moved up one row (Yan's layout otherwise unchanged)
-# autofix: TenementBlock: moved '+' 1,8 -> 1,7 (hidden row)
-# autofix: TenementBlock: moved 'x' 15,8 -> 15,7 (hidden row)
-# autofix: TenementBlock: deleted decor 'p' at 6,12 (it sealed off floor)
-# autofix: TenementBlock: deleted decor '+' at 10,11 (it sealed off floor)
 # autofix: TenementBlock: deleted decor '+' at 16,2 (it sealed off floor)
-# autofix: TenementBlock: REPORT unreachable floor [(8, 4), (9, 4), (6, 12), (1, 13)] (no decor to remove)
+# spacefix: TenementBlock: deleted decor 'x' at 5,1 (overlapped 'd' at 4,1)
+# spacefix: TenementBlock: REPORT '÷' at 1,12 overlaps 'λ' at 1,13

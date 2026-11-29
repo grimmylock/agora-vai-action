@@ -20,8 +20,8 @@ rows
 #######n##############
 #.g.g.g.g.g.g....g.g.#
 #.*...........*++....#
-#..........+..xxx....#
-nc*+x..x.....x..xX.X.n
+#..........+...xx....#
+nc*+.x.x.....x...X.X.n
 #..............#+....#
 #..............#*..+c#
 #.x..*.+..x....D.....#
@@ -32,8 +32,10 @@ n...C.C........#.....n
 #..............#.....#
 ###n###D###n##########
 end
-# autofix: Shop: moved 'x' 15,4 -> 14,3 (hidden row)
 # autofix: Shop: deleted decor 'c' at 1,3 (it sealed off floor)
 # autofix: Shop: deleted decor '+' at 15,1 (it sealed off floor)
 # autofix: Shop: deleted decor '*' at 14,1 (it sealed off floor)
 # autofix: Shop: deleted decor '+' at 20,2 (it sealed off floor)
+# spacefix: Shop: moved 'x' 4,4 -> 5,4 (overlapped '+')
+# spacefix: Shop: deleted decor 'x' at 16,4 (overlapped 'X' at 17,4)
+# autofix: Shop: deleted decor 'x' at 15,4 (it sealed off floor)

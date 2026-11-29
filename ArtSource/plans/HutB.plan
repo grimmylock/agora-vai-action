@@ -15,8 +15,8 @@ endfloor
 rows
 #D######
 #..gggc#
-#r...ccn
-#......#
+#r....cn
+#.....c#
 ##D#####
 #h.fskN#
 #......#
@@ -24,4 +24,3 @@ rows
 #......#
 ##n#Dn##
 end
-# autofix: HutB: moved 'c' 6,3 -> 5,2 (hidden row)
