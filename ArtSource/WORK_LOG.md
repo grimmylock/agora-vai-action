@@ -7524,3 +7524,6 @@ New one-storey wall look 'slab' (concrete panel at one storey; wired into the sa
 
 ## Batch 9gw (2026-11-29) - Field Hospital Ruins from the Gemini layout (panel 1)
 The bare 24x16 plaster block is now a 26x14 ground floor (ArtSource/plans/field_hospital.plan): triage hall with reception, benches and stretcher cots, a ward of 8 cots, operating room, pharmacy, nurses' station, toilets, store, generator room and vestibule; ambulance door at the back, double front door, one-storey stucco walls. Gemini drew the squares at about 23x12, so proportions were used, not counts. Editor rebuilt. Harness passed; nothing run in Unity.
+
+## Batch 9gx (2026-11-29) - Doorways in vertical walls, separate toilet stalls, pharmacy counter
+Doors in north-south walls were drawn as wooden planks across the wall cap (Yan: why is the top of some parts of the structure wood); they are now open doorways: the floor shows through with two wooden jamb posts and a thin leaf along one side (walls.py, every map and material). Field hospital: toilets split by a partition, the pharmacy counter moved off its shelves. Harness passed; nothing run in Unity.

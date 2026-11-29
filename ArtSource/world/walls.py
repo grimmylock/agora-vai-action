@@ -324,10 +324,11 @@ def build(mat, mask, variant=0, extra=None, corners=0):
     f = footprint(mask, T, 1000 * variant + mask * 7 + len(mat), organic, corners)
     roof = roof_mask(f, mask, corners) if not organic else np.zeros((C, C), bool)
     im = np.zeros((C + H, C, 4), np.uint8)
-    if extra == "door" and (mask & 5) == 5 and not (mask & 10):      # door in a N-S wall: planks across the cap
+    if extra == "door" and (mask & 5) == 5 and not (mask & 10):      # door in a N-S wall: an open doorway (2026-11-29, Yan: "why is the top of some parts of the structure wood"): the floor shows through, two wooden jamb posts at the north and south ends, a thin plank (the leaf swung open) along the west side
         for y in range(C):
             for x in range(C):
-                if f[y, x]: im[y, x] = P["wood"][3] if (y % 4) else P["wood"][1]
+                if f[y, x] and (y < 3 or y >= C - 3): im[y, x] = P["wood"][3] if x % 2 else P["wood"][2]
+                elif f[y, x] and x == np.where(f[y, :])[0].min(): im[y, x] = P["wood"][1]
     else:
         for y in range(C):
             for x in range(C):
