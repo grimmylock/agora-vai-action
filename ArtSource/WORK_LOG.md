@@ -7533,3 +7533,6 @@ Counters two rows above a wall were covered by the wall face (a one-storey face 
 
 ## Batch 9gz (2026-11-29) - Hospital bed, stretcher and IV stand props
 Three Pixel Lab props via addprop (about 21 generations): hospital bed (south/east/west, glyphs υ φ χ), field stretcher (ψ ω Γ), IV drip stand (Δ). Field hospital now uses the beds in the ward, stretchers in the triage hall and IV stands between the beds. Editor rebuilt with them. Harness passed; nothing run in Unity.
+
+## Batch 9ha (2026-11-29) - Sprite extents: counters that fit their tile, editor draws sprites at true size
+Yan: clipping persists because sprites are bigger than their tile. The shop counter sprite is 1.5 tiles wide and 1.4 tall (7.5 px above its tile), so it overlaps the wall face north of it and the wall south of it; the field hospital counters now use the display-case counter, which fits its tile height. New Tools/plans/sprite_check.py measures every prop by its real sprite rectangle (meta W,H,PvX,PvY,S; foot at x*16+8, y*16+13) against the wall rectangles; it flags every prop that touches a wall face, so it is advisory, not wired into the compiler yet. The plan editor drew sprites at 2/3 of their real size (assumed 48 px tiles; tile is 16 map px and sprites are 2 px per map px): fixed. Harness passed; nothing run in Unity.
