@@ -1393,6 +1393,7 @@ namespace GameCore
             // Batch 88: a rusted hatch on the old slipway, down to the Lattice Foundry (hidden: G7Lab)
             c.Deco(14, 63, "hatch");
             c.Landmark("Flooded Slipway", 14, 62).Exit("lattice_foundry", 14, 63);
+            c.Clear(10, 96, 36, 21, null); Interiors.Stamp(c, 12, 98, Interiors.Shipyard, Interiors.ShipyardFloor, "hull", "workshop");   // the shipyard hall beside the dry dock pit (Gemini layout)
             // antenna small finds: the mast perch, the bone circle, the radio van, the generator hut
             Tower(c, 112, 50, 6);
             c.Stash("Mast Perch", 113, 51);

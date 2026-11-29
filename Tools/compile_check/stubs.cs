@@ -61,7 +61,7 @@ namespace UnityEngine
     public struct Bounds { public Vector3 min, max, center, size; }
     public class Sprite : Object { public Bounds bounds => default; public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) => null; public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu, uint extrude, SpriteMeshType m) => null; public Texture2D texture; public Rect rect; }
     public class Texture : Object { public int width, height; public FilterMode filterMode; public TextureWrapMode wrapMode; }
-    public class Texture2D : Texture { public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
+    public class Texture2D : Texture { public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public void Apply(bool updateMipmaps) {} public void Apply(bool updateMipmaps, bool makeNoLongerReadable) {} public void SetPixelData(Color32[] data, int mipLevel, int sourceDataStartIndex = 0) {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
     public enum TextureFormat { RGBA32 }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public class Renderer : Component { public int sortingOrder; public bool enabled; }

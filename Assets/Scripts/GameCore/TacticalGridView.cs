@@ -67,12 +67,28 @@ namespace GameCore
         private readonly List<(SpriteRenderer sr, string name)> _landmarkMarkers = new List<(SpriteRenderer, string)>();
         private int _exitCount;
         private object _builtTiles;   // the TerrainMap.Tiles array the view was drawn from
-        private Sprite _mapSprite;
         private TMPro.TextMeshProUGUI _hoverText;
         // The floor is one composed texture (WorldArt ground layer, or TerrainArt's flat tiles when
         // the world atlas is missing); the reachable area is one soft overlay sprite on top of it.
-        private Texture2D _mapTex;
+        // 2026-11-29 (Yan: the stutter): the ground used to be ONE texture, 3200 x 3200 px = 41 MB on a 200 x 200 map, copied and uploaded whole on the main thread every sun step (about every 2.4 s of
+        // exploring) and whenever a tile changed. It is now eight horizontal bands (5 MB each); a change marks them dirty and ONE band is copied and uploaded per frame, so the same 41 MB is spread over eight frames.
+        private const int MapBands = 8;
+        private Texture2D[] _bandTex; private Sprite[] _bandSprite; private bool[] _bandDirty; private int _bandNext, _bandH, _mapW;
         private Color32[] _mapPx;
+        private void MarkMapDirty() { if (_bandDirty != null) for (int i = 0; i < _bandDirty.Length; i++) _bandDirty[i] = true; }
+        private void UploadBands(int max)
+        {
+            if (_bandTex == null || _mapPx == null) return; int done = 0;
+            using (Perf.Sec("ground band upload"))   // [PERF] line if one band costs over 6 ms
+            {
+                for (int k = 0; k < MapBands && done < max; k++)
+                {
+                    int i = (_bandNext + k) % MapBands; if (!_bandDirty[i]) continue;
+                    _bandTex[i].SetPixelData(_mapPx, 0, i * _bandH * _mapW); _bandTex[i].Apply(false, false);
+                    _bandDirty[i] = false; done++; _bandNext = (i + 1) % MapBands;
+                }
+            }
+        }
         private readonly List<SpriteRenderer> _smokePool = new List<SpriteRenderer>();
         // Batch 30: 3/4 world (WorldArt) - ground texture + y-sorted standing sprites, faded when they hide a unit
         private bool _world;
@@ -169,7 +185,7 @@ namespace GameCore
             // Doors opened / cover destroyed since last frame: recompose just those spots.
             BakeTick();
 
-            if (TerrainMap.DirtyTiles.Count > 0 && _mapTex != null && _bake == null)   // during a re-bake they wait a frame or two
+            if (TerrainMap.DirtyTiles.Count > 0 && _bandTex != null && _bake == null)   // during a re-bake they wait a frame or two
             {
                 // Water rising or draining (the eel's flood: Difficult tiles with no look or "deepwater") changes neither sight nor light: no new line-of-sight pass
                 // (Vision.Update redoes ~4000 rays whenever the stamp moves, and bumps Vision.Version, which makes the overlays redraw) and no light re-bake.
@@ -198,9 +214,9 @@ namespace GameCore
                     foreach (var c in refresh) PlaceStanding(c.x, c.y);
                 }
                 TerrainMap.DirtyTiles.Clear();
-                _mapTex.SetPixels32(_mapPx);
-                _mapTex.Apply();
+                MarkMapDirty();
             }
+            UploadBands(1);
 
             SlideProps();
             if (Rt.On) Rt.Glide(Time.deltaTime);                                 // NPC tile jumps become slides; hitboxes ride them (also under the menu)
@@ -513,7 +529,7 @@ namespace GameCore
             if (_world && _bake == null && WorldArt.SunKey() != _sunKey) { _sunKey = WorldArt.SunKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGround); }
             if (_bake != null && _bake.IsCompleted)
             {
-                if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; _mapTex.SetPixels32(_mapPx); _mapTex.Apply(); }
+                if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; MarkMapDirty(); }
                 else Debug.LogWarning($"[World] shadow re-bake failed: {_bake.Exception?.GetBaseException().Message}");
                 _bake = null;
             }
@@ -587,21 +603,20 @@ namespace GameCore
             if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.SunKey(); }
             else _mapPx = TerrainArt.Compose(mapId);
             TerrainMap.DirtyTiles.Clear();
-            if (_mapTex != null) Destroy(_mapTex);
-            if (_mapSprite != null) Destroy(_mapSprite);
-            _mapTex = new Texture2D(TerrainMap.Width * TerrainArt.Px, TerrainMap.Height * TerrainArt.Px, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-            };
-            _mapTex.SetPixels32(_mapPx);
-            _mapTex.Apply();
+            if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
+            _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
+            _bandTex = new Texture2D[MapBands]; _bandSprite = new Sprite[MapBands]; _bandDirty = new bool[MapBands]; _bandNext = 0;
             var mapGo = new GameObject("Map");
             mapGo.transform.SetParent(_root.transform, false);
-            var mapSr = mapGo.AddComponent<SpriteRenderer>();
-            // pivot top-left at world (0,0): grid (x,y) lands exactly where GridToWorld puts it
-            mapSr.sprite = _mapSprite = Sprite.Create(_mapTex, new Rect(0, 0, _mapTex.width, _mapTex.height), new Vector2(0f, 1f), TerrainArt.Px / TileWorldSize);
-            mapSr.sortingOrder = 0;
+            for (int i = 0; i < MapBands; i++)
+            {
+                _bandTex[i] = new Texture2D(_mapW, _bandH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                _bandTex[i].SetPixelData(_mapPx, 0, i * _bandH * _mapW); _bandTex[i].Apply(false, false);   // the first draw uploads every band at once, as before
+                var bandGo = new GameObject("MapBand" + i); bandGo.transform.SetParent(mapGo.transform, false);
+                // pivot top-left; band i holds texture rows [i * h, (i + 1) * h), so its top edge is (H - (i + 1) * h) px below the map's top: grid (x,y) still lands exactly where GridToWorld puts it
+                float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
+                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0;
+            }
             if (_world)
             {
                 _standingRoot = new GameObject("Standing").transform;
