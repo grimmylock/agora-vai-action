@@ -1552,10 +1552,9 @@ namespace GameCore
             c.Deco(169, 16, "hatch");
             c.Landmark("Bell Tower", 165, 11).Landmark("Catacomb Stair", 169, 16).Exit("siege_catacombs", 169, 16);
             // the Field Hospital Ruins
-            c.Building(164, 34, 24, 16, "plaster", LabTile, (175, 34), (164, 42));
-            c.Blob(181, 44, 3, Difficult, 0, 0.4f, "rubble");
-            c.Put(168, 37, ScatterCover, "lockers").Put(172, 46, ScatterCover, "crate").Deco(170, 46, "bones").Put(184, 37, HardCover, "lockers");
-            c.Landmark("Field Hospital Ruins", 172, 42);
+            c.Clear(160, 30, 36, 24, null); Interiors.Stamp(c, 162, 34, Interiors.FieldHospital, Interiors.FieldHospitalFloor, "stucco", "clinic");   // triage hall, ward, operating room, pharmacy... (Gemini layout)
+            c.Deco(190, 42, "bones");
+            c.Landmark("Field Hospital Ruins", 175, 42);
             for (int i = 0; i < 3; i++) c.Put(152 + i * 5, 64, HardCover, "wreck");
             c.Landmark("Ambulances", 157, 66);
             c.Exit("reactor_core", 130, 0);

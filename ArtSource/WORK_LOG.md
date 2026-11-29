@@ -7521,3 +7521,6 @@ Yan's editor session (zip of 52 plans, 40 with layout edits) now sources the bui
 
 ## Batch 9gv (2026-11-28) - One-storey walls for the guard posts, clinics, council hall and cowshed
 New one-storey wall look 'slab' (concrete panel at one storey; wired into the same sets as stucco/brick, doors, roofs, materials) for Sentry, GuardE and GuardW; Clinic, ClinicSmall, CouncilHall and Cowshed use 'stucco'. Rooms now show instead of a thin strip behind two-storey walls. Harness passed; nothing run in Unity.
+
+## Batch 9gw (2026-11-29) - Field Hospital Ruins from the Gemini layout (panel 1)
+The bare 24x16 plaster block is now a 26x14 ground floor (ArtSource/plans/field_hospital.plan): triage hall with reception, benches and stretcher cots, a ward of 8 cots, operating room, pharmacy, nurses' station, toilets, store, generator room and vestibule; ambulance door at the back, double front door, one-storey stucco walls. Gemini drew the squares at about 23x12, so proportions were used, not counts. Editor rebuilt. Harness passed; nothing run in Unity.

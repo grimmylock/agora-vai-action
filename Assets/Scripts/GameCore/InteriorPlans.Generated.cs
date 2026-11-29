@@ -906,6 +906,43 @@ namespace GameCore
             ".......",
         };
 
+        public static readonly string[] FieldHospital = {
+            "########DD##nn##############",
+            "#l...#..........#r.#......r#",
+            "#.dd.#.e.e.e.e.H#..D..m.m.r#",
+            "#..S.D..........#..#.......#",
+            "#....#..........##D#########",
+            "#....#........+.#i...i#g...#",
+            "######..........#..M.v#...6#",
+            "#zz.v#.e.e.e.e..#.....#.CC6n",
+            "n....D..........###D###...6n",
+            "n....#.x........D.....D....#",
+            "######..........#.....#....#",
+            "#g.g.#######DD##############",
+            "#....D..S.......B.B..e.e.e.#",
+            "#X.c.#.CCC.................#",
+            "#....#.....................#",
+            "#########nn#DD###nn#########",
+        };
+        public static readonly string[] FieldHospitalFloor = {
+            "............................",
+            ".kkkk.kkkkkkkkkk.cc.ccccccc.",
+            ".kkkk.kkkkkkkkkk.cc.ccccccc.",
+            ".kkkk.kkkkkkkkkk.cc.ccccccc.",
+            ".kkkk.kkkkkkkkkk............",
+            ".kkkk.kkkkkkkkkk.kkkkk.kkkk.",
+            "......kkkkkkkkkk.kkkkk.kkkk.",
+            ".kkkk.kkkkkkkkkk.kkkkk.kkkk.",
+            ".kkkk.kkkkkkkkkk.......kkkk.",
+            ".kkkk.kkkkkkkkkk.kkkkk.kkkk.",
+            "......kkkkkkkkkk.kkkkk.kkkk.",
+            ".cccc.......................",
+            ".cccc.kkkkkkkkkkkkkkkkkkkkk.",
+            ".cccc.kkkkkkkkkkkkkkkkkkkkk.",
+            ".cccc.kkkkkkkkkkkkkkkkkkkkk.",
+            "............................",
+        };
+
         public static readonly string[] TenementBlock = {
             "###nn###########nn###",
             "#fksdxl#¡δ#δv#νκ.skf#",
