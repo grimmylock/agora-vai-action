@@ -29,8 +29,8 @@ n............#.....M.....n
 #######D#########D########
 #zv#.N...ffqÈÑ.J...#.....#
 #..#...............#R.R.R#
-#D##T...T...T......#....h#
-n..................D.....n
+#D##T...T...T......#.....#
+n..................D....hn
 #....¥...¥....Q....#.X..X#
 #pB...B...B........#F....#
 #p...............pp#.....#
@@ -38,3 +38,4 @@ n..................D.....n
 end
 # autofix: Barracks: deleted decor 'y' at 10,1 (it sealed off floor)
 # spacefix: Barracks: REPORT 'R' at 24,9 overlaps 'h' at 24,10
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap

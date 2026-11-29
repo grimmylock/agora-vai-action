@@ -20,7 +20,7 @@ rows
 #.....#.....#.....#...*.#.....#.....#
 #.*.T.#.T...#...T.#.T...#.*..*#.T...#
 #.....#..*..#.....#.....#.....#*...p#
-#x+#######D###D#######D###D#######D##
+#.+#######D###D#######D###D#######D##
 #x.#εα#αζ#.p#p.#εα#αζ#..#..#εα#αζ#..#
 #..##D#D##..#..##D#D##..#..##D#D##..#
 #..lw.#.wl.*#..w..#..*..#λ.ib.#.wl..#
@@ -30,3 +30,4 @@ rows
 end
 # spacefix: RowHouses: deleted decor '*' at 15,3 (overlapped 'T' at 16,3)
 # spacefix: RowHouses: REPORT 'x' at 1,5 overlaps '+' at 2,5
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap

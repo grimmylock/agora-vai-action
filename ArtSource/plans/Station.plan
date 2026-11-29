@@ -14,10 +14,11 @@ rows
 ###n###n#####n##
 #.$$$$$$.N.#v.z#
 #..........D...#
-#.gggg..CC%#####
-#c.+.......D.7X#
-#...x..*ÞÞ.#..X#
+#.gggg.CC.%#####
+#c.+.......D..X#
+#...x...ÞÞ.#7.X#
 #..........#...#
 ##nn##D##nn##D##
 end
 # spacefix: Station: REPORT 'C' at 9,3 overlaps '%' at 10,3
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap

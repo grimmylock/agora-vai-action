@@ -14,8 +14,8 @@ floorrows
 endfloor
 rows
 ###n####n####n##
-#8...#....#F7hR#
-n88..#.88.#....n
+#8...#....#x7hR#
+n88..#.88.#F...n
 #8...#..8.#....#
 #.........##D###
 D..............D
@@ -25,3 +25,4 @@ n888888........#
 ####n##D####n###
 end
 # spacefix: Barn: REPORT 'F' at 11,1 overlaps '7' at 12,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap

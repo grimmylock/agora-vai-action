@@ -31,9 +31,10 @@ np.*..x..+....+..*..D
 nÀ..#.ζ#É..B.#ε.#..±n
 n¤..D.γ#..+..#β.D..Çn
 #÷.*#..#....c#..#y.¿#
-#λ.π#ηp#...Xc#η.#ξ.μ#
+#xλπ#ηp#...Xc#η.#ξμx#
 ##nn#####DD######nn##
 end
 # autofix: TenementBlock: deleted decor '+' at 16,2 (it sealed off floor)
 # spacefix: TenementBlock: deleted decor 'x' at 5,1 (overlapped 'd' at 4,1)
 # spacefix: TenementBlock: REPORT '÷' at 1,12 overlaps 'λ' at 1,13
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap

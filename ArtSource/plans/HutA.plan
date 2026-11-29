@@ -14,8 +14,8 @@ floorrows
 endfloor
 rows
 ######D#
-#7ggg..#
-n.....r#
+#xggg..#
+n7....r#
 #......#
 #####D##
 #Nksf.h#
@@ -25,3 +25,4 @@ ndS....#
 ##nD#n##
 end
 # spacefix: HutA: REPORT '7' at 1,1 overlaps 'g' at 2,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap
