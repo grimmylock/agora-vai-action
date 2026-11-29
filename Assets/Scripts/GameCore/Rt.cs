@@ -409,7 +409,10 @@ namespace GameCore
             TickReload(p, w, aim, Time.time);
             if (i.Reload && w != null && aim.ReloadUntil < 0f && s.UsingId == null && !CombatRules.IsMelee(w)
                 && (w.IsJammed || w.CurrentMagazine < w.MagCapacity))
-                StartReload(p, w, aim, Time.time);
+            {
+                if (!w.IsJammed && w.RoundsAvailable() <= 0) { if (Time.time >= _noAmmoMsgAt) { _noAmmoMsgAt = Time.time + 1.5f; GameLog.Write($"No {Ammo.Label(Ammo.Key(w.Db, w.CurrentAmmoType))} left to reload."); } }   // no animation without rounds
+                else StartReload(p, w, aim, Time.time);
+            }
             if (w != null && CombatRules.IsMelee(w))                                         // RT 7e: hold to charge a swing; right mouse to throw
             {
                 if (s.UsingId == null) Melee.PlayerInput(p, w, i.Fire, i.Aim, mw);
@@ -532,6 +535,7 @@ namespace GameCore
         }
 
         /// <summary>R: clear the jam, swap the magazine, or (RT 6h) start loading round by round.</summary>
+        static float _noAmmoMsgAt;
         public static void StartReload(Player p, Weapon w, Gunplay.Aim aim, float now)
         {
             float speed = (CombatantUtil.HasPerk(p, "QuickHands") ? 0.6f : 1f) * (Body.ArmsHurt(p) > 0 ? 1.5f : 1f);

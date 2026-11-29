@@ -15,7 +15,7 @@ namespace GameCore
         public static bool Summary = true;
         static readonly Dictionary<string, Stat> Stats = new Dictionary<string, Stat>();
         struct Stat { public double Sum, Max; public int N; }
-        static double _nextReport = 5000.0, _fSum, _fMax; static int _frames, _over33, _over50, _over100;
+        static double _nextReport = 5000.0, _fSum, _fMax; static int _frames, _over33, _over50, _over100; static int _gc0, _gc1, _gc2; static long _alloc;
         static void Add(string name, double ms) { Stats.TryGetValue(name, out var st); st.Sum += ms; st.N++; if (ms > st.Max) st.Max = ms; Stats[name] = st; }
         /// <summary>Call once per frame with the real (unscaled) frame time.</summary>
         public static void Frame(float dt)
@@ -28,6 +28,9 @@ namespace GameCore
             var sb = new System.Text.StringBuilder("[PERF] 5 s: " + _frames + " frames, avg " + (_fSum / _frames).ToString("F1") + " ms, worst " + _fMax.ToString("F0") + " ms, over 33 ms: " + _over33 + ", over 50: " + _over50 + ", over 100: " + _over100 + " | per frame: ");
             for (int i = 0; i < parts.Count && i < 9; i++) { var st = parts[i].Value; sb.Append(parts[i].Key).Append(' ').Append((st.Sum / _frames).ToString("F2")).Append(" ms (").Append(st.N).Append(" calls, worst ").Append(st.Max.ToString("F1")).Append(") ; "); }
             UnityEngine.Debug.Log(sb.ToString());
+            int g0 = System.GC.CollectionCount(0), g1 = System.GC.CollectionCount(1), g2 = System.GC.CollectionCount(2); long al = System.GC.GetTotalMemory(false);
+            UnityEngine.Debug.Log("[PERF] GC in those 5 s: gen0 " + (g0 - _gc0) + ", gen1 " + (g1 - _gc1) + ", gen2 " + (g2 - _gc2) + "; managed heap " + (al / 1048576) + " MB (" + ((al - _alloc) / 1024) + " KB change)");
+            _gc0 = g0; _gc1 = g1; _gc2 = g2; _alloc = al;
             Stats.Clear(); _frames = _over33 = _over50 = _over100 = 0; _fSum = _fMax = 0;
         }
 

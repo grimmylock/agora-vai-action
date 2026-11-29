@@ -392,7 +392,8 @@ namespace GameCore
                 st = new Standing { Spr = s, CellX = x, CellY = y, Fades = true, X = x * Px + 8 + (int)((H01(x, y, 4) - 0.5f) * 10), Y = y * Px + 13 - (int)(H01(x, y, 5) * 6) };
                 return true;
             }
-            if (t.Type == TileType.Door)
+            if (t.Type == TileType.DoorOpen && l != "door_broken" && Get($"w_{HostMaterial(x, y)}_{WallKey(x, y)}_dooropen") is Spr opened) { s = opened; wall = true; }   // 2026-11-29: an opened door in a wall keeps the wall over it (it used to be a flat floor piece: the whole wall cell turned into a gap)
+            else if (t.Type == TileType.Door)
             {
                 string hm = HostMaterial(x, y), wk = WallKey(x, y), face = DoorFace(l);   // Boss 2: staff-badge and power doors have their own faces
                 s = Get($"w_{hm}_{wk}_{face}") ?? (face.StartsWith("x_") ? Get($"w_{hm}_{wk}_door") : null) ?? Get($"w_{hm}_{wk}_metaldoor"); wall = true;   // 2026-11-20: a door of a new kind falls back to the plain door where its face was not built

@@ -58,7 +58,7 @@ namespace GameCore
         }
 
         /// <summary>The gang that's walking over to you, or null.</summary>
-        static OfflineSquad _approach;
+        static OfflineSquad _approach; static int _walkTick;
         static int _approachSince;
         public const int TalkRange = 4, GiveUpMinutes = 25, GiveUpRange = 22;
 
@@ -81,8 +81,11 @@ namespace GameCore
             }
             // Batch 123: only when truly in view (sight worked out) and on screen
             if (d <= TalkRange && Vision.Ready && Vision.Shows(boss) && TacticalGridView.OnScreen(boss.X, boss.Y)) { var sq = _approach; _approach = null; Demand(sq, p); return; }
+            // 2026-11-29 (Yan: "they basically ZOOM to the player, impossible to avoid the dialogue"): a tick is a game minute = 1/4.2 s, so two steps a tick was 8.4 tiles/s, faster than a sprint (4.4).
+            // One step every other tick is about 2.1 tiles/s, a walk a bit slower than yours (2.6), so you can back off, shoot first or run.
+            if ((_walkTick++ & 1) != 0) return;
             foreach (var m in gang)
-                for (int step = 0; step < 2 && CombatantUtil.Distance(m, p) > (m == boss ? 2 : 3); step++)
+                for (int step = 0; step < 1 && CombatantUtil.Distance(m, p) > (m == boss ? 2 : 3); step++)
                 {
                     if (!m.MoveToward(p)) break;
                 }
