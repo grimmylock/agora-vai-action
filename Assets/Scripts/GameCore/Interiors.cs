@@ -73,6 +73,13 @@ namespace GameCore
             ['ρ'] = ("kcounter_s", true),
             ['σ'] = ("kcounter_e", true),
             ['τ'] = ("kcounter_w", true),
+            ['υ'] = ("hospbed_s", false),
+            ['φ'] = ("hospbed_e", false),
+            ['χ'] = ("hospbed_w", false),
+            ['ψ'] = ("stretcher_s", false),
+            ['ω'] = ("stretcher_e", false),
+            ['Γ'] = ("stretcher_w", false),
+            ['Δ'] = ("ivstand", false),
         };
         static GroundType FloorOf(char f) => f == 'k' ? GroundType.KitchenTile : f == 't' ? GroundType.LabTile : f == 'c' ? GroundType.Concrete : f == 'd' ? GroundType.Dirt : f == 'g' ? GroundType.Gravel : f == 's' ? GroundType.Sand : GroundType.Floor;
 

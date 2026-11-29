@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "generated": "2026-11-28",
+ "generated": "2026-11-29",
  "note": "AI-generated art: keep for any store AI-content disclosure. All of these are further changed by ArtSource/world/props_settle_pl.py (muting, dirt, outline).",
  "assets": [
   {
@@ -904,10 +904,85 @@
    "issues": []
   },
   {
+   "id": "hospbed_e",
+   "path": "ArtSource/world/settle_pl/raw_hospbed_e.png",
+   "size": "64x64",
+   "colours": 31,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "hospbed_n",
+   "path": "ArtSource/world/settle_pl/raw_hospbed_n.png",
+   "size": "64x64",
+   "colours": 32,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "hospbed_s",
+   "path": "ArtSource/world/settle_pl/raw_hospbed_s.png",
+   "size": "64x64",
+   "colours": 33,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "hospbed_w",
+   "path": "ArtSource/world/settle_pl/raw_hospbed_w.png",
+   "size": "64x64",
+   "colours": 31,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
    "id": "icechest",
    "path": "ArtSource/world/settle_pl/raw_icechest.png",
    "size": "64x48",
    "colours": 41,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "ivstand",
+   "path": "ArtSource/world/settle_pl/raw_ivstand.png",
+   "size": "40x64",
+   "colours": 28,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {
@@ -1780,6 +1855,66 @@
    "path": "ArtSource/world/settle_pl/raw_stove.png",
    "size": "40x48",
    "colours": 52,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "stretcher_e",
+   "path": "ArtSource/world/settle_pl/raw_stretcher_e.png",
+   "size": "64x64",
+   "colours": 29,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "stretcher_n",
+   "path": "ArtSource/world/settle_pl/raw_stretcher_n.png",
+   "size": "64x64",
+   "colours": 29,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "stretcher_s",
+   "path": "ArtSource/world/settle_pl/raw_stretcher_s.png",
+   "size": "64x64",
+   "colours": 29,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "stretcher_w",
+   "path": "ArtSource/world/settle_pl/raw_stretcher_w.png",
+   "size": "64x64",
+   "colours": 28,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {

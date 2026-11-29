@@ -51,5 +51,14 @@
  "kcounter_e": "kcounter_e",
  "kcounter_w": "kcounter_w",
  "kcounter_n": "kcounter_n",
- "kcounter_s": "kcounter_s"
+ "kcounter_s": "kcounter_s",
+ "hospbed_e": "hospbed_e",
+ "hospbed_w": "hospbed_w",
+ "hospbed_n": "hospbed_n",
+ "hospbed_s": "hospbed_s",
+ "stretcher_e": "stretcher_e",
+ "stretcher_w": "stretcher_w",
+ "stretcher_n": "stretcher_n",
+ "stretcher_s": "stretcher_s",
+ "ivstand": "ivstand"
 }

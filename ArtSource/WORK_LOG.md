@@ -7530,3 +7530,6 @@ Doors in north-south walls were drawn as wooden planks across the wall cap (Yan:
 
 ## Batch 9gy (2026-11-29) - Field hospital counters no longer clipped by wall faces; editor warns
 Counters two rows above a wall were covered by the wall face (a one-storey face is 28 px, about 1.75 tiles, so it hides the row north of the wall and 3/4 of the next). Reception moved to the row below the north wall, pharmacy counter up one row. Plan editor Check now flags props two rows above a wall (yellow). Harness passed; nothing run in Unity.
+
+## Batch 9gz (2026-11-29) - Hospital bed, stretcher and IV stand props
+Three Pixel Lab props via addprop (about 21 generations): hospital bed (south/east/west, glyphs υ φ χ), field stretcher (ψ ω Γ), IV drip stand (Δ). Field hospital now uses the beds in the ward, stretchers in the triage hall and IV stands between the beds. Editor rebuilt with them. Harness passed; nothing run in Unity.
