@@ -1,0 +1,13 @@
+# Captain's cabin and officers' mess (Gemini layout, 2026-11-29)
+plan CaptainCabin
+floor w
+rows
+############
+#K.My.#..ks#
+#.....#....#
+nh....#.T..n
+#.....#....#
+#.....D....#
+#s...+#....#
+###D####D###
+end

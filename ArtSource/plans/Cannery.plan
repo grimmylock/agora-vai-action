@@ -1,0 +1,17 @@
+# Fish cannery: gutting hall, ice store, canning line, packing room (Gemini layout, 2026-11-29)
+plan Cannery
+floor k
+region c 1 6 13 9
+rows
+########n######
+#X.X.#m...m#X.#
+#....#.....#..#
+#X.X.#.qqq.#.X#
+#....#.....#..#
+###D####D###D##
+#!...........!#
+#..;;...;;..k.#
+n!............n
+#.............#
+######DD#######
+end

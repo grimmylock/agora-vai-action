@@ -1,0 +1,16 @@
+# Hospital morgue entrance: reception with stairs down, office, cold room (Gemini layout, 2026-11-29)
+plan Morgue
+floor k
+region c 7 1 12 8
+rows
+##############
+#.....#h.h.h.#
+n.d.l.#......#
+#.....#.....hn
+###D###..M...#
+#.....#.....h#
+#¶.£..D..M...#
+#¶....#......n
+#É....#.+....#
+###D##########
+end

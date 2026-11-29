@@ -1,0 +1,21 @@
+# Small office building: lobby, open office, manager's office, meeting room, kitchenette, toilets (Gemini layout, 2026-11-29)
+plan OfficeBlock
+floor w
+region k 8 1 16 3
+rows
+##################
+#l.£..F#fqqk#z#zv#
+n..S...#....#.#..#
+#......#....#....#
+####D####D####D###
+#+........D....+.#
+#.........#......#
+n.£..£..£.#.S.T.Sn
+#.S..S..S.#......#
+#.£..£....#......#
+#####D########D###
+#................#
+n.B.B......££...pn
+#................#
+###n####DD####n###
+end

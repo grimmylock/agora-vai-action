@@ -1325,7 +1325,7 @@ namespace GameCore
             c.Ramp(29, 46, 0, -1, 5, 0, 2, 3);
             c.Landmark("The Hulks", 30, 24);
             // the cannery and the second wreck
-            c.Block(58, 10, 26, 14, "wall", 1, Concrete);
+            c.Clear(56, 8, 30, 18, Concrete); Interiors.Stamp(c, 64, 11, Interiors.Cannery, Interiors.CanneryFloor, "metal", "warehouse");   // Gemini layout
             c.Landmark("Fish Cannery", 70, 26);
             c.Rect(58, 30, 30, 8, Solid, 2, "hull");
             c.Landmark("Rust Flat", 64, 50);
@@ -1335,6 +1335,7 @@ namespace GameCore
             c.Put(62, 69, ScatterCover, "crate").Put(66, 70, ScatterCover, "crate").Put(70, 72, HardCover, "lockers");
             c.Landmark("Captain's Row", 66, 76);
             for (int i = 0; i < 6; i++) c.Hut(56 + (i % 3) * 12, 80 + (i / 3) * 9, 8, 6, "metal", i % 2 == 0 ? 0 : 3);
+            Interiors.Stamp(c, 55, 79, Interiors.CaptainCabin, Interiors.CaptainCabinFloor, "hull", "house"); Interiors.Stamp(c, 81, 79, Interiors.CaptainCabin, Interiors.CaptainCabinFloor, "hull", "house");   // two of the huts from Yan's Gemini layout
             Fire(c, 76, 76, true);
             // the dry dock: a pit with a hull still in it, the pump tunnels below
             c.RectHeight(10, 56, 38, 38, -3); c.Paint(10, 56, 38, 38, Concrete);
@@ -1481,6 +1482,8 @@ namespace GameCore
             c.Stamp("Garrison Barricade", 150, 160, 4, "concrete", Concrete);
             Tower(c, 186, 160, 5);
             for (int x = 150; x < 186; x += 2) c.Put(x, 182, HardCover, "sandbags");
+            c.Clear(148, 173, 15, 9, Concrete); Interiors.Stamp(c, 150, 174, Interiors.GuardHut, Interiors.GuardHutFloor, "slab", "barracks");   // Gemini layout: two guard huts
+            c.Clear(172, 173, 15, 9, Concrete); Interiors.Stamp(c, 174, 174, Interiors.GuardHut, Interiors.GuardHutFloor, "slab", "barracks");
             c.Landmark("Garrison Barricade", 168, 170);
             // the big buildings round the plaza
             c.Clear(62, 118, 34, 26, null); Interiors.Stamp(c, 66, 122, Interiors.DepartmentStore, Interiors.DepartmentStoreFloor, "brick", "shop");   // the department store ground floor (Gemini layout)
@@ -1489,13 +1492,13 @@ namespace GameCore
              c.Put(74, 120, ScatterCover, "crate").Put(75, 120, ScatterCover, "crate").Put(78, 120, ScatterCover, "tires"); c.Put(75, 141, HardCover, "storepost");   // dock door = roller (explicit look), pallets outside;
             c.Block(64, 150, 20, 14, "wall", 2);
             c.Landmark("Police Station", 74, 166);
-            c.Block(92, 160, 22, 16, "concrete", 2);
-            c.Landmark("Parking Garage", 103, 178);
-            c.Block(160, 120, 20, 14, "plaster", 2);
-            c.Landmark("Cinema", 170, 136);
-            c.Block(180, 88, 16, 22, "plaster", 2);
+            c.Clear(90, 158, 26, 20, null); Interiors.Stamp(c, 94, 161, Interiors.ParkingGarage, Interiors.ParkingGarageFloor, "slab", "warehouse");   // Gemini layout
+            c.Landmark("Parking Garage", 103, 177);
+            c.Clear(156, 116, 30, 22, null); Interiors.Stamp(c, 158, 119, Interiors.Cinema, Interiors.CinemaFloor, "brick", "shop");   // Gemini layout
+            c.Landmark("Cinema", 169, 137);
+            c.Clear(176, 86, 23, 22, null); Interiors.Stamp(c, 179, 90, Interiors.OfficeBlock, Interiors.OfficeBlockFloor, "brick", "office");   // Gemini layout
             c.Clear(136, 86, 29, 21, null); Interiors.Stamp(c, 140, 90, Interiors.TenementBlock, Interiors.TenementBlockFloor, "brick", "house"); c.Landmark("Tenement House", 150, 98);   // four flats off a corridor (Gemini layout)
-            c.Block(118, 182, 14, 12, "plaster", 2);
+            c.Clear(116, 180, 18, 16, null); Interiors.Stamp(c, 119, 183, Interiors.CornerShop, Interiors.CornerShopFloor, "brick", "shop");   // Gemini layout
             // the tram depot
             c.Clear(62, 176, 30, 20, Asphalt, false);
             for (int x = 62; x < 92; x++) { c.Deco(x, 182, "rail"); c.Deco(x, 190, "rail"); }
@@ -1537,16 +1540,16 @@ namespace GameCore
             c.Put(130, 64, HardCover, "machine");
             c.Landmark("Mortar Pit", 131, 66);
             // the hospital (place B) and its morgue stair
-            c.Block(68, 8, 46, 18, "plaster", 1, Asphalt);
-            TierDungeons.StampPlan(c, 68, 8, TierDungeons.LabPlans["hospital"], "plaster", Floor);   // Batch 92: a shelled hospital held as a fort
-            c.Keep(68, 8, 46, 18);
-            c.Landmark("Siege Ward Hospital", 91, 27);
+            c.Clear(62, 5, 76, 24, Asphalt);   // 2026-11-29: the three buildings of the Siege Ward from Yan's Gemini layouts (armoury compound, ward block, morgue)
+            Interiors.Stamp(c, 65, 8, Interiors.ArmouryCompound, Interiors.ArmouryCompoundFloor, "slab", "barracks");
+            Interiors.Stamp(c, 90, 8, Interiors.WardBlock, Interiors.WardBlockFloor, "stucco", "clinic");
+            Interiors.Stamp(c, 119, 8, Interiors.Morgue, Interiors.MorgueFloor, "slab", "clinic");
+            c.Landmark("Siege Ward Hospital", 104, 24);
             c.Landmark("Garrison Armory", 76, 14);   // Batch 87: GarrisonRaid
-            c.Hut(118, 10, 7, 6, "concrete", 0, false);
-            c.Deco(121, 12, "hatch");
-            c.Landmark("Morgue Stair", 121, 17).Exit("hospital_morgue", 121, 12);
+            c.Deco(122, 15, "hatch");
+            c.Landmark("Morgue Stair", 122, 19).Exit("hospital_morgue", 122, 15);
             // the Bell Tower: shattered church tower, stair to the top, the catacomb stair beneath
-            c.Building(160, 8, 12, 12, "plaster", Floor, (165, 19));
+            Interiors.Stamp(c, 160, 8, Interiors.BellTower, Interiors.BellTowerFloor, "slab", "church");   // Gemini layout (the platform and ramp below stay)
             c.Rect(163, 10, 4, 3, Empty, 6, "platform");
             c.Ramp(164, 17, 0, -1, 5, 0, 6, 2, "platform");
             c.Deco(169, 16, "hatch");
