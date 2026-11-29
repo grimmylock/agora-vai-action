@@ -34,10 +34,10 @@ namespace GameCore
             float dark = Mathf.Clamp01(look.Night / 0.85f);
             _global.intensity = Mathf.Lerp(1f, 0.10f, dark); _global.color = Color.Lerp(Color.white, new Color(0.62f, 0.70f, 1f), dark);
             _global.gameObject.SetActive(true);
-            Flashlight(p, look);
-            if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; Points(p); }
-            Flicker();
-            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; Lit(); }
+            using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
+            if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
+            using (Perf.Sec("Light2DRig.Flicker")) Flicker();
+            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
         Light2D Make(string name, Light2D.LightType type)

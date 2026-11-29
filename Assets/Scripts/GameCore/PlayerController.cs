@@ -14,7 +14,8 @@ namespace GameCore
     {
         private void Awake() { Radiant.Init(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
 
-        private void Update()
+        private void Update() { Perf.Frame(Time.unscaledDeltaTime); using (Perf.Sec("PlayerController.Update")) UpdateInner(); }
+        private void UpdateInner()
         {
             var player = Player.Current;
             if (player == null) return;

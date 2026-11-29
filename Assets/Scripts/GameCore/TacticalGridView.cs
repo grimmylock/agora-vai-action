@@ -161,7 +161,8 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
-        private void Update()
+        private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
+        private void UpdateView()
         {
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
@@ -183,7 +184,7 @@ namespace GameCore
             if (player == null) return;
 
             // Doors opened / cover destroyed since last frame: recompose just those spots.
-            BakeTick();
+            using (Perf.Sec("BakeTick")) BakeTick();
 
             if (TerrainMap.DirtyTiles.Count > 0 && _bandTex != null && _bake == null)   // during a re-bake they wait a frame or two
             {
@@ -233,7 +234,7 @@ namespace GameCore
             using (Perf.Sec("Vision.Update")) Vision.Update(player, _worldStamp * 131 + TerrainMap.Smoke.Count, look.Vision, player.FlashlightOn ? look.Cone : 0f, _aim, lookReach);
             Rt.Me.LookReach = Vision.LookReach;                                  // co-op: fair shots read each player's own reach
             { var vc = Camera.main; if (vc != null && _playerMarker != null) { var cp = vc.transform.position; var pm = _playerMarker.transform.position; Rt.Me.ScreenReach = vc.orthographicSize * vc.aspect + Mathf.Sqrt((cp.x - pm.x) * (cp.x - pm.x) + (cp.y - pm.y) * (cp.y - pm.y)) + 2f; } }   // what the screen shows, in tiles (zoomed out: more)
-            _roofs?.Tick(player);
+            using (Perf.Sec("RoofView.Tick")) _roofs?.Tick(player);
             using (Perf.Sec("Atmosphere view")) _atmo?.Tick(player, look);
             ColorGrade.Apply(look);
             if (look.Rain > 0.75f) Sfx.Ambient("amb_storm"); else if (look.Rain > 0f) Sfx.Ambient("amb_rain"); else Sfx.Ambient(Sfx.AmbientFor(MacroState.Current.CurrentZoneId));   // the map overhaul: the region you stand in

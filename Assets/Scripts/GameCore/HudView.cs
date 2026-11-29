@@ -242,7 +242,8 @@ namespace GameCore
 
         // ------------------------------------------------------------------ per frame
         float _cardAt;
-        void Update()
+        void Update() { using (Perf.Sec("HudView.Update")) UpdateHud(); }
+        void UpdateHud()
         {
             if (_root == null) return;
             var p = Player.Current;

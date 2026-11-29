@@ -1,5 +1,6 @@
 // 2026-11-24 (Yan: survival mode "stutters A LOT, even with nothing happening on screen"): a hitch finder, since nothing here can be profiled without Unity. Wrap a part of the frame in `using (Perf.Sec("name"))`;
 // any section that takes longer than SlowMs prints one line to the Console (UnityEngine.Debug.Log, "[PERF] name 14.2 ms") and the game log's tail, at most a few a second. Costs a Stopwatch read per section.
+using System.Collections.Generic;
 using System.Diagnostics;
 
 namespace GameCore
@@ -10,6 +11,25 @@ namespace GameCore
         static readonly Stopwatch Clock = Stopwatch.StartNew();
         static double _quietUntil;
         public static bool On = true;
+        /// <summary>2026-11-29, phase 1 of the shadows scope: besides the slow-section lines, every section's call count, average and worst time, plus the frame times, are printed as ONE line every 5 s. Set `Perf.Summary = false` to silence it.</summary>
+        public static bool Summary = true;
+        static readonly Dictionary<string, Stat> Stats = new Dictionary<string, Stat>();
+        struct Stat { public double Sum, Max; public int N; }
+        static double _nextReport = 5000.0, _fSum, _fMax; static int _frames, _over33, _over50, _over100;
+        static void Add(string name, double ms) { Stats.TryGetValue(name, out var st); st.Sum += ms; st.N++; if (ms > st.Max) st.Max = ms; Stats[name] = st; }
+        /// <summary>Call once per frame with the real (unscaled) frame time.</summary>
+        public static void Frame(float dt)
+        {
+            if (!On || !Summary) return;
+            double ms = dt * 1000.0; _frames++; _fSum += ms; if (ms > _fMax) _fMax = ms; if (ms > 33.4) _over33++; if (ms > 50) _over50++; if (ms > 100) _over100++;
+            double now = Clock.Elapsed.TotalMilliseconds; if (now < _nextReport || _frames < 30) return;
+            _nextReport = now + 5000.0;
+            var parts = new List<KeyValuePair<string, Stat>>(Stats); parts.Sort((a, b) => b.Value.Sum.CompareTo(a.Value.Sum));
+            var sb = new System.Text.StringBuilder("[PERF] 5 s: " + _frames + " frames, avg " + (_fSum / _frames).ToString("F1") + " ms, worst " + _fMax.ToString("F0") + " ms, over 33 ms: " + _over33 + ", over 50: " + _over50 + ", over 100: " + _over100 + " | per frame: ");
+            for (int i = 0; i < parts.Count && i < 9; i++) { var st = parts[i].Value; sb.Append(parts[i].Key).Append(' ').Append((st.Sum / _frames).ToString("F2")).Append(" ms (").Append(st.N).Append(" calls, worst ").Append(st.Max.ToString("F1")).Append(") ; "); }
+            UnityEngine.Debug.Log(sb.ToString());
+            Stats.Clear(); _frames = _over33 = _over50 = _over100 = 0; _fSum = _fMax = 0;
+        }
 
         public readonly struct Scope : System.IDisposable
         {
@@ -19,6 +39,7 @@ namespace GameCore
             {
                 if (!On) return;
                 double now = Clock.Elapsed.TotalMilliseconds, ms = now - _t0;
+                if (Summary) Add(_name, ms);
                 if (ms < SlowMs || now < _quietUntil) return;
                 _quietUntil = now + 250.0;                                   // a few lines a second at most
                 UnityEngine.Debug.Log("[PERF] " + _name + " " + ms.ToString("F1") + " ms");
