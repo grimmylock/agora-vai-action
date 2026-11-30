@@ -14,22 +14,23 @@ def base_tile(jsonname, terrain):
     for t in d["tileset"]["tiles"]:
         if all(v == terrain for v in t["corners"].values()): return _img(t["image"]).convert("RGBA")
     return None
-def pattern(jsonname, terrain, seed=7, transpose=True):
+def pattern(jsonname, terrain, seed=7, transpose=True, flip=True):
     t = base_tile(jsonname, terrain)
     if t is None: return None
     r = random.Random(seed); w, h = t.size; out = Image.new("RGBA", (w * 4, h * 4))
     for cy in range(4):
         for cx in range(4):
             v = t
-            if r.random() < 0.5: v = v.transpose(Image.FLIP_LEFT_RIGHT)
-            if r.random() < 0.5: v = v.transpose(Image.FLIP_TOP_BOTTOM)
+            if flip and r.random() < 0.5: v = v.transpose(Image.FLIP_LEFT_RIGHT)
+            if flip and r.random() < 0.5: v = v.transpose(Image.FLIP_TOP_BOTTOM)
             if transpose and r.random() < 0.5: v = v.transpose(Image.TRANSPOSE)
             out.paste(v, (cx * w, cy * h))
     return out
 def register(GROUNDS):
     for name, (j, terr) in TILESETS.items():
-        tr = name != "floor"          # planks keep their direction: no transposing the wooden floor
-        if pattern(j, terr) is not None: GROUNDS[name + "_pl"] = (lambda jj=j, tt=terr, t2=tr: (lambda seed=3: pattern(jj, tt, seed, t2)))()
+        tr = name not in ("floor", "labtile")          # planks keep their direction: no transposing the wooden floor
+        fl = name != "labtile"                         # 2026-11-30 (Yan: the green lab tiles "look placed facing different directions"): that tile has directional lines and marks, so it repeats as drawn, never flipped or turned
+        if pattern(j, terr) is not None: GROUNDS[name + "_pl"] = (lambda jj=j, tt=terr, t2=tr, f2=fl: (lambda seed=3: pattern(jj, tt, seed, t2, f2)))()
 
 # ---- wall faces (2026-11-21, Yan: "try walls next"): the tilesets' all-"upper" tile (a seamless wall / rock / plate texture) as the front face of a wall material; the autotile geometry, doors, windows and weathering of walls.py stay.
 WALL_FACES = {"plaster": ("hospital.json", "upper", 0.30, 0.72), "concrete": ("lab.json", "upper", 1.0, 1.0), "cliff": ("cave.json", "upper", 1.0, 1.0), "hull": ("concrete.json", "upper", 0.25, 0.62)}   # (tileset, terrain, saturation, brightness): the green plaster and the orange plate came out loud

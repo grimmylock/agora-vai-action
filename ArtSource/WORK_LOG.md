@@ -7560,3 +7560,6 @@ From Yan's Unity run: (1) opened doors (TileType.DoorOpen) were drawn as a flat 
 
 ## Batch 9hi (2026-11-30) - Dialog diagnostics: say when a ChoiceUI is not shown
 ChoiceUI.Show silently picked option 0 when it found no instance or no canvas, which would look exactly like 'I press E and nothing happens' (Yan's idea: the interaction runs but the dialogue window does not show). It now logs a [UI] warning in that case and a [UI] line whenever a dialog opens or queues. Harness passed; nothing run in Unity.
+
+## Batch 9hj (2026-11-30) - Lab tiles no longer flipped or turned
+Yan: the green lab tiles look placed facing different directions, in every place that has them. Cause: ArtSource/world/tiles_pl/pl_ground.py built the 64x64 ground texture as a 4x4 of one Pixel Lab tile, each cell randomly mirrored, flipped and transposed to hide the repeat; that tile has directional lines and marks, so it read as mismatched. The labtile ground now repeats the tile exactly as drawn (a visible repeat, but consistent); the cave and wooden floors keep their flips. Atlas repacked and copied. Harness passed; nothing run in Unity.
