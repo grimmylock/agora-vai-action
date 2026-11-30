@@ -78,8 +78,6 @@ static class Program {
     if (args.Length > 1 && args[0] == "bossframes") { BossFrames(args[1], args.Length > 2 ? args[2] : "visor"); return 0; }
     if (args.Length > 0 && args[0] == "bossprobe") { BossProbe(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 3); return 0; }
     if (args.Length > 1 && args[0] == "brainframes") { BrainFrames(args[1]); return 0; }
-    if (args.Length > 1 && args[0] == "eelframes") { EelFrames(args[1]); return 0; }
-    if (args.Length > 1 && args[0] == "eelsump") { EelSumpFrames(args[1], args.Length > 2 ? args[2] : ""); return 0; }
     if (args.Length > 0 && args[0] == "accuracy") { AccuracyProbe(); return 0; }
     if (args.Length > 0 && args[0] == "ttkprobe") { TtkProbe(); return 0; }
     if (args.Length > 0 && args[0] == "rtprobe") { RtLoadoutProbe(args.Length > 1 ? int.Parse(args[1]) : 30); return 0; }
@@ -883,390 +881,10 @@ static class Program {
   // Boss 2 preview (Tools/render/brain_fight.py): the brain fights a bot in Secret Lab Alpha's vat room. The bot circles the vat,
   // sidesteps orbs, dives through pulses and beams; the vat loses HP at a steady rate (the bot's gunfire) so every phase shows.
   // Frames at 15 fps: the vat's sheet cell, orbs (kind, heading), beams, the pulse, thrown cover, cover gone or landed, the log.
-  // Boss 3 preview (the real EelBoss code): a bot fights it - Level 1's platform (wrap, shock, strike), then the Sump (reveal, rear-up fight, vomit, retreat).
-  // Writes the frames for Tools/render/eel_fight.py:   dotnet /tmp/test.dll eelframes frames.json
-  static void EelFrames(string path) {
-    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.StoryFlags.Clear(); MacroState.Current.Keys.Clear(); EelBoss.Reset();
-    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float x) => x.ToString("0.##", inv);
-    var ll = new ListLog(); var log = ll.L; GameLog.Target = ll;
-    const float dt = 1f / 30f; int k = 0, hits = 0, dives = 0, lastHp = 0; var sb = new System.Text.StringBuilder("{\"segs\":[");
-    void Build(string zone) { MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear(); }
-    List<(int, int)> Path((int, int) from, (int, int) to) {
-      var prev = new Dictionary<(int, int), (int, int)> { [from] = from }; var q = new Queue<(int, int)>(); q.Enqueue(from);
-      while (q.Count > 0) { var c = q.Dequeue(); if (c == to) break; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (c.Item1 + dx, c.Item2 + dy); if (!prev.ContainsKey(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { prev[n] = c; q.Enqueue(n); } } }
-      var r = new List<(int, int)>(); if (!prev.ContainsKey(to)) return r; for (var c = to; c != from; c = prev[c]) r.Add(c); r.Add(from); r.Reverse(); return r;
-    }
-    void Seg(string zone, EelBoss.Fight f, Func<float, bool> until, Action<float, float, float, float> bot, float maxT, bool firstSeg) {
-      sb.Append(firstSeg ? "" : ",").Append("{\"zone\":\"" + zone + "\",\"armor\":" + (f.BodyArmor == null ? -1 : Array.IndexOf(SpriteAtlasIndex.Armor, f.BodyArmor)) + ",\"frames\":["); int n = 0; var b = f.Unit;
-      for (float t = 0f; t < maxT && !until(t); t += dt, k++) {
-        UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt;
-        var (px, py) = Ballistics.Pos(p); float ix = 0f, iy = 0f; bool jump = false; float vx = 0f, vy = 0f;
-        var tmp = new float[4]; bot(t, px, py, dt); (ix, iy, jump) = (BotX, BotY, BotJump);
-        jump = jump && Rt.Of(p).Stamina >= Rt.DiveStamina && !Rt.Of(p).Diving && UnityEngine.Time.time >= Rt.Of(p).ProneUntil; if (jump) dives++;
-        Rt.PlayerTick(p, new Rt.Input { X = ix, Y = iy, Jump = jump, Sprint = !jump, Mouse = (f.Level == "platform" ? f.SX : f.CX, f.Level == "platform" ? f.SY : f.CY) });
-        if (BotShoot && b.Hp > 1) { int dmg = (int)(EelBoss.MaxHp / 50f * dt + 0.5f); if (f.Level == "sump" && f.Stage == "hidden") dmg = 1; b.Hp = Math.Max(1, b.Hp - dmg); Boss.OnDamaged(b); }
-        EelBoss.Tick(dt); Boss.TickAll(); if (p.Hp < lastHp) hits++;
-        if (p.Hp < p.MaxHp / 3) { p.Hp = p.MaxHp; Body.Reset(); }
-        lastHp = p.Hp; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt;
-        if (k % 2 != 0) continue;
-        var (qx, qy) = Ballistics.Pos(p);
-        sb.Append(n++ > 0 ? "," : "").Append("{\"t\":" + F(t) + ",\"stage\":\"" + f.Stage + "\",\"age\":" + F(EelBoss.Age(f)) + ",\"move\":\"" + (f.Move ?? "") + "\",\"label\":\"" + f.Label.Replace("\"", "'") + "\",\"phase\":" + f.Phase + ",\"enraged\":" + (f.Enraged ? 1 : 0)
-          + ",\"hp\":" + b.Hp + ",\"side\":" + f.Side + ",\"chain\":" + f.Chain + ",\"shadow\":[" + F(f.SX) + "," + F(f.SY) + "],\"plat\":[" + F(f.PX) + "," + F(f.PY) + "],\"wraps\":" + f.Wraps
-          + ",\"p\":[" + F(qx) + "," + F(qy) + "," + (Rt.Of(p).Diving ? 1 : 0) + "],\"php\":" + p.Hp + ",\"body\":[" + (f.Swallowed && !f.Ejected ? -1 : f.Body == null ? -2 : f.BodyX) + "," + f.BodyY + "],"
-          + "\"zones\":[" + string.Join(",", f.Zones.Select(z => "[" + F(z.X) + "," + F(z.Y) + "," + F(z.R) + ",\"" + z.Kind + "\"," + (z.Live ? 1 : 0) + "]")) + "],\"shock\":" + f.Shocked.Count
-          + ",\"under\":" + (f.Rig.Under ? 1 : 0) + ",\"face\":" + (f.Rig.Face > 0 ? 1 : -1) + ",\"disch\":" + (f.Discharged ? 1 : 0) + ",\"nvis\":" + EelBoss.Surfaced(f)
-          + ",\"rig\":[" + F(f.Rig.HX) + "," + F(f.Rig.HY - f.Rig.HeadZ) + string.Concat(Enumerable.Range(0, EelRig.Count).Select(i => "," + F(f.Rig.RX[i]) + "," + F(f.Rig.RY[i]))) + "]"
-          + ",\"log\":[" + string.Join(",", log.Where(l => !l.StartsWith("Player moved")).Select(l => "\"" + l.Replace("\"", "'") + "\"")) + "]}");
-        { var rg = f.Rig; for (int i = 0; i + 1 < EelRig.Count; i++) { float dx = rg.X[i + 1] - rg.X[i], dy = rg.Y[i + 1] - rg.Y[i]; { float rr = (float)Math.Sqrt(dx * dx + dy * dy) / EelRig.Spacing; eelMaxStretch = Math.Max(eelMaxStretch, rr); eelMinStretch = Math.Min(eelMinStretch, rr); } }
-          if (f.Level == "platform" && f.Stage == "wrap" && f.Discharged) for (int i = 0; i < EelRig.Count; i++) eelCoil = Math.Max(eelCoil, (float)Math.Sqrt((rg.X[i] - f.PX) * (rg.X[i] - f.PX) + (rg.Y[i] - f.PY) * (rg.Y[i] - f.PY))); }
-        if (f.Level == "platform") {
-          var rg2 = f.Rig; float ag = EelBoss.Age(f);
-          float MeanR(int from, int to) { float t2 = 0f; for (int i = from; i < to; i++) t2 += (float)Math.Sqrt((rg2.X[i] - f.PX) * (rg2.X[i] - f.PX) + (rg2.Y[i] - f.PY) * (rg2.Y[i] - f.PY)); return t2 / (to - from); }
-          if (f.Stage == "wrap" && ag >= EelBoss.Burst + 0.05f && ag <= EelBoss.Burst + EelBoss.ConstrictFor) {
-            if (eelHeadAt.Item1 == 0f) eelHeadAt = (rg2.HX, rg2.HY); eelHeadDrift = Math.Max(eelHeadDrift, (float)Math.Sqrt((rg2.HX - eelHeadAt.Item1) * (rg2.HX - eelHeadAt.Item1) + (rg2.HY - eelHeadAt.Item2) * (rg2.HY - eelHeadAt.Item2)));
-            if (eelR0 < 0f) eelR0 = MeanR(20, 50); eelR1 = MeanR(20, 50);
-          }
-          if (f.Stage == "release") { eelHeadAt = (0f, 0f); if (eelR0 >= 0f) { eelTailIn = Math.Max(eelTailIn, eelR1 - eelR0); eelR0 = -1f; } }
-          if (f.Stage == "wrap" && f.Discharged && ag > EelBoss.Burst + EelBoss.ConstrictFor + 0.3f) { eelLift = Math.Min(eelLift, rg2.Z[2] - rg2.Z[50]); eelInward = Math.Min(eelInward, MeanR(40, 56) - MeanR(0, 8)); }
-          if (f.Stage == "recover" || f.Stage == "strike" || f.Stage == "release") for (int i = 8; i < EelRig.Count; i++) if ((rg2.HX - rg2.X[i]) * (rg2.HX - rg2.X[i]) + (rg2.HY - rg2.Y[i]) * (rg2.HY - rg2.Y[i]) < 0.45f * 0.45f) eelEscape = Math.Min(eelEscape, rg2.HeadZ);   // whenever the head is on top of its own body, how high is it
-        }
-        log0.AddRange(log.Where(l => l.Contains("coils shock"))); if (f.Stage == "move") moves.Add(f.Chain > 0 ? "smash" : f.Move);
-        log.Clear();
-      }
-      sb.Append("]}");
-    }
-    // --- 1. Level 1: walk the catwalk to the strike platform
-    Build(LabLocks.Depths1); MacroState.Current.OfflineSquads.Clear(); EncounterState.Enemies.Clear();   // the eel fight is alone: no squad (a rat pack now) wanders in
-    var up = TerrainMap.Exits.First(e => e.TargetZoneId == LabLocks.Depths);
-    var plat = EelBoss.Marks(LabLocks.Depths1, '7')[0]; var route = Path((up.X, up.Y), plat);
-    if (route.Count < 4) throw new Exception("no catwalk route to the strike platform");
-    int si = Math.Max(0, route.Count - 16); var startAt = route[si]; p.X = startAt.Item1; p.Y = startAt.Item2; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); p.Hp = p.MaxHp; lastHp = p.Hp;
-    var f1 = EelBoss.SpawnPlatform(LabLocks.Depths1, plat.x - 12f, plat.y + 3f); f1.StageAt = UnityEngine.Time.time;
-    int ri = si; float wrapAge0 = -1f; int lastWraps = 0; var dive = false;
-    BotShoot = true; bool spineLeak = false; int spineWrap = 0, spineHit = 0;
-    Seg(LabLocks.Depths1, f1, t => f1.Stage == "done" && EelBoss.Age(f1) > 2.5f, (t, px, py, d) => {
-      BotX = 0; BotY = 0; BotJump = false; float gx, gy;
-      if (f1.Shocked.Count > 0) eelShockSeen = true;   // 2026-11-16: the fight's own record of a touched coil (the log line alone was lost when a rat pack was in the world)
-      if (f1.Sump != null) {                                                                         // the view's spine: nothing out of the water while it lurks, a coil out while it wraps, and the coil can be shot
-        if ((f1.Stage == "lurk" || f1.Stage == "wind") && f1.Sump.BodyOut) spineLeak = true;
-        if (f1.Stage == "wrap" && f1.Sump.BodyOut) { spineWrap++; var hs = f1.Sump.Z.Select((z, i) => (z, i)).First(q => q.z > EelSump.Surface).i; if (EelSump.BodyUnder(f1.Sump.X[hs], f1.Sump.Y[hs] - f1.Sump.Z[hs], out var bu, out _, out _) && EelBoss.Is(bu)) spineHit++; }
-      }
-      if (f1.Stage == "wrap" || f1.Stage == "release" || f1.Stage == "strike" || f1.Stage == "recover" || f1.Stage == "wind") {
-        float cxp = plat.x + 0.5f, cyp = plat.y + 0.5f; float dd = (float)Math.Sqrt((px - cxp) * (px - cxp) + (py - cyp) * (py - cyp));
-        var away = route[Math.Max(0, route.Count - 6)]; float ax = away.Item1 + 0.5f - cxp, ay = away.Item2 + 0.5f - cyp, al = (float)Math.Sqrt(ax * ax + ay * ay) + 0.001f;
-        if (f1.Stage == "wrap" && f1.Wraps == 1 && EelBoss.Age(f1) > 1.2f && f1.Shocked.Count == 0) { BotX = ax / al; BotY = ay / al; }              // wrap 1: try to walk out - and touch the coils
-        else if (f1.Stage == "wrap" && f1.Wraps >= 2 && EelBoss.Age(f1) > 2.0f) { BotX = ax / al; BotY = ay / al; BotJump = dd < 3.6f; }       // wrap 2: dive out through them
-        else if (f1.Stage == "strike" || f1.Stage == "release") { var z = f1.Zones.FirstOrDefault(); if (z != null) { float zx = px - z.X, zy = py - z.Y, zl = (float)Math.Sqrt(zx * zx + zy * zy) + 0.001f; if (zl < z.R + 1.2f) { BotX = zx / zl; BotY = zy / zl; BotJump = EelBoss.Age(f1) > 0.3f && zl < z.R + 0.4f; } } }
-        else if (dd > 0.8f && f1.Stage != "wrap") { BotX = (cxp - px) / dd; BotY = (cyp - py) / dd; }
-      } else {
-        var tgt = route[Math.Min(route.Count - 1, ri)]; gx = tgt.Item1 + 0.5f; gy = tgt.Item2 + 0.5f; float dx = gx - px, dy = gy - py, dl = (float)Math.Sqrt(dx * dx + dy * dy);
-        if (dl < 0.5f && ri < route.Count - 1) ri++; else if (dl > 0.001f) { BotX = dx / dl; BotY = dy / dl; }
-      }
-    }, 60f, true);
-    // (the Sump fight has its own dump and checks: EelSumpFrames / EelSumpChecks)
-    sb.Append("],\"hits\":" + hits + ",\"dives\":" + dives + "}");
-    System.IO.File.WriteAllText(path, sb.ToString()); GameLog.Target = null;
-    EelRun = (f1.Wraps, f1.Unit.Hp, false, false, false, Math.Max(log0.Count(l => l.Contains("coils shock")), eelShockSeen ? 1 : 0), 0);
-    Check(!spineLeak && spineWrap > 20 && spineHit == spineWrap, $"Eel Levels 1-2: the platform form has a view spine - nothing above the water while it lurks, a coil above it while it wraps ({spineWrap} ticks), and the crosshair finds it ({spineHit})");
-    { EelBoss.Reset(); EelBoss.OnEnterZone(LabLocks.Depths2); var e2 = EelBoss.Current; bool spawned = e2 != null && e2.Level == "platform" && e2.Sump != null && !EelBoss.Is(null);
-      var keys = MacroState.Current.Keys; keys.Add("depths_drain2"); EelBoss.Reset(); EelBoss.OnEnterZone(LabLocks.Depths2); bool drained = EelBoss.Current == null; keys.Remove("depths_drain2"); EelBoss.Reset();
-      Check(spawned && drained, $"Eel Levels 1-2: it is there when you enter the level ({spawned}) and gone once that level's pump has run ({drained})");
-    }
-    Console.WriteLine($"eel platform fight: {k * dt:0.0} s, hits on the bot {hits}, dives {dives}, wraps {f1.Wraps}");
-  }
-  static bool eelShockSeen; static float BotX, BotY; static bool BotJump, BotShoot; static (int wraps, int hp1, bool gone, bool ejected, bool flag, int shocks, int moves) EelRun;
-  static (float, float) eelHeadAt; static float eelHeadDrift, eelR0 = -1f, eelR1, eelTailIn = -9f, eelLift = 9f, eelInward = 9f, eelEscape = 99f; static float eelMaxStretch, eelMinStretch = 9f, eelCoil; static readonly List<string> log0 = new List<string>(); static readonly HashSet<string> moves = new HashSet<string>();
-  // The rope's own physics (EelRig), on a bare rig: it bunches up when told to, stretches back past normal, and keeps its momentum when the head stops.
-  static void EelRigChecks() {
-    float NeckMean(EelRig r) { float t = 0f; for (int i = 0; i < 18; i++) { float ax = i == 0 ? r.HX : r.X[i - 1], ay = i == 0 ? r.HY : r.Y[i - 1]; t += (float)Math.Sqrt((r.X[i] - ax) * (r.X[i] - ax) + (r.Y[i] - ay) * (r.Y[i] - ay)); } return t / 18f / EelRig.Spacing; }
-    const float dt = 1f / 30f; var rig = new EelRig(); rig.Place(0f, 0f, 1f, 0f);
-    for (int i = 0; i < 20; i++) rig.Step(dt, 0f, 0f);
-    Check(Math.Abs(NeckMean(rig) - 1f) < 0.05f, $"EelRig: at rest the neck sits at the normal spacing ({NeckMean(rig):0.00})");
-    rig.SpacingTarget = 0.45f; for (int i = 0; i < 18; i++) rig.Step(dt, 0f, 0f);               // the 0.6 s anticipation
-    float squeezed = NeckMean(rig); Check(squeezed < 0.7f, $"EelRig: during the anticipation the neck bunches up ({squeezed:0.00} x normal)");
-    rig.SpacingTarget = 1.22f; float peak = 0f; for (int i = 0; i < 12; i++) { rig.Step(dt, 0f, 0f); peak = Math.Max(peak, NeckMean(rig)); }   // the strike
-    Check(peak > 1.05f, $"EelRig: on the strike it stretches past normal ({peak:0.00} x normal)");
-    rig.SpacingTarget = 1f; for (int i = 0; i < 60; i++) rig.Step(dt, 0f, 0f); Check(Math.Abs(NeckMean(rig) - 1f) < 0.06f, $"EelRig: and settles back ({NeckMean(rig):0.00})");
-    // inertia: the head runs 8 tiles left at 8 tiles/s and stops dead; the body must lag while it runs and keep moving after the head has stopped, the tail later than the neck
-    rig = new EelRig(); rig.Place(0f, 0f, 1f, 0f); for (int i = 0; i < 20; i++) rig.Step(dt, 0f, 0f);
-    int near = 6, far = 38; float lagFar = 0f, lastX = 0f; var px = new float[EelRig.Count]; for (int i = 0; i < EelRig.Count; i++) px[i] = rig.X[i];
-    float peakNearT = -1f, peakFarT = -1f, peakNear = 0f, peakFar = 0f, movingAfter = 0f; float hx = 0f;
-    for (int k = 0; k < 90; k++) {
-      float t = k * dt; if (k < 30) hx -= 8f * dt; rig.Step(dt, hx, 0f);
-      float vn = Math.Abs(rig.X[near] - px[near]) / dt, vf = Math.Abs(rig.X[far] - px[far]) / dt; for (int i = 0; i < EelRig.Count; i++) px[i] = rig.X[i];
-      if (k >= 30) { if (vn > peakNear) { peakNear = vn; peakNearT = t; } if (vf > peakFar) { peakFar = vf; peakFarT = t; } if (k >= 36 && vf > 0.3f) movingAfter += dt; }
-      if (k == 29) lagFar = Math.Abs(rig.X[far] - rig.X[0]) ;
-    }
-    Check(peakFarT > peakNearT, $"EelRig: after the head stops the tail's momentum peaks later than the neck's (neck {peakNearT:0.00} s, tail {peakFarT:0.00} s)");
-    Console.WriteLine($"  eel rope: bunched to {squeezed:0.00}x, stretched to {peak:0.00}x, tail peak {peakFar:0.0} t/s at {peakFarT:0.00} s vs neck {peakNear:0.0} t/s at {peakNearT:0.00} s, tail still moving {movingAfter:0.00} s");
-    Check(movingAfter > 0.08f, $"EelRig: the tail is still moving 0.2 s after the head stopped ({movingAfter:0.00} s of it)");
-  }
-  // ---------------------------------------------------------------- the Sump fight on the real map (EelSump): one scenario per move, and the frame dump for Tools/render/eel_real_clip.py
-  class SumpStats { public List<EelSump.Ev> Ev = new List<EelSump.Ev>(); public float MaxCross; public int FloodPeak, FloodEnd, Moves; public float EndT; public HashSet<string> Seen = new HashSet<string>(); public EelBoss.Fight F; public int DeepStart, DeepEnd; public float MinPlayerHp = 99999; }
-  static Player SP1, SP2;
-  static void SumpPlace(Player p, float x, float y) { p.X = (int)Math.Floor(x); p.Y = (int)Math.Floor(y); Rt.SetOffset(p, x - p.X - 0.5f, y - p.Y - 0.5f); }
-  static EelBoss.Fight SumpStart(bool two, int phase) {
-    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.StoryFlags.Clear(); MacroState.Current.Keys.Clear(); EelBoss.Reset();
-    string z = LabLocks.Depths3; MacroState.Current.PersistedZoneTerrain.Remove(z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); EncounterState.Enemies.Clear();
-    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f;
-    SP1 = p; p.HealPermanent(100000); p.Hp = p.MaxHp; SP2 = null; if (two) { SP2 = Player.Join(); SP2.HealPermanent(100000); SP2.Hp = SP2.MaxHp; }
-    var f = EelBoss.SpawnSump(z); f.Unit.IsAggroed = true; f.Started = true; f.Phase = phase; f.Enraged = phase >= 2; EelBoss.GoStage(f, "idle"); f.Next = UnityEngine.Time.time; return f;
-  }
-  static int DeepCount() { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == TileType.Difficult && t.Look == "deepwater") n++; } return n; }
-  static void SumpTick(EelBoss.Fight f, SumpStats st, float dt) {
-    UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; EelBoss.Tick(dt);
-    var s = f.Sump; st.Ev.AddRange(s.Events);
-    for (int i = 0; i + 1 < EelSump.N; i++) {                                             // every crossing of the water's surface must be at a pool's centre (Yan: it always comes up and goes down the middle)
-      float a = s.Z[i] - EelSump.Surface, b = s.Z[i + 1] - EelSump.Surface; if ((a > 0f) == (b > 0f)) continue;
-      float u = a / (a - b); if (Math.Abs(s.X[i + 1] - s.X[i]) + Math.Abs(s.Y[i + 1] - s.Y[i]) > 2f) u = Math.Abs(a) < Math.Abs(b) ? 0f : 1f; float cx = s.X[i] + (s.X[i + 1] - s.X[i]) * u, cy = s.Y[i] + (s.Y[i + 1] - s.Y[i]) * u; float best = 99f;   // a jump to the hidden part of the body (another pool) is not drawn: the crossing is the sample nearest the surface
-      foreach (var q in s.Pools) best = Math.Min(best, (float)Math.Sqrt((cx - q.X) * (cx - q.X) + (cy - q.Y) * (cy - q.Y))); if (best > 1.0f && Environment.GetEnvironmentVariable("EELDBG") != null) Console.WriteLine($"   DBG cross {best:0.0} at ({cx:0.0},{cy:0.0}) i={i} z={s.Z[i]:0.00}->{s.Z[i + 1]:0.00} move={f.Move} age={(UnityEngine.Time.time - f.StageAt) * EelSump.Speed:0.00}"); if (best > 1.0f && Environment.GetEnvironmentVariable("EELDBG") != null) { var sb2 = new System.Text.StringBuilder("      "); for (int k = Math.Max(0, i - 5); k < Math.Min(EelSump.N, i + 6); k++) sb2.Append($"[{k}:{s.X[k]:0.0},{s.Y[k]:0.0},{s.Z[k]:0.00}] "); Console.WriteLine(sb2 + " tailpool=" + s.P1?.Name + " snared=" + (s.Snared != null)); } st.MaxCross = Math.Max(st.MaxCross, best);
-    }
-    st.FloodPeak = Math.Max(st.FloodPeak, s.Flooded); if (f.Move != null) { st.Seen.Add(f.Move); }
-    foreach (var pl in Player.All) { st.MinPlayerHp = Math.Min(st.MinPlayerHp, pl.Hp); if (pl.Hp < pl.MaxHp / 3) { pl.Hp = pl.MaxHp; Body.Reset(); } }
-    UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt;
-  }
-  static SumpStats SumpRun(bool two, int phase, string queue, Action<EelBoss.Fight> setup, Action<EelBoss.Fight, float> each, float maxT) {
-    var f = SumpStart(two, phase); var st = new SumpStats { F = f }; if (queue != null) f.Sump.Queue.Add(queue); setup?.Invoke(f); st.DeepStart = DeepCount();
-    const float dt = 1f / 30f; bool moved = false; float t0 = UnityEngine.Time.time;
-    for (float t = 0f; t < maxT; t += dt) {
-      each?.Invoke(f, t); SumpTick(f, st, dt); if (f.Stage == "move") moved = true;
-      if (moved && f.Stage == "idle") { st.EndT = t; break; }
-    }
-    st.FloodEnd = f.Sump.Flooded; st.DeepEnd = DeepCount(); Console.WriteLine($"  eel sump {queue}: over in {st.EndT:0.0} s, worst surface crossing {st.MaxCross:0.00} tiles from a pool's centre"); return st;
-  }
-  static int Hits(SumpStats st, int who, int dmg = -1) => st.Ev.Count(e => e.Kind == "hit" && e.Who == who && (dmg < 0 || e.Dmg == dmg));
-  static void EelSumpChecks() {
-    float cross = 0f; string cell;
-    // COMBO: a head strike out of the pool nearest one player, a tail sweep round a far pool through the other
-    var st = SumpRun(true, 0, "combo", f => { SumpPlace(SP1, 20.5f, 20.0f); SumpPlace(SP2, 41.0f, 22.0f); }, null, 14f); cross = Math.Max(cross, st.MaxCross);
-    Check(st.Moves >= 0 && st.EndT > 3f && st.Ev.Count(e => e.Kind == "impact") >= 2 && Hits(st, 0) >= 1 && Hits(st, 1) >= 1, $"EelSump combo: a head slam and a tail slam land and both players are hit (impacts {st.Ev.Count(e => e.Kind == "impact")}, hits {Hits(st, 0)}/{Hits(st, 1)}, over {st.EndT:0.0} s)");
-    // ARCH: crashes down the big pool's centre; the shockwave hits whoever is near it, not the far player
-    st = SumpRun(true, 0, "arch:east", f => { SumpPlace(SP1, 30.5f, 30.5f); SumpPlace(SP2, 12.0f, 12.0f); }, null, 14f); cross = Math.Max(cross, st.MaxCross);
-    var imp = st.Ev.FirstOrDefault(e => e.Kind == "impact" && e.Water && e.Power >= 2f);
-    var big = ((EelBoss.Current).Sump.Big); var near = Ballistics.Pos(SP1); var far = Ballistics.Pos(SP2);
-    float dBefore = (float)Math.Sqrt((30.5f - big.X) * (30.5f - big.X) + (30.5f - big.Y) * (30.5f - big.Y)), dAfter = (float)Math.Sqrt((near.x - big.X) * (near.x - big.X) + (near.y - big.Y) * (near.y - big.Y));
-    Check(imp != null && Math.Abs(imp.X - 30.5f) < 0.8f && Math.Abs(imp.Y - 24.5f) < 0.8f && Hits(st, 0) == 0 && Hits(st, 1) == 0 && dAfter > dBefore + 0.8f && Math.Abs(far.x - 12.0f) < 0.2f && Math.Abs(far.y - 12.0f) < 0.2f, $"EelSump arch: it crashes into the big pool's centre ({(imp == null ? "none" : imp.X.ToString("0.0") + "," + imp.Y.ToString("0.0"))}), the water shoves the near player back ({dBefore:0.0} -> {dAfter:0.0} tiles from the pool) with no damage and leaves the far one alone ({Hits(st, 0)}/{Hits(st, 1)} hits)");
-    // ARCH, a player between the big pool and the north one: the shove carries him into it, the tail throws him out (no damage but the crash)
-    st = SumpRun(true, 0, "arch:east", f => { SumpPlace(SP1, 30.5f, 19.0f); SumpPlace(SP2, 12.0f, 12.0f); }, null, 14f); cross = Math.Max(cross, st.MaxCross);
-    Check(Hits(st, 0, 120) == 1 && Hits(st, 0, 420) == 1 && Hits(st, 1) == 0 && Math.Abs(Ballistics.Pos(SP1).x - 30.5f) < 0.3f && Math.Abs(Ballistics.Pos(SP1).y - 19.0f) < 0.3f, $"EelSump arch: pushed into the north pool he is pulled under for 120, a second after the dive the tail throws him out and he crashes where he stood for 420 (ends at {Ballistics.Pos(SP1).x:0.0},{Ballistics.Pos(SP1).y:0.0}; {Hits(st, 0, 120)} pulled, {Hits(st, 0, 420)} crash, other player {Hits(st, 1)})");
-    // DASH: out of the west pool, an S across the arena, into the east one: a player on the path is flung, one off it is not
-    {
-      var f0 = SumpStart(true, 0); var pw = f0.Sump.Pools.First(q => q.Name == "west"); var pe = f0.Sump.Pools.First(q => q.Name == "east"); var onp = EelSump.Dash(pw, pe).At(19f);
-      st = SumpRun(true, 0, "dash:west>east", f => { SumpPlace(SP1, onp.x, onp.y); SumpPlace(SP2, 30.5f, 10.5f); }, null, 14f); cross = Math.Max(cross, st.MaxCross);
-      Check(Hits(st, 0) == 0 && Hits(st, 1) == 0, $"EelSump dash: the body itself no longer hurts, even a player on its path ({Hits(st, 0)}/{Hits(st, 1)} hits)");
-    }
-    // SNARE (launch): the tail out of one pool catches him, drags him down it, a DIFFERENT pool throws him up; he crashes
-    st = SumpRun(false, 2, "snare:launch", f => SumpPlace(SP1, 36.0f, 20.0f), null, 16f); cross = Math.Max(cross, st.MaxCross);
-    var wat = st.Ev.Where(e => e.Kind == "impact" && e.Water).Select(e => ((int)Math.Round(e.X * 2), (int)Math.Round(e.Y * 2))).Distinct().Count(); var crash = st.Ev.FirstOrDefault(e => e.Kind == "impact" && e.Power >= 1.3f && !e.Water);
-    Check(Hits(st, 0, 420) == 1 && wat >= 2 && crash != null, $"EelSump snare (launch): caught, dragged under one pool, thrown out of another, crashes for 420 (water splashes at {wat} different spots, crash {(crash != null)})");
-    // SNARE (hurl): thrown at the other player: both take it
-    st = SumpRun(true, 2, "snare:hurl", f => { SumpPlace(SP1, 36.0f, 20.0f); SumpPlace(SP2, 22.0f, 22.0f); }, null, 16f); cross = Math.Max(cross, st.MaxCross);
-    Check(st.Ev.Any(e => e.Kind == "hit" && e.Dmg == 260 && e.Text == "hurled") && st.Ev.Any(e => e.Kind == "hit" && e.Dmg == 210), "EelSump snare (hurl): the snared player is thrown at the other one and both are hurt");
-    // SNARE: shoot the tail while it drags: it lets go, the thrower never comes, the tail goes down
-    st = SumpRun(false, 2, "snare:launch", f => SumpPlace(SP1, 36.0f, 20.0f), (f, t) => { if (t > 3.6f && f.Sump.Tail.Hp > 1 && f.Sump.TailOut) { f.Sump.Tail.Hp = Math.Max(1, f.Sump.Tail.Hp - 2900); Boss.OnDamaged(f.Sump.Tail); } }, 16f); cross = Math.Max(cross, st.MaxCross);
-    Check(st.F.Sump.TailBroken && Hits(st, 0, 420) == 0 && st.EndT > 0f && st.EndT < 12f, $"EelSump snare: shooting the tail makes it let go (broken {st.F.Sump.TailBroken}, no throw {Hits(st, 0, 420) == 0}, over in {st.EndT:0.0} s)");
-    // FLOOD: the floor turns to deep water, then comes back; it bursts out under the player standing in it
-    st = SumpRun(false, 2, "flood", f => SumpPlace(SP1, 42.5f, 26.0f), null, 16f); cross = Math.Max(cross, st.MaxCross);
-    Check(st.FloodPeak >= 400 && st.FloodEnd == 0 && st.DeepEnd == st.DeepStart && Hits(st, 0, 380) == 1, $"EelSump flood: {st.FloodPeak} tiles go under, all {st.DeepStart} deep tiles are back to {st.DeepEnd} afterwards, and it bursts out under him ({Hits(st, 0)})");
-    // REVEAL then DEATH: it swallows the body, fights, then brings it back up and goes down the big pool
-    {
-      var f = SumpStart(false, 0); EelBoss.GoStage(f, "hidden"); var sst = new SumpStats { F = f }; const float dt = 1f / 30f; f.Unit.Hp -= 5; Boss.OnDamaged(f.Unit);
-      for (float t = 0f; t < 25f && f.Stage != "idle"; t += dt) SumpTick(f, sst, dt);
-      bool swallowed = f.Swallowed && !EncounterState.Enemies.Contains(f.Body); f.Sump.Dying = true; f.Next = UnityEngine.Time.time; var tf = f.Unit;
-      for (float t = 0f; t < 10f && !f.Gone; t += dt) SumpTick(f, sst, dt); cross = Math.Max(cross, sst.MaxCross);
-      { var bi = f.Body.Inventory.Items; var parts = bi.Where(i => i.Type == "mutantPart" && i.Id.StartsWith("eel_part_")).ToList(); int value = parts.Sum(i => (i.Price ?? 0) * i.Qty);
-        Check(bi.Any(i => i.Id == EelBoss.VaultKeyId && i.Type == "key") && parts.Count == 3 && parts.All(i => (i.Price ?? 0) >= 900) && value >= 6000 && f.Body.EquippedArmor != null, $"EelSump: the body it brings up carries the Sealed Vault key, three kinds of eel parts worth {value} RU in all (a tier-3 mutant part is 400-600), and his tier-4 suit"); }
-      Check(swallowed && f.Gone && f.Ejected && EncounterState.Enemies.Contains(f.Body) && Story.Has(EelBoss.Fled), $"EelSump: it swallows the body on the slab, and at the end brings it back up and goes down the big pool (swallowed {swallowed}, gone {f.Gone}, ejected {f.Ejected})");
-    }
-    // TARGETING: nothing lands on the head or the tail while they are under the water; shots land while they are out
-    {
-      var f = SumpStart(true, 0); var sst = new SumpStats { F = f }; const float dt = 1f / 30f; SumpPlace(SP1, 20.5f, 20.0f); SumpPlace(SP2, 41.0f, 22.0f); SumpTick(f, sst, dt); int before = f.Unit.Hp; f.Unit.Hp -= 1000; Boss.OnDamaged(f.Unit);
-      bool shed = f.Unit.Hp == before; f.Sump.Queue.Add("combo"); bool headLanded = false, tailLanded = false;
-      for (float t = 0f; t < 8f; t += dt) {
-        SumpTick(f, sst, dt);
-        if (!headLanded && f.Sump.HeadOut && f.Stage == "move") { int h = f.Unit.Hp; f.Unit.Hp -= 500; Boss.OnDamaged(f.Unit); headLanded = f.Unit.Hp == h - 500; }
-        if (!tailLanded && f.Sump.TailOut && f.Stage == "move") { int h = f.Sump.Tail.Hp; f.Sump.Tail.Hp -= 300; Boss.OnDamaged(f.Sump.Tail); tailLanded = f.Sump.Tail.Hp == h - 300; }
-      }
-      Check(shed && headLanded && tailLanded, $"EelSump: shots do nothing while it is under the water (shed {shed}) and land on the head ({headLanded}) and the tail ({tailLanded}) while they are out");
-    }
-    // HITBOX (Yan, 2026-11-06): the whole body that is out of the water can be shot, the head part is "Head" (it takes the bonus), the rest is "Body"; the eel's two base units are no hitbox
-    {
-      int mhp0 = 0, mhp1 = 0; ICombatant meleeU = null;
-      bool did = false; string pBody = null, pHead = null; ICombatant uBody = null, uHead = null; int bodyIdx = -1; bool under = false; ICombatant uUnder = null; float fxOk = 99f; bool baseUnitMiss = false;
-      SumpRun(true, 2, "dash:west>east", f => { SumpPlace(SP1, 30.5f, 28.5f); SumpPlace(SP2, 41.0f, 22.0f); }, (f, tt) => {
-        var s = f.Sump; if (did || s.Z[0] < 0.3f) return;
-        int a = -1; for (int i = 14; i < 100; i++) if (s.Z[i] > 0.1f && s.Z[i] <= 2.0f) { a = i; break; }
-        if (a < 0) return; did = true; bodyIdx = a;
-        var (px, py) = Ballistics.Pos(SP1);
-        Func<int, bool, Ballistics.Hit> shot = (i, air) => { float dx = s.X[i] - px, dy = s.Y[i] - py, l = (float)Math.Sqrt(dx * dx + dy * dy); return Ballistics.Trace(SP1, px, py, dx / l, dy / l, l + 3f, 0.45f, Gunplay.Targets(SP1), air); };
-        var hb = shot(a, false); uBody = hb.Unit; pBody = hb.Part;
-        var hh = shot(2, true); uHead = hh.Unit; pHead = hh.Part;
-        under = EelSump.BodyUnder(s.X[a], s.Y[a] - s.Z[a], out uUnder, out float bx, out float by); fxOk = (float)Math.Sqrt((bx - s.X[a]) * (bx - s.X[a]) + (by - s.Y[a]) * (by - s.Y[a]));
-        var u0 = f.Unit; float ox = s.X[0], oy = s.Y[0]; s.X[0] = 0f; s.Y[0] = 0f;
-        baseUnitMiss = Ballistics.Trace(SP1, px, py, 0f, -1f, 1f, 0.45f, Gunplay.Targets(SP1)).Unit == null; s.X[0] = ox; s.Y[0] = oy;   // (nothing at the head's ground spot but air: the units themselves are not hit boxes)
-        // melee: a swing from beside a low part of the body (far from the base units in the pools' centres) cuts it
-        Melee.Reset(); Melee.Now = 0f; SP1.EquipWeapon("melee", "TacticalHatchet"); SumpPlace(SP1, s.X[a] - 1.5f, s.Y[a]);
-        mhp0 = f.Unit.Hp + f.Sump.Tail.Hp; var mu = Melee.Swing(SP1, SP1.EquippedWeapon, 1f, 0f, 0.45f); mhp1 = f.Unit.Hp + f.Sump.Tail.Hp; meleeU = mu;
-      }, 45f);
-      Check(did && uBody != null && EelBoss.Is(uBody) && pBody != null && (pBody == "Body" || pBody == "Head") && uHead != null && EelBoss.Is(uHead) && pHead == "Head" && under && EelBoss.Is(uUnder) && fxOk < 0.6f,
-        $"EelSump hitbox: a round at a low part of the body (spine sample {bodyIdx}) lands on the eel (part {pBody}), one at the head is a Head hit ({pHead}), the crosshair finds the part ({under}, {fxOk:0.00} tiles off)");
-      Check(EelSump.HeadBonus > 1f && EelSump.IsEelHead(uHead, "Head") && !EelSump.IsEelHead(uBody, "Body"), "EelSump hitbox: only the head part takes the extra damage");
-      Check(did && meleeU != null && EelBoss.Is(meleeU) && mhp1 < mhp0, $"EelSump hitbox: a melee swing from beside a low part of the body cuts it ({mhp0} -> {mhp1})");
-      // the reward and the gate
-      {
-        Check(!EelBoss.BlocksPump(null) && !EelBoss.BlocksPump("alpha_drain"), "Eel gate: an ordinary pump is never blocked by the eel"); }
-    }
-    // STORM (phase 3): the arena floods, it rears up and charges ~4 s with sparks, then every water tile is electric (a dry patch is safe), then it BITES: a parry + mash slams its head down and stuns it,
-    // no parry (or no mash) and the jaws close and throw the player, a dive or a step away makes it miss
-    {
-      Func<string, Action<EelBoss.Fight, float>, SumpStats> storm = (what, each) => SumpRun(true, 2, "storm", f => { SumpPlace(SP1, 22.5f, 20.5f); SumpPlace(SP2, 41.0f, 22.0f); f.Sump.ForcedVictim = SP1; }, each, 45f);
-      Action<EelBoss.Fight> press = f => { Rt.Of(SP1).GrabAt = UnityEngine.Time.time; };
-      // a) parry bare-handed, mash: the jaws shut, the head slams, it is stunned
-      float stunStart = -1f, stunEnd = -1f; int hp0 = 0, hp1 = 0; float maxJump = 0f, shiftMag = -1f, lungeEndX = -99f, grabHeadX = -99f, slumpHeadX = -99f, smashHeadX = -99f; (float, float, float)? lastHead = null; string lastBite = null;
-      var st1 = storm("parry", (f, tt) => {
-        var s = f.Sump; if (hp0 == 0) hp0 = f.Unit.Hp;
-        if (s.Bite != null) { var hd = (s.X[0], s.Y[0], s.Z[0]); if (lastHead.HasValue && s.Bite != "lunge" && s.Bite != "smash" && lastBite != "lunge" && lastBite != "smash") maxJump = Math.Max(maxJump, (float)Math.Sqrt(Math.Pow(hd.Item1 - lastHead.Value.Item1, 2) + Math.Pow(hd.Item2 - lastHead.Value.Item2, 2) + Math.Pow(hd.Item3 - lastHead.Value.Item3, 2))); lastHead = hd; lastBite = s.Bite;
-          if (s.Bite == "grapple" && shiftMag < 0f) { shiftMag = (float)Math.Sqrt(s.GrabShift.sx * s.GrabShift.sx + s.GrabShift.sy * s.GrabShift.sy); lungeEndX = s.BiteEnd.x; }
-          if (s.Bite == "smash") smashHeadX = s.X[0]; if (s.Bite == "slump" && slumpHeadX < -90f) slumpHeadX = s.X[0]; }
-        if (s.Bite == "lunge") press(f);
-        if (s.Bite == "grapple") EelSump.GrappleInput(SP1);
-        if (s.Bite == "slump" && stunStart < 0f) { stunStart = UnityEngine.Time.time; hp1 = f.Unit.Hp; }
-        if (stunStart >= 0f && stunEnd < 0f && s.Bite != "slump") stunEnd = UnityEngine.Time.time;
-      });
-      Check(maxJump < 0.9f, $"EelSump bite: the head never teleports (the biggest step between two frames outside the lunge and the slam: {maxJump:0.00} tiles)");
-      Check(shiftMag >= 0f && shiftMag < 0.8f && Math.Abs(lungeEndX - (22.5f + (lungeEndX > 22.5f ? 3.4f : -3.4f))) < 0.4f, $"EelSump bite: the lunge ends beside him (anchor {lungeEndX:0.0}), so the parry only nudges it ({shiftMag:0.00} tiles)");
-      Check(Math.Abs(slumpHeadX - smashHeadX) < 0.7f, $"EelSump bite: after the slam the head stays where it landed ({smashHeadX:0.0} -> {slumpHeadX:0.0})");
-      cross = Math.Max(cross, st1.MaxCross); var sparks = st1.Ev.Count(e => e.Kind == "spark");
-      Check(Hits(st1, 0) == 0 && Hits(st1, 1, 450) == 1 && sparks >= 15 && st1.Ev.Any(e => e.Kind == "storm") && st1.Ev.Any(e => e.Kind == "parry") && st1.Ev.Any(e => e.Kind == "slam") && st1.FloodPeak > 100 && st1.FloodEnd == 0 && st1.F.Sump.Wet.Contains((41, 22)) && !st1.F.Sump.Wet.Contains((22, 20)),
-        $"EelSump storm: floods (peak {st1.FloodPeak}, {st1.FloodEnd} left), {sparks} sparks, the burst shocks the one in the water ({Hits(st1, 1, 450)}) and spares the one on the dry patch, the parried bite ends in a slam ({Hits(st1, 0)} hits on him)");
-      Check(stunStart > 0f && stunEnd - stunStart >= 3.9f && stunEnd - stunStart < 4.3f && hp0 - hp1 >= 1800, $"EelSump bite: the slam costs it {hp0 - hp1} HP and stuns it {stunEnd - stunStart:0.0} s (4 s, then it wakes)");
-      // b) no parry: the jaws close (200) and throw him (crash 420)
-      var st2 = storm("nobite", null);
-      Check(Hits(st2, 0, 200) == 1 && Hits(st2, 0, 420) == 1 && !st2.Ev.Any(e => e.Kind == "parry"), $"EelSump bite: never parried, the jaws close for 200 and he is thrown (crash 420): {Hits(st2, 0, 200)}/{Hits(st2, 0, 420)}");
-      // c) parry but no mash: the scene times out and the bite lands
-      var st3 = storm("nomash", (f, tt) => { if (f.Sump.Bite == "lunge") press(f); });
-      Check(st3.Ev.Any(e => e.Kind == "parry") && !st3.Ev.Any(e => e.Kind == "slam") && Hits(st3, 0, 200) == 1 && Hits(st3, 0, 420) == 1, $"EelSump bite: parried but not mashed, the bite lands after the scene ({Hits(st3, 0, 200)}/{Hits(st3, 0, 420)})");
-      // d) he steps away from where it locked: it misses
-      var st4 = storm("miss", (f, tt) => { if (f.Sump.Bite == "lunge") SumpPlace(SP1, 22.5f, 27.5f); });
-      Check(Hits(st4, 0) == 0 && !st4.Ev.Any(e => e.Kind == "parry"), $"EelSump bite: a player who steps away is missed ({Hits(st4, 0)} hits)");
-      cross = Math.Max(cross, Math.Max(st2.MaxCross, Math.Max(st3.MaxCross, st4.MaxCross)));
-      // d2) pressed at the CUE (the head fully reared back and trembling, the white glint ~0.9 s before the bite lands), not during the lunge: that is the moment it tells him, so it parries (Yan: "the parry does not work")
-      bool cued = false; int floodTiles = 0, floodPassable = 0, floodLocked = 0;
-      var st4b = storm("cue", (f, tt) => { var s = f.Sump; if (floodTiles == 0 && s.Flip.Count > 300) { foreach (var t in s.Flip) { floodTiles++; if (TerrainMap.CanEnterTile(t.Item1, t.Item2)) floodPassable++; if (TerrainMap.GetTile(t.Item1, t.Item2).Look == "deepwater") floodLocked++; } } if (!cued && s.Bite == "cock" && s.GlintSnd) { cued = true; press(f); } if (s.Bite == "grapple") EelSump.GrappleInput(SP1); });
-      Check(st4b.Ev.Any(e => e.Kind == "glint") && st4b.Ev.Any(e => e.Kind == "parry") && st4b.Ev.Any(e => e.Kind == "slam") && Hits(st4b, 0) == 0, $"EelSump bite: a press at the glint (the cue: the head reared back and trembling, a white glint; glint {st4b.Ev.Any(e => e.Kind == "glint")}) parries the bite and the mash wins ({Hits(st4b, 0)} hits on him)");
-      Check(floodTiles > 300 && floodPassable == floodTiles && floodLocked == 0, $"EelSump flood: the flooded floor stays passable (a player caught in it can wade out): {floodPassable}/{floodTiles} flooded tiles enterable, {floodLocked} locked");
-      // d3) pressing long BEFORE the cue does nothing
-      bool early = false;
-      var st4c = storm("early", (f, tt) => { var s = f.Sump; if (!early && s.Bite == "open" && s.BiteCur == null && s.Mouth >= 0f && s.Mouth < 0.2f) { early = true; press(f); } });
-      Check(!st4c.Ev.Any(e => e.Kind == "parry") && Hits(st4c, 0, 200) == 1, $"EelSump bite: a press as the mouth starts opening (long before the cue) does not parry ({Hits(st4c, 0, 200)} bites landed)");
-      // e) the struggle is real: 2 presses a second is not enough (the eel pushes the jaws back open), 8 a second wins; each press shuts the mouth a little
-      int lastSlow = -1, lastFast = -1; float mStart = -9f, mAfter5 = -9f;
-      var st5 = storm("slow", (f, tt) => { var s = f.Sump; if (s.Bite == "lunge") press(f); int k = (int)(UnityEngine.Time.unscaledTime * 2f); if (s.Bite == "grapple" && k != lastSlow) { lastSlow = k; EelSump.GrappleInput(SP1); } });
-      Check(st5.Ev.Any(e => e.Kind == "parry") && !st5.Ev.Any(e => e.Kind == "slam") && Hits(st5, 0, 200) == 1, $"EelSump struggle: 2 presses a second loses the fight, the bite lands ({Hits(st5, 0, 200)})");
-      var st6 = storm("fast", (f, tt) => { var s = f.Sump; if (s.Bite == "lunge") press(f); int k = (int)(UnityEngine.Time.unscaledTime * 8f); if (s.Bite == "grapple") { if (mStart < -1f) mStart = s.Mouth; if (k != lastFast) { lastFast = k; EelSump.GrappleInput(SP1); if (s.Mash == 15) mAfter5 = s.Mouth; } } });
-      Check(st6.Ev.Any(e => e.Kind == "slam") && Hits(st6, 0) == 0 && mStart > 1.3f && mAfter5 >= 0f && mAfter5 < mStart - 0.4f, $"EelSump struggle: 8 presses a second wins, and the mouth closes with the presses (wide {mStart:0.0} -> {mAfter5:0.0} after 15)");
-      cross = Math.Max(cross, Math.Max(st5.MaxCross, st6.MaxCross));
-    }
-    // PHASES: above 75% HP it only uses the first three moves; from 75% the snare and the flood join in, the first flood being the forced transition
-    {
-      var seen0 = new HashSet<string>(); var seen2 = new HashSet<string>(); foreach (int ph in new[] { 0, 1 }) {
-        var f = SumpStart(true, ph); var sst = new SumpStats { F = f }; const float dt = 1f / 30f; SumpPlace(SP1, 20.5f, 20.0f); SumpPlace(SP2, 41.0f, 22.0f);
-        for (float t = 0f; t < 140f; t += dt) { SumpTick(f, sst, dt); if (f.Stage == "idle" && t % 5f < dt) { SumpPlace(SP1, 20.5f, 20.0f); SumpPlace(SP2, 41.0f, 22.0f); } } (ph == 0 ? seen0 : seen2).UnionWith(sst.Seen); cross = Math.Max(cross, sst.MaxCross);
-      }
-      Check(!seen0.Contains("snare") && !seen0.Contains("flood") && seen0.Count == 3 && seen2.Contains("snare") && seen2.Contains("flood"), $"EelSump phases: phase 1 (above 75%) uses {string.Join(",", seen0.OrderBy(x => x))}; from 75% it adds the snare and the flood (saw {string.Join(",", seen2.OrderBy(x => x))})");
-    }
-    // THE 75% TRANSITION: dropping under 75% queues a flood surge first, once
-    {
-      var f = SumpStart(true, 0); f.Sump.Queue.Clear(); f.Sump.Bag.Clear(); f.Stage = "idle"; f.Sump.HeadOut = true; f.Sump.BodyOut = true; f.Unit.Hp = EelBoss.MaxHp * 3 / 4 - 50; EelBoss.OnDamaged(f.Unit);
-      bool queued = f.Sump.Queue.Count > 0 && f.Sump.Queue[0] == "flood" && f.Phase == 1; int n0 = f.Sump.Queue.Count; f.Unit.Hp -= 100; EelBoss.OnDamaged(f.Unit);
-      Check(queued && f.Sump.Queue.Count == n0, $"EelSump: under 75% HP the next move is a flood surge, queued once (queue {string.Join(",", f.Sump.Queue)}, phase {f.Phase})");
-    }
-    Check(cross <= 0.5f, $"EelSump: every time the head or tail goes through the water's surface it is at a pool's centre (worst {cross:0.00} tiles off, over all the moves)");
-    EelBoss.Reset(); Rt.On = false;
-  }
-
-  // The whole Sump fight in one run for the clip: reveal, then each move in turn with the players placed for it (a bait that stands still, a second player), then the death.
-  // dotnet /tmp/test.dll eelsump frames.json  ->  Tools/render/eel_real_clip.py
-  static void EelSumpFrames(string path, string kind = "") {
-    var f = SumpStart(true, 2); EelBoss.GoStage(f, "hidden"); var st = new SumpStats { F = f }; var s = f.Sump; var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float x) => x.ToString("0.##", inv);
-    var sb = new System.Text.StringBuilder("{\"pools\":[" + string.Join(",", s.Pools.Select(q => $"[\"{q.Name}\",{F(q.X)},{F(q.Y)},{F(q.RX)},{F(q.RY)},{(q.Big ? 1 : 0)}]")) + "],\"slab\":[" + F(s.SlabX) + "," + F(s.SlabY) + "],\"armor\":" + Array.IndexOf(SpriteAtlasIndex.Armor, f.BodyArmor) + ",\"tailmax\":" + EelSump.TailMax + ",\"maxhp\":" + EelBoss.MaxHp + ",\"frames\":[");
-    var pw = s.Pools.First(q => q.Name == "west"); var pe = s.Pools.First(q => q.Name == "east"); var onp = EelSump.Dash(pw, pe).At(19f);
-    var plan = new List<(string q, (float, float) a, (float, float) b, string mode)> {
-      ("combo", (20.5f, 20.0f), (41.0f, 22.0f), ""), ("arch:east", (30.5f, 19.0f), (30.5f, 30.5f), ""), ("dash:west>east", (onp.x, onp.y), (46.5f, 22.5f), ""),
-      ("snare:launch", (36.0f, 20.0f), (22.0f, 22.0f), ""), ("snare:hurl", (36.0f, 20.0f), (22.0f, 22.0f), ""), ("flood", (42.5f, 26.0f), (22.5f, 20.0f), ""), ("storm:big", (22.5f, 20.5f), (41.0f, 22.0f), "parry") };
-    if (kind == "storm") plan = new List<(string q, (float, float) a, (float, float) b, string mode)> {      // the 75% flood transition, then the 50% storm three times: parried and won, never parried, parried but too slow
-      ("flood", (42.5f, 26.0f), (22.5f, 20.5f), ""), ("storm:big", (22.5f, 20.5f), (41.0f, 22.0f), "parry"), ("storm:north", (22.5f, 20.5f), (41.0f, 22.0f), "none"), ("storm:big", (22.5f, 20.5f), (41.0f, 22.0f), "slow") };
-    if (kind == "transition") plan = new List<(string q, (float, float) a, (float, float) b, string mode)> { ("storm:big", (22.5f, 20.5f), (41.0f, 22.0f), "parry") };      // only the 50% transition: the storm, parried and won
-    int step = -1, evDone = 0, lastPress = -1; const float dt = 1f / 30f; int k = 0, outn = 0; bool dyingSet = false; float tHit = 0.5f; var shoot = 0;
-    SumpPlace(SP1, 20.5f, 20.0f); SumpPlace(SP2, 41.0f, 22.0f);
-    if (kind == "intro") plan.Clear();
-    bool seenIntro = false;
-    for (float t = 0f; t < 140f && !f.Gone; t += dt, k++) {
-      if (f.Stage == "intro") seenIntro = true; if (kind == "intro" && seenIntro && f.Stage == "idle") break;
-      if (f.Stage == "hidden" && t > tHit) { f.Unit.Hp -= 5; Boss.OnDamaged(f.Unit); }
-      if (f.Stage == "idle" && !s.Dying) {
-        if (step + 1 < plan.Count && s.Queue.Count == 0) { step++; SumpPlace(SP1, plan[step].a.Item1, plan[step].a.Item2); SumpPlace(SP2, plan[step].b.Item1, plan[step].b.Item2); s.Queue.Add(plan[step].q); if (plan[step].q.StartsWith("storm")) s.ForcedVictim = SP1; f.Next = UnityEngine.Time.time + 0.7f; }
-        else if (step + 1 >= plan.Count && s.Queue.Count == 0 && !dyingSet) { dyingSet = true; s.Dying = true; }
-      }
-      shoot = 0; if (f.Move == "snare" && s.Snared != null && s.TailOut && (UnityEngine.Time.time - f.StageAt) * EelSump.Speed > 3.0f && s.Tail.Hp > 1300 && k % 3 == 0) { s.Tail.Hp -= 45; Boss.OnDamaged(s.Tail); shoot = 1; }     // a teammate shoots the tail a while (not enough to break it)
-      { string mode = step >= 0 ? plan[step].mode : "";                                           // the bot's hands: parry the lunge, then mash (8 a second) or struggle too slowly (2 a second)
-        if (mode != "none" && mode != "" && s.Bite == "lunge") Rt.Of(SP1).GrabAt = UnityEngine.Time.time;
-        if (s.Bite == "grapple") { float rate = mode == "parry" ? 8f : 2f; int kk = (int)(UnityEngine.Time.unscaledTime * rate); if (kk != lastPress) { lastPress = kk; EelSump.GrappleInput(SP1); } } }
-      SumpTick(f, st, dt);
-      if (k % 2 != 0) continue;
-      sb.Append(outn++ > 0 ? "," : "").Append("{\"t\":" + F(k * dt) + ",\"stage\":\"" + f.Stage + "\",\"move\":\"" + (f.Move ?? "") + "\",\"var\":\"" + (s.Variant ?? "") + "\",\"label\":\"" + f.Label.Replace("\"", "'") + "\",\"hp\":" + f.Unit.Hp + ",\"thp\":" + s.Tail.Hp + ",\"hout\":" + (s.HeadOut ? 1 : 0) + ",\"tout\":" + (s.TailOut ? 1 : 0) + ",\"flood\":" + F(s.FloodR) + ",\"shoot\":" + shoot + ",\"swallowed\":" + (f.Swallowed && !f.Ejected ? 1 : 0) + ",\"ejected\":" + (f.Ejected ? 1 : 0)
-        + ",\"spine\":[" + string.Join(",", Enumerable.Range(0, EelSump.N).Select(i => F(s.X[i]) + "," + F(s.Y[i]) + "," + F(s.Z[i]))) + "]"
-        + ",\"pl\":[" + string.Join(",", Player.All.Select(pl => { var q = Ballistics.Pos(pl); s.Air.TryGetValue(pl, out var a); return "[" + F(q.x) + "," + F(q.y) + "," + F(a == null ? 0f : a.Z) + "," + F(a == null ? 0f : a.Rot) + "," + pl.Hp + "," + (Rt.Of(pl).ProneUntil > UnityEngine.Time.time ? 1 : 0) + "]"; })) + "]"
-        + ",\"ev\":[" + string.Join(",", st.Ev.Skip(evDone).Select(e => $"[\"{e.Kind}\",{F(e.X)},{F(e.Y)},{F(e.Power)},{(e.Water ? 1 : 0)},{e.Who},{e.Dmg},\"{(e.Text ?? "").Replace("\"", "'")}\"]")) + "]"
-        + ",\"zones\":[" + string.Join(",", f.Zones.Select(z => $"[{F(z.X)},{F(z.Y)},{F(z.R)},\"{z.Kind}\",{(z.Live ? 1 : 0)}" + (z.Path != null ? ",[" + string.Join(",", z.Path.Select(F)) + "]" : "") + "]")) + "]" + ",\"cam\":" + (Story.CamLock.HasValue ? "[" + F(Story.CamLock.Value.x) + "," + F(Story.CamLock.Value.y) + "," + F(Story.CamHalf) + "," + F(Story.CamRate) + "," + (Story.CamCut ? 1 : 0) + "]" : "null") + ",\"bars\":" + (Story.Letterbox ? 1 : 0) + ",\"lump\":" + F(s.Lump) + ",\"rear\":" + F(s.Rear) + ",\"mouth\":" + F(s.Mouth) + ",\"tw\":" + F(s.Twitch) + ",\"bite\":\"" + (s.Bite ?? "") + "\",\"grip\":" + F(s.Grip) + ",\"spot\":[" + F(s.BiteSpot.x) + "," + F(s.BiteSpot.y) + "]}");
-      evDone = st.Ev.Count;
-    }
-    sb.Append("],\"seconds\":" + F(k * dt) + "}"); System.IO.File.WriteAllText(path, sb.ToString()); GameLog.Target = null; Rt.On = false; EelBoss.Reset();
-    Console.WriteLine($"eel sump fight: {k * dt:0.0} s, {outn} frames, gone {f.Gone}, moves {string.Join(",", st.Seen.OrderBy(x => x))}");
-  }
-
   // The Testing Ground's way in (Yan: "make the bossfight work in the testing ground similar to the brain boss, where you get teleported to the arena and fight it")
-  static void EelFightChecks() {
-    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); EelBoss.Reset(); MacroState.Current.StoryFlags.Add("f:" + EelBoss.Fled);          // it fled before: the Testing Ground gives a fresh one
-    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(100000); p.Hp = p.MaxHp;
-    TestingGround.EelFight(p); var f = EelBoss.Current;
-    Check(f != null && f.Sump != null && f.Level == "sump" && f.Stage == "hidden" && TerrainMap.ZoneId == LabLocks.Depths3 && !Story.Has(EelBoss.Fled), $"EelFight: you are taken to the Sump and a fresh eel waits hidden in the pools (zone {TerrainMap.ZoneId}, stage {f?.Stage})");
-    Check(f != null && p.Y <= 8 && EncounterState.Enemies.Contains(f.Unit) && EncounterState.Enemies.Contains(f.Sump.Tail) && f.Sump.Pools.Count == 4, $"EelFight: you stand on the steps above the room, the head and the tail are both in the fight, four pools (y {p.Y})");
-    const float dt = 1f / 30f; for (int i = 0; i < 90; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; }
-    Check(f.Stage == "hidden", "EelFight: it waits while you stay out of the room");
-    SumpPlace(p, 30.5f, 11.0f); for (int i = 0; i < 150; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; }
-    Check(f.Stage == "hidden" && !EelBoss.CanExamine(p, out _, out _), "EelFight: stepping into the room does nothing now - it waits for you to examine the body (too far to examine)");
-    SumpPlace(p, f.BodyX + 0.5f, f.BodyY + 1.5f); var prompts = InteractionPrompts.Near(p); Check(EelBoss.CanExamine(p, out _, out _) && prompts.Any(q => q.Label == "Examine the body" && q.Key == "E") && !prompts.Any(q => q.Label == "Search the body"), "EelFight: next to the body there is an 'Examine the body' prompt on E (and no loot prompt)");
-    Check(EelBoss.TryExamine(p) && f.Stage == "intro" && f.Started, "EelFight: E on the body starts the introduction");
-    bool locked = false, bars = false, camWest = false, camBig = false, hidden0 = true, headWest = false, headEast = false, headBig = false, lumped = false, still = true; float px0 = p.X, py0 = p.Y; var order = new List<string>(); int ripples = 0, impacts = 0; float lastSwallowAt = -1f; float t0 = UnityEngine.Time.time; var west = f.Sump.Pools.First(q => q.Name == "west"); var east = f.Sump.Pools.First(q => q.Name == "east");
-    for (int i = 0; i < 900 && f.Stage == "intro"; i++) {
-      UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; float age = UnityEngine.Time.time - t0; var s = f.Sump;
-      foreach (var e in s.Out) { if (e.Kind == "ripple") ripples++; if (e.Kind == "impact") impacts++; } s.Out.Clear();
-      if (Story.InCutscene) locked = true; else if (f.Stage == "intro") still = false; if (Story.Letterbox) bars = true; if (Story.CamLock.HasValue) { var c = Story.CamLock.Value; if (Math.Abs(c.x - west.X) < 8f && age < 5f) camWest = true; if (Math.Abs(c.y - s.Big.Y) < 4f && age > 14f) camBig = true; }
-      if (s.Z[0] > 0.3f) { if (Math.Abs(s.X[0] - west.X) < 8f && age < 4f) headWest = true; if (Math.Abs(s.X[0] - east.X) < 6f && age > 9f) headEast = true; if (Math.Abs(s.X[0] - s.Big.X) < 3f && age > 15f) headBig = true; }
-      if (age < 2.2f && s.Z[0] > EelSump.Surface) hidden0 = false; if (s.Lump > 2f) lumped = true; if (f.Swallowed && lastSwallowAt < 0f) lastSwallowAt = age;
-      if ((int)p.X != (int)px0 || (int)p.Y != (int)py0) still = false;
-    }
-    Check(f.Stage == "idle" && f.Swallowed && !EncounterState.Enemies.Contains(f.Body), $"EelFight: the introduction ends in the fight's idle, the body swallowed ({f.Stage}, swallowed {f.Swallowed})");
-    Check(locked && bars && camWest && camBig && !Story.CamLock.HasValue && !Story.Letterbox, $"EelFight: the camera is taken over (cutscene {locked}, bars {bars}, west pool {camWest}, middle pool {camBig}) and given back at the end");
-    Check(hidden0 && headWest && headEast && headBig && lastSwallowAt > 5.5f && lastSwallowAt < 7.5f && lumped, $"EelFight: out of the west pool (hidden before {hidden0}, west {headWest}), swallows the body at {lastSwallowAt:0.0} s with a lump down its neck ({lumped}), dives into the east pool ({headEast}), then rises in the middle pool ({headBig})");
-    Check(ripples >= 6 && impacts >= 4 && still, $"EelFight: the pools ripple ({ripples}), the beats hit ({impacts}) and the player stands still ({still})");
-    for (int i = 0; i < 120; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; }
-    Check(f.Stage == "idle" || f.Stage == "move", $"EelFight: the fight begins after the introduction ({f.Stage})");
-    { var g0 = EelBoss.Current; TestingGround.EelFight(p); var h0 = EelBoss.Current; SumpPlace(p, h0.BodyX + 0.5f, h0.BodyY + 1.5f); EelBoss.TryExamine(p); for (int i = 0; i < 60; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; } EelBoss.SkipIntro(); UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt;
-      Check(h0.Stage == "idle" && h0.Swallowed && !Story.Letterbox && !Story.InCutscene || h0.Stage == "idle" && h0.Swallowed, $"EelFight: ESC skips the introduction ({h0.Stage}, swallowed {h0.Swallowed})"); f = h0; }
-    var dead = p.Hp; p.Hp = 0; Body.Reset(); TestingGround.Respawn(p); Check(EelBoss.Current != null && EelBoss.Current.Stage == "hidden" && EelBoss.Current != f, "EelFight: dying in the arena and respawning puts you into a fresh fight");
-    p.Hp = p.MaxHp; TestingGround.EelFight(p, 0.49f); var g = EelBoss.Current;
-    Check(g != null && g.Phase == 2 && g.Unit.Hp < EelBoss.MaxHp / 2 && string.Join(",", g.Sump.Queue) == "flood,storm", $"EelFight: 'From 50%' starts with half its HP, its phase 3 wounds, and the flood and the storm transitions queued (phase {g?.Phase}, queue {(g == null ? "" : string.Join(",", g.Sump.Queue))})");
-    EelBoss.Reset(); Rt.On = false;
-  }
   static void EelChecks() {
     UnityEngine.Random.InitState(int.TryParse(Environment.GetEnvironmentVariable("HARNESS_SEED"), out var hs) ? hs : 7);   // 2026-11-10: this run is random (bots, coils); re-seeded so earlier checks cannot shift it
-    EelRigChecks(); // legacy EelSump/Fight/PlatformForm/Lamp checks off (2026-11-30)
+    
     // the old wrap/rope fight checks (EelFrames, EelRun ...) are retired with the old fight (2026-11-30)
   }
 
@@ -1429,7 +1047,7 @@ static class Program {
       Boss.Reset(); var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; int tier = zoneOf.TryGetValue(def.Name, out var zid) && MacroMapDatabase.Find(zid) != null ? MacroMapDatabase.Find(zid).Tier : 2;
       Console.WriteLine(Row(def.Name, tier, v.MaxHp > 0 ? v.MaxHp : v.Hp, v.PhysDR * CombatRules.ArmorScale(v), v is HumanEnemy)); Boss.Reset(); EncounterState.Enemies.Clear();
     }
-    Console.WriteLine(Row("Gallery Choir (cathedral)", MacroMapDatabase.Find("abandoned_cathedral").Tier, ChoirBoss.Def.Hp, ChoirBoss.Def.PhysDR, false)); Console.WriteLine(Row("Brain in the vat", MacroMapDatabase.Find("secret_lab_alpha").Tier, BrainBoss.MaxHp, BrainBoss.Def.PhysDR, false)); Console.WriteLine(Row("The Drowner (eel)", 3, EelBoss.MaxHp, EelBoss.Def.PhysDR, false));
+    Console.WriteLine(Row("Gallery Choir (cathedral)", MacroMapDatabase.Find("abandoned_cathedral").Tier, ChoirBoss.Def.Hp, ChoirBoss.Def.PhysDR, false)); Console.WriteLine(Row("Brain in the vat", MacroMapDatabase.Find("secret_lab_alpha").Tier, BrainBoss.MaxHp, BrainBoss.Def.PhysDR, false)); Console.WriteLine(Row("The Drowner (eel)", 3, EelArena.MaxHp, 0.1f, false));
   }
 
   // 2026-11-22 (Yan: "in which maps do each mutant spawn"): the roaming mutant squads (SquadManager.Spawn: a zone that lists Mutant/Zombie draws each member from tier-1..tier+1, the wild Gaunt only in the forests), the nests (interior zones) and the placed lairs (DungeonLairs).
@@ -4750,66 +4368,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
 
   // Levels 1-2: the platform form is spawned on entering the flooded level while its water is deep, drawn through the proxy spine, gone when the pump runs, its wounds carry down, and the last pump waits for the eel
-  static void EelPlatformFormChecks() {
-    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); EelBoss.Reset(); Story.Reset(); var keys = MacroState.Current.Keys; foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) keys.Remove(k);
-    MacroState.Current.StoryFlags.Remove("f:" + EelBoss.Fled); foreach (var w in new[] { "05", "10", "15", "20" }) MacroState.Current.StoryFlags.Remove("f:eelwound" + w);
-    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(100000); p.Hp = p.MaxHp; const float dt = 1f / 30f;
-    try {
-      MacroState.Current.CurrentZoneId = LabLocks.Depths1; ZoneTravel.EnterZone(LabLocks.Depths1); var f = EelBoss.Current;
-      Check(f != null && f.Level == "platform" && f.Sump != null && EncounterState.Enemies.Contains(f.Unit) && !EncounterState.Enemies.Contains(f.Sump.Tail) && f.Platforms.Count == 1, $"Eel platform form: entering Level 1 puts the eel in its deep water ({f?.Level})");
-      for (int i = 0; i < 60; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; }
-      var s = f.Sump; Check(f.Stage == "lurk" && !s.HeadOut && Enumerable.Range(0, 40).All(i => s.Z[i] <= 0.3f && s.Z[i] > 0f), "Eel platform form: lurking, the view's spine is a shadow in the water");
-      var plat = EelBoss.Marks(LabLocks.Depths1, '7')[0]; SumpPlace(p, plat.x + 0.5f, plat.y + 0.5f); f.Next = UnityEngine.Time.time; bool wrapped = false; int solid = 0; bool charged = false;
-      for (int i = 0; i < 900 && !(wrapped && f.Discharged); i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; if (f.Stage == "wrap") { wrapped = true; solid = Math.Max(solid, Enumerable.Range(0, EelSump.N).Count(j => s.Z[j] > 0.3f)); charged |= s.Charge > 0.5f; } }
-      Check(wrapped && solid >= 20 && charged, $"Eel platform form: round the platform the proxy spine has {solid} solid samples and the discharge shows as charge ({charged})");
-      var net = Net.DecodeSnapshot(Net.EncodeSnapshot()).Eel; Check(net != null && net.Has && net.HasSpine && net.Stage == "wrap", "Eel platform form: the co-op snapshot carries it like the Sump's");
-      f.Unit.Hp -= 28900; EelBoss.OnDamaged(f.Unit); keys.Add("depths_drain1"); UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt);
-      Check(f.Gone && !EncounterState.Enemies.Contains(f.Unit) && Story.Has("eelwound05"), $"Eel platform form: when the pump runs the eel is gone and its wounds are remembered ({f.Unit.Hp})");
-      EncounterState.Enemies.Clear(); MacroState.Current.CurrentZoneId = LabLocks.Depths1; ZoneTravel.EnterZone(LabLocks.Depths1); Check(EelBoss.Current == null, "Eel platform form: a drained level has no eel");
-      MacroState.Current.CurrentZoneId = LabLocks.Depths3; ZoneTravel.EnterZone(LabLocks.Depths3); var g = EelBoss.Current;
-      Check(g != null && g.Level == "sump" && g.Unit.Hp == (int)(EelBoss.MaxHp * 0.95f), $"Eel platform form: the Sump's eel starts with the wound from above ({g?.Unit.Hp})");
-      keys.Add("depths_drain2"); var pump = TerrainMap.InteractiveObjects.First(o => o.Name == "Main Sump Pump");
-      Check(Stashes.Blocked(pump), "Eel platform form: the last pump won't run with the eel in its pool");
-      Story.Set(EelBoss.Fled); Check(!Stashes.Blocked(pump), "Eel platform form: once the eel has fled the last pump runs");
-    } finally { foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) keys.Remove(k); MacroState.Current.StoryFlags.Remove("f:" + EelBoss.Fled); MacroState.Current.StoryFlags.Remove("f:eelwound05"); EelBoss.Reset(); Rt.On = false; }
-  }
-
-
   // Levels 1-2: the lamps' tell - a false alarm flickers and the lamps come back; a real strike flickers, goes dark (the silence) and bursts
-  static void EelLampChecks() {
-    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); EelBoss.Reset(); Story.Reset(); var keys = MacroState.Current.Keys; foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) keys.Remove(k);
-    foreach (var w in new[] { "05", "10", "15", "20" }) MacroState.Current.StoryFlags.Remove("f:eelwound" + w);
-    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(100000); p.Hp = p.MaxHp; const float dt = 1f / 30f;
-    try {
-      MacroState.Current.CurrentZoneId = LabLocks.Depths2; ZoneTravel.EnterZone(LabLocks.Depths2); var f = EelBoss.Current;
-      Check(f != null && f.Lures.Count == 2 && f.Platforms.Count == 3 && f.WantFeint, $"Eel lamps: Level 2's eel knows its 2 false-alarm spots ({f?.Lures.Count}) and its 3 strike platforms");
-      var lure = f.Lures.OrderBy(q => q.y).First(); SumpPlace(p, lure.x, lure.y + 1f); int wraps0 = f.Wraps; bool feint = false, flick = false, dark = false; float next0 = 0f; float tellX = 0f;
-      for (int i = 0; i < 3000 && !(feint && f.Stage == "lurk"); i++) {
-        UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; p.Hp = p.MaxHp;
-        if (f.Stage == "feint") { feint = true; if (EelLamps.Tell.HasValue) { if (EelLamps.Tell.Value.mode == 1) flick = true; if (EelLamps.Tell.Value.mode == 2) dark = true; tellX = EelLamps.Tell.Value.x; } if (i % 5 == 0 && Net.DecodeSnapshot(Net.EncodeSnapshot()).Eel.TellMode == 0) flick = false; }
-      }
-      Check(feint && flick && !dark && f.Wraps == wraps0 && f.Stage == "lurk" && !EelLamps.Tell.HasValue && !f.WantFeint && Math.Abs(tellX - lure.x) < 0.1f, $"Eel lamps: a false alarm at a lure - the lamps flicker (never dark), nothing strikes, they steady ({feint}, flicker {flick}, dark {dark}, wraps {f.Wraps})");
-      var plat = f.Platforms.OrderBy(q => (q.x - 38.5f) * (q.x - 38.5f) + (q.y - 5.5f) * (q.y - 5.5f)).First(); SumpPlace(p, plat.x, plat.y); f.Next = UnityEngine.Time.time; var order = new List<string>(); int tellSnap = 0;
-      for (int i = 0; i < 3000 && f.Stage != "wrap"; i++) {
-        UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; p.Hp = p.MaxHp;
-        if (f.Stage == "wind" && EelLamps.Tell.HasValue) { string m = EelLamps.Tell.Value.mode == 1 ? "flicker" : "dark"; if (order.Count == 0 || order[order.Count - 1] != m) order.Add(m); if (i % 6 == 0 && Net.DecodeSnapshot(Net.EncodeSnapshot()).Eel.TellMode > 0) tellSnap++; }
-      }
-      Check(f.Stage == "wrap" && string.Join(",", order) == "flicker,dark", $"Eel lamps: a real strike flickers, then the silence (lamps dark), then the burst ({string.Join(",", order)})");
-      Check(tellSnap > 0, "Eel lamps: the tell goes over the wire to the clients");
-      EelLamps.Tell = (10f, 10f, 10f, 2, 1f); Check(EelLamps.Factor(12f, 10f, 1f) == 0f && EelLamps.Factor(30f, 10f, 1f) == 1f, "Eel lamps: in the silence the lamps in range are dark and the ones far away are not");
-      EelLamps.Tell = (10f, 10f, 10f, 1, 1f); int dim = 0; for (int i = 0; i < 100; i++) if (EelLamps.Factor(12f, 10f, i * 0.07f) < 0.5f) dim++; Check(dim > 20 && dim < 95, $"Eel lamps: flickering is on and off, not steady ({dim} of 100 samples dim)");
-    } finally { EelLamps.Tell = null; EelBoss.Reset(); Rt.On = false; }
-  }
-
-
   // Co-op: the rest of the world reaches a friend - enemies, shots and other effects, damage numbers, log lines, bullet time (NetWorld.cs)
   static void NetWorldChecks() {
     var link = new FakeLink(); Net.Link = link; var log = new ConsoleLog();
     try {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EelBoss.Reset(); Story.Reset(); Net.Host(); var q = Net.OnJoin(7); GameLog.Target = log;
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EelArena.Reset(); Story.Reset(); Net.Host(); var q = Net.OnJoin(7); GameLog.Target = log;
       var (rw, ra) = EncounterGeneration.PickFactionLoadout("Raiders", "Veteran", 2);
       var raider = new HumanEnemy("Raider", px + 6, py + 1, "Raiders", "Veteran", rw, ra) { IsAggroed = true }; var sleeper = new HumanEnemy("Guard", px + 9, py - 2, "Garrison", "Rookie", rw, ra);
       var mk = MutantDatabase.Tiers["tier1"].Keys.First(); var mut = new Mutant(mk, px - 5, py + 3, MutantDatabase.Get("tier1", mk));
@@ -5101,48 +4666,6 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
 
   // Co-op for the eel's introduction (the cutscene): the snapshot carries the eel and the cutscene, a client shows it and stands still, a joined friend can start it
-  static void NetEelChecks() {
-    var link = new FakeLink(); Net.Link = link;
-    try {
-      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-      var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); EelBoss.Reset(); Story.Reset(); MacroState.Current.StoryFlags.Remove("f:" + EelBoss.Fled);
-      UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(100000); p.Hp = p.MaxHp;
-      Net.Host(); var q = Net.OnJoin(7); TestingGround.EelFight(p); var f = EelBoss.Current; const float dt = 1f / 30f;
-      SumpPlace(p, 30.5f, 11f); SumpPlace(q, f.BodyX + 0.5f, f.BodyY + 1.5f);
-      var hidden = Net.DecodeSnapshot(Net.EncodeSnapshot()).Eel;
-      Check(hidden != null && hidden.Has && hidden.Stage == "hidden" && !hidden.HasSpine, "Co-op eel: a hidden eel goes over the wire without a spine");
-      Check(EelBoss.CanExamine(q, out _, out _) && EelBoss.TryExamine(q) && f.Stage == "intro", "Co-op eel: a joined friend next to the body can start the introduction");
-      byte[] mid = null, end = null; float hx10 = 0f; int evSeen = 0;
-      for (int i = 0; i < 1500 && f.Stage == "intro"; i++) {
-        UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt;
-        if (mid == null && f.Swallowed && f.Sump.Z[0] > 1f) { mid = Net.EncodeSnapshot(); hx10 = f.Sump.X[10]; }
-      }
-      end = Net.EncodeSnapshot();
-      // the fight: a flood running, hurt, a jaw-hold on the friend, the friend in the air
-      f.Next = UnityEngine.Time.time; f.Sump.Queue.Add("flood"); SumpPlace(p, 22.5f, 12f); SumpPlace(q, 42.5f, 12f);
-      for (int i = 0; i < 900 && f.Sump.FloodR < 8f; i++) { UnityEngine.Time.deltaTime = dt; EelBoss.Tick(dt); UnityEngine.Time.time += dt; }
-      int hostFlip = f.Sump.Flip.Count; float hostR = f.Sump.FloodR; f.Unit.Hp = 12345; f.Sump.Tail.Hp = 777; f.Phase = 2; f.Enraged = true; f.Label = "BITE: test label";
-      f.Sump.Bite = "grapple"; f.Sump.Victim = q; f.Sump.Grip = 0.4f; f.Sump.BiteSpot = (41.5f, 20f); f.Sump.VictimPos = (42f, 20f); f.Sump.Air[q] = new EelSump.Fling { Z = 3f, Rot = 90f };
-      var fight = Net.EncodeSnapshot(); Check(fight.Length < 1300, $"Co-op eel: a snapshot in the fight, with the flood, a jaw-hold and a thrown friend, fits one packet ({fight.Length} bytes)");
-      Check(mid != null && mid.Length < 1300, $"Co-op eel: a snapshot in the middle of the cutscene fits one packet ({mid?.Length} bytes)");
-      var m = Net.DecodeSnapshot(mid).Eel;
-      Check(m.Has && m.Stage == "intro" && m.Swallowed && m.Letterbox && m.Freeze && m.HasCam && m.HasSpine && m.Spine.Length == EelSump.N / 2 * 3, "Co-op eel: the snapshot carries the stage, the freeze, the camera and the spine");
-      Net.Reset(); Net.Link = link; link.Id = 7; Story.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient();
-      Net.OnSnapshot(mid); var cf = EelBoss.Current;
-      Check(cf != null && cf.Sump != null && cf.Stage == "intro" && cf.Swallowed && !EncounterState.Enemies.Contains(cf.Body) && EncounterState.Enemies.Contains(cf.Unit), "Co-op eel: a client's eel is where the host's is in the cutscene, the body swallowed, the eel back in the fight's roster");
-      Check(Math.Abs(cf.Sump.X[10] - hx10) < 0.02f && cf.Sump.HeadOut == (cf.Sump.Z[0] > 0.3f), $"Co-op eel: the client's spine matches the host's (sample 10 {cf.Sump.X[10]:0.00} vs {hx10:0.00})");
-      Check(Story.InCutscene && Story.Letterbox && Story.CamLock.HasValue, "Co-op eel: a client stands still, with the bars and the host's camera");
-      int nev = cf.Sump.Out.Count; Net.OnSnapshot(mid); Check(cf.Sump.Out.Count == nev, "Co-op eel: the same events resent in the next snapshot are not played twice");
-      Net.OnSnapshot(end);
-      Check(cf.Stage == "idle" && !Story.CamLock.HasValue && !Story.Letterbox && !Story.InCutscene, $"Co-op eel: when the host's cutscene ends the client's camera and freeze end ({cf.Stage})");
-      Net.OnSnapshot(fight); var sf = cf.Sump;
-      Check(sf.Flip.Count == hostFlip && hostFlip > 100 && Math.Abs(sf.FloodR - hostR) < 0.01f, $"Co-op eel: the client rebuilds the host's flood ({sf.Flip.Count} of {hostFlip} tiles)");
-      Check(cf.Unit.Hp == 12345 && sf.Tail.Hp == 777 && cf.Phase == 2 && cf.Enraged && cf.Label == "BITE: test label", "Co-op eel: HP, tail HP, phase and label reach the client (the bars and the state line)");
-      Check(EelSump.Gripping(Player.Current) && EelSump.GrappleSpot(out var gx, out _) && Math.Abs(gx - 41.5f) < 0.01f && Math.Abs(EelSump.GripOf(cf) - 0.4f) < 0.01f && EelSump.GrabFace(cf) == 1, "Co-op eel: the client knows who is held in the jaws, where, and how far the mash has got");
-      Check(Math.Abs(EelSump.LiftOf(Player.Current) - 3f) < 0.01f, "Co-op eel: a thrown friend is drawn in the air on the client");
-    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Story.Reset(); }
-  }
-
   // RT 7x: save slots - a character file + a world file per New Game (saved at creation), load by slot, delete, the old single
   // save moved into a slot, the Testing Ground never saved
   static void SaveSlotChecks() {
@@ -7009,7 +6532,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(!ShopSystem.SellItem("story_drive_beta"), "key items can't be sold");
       Check(StoryAt("dried_lake", "Sub-Station House") && StorySystem.Act == 3, "osei decodes");
       Check(StoryAt("secret_lab_gamma", "Sealed Vault") && !StorySystem.Has("gamma"), "the vault is locked without the Depths crew's key");
-      p.AddItem(new InventoryItem { Id = EelBoss.VaultKeyId, Name = "Sealed Vault key (Depths crew)", Type = "key", Qty = 1 });
+      p.AddItem(new InventoryItem { Id = EelArena.VaultKeyId, Name = "Sealed Vault key (Depths crew)", Type = "key", Qty = 1 });
       Check(StoryAt("secret_lab_gamma", "Sealed Vault"), "vault reachable");
       if (!StorySystem.Has("gamma")) { foreach (var e in EncounterState.Enemies) e.Hp = 0; StoryAt("secret_lab_gamma", "Sealed Vault"); }
       Check(StorySystem.Act == 4 && p.Inventory.Items.Any(i => i.Id == "theLodestone") && p.MainStoryAct3Done, "gamma + compass");

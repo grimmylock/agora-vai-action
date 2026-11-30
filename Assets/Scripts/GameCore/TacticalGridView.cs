@@ -281,7 +281,6 @@ namespace GameCore
             for (int i = 0; i < EncounterState.Enemies.Count; i++)
             {
                 var enemy = EncounterState.Enemies[i];
-                if (EelBoss.Is(enemy)) { _enemyMarkers[i].gameObject.SetActive(false); _alertMarks[i].gameObject.SetActive(false); continue; }   // the eel draws itself (CombatFxView.Eel): its two units are hitboxes, not a person (Yan: the testing-ground dummy showed up as its hitbox)
                 // Fix: dead enemies used to just be hidden (SetActive(false)) - that made a
                 // HumanEnemy corpse invisible right when CorpseLootUI made it worth clicking on.
                 // Keep the marker up so a body stays a visible thing in the world (Batch 24: as a
@@ -683,7 +682,6 @@ namespace GameCore
         {
             if (u is Player fp && fp != Player.Current)                       // a friend: their own crosshair (their Input packets / the snapshot)
                 return Rt.Of(fp).AimAt is (float, float) a ? new Vector3(a.Item1, -a.Item2, 0f) : (Vector3?)null;
-            if (u is Player gp0 && EelSump.Gripping(gp0) && CombatFxView.EelStand.HasValue) return CombatFxView.EelStand.Value + new Vector3(CombatFxView.EelFace * 2f, 0f, 0f);   // Boss 3: facing the eel
             if (u is Player)
             {
                 var sp = ChoiceUI.Speaker; var sm = sp != null && sp != u ? MarkerOf(sp) : null;
@@ -770,7 +768,6 @@ namespace GameCore
         /// <summary>Boss 3: while he holds the eel's jaws his gloves are on the two jaw tips (no weapon in sight).</summary>
         private static void EelGrip(HeldWeaponView h, Player p)
         {
-            if (EelSump.Gripping(p) && CombatFxView.EelHandUp.HasValue && CombatFxView.EelHandLo.HasValue) h.GripHands(p.EquippedArmor, CombatFxView.EelHandUp.Value, CombatFxView.EelHandLo.Value, CombatFxView.EelFace);
         }
 
         /// <summary>Use: the item a player is using, for the hands (HeldWeaponView.UseKind/UseT).</summary>
@@ -841,19 +838,12 @@ namespace GameCore
             marker.transform.position = _motion.Place(u, logical) + BossArt.Lunge(u);      // (the Verger's beast leans into each blow)
             float gl = Emplacement.LiftOf(u); if (gl > 0f) marker.transform.position += new Vector3(0f, gl, 0f);   // up on the Barrier's watchtower
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
-            if (u is Player lp) { float lift = EelSump.LiftOf(lp); if (lift > 0f) marker.transform.position += new Vector3(0f, lift, 0f); }
-            bool held = u is Player hp && EelSump.Gripping(hp) && CombatFxView.EelStand.HasValue;                // Boss 3: held in the jaws: drawn AT the mouth, over the eel (it hid him)
-            if (held)                                                                                          // he is NOT moved: he stays where he parried and strains - shoved back a little by the eel, shaking with each press
-            {
-                var ef0 = EelBoss.Current; float tw0 = EelSump.TwitchOf(ef0), gp0 = EelSump.GripOf(ef0);
-                marker.transform.position += new Vector3(-CombatFxView.EelFace * 0.2f * (1f - gp0) + Random.Range(-1f, 1f) * 0.07f * tw0, Random.Range(-1f, 1f) * 0.04f * tw0, 0f);
-            }   // Boss 3: carried by the tail, thrown, hurled
+            bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
-            bool carried = EelBoss.Current != null && ReferenceEquals(EelBoss.Current.Body, u) && EelSump.SpineOf(EelBoss.Current) is EelSump.State cs && cs.CarryBody;   // the crewman hanging from the eel's jaws: over the head
+            bool carried = false;
             if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y);
             bool up = u.IsAlive() || _fx.DeathPending(u);
             ApplyUnitArt(marker, u, up, fallback);
-            if (u is Player ew && EelSump.UnderWater(ew)) marker.color = new Color(1f, 1f, 1f, 0f);
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him
             if (held) marker.transform.rotation = Quaternion.Euler(0f, 0f, 80f);   // lying in the jaws, held between the teeth (not standing up over the head)   // Boss 3: pulled under the water in the tail's grip
             var aim = AimPoint(u, marker);
@@ -878,7 +868,6 @@ namespace GameCore
             string bodyPose = _held.TryGetValue(marker, out var hv) ? hv.BodyPose : null;
             if (bodyPose == null && up) bodyPose = StancePose(u, marker, wf >= 0);
             bodyPose = Entering(marker, bodyPose);
-            if (held) { string sd = CombatFxView.EelFace < 0f ? "_l" : "_r"; float tw1 = EelSump.TwitchOf(EelBoss.Current); bodyPose = tw1 > 0.55f ? "lunge" + sd : Mathf.FloorToInt(Time.unscaledTime * 16f) % 2 == 0 ? "lunge_h" + sd : "crouch_h"; }   // Boss 3: straining against the jaws: the lunge frames, pressing in with each press
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) marker.sprite = ps;   // Melee 3 / Poses: the body's frame
             // 2026-11-23 (Yan: "pick 1 human sprite and do it only for it, as a test"): the Raider Jacket gets procedural life (UnitLife.cs); the marker's tilt is put back the moment it stops applying (a slot is reused)
@@ -1128,8 +1117,8 @@ namespace GameCore
             if (cam == null) return;
             var me = target;
             var off = speaker.HasValue ? (speaker.Value - target) * 0.5f + new Vector3(0f, -cam.orthographicSize * 0.3f, 0f) : Vector3.zero;   // the dialog covers the bottom third
-            bool holding = EelSump.GrappleSpot(out var gx, out var gy), mine = holding && EelSump.Gripping(Player.Current);   // Boss 3: the jaw-hold - the one who parried is right on it, everyone else is shown the moment
-            Vector3 mouthW = CombatFxView.EelStand ?? new Vector3(gx, -gy, 0f);
+            bool holding = false, mine = false; float gx = 0f, gy = 0f;
+            Vector3 mouthW = Vector3.zero;
             if (holding) off += mine ? (mouthW - target) : (mouthW - target) * 0.7f;
             _hl = Mathf.MoveTowards(_hl, holding && !mine ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             _focus = Vector3.Lerp(_focus, off, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 6f));
@@ -1170,7 +1159,7 @@ namespace GameCore
             if (speaker.HasValue) need = Mathf.Max(need, Mathf.Max(Mathf.Abs(speaker.Value.y - me.y) * 2f + 2f, Mathf.Abs(speaker.Value.x - me.x) / Mathf.Max(0.5f, cam.aspect) + 2f));
             float want = Mathf.Clamp(Mathf.Max(_zoom, need), CameraViewHalfHeightTiles, CameraMaxHalfHeightTiles);
             _shown = _shown <= 0f ? want : Mathf.MoveTowards(_shown, want, Time.deltaTime * (want > _shown ? 4f : 1.5f));   // out quickly, back in slowly
-            _close = Mathf.MoveTowards(_close, EelSump.Gripping(Player.Current) ? 1f : 0f, Time.unscaledDeltaTime * 4f);   // Boss 3: the jaw-hold's close-up, leaning in on the player holding the eel's mouth
+            _close = Mathf.MoveTowards(_close, 0f, Time.unscaledDeltaTime * 4f);
             // 2026-11-21 (Yan: "the drowner parry scene also breaks depending on where you are in the arena and how zoomed in the camera is"): the jaw-hold's close-up was a share of YOUR zoom (x0.2), so a player zoomed out or pulled wide by a far
             // enemy got a different frame (too wide to read the gloves, or too tight to see the body): it now eases to one fixed framing, JawHoldHalfHeight tiles from the middle of the screen to its top, whatever your zoom.
             cam.orthographicSize = Mathf.Lerp(_shown * (1f - 0.09f * Boss.Punch) * (1f - 0.3f * _hl), JawHoldHalfHeight * (1f - 0.09f * Boss.Punch), _close);   // Boss 1: the perfect parry's little zoom-in
@@ -1249,7 +1238,6 @@ namespace GameCore
         /// anomaly, landmark (and whether it's a story objective), object or exit.</summary>
         private void UpdateHover(Player player)
         {
-            if (_hoverText != null && EelSump.Gripping(player)) { _hoverText.text = ""; return; }      // 2026-11-21: the readout sat on top of the boss bar and the parry prompt during the jaw-hold
             if (_hoverText == null)
             {
                 var canvas = FindAnyObjectByType<Canvas>();

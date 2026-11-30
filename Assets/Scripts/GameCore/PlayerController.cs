@@ -67,7 +67,7 @@ namespace GameCore
             if (k != null && k.eKey.wasPressedThisFrame && (panel || Rt.Paused || !player.IsAlive() || Body.Down(player)))   // 2026-11-29 (Yan: E did nothing): say why, once per press
             { string why = panel ? "a panel or cutscene is open (ModalOpen=" + GameState.Current.ModalOpen + ", cutscene=" + Story.InCutscene + ")" : Rt.Paused ? "the game is paused" : !player.IsAlive() ? "you are dead" : "you are down"; Debug.Log("[INPUT] E ignored: " + why); }
             if (!panel && k.escapeKey.wasPressedThisFrame && Time.frameCount != HudView.PackClosedFrame && (Rt.Paused || !HudView.CloseOldPanels())) { Rt.Paused = !Rt.Paused; Time.timeScale = Rt.Paused ? 0f : Rt.SlowMo ? Rt.SlowScale : 1f; }   // ESC pauses; nothing else does
-            if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { if (!VergerPhase2.Skip()) EelBoss.SkipIntro(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
+            if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
             var mine = panel || k == null ? default : Rt.Read(k, m);
             Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
@@ -76,7 +76,7 @@ namespace GameCore
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
             {
                 var ji = Net.TakeInput(j); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
-                if (edge && (EelBoss.TryExamine(j) || Tier2Story.TryUseDoor(j))) continue;                                      // a friend presses E at the crewman on the slab: the eel's cutscene
+                if (edge && Tier2Story.TryUseDoor(j)) continue;                                      // a friend presses E at the crewman on the slab: the eel's cutscene
                 Rt.PlayerTick(j, Story.InCutscene ? default : ji);                                // and in a cutscene they stand still, like the host
             }
             TickClock(player);
@@ -88,7 +88,7 @@ namespace GameCore
                 var corpse = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => !e.IsAlive() && CombatantUtil.Distance(player, e) <= 1);
                 var ground = TerrainMap.GetGroundItemsAt(player.X, player.Y);
                 if (Emplacement.TryInteract(player)) { }                                                                                                  // the Barrier's tower gun: E climbs up or down before anything else can take the press (a corpse or an item beside the nook used to eat it)
-                else if (EelBoss.TryExamine(player) || Tier2Story.TryUseDoor(player) || Radiant.TryTalk(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
+                else if (Tier2Story.TryUseDoor(player) || Radiant.TryTalk(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
                 else if (corpse != null) { if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
                 else if (ground.Count > 0)
                 {

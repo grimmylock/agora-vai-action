@@ -51,7 +51,6 @@ namespace GameCore
         static float HalfWidth(ICombatant u, float h, float dx, float dy, out string part, out float cx)
         {
             cx = 0f;
-            if (EelBoss.Is(u)) { part = null; return -1f; }   // Boss 3: the eel is hit along its whole body (EelSump.TraceBody), not at its two base units
             if (u is HumanEnemy hb && BossArt.HitKey(hb) is string bk)                    // 2026-11-21: a creature boss (BossArt) is hit on its own drawn silhouette, not a man's
             {
                 float top = GameData.HitProfiles.Height(bk); part = "Body";   // 2026-11-22 (Yan: "make the mutant hitboxes all torso"): a monster has one part, the body (full damage)
@@ -60,7 +59,7 @@ namespace GameCore
             }
             if (!(u is Player) && !(u is HumanEnemy) && u is Mutant m)
             {
-                string key = m.Db?.Name; float top = MutantHeight(m) + EelSump.LiftOfUnit(m);   // Boss 3: a raised eel part is taller from the ground by how high it is drawn
+                string key = m.Db?.Name; float top = MutantHeight(m);   // Boss 3: a raised eel part is taller from the ground by how high it is drawn
                 part = "Body";   // 2026-11-22 (Yan: "the headshot thing won't work for mutants ... make the mutant hitboxes all torso"): no head, arms or legs on a mutant: one body part, full damage (HitProfiles.Head stays in the data, unused)
                 if (h * BodyTiles > top) return -1f;
                 float a = GameData.HitProfiles.Half(key, h * BodyTiles); if (a >= 0f) cx = GameData.HitProfiles.CentreOf(key, h * BodyTiles) * (UnitSprites.Flipped(m) ? -1f : 1f);   // the shape sits where the sprite does
@@ -79,7 +78,7 @@ namespace GameCore
         public static string OutlineKey(ICombatant u)
         {
             if (u is HumanEnemy hb) return BossArt.HitKey(hb) is string bk && GameData.HitProfiles.HasRuns(bk) ? bk : null;
-            if (u is Mutant m && !EelBoss.Is(u)) { string k = m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }
+            if (u is Mutant m) { string k = m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }
             return null;
         }
         /// <summary>2026-11-22 (Yan: "the Gaunt hitbox should also include the arm in attacks"): the extra outline of the clip a mutant is playing right now (HitProfiles.AttackRuns), or null.</summary>
@@ -164,7 +163,7 @@ namespace GameCore
                 return lo2;
             }
             var l = new List<(float, float, float, string, float)>();
-            if (u == null || EelBoss.Is(u) || Rt.Untouchable(u)) return l;
+            if (u == null || Rt.Untouchable(u)) return l;
             if (u is HumanEnemy hb && BossArt.HitKey(hb) is string bk)                    // 2026-11-21: a creature boss's own silhouette
             {
                 float ht = GameData.HitProfiles.Height(bk);
@@ -183,9 +182,9 @@ namespace GameCore
             }
             bool mut = !(u is Player) && !(u is HumanEnemy) && u is Mutant;
             var m = u as Mutant; string key = mut ? m.Db?.Name : "human";
-            if (mut && !GameData.HitProfiles.All.ContainsKey(key ?? "")) { float sz = MutantSize(m), top = (sz + EelSump.LiftOfUnit(m)) / BodyTiles; l.Add((0f, top, 0.25f * sz, "Body", 0f)); return l; }
+            if (mut && !GameData.HitProfiles.All.ContainsKey(key ?? "")) { float sz = MutantSize(m), top = sz / BodyTiles; l.Add((0f, top, 0.25f * sz, "Body", 0f)); return l; }
             float s = mut ? 1f : Body.Down(u) ? 0.3f : Rt.Low(u) ? 0.4f : Crouched(u) ? CrouchScale : 1f;
-            float height = mut ? MutantHeight(m) + EelSump.LiftOfUnit(m) : BodyTiles * s, step = 2f / 32f;
+            float height = mut ? MutantHeight(m) : BodyTiles * s, step = 2f / 32f;
             for (float y = 0f; y < height - 0.001f; y += step)
             {
                 float y2 = System.Math.Min(height, y + step), mid = (y + y2) * 0.5f, a = GameData.HitProfiles.Half(key, mut ? mid : mid / s);
@@ -198,7 +197,7 @@ namespace GameCore
         }
 
         /// <summary>Mutant height in tiles from its sprite size (hounds 1, Dread Prowler 1.5, Brute 2).</summary>
-        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : m.Db.Name == EelBoss.Name ? 4f : m.Db.Name == EelSump.TailName ? 2.2f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
+        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : m.Db.Name == EelArena.Name ? 4f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
 
         /// <summary>2026-11-22 (Yan: "remove the hit feedback showing which part was hit, just keep the damage numbers"): a mutant or a creature boss has a single body part, so nothing says which part a round hit.</summary>
         public static bool OnePart(ICombatant u) => (u is Mutant && !(u is HumanEnemy)) || (u is HumanEnemy h && BossArt.HitKey(h) != null);
@@ -238,7 +237,6 @@ namespace GameCore
                 if (part == "Torso" && System.Math.Abs(side) > ArmFrom) part = "Arm";
                 best = u; bestT = t; bestPart = part; bestSide = side;
             }
-            if ((shooter == null || shooter is Player) && EelSump.TraceBody(x0, y0, dx, dy, range, bestT, atEel, out float eT, out var eU, out string ePart, out float eSide)) { best = eU; bestT = eT; bestPart = ePart; bestSide = eSide; }   // Boss 3: the eel's whole body
             float stop = best != null ? bestT : range;
             // walk the tiles the line crosses up to the body (or the end of its reach)
             int lastX = (int)System.Math.Floor(x0), lastY = (int)System.Math.Floor(y0);

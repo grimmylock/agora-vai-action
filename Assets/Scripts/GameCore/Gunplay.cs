@@ -511,7 +511,6 @@ namespace GameCore
                 float raw = RoundDamage(w, hit.Part, hit.Dist, pellets) * hit.Through;
                 raw *= TuneMult(w, target is Player || target is HumanEnemy) * FalloffMult(w, hit.Dist);   // the 2026-11-17 weapon pass (Tune) and the fall-off with distance
                 if (ambush) raw *= 1.3f;                                       // they never saw it coming (Batch 64, as a bonus now)
-                if (EelSump.IsEelHead(target, hit.Part)) raw *= EelSump.HeadBonus;   // Boss 3: only the eel's head takes extra damage (Yan, 2026-11-06)
                 if (ItemCondition.IsDamaged(w.Condition)) raw *= 0.75f;
                 if (shooter is Player) raw *= CombatRules.PlayerDamage;
                 raw *= CombatRules.Lethality * Boss.DamageScale(target);   // 2026-11-20: the Verger takes a tenth while he changes

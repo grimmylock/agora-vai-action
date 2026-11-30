@@ -212,7 +212,7 @@ namespace GameCore
             foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) keys.Remove(k);
             keys.Add("depths_staff"); keys.Add("depths_fuse"); keys.Add("depths_power"); if (level == 2) keys.Add("depths_drain1");        // the way down is open; level 2's pump needs level 1's (its own water stays deep)
             MacroState.Current.CurrentZoneId = zone; ZoneTravel.EnterZone(zone);
-            EncounterState.Enemies.RemoveAll(e => !EelBoss.Is(e)); EncounterState.InCombat = false;
+            EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
             var up = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "Stairs Up");                 // 2026-11-18 (Yan: "the player spawns in the water ... and is unable to move"): EnterZone had no way in to use here, so you landed on the old map's coordinates; stand on the level's own way in
             if (up != null) { var (ux, uy) = TerrainMap.FindNearestEnterable(up.X, up.Y + 1); p.X = ux; p.Y = uy; Rt.SetOffset(p, 0f, 0f); }
             GameLog.Write($"[TESTING GROUND] Sub-Station Depths, level {level}: deep water and the eel, which hunts you across the catwalks. Run the pump to drain it. Main menu > Testing Ground to come back.");
@@ -221,21 +221,13 @@ namespace GameCore
         /// <summary>Boss 3: the eel's arena (Sub-Station Depths, the Sump): four deep pools, the eel fresh (even if it fled before), you on the steps down into the room - it comes when you step in.</summary>
         public static void EelFight(Player p, float hpFraction = 1f)
         {
-            MacroState.Current.StoryFlags.Remove("f:" + EelBoss.Fled);
+            MacroState.Current.StoryFlags.Remove("f:" + EelArena.Fled);
             MacroState.Current.CurrentZoneId = LabLocks.Depths3;
             ZoneTravel.EnterZone(LabLocks.Depths3);
-            EncounterState.Enemies.RemoveAll(e => !EelBoss.Is(e) && !(EelBoss.Current != null && EelBoss.Current.Body == e));
-            EncounterState.InCombat = false;
-            var (x, y) = TerrainMap.FindNearestEnterable(30, 7);
-            p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
-            var ef = EelBoss.Current;
-            if (ef != null && ef.Sump != null && hpFraction < 1f)                                      // start part-way: its HP, its wounds, and the phase transitions it would have had (a flood at 75%, a storm at 50%)
-            {
-                ef.Unit.Hp = System.Math.Max(2, (int)(EelBoss.MaxHp * hpFraction)); ef.Phase = hpFraction > 0.75f ? 0 : hpFraction > 0.5f ? 1 : hpFraction > 0.25f ? 2 : 3; ef.Enraged = ef.Phase >= 2;
-                ef.Sump.Queue.Clear(); ef.Sump.Bag.Clear(); ef.Sump.Stage2 = ef.Phase >= 1; ef.Sump.Stage3 = ef.Phase >= 2;
-                if (ef.Phase >= 1) ef.Sump.Queue.Add("flood"); if (ef.Phase >= 2) ef.Sump.Queue.Add("storm");
-            }
-            GameLog.Write("[TESTING GROUND] The Sump: four deep pools. Walk down to the body on the slab in the middle and press E to examine it. Main menu > Testing Ground to come back.");
+            EncounterState.Enemies.RemoveAll(e => !EelArena.Is(e)); EncounterState.InCombat = false;
+            if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x + 10, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the gantry, north of the deck
+            if (EelArena.Unit != null && hpFraction < 1f) { EelArena.Unit.Hp = System.Math.Max(2, (int)(EelArena.MaxHp * hpFraction)); EelArena.SetHp(EelArena.Unit.Hp); }
+            GameLog.Write("[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
         }
 
         /// <summary>Yan: "when i die in the testing ground i have to leave to the menu, add a respawn button in the death screen only for

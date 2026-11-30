@@ -258,14 +258,6 @@ namespace GameCore
                         BoxLine(ux + bcx - half, feet + lo * Ballistics.BodyTiles, ux + bcx + half, feet + hi * Ballistics.BodyTiles, col);   // one filled band per 2 pixel rows: together, the silhouette the round sees
                     }
                 }
-                var f = EelBoss.Current; var s = f != null ? EelSump.SpineOf(f) : null;
-                if (s != null && f.Stage != "hidden")
-                    for (int i = 0; i < EelSump.N; i++)
-                    {
-                        if (s.Z[i] <= EelSump.HitZ) continue;
-                        float half = EelSump.HalfOf(i);
-                        BoxRect(s.X[i], -s.Y[i], half, -s.Y[i] + s.Z[i], i <= EelSump.HeadSamples ? new Color(1f, 0.2f, 1f, 0.35f) : new Color(0.2f, 0.9f, 1f, 0.3f));
-                    }
             }
             for (int i = _boxUsed; i < _boxPool.Count; i++) if (_boxPool[i] != null && _boxPool[i].gameObject.activeSelf) _boxPool[i].gameObject.SetActive(false);
         }
@@ -331,7 +323,6 @@ namespace GameCore
             }
 
             DrawOrbs();
-            DrawEel();
             DrawAcid();
 
             float st = now - _shakeAt;

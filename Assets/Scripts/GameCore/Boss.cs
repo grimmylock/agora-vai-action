@@ -548,7 +548,6 @@ namespace GameCore
         {
             GreyRobes.OnDamaged(u);                                        // Tier 1: "those" never die: the smoke goes up
             BrainBoss.OnDamaged(u);                                        // Boss 2: cracks, and no death at 0
-            EelBoss.OnDamaged(u);                                          // Boss 3: wounds at 75/50/25%, the vomit at 0
             var f = Of(u);
             if (f != null && !f.Finished && !f.Broken && u.Hp > 1) BossArt.Hurt(f);       // 2026-11-21: a creature boss flinches (its hurt clip)
             if (f == null || f.Finished || f.Broken || u.Hp > 1) return;   // Unkillable holds him at 1: that's the break

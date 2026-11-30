@@ -118,7 +118,7 @@ namespace GameCore
             }
             if (zone == "secret_lab_gamma" && Has("beta") && !Has("gamma") && Near(p, "Sealed Vault") != null)
             {
-                if (!p.Inventory.Items.Any(i => i.Id == EelBoss.VaultKeyId)) { GameLog.Event("[STORY] The Sealed Vault's door has a brass lock plate stamped SUB-STATION DEPTHS. The crew who sealed it never came back up. You need their key."); return true; }   // Boss 3: the eel's crewman carries it
+                if (!p.Inventory.Items.Any(i => i.Id == EelArena.VaultKeyId)) { GameLog.Event("[STORY] The Sealed Vault's door has a brass lock plate stamped SUB-STATION DEPTHS. The crew who sealed it never came back up. You need their key."); return true; }   // Boss 3: the eel's crewman carries it
                 if (HostilesNear(p, 10)) { GameLog.Event("[STORY] Not with them still on you. Clear the room first."); return true; }
                 Set("gamma");
                 p.MainStoryAct3Done = true;
@@ -300,7 +300,7 @@ namespace GameCore
         {
             Boss.OnEnterZone(zone?.Id);   // Boss 1: the Visor's body in Lab Beta
             BrainBoss.OnEnterZone(zone?.Id);   // Boss 2: the vat in Lab Alpha
-            EelBoss.OnEnterZone(zone?.Id);   // Boss 3: the eel in the Sump
+            EelArena.OnEnterZone(zone?.Id);   // Boss 3: the eel in the Sump
             Tier1Story.OnEnterZone(zone?.Id);
             MotherHollow.OnEnterZone(zone?.Id);
             SingerBoss.OnEnterZone(zone?.Id);

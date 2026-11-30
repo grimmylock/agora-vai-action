@@ -587,17 +587,15 @@ namespace GameCore
             if (len < 0.05f) return;
             var over = UnitUnder(at.x, at.y); bool assisted = false;
             if (over == null) { over = UnitUnder(at.x, at.y, AssistFor(w)); assisted = over != null; }   // not on a sprite, but in his direction: that is him
-            bool atEel = EelSump.BodyUnder(at.x, at.y, out var eelU, out float eelX, out float eelY);   // Boss 3: the crosshair is over some part of the eel's body: aim at that part's spot on the ground
-            if (atEel) over = eelU;
-            float h = atEel ? 0.45f : assisted ? 0.55f : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
+            float h = assisted ? 0.55f : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
             int mx = Mathf.FloorToInt(at.x), my = Mathf.FloorToInt(at.y);
             if (over == null && TerrainMap.CoverAcAt(mx, my) > 0 && !TerrainMap.BlocksSight(mx, my)) h = 0.3f;   // a barrel, sandbags, a desk: shoot the thing itself
             // the crosshair is over a body: aim at that body's footprint, at the height of the pixel under it
-            if (over != null) { var (ux, uy) = atEel ? (eelX, eelY) : Ballistics.Pos(over); dx = (atEel ? ux : at.x) - px; dy = uy - py; len = Mathf.Sqrt(dx * dx + dy * dy); }   // 2026-11-23 (Yan: "did you fix the aim assist changing the player's aim by itself?"): the round keeps the crosshair's own side-to-side position (it used to be pulled to the middle of the body's footprint, which moved a shot at an arm or a head toward the centre); only the depth (the footprint's row) comes from the body
+            if (over != null) { var (ux, uy) = Ballistics.Pos(over); dx = at.x - px; dy = uy - py; len = Mathf.Sqrt(dx * dx + dy * dy); }   // 2026-11-23 (Yan: "did you fix the aim assist changing the player's aim by itself?"): the round keeps the crosshair's own side-to-side position (it used to be pulled to the middle of the body's footprint, which moved a shot at an arm or a head toward the centre); only the depth (the footprint's row) comes from the body
             if (len < 0.05f) return;
             // Yan, 2026-11-13 (eel fight): "the aim keeps snapping toward its base in the water". The round is aimed at the part's footing on the ground (that is what the hit test reads), but the part is drawn Z tiles
             // up, so the gun and the round went to the water. The round now RISES to the part's height over that distance (Up), and the gun stays on the crosshair (FxEvent.AtEel).
-            Gunplay.AimUp = atEel ? (EelSump.UnderZ - 0.45f * Ballistics.BodyTiles) / len : 0f;
+            Gunplay.AimUp = 0f;
             bool ambush = over is Mutant u && !u.IsAggroed;
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
             float spread = Gunplay.Spread(hd, aim, Of(p).Moving, p.Sneaking);
@@ -608,7 +606,7 @@ namespace GameCore
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
             bool tower = Emplacement.Elevated(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
-            Gunplay.AimAtEel = atEel; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; }
+            Gunplay.AimAtEel = false; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
             TurnLoop.CheckCombatEnd();
@@ -784,7 +782,7 @@ namespace GameCore
             ICombatant best = null; float bd = float.MaxValue;
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || EelBoss.Is(u) || !Vision.Shows(u)) continue;
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;
                 var (ux, uy) = Ballistics.Pos(u);
                 float tall = u is Mutant mm && !(u is HumanEnemy) ? Ballistics.MutantHeight(mm) : Ballistics.BodyTiles;
                 float cy = uy + Ballistics.FeetBelow - 0.5f * tall;                                   // the middle of the body, not its feet
@@ -799,7 +797,7 @@ namespace GameCore
             ICombatant best = null; float bd = 9f;
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || EelBoss.Is(u) || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
                 var (ux, uy) = Ballistics.Pos(u);
                 bool mut = u is Mutant mm && !(u is HumanEnemy);
                 // the crosshair is over the SPRITE's own pixels' reach (HitProfiles: the width of the row of the sprite at that height); a body without a silhouette (the bosses) keeps the old box
@@ -832,7 +830,6 @@ namespace GameCore
                 float d = System.Math.Abs(x - ux) + System.Math.Abs(y - uy);
                 if (d < bd) { bd = d; best = u; }
             }
-            if (best == null && EelSump.BodyUnder(x, y, out var eel, out _, out _)) best = eel;       // Boss 3: any part of the eel's body (the sprite is lifted by its height)
             return best;
         }
 
@@ -856,7 +853,6 @@ namespace GameCore
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out
             Boss.TickAll();                                                        // Boss 1: the hit-stop, a looted boss's smoke
             BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
-            EelBoss.Tick(Time.deltaTime);                                          // Boss 3: the eel (old)
             EelArena.Tick(Time.deltaTime);                                         // the redone eel (2026-11-30)
             Tier2Story.Tick(Time.deltaTime);                                       // Tier 2 beat 1 "Taken"
             CathedralJob.Tick(Time.deltaTime);                                     // the cathedral job: the bell, the waves, the Verger at the end
@@ -884,7 +880,7 @@ namespace GameCore
             {
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
-                if (BrainBoss.Is(e) || EelBoss.Is(e) || SpecimenGrown.IsEye(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
+                if (BrainBoss.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e) && NpcFights.Real(e, grid)) { } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)
