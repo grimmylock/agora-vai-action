@@ -39,14 +39,15 @@ def head_at(im, sp, flip):
     im.alpha_composite(h, (int(sp[0][0] - ax), int(sp[0][1] - 52)))
 def eel(im, key):
     sp = resample(key); draw(im, sp); head_at(im, sp, not (sp[6][0] >= sp[0][0]))
-imA = base.copy()
-# lurking in the pit
-key = [P(10.5 - 1.2, -6.2, .5), P(8, -6.6, .3), P(7.5, -6.2, .25), P(2, -6.6, .25), P(-4, -7.5, .25)]; eel(imA, key)
-# a head slam: the head over the target, rising, with the body arching back to the pit
-tgt = (6.5, 6.5); key = [P(*tgt, 2.6), P(8, 0, 2.0), P(9.5, -4, 1.0), P(8, -6.2, .3), P(2, -6.6, .25), P(-4, -7.5, .25)]; eel(imA, key)
-# a serpentine run: the head at x = 12 on the sine, the body behind it
-c, ph = 6.5, math.pi; y = lambda x: c + 3.2 * math.sin(2 * math.pi * (x + 2) / 12 + ph); hx = 13; key = [P(hx - i * .9, y(max(hx - i * .9, -3)), .5) for i in range(40)]; eel(imA, key)
-# pinned at the NW pole: the clip, head on the pole
-cl = json.load(open(os.path.join(FX, "boss_eel_anims.json")))["pinned"]; strip = Image.open(os.path.join(FX, "boss_eel_pinned.png")).convert("RGBA"); fr = strip.crop((2 * 620, 0, 3 * 620, 340))
-pole = (2, 2); ax, ay = (ox + pole[0] + .5 + 273.4 / 32) * 32, (oy + pole[1] + .5 + 73.9 / 32) * 32; imA.alpha_composite(fr, (int(ax - 450), int(ay - 235)))
-box = ((ox - 14) * 32, (oy - 9) * 32, (ox + 26) * 32, (oy + 15) * 32); out = imA.crop(box).convert("RGB"); out.save(os.path.join(ROOT, "maps/renders/eel/eel_body_preview.png")); print(out.size)
+if __name__ == "__main__":
+    imA = base.copy()
+    # lurking in the pit
+    key = [P(10.5 - 1.2, -6.2, .5), P(8, -6.6, .3), P(7.5, -6.2, .25), P(2, -6.6, .25), P(-4, -7.5, .25)]; eel(imA, key)
+    # a head slam: the head over the target, rising, with the body arching back to the pit
+    tgt = (6.5, 6.5); key = [P(*tgt, 2.6), P(8, 0, 2.0), P(9.5, -4, 1.0), P(8, -6.2, .3), P(2, -6.6, .25), P(-4, -7.5, .25)]; eel(imA, key)
+    # a serpentine run: the head at x = 12 on the sine, the body behind it
+    c, ph = 6.5, math.pi; y = lambda x: c + 3.2 * math.sin(2 * math.pi * (x + 2) / 12 + ph); hx = 13; key = [P(hx - i * .9, y(max(hx - i * .9, -3)), .5) for i in range(40)]; eel(imA, key)
+    # pinned at the NW pole: the clip, head on the pole
+    cl = json.load(open(os.path.join(FX, "boss_eel_anims.json")))["pinned"]; strip = Image.open(os.path.join(FX, "boss_eel_pinned.png")).convert("RGBA"); fr = strip.crop((2 * 620, 0, 3 * 620, 340))
+    pole = (2, 2); ax, ay = (ox + pole[0] + .5 + 273.4 / 32) * 32, (oy + pole[1] + .5 + 73.9 / 32) * 32; imA.alpha_composite(fr, (int(ax - 450), int(ay - 235)))
+    box = ((ox - 14) * 32, (oy - 9) * 32, (ox + 26) * 32, (oy + 15) * 32); out = imA.crop(box).convert("RGB"); out.save(os.path.join(ROOT, "maps/renders/eel/eel_body_preview.png")); print(out.size)
