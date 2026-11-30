@@ -30,6 +30,8 @@ namespace GameCore
         public int Phase = 1; public bool Started, Dead, Held, Pinned; public bool Shielded => Held && !Pinned; public float Now, PinUntil, NextAttack; public int PoleUsed, PinnedPole = -1;
         public readonly List<(int x, int y)> Poles = new List<(int, int)>(EelFightSpec.Poles);       // poles still standing (a used one is torn off)
         public readonly List<(int x, int y, float until)> Hazards = new List<(int, int, float)>();     // juveniles (timed) and sparking cables (until = infinity)
+        public Func<DeckPlayer, bool> ParryCheck;      // the game: is this player's guard up (Parry.Try)? A parried head slam is blocked; beside a standing pole while the shield is up, it slams the head into the pole and PINS the eel
+        public const float PoleRange = 2.0f;
         public Tell Cur; public readonly List<Ev> Events = new List<Ev>();
         // serpentine run state
         float runX; bool running; float runCentre, runPhase; readonly HashSet<int> bitten = new HashSet<int>(); int serpRunsLeft;
@@ -51,6 +53,13 @@ namespace GameCore
             Hp = Math.Max(floor, Hp - dmg);
             if (Hp == floor && PoleUsed < 3 && !Held && !Pinned) { Held = true; Events.Add(new Ev("shield")); }       // at the threshold the eel throws up an electric SHIELD (Yan): shots do nothing; a pole grounds it
             if (PoleUsed == 3 && Hp <= 0 && !Pinned) { Hp = 1; Held = true; }                                     // the last pole finishes it, not the guns
+        }
+
+        /// <summary>The nearest standing pole within PoleRange of the player (index into EelFightSpec.Poles), or -1.</summary>
+        public int PoleNear(DeckPlayer p)
+        {
+            for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (Poles.Contains(EelFightSpec.Poles[i]) && Math.Abs(p.X - (EelFightSpec.Poles[i].x + 0.5f)) < PoleRange && Math.Abs(p.Y - (EelFightSpec.Poles[i].y + 0.5f)) < PoleRange) return i;
+            return -1;
         }
 
         /// <summary>The parry-and-slam beside pole <paramref name="pole"/> (index into EelFightSpec.Poles): only when the eel is Held. Returns false if it is not possible.</summary>
@@ -125,7 +134,7 @@ namespace GameCore
                 return;
             }
             if (Hp <= MaxHp * Thresholds[Math.Min(PoleUsed, 2)] && PoleUsed < 3 && !Held) { Held = true; }
-            Phase = Math.Max(Phase, PoleUsed + 1);
+            Phase = Math.Max(Phase, Math.Min(4, PoleUsed + 1 + (Held ? 1 : 0)));        // held at a threshold = it already fights as the next phase (the shield is up, the parry chance comes from its head slams)
             if (Phase < 2) return;                                                                                    // phase 1: it thrashes in the pit
             if (Cur == null && !running)
             {
@@ -139,7 +148,8 @@ namespace GameCore
         void Begin(IList<DeckPlayer> ps, float now)
         {
             var t = Target(ps); if (t == null) { NextAttack = now + 1f; return; }
-            var kinds = new List<string> { "head", "tail" }; if (Phase >= 3) { kinds.Add("serp"); kinds.Add("serp"); } if (Phase >= 4) kinds.Add("serp2");
+            var kinds = new List<string> { "head", "tail" }; if (Shielded) { kinds.Clear(); kinds.AddRange(new[] { "head", "head", "head", "tail", "tail" }); if (Phase >= 3) kinds.Add("serp"); }       // shield up: mostly head slams, the parry chance
+            else if (Phase >= 3) { kinds.Add("serp"); kinds.Add("serp"); } if (Phase >= 4) kinds.Add("serp2");
             string k = kinds[R.Next(kinds.Count)];
             Cur = new Tell { Kind = k, Start = now, X = t.X, Y = t.Y };
             switch (k)
@@ -158,7 +168,17 @@ namespace GameCore
             var c = Cur;
             if (c.Kind == "head")
             {
-                foreach (var p in ps) if (!p.Dead && !p.Dragged && Dist(p.X, p.Y, c.X, c.Y) < EelFightSpec.HeadRadius + EelFightSpec.PlayerRadius) Hurt(p, HeadDmg, "head", now);
+                foreach (var p in ps)
+                {
+                    if (p.Dead || p.Dragged || Dist(p.X, p.Y, c.X, c.Y) >= EelFightSpec.HeadRadius + EelFightSpec.PlayerRadius) continue;
+                    if (ParryCheck != null && ParryCheck(p))
+                    {
+                        Events.Add(new Ev("parried") { Who = p.Id, X = p.X, Y = p.Y }); int pole = Shielded ? PoleNear(p) : -1;
+                        if (pole >= 0 && Pin(pole, now)) return;            // the slam is turned into the pole: the shield grounds, the eel is pinned
+                        continue;                                            // otherwise just blocked
+                    }
+                    Hurt(p, HeadDmg, "head", now);
+                }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y });
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }

@@ -3405,8 +3405,12 @@ static void EelArenaChecks()
   Check(EelArena.Deck.Started, "eel arena: stepping on the core starts the fight");
   int hp0 = EelArena.Unit.Hp; EelArena.Unit.Hp = hp0 - EelArena.MaxHp / 2; EelArena.Tick(0.05f);
   Check(EelArena.Unit.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded, $"eel arena: shots take it only to 75 % and the shield goes up ({EelArena.Unit.Hp})");
-  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; for (int i = 0; i < 60; i++) EelArena.Tick(0.05f);
-  Check(EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1, "eel arena: standing at a pole grounds the shield");
+  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; bool guard = false; EelArena.Deck.ParryCheck = _ => guard;
+  for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); }
+  Check(!EelArena.Deck.Pinned && EelArena.Deck.Shielded, "eel arena: standing by the pole with no guard up does not ground the shield");
+  guard = true; for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; EelArena.Tick(0.05f); }
+  Check(EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1, "eel arena: parrying a head slam beside a pole pins the eel");
+  guard = false;
   p.Hp = 100000; for (int i = 0; i < 400; i++) EelArena.Tick(0.05f);
   Check(p.Hp < 100000, "eel arena: the fight hurts the player's real HP");
   EelArena.Reset(); EncounterState.Enemies.Clear(); Rt.On = false;

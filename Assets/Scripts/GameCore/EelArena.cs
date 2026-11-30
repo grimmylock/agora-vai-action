@@ -1,8 +1,7 @@
 // 2026-11-30: the game-side driver of the new eel fight (EelDeck.cs = the logic, EelFightSpec.cs = the numbers). It lives in the redone Depths level 3 (plan letters: the four poles are 'Ξ'; the core's
 // origin is found from them), makes a plain stationary Mutant (the same trick as the old tail: AttackDamage 0, Ap 0, Mp 0, so the normal bullet/blade pipeline hits it) for the eel's HP bar and to take
 // hits, and each world tick: maps Player.All onto DeckPlayers (co-op), starts the fight when someone steps on the cement core, feeds the HP the players took off the unit into EelDeck.Damage (and puts
-// the held HP back), ticks the deck, and turns its events into damage, throws and log lines. INTERIM (until the parry-and-slam beat and the art exist): the eel's shield is grounded by standing within
-// PinRange of a standing pole for PinHold seconds; the unit is not drawn by anything but the normal mutant sprite; no cutscenes, no eel sprite yet, no net sync. Spawns only while Story flag eel_fled is unset.
+// the held HP back), ticks the deck, and turns its events into damage, throws and log lines. The shield is grounded by the PARRY-AND-SLAM beat (Yan): with the shield up it mostly head-slams; parry a slam (Parry.Try, the normal guard) while standing within 2 tiles of a standing pole and the head is turned into the pole (EelDeck.ParryCheck / Pin). INTERIM: the unit is not drawn by anything but the normal mutant sprite; no cutscenes, no eel sprite yet, no net sync. Spawns only while Story flag eel_fled is unset.
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -17,13 +16,13 @@ namespace GameCore
         public static readonly (string name, int price, int qty)[] Parts = { ("Drowner's Shock Gland", 2400, 1), ("Drowner's Spine Plate", 900, 3), ("Drowner's Blind Eye", 1300, 2) };
         public static bool Is(ICombatant u) => Unit != null && u == Unit;
         public static void SetHp(int hp) { if (Deck != null) { Deck.Hp = hp; lastHp = hp; } }
-        public const float PinRange = 2.0f, PinHold = 1.5f; public const int MaxHp = 20000;
+        public const int MaxHp = 20000;
         static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 3, Hp = MaxHp, PhysDR = 0.1f, AnomDR = 0.3f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
         static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
-        static int lastHp; static float groundT; static bool announced;
+        static int lastHp; static bool announced;
 
         public static bool Active => Deck != null && !Deck.Dead;
-        public static void Reset() { Deck = null; Unit = null; Map.Clear(); ById.Clear(); groundT = 0f; announced = false; }
+        public static void Reset() { Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; }
 
         /// <summary>The core's top-left tile, from the plan's four poles; null if the level has none.</summary>
         public static (int x, int y)? FindOrigin(string[] rows)
@@ -36,7 +35,7 @@ namespace GameCore
         {
             Reset(); if (zone != LabLocks.Depths3 || Story.Has(Fled)) return;
             if (!TierDungeons.LabPlans.TryGetValue(zone, out var rows)) return; var o = FindOrigin(rows); if (o == null) return;
-            Origin = o.Value; Deck = new EelDeck(MaxHp, 20261130);
+            Origin = o.Value; Deck = new EelDeck(MaxHp, 20261130) { ParryCheck = dp => ById.TryGetValue(dp.Id, out var pl) && Parry.Try(pl, Unit) != Parry.Result.None };
             Unit = new Mutant(Name, Origin.x + 10, Origin.y - 3, Def) { Hp = MaxHp }; EncounterState.Enemies.Add(Unit); lastHp = Unit.Hp;
         }
 
@@ -61,16 +60,8 @@ namespace GameCore
             // what the players took off the unit goes into the deck (which may hold it at a threshold, shielded) and the deck's HP goes back onto the unit
             int took = lastHp - Unit.Hp; if (took > 0) Deck.Damage(took, Deck.Now);
             Unit.Hp = Deck.Hp; lastHp = Unit.Hp;
-            // interim grounding: stand at a pole while the shield is up
-            if (Deck.Shielded)
-            {
-                int best = -1;
-                for (int i = 0; i < EelFightSpec.Poles.Length && best < 0; i++)
-                    if (Deck.Poles.Contains(EelFightSpec.Poles[i]) && dps.Any(d => !d.Dragged && Mathf.Abs(d.X - (EelFightSpec.Poles[i].x + 0.5f)) < PinRange && Mathf.Abs(d.Y - (EelFightSpec.Poles[i].y + 0.5f)) < PinRange)) best = i;
-                if (best >= 0) { groundT += dt; if (groundT >= PinHold && Deck.Pin(best, Deck.Now)) groundT = 0f; } else groundT = 0f;
-                if (!announced) { announced = true; GameLog.Event("The eel's skin crawls with a blue shield. Stand at a power pole and ground it."); }
-            }
-            else { groundT = 0f; announced = false; }
+            if (Deck.Shielded) { if (!announced) { announced = true; GameLog.Event("The eel's skin crawls with a blue shield. Stand by a power pole, and parry its head slam into it."); } }
+            else announced = false;
             Deck.Tick(dt, dps);
             foreach (var e in Deck.Events) Apply(e); Deck.Events.Clear();
             if (Deck.Dead) { Story.Set(Fled); EncounterState.Enemies.Remove(Unit); Unit.Hp = 0; GameLog.Event("The eel goes slack. The grating goes quiet."); Spoils(); }

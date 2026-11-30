@@ -82,7 +82,7 @@ namespace GameCore
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = dk.Shielded ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : late ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
                 _bossName.text = "THE DROWNER" + (dk.Phase >= 2 ? "  <color=#ff5a3a>" + new string('I', dk.Phase) + "</color>" : "");        // placeholder name
-                _bossState.text = dk.Shielded ? "SHIELDED - GROUND IT AT A POLE" : dk.Pinned ? "GROUNDED" : ""; _bossState.color = Yellow;
+                _bossState.text = dk.Shielded ? "SHIELDED - PARRY ITS SLAM BESIDE A POLE" : dk.Pinned ? "GROUNDED" : ""; _bossState.color = Yellow;
             }
             else if (on)
             {
