@@ -35,6 +35,15 @@ static class RenderMain {
       var lay = c.ToMapLayout(); lay.FullSize = true;
       MapLayoutDatabase.All["prop_sheet"] = lay;
     }
+    if (Environment.GetEnvironmentVariable("EELMOAT") == "1") {   // 2026-11-30: the eel arena prototype B (a moat round a central platform, three bridges), see maps/renders/eel/
+      var c = new TerrainCanvas(40, 32, 7);
+      c.Paint(0, 0, 40, 32, GroundType.Concrete);
+      c.Rect(0, 0, 40, 32, TileType.Solid, 2, "concrete"); c.Rect(1, 1, 38, 30, TileType.Empty, 0, null); c.Paint(1, 1, 38, 30, GroundType.Concrete);
+      c.Paint(4, 4, 32, 24, GroundType.Water); c.Rect(4, 4, 32, 24, TileType.Difficult, 0, "deepwater");
+      c.Rect(12, 10, 16, 12, TileType.Empty, 0, null); c.Paint(12, 10, 16, 12, GroundType.Concrete);
+      foreach (var (bx, by, bw, bh) in new[] { (18, 4, 3, 6), (18, 22, 3, 6), (4, 14, 8, 3), (28, 14, 8, 3) }) { c.Rect(bx, by, bw, bh, TileType.Empty, 0, null); c.Paint(bx, by, bw, bh, GroundType.Boards); }
+      var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_moat"] = lay;
+    }
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
