@@ -57,3 +57,27 @@ out = os.path.join(ROOT, "maps/renders/eel"); frames[0].save(os.path.join(out, "
 # a still: crop to the arena, annotate
 im = frames[8]; tp = T * S; box = ((ox - 4) * tp, (oy - 14) * tp, (ox + CW + 4) * tp, (oy + CH + 3) * tp); im = im.crop(box); dr = ImageDraw.Draw(im)
 im.save(os.path.join(out, "ring_still.png")); print("grid tiles", len(grid), "origin", ox, oy, "frames", len(frames))
+
+# ---- second still: the telegraphs, the shield and a juvenile in flight (port of CombatFxView.EelDeck.cs; the Unity view is the real thing)
+import math
+fx = Image.open(os.path.join(ROOT, "Assets/Resources/Sprites/Fx/juv_flail.png")).convert("RGBA"); fly = Image.open(os.path.join(ROOT, "Assets/Resources/Sprites/Fx/juv_fly.png")).convert("RGBA")
+im = base.resize((base.size[0] * S, base.size[1] * S), Image.NEAREST).convert("RGBA"); ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(ov); tp = T * S
+def Pt(cx, cy): return ((ox + cx) * tp, (oy + cy) * tp)
+# head slam circle (filling 60 %), tail strip from the east (40 %), serpentine band
+r = 1.8; cx, cy = 5.5, 8.5; k = .6; (px_, py_) = Pt(cx, cy)
+d.ellipse([px_ - r * tp, py_ - r * tp, px_ + r * tp, py_ + r * tp], fill=(255, 64, 51, 30), outline=(255, 140, 115, 200), width=3); rr = r * k; d.ellipse([px_ - rr * tp, py_ - rr * tp, px_ + rr * tp, py_ + rr * tp], fill=(255, 64, 51, 80))
+L, hw = 6, .9; cyy = 4.5; x0 = CW - L * .4; d.rectangle([Pt(CW - L, cyy - hw), Pt(CW, cyy + hw)], fill=(255, 64, 51, 28), outline=(255, 140, 115, 140)); d.rectangle([Pt(x0, cyy - hw), Pt(CW, cyy + hw)], fill=(255, 64, 51, 85))
+pts_u = []; pts_d = []
+for i in range(-6, CW * 2 + 6):
+    x = i / 2; y = 6.5 + 3.2 * math.sin(2 * math.pi * (x + 2) / 12.0 + math.pi); pts_u.append(Pt(x, y - 1.2)); pts_d.append(Pt(x, y + 1.2))
+d.polygon(pts_u + pts_d[::-1], fill=(255, 64, 51, 40)); d.line(pts_u, fill=(255, 140, 115, 190), width=2); d.line(pts_d, fill=(255, 140, 115, 190), width=2)
+for pole in poles_core: d.ellipse([Pt(pole[0] + .5 - .8, pole[1] + .5 - .8)[0], Pt(pole[0] + .5 - .8, pole[1] + .5 - .8)[1], Pt(pole[0] + .5 + .8, pole[1] + .5 + .8)[0], Pt(pole[0] + .5 + .8, pole[1] + .5 + .8)[1]], fill=(115, 204, 255, 60))
+for (a, b) in ((-1, -1), (CW + 1, CH + 1)): pass
+d.rectangle([Pt(-1, -1), Pt(CW + 1, CH + 1)], outline=(150, 210, 255, 160), width=3)                    # the shield's rim
+im = Image.alpha_composite(im, ov)
+def put(frame, cxy, scale=3, rot=0):          # a juvenile frame (48 px) at the deck point, 1 px of the sheet = 1 world px at the render's scale
+    f = frame.resize((48 * S * T // 32 * 1, 48 * S * T // 32 * 1), Image.NEAREST).rotate(rot, expand=True, resample=Image.NEAREST); p = Pt(*cxy); im.alpha_composite(f, (int(p[0] - f.width / 2), int(p[1] - f.height / 2)))
+put(fly.crop((0, 0, 48, 48)), (11, 2.6), rot=-20); put(flail.crop((48 * 3, 0, 48 * 4, 48)) if (flail := fx) else None, (14.5, 10.5)) if False else None
+put(fx.crop((48 * 2, 0, 48 * 3, 48)), (14.5, 10.5)); put(fx.crop((48 * 6, 0, 48 * 7, 48)), (7.5, 2.5))
+ds = ImageDraw.Draw(im); pp = Pt(17.5, 4.5); ds.ellipse([pp[0] - 14, pp[1] - 14, pp[0] + 14, pp[1] + 14], fill=(255, 190, 60, 255), outline=(0, 0, 0, 255))
+box = ((ox - 4) * tp, (oy - 6) * tp, (ox + CW + 4) * tp, (oy + CH + 3) * tp); im.crop(box).convert("RGB").save(os.path.join(ROOT, "maps/renders/eel/telegraph_preview.png")); print("telegraph preview")
