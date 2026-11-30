@@ -44,6 +44,21 @@ static class RenderMain {
       foreach (var (bx, by, bw, bh) in new[] { (18, 4, 3, 6), (18, 22, 3, 6), (4, 14, 8, 3), (28, 14, 8, 3) }) { c.Rect(bx, by, bw, bh, TileType.Empty, 0, null); c.Paint(bx, by, bw, bh, GroundType.Boards); }
       var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_moat"] = lay;
     }
+    if (Environment.GetEnvironmentVariable("EELTANK") == "1") {   // 2026-11-30: eel arena option 2 (Yan's pick): the research tank hall - a clear tank, a lab floor round it, a gantry across, the breach trench east where it escaped
+      var c = new TerrainCanvas(46, 32, 9);
+      c.Paint(0, 0, 46, 32, GroundType.LabTile);
+      c.Rect(0, 0, 46, 32, TileType.Solid, 2, "concrete"); c.Rect(1, 1, 44, 30, TileType.Empty, 0, null); c.Paint(1, 1, 44, 30, GroundType.LabTile);
+      c.Rect(9, 9, 24, 14, TileType.Difficult, 0, "deepwater"); c.Paint(9, 9, 24, 14, GroundType.Water);                 // the tank
+      c.Rect(33, 13, 12, 6, TileType.Difficult, 0, "deepwater"); c.Paint(33, 13, 12, 6, GroundType.Water);              // the breach trench it escaped through
+      c.Rect(33, 11, 2, 2, TileType.Difficult, 0, "rubble"); c.Rect(33, 19, 2, 2, TileType.Difficult, 0, "rubble");     // the broken tank wall either side of the breach
+      c.Rect(11, 14, 20, 3, TileType.Empty, 0, null); c.Paint(11, 14, 20, 3, GroundType.Grate);                          // the gantry across the tank
+      c.Rect(3, 3, 9, 4, TileType.Solid, 2, "concrete"); c.Rect(4, 4, 7, 2, TileType.Empty, 0, null); c.Paint(4, 4, 7, 2, GroundType.Floor); c.Put(7, 6, TileType.Door);   // the observation booth
+      for (int x = 15; x < 40; x += 4) c.Put(x, 3, TileType.HardCover, "machine");                                       // capacitor banks along the north wall
+      foreach (var (px2, py2) in new[] { (4, 12), (4, 20), (6, 27), (14, 27), (22, 27), (30, 27), (40, 8), (40, 24) }) c.Put(px2, py2, TileType.ScatterCover, "crate");
+      foreach (var (px2, py2) in new[] { (3, 15), (3, 16) }) c.Put(px2, py2, TileType.HardCover, "lockers");
+      foreach (var (px2, py2) in new[] { (36, 27), (38, 27), (42, 27) }) c.Put(px2, py2, TileType.HardCover, "pipes");
+      var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_tank"] = lay;
+    }
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
