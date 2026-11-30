@@ -44,26 +44,25 @@ static class RenderMain {
       foreach (var (bx, by, bw, bh) in new[] { (18, 4, 3, 6), (18, 22, 3, 6), (4, 14, 8, 3), (28, 14, 8, 3) }) { c.Rect(bx, by, bw, bh, TileType.Empty, 0, null); c.Paint(bx, by, bw, bh, GroundType.Boards); }
       var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_moat"] = lay;
     }
-    if (Environment.GetEnvironmentVariable("EELTANK") == "1") {   // 2026-11-30 v2 (Yan: keep the old flooded, dangerous feel, deep pools, no green lab floor): the flooded tank hall - knee-deep water everywhere (slow), dry islands, a broken tank (deep), loose vat pools (deep), a gantry from the observation booth to the feeding island, the breach channel to the drain
-      var c = new TerrainCanvas(50, 36, 11);
-      c.Paint(0, 0, 50, 36, GroundType.Concrete);
-      c.Rect(0, 0, 50, 36, TileType.Solid, 2, "concrete");
-      c.Rect(1, 1, 48, 34, TileType.Difficult, 0, null); c.Paint(1, 1, 48, 34, GroundType.Water);                      // knee-deep: slow, walkable
+    if (Environment.GetEnvironmentVariable("EELTANK") == "1") {   // 2026-11-30 v3 (layout A, Yan: a God-of-War-hydra-style fight): the player fights on a deck in the middle of the pit, deep water all round, the observation lab and its gantry to the north, the breach to the drain east
+      var c = new TerrainCanvas(50, 40, 13);
+      c.Paint(0, 0, 50, 40, GroundType.Concrete);
+      c.Rect(0, 0, 50, 40, TileType.Solid, 2, "concrete");
+      c.Rect(1, 1, 48, 38, TileType.Difficult, 0, null); c.Paint(1, 1, 48, 38, GroundType.Water);                       // the shallow rim of the pit
+      c.Rect(3, 9, 44, 28, TileType.Difficult, 0, "deepwater"); c.Paint(3, 9, 44, 28, GroundType.Water);                // the pit: deep, the eel's
+      c.Rect(46, 20, 3, 6, TileType.Difficult, 0, "deepwater"); c.Paint(46, 20, 3, 6, GroundType.Water);                // the breach to the drain in the east wall
       void Dry(int x, int y, int w, int h) { c.Rect(x, y, w, h, TileType.Empty, 0, null); c.Paint(x, y, w, h, GroundType.Concrete); }
-      void Deep(int x, int y, int w, int h) { c.Rect(x, y, w, h, TileType.Difficult, 0, "deepwater"); c.Paint(x, y, w, h, GroundType.Water); }
-      Deep(12, 12, 26, 14);                                                                                            // the broken tank
-      Deep(38, 17, 11, 5);                                                                                             // the breach channel to the drain in the east wall
-      Deep(4, 20, 5, 4); Deep(4, 28, 6, 4); Deep(41, 27, 5, 4); Deep(42, 6, 5, 4);                                     // vats that fell and burst
-      Dry(19, 5, 13, 5);                                                                                               // the observation platform (the booth stands on it)
-      c.Rect(19, 5, 13, 3, TileType.Solid, 2, "concrete"); c.Rect(20, 6, 11, 1, TileType.Empty, 0, null); c.Paint(20, 6, 11, 1, GroundType.Concrete);   // the booth: its window faces the tank
-      c.Put(25, 7, TileType.Door);
-      c.Rect(23, 0, 3, 5, TileType.Empty, 0, null); c.Paint(23, 0, 3, 5, GroundType.Grate);                              // the way in: the catwalk from the north door
-      c.Rect(24, 10, 3, 9, TileType.Empty, 0, null); c.Paint(24, 10, 3, 9, GroundType.Grate);                            // the gantry out over the tank
-      Dry(21, 18, 9, 5);                                                                                               // the feeding island: crane and controls
-      c.Put(22, 19, TileType.HardCover, "machine"); c.Put(28, 19, TileType.HardCover, "machine"); c.Put(25, 21, TileType.ScatterCover, "crate");
-      Dry(13, 28, 8, 4); Dry(30, 28, 8, 4); Dry(3, 4, 7, 4); Dry(40, 12, 6, 3);                                        // dry patches to stand on, two of them stashes
-      c.Put(15, 30, TileType.ScatterCover, "crate"); c.Put(33, 30, TileType.ScatterCover, "crate"); c.Put(5, 6, TileType.ScatterCover, "crate"); c.Put(43, 13, TileType.ScatterCover, "crate");
-      c.Put(14, 29, TileType.HardCover, "lockers"); c.Put(35, 29, TileType.HardCover, "machine");
+      Dry(15, 1, 20, 8);                                                                                               // the observation lab floor
+      c.Rect(15, 1, 20, 3, TileType.Solid, 2, "concrete"); c.Rect(16, 2, 18, 1, TileType.Empty, 0, null); c.Paint(16, 2, 18, 1, GroundType.Concrete);   // its back wall; the window is the south edge of the lab
+      c.Put(25, 1, TileType.Door);
+      c.Rect(24, 9, 3, 6, TileType.Empty, 0, null); c.Paint(24, 9, 3, 6, GroundType.Grate);                              // the gantry down to the deck
+      Dry(16, 15, 19, 13);                                                                                             // the feeding deck
+      c.Rect(16, 15, 19, 2, TileType.Empty, 0, null); c.Paint(16, 15, 19, 2, GroundType.Grate);                          // weak grating along the north edge: breaks first
+      c.Rect(16, 26, 19, 2, TileType.Empty, 0, null); c.Paint(16, 26, 19, 2, GroundType.Grate);                          // and the south
+      c.Rect(16, 17, 2, 9, TileType.Empty, 0, null); c.Paint(16, 17, 2, 9, GroundType.Grate); c.Rect(33, 17, 2, 9, TileType.Empty, 0, null); c.Paint(33, 17, 2, 9, GroundType.Grate);
+      foreach (var (mx, my) in new[] { (20, 18), (30, 18), (20, 24), (30, 24) }) c.Put(mx, my, TileType.HardCover, "machine");   // capacitor banks: cover now, hazards later
+      c.Put(25, 21, TileType.HardCover, "pipes"); c.Put(24, 21, TileType.HardCover, "pipes"); c.Put(26, 21, TileType.HardCover, "pipes");   // the crane's base and the valve
+      c.Put(22, 21, TileType.ScatterCover, "crate"); c.Put(28, 21, TileType.ScatterCover, "crate");
       var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_tank"] = lay;
     }
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
