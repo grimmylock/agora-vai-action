@@ -1,0 +1,36 @@
+%% Sub-Station Depths v2 (DRAFT, Yan 2026-11-30): the whole eel encounter reworked. Four maps still: the station (F0, as built) + three levels down.
+%% Story: the leak flooded the whole basement; a research annex had been built into the lowest levels; the old sump pit was the eel's tank; it outgrew it and escaped when the water rose.
+%% Each pump lifts one level's water into the next one down. Stairs are dead until the pump runs (they were underwater). Keys are saved with the world.
+%% Hazards only below F0 until the boss: electrified water, burst vats with flopping juveniles. The eel appears at the observation window (one reveal) and in the basin fight.
+%% start: E
+%% goal: Z
+flowchart TD
+  E["F0 Flooded Corridor: the ladder in {start}"] --> H["F0 Switchyard Hall: the hub"]
+  E --> Q["F0 Workers' Quarters {item:fuse}"]
+  H --> K["F0 Control Room {item:badge}"]
+  H -->|req:badge| Y["F0 Cable Gallery"]
+  E -->|req:badge| Y
+  Y --> B["F0 Battery Room"]
+  B -->|req:fuse| BS["F0 Battery breaker {item:power}"]
+  H -->|req:power| U["F0 Pump Room: the stairwell down"]
+  Q -->|hole| U
+  H --> L["F0 Basin ledge: the pit's rim, black water, the vault door beyond"]
+  U -->|req:power| C1["F-1 Cistern landing: maintenance catwalks over the flood"]
+  C1 --> C2["F-1 Catwalk junction: dead crew, a sunk boat {item:cache1}"]
+  C2 --> C3["F-1 Old research cages bolted to the wall {item:cache2}"]
+  C2 --> W1["F-1 Pump 1 {item:drain1}"]
+  C3 --> W1
+  C2 -->|req:drain1| C4["F-1 Stairs down"]
+  C4 --> A1["F-2 Annex airlock: the first drained room"]
+  A1 --> A2["F-2 Vat corridor: tanks with the smaller eels, growth charts"]
+  A2 --> A3["F-2 Burst vat room: electrified puddles, flopping juveniles (hazard)"]
+  A2 --> A4["F-2 Study lab: what they were doing {item:study_notes}"]
+  A3 --> A5["F-2 Annex machine room {item:drain2}"]
+  A4 --> A5
+  A5 -->|req:drain2| A6["F-2 Observation lab: the big window over the pit; the huge shape passes under"]
+  A6 --> D1["F-3 Catwalk down into the basin"]
+  D1 --> D2["F-3 The basin: shallow water, deep pools, dry islands {item:eel_down}"]
+  D2 -->|req:eel_down| W3["F-3 Last pump {item:drain3}"]
+  D2 -->|req:drain3| Z["F-3 The bottom: eel parts, the tier chest, the service lift up {goal}"]
+  Z -->|req:drain3| L
+  L -->|req:drain3| V["F0 Transformer Vault: the researcher's notes {item:notes}"]
