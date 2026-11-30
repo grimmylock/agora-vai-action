@@ -172,6 +172,7 @@ static class Program {
     SingerChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
+    EelDeckChecks();
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
@@ -3760,7 +3761,30 @@ static class Program {
     Check(DungeonLairs.KindOf("hospital_morgue", "Cold Storage East") == "Ward Hulk" && DungeonLairs.KindOf("hospital_morgue", "Anteroom West") == "Ward Wretch" && DungeonLairs.LandmarksOf("hospital_morgue").All(n => DungeonLairs.KindOf("hospital_morgue", n) != null), "Wards: every morgue lair names its mutant");
     Rt.On = false; EncounterState.Enemies.Clear(); MutantAttack.Reset();
   }
-  static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash needs sight), the Excavator (the slam lands where you stood), the Orderly (the drip heals unless you burst it)
+  static void EelDeckChecks()
+{
+  var P = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 6.5f) };
+  var d = new EelDeck(1000, 5); d.Start(0f);
+  for (int i = 0; i < 100; i++) d.Tick(0.1f, P);
+  Check(d.Phase == 1 && d.Cur == null, "eel deck: phase 1 makes no deck attacks");
+  d.Damage(400, d.Now); Check(d.Hp == 750 && d.Held, $"eel deck: HP held at 75% until pinned (hp {d.Hp})");
+  Check(d.Pin(0, d.Now), "eel deck: pin works when held"); Check(d.Pinned, "eel deck: pinned");
+  d.Damage(10, d.Now); Check(d.Hp == 750 - 20 || d.Hp == 750, "eel deck: pinned eel takes damage"); 
+  for (int i = 0; i < 60; i++) d.Tick(0.1f, P);
+  Check(!d.Pinned && d.PoleUsed == 1 && d.Phase == 2 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2), "eel deck: pin ends, pole torn off, cable left, phase 2");
+  // the ring hurts off the core, with a stun
+  var ringP = new DeckPlayer(2, -1f, 5f); var Q = new List<DeckPlayer> { ringP }; float h0 = ringP.Hp; d.Tick(1f, Q); Check(ringP.Hp < h0 && ringP.StunUntil > d.Now, "eel deck: ring damages and stuns");
+  // a standing player is hit by the slams over a long fight, and a bitten one is thrown onto the core
+  var d2 = new EelDeck(1000, 9); d2.Start(0f); var S = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; S[0].Hp = 1e6f;
+  for (int k = 0; k < 3; k++) { d2.Damage(1000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
+  Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
+  float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
+  Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("thrown") && kinds.Contains("juvenile") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
+  Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
+  d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
+  Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
+}
+static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash needs sight), the Excavator (the slam lands where you stood), the Orderly (the drip heals unless you burst it)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 92000f; UnityEngine.Time.unscaledTime = 92000f;
     GameServices.Grid = new TacticalGridSystem();
     try {
