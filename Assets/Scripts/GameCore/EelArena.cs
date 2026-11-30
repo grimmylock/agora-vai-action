@@ -19,10 +19,11 @@ namespace GameCore
         public const int MaxHp = 20000;
         static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 3, Hp = MaxHp, PhysDR = 0.1f, AnomDR = 0.3f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
         static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
+        public static readonly HashSet<(int x, int y)> Grid = new HashSet<(int, int)>();      // world tiles of the electrified ring and gantry
         static int lastHp; static bool announced;
 
         public static bool Active => Deck != null && !Deck.Dead;
-        public static void Reset() { Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; }
+        public static void Reset() { Grid.Clear(); Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; }
 
         /// <summary>The core's top-left tile, from the plan's four poles; null if the level has none.</summary>
         public static (int x, int y)? FindOrigin(string[] rows)
@@ -35,8 +36,21 @@ namespace GameCore
         {
             Reset(); if (zone != LabLocks.Depths3 || Story.Has(Fled)) return;
             if (!TierDungeons.LabPlans.TryGetValue(zone, out var rows)) return; var o = FindOrigin(rows); if (o == null) return;
-            Origin = o.Value; Deck = new EelDeck(MaxHp, 20261130) { ParryCheck = dp => ById.TryGetValue(dp.Id, out var pl) && Parry.Try(pl, Unit) != Parry.Result.None };
+            Origin = o.Value; BuildGrid(rows); Deck = new EelDeck(MaxHp, 20261130) { InGrid = dp => Grid.Contains((Mathf.FloorToInt(Origin.x + dp.X), Mathf.FloorToInt(Origin.y + dp.Y)))&& !dp.OnCore, ParryCheck = dp => ById.TryGetValue(dp.Id, out var pl) && Parry.Try(pl, Unit) != Parry.Result.None };
             Unit = new Mutant(Name, Origin.x + 10, Origin.y - 3, Def) { Hp = MaxHp }; EncounterState.Enemies.Add(Unit); lastHp = Unit.Hp;
+        }
+
+        /// <summary>The live grating: the catwalk ('=') tiles in the two-tile band round the core, and every '=' tile joined to them (the gantry).</summary>
+        public static void BuildGrid(string[] rows)
+        {
+            Grid.Clear(); var q = new Queue<(int, int)>();
+            bool Cat(int x, int y) => y >= 0 && y < rows.Length && x >= 0 && x < rows[y].Length && rows[y][x] == '=';
+            for (int y = Origin.y - 2; y < Origin.y + EelFightSpec.CoreH + 2; y++) for (int x = Origin.x - 2; x < Origin.x + EelFightSpec.CoreW + 2; x++)
+            {
+                bool inCore = x >= Origin.x && y >= Origin.y && x < Origin.x + EelFightSpec.CoreW && y < Origin.y + EelFightSpec.CoreH; if (inCore || !Cat(x, y)) continue;
+                if (Grid.Add((x, y))) q.Enqueue((x, y));
+            }
+            while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (Cat(nx, ny) && Grid.Add((nx, ny))) q.Enqueue((nx, ny)); } }
         }
 
         public static (float x, float y) ToWorld(float cx, float cy) => (Origin.x + cx, Origin.y + cy);

@@ -31,6 +31,7 @@ namespace GameCore
         public readonly List<(int x, int y)> Poles = new List<(int, int)>(EelFightSpec.Poles);       // poles still standing (a used one is torn off)
         public readonly List<(int x, int y, float until)> Hazards = new List<(int, int, float)>();     // juveniles (timed) and sparking cables (until = infinity)
         public Func<DeckPlayer, bool> ParryCheck;      // the game: is this player's guard up (Parry.Try)? A parried head slam is blocked; beside a standing pole while the shield is up, it slams the head into the pole and PINS the eel
+        public Func<DeckPlayer, bool> InGrid;          // the game: is this player on the electrified grating or the gantry? (default: anywhere off the core)
         public const float PoleRange = 2.0f;
         public Tell Cur; public readonly List<Ev> Events = new List<Ev>();
         // serpentine run state
@@ -121,7 +122,7 @@ namespace GameCore
             {
                 if (p.Dead) continue;
                 if (p.Dragged) { p.X += (p.DragToX - p.X) * Math.Min(1f, 4f * dt); p.Y += (p.DragToY - p.Y) * Math.Min(1f, 4f * dt); if (now >= p.UnderUntil) Throw(p, now); continue; }
-                if (!p.OnCore) { Hurt(p, RingDps * dt, "ring", now); if (p.StunUntil < now - 1f) p.StunUntil = now + RingStun; }
+                if (InGrid != null ? InGrid(p) : !p.OnCore) { Hurt(p, RingDps * dt, "ring", now); if (p.StunUntil < now - 1f) p.StunUntil = now + RingStun; }
                 else foreach (var h in Hazards) if (h.until > now && (int)p.X == h.x && (int)p.Y == h.y) Hurt(p, HazardDps * dt, "hazard", now);
             }
             if (Pinned)

@@ -3399,6 +3399,7 @@ static void EelArenaChecks()
   if (EelArena.Deck == null) return;
   bool CoreFree(int cx, int cy) => TerrainMap.CanEnterTile(EelArena.Origin.x + cx, EelArena.Origin.y + cy);
   Check(CoreFree(10, 3) && CoreFree(5, 6) && !CoreFree(2, 2) && !CoreFree(18, 10), $"eel arena: the core is walkable and the four poles block ({CoreFree(10, 3)} {CoreFree(5, 6)} {CoreFree(2, 2)} {CoreFree(18, 10)}; origin {EelArena.Origin})");
+  Check(EelArena.Grid.Count > 100 && EelArena.Grid.Contains((EelArena.Origin.x - 1, EelArena.Origin.y + 5)) && !EelArena.Grid.Contains((EelArena.Origin.x + 5, EelArena.Origin.y + 5)), $"eel arena: the live grating is the ring plus the gantry, never the cement ({EelArena.Grid.Count} tiles)");
   Check(!CoreFree(-1, 5) || TerrainMap.GetTile(EelArena.Origin.x - 1, EelArena.Origin.y + 5).Look != "deepwater", "eel arena: the ring is grating, not water");
   p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000;
   UnityEngine.Time.deltaTime = 0.05f; for (int i = 0; i < 20; i++) EelArena.Tick(0.05f);
