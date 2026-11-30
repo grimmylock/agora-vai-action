@@ -20,6 +20,7 @@ namespace GameCore
         static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 3, Hp = MaxHp, PhysDR = 0.1f, AnomDR = 0.3f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
         static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
         public static readonly HashSet<(int x, int y)> Grid = new HashSet<(int, int)>();      // world tiles of the electrified ring and gantry
+        public static int LastPole;      // the pole the eel was last pinned at (the view's death clip plays there)
         static int lastHp; static bool announced;
 
         public static bool Active => Deck != null && !Deck.Dead;
@@ -93,8 +94,8 @@ namespace GameCore
                     Hurt(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
                 case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
                 case "thrown": if (p != null) { var (wx, wy) = ToWorld(e.X, e.Y); p.X = Mathf.FloorToInt(wx); p.Y = Mathf.FloorToInt(wy); Rt.SetOffset(p, wx - p.X - 0.5f, wy - p.Y - 0.5f); GameLog.Write("The tail throws you back on the deck."); } break;
+                case "grounded": LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The shield grounds out through the pole. The eel convulses."); break;
                 case "torn": GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
-                case "grounded": GameLog.Event("The shield grounds out through the pole. The eel convulses."); break;
             }
         }
         static int _acc;

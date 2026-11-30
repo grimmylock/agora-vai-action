@@ -33,6 +33,8 @@ namespace GameCore
         public Func<DeckPlayer, bool> ParryCheck;      // the game: is this player's guard up (Parry.Try)? A parried head slam is blocked; beside a standing pole while the shield is up, it slams the head into the pole and PINS the eel
         public Func<DeckPlayer, bool> InGrid;          // the game: is this player on the electrified grating or the gantry? (default: anywhere off the core)
         public const float PoleRange = 2.0f;
+        public float LastSlamAt = -99f, LastSlamX, LastSlamY, DeadAt = -99f; public int LastSlamKind;      // for the view: when and where the last head (1) or tail (2) slam landed, when it died
+        public bool IsRunning => running; public float RunXNow => runX; public float RunCentreNow => runCentre; public float RunPhaseNow => runPhase;
         public Tell Cur; public readonly List<Ev> Events = new List<Ev>();
         // serpentine run state
         float runX; bool running; float runCentre, runPhase; readonly HashSet<int> bitten = new HashSet<int>(); int serpRunsLeft;
@@ -71,7 +73,7 @@ namespace GameCore
             return true;
         }
 
-        void Die(float now) { Dead = true; Cur = null; running = false; Hazards.Clear(); Air.Clear(); Events.Add(new Ev("die")); }
+        void Die(float now) { Dead = true; DeadAt = now; Cur = null; running = false; Hazards.Clear(); Air.Clear(); Events.Add(new Ev("die")); }
 
         void Hurt(DeckPlayer p, float d, string kind, float now)
         {
@@ -202,7 +204,7 @@ namespace GameCore
                     }
                     Hurt(p, HeadDmg, "head", now);
                 }
-                Events.Add(new Ev("slam") { X = c.X, Y = c.Y });
+                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }
             else if (c.Kind == "tail")
@@ -214,7 +216,7 @@ namespace GameCore
                     float along = horiz ? (c.Side == 0 ? p.X : EelFightSpec.CoreW - p.X) : (c.Side == 2 ? p.Y : EelFightSpec.CoreH - p.Y);
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
-                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now);
+                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now); LastSlamAt = now; LastSlamKind = 2; LastSlamX = c.Side == 0 ? EelFightSpec.TailLength * 0.85f : c.Side == 1 ? EelFightSpec.CoreW - EelFightSpec.TailLength * 0.85f : c.X; LastSlamY = c.Side == 2 ? EelFightSpec.TailLength * 0.85f : c.Side == 3 ? EelFightSpec.CoreH - EelFightSpec.TailLength * 0.85f : c.Y;
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); c.Hit = now + EelFightSpec.TailTelegraph(Phase); return; }
             }
             else

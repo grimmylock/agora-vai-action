@@ -43,17 +43,16 @@ namespace GameCore
             var c = dk.Cur;
             if (c != null)
             {
-                float k = Mathf.Clamp01((now - c.Start) / Mathf.Max(0.05f, c.Hit - c.Start)); var col = new Color(1f, 0.25f, 0.2f, 0.18f + 0.30f * k); var edge = new Color(1f, 0.55f, 0.45f, 0.55f + 0.4f * k);
+                float k = Mathf.Clamp01((now - c.Start) / Mathf.Max(0.05f, c.Hit - c.Start)); var col = new Color(1f, 0.25f, 0.2f, 0.05f + 0.11f * k);      // Yan: 'a faint outline on the ground without the contouring': a soft ground tint, no edge lines
                 if (c.Kind == "head")
                 {
-                    float r = EelFightSpec.HeadRadius; n = Quad(n, DW(c.X, c.Y), r, r, 0f, top, new Color(col.r, col.g, col.b, 0.10f), DeckDisc()); n = Quad(n, DW(c.X, c.Y), r * k, r * k, 0f, top + 1, col, DeckDisc());
-                    for (int i = 0; i < 28; i++) { float a0 = i / 28f * Mathf.PI * 2f, a1 = (i + 1) / 28f * Mathf.PI * 2f; n = Seg(n, DW(c.X + Mathf.Cos(a0) * r, c.Y + Mathf.Sin(a0) * r), DW(c.X + Mathf.Cos(a1) * r, c.Y + Mathf.Sin(a1) * r), 0.07f, top + 2, edge); }
+                    float r = EelFightSpec.HeadRadius; n = Quad(n, DW(c.X, c.Y), r, r, 0f, top, new Color(col.r, col.g, col.b, 0.045f), DeckDisc()); n = Quad(n, DW(c.X, c.Y), r * k, r * k, 0f, top + 1, col, DeckDisc());
                 }
                 else if (c.Kind == "tail")
                 {
                     bool horiz = c.Side < 2; float L = EelFightSpec.TailLength, hw = EelFightSpec.TailHalfWidth; float cx, cy, w, h;
                     if (horiz) { w = L; h = hw * 2f; cy = c.Y; cx = c.Side == 0 ? L * 0.5f : EelFightSpec.CoreW - L * 0.5f; } else { w = hw * 2f; h = L; cx = c.X; cy = c.Side == 2 ? L * 0.5f : EelFightSpec.CoreH - L * 0.5f; }
-                    var m = DW(cx, cy); n = Quad(n, m, w, h, 0f, top, new Color(col.r, col.g, col.b, 0.10f)); float fillW = horiz ? w * k : w, fillH = horiz ? h : h * k;
+                    var m = DW(cx, cy); n = Quad(n, m, w, h, 0f, top, new Color(col.r, col.g, col.b, 0.045f)); float fillW = horiz ? w * k : w, fillH = horiz ? h : h * k;
                     float fx = horiz ? (c.Side == 0 ? 0f : EelFightSpec.CoreW - L * k) + fillW * 0.5f : cx, fy = horiz ? cy : (c.Side == 2 ? 0f : EelFightSpec.CoreH - L * k) + fillH * 0.5f;
                     n = Quad(n, DW(fx, fy), fillW, fillH, 0f, top + 1, col);
                 }
@@ -62,8 +61,7 @@ namespace GameCore
                     for (float x = -3f; x < EelFightSpec.CoreW + 3f; x += 0.5f)
                     {
                         float y0 = EelFightSpec.SerpY(x, c.Centre, c.SerpPhase), y1 = EelFightSpec.SerpY(x + 0.5f, c.Centre, c.SerpPhase); float hw = EelFightSpec.BandHalf;
-                        n = Seg(n, DW(x, y0), DW(x + 0.5f, y1), hw * 2f, top, new Color(col.r, col.g, col.b, 0.14f + 0.12f * k));
-                        n = Seg(n, DW(x, y0 - hw), DW(x + 0.5f, y1 - hw), 0.07f, top + 1, edge); n = Seg(n, DW(x, y0 + hw), DW(x + 0.5f, y1 + hw), 0.07f, top + 1, edge);
+                        n = Seg(n, DW(x, y0), DW(x + 0.5f, y1), hw * 2f, top, new Color(col.r, col.g, col.b, 0.05f + 0.07f * k));
                     }
                 }
             }

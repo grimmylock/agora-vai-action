@@ -325,6 +325,7 @@ namespace GameCore
             DrawOrbs();
             DrawRing();
             DrawDeckFx();
+            DrawEelBody();
             DrawAcid();
 
             float st = now - _shakeAt;
