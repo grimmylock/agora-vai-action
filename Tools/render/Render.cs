@@ -64,6 +64,13 @@ static class RenderMain {
       c.Put(23, 22, TileType.HardCover, "pipes"); c.Put(24, 22, TileType.HardCover, "pipes"); c.Put(25, 22, TileType.HardCover, "pipes");   // the middle: where the body lies
       var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_tank"] = lay;
     }
+    if (Environment.GetEnvironmentVariable("EELDEPTHS") == "1") {   // 2026-11-30: the three redone Depths levels (ArtSource/plans/depths_v2_*.txt) as maps depths_v2_1..3 (preview only, not wired into the game)
+      string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "ArtSource", "plans"));
+      foreach (var (n, floor) in new[] { (1, GroundType.Grate), (2, GroundType.Concrete), (3, GroundType.Concrete) }) {
+        var rows = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir, $"depths_v2_{n}.txt")); var cv = new TerrainCanvas(rows[0].Length, rows.Length, 100 + n);
+        var marks = new System.Collections.Generic.Dictionary<char, (string, string)> { ['U'] = ("Stairs Up", null), ['S'] = ("Stairs Down", null), ['G'] = ("The Bottom", null), ['Y'] = ("Service Lift", null), ['6'] = ("Pump", null) };
+        TierDungeons.StampPlan(cv, 0, 0, rows, "concrete", floor, marks, new System.Collections.Generic.Dictionary<char, string> { ['J'] = "Cache", ['K'] = "Cache", ['L'] = "Cache" });
+        var ml = (MapLayout)typeof(TierDungeons).GetMethod("Finish", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { cv, "concrete" }); MapLayoutDatabase.All[$"sub_station_depths_{n}"] = ml; } }   // under the LIVE ids (render only): the renderer only draws dungeon walls as buried rock for the known interior zone ids
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
