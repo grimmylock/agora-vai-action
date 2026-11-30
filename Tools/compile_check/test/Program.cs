@@ -14,6 +14,12 @@ static class Program {
           if (!hh && !vv) { free++; if (sample.Count < 12) sample.Add($"{gx},{gy} {TerrainMap.GetTile(gx, gy).Look}"); } else if (vv && !hh) vert++; else horiz++; }
         Console.WriteLine($"DOORS {dtm}: horizontal-wall {horiz}, vertical-wall {vert}, free-standing {free} {string.Join(" | ", sample)}"); }
       return 0; }
+    if (args.Length > 0 && args[0] == "eeldodge") {   // the eel's "no unavoidable attack" test with a full report: eeldodge [layouts]
+      var sw0 = System.Diagnostics.Stopwatch.StartNew(); var r0 = EelDodge.Run(args.Length > 1 ? int.Parse(args[1]) : 60);
+      Console.WriteLine($"EEL DODGE: {r0.Cases} cases, {r0.Fails.Count} fail, worst margin {r0.WorstMargin:0.00} tiles ({r0.WorstWhere}), {sw0.ElapsedMilliseconds} ms");
+      foreach (var grp in r0.Fails.Select(f => f.Substring(0, Math.Min(f.IndexOf(':'), 40))).GroupBy(x => x)) Console.WriteLine($"  {grp.Key}: {grp.Count()} fails");
+      foreach (var f in r0.Fails.Where(f => f.Contains("needs Infinity") || f.Contains("needs ∞")).Distinct().Take(6)) Console.WriteLine("  TRAPPED " + f);
+      foreach (var f in r0.Fails.Distinct().OrderBy(f => f).Take(Environment.GetEnvironmentVariable("EELALL") != null ? 40 : 6)) Console.WriteLine("  " + f); return 0; }
     if (args.Length > 0 && args[0] == "stamplist") {   // where each Interiors plan is stamped: plan name, map, x, y, w, h
       var bySeed = new Dictionary<int, string>(); foreach (var zid in MapLayoutDatabase.All.Keys) bySeed[TerrainCanvas.Seed(zid)] = zid;
       { var tmaps = new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }; for (int ti = 0; ti < 6; ti++) bySeed[TerrainCanvas.Seed("tier" + (ti + 1))] = tmaps[ti]; }
@@ -152,7 +158,7 @@ static class Program {
     MotherHollowChecks();
     SingerChecks();
     FerrymanChecks();
-    LateBossChecks();
+    LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
