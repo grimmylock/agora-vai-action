@@ -25,10 +25,11 @@ old = [l.rstrip("\n") for l in open(os.path.join(HERE, "sub_station_depths_1.txt
 l1 = G(len(old[0]), len(old)); l1.g = [list(r.replace("7", "=").replace("8", "=")) for r in old]
 # set dressing: a sunk boat (wreck + debris half out of the water beside the first junction), the dead crew (bones and blood on the catwalks), old research cages (smashed small vats bolted on the dead-end islands)
 l1.many("?", [(9, 8), (10, 8)]); l1.many("x", [(8, 8), (11, 9)]); l1.many("&", [(6, 6), (20, 6), (30, 18), (44, 16)]); l1.many("*", [(9, 6), (21, 6)]); l1.many("u", [(7, 15), (9, 15)])
+l1.many("Θ", [(30, 17), (43, 15)]); l1.many("Λ", [(8, 14)]); l1.many("X", [(22, 6), (40, 22), (24, 30), (47, 8)])
 write("depths_v2_1.txt", l1)
 
 # ================= level 2: the research annex
-l2 = G(72, 44)
+l2 = G(72, 41)
 # A1 airlock, NW
 l2.box(2, 2, 9, 8); l2.many("i", [(4, 3), (8, 3)]); l2.put(4, 5, "U"); l2.put(11 - 1, 5, "D")     # door east at (10, 5)
 # A2 vat corridor, y 3..9 (x 11..47): intact tanks along the north wall, smashed small vats along the south wall
@@ -63,6 +64,17 @@ l2.put(48, 27, "D")
 for x in range(28, 68, 3): l2.put(x, 38, "n")
 l2.many("o", [(30, 36), (34, 36), (38, 36), (42, 36), (46, 36), (50, 36), (54, 36), (58, 36), (62, 36)]); l2.many("d", [(36, 33), (40, 33), (56, 33), (60, 33)]); l2.many("a", [(32, 30), (33, 30)]); l2.many("g", [(64, 30), (65, 30)])
 l2.many("i", [(28, 29), (46, 29), (67, 29)]); l2.many("e", [(30, 29), (66, 37)]); l2.many('"', [(44, 31), (52, 35)]); l2.many("&", [(48, 33)]); l2.put(66, 33, "S"); l2.put(28, 33, "L")
+# the west spine: a corridor south from the airlock, rooms off it (a dead end: it does not join the observation lab, which stays behind the drain)
+l2.rect(3, 10, 5, 28, "#"); l2.rect(4, 11, 3, 26, ","); l2.put(5, 9, "D"); l2.put(5, 10, ",")
+l2.box(9, 12, 12, 9); l2.put(7, 15, ","); l2.put(8, 15, "D"); l2.put(9, 15, ",")                                    # locker room
+l2.many("l", [(11, 13), (12, 13), (13, 13), (16, 13), (17, 13), (18, 13)]); l2.many("d", [(13, 18), (18, 18)]); l2.many("e", [(10, 19)]); l2.many("&", [(15, 16)])
+l2.box(9, 23, 12, 9); l2.put(7, 27, ","); l2.put(8, 27, "D"); l2.put(9, 27, ",")                                   # break room: a table, benches, a kettle shelf, a dead cook
+l2.many("c", [(11, 24), (12, 24)]); l2.many("d", [(14, 27), (16, 27)]); l2.many("g", [(19, 25), (19, 26)]); l2.many("i", [(10, 25), (19, 30)]); l2.many("*", [(13, 29)])
+l2.box(9, 33, 12, 7); l2.put(7, 36, ","); l2.put(8, 36, "D"); l2.put(9, 36, ",")                                    # the specimen store: cages and crates
+l2.many("]", [(11, 34), (14, 34), (17, 34)]); l2.many("u", [(12, 38), (16, 38)]); l2.many("c", [(19, 37), (19, 38)]); l2.many("e", [(10, 37)])
+# dead scientists (Θ Λ props) and husk posts (X = a landmark "Husk Post": DepthsDressing puts a few husks round it)
+l2.many("Θ", [(5, 7), (14, 6), (60, 6), (56, 9), (37, 28), (63, 31), (13, 14)]); l2.many("Λ", [(23, 6), (53, 7), (45, 34), (29, 33), (17, 30)])
+l2.many("X", [(18, 6), (36, 6), (24, 15), (30, 18), (62, 4), (53, 9), (44, 16), (60, 17), (38, 32), (58, 31), (14, 36)])
 write("depths_v2_2.txt", l2)
 
 # ================= level 3: the basin, the eel's arena (layout A: the feeding deck over the pit)
@@ -75,13 +87,18 @@ l3.rect(14, 2, 28, 10, ","); l3.box(14, 2, 28, 9)
 for x in range(16, 40, 2): l3.put(x, 10, "n") if x not in (27, 28) else None
 l3.rect(15, 3, 26, 6, ","); l3.put(27, 10, "D"); l3.put(17, 5, "U"); l3.many("i", [(20, 4), (34, 4), (38, 4)]); l3.many("o", [(22, 8), (26, 8), (30, 8), (34, 8)]); l3.many("d", [(24, 6), (32, 6)]); l3.many("e", [(16, 8), (39, 8)])
 l3.rect(14, 11, 28, 2, ",")                                                                      # the ledge in front of the window
+l3.rect(2, 2, 12, 10, "#"); l3.rect(3, 3, 10, 8, ","); l3.put(13, 6, ","); l3.put(14, 6, "D")                   # west flank: the generator room (the poles' power)
+l3.many("m", [(4, 4), (5, 4), (6, 4), (8, 4), (9, 4)]); l3.many("p", [(4, 9), (5, 9), (11, 9)]); l3.many("e", [(4, 6)]); l3.many("b", [(11, 4), (11, 5)])
+l3.rect(42, 2, 12, 10, "#"); l3.rect(43, 3, 10, 8, ","); l3.put(42, 6, ","); l3.put(41, 6, "D")                   # east flank: the specimen cage store
+l3.many("]", [(44, 4), (47, 4), (50, 4)]); l3.many("u", [(45, 9), (49, 9)]); l3.many("c", [(52, 9), (52, 8)]); l3.many("e", [(52, 4)])
 # the gantry down to the deck
 l3.rect(26, 12, 3, 8, "=")
 # the feeding deck: a 2-tile grated ring round a 21 x 13 cement core (x 17..37, y 21..33)
 l3.rect(15, 19, 25, 17, "="); l3.rect(17, 21, 21, 13, ",")
-l3.many("m", [(19, 23), (35, 23), (19, 31), (35, 31)])                                         # the four poles (capacitor banks for now)
-l3.many("p", [(26, 27), (28, 27)]); l3.put(27, 27, "6")                                          # the last pump: the valve in the middle
-l3.many("e", [(17, 21), (37, 21), (17, 33), (37, 33)])
+l3.many("Ξ", [(19, 23), (35, 23), (19, 31), (35, 31)])                                         # the four power poles
+l3.many("p", [(26, 27), (28, 27)]); l3.put(27, 27, "6")                                          # the last pump: the valve in the middle (when wired the pump object takes the valve look)
+l3.put(27, 28, "Π")
+l3.many("e", [(17, 21), (37, 21), (17, 33), (37, 33)]); l3.many("Θ", [(20, 6), (31, 7)]); l3.many("Λ", [(24, 3), (38, 5)]); l3.many("*", [(21, 6), (32, 7)])
 # the bottom: a dry shore south of the pit that only shows once the pump drains it
 l3.rect(8, 43, 40, 3, ","); l3.put(27, 45, "G"); l3.put(46, 44, "Y"); l3.put(10, 44, "J"); l3.put(22, 44, "K"); l3.many("c", [(12, 43), (13, 43), (40, 44)]); l3.many("e", [(9, 43), (47, 43)])
 write("depths_v2_3.txt", l3)
@@ -97,7 +114,7 @@ def reach(rows, start_ch, passable, extra_pass=""):
             a, b = x + dx, y + dy
             if 0 <= a < W and 0 <= b < H and (a, b) not in seen and (rows[b][a] in passable or rows[b][a] in extra_pass): seen.add((a, b)); q.append((a, b))
     return seen
-WALK = set(".,=wDUSGYJKLM6i e*'~%`\";&:qprbtc") - {" "}      # floor, catwalk, shallow, doors, marks, decals, soft cover (crates, barrels are cover but not walls; the test treats them as passable to find pockets)
+WALK = set(".,=wDUSGYJKLM6i e*'~%`\";&:qprbtcXΘΛΠ") - {" "}      # floor, catwalk, shallow, doors, marks, decals, soft cover (crates, barrels are cover but not walls; the test treats them as passable to find pockets)
 ok = True
 for n, start, goals, lockpass in (("depths_v2_1.txt", "U", ("6", "S"), "W"), ("depths_v2_2.txt", "U", ("6", "S"), "W"), ("depths_v2_3.txt", "U", ("6",), "W")):
     rows = load(n); H, W = len(rows), len(rows[0]); assert all(len(r) == W for r in rows), n

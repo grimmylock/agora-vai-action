@@ -141,6 +141,7 @@ namespace GameCore
             }
 
             Shakedown.Tick(player);                         // Batch 73
+            DepthsDressing.Tick();                          // 2026-11-30: the Depths' husks (only where the plan has Husk Posts)
             Death.TickPacks();                              // co-op: passers-by loot a dropped pack
             AnomalyEngine.DetectorSweep(player);
             ZoneTravel.SenseHiddenWays();                   // Batch 50

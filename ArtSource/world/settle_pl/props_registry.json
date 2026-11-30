@@ -60,5 +60,9 @@
  "stretcher_w": "stretcher_w",
  "stretcher_n": "stretcher_n",
  "stretcher_s": "stretcher_s",
- "ivstand": "ivstand"
+ "ivstand": "ivstand",
+ "scibody": "scibody",
+ "scibody2": "scibody2",
+ "pole": "pole",
+ "valve": "valve"
 }

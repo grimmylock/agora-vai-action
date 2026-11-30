@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "generated": "2026-11-29",
+ "generated": "2026-11-30",
  "note": "AI-generated art: keep for any store AI-content disclosure. All of these are further changed by ArtSource/world/props_settle_pl.py (muting, dirt, outline).",
  "assets": [
   {
@@ -1506,6 +1506,21 @@
    "issues": []
   },
   {
+   "id": "pole",
+   "path": "ArtSource/world/settle_pl/raw_pole.png",
+   "size": "48x72",
+   "colours": 43,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
    "id": "pooltable",
    "path": "ArtSource/world/settle_pl/raw_pooltable.png",
    "size": "96x64",
@@ -1540,6 +1555,36 @@
    "path": "ArtSource/world/settle_pl/raw_rowboat.png",
    "size": "112x64",
    "colours": 59,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "scibody",
+   "path": "ArtSource/world/settle_pl/raw_scibody.png",
+   "size": "64x48",
+   "colours": 48,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "scibody2",
+   "path": "ArtSource/world/settle_pl/raw_scibody2.png",
+   "size": "64x48",
+   "colours": 31,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {
@@ -1975,6 +2020,21 @@
    "path": "ArtSource/world/settle_pl/raw_truckstopsign.png",
    "size": "64x112",
    "colours": 26,
+   "opaque_corner": false,
+   "near_white_pixels": 0,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
+   "id": "valve",
+   "path": "ArtSource/world/settle_pl/raw_valve.png",
+   "size": "48x48",
+   "colours": 50,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {

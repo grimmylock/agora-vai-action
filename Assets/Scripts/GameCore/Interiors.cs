@@ -80,6 +80,10 @@ namespace GameCore
             ['ω'] = ("stretcher_e", false),
             ['Γ'] = ("stretcher_w", false),
             ['Δ'] = ("ivstand", false),
+            ['Θ'] = ("scibody", false),
+            ['Λ'] = ("scibody2", false),
+            ['Ξ'] = ("pole", false),
+            ['Π'] = ("valve", false),
         };
         static GroundType FloorOf(char f) => f == 'k' ? GroundType.KitchenTile : f == 't' ? GroundType.LabTile : f == 'c' ? GroundType.Concrete : f == 'd' ? GroundType.Dirt : f == 'g' ? GroundType.Gravel : f == 's' ? GroundType.Sand : GroundType.Floor;
 
