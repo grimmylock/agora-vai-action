@@ -57,7 +57,8 @@ namespace GameCore
                     if (o == sh || o is HumanEnemy oh && oh.IsAlive() && oh.FactionName == sh.FactionName && CombatantUtil.Distance(oh, sh) <= 8)
                         o.FaceToward(me.X, me.Y);
             var canvas = _instance != null ? FindAnyObjectByType<Canvas>() : null;
-            if (canvas == null) { onPick(0); return; }
+            if (canvas == null) { Debug.LogWarning("[UI] ChoiceUI '" + title + "' NOT shown (instance " + (_instance != null ? "ok" : "missing") + ", canvas " + (canvas != null ? "ok" : "missing") + "): option 0 was picked silently"); onPick(0); return; }
+            Debug.Log("[UI] ChoiceUI '" + title + "' opening" + (_instance._panel != null ? " (queued behind another dialog)" : ""));
             if (_instance._panel != null) { _instance._queue.Enqueue((title, body, options, onPick, speaker)); return; }
             _instance._prevModal = GameState.Current.ModalOpen;
             _instance.Build(canvas, title, body, options, onPick, speaker);
