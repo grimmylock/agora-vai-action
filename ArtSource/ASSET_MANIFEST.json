@@ -1054,6 +1054,21 @@
    "issues": []
   },
   {
+   "id": "juvenile_eel",
+   "path": "ArtSource/world/settle_pl/raw_juvenile_eel.png",
+   "size": "48x48",
+   "colours": 59,
+   "opaque_corner": false,
+   "near_white_pixels": 1,
+   "source": {
+    "kind": "AI-generated",
+    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
+    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
+    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
+   },
+   "issues": []
+  },
+  {
    "id": "kcounter",
    "path": "ArtSource/world/settle_pl/raw_kcounter.png",
    "size": "48x48",
@@ -1508,8 +1523,8 @@
   {
    "id": "pole",
    "path": "ArtSource/world/settle_pl/raw_pole.png",
-   "size": "48x72",
-   "colours": 43,
+   "size": "22x128",
+   "colours": 16,
    "opaque_corner": false,
    "near_white_pixels": 0,
    "source": {
