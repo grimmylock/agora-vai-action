@@ -1566,36 +1566,6 @@
    "issues": []
   },
   {
-   "id": "scibody",
-   "path": "ArtSource/world/settle_pl/raw_scibody.png",
-   "size": "64x48",
-   "colours": 48,
-   "opaque_corner": false,
-   "near_white_pixels": 0,
-   "source": {
-    "kind": "AI-generated",
-    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
-    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
-    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
-   },
-   "issues": []
-  },
-  {
-   "id": "scibody2",
-   "path": "ArtSource/world/settle_pl/raw_scibody2.png",
-   "size": "64x48",
-   "colours": 31,
-   "opaque_corner": false,
-   "near_white_pixels": 0,
-   "source": {
-    "kind": "AI-generated",
-    "tool": "Pixel Lab (create_object_pro_flash, view low top-down, style anchor: the atlas desk sprite)",
-    "licence": "Pixel Lab subscription terms (generated output usable commercially under the plan)",
-    "hand_edits": "none; the game then mutes and dirties it in props_settle_pl.py"
-   },
-   "issues": []
-  },
-  {
    "id": "scrap_cube",
    "path": "ArtSource/world/settle_pl/raw_scrap_cube.png",
    "size": "64x64",

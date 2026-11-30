@@ -11,6 +11,7 @@ import os, sys, re, json, time, subprocess, zipfile, io, argparse, glob
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "ArtSource"))
 SETTLE = os.path.join(ROOT, "ArtSource", "world", "settle_pl")
+sys.path.insert(0, os.path.join(ROOT, "Tools", "guard")); import credit_guard
 def api(path, data=None):
     import urllib.request, urllib.error, pixellab_auth
     req = urllib.request.Request("https://api.pixellab.ai" + path, data=json.dumps(data).encode() if data is not None else None, headers=pixellab_auth.HEADERS)
@@ -44,6 +45,7 @@ def main():
     w, h = map(int, a.size.lower().split("x")); assert w % 4 == 0 and h % 4 == 0 and 16 <= w <= 256 and 16 <= h <= 256, "size: multiples of 4, 16..256"
     est = (5 if max(w, h) <= 96 else 6 if max(w, h) <= 208 else 9) if a.dirs == 1 else (6 if max(w, h) <= 88 else 8 if max(w, h) <= 128 else 10)
     print(f"{a.name}: {w}x{h}, {a.dirs} direction(s), about {est} generations"); 
+    credit_guard.check("pixellab", a.name, a.description, est)   # 2026-11-30: people are never generated; per-call / 12 h / reserve limits (Tools/guard/credit_guard.py)
     if not a.yes: raise SystemExit("add --yes to spend them")
     body = {"description": a.description, "name": a.name, "view": "low top-down", "image_size": {"width": w, "height": h}, "n_directions": a.dirs, "seed": a.seed,
             "style_image": anchor()}
@@ -72,6 +74,7 @@ def main():
             open(ip, "w").write(src[:end] + "    " + f"['{g}'] = (\"{look}\", {'true' if a.hard else 'false'})," + "\n        " + src[end:]); gl[suf] = g
         sp = os.path.join(SETTLE, "glyph_swaps.json"); sw = json.load(open(sp)) if os.path.exists(sp) else {}; sw[gl["e"]] = gl["w"]; sw[gl["w"]] = gl["e"]; json.dump(sw, open(sp, "w"), ensure_ascii=False, indent=1)
         print("registered:", ", ".join(files), "| glyphs south", repr(gl["s"]), "east", repr(gl["e"]), "west", repr(gl["w"]))
+    credit_guard.record("pixellab", a.name, a.description, est)
     subprocess.run([sys.executable, os.path.join(ROOT, "Tools", "asset_qa", "make_manifest.py")])
     from PIL import Image
     ims = [Image.open(os.path.join(SETTLE, f"raw_{f}.png")).convert("RGBA") for f in files]; W = sum(i.width * 3 + 10 for i in ims) + 10

@@ -90,8 +90,6 @@ namespace GameCore
                         case 'u': c.Put(x, y, HardCover, "vatsmall"); break;
                         case 'q': c.Put(x, y, Empty); c.Deco(x, y, "cables"); break;
                         case 'p': c.Put(x, y, Empty); c.Deco(x, y, "floorpipe"); break;   // Batch 99: on the floor, not the overhead line
-                        case 'Θ': c.Put(x, y, ScatterCover, "scibody"); break;      // 2026-11-30 (the Depths redo): a dead scientist in a lab coat (two looks)
-                        case 'Λ': c.Put(x, y, ScatterCover, "scibody2"); break;
                         case 'Ξ': c.Put(x, y, HardCover, "pole"); break;             // a power pole / lightning rod (the eel's parry beats)
                         case 'Π': c.Put(x, y, HardCover, "valve"); break;            // the drain valve
                         case 'x': c.Put(x, y, HardCover, "debris"); break;

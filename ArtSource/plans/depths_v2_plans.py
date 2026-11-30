@@ -25,7 +25,7 @@ old = [l.rstrip("\n") for l in open(os.path.join(HERE, "sub_station_depths_1.txt
 l1 = G(len(old[0]), len(old)); l1.g = [list(r.replace("7", "=").replace("8", "=")) for r in old]
 # set dressing: a sunk boat (wreck + debris half out of the water beside the first junction), the dead crew (bones and blood on the catwalks), old research cages (smashed small vats bolted on the dead-end islands)
 l1.many("?", [(9, 8), (10, 8)]); l1.many("x", [(8, 8), (11, 9)]); l1.many("&", [(6, 6), (20, 6), (30, 18), (44, 16)]); l1.many("*", [(9, 6), (21, 6)]); l1.many("u", [(7, 15), (9, 15)])
-l1.many("Θ", [(30, 17), (43, 15)]); l1.many("Λ", [(8, 14)]); l1.many("X", [(22, 6), (40, 22), (24, 30), (47, 8)])
+l1.many("B", [(30, 17), (43, 15)]); l1.many("B", [(8, 14)]); l1.many("X", [(22, 6), (40, 22), (24, 30), (47, 8)])
 write("depths_v2_1.txt", l1)
 
 # ================= level 2: the research annex
@@ -72,8 +72,8 @@ l2.box(9, 23, 12, 9); l2.put(7, 27, ","); l2.put(8, 27, "D"); l2.put(9, 27, ",")
 l2.many("c", [(11, 24), (12, 24)]); l2.many("d", [(14, 27), (16, 27)]); l2.many("g", [(19, 25), (19, 26)]); l2.many("i", [(10, 25), (19, 30)]); l2.many("*", [(13, 29)])
 l2.box(9, 33, 12, 7); l2.put(7, 36, ","); l2.put(8, 36, "D"); l2.put(9, 36, ",")                                    # the specimen store: cages and crates
 l2.many("]", [(11, 34), (14, 34), (17, 34)]); l2.many("u", [(12, 38), (16, 38)]); l2.many("c", [(19, 37), (19, 38)]); l2.many("e", [(10, 37)])
-# dead scientists (Θ Λ props) and husk posts (X = a landmark "Husk Post": DepthsDressing puts a few husks round it)
-l2.many("Θ", [(5, 7), (14, 6), (60, 6), (56, 9), (37, 28), (63, 31), (13, 14)]); l2.many("Λ", [(23, 6), (53, 7), (45, 34), (29, 33), (17, 30)])
+# dead scientists (B = a landmark "Dead Scientist": DepthsDressing lays a HumanEnemy corpse in a Lab Coat there, the game's own human pattern) and husk posts (X = a landmark "Husk Post": DepthsDressing puts a few husks round it)
+l2.many("B", [(5, 7), (14, 6), (60, 6), (56, 9), (37, 28), (63, 31), (13, 14)]); l2.many("B", [(23, 6), (53, 7), (45, 34), (29, 33), (17, 30)])
 l2.many("X", [(18, 6), (36, 6), (24, 15), (30, 18), (62, 4), (53, 9), (44, 16), (60, 17), (38, 32), (58, 31), (14, 36)])
 write("depths_v2_2.txt", l2)
 
@@ -98,7 +98,7 @@ l3.rect(15, 19, 25, 17, "="); l3.rect(17, 21, 21, 13, ",")
 l3.many("Ξ", [(19, 23), (35, 23), (19, 31), (35, 31)])                                         # the four power poles
 l3.many("p", [(26, 27), (28, 27)]); l3.put(27, 27, "6")                                          # the last pump: the valve in the middle (when wired the pump object takes the valve look)
 l3.put(27, 28, "Π")
-l3.many("e", [(17, 21), (37, 21), (17, 33), (37, 33)]); l3.many("Θ", [(20, 6), (31, 7)]); l3.many("Λ", [(24, 3), (38, 5)]); l3.many("*", [(21, 6), (32, 7)])
+l3.many("e", [(17, 21), (37, 21), (17, 33), (37, 33)]); l3.many("B", [(20, 6), (31, 7)]); l3.many("B", [(24, 3), (38, 5)]); l3.many("*", [(21, 6), (32, 7)])
 # the bottom: a dry shore south of the pit that only shows once the pump drains it
 l3.rect(8, 43, 40, 3, ","); l3.put(27, 45, "G"); l3.put(46, 44, "Y"); l3.put(10, 44, "J"); l3.put(22, 44, "K"); l3.many("c", [(12, 43), (13, 43), (40, 44)]); l3.many("e", [(9, 43), (47, 43)])
 write("depths_v2_3.txt", l3)
@@ -114,7 +114,7 @@ def reach(rows, start_ch, passable, extra_pass=""):
             a, b = x + dx, y + dy
             if 0 <= a < W and 0 <= b < H and (a, b) not in seen and (rows[b][a] in passable or rows[b][a] in extra_pass): seen.add((a, b)); q.append((a, b))
     return seen
-WALK = set(".,=wDUSGYJKLM6i e*'~%`\";&:qprbtcXΘΛΠ") - {" "}      # floor, catwalk, shallow, doors, marks, decals, soft cover (crates, barrels are cover but not walls; the test treats them as passable to find pockets)
+WALK = set(".,=wDUSGYJKLM6i e*'~%`\";&:qprbtcXBΠ") - {" "}      # floor, catwalk, shallow, doors, marks, decals, soft cover (crates, barrels are cover but not walls; the test treats them as passable to find pockets)
 ok = True
 for n, start, goals, lockpass in (("depths_v2_1.txt", "U", ("6", "S"), "W"), ("depths_v2_2.txt", "U", ("6", "S"), "W"), ("depths_v2_3.txt", "U", ("6",), "W")):
     rows = load(n); H, W = len(rows), len(rows[0]); assert all(len(r) == W for r in rows), n

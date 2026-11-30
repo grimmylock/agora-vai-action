@@ -20,6 +20,19 @@ static class Program {
       foreach (var grp in r0.Fails.Select(f => f.Substring(0, Math.Min(f.IndexOf(':'), 40))).GroupBy(x => x)) Console.WriteLine($"  {grp.Key}: {grp.Count()} fails");
       foreach (var f in r0.Fails.Where(f => f.Contains("needs Infinity") || f.Contains("needs ∞")).Distinct().Take(6)) Console.WriteLine("  TRAPPED " + f);
       foreach (var f in r0.Fails.Distinct().OrderBy(f => f).Take(Environment.GetEnvironmentVariable("EELALL") != null ? 40 : 6)) Console.WriteLine("  " + f); return 0; }
+    if (args.Length > 0 && args[0] == "depthsdress") {   // the redone Depths plans loaded as the live level ids (this process only), then DepthsDressing: corpses in Lab Coats and husks
+      string dir0 = args.Length > 1 ? args[1] : "ArtSource/plans";
+      foreach (var n in new[] { 1, 2, 3 }) {
+        var rows = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir0, $"depths_v2_{n}.txt")); var cv = new TerrainCanvas(rows[0].Length, rows.Length, 100 + n);
+        var marks = new Dictionary<char, (string, string)> { ['U'] = ("Stairs Up", null), ['S'] = ("Stairs Down", null), ['G'] = ("The Bottom", null), ['Y'] = ("Service Lift", null), ['6'] = ("Pump", null), ['X'] = ("Husk Post", null), ['B'] = ("Dead Scientist", null) };
+        TierDungeons.StampPlan(cv, 0, 0, rows, "concrete", GroundType.Concrete, marks, null);
+        MapLayoutDatabase.All[$"sub_station_depths_{n}"] = cv.ToMapLayout(); }
+      DepthsDressing.PlanOverride = z => System.IO.File.ReadAllLines(System.IO.Path.Combine(dir0, $"depths_v2_{z.Substring(z.Length - 1)}.txt"));
+      foreach (var n in new[] { 1, 2, 3 }) {
+        string id = $"sub_station_depths_{n}"; MacroState.Current.CurrentZoneId = id; EncounterState.Enemies.Clear(); TerrainMap.BuildTerrainForZone(id); Player.Current?.ToString();
+        Console.WriteLine($"  zone {TerrainMap.ZoneId}, landmarks {TerrainMap.Landmarks.Count}, posts {TerrainMap.Landmarks.Count(l => l.Name == "Husk Post")}, bodies {TerrainMap.Landmarks.Count(l => l.Name == "Dead Scientist")}"); DepthsDressing.Tick(); var dead = EncounterState.Enemies.Where(e => !e.IsAlive()).ToList(); var live = EncounterState.Enemies.Where(e => e.IsAlive()).ToList();
+        Console.WriteLine($"DEPTHS {id}: {dead.Count} corpses ({string.Join(", ", dead.Select(d => d.Name).Distinct())}), {live.Count} husks; all on walkable tiles: {dead.Concat(live).All(e => TerrainMap.CanEnterTile(e.X, e.Y))}"); }
+      return 0; }
     if (args.Length > 0 && args[0] == "stamplist") {   // where each Interiors plan is stamped: plan name, map, x, y, w, h
       var bySeed = new Dictionary<int, string>(); foreach (var zid in MapLayoutDatabase.All.Keys) bySeed[TerrainCanvas.Seed(zid)] = zid;
       { var tmaps = new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }; for (int ti = 0; ti < 6; ti++) bySeed[TerrainCanvas.Seed("tier" + (ti + 1))] = tmaps[ti]; }

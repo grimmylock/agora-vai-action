@@ -42,6 +42,8 @@ This file was rewritten on 2026-10-20 (after RT 7s).
 9. **Co-op from the start (Yan, 2026-10-20).** New code must work for several players (`Player.All`, per-player state, input
    packets), or the batch must say why not. This slipped through RT 1-7m once; don't let it again.
 
+10. **People are never generated, and generation credits are not free (Yan, 2026-11-30).** Humans in this game are the unit sprites wearing armour (`HumanEnemy` + `ArmorDatabase`): a dead scientist is a `HumanEnemy` with `Hp = 0` in a Lab Coat, built like the drowned crewman on the eel's slab (`EelBoss.SpawnSump`), never a generated "body" prop (that mistake wasted 10 Pixel Lab generations on 2026-11-30). Pixel Lab and SpriteCook credits are limited and paid: look for the existing pattern first, say the cost BEFORE spending, no experiments or "let me test the tool" runs, and let Yan answer the approval prompt. Fail-safes: `Tools/guard/credit_guard.py` (refuses people, more than 10 generations in a call, more than 40 in 12 hours, or going under a 500 reserve; every spend goes to `ArtSource/credit_ledger.jsonl`; `addprop.py` uses it) and the PreToolUse hook in `.claude/settings.json` (`Tools/guard/credit_hook.py`), which makes Claude Code ask Yan before any Pixel Lab / SpriteCook generation tool or spending script. Never set `CREDIT_OVERRIDE` or `CREDIT_ALLOW_HUMAN` yourself.
+
 ## The real-time game: where things are
 
 | What | Where |

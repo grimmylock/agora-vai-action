@@ -80,8 +80,6 @@ namespace GameCore
             ['ω'] = ("stretcher_e", false),
             ['Γ'] = ("stretcher_w", false),
             ['Δ'] = ("ivstand", false),
-            ['Θ'] = ("scibody", false),
-            ['Λ'] = ("scibody2", false),
             ['Ξ'] = ("pole", false),
             ['Π'] = ("valve", false),
         };

@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "mcp__pixellab__.*|mcp__spritecook__.*|Bash",
+        "hooks": [ { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/Tools/guard/credit_hook.py\"" } ] }
+    ]
+  }
+}
