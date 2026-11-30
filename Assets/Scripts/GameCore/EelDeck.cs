@@ -12,7 +12,7 @@ namespace GameCore
 {
     public sealed class DeckPlayer
     {
-        public int Id; public float X, Y, Hp = 100f; public float StunUntil, SafeUntil; public bool Dead;
+        public int Id; public float X, Y, Hp = 100f; public float StunUntil, SafeUntil, UnderUntil; public bool Dead, Dragged; public float DragToX, DragToY;      // Dragged/UnderUntil: bitten, pulled to the water, held under, then thrown back
         public DeckPlayer(int id, float x, float y) { Id = id; X = x; Y = y; }
         public bool OnCore => X >= 0f && Y >= 0f && X < EelFightSpec.CoreW && Y < EelFightSpec.CoreH;
     }
@@ -20,14 +20,14 @@ namespace GameCore
     public sealed class EelDeck
     {
         // damage (guesses)
-        public const float HeadDmg = 35f, TailDmg = 25f, BiteDmg = 40f, RingDps = 12f, RingStun = 0.6f, HazardDps = 10f, ThrownSafe = 1.0f, PinSeconds = 5f, PinBonus = 2f;
+        public const float HeadDmg = 35f, TailDmg = 25f, BiteDmg = 40f, RingDps = 12f, RingStun = 0.6f, HazardDps = 10f, ThrownSafe = 1.0f, DragSeconds = 1.6f, PinSeconds = 5f, PinBonus = 2f;
         public static readonly float[] Thresholds = { 0.75f, 0.50f, 0.25f };
 
         public sealed class Ev { public string Kind; public int Who = -1; public float Dmg, X, Y; public Ev(string k) { Kind = k; } }
         public sealed class Tell { public string Kind; public float X, Y, Centre, SerpPhase; public int Side; public float Start, Hit; public int Hits = 1, Done; public bool Second; }
 
         public readonly Random R; public readonly int MaxHp; public int Hp;
-        public int Phase = 1; public bool Started, Dead, Held, Pinned; public float Now, PinUntil, NextAttack; public int PoleUsed, PinnedPole = -1;
+        public int Phase = 1; public bool Started, Dead, Held, Pinned; public bool Shielded => Held && !Pinned; public float Now, PinUntil, NextAttack; public int PoleUsed, PinnedPole = -1;
         public readonly List<(int x, int y)> Poles = new List<(int, int)>(EelFightSpec.Poles);       // poles still standing (a used one is torn off)
         public readonly List<(int x, int y, float until)> Hazards = new List<(int, int, float)>();     // juveniles (timed) and sparking cables (until = infinity)
         public Tell Cur; public readonly List<Ev> Events = new List<Ev>();
@@ -49,7 +49,7 @@ namespace GameCore
             if (Dead || !Started || dmg <= 0) return; if (Pinned) dmg = (int)(dmg * PinBonus);
             int floor = PoleUsed < 3 ? (int)Math.Ceiling(MaxHp * Thresholds[PoleUsed]) : 0;
             Hp = Math.Max(floor, Hp - dmg);
-            if (Hp == floor && PoleUsed < 3 && !Held && !Pinned) { Held = true; Events.Add(new Ev("held")); }       // at the threshold: the pole is the only way on
+            if (Hp == floor && PoleUsed < 3 && !Held && !Pinned) { Held = true; Events.Add(new Ev("shield")); }       // at the threshold the eel throws up an electric SHIELD (Yan): shots do nothing; a pole grounds it
             if (PoleUsed == 3 && Hp <= 0 && !Pinned) { Hp = 1; Held = true; }                                     // the last pole finishes it, not the guns
         }
 
@@ -57,7 +57,7 @@ namespace GameCore
         public bool Pin(int pole, float now)
         {
             if (Dead || !Started || Pinned || !Held) return false; if (!Poles.Contains(EelFightSpec.Poles[pole])) return false;
-            Pinned = true; Held = false; PinnedPole = pole; PinUntil = now + PinSeconds; Cur = null; running = false; Events.Add(new Ev("pinned") { X = EelFightSpec.Poles[pole].x, Y = EelFightSpec.Poles[pole].y });
+            Pinned = true; Held = false; PinnedPole = pole; PinUntil = now + PinSeconds; Cur = null; running = false; Events.Add(new Ev("grounded") { X = EelFightSpec.Poles[pole].x, Y = EelFightSpec.Poles[pole].y });
             return true;
         }
 
@@ -65,21 +65,27 @@ namespace GameCore
 
         void Hurt(DeckPlayer p, float d, string kind, float now)
         {
-            if (p.Dead || now < p.SafeUntil) return; p.Hp -= d; Events.Add(new Ev(kind) { Who = p.Id, Dmg = d, X = p.X, Y = p.Y }); if (p.Hp <= 0) { p.Dead = true; Events.Add(new Ev("down") { Who = p.Id }); }
+            if (p.Dead || p.Dragged || now < p.SafeUntil) return; p.Hp -= d; Events.Add(new Ev(kind) { Who = p.Id, Dmg = d, X = p.X, Y = p.Y }); if (p.Hp <= 0) { p.Dead = true; Events.Add(new Ev("down") { Who = p.Id }); }
         }
 
-        /// <summary>Bitten or hit hard in the water: dragged under, thrown back on the nearest free cement tile, a short no-hit window.</summary>
+        /// <summary>Bitten: the head drags the player to the water at the deck's nearest edge (like the tail grab), holds them under, and the tail throws them back on the nearest free cement tile with a short no-hit window (Tick finishes it).</summary>
+        void Drag(DeckPlayer p, float now)
+        {
+            p.Dragged = true; p.DragToX = Math.Min(Math.Max(p.X, -0.5f), EelFightSpec.CoreW + 0.5f); p.DragToY = Math.Min(Math.Max(p.Y, -0.5f), EelFightSpec.CoreH + 0.5f);
+            float l = p.X, r = EelFightSpec.CoreW - p.X, t = p.Y, b = EelFightSpec.CoreH - p.Y, m = Math.Min(Math.Min(l, r), Math.Min(t, b));
+            if (m == l) p.DragToX = -0.5f; else if (m == r) p.DragToX = EelFightSpec.CoreW + 0.5f; else if (m == t) p.DragToY = -0.5f; else p.DragToY = EelFightSpec.CoreH + 0.5f;
+            p.UnderUntil = now + DragSeconds; p.SafeUntil = p.UnderUntil + ThrownSafe; Events.Add(new Ev("dragged") { Who = p.Id, X = p.DragToX, Y = p.DragToY });
+        }
+
         void Throw(DeckPlayer p, float now)
         {
-            var l = EelFightSpec.ThrowLanding(HazardSet(now)); if (l == null) return; var hz = HazardSet(now);
-            // a free tile nearest the middle that is not a standing pole
-            (int, int)? best = null; float bd = float.MaxValue;
+            var hz = HazardSet(now); (int, int)? best = null; float bd = float.MaxValue;
             for (int x = 0; x < EelFightSpec.CoreW; x++) for (int y = 0; y < EelFightSpec.CoreH; y++)
             {
-                if (EelFightSpec.Blocked(x, y, hz) && !(EelFightSpec.Poles.Any(q => q.x == x && q.y == y) && !PoleBlocked(x, y))) continue; if (PoleBlocked(x, y)) continue;
+                if (PoleBlocked(x, y) || EelFightSpec.Middle.Any(q => q.x == x && q.y == y) || hz.Contains((x, y))) continue;
                 float d = (x - 10f) * (x - 10f) + (y - 6f) * (y - 6f); if (d < bd) { bd = d; best = (x, y); }
             }
-            var t = best ?? l.Value; p.X = t.Item1 + 0.5f; p.Y = t.Item2 + 0.5f; p.SafeUntil = now + ThrownSafe; Events.Add(new Ev("thrown") { Who = p.Id, X = p.X, Y = p.Y });
+            var t = best ?? (10, 5); p.X = t.Item1 + 0.5f; p.Y = t.Item2 + 0.5f; p.Dragged = false; Events.Add(new Ev("thrown") { Who = p.Id, X = p.X, Y = p.Y });
         }
 
         void Splash(float now)       // a tail slam flings a juvenile onto the deck: one tile, apart from the others, the poles and the middle
@@ -105,6 +111,7 @@ namespace GameCore
             foreach (var p in ps)
             {
                 if (p.Dead) continue;
+                if (p.Dragged) { p.X += (p.DragToX - p.X) * Math.Min(1f, 4f * dt); p.Y += (p.DragToY - p.Y) * Math.Min(1f, 4f * dt); if (now >= p.UnderUntil) Throw(p, now); continue; }
                 if (!p.OnCore) { Hurt(p, RingDps * dt, "ring", now); if (p.StunUntil < now - 1f) p.StunUntil = now + RingStun; }
                 else foreach (var h in Hazards) if (h.until > now && (int)p.X == h.x && (int)p.Y == h.y) Hurt(p, HazardDps * dt, "hazard", now);
             }
@@ -151,7 +158,7 @@ namespace GameCore
             var c = Cur;
             if (c.Kind == "head")
             {
-                foreach (var p in ps) if (!p.Dead && Dist(p.X, p.Y, c.X, c.Y) < EelFightSpec.HeadRadius + EelFightSpec.PlayerRadius) Hurt(p, HeadDmg, "head", now);
+                foreach (var p in ps) if (!p.Dead && !p.Dragged && Dist(p.X, p.Y, c.X, c.Y) < EelFightSpec.HeadRadius + EelFightSpec.PlayerRadius) Hurt(p, HeadDmg, "head", now);
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y });
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }
@@ -160,7 +167,7 @@ namespace GameCore
                 bool horiz = c.Side < 2;
                 foreach (var p in ps)
                 {
-                    if (p.Dead) continue; float perp = horiz ? Math.Abs(p.Y - c.Y) : Math.Abs(p.X - c.X); if (perp >= EelFightSpec.TailHalfWidth + EelFightSpec.PlayerRadius) continue;
+                    if (p.Dead || p.Dragged) continue; float perp = horiz ? Math.Abs(p.Y - c.Y) : Math.Abs(p.X - c.X); if (perp >= EelFightSpec.TailHalfWidth + EelFightSpec.PlayerRadius) continue;
                     float along = horiz ? (c.Side == 0 ? p.X : EelFightSpec.CoreW - p.X) : (c.Side == 2 ? p.Y : EelFightSpec.CoreH - p.Y);
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
@@ -179,9 +186,9 @@ namespace GameCore
             float nx = runX + EelFightSpec.HeadSpeed * dt;
             foreach (var p in ps)
             {
-                if (p.Dead || bitten.Contains(p.Id) || !p.OnCore) continue;
+                if (p.Dead || p.Dragged || bitten.Contains(p.Id) || !p.OnCore) continue;
                 if (p.X >= runX - 0.5f && p.X <= nx + 0.5f && EelFightSpec.DistToSerp(p.X, p.Y, runCentre, runPhase) < EelFightSpec.BandHalf + EelFightSpec.PlayerRadius)
-                { bitten.Add(p.Id); Hurt(p, BiteDmg, "bite", now); if (!p.Dead) Throw(p, now); }
+                { bitten.Add(p.Id); Hurt(p, BiteDmg, "bite", now); if (!p.Dead) Drag(p, now); }
             }
             runX = nx;
             if (runX < EelFightSpec.CoreW + 3f) return;

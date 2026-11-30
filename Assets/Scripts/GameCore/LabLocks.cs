@@ -368,7 +368,7 @@ static void Relight(string look)
             var pump = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == key);
             if (pump == null) return;
             var spots = new List<(int x, int y)>();
-            for (int r = 1; r <= 7 && spots.Count < 3; r++)
+            for (int r = 1; r <= 12 && spots.Count < 3; r++)       // 12: the basin valve stands well back from the pit
                 for (int dy = -r; dy <= r && spots.Count < 3; dy++)
                     for (int dx = -r; dx <= r && spots.Count < 3; dx++)
                     {

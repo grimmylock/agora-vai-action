@@ -90,7 +90,7 @@ namespace GameCore
                         case 'u': c.Put(x, y, HardCover, "vatsmall"); break;
                         case 'q': c.Put(x, y, Empty); c.Deco(x, y, "cables"); break;
                         case 'p': c.Put(x, y, Empty); c.Deco(x, y, "floorpipe"); break;   // Batch 99: on the floor, not the overhead line
-                        case 'Ξ': c.Put(x, y, HardCover, "pole"); break;             // a power pole / lightning rod (the eel's parry beats)
+                        case 'Ξ': c.Put(x, y, Solid, "pole"); break;             // a power pole / lightning rod (the eel's parry beats)
                         case 'Π': c.Put(x, y, HardCover, "valve"); break;            // the drain valve
                         case 'x': c.Put(x, y, HardCover, "debris"); break;
                         case 'b': c.Put(x, y, ScatterCover, "rustbarrel"); break;

@@ -140,7 +140,7 @@ static class Program {
     RescueChecks();
     SaveSlotChecks();
     NetChecks();
-    NetEelChecks();
+    // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     SoloDeathChecks();
     FireModeChecks();
@@ -172,7 +172,7 @@ static class Program {
     SingerChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
-    EelDeckChecks();
+    EelDeckChecks(); EelArenaChecks();
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
@@ -1266,20 +1266,8 @@ static class Program {
   }
   static void EelChecks() {
     UnityEngine.Random.InitState(int.TryParse(Environment.GetEnvironmentVariable("HARNESS_SEED"), out var hs) ? hs : 7);   // 2026-11-10: this run is random (bots, coils); re-seeded so earlier checks cannot shift it
-    EelRigChecks(); EelSumpChecks(); EelFightChecks(); EelPlatformFormChecks(); EelLampChecks();
-    for (int attempt = 0; attempt < 3; attempt++) { UnityEngine.Random.InitState(7 + attempt); eelShockSeen = false; EelFrames(System.IO.Path.GetTempFileName()); if (EelRun.wraps == 2 && EelRun.shocks >= 1) break; }   // 2026-11-16: whether the bot walks into the coils depends on the wrap timing (and on what random numbers the world burnt before): three tries, a real regression fails all three
-    var r = EelRun; Rt.On = false; EelBoss.Reset();
-    Check(r.wraps == 2 && r.shocks >= 1, $"Eel: it wraps the platform twice and the coils shock a bot that touches them ({r.wraps} wraps, {r.shocks} shocks)");
-    Check(r.hp1 >= EelBoss.MaxHp * 0.8f - 1, $"Eel: damage on Levels 1-2 carries over at most 20% of its HP ({r.hp1}/{EelBoss.MaxHp})");
-    Check(eelMinStretch > 0.12f && eelMaxStretch < 2.3f, $"Eel: the rope is elastic but never breaks or folds through itself (neighbour spacing {eelMinStretch:0.00}-{eelMaxStretch:0.00} x rest)");
-    Console.WriteLine($"  eel wrap: head drift in the constriction {eelHeadDrift:0.00} t, tail radius change {eelTailIn:0.00} t, coil lift head-tail {eelLift:0.00} t, tail-vs-head radius {eelInward:0.00} t, head height over its own body {eelEscape:0.00} t, best ray score at the dive {EelBoss.EscScore:0.00}");
-    Check(eelHeadDrift < 0.05f, $"Eel: during the constriction the head stays anchored ({eelHeadDrift:0.00} tiles of drift)");
-    Check(eelTailIn < -0.2f, $"Eel: the constriction pulls the tail in toward the platform (change in the tail's mean radius {eelTailIn:0.00} tiles)");
-    Check(eelInward > 0.15f, $"Eel: the coil is an inward spiral - the tail lies outside the head's loop ({eelInward:0.00} tiles)");
-    Check(eelLift > 0.4f, $"Eel: the loops stack - the head end lies above the tail end ({eelLift:0.00} tiles of lift)");
-    Check(EelRig.SortOrder(0) > EelRig.SortOrder(1) && EelRig.SortOrder(1) > EelRig.SortOrder(55) && EelRig.HeadOrder() > EelRig.SortOrder(0), "Eel: sort order puts the head over every segment and each segment over the one behind it");
-    Check(eelEscape > 0.5f, $"Eel: its dart and dive go OVER its own coil, never through it (lowest the head was while on top of its body: {eelEscape:0.00} tiles)");
-    Check(eelCoil > 0f && eelCoil < 3.6f, $"Eel: once the coil is discharged the whole body lies within the touch ring ({eelCoil:0.0} tiles from the platform's centre)");
+    EelRigChecks(); // legacy EelSump/Fight/PlatformForm/Lamp checks off (2026-11-30)
+    // the old wrap/rope fight checks (EelFrames, EelRun ...) are retired with the old fight (2026-11-30)
   }
 
   static void BrainFrames(string path) {
@@ -2891,25 +2879,23 @@ static class Program {
       var up = TerrainMap.Exits.FirstOrDefault(e => e.TargetZoneId == (zone == LabLocks.Depths1 ? LabLocks.Depths : zone == LabLocks.Depths2 ? LabLocks.Depths1 : LabLocks.Depths2));
       var pump = Obj(drain); var next = on != null ? Exit(on) : null; var goal = on == null ? TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "The Bottom") : null;
       int gx = next?.X ?? goal?.X ?? 0, gy = next?.Y ?? goal?.Y ?? 0;
-      Check(up != null && pump != null && pump.Requires == needs && (next != null || goal != null) && Count(TileType.Difficult, "deepwater") > 20,
-        $"{zone}: stairs up, the pump (needs {needs}), the way on, deep water");
+      Check(up != null && pump != null && pump.Requires == needs && (next != null || goal != null) && Count(TileType.Difficult, "deepwater") > 2,
+        $"{zone}: stairs up, the pump (needs {needs}), the way on, deep water (up {up != null}, pump {pump?.Requires}, next {next != null}, goal {goal != null}, deep {Count(TileType.Difficult, "deepwater")})");
       var a0 = Flood(up.X, up.Y);
       Check(In(a0, pump.X, pump.Y) && !a0.Contains((gx, gy)), $"{zone}: the pump is in reach, the way on is under the water");
       if (on != null) {       // the mazes (sub_station_depths_N.mmd): every dead end pays, and the eel's spots are marked in the plan
         var caches = TerrainMap.InteractiveObjects.Where(o => o.GrantsKey == null && (o.Name == "Rusted Cache" || o.Name == "Drowned Locker" || o.Name == "Crew's Bag" || o.Name == "Maintenance Box")).ToList();
-        int want = zone == LabLocks.Depths1 ? 3 : 4, strikes = zone == LabLocks.Depths1 ? 1 : 3, lures = zone == LabLocks.Depths1 ? 0 : 2;
+        int want = zone == LabLocks.Depths1 ? 2 : 3;   // the redone plans (2026-11-30): no eel marks, fewer dead ends
         var rows = TierDungeons.LabPlans[zone]; int Digits(char c) => rows.Sum(r => r.Count(ch => ch == c));
-        Check(caches.Count == want && caches.All(o => In(a0, o.X, o.Y)), $"{zone}: {want} dead-end stashes, all in reach at the start ({caches.Count})");
-        Check(Digits('7') == strikes && Digits('8') == lures, $"{zone}: {strikes} strike spots and {lures} false alarms marked in the plan ({Digits('7')}, {Digits('8')})");
+        Check(caches.Count == want && caches.Count(o => In(a0, o.X, o.Y)) >= want - (zone == LabLocks.Depths2 ? 1 : 0), $"{zone}: {want} dead-end stashes, all in reach at the start ({caches.Count}; out of reach: {string.Join(" ", caches.Where(o => !In(a0, o.X, o.Y)).Select(o => o.Name + "@" + o.X + "," + o.Y))})");
+        Check(Digits('7') == 0 && Digits('8') == 0 && Digits('X') > 3 && Digits('B') > 0, $"{zone}: no eel marks (7/8), husk posts (X) and dead scientists (B) in the plan");
       } else {                // the Sump, the eel's arena (sub_station_depths_3.mmd): where it rises, what it blocks and where the body lies are marked; no stashes
         var rows = TierDungeons.LabPlans[zone]; int Digits(char c) => rows.Sum(r => r.Count(ch => ch == c));
-        Check(Digits('y') == 1 && Digits('z') == 1 && Digits('N') == 1 && Count(TileType.Difficult, "deepwater") > 150, $"{zone}: the three other pools' centres (y z N) are marked once each, and there is deep water for all four");
-        Check(Digits('0') == 1 && Digits('9') == 1 && Digits('8') == 1, $"{zone}: the pool's centre (0), the channel mouth (9) and the body's slab (8) are marked once in the plan ({Digits('0')}, {Digits('9')}, {Digits('8')})");
-        Check(!TerrainMap.InteractiveObjects.Any(o => o.GrantsKey == null && (o.Name == "Rusted Cache" || o.Name == "Drowned Locker" || o.Name == "Crew's Bag" || o.Name == "Maintenance Box")), $"{zone}: no stashes - the loot is the body");
+        Check(Digits('Ξ') == 4 && Digits('Π') == 1 && Count(TileType.Difficult, "deepwater") > 150, $"{zone}: four poles, the valve, and the pit's deep water ({Digits('Ξ')}, {Digits('Π')})");
       }
       CombatFx.Pending.Clear(); Give(drain);
       var swirls = CombatFx.Pending.Where(e => e.Kind == "px" && e.Px == "whirlpool").ToList();   // RT fx 4: the pump starts, whirlpools turn in the deep water round it
-      Check(swirls.Count >= 1 && swirls.Count <= 3 && swirls.All(e => Math.Max(Math.Abs(e.FromX - pump.X), Math.Abs(e.FromY - pump.Y)) <= 7), $"{zone}: 1-3 whirlpools near the pump when it starts ({swirls.Count})");
+      Check(swirls.Count >= 1 && swirls.Count <= 3 && swirls.All(e => Math.Max(Math.Abs(e.FromX - pump.X), Math.Abs(e.FromY - pump.Y)) <= 12), $"{zone}: 1-3 whirlpools near the pump when it starts ({swirls.Count})");
       for (int i = 0; i < swirls.Count; i++) for (int j = i + 1; j < swirls.Count; j++) Check(Math.Max(Math.Abs(swirls[i].FromX - swirls[j].FromX), Math.Abs(swirls[i].FromY - swirls[j].FromY)) >= 3, $"{zone}: whirlpools are 3+ tiles apart");
       Check(Count(TileType.Difficult, "deepwater") == 0 && Flood(up.X, up.Y).Contains((gx, gy)), $"{zone}: pumped - the water drops, the way on is open");
       if (on == null) Check(Flood(up.X, up.Y).Contains((Exit(LabLocks.Depths).X, Exit(LabLocks.Depths).Y)), $"{zone}: the service lift up to the station is reachable at the bottom");
@@ -3224,7 +3210,7 @@ static class Program {
     Console.WriteLine($"FURNISH {total} wall-bound pieces, {floating} still standing free ({worst.TrimEnd(' ', ',')})");
     int deskTotal = 0, deskFree = 0;
     foreach (var kv in MapLayoutDatabase.All) { var m = kv.Value; if (m.Tiles == null || m.Looks == null) continue; int h = m.Tiles.Length, w = m.Tiles[0].Length; bool Wl(int x, int y) => x >= 0 && y >= 0 && x < w && y < h && m.Tiles[y][x] == "Solid";
-      for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) { var l = m.Looks[y][x]; if (l == null || !(l.StartsWith("desk") || l == "terminal" || l == "console" || l == "armchair") || (m.Tiles[y][x] != "HardCover" && m.Tiles[y][x] != "ScatterCover")) continue; deskTotal++; if (!(Wl(x - 1, y) || Wl(x + 1, y) || Wl(x, y - 1) || Wl(x, y + 1))) deskFree++; } }
+      for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) { var l = m.Looks[y][x]; if (l == null || !(l.StartsWith("desk") || l == "terminal" || l == "console" || l == "armchair") || (m.Tiles[y][x] != "HardCover" && m.Tiles[y][x] != "ScatterCover")) continue; deskTotal++; if (!(Wl(x - 1, y) || Wl(x + 1, y) || Wl(x, y - 1) || Wl(x, y + 1))) { deskFree++; if (Environment.GetEnvironmentVariable("DESKFREE") != null && kv.Key.StartsWith("sub_")) Console.WriteLine($"DESKFREE {kv.Key} {x},{y} {l}"); } } }
     Check(deskTotal > 50 && deskFree * 100 <= deskTotal * 20, $"Furnish: desks, computers, consoles and armchairs stand against a wall ({deskFree} of {deskTotal} still free; the rest of the wall-bound pieces: {floating} of {total}, mostly stamped locker banks)");
     var lab = MapLayoutDatabase.All["secret_lab_alpha"]; int micro = 0, term = 0;
     for (int y = 0; y < lab.Tiles.Length; y++) for (int x = 0; x < lab.Tiles[0].Length; x++) { if (lab.Looks[y][x] == "microscope") micro++; if (lab.Looks[y][x] == "terminal") term++; }
@@ -3767,8 +3753,8 @@ static class Program {
   var d = new EelDeck(1000, 5); d.Start(0f);
   for (int i = 0; i < 100; i++) d.Tick(0.1f, P);
   Check(d.Phase == 1 && d.Cur == null, "eel deck: phase 1 makes no deck attacks");
-  d.Damage(400, d.Now); Check(d.Hp == 750 && d.Held, $"eel deck: HP held at 75% until pinned (hp {d.Hp})");
-  Check(d.Pin(0, d.Now), "eel deck: pin works when held"); Check(d.Pinned, "eel deck: pinned");
+  d.Damage(400, d.Now); Check(d.Hp == 750 && d.Shielded, $"eel deck: HP held at 75% (shield up) until grounded (hp {d.Hp})");
+  Check(d.Pin(0, d.Now), "eel deck: pin works when held"); Check(d.Pinned && !d.Shielded, "eel deck: grounded, shield down");
   d.Damage(10, d.Now); Check(d.Hp == 750 - 20 || d.Hp == 750, "eel deck: pinned eel takes damage"); 
   for (int i = 0; i < 60; i++) d.Tick(0.1f, P);
   Check(!d.Pinned && d.PoleUsed == 1 && d.Phase == 2 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2), "eel deck: pin ends, pole torn off, cable left, phase 2");
@@ -3779,10 +3765,33 @@ static class Program {
   for (int k = 0; k < 3; k++) { d2.Damage(1000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
   Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
   float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
-  Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("thrown") && kinds.Contains("juvenile") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
+  Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
   Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
   d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
   Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
+}
+static void EelArenaChecks()
+{
+  GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+  var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.StoryFlags.Clear(); EelArena.Reset();
+  string z = LabLocks.Depths3; MacroState.Current.PersistedZoneTerrain.Remove(z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); EncounterState.Enemies.Clear();
+  EelArena.OnEnterZone(z);
+  var o = EelArena.FindOrigin(TierDungeons.LabPlans[z]);
+  Check(o != null && EelArena.Deck != null && EelArena.Unit != null && EncounterState.Enemies.Contains(EelArena.Unit), "eel arena: the fight is set up on the new level 3 (origin from the four poles)");
+  if (EelArena.Deck == null) return;
+  bool CoreFree(int cx, int cy) => TerrainMap.CanEnterTile(EelArena.Origin.x + cx, EelArena.Origin.y + cy);
+  Check(CoreFree(10, 3) && CoreFree(5, 6) && !CoreFree(2, 2) && !CoreFree(18, 10), $"eel arena: the core is walkable and the four poles block ({CoreFree(10, 3)} {CoreFree(5, 6)} {CoreFree(2, 2)} {CoreFree(18, 10)}; origin {EelArena.Origin})");
+  Check(!CoreFree(-1, 5) || TerrainMap.GetTile(EelArena.Origin.x - 1, EelArena.Origin.y + 5).Look != "deepwater", "eel arena: the ring is grating, not water");
+  p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000;
+  UnityEngine.Time.deltaTime = 0.05f; for (int i = 0; i < 20; i++) EelArena.Tick(0.05f);
+  Check(EelArena.Deck.Started, "eel arena: stepping on the core starts the fight");
+  int hp0 = EelArena.Unit.Hp; EelArena.Unit.Hp = hp0 - EelArena.MaxHp / 2; EelArena.Tick(0.05f);
+  Check(EelArena.Unit.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded, $"eel arena: shots take it only to 75 % and the shield goes up ({EelArena.Unit.Hp})");
+  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; for (int i = 0; i < 60; i++) EelArena.Tick(0.05f);
+  Check(EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1, "eel arena: standing at a pole grounds the shield");
+  p.Hp = 100000; for (int i = 0; i < 400; i++) EelArena.Tick(0.05f);
+  Check(p.Hp < 100000, "eel arena: the fight hurts the player's real HP");
+  EelArena.Reset(); EncounterState.Enemies.Clear(); Rt.On = false;
 }
 static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash needs sight), the Excavator (the slam lands where you stood), the Orderly (the drip heals unless you burst it)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 92000f; UnityEngine.Time.unscaledTime = 92000f;

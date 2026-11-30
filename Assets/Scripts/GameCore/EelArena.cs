@@ -1,0 +1,93 @@
+// 2026-11-30: the game-side driver of the new eel fight (EelDeck.cs = the logic, EelFightSpec.cs = the numbers). It lives in the redone Depths level 3 (plan letters: the four poles are 'Ξ'; the core's
+// origin is found from them), makes a plain stationary Mutant (the same trick as the old tail: AttackDamage 0, Ap 0, Mp 0, so the normal bullet/blade pipeline hits it) for the eel's HP bar and to take
+// hits, and each world tick: maps Player.All onto DeckPlayers (co-op), starts the fight when someone steps on the cement core, feeds the HP the players took off the unit into EelDeck.Damage (and puts
+// the held HP back), ticks the deck, and turns its events into damage, throws and log lines. INTERIM (until the parry-and-slam beat and the art exist): the eel's shield is grounded by standing within
+// PinRange of a standing pole for PinHold seconds; the unit is not drawn by anything but the normal mutant sprite; no cutscenes, no eel sprite yet, no net sync. Spawns only while Story flag eel_fled is unset.
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using GameData;
+
+namespace GameCore
+{
+    public static class EelArena
+    {
+        public static EelDeck Deck; public static Mutant Unit; public static (int x, int y) Origin;
+        public const float PinRange = 2.0f, PinHold = 1.5f; public const int MaxHp = 20000;
+        static readonly MutantDef Def = new MutantDef { Name = EelBoss.Name, Tier = 3, Hp = MaxHp, PhysDR = 0.1f, AnomDR = 0.3f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
+        static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
+        static int lastHp; static float groundT; static bool announced;
+
+        public static bool Active => Deck != null && !Deck.Dead;
+        public static void Reset() { Deck = null; Unit = null; Map.Clear(); ById.Clear(); groundT = 0f; announced = false; }
+
+        /// <summary>The core's top-left tile, from the plan's four poles; null if the level has none.</summary>
+        public static (int x, int y)? FindOrigin(string[] rows)
+        {
+            var poles = new List<(int x, int y)>(); for (int y = 0; y < rows.Length; y++) for (int x = 0; x < rows[y].Length; x++) if (rows[y][x] == 'Ξ') poles.Add((x, y));
+            if (poles.Count != 4) return null; int mx = poles.Min(p => p.x), my = poles.Min(p => p.y); return (mx - EelFightSpec.Poles[0].x, my - EelFightSpec.Poles[0].y);
+        }
+
+        public static void OnEnterZone(string zone)
+        {
+            Reset(); if (zone != LabLocks.Depths3 || Story.Has(EelBoss.Fled)) return;
+            if (!TierDungeons.LabPlans.TryGetValue(zone, out var rows)) return; var o = FindOrigin(rows); if (o == null) return;
+            Origin = o.Value; Deck = new EelDeck(MaxHp, 20261130);
+            Unit = new Mutant(EelBoss.Name, Origin.x + 10, Origin.y - 3, Def) { Hp = MaxHp }; EncounterState.Enemies.Add(Unit); lastHp = Unit.Hp;
+        }
+
+        public static (float x, float y) ToWorld(float cx, float cy) => (Origin.x + cx, Origin.y + cy);
+
+        /// <summary>Per world tick (Rt.WorldTick). Real time only.</summary>
+        public static void Tick(float dt)
+        {
+            if (Deck == null || Unit == null) return; var alive = Player.All.Where(p => p.IsAlive()).ToList(); if (alive.Count == 0) return;
+            float now = Deck.Now;
+            foreach (var p in alive)
+            {
+                if (!Map.TryGetValue(p, out var dp)) { dp = new DeckPlayer(Map.Count + 1, 0, 0); Map[p] = dp; ById[dp.Id] = p; }
+                var (wx, wy) = Ballistics.Pos(p); dp.Hp = 1e9f; dp.Dead = false; if (!dp.Dragged) { dp.X = wx - Origin.x; dp.Y = wy - Origin.y; }
+            }
+            var dps = alive.Select(p => Map[p]).ToList();
+            if (!Deck.Started)
+            {
+                if (dps.Any(d => d.OnCore && d.X > 1f && d.Y > 1f && d.X < EelFightSpec.CoreW - 1f && d.Y < EelFightSpec.CoreH - 1f)) { Deck.Start(0f); Unit.IsAggroed = true; GameLog.Event("The grating hums. Every plate on the deck's rim is live now."); }
+                else return;
+            }
+            // what the players took off the unit goes into the deck (which may hold it at a threshold, shielded) and the deck's HP goes back onto the unit
+            int took = lastHp - Unit.Hp; if (took > 0) Deck.Damage(took, Deck.Now);
+            Unit.Hp = Deck.Hp; lastHp = Unit.Hp;
+            // interim grounding: stand at a pole while the shield is up
+            if (Deck.Shielded)
+            {
+                int best = -1;
+                for (int i = 0; i < EelFightSpec.Poles.Length && best < 0; i++)
+                    if (Deck.Poles.Contains(EelFightSpec.Poles[i]) && dps.Any(d => !d.Dragged && Mathf.Abs(d.X - (EelFightSpec.Poles[i].x + 0.5f)) < PinRange && Mathf.Abs(d.Y - (EelFightSpec.Poles[i].y + 0.5f)) < PinRange)) best = i;
+                if (best >= 0) { groundT += dt; if (groundT >= PinHold && Deck.Pin(best, Deck.Now)) groundT = 0f; } else groundT = 0f;
+                if (!announced) { announced = true; GameLog.Event("The eel's skin crawls with a blue shield. Stand at a power pole and ground it."); }
+            }
+            else { groundT = 0f; announced = false; }
+            Deck.Tick(dt, dps);
+            foreach (var e in Deck.Events) Apply(e); Deck.Events.Clear();
+            if (Deck.Dead) { Story.Set(EelBoss.Fled); EncounterState.Enemies.Remove(Unit); Unit.Hp = 0; GameLog.Event("The eel goes slack. The grating goes quiet."); }
+        }
+
+        static void Apply(EelDeck.Ev e)
+        {
+            Player p = e.Who >= 0 && ById.TryGetValue(e.Who, out var q) ? q : null;
+            switch (e.Kind)
+            {
+                case "ring": case "hazard": case "head": case "tail": case "bite":
+                    if (p == null) break; int dmg = Mathf.Max(1, Mathf.RoundToInt(e.Dmg * 10f));         // the deck's numbers are per 100 HP; the game's players have 1000
+                    string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : "The tail sweeps you";
+                    if (e.Kind == "ring" || e.Kind == "hazard") { _acc += dmg; if (_acc < 25) break; dmg = _acc; _acc = 0; }          // per-second damage arrives in small steps: apply it in lumps so the log is not spammed
+                    EelBoss.HurtPublic(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
+                case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
+                case "thrown": if (p != null) { var (wx, wy) = ToWorld(e.X, e.Y); p.X = Mathf.FloorToInt(wx); p.Y = Mathf.FloorToInt(wy); Rt.SetOffset(p, wx - p.X - 0.5f, wy - p.Y - 0.5f); GameLog.Write("The tail throws you back on the deck."); } break;
+                case "torn": GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
+                case "grounded": GameLog.Event("The shield grounds out through the pole. The eel convulses."); break;
+            }
+        }
+        static int _acc;
+    }
+}

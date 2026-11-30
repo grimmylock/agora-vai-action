@@ -75,6 +75,10 @@ l2.many("]", [(11, 34), (14, 34), (17, 34)]); l2.many("u", [(12, 38), (16, 38)])
 # dead scientists (B = a landmark "Dead Scientist": DepthsDressing lays a HumanEnemy corpse in a Lab Coat there, the game's own human pattern) and husk posts (X = a landmark "Husk Post": DepthsDressing puts a few husks round it)
 l2.many("B", [(5, 7), (14, 6), (60, 6), (56, 9), (37, 28), (63, 31), (13, 14)]); l2.many("B", [(23, 6), (53, 7), (45, 34), (29, 33), (17, 30)])
 l2.many("X", [(18, 6), (36, 6), (24, 15), (30, 18), (62, 4), (53, 9), (44, 16), (60, 17), (38, 32), (58, 31), (14, 36)])
+# desks and consoles must stand against a wall (harness: Furnish): the free-standing ones become lab tables / benches, the console row moves onto the windows' wall
+for (x, y) in [(62, 8), (63, 8), (13, 18), (18, 18), (14, 27), (16, 27), (36, 33), (40, 33), (56, 33), (60, 33)]: l2.put(x, y, "a")
+for (x, y) in [(64, 4), (64, 6)]: l2.put(x, y, "g")
+for x in range(30, 63, 4): l2.put(x, 36, ","); l2.put(x, 37, "o")
 write("depths_v2_2.txt", l2)
 
 # ================= level 3: the basin, the eel's arena (layout A: the feeding deck over the pit)

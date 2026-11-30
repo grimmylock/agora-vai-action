@@ -43,13 +43,15 @@ namespace GameCore
             public readonly List<Zone> Zones = new List<Zone>(); public readonly List<(float x, float y)> Platforms = new List<(float, float)>(), Lures = new List<(float, float)>(); public bool WantFeint;     // Lures: Level 2's false-alarm spots (plan digit 8)
             public readonly HashSet<Player> Shocked = new HashSet<Player>();
         }
+        public const bool Legacy = false;      // the old Sump / platform fights (they read the OLD plans' marks 7 8 0 9 y z N): off since the new Depths plans went in
         public static Fight Current;
         static readonly Dictionary<Player, float> ShockAt = new Dictionary<Player, float>();
         static readonly List<string> Bag = new List<string>();
         /// <summary>On entering a zone (StorySystem.OnEnterZone): the Sump's eel, until it has fled (Story flag eel_fled) - hidden in its pools until you step into the room.</summary>
         public static void OnEnterZone(string zoneId)
         {
-            Reset();
+            Reset(); EelArena.OnEnterZone(zoneId);
+            if (!Legacy) return;      // 2026-11-30: the redone Depths plans have no eel marks; the new fight is EelDeck / EelArena
             if (zoneId == LabLocks.Depths3 && !Story.Has(Fled)) SpawnSump(zoneId);
             else if ((zoneId == LabLocks.Depths1 || zoneId == LabLocks.Depths2) && !LabLocks.Drained(zoneId)) SpawnPlatformLevel(zoneId);       // the flooded levels: it hunts you until their pump has drained the water
         }
