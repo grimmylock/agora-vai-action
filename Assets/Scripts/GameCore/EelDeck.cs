@@ -23,7 +23,7 @@ namespace GameCore
         public const float HeadDmg = 35f, TailDmg = 25f, BiteDmg = 40f, RingDps = 12f, RingStun = 0.6f, HazardDps = 10f, ThrownSafe = 1.0f, DragSeconds = 1.6f, PinSeconds = 5f, PinBonus = 2f;
         public static readonly float[] Thresholds = { 0.75f, 0.50f, 0.25f };
 
-        public sealed class Ev { public string Kind; public int Who = -1; public float Dmg, X, Y; public Ev(string k) { Kind = k; } }
+        public sealed class Ev { public string Kind; public int Who = -1; public float Dmg, X, Y, X2, Y2, Dur; public Ev(string k) { Kind = k; } }
         public sealed class Tell { public string Kind; public float X, Y, Centre, SerpPhase; public int Side; public float Start, Hit; public int Hits = 1, Done; public bool Second; }
 
         public readonly Random R; public readonly int MaxHp; public int Hp;
@@ -71,7 +71,7 @@ namespace GameCore
             return true;
         }
 
-        void Die(float now) { Dead = true; Cur = null; running = false; Hazards.Clear(); Events.Add(new Ev("die")); }
+        void Die(float now) { Dead = true; Cur = null; running = false; Hazards.Clear(); Air.Clear(); Events.Add(new Ev("die")); }
 
         void Hurt(DeckPlayer p, float d, string kind, float now)
         {
@@ -98,16 +98,37 @@ namespace GameCore
             var t = best ?? (10, 5); p.X = t.Item1 + 0.5f; p.Y = t.Item2 + 0.5f; p.Dragged = false; Events.Add(new Ev("thrown") { Who = p.Id, X = p.X, Y = p.Y });
         }
 
-        void Splash(float now)       // a tail slam flings a juvenile onto the deck: one tile, apart from the others, the poles and the middle
+        /// <summary>A juvenile in the air (Yan: "the little eels need to fly out of the water and land in the area, not just appear there, and it needs to flail around a bit"): launched from the water at the deck's nearest edge,
+        /// it flies FlightSeconds along an arc (the view draws the arc and a shadow growing at the landing tile as the warning), and only LANDS, becoming a live hazard, at the end of it; then it flails on its tile until it dies.</summary>
+        public sealed class Flying { public float X0, Y0, X1, Y1, T0, Land; public int Tx, Ty; }
+        public readonly List<Flying> Air = new List<Flying>();
+        public const float FlightSeconds = 0.9f, LandClear = 1.5f;
+
+        void Splash(IList<DeckPlayer> ps, float now)       // a tail slam flings a juvenile out of the water: one tile, apart from the others, the poles, the middle and (so it never lands on someone) the players
         {
             Hazards.RemoveAll(h => h.until <= now);
-            if (Hazards.Count(h => !float.IsPositiveInfinity(h.until)) >= EelFightSpec.MaxHazards) return;
-            for (int tries = 0; tries < 60; tries++)
+            if (Hazards.Count(h => !float.IsPositiveInfinity(h.until)) + Air.Count >= EelFightSpec.MaxHazards) return;
+            for (int tries = 0; tries < 80; tries++)
             {
                 int x = R.Next(EelFightSpec.CoreW), y = R.Next(EelFightSpec.CoreH); if (EelFightSpec.Blocked(x, y) && !EelFightSpec.Poles.Any(q => q.x == x && q.y == y)) continue;
                 if (EelFightSpec.Poles.Any(q => (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y) < 4)) continue;
                 if (Hazards.Any(h => (h.x - x) * (h.x - x) + (h.y - y) * (h.y - y) < EelFightSpec.HazardApart * EelFightSpec.HazardApart)) continue;
-                Hazards.Add((x, y, now + EelFightSpec.HazardLife)); Events.Add(new Ev("juvenile") { X = x + 0.5f, Y = y + 0.5f }); return;
+                if (Air.Any(f => (f.Tx - x) * (f.Tx - x) + (f.Ty - y) * (f.Ty - y) < EelFightSpec.HazardApart * EelFightSpec.HazardApart)) continue;
+                if (ps.Any(p => !p.Dead && Dist(p.X, p.Y, x + 0.5f, y + 0.5f) < LandClear)) continue;
+                // out of the water at the nearest edge of the deck (just past the ring), toward the landing tile
+                float l = x + 0.5f, r = EelFightSpec.CoreW - x - 0.5f, t = y + 0.5f, b = EelFightSpec.CoreH - y - 0.5f, m = Math.Min(Math.Min(l, r), Math.Min(t, b)); float x0 = x + 0.5f, y0 = y + 0.5f;
+                if (m == l) x0 = -3.5f; else if (m == r) x0 = EelFightSpec.CoreW + 3.5f; else if (m == t) y0 = -3.5f; else y0 = EelFightSpec.CoreH + 3.5f;
+                Air.Add(new Flying { X0 = x0, Y0 = y0, X1 = x + 0.5f, Y1 = y + 0.5f, T0 = now, Land = now + FlightSeconds, Tx = x, Ty = y });
+                Events.Add(new Ev("juvenile_launch") { X = x0, Y = y0, X2 = x + 0.5f, Y2 = y + 0.5f, Dur = FlightSeconds }); return;
+            }
+        }
+
+        void Land(float now)
+        {
+            for (int i = Air.Count - 1; i >= 0; i--)
+            {
+                var f = Air[i]; if (now < f.Land) continue; Air.RemoveAt(i);
+                Hazards.Add((f.Tx, f.Ty, now + EelFightSpec.HazardLife)); Events.Add(new Ev("juvenile_land") { X = f.X1, Y = f.Y1 });
             }
         }
 
@@ -118,6 +139,7 @@ namespace GameCore
         {
             if (!Started || Dead) return; Now += dt; float now = Now;
             // the ring and the gantry: damage a second plus a short stun; hazards: damage a second
+            Land(now);
             foreach (var p in ps)
             {
                 if (p.Dead) continue;
@@ -192,7 +214,7 @@ namespace GameCore
                     float along = horiz ? (c.Side == 0 ? p.X : EelFightSpec.CoreW - p.X) : (c.Side == 2 ? p.Y : EelFightSpec.CoreH - p.Y);
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
-                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(now);
+                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now);
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); c.Hit = now + EelFightSpec.TailTelegraph(Phase); return; }
             }
             else

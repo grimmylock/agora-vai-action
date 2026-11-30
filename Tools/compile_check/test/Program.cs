@@ -3383,8 +3383,13 @@ static class Program {
   for (int k = 0; k < 3; k++) { d2.Damage(1000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
   Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
   float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
-  Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
+  Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile_launch") && kinds.Contains("juvenile_land") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
   Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
+  { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(1000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
+    float seenLaunch = -1, seenLand = -1; int hazWhileAir = 0; bool landedNearPlayer = false;
+    for (int i = 0; i < 4000 && seenLand < 0; i++) { d3.Tick(0.05f, T3); foreach (var e in d3.Events) { if (e.Kind == "juvenile_launch") seenLaunch = d3.Now; if (e.Kind == "juvenile_land") { seenLand = d3.Now; landedNearPlayer = Math.Abs(e.X - T3[0].X) + Math.Abs(e.Y - T3[0].Y) < 1.5f; } } d3.Events.Clear(); if (seenLaunch >= 0 && seenLand < 0 && d3.Hazards.Any(h => !float.IsPositiveInfinity(h.until))) hazWhileAir++; }
+    Check(seenLaunch > 0 && seenLand - seenLaunch >= EelDeck.FlightSeconds - 0.06f && hazWhileAir == 0, $"eel deck: a juvenile flies {seenLand - seenLaunch:0.00} s before it lands and is no hazard while airborne");
+    Check(!landedNearPlayer, "eel deck: a juvenile never lands on a player"); }
   d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
   Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
 }
