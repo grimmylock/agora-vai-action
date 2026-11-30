@@ -55,14 +55,13 @@ static class RenderMain {
       Dry(15, 1, 20, 8);                                                                                               // the observation lab floor
       c.Rect(15, 1, 20, 3, TileType.Solid, 2, "concrete"); c.Rect(16, 2, 18, 1, TileType.Empty, 0, null); c.Paint(16, 2, 18, 1, GroundType.Concrete);   // its back wall; the window is the south edge of the lab
       c.Put(25, 1, TileType.Door);
-      c.Rect(24, 9, 3, 6, TileType.Empty, 0, null); c.Paint(24, 9, 3, 6, GroundType.Grate);                              // the gantry down to the deck
-      Dry(16, 15, 19, 13);                                                                                             // the feeding deck
-      c.Rect(16, 15, 19, 2, TileType.Empty, 0, null); c.Paint(16, 15, 19, 2, GroundType.Grate);                          // weak grating along the north edge: breaks first
-      c.Rect(16, 26, 19, 2, TileType.Empty, 0, null); c.Paint(16, 26, 19, 2, GroundType.Grate);                          // and the south
-      c.Rect(16, 17, 2, 9, TileType.Empty, 0, null); c.Paint(16, 17, 2, 9, GroundType.Grate); c.Rect(33, 17, 2, 9, TileType.Empty, 0, null); c.Paint(33, 17, 2, 9, GroundType.Grate);
-      foreach (var (mx, my) in new[] { (20, 18), (30, 18), (20, 24), (30, 24) }) c.Put(mx, my, TileType.HardCover, "machine");   // capacitor banks: cover now, hazards later
-      c.Put(25, 21, TileType.HardCover, "pipes"); c.Put(24, 21, TileType.HardCover, "pipes"); c.Put(26, 21, TileType.HardCover, "pipes");   // the crane's base and the valve
-      c.Put(22, 21, TileType.ScatterCover, "crate"); c.Put(28, 21, TileType.ScatterCover, "crate");
+      c.Rect(23, 9, 3, 5, TileType.Empty, 0, null); c.Paint(23, 9, 3, 5, GroundType.Grate);                              // the gantry down to the deck
+      Dry(12, 14, 25, 17);                                                                                             // the feeding deck: a 21 x 13 cement core (safe) inside a 2-tile grated ring (electrified once the fight starts)
+      c.Rect(12, 14, 25, 2, TileType.Empty, 0, null); c.Paint(12, 14, 25, 2, GroundType.Grate);
+      c.Rect(12, 29, 25, 2, TileType.Empty, 0, null); c.Paint(12, 29, 25, 2, GroundType.Grate);
+      c.Rect(12, 16, 2, 13, TileType.Empty, 0, null); c.Paint(12, 16, 2, 13, GroundType.Grate); c.Rect(35, 16, 2, 13, TileType.Empty, 0, null); c.Paint(35, 16, 2, 13, GroundType.Grate);
+      foreach (var (mx, my) in new[] { (16, 18), (32, 18), (16, 26), (32, 26) }) c.Put(mx, my, TileType.HardCover, "machine");   // the four poles (capacitor banks for now)
+      c.Put(23, 22, TileType.HardCover, "pipes"); c.Put(24, 22, TileType.HardCover, "pipes"); c.Put(25, 22, TileType.HardCover, "pipes");   // the middle: where the body lies
       var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_tank"] = lay;
     }
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
