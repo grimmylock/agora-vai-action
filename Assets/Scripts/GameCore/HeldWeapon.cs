@@ -259,6 +259,8 @@ namespace GameCore
                 ((-110f, -4f, 4f, 3f), (-275f, 5f, 5f, -6f)),        // 5 ankle reap: bent low, the blade skims the floor at your feet
                 ((-285f, 5f, -1f, -6f), (-130f, -4f, -1f, 8f)),      // 6 backhand: the sweep come back the other way
                 ((-200f, -1f, -10f, 13f), (-240f, 5f, 3f, -14f)),    // 7 impale: the point raised straight up, then driven down through you
+                ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 8 whirl (2026-12-02, Yan: "spin it like a fidget spinner"): the scythe held out in front and spun about the grip, two full turns a strike, one after another in the Whirlwind: he leans into it and the blade is a ring round him
+                ((-215f, -4f, -5f, 15f), (35f, 9f, -2f, -15f)),      // 9 throw (2026-12-02, "throw it like a boomerang"): dragged back over the shoulder, the whole body behind it, then flung out at the full stretch of the arm (the scythe leaves at the end: VergerScythe)
             },
         };
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
@@ -275,7 +277,7 @@ namespace GameCore
         // the start of the follow-through. Read from the pose math at those times, so it's the same at any frame rate.
         public const float SmearStep = 0.025f; public const int SmearCount = 4;
         public static bool Striking(float sinceSwing, float swingHold) => swingHold < 0f && sinceSwing >= WindUp && sinceSwing < WindUp + ChopTime + Follow * 0.6f;   // px the fist travels on its arc per radian-ish of swing; how much of the turn the wrist takes
-        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 : st != Style.Knife && Wrap(st, move) == 1;
+        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 : st != Style.Knife && Wrap(st, move) == 1;
         static int Wrap(Style st, int move) => ((move % MoveCount(st)) + MoveCount(st)) % MoveCount(st);
 
         /// <summary>A swing at `t` s of move `move` (any number: it wraps) for this style; outside a swing, the stance. In a combo
@@ -1230,6 +1232,7 @@ namespace GameCore
             float wk = LifeOn ? Mathf.Clamp01(spd / 1.5f) : 0f, rk = LifeOn ? Mathf.Clamp01((spd - 3.4f) / 1.0f) : 0f;
             float k = Mathf.Max(Time.deltaTime, 0.0001f) * 6f; _walkK = Mathf.MoveTowards(_walkK, wk, k); _runK = Mathf.MoveTowards(_runK, rk, k);
             ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand);
+            if (weapon != null && VergerScythe.Away(weapon)) { _gun.gameObject.SetActive(false); foreach (var sm in _smear) sm.gameObject.SetActive(false); }       // 2026-12-02: the scythe is in the air (Melee.Air): the hands stay where the throw left them, the blade is not in them
             if (UseKind != null) return;                                                               // using an item: no walk/run swing on top of the use pose (it moved the glove off the item and the free-arm hang replaced it)
             bool carrying = _carryK > 0.01f;
             if ((!LifeOn && !carrying) || !visible || weapon?.Db == null || JawHold || (_walkK < 0.05f && !carrying)) return;

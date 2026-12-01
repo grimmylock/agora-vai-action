@@ -12,6 +12,8 @@ namespace GameCore
         public const float Speed = 13f, MaxRange = 10f, Reach = 0.9f, CatchAt = 0.7f, Mult = 1.0f;
         static Melee.Flying _fl; static Boss.Fight _f; static Weapon _w; static bool _back; static readonly HashSet<ICombatant> _hit = new HashSet<ICombatant>();
         public static bool Active => _fl != null;
+        /// <summary>True while this weapon is the one in the air: HeldWeaponView draws his hands as the throw left them and no blade in them (the weapon stays equipped, so nothing else notices).</summary>
+        public static bool Away(Weapon w) => _fl != null && w == _w;
         public static void Reset() { if (_fl != null) Restore(); }
 
         public static void Throw(Boss.Fight f, Player target)
@@ -21,7 +23,6 @@ namespace GameCore
             float range = Mathf.Min(MaxRange, len + 2.5f);
             _fl = new Melee.Flying { W = w, Item = Melee.ItemOf(w), By = h, X = hx, Y = hy, Dx = dx, Dy = dy, H = 0.45f, Speed = Speed, Left = range, Blade = true, Owned = true, Deg = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg, Spin = dx >= 0f ? -1100f : 1100f };
             _f = f; _w = w; _back = false; _hit.Clear(); Melee.Air.Add(_fl);
-            h.EquippedWeapon = null;
             Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.6f); GameLog.Write("The Verger hurls the scythe!");
         }
 
@@ -57,7 +58,6 @@ namespace GameCore
         static void Restore()
         {
             if (_fl == null) return; Melee.Air.Remove(_fl); var h = _f?.Unit;
-            if (h != null && _w != null) { h.EquippedWeapon = _w; }
             _fl = null; _f = null; _w = null; _hit.Clear();
         }
     }

@@ -1563,7 +1563,7 @@ static class Program {
         p.Hp = p.MaxHp; Body.Forget(p); v.Hp = v.MaxHp; f.Phase = m.Phase2Only ? 2 : 1; f.StaggerUntil = -1f;
         v.X = px + 1; v.Y = py; p.X = px; p.Y = py;
         if (i == 15) Boss.Begin(f, m, now, 1f);
-        if (i < 15) { f.NextMoveAt = now + 10f; f.OpenUntil = -1f; }
+        if (i < 15) { f.NextMoveAt = now + 10f; f.OpenUntil = -1f; var mc0 = Melee.ChargeOf(v); mc0.OpenFrom = -1f; mc0.OpenUntil = -1f; mc0.SwingFrom = -1f; mc0.SwungAt = -99f; }
         Boss.Tick(f, p); Boss.TickAll(); Melee.Tick(dt); Rt.Glide(dt); CombatFx.Pending.Clear();
         if (i > 15 && f.Doing == null && i > 30 * 3 && !Boss.Open(v)) break;
         var c = Melee.ChargeOf(v); var (vx, vy) = Ballistics.Pos(v); var (mx, my) = Ballistics.Pos(p);
@@ -3148,12 +3148,12 @@ static class Program {
       f.StaggerUntil = -1f; f.Doing = V.Moves.First(m => m.Name == "Reap"); f.HitsLeft = 1; f.Parries = 0; f.LastParryAt = -99f; bool c = Boss.Stagger(h, 1f); Check(!c, "Verger: a lone swing parried once does not (it needs an earlier perfect parry)");
       // the Scythe Throw (boomerang) and the Whirlwind (fidget spin)
       var st = V.Moves.First(m => m.Name == "Scythe Throw"); var ww = V.Moves.First(m => m.Name == "Whirlwind");
-      Check(st.MinDist >= 4f && st.Danger && st.Effects[0] == "boomerang" && ww.Hits == 6 && ww.Advance && ww.Poses.All(q => q == 4), "Verger: a Scythe Throw for anyone keeping away (4+ tiles, red) and a six-turn Whirlwind that walks in");
+      Check(st.MinDist >= 4f && st.Danger && st.Effects[0] == "boomerang" && ww.Hits == 6 && ww.Advance && ww.Poses.All(q => q == 8) && st.Poses[0] == 9, "Verger: a Scythe Throw for anyone keeping away (4+ tiles, red) and a six-turn Whirlwind that walks in");
       h.Hp = V.Hp; f.Phase = 1; f.ChangeUntil = -1f; f.BreatherUntil = -1f; f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.X = p.X + 5; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).DiveUntil = -1f; Body.Reset();
       var scythe = h.EquippedWeapon; VergerScythe.Throw(f, p);
-      Check(VergerScythe.Active && h.EquippedWeapon == null && Melee.Air.Any(x => x.Owned && x.W == scythe), "Verger: the scythe leaves his hands and flies");
+      Check(VergerScythe.Active && VergerScythe.Away(scythe) && Melee.Air.Any(x => x.Owned && x.W == scythe), "Verger: the scythe leaves his hands and flies (its blade is hidden from his hands)");
       int hits = 0, lastHp = p.Hp; for (int i = 0; i < 900 && VergerScythe.Active; i++) { UnityEngine.Time.time += 1f / 60f; VergerScythe.Tick(1f / 60f); if (p.Hp < lastHp) { hits++; lastHp = p.Hp; } p.Hp = System.Math.Max(p.Hp, p.MaxHp / 2); lastHp = Math.Min(lastHp, p.Hp); }
-      Check(!VergerScythe.Active && h.EquippedWeapon == scythe && !Melee.Air.Any(x => x.Owned) && hits >= 1, $"Verger: the scythe cuts you on the way and comes back to his hands ({hits} cuts)");
+      Check(!VergerScythe.Active && !VergerScythe.Away(scythe) && h.EquippedWeapon == scythe && !Melee.Air.Any(x => x.Owned) && hits >= 1, $"Verger: the scythe cuts you on the way and comes back to his hands ({hits} cuts)");
       p.Hp = p.MaxHp; Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Body.Reset(); VergerScythe.Throw(f, p); int hp1 = p.Hp; for (int i = 0; i < 900 && VergerScythe.Active; i++) { UnityEngine.Time.time += 1f / 60f; VergerScythe.Tick(1f / 60f); }
       Check(p.Hp == hp1, "Verger: a dive goes under the thrown scythe"); Rt.Of(p).DiveUntil = -1f;
       VergerScythe.Throw(f, p); f.Broken = true; VergerScythe.Tick(1f / 60f); Check(!VergerScythe.Active && h.EquippedWeapon == scythe, "Verger: broken while it is away, the scythe drops back into his hands"); f.Broken = false;
@@ -3165,7 +3165,7 @@ static class Program {
     try {
       var V = Boss.Verger;
       Check(V.Hp == 112000 && V.Change == null && V.PoseKey == HeldPoseMath.VergerPoses && !V.Vanishes && V.Moves.All(m => m.Clip == null), "Verger: 112000 HP, no change (the beast is parked), his own scythe poses, no beast clips, keeps his body");
-      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 8 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 8, "Verger: eight scythe poses, each with its hit shape, and every move uses only those");
+      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 10 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 10, "Verger: ten scythe poses (eight cuts, the whirl and the throw), each with its hit shape, and every move uses only those");
       Check(V.Moves.Count(m => !m.Phase2Only) >= 6 && V.Moves.Count(m => !m.Phase1Only) >= 11 && V.Moves.Count(m => m.Phase2Only) >= 6, $"Verger: a full moveset ({V.Moves.Count(m => !m.Phase2Only)} in phase 1, {V.Moves.Count(m => !m.Phase1Only)} in phase 2)");
       Check(V.Moves.Where(m => m.Hits > 1).All(m => (m.Gaps == null || m.Gaps.Length == m.Hits - 1) && (m.Mults == null || m.Mults.Length == m.Hits) && (m.RedHits == null || m.RedHits.Length == m.Hits)), "Verger: every combo has one pause per gap, one damage and one colour per blow");
       Check(Boss.GlintLead < Parry.Window && Boss.GlintLead > Parry.Window * 0.5f && Rt.DiveTime > Boss.GlintLead && Boss.GlintLead - 0.22f <= Parry.Perfect, $"Boss: the glint comes {Boss.GlintLead:0.00} s before the blow, inside the parry window ({Parry.Window:0.00} s): a press as soon as you see it parries, and a press after a normal reaction (~0.2 s) is perfect; a dive pressed at the glint (lasts {Rt.DiveTime:0.00} s) covers the blow");
