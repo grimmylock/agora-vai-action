@@ -32,11 +32,15 @@ def main(src, out, move="Widow's Harvest"):
         fz = fist.rotate(hdeg, expand=True, resample=Image.NEAREST); fl = Image.new("RGBA", (W, W)); fl.alpha_composite(fz, (round(ub + hx * S - fz.width / 2), round(ub + hy * S - fz.height / 2)))
         if sup: fl.alpha_composite(other, (round(ub + sx * S - 2 * S), round(ub + sy * S - 1.5 * S)))
         return bl, wl, fl, lean, swinging
-    def scene(i_list, glow=1.0, ghosts=True, embers=True, hat_at=None, label=""):
-        frames = []; parts = []; last_g = -9
+    def scene(i_list, glow=1.0, ghosts=True, embers=True, hat_at=None, label="", trail=False):
+        frames = []; parts = []; last_g = -9; hist = []
         for n, i in enumerate(i_list):
             t = n / FPS; bl, wl, fl, lean, swing = layers(wpn["frames"][i], glow)
-            u = Image.new("RGBA", (W, W))
+            u = Image.new("RGBA", (W, W)); hist.append(wl)
+            if trail and swing:                                 # the game's smear for the Whirlwind (HeldWeaponView): four ghosts of the blade 0.026 s apart, cream (red when the blow is red), fading
+                for gi in range(1, 5):
+                    if len(hist) > gi:
+                        gh = hist[-1 - gi].copy(); r_, g_, b_, a_ = gh.split(); gh = Image.merge("RGBA", (r_.point(lambda v: int(v * 1.0)), g_.point(lambda v: int(v * .97)), b_.point(lambda v: int(v * .88)), a_.point(lambda v, k=0.55 * (1 - gi / 4): int(v * k)))); u.alpha_composite(gh)
             if ghosts and swing:
                 if t - last_g >= 0.05:
                     last_g = t; parts.append(("g", t, ghost(bl), ghost(wl), ghost(fl)))
@@ -66,7 +70,7 @@ def main(src, out, move="Widow's Harvest"):
             c = Image.new("RGBA", (W, W + 40), BG); c.alpha_composite(u, (0, 40)); dr = ImageDraw.Draw(c); dr.text((8, 6), label, font=font, fill=(240, 200, 90)); frames.append(c)
         return frames
     # 1) the move in phase 2: glow, ghosts, embers  vs  phase 1 for comparison
-    p2 = scene(idx, 1.0, True, True, label=f"phase 2: {move}"); p1 = scene(idx, 0.0, False, False, label=f"phase 1 look (no effects)")
+    wh = move.startswith("Whirl"); p2 = scene(idx, 1.0, True, True, label=f"phase 2: {move}", trail=wh); p1 = scene(idx, 0.0, False, False, label=f"phase 1 look" + (" + the game's trail" if wh else " (no effects)"), trail=wh)
     gif = []
     for a, b in zip(p1, p2):
         c = Image.new("RGB", (W * 2, W + 40)); c.paste(b.convert("RGB"), (0, 0)); c.paste(a.convert("RGB"), (W, 0)); gif.append(c)

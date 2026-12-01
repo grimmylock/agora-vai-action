@@ -261,9 +261,13 @@ namespace GameCore
                 ((-200f, -1f, -10f, 13f), (-240f, 5f, 3f, -14f)),    // 7 impale: the point raised straight up, then driven down through you
                 ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 8 whirl (2026-12-02, Yan: "spin it like a fidget spinner"): the scythe held out in front and spun about the grip, two full turns a strike, one after another in the Whirlwind: he leans into it and the blade is a ring round him
                 ((-215f, -4f, -5f, 15f), (35f, 9f, -2f, -15f)),      // 9 throw (2026-12-02, "throw it like a boomerang"): dragged back over the shoulder, the whole body behind it, then flung out at the full stretch of the arm (the scythe leaves at the end: VergerScythe)
+                ((95f, 9f, -3f, -10f), (-70f, 3f, 0f, 8f)),          // 10 catch (2026-12-02): the arm snapped out to meet the scythe coming home, the fist closing on the snath, then the blade flicked up across the body (VergerScythe starts it as the scythe comes in)
             },
         };
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
+        public const float WhirlDegPerSec = 1300f;      // 2026-12-02 (Yan: the Whirlwind "plays very slow, I can't really see it"): the whirl pose is a CONTINUOUS spin, a function of the clock and not of the swing's own time (a swing restarts with every hit and the pace halves its clock): about 3.6 turns a second without a pause
+        public static float GhostLag;                   // set by the view while it draws a ghost of the blade: the spin is evaluated that long ago
+        public static bool IsWhirl(Style st, int move) => st == Style.Verger && Wrap(st, move) == 8;
         public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6; }
         public const string VisorPoses = "@Visor";             // Melee.Charge.PoseKey: his poses instead of his knife's
         public const string VergerPoses = "@Verger";           // 2026-11-21: the Verger's scythe poses
@@ -341,6 +345,7 @@ namespace GameCore
                 : sinceThrow < WhipTime ? Whip(sinceThrow)
                 : swingHold >= 0f ? Chop(Mathf.Min(swingHold, WindUp), st, move, from)
                 : Chop(sinceSwing, st, move, from);
+            if (throwHold < 0f && sinceThrow >= WhipTime && IsWhirl(st, move) && (swingHold >= 0f || (sinceSwing >= 0f && sinceSwing < SwingLength))) off = -120f - (float)(((double)(Time.time - GhostLag) * WhirlDegPerSec) % 360.0);      // (wrapped in double: the clock in degrees is millions after an hour, past float's precision)      // the Whirlwind: a steady spin the whole string long (hands and lean still follow the pose)
             if (throwHold < 0f && sinceThrow >= WhipTime && swingHold > WindUp)
             {
                 float tn = st == Style.Visor || st == Style.Verger ? Mathf.Clamp01((swingHold - WindUp) / 0.5f) : 0f;                     // 2026-11-23 (Yan: the tells must be clearer): the Visor's wind-up keeps COILING while it is held - further round, leaning further, the fist drawn back - and trembles more
@@ -1044,6 +1049,7 @@ namespace GameCore
     public class HeldWeaponView
     {
         private readonly SpriteRenderer _part2, _gun, _support, _grip, _mag, _barrels, _optic, _under, _magHd, _shell;
+        const float WhirlSmearStep = 0.026f;     // the whirl's ghosts are this far apart in time: 1300 deg/s x 0.026 = about 34 degrees between blades, four of them = a fan of 136 degrees behind the blade
         private readonly SpriteRenderer[] _smear = new SpriteRenderer[HeldPoseMath.SmearCount];   // Melee 4: the strike's ghosts
         private float _angle;
         private static readonly Dictionary<string, Sprite> HandCache = new Dictionary<string, Sprite>();
@@ -1356,12 +1362,14 @@ namespace GameCore
                     _item.transform.localPosition = Local(f.SupX, f.SupY); _item.transform.localRotation = Quaternion.Euler(0f, 0f, udeg);
                 }
             }
-            bool smear = cat == "melee" && HeldPoseMath.Striking(since, hold);
+            bool whirl = cat == "melee" && mc != null && mc.PoseKey == HeldPoseMath.VergerPoses && HeldPoseMath.IsWhirl(HeldPoseMath.Style.Verger, mc.Move) && (hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-02: the whole Whirlwind leaves a trail, not just the strike
+            bool smear = cat == "melee" && (HeldPoseMath.Striking(since, hold) || whirl);
+            float smearStep = whirl ? WhirlSmearStep : HeldPoseMath.SmearStep;
             for (int i = 0; i < _smear.Length; i++)
             {
                 _smear[i].gameObject.SetActive(smear);
                 if (!smear) continue;
-                var gf = At(since - (i + 1) * HeldPoseMath.SmearStep);
+                HeldPoseMath.GhostLag = whirl ? (i + 1) * smearStep : 0f; var gf = At(since - (i + 1) * smearStep); HeldPoseMath.GhostLag = 0f;
                 _smear[i].sprite = sprite; _smear[i].flipY = gf.Left ^ gf.FlipBlade; _smear[i].sortingOrder = _base + (back ? -5 : 0);
                 _smear[i].transform.localPosition = Local(gf.GunX, gf.GunY);
                 _smear[i].transform.localRotation = Quaternion.Euler(0f, 0f, gf.GunDeg);

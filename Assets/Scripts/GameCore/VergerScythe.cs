@@ -10,7 +10,7 @@ namespace GameCore
     public static class VergerScythe
     {
         public const float Speed = 13f, MaxRange = 10f, Reach = 0.9f, CatchAt = 0.7f, Mult = 1.0f;
-        static Melee.Flying _fl; static Boss.Fight _f; static Weapon _w; static bool _back; static readonly HashSet<ICombatant> _hit = new HashSet<ICombatant>();
+        static Melee.Flying _fl; static Boss.Fight _f; static Weapon _w; static bool _back, _catching; static readonly HashSet<ICombatant> _hit = new HashSet<ICombatant>();
         public static bool Active => _fl != null;
         /// <summary>True while this weapon is the one in the air: HeldWeaponView draws his hands as the throw left them and no blade in them (the weapon stays equipped, so nothing else notices).</summary>
         public static bool Away(Weapon w) => _fl != null && w == _w;
@@ -22,7 +22,7 @@ namespace GameCore
             var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(target); float dx = px - hx, dy = py - hy, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
             float range = Mathf.Min(MaxRange, len + 2.5f);
             _fl = new Melee.Flying { W = w, Item = Melee.ItemOf(w), By = h, X = hx, Y = hy, Dx = dx, Dy = dy, H = 0.45f, Speed = Speed, Left = range, Blade = true, Owned = true, Deg = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg, Spin = dx >= 0f ? -1100f : 1100f };
-            _f = f; _w = w; _back = false; _hit.Clear(); Melee.Air.Add(_fl);
+            _f = f; _w = w; _back = false; _catching = false; _hit.Clear(); Melee.Air.Add(_fl);
             Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.6f); GameLog.Write("The Verger hurls the scythe!");
         }
 
@@ -40,6 +40,7 @@ namespace GameCore
             else
             {
                 float dx = hx - _fl.X, dy = hy - _fl.Y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (!_catching && d < CatchReach) StartCatch(f);
                 if (d < CatchAt) { Restore(); Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f, 1.2f); return; }
                 _fl.Dx = dx / d; _fl.Dy = dy / d; float step = Mathf.Min(Speed * 1.15f * dt, d); _fl.X += _fl.Dx * step; _fl.Y += _fl.Dy * step;
             }
@@ -51,6 +52,16 @@ namespace GameCore
                 if (Rt.Untouchable(p) || Rt.Of(p).Diving) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; continue; }
                 Parry.Unparryable = true; try { Melee.HitUnit(h, _w, p, Boss.MultOf(f.Def.Moves.First(m => m.Name == "Scythe Throw"), 0)); } finally { Parry.Unparryable = false; }
             }
+        }
+
+        public const float CatchReach = 3.0f;
+        /// <summary>The scythe is almost home: his arm snaps out to meet it (pose 10), the opening pose lifts, and the pause after the catch is short (a beat, not the rest of the opening).</summary>
+        static void StartCatch(Boss.Fight f)
+        {
+            _catching = true; var h = f.Unit; var mc = Melee.ChargeOf(h); float now = Melee.T;
+            mc.PoseKey = f.Def.PoseKey; mc.Move = 10; mc.From = -1f; mc.SwingFrom = -1f; mc.SwungAt = now - 0.5f * HeldPoseMath.WindUp / Mathf.Max(0.1f, mc.Pace);      // half of the reach is already done: the arm is out as the blade arrives
+            mc.OpenFrom = -99f; mc.OpenUntil = -99f;                                                                                                                 // no sinking pose over the catch
+            f.OpenUntil = Mathf.Min(f.OpenUntil, Time.time + 0.45f); f.NextMoveAt = Mathf.Min(f.NextMoveAt, Time.time + 0.9f);
         }
 
         static bool WallAhead(Melee.Flying fl) => TerrainMap.BlocksSight(Mathf.FloorToInt(fl.X + fl.Dx * 0.6f), Mathf.FloorToInt(fl.Y + fl.Dy * 0.6f));      // it turns back at a wall
