@@ -190,8 +190,8 @@ def sweep_path(th, lean=1.0, R=215.0, direction=1):
     lead = [(hx - k, hy) for k in range(E.LEAD)] if direction > 0 else [(hx + k, hy) for k in range(E.LEAD)]
     nk = lead[-1]; neck = lead + M.bez(nk, c1, c2, (ax, ay))[1:]
     t = np.linspace(0, 2 * math.pi * 1.4, 130); coil = [(ax + math.cos(a) * (76 - a * 5), ay + math.sin(a) * (40 - a * 3)) for a in t]
-    tl = M.bez(coil[-1], (ax - 192 + tail[0] * 0.5, ay + 32 + tail[1] * 0.6 - tail[2]), (ax - 320 + tail[0], ay + 38 + tail[1] - tail[2] * 1.6))      # tail = (dx, dy, lift): the tip thrown about; lift raises the arc off the floor (up the screen)
-    return M.resample(neck + coil + tl[1:])
+    tail = M.bez(coil[-1], (ax - 192, ay + 32), (ax - 320, ay + 38))
+    return M.resample(neck + coil + tail[1:])
 
 def anim_sweep(n=18):
     f = []; MOUTHS["sweep"] = []
