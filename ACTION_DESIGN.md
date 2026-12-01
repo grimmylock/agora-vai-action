@@ -3,8 +3,8 @@
 The turn-based game stays as it is (frozen snapshot: branch `turn-based-fallback`, Batch 131f; work continues on
 `tier-maps`). This document is the plan for a separate repo, `agora-vai-action`, copied from that snapshot, where
 the combat becomes real-time. Everything not listed here (maps, A-Life, factions, items, trading, quests, art,
-floating hands, audio, banter, the "!" detection) carries over unchanged. All the hard rules in CLAUDE.md still apply,
-including "never nerf enemies: give the player tools".
+floating hands, audio, banter, the "!" detection) carries over unchanged. All the hard rules in CLAUDE.md still apply
+(the old "never nerf enemies" rule was removed by Yan on 2026-12-02).
 
 ## Feel
 

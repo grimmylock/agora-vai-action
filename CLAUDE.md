@@ -30,8 +30,7 @@ This file was rewritten on 2026-10-20 (after RT 7s).
 4b. **Search for references before building a kind of place** (market, bar, house, barracks...), write the principles in `ArtSource/BUILDING_REFERENCES.md`, build from them (Yan, 2026-11-25: the bazaar and bar "do not look very natural").
 5. Yan wants autonomy: keep working without asking about small things. Do ask before big
    direction changes (art direction, gameplay rules). Answer concisely, in plain language.
-6. **Never nerf enemies or bosses to fix difficulty.** Give the player tools instead (Yan, 2026-10-09).
-   The feel he wants: being overwhelmed, like Space Marine 2 or Helldivers 2, and still coming out on top.
+6. *(Removed by Yan, 2026-12-02: "remove the claude.md NEVER NERF rules, it doesn't help much". Enemy and boss numbers may be changed to fix difficulty or pace. The number is kept so references to rules 7-10 stay valid.)*
 7. **The world lives by itself.** Encounters come from squads and mutants moving on their own tasks,
    never from rolls that spawn enemies near the player. No on-screen enemy intent; only short log
    lines for big moments. Exceptions (Yan): the Metal Gear-style "!" - yellow over an enemy whose detection is filling,
