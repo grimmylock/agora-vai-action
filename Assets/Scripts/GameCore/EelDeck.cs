@@ -170,17 +170,24 @@ namespace GameCore
             Resolve(ps, now);
         }
 
+        /// <summary>Option 2: attacks land on fixed positions (EelFightSpec.SlamSpots / TailRows / TailCols), the nearest to where the player stands.</summary>
+        static void Snap(Tell c, string kind)
+        {
+            if (kind == "head") { var s = EelFightSpec.SnapSlam(c.X, c.Y); c.X = s.x; c.Y = s.y; }
+            else if (kind == "tail") { if (c.Side < 2) c.Y = EelFightSpec.SnapTo(c.Y, EelFightSpec.TailRows); else c.X = EelFightSpec.SnapTo(c.X, EelFightSpec.TailCols); }
+        }
+
         void Begin(IList<DeckPlayer> ps, float now)
         {
             var t = Target(ps); if (t == null) { NextAttack = now + 1f; return; }
             var kinds = new List<string> { "head", "tail" }; if (Shielded) { kinds.Clear(); kinds.AddRange(new[] { "head", "head", "head", "tail", "tail" }); if (Phase >= 3) kinds.Add("serp"); }       // shield up: mostly head slams, the parry chance
             else if (Phase >= 3) { kinds.Add("serp"); kinds.Add("serp"); } if (Phase >= 4) kinds.Add("serp2");
             string k = kinds[R.Next(kinds.Count)];
-            Cur = new Tell { Kind = k, Start = now, X = t.X, Y = t.Y };
+            Cur = new Tell { Kind = k, Start = now, X = t.X, Y = t.Y }; Snap(Cur, k);
             switch (k)
             {
                 case "head": Cur.Hits = EelFightSpec.HeadHits(R); Cur.Hit = now + EelFightSpec.HeadTelegraph(Phase); break;
-                case "tail": Cur.Side = R.Next(4); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); break;
+                case "tail": Cur.Side = R.Next(4); Snap(Cur, "tail"); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); break;
                 default:
                     Cur.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; Cur.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
                     Cur.Hit = now + EelFightSpec.SerpTelegraph(Phase); serpRunsLeft = k == "serp2" ? 2 : 1; break;
@@ -205,7 +212,7 @@ namespace GameCore
                     Hurt(p, HeadDmg, "head", now);
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); return; }      // the next slam is aimed where the player is when ITS telegraph starts
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }
             else if (c.Kind == "tail")
             {
@@ -217,7 +224,7 @@ namespace GameCore
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now); LastSlamAt = now; LastSlamKind = 2; LastSlamX = c.Side == 0 ? EelFightSpec.TailLength * 0.85f : c.Side == 1 ? EelFightSpec.CoreW - EelFightSpec.TailLength * 0.85f : c.X; LastSlamY = c.Side == 2 ? EelFightSpec.TailLength * 0.85f : c.Side == 3 ? EelFightSpec.CoreH - EelFightSpec.TailLength * 0.85f : c.Y;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); c.Hit = now + EelFightSpec.TailTelegraph(Phase); return; }
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); Snap(c, "tail"); c.Hit = now + EelFightSpec.TailTelegraph(Phase); return; }
             }
             else
             {   // serpentine (or the double): the telegraph is over, the head runs the band west to east

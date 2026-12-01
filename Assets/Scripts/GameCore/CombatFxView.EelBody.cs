@@ -56,10 +56,10 @@ namespace GameCore
 
         /// <summary>Spine key points (screen space) head first: neck (an S-bend that sways) head -> pit coil, then the coil (a spiral in the water that takes up the remaining length), then the tail out of the coil to its tip.
         /// A travelling ripple (amp tiles) runs down the neck and the tail.</summary>
-        List<Vector3> EelSpineKeys(EelDeck dk, Vector2 h, float hz, Vector2 tl, float tz, Vector2 home, float t, float amp)
+        List<Vector3> EelSpineKeys(EelDeck dk, Vector2 h, float hz, Vector2 tl, float tz, Vector2 home, float t, float amp, List<Vector3> gnd)
         {
             float sg = home.x > EelFightSpec.CoreW / 2f ? 1f : -1f; Vector2 A = home + new Vector2(sg * 3f, 0.3f); var neck = new List<Vector2>(); var nz = new List<float>();
-            Vector2 d = A - h; float L = Mathf.Max(0.5f, d.magnitude); Vector2 perp = new Vector2(-d.y, d.x) / L; float bend = 0.16f * L * Mathf.Sin(t * 1.7f + 0.8f) + (dk != null && dk.Cur != null && dk.Cur.Kind == "head" ? 0.25f * L : 0f);
+            Vector2 d = A - h; float L = Mathf.Max(0.5f, d.magnitude); Vector2 perp = new Vector2(-d.y, d.x) / L; float bend = 0.16f * L * Mathf.Sin(t * 1.7f + 0.8f) + (dk != null && dk.Cur != null && dk.Cur.Kind == "head" ? 0.08f * L : 0f);
             Vector2 c1 = h + d * 0.33f + perp * bend, c2 = A - d * 0.3f - perp * bend * 0.6f;
             for (int i = 0; i <= 18; i++) { float u = i / 18f; neck.Add(EelBez(h, c1, c2, A, u)); nz.Add(Mathf.Lerp(hz, 0.25f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 1.3f)))); }
             // the tail: from the coil's exit point to the tip
@@ -68,27 +68,40 @@ namespace GameCore
             for (int i = 0; i <= 14; i++) { float u = i / 14f; tailP.Add(EelBez(exit, t1, t2, tl, u)); tailZ.Add(Mathf.Lerp(0.25f, tz, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.2f) * 1.25f)))); }
             float rest = Mathf.Max(0f, EelLen - EelPolyLen(neck) - EelPolyLen(tailP));
             var pts = new List<Vector3>(); float acc = 0f; int nn = neck.Count;
-            for (int i = 0; i < nn; i++) { float u = i / (float)(nn - 1); var pp = neck[i] + new Vector2(-(d.y), d.x) / L * (amp * Mathf.Sin(u * 11f - t * 4.2f) * Mathf.SmoothStep(0f, 1f, u * 2f)); pts.Add(DW(pp.x, pp.y, nz[i])); }
+            for (int i = 0; i < nn; i++) { float u = i / (float)(nn - 1); var pp = neck[i] + new Vector2(-(d.y), d.x) / L * (amp * Mathf.Sin(u * 11f - t * 4.2f) * Mathf.SmoothStep(0f, 1f, u * 2f)); pts.Add(DW(pp.x, pp.y, nz[i])); gnd.Add(new Vector3(pp.x, pp.y, nz[i])); }
             // the coil: a spiral from the neck's end (A) in to the middle and out to the exit, laying down `rest` tiles
             float th = 0f, r0 = 2.1f; Vector2 last = A; int guard = 0;
             while (acc < rest && guard++ < 400)
             {
-                th += 0.28f; float r = Mathf.Max(0.5f, r0 - 0.1f * th); var q = A + new Vector2(sg * Mathf.Cos(th + 3.14f), Mathf.Sin(th + 3.14f) * 0.55f) * r; acc += Vector2.Distance(q, last); last = q; pts.Add(DW(q.x, q.y, 0.2f));
+                th += 0.28f; float r = Mathf.Max(0.5f, r0 - 0.1f * th); var q = A + new Vector2(sg * Mathf.Cos(th + 3.14f), Mathf.Sin(th + 3.14f) * 0.55f) * r; acc += Vector2.Distance(q, last); last = q; pts.Add(DW(q.x, q.y, 0.2f)); gnd.Add(new Vector3(q.x, q.y, 0.2f));
             }
-            for (int i = 0; i < tailP.Count; i++) { float u = i / (float)(tailP.Count - 1); var pp = tailP[i] + tp * (amp * Mathf.Sin(u * 9f - t * 4.2f) * Mathf.SmoothStep(0f, 1f, u * 2f)); pts.Add(DW(pp.x, pp.y, tailZ[i])); }
+            for (int i = 0; i < tailP.Count; i++) { float u = i / (float)(tailP.Count - 1); var pp = tailP[i] + tp * (amp * Mathf.Sin(u * 9f - t * 4.2f) * Mathf.SmoothStep(0f, 1f, u * 2f)); pts.Add(DW(pp.x, pp.y, tailZ[i])); gnd.Add(new Vector3(pp.x, pp.y, tailZ[i])); }
             return pts;
+        }
+
+        /// <summary>The same even-by-arc-length resampling as EelResample, applied to a parallel list (the ground points).</summary>
+        static Vector3[] EelResampleAux(List<Vector3> key, List<Vector3> aux)
+        {
+            var cum = new float[key.Count]; for (int i = 1; i < key.Count; i++) cum[i] = cum[i - 1] + Vector3.Distance(key[i], key[i - 1]);
+            var o = new Vector3[EelN]; float total = Mathf.Max(0.01f, cum[key.Count - 1]); int k = 0;
+            for (int i = 0; i < EelN; i++)
+            {
+                float s = total * i / (EelN - 1); while (k < key.Count - 2 && cum[k + 1] < s) k++;
+                float seg = Mathf.Max(0.0001f, cum[k + 1] - cum[k]); o[i] = Vector3.Lerp(aux[k], aux[k + 1], Mathf.Clamp01((s - cum[k]) / seg));
+            }
+            return o;
         }
 
         void DrawEelBody()
         {
             var dk = EelArena.Deck;
-            if (dk == null || !dk.Started || EelArena.Unit == null) { HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false); return; }
+            if (dk == null || !dk.Started || EelArena.Unit == null) { HideFrom(_envFx, 0); HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false); return; }
             float now = dk.Now, t = Time.time; float hp = EelArena.Unit.Hp / (float)EelArena.MaxHp; int stage = hp > 0.75f ? 0 : hp > 0.5f ? 1 : hp > 0.25f ? 2 : 3;
             int baseOrder = WorldArt.SortTop - 3000;
             // ---- the spine: the head and the tail are placed by the state, the BODY LENGTH IS ALWAYS THE SAME (35 tiles, as baked): the neck runs from the head to the pit's coil, the coil in the water takes up whatever
             // length is left (so a far-reaching head does not stretch or squash the body), and the tail runs on from it. A travelling ripple runs down the neck and tail so nothing is a rigid tube.
             bool pinned = dk.Pinned && dk.PinnedPole >= 0, dying = dk.Dead && now - dk.DeadAt < 3.2f;
-            if (dk.Dead && !dying) { HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); return; }
+            if (dk.Dead && !dying) { HideFrom(_envFx, 0); HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); return; }
             if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false);
             var c = dk.Cur;
             // it rests in the open water BESIDE the deck (never over the gantry that runs north from it), on the side nearer to what it is about to hit
@@ -96,7 +109,8 @@ namespace GameCore
             else if (dk.LastSlamKind == 1 && now - dk.LastSlamAt < 2f) _eelSide = dk.LastSlamX > EelFightSpec.CoreW / 2f ? 1f : -1f;
             float homeX = _eelSide > 0f ? EelFightSpec.CoreW + 6.5f : -6.5f; _eelHomeX = Mathf.Lerp(_eelHomeX, homeX, 1f - Mathf.Exp(-Time.deltaTime * 2.5f));
             Vector2 home = new Vector2(_eelHomeX, 6.5f); float sway = Mathf.Sin(t * 1.3f);
-            Vector2 head = home + new Vector2(sway * 0.8f, 0.9f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(-_eelSide * 12f + 2f * Mathf.Sin(t * 0.9f), -1f); float tailZ = 0.25f;
+            Vector2 head = home + new Vector2(sway * 0.8f, 0.9f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(_eelSide * 12f + 2f * Mathf.Sin(t * 0.9f), -1f);      // trailing away from the deck
+            float tailZ = 0.25f;
             float sinceSlam = now - dk.LastSlamAt; float amp = 0.3f; Color tint = Color.white;
             if (pinned || dying)
             {   // the head against the pole it was slammed into, the body arching back to the pit; shocked (flicker) while pinned, jerks up and slumps dark when it dies
@@ -132,8 +146,8 @@ namespace GameCore
             if (!_eelHeadInit) { _eelHeadSm = head; _eelTailSm = tail; _eelHeadInit = true; }
             float follow = (c != null && c.Kind == "head") || sinceSlam < 0.1f || dk.IsRunning || pinned || dying ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f);                    // the attacks move on their own curves; the rest is eased
             _eelHeadSm = Vector2.Lerp(_eelHeadSm, head, follow); _eelTailSm = Vector2.Lerp(_eelTailSm, tail, (c != null && c.Kind == "tail") ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f));
-            var key = EelSpineKeys(dk, _eelHeadSm, headZ, _eelTailSm, tailZ, home, t, amp);
-            var sp = EelResample(key); var tmp = new Vector3[EelN];
+            var gnd = new List<Vector3>(); var key = EelSpineKeys(dk, _eelHeadSm, headZ, _eelTailSm, tailZ, home, t, amp, gnd);
+            var sp = EelResample(key); var gr = EelResampleAux(key, gnd); var tmp = new Vector3[EelN];
             for (int pass = 0; pass < 4; pass++) { for (int i = 1; i < EelN - 1; i++) tmp[i] = sp[i] * 0.5f + (sp[i - 1] + sp[i + 1]) * 0.25f; for (int i = 1; i < EelN - 1; i++) sp[i] = tmp[i]; }
             var sl = EelBodySlices(stage); int n = 0;
             for (int i = 0; i + 1 < EelN; i++)
@@ -143,8 +157,9 @@ namespace GameCore
                 for (int kq = 0; kq < EelSub; kq++)
                 {
                     var sr = Pooled(_eelBody, n++, "EelBody", 2); if (sr == null) continue; int si = i * EelSub + kq; if (si >= sl.Length || sl[si] == null) { sr.gameObject.SetActive(false); continue; }
-                    sr.sprite = sl[si]; sr.flipX = left; sr.color = dk.Shielded && ((i * 13 + Mathf.FloorToInt(t * 24f) * 7) % 11) < 3 ? new Color(0.7f, 0.93f, 1f, 1f) : Color.white;       // the shield's flicker over the skin
-                    sr.sortingOrder = baseOrder + (EelN - i) * EelSub - kq; sr.transform.position = Vector3.Lerp(sp[i], sp[i + 1], kq / (float)EelSub); sr.transform.rotation = Quaternion.Euler(0f, 0f, left ? ang + 180f : ang);
+                    sr.sprite = sl[si]; sr.flipX = left; bool wet = EelOverWater(gr[i].x, gr[i].y) && gr[i].z < 0.45f; Color col0 = wet ? new Color(0.5f, 0.62f, 0.66f, 0.82f) : Color.white;      // the part still under the surface: dark, cold and a little see-through
+                    sr.color = dk.Shielded && ((i * 13 + Mathf.FloorToInt(t * 24f) * 7) % 11) < 3 ? new Color(0.7f, 0.93f, 1f, 1f) * (wet ? 0.8f : 1f) : tint * col0;       // the shield's flicker over the skin
+                    sr.sortingOrder = TacticalGridView.SortAt(-(EelArena.Origin.y + gr[i].y)) + 2 + (EelN - i) / 20 - kq / 2;      // sorted by where it lies on the ground, like a unit: behind a pole that is in front of it sr.transform.position = Vector3.Lerp(sp[i], sp[i + 1], kq / (float)EelSub); sr.transform.rotation = Quaternion.Euler(0f, 0f, left ? ang + 180f : ang);
                     sr.transform.localScale = new Vector3(Mathf.Clamp(seg / EelSub * 1.5f / (EelSliceW / EelPpu), 1f, 6f), 1f, 1f);
                 }
             }
@@ -153,8 +168,11 @@ namespace GameCore
             if (hs != null)
             {
                 bool faceLeft = sp[Mathf.Min(6, EelN - 1)].x >= sp[0].x;                                                      // the neck runs off to the right of the head: it looks left, as drawn
-                _eelHeadSr.sprite = hs; _eelHeadSr.flipX = !faceLeft; _eelHeadSr.sortingOrder = baseOrder + EelN * EelSub + 2; _eelHeadSr.transform.position = sp[0]; _eelHeadSr.transform.rotation = Quaternion.identity;
-                _eelHeadSr.color = dk.Shielded && Mathf.FloorToInt(t * 20f) % 3 == 0 ? new Color(0.7f, 0.93f, 1f, 1f) : Color.white;
+                _eelHeadSr.sprite = hs; _eelHeadSr.flipX = !faceLeft; _eelHeadSr.sortingOrder = TacticalGridView.SortAt(-(EelArena.Origin.y + gr[0].y)) + 12; _eelHeadSr.transform.position = sp[0]; _eelHeadSr.transform.rotation = Quaternion.identity;
+                _eelHeadSr.color = dk.Shielded && Mathf.FloorToInt(t * 20f) % 3 == 0 ? new Color(0.7f, 0.93f, 1f, 1f) : tint;
+            }
+            DrawEelEnv(dk, gr, t, pinned);
+            {
             }
         }
     }

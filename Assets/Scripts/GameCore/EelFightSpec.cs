@@ -37,6 +37,25 @@ namespace GameCore
         // thrown juveniles: small electric hazards (one tile, shock damage per second), at most MaxHazards at once, apart from each other, the poles and the middle
         public const int MaxHazards = 6; public const float HazardApart = 3f, HazardLife = 9f, ThrowLandSafe = 1.0f;
 
+        // ---- the FIXED attack positions (Yan, 2026-12-01, option 2: so each can be checked frame by frame in the real arena and authored one by one): a head slam lands on the SLAM SPOT nearest the player
+        // (never nearer than the pole or the middle), a tail strip runs along the nearest of three ROWS (from the east/west) or COLUMNS (from the north/south). The "no unavoidable attack" test still
+        // assumes the worst case (aimed exactly at the player), which a snapped attack never beats.
+        public static readonly (float x, float y)[] SlamSpots =
+        {
+            (3.5f, 3f), (7f, 3f), (10.5f, 3f), (14f, 3f), (17.5f, 3f),
+            (3.5f, 6.5f), (7f, 6.5f), (14f, 6.5f), (17.5f, 6.5f),                      // (the middle, 10.5 x 6.5, is the valve)
+            (3.5f, 10f), (7f, 10f), (10.5f, 10f), (14f, 10f), (17.5f, 10f),
+            (10.5f, 4.8f), (10.5f, 8.3f), (1.2f, 6.5f), (19.8f, 6.5f), (1.2f, 10.5f), (19.8f, 10.5f), (1.2f, 2.5f), (19.8f, 2.5f),      // beside the middle and along the rims, so nobody on the deck is far from a spot
+        };
+        public static readonly float[] TailRows = { 2.5f, 6.5f, 10.5f }, TailCols = { 3.5f, 10.5f, 17.5f };
+        public static (float x, float y) SnapSlam(float x, float y)
+        {
+            (float x, float y) best = SlamSpots[0]; float bd = float.MaxValue;
+            foreach (var s in SlamSpots) { float d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd) { bd = d; best = s; } }
+            return best;
+        }
+        public static float SnapTo(float v, float[] lines) { float b = lines[0]; foreach (var l in lines) if (Math.Abs(l - v) < Math.Abs(b - v)) b = l; return b; }
+
         // ---- geometry
         public static bool Blocked(int x, int y, ISet<(int, int)> extra = null)
         {

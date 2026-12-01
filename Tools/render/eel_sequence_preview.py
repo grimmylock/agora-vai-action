@@ -16,8 +16,8 @@ def bez(p0, p1, p2, p3, u):
 def plen(l): return sum(math.dist(l[i], l[i - 1]) for i in range(1, len(l)))
 T_NOW = [0.0]; HEADSLAM = [False]
 def spine(head, hz, tail=None, tz=.25, arch=0.0, amp=0.3):
-    t = T_NOW[0]; sg = 1 if home[0] > CW / 2 else -1; tail = tail or (home[0] - sg * 12 + 2 * math.sin(t * .9), home[1] - 1); A = (home[0] + sg * 3, home[1] + .3)
-    d = (A[0] - head[0], A[1] - head[1]); L = max(.5, math.hypot(*d)); perp = (-d[1] / L, d[0] / L); bend = .16 * L * math.sin(t * 1.7 + .8) + (.25 * L if HEADSLAM[0] else 0)
+    t = T_NOW[0]; sg = 1 if home[0] > CW / 2 else -1; tail = tail or (home[0] + sg * 12 + 2 * math.sin(t * .9), home[1] - 1); A = (home[0] + sg * 3, home[1] + .3)
+    d = (A[0] - head[0], A[1] - head[1]); L = max(.5, math.hypot(*d)); perp = (-d[1] / L, d[0] / L); bend = .16 * L * math.sin(t * 1.7 + .8) + (.08 * L if HEADSLAM[0] else 0)
     c1 = (head[0] + d[0] * .33 + perp[0] * bend, head[1] + d[1] * .33 + perp[1] * bend); c2 = (A[0] - d[0] * .3 - perp[0] * bend * .6, A[1] - d[1] * .3 - perp[1] * bend * .6)
     neck = [bez(head, c1, c2, A, i / 18) for i in range(19)]; nz = [hz + (.25 - hz) * (lambda x: x * x * (3 - 2 * x))(min(1, i / 18 * 1.3)) for i in range(19)]
     ex = (A[0] + sg * 1.6, A[1] + .9); td = (tail[0] - ex[0], tail[1] - ex[1]); TL = max(.5, math.hypot(*td)); tp = (-td[1] / TL, td[0] / TL)
@@ -58,7 +58,8 @@ def tick(t, hs=False): T_NOW[0] = t; HEADSLAM[0] = hs
 for i in range(2 * FPS):
     im = scene(); t = i / FPS; tick(t); B.eel(im, spine((home[0] + .8 * math.sin(t * 1.3), home[1] + .9 * math.sin(t * 2.1)), .5)); add(im, "1  The eel lurks in the pit north of the deck")
 # 2 head slam at the player's position: 0.95 s telegraph, slam, hold, back
-tgt = tuple(player)
+SPOTS = [(3.5,3),(7,3),(10.5,3),(14,3),(17.5,3),(3.5,6.5),(7,6.5),(14,6.5),(17.5,6.5),(3.5,10),(7,10),(10.5,10),(14,10),(17.5,10),(10.5,4.8),(10.5,8.3),(1.2,6.5),(19.8,6.5),(1.2,10.5),(19.8,10.5),(1.2,2.5),(19.8,2.5)]
+tgt = min(SPOTS, key=lambda q: (q[0]-player[0])**2 + (q[1]-player[1])**2)      # option 2: the slam lands on the nearest FIXED spot
 for i in range(int(.95 * FPS)):
     tick(2 + i / FPS, True); k = (i + 1) / (.95 * FPS); im = scene(); tele_disc(im, tgt, 1.8, k); h = lerp(tuple(home), tgt, sm(0, .8, k)); hz = (.5 + 2.5 * sm(0, .6, k)) * (1 - sm(.86, 1, k)) + .15 * sm(.86, 1, k)
     B.eel(im, spine(h, hz, arch=.6)); add(im, f"2  HEAD SLAM: a faint circle fills in on the ground ({int(k * 100)} %); the head rises over it and crashes down")
@@ -74,10 +75,10 @@ for i in range(int(2.4 * FPS)):
 # 4 tail slam from the east: it rests on the east side for this one
 home[0] = CW + 6.5
 for i in range(int(1.2 * FPS)):
-    tick(8 + i / FPS); k = (i + 1) / (1.2 * FPS); im = scene(); tele_strip(im, 4.5, k); tip = lerp((home[0] - 12, home[1] - 1), (CW - 6 * .85, 4.5), sm(0, .8, k)); tz = (.25 + 3 * sm(0, .6, k)) * (1 - sm(.86, 1, k)) + .15 * sm(.86, 1, k)
+    tick(8 + i / FPS); k = (i + 1) / (1.2 * FPS); im = scene(); tele_strip(im, 4.5, k); tip = lerp((home[0] + 12, home[1] - 1), (CW - 6 * .85, 4.5), sm(0, .8, k)); tz = (.25 + 3 * sm(0, .6, k)) * (1 - sm(.86, 1, k)) + .15 * sm(.86, 1, k)
     B.eel(im, spine((home[0] + .8 * math.sin(i / 6), home[1] + .5), .5, tail=tip, tz=tz)); add(im, "4  TAIL SLAM: a faint strip fills in; the TAIL rears and crashes on it")
 for i in range(int(.9 * FPS)):
-    tick(9 + i / FPS); t = i / FPS; back = sm(.45, .9, t); im = scene(); B.eel(im, spine((home[0], home[1] + .5), .5, tail=lerp((CW - 6 * .85, 4.5), (home[0] - 12, home[1] - 1), back), tz=.15 + .1 * back)); add(im, "4  ...and a small electric eel is flung onto the deck from the water (see juvenile.gif)")
+    tick(9 + i / FPS); t = i / FPS; back = sm(.45, .9, t); im = scene(); B.eel(im, spine((home[0], home[1] + .5), .5, tail=lerp((CW - 6 * .85, 4.5), (home[0] + 12, home[1] - 1), back), tz=.15 + .1 * back)); add(im, "4  ...and a small electric eel is flung onto the deck from the water (see juvenile.gif)")
 home[0] = -6.5
 # 5 pinned at the NW pole: the head against the pole, the body arching back to the pit, shocked (flicker)
 for i in range(2 * FPS):

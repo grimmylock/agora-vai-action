@@ -3384,6 +3384,17 @@ static class Program {
   Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
   float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
   Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile_launch") && kinds.Contains("juvenile_land") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
+  { // option 2: attacks land on fixed positions
+    float worst = 0f; for (int x = 0; x < EelFightSpec.CoreW; x++) for (int y = 0; y < EelFightSpec.CoreH; y++) { var sp = EelFightSpec.SnapSlam(x + .5f, y + .5f); worst = Math.Max(worst, (float)Math.Sqrt((sp.x - x - .5f) * (sp.x - x - .5f) + (sp.y - y - .5f) * (sp.y - y - .5f))); }
+    Check(worst <= 3.0f, $"eel deck: a snapped slam lands within {worst:0.0} tiles of anyone on the core (pressure stays)");
+    Check(EelFightSpec.SlamSpots.All(s => !EelFightSpec.Blocked((int)s.x, (int)s.y)), "eel deck: no slam spot is on a pole or the middle");
+    var d4 = new EelDeck(1000, 21); d4.Start(0f); var P4 = new List<DeckPlayer> { new DeckPlayer(1, 5.3f, 4.1f) }; P4[0].Hp = 1e9f; d4.Damage(1000, 0); d4.Pin(0, 0); for (int i = 0; i < 60; i++) d4.Tick(0.1f, P4);
+    bool headOk = true, tailOk = true; int heads = 0, tails = 0;
+    for (int i = 0; i < 6000; i++) { d4.Tick(0.05f, P4); var c4 = d4.Cur; if (c4 == null) continue;
+      if (c4.Kind == "head") { heads++; headOk &= EelFightSpec.SlamSpots.Any(s => Math.Abs(s.x - c4.X) < 1e-3f && Math.Abs(s.y - c4.Y) < 1e-3f); }
+      if (c4.Kind == "tail") { tails++; tailOk &= c4.Side < 2 ? EelFightSpec.TailRows.Any(r => Math.Abs(r - c4.Y) < 1e-3f) : EelFightSpec.TailCols.Any(r => Math.Abs(r - c4.X) < 1e-3f); } d4.Events.Clear(); P4[0].Hp = 1e9f; }
+    Check(heads > 20 && tails > 5 && headOk && tailOk, $"eel deck: every head slam is on a fixed spot and every tail strip on a fixed row/column ({heads} head, {tails} tail samples)");
+  }
   Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
   { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(1000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
     float seenLaunch = -1, seenLand = -1; int hazWhileAir = 0; bool landedNearPlayer = false;
