@@ -160,7 +160,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks();
+    VergerChecks(); VergerRedoChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -3112,6 +3112,40 @@ static class Program {
         UnityEngine.Time.time = t0; fv.Doing = null; Boss.Reset();
       }
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+
+  static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.HelpCalled = false; EncounterState.Caller = null; MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 97000f; UnityEngine.Time.unscaledTime = 97000f;
+    try {
+      var V = Boss.Verger; var f = Boss.Spawn(V, px + 2, py); var h = f.Unit; h.IsAggroed = true;
+      // no radio: a lone boss with nobody else never becomes the caller
+      EncounterState.FightRounds = 50; EncounterState.NextCall = 0; TurnLoop.RadioForHelp(); Check(EncounterState.Caller == null, "Verger: a boss never radios for backup");
+      // the husk waves: 5 for one player, 5 more for each extra
+      Check(VergerHusks.CountFor(1) == 5 && VergerHusks.CountFor(2) == 10 && VergerHusks.CountFor(4) == 20, "Verger: 5 husks, +5 for each player");
+      h.Hp = (int)(V.Hp * 0.74f); f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Waves = 0; Boss.Tick(f, p);
+      int husks = EncounterState.Enemies.Count(e => Husk.Is(e) && e.IsAlive()); Check(f.Waves == 1 && husks == 5 && EncounterState.Enemies.OfType<HumanEnemy>().Where(e => Husk.Is(e)).All(e => e.IsAggroed), $"Verger: at 75 % health he calls five husks, aggroed ({husks}, wave {f.Waves})");
+      Boss.Tick(f, p); Check(f.Waves == 1 && EncounterState.Enemies.Count(e => Husk.Is(e) && e.IsAlive()) == 5, "Verger: one wave per threshold");
+      h.Hp = (int)(V.Hp * 0.34f); f.Phase = 2; f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; Boss.Tick(f, p); Check(f.Waves == 2, "Verger: a second wave at 35 %");
+      EncounterState.Enemies.RemoveAll(e => Husk.Is(e)); h.Hp = V.Hp; f.Waves = 2;
+      // pursuit: out of reach, a swing's wind-up walks him in
+      var reap = V.Moves.First(m => m.Name == "Feint Cut"); h.X = p.X + 5; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextStep = 0f;
+      f.Phase = 1; f.ChangeUntil = -1f; f.BreatherUntil = -1f; int d0 = CombatantUtil.Distance(h, p); Boss.Begin(f, reap, UnityEngine.Time.time, 1f);
+      for (int i = 0; i < 200 && f.Doing != null && UnityEngine.Time.time < f.StrikeAt - 0.15f; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); }
+      Check(CombatantUtil.Distance(h, p) < d0 && CombatantUtil.Distance(h, p) <= 2, $"Verger: he walks in during the wind-up instead of standing ({d0} -> {CombatantUtil.Distance(h, p)})");
+      // shorter pauses
+      Check(V.OpenScale <= 0.6f && V.StaggerLastOnly && V.Pursues, "Verger: shorter openings, stagger on the last hit, he pursues");
+      // cooldowns: after a Hook he cannot pick it again at once
+      var hook = V.Moves.First(m => m.Name == "Hook"); f.Doing = null; f.UsedAt["Hook"] = UnityEngine.Time.time; int hookAgain = 0;
+      for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = h.MaxHp; h.X = p.X + 3; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Boss.Tick(f, p); if (f.Doing != null && f.Doing.Name == "Hook") hookAgain++; }
+      Check(hook.Cooldown >= 10f && hookAgain == 0, $"Verger: the chain is on a {hook.Cooldown:0} s cooldown ({hookAgain} repeats)");
+      // varied parry beats: leads differ inside and across strings
+      var feint = V.Moves.First(m => m.Name == "Feint Cut"); Check(Boss.LeadOf(feint, 0) > Parry.Window && Boss.LeadOf(feint, 1) < Boss.GlintLead && Boss.LeadOf(V.Moves.First(m => m.Name == "Reap"), 0) == Boss.GlintLead, "Verger: some glints come early (a feint), some late (a snap), the plain beat is 0.4 s");
+      Check(V.Moves.Count(m => m.Hits >= 3 && !m.Phase2Only) >= 3 && V.Moves.Where(m => m.Hits == 1 && !m.Danger && m.Drag <= 0f && m.Effects == null).Sum(m => m.Weight) <= 3, "Verger: strings outweigh single swings");
+      // the last-hit stagger: a perfect parry of a middle hit does not break him, the last hit does
+      f.Doing = feint; f.HitsLeft = 2; f.Parries = 0; f.LastParryAt = -99f; bool a = Boss.Stagger(h, 1f); Check(!a, "Verger: parrying a middle hit does not break his posture");
+      f.HitsLeft = 1; bool b = Boss.Stagger(h, 1f); Check(b && Boss.Staggered(h), "Verger: parrying the last hit of a string does");
+      f.StaggerUntil = -1f; f.Doing = V.Moves.First(m => m.Name == "Reap"); f.HitsLeft = 1; f.Parries = 0; f.LastParryAt = -99f; bool c = Boss.Stagger(h, 1f); Check(!c, "Verger: a lone swing parried once does not (it needs an earlier perfect parry)");
+    } finally { Boss.Reset(); EncounterState.Enemies.Clear(); Rt.On = false; }
   }
 
   static void VergerChecks() {   // 2026-11-21 (Yan: "make the human version the entire boss, elaborate more on the human scythe-moveset"): the Verger is the man with the scythe, his own pose set, two phases, no change
