@@ -69,6 +69,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
     if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
+    if (args.Length > 1 && args[0] == "bloodslice") { BloodSlice(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
@@ -192,7 +193,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -1922,6 +1923,63 @@ static class Program {
       }
     }
     sb.Append("}}"); System.IO.File.WriteAllText(outPath, sb.ToString()); Console.WriteLine("brainmoves -> " + outPath);
+  }
+  // 2026-12-02: physical blood (Blood.cs)
+  static void BloodChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); UnityEngine.Time.time = 70000f; UnityEngine.Time.deltaTime = 0.02f; UnityEngine.Random.InitState(5);
+    try {
+      void Run(float seconds) { for (float t = 0; t < seconds; t += 0.02f) { UnityEngine.Time.time += 0.02f; Blood.Tick(0.02f); } }
+      var h = new HumanEnemy("Test", px + 2, py, "Raiders", "Rookie", null, null); Rt.SetOffset(h, 0f, 0f); h.MaxHp = 1000; h.Hp = 900;
+      Blood.Reset(); Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false);
+      Check(Blood.Drops.Count == 0 && Blood.Bleeders.Count == 0 && !Blood.Bleeding(h), "Blood: a hit on a human above half health draws no blood at all");
+      h.Hp = 500; Check(Blood.Bleeding(h), "Blood: at half health a human bleeds");
+      h.Hp = 450; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false);
+      Check(Blood.Drops.Count >= 6 && Blood.Bleeders.Count == 1, $"Blood: below half the wound throws droplets and starts to drip ({Blood.Drops.Count} drops)");
+      // a wall three tiles behind him catches them: stained on its face, looking back at him; the rest spot the floor
+      TerrainMap.SetTileType(px + 5, py, TileType.Solid); for (int yy = py - 3; yy <= py + 3; yy++) TerrainMap.SetTileType(px + 5, yy, TileType.Solid);
+      Blood.Reset(); h.Hp = 300; for (int k = 0; k < 4; k++) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Blood.Bleeders.Clear();   // (just the spray: the drip has its own check)
+      Run(1.5f);
+      var wall = Blood.Stains.Where(st => st.Wall).ToList(); var floor = Blood.Stains.Where(st => !st.Wall).ToList();
+      Check(Blood.Drops.Count == 0 && wall.Count >= 3 && wall.All(st => st.TileX == px + 5 && st.Nx == -1) && floor.Count >= 3, $"Blood: it flies, stains the wall behind him on the face that looks at him ({wall.Count}) and the floor ({floor.Count}), and every droplet has landed");
+      Check(wall.All(st => st.Z > 0f && st.Z < 1.2f) && floor.All(st => st.Z == 0f), "Blood: wall stains sit at the height the droplet reached, floor stains on the floor");
+      // droplets take time: a moment after the hit nothing has landed on the wall yet
+      Blood.Reset(); Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Run(0.1f); Check(Blood.Drops.Count > 0 && !Blood.Stains.Any(st => st.Wall), "Blood: it travels, it does not appear all at once");
+      // the trickle: a bleeding man who walks away leaves a trail
+      Blood.Reset(); h.Hp = 200; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 50, false); Run(1.5f); Blood.Stains.Clear(); var seen = new HashSet<(int, int)>();
+      for (int k = 0; k < 300; k++) { h.X = px - 4 + k / 60; Rt.SetOffset(h, (k % 60) / 60f - 0.5f, 0f); UnityEngine.Time.time += 0.02f; Blood.Tick(0.02f); }
+      foreach (var st in Blood.Stains) seen.Add((UnityEngine.Mathf.FloorToInt(st.X), UnityEngine.Mathf.FloorToInt(st.Y)));
+      Check(Blood.Stains.Count(st => !st.Wall) >= 5 && seen.Select(t => t.Item1).Distinct().Count() >= 3, $"Blood: he drips as he walks and leaves a trail ({Blood.Stains.Count(st => !st.Wall)} drops over {seen.Select(t => t.Item1).Distinct().Count()} columns)");
+      h.Hp = 800; Run(2f); Check(Blood.Bleeders.Count == 0, "Blood: patched back up above half health, it stops");
+      // a kill sprays more and does not leave a dripping wound; mutants and creature bosses are not human
+      Blood.Reset(); h.Hp = 0; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 400, true); int killDrops = Blood.Drops.Count; Check(killDrops >= 14 && Blood.Bleeders.Count == 0, $"Blood: a killing blow sprays more ({killDrops}) and nothing drips");
+      Blood.Reset(); var mu = new Mutant("Pallid Prowler", px + 1, py, MutantDatabase.Tiers["tier1"]["PallidProwler"]); mu.Hp = 1; Blood.Hit(mu, px + 1.5f, py + 0.5f, 1f, 0f, 200, false);
+      var mh = Boss.Spawn(MotherHollow.Def, px + 3, py); mh.Unit.Hp = 10; Blood.Hit(mh.Unit, px + 3.5f, py + 0.5f, 1f, 0f, 200, false);
+      Check(Blood.Drops.Count == 0 && !Blood.IsHuman(mu) && !Blood.IsHuman(mh.Unit) && Blood.IsHuman(p) && Blood.IsHuman(h), "Blood: only humans bleed this way (not a mutant, not a creature boss)");
+      Boss.Reset(); EncounterState.Enemies.Clear();
+      // caps
+      Blood.Reset(); h.Hp = 100; for (int k = 0; k < 80; k++) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 400, true); Check(Blood.Drops.Count <= Blood.MaxDrops, $"Blood: never more than {Blood.MaxDrops} droplets in the air ({Blood.Drops.Count})");
+      for (int k = 0; k < 40; k++) { for (int j = 0; j < 10; j++) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 400, true); Run(1.2f); } Check(Blood.Stains.Count <= Blood.MaxStains, $"Blood: never more than {Blood.MaxStains} stains kept ({Blood.Stains.Count})");
+      GameConstants.Gore = false; Blood.Reset(); Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Check(Blood.Drops.Count == 0, "Blood: nothing with gore off"); GameConstants.Gore = true;
+    } finally { Blood.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  // dump for Tools/render/blood_slice.py: a shot into a bleeding man in front of a wall, then the same man walking away dripping
+  static void BloodSlice(string outPath) {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); UnityEngine.Time.time = 70000f; UnityEngine.Random.InitState(11);
+    for (int yy = py - 6; yy <= py + 6; yy++) TerrainMap.SetTileType(px + 5, yy, TileType.Solid);
+    TerrainMap.SetTileType(px + 3, py - 2, TileType.ScatterCover, "crate");
+    var h = new HumanEnemy("Test", px + 2, py, "Raiders", "Rookie", null, null); Rt.SetOffset(h, 0f, 0f); h.MaxHp = 1000; h.Hp = 420; Blood.Reset();
+    string F(float v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    var frames = new List<string>(); float t0 = UnityEngine.Time.time;
+    for (int k = 0; k < 330; k++) {
+      float t = k * 0.03f;
+      if (k == 10) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 220, false);
+      if (k >= 120) { float wx = px + 2.5f - (k - 120) * 0.03f * 0.9f; h.X = UnityEngine.Mathf.FloorToInt(wx); Rt.SetOffset(h, wx - h.X - 0.5f, 0f); }
+      if (k == 220) { h.Hp = 150; Blood.Hit(h, Ballistics.Pos(h).x, Ballistics.Pos(h).y, -1f, 0f, 220, false); }
+      UnityEngine.Time.time += 0.03f; Blood.Tick(0.03f);
+      var (ux, uy) = Ballistics.Pos(h);
+      frames.Add($"{{\"u\":[{F(ux)},{F(uy)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)}]"))}],\"stains\":[{string.Join(",", Blood.Stains.Select(s => $"[{F(s.X)},{F(s.Y)},{F(s.Z)},{(s.Wall ? 1 : 0)},{F(s.Size)}]"))}]}}");
+    }
+    System.IO.File.WriteAllText(outPath, $"{{\"px\":{px},\"py\":{py},\"frames\":[{string.Join(",", frames)}]}}"); Console.WriteLine("bloodslice -> " + outPath);
   }
   static void BrainChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f;
