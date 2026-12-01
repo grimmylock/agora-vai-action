@@ -109,7 +109,7 @@ for i, f in enumerate(fr):
             for th in ((0.5, 0.2) if who == "boss" else (0.5,)): g.line([bx0 + bw * th, by0 - 2, bx0 + bw * th, by0 + 7], fill=(255, 255, 255, 255), width=1)
     # the droplets
     for dx_, dy_, dz, vx, vy, vz, size in f["drops"]:
-        cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = max(size, min(0.35, math.hypot(sxv, syv) * 0.03)) * PX
+        cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = min(0.17, max(0.035, math.hypot(sxv, syv) * 0.022)) * PX; size = max(0.03, size)
         im = Image.new("RGBA", (max(2, int(ln)), max(2, int(size * PX))), (205, 22, 30, 255)); paste(cv, im, cx, cy, -math.degrees(math.atan2(syv, sxv)) * -1 if False else math.degrees(math.atan2(-syv, sxv)))
     # tracers, muzzle flashes, hit puffs
     for tr in [q for q in tracers if t - q[0] < 0.07]:

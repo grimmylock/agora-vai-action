@@ -1936,6 +1936,13 @@ static class Program {
       h.Hp = 500; Check(Blood.Bleeding(h), "Blood: at half health a human bleeds");
       h.Hp = 450; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false);
       Check(Blood.Drops.Count >= 6 && Blood.Bleeders.Count == 1, $"Blood: below half the wound throws droplets and starts to drip ({Blood.Drops.Count} drops)");
+      // 2026-12-02 (Yan: "thrown in random directions instead of the angle of the shot ... too big like red confetti ... a spray"): a fine spray in a narrow fan along the shot, whichever way it goes
+      foreach (var deg in new[] { 0f, 90f, 180f, 270f, 45f, 135f, -30f }) {
+        Blood.Reset(); h.Hp = 300; float cdx = UnityEngine.Mathf.Cos(deg * UnityEngine.Mathf.Deg2Rad), cdy = UnityEngine.Mathf.Sin(deg * UnityEngine.Mathf.Deg2Rad); Blood.Hit(h, px + 2.5f, py + 0.5f, cdx, cdy, 200, false); Blood.Bleeders.Clear();
+        int total = Blood.Drops.Count, inFan = Blood.Drops.Count(d => { float sp = UnityEngine.Mathf.Sqrt(d.Vx * d.Vx + d.Vy * d.Vy); return Math.Abs(UnityEngine.Mathf.DeltaAngle(UnityEngine.Mathf.Atan2(d.Vy, d.Vx) * UnityEngine.Mathf.Rad2Deg, deg)) <= 12f && sp >= 2f; });
+        Check(total >= 16 && inFan >= total - 2 && Blood.Drops.All(d => d.Size <= 0.05f), $"Blood: a shot going {deg:0} degrees sprays {inFan} of {total} fine droplets inside a 12-degree fan along it (no bigger than {Blood.Drops.Max(d => d.Size):0.00} tile)");
+      }
+      { Blood.Reset(); h.Hp = 300; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Blood.Bleeders.Clear(); float vmax = Blood.Drops.Max(d => UnityEngine.Mathf.Sqrt(d.Vx * d.Vx + d.Vy * d.Vy)), vmin = Blood.Drops.Where(d => d.Vx > 0f).Min(d => UnityEngine.Mathf.Sqrt(d.Vx * d.Vx + d.Vy * d.Vy)); Check(vmax >= 6f && vmin < 5.6f && Blood.Drops.All(d => d.Vz >= -0.31f && d.Vz <= 1.01f), $"Blood: thin fast jets down the middle and slower fine spray round them, leaving nearly level ({vmin:0.0}-{vmax:0.0} tiles/s)"); Blood.Reset(); }
       // a wall three tiles behind him catches them: stained on its face, looking back at him; the rest spot the floor
       TerrainMap.SetTileType(px + 5, py, TileType.Solid); for (int yy = py - 3; yy <= py + 3; yy++) TerrainMap.SetTileType(px + 5, yy, TileType.Solid);
       Blood.Reset(); h.Hp = 300; for (int k = 0; k < 4; k++) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Blood.Bleeders.Clear();   // (just the spray: the drip has its own check)

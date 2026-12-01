@@ -1082,8 +1082,8 @@ namespace GameCore
             {
                 var sr = Pooled(_bdrops, n++, "BloodDrop", 8); if (sr == null) continue;
                 sr.sprite = White(); sr.color = BloodCol;
-                float vx = d.Vx, vy = -d.Vy + d.Vz, len = Mathf.Max(d.Size, Mathf.Min(0.35f, Mathf.Sqrt(vx * vx + vy * vy) * 0.03f));
-                sr.transform.position = W(d.X, d.Y, d.Z); sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(vy, vx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, d.Size, 1f);
+                float vx = d.Vx, vy = -d.Vy + d.Vz, len = Mathf.Clamp(Mathf.Sqrt(vx * vx + vy * vy) * 0.022f, 0.035f, 0.17f), wd = Mathf.Max(0.03f, d.Size);      // a fine short streak along the flight
+                sr.transform.position = W(d.X, d.Y, d.Z); sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(vy, vx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, wd, 1f);
             }
             HideFrom(_bdrops, n);
             var frames = Strip("Sprites/Fx/fx_blood_splat", 4, 16, new Vector2(0f, 0.5f));

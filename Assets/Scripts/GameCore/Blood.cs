@@ -15,8 +15,9 @@ namespace GameCore
 {
     public static class Blood
     {
+        public const float SprayCone = 0.38f;                  // the whole fan of a spray, radians (+-0.19 = 11 degrees)
         public const float Gravity = 11f, Share = 0.5f, CoverHeight = 0.7f;    // tiles / s^2; the share of health below which a human bleeds; how high a piece of cover catches a droplet (tiles)
-        public const int MaxDrops = 140, MaxStains = 110, MaxBleeders = 6, MaxOnWall = 6;
+        public const int MaxDrops = 220, MaxStains = 110, MaxBleeders = 6, MaxOnWall = 6;
         public const float RunGap = 0.22f, MergeGap = 0.09f;     // 2026-12-02 (Yan: the runs "bunch up and form rectangles"): one run per stretch of wall this wide, and a droplet this close to a stain only widens it
         public class Drop { public float X, Y, Z, Vx, Vy, Vz, Size, Age; public string Map; public ICombatant Source; public bool Drip; }
         /// <summary>A splat where a droplet came down. Wall: it hit the face of the wall/cover tile (TileX, TileY) from the side (Nx, Ny: the way that face looks, tile space); else the floor.</summary>
@@ -67,14 +68,21 @@ namespace GameCore
         {
             if (!GameConstants.Gore || u == null || !Bleeding(u)) return;
             float z = height > 0f ? height : Random.Range(0.45f, 0.75f) * Ballistics.BodyTiles;
-            int n = 6 + (killed ? 8 : 0) + Mathf.Min(6, damage / 80);
+            // 2026-12-02 (Yan: the blood leaving the man "is being thrown in random directions instead of taking into account the angle of the shot, also it's too big like red confetti, actual blood coming out of shot
+            // wounds is like a spray"): a spray. Many fine droplets (0.025-0.05 tile, under a pixel of the map's) in a narrow fan along the line of the shot (+-11 degrees, the two randoms averaged so most sit near the middle
+            // of it), a quarter of them thin fast jets (6-9 tiles/s) down the middle, the rest slower (2-5.5); they leave nearly level (a small up or down) so gravity, not a toss, brings them down. A shot that goes out the
+            // far side is the spray; the entry gives only a faint mist back toward the gun, now and then.
+            int n = 16 + (killed ? 10 : 0) + Mathf.Min(8, damage / 60);
             float ang = Mathf.Atan2(dy, dx);
             for (int k = 0; k < n && Drops.Count < MaxDrops; k++)
             {
-                bool back = k < 2;                                                        // a little mist back toward the shooter, the rest leaves with the round
-                float a = ang + (back ? Mathf.PI : 0f) + Random.Range(-0.6f, 0.6f), sp = (back ? 0.25f : 1f) * Random.Range(2.5f, 6.5f);
-                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.1f, 0.1f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(0.6f, 3.2f), Size = Random.Range(0.05f, 0.11f), Map = TerrainMap.ZoneId, Source = u });
+                bool jet = k < n / 4; float spread = (Random.Range(-1f, 1f) + Random.Range(-1f, 1f)) * 0.5f * 0.5f * (jet ? SprayCone * 0.35f : SprayCone);   // (the whole fan is SprayCone wide: half each side)
+                float a = ang + spread, sp = jet ? Random.Range(6f, 9f) : Random.Range(2f, 5.5f);
+                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.08f, 0.08f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(-0.3f, 1f), Size = jet ? Random.Range(0.03f, 0.045f) : Random.Range(0.025f, 0.05f), Map = TerrainMap.ZoneId, Source = u });
             }
+            if (Random.value < 0.35f)
+                for (int k = 0; k < 2 && Drops.Count < MaxDrops; k++)
+                { float a = ang + Mathf.PI + Random.Range(-0.5f, 0.5f), sp = Random.Range(0.5f, 1.2f); Drops.Add(new Drop { X = x, Y = y, Z = z, Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(0f, 0.5f), Size = Random.Range(0.02f, 0.035f), Map = TerrainMap.ZoneId, Source = u }); }
             if (!killed) Bleed(u, z);
         }
 
@@ -100,7 +108,7 @@ namespace GameCore
                 b.NextAt = now + Mathf.Lerp(0.3f, 0.9f, frac) * Random.Range(0.8f, 1.2f);
                 if (Drops.Count >= MaxDrops) continue;
                 var (px, py) = Ballistics.Pos(b.U);
-                Drops.Add(new Drop { X = px + Random.Range(-0.12f, 0.12f), Y = py + Random.Range(-0.1f, 0.1f), Z = b.Z, Vx = Random.Range(-0.3f, 0.3f), Vy = Random.Range(-0.3f, 0.3f), Vz = Random.Range(0f, 0.4f), Size = Random.Range(0.045f, 0.08f), Map = TerrainMap.ZoneId, Source = b.U, Drip = true });
+                Drops.Add(new Drop { X = px + Random.Range(-0.12f, 0.12f), Y = py + Random.Range(-0.1f, 0.1f), Z = b.Z, Vx = Random.Range(-0.3f, 0.3f), Vy = Random.Range(-0.3f, 0.3f), Vz = Random.Range(0f, 0.4f), Size = Random.Range(0.03f, 0.05f), Map = TerrainMap.ZoneId, Source = b.U, Drip = true });
             }
             for (int i = Drops.Count - 1; i >= 0; i--)
             {
@@ -146,7 +154,7 @@ namespace GameCore
                 if (dx * dx + dy * dy > r * r) continue;
                 if (!OnBody.TryGetValue(u, out var list)) OnBody[u] = list = new List<BodyStain>();
                 if (list.Count >= MaxOnBody) list.RemoveAt(0);
-                list.Add(new BodyStain { Lat = Mathf.Clamp(dx, -r, r), Z = Mathf.Clamp(z, 0.02f, h), Size = d.Size * Random.Range(1.6f, 2.8f), Born = Time.time });
+                list.Add(new BodyStain { Lat = Mathf.Clamp(dx, -r, r), Z = Mathf.Clamp(z, 0.02f, h), Size = d.Size * Random.Range(3f, 5f), Born = Time.time });
                 if (OnBody.Count > 40) foreach (var k in new List<ICombatant>(OnBody.Keys)) if (!k.IsAlive() && !(k is Mutant km && EncounterState.Enemies.Contains(km))) OnBody.Remove(k);
                 return true;
             }
@@ -156,7 +164,7 @@ namespace GameCore
         static void Wall(Drop d, int tx, int ty, int nx, int ny, float cx, float cy, float z)
         {
             if (nx == 0 && ny == 0) ny = 1;
-            if (ny < 0) { Add(new Stain { X = cx, Y = cy - 0.05f, Z = 0f, Size = d.Size * Random.Range(2.6f, 4.5f), Born = Time.time, TileX = tx, TileY = ty, Map = d.Map }); return; }
+            if (ny < 0) { Add(new Stain { X = cx, Y = cy - 0.05f, Z = 0f, Size = d.Size * Random.Range(4.5f, 8f), Born = Time.time, TileX = tx, TileY = ty, Map = d.Map }); return; }
             OnWall.TryGetValue((tx, ty), out int c);
             if (c >= MaxOnWall) { for (int k = Stains.Count - 1; k >= 0; k--) if (Stains[k].Wall && Stains[k].TileX == tx && Stains[k].TileY == ty) { Stains[k].Size = Mathf.Min(0.6f, Stains[k].Size + d.Size * 0.5f); break; } return; }
             // a droplet that lands on top of a stain already there (along the face and in height) only widens it; a stain gets a run only if no run starts within RunGap of it along the face, so a spray makes a few
@@ -166,17 +174,17 @@ namespace GameCore
             {
                 if (!o.Wall || o.TileX != tx || o.TileY != ty || o.Nx != nx) continue;
                 float oa = nx != 0 ? o.Y : o.X;
-                if (Mathf.Abs(oa - along) < MergeGap && Mathf.Abs(o.Z - z) < MergeGap * 1.6f) { o.Size = Mathf.Min(0.3f, o.Size + d.Size * 0.4f); return; }
+                if (Mathf.Abs(oa - along) < MergeGap && Mathf.Abs(o.Z - z) < MergeGap * 1.6f) { o.Size = Mathf.Min(0.3f, o.Size + d.Size * 0.8f); return; }
                 if (o.Run && Mathf.Abs(oa - along) < RunGap) run = false;
             }
             OnWall[(tx, ty)] = c + 1;
-            Add(new Stain { X = cx, Y = cy, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(2.5f, 4f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map, Run = run, RunScale = Random.Range(0.5f, 1.1f) });
+            Add(new Stain { X = cx, Y = cy, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(4.5f, 7f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map, Run = run, RunScale = Random.Range(0.5f, 1.1f) });
         }
 
         static void Floor(Drop d)
         {
             var t = TerrainMap.GetTile(Mathf.FloorToInt(d.X), Mathf.FloorToInt(d.Y)); if (t == null || t.Type == TileType.Solid) return;
-            Add(new Stain { X = d.X, Y = d.Y, Z = 0f, Size = d.Size * Random.Range(2f, 3.5f), Born = Time.time, Map = d.Map });
+            Add(new Stain { X = d.X, Y = d.Y, Z = 0f, Size = d.Size * Random.Range(3.5f, 6f), Born = Time.time, Map = d.Map });
         }
 
         static void Add(Stain s)
