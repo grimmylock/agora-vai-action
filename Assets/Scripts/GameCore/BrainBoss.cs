@@ -27,6 +27,8 @@ namespace GameCore
         public const float OrbSpeed = 3.2f, BoltSpeed = 4.6f, OrbRadius = 0.3f, OrbLife = 9f, PullFor = 3f, PullSpeed = 1.3f, PullReach = 14f;
         public const float PulseSpeed = 8f, PulseReach = 16f, PulseWind = 1.1f, LaserTurn = 105f, LaserFor = 3.4f, LaserHitGap = 0.6f;
         public const float LiftFor = 0.7f, ThrowSpeed = 9f, ThrowReach = 12f;
+        public const float ScanFor = 2.8f, ScanOpen = 1.1f, ScanReach = 16f, ScanHalf = 22f, ScanTurn = 50f, BurstR = 1.8f, BurstDelay = 1.0f;   // 2026-12-02: the eye scan
+        public const int ShardDamage = 90, BurstDamage = 170;
         public const int OrbDamage = 100, BoltDamage = 130, PulseDamage = 150, LaserDamage = 120, ThrowDamage = 180, CrushDamage = 220, PulseCover = 3;
 
         public static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 3, Hp = MaxHp, PhysDR = 0.2f, AnomDR = 0.5f, Ap = 0, Mp = 0,
@@ -37,25 +39,29 @@ namespace GameCore
             public Mutant Unit; public bool Started, Drained, Gone;
             public int Phase;                                   // 0 full, 1-3 cracks (3 = the brain half bare)
             public string Stage;                                // the end: "still" -> "rise" -> "eye" -> gone
-            public float Next, StageAt, PullUntil = -1f, NextOrb, PulseAt = -1f;
+            public float Next, StageAt, PullUntil = -1f, NextOrb, PulseAt = -1f, ScanAt = -1f;
             public int HomeX, HomeY;                            // where the vat stands - it never leaves it
             public readonly List<Move> Moves = new List<Move>();   // what it's doing now: one move, two at once from the second crack
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
             public readonly List<string> Bag = new List<string>();   // the moves left this round (each once, then reshuffled)
         }
-        public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
-        public class Orb { public float X, Y, Dx, Dy, Speed, Age; public string Map, Kind; }   // Kind: ring | bolt | void
-        public class Thrown { public float X, Y, Dx, Dy, Born, Gone; public string Look; public int Damage; public Player Target; public bool Flying; }
+        public class Move { public string Kind; public float WindUntil, DoneAt, A; public int Count, Dir; public bool Finished; }
+        public class Orb { public float X, Y, Dx, Dy, Speed, Age; public string Map, Kind, Look; public float Hold, Cx, Cy, R, A, W, Rel; public Player Aim; }   // Kind: ring | bolt | void | shard. Hold > 0: it hangs (R > 0: circling Cx,Cy at W degrees a second) until Age passes Hold, then flies at Aim's spot then (or on along Dx,Dy) at Rel.
+        public class Thrown { public float X, Y, Dx, Dy, Born, Gone; public string Look; public int Damage; public Player Target; public bool Flying, Burst; }   // Burst: it bursts into a fan of shards instead of flying
         public class Beam { public float Angle, Until, Length; }
+        public class Cone { public float Angle, Until, Length; public int Dir; public readonly Dictionary<Player, (float x, float y)> Seen = new Dictionary<Player, (float x, float y)>(); }   // the eye scan's sweeping cone
+        public class Burst { public float X, Y, At, FiredAt = -1f; }   // where a scanned player stood: it goes off a second after the cone has left
         public class Wave { public float R; public readonly HashSet<int> Done = new HashSet<int>(); public readonly HashSet<Player> Hit = new HashSet<Player>(); }
 
         public static Fight Current;
         public static readonly List<Orb> Orbs = new List<Orb>();
         public static readonly List<Thrown> Throws = new List<Thrown>();
         public static readonly List<Beam> Beams = new List<Beam>();
+        public static readonly List<Cone> Cones = new List<Cone>();
+        public static readonly List<Burst> Bursts = new List<Burst>();
         public static Wave Pulse;
         static readonly Dictionary<Player, float> LaserHitAt = new Dictionary<Player, float>();
-        public static void Reset() { Current = null; Orbs.Clear(); Throws.Clear(); Beams.Clear(); Pulse = null; LaserHitAt.Clear(); }
+        public static void Reset() { Current = null; Orbs.Clear(); Throws.Clear(); Beams.Clear(); Cones.Clear(); Bursts.Clear(); Pulse = null; LaserHitAt.Clear(); }
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
         /// <summary>A client that has just entered the map (Net.OnSnapshot clears the enemy list): the dormant vat goes back in, so the host's snapshots have something to move.</summary>
         public static void NetRestore() { var f = Current; if (f != null && !f.Gone && !EncounterState.Enemies.Contains(f.Unit)) EncounterState.Enemies.Add(f.Unit); }
@@ -75,6 +81,7 @@ namespace GameCore
                 if (f.Stage == "still") return 8;
                 if (f.Stage == "rise") return 9;
                 if (f.Stage == "eye") return 10;
+                if (Scanning(f)) return 10;                               // the giant eye opens behind it for the scan
                 return Winding(f) ? 4 + f.Phase : f.Phase;
             }
         }
@@ -84,11 +91,13 @@ namespace GameCore
             get
             {
                 var f = Current;
+                if (f != null && f.Stage == null && Scanning(f)) { float a = Time.time - f.ScanAt, T = ScanOpen + ScanFor + 0.4f, u = a < ScanOpen ? a / ScanOpen : a > T - 0.4f ? (T - a) / 0.4f : 1f; return Mathf.Clamp((int)(u * 8f), 0, 7); }
                 if (f != null && (f.Stage == "rise" || f.Stage == "eye"))
                     return Mathf.Clamp((int)((Time.time - f.StageAt) / (f.Stage == "rise" ? RiseFor : EyeFor) * 8f), 0, 7);
                 return (int)(Time.time * 8f) % 8;
             }
         }
+        public static bool Scanning(Fight f) => f != null && !f.Drained && f.ScanAt >= 0f && Time.time - f.ScanAt < ScanOpen + ScanFor + 0.4f;
         public static bool Winding(Fight f) => f != null && !f.Drained && (f.Moves.Any(m => Time.time < m.WindUntil) || f.PulseAt >= 0f);
 
         // ---------------- spawning and damage ----------------
@@ -105,6 +114,7 @@ namespace GameCore
             var m = new Mutant(Name, x, y, Def) { Hp = MaxHp };
             EncounterState.Enemies.Add(m);
             Orbs.Clear(); Throws.Clear(); Beams.Clear(); Pulse = null;
+            Cones.Clear(); Bursts.Clear();
             return Current = new Fight { Unit = m, HomeX = m.X, HomeY = m.Y };
         }
 
@@ -121,7 +131,7 @@ namespace GameCore
             {
                 u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.PullUntil = -1f; f.PulseAt = -1f;
                 Orbs.Clear(); Beams.Clear(); Pulse = null;
-                f.Stage = "still"; f.StageAt = Time.time;
+                f.Stage = "still"; f.StageAt = Time.time; f.ScanAt = -1f; Cones.Clear(); Bursts.Clear();
                 Boss.HitStop(0.4f);
                 CombatFx.Push("stagger", u, null, null).Now = true;
                 GameLog.Event($"The last of the liquid runs out. {Name} slumps in the empty vat, still.");
@@ -129,7 +139,7 @@ namespace GameCore
             }
             int ph = PhaseOf(u.Hp);
             if (ph <= f.Phase) return;
-            f.Phase = ph; f.Moves.Clear(); f.PullUntil = -1f; Beams.Clear(); f.Bag.Clear();
+            f.Phase = ph; f.Moves.Clear(); f.PullUntil = -1f; Beams.Clear(); Cones.Clear(); Bursts.Clear(); f.ScanAt = -1f; f.Bag.Clear();
             f.PulseAt = Time.time + PulseWind;                   // eyes shut, gathering - then the pulse
             Boss.HitStop(0.25f);
             CombatFx.Push("stagger", u, null, null).Now = true;
@@ -150,7 +160,7 @@ namespace GameCore
         public static void Tick(float dt)
         {
             var f = Current;
-            if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { if (!SpecimenGrown.Active) Orbs.Clear(); Throws.Clear(); Beams.Clear(); Pulse = null; return; }   // (the grown Specimen's orbs fly on its own tick)
+            if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { if (!SpecimenGrown.Active) Orbs.Clear(); Throws.Clear(); Beams.Clear(); Cones.Clear(); Bursts.Clear(); Pulse = null; return; }   // (the grown Specimen's orbs fly on its own tick)
             float now = Time.time;
             var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
             if (!f.Started)
@@ -162,6 +172,7 @@ namespace GameCore
             FlyOrbs(dt, players);
             FlyThrows(dt, players, now);
             SweepBeams(dt, players, now);
+            TickCones(f, dt, players, now);
             SpreadPulse(dt, players);
             if (f.Drained) { TickEscape(f, now); return; }
             if (f.PulseAt >= 0f)
@@ -178,14 +189,16 @@ namespace GameCore
             if (now < f.PullUntil) Pull(f, players, dt, now);
             foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);
             f.Moves.RemoveAll(m => m.Finished);
-            if (f.Moves.Count > 0 || now < f.PullUntil || Beams.Count > 0 || now < f.Next) return;   // a volley runs out before the next
+            if (f.Moves.Count > 0 || now < f.PullUntil || Beams.Count > 0 || Cones.Count > 0 || now < f.Next) return;   // a volley runs out before the next
             // the next volley: one move, two at once from the second crack (Yan: "make it so he can use 2 attacks at the same time after 50%")
             for (int i = 0; i < (f.Phase >= 2 ? 2 : 1); i++)
             {
                 var k = Pick(f);
                 if (k == null) break;
-                float w = now + (k == "laser" || k == "pull" ? 1.0f : k == "rip" ? 0.8f : 0.65f);
-                f.Moves.Add(new Move { Kind = k, WindUntil = w, DoneAt = w });
+                float w = now + (k == "laser" || k == "pull" ? 1.0f : k == "scan" ? ScanOpen : k == "rip" || k == "shatter" ? 0.8f : k == "spiral" || k == "close" || k == "orbit" ? 0.85f : 0.65f);
+                var mv = new Move { Kind = k, WindUntil = w, DoneAt = w };
+                if (k == "scan") { f.ScanAt = now; mv.A = Mathf.Atan2(target.Y - f.Unit.Y, target.X - f.Unit.X) * Mathf.Rad2Deg - 65f; mv.Dir = 1; }   // the eye opens, the cone will start off to one side of you and sweep across
+                f.Moves.Add(mv);
             }
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
         }
@@ -203,15 +216,16 @@ namespace GameCore
         }
 
         /// <summary>Two moves at once must differ, and the laser never runs with the pull (no escape from both).</summary>
-        static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(m.Kind == "laser" && k == "pull" || m.Kind == "pull" && k == "laser"));
+        static bool Heavy(string k) => k == "laser" || k == "pull" || k == "scan";
+        static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k))) && !(Heavy(k) && (Beams.Count > 0 || Cones.Count > 0));
 
         static void Refill(Fight f)
         {
             {
-                f.Bag.AddRange(new[] { "ring", "aimed", "rip" });
-                if (f.Phase >= 1) f.Bag.Add("laser");
-                if (f.Phase >= 2) f.Bag.Add("pull");
-                if (f.Phase >= 3) { f.Bag.Add("ring"); f.Bag.Add("rip"); }
+                f.Bag.AddRange(new[] { "ring", "aimed", "rip", "spiral" });
+                if (f.Phase >= 1) f.Bag.AddRange(new[] { "laser", "close", "shatter" });
+                if (f.Phase >= 2) f.Bag.AddRange(new[] { "pull", "orbit", "scan" });
+                if (f.Phase >= 3) { f.Bag.Add("ring"); f.Bag.Add("rip"); f.Bag.Add("shatter"); }
                 for (int i = f.Bag.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); (f.Bag[i], f.Bag[j]) = (f.Bag[j], f.Bag[i]); }
             }
         }
@@ -240,6 +254,32 @@ namespace GameCore
                     Rip(f, players, now);
                     Done(f, mv, now);
                     break;
+                case "spiral":                                   // 2026-12-02: one orb every 0.09 s, the angle turning 11 degrees each: a rotating arm that sweeps out for about 3 s (two arms from the third crack)
+                    if (mv.Count == 0) { mv.A = Random.value * 360f; mv.Dir = Random.value < 0.5f ? 1 : -1; }
+                    Shoot(cx, cy, mv.A + mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring");
+                    if (f.Phase >= 3) Shoot(cx, cy, mv.A + 180f - mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring");
+                    if (++mv.Count < 34) { mv.DoneAt = now + 0.09f; return; }
+                    Done(f, mv, now);
+                    break;
+                case "close":                                    // a ring of orbs hangs around you, then closes in; one gap
+                    CloseRing(target, now);
+                    if (f.Phase >= 3 && ++mv.Count < 2) { mv.DoneAt = now + 1.3f; return; }
+                    Done(f, mv, now);
+                    break;
+                case "orbit":                                    // orbs circle the vat, then each is thrown at where you stand the moment it lets go
+                    Orbit(f, players, cx, cy);
+                    Done(f, mv, now);
+                    break;
+                case "shatter":
+                    Shatter(f, players, now);
+                    Done(f, mv, now);
+                    break;
+                case "scan":
+                    Cones.Add(new Cone { Angle = mv.A, Dir = 1, Until = now + ScanFor });
+                    if (f.Phase >= 3) Cones.Add(new Cone { Angle = mv.A + 180f + 130f, Dir = -1, Until = now + ScanFor });
+                    GameLog.Event("The giant eye turns and a pale cone of sight starts to sweep the room. Do not be where it was.");
+                    Done(f, mv, now);
+                    break;
                 case "laser":
                     float start = Mathf.Atan2(target.Y - f.Unit.Y, target.X - f.Unit.X) * Mathf.Rad2Deg + 90f;   // starts off to your side, comes round
                     Beams.Add(new Beam { Angle = start, Until = now + LaserFor });
@@ -257,6 +297,114 @@ namespace GameCore
         }
 
         static void Done(Fight f, Move mv, float now) { mv.Finished = true; mv.Count = System.Math.Max(1, mv.Count); f.Next = System.Math.Max(f.Next, now + Gap(f)); }
+
+        // ---------------- 2026-12-02: the new moves (Yan: "build 1, 2, 4 and 7, plus the eye scan") ----------------
+
+        /// <summary>22 orbs on a ring round the nearest player, 8 tiles out, hanging 0.9 s (so the gap shows), then closing on where you stood. The gap is 2-3 orbs wide, in a random direction; orbs over a wall are not made (more gaps by walls).</summary>
+        static void CloseRing(Player target, float now)
+        {
+            var (tx, ty) = Ballistics.Pos(target); const int n = 22; float gap = Random.value * 360f, step = 360f / n;
+            for (int k = 0; k < n; k++)
+            {
+                float ang = k * step; if (Mathf.Abs(Mathf.DeltaAngle(ang, gap)) < step * 1.1f) continue;
+                float r = ang * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r), px = tx + c * 8f, py = ty + sn * 8f;
+                var t = TerrainMap.GetTile(Mathf.FloorToInt(px), Mathf.FloorToInt(py));
+                if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) continue;
+                Orbs.Add(new Orb { X = px, Y = py, Dx = -c, Dy = -sn, Speed = 0f, Rel = 2.6f, Hold = 0.9f, Map = TerrainMap.ZoneId, Kind = "ring" });
+            }
+            GameLog.Event("A ring of orbs forms around you. There is a gap in it.");
+        }
+
+        /// <summary>8 + 2 per crack orbs circle the vat at 2.6 tiles for 1.3 s, then let go one every 0.11 s, each at where its player stands at that moment (players take turns).</summary>
+        static void Orbit(Fight f, List<Player> players, float cx, float cy)
+        {
+            if (players.Count == 0) return;
+            int n = 8 + 2 * f.Phase; float a0 = Random.value * 360f;
+            for (int k = 0; k < n; k++)
+            {
+                float a = a0 + k * 360f / n, r = a * Mathf.Deg2Rad;
+                Orbs.Add(new Orb { X = cx + Mathf.Cos(r) * 2.6f, Y = cy + Mathf.Sin(r) * 2.6f, Cx = cx, Cy = cy, R = 2.6f, A = a, W = 170f, Hold = 1.3f + k * 0.11f, Aim = players[k % players.Count], Rel = 5.2f, Map = TerrainMap.ZoneId, Kind = "ring" });
+            }
+            GameLog.Event("Orbs gather and circle the vat.");
+        }
+
+        /// <summary>The cover beside each target (the nearest two players from the second crack) is torn up, hangs, then bursts into a fan of 7 shards aimed at them. With no cover near, a heap of loose papers does it. The cover is gone for good.</summary>
+        static void Shatter(Fight f, List<Player> players, float now)
+        {
+            int left = f.Phase >= 2 ? 2 : 1, did = 0;
+            foreach (var p in players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)))
+            {
+                if (left-- <= 0) break;
+                var spot = CoverFor(p, f);
+                if (spot != null)
+                {
+                    var (x, y) = spot.Value; var t = TerrainMap.GetTile(x, y);
+                    Throws.Add(new Thrown { X = x + 0.5f, Y = y + 0.5f, Born = now, Look = t.Look, Damage = t.Damage, Target = p, Burst = true });
+                    TerrainMap.SetTileType(x, y, TileType.Empty, "");
+                }
+                else
+                {
+                    var (px, py) = Ballistics.Pos(p); var (cx, cy) = Center(f); float dx = cx - px, dy = cy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+                    Throws.Add(new Thrown { X = px + dx / d * 2.5f, Y = py + dy / d * 2.5f, Born = now, Look = "papers", Damage = 0, Target = p, Burst = true });
+                }
+                did++;
+            }
+            if (did > 0) GameLog.Event("Something near you is torn loose and hangs in the air, shaking.");
+        }
+
+        static void BurstThrow(Thrown t)
+        {
+            var (tx, ty) = Ballistics.Pos(t.Target); float baseA = Mathf.Atan2(ty - t.Y, tx - t.X) * Mathf.Rad2Deg;
+            for (int k = -3; k <= 3; k++)
+                Orbs.Add(new Orb { X = t.X, Y = t.Y, Dx = Mathf.Cos((baseA + k * 11f + Random.Range(-3f, 3f)) * Mathf.Deg2Rad), Dy = Mathf.Sin((baseA + k * 11f + Random.Range(-3f, 3f)) * Mathf.Deg2Rad), Speed = 5.5f, Map = TerrainMap.ZoneId, Kind = "shard", Look = t.Look });
+            Sfx.Play(Materials.Sound(Materials.Of(new TerrainTile { Look = t.Look })), TacticalGridView.GridToWorld((int)t.X, (int)t.Y), 1f, 0.1f);
+        }
+
+        /// <summary>The eye scan: each cone turns ScanTurn degrees a second from the brain; a player inside it (in reach, not behind a wall) is marked at the spot they stand; once the cone has left them, that spot goes off a second later (BurstR, BurstDamage; a dive through it is safe).</summary>
+        static void TickCones(Fight f, float dt, List<Player> players, float now)
+        {
+            if (Cones.Count == 0 && Bursts.Count == 0) return;
+            var (cx, cy) = Center(f);
+            for (int i = 0; i < Cones.Count; i++)
+            {
+                var c = Cones[i]; c.Angle += c.Dir * ScanTurn * dt;
+                float r0 = c.Angle * Mathf.Deg2Rad; float len = 0f;
+                for (; len < ScanReach; len += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(cx + Mathf.Cos(r0) * len), Mathf.FloorToInt(cy + Mathf.Sin(r0) * len)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                c.Length = len;
+                bool over = now >= c.Until;
+                foreach (var p in players)
+                {
+                    var (px, py) = Ballistics.Pos(p); float dx = px - cx, dy = py - cy, d = Mathf.Sqrt(dx * dx + dy * dy);
+                    bool inside = !over && d <= ScanReach && d > 0.5f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, c.Angle)) <= ScanHalf && Sees(cx, cy, px, py);
+                    if (inside) c.Seen[p] = (px, py);
+                    else if (c.Seen.TryGetValue(p, out var at)) { Bursts.Add(new Burst { X = at.x, Y = at.y, At = now + BurstDelay }); c.Seen.Remove(p); }
+                }
+                if (over) { foreach (var kv in c.Seen) Bursts.Add(new Burst { X = kv.Value.x, Y = kv.Value.y, At = now + BurstDelay }); Cones.RemoveAt(i--); }
+            }
+            for (int i = 0; i < Bursts.Count; i++)
+            {
+                var b = Bursts[i];
+                if (b.FiredAt < 0f && now >= b.At)
+                {
+                    b.FiredAt = now;
+                    foreach (var p in players)
+                    {
+                        var (px, py) = Ballistics.Pos(p); float dx = px - b.X, dy = py - b.Y, d = Mathf.Sqrt(dx * dx + dy * dy);
+                        if (d > BurstR + 0.3f || Rt.Untouchable(p)) continue;
+                        Hurt(p, BurstDamage, "The spot the eye marked bursts under you"); Rt.MoveBy(p, dx / Mathf.Max(0.1f, d) * 1.0f, dy / Mathf.Max(0.1f, d) * 1.0f);
+                    }
+                    Sfx.Play("swing", TacticalGridView.GridToWorld((int)b.X, (int)b.Y), 1f, 0.05f, 0.6f);
+                }
+                if (b.FiredAt >= 0f && now - b.FiredAt > 0.3f) Bursts.RemoveAt(i--);
+            }
+        }
+
+        static bool Sees(float x0, float y0, float x1, float y1)
+        {
+            float dx = x1 - x0, dy = y1 - y0, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+            for (float l = 0.5f; l < d; l += 0.5f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x0 + dx / d * l), Mathf.FloorToInt(y0 + dy / d * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) return false; }
+            return true;
+        }
 
         // ---------------- the moves ----------------
 
@@ -320,6 +468,7 @@ namespace GameCore
                 if (!t.Flying)
                 {
                     if (now - t.Born < LiftFor) continue;                         // hanging in the air, turning
+                    if (t.Burst) { BurstThrow(t); Throws.RemoveAt(i--); continue; }
                     var (tx, ty) = Ballistics.Pos(t.Target);
                     float dx = tx - t.X, dy = ty - t.Y, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
                     t.Dx = dx / d; t.Dy = dy / d; t.Flying = true;
@@ -466,6 +615,18 @@ namespace GameCore
             for (int i = 0; i < Orbs.Count; i++)
             {
                 var o = Orbs[i];
+                if (o.Hold > 0f)                                                           // hanging or circling: harmless until it lets go
+                {
+                    o.Age += dt;
+                    if (o.R > 0f) { o.A += o.W * dt; o.X = o.Cx + Mathf.Cos(o.A * Mathf.Deg2Rad) * o.R; o.Y = o.Cy + Mathf.Sin(o.A * Mathf.Deg2Rad) * o.R; }
+                    if (o.Age >= o.Hold)
+                    {
+                        o.Hold = 0f; o.Speed = o.Rel;
+                        if (o.Aim != null && o.Aim.IsAlive()) { var (ax, ay) = Ballistics.Pos(o.Aim); float ddx = ax - o.X, ddy = ay - o.Y, dd = Mathf.Max(0.01f, Mathf.Sqrt(ddx * ddx + ddy * ddy)); o.Dx = ddx / dd; o.Dy = ddy / dd; }
+                        else if (o.R > 0f) { o.Dx = Mathf.Cos(o.A * Mathf.Deg2Rad); o.Dy = Mathf.Sin(o.A * Mathf.Deg2Rad); }
+                    }
+                    continue;
+                }
                 o.X += o.Dx * o.Speed * dt; o.Y += o.Dy * o.Speed * dt; o.Age += dt;
                 bool gone = o.Map != TerrainMap.ZoneId || o.Age > OrbLife;
                 if (!gone && o.Age > 0.25f)
@@ -478,7 +639,7 @@ namespace GameCore
                     {
                         var (px, py) = Ballistics.Pos(p);
                         if ((px - o.X) * (px - o.X) + (py - o.Y) * (py - o.Y) > (OrbRadius + 0.3f) * (OrbRadius + 0.3f) || Rt.Untouchable(p)) continue;
-                        Hurt(p, o.Kind == "bolt" ? BoltDamage : OrbDamage, "A psychic orb hits you"); gone = true; break;
+                        Hurt(p, o.Kind == "bolt" ? BoltDamage : o.Kind == "shard" ? ShardDamage : OrbDamage, o.Kind == "shard" ? "A shard of flying debris hits you" : "A psychic orb hits you"); gone = true; break;
                     }
                 if (gone) { if (i >= Orbs.Count) break; Orbs.RemoveAt(i--); }   // 2026-11-22: a hit that ends the fight clears the list under us (the soak test's random crash in the brain fight)
             }

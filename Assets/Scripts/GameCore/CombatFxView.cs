@@ -660,6 +660,13 @@ namespace GameCore
             int n = 0, anim = (int)(Time.time * 12f) % 4;
             foreach (var o in BrainBoss.Orbs)
             {
+                if (o.Kind == "shard")                           // 2026-12-02: a splinter of the burst cover, drawn in code (a small spinning chip in the material's colour)
+                {
+                    var sh = Pooled(_orbs, n++, "Shard", 9); if (sh == null) continue;
+                    sh.sprite = White(); sh.color = o.Look == "cabinet" ? new Color(0.62f, 0.66f, 0.7f) : o.Look == "crate" ? new Color(0.62f, 0.45f, 0.26f) : o.Look == "papers" ? new Color(0.92f, 0.9f, 0.82f) : new Color(0.5f, 0.56f, 0.62f);
+                    sh.transform.position = W(o.X, o.Y, 0.35f); sh.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 720f + n * 47f); sh.transform.localScale = new Vector3(0.3f, 0.16f, 1f);
+                    continue;
+                }
                 if (o.Kind == "bolt")
                 {
                     float deg = Mathf.Atan2(-o.Dy, o.Dx) * Mathf.Rad2Deg;
@@ -708,6 +715,33 @@ namespace GameCore
                     var cp = Pooled(_beams, nb++, "BeamCap", 10); if (cp != null && capF != null) { cp.sprite = capF[(int)(Time.time * 14f) % 4]; cp.color = Color.white; cp.transform.position = W(cx, cy, 0.35f); cp.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); cp.transform.localScale = Vector3.one * 1.6f; }
                 }
                 else Line(b.Angle, b.Length, 0.12f, new Color(1f, 0.95f, 1f, flick));                                           // (the old plain beam if the strips are missing)
+            }
+            // 2026-12-02: the eye scan's cone (a faint fan of rays with bright edges), a hairline where it will start, and the marked spots (a ring that fills in the second before it goes off, then a flash)
+            void Seg(float x, float y, float deg, float len, float width, Color col)
+            {
+                var sr = Pooled(_beams, nb++, "Beam", 9); if (sr == null) return;
+                sr.sprite = White(); sr.color = col; sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.Euler(0f, 0f, -deg); sr.transform.localScale = new Vector3(len, width, 1f);
+            }
+            foreach (var c in BrainBoss.Cones)
+            {
+                for (int j = 0; j <= 8; j++) { float e = (j / 8f * 2f - 1f) * BrainBoss.ScanHalf; Line(c.Angle + e, c.Length, 0.9f, new Color(0.85f, 0.7f, 1f, 0.07f)); }
+                Line(c.Angle - BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f)); Line(c.Angle + BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f));
+            }
+            foreach (var m in f.Moves) if (m.Kind == "scan" && Time.time < m.WindUntil) Line(m.A, 14f, 0.05f, new Color(0.9f, 0.7f, 1f, 0.45f + 0.35f * Mathf.Sin(Time.time * 18f)));
+            foreach (var bu in BrainBoss.Bursts)
+            {
+                float R = BrainBoss.BurstR;
+                if (bu.FiredAt < 0f)
+                {
+                    float k = Mathf.Clamp01(1f - (bu.At - Time.time) / BrainBoss.BurstDelay), pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (10f + 14f * k));
+                    for (int j = 0; j < 20; j++) { float a = j * 18f; float rr = a * Mathf.Deg2Rad; Seg(bu.X + Mathf.Cos(rr) * R, bu.Y + Mathf.Sin(rr) * R, a + 90f, 0.62f, 0.09f, new Color(1f, 0.55f + 0.3f * pulse, 0.9f, 0.5f + 0.4f * k)); }
+                    for (int j = 0; j < 6; j++) Seg(bu.X, bu.Y, j * 30f, R * 2f - 0.2f, 0.5f, new Color(0.9f, 0.4f, 0.8f, 0.05f + 0.15f * k));
+                }
+                else
+                {
+                    float a = 1f - (Time.time - bu.FiredAt) / 0.3f;
+                    for (int j = 0; j < 8; j++) Seg(bu.X, bu.Y, j * 22.5f, R * 2f, 0.6f, new Color(1f, 0.95f, 1f, 0.8f * Mathf.Clamp01(a)));
+                }
             }
             if (f.Doing == "laser" && BrainBoss.Winding(f) && Player.Current != null)
             {

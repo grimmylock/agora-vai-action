@@ -68,6 +68,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "visormoves") { VisorMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
+    if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
@@ -1858,6 +1859,39 @@ static class Program {
   // raises the tier, humans' loot pristine
   // Boss 2 (Yan, 2026-11-03): the brain in the vat - wind-ups with its eyes shut, orbs stopped by cover, pulses that wear cover down
   // (boxes 3, tables 6, cabinets 9, 3 a pulse), rip (your cover hurled at you), a sweeping laser, no death at 0 - still, rise, the eye, gone
+  // dump of the vat brain's new moves for Tools/render/brain_moves.py: each move run by the real code against a player who stands still (or strafes for "strafe"), one frame per 0.05 s
+  static void BrainMoves(string outPath) {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000);
+    MacroState.Current.StoryFlags.Remove("f:" + BrainBoss.Escaped);
+    var f = BrainBoss.Spawn(px + 4, py); Rt.SetOffset(f.Unit, 0f, 0f); BrainBoss.Tick(0.02f);
+    var sb = new System.Text.StringBuilder("{\"vat\":[" + BrainBoss.Center(f).x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "," + BrainBoss.Center(f).y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "],\"moves\":{");
+    string F(float v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    bool firstMove = true;
+    foreach (var kind in new[] { "spiral", "close", "orbit", "shatter", "scan" }) {
+      foreach (int phase in new[] { 1, 3 }) {
+        if ((kind == "spiral" || kind == "orbit") == false && phase == 1 && kind != "close" && kind != "shatter") continue;
+        if (kind == "scan" && phase == 1) continue;
+        f.Phase = phase; Body.Reset(); BrainBoss.Orbs.Clear(); BrainBoss.Throws.Clear(); BrainBoss.Cones.Clear(); BrainBoss.Bursts.Clear(); f.Moves.Clear(); f.ScanAt = -1f; f.PullUntil = -1f; p.HealPermanent(100000);
+        for (int y = py - 7; y <= py + 7; y++) for (int x = px - 7; x <= px + 9; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type != TileType.Solid && t.Type != TileType.Door) TerrainMap.SetTileType(x, y, TileType.Empty, ""); }
+        if (kind == "shatter") { TerrainMap.SetTileType(px + 1, py, TileType.ScatterCover, "crate"); TerrainMap.SetTileType(px - 2, py + 1, TileType.ScatterCover, "labtable"); }
+        f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; BrainBoss.Tick(0.02f); f.Moves.RemoveAll(m => m.Kind != kind); f.Bag.Clear(); if (kind != "scan") f.ScanAt = -1f; float t0 = UnityEngine.Time.time; var frames = new List<string>();
+        int n = kind == "scan" ? 160 : kind == "spiral" ? 120 : 110; int hp0 = p.Hp;
+        for (int i = 0; i < n * 2.5f; i++) {
+          BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; f.Next = UnityEngine.Time.time + 999f; if (f.Moves.Count == 0 && f.Bag.Count > 0) f.Bag.Clear();
+          if (i % 3 != 0) continue;
+          var (ax, ay) = Ballistics.Pos(p);
+          var orbs = string.Join(",", BrainBoss.Orbs.Select(o => $"[{F(o.X)},{F(o.Y)},{(o.Kind == "shard" ? 3 : o.Hold > 0f ? 4 : 0)}]"));
+          var cones = string.Join(",", BrainBoss.Cones.Select(c => $"[{F(c.Angle)},{F(c.Length)}]"));
+          var bursts = string.Join(",", BrainBoss.Bursts.Select(b => $"[{F(b.X)},{F(b.Y)},{(b.FiredAt >= 0f ? 1 : 0)},{F(UnityEngine.Mathf.Clamp01(1f - (b.At - UnityEngine.Time.time) / BrainBoss.BurstDelay))}]"));
+          var thr = string.Join(",", BrainBoss.Throws.Select(q => $"[{F(q.X)},{F(q.Y)}]"));
+          frames.Add($"{{\"p\":[{F(ax)},{F(ay)}],\"hp\":{p.Hp},\"orbs\":[{orbs}],\"cones\":[{cones}],\"bursts\":[{bursts}],\"throws\":[{thr}]}}");
+        }
+        if (!firstMove) sb.Append(","); firstMove = false;
+        sb.Append($"\"{kind}_{phase}\":{{\"frames\":[{string.Join(",", frames)}],\"dt\":{F(0.06f)}}}");
+      }
+    }
+    sb.Append("}}"); System.IO.File.WriteAllText(outPath, sb.ToString()); Console.WriteLine("brainmoves -> " + outPath);
+  }
   static void BrainChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f;
     Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); MacroState.Current.StoryFlags.Remove("f:" + BrainBoss.Escaped);
@@ -1919,6 +1953,57 @@ static class Program {
     TerrainMap.SetTileType(px + 1, py, TileType.HardCover, "cabinet");
     Tick((int)(BrainBoss.LaserFor / 0.02f) + 5);
     Check(p.Hp < hp && BrainBoss.Beams.Count == 0, $"Boss 2: it sweeps over you even behind cover ({hp} -> {p.Hp})");
+    // 2026-12-02: the new moves (spiral, closing ring, orbit and release, cover shatter, the eye scan)
+    {
+      void Reset2() { BrainBoss.Orbs.Clear(); BrainBoss.Throws.Clear(); BrainBoss.Beams.Clear(); BrainBoss.Cones.Clear(); BrainBoss.Bursts.Clear(); f.Moves.Clear(); f.PullUntil = -1f; f.ScanAt = -1f; f.Next = UnityEngine.Time.time + 999f; p.HealPermanent(100000); Rt.SetOffset(p, 0f, 0f); }
+      void Go(string kind) { Reset2(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; Tick(1); f.Moves.RemoveAll(m => m.Kind != kind); f.Bag.Clear(); f.ScanAt = -1f; UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; }
+      var kinds = new HashSet<string>(); f.Phase = 3; Reset2(); f.Bag.Clear(); f.Next = 0f; Tick(1); foreach (var m in f.Moves) kinds.Add(m.Kind); foreach (var k in f.Bag) kinds.Add(k);
+      Check(new[] { "spiral", "close", "orbit", "shatter", "scan", "laser", "pull", "ring", "aimed", "rip" }.All(kinds.Contains), $"Boss 2: all ten moves are in the bag at the last crack ({string.Join(",", kinds)})");
+      f.Phase = 0; Reset2(); f.Bag.Clear(); f.Next = 0f; Tick(1); kinds.Clear(); foreach (var m in f.Moves) kinds.Add(m.Kind); foreach (var k in f.Bag) kinds.Add(k);
+      Check(kinds.Contains("spiral") && !kinds.Contains("close") && !kinds.Contains("orbit") && !kinds.Contains("scan") && !kinds.Contains("shatter") && !kinds.Contains("laser"), $"Boss 2: from the start it has ring, aimed, rip and the spiral ({string.Join(",", kinds)})");
+      f.Phase = 3;
+      var (qx, qy) = Ballistics.Pos(p);
+      // the spiral: an arm turning 11 degrees a shot, two arms at the last crack, opposite each other
+      Go("spiral");
+      Check(f.Doing == "spiral" && BrainBoss.Orbs.Count == 2 && BrainBoss.Orbs[0].Dx * BrainBoss.Orbs[1].Dx + BrainBoss.Orbs[0].Dy * BrainBoss.Orbs[1].Dy < -0.99f, "Boss 2: the spiral fires two opposite arms at the last crack");
+      var first = BrainBoss.Orbs[0]; float a1 = UnityEngine.Mathf.Atan2(first.Dy, first.Dx) * UnityEngine.Mathf.Rad2Deg; Tick(10);
+      Check(BrainBoss.Orbs.Count >= 6 && BrainBoss.Orbs.Any(o => UnityEngine.Mathf.Abs(UnityEngine.Mathf.DeltaAngle(a1, UnityEngine.Mathf.Atan2(o.Dy, o.Dx) * UnityEngine.Mathf.Rad2Deg)) is > 9f and < 40f), $"Boss 2: and keeps turning, one orb every 0.09 s ({BrainBoss.Orbs.Count})");
+      // the closing ring: hangs round you 0.9 s with a gap, then closes
+      Go("close"); var ring = BrainBoss.Orbs.ToList(); var angs = ring.Select(o => UnityEngine.Mathf.Atan2(o.Y - qy, o.X - qx) * UnityEngine.Mathf.Rad2Deg).OrderBy(x => x).ToList(); float gapMax = 0f; for (int i = 0; i < angs.Count; i++) gapMax = UnityEngine.Mathf.Max(gapMax, i == 0 ? angs[0] + 360f - angs[angs.Count - 1] : angs[i] - angs[i - 1]);
+      Check(ring.Count >= 12 && ring.Count <= 20 && ring.All(o => o.Hold > 0f && (qx - o.X) * o.Dx + (qy - o.Y) * o.Dy > 0f) && gapMax >= 30f, $"Boss 2: a ring of {ring.Count} orbs hangs round you with a gap of {gapMax:0} degrees");
+      Tick(30); Check(ring.All(o => o.Hold > 0f && o.Speed == 0f), "Boss 2: the ring only hangs at first"); Tick(25);
+      Check(ring.Any(o => o.Hold == 0f && o.Speed > 0f), "Boss 2: then it closes in");
+      // orbit and release: 14 orbs circle the vat, then each goes at where you are the moment it lets go
+      Go("orbit"); var orbit = BrainBoss.Orbs.ToList(); float ang0 = orbit[0].A; hp = p.Hp; Tick(20);
+      Check(orbit.Count == 14 && orbit.All(o => o.Hold > 0f && o.R > 0f) && UnityEngine.Mathf.Abs(UnityEngine.Mathf.DeltaAngle(ang0, orbit[0].A)) > 30f && p.Hp == hp, $"Boss 2: {orbit.Count} orbs circle the vat and hurt nobody while they do");
+      Tick(80); var out1 = orbit.FirstOrDefault(o => o.Hold == 0f && BrainBoss.Orbs.Contains(o));
+      Check(out1 != null && out1.Dx * (qx - out1.X) + out1.Dy * (qy - out1.Y) > 0.9f * UnityEngine.Mathf.Sqrt((qx - out1.X) * (qx - out1.X) + (qy - out1.Y) * (qy - out1.Y)), "Boss 2: a released orb flies at where you stand");
+      Tick(250); Check(p.Hp < hp, $"Boss 2: standing still, they find you ({hp} -> {p.Hp})");
+      // the cover shatter: the crate beside you is torn up and bursts into a fan of shards
+      Reset2(); for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 8; x++) { var t0 = TerrainMap.GetTile(x, y); if (t0 != null && BrainBoss.CoverHp(t0.Look) > 0) TerrainMap.SetTileType(x, y, TileType.Empty, ""); }
+      TerrainMap.SetTileType(px + 1, py, TileType.ScatterCover, "crate"); Go("shatter");
+      Check(BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Burst && TerrainMap.GetTile(px + 1, py).Look != "crate", "Boss 2: shatter tears the crate off the floor");
+      hp = p.Hp; Tick(40); int shards = BrainBoss.Orbs.Count(o => o.Kind == "shard");
+      Check(BrainBoss.Throws.Count == 0 && shards >= 4, $"Boss 2: it bursts into shards ({shards} still flying)"); Tick(60);
+      Check(p.Hp < hp, $"Boss 2: the shards hurt ({hp} -> {p.Hp})");
+      Reset2(); for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 8; x++) { var tt = TerrainMap.GetTile(x, y); if (tt != null && BrainBoss.CoverHp(tt.Look) > 0) TerrainMap.SetTileType(x, y, TileType.Empty, ""); }
+      Go("shatter"); Check(BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Burst && BrainBoss.Throws[0].Look == "papers", "Boss 2: with no cover left a heap of papers is torn up instead"); Tick(40);
+      Check(BrainBoss.Orbs.Count(o => o.Kind == "shard") >= 4, "Boss 2: and bursts the same way");
+      // the eye scan: the eye opens (art row 10), the cone sweeps, whoever stays in it is marked and the spot goes off a second after
+      Reset2(); f.Bag.Clear(); f.Bag.Add("scan"); f.Next = 0f; Tick(1);
+      Check(f.Doing == "scan" && BrainBoss.Scanning(f) && BrainBoss.ArtRow == 10, "Boss 2: the scan opens the giant eye first");
+      UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; hp = p.Hp;
+      Check(BrainBoss.Cones.Count == 2, $"Boss 2: then two cones sweep at the last crack ({BrainBoss.Cones.Count})");
+      Tick(200); Check(BrainBoss.Bursts.Count > 0 || p.Hp < hp, "Boss 2: caught in the cone, the spot is marked"); Tick(200);
+      Check(p.Hp < hp && BrainBoss.Cones.Count == 0, $"Boss 2: staying put, it goes off under you ({hp} -> {p.Hp})");
+      Reset2(); var (bcx, bcy) = BrainBoss.Center(f); hp = p.Hp; var cone = new BrainBoss.Cone { Angle = UnityEngine.Mathf.Atan2(qy - bcy, qx - bcx) * UnityEngine.Mathf.Rad2Deg, Until = UnityEngine.Time.time + 99f }; BrainBoss.Cones.Add(cone); Tick(2);
+      Check(cone.Seen.ContainsKey(p), "Boss 2: a player in the cone is marked");
+      cone.Angle += 90f; Tick(2); Check(BrainBoss.Bursts.Count == 1 && !cone.Seen.ContainsKey(p), "Boss 2: the cone leaves and the spot is set to go off");
+      p.X += 6; Tick(80); Check(p.Hp == hp && BrainBoss.Bursts.Count == 0, "Boss 2: you walked off the spot and it goes off on nothing"); p.X -= 6;
+      Reset2(); BrainBoss.Bursts.Add(new BrainBoss.Burst { X = qx, Y = qy, At = UnityEngine.Time.time + 0.2f }); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 10f; hp = p.Hp; Tick(30);
+      Check(p.Hp == hp, "Boss 2: diving through the burst, it does not touch you"); Rt.Of(p).DiveUntil = -1f;
+      Reset2(); f.Phase = 3;
+    }
     // the end
     b.Hp = 0; Boss.OnDamaged(b);
     Check(b.IsAlive() && f.Drained && f.Stage == "still" && BrainBoss.ArtRow == 8, "Boss 2: at 0 it doesn't die - it slumps, still");
