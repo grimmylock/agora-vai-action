@@ -103,8 +103,28 @@ namespace GameCore
             string st = HumanState(u); string set = swing ? "swing" : st == "crouch" ? "stand" : st; float hq = st == "crouch" ? height / CrouchScale : height;
             return GameData.HitProfiles.HumanRunsAt(suit, set, hq);
         }
-        public static bool HumanOutlineHit(ICombatant u, string suit, float h, float dx, float dy, float side, float pad)
+        /// <summary>2026-12-02 (Yan: "yes do the screen-space hit rule", after the shotgun's pellets "just fly through his sprite"): the picture is 2D in a 3/4 view, so a round that passes a body a little in front of or behind its feet, at a height, is DRAWN
+        /// lifted by that height and so crosses the sprite while the ground-plane test (lateral offset only) says it missed. For the player's rounds a second test: the round's screen position (its ground offset from the body, lifted by its height)
+        /// is looked up in the sprite's own silhouette: the row of the picture it is drawn over is `height - (offset toward the camera)`, and if that row's extent holds its sideways offset it hit, as long as it passed within ScreenDepth tiles of the
+        /// body's footing. The old test still decides first; this only adds the hits the eye sees.</summary>
+        public const float ScreenDepth = 0.9f;
+        static bool ScreenOffsets(float h, float dx, float dy, float side, out float ox, out float rowHeight)
         {
+            ox = -side * dy; float oy = side * dx;                          // where the round's line passes the body's centre on the ground (x right, y toward the camera)
+            rowHeight = h * BodyTiles - oy;                                   // the picture row it is drawn over
+            return System.Math.Abs(oy) <= ScreenDepth && rowHeight >= 0f;
+        }
+        public static bool HumanOutlineHit(ICombatant u, string suit, float h, float dx, float dy, float side, float pad, bool screen = false)
+        {
+            if (screen && HumanOutlineHit(u, suit, h, dx, dy, side, pad, false)) return true;
+            if (screen)
+            {
+                if (!ScreenOffsets(h, dx, dy, side, out float sox, out float srow)) return false;
+                var sr = HumanRuns(u, suit, srow, false); if (sr == null) return false;
+                for (int i = 0; i + 1 < sr.Length; i += 2) if (sox >= sr[i] - pad && sox <= sr[i + 1] + pad) return true;
+                return false;
+            }
+
             float height = h * BodyTiles; var runs = HumanRuns(u, suit, height, false); var sw = Melee.Swinging(u) ? HumanRuns(u, suit, height, true) : null; if (runs == null && sw == null) return false;
             float adx = System.Math.Abs(dx);
             for (int pass = 0; pass < 2; pass++)
@@ -122,8 +142,17 @@ namespace GameCore
         /// <summary>Is the body drawn mirrored (the outline mirrors with it)?</summary>
         public static bool OutlineFlipped(ICombatant u) => u is HumanEnemy hb ? BossArt.Flip(hb) : u is Mutant m && UnitSprites.Flipped(m);
         /// <summary>Does a round along (dx, dy) at height h (a share of a standing human) passing `side` off the unit's centre go through its outline? Each run of the picture's row covers the stretch of ground its x-extent projects to across the round's line (x * dy) and the body's own depth (|dx| times half the run, capped).</summary>
-        public static bool OutlineHit(ICombatant u, string key, float h, float dx, float dy, float side, float pad, out string part)
+        public static bool OutlineHit(ICombatant u, string key, float h, float dx, float dy, float side, float pad, out string part, bool screen = false)
         {
+            if (screen)
+            {
+                if (OutlineHit(u, key, h, dx, dy, side, pad, out part, false)) return true;
+                part = "Body";
+                if (!ScreenOffsets(h, dx, dy, side, out float sox, out float srow)) return false;
+                var sr = GameData.HitProfiles.RunsAt(key, srow); if (sr == null) return false; bool fl = OutlineFlipped(u);
+                for (int i = 0; i + 1 < sr.Length; i += 2) { float a = fl ? -sr[i + 1] : sr[i], b = fl ? -sr[i] : sr[i + 1]; if (sox >= a - pad && sox <= b + pad) return true; }
+                return false;
+            }
             part = "Body"; var runs = GameData.HitProfiles.RunsAt(key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
             if (key == "boss:orderly" && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
             bool flip = OutlineFlipped(u); float cap = System.Math.Min(GameData.HitProfiles.DepthCap(key), 0.9f), adx = System.Math.Abs(dx);
@@ -222,13 +251,13 @@ namespace GameCore
                 if (HumanSuit(u) is string suit)                                                // 2026-11-23: a human: hit on the outline of his suit in the pose he is in; head, torso, arm, legs as before
                 {
                     string hpart = HumanPart(u, h); if (hpart == null) continue;
-                    if (!HumanOutlineHit(u, suit, h, dx, dy, side, shooter is Player ? (pad < 0f ? PlayerHitPad : pad) : 0f)) continue;
+                    if (!HumanOutlineHit(u, suit, h, dx, dy, side, shooter is Player ? (pad < 0f ? PlayerHitPad : pad) : 0f, shooter is Player)) continue;
                     if (hpart == "Torso" && System.Math.Abs(side) > ArmFrom) hpart = "Arm";
                     best = u; bestT = t; bestPart = hpart; bestSide = side; continue;
                 }
                 if (OutlineKey(u) is string okey)                                              // a mutant or a creature boss: hit on its drawn outline
                 {
-                    if (!OutlineHit(u, okey, h, dx, dy, side, shooter is Player ? (pad < 0f ? PlayerHitPad : pad) : 0f, out string opart)) continue;
+                    if (!OutlineHit(u, okey, h, dx, dy, side, shooter is Player ? (pad < 0f ? PlayerHitPad : pad) : 0f, out string opart, shooter is Player)) continue;
                     best = u; bestT = t; bestPart = opart; bestSide = side; continue;
                 }
                 float half = HalfWidth(u, h, dx, dy, out string part, out float hcx); side += hcx * dy;                              // a shape off to one side of the unit's centre

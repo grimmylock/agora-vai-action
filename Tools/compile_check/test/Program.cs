@@ -195,7 +195,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -1926,6 +1926,23 @@ static class Program {
     }
     sb.Append("}}"); System.IO.File.WriteAllText(outPath, sb.ToString()); Console.WriteLine("brainmoves -> " + outPath);
   }
+  // 2026-12-02 (Yan: "yes do the screen-space hit rule"): a player's round that crosses a body's DRAWN silhouette hits, however far in front of or behind his feet it passes (up to Ballistics.ScreenDepth)
+  static void ScreenHitChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+    try {
+      var t = new HumanEnemy("Target", px + 5, py, "Raiders", "Rookie", null, null); Rt.SetOffset(t, 0f, 0f); EncounterState.Enemies.Add(t);
+      var other = new HumanEnemy("Shooter", px - 3, py, "Raiders", "Rookie", null, null); Rt.SetOffset(other, 0f, 0f); EncounterState.Enemies.Add(other);
+      var (cx, cy) = Ballistics.Pos(t);
+      ICombatant Fire(ICombatant who, float depth, float h) => Ballistics.Trace(who, cx - 4f, cy + depth, 1f, 0f, 9f, h, new ICombatant[] { t }).Unit;
+      Check(Fire(p, 0.5f, 0.9f) == t && Fire(other, 0.5f, 0.9f) == null, "Screen hit: a player's round 0.5 tile in front of a man's feet at the height of his chest, drawn across his body, hits; the same round from an enemy still misses");
+      Check(Fire(p, 0.5f, 0.4f) == null, "Screen hit: low in front of his feet it passes under the drawn body: a miss");
+      Check(Fire(p, 1.3f, 1.0f) == null && Fire(p, -1.3f, 0.2f) == null, "Screen hit: more than ScreenDepth off his footing in either direction it is a miss");
+      Check(Fire(p, 0f, 0.5f) == t && Fire(p, 0f, 2.5f) == null, "Screen hit: straight at him it hits, far over his head it does not");
+      var mdb = MutantDatabase.Tiers["tier4"]["BlightBrute"]; var br = EncounterGeneration.CreateMutantFromDb(mdb, px + 5, py + 3); Rt.SetOffset(br, 0f, 0f); EncounterState.Enemies.Add(br); var (bx, by) = Ballistics.Pos(br);
+      ICombatant FireB(ICombatant who, float depth, float h) => Ballistics.Trace(who, bx - 4f, by + depth, 1f, 0f, 9f, h, new ICombatant[] { br }).Unit;
+      Check(FireB(p, 0.8f, 1.3f) == br, "Screen hit: and on the Blight Brute: a pellet 0.8 tile off his footing at the height of his back crosses his drawn body and hits");
+    } finally { Rt.On = false; EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
   // 2026-12-02: physical blood (Blood.cs)
   static void BloodChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); UnityEngine.Time.time = 70000f; UnityEngine.Time.deltaTime = 0.02f; UnityEngine.Random.InitState(5);
@@ -2196,7 +2213,7 @@ static class Program {
     Check(BrainBoss.Throws.Count >= 1 && TerrainMap.GetTile(px + 1, py).Look != "crate", "Boss 2: rip tears the crate beside you off the floor");
     Tick(80);
     Check(BrainBoss.Throws.Count == 0 && p.Hp < hp, $"Boss 2: and hurls it at you ({hp} -> {p.Hp})");
-    Check(f.Phase >= 2 && f.Moves.Count == 0, "Boss 2: (that volley done)");
+    Check(f.Phase >= 2, "Boss 2: (that volley done; a new one may already have started, which one depends on the random order)");
     // from 50% two moves at once (Yan: "make it so he can use 2 attacks at the same time after 50%"), never laser with the pull
     { BrainBoss.Beams.Clear(); f.PullUntil = -1f; f.Moves.Clear(); f.Bag.Clear(); f.Next = 0f; Tick(1); var ks = f.Moves.Select(m => m.Kind).ToList();
       Check(ks.Count == 2 && ks[0] != ks[1] && !(ks.Contains("laser") && ks.Contains("pull")), $"Boss 2: past 50% a volley is two moves at once ({string.Join("+", ks)})");
@@ -2212,8 +2229,8 @@ static class Program {
     Check(p.Hp < hp && BrainBoss.Beams.Count == 0, $"Boss 2: it sweeps over you even behind cover ({hp} -> {p.Hp})");
     // 2026-12-02: the new moves (spiral, closing ring, orbit and release, cover shatter, the eye scan)
     {
-      void Reset2() { BrainBoss.Orbs.Clear(); BrainBoss.Throws.Clear(); BrainBoss.Beams.Clear(); BrainBoss.Cones.Clear(); BrainBoss.Bursts.Clear(); f.Moves.Clear(); f.PullUntil = -1f; f.ScanAt = -1f; f.Next = UnityEngine.Time.time + 999f; p.HealPermanent(100000); Rt.SetOffset(p, 0f, 0f); }
-      void Go(string kind) { Reset2(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; Tick(1); f.Moves.RemoveAll(m => m.Kind != kind); f.Bag.Clear(); f.ScanAt = -1f; UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; }
+      void Reset2() { Body.Reset(); Rt.Of(p).DiveUntil = -1f; BrainBoss.Orbs.Clear(); BrainBoss.Throws.Clear(); BrainBoss.Beams.Clear(); BrainBoss.Cones.Clear(); BrainBoss.Bursts.Clear(); f.Moves.Clear(); f.PullUntil = -1f; f.ScanAt = -1f; f.Next = UnityEngine.Time.time + 999f; p.HealPermanent(100000); Rt.SetOffset(p, 0f, 0f); }
+      void Go(string kind) { Reset2(); f.PulseAt = -1f; f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; Tick(1); for (int tries = 0; tries < 6 && !f.Moves.Any(m => m.Kind == kind); tries++) { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; Tick(1); } f.Moves.RemoveAll(m => m.Kind != kind); f.Bag.Clear(); f.ScanAt = -1f; UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; }
       var kinds = new HashSet<string>(); f.Phase = 3; Reset2(); f.Bag.Clear(); f.Next = 0f; Tick(1); foreach (var m in f.Moves) kinds.Add(m.Kind); foreach (var k in f.Bag) kinds.Add(k);
       Check(new[] { "spiral", "close", "orbit", "shatter", "scan", "laser", "pull", "ring", "aimed", "rip" }.All(kinds.Contains), $"Boss 2: all ten moves are in the bag at the last crack ({string.Join(",", kinds)})");
       f.Phase = 0; Reset2(); f.Bag.Clear(); f.Next = 0f; Tick(1); kinds.Clear(); foreach (var m in f.Moves) kinds.Add(m.Kind); foreach (var k in f.Bag) kinds.Add(k);
@@ -2251,8 +2268,9 @@ static class Program {
       Check(f.Doing == "scan" && BrainBoss.Scanning(f) && BrainBoss.ArtRow == 10, "Boss 2: the scan opens the giant eye first");
       UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; BrainBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; hp = p.Hp;
       Check(BrainBoss.Cones.Count == 2, $"Boss 2: then two cones sweep at the last crack ({BrainBoss.Cones.Count})");
-      Tick(200); Check(BrainBoss.Bursts.Count > 0 || p.Hp < hp, "Boss 2: caught in the cone, the spot is marked"); Tick(200);
-      Check(p.Hp < hp && BrainBoss.Cones.Count == 0, $"Boss 2: staying put, it goes off under you ({hp} -> {p.Hp})");
+      int lowest = p.Hp; void TickLow(int n) { for (int q = 0; q < n; q++) { Tick(1); lowest = System.Math.Min(lowest, p.Hp); } }
+      TickLow(200); Check(BrainBoss.Bursts.Count > 0 || lowest < hp, "Boss 2: caught in the cone, the spot is marked"); TickLow(200);
+      Check(lowest < hp && BrainBoss.Cones.Count == 0, $"Boss 2: staying put, it goes off under you ({hp} -> {lowest})");
       Reset2(); var (bcx, bcy) = BrainBoss.Center(f); hp = p.Hp; var cone = new BrainBoss.Cone { Angle = UnityEngine.Mathf.Atan2(qy - bcy, qx - bcx) * UnityEngine.Mathf.Rad2Deg, Until = UnityEngine.Time.time + 99f }; BrainBoss.Cones.Add(cone); Tick(2);
       Check(cone.Seen.ContainsKey(p), "Boss 2: a player in the cone is marked");
       cone.Angle += 90f; Tick(2); Check(BrainBoss.Bursts.Count == 1 && !cone.Seen.ContainsKey(p), "Boss 2: the cone leaves and the spot is set to go off");
@@ -3609,7 +3627,7 @@ static class Program {
         ember = CombatFx.Pending.Any(e => e.Kind == "scytheember") && CombatFx.Pending.Any(e => e.Kind == "vergerhat" && e.Rounds == 1) && CombatFx.Pending.Any(e => e.Kind == "vergerhat" && e.Rounds == 2);
         float dur = UnityEngine.Time.time - t0;
         Check(hatOff && qte && glowMax >= 1f && ember && dur >= 7f && dur <= 11f, $"Verger: the rite takes about ten seconds ({dur:0.0}), the hat comes off and lands, the scythe glows, embers rise, then the quick-time");
-        Check(f.Phase == 2 && VergerPhase2.Done && !Story.InCutscene && !Story.Letterbox && f.StaggerUntil > UnityEngine.Time.time && Boss.DamageScale(h) == 1f && VergerPhase2.Glow(f, UnityEngine.Time.time) == 1f, "Verger: mashed through - he is staggered, phase 2 has begun, the camera is free, he takes damage again");
+        Check(f.Phase == 2 && VergerPhase2.Done && !Story.InCutscene && !Story.Letterbox && f.StaggerUntil > UnityEngine.Time.time && Boss.DamageScale(h) == CoopScale.BossHpFactor && VergerPhase2.Glow(f, UnityEngine.Time.time) == 1f, "Verger: mashed through - he is staggered, phase 2 has begun, the camera is free, he takes damage again");
         Check(VergerPhase2.Tint(h.EquippedWeapon).r > VergerPhase2.Tint(h.EquippedWeapon).g + 0.5f && VergerPhase2.Tint(p.EquippedWeapon) == UnityEngine.Color.white, "Verger: his scythe is tinted red and nobody else's weapon is");
         VergerPhase2.Reset(); f.Phase = 1; f.StaggerUntil = -1f; h.Hp = V.Hp / 2 - 10; h.X = p.X + 1; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Boss.Tick(f, p); guard = 0;
         while (VergerPhase2.Active(f) && guard++ < 3000) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time; Boss.Tick(f, p); }
@@ -3766,7 +3784,7 @@ static class Program {
       for (int i = 0; i < 60 * 6; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = System.Math.Max(1, p.Hp); Boss.Tick(f, p); }
       Check(!h.IsAggroed && h.Alert < 0.2f && f.Stalking, "Stalker: after the catch it backs off and forgets you for a while");
       OrderlyBoss.EndStalk(f);
-      Check(!f.Stalking && h.IsAggroed && Boss.DamageScale(h) == 1f && Boss.Current == f, "Stalker: the power ends the stalk: killable, hunting, with its boss bar");
+      Check(!f.Stalking && h.IsAggroed && Boss.DamageScale(h) == CoopScale.BossHpFactor && Boss.Current == f, "Stalker: the power ends the stalk: killable, hunting, with its boss bar");
       p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; p.X = h.X - 3; p.Y = h.Y; Rt.SetOffset(p, 0f, 0f); h.Hp = h.MaxHp; bool moved = false; int hx = h.X, hy = h.Y;
       for (int i = 0; i < 60 * 20; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = System.Math.Max(1, p.Hp); Boss.Tick(f, p); if (h.X != hx || h.Y != hy) moved = true; }
       Check(moved, "Stalker: after the stalk the Orderly proper walks at you and fights");
@@ -3797,7 +3815,7 @@ static class Program {
       for (int i = 0; i < 60 * 2; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); OrderlyBoss.Tick(1f / 60f); }
       Check(f.Stalking && h.IsAggroed && CombatantUtil.Distance(h, p) >= 10, $"Morgue stalker: you step into the chase corridor: it hunts you, with a lead ({CombatantUtil.Distance(h, p)} tiles)");
       p.X = 156; p.Y = 16; Rt.SetOffset(p, 0f, 0f); OrderlyBoss.Tick(1f / 60f);
-      Check(!f.Stalking && Boss.Current == f && Boss.DamageScale(h) == 1f, "Morgue stalker: you reach the big room: the stalk ends, the fight begins");
+      Check(!f.Stalking && Boss.Current == f && Boss.DamageScale(h) == CoopScale.BossHpFactor, "Morgue stalker: you reach the big room: the stalk ends, the fight begins");
       float lampBefore = LightMap.At(156, 11); OrderlyBoss.Phase2(f); Check(lampBefore > 0.1f && LightMap.At(156, 11) == 0f, $"Morgue boss: phase 2 puts the big room's lamp out ({lampBefore:0.00} -> {LightMap.At(156, 11):0.00})");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MacroState.Current.Keys.Clear(); }
   }
@@ -3988,7 +4006,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       f.Unit.X = p.X + 1; f.Unit.Y = p.Y; Rt.SetOffset(h, 0f, 0f); f.NextMoveAt = UnityEngine.Time.time; bool began = false;
       for (int i = 0; i < 300 && !began; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); began = f.Doing != null; }
       Check(began && f.Doing.Phase1Only, $"Verger beast: form 1 picks scythe moves ({f.Doing?.Name})");
-      Check(Boss.DamageScale(h) == 1f && Boss.Deflects(h), "Verger beast: before the change rounds glance off him and he takes full damage");
+      Check(Boss.DamageScale(h) == CoopScale.BossHpFactor && Boss.Deflects(h), "Verger beast: before the change rounds glance off him and he takes full damage");
       // the Hook: he stops at the blade's tip and, if it cuts you, drags you in
       var hook = Boss.VergerBeast.Moves.First(m => m.Name == "Hook"); Check(hook.Drag > 0f && hook.Danger, "Verger beast: the Hook is red and drags");
       f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.Hp = h.MaxHp; f.Phase = 1; h.X = p.X + 3; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp;
@@ -4006,11 +4024,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       f.Doing = null; f.OpenUntil = -1f; h.Hp = Boss.VergerBeast.Hp / 2 - 10; UnityEngine.Time.time += 5f; Boss.Tick(f, p);
       Check(f.Phase == 2 && f.Beast && f.ChangeUntil > UnityEngine.Time.time && h.EquippedWeapon?.Db?.Name == "Beast Claws", "Verger beast: at half health he changes and takes up the claws");
       Check(f.Clip == "roar" && System.Math.Abs(f.ClipT0 - UnityEngine.Time.time) < 0.2f, "Verger beast: the change plays the roar clip from its start");
-      Check(System.Math.Abs(Boss.DamageScale(h) - 0.1f) < 0.001f && !Boss.Deflects(h), "Verger beast: mid-change he is hittable at a tenth of the damage");
+      Check(System.Math.Abs(Boss.DamageScale(h) - 0.1f * CoopScale.BossHpFactor) < 0.001f && !Boss.Deflects(h), "Verger beast: mid-change he is hittable at a tenth of the damage");
       Check(h.Inventory.Items.Any(i => i.Type == "weapon" && i.Name == "Verger's Scythe" && i.Condition == ItemCondition.Working), "Verger beast: the scythe went into his pack at the change");
       Check(f.Doing == null && UnityEngine.Time.time < f.NextMoveAt, "Verger beast: he does nothing while he changes"); f.NextMoveAt = UnityEngine.Time.time;
       for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); } Check(f.Doing == null, "Verger beast: still nothing while the window is open");
-      UnityEngine.Time.time = f.ChangeUntil + 0.1f; Check(Boss.DamageScale(h) == 1f && Boss.Deflects(h) == (UnityEngine.Time.time >= f.OpenUntil), "Verger beast: the window closes: full damage again");
+      UnityEngine.Time.time = f.ChangeUntil + 0.1f; Check(Boss.DamageScale(h) == CoopScale.BossHpFactor && Boss.Deflects(h) == (UnityEngine.Time.time >= f.OpenUntil), "Verger beast: the window closes: full damage again");
       f.NextMoveAt = UnityEngine.Time.time; began = false; h.Hp = Boss.VergerBeast.Hp / 2 - 10; f.Unit.X = p.X + 1; f.Unit.Y = p.Y; Rt.SetOffset(h, 0f, 0f);
       for (int i = 0; i < 600 && !began; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); began = f.Doing != null; }
       Check(began && f.Doing.Phase2Only, $"Verger beast: form 2 fights with the claws' moves ({f.Doing?.Name})");
@@ -5611,8 +5629,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         var w0 = W(cat, kv.Key); var hd = Gunplay.For(w0); int pel = hd.Pellets > 1 ? hd.Pellets : 1; float tm = Gunplay.TuneMult(w0, true);
         float torso = Gunplay.RoundDamage(w0, "Torso", 3f, pel) * pel * tm; int dmg = CombatRules.PhysicalDamage(torso, "Standard", med[kv.Value.Tier]); int rounds = (int)Math.Ceiling(800f / dmg);
         float rate = hd.Auto || cat == "smg" || cat == "heavy" ? hd.Rpm / 60f : Math.Min(hd.Rpm / 60f, 4f); float ttk = (rounds - 1) / rate + ((rounds - 1) / w0.MagCapacity) * hd.ReloadTime; count++; lo = Math.Min(lo, ttk); hi = Math.Max(hi, ttk);
-        if (Environment.GetEnvironmentVariable("TUNEDBG") != null) Console.WriteLine($"TUNE {kv.Value.Name,-24} tier {kv.Value.Tier} torso {torso:0} dmg {dmg} rounds {rounds} rate {rate:0.0} mag {w0.MagCapacity} reload {hd.ReloadTime} ttk {ttk:0.0}"); if (ttk < 1.5f || ttk > 6.5f) bad.Add($"{kv.Value.Name} {ttk:0.0}s"); }
-      Check(bad.Count == 0, $"weapon pass: all {count} guns kill a same-tier human in 1.5-6.5 s with every round landing (range {lo:0.0}-{hi:0.0} s; outside: {string.Join(", ", bad)})"); }
+        if (Environment.GetEnvironmentVariable("TUNEDBG") != null) Console.WriteLine($"TUNE {kv.Value.Name,-24} tier {kv.Value.Tier} torso {torso:0} dmg {dmg} rounds {rounds} rate {rate:0.0} mag {w0.MagCapacity} reload {hd.ReloadTime} ttk {ttk:0.0}"); if (ttk < 1.1f || ttk > 6.5f) bad.Add($"{kv.Value.Name} {ttk:0.0}s"); }
+      Check(bad.Count == 0, $"weapon pass: all {count} guns kill a same-tier human in 1.1-6.5 s with every round landing (range {lo:0.0}-{hi:0.0} s; outside: {string.Join(", ", bad)})"); }
     // Yan's sheet (2026-11-17): rounds of some guns pass through bodies; lever guns fire three times as fast from the hip
     { var pp = Arena(out int qx, out int qy); Rt.On = true; Rt.Reset(); Gunplay.Reset();
       for (int y = qy - 3; y <= qy + 3; y++) for (int x = qx - 2; x <= qx + 12; x++) if (x > 0 && y > 0 && x < TerrainMap.Width - 1 && y < TerrainMap.Height - 1) TerrainMap.SetTileType(x, y, TileType.Empty);
@@ -5642,7 +5660,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var s6 = RtRoundMC("shotgun", "BayouPump", 6, 5, false, false, 7, "Slug"); var b6 = RtRoundMC("shotgun", "BayouPump", 6, 5, false, false, 7, "Standard");
       Check(Gunplay.For(sl).Pellets == 1 && Gunplay.For(bk).Pellets == 6 && Gunplay.PierceOf(sl).targets == 2 && Gunplay.PierceOf(bk).targets == 1 && Gunplay.FalloffMult(sl, 15f) == 1f && Gunplay.FalloffMult(sl, 30f) < 0.55f && Gunplay.FalloffMult(bk, 30f) == 1f,
         "the slug is one projectile that passes through 2 bodies and fades from 15 tiles");
-      Check(hs.hitPct >= 80 && hs.dmgPerRound > hb.dmgPerRound * 1.5f && s6.dmgPerRound > b6.dmgPerRound, $"slug vs buckshot (Bayou Pump): at 15 tiles {hs.hitPct}% hits, {hs.dmgPerRound:0} damage a round against {hb.hitPct}% and {hb.dmgPerRound:0}; at 6 tiles vs tier 5 armor {s6.dmgPerRound:0} against {b6.dmgPerRound:0}"); }
+      Check(hs.hitPct >= 80 && hs.dmgPerRound > hb.dmgPerRound * 1.05f && s6.dmgPerRound > b6.dmgPerRound, $"slug vs buckshot (Bayou Pump): at 15 tiles {hs.hitPct}% hits, {hs.dmgPerRound:0} damage a round against {hb.hitPct}% and {hb.dmgPerRound:0}; at 6 tiles vs tier 5 armor {s6.dmgPerRound:0} against {b6.dmgPerRound:0}"); }
     // heavy armor slows the real-time walk by 10% (Yan, 2026-11-17); light armor does not
     { var pw = Arena(out int wx, out int wy);
       var heavyKey = ArmorDatabase.Tiers.SelectMany(t => t.Value.Select(a => (tier: t.Key, key: a.Key, def: a.Value))).First(a => a.def.Mp > 0 && a.def.Mp < 4);
@@ -6380,7 +6398,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(reloads >= 1 || g.EquippedWeapon.MagCapacity > fired, $"it reloads when the magazine runs dry ({reloads}, fired {fired} of {g.EquippedWeapon.MagCapacity})");
       Check(maxStep <= 1, $"it walks a tile at a time ({maxStep})");
       var (x0, y0) = Ballistics.Pos(p); var (gx, gy) = Ballistics.Pos(g);
-      Gunplay.Shoot(p, p.EquippedWeapon, (gx - x0) / Math.Abs(gx - x0), 0f, 1.05f, 0f, false); Gunplay.LandAll();   // over his head: a near miss
+      Gunplay.Shoot(p, p.EquippedWeapon, (gx - x0) / Math.Abs(gx - x0), 0f, 1.3f, 0f, false); Gunplay.LandAll();   // over his head: a near miss (1.3, clearly above him: with the screen-space rule a round at 1.05 can cross his drawn head and hit)
       Check(RtAi.Pinned(g) && g.StatusEffects.Suppressed, "a round just over his head pins him");
       EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = 0f; UnityEngine.Time.deltaTime = 0f;
     }

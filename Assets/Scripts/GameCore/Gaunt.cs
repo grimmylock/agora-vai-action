@@ -31,7 +31,7 @@ namespace GameCore
         static readonly Dictionary<Mutant, (float until, Player target, float haste)> Driven = new Dictionary<Mutant, (float, Player, float)>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { States.Clear(); Driven.Clear(); Summoned.Clear(); }
+        public static void Reset() { States.Clear(); Driven.Clear(); Summoned.Clear(); _nextSummon = -1f; }
 
         public static bool Is(ICombatant u) => u is Mutant m && !(u is HumanEnemy) && (m.Db?.Name == Name || m.Db?.Name == ElderName);
 
@@ -135,10 +135,14 @@ namespace GameCore
         static readonly List<Mutant> Summoned = new List<Mutant>();
         public const int SummonPer = 2, SummonCap = 4;
         /// <summary>The Elder's call summons two wild Gaunts out of the dark round it (never more than four of its own alive at once); they arrive aggressive and driven at the player it pointed at.</summary>
+        static float _nextSummon = -1f;
+        public const float SummonEvery = 60f;      // 2026-12-02 (Yan: 300 rounds from a Steppe Eagle and never all the little Gaunts dead at once): the Elder's call summons wild Gaunts at most once a minute (of play, not of the game clock: that one runs about four a second)
         static void Summon(Mutant elder, Player target)
         {
+            if (Time.time < _nextSummon) return;
             Summoned.RemoveAll(m => m == null || !m.IsAlive());
             int want = System.Math.Min(SummonPer, SummonCap - Summoned.Count); if (want <= 0) return;
+            _nextSummon = Time.time + SummonEvery;
             var def = GameData.MutantDatabase.Get("tier3", Name); int made = 0;
             for (int r = 3; r <= 9 && made < want; r++)
                 for (int k = 0; k < 24 && made < want; k++)
