@@ -28,7 +28,8 @@ def main(src, out, move="Widow's Harvest"):
         gx, gy, deg, hx, hy, sup, sx, sy, lean, mv, swinging, length = frm[:12]; hdeg = frm[12]
         if flick > 0: deg -= 38.0 * math.sin(flick * math.pi); lean += 7.0 * math.sin(flick * math.pi); gy += 0.8 * math.sin(flick * math.pi)      # HeldPoseMath.ApplyFeint (he faces left here)
         wi = wimg if length > 0.99 else wimg.resize((max(1, round(wimg.width * length)), wimg.height), Image.NEAREST); wi = tint(wi, glow)
-        wl = Image.new("RGBA", (W, W)); paste(wl, wi, (wpn["grip"][0] * length, wpn["grip"][1]), (ub + gx * S, ub + gy * S), deg)
+        flip = len(frm) > 16 and bool(frm[15]) ^ bool(frm[16])        # HeldWeaponView: flipY = Left xor FlipBlade (the sprite is mirrored across its shaft for a boss facing left, and again on the swings that run the other way round)
+        wl = Image.new("RGBA", (W, W)); paste(wl, wi, (wpn["grip"][0] * length, wpn["grip"][1]), (ub + gx * S, ub + gy * S), deg, flip=flip)
         bl = Image.new("RGBA", (W, W)); bl.alpha_composite(body, (ub, ub))
         fz = fist.rotate(hdeg, expand=True, resample=Image.NEAREST); fl = Image.new("RGBA", (W, W)); fl.alpha_composite(fz, (round(ub + hx * S - fz.width / 2), round(ub + hy * S - fz.height / 2)))
         if sup: fl.alpha_composite(other, (round(ub + sx * S - 2 * S), round(ub + sy * S - 1.5 * S)))

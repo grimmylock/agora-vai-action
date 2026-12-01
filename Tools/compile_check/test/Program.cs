@@ -67,6 +67,8 @@ static class Program {
     if (args.Length > 1 && args[0] == "visorstates") { VisorStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "visormoves") { VisorMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
+    if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
+    if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
@@ -1543,6 +1545,29 @@ static class Program {
     sb.Append("]}"); File.WriteAllText(path, sb.ToString()); Console.WriteLine("visor states -> " + path);
   }
 
+  // 2026-12-02: the Verger's moveset in the chat notation (- = 0.25 s between attacks, x = a blow, F = a feint (a held blow), R = a red blow)
+  static void MoveList() {
+    foreach (var m in Boss.Verger.Moves) {
+      var sb = new System.Text.StringBuilder(); int dashes0 = Math.Max(1, (int)Math.Round((m.Wind) / 0.25f)); string tag = m.Phase1Only ? "P1" : m.Phase2Only ? "P2" : "both";
+      for (int i = 0; i < m.Hits; i++) {
+        if (i > 0) sb.Append('-', Math.Max(1, (int)Math.Round(Boss.GapBefore(m, i) / 0.25f)));
+        bool red = Boss.Red(m, i), feint = m.Delays != null && m.Delays[Math.Min(i, m.Delays.Length - 1)] > 0f; sb.Append(red ? 'R' : feint ? 'F' : 'x');
+      }
+      Console.WriteLine($"{m.Name,-16} {tag,-5} wind {m.Wind:0.0}s  hits {m.Hits}  weight {m.Weight}  cd {m.Cooldown:0}s  range {(m.Lunge > 0 ? "<=" + m.Lunge : m.MinDist > 0 ? m.MinDist + "-" + m.MaxDist : "<=" + m.MaxDist)}  counter {(m.NoCounter ? "none" : "yes")}  : {sb}   (open {m.Open * Boss.Verger.OpenScale:0.0}s after)");
+    }
+  }
+  // 2026-12-02: for every Verger pose and both facings, the blade's pose through the strike (a -> b), for Tools/render/blade_edge_check.py (which way does the cutting edge point as it moves?)
+  static void PoseDump(string path) {
+    var g = WeaponArt.GripOf("melee", "VergerScythe"); var sb = new System.Text.StringBuilder("[");
+    for (int pose = 0; pose < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger); pose++) foreach (float aw in new[] { 0f, 180f }) {
+      for (int k = 0; k <= 8; k++) {
+        float t = HeldPoseMath.WindUp + HeldPoseMath.ChopTime * k / 8f; UnityEngine.Time.time = 5000f + t;
+        var fr = HeldPoseMath.Frame("melee", g, aw, 0f, 0f, 0f, t, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, pose, -1f, 99f, 99f, 0f);
+        sb.Append(System.FormattableString.Invariant($"{(sb.Length > 1 ? "," : "")}[{pose},{(aw > 90f ? 1 : 0)},{k},{fr.GunX},{fr.GunY},{fr.GunDeg},{(fr.Left ? 1 : 0)},{(fr.FlipBlade ? 1 : 0)}]"));
+      }
+    }
+    sb.Append("]"); File.WriteAllText(path, sb.ToString()); Console.WriteLine("posedump -> " + path);
+  }
   static void VisorMoves(string path, bool spool = false, bool verger = false, bool king = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); Melee.Now = -1f; Boss.Reset();
@@ -1569,7 +1594,7 @@ static class Program {
         var c = Melee.ChargeOf(v); var (vx, vy) = Ballistics.Pos(v); var (mx, my) = Ballistics.Pos(p);
         float aw = UnityEngine.Mathf.Atan2(-(my - vy), mx - vx) * UnityEngine.Mathf.Rad2Deg;
         var fr = HeldPoseMath.Frame("melee", g, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (spool ? wkey : null), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now));   // (the game passes the weapon's key when the boss has no pose set of his own: Spool's bat is the Heavy style, two hands)
-        sb.Append(System.FormattableString.Invariant($"{(k++ > 0 ? "," : "")}[{fr.GunX},{fr.GunY},{fr.GunDeg},{fr.GripX},{fr.GripY},{(fr.HasSupport ? 1 : 0)},{fr.SupX},{fr.SupY},{fr.Lean},{mi},{(f.Doing != null ? 1 : 0)},{(fr.Length > 0f ? fr.Length : 1f)},{fr.HandDeg},{(now - f.GlintAt < 0.25f ? (f.GlintDanger ? 2 : 1) : 0)},\"{fr.Body}\",{(fr.FlipBlade ? 1 : 0)}]"));
+        sb.Append(System.FormattableString.Invariant($"{(k++ > 0 ? "," : "")}[{fr.GunX},{fr.GunY},{fr.GunDeg},{fr.GripX},{fr.GripY},{(fr.HasSupport ? 1 : 0)},{fr.SupX},{fr.SupY},{fr.Lean},{mi},{(f.Doing != null ? 1 : 0)},{(fr.Length > 0f ? fr.Length : 1f)},{fr.HandDeg},{(now - f.GlintAt < 0.25f ? (f.GlintDanger ? 2 : 1) : 0)},\"{fr.Body}\",{(fr.FlipBlade ? 1 : 0)},{(fr.Left ? 1 : 0)}]"));
       }
       f.Doing = null;
     }

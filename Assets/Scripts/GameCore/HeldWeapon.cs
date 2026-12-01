@@ -260,7 +260,7 @@ namespace GameCore
                 ((-285f, 5f, -1f, -6f), (-130f, -4f, -1f, 8f)),      // 6 backhand: the sweep come back the other way
                 ((-200f, -1f, -10f, 13f), (-240f, 5f, 3f, -14f)),    // 7 impale: the point raised straight up, then driven down through you
                 ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 8 whirl (2026-12-02, Yan: "spin it like a fidget spinner"): the scythe held out in front and spun about the grip, two full turns a strike, one after another in the Whirlwind: he leans into it and the blade is a ring round him
-                ((-215f, -4f, -5f, 15f), (35f, 9f, -2f, -15f)),      // 9 throw (2026-12-02, "throw it like a boomerang"): dragged back over the shoulder, the whole body behind it, then flung out at the full stretch of the arm (the scythe leaves at the end: VergerScythe)
+                ((-40f, -4f, -9f, 15f), (35f, 9f, -2f, -15f)),       // 9 throw (2026-12-02, "throw it like a boomerang"): the scythe held UP over the back shoulder, hand high, the whole body leaning behind it (it first hung down: -215), then flung out at the full stretch of the arm (the scythe leaves at the end: VergerScythe)
                 ((95f, 9f, -3f, -10f), (-70f, 3f, 0f, 8f)),          // 10 catch (2026-12-02): the arm snapped out to meet the scythe coming home, the fist closing on the snath, then the blade flicked up across the body (VergerScythe starts it as the scythe comes in)
             },
         };
