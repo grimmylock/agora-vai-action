@@ -138,7 +138,7 @@ namespace GameCore
         internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 

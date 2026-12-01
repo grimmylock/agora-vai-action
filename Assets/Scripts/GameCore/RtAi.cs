@@ -141,7 +141,7 @@ namespace GameCore
             // ---- walking ----
             if (now >= s.NextStep && !Pinned(h))
             {
-                s.NextStep = now + StepSeconds * (h.StatusEffects.Wound == "Leg" ? 1.7f : 1f) * (husk ? Husk.StepMul : 1f);
+                s.NextStep = now + StepSeconds * (h.StatusEffects.Wound == "Leg" ? 1.7f : 1f) * (husk ? Husk.StepMul * (Husk.Shambles(h) ? Husk.ShamblerStepMul : 1f) : 1f);
                 bool moved = false;
                 int bx = h.X, by = h.Y;
                 if (s.Flee) h.MoveAwayFrom(p);

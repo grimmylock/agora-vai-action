@@ -3267,6 +3267,13 @@ static class Program {
       h.Hp = (int)(V.Hp * 0.74f); f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Waves = 0; Boss.Tick(f, p);
       int husks = EncounterState.Enemies.Count(e => Husk.Is(e) && e.IsAlive()); Check(f.Waves == 1 && husks == 5 && EncounterState.Enemies.OfType<HumanEnemy>().Where(e => Husk.Is(e)).All(e => e.IsAggroed), $"Verger: at 75 % health he calls five husks, aggroed ({husks}, wave {f.Waves})");
       Boss.Tick(f, p); Check(f.Waves == 1 && EncounterState.Enemies.Count(e => Husk.Is(e) && e.IsAlive()) == 5, "Verger: one wave per threshold");
+      { var hs = EncounterState.Enemies.OfType<HumanEnemy>().Where(e => Husk.Is(e)).ToList();
+        Check(hs.Count == 5 && hs.All(e => e.MaxHp == Husk.ShamblerHp && e.Hp == Husk.ShamblerHp && Husk.Shambles(e) && e.EquippedWeapon != null && CombatRules.IsMelee(e.EquippedWeapon)), "Verger: his husks have 500 HP and carry a club, not a gun");
+        EncounterState.Enemies.RemoveAll(e => Husk.Is(e)); int dx2 = px + 9, dy2 = py + 6; for (int yy = dy2 - 2; yy <= dy2 + 2; yy++) for (int xx = dx2 - 3; xx <= dx2 - 1; xx++) TerrainMap.SetTileType(xx, yy, TileType.Empty); TerrainMap.SetTileType(dx2, dy2, TileType.Door); f.Waves = 0; VergerHusks.Call(f);
+        var hs2 = EncounterState.Enemies.OfType<HumanEnemy>().Where(e => Husk.Is(e)).ToList();
+        bool NearDoor(HumanEnemy e) { for (int yy = e.Y - 4; yy <= e.Y + 4; yy++) for (int xx = e.X - 4; xx <= e.X + 4; xx++) { var tt = TerrainMap.GetTile(xx, yy); if (tt != null && tt.Type == TileType.Door) return true; } return false; }
+        Check(hs2.Count > 0 && hs2.All(NearDoor) && hs2.All(e => CombatantUtil.Distance(p, e) >= 8), $"Verger: his husks come in through the doors, not out of thin air ({hs2.Count} placed)");
+        TerrainMap.SetTileType(dx2, dy2, TileType.Solid); EncounterState.Enemies.RemoveAll(e => Husk.Is(e)); f.Waves = 1; }
       h.Hp = (int)(V.Hp * 0.34f); f.Phase = 2; f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; Boss.Tick(f, p); Check(f.Waves == 2, "Verger: a second wave at 35 %");
       EncounterState.Enemies.RemoveAll(e => Husk.Is(e)); h.Hp = V.Hp; f.Waves = 2;
       // pursuit: out of reach, a swing's wind-up walks him in

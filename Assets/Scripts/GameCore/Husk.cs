@@ -15,6 +15,18 @@ namespace GameCore
         public const float StepMul = 1.8f, AimSpread = 3.2f;   // a step takes 1.8x as long; extra spread (NpcAim)
         public static bool Is(ICombatant u) => u is HumanEnemy h && h.FactionName == Faction;
 
+        /// <summary>2026-12-02 (Yan, on the Verger's husks: "way too aggressive and accurate, lower their hp to 500 and make them more zombie like"): the husks a boss calls. 500 HP, no gun (a club, a hatchet or a hammer in the hand: they have to walk up and swing), and half as fast again as any husk.</summary>
+        public const int ShamblerHp = 500; public const float ShamblerStepMul = 1.5f;
+        static readonly HashSet<HumanEnemy> Shamblers = new HashSet<HumanEnemy>();
+        public static bool Shambles(ICombatant u) => u is HumanEnemy h && Shamblers.Contains(h);
+        public static void Shamble(HumanEnemy h)
+        {
+            string[] clubs = { "WoodenBaseballBat", "Hatchet", "Hammer" };
+            if (WeaponDatabase.Categories["melee"].TryGetValue(clubs[UnityEngine.Random.Range(0, clubs.Length)], out var wd)) h.EquipWeaponFromDb(wd);
+            h.MaxHp = ShamblerHp; h.Hp = ShamblerHp; Shamblers.Add(h);
+        }
+        public static void Reset() => Shamblers.Clear();
+
         static readonly string[] Sources = { "Wanderers", "Raiders", "Wanderers" };
 
         /// <summary>One Husk with a tier's kit (the gear any stalker of that tier would carry).</summary>
