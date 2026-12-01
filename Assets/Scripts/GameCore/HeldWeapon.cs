@@ -418,6 +418,11 @@ namespace GameCore
         }
 
         /// <summary>Use: the frame while using an item - the weapon dips, the free glove takes the item. Returns the item's turn.</summary>
+        /// <summary>2026-12-02 (the Verger's feint): the arm flicks as a blow is held: the blade kicks back about 38 degrees and returns, the shoulders rock, the fist dips and comes up (k 0..1 over 0.4 s).</summary>
+        public static void ApplyFeint(ref HeldFrame f, float k)
+        {
+            float s = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI); f.GunDeg += (f.Left ? -1f : 1f) * 38f * s; f.Lean += 7f * s; f.GripY += 0.8f * s;
+        }
         public static float ApplyUse(ref HeldFrame f, string kind, float t)
         {
             var (ux, uy, udeg, lower) = UsePose(kind, t, f.Left);
@@ -1352,6 +1357,7 @@ namespace GameCore
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f);
             var f = At(since);
+            if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {
                 float udeg = HeldPoseMath.ApplyUse(ref f, UseKind, UseT);

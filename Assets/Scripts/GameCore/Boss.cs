@@ -38,6 +38,8 @@ namespace GameCore
             public float MinDist;          // 2026-11-22 (the Orderly's tube lash): a move that only starts at least this far away
             public float MaxDist = 1f;     // how far from you he may start a move that is not a rush (a Howl reaches across the room)
             public float[] Gaps, Mults;    // 2026-11-21 (the Verger's combos): the pause before each following hit, and each hit's own damage multiplier (null = Gap / Mult for all)
+            public float[] Delays;         // 2026-12-02 (the Verger's FEINT, Yan: "the mark slides back late ... it needs to not feel cheap"): per hit, how long the blow is HELD past its planned moment. FeintLead s before that moment the held blow's mark slides back on the counter (amber), a tell sounds and his arm flicks; a parry pressed on the old beat still BLOCKS (the hold is shorter than the parry window), it just is not perfect
+            public bool NoCounter;         // 2026-12-02: no string counter for this move (the Hook and the Scythe Throw: read the animation)
             public bool Advance;           // 2026-12-02 (the Verger's Whirlwind): he keeps walking in during the string even when already within reach (the spinning scythe closes on you)
             public float Cooldown;         // 2026-12-02 (the Verger): seconds before he may pick this move again (the chain spam)
             public float[] Leads;          // 2026-12-02: per hit, how long BEFORE it lands the glint shows (default GlintLead 0.4): a short lead = a snap hit, a long one = an early glint and a late blow (a feint for anyone who parries on sight)
@@ -89,7 +91,7 @@ namespace GameCore
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
             public float GlintAt = -99f; public bool GlintDanger;   // for the view
             public float Started;
-            public int Parries; public float LastParryAt = -99f; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
+            public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
@@ -99,7 +101,7 @@ namespace GameCore
             public float ChangeUntil = -1f; public bool Beast;   // the half-health change: the window it lasts, and whether he is in his second form
             public float OpenUntil = -1f;  // Visor 5: his opening after a move (Yan: "a few in between pauses between his attacks and combos, window of oportunity")   // Visor 4: the glint comes GlintLead before each hit, the same beat for every move   // perfect parries toward the next stagger (they fade after GuardRecovers s)
         }
-        public const float GuardRecovers = 8f, GlintLead = 0.4f;
+        public const float GuardRecovers = 8f, GlintLead = 0.4f, FeintLead = 0.5f, FeintSlide = 0.25f;
         /// <summary>2026-11-21: is hit `i` (0-based) of this move red? A move is red whole (Danger) or hit by hit (RedHits).</summary>
         public static bool Red(Move m, int i) => m.Danger || (m.RedHits != null && m.RedHits[System.Math.Min(i, m.RedHits.Length - 1)]);
         /// <summary>2026-11-23: how high a leaping move has him off the ground right now (tiles): rises to 1.3 tiles and comes down on the player as the blow lands.</summary>
@@ -112,8 +114,9 @@ namespace GameCore
         /// <summary>2026-11-23 (Yan: a rhythm counter over the attacker's head, "2 attacks / mini delay / 2 attacks / mini delay / 1 attack"): every blow still to come in the move he is doing, as seconds from now (the spacing is the real timing) and whether it is a red one.</summary>
         public static void BeatsOf(Fight f, List<Beat> into)
         {
-            into.Clear(); if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone) return;
+            into.Clear(); if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone || f.Doing.NoCounter) return;
             var m = f.Doing; float t = f.StrikeAt - Time.time; int i0 = m.Hits - f.HitsLeft;
+            if (f.FeintDelay > 0f && Time.time - f.FeintAt < FeintSlide) t -= f.FeintDelay * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - f.FeintAt) / FeintSlide));      // a feint: the marks start where they were and SLIDE back to the new time (not a jump)
             for (int i = i0; i < m.Hits; i++) { if (i > i0) t += GapBefore(m, i) * f.MoveSpeed; into.Add(new Beat { In = t, Red = Red(m, i) }); }
         }
         public static float LeadOf(Move m, int i) => m.Leads != null ? m.Leads[System.Math.Min(i, m.Leads.Length - 1)] : GlintLead;      // how long before hit i the glint shows
@@ -216,21 +219,21 @@ namespace GameCore
             new Move { Name = "Reap", Wind = 1.0f, Weight = 1, Mult = 1.0f, MaxDist = 2f, Poses = new[] { 0 }, Open = 1.4f },                                                     // overhead, into the floor in front of him
             new Move { Name = "Sweep", Wind = 0.9f, Hits = 2, Gap = 0.55f, Mult = 0.65f, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6 }, Open = 1.7f },                         // round and back
             new Move { Name = "Rising Cut", Wind = 0.7f, Mult = 0.8f, MaxDist = 2f, Weight = 1, Poses = new[] { 2 }, Open = 1.1f },                                              // the quick one: short wind, short opening
-            new Move { Name = "Hook", Call = true, Wind = 1.0f, Lunge = 4f, Drag = 3.2f, Mult = 1.0f, Weight = 2, Cooldown = 12f, Poses = new[] { 3 }, Open = 1.2f },                           // from range: the beard catches you and he hauls you in
+            new Move { Name = "Hook", Call = true, NoCounter = true, Wind = 1.0f, Lunge = 4f, Drag = 3.2f, Mult = 1.0f, Weight = 2, Cooldown = 12f, Poses = new[] { 3 }, Open = 1.2f },                           // from range: the beard catches you and he hauls you in
             new Move { Name = "Ankle Reap", Wind = 0.9f, Danger = true, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 5 }, Open = 1.6f },                               // low, at your feet: dive over it
             // 2026-12-02 (Yan: "more move mixups, attacks with different parry timings, more hits"): strings whose hits come on different beats. Leads = how long before each hit its glint shows (0.4 is the plain beat,
             // 0.2 a snap you parry on reflex, 0.7-0.8 an early glint and a late blow: parry on sight and you are early)
-            new Move { Name = "Feint Cut", Wind = 0.9f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 1.0f }, Leads = new[] { 0.8f, 0.2f }, MaxDist = 2f, Weight = 3, Poses = new[] { 0, 2 }, Open = 1.3f },
+            new Move { Name = "Feint Cut", Wind = 0.9f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 1.0f }, Leads = new[] { 0.4f, 0.2f }, Delays = new[] { 0.35f, 0f }, MaxDist = 2f, Weight = 3, Poses = new[] { 0, 2 }, Open = 1.3f },
             new Move { Name = "Crossing Reap", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.3f, 0.3f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, Leads = new[] { 0.4f, 0.24f, 0.24f }, MaxDist = 2f, Weight = 3, Poses = new[] { 1, 6, 1 }, Open = 1.5f },
-            new Move { Name = "Slow Harvest", Wind = 0.9f, Hits = 4, Gaps = new[] { 0.6f, 0.3f, 0.9f }, Mults = new[] { 0.5f, 0.6f, 0.5f, 1.1f }, Leads = new[] { 0.4f, 0.22f, 0.7f, 0.3f }, RedHits = new[] { false, false, false, true }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0, 5 }, Open = 1.9f },
+            new Move { Name = "Slow Harvest", Wind = 0.9f, Hits = 4, Gaps = new[] { 0.6f, 0.3f, 0.9f }, Mults = new[] { 0.5f, 0.6f, 0.5f, 1.1f }, Leads = new[] { 0.4f, 0.22f, 0.4f, 0.3f }, Delays = new[] { 0f, 0f, 0.35f, 0f }, RedHits = new[] { false, false, false, true }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0, 5 }, Open = 1.9f },
             // 2026-12-02 (Yan: "he could spin it like a fidget spinner ... or throw it like a boomerang"): the Whirlwind (the scythe at the end of his arms turning without a stop, six full turns while he walks in; every blow white, the sixth red)
             // and the Scythe Throw (it leaves his hands at range and comes back; he is open while it is away: dive it, then shoot him). The throw also answers someone who keeps their distance.
             new Move { Name = "Whirlwind", Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, RedHits = new[] { false, false, false, false, false, true }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 8, 8, 8, 8, 8, 8 }, Open = 2.2f },
-            new Move { Name = "Scythe Throw", Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, Weight = 4, Cooldown = 9f, Poses = new[] { 9 }, Open = 3.1f },
+            new Move { Name = "Scythe Throw", Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, NoCounter = true, Weight = 4, Cooldown = 9f, Poses = new[] { 9 }, Open = 3.1f },
             // phase 1 only
             new Move { Name = "Harvest", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f, Phase1Only = true },
             // phase 2: the hat comes off
-            new Move { Name = "Rapid Reaper", Wind = 0.7f, Hits = 5, Gaps = new[] { 0.28f, 0.28f, 0.28f, 0.55f }, Mults = new[] { 0.45f, 0.45f, 0.45f, 0.5f, 1.0f }, Leads = new[] { 0.3f, 0.22f, 0.22f, 0.22f, 0.35f }, MaxDist = 2f, Weight = 3, Poses = new[] { 2, 6, 1, 6, 0 }, Open = 1.9f, Phase2Only = true },
+            new Move { Name = "Rapid Reaper", Wind = 0.7f, Hits = 5, Gaps = new[] { 0.28f, 0.28f, 0.28f, 0.55f }, Mults = new[] { 0.45f, 0.45f, 0.45f, 0.5f, 1.0f }, Leads = new[] { 0.3f, 0.22f, 0.22f, 0.22f, 0.35f }, Delays = new[] { 0f, 0f, 0f, 0f, 0.3f }, MaxDist = 2f, Weight = 3, Poses = new[] { 2, 6, 1, 6, 0 }, Open = 1.9f, Phase2Only = true },
             new Move { Name = "Danse", Wind = 0.8f, Hits = 4, Gaps = new[] { 0.5f, 1.0f, 0.5f }, Mult = 0.8f, MaxDist = 2f, Weight = 2, Poses = new[] { 4, 4, 4, 4 }, Open = 2.0f, Phase2Only = true },          // four full turns, all round him (2026-11-23: phase 2 is longer combos, not faster)
             new Move { Name = "Toll", Wind = 1.0f, Danger = true, Cooldown = 14f, MaxDist = 6f, Effects = new[] { "toll" }, Weight = 1, Poses = new[] { 0 }, Open = 1.3f, Phase2Only = true },     // the blade struck on the flagstones rings like the bell: deafened and your aim gone (dive)
             new Move { Name = "Hook-Reap", Call = true, Cooldown = 14f, Wind = 1.0f, Hits = 3, Lunge = 4f, Drag = 3.2f, Gaps = new[] { 0.7f, 0.55f }, Mults = new[] { 1.0f, 1.0f, 1.4f }, RedHits = new[] { false, false, false }, Weight = 2, Poses = new[] { 3, 0, 2 }, Open = 2.2f, Phase2Only = true },   // hauled in, then the reap: parry the second
@@ -342,6 +345,11 @@ namespace GameCore
                 int roll = Random.Range(0, options.Sum(m => m.Weight));
                 foreach (var m in options) { if (roll < m.Weight) { Begin(f, m, now, speed); break; } roll -= m.Weight; }
                 return;
+            }
+            if (f.Doing.Delays != null && f.FeintFor != f.StrikeAt && now >= f.StrikeAt - FeintLead && now < f.StrikeAt)      // 2026-12-02: a feint: this blow is held; the counter's mark slides back, the arm flicks, a tell sounds
+            {
+                int fh = System.Math.Min(f.Doing.Hits - f.HitsLeft, f.Doing.Delays.Length - 1); float dl = f.Doing.Delays[fh]; f.FeintFor = f.StrikeAt + dl;
+                if (dl > 0f) { f.StrikeAt += dl; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(f.Doing, f.Doing.Hits - f.HitsLeft)); f.FeintAt = now; f.FeintDelay = dl; Melee.ChargeOf(h).FeintAt = now; Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 0.55f, 0.03f, 0.55f); }
             }
             if (f.Def.Pursues && !f.Def.Rooted && f.Doing.Lunge <= 0f && f.Doing.Effects == null && now >= f.NextStep && now < f.StrikeAt - 0.12f && (dist > System.Math.Max(1f, f.Doing.MaxDist) || (f.Doing.Advance && dist > 1)))      // 2026-12-02 (Yan: "he just stands still if the player doesn't move" / the attacks whiff): he keeps closing during the wind-up and the pauses of a string
             { f.NextStep = now + f.Def.StepSeconds * 0.8f * speed; h.MoveToward(p.X, p.Y); }
