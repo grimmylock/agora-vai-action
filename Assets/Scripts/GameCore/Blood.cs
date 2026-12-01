@@ -37,7 +37,17 @@ namespace GameCore
         public static void Reset() { Drops.Clear(); Stains.Clear(); Bleeders.Clear(); OnWall.Clear(); OnBody.Clear(); }
         /// <summary>Body size for a droplet's collision: (half-width, height) in tiles. A man standing: 0.28 x 1; a mutant or a creature boss: bigger; anything lying (dead): a low wide shape.</summary>
         static (float r, float h) BodyOf(ICombatant u) => !u.IsAlive() ? (0.45f, 0.25f) : u is Player || (u is HumanEnemy he && !(Boss.Of(he) is Boss.Fight bf && bf.Def.Creature)) ? (0.28f, Ballistics.BodyTiles) : (0.5f, 0.85f);
-        static IEnumerable<ICombatant> Bodies() { foreach (var e in EncounterState.Enemies) yield return e; foreach (var p in Player.All) yield return p; }
+        // 2026-12-02 (Yan: the jittery movement is back): the bodies a droplet can meet are listed ONCE a tick (no iterator or Boss.Of lookup per droplet per step: with 200 droplets that was thousands of allocations and
+        // lookups a frame, the garbage-collector hitch the stutter hunt had been removing)
+        struct Body { public ICombatant U; public float X, Y, R, H; }
+        static readonly List<Body> _bodies = new List<Body>();
+        static void RefreshBodies()
+        {
+            _bodies.Clear();
+            var en = EncounterState.Enemies; for (int i = 0; i < en.Count; i++) AddBody(en[i]);
+            var pl = Player.All; for (int i = 0; i < pl.Count; i++) AddBody(pl[i]);
+        }
+        static void AddBody(ICombatant u) { if (u == null) return; var (r, h) = BodyOf(u); var (x, y) = Ballistics.Pos(u); _bodies.Add(new Body { U = u, X = x, Y = y, R = r, H = h }); }
 
         /// <summary>A human: you, a human enemy, a husk. Not a mutant, not a creature boss (a mutant's blood is its own; the bosses are pictures for now).</summary>
         public static bool IsHuman(ICombatant u) => u is Player || (u is HumanEnemy h && !(Boss.Of(h) is Boss.Fight f && f.Def.Creature));
@@ -126,7 +136,7 @@ namespace GameCore
 
         public static void Tick(float dt)
         {
-            float now = Time.time;
+            float now = Time.time; if (Drops.Count > 0 || Bleeders.Count > 0) RefreshBodies();
             for (int i = Bleeders.Count - 1; i >= 0; i--)
             {
                 var b = Bleeders[i]; int mx = MaxOf(b.U);
@@ -174,11 +184,11 @@ namespace GameCore
         /// <summary>A droplet at (x, y, z) inside someone's footprint and below his crown stains him (never the man it left: his own wound stains him through UnitMotionView.Bleed).</summary>
         static bool HitBody(Drop d, float x, float y, float z)
         {
-            foreach (var u in Bodies())
+            for (int bi = 0; bi < _bodies.Count; bi++)
             {
-                if (u == null || u == d.Source) continue;                                     // (a man's own wound already stains him: UnitMotionView.Bleed)
-                var (r, h) = BodyOf(u); if (z > h || z < 0f) continue;
-                var (ux, uy) = Ballistics.Pos(u); float dx = x - ux, dy = (y - uy) * 1.4f;      // (the footprint is a little flat: 3/4 view)
+                var bd = _bodies[bi]; var u = bd.U; if (u == d.Source) continue;                // (a man's own wound already stains him: UnitMotionView.Bleed)
+                float r = bd.R, h = bd.H; if (z > h || z < 0f) continue;
+                float dx = x - bd.X, dy = (y - bd.Y) * 1.4f;                                      // (the footprint is a little flat: 3/4 view)
                 if (dx * dx + dy * dy > r * r) continue;
                 if (!OnBody.TryGetValue(u, out var list)) OnBody[u] = list = new List<BodyStain>();
                 if (list.Count >= MaxOnBody) list.RemoveAt(0);

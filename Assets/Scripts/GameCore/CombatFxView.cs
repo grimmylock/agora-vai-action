@@ -1069,6 +1069,7 @@ namespace GameCore
         readonly List<SpriteRenderer> _bdrops = new List<SpriteRenderer>();
         readonly Dictionary<Blood.Stain, (SpriteRenderer sr, SpriteRenderer run)> _stains = new Dictionary<Blood.Stain, (SpriteRenderer, SpriteRenderer)>();
         readonly HashSet<Blood.Stain> _dried = new HashSet<Blood.Stain>();
+        readonly List<Blood.Stain> _running = new List<Blood.Stain>();
         readonly Dictionary<Blood.BodyStain, SpriteRenderer> _bodyStains = new Dictionary<Blood.BodyStain, SpriteRenderer>();
         static readonly Color BloodCol = new Color(0.3f, 0.03f, 0.045f, 1f);       // 2026-12-02 (Yan: "blood is a bit darker")
 
@@ -1110,7 +1111,7 @@ namespace GameCore
                     if (st.Run) { run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.sortingOrder = sort; run.transform.position = W(px, py, st.Z); run.transform.localScale = new Vector3(0.04f, 0.01f, 1f); }
                 }
                 else { sr.transform.position = W(st.X, st.Y, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f); sr.transform.localScale = new Vector3(sc, sc, 1f); }
-                _stains[st] = (sr, run); Decal(sr);
+                _stains[st] = (sr, run); if (run != null) _running.Add(st); Decal(sr);
             }
             // 2026-12-02: blood that landed on a body rides on that body (Blood.OnBody): small splats on his sprite at the height and side it hit, sorted just over him
             foreach (var kv in Blood.OnBody)
@@ -1129,14 +1130,14 @@ namespace GameCore
                 }
             }
             if (_bodyStains.Count > 600) foreach (var k in _bodyStains.Keys.Where(k => !Blood.OnBody.Values.Any(v => v.Contains(k))).ToList()) { if (_bodyStains[k] != null) Object.Destroy(_bodyStains[k].gameObject); _bodyStains.Remove(k); }
-            foreach (var kv in _stains.ToList())
+            for (int ri = _running.Count - 1; ri >= 0; ri--)                                                       // only the runs still sliding (no per-frame copy of every stain)
             {
-                var st = kv.Key; var (sr, run) = kv.Value;
-                if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); continue; }       // the oldest decal went (Decal)
-                if (run == null || _dried.Contains(st)) continue;
+                var st = _running[ri]; if (!_stains.TryGetValue(st, out var pair)) { _running.RemoveAt(ri); continue; } var (sr, run) = pair;
+                if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); _running.RemoveAt(ri); continue; }       // the oldest decal went (Decal)
+                if (run == null || _dried.Contains(st)) { _running.RemoveAt(ri); continue; }
                 float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * st.RunScale;
                 run.transform.localScale = new Vector3(0.035f + st.Size * 0.1f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X - st.Nx * 0.03f, st.Y, st.Z - length * 0.5f);
-                if (grow >= 1f) _dried.Add(st);                                                                     // the run has dried: it stays as it is, no longer updated
+                if (grow >= 1f) { _dried.Add(st); _running.RemoveAt(ri); }                                         // the run has dried: it stays as it is, no longer updated
             }
         }
 

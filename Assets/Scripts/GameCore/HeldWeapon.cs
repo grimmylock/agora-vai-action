@@ -1267,6 +1267,8 @@ namespace GameCore
             _swingParts[0] = _gun; _swingParts[1] = _gun2; _swingParts[2] = _grip; _swingParts[3] = _support; _swingParts[4] = _mag; _swingParts[5] = _barrels; _swingParts[6] = _part2; _swingParts[7] = _optic; _swingParts[8] = _under; _swingParts[9] = _magHd; _swingParts[10] = _shell;   // 2026-11-24 (stutter hunt): a cached array, not a new one every frame for every visible unit
             foreach (var r in _swingParts) if (r != null && r.gameObject.activeSelf && !(freeArm && r == _support)) { r.transform.localPosition = Swing(r.transform.localPosition); r.transform.localRotation = Quaternion.Euler(0f, 0f, r.transform.localEulerAngles.z + th); }
         }
+        /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
+        public static bool CarryInFrontWhenAway = false;
         void ShowCore(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             bool on = visible && weapon?.Db != null; BodyPose = null;
@@ -1281,7 +1283,7 @@ namespace GameCore
             { float dtc = Mathf.Max(Time.deltaTime, 0.0001f); float tgt = Carry && on && !CombatRules.IsMelee(weapon) ? 1f : 0f;
               if (UseKind != null) { tgt = 0f; _carryK = 0f; }   // 2026-11-23 (Yan: the carry pose broke item use): using an item drops the carry at once, the use pose owns the hands
               else if (tgt < 0.5f && CarrySnap) _carryK = 0f; else _carryK = Mathf.MoveTowards(_carryK, tgt, dtc / (tgt > _carryK ? 0.25f : 0.12f));
-              if (_carryK > 0.5f) back = false; }
+              if (_carryK > 0.5f && CarryInFrontWhenAway) back = false; }
             // RT 6g: the magazine just under the gun (a pistol's sits inside the grip, hidden by it until it slides out)
             _mag.sortingOrder = _base + (back ? -4 : 1); _gun.sortingOrder = _base + (back ? -3 : 2); _barrels.sortingOrder = _gun.sortingOrder; _support.sortingOrder = _base + (back ? -2 : 3); _grip.sortingOrder = _base + (back ? -1 : 4);
             _grip.flipY = _support.flipY = back;
