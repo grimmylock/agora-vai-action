@@ -1091,10 +1091,24 @@ namespace GameCore
                 if (!st.Fresh) continue;
                 st.Fresh = false;
                 var sr = NewSprite("BloodStain", frames?[Random.Range(0, 4)], new Color(0.5f, 0.07f, 0.09f, st.Wall ? 0.95f : 0.85f), _root, st.Wall ? 6 : 1);
-                sr.transform.position = W(st.X, st.Y, st.Z); sr.transform.localRotation = Quaternion.Euler(0f, 0f, st.Wall ? Random.Range(-25f, 25f) : Random.value * 360f);
-                float sc = Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f); sr.transform.localScale = new Vector3(sc, sc, 1f);          // (the splat strip is a tile across at scale 1: a stain is a fraction of one)
-                SpriteRenderer run = null;
-                if (st.Wall) { run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.transform.position = W(st.X, st.Y, st.Z); run.transform.localScale = new Vector3(st.Size * 0.4f, 0.01f, 1f); }
+                float sc = Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f); SpriteRenderer run = null;                                // (the splat strip is a tile across at scale 1: a stain is a fraction of one)
+                if (st.Wall)
+                {
+                    // on the wall: a south face is seen head on (a wide splat at the height it hit); an east or west face is seen edge on (a narrow sliver); both pressed INTO the wall by half their width so they sit on the
+                    // surface, with a few satellite drops round the main splat and a run below. Sorted with the wall's own row (WorldArt.SortBase + the foot row), just above it, under anyone standing in front.
+                    bool side = st.Nx != 0; float wdt = side ? sc * 0.4f : sc, push = wdt * 0.35f;
+                    float px = st.X - st.Nx * push, py = st.Y;
+                    int sort = TacticalGridView.SortAt(-(st.TileY + 1f)) + 3;
+                    sr.transform.position = W(px, py, st.Z); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-20f, 20f)); sr.transform.localScale = new Vector3(wdt, sc * (side ? 1f : 0.85f), 1f); sr.sortingOrder = sort;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var dot = NewSprite("BloodDot", White(), BloodCol, sr.transform, 6); dot.sortingOrder = sort;
+                        float along = Random.Range(-0.8f, 0.8f) * sc, up = Random.Range(-0.5f, 0.7f) * sc, ds = st.Size * Random.Range(0.12f, 0.3f);
+                        dot.transform.position = W(px + (side ? 0f : along), py + (side ? along * 0.4f : 0f), st.Z + up); dot.transform.localScale = new Vector3(ds * (side ? 0.5f : 1f), ds, 1f); dot.transform.SetParent(sr.transform, true);
+                    }
+                    run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.sortingOrder = sort; run.transform.position = W(px, py, st.Z); run.transform.localScale = new Vector3(wdt * 0.3f, 0.01f, 1f);
+                }
+                else { sr.transform.position = W(st.X, st.Y, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f); sr.transform.localScale = new Vector3(sc, sc, 1f); }
                 _stains[st] = (sr, run); Decal(sr);
             }
             foreach (var kv in _stains.ToList())
@@ -1103,7 +1117,7 @@ namespace GameCore
                 if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); continue; }       // the oldest decal went (Decal)
                 if (run == null || _dried.Contains(st)) continue;
                 float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * (0.6f + st.Size * 4f);
-                run.transform.localScale = new Vector3(st.Size * 0.3f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X, st.Y, st.Z - length * 0.5f);
+                run.transform.localScale = new Vector3(Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f) * (st.Nx != 0 ? 0.4f : 1f) * 0.3f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X - st.Nx * 0.03f, st.Y, st.Z - length * 0.5f);
                 if (grow >= 1f) _dried.Add(st);                                                                     // the run has dried: it stays as it is, no longer updated
             }
         }

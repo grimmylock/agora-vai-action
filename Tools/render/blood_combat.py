@@ -5,9 +5,11 @@ CombatFxView.DrawBlood draws them. Not Unity footage: no lighting, camera, sound
 import json, math, os, random, subprocess, sys, glob
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); SPR = os.path.join(R, "Assets/Resources/Sprites")
-d = json.load(open(sys.argv[1])); outb = sys.argv[2]; fr = d["frames"]; sx, sy = d["spot"]; who = d["who"]
+d = json.load(open(sys.argv[1])); outb = sys.argv[2]; fr = d["frames"]; sx, sy = d["spot"]; who = d["who"]; DIR = d.get("dir", "right"); nx0, ny0 = d.get("npc", [sx + 5, sy])
 Z = 5; PX = 16 * Z                                           # canvas px per tile
-X0, Y0, W, H = sx - 1.0, sy - 2.6, 9.0, 5.2
+DV = {"right": (1, 0), "left": (-1, 0), "up": (0, -1), "down": (0, 1), "upright": (1, -1)}[DIR]
+W, H = (9.0, 7.6) if DV[1] != 0 else (9.0, 5.2)
+X0, Y0 = (sx + nx0) / 2 + 0.5 + 0.6 * DV[0] - W / 2, (sy + ny0) / 2 + 0.5 + 0.6 * DV[1] - H / 2          # the middle of the two of them, shifted toward the wall
 world = Image.open(os.path.join(R, "Tools/render/_render/bonfire_village.png")).convert("RGBA")
 BG = world.crop((int(X0 * 16), int(Y0 * 16), int(X0 * 16) + int(W * 16), int(Y0 * 16) + int(H * 16))).resize((int(W * PX), int(H * PX)), Image.NEAREST)
 CW, CH = BG.size
@@ -62,7 +64,7 @@ for i, f in enumerate(fr):
                 for xx in range(16):
                     r_, g_, b_, a_ = px[xx, yy]
                     if a_: px[xx, yy] = (int(r_ + (255 - r_) * 0.45), int(g_ * 0.55), int(b_ * 0.55), a_)
-        flip = who_i == 1
+        flip = (f["p"][0] > f["e"][0]) if who_i == 1 else (f["e"][0] < f["p"][0])
         if flip: body = body.transpose(Image.FLIP_LEFT_RIGHT)
         sh = Image.new("RGBA", (int(0.8 * PX), int(0.28 * PX)), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse([0, 0, sh.width - 1, sh.height - 1], fill=(20, 18, 16, 110)); paste(cv, sh, cx, cy + 0.02 * PX)
         paste(cv, body.resize((PX, PX), Image.NEAREST), cx, cy - 0.5 * PX)
@@ -76,14 +78,19 @@ for i, f in enumerate(fr):
             bw = int(0.9 * PX); bx0, by0 = cx - bw // 2, cy - 1.18 * PX
             g.rectangle([bx0, by0, bx0 + bw, by0 + 5], fill=(20, 20, 24, 200)); g.rectangle([bx0, by0, bx0 + int(bw * f["hp"]), by0 + 5], fill=(200, 60, 50, 255))
             for th in ((0.5, 0.2) if who == "boss" else (0.5,)): g.line([bx0 + bw * th, by0 - 2, bx0 + bw * th, by0 + 7], fill=(255, 255, 255, 255), width=1)
-    # blood on walls (over the wall art), with the run sliding down
-    for sid, s in stains.items():
-        x, y, z, wall, size, nx, ny, born = s
+    # blood on walls (over the wall art): a south face head on (a wide splat), an east or west face edge on (a sliver), pressed into the wall by a third of its width, satellite drops round it, the run below
+    for sid, s_ in stains.items():
+        x, y, z, wall, size, nx, ny, born = s_
         if not wall: continue
-        spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); im = tinted(spr, BLOODC, 240).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
-        cx, cy = P(x, y, z); paste(cv, im, cx, cy, ((sid * 37) % 50) - 25)
-        grow = min(1.0, (t - born) / 1.5); ln = grow * min(0.3, z + 0.1) * (0.6 + size * 4) * PX
-        if ln > 1: g.rectangle([cx - size * 0.15 * PX, cy, cx + size * 0.15 * PX, cy + ln], fill=BLOODC + (225,))
+        spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); side = nx != 0; wdt = sc * 0.4 if side else sc; push = wdt * 0.35
+        px_, py_ = x - nx * push, y; rr = random.Random(sid)
+        im = tinted(spr, BLOODC, 240).resize((max(2, int(spr.width * wdt * Z)), max(2, int(spr.height * sc * (1.0 if side else 0.85) * Z))), Image.NEAREST)
+        cx, cy = P(px_, py_, z); paste(cv, im, cx, cy, rr.uniform(-20, 20))
+        for k in range(4):
+            along, up, ds = rr.uniform(-0.8, 0.8) * sc, rr.uniform(-0.5, 0.7) * sc, size * rr.uniform(0.12, 0.3)
+            qx, qy = P(px_ + (0 if side else along), py_ + (along * 0.4 if side else 0), z + up); g.rectangle([qx - max(1, ds * PX * (0.25 if side else 0.5)), qy - max(1, ds * PX * 0.5), qx + max(1, ds * PX * (0.25 if side else 0.5)), qy + max(1, ds * PX * 0.5)], fill=BLOODC + (235,))
+        grow = min(1.0, (t - born) / 1.5); ln = grow * min(0.3, z + 0.1) * (0.6 + size * 4) * PX; rw = sc * (0.4 if side else 1.0) * 0.3 * PX / 2
+        if ln > 1: g.rectangle([cx - rw, cy, cx + rw, cy + ln], fill=BLOODC + (225,))
     # the droplets
     for dx_, dy_, dz, vx, vy, vz, size in f["drops"]:
         cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = max(size, min(0.35, math.hypot(sxv, syv) * 0.03)) * PX
@@ -98,7 +105,7 @@ for i, f in enumerate(fr):
     for pf in [q for q in puffs if t - q[0] < 0.2]:
         fi = min(2, int((t - pf[0]) / 0.07)); spr = (SPARK if pf[3] == 1 else BLOODP)[fi]; cx, cy = P(pf[1], pf[2], 0.55); paste(cv, spr.resize((spr.width * Z * 2, spr.height * Z * 2), Image.NEAREST), cx, cy)
     g = ImageDraw.Draw(cv)
-    g.rectangle([0, 0, CW, 16], fill=(0, 0, 0, 150)); g.text((6, 3), "%s   t=%.1fs   target %d%%   (game sprites, real fight logic; NOT Unity)" % ("human boss (Visor)" if who == "boss" else "ordinary human", t, round(f["hp"] * 100)), fill=(255, 255, 255, 255), font=FONT)
+    g.rectangle([0, 0, CW, 16], fill=(0, 0, 0, 150)); g.text((6, 3), "%s, shot %s   t=%.1fs   target %d%%   (game sprites, real fight logic; NOT Unity)" % ("human boss (Visor)" if who == "boss" else "ordinary human", DIR, t, round(f["hp"] * 100)), fill=(255, 255, 255, 255), font=FONT)
     out_frames.append(cv.convert("RGB"))
 os.makedirs(os.path.dirname(os.path.abspath(outb)), exist_ok=True)
 p = [im.convert("P", palette=Image.ADAPTIVE, colors=128) for im in out_frames]; p[0].save(outb + ".gif", save_all=True, append_images=p[1:], duration=33, loop=0, optimize=False)

@@ -104,8 +104,15 @@ namespace GameCore
                     int tx = Mathf.FloorToInt(nx), ty = Mathf.FloorToInt(ny); var t = TerrainMap.GetTile(tx, ty);
                     if (t != null && Catches(t, nz) && (tx != Mathf.FloorToInt(d.X) || ty != Mathf.FloorToInt(d.Y)))
                     {
-                        int fx = Mathf.FloorToInt(d.X), fy = Mathf.FloorToInt(d.Y);        // it came from this tile: the face it hit looks back toward it
-                        Wall(d, tx, ty, System.Math.Sign(fx - tx), System.Math.Sign(fy - ty), nz); done = true;
+                        // 2026-12-02 (Yan: the wall stain "just made a red square and floated a bit away from the wall instead of being on it"): the stain goes exactly where the droplet crossed into the wall (the boundary of
+                        // the tile, at the height and along the face it had there), not where the last step happened to leave it
+                        int fx = Mathf.FloorToInt(d.X), fy = Mathf.FloorToInt(d.Y); bool xc = tx != fx, yc = ty != fy, viaX;
+                        if (xc && yc) { var alt = TerrainMap.GetTile(tx, fy); viaX = alt != null && Catches(alt, nz); } else viaX = xc;      // across a corner: it entered through whichever side the wall is on
+                        float f, cx, cy;
+                        if (viaX) { float xb = d.Vx > 0f ? tx : tx + 1; f = Mathf.Clamp01(Mathf.Abs(nx - d.X) < 1e-5f ? 0f : (xb - d.X) / (nx - d.X)); cx = xb; cy = d.Y + (ny - d.Y) * f; }
+                        else { float yb = d.Vy > 0f ? ty : ty + 1; f = Mathf.Clamp01(Mathf.Abs(ny - d.Y) < 1e-5f ? 0f : (yb - d.Y) / (ny - d.Y)); cy = yb; cx = d.X + (nx - d.X) * f; }
+                        float cz = d.Z + (nz - d.Z) * f;
+                        Wall(d, tx, ty, viaX ? System.Math.Sign(fx - tx) : 0, viaX ? 0 : System.Math.Sign(fy - ty), cx, cy, cz); done = true;
                     }
                     else if (nz <= 0f) { d.X = nx; d.Y = ny; Floor(d); done = true; }
                     else { d.X = nx; d.Y = ny; d.Z = nz; }
@@ -115,13 +122,16 @@ namespace GameCore
             }
         }
 
-        static void Wall(Drop d, int tx, int ty, int nx, int ny, float z)
+        /// <summary>The droplet met the wall/cover tile (tx, ty) at (cx, cy, z) on the boundary, on the face that looks (nx, ny). A face turned away from the camera (looking up the screen: ny = -1) is hidden behind the wall
+        /// in this 3/4 view, so the blood runs down it and pools on the floor at its foot instead.</summary>
+        static void Wall(Drop d, int tx, int ty, int nx, int ny, float cx, float cy, float z)
         {
             if (nx == 0 && ny == 0) ny = 1;
+            if (ny < 0) { Add(new Stain { X = cx, Y = cy - 0.05f, Z = 0f, Size = d.Size * Random.Range(2.6f, 4.5f), Born = Time.time, TileX = tx, TileY = ty, Map = d.Map }); return; }
             OnWall.TryGetValue((tx, ty), out int c);
             if (c >= MaxOnWall) { for (int k = Stains.Count - 1; k >= 0; k--) if (Stains[k].Wall && Stains[k].TileX == tx && Stains[k].TileY == ty) { Stains[k].Size = Mathf.Min(0.6f, Stains[k].Size + d.Size * 0.5f); break; } return; }
             OnWall[(tx, ty)] = c + 1;
-            Add(new Stain { X = d.X, Y = d.Y, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(2.5f, 4f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map });
+            Add(new Stain { X = cx, Y = cy, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(2.5f, 4f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map });
         }
 
         static void Floor(Drop d)
