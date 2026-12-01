@@ -121,7 +121,7 @@ for i, f in enumerate(fr):
     for pf in [q for q in puffs if t - q[0] < 0.2]:
         fi = min(2, int((t - pf[0]) / 0.07)); spr = (SPARK if pf[3] == 1 else BLOODP)[fi]; cx, cy = P(pf[1], pf[2], 0.55); paste(cv, spr.resize((spr.width * Z * 2, spr.height * Z * 2), Image.NEAREST), cx, cy)
     g = ImageDraw.Draw(cv)
-    g.rectangle([0, 0, CW, 16], fill=(0, 0, 0, 150)); g.text((6, 3), "%s, shot %s   t=%.1fs   target %d%%   (game sprites, real fight logic; NOT Unity)" % ("human boss (Visor)" if who == "boss" else "ordinary human", DIR, t, round(f["hp"] * 100)), fill=(255, 255, 255, 255), font=FONT)
+    g.rectangle([0, 0, CW, 16], fill=(0, 0, 0, 150)); g.text((6, 3), "%s, shot %s with the %s   t=%.1fs   target %d%%   (game sprites, real fight logic; NOT Unity)" % ("human boss (Visor)" if who == "boss" else "ordinary human", DIR, d.get("gunname", d["gun"]), t, round(f["hp"] * 100)), fill=(255, 255, 255, 255), font=FONT)
     out_frames.append(cv.convert("RGB"))
 os.makedirs(os.path.dirname(os.path.abspath(outb)), exist_ok=True)
 p = [im.convert("P", palette=Image.ADAPTIVE, colors=128) for im in out_frames]; p[0].save(outb + ".gif", save_all=True, append_images=p[1:], duration=33, loop=0, optimize=False)

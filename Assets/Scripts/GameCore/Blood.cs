@@ -9,6 +9,7 @@
 //    old puff-and-splat. Cosmetic only: every machine simulates its own droplets from the same hit events (CombatFxView.Wound), nothing is networked, saved or part of the rules.
 // The view (CombatFxView.DrawBlood) draws Drops as streaks and Stains as splats; this file is pure logic and runs in the harness.
 using System.Collections.Generic;
+using GameData;
 using UnityEngine;
 
 namespace GameCore
@@ -56,15 +57,41 @@ namespace GameCore
         public const float BossAll = 0.2f, BossFirst = 0.25f;
 
         /// <summary>The view's one call for a hit on `u` (travelling dx, dy in tile space): 0 = not a human (the old puff and splat), 1 = a human whose hit draws no blood (a spark and the flinch), 2 = blood (droplets, the drip).</summary>
-        public static int Wound(ICombatant u, float dx, float dy, int damage, bool killed)
+        public static int Wound(ICombatant u, float dx, float dy, int damage, bool killed, Weapon w = null, string part = null)
         {
             if (u == null || !IsHuman(u)) return 0;
             if (Random.value >= ChanceFor(u)) return 1;
-            var (x, y) = Ballistics.Pos(u); Hit(u, x, y, dx, dy, damage, killed); return 2;
+            var (x, y) = Ballistics.Pos(u); Hit(u, x, y, dx, dy, damage, killed, HeightOf(part), w, part); return 2;
         }
 
+        /// <summary>2026-12-02 (Yan: "build the per-weapon spray"): how a spray is shaped by what made the wound. Cone: the whole fan (radians); JetShare: the share that are thin fast jets down the middle; Jet/Spray: speed ranges (tiles/s);
+        /// Count and Size scale the number and thickness of droplets; Vz: the vertical toss (a blunt blow throws it up); Mist: the chance of a faint mist back toward the weapon.</summary>
+        public struct Profile { public float Cone, JetShare, JetLo, JetHi, Lo, Hi, Count, Size, VzLo, VzHi, Mist; }
+        static Profile P(float cone, float jetShare, float jetLo, float jetHi, float lo, float hi, float count, float size, float vzLo = -0.3f, float vzHi = 1f, float mist = 0.35f)
+            => new Profile { Cone = cone, JetShare = jetShare, JetLo = jetLo, JetHi = jetHi, Lo = lo, Hi = hi, Count = count, Size = size, VzLo = vzLo, VzHi = vzHi, Mist = mist };
+        /// <summary>Sidearm: the baseline. SMG: more, smaller, a little wider. Assault and heavy: a tighter, faster spray. Sniper and a shotgun slug: a narrow, fast blast of big droplets. Shotgun shot: one wide, short, plentiful spray (all the pellets
+        /// in one). A blade: a wide, slow fling of big drops; a blunt weapon: wider and slower still, heavy drops thrown up by the blow. Hollow points open up (more, wider, thicker); armour-piercing and darts pass through (fewer, narrower, faster, no mist).</summary>
+        public static Profile ProfileOf(Weapon w, string ammoOverride = null)
+        {
+            if (w?.Db == null) return P(SprayCone, 0.25f, 6f, 9f, 2f, 5.5f, 1f, 1f);
+            if (CombatRules.IsMelee(w)) return Melee.Blunt.Contains(w.Db.Name) ? P(1.3f, 0f, 0f, 0f, 1f, 3f, 0.55f, 1.9f, 1f, 2.8f, 0.5f) : P(1.0f, 0f, 0f, 0f, 1.5f, 4f, 0.65f, 1.6f, 0f, 1.2f, 0.6f);
+            string cat = CombatRules.Category(w.Db), ammo = ammoOverride ?? w.CurrentAmmoType; Profile p;
+            if (cat == "shotgun") p = ammo == "Slug" ? P(0.2f, 0.4f, 7f, 10f, 3f, 6.5f, 1f, 1.4f) : P(0.55f, 0.15f, 5f, 8f, 2f, 5f, 1.3f, 1.1f);
+            else if (cat == "sniper") p = P(0.14f, 0.5f, 9f, 13f, 4f, 8f, 0.8f, 1.5f);
+            else if (cat == "assault") p = P(0.26f, 0.35f, 7f, 10.5f, 2.5f, 6.5f, 1.15f, 1f);
+            else if (cat == "heavy") p = P(0.30f, 0.35f, 7f, 10.5f, 2.5f, 6.5f, 1.3f, 1f);
+            else if (cat == "smg") p = P(0.42f, 0.2f, 5f, 8f, 2f, 5f, 0.9f, 0.9f);
+            else p = P(SprayCone, 0.25f, 6f, 9f, 2f, 5.5f, 1f, 1f);
+            var load = ammo != null ? AmmoDatabase.Load(w.Db, ammo) : null;
+            if (load != null && load.Hollow) { p.Count *= 1.35f; p.Cone *= 1.25f; p.Size *= 1.1f; }
+            else if (load != null && (load.Kind == "ArmorPiercing" || load.Kind == "Dart")) { p.Count *= 0.7f; p.Cone *= 0.8f; p.JetHi *= 1.15f; p.Hi *= 1.15f; p.Mist = 0f; }
+            return p;
+        }
+        /// <summary>Where on a standing man a hit starts the spray (tiles above his feet): the head high, the legs low.</summary>
+        public static float HeightOf(string part) => part == "Head" ? Random.Range(0.8f, 0.95f) : part == "Legs" ? Random.Range(0.15f, 0.35f) : part == "Arm" ? Random.Range(0.5f, 0.65f) : part == "Torso" ? Random.Range(0.45f, 0.7f) : -1f;
+
         /// <summary>A hit lands on `u` standing at tile-space (x, y), travelling (dx, dy) (unit vector, tile space), for `damage`: sprays the wound and starts it dripping. No-op for anyone who is not bleeding.</summary>
-        public static void Hit(ICombatant u, float x, float y, float dx, float dy, int damage, bool killed, float height = -1f)
+        public static void Hit(ICombatant u, float x, float y, float dx, float dy, int damage, bool killed, float height = -1f, Weapon w = null, string part = null)
         {
             if (!GameConstants.Gore || u == null || !Bleeding(u)) return;
             float z = height > 0f ? height : Random.Range(0.45f, 0.75f) * Ballistics.BodyTiles;
@@ -72,15 +99,16 @@ namespace GameCore
             // wounds is like a spray"): a spray. Many fine droplets (0.035-0.07 tile: Yan asked for them a bit thicker) in a narrow fan along the line of the shot (+-11 degrees, the two randoms averaged so most sit near the middle
             // of it), a quarter of them thin fast jets (6-9 tiles/s) down the middle, the rest slower (2-5.5); they leave nearly level (a small up or down) so gravity, not a toss, brings them down. A shot that goes out the
             // far side is the spray; the entry gives only a faint mist back toward the gun, now and then.
-            int n = 16 + (killed ? 10 : 0) + Mathf.Min(8, damage / 60);
-            float ang = Mathf.Atan2(dy, dx);
+            var pr = ProfileOf(w);
+            int n = Mathf.Max(5, Mathf.RoundToInt((16 + (killed ? 10 : 0) + Mathf.Min(8, damage / 60)) * pr.Count));
+            float ang = Mathf.Atan2(dy, dx); int jets = Mathf.RoundToInt(n * pr.JetShare);
             for (int k = 0; k < n && Drops.Count < MaxDrops; k++)
             {
-                bool jet = k < n / 4; float spread = (Random.Range(-1f, 1f) + Random.Range(-1f, 1f)) * 0.5f * 0.5f * (jet ? SprayCone * 0.35f : SprayCone);   // (the whole fan is SprayCone wide: half each side)
-                float a = ang + spread, sp = jet ? Random.Range(6f, 9f) : Random.Range(2f, 5.5f);
-                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.08f, 0.08f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(-0.3f, 1f), Size = jet ? Random.Range(0.045f, 0.065f) : Random.Range(0.035f, 0.07f), Map = TerrainMap.ZoneId, Source = u });
+                bool jet = k < jets; float spread = (Random.Range(-1f, 1f) + Random.Range(-1f, 1f)) * 0.5f * 0.5f * (jet ? pr.Cone * 0.35f : pr.Cone);   // (the whole fan is Cone wide: half each side)
+                float a = ang + spread, sp = jet ? Random.Range(pr.JetLo, pr.JetHi) : Random.Range(pr.Lo, pr.Hi);
+                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.08f, 0.08f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(pr.VzLo, pr.VzHi), Size = (jet ? Random.Range(0.045f, 0.065f) : Random.Range(0.035f, 0.07f)) * pr.Size, Map = TerrainMap.ZoneId, Source = u });
             }
-            if (Random.value < 0.35f)
+            if (Random.value < pr.Mist)
                 for (int k = 0; k < 2 && Drops.Count < MaxDrops; k++)
                 { float a = ang + Mathf.PI + Random.Range(-0.5f, 0.5f), sp = Random.Range(0.5f, 1.2f); Drops.Add(new Drop { X = x, Y = y, Z = z, Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(0f, 0.5f), Size = Random.Range(0.03f, 0.045f), Map = TerrainMap.ZoneId, Source = u }); }
             if (!killed) Bleed(u, z);

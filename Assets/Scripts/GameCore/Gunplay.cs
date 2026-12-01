@@ -498,7 +498,7 @@ namespace GameCore
             }
             if (target != null)
             {
-                fx.Target = target; fx.ToX = target.X; fx.ToY = target.Y; fx.Hit = true;
+                fx.Target = target; fx.ToX = target.X; fx.ToY = target.Y; fx.Hit = true; fx.Part = hit.Part;
                 // RT batch 6: a helmet can turn the round away
                 if (hit.Part == "Head" && UnityEngine.Random.value < HeadGear.DeflectChance(target, w))
                 {

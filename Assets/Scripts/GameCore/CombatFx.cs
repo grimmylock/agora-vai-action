@@ -23,6 +23,7 @@ namespace GameCore
         public bool CoverHit, Through;          // Batch 105: the round hit the cover at (CoverX, CoverY) / went through it
         public int CoverX, CoverY;
         public Material CoverMat;               // read before the hit can break it
+        public string Part;            // 2026-12-02: the part a round hit ("Head" | "Torso" | "Arm" | "Legs"; null for melee and psi): the blood sprays from that height
         public bool Killed;            // this hit killed the target (Batch 24: the view starts the ragdoll then)
         public int Overkill;           // damage past the target's remaining HP; big overkill = gibs
         public int FromX, FromY, ToX, ToY;

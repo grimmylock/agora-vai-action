@@ -550,7 +550,7 @@ namespace GameCore
             Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
             // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
             // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
-            int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
+            int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed, e.Weapon, e.Part);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
             if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
             if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
