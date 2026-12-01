@@ -2031,7 +2031,7 @@ static class Program {
     if (sx < 0) { Console.WriteLine("no wall spot found for " + dirName); return; }
     int nx0 = sx + 5 * ddx, ny0 = sy + 5 * ddy; int enx = behind ? sx + 3 * ddx : nx0, eny = behind ? sy + 3 * ddy : ny0;   // "behind": the man who is shot stands at 3, a second man at 5 with the wall just behind him                                                // where the man stands: five tiles on, the wall right behind him
     p.X = sx; p.Y = sy; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 80000f; UnityEngine.Time.unscaledTime = 80000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp;
-    var gspec = gunSpec.Split(':'); string gcat = gspec[0], gkey = gspec.Length > 1 ? gspec[1] : WeaponDatabase.Categories[gcat].Keys.First(); var gun = p.MakeWeapon(gcat, gkey); p.EquippedWeapon = gun; var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
+    var gspec = gunSpec.Split(':'); string gcat = gspec[0], gkey = gspec.Length > 1 ? gspec[1] : WeaponDatabase.Categories[gcat].Keys.First(); var gun = p.MakeWeapon(gcat, gkey); p.EquippedWeapon = gun; if (gcat == "melee") { p.X = sx + 4 * ddx; p.Y = sy + 4 * ddy; Rt.SetOffset(p, 0f, 0f); } var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
     HumanEnemy e; Boss.Fight bf = null;
     if (who == "boss") { bf = Boss.Spawn(Boss.Visor, enx, eny); e = bf.Unit; e.Hp = (int)(e.MaxHp * 0.6f); }
     else { var (w, a) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); e = new HumanEnemy("Raider", enx, eny, "Raiders", "Rookie", w, a); EncounterState.Enemies.Add(e); }
