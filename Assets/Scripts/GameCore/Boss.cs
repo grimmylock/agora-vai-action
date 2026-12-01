@@ -38,6 +38,7 @@ namespace GameCore
             public float MinDist;          // 2026-11-22 (the Orderly's tube lash): a move that only starts at least this far away
             public float MaxDist = 1f;     // how far from you he may start a move that is not a rush (a Howl reaches across the room)
             public float[] Gaps, Mults;    // 2026-11-21 (the Verger's combos): the pause before each following hit, and each hit's own damage multiplier (null = Gap / Mult for all)
+            public bool Advance;           // 2026-12-02 (the Verger's Whirlwind): he keeps walking in during the string even when already within reach (the spinning scythe closes on you)
             public float Cooldown;         // 2026-12-02 (the Verger): seconds before he may pick this move again (the chain spam)
             public float[] Leads;          // 2026-12-02: per hit, how long BEFORE it lands the glint shows (default GlintLead 0.4): a short lead = a snap hit, a long one = an early glint and a late blow (a feint for anyone who parries on sight)
             public bool[] RedHits;         // 2026-11-21: which hits of a combo are red (can't be parried, a dive goes under): the Smash that finishes a combo
@@ -132,7 +133,7 @@ namespace GameCore
         internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 
@@ -202,7 +203,7 @@ namespace GameCore
         public static readonly Def Verger = new Def
         {
             Name = "The Verger", Title = "THE CATHEDRAL'S LAST HUNTER", Weapon = "VergerScythe", Armor = "VergerCoat", Hp = 112000, Faction = "Outcasts", Rank = "Legend", DoneFlag = "verger_done", Vanishes = false, PoseKey = HeldPoseMath.VergerPoses,
-            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, StaggerLastOnly = true, OpenScale = 0.55f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
+            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, StaggerLastOnly = true, OpenScale = 0.75f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
             Moves = VergerScytheMoves(),
         };
         /// <summary>2026-11-21: the scythe moveset (poses: 0 reap, 1 sweep, 2 rising, 3 hook, 4 danse, 5 ankle reap, 6 backhand, 7 impale). White = parry, red = dive under or get out of reach.</summary>
@@ -222,6 +223,10 @@ namespace GameCore
             new Move { Name = "Feint Cut", Wind = 0.9f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 1.0f }, Leads = new[] { 0.8f, 0.2f }, MaxDist = 2f, Weight = 3, Poses = new[] { 0, 2 }, Open = 1.3f },
             new Move { Name = "Crossing Reap", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.3f, 0.3f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, Leads = new[] { 0.4f, 0.24f, 0.24f }, MaxDist = 2f, Weight = 3, Poses = new[] { 1, 6, 1 }, Open = 1.5f },
             new Move { Name = "Slow Harvest", Wind = 0.9f, Hits = 4, Gaps = new[] { 0.6f, 0.3f, 0.9f }, Mults = new[] { 0.5f, 0.6f, 0.5f, 1.1f }, Leads = new[] { 0.4f, 0.22f, 0.7f, 0.3f }, RedHits = new[] { false, false, false, true }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0, 5 }, Open = 1.9f },
+            // 2026-12-02 (Yan: "he could spin it like a fidget spinner ... or throw it like a boomerang"): the Whirlwind (the scythe at the end of his arms turning without a stop, six full turns while he walks in; every blow white, the sixth red)
+            // and the Scythe Throw (it leaves his hands at range and comes back; he is open while it is away: dive it, then shoot him). The throw also answers someone who keeps their distance.
+            new Move { Name = "Whirlwind", Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, RedHits = new[] { false, false, false, false, false, true }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 4, 4, 4, 4, 4, 4 }, Open = 2.2f },
+            new Move { Name = "Scythe Throw", Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, Weight = 4, Cooldown = 9f, Poses = new[] { 3 }, Open = 3.1f },
             // phase 1 only
             new Move { Name = "Harvest", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f, Phase1Only = true },
             // phase 2: the hat comes off
@@ -338,7 +343,7 @@ namespace GameCore
                 foreach (var m in options) { if (roll < m.Weight) { Begin(f, m, now, speed); break; } roll -= m.Weight; }
                 return;
             }
-            if (f.Def.Pursues && !f.Def.Rooted && f.Doing.Lunge <= 0f && f.Doing.Effects == null && now >= f.NextStep && now < f.StrikeAt - 0.12f && dist > System.Math.Max(1f, f.Doing.MaxDist))      // 2026-12-02 (Yan: "he just stands still if the player doesn't move" / the attacks whiff): he keeps closing during the wind-up and the pauses of a string
+            if (f.Def.Pursues && !f.Def.Rooted && f.Doing.Lunge <= 0f && f.Doing.Effects == null && now >= f.NextStep && now < f.StrikeAt - 0.12f && (dist > System.Math.Max(1f, f.Doing.MaxDist) || (f.Doing.Advance && dist > 1)))      // 2026-12-02 (Yan: "he just stands still if the player doesn't move" / the attacks whiff): he keeps closing during the wind-up and the pauses of a string
             { f.NextStep = now + f.Def.StepSeconds * 0.8f * speed; h.MoveToward(p.X, p.Y); }
             if (f.Doing.Lunge > 0f && !f.Def.Rooted && !(f.Def == Verger && f.Doing.Drag > 0f) && f.LungedFor != f.StrikeAt && now >= f.StrikeAt - LungeLead && now < f.StrikeAt)   // 2026-11-22 (Yan: "the Ferryman's lunge bite teleports him"): the lunge used to happen at the hit and was drawn in 0.12 s; now he sets off LungeLead before it, and Rt.Glide draws a boss's rush over RushTimeBoss
             { f.LungedFor = f.StrikeAt; StepIn(f.Unit, p, f.Doing.Drag > 0f ? HookGap : 0.8f); }
@@ -421,6 +426,7 @@ namespace GameCore
             string fx = m.Effects != null && m.Effects.Length > 0 ? m.Effects[System.Math.Min(hi0, m.Effects.Length - 1)] : null;
             if (fx == "howl") { Howl(f, p, Red(m, hi0)); return; }                                  // 2026-11-21: a sound, not a swing: it reaches across the room
             if (fx == "quake") { Quake(f, p, m, hi0); return; }                                      // a ring round him
+            if (fx == "boomerang") { f.StruckAt = Time.time; VergerScythe.Throw(f, p); return; }      // 2026-12-02 the Verger: the scythe leaves his hands and comes back
             if (fx == "toll") { Toll(f); return; }                                                   // 2026-11-21 the Verger: the blade rung on the stone
             if (fx == "note") { f.StruckAt = Time.time; SingerBoss.Note(f, m, hi0); return; }          // 2026-11-21 the Singer
             if (fx == "grasp") { f.StruckAt = Time.time; SingerBoss.Grasp(f, p, m, hi0); return; }
@@ -675,6 +681,7 @@ namespace GameCore
         /// <summary>Every frame: the hit-stop wears off; a looted boss's smoke grenade.</summary>
         public static void TickAll()
         {
+            VergerScythe.Tick(Time.deltaTime);
             if (_stopUntil >= 0f && Time.unscaledTime >= _stopUntil)
             {
                 _stopUntil = -1f;

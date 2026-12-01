@@ -85,7 +85,7 @@ namespace GameCore
         public const float PullAfter = 2.5f, PullTime = 2.5f, FallsOff = 3f;
         public const float ThrowHeight = 0.45f;                    // chest high unless the crosshair is on a body
 
-        public class Flying { public Weapon W; public InventoryItem Item; public ICombatant By; public float X, Y, Dx, Dy, Left, Speed, H, Deg, Spin; public bool Blade; }
+        public class Flying { public Weapon W; public InventoryItem Item; public ICombatant By; public float X, Y, Dx, Dy, Left, Speed, H, Deg, Spin; public bool Blade; public bool Owned; }   // Owned: moved by its owner (the Verger's boomerang scythe, VergerScythe.cs), not by Melee.Tick
         public class Lodged { public InventoryItem Item; public int X, Y; public float Wx, Wy, Deg; }          // in cover: E pulls it out
         public class Stuck { public InventoryItem Item; public ICombatant In; public float Since, Deg, Side; public bool Pulling; }   // Side: +1 = thrown from the left
         public class Lying { public GroundItem G; public float Wx, Wy, Deg; }                                // on the floor (a ground item)
@@ -318,7 +318,7 @@ namespace GameCore
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
         }
 
-        static InventoryItem ItemOf(Weapon w)
+        internal static InventoryItem ItemOf(Weapon w)
         {
             var (cat, key) = WeaponArt.Identify(w.Db);
             var def = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == cat && i.Key == key);
@@ -344,7 +344,7 @@ namespace GameCore
 
             for (int i = Air.Count - 1; i >= 0; i--)
             {
-                var f = Air[i];
+                var f = Air[i]; if (f.Owned) { f.Deg += f.Spin * dt; continue; }
                 float step = Mathf.Min(f.Speed * dt, f.Left);
                 var hit = Ballistics.Trace(f.By, f.X - f.Dx * 0.1f, f.Y - f.Dy * 0.1f, f.Dx, f.Dy, step + 0.1f, f.H, Gunplay.Targets(f.By).Where(u => u != f.By));   // from a bit back: Trace skips bodies under 0.05 from the start
                 f.Deg += f.Spin * dt;

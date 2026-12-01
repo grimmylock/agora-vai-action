@@ -964,7 +964,7 @@ static class Program {
         for (int y = py - 7; y <= py + 7; y++) for (int x = px - 7; x <= px + 9; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
         UnityEngine.Time.time = 40000f + run * 1000f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time; UnityEngine.Time.timeScale = 1f;
         var gun = p.MakeWeapon("assault", "VK74"); p.EquippedWeapon = gun; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(0); p.Hp = p.MaxHp; Rt.Of(p).Focus = Rt.FocusMax;
-        var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; Rt.SetOffset(v, 0f, 0f); float t0 = UnityEngine.Time.time, lastStrike = -1f; int strike = 0, hp0 = p.Hp; bool fire = false;
+        var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; Rt.SetOffset(v, 0f, 0f); float t0 = UnityEngine.Time.time, lastStrike = -1f; int strike = 0, hp0 = p.Hp; bool fire = false; int dbgOpen = 0, dbgDoing = 0, dbgBreath = 0, dbgChange = 0;
         for (int k = 0; k < 60 * 360 && !f.Broken; k++) {
           float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.timeScale = 1f; float now = UnityEngine.Time.time;
           var (bx, by) = Ballistics.Pos(v); var input = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * Ballistics.BodyTiles) };
@@ -979,13 +979,14 @@ static class Program {
             if (red) { if (left <= 0.3f && !Rt.Of(p).Diving) { input.Jump = true; int side = (strike % 2 == 0) ? 1 : -1; input.X = sy != 0 ? side : 0; input.Y = sx != 0 ? side : (sy == 0 ? 1 : 0); } }   // dive to the side (alternating), not away: the bot stays in the fight
             else if (strike % 4 != 3 && left <= 0.11f && left > 0.11f - dt) input.Parry = true;
           }
+          if (Boss.Staggered(v) || Boss.Open(v)) dbgOpen++; if (f.Doing != null) dbgDoing++; if (now < f.BreatherUntil) dbgBreath++; if (now < f.ChangeUntil) dbgChange++;
           if (Boss.Staggered(v) || Boss.Open(v) || f.Doing == null) { fire = !fire; input.Fire = fire; }
           if (f.Doing == null && dist < 3) { input.X = -sx; input.Y = -sy; } else if (f.Doing == null && dist > 5) { input.X = sx; input.Y = sy; }
           Rt.PlayerTick(p, input); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
           foreach (var b in MotherHollow.Brood.ToList()) { b.Hp = 0; EncounterState.Enemies.Remove(b); }   // (the probe is about the boss: its brood is shot off-screen)
         }
         if (f.Broken) { wins++; times.Add(UnityEngine.Time.time - t0); }
-        if (Environment.GetEnvironmentVariable("PROBE_DEBUG") != null) Console.WriteLine($"  run {run}: boss hp {v.Hp}/{v.MaxHp} phase {f.Phase} broken {f.Broken} player at {p.X},{p.Y} boss at {v.X},{v.Y} strikes {strike}");
+        if (Environment.GetEnvironmentVariable("PROBE_DEBUG") != null) Console.WriteLine($"  run {run}: boss hp {v.Hp}/{v.MaxHp} phase {f.Phase} broken {f.Broken} player at {p.X},{p.Y} boss at {v.X},{v.Y} strikes {strike} frames: open {dbgOpen} doing {dbgDoing} breather {dbgBreath} changeUntil {dbgChange}");
         Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset();
       }
       Console.WriteLine($"{def.Name,-22} broken {wins}/{runs}  time {(times.Count > 0 ? times.Average().ToString("0") + " s" : "-"),-7} hits taken {hits / (float)runs:0}  medkits {kits / (float)runs:0.0}  downed {downs / (float)runs:0.0}");
@@ -3133,7 +3134,7 @@ static class Program {
       for (int i = 0; i < 200 && f.Doing != null && UnityEngine.Time.time < f.StrikeAt - 0.15f; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); }
       Check(CombatantUtil.Distance(h, p) < d0 && CombatantUtil.Distance(h, p) <= 2, $"Verger: he walks in during the wind-up instead of standing ({d0} -> {CombatantUtil.Distance(h, p)})");
       // shorter pauses
-      Check(V.OpenScale <= 0.6f && V.StaggerLastOnly && V.Pursues, "Verger: shorter openings, stagger on the last hit, he pursues");
+      Check(V.OpenScale <= 0.8f && V.StaggerLastOnly && V.Pursues, "Verger: shorter openings, stagger on the last hit, he pursues");
       // cooldowns: after a Hook he cannot pick it again at once
       var hook = V.Moves.First(m => m.Name == "Hook"); f.Doing = null; f.UsedAt["Hook"] = UnityEngine.Time.time; int hookAgain = 0;
       for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = h.MaxHp; h.X = p.X + 3; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Boss.Tick(f, p); if (f.Doing != null && f.Doing.Name == "Hook") hookAgain++; }
@@ -3145,6 +3146,17 @@ static class Program {
       f.Doing = feint; f.HitsLeft = 2; f.Parries = 0; f.LastParryAt = -99f; bool a = Boss.Stagger(h, 1f); Check(!a, "Verger: parrying a middle hit does not break his posture");
       f.HitsLeft = 1; bool b = Boss.Stagger(h, 1f); Check(b && Boss.Staggered(h), "Verger: parrying the last hit of a string does");
       f.StaggerUntil = -1f; f.Doing = V.Moves.First(m => m.Name == "Reap"); f.HitsLeft = 1; f.Parries = 0; f.LastParryAt = -99f; bool c = Boss.Stagger(h, 1f); Check(!c, "Verger: a lone swing parried once does not (it needs an earlier perfect parry)");
+      // the Scythe Throw (boomerang) and the Whirlwind (fidget spin)
+      var st = V.Moves.First(m => m.Name == "Scythe Throw"); var ww = V.Moves.First(m => m.Name == "Whirlwind");
+      Check(st.MinDist >= 4f && st.Danger && st.Effects[0] == "boomerang" && ww.Hits == 6 && ww.Advance && ww.Poses.All(q => q == 4), "Verger: a Scythe Throw for anyone keeping away (4+ tiles, red) and a six-turn Whirlwind that walks in");
+      h.Hp = V.Hp; f.Phase = 1; f.ChangeUntil = -1f; f.BreatherUntil = -1f; f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.X = p.X + 5; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).DiveUntil = -1f; Body.Reset();
+      var scythe = h.EquippedWeapon; VergerScythe.Throw(f, p);
+      Check(VergerScythe.Active && h.EquippedWeapon == null && Melee.Air.Any(x => x.Owned && x.W == scythe), "Verger: the scythe leaves his hands and flies");
+      int hits = 0, lastHp = p.Hp; for (int i = 0; i < 900 && VergerScythe.Active; i++) { UnityEngine.Time.time += 1f / 60f; VergerScythe.Tick(1f / 60f); if (p.Hp < lastHp) { hits++; lastHp = p.Hp; } p.Hp = System.Math.Max(p.Hp, p.MaxHp / 2); lastHp = Math.Min(lastHp, p.Hp); }
+      Check(!VergerScythe.Active && h.EquippedWeapon == scythe && !Melee.Air.Any(x => x.Owned) && hits >= 1, $"Verger: the scythe cuts you on the way and comes back to his hands ({hits} cuts)");
+      p.Hp = p.MaxHp; Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Body.Reset(); VergerScythe.Throw(f, p); int hp1 = p.Hp; for (int i = 0; i < 900 && VergerScythe.Active; i++) { UnityEngine.Time.time += 1f / 60f; VergerScythe.Tick(1f / 60f); }
+      Check(p.Hp == hp1, "Verger: a dive goes under the thrown scythe"); Rt.Of(p).DiveUntil = -1f;
+      VergerScythe.Throw(f, p); f.Broken = true; VergerScythe.Tick(1f / 60f); Check(!VergerScythe.Active && h.EquippedWeapon == scythe, "Verger: broken while it is away, the scythe drops back into his hands"); f.Broken = false;
     } finally { Boss.Reset(); EncounterState.Enemies.Clear(); Rt.On = false; }
   }
 
