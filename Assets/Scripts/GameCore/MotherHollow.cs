@@ -16,7 +16,7 @@ namespace GameCore
     {
         public const string Lair = "Mutant Den", Zone = "secret_cave", Done = "mother_hollow_done", Trophy = "Pack-Mother's Skull";
         public const float WakeRange = 10f, AcidRadius = 1.3f, BroodMinDistance = 9f;
-        public const int BroodPhase1 = 3, BroodPhase2 = 5, BroodCap = 6;
+        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4;      // 2026-12-02 (Yan: "it spawns way too many adds"): was 3 / 5 / 6, and the Howl had no cooldown, so at range she howled every few seconds
         static readonly string[] Niches = { "Dark Niche West", "Dark Niche South", "Dark Niche East" };
         public static readonly List<Mutant> Brood = new List<Mutant>();
 
@@ -27,11 +27,11 @@ namespace GameCore
             Moves = new[]
             {
                 new Boss.Move { Name = "Bite", Wind = 0.8f, Mult = 1.0f, MaxDist = 2f, Weight = 3, Open = 1.3f, Clip = "bite" },                                                 // white: parry it
-                new Boss.Move { Name = "Pounce", Wind = 0.9f, Danger = true, Lunge = 6f, Mult = 1.3f, Weight = 2, Open = 1.8f, Clip = "pounce" },                                // red: dive under the leap
-                new Boss.Move { Name = "Howl", Wind = 1.0f, Danger = true, MaxDist = 14f, Effects = new[] { "brood" }, Weight = 1, Open = 1.6f, Clip = "howl" },                   // the brood comes out of the niches
+                new Boss.Move { Name = "Pounce", Wind = 1.25f, Danger = true, Lunge = 6f, Mult = 1.3f, Weight = 2, Open = 1.8f, Clip = "pounce" },                                // red: dive under the leap
+                new Boss.Move { Name = "Howl", Wind = 1.0f, Danger = true, MaxDist = 14f, Effects = new[] { "brood" }, Weight = 1, Cooldown = 30f, Open = 1.6f, Clip = "howl" },                   // the brood comes out of the niches
                 new Boss.Move { Name = "Spit", Wind = 0.8f, Danger = true, MaxDist = 7f, Mult = 0.7f, Effects = new[] { "acid" }, Weight = 2, Open = 1.2f, Clip = "spit" },       // where you stood: walk out or dive
-                new Boss.Move { Name = "Drag", Wind = 1.0f, Danger = true, Lunge = 9f, Mult = 1.5f, Weight = 2, Open = 2.2f, Phase2Only = true, Clip = "pounce" },               // phase 2: the long lunge across the den
-                new Boss.Move { Name = "Double Spit", Wind = 0.7f, Hits = 2, Gap = 0.9f, MaxDist = 7f, Mult = 0.6f, Effects = new[] { "acid", "acid" }, RedHits = new[] { true, true }, Weight = 2, Open = 1.4f, Phase2Only = true, Clip = "spit" },
+                new Boss.Move { Name = "Drag", Wind = 1.25f, Danger = true, Lunge = 9f, Mult = 1.5f, Weight = 2, Open = 2.2f, Phase2Only = true, Clip = "pounce" },               // phase 2: the long lunge across the den
+                new Boss.Move { Name = "Double Spit", Wind = 0.8f, Hits = 2, Gap = 0.9f, Clips = new[] { "spit", "spit" }, MaxDist = 7f, Mult = 0.6f, Effects = new[] { "acid", "acid" }, RedHits = new[] { true, true }, Weight = 2, Open = 1.4f, Phase2Only = true, Clip = "spit" },
             },
         };
         static MotherHollow() { Def.Defeated = Defeated; }

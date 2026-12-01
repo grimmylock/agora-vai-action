@@ -68,6 +68,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "visormoves") { VisorMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
+    if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
     if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
@@ -1859,6 +1860,36 @@ static class Program {
   // raises the tier, humans' loot pristine
   // Boss 2 (Yan, 2026-11-03): the brain in the vat - wind-ups with its eyes shut, orbs stopped by cover, pulses that wear cover down
   // (boxes 3, tables 6, cabinets 9, 3 a pulse), rip (your cover hurled at you), a sweeping laser, no death at 0 - still, rise, the eye, gone
+  // a trace of a creature boss's fight against a player who stands still (or walks away, "kite"): per move the biggest jump of the DRAWN position in one frame (teleport), how far it travelled and how long the clip waited, the brood count
+  static void MhTrace(string which, float seconds) {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var def = Boss.Registry.First(d => d.Name.ToLowerInvariant().Contains(which.ToLowerInvariant()));
+    UnityEngine.Random.InitState(77);
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear();
+    for (int y = py - 7; y <= py + 7; y++) for (int x = px - 7; x <= px + 9; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time; UnityEngine.Time.timeScale = 1f;
+    p.HealPermanent(0); p.Hp = p.MaxHp; Rt.SetOffset(p, 0f, 0f);
+    var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; Rt.SetOffset(v, 0f, 0f);
+    var (lx, ly) = Ballistics.Pos(v); float t0 = UnityEngine.Time.time; string cur = null; float maxJump = 0f, travelled = 0f, curStart = 0f; int maxBrood = 0, broodSpawned = 0; var seen = new HashSet<Mutant>(); float walkDist = 0f, walkTime = 0f, freeT = 0f, movingT = 0f; int trans = 0; bool wasMoving = false;
+    var rows = new List<string>();
+    void Flush(float now) { if (cur != null) rows.Add($"  {cur,-12} lasted {now - curStart:0.00}s  travelled {travelled:0.0} tiles  biggest one-frame jump {maxJump:0.00} tiles  clip {f.Clip}"); }
+    for (int k = 0; k < 60 * seconds; k++) {
+      float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; float now = UnityEngine.Time.time;
+      p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).Focus = Rt.FocusMax;
+      if (k % (60 * 7) == 0 && k > 0 && f.Doing == null) { v.X = px + 9; v.Y = py; Rt.SetOffset(v, 0f, 0f); Rt.ReleaseSlide(v); (lx, ly) = Ballistics.Pos(v); }   // (the trace walks her back to the far side now and then so that she has to cross the room)
+      Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
+      var (bx, by) = Ballistics.Pos(v); float step = UnityEngine.Mathf.Sqrt((bx - lx) * (bx - lx) + (by - ly) * (by - ly)); lx = bx; ly = by;
+      string now_ = f.Doing?.Name; if (now_ != cur) { Flush(now); cur = now_; curStart = now; travelled = 0f; maxJump = 0f; }
+      travelled += step; maxJump = UnityEngine.Mathf.Max(maxJump, step);
+      if (f.Doing == null && step > 0.001f) { walkDist += step; walkTime += dt; }
+      { bool mv = f.Doing == null && UnityEngine.Mathf.Abs(step) > 0.01f / 1f; if (f.Doing == null) { freeT += dt; if (mv) movingT += dt; if (mv != wasMoving) trans++; wasMoving = mv; } }
+      maxBrood = System.Math.Max(maxBrood, MotherHollow.Brood.Count); foreach (var b in MotherHollow.Brood) if (seen.Add(b)) broodSpawned++;
+      foreach (var b in MotherHollow.Brood.ToList()) { }
+    }
+    Flush(UnityEngine.Time.time);
+    Console.WriteLine($"{def.Name} over {seconds:0} s against a player standing still at {px},{py}:"); foreach (var r in rows.Where(r => !r.StartsWith("   lasted"))) Console.WriteLine(r);
+    Console.WriteLine($"  brood: {broodSpawned} spawned in total, at most {maxBrood} alive at once; walking pace {(walkTime > 0 ? walkDist / walkTime : 0):0.0} tiles/s; between moves she is drawn moving {(freeT > 0 ? movingT / freeT * 100 : 0):0} % of the time and flips between walk and stand {trans / System.Math.Max(1f, freeT):0.0} times a second");
+  }
   // dump of the vat brain's new moves for Tools/render/brain_moves.py: each move run by the real code against a player who stands still (or strafes for "strafe"), one frame per 0.05 s
   static void BrainMoves(string outPath) {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000);
@@ -3398,6 +3429,13 @@ static class Program {
       Reset(); var howl = D.Moves.First(m => m.Name == "Howl"); int e0 = EncounterState.Enemies.Count; Run(howl);
       Check(MotherHollow.Brood.Count == MotherHollow.BroodPhase1 && MotherHollow.Brood.All(b => b.Db?.Name == "Pallid Prowler" && b.IsAggroed && CombatantUtil.Distance(b, p) >= 4), $"Mother Hollow: the Howl brings {MotherHollow.BroodPhase1} Pallid Prowlers, away from you ({MotherHollow.Brood.Count})");
       f.Phase = 2; Run(howl); Run(howl); Check(MotherHollow.Brood.Count <= MotherHollow.BroodCap, $"Mother Hollow: never more than {MotherHollow.BroodCap} of her brood at once ({MotherHollow.Brood.Count})");
+      // 2026-12-02 (Yan: "it teleports on the leap", "too many adds", "attack animations are not synced")
+      { var pounce = D.Moves.First(m => m.Name == "Pounce"); Reset(); Rt.On = true; Boss.Begin(f, pounce, UnityEngine.Time.time, 1f); var (lx, ly) = Ballistics.Pos(h); float maxJump = 0f, total = 0f;
+        for (int i2 = 0; i2 < 140; i2++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Rt.Glide(1f / 60f); var (nx, ny) = Ballistics.Pos(h); float st = UnityEngine.Mathf.Sqrt((nx - lx) * (nx - lx) + (ny - ly) * (ny - ly)); maxJump = UnityEngine.Mathf.Max(maxJump, st); total += st; lx = nx; ly = ny; p.Hp = p.MaxHp; }
+        Check(total > 3f && maxJump < 0.6f, $"Mother Hollow: the Pounce is a rush you can see, not a snap (travelled {total:0.0} tiles, biggest one-frame jump {maxJump:0.00})"); f.Doing = null; f.OpenUntil = -1f; }
+      Check(D.Moves.All(m => (m.Clips != null ? art.Clips[m.Clips[0]] : m.Clip != null ? art.Clips[m.Clip] : null) is not { } c0 || c0.PreHitSeconds <= m.Wind + 0.001f), "Mother Hollow: no clip is longer than its wind-up, so each starts with the move and its hit frame lands on the strike");
+      { var ds = D.Moves.First(m => m.Name == "Double Spit"); Check(ds.Clips != null && ds.Clips.Length == ds.Hits, "Mother Hollow: the Double Spit plays a clip for each spit"); }
+      Check(howl.Cooldown >= 20f && MotherHollow.BroodPhase2 <= 3 && MotherHollow.BroodCap <= 4, "Mother Hollow: the Howl has a cooldown and the brood is small");
       foreach (var b in MotherHollow.Brood) EncounterState.Enemies.Remove(b); MotherHollow.Brood.Clear();
       // the den: she only wakes once the Brute's business is over
       Check(!Boss.Fights.Any(x => x.Def == D && x != f), "Mother Hollow: (only the range one so far)");

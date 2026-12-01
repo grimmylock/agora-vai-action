@@ -74,7 +74,8 @@ namespace GameCore
                 if (Mathf.Abs(w.x - bx) + Mathf.Abs(w.y - by) > 0.001f)
                 {
                     float jx = w.x - bx, jy = w.y - by;
-                    if (Mathf.Abs(jx) <= 2.5f && Mathf.Abs(jy) <= 2.5f) { sx += jx; sy += jy; } else { sx = 0f; sy = 0f; }   // a jump far off is a teleport
+                    float far = e is HumanEnemy && Boss.Of(e) != null ? 12f : 2.5f;                       // 2026-12-02 (Yan: Mother Hollow teleports on her leap, the Verger on his dash): a boss's rush is up to 9 tiles, the old 2.5 limit made every long lunge a snap
+                    if (Mathf.Abs(jx) <= far && Mathf.Abs(jy) <= far) { sx += jx; sy += jy; } else { sx = 0f; sy = 0f; }   // a jump far off is a teleport
                     Was[e] = (bx, by);
                 }
                 float len = Mathf.Sqrt(sx * sx + sy * sy), step = Mathf.Max(RtAi.Speed(e) * 1.15f, len > 1.2f ? len / (e is HumanEnemy && Boss.Of(e) != null ? RushTimeBoss : RushTime) : 0f) * dt;   // a lunge rushes (game time: bullet time slows it too)
