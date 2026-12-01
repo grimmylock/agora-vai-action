@@ -14,7 +14,7 @@ namespace GameCore
         const float EelPpu = 32f; const int EelBodyW = 1120, EelBodyH = 80, EelSliceW = 6, EelSub = 2, EelN = 140, EelHeadW = 117, EelHeadH = 92;
         static readonly Sprite[][] EelSlices = new Sprite[4][]; static readonly Sprite[] EelHeads = new Sprite[4]; static Sprite[] _eelPinned, _eelPierced;
         readonly List<SpriteRenderer> _eelBody = new List<SpriteRenderer>(); SpriteRenderer _eelHeadSr, _eelClipSr;
-        Vector2 _eelHeadSm; bool _eelHeadInit; Vector2 _eelTailSm;
+        Vector2 _eelHeadSm; bool _eelHeadInit; Vector2 _eelTailSm; float _eelSide = -1f, _eelHomeX = -6.5f;      // _eelSide: which side of the deck it rests on (-1 west, +1 east)
 
         static Sprite[] EelBodySlices(int stage)
         {
@@ -58,12 +58,12 @@ namespace GameCore
         /// A travelling ripple (amp tiles) runs down the neck and the tail.</summary>
         List<Vector3> EelSpineKeys(EelDeck dk, Vector2 h, float hz, Vector2 tl, float tz, Vector2 home, float t, float amp)
         {
-            Vector2 A = home + new Vector2(-3f, 0.3f); var neck = new List<Vector2>(); var nz = new List<float>();
+            float sg = home.x > EelFightSpec.CoreW / 2f ? 1f : -1f; Vector2 A = home + new Vector2(sg * 3f, 0.3f); var neck = new List<Vector2>(); var nz = new List<float>();
             Vector2 d = A - h; float L = Mathf.Max(0.5f, d.magnitude); Vector2 perp = new Vector2(-d.y, d.x) / L; float bend = 0.16f * L * Mathf.Sin(t * 1.7f + 0.8f) + (dk != null && dk.Cur != null && dk.Cur.Kind == "head" ? 0.25f * L : 0f);
             Vector2 c1 = h + d * 0.33f + perp * bend, c2 = A - d * 0.3f - perp * bend * 0.6f;
             for (int i = 0; i <= 18; i++) { float u = i / 18f; neck.Add(EelBez(h, c1, c2, A, u)); nz.Add(Mathf.Lerp(hz, 0.25f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 1.3f)))); }
             // the tail: from the coil's exit point to the tip
-            Vector2 exit = A + new Vector2(-1.6f, 0.9f); var tailP = new List<Vector2>(); var tailZ = new List<float>(); Vector2 td = tl - exit; float TL = Mathf.Max(0.5f, td.magnitude); Vector2 tp = new Vector2(-td.y, td.x) / TL;
+            Vector2 exit = A + new Vector2(sg * 1.6f, 0.9f); var tailP = new List<Vector2>(); var tailZ = new List<float>(); Vector2 td = tl - exit; float TL = Mathf.Max(0.5f, td.magnitude); Vector2 tp = new Vector2(-td.y, td.x) / TL;
             Vector2 t1 = exit + td * 0.33f + tp * (0.12f * TL * Mathf.Sin(t * 1.4f)), t2 = tl - td * 0.3f - tp * (0.12f * TL * Mathf.Sin(t * 1.4f + 1f));
             for (int i = 0; i <= 14; i++) { float u = i / 14f; tailP.Add(EelBez(exit, t1, t2, tl, u)); tailZ.Add(Mathf.Lerp(0.25f, tz, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.2f) * 1.25f)))); }
             float rest = Mathf.Max(0f, EelLen - EelPolyLen(neck) - EelPolyLen(tailP));
@@ -73,7 +73,7 @@ namespace GameCore
             float th = 0f, r0 = 2.1f; Vector2 last = A; int guard = 0;
             while (acc < rest && guard++ < 400)
             {
-                th += 0.28f; float r = Mathf.Max(0.5f, r0 - 0.1f * th); var q = A + new Vector2(Mathf.Cos(th + 3.14f), Mathf.Sin(th + 3.14f) * 0.55f) * r; acc += Vector2.Distance(q, last); last = q; pts.Add(DW(q.x, q.y, 0.2f));
+                th += 0.28f; float r = Mathf.Max(0.5f, r0 - 0.1f * th); var q = A + new Vector2(sg * Mathf.Cos(th + 3.14f), Mathf.Sin(th + 3.14f) * 0.55f) * r; acc += Vector2.Distance(q, last); last = q; pts.Add(DW(q.x, q.y, 0.2f));
             }
             for (int i = 0; i < tailP.Count; i++) { float u = i / (float)(tailP.Count - 1); var pp = tailP[i] + tp * (amp * Mathf.Sin(u * 9f - t * 4.2f) * Mathf.SmoothStep(0f, 1f, u * 2f)); pts.Add(DW(pp.x, pp.y, tailZ[i])); }
             return pts;
@@ -90,9 +90,14 @@ namespace GameCore
             bool pinned = dk.Pinned && dk.PinnedPole >= 0, dying = dk.Dead && now - dk.DeadAt < 3.2f;
             if (dk.Dead && !dying) { HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); return; }
             if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false);
-            Vector2 home = new Vector2(10.5f, -6.5f); float sway = Mathf.Sin(t * 1.3f);
-            Vector2 head = home + new Vector2(sway * 1.2f, 0.6f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(-12f + 2f * Mathf.Sin(t * 0.9f), -1f); float tailZ = 0.25f;
-            var c = dk.Cur; float sinceSlam = now - dk.LastSlamAt; float amp = 0.3f; Color tint = Color.white;
+            var c = dk.Cur;
+            // it rests in the open water BESIDE the deck (never over the gantry that runs north from it), on the side nearer to what it is about to hit
+            if (c != null && c.Kind == "head") _eelSide = c.X > EelFightSpec.CoreW / 2f ? 1f : -1f; else if (c != null && c.Kind == "tail") _eelSide = c.Side == 1 ? 1f : -1f;
+            else if (dk.LastSlamKind == 1 && now - dk.LastSlamAt < 2f) _eelSide = dk.LastSlamX > EelFightSpec.CoreW / 2f ? 1f : -1f;
+            float homeX = _eelSide > 0f ? EelFightSpec.CoreW + 6.5f : -6.5f; _eelHomeX = Mathf.Lerp(_eelHomeX, homeX, 1f - Mathf.Exp(-Time.deltaTime * 2.5f));
+            Vector2 home = new Vector2(_eelHomeX, 6.5f); float sway = Mathf.Sin(t * 1.3f);
+            Vector2 head = home + new Vector2(sway * 0.8f, 0.9f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(-_eelSide * 12f + 2f * Mathf.Sin(t * 0.9f), -1f); float tailZ = 0.25f;
+            float sinceSlam = now - dk.LastSlamAt; float amp = 0.3f; Color tint = Color.white;
             if (pinned || dying)
             {   // the head against the pole it was slammed into, the body arching back to the pit; shocked (flicker) while pinned, jerks up and slumps dark when it dies
                 int pi = pinned ? dk.PinnedPole : EelArena.LastPole; var pole = EelFightSpec.Poles[Mathf.Clamp(pi, 0, 3)]; float toward = pole.x > EelFightSpec.CoreW / 2 ? -1.4f : 1.4f;
