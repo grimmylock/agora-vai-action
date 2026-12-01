@@ -550,12 +550,11 @@ namespace GameCore
             Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
             // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
             // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
-            bool human = !psi && e.Target != null && Blood.IsHuman(e.Target), bleeding = human && Blood.Bleeding(e.Target);
-            if (human && !bleeding) Puff("fx_hit_spark", at, 0.14f);
+            int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
+            if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
-            if (bleeding) { var (bx, by) = Ballistics.Pos(e.Target); Blood.Hit(e.Target, bx, by, dx, -dy, e.Overkill + 100, e.Killed); }
-            else if (!psi && !human && GameConstants.Gore) Splat(at, dx, dy);
-            if (!psi && GameConstants.Gore && e.Target != null && (!human || bleeding)) OnWound?.Invoke(e.Target);
+            if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
+            if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
             if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
         }
         public const int GibOverkill = 150;
@@ -1093,7 +1092,7 @@ namespace GameCore
                 st.Fresh = false;
                 var sr = NewSprite("BloodStain", frames?[Random.Range(0, 4)], new Color(0.5f, 0.07f, 0.09f, st.Wall ? 0.95f : 0.85f), _root, st.Wall ? 6 : 1);
                 sr.transform.position = W(st.X, st.Y, st.Z); sr.transform.localRotation = Quaternion.Euler(0f, 0f, st.Wall ? Random.Range(-25f, 25f) : Random.value * 360f);
-                float sc = st.Size * 6f; sr.transform.localScale = new Vector3(sc, sc, 1f);
+                float sc = Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f); sr.transform.localScale = new Vector3(sc, sc, 1f);          // (the splat strip is a tile across at scale 1: a stain is a fraction of one)
                 SpriteRenderer run = null;
                 if (st.Wall) { run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.transform.position = W(st.X, st.Y, st.Z); run.transform.localScale = new Vector3(st.Size * 0.4f, 0.01f, 1f); }
                 _stains[st] = (sr, run); Decal(sr);
@@ -1103,8 +1102,8 @@ namespace GameCore
                 var st = kv.Key; var (sr, run) = kv.Value;
                 if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); continue; }       // the oldest decal went (Decal)
                 if (run == null || _dried.Contains(st)) continue;
-                float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.45f, st.Z + 0.1f) * (0.6f + st.Size * 4f);
-                run.transform.localScale = new Vector3(st.Size * 0.4f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X, st.Y, st.Z - length * 0.5f);
+                float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * (0.6f + st.Size * 4f);
+                run.transform.localScale = new Vector3(st.Size * 0.3f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X, st.Y, st.Z - length * 0.5f);
                 if (grow >= 1f) _dried.Add(st);                                                                     // the run has dried: it stays as it is, no longer updated
             }
         }

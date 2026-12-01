@@ -1,0 +1,109 @@
+"""Blood in a real fight (Yan, 2026-12-02: "i'd rather see it in game with the sprites and actual combat"): the harness plays a fight on the real starting map (`dotnet /tmp/test.dll bloodfight bf.json human|boss`: the real Gunplay,
+RtAi, Ballistics, Blood code, one frame per 1/30 s) and this draws it over the REAL map render with the game's sprites (the armour cells, the guns, the hit, muzzle and splat strips), with Blood.cs's droplets and stains drawn the way
+CombatFxView.DrawBlood draws them. Not Unity footage: no lighting, camera, sound or HUD; the guns are held in a fixed pose, the death is the lying cell, the tracers and puffs are re-drawn.
+  python3 Tools/render/blood_combat.py bf.json out_base   ->  out_base.gif + out_base.mp4"""
+import json, math, os, random, subprocess, sys, glob
+from PIL import Image, ImageDraw, ImageFont
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); SPR = os.path.join(R, "Assets/Resources/Sprites")
+d = json.load(open(sys.argv[1])); outb = sys.argv[2]; fr = d["frames"]; sx, sy = d["spot"]; who = d["who"]
+Z = 5; PX = 16 * Z                                           # canvas px per tile
+X0, Y0, W, H = sx - 1.0, sy - 2.6, 9.0, 5.2
+world = Image.open(os.path.join(R, "Tools/render/_render/bonfire_village.png")).convert("RGBA")
+BG = world.crop((int(X0 * 16), int(Y0 * 16), int(X0 * 16) + int(W * 16), int(Y0 * 16) + int(H * 16))).resize((int(W * PX), int(H * PX)), Image.NEAREST)
+CW, CH = BG.size
+atlas = Image.open(os.path.join(SPR, "armor_atlas.png")).convert("RGBA"); wa = Image.open(os.path.join(SPR, "armor_walk_a.png")).convert("RGBA"); wb = Image.open(os.path.join(SPR, "armor_walk_b.png")).convert("RGBA")
+lying = Image.open(os.path.join(SPR, "armor_pose_lying.png")).convert("RGBA")
+def cell(im, i): return im.crop(((i % 16) * 16, (i // 16) * 16, (i % 16) * 16 + 16, (i // 16) * 16 + 16)) if i >= 0 else Image.new("RGBA", (16, 16), (90, 90, 90, 255))
+def strip(n, k): im = Image.open(os.path.join(SPR, "Fx", n + ".png")).convert("RGBA"); w = im.width // k; return [im.crop((i * w, 0, i * w + w, im.height)) for i in range(k)]
+SPLAT, SPARK, BLOODP, MUZ = strip("fx_blood_splat", 4), strip("fx_hit_spark", 3), strip("fx_hit_blood", 3), strip("fx_muzzle_1", 2)
+def gunimg(name):
+    k = name.replace(" ", "")
+    fs = glob.glob(os.path.join(SPR, "Weapons", "weapon_%s.png" % k)) or glob.glob(os.path.join(SPR, "Weapons", "weapon_*%s*.png" % k[:4]))
+    return Image.open(fs[0]).convert("RGBA") if fs else None
+GUN = {0: gunimg(d["gun"]), 1: gunimg(d["egun"]) if d.get("egun") else None}
+BLOODC = (128, 18, 24)
+def tinted(im, col, a):
+    out = Image.new("RGBA", im.size, col + (0,)); out.putalpha(im.getchannel("A").point(lambda v: v * a // 255)); return out
+def P(x, y, z=0.0): return ((x - X0) * PX, (y - Y0) * PX - z * PX)
+def paste(cv, im, cx, cy, rot=0):
+    if rot: im = im.rotate(rot, resample=Image.NEAREST, expand=True)
+    cv.alpha_composite(im, (int(round(cx - im.width / 2)), int(round(cy - im.height / 2))))
+FONT = ImageFont.load_default()
+stains = {}                                                  # id -> [x, y, z, wall, size, nx, ny, born]
+out_frames = []; last = {"p": None, "e": None}; hurt = {}; puffs = []; tracers = []; muzzles = []
+for i, f in enumerate(fr):
+    t = f["t"]
+    for s in f["stains"]: stains[s[0]] = s[1:] + [t]
+    for ev in f["ev"]:
+        if ev[0] == "hit": puffs.append((t, ev[1], ev[2], ev[3])); hurt[ev[4]] = t
+        elif ev[0] == "shot":
+            if ev[6] == 0 and ev[7] == 0: muzzles.append((t, ev[5], ev[1], ev[2], ev[3], ev[4])) if ev[6] == 1 or True else None
+            if ev[7] == 1: tracers.append((t, ev[1], ev[2], ev[3], ev[4]))
+    cv = BG.copy(); g = ImageDraw.Draw(cv, "RGBA")
+    # ground stains (flat, under everything)
+    for sid, s in stains.items():
+        x, y, z, wall, size, nx, ny, born = s
+        if wall: continue
+        spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); im = tinted(spr, BLOODC, 215).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
+        cx, cy = P(x, y); paste(cv, im, cx, cy, (sid * 67) % 360)
+    # the two bodies, back to front
+    people = []
+    for who_i, key, armor in ((0, "p", d["parmor"]), (1, "e", d["earmor"])):
+        x, y = f[key]; prev = last[key]; moving = prev is not None and abs(prev[0] - x) + abs(prev[1] - y) > 0.004; last[key] = (x, y)
+        people.append((y, who_i, x, y, armor, moving))
+    for _, who_i, x, y, armor, moving in sorted(people):
+        cx, cy = P(x, y); dead = who_i == 1 and f["dead"]
+        if who_i == 1 and who == "boss":                                                  # the Visor wears his own suit strip (armor_unique_black_visor_suit.png), not an atlas cell
+            vs = Image.open(os.path.join(SPR, "armor_unique_black_visor_suit.png")).convert("RGBA"); body = vs.crop((0, 0, 16, 16))
+        else: body = cell(lying if dead else (wa if moving and (i // 4) % 2 == 0 else wb if moving else atlas), armor)
+        if hurt.get(who_i, -9) > t - 0.15 and not dead:
+            px = body.load(); body = body.copy(); px = body.load()
+            for yy in range(16):
+                for xx in range(16):
+                    r_, g_, b_, a_ = px[xx, yy]
+                    if a_: px[xx, yy] = (int(r_ + (255 - r_) * 0.45), int(g_ * 0.55), int(b_ * 0.55), a_)
+        flip = who_i == 1
+        if flip: body = body.transpose(Image.FLIP_LEFT_RIGHT)
+        sh = Image.new("RGBA", (int(0.8 * PX), int(0.28 * PX)), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse([0, 0, sh.width - 1, sh.height - 1], fill=(20, 18, 16, 110)); paste(cv, sh, cx, cy + 0.02 * PX)
+        paste(cv, body.resize((PX, PX), Image.NEAREST), cx, cy - 0.5 * PX)
+        gun = GUN.get(who_i)
+        if gun is not None and not dead:
+            tx, ty = (f["e"] if who_i == 0 else f["p"]); ang = math.degrees(math.atan2(-(ty - y), tx - x)); gi = gun.resize((int(gun.width / 32 * PX), int(gun.height / 32 * PX)), Image.NEAREST)
+            if abs(ang) > 90: gi = gi.transpose(Image.FLIP_TOP_BOTTOM)
+            gx, gy = cx + math.cos(math.radians(ang)) * 0.42 * PX, cy - 0.45 * PX - math.sin(math.radians(ang)) * 0.42 * PX
+            paste(cv, gi, gx, gy, ang)
+        if who_i == 1 and not dead:                                                      # his health bar, with the blood thresholds
+            bw = int(0.9 * PX); bx0, by0 = cx - bw // 2, cy - 1.18 * PX
+            g.rectangle([bx0, by0, bx0 + bw, by0 + 5], fill=(20, 20, 24, 200)); g.rectangle([bx0, by0, bx0 + int(bw * f["hp"]), by0 + 5], fill=(200, 60, 50, 255))
+            for th in ((0.5, 0.2) if who == "boss" else (0.5,)): g.line([bx0 + bw * th, by0 - 2, bx0 + bw * th, by0 + 7], fill=(255, 255, 255, 255), width=1)
+    # blood on walls (over the wall art), with the run sliding down
+    for sid, s in stains.items():
+        x, y, z, wall, size, nx, ny, born = s
+        if not wall: continue
+        spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); im = tinted(spr, BLOODC, 240).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
+        cx, cy = P(x, y, z); paste(cv, im, cx, cy, ((sid * 37) % 50) - 25)
+        grow = min(1.0, (t - born) / 1.5); ln = grow * min(0.3, z + 0.1) * (0.6 + size * 4) * PX
+        if ln > 1: g.rectangle([cx - size * 0.15 * PX, cy, cx + size * 0.15 * PX, cy + ln], fill=BLOODC + (225,))
+    # the droplets
+    for dx_, dy_, dz, vx, vy, vz, size in f["drops"]:
+        cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = max(size, min(0.35, math.hypot(sxv, syv) * 0.03)) * PX
+        im = Image.new("RGBA", (max(2, int(ln)), max(2, int(size * PX))), (205, 22, 30, 255)); paste(cv, im, cx, cy, -math.degrees(math.atan2(syv, sxv)) * -1 if False else math.degrees(math.atan2(-syv, sxv)))
+    # tracers, muzzle flashes, hit puffs
+    for tr in [q for q in tracers if t - q[0] < 0.07]:
+        a, b = P(tr[1], tr[2], 0.5), P(tr[3], tr[4], 0.5); g.line([a, b], fill=(255, 238, 170, 200), width=2)
+    for mz in [q for q in muzzles if t - q[0] < 0.07]:
+        ang = math.degrees(math.atan2(-(mz[5] - mz[3]), mz[4] - mz[2])); x0, y0 = P(mz[2], mz[3], 0.45)
+        mx, my = x0 + math.cos(math.radians(ang)) * 0.8 * PX, y0 - math.sin(math.radians(ang)) * 0.8 * PX
+        spr = MUZ[int(t * 30) % 2]; paste(cv, spr.resize((spr.width * Z, spr.height * Z), Image.NEAREST), mx, my, ang)
+    for pf in [q for q in puffs if t - q[0] < 0.2]:
+        fi = min(2, int((t - pf[0]) / 0.07)); spr = (SPARK if pf[3] == 1 else BLOODP)[fi]; cx, cy = P(pf[1], pf[2], 0.55); paste(cv, spr.resize((spr.width * Z * 2, spr.height * Z * 2), Image.NEAREST), cx, cy)
+    g = ImageDraw.Draw(cv)
+    g.rectangle([0, 0, CW, 16], fill=(0, 0, 0, 150)); g.text((6, 3), "%s   t=%.1fs   target %d%%   (game sprites, real fight logic; NOT Unity)" % ("human boss (Visor)" if who == "boss" else "ordinary human", t, round(f["hp"] * 100)), fill=(255, 255, 255, 255), font=FONT)
+    out_frames.append(cv.convert("RGB"))
+os.makedirs(os.path.dirname(os.path.abspath(outb)), exist_ok=True)
+p = [im.convert("P", palette=Image.ADAPTIVE, colors=128) for im in out_frames]; p[0].save(outb + ".gif", save_all=True, append_images=p[1:], duration=33, loop=0, optimize=False)
+tmp = outb + "_frames"; os.makedirs(tmp, exist_ok=True)
+for k, im in enumerate(out_frames): im.save(os.path.join(tmp, "f_%04d.png" % k))
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", os.path.join(tmp, "f_%04d.png"), "-pix_fmt", "yuv420p", "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", outb + ".mp4"])
+for fn in os.listdir(tmp): os.remove(os.path.join(tmp, fn))
+os.rmdir(tmp); print("ok", len(out_frames), "frames")

@@ -69,6 +69,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
     if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
+    if (args.Length > 1 && args[0] == "bloodfight") { BloodFight(args[1], args.Length > 2 ? args[2] : "human"); return 0; }
     if (args.Length > 1 && args[0] == "bloodslice") { BloodSlice(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
@@ -1950,6 +1951,16 @@ static class Program {
       foreach (var st in Blood.Stains) seen.Add((UnityEngine.Mathf.FloorToInt(st.X), UnityEngine.Mathf.FloorToInt(st.Y)));
       Check(Blood.Stains.Count(st => !st.Wall) >= 5 && seen.Select(t => t.Item1).Distinct().Count() >= 3, $"Blood: he drips as he walks and leaves a trail ({Blood.Stains.Count(st => !st.Wall)} drops over {seen.Select(t => t.Item1).Distinct().Count()} columns)");
       h.Hp = 800; Run(2f); Check(Blood.Bleeders.Count == 0, "Blood: patched back up above half health, it stops");
+      // 2026-12-02: a human BOSS bleeds on a share of the hits from 50 %, on all from 20 %
+      { var bf = Boss.Spawn(Boss.Visor, px + 2, py); var bh = bf.Unit; int mx = bh.MaxHp;
+        bh.Hp = (int)(mx * 0.6f); Check(Blood.ChanceFor(bh) == 0f, "Blood: a human boss above half health draws none");
+        bh.Hp = (int)(mx * 0.49f); float c49 = Blood.ChanceFor(bh); bh.Hp = (int)(mx * 0.35f); float c35 = Blood.ChanceFor(bh); bh.Hp = (int)(mx * 0.2f); float c20 = Blood.ChanceFor(bh); bh.Hp = (int)(mx * 0.05f);
+        Check(c49 > 0.2f && c49 < 0.35f && c35 > c49 && c35 < 1f && c20 == 1f && Blood.ChanceFor(bh) == 1f, $"Blood: a boss's chance climbs from {c49:0.00} at 50 % through {c35:0.00} at 35 % to every hit at 20 % ({c20:0.00})");
+        Blood.Reset(); bh.Hp = (int)(mx * 0.35f); int bled = 0; for (int k = 0; k < 400; k++) { Blood.Drops.Clear(); Blood.Bleeders.Clear(); if (Blood.Wound(bh, 1f, 0f, 200, false) == 2) bled++; }
+        Check(bled > 400 * (c35 - 0.12f) && bled < 400 * (c35 + 0.12f), $"Blood: at 35 % about {c35 * 100:0} % of a boss's hits bleed ({bled} of 400)");
+        bh.Hp = (int)(mx * 0.1f); bled = 0; for (int k = 0; k < 50; k++) { Blood.Drops.Clear(); Blood.Bleeders.Clear(); if (Blood.Wound(bh, 1f, 0f, 200, false) == 2) bled++; } Check(bled == 50, "Blood: at 10 % every hit on a boss bleeds");
+        h.Hp = 450; Check(Blood.ChanceFor(h) == 1f && Blood.Wound(new Mutant("Pallid Prowler", px + 1, py, MutantDatabase.Tiers["tier1"]["PallidProwler"]), 1f, 0f, 100, false) == 0, "Blood: an ordinary human below half bleeds on every hit; a mutant is not handled here (the old splat)");
+        Boss.Reset(); EncounterState.Enemies.Clear(); Blood.Reset(); }
       // a kill sprays more and does not leave a dripping wound; mutants and creature bosses are not human
       Blood.Reset(); h.Hp = 0; Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 400, true); int killDrops = Blood.Drops.Count; Check(killDrops >= 14 && Blood.Bleeders.Count == 0, $"Blood: a killing blow sprays more ({killDrops}) and nothing drips");
       Blood.Reset(); var mu = new Mutant("Pallid Prowler", px + 1, py, MutantDatabase.Tiers["tier1"]["PallidProwler"]); mu.Hp = 1; Blood.Hit(mu, px + 1.5f, py + 0.5f, 1f, 0f, 200, false);
@@ -1961,6 +1972,53 @@ static class Program {
       for (int k = 0; k < 40; k++) { for (int j = 0; j < 10; j++) Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 400, true); Run(1.2f); } Check(Blood.Stains.Count <= Blood.MaxStains, $"Blood: never more than {Blood.MaxStains} stains kept ({Blood.Stains.Count})");
       GameConstants.Gore = false; Blood.Reset(); Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Check(Blood.Drops.Count == 0, "Blood: nothing with gore off"); GameConstants.Gore = true;
     } finally { Blood.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  // 2026-12-02 (Yan: "i'd rather see it in game with the sprites and actual combat"): a real fight on the real starting map, a player with a rifle against a human enemy backed against a wall, the real Gunplay / RtAi / Ballistics
+  // code one frame per 1/30 s, the hit events fed to Blood.Wound exactly as CombatFxView.Wound does; dumped for Tools/render/blood_combat.py ("human": an ordinary human, bleeding below half; "boss": the Visor: a share of the hits from 50 %, all from 20 %)
+  static void BloodFight(string outPath, string who) {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; var p = Player.Current;
+    EncounterState.Enemies.Clear(); EncounterState.ResetFight(); p.Upkeep(); p.HealPermanent(100); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Random.InitState(21);
+    // the nearest open stretch of ground with a wall at its east end: x .. x+5 open, x+6 wall, three rows
+    int sx = -1, sy = -1; float best = 1e9f;
+    for (int y = p.Y - 60; y <= p.Y + 60; y++) for (int x = p.X - 60; x <= p.X + 60; x++) {
+      bool ok = true; for (int dy = -1; dy <= 1 && ok; dy++) { for (int dx = 0; dx <= 5 && ok; dx++) { var t = TerrainMap.GetTile(x + dx, y + dy); if (t == null || t.Type != TileType.Empty) ok = false; } var w = TerrainMap.GetTile(x + 6, y + dy); if (w == null || w.Type != TileType.Solid) ok = false; }
+      if (ok) { float d = (x - p.X) * (x - p.X) + (y - p.Y) * (y - p.Y); if (d < best) { best = d; sx = x; sy = y; } }
+    }
+    if (sx < 0) { Console.WriteLine("no wall spot found"); return; }
+    p.X = sx; p.Y = sy; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 80000f; UnityEngine.Time.unscaledTime = 80000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp;
+    var gun = p.MakeWeapon("assault", "VK74"); p.EquippedWeapon = gun; var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
+    HumanEnemy e; Boss.Fight bf = null;
+    if (who == "boss") { bf = Boss.Spawn(Boss.Visor, sx + 5, sy); e = bf.Unit; e.Hp = (int)(e.MaxHp * 0.6f); }
+    else { var (w, a) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); e = new HumanEnemy("Raider", sx + 5, sy, "Raiders", "Rookie", w, a); EncounterState.Enemies.Add(e); }
+    Rt.SetOffset(e, 0f, 0f); e.IsAggroed = true; EncounterState.InCombat = true;
+    int aIdx(ICombatant u) => u is Player pl ? Array.IndexOf(SpriteAtlasIndex.Armor, pl.EquippedArmor?.Name ?? "") : u is HumanEnemy he ? Array.IndexOf(SpriteAtlasIndex.Armor, he.EquippedArmor?.Name ?? "") : -1;
+    var ids = new Dictionary<Blood.Stain, int>(); var frames = new List<string>(); bool fire = false; float fireT = 0f, deadAt = -1f; int hits = 0, bleds = 0;
+    for (int k = 0; k < 30 * 40; k++) {
+      float dt = 1f / 30f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; float now = UnityEngine.Time.time;
+      p.Hp = p.MaxHp; Body.Reset(); if (p.EquippedWeapon != null) p.EquippedWeapon.CurrentMagazine = System.Math.Max(1, p.EquippedWeapon.MagCapacity); Rt.Of(p).Focus = Rt.FocusMax;
+      var (ex, ey) = Ballistics.Pos(e); var input = new Rt.Input { Mouse = (ex, ey + 0.44f - 0.45f * Ballistics.BodyTiles) };
+      if (e.IsAlive()) { fireT += dt; if (fireT > (fire ? 0.55f : 0.35f)) { fire = !fire; fireT = 0f; } input.Fire = fire; }
+      Rt.PlayerTick(p, input); Rt.WorldTick(p); { e.X = sx + 5; e.Y = sy; Rt.SetOffset(e, 0f, 0f); }   // (the demo: he stands his ground with his back to the wall instead of walking up to you)
+      if (who == "boss") { float tt = now - 80000f; float[] steps = { 2f, 5f, 8f, 11f, 14f }; for (int q = 0; q < steps.Length; q++) if (tt >= steps[q] && tt < steps[q] + dt) e.Hp = (int)(e.MaxHp * (0.5f - 0.1f * q)); }   // (the demo only: the boss's health is stepped to 50, 40, 30, 20, 10 % every 3 s so the fight fits in a clip; the hits are real)
+      Rt.Glide(dt);
+      var evs = new List<string>(); var (ax, ay) = Ballistics.Pos(p);
+      foreach (var ev in CombatFx.Pending.ToList()) {
+        if (ev.Kind == "shot" && !ev.Pellet && ev.Actor != null) { var (qx, qy) = Ballistics.Pos(ev.Actor); float tx = ev.EndX >= 0f ? ev.EndX : ex, ty = ev.EndY >= 0f ? ev.EndY : ey; evs.Add($"[\"shot\",{F(qx)},{F(qy)},{F(tx)},{F(ty)},{(ev.Actor == (ICombatant)p ? 0 : 1)},{(ev.Flying ? 1 : 0)},{(ev.Landed ? 1 : 0)}]"); }
+        if (ev.Hit && ev.Target != null) {
+          var (tx, ty) = Ballistics.Pos(ev.Target); var (fx, fy) = ev.Actor != null ? Ballistics.Pos(ev.Actor) : (tx - 1f, ty); float dx = tx - fx, dy = ty - fy, l = System.Math.Max(0.01f, (float)System.Math.Sqrt(dx * dx + dy * dy));
+          int kind = Blood.Wound(ev.Target, dx / l, dy / l, ev.Overkill + 100, ev.Killed); hits++; if (kind == 2) bleds++;
+          evs.Add($"[\"hit\",{F(tx)},{F(ty)},{kind},{(ev.Target == (ICombatant)p ? 0 : 1)}]");
+        }
+      }
+      CombatFx.Pending.Clear(); Blood.Tick(dt);
+      var news = new List<string>(); foreach (var st in Blood.Stains) if (!ids.ContainsKey(st)) { ids[st] = ids.Count; news.Add($"[{ids[st]},{F(st.X)},{F(st.Y)},{F(st.Z)},{(st.Wall ? 1 : 0)},{F(st.Size)},{st.Nx},{st.Ny}]"); }
+      if (!e.IsAlive() && deadAt < 0f) deadAt = now;
+      frames.Add($"{{\"t\":{F(now - 80000f)},\"p\":[{F(ax)},{F(ay)}],\"e\":[{F(ex)},{F(ey)}],\"hp\":{F(e.Hp / (float)e.MaxHp)},\"dead\":{(e.IsAlive() ? 0 : 1)},\"ev\":[{string.Join(",", evs)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)},{F(d.Vx)},{F(d.Vy)},{F(d.Vz)},{F(d.Size)}]"))}],\"stains\":[{string.Join(",", news)}]}}");
+      if (deadAt > 0f && now - deadAt > 3f) break; if (who == "boss" && now - 80000f > 17f) break;
+    }
+    System.IO.File.WriteAllText(outPath, $"{{\"who\":\"{who}\",\"spot\":[{sx},{sy}],\"parmor\":{aIdx(p)},\"earmor\":{aIdx(e)},\"gun\":\"VK74\",\"egun\":\"{e.EquippedWeapon?.Db?.Name ?? ""}\",\"frames\":[{string.Join(",", frames)}]}}");
+    Console.WriteLine($"bloodfight ({who}) -> {outPath}: {frames.Count} frames, {hits} hits, {bleds} drew blood, enemy at {e.Hp}/{e.MaxHp}");
   }
   // dump for Tools/render/blood_slice.py: a shot into a bleeding man in front of a wall, then the same man walking away dripping
   static void BloodSlice(string outPath) {

@@ -34,6 +34,25 @@ namespace GameCore
         /// <summary>True for a human at or below half health: his wounds draw blood (and his armour stopped doing the work).</summary>
         public static bool Bleeding(ICombatant u) { int mx = MaxOf(u); return IsHuman(u) && mx > 0 && u.Hp <= mx * Share; }
 
+        /// <summary>2026-12-02 (Yan: "human bosses start bleeding from 50% but not on all hits, 20% and below all hits"): the chance that THIS hit draws blood. A human below half health: every hit. A human BOSS (one on Boss.cs that is not a creature):
+        /// none above 50 %, a quarter of the hits at 50 %, rising evenly to every hit at 20 % and below (so the bar of a long fight shows the wounds coming on). Anyone else, or above half: none.</summary>
+        public static float ChanceFor(ICombatant u)
+        {
+            int mx = MaxOf(u); if (!IsHuman(u) || mx <= 0) return 0f;
+            float share = u.Hp / (float)mx; if (share > Share) return 0f;
+            if (!(u is HumanEnemy h) || Boss.Of(h) == null) return 1f;
+            return share <= BossAll ? 1f : Mathf.Lerp(1f, BossFirst, (share - BossAll) / (Share - BossAll));
+        }
+        public const float BossAll = 0.2f, BossFirst = 0.25f;
+
+        /// <summary>The view's one call for a hit on `u` (travelling dx, dy in tile space): 0 = not a human (the old puff and splat), 1 = a human whose hit draws no blood (a spark and the flinch), 2 = blood (droplets, the drip).</summary>
+        public static int Wound(ICombatant u, float dx, float dy, int damage, bool killed)
+        {
+            if (u == null || !IsHuman(u)) return 0;
+            if (Random.value >= ChanceFor(u)) return 1;
+            var (x, y) = Ballistics.Pos(u); Hit(u, x, y, dx, dy, damage, killed); return 2;
+        }
+
         /// <summary>A hit lands on `u` standing at tile-space (x, y), travelling (dx, dy) (unit vector, tile space), for `damage`: sprays the wound and starts it dripping. No-op for anyone who is not bleeding.</summary>
         public static void Hit(ICombatant u, float x, float y, float dx, float dy, int damage, bool killed, float height = -1f)
         {
