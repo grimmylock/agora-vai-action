@@ -1069,6 +1069,7 @@ namespace GameCore
         readonly List<SpriteRenderer> _bdrops = new List<SpriteRenderer>();
         readonly Dictionary<Blood.Stain, (SpriteRenderer sr, SpriteRenderer run)> _stains = new Dictionary<Blood.Stain, (SpriteRenderer, SpriteRenderer)>();
         readonly HashSet<Blood.Stain> _dried = new HashSet<Blood.Stain>();
+        readonly Dictionary<Blood.BodyStain, SpriteRenderer> _bodyStains = new Dictionary<Blood.BodyStain, SpriteRenderer>();
         static readonly Color BloodCol = new Color(0.5f, 0.05f, 0.07f, 1f);
 
         /// <summary>Steps the droplets and draws them: each a short streak along its flight (height drawn as a lift), and a splat for every stain that has just landed: on the floor flat, on a wall or cover face
@@ -1106,18 +1107,35 @@ namespace GameCore
                         float along = Random.Range(-0.8f, 0.8f) * sc, up = Random.Range(-0.5f, 0.7f) * sc, ds = st.Size * Random.Range(0.12f, 0.3f);
                         dot.transform.position = W(px + (side ? 0f : along), py + (side ? along * 0.4f : 0f), st.Z + up); dot.transform.localScale = new Vector3(ds * (side ? 0.5f : 1f), ds, 1f); dot.transform.SetParent(sr.transform, true);
                     }
-                    run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.sortingOrder = sort; run.transform.position = W(px, py, st.Z); run.transform.localScale = new Vector3(wdt * 0.3f, 0.01f, 1f);
+                    if (st.Run) { run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.sortingOrder = sort; run.transform.position = W(px, py, st.Z); run.transform.localScale = new Vector3(0.04f, 0.01f, 1f); }
                 }
                 else { sr.transform.position = W(st.X, st.Y, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f); sr.transform.localScale = new Vector3(sc, sc, 1f); }
                 _stains[st] = (sr, run); Decal(sr);
             }
+            // 2026-12-02: blood that landed on a body rides on that body (Blood.OnBody): small splats on his sprite at the height and side it hit, sorted just over him
+            foreach (var kv in Blood.OnBody)
+            {
+                var u = kv.Key; bool here = u != null && (u is Player up ? Player.All.Contains(up) : u is Mutant um && EncounterState.Enemies.Contains(um)); var (ux, uy) = here ? Ballistics.Pos(u) : (0f, 0f);
+                foreach (var bs in kv.Value)
+                {
+                    if (!_bodyStains.TryGetValue(bs, out var sr) || sr == null)
+                    {
+                        if (!here) continue;
+                        sr = NewSprite("BloodOnBody", frames?[Random.Range(0, 4)], new Color(0.45f, 0.05f, 0.07f, 0.92f), _root, 6); _bodyStains[bs] = sr; sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
+                    }
+                    if (!here) { if (sr != null) sr.gameObject.SetActive(false); continue; }
+                    sr.gameObject.SetActive(true); float sc = Mathf.Clamp(bs.Size * 1.6f, 0.08f, 0.3f); sr.transform.localScale = new Vector3(sc, sc, 1f);
+                    sr.transform.position = W(ux + bs.Lat, uy, bs.Z); sr.sortingOrder = TacticalGridView.SortAt(-uy) + 2;
+                }
+            }
+            if (_bodyStains.Count > 600) foreach (var k in _bodyStains.Keys.Where(k => !Blood.OnBody.Values.Any(v => v.Contains(k))).ToList()) { if (_bodyStains[k] != null) Object.Destroy(_bodyStains[k].gameObject); _bodyStains.Remove(k); }
             foreach (var kv in _stains.ToList())
             {
                 var st = kv.Key; var (sr, run) = kv.Value;
                 if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); continue; }       // the oldest decal went (Decal)
                 if (run == null || _dried.Contains(st)) continue;
-                float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * (0.6f + st.Size * 4f);
-                run.transform.localScale = new Vector3(Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f) * (st.Nx != 0 ? 0.4f : 1f) * 0.3f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X - st.Nx * 0.03f, st.Y, st.Z - length * 0.5f);
+                float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * st.RunScale;
+                run.transform.localScale = new Vector3(0.035f + st.Size * 0.1f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X - st.Nx * 0.03f, st.Y, st.Z - length * 0.5f);
                 if (grow >= 1f) _dried.Add(st);                                                                     // the run has dried: it stays as it is, no longer updated
             }
         }

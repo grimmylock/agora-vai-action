@@ -30,18 +30,37 @@ def P(x, y, z=0.0): return ((x - X0) * PX, (y - Y0) * PX - z * PX)
 def paste(cv, im, cx, cy, rot=0):
     if rot: im = im.rotate(rot, resample=Image.NEAREST, expand=True)
     cv.alpha_composite(im, (int(round(cx - im.width / 2)), int(round(cy - im.height / 2))))
+CV = [None]; RUN = {}; RUNSCALE = {}
+def WALLROW(s_):
+    # the sort key of a wall stain: its wall's foot row + 3 px (WorldArt.SortBase + the foot row; the stain sorts just above): a south face's foot line is the contact's own row, an east or west face's is the row below it
+    x, y, z, wall, size, nx, ny, born = s_[:8]
+    return (round(y) if ny == 1 else math.floor(y) + 1) + 0.19
+def wall_stain(sid, s_, t):
+    x, y, z, wall, size, nx, ny, born = s_[:8]; cv = CV[0]; g = ImageDraw.Draw(cv, "RGBA")
+    spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); side = nx != 0; wdt = sc * 0.4 if side else sc; push = wdt * 0.35
+    px_, py_ = x - nx * push, y; rr = random.Random(sid)
+    im = tinted(spr, BLOODC, 240).resize((max(2, int(spr.width * wdt * Z)), max(2, int(spr.height * sc * (1.0 if side else 0.85) * Z))), Image.NEAREST)
+    cx, cy = P(px_, py_, z); paste(cv, im, cx, cy, rr.uniform(-20, 20))
+    for k in range(4):
+        along, up, ds = rr.uniform(-0.8, 0.8) * sc, rr.uniform(-0.5, 0.7) * sc, size * rr.uniform(0.12, 0.3)
+        qx, qy = P(px_ + (0 if side else along), py_ + (along * 0.4 if side else 0), z + up); g.rectangle([qx - max(1, ds * PX * (0.25 if side else 0.5)), qy - max(1, ds * PX * 0.5), qx + max(1, ds * PX * (0.25 if side else 0.5)), qy + max(1, ds * PX * 0.5)], fill=BLOODC + (235,))
+    if RUN.get(sid):
+        grow = min(1.0, (t - born) / 1.5); ln = grow * min(0.3, z + 0.1) * RUNSCALE[sid] * PX; rw = (0.035 + size * 0.1) * PX / 2
+        if ln > 1: g.rectangle([cx - rw, cy, cx + rw, cy + ln], fill=BLOODC + (225,))
 FONT = ImageFont.load_default()
 stains = {}                                                  # id -> [x, y, z, wall, size, nx, ny, born]
-out_frames = []; last = {"p": None, "e": None}; hurt = {}; puffs = []; tracers = []; muzzles = []
+BSTAINS = {0: [], 1: [], 2: []}
+out_frames = []; last = {"p": None, "e": None, "e2": None}; hurt = {}; puffs = []; tracers = []; muzzles = []
 for i, f in enumerate(fr):
     t = f["t"]
-    for s in f["stains"]: stains[s[0]] = s[1:] + [t]
+    for s_ in f["stains"]: stains[s_[0]] = s_[1:8] + [t]; RUN[s_[0]] = s_[8]; RUNSCALE[s_[0]] = s_[9]
+    for b_ in f["bs"]: BSTAINS[b_[1]].append(b_)
     for ev in f["ev"]:
         if ev[0] == "hit": puffs.append((t, ev[1], ev[2], ev[3])); hurt[ev[4]] = t
         elif ev[0] == "shot":
             if ev[6] == 0 and ev[7] == 0: muzzles.append((t, ev[5], ev[1], ev[2], ev[3], ev[4])) if ev[6] == 1 or True else None
             if ev[7] == 1: tracers.append((t, ev[1], ev[2], ev[3], ev[4]))
-    cv = BG.copy(); g = ImageDraw.Draw(cv, "RGBA")
+    cv = BG.copy(); CV[0] = cv; g = ImageDraw.Draw(cv, "RGBA")
     # ground stains (flat, under everything)
     for sid, s in stains.items():
         x, y, z, wall, size, nx, ny, born = s
@@ -50,10 +69,17 @@ for i, f in enumerate(fr):
         cx, cy = P(x, y); paste(cv, im, cx, cy, (sid * 67) % 360)
     # the two bodies, back to front
     people = []
-    for who_i, key, armor in ((0, "p", d["parmor"]), (1, "e", d["earmor"])):
+    for who_i, key, armor in ((0, "p", d["parmor"]), (1, "e", d["earmor"]), (2, "e2", d["earmor"])):
+        if f.get(key) is None: continue
         x, y = f[key]; prev = last[key]; moving = prev is not None and abs(prev[0] - x) + abs(prev[1] - y) > 0.004; last[key] = (x, y)
         people.append((y, who_i, x, y, armor, moving))
-    for _, who_i, x, y, armor, moving in sorted(people):
+    # draw order as the game sorts it: a wall stain is sorted at its wall's foot row + 3 px (over the wall, under anyone standing in front of it), a body at its feet
+    items = [(y, 0, ("body", who_i, x, y, armor, moving)) for y, who_i, x, y, armor, moving in people]
+    for sid, s_ in stains.items():
+        if s_[3]: items.append((WALLROW(s_), 1, ("stain", sid, s_)))
+    for key, _o, it in sorted(items, key=lambda q: (q[0], q[1])):
+        if it[0] == "stain": wall_stain(it[1], it[2], t); continue
+        _, who_i, x, y, armor, moving = it
         cx, cy = P(x, y); dead = who_i == 1 and f["dead"]
         if who_i == 1 and who == "boss":                                                  # the Visor wears his own suit strip (armor_unique_black_visor_suit.png), not an atlas cell
             vs = Image.open(os.path.join(SPR, "armor_unique_black_visor_suit.png")).convert("RGBA"); body = vs.crop((0, 0, 16, 16))
@@ -64,33 +90,23 @@ for i, f in enumerate(fr):
                 for xx in range(16):
                     r_, g_, b_, a_ = px[xx, yy]
                     if a_: px[xx, yy] = (int(r_ + (255 - r_) * 0.45), int(g_ * 0.55), int(b_ * 0.55), a_)
-        flip = (f["p"][0] > f["e"][0]) if who_i == 1 else (f["e"][0] < f["p"][0])
+        flip = (f["p"][0] > x) if who_i >= 1 else (f["e"][0] < f["p"][0])
         if flip: body = body.transpose(Image.FLIP_LEFT_RIGHT)
         sh = Image.new("RGBA", (int(0.8 * PX), int(0.28 * PX)), (0, 0, 0, 0)); ImageDraw.Draw(sh).ellipse([0, 0, sh.width - 1, sh.height - 1], fill=(20, 18, 16, 110)); paste(cv, sh, cx, cy + 0.02 * PX)
         paste(cv, body.resize((PX, PX), Image.NEAREST), cx, cy - 0.5 * PX)
-        gun = GUN.get(who_i)
+        gun = GUN.get(1 if who_i == 2 else who_i)
         if gun is not None and not dead:
             tx, ty = (f["e"] if who_i == 0 else f["p"]); ang = math.degrees(math.atan2(-(ty - y), tx - x)); gi = gun.resize((int(gun.width / 32 * PX), int(gun.height / 32 * PX)), Image.NEAREST)
             if abs(ang) > 90: gi = gi.transpose(Image.FLIP_TOP_BOTTOM)
             gx, gy = cx + math.cos(math.radians(ang)) * 0.42 * PX, cy - 0.45 * PX - math.sin(math.radians(ang)) * 0.42 * PX
             paste(cv, gi, gx, gy, ang)
+        for b_ in BSTAINS[who_i]:                                                         # blood that landed on this body rides on it (Blood.OnBody), drawn on his sprite
+            spr = SPLAT[b_[0] % 4]; sc = min(0.3, max(0.08, b_[4] * 1.6)); im = tinted(spr, (115, 13, 18), 235).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
+            qx, qy = P(x + b_[2], y, b_[3]); paste(cv, im, qx, qy, (b_[0] * 67) % 360)
         if who_i == 1 and not dead:                                                      # his health bar, with the blood thresholds
             bw = int(0.9 * PX); bx0, by0 = cx - bw // 2, cy - 1.18 * PX
             g.rectangle([bx0, by0, bx0 + bw, by0 + 5], fill=(20, 20, 24, 200)); g.rectangle([bx0, by0, bx0 + int(bw * f["hp"]), by0 + 5], fill=(200, 60, 50, 255))
             for th in ((0.5, 0.2) if who == "boss" else (0.5,)): g.line([bx0 + bw * th, by0 - 2, bx0 + bw * th, by0 + 7], fill=(255, 255, 255, 255), width=1)
-    # blood on walls (over the wall art): a south face head on (a wide splat), an east or west face edge on (a sliver), pressed into the wall by a third of its width, satellite drops round it, the run below
-    for sid, s_ in stains.items():
-        x, y, z, wall, size, nx, ny, born = s_
-        if not wall: continue
-        spr = SPLAT[sid % 4]; sc = min(0.6, max(0.12, size * 2.2)); side = nx != 0; wdt = sc * 0.4 if side else sc; push = wdt * 0.35
-        px_, py_ = x - nx * push, y; rr = random.Random(sid)
-        im = tinted(spr, BLOODC, 240).resize((max(2, int(spr.width * wdt * Z)), max(2, int(spr.height * sc * (1.0 if side else 0.85) * Z))), Image.NEAREST)
-        cx, cy = P(px_, py_, z); paste(cv, im, cx, cy, rr.uniform(-20, 20))
-        for k in range(4):
-            along, up, ds = rr.uniform(-0.8, 0.8) * sc, rr.uniform(-0.5, 0.7) * sc, size * rr.uniform(0.12, 0.3)
-            qx, qy = P(px_ + (0 if side else along), py_ + (along * 0.4 if side else 0), z + up); g.rectangle([qx - max(1, ds * PX * (0.25 if side else 0.5)), qy - max(1, ds * PX * 0.5), qx + max(1, ds * PX * (0.25 if side else 0.5)), qy + max(1, ds * PX * 0.5)], fill=BLOODC + (235,))
-        grow = min(1.0, (t - born) / 1.5); ln = grow * min(0.3, z + 0.1) * (0.6 + size * 4) * PX; rw = sc * (0.4 if side else 1.0) * 0.3 * PX / 2
-        if ln > 1: g.rectangle([cx - rw, cy, cx + rw, cy + ln], fill=BLOODC + (225,))
     # the droplets
     for dx_, dy_, dz, vx, vy, vz, size in f["drops"]:
         cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = max(size, min(0.35, math.hypot(sxv, syv) * 0.03)) * PX

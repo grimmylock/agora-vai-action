@@ -69,7 +69,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
     if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
-    if (args.Length > 1 && args[0] == "bloodfight") { BloodFight(args[1], args.Length > 2 ? args[2] : "human", args.Length > 3 ? args[3] : "right"); return 0; }
+    if (args.Length > 1 && args[0] == "bloodfight") { BloodFight(args[1], args.Length > 2 ? args[2] : "human", args.Length > 3 ? args[3] : "right", args.Length > 4 && args[4] == "behind"); return 0; }
     if (args.Length > 1 && args[0] == "bloodslice") { BloodSlice(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
@@ -1944,14 +1944,24 @@ static class Program {
       Check(Blood.Drops.Count == 0 && wall.Count >= 3 && wall.All(st => st.TileX == px + 5 && st.Nx == -1) && floor.Count >= 3, $"Blood: it flies, stains the wall behind him on the face that looks at him ({wall.Count}) and the floor ({floor.Count}), and every droplet has landed");
       Check(wall.All(st => st.Z > 0f && st.Z < 1.2f) && floor.All(st => st.Z == 0f), "Blood: wall stains sit at the height the droplet reached, floor stains on the floor");
       Check(wall.All(st => System.Math.Abs(st.X - (px + 5)) < 0.001f), "Blood: a wall stain sits exactly on the wall's face, not a step short of it");
-      { Blood.Reset(); TerrainMap.SetTileType(px, py - 1, TileType.Solid); TerrainMap.SetTileType(px, py + 1, TileType.Solid);
-        Blood.Drops.Add(new Blood.Drop { X = px + 0.5f, Y = py + 0.5f, Z = 0.4f, Vx = 0f, Vy = -3f, Vz = 0f, Size = 0.08f, Map = TerrainMap.ZoneId });
-        Blood.Drops.Add(new Blood.Drop { X = px + 0.5f, Y = py + 0.5f, Z = 0.4f, Vx = 0f, Vy = 3f, Vz = 0f, Size = 0.08f, Map = TerrainMap.ZoneId }); Run(1f);
+      { Blood.Reset(); TerrainMap.SetTileType(px + 4, py - 1, TileType.Solid); TerrainMap.SetTileType(px + 4, py + 1, TileType.Solid);
+        Blood.Drops.Add(new Blood.Drop { X = px + 4.5f, Y = py + 0.5f, Z = 0.4f, Vx = 0f, Vy = -3f, Vz = 0f, Size = 0.08f, Map = TerrainMap.ZoneId });
+        Blood.Drops.Add(new Blood.Drop { X = px + 4.5f, Y = py + 0.5f, Z = 0.4f, Vx = 0f, Vy = 3f, Vz = 0f, Size = 0.08f, Map = TerrainMap.ZoneId }); Run(1f);
         var up = Blood.Stains.FirstOrDefault(st => st.Wall); var down = Blood.Stains.FirstOrDefault(st => !st.Wall && st.TileY == py + 1);
         Check(up != null && up.Ny == 1 && System.Math.Abs(up.Y - py) < 0.001f, "Blood: blood flung up the screen stains the wall's front face, exactly on its foot line");
         Check(down != null && down.Y < py + 1 && down.Y > py + 0.9f && !Blood.Stains.Any(st => st.Wall && st.TileY == py + 1), "Blood: blood flung down the screen at a wall (its far face is hidden) pools at the wall's foot instead");
-        TerrainMap.SetTileType(px, py - 1, TileType.Empty); TerrainMap.SetTileType(px, py + 1, TileType.Empty); Blood.Reset(); }
+        TerrainMap.SetTileType(px + 4, py - 1, TileType.Empty); TerrainMap.SetTileType(px + 4, py + 1, TileType.Empty); Blood.Reset(); }
 
+      // 2026-12-02 (Yan: "an npc behind another npc that's being shot, does the blood stick to him?"): a man standing in the spray is stained; a body lying there too; the man it left is not stained at once; a taller thing is only hit below its crown
+      { Blood.Reset(); TerrainMap.SetTileType(px + 5, py, TileType.Empty); var front = new HumanEnemy("Front", px + 2, py, "Raiders", "Rookie", null, null); var back = new HumanEnemy("Back", px + 4, py, "Raiders", "Rookie", null, null);
+        EncounterState.Enemies.Add(front); EncounterState.Enemies.Add(back); Rt.SetOffset(front, 0f, 0f); Rt.SetOffset(back, 0f, 0f); front.MaxHp = 1000; front.Hp = 300; back.MaxHp = 1000; back.Hp = 1000;
+        for (int k = 0; k < 4; k++) Blood.Hit(front, px + 2.5f, py + 0.5f, 1f, 0f, 200, false, 0.6f); Blood.Bleeders.Clear(); Run(1.5f);
+        Check(Blood.OnBody.TryGetValue(back, out var bl) && bl.Count >= 2 && bl.All(b => b.Z > 0f && b.Z <= Ballistics.BodyTiles && System.Math.Abs(b.Lat) <= 0.3f), $"Blood: a man standing behind the one who is shot gets blood on him ({(Blood.OnBody.TryGetValue(back, out var bl2) ? bl2.Count : 0)} spots)");
+        int stainsOnWall = Blood.Stains.Count(st => st.Wall);
+        Check(!Blood.OnBody.ContainsKey(front) || Blood.OnBody[front].Count == 0, "Blood: the man it comes out of is not stained by his own spray");
+        Blood.Reset(); Blood.Drops.Add(new Blood.Drop { X = px + 3.2f, Y = py + 0.5f, Z = 1.5f, Vx = 3f, Vy = 0f, Vz = 2f, Size = 0.08f, Map = TerrainMap.ZoneId }); Run(0.4f);
+        Check(!Blood.OnBody.ContainsKey(back), "Blood: a droplet that flies over his head does not stain him");
+        EncounterState.Enemies.Remove(front); EncounterState.Enemies.Remove(back); Blood.Reset(); }
       // droplets take time: a moment after the hit nothing has landed on the wall yet
       Blood.Reset(); Blood.Hit(h, px + 2.5f, py + 0.5f, 1f, 0f, 200, false); Run(0.1f); Check(Blood.Drops.Count > 0 && !Blood.Stains.Any(st => st.Wall), "Blood: it travels, it does not appear all at once");
       // the trickle: a bleeding man who walks away leaves a trail
@@ -1984,7 +1994,7 @@ static class Program {
   }
   // 2026-12-02 (Yan: "i'd rather see it in game with the sprites and actual combat"): a real fight on the real starting map, a player with a rifle against a human enemy backed against a wall, the real Gunplay / RtAi / Ballistics
   // code one frame per 1/30 s, the hit events fed to Blood.Wound exactly as CombatFxView.Wound does; dumped for Tools/render/blood_combat.py ("human": an ordinary human, bleeding below half; "boss": the Visor: a share of the hits from 50 %, all from 20 %)
-  static void BloodFight(string outPath, string who, string dirName = "right") {
+  static void BloodFight(string outPath, string who, string dirName = "right", bool behind = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; var p = Player.Current;
     EncounterState.Enemies.Clear(); EncounterState.ResetFight(); p.Upkeep(); p.HealPermanent(100); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Random.InitState(21);
@@ -1998,21 +2008,22 @@ static class Program {
         if (walls < (relax == 0 ? 3 : 2)) continue; float d = (x - p.X) * (x - p.X) + (y - p.Y) * (y - p.Y); if (d < best) { best = d; sx = x; sy = y; }
       }
     if (sx < 0) { Console.WriteLine("no wall spot found for " + dirName); return; }
-    int nx0 = sx + 5 * ddx, ny0 = sy + 5 * ddy;                                                // where the man stands: five tiles on, the wall right behind him
+    int nx0 = sx + 5 * ddx, ny0 = sy + 5 * ddy; int enx = behind ? sx + 3 * ddx : nx0, eny = behind ? sy + 3 * ddy : ny0;   // "behind": the man who is shot stands at 3, a second man at 5 with the wall just behind him                                                // where the man stands: five tiles on, the wall right behind him
     p.X = sx; p.Y = sy; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 80000f; UnityEngine.Time.unscaledTime = 80000f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp;
     var gun = p.MakeWeapon("assault", "VK74"); p.EquippedWeapon = gun; var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
     HumanEnemy e; Boss.Fight bf = null;
-    if (who == "boss") { bf = Boss.Spawn(Boss.Visor, nx0, ny0); e = bf.Unit; e.Hp = (int)(e.MaxHp * 0.6f); }
-    else { var (w, a) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); e = new HumanEnemy("Raider", nx0, ny0, "Raiders", "Rookie", w, a); EncounterState.Enemies.Add(e); }
-    Rt.SetOffset(e, 0f, 0f); e.IsAggroed = true; EncounterState.InCombat = true;
+    if (who == "boss") { bf = Boss.Spawn(Boss.Visor, enx, eny); e = bf.Unit; e.Hp = (int)(e.MaxHp * 0.6f); }
+    else { var (w, a) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); e = new HumanEnemy("Raider", enx, eny, "Raiders", "Rookie", w, a); EncounterState.Enemies.Add(e); }
+    Rt.SetOffset(e, 0f, 0f); e.IsAggroed = true; EncounterState.InCombat = true; HumanEnemy e2 = null;
+    if (behind) { var (w2, a2) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); e2 = new HumanEnemy("Raider2", nx0, ny0, "Raiders", "Rookie", w2, a2); EncounterState.Enemies.Add(e2); Rt.SetOffset(e2, 0f, 0f); e2.IsAggroed = true; }
     int aIdx(ICombatant u) => u is Player pl ? Array.IndexOf(SpriteAtlasIndex.Armor, pl.EquippedArmor?.Name ?? "") : u is HumanEnemy he ? Array.IndexOf(SpriteAtlasIndex.Armor, he.EquippedArmor?.Name ?? "") : -1;
-    var ids = new Dictionary<Blood.Stain, int>(); var frames = new List<string>(); bool fire = false; float fireT = 0f, deadAt = -1f; int hits = 0, bleds = 0;
+    var ids = new Dictionary<Blood.Stain, int>(); var bids = new Dictionary<Blood.BodyStain, int>(); var frames = new List<string>(); bool fire = false; float fireT = 0f, deadAt = -1f; int hits = 0, bleds = 0;
     for (int k = 0; k < 30 * 40; k++) {
       float dt = 1f / 30f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; float now = UnityEngine.Time.time;
       p.Hp = p.MaxHp; Body.Reset(); if (p.EquippedWeapon != null) p.EquippedWeapon.CurrentMagazine = System.Math.Max(1, p.EquippedWeapon.MagCapacity); Rt.Of(p).Focus = Rt.FocusMax;
       var (ex, ey) = Ballistics.Pos(e); var input = new Rt.Input { Mouse = (ex, ey + 0.44f - 0.45f * Ballistics.BodyTiles) };
       if (e.IsAlive()) { fireT += dt; if (fireT > (fire ? 0.55f : 0.35f)) { fire = !fire; fireT = 0f; } input.Fire = fire; }
-      Rt.PlayerTick(p, input); Rt.WorldTick(p); { e.X = nx0; e.Y = ny0; Rt.SetOffset(e, 0f, 0f); }   // (the demo: he stands his ground with his back to the wall instead of walking up to you)
+      Rt.PlayerTick(p, input); Rt.WorldTick(p); { e.X = enx; e.Y = eny; Rt.SetOffset(e, 0f, 0f); if (e2 != null) { e2.X = nx0; e2.Y = ny0; Rt.SetOffset(e2, 0f, 0f); } }   // (the demo: he stands his ground with his back to the wall instead of walking up to you)
       if (who == "boss") { float tt = now - 80000f; float[] steps = { 2f, 5f, 8f, 11f, 14f }; for (int q = 0; q < steps.Length; q++) if (tt >= steps[q] && tt < steps[q] + dt) e.Hp = (int)(e.MaxHp * (0.5f - 0.1f * q)); }   // (the demo only: the boss's health is stepped to 50, 40, 30, 20, 10 % every 3 s so the fight fits in a clip; the hits are real)
       Rt.Glide(dt);
       var evs = new List<string>(); var (ax, ay) = Ballistics.Pos(p);
@@ -2025,9 +2036,10 @@ static class Program {
         }
       }
       CombatFx.Pending.Clear(); Blood.Tick(dt);
-      var news = new List<string>(); foreach (var st in Blood.Stains) if (!ids.ContainsKey(st)) { ids[st] = ids.Count; news.Add($"[{ids[st]},{F(st.X)},{F(st.Y)},{F(st.Z)},{(st.Wall ? 1 : 0)},{F(st.Size)},{st.Nx},{st.Ny}]"); }
+      var news = new List<string>(); foreach (var st in Blood.Stains) if (!ids.ContainsKey(st)) { ids[st] = ids.Count; news.Add($"[{ids[st]},{F(st.X)},{F(st.Y)},{F(st.Z)},{(st.Wall ? 1 : 0)},{F(st.Size)},{st.Nx},{st.Ny},{(st.Run ? 1 : 0)},{F(st.RunScale)}]"); }
+      var bnews = new List<string>(); foreach (var kv in Blood.OnBody) foreach (var bs in kv.Value) if (!bids.ContainsKey(bs)) { bids[bs] = bids.Count; bnews.Add($"[{bids[bs]},{(kv.Key == (ICombatant)e ? 1 : kv.Key == (ICombatant)e2 ? 2 : 0)},{F(bs.Lat)},{F(bs.Z)},{F(bs.Size)}]"); }
       if (!e.IsAlive() && deadAt < 0f) deadAt = now;
-      frames.Add($"{{\"t\":{F(now - 80000f)},\"p\":[{F(ax)},{F(ay)}],\"e\":[{F(ex)},{F(ey)}],\"hp\":{F(e.Hp / (float)e.MaxHp)},\"dead\":{(e.IsAlive() ? 0 : 1)},\"ev\":[{string.Join(",", evs)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)},{F(d.Vx)},{F(d.Vy)},{F(d.Vz)},{F(d.Size)}]"))}],\"stains\":[{string.Join(",", news)}]}}");
+      frames.Add($"{{\"t\":{F(now - 80000f)},\"p\":[{F(ax)},{F(ay)}],\"e\":[{F(ex)},{F(ey)}],\"hp\":{F(e.Hp / (float)e.MaxHp)},\"e2\":{(e2 != null ? "[" + F(Ballistics.Pos(e2).x) + "," + F(Ballistics.Pos(e2).y) + "]" : "null")},\"bs\":[{string.Join(",", bnews)}],\"dead\":{(e.IsAlive() ? 0 : 1)},\"ev\":[{string.Join(",", evs)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)},{F(d.Vx)},{F(d.Vy)},{F(d.Vz)},{F(d.Size)}]"))}],\"stains\":[{string.Join(",", news)}]}}");
       if (deadAt > 0f && now - deadAt > 3f) break; if (who == "boss" && now - 80000f > 17f) break;
     }
     System.IO.File.WriteAllText(outPath, $"{{\"who\":\"{who}\",\"dir\":\"{dirName}\",\"spot\":[{sx},{sy}],\"npc\":[{nx0},{ny0}],\"parmor\":{aIdx(p)},\"earmor\":{aIdx(e)},\"gun\":\"VK74\",\"egun\":\"{e.EquippedWeapon?.Db?.Name ?? ""}\",\"frames\":[{string.Join(",", frames)}]}}");

@@ -16,17 +16,26 @@ namespace GameCore
     public static class Blood
     {
         public const float Gravity = 11f, Share = 0.5f, CoverHeight = 0.7f;    // tiles / s^2; the share of health below which a human bleeds; how high a piece of cover catches a droplet (tiles)
-        public const int MaxDrops = 140, MaxStains = 110, MaxBleeders = 6, MaxOnWall = 8;
-        public class Drop { public float X, Y, Z, Vx, Vy, Vz, Size; public string Map; }
+        public const int MaxDrops = 140, MaxStains = 110, MaxBleeders = 6, MaxOnWall = 6;
+        public const float RunGap = 0.22f, MergeGap = 0.09f;     // 2026-12-02 (Yan: the runs "bunch up and form rectangles"): one run per stretch of wall this wide, and a droplet this close to a stain only widens it
+        public class Drop { public float X, Y, Z, Vx, Vy, Vz, Size, Age; public string Map; public ICombatant Source; public bool Drip; }
         /// <summary>A splat where a droplet came down. Wall: it hit the face of the wall/cover tile (TileX, TileY) from the side (Nx, Ny: the way that face looks, tile space); else the floor.</summary>
-        public class Stain { public float X, Y, Z, Size, Born; public bool Wall, Fresh = true; public int TileX, TileY, Nx, Ny; public string Map; }
+        public class Stain { public float X, Y, Z, Size, Born, RunScale = 1f; public bool Wall, Fresh = true, Run; public int TileX, TileY, Nx, Ny; public string Map; }
+        /// <summary>2026-12-02 (Yan: "an npc behind another npc that's being shot, does the blood stick to him? ... everything needs to interact between themselves"): a droplet that meets a body in flight stains THAT body: Lat is how far
+        /// across him (tiles, + = screen right) and Z how high on him; it stays on him, follows him and is drawn on his sprite.</summary>
+        public class BodyStain { public float Lat, Z, Size, Born; public bool Fresh = true; }
         public class Bleeder { public ICombatant U; public float Z, NextAt, Until; }
 
         public static readonly List<Drop> Drops = new List<Drop>();
         public static readonly List<Stain> Stains = new List<Stain>();
         public static readonly List<Bleeder> Bleeders = new List<Bleeder>();
+        public static readonly Dictionary<ICombatant, List<BodyStain>> OnBody = new Dictionary<ICombatant, List<BodyStain>>();
         static readonly Dictionary<(int, int), int> OnWall = new Dictionary<(int, int), int>();
-        public static void Reset() { Drops.Clear(); Stains.Clear(); Bleeders.Clear(); OnWall.Clear(); }
+        public const int MaxOnBody = 12;
+        public static void Reset() { Drops.Clear(); Stains.Clear(); Bleeders.Clear(); OnWall.Clear(); OnBody.Clear(); }
+        /// <summary>Body size for a droplet's collision: (half-width, height) in tiles. A man standing: 0.28 x 1; a mutant or a creature boss: bigger; anything lying (dead): a low wide shape.</summary>
+        static (float r, float h) BodyOf(ICombatant u) => !u.IsAlive() ? (0.45f, 0.25f) : u is Player || (u is HumanEnemy he && !(Boss.Of(he) is Boss.Fight bf && bf.Def.Creature)) ? (0.28f, Ballistics.BodyTiles) : (0.5f, 0.85f);
+        static IEnumerable<ICombatant> Bodies() { foreach (var e in EncounterState.Enemies) yield return e; foreach (var p in Player.All) yield return p; }
 
         /// <summary>A human: you, a human enemy, a husk. Not a mutant, not a creature boss (a mutant's blood is its own; the bosses are pictures for now).</summary>
         public static bool IsHuman(ICombatant u) => u is Player || (u is HumanEnemy h && !(Boss.Of(h) is Boss.Fight f && f.Def.Creature));
@@ -64,7 +73,7 @@ namespace GameCore
             {
                 bool back = k < 2;                                                        // a little mist back toward the shooter, the rest leaves with the round
                 float a = ang + (back ? Mathf.PI : 0f) + Random.Range(-0.6f, 0.6f), sp = (back ? 0.25f : 1f) * Random.Range(2.5f, 6.5f);
-                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.1f, 0.1f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(0.6f, 3.2f), Size = Random.Range(0.05f, 0.11f), Map = TerrainMap.ZoneId });
+                Drops.Add(new Drop { X = x, Y = y, Z = z + Random.Range(-0.1f, 0.1f), Vx = Mathf.Cos(a) * sp, Vy = Mathf.Sin(a) * sp, Vz = Random.Range(0.6f, 3.2f), Size = Random.Range(0.05f, 0.11f), Map = TerrainMap.ZoneId, Source = u });
             }
             if (!killed) Bleed(u, z);
         }
@@ -91,12 +100,13 @@ namespace GameCore
                 b.NextAt = now + Mathf.Lerp(0.3f, 0.9f, frac) * Random.Range(0.8f, 1.2f);
                 if (Drops.Count >= MaxDrops) continue;
                 var (px, py) = Ballistics.Pos(b.U);
-                Drops.Add(new Drop { X = px + Random.Range(-0.12f, 0.12f), Y = py + Random.Range(-0.1f, 0.1f), Z = b.Z, Vx = Random.Range(-0.3f, 0.3f), Vy = Random.Range(-0.3f, 0.3f), Vz = Random.Range(0f, 0.4f), Size = Random.Range(0.045f, 0.08f), Map = TerrainMap.ZoneId });
+                Drops.Add(new Drop { X = px + Random.Range(-0.12f, 0.12f), Y = py + Random.Range(-0.1f, 0.1f), Z = b.Z, Vx = Random.Range(-0.3f, 0.3f), Vy = Random.Range(-0.3f, 0.3f), Vz = Random.Range(0f, 0.4f), Size = Random.Range(0.045f, 0.08f), Map = TerrainMap.ZoneId, Source = b.U, Drip = true });
             }
             for (int i = Drops.Count - 1; i >= 0; i--)
             {
                 var d = Drops[i];
                 if (d.Map != TerrainMap.ZoneId) { Drops.RemoveAt(i); continue; }
+                d.Age += dt;
                 float speed = Mathf.Sqrt(d.Vx * d.Vx + d.Vy * d.Vy), steps = Mathf.Max(1f, Mathf.Ceil(speed * dt / 0.2f)), h = dt / steps; bool done = false;
                 for (int s = 0; s < (int)steps && !done; s++)
                 {
@@ -114,6 +124,7 @@ namespace GameCore
                         float cz = d.Z + (nz - d.Z) * f;
                         Wall(d, tx, ty, viaX ? System.Math.Sign(fx - tx) : 0, viaX ? 0 : System.Math.Sign(fy - ty), cx, cy, cz); done = true;
                     }
+                    else if (HitBody(d, nx, ny, nz)) done = true;
                     else if (nz <= 0f) { d.X = nx; d.Y = ny; Floor(d); done = true; }
                     else { d.X = nx; d.Y = ny; d.Z = nz; }
                 }
@@ -124,14 +135,42 @@ namespace GameCore
 
         /// <summary>The droplet met the wall/cover tile (tx, ty) at (cx, cy, z) on the boundary, on the face that looks (nx, ny). A face turned away from the camera (looking up the screen: ny = -1) is hidden behind the wall
         /// in this 3/4 view, so the blood runs down it and pools on the floor at its foot instead.</summary>
+        /// <summary>A droplet at (x, y, z) inside someone's footprint and below his crown stains him (never the man it left: his own wound stains him through UnitMotionView.Bleed).</summary>
+        static bool HitBody(Drop d, float x, float y, float z)
+        {
+            foreach (var u in Bodies())
+            {
+                if (u == null || u == d.Source) continue;                                     // (a man's own wound already stains him: UnitMotionView.Bleed)
+                var (r, h) = BodyOf(u); if (z > h || z < 0f) continue;
+                var (ux, uy) = Ballistics.Pos(u); float dx = x - ux, dy = (y - uy) * 1.4f;      // (the footprint is a little flat: 3/4 view)
+                if (dx * dx + dy * dy > r * r) continue;
+                if (!OnBody.TryGetValue(u, out var list)) OnBody[u] = list = new List<BodyStain>();
+                if (list.Count >= MaxOnBody) list.RemoveAt(0);
+                list.Add(new BodyStain { Lat = Mathf.Clamp(dx, -r, r), Z = Mathf.Clamp(z, 0.02f, h), Size = d.Size * Random.Range(1.6f, 2.8f), Born = Time.time });
+                if (OnBody.Count > 40) foreach (var k in new List<ICombatant>(OnBody.Keys)) if (!k.IsAlive() && !(k is Mutant km && EncounterState.Enemies.Contains(km))) OnBody.Remove(k);
+                return true;
+            }
+            return false;
+        }
+
         static void Wall(Drop d, int tx, int ty, int nx, int ny, float cx, float cy, float z)
         {
             if (nx == 0 && ny == 0) ny = 1;
             if (ny < 0) { Add(new Stain { X = cx, Y = cy - 0.05f, Z = 0f, Size = d.Size * Random.Range(2.6f, 4.5f), Born = Time.time, TileX = tx, TileY = ty, Map = d.Map }); return; }
             OnWall.TryGetValue((tx, ty), out int c);
             if (c >= MaxOnWall) { for (int k = Stains.Count - 1; k >= 0; k--) if (Stains[k].Wall && Stains[k].TileX == tx && Stains[k].TileY == ty) { Stains[k].Size = Mathf.Min(0.6f, Stains[k].Size + d.Size * 0.5f); break; } return; }
+            // a droplet that lands on top of a stain already there (along the face and in height) only widens it; a stain gets a run only if no run starts within RunGap of it along the face, so a spray makes a few
+            // separate streaks of different lengths and not one solid block
+            float along = nx != 0 ? cy : cx; bool run = true;
+            foreach (var o in Stains)
+            {
+                if (!o.Wall || o.TileX != tx || o.TileY != ty || o.Nx != nx) continue;
+                float oa = nx != 0 ? o.Y : o.X;
+                if (Mathf.Abs(oa - along) < MergeGap && Mathf.Abs(o.Z - z) < MergeGap * 1.6f) { o.Size = Mathf.Min(0.3f, o.Size + d.Size * 0.4f); return; }
+                if (o.Run && Mathf.Abs(oa - along) < RunGap) run = false;
+            }
             OnWall[(tx, ty)] = c + 1;
-            Add(new Stain { X = cx, Y = cy, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(2.5f, 4f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map });
+            Add(new Stain { X = cx, Y = cy, Z = Mathf.Max(0.05f, z), Size = d.Size * Random.Range(2.5f, 4f), Born = Time.time, Wall = true, TileX = tx, TileY = ty, Nx = nx, Ny = ny, Map = d.Map, Run = run, RunScale = Random.Range(0.5f, 1.1f) });
         }
 
         static void Floor(Drop d)
