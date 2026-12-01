@@ -1070,7 +1070,7 @@ namespace GameCore
         readonly Dictionary<Blood.Stain, (SpriteRenderer sr, SpriteRenderer run)> _stains = new Dictionary<Blood.Stain, (SpriteRenderer, SpriteRenderer)>();
         readonly HashSet<Blood.Stain> _dried = new HashSet<Blood.Stain>();
         readonly Dictionary<Blood.BodyStain, SpriteRenderer> _bodyStains = new Dictionary<Blood.BodyStain, SpriteRenderer>();
-        static readonly Color BloodCol = new Color(0.5f, 0.05f, 0.07f, 1f);
+        static readonly Color BloodCol = new Color(0.3f, 0.03f, 0.045f, 1f);       // 2026-12-02 (Yan: "blood is a bit darker")
 
         /// <summary>Steps the droplets and draws them: each a short streak along its flight (height drawn as a lift), and a splat for every stain that has just landed: on the floor flat, on a wall or cover face
         /// where it hit, with a run that slides down it for a second and a half.</summary>
@@ -1082,7 +1082,7 @@ namespace GameCore
             {
                 var sr = Pooled(_bdrops, n++, "BloodDrop", 8); if (sr == null) continue;
                 sr.sprite = White(); sr.color = BloodCol;
-                float vx = d.Vx, vy = -d.Vy + d.Vz, len = Mathf.Clamp(Mathf.Sqrt(vx * vx + vy * vy) * 0.022f, 0.035f, 0.17f), wd = Mathf.Max(0.03f, d.Size);      // a fine short streak along the flight
+                float vx = d.Vx, vy = -d.Vy + d.Vz, len = Mathf.Clamp(Mathf.Sqrt(vx * vx + vy * vy) * 0.022f, 0.035f, 0.17f), wd = Mathf.Max(0.045f, d.Size);      // a fine short streak along the flight
                 sr.transform.position = W(d.X, d.Y, d.Z); sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(vy, vx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, wd, 1f);
             }
             HideFrom(_bdrops, n);
@@ -1091,7 +1091,7 @@ namespace GameCore
             {
                 if (!st.Fresh) continue;
                 st.Fresh = false;
-                var sr = NewSprite("BloodStain", frames?[Random.Range(0, 4)], new Color(0.5f, 0.07f, 0.09f, st.Wall ? 0.95f : 0.85f), _root, st.Wall ? 6 : 1);
+                var sr = NewSprite("BloodStain", frames?[Random.Range(0, 4)], new Color(0.34f, 0.04f, 0.06f, st.Wall ? 0.95f : 0.88f), _root, st.Wall ? 6 : 1);
                 float sc = Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f); SpriteRenderer run = null;                                // (the splat strip is a tile across at scale 1: a stain is a fraction of one)
                 if (st.Wall)
                 {
@@ -1121,7 +1121,7 @@ namespace GameCore
                     if (!_bodyStains.TryGetValue(bs, out var sr) || sr == null)
                     {
                         if (!here) continue;
-                        sr = NewSprite("BloodOnBody", frames?[Random.Range(0, 4)], new Color(0.45f, 0.05f, 0.07f, 0.92f), _root, 6); _bodyStains[bs] = sr; sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
+                        sr = NewSprite("BloodOnBody", frames?[Random.Range(0, 4)], new Color(0.3f, 0.03f, 0.05f, 0.92f), _root, 6); _bodyStains[bs] = sr; sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
                     }
                     if (!here) { if (sr != null) sr.gameObject.SetActive(false); continue; }
                     sr.gameObject.SetActive(true); float sc = Mathf.Clamp(bs.Size * 1.6f, 0.08f, 0.3f); sr.transform.localScale = new Vector3(sc, sc, 1f);

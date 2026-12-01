@@ -23,7 +23,7 @@ def gunimg(name):
     fs = glob.glob(os.path.join(SPR, "Weapons", "weapon_%s.png" % k)) or glob.glob(os.path.join(SPR, "Weapons", "weapon_*%s*.png" % k[:4]))
     return Image.open(fs[0]).convert("RGBA") if fs else None
 GUN = {0: gunimg(d["gun"]), 1: gunimg(d["egun"]) if d.get("egun") else None}
-BLOODC = (128, 18, 24)
+BLOODC = (88, 9, 15)
 def tinted(im, col, a):
     out = Image.new("RGBA", im.size, col + (0,)); out.putalpha(im.getchannel("A").point(lambda v: v * a // 255)); return out
 def P(x, y, z=0.0): return ((x - X0) * PX, (y - Y0) * PX - z * PX)
@@ -101,7 +101,7 @@ for i, f in enumerate(fr):
             gx, gy = cx + math.cos(math.radians(ang)) * 0.42 * PX, cy - 0.45 * PX - math.sin(math.radians(ang)) * 0.42 * PX
             paste(cv, gi, gx, gy, ang)
         for b_ in BSTAINS[who_i]:                                                         # blood that landed on this body rides on it (Blood.OnBody), drawn on his sprite
-            spr = SPLAT[b_[0] % 4]; sc = min(0.3, max(0.08, b_[4] * 1.6)); im = tinted(spr, (115, 13, 18), 235).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
+            spr = SPLAT[b_[0] % 4]; sc = min(0.3, max(0.08, b_[4] * 1.6)); im = tinted(spr, (80, 8, 13), 235).resize((max(2, int(spr.width * sc * Z)), max(2, int(spr.height * sc * Z))), Image.NEAREST)
             qx, qy = P(x + b_[2], y, b_[3]); paste(cv, im, qx, qy, (b_[0] * 67) % 360)
         if who_i == 1 and not dead:                                                      # his health bar, with the blood thresholds
             bw = int(0.9 * PX); bx0, by0 = cx - bw // 2, cy - 1.18 * PX
@@ -109,8 +109,8 @@ for i, f in enumerate(fr):
             for th in ((0.5, 0.2) if who == "boss" else (0.5,)): g.line([bx0 + bw * th, by0 - 2, bx0 + bw * th, by0 + 7], fill=(255, 255, 255, 255), width=1)
     # the droplets
     for dx_, dy_, dz, vx, vy, vz, size in f["drops"]:
-        cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = min(0.17, max(0.035, math.hypot(sxv, syv) * 0.022)) * PX; size = max(0.03, size)
-        im = Image.new("RGBA", (max(2, int(ln)), max(2, int(size * PX))), (205, 22, 30, 255)); paste(cv, im, cx, cy, -math.degrees(math.atan2(syv, sxv)) * -1 if False else math.degrees(math.atan2(-syv, sxv)))
+        cx, cy = P(dx_, dy_, dz); sxv, syv = vx, -vy + vz; ln = min(0.17, max(0.035, math.hypot(sxv, syv) * 0.022)) * PX; size = max(0.045, size)
+        im = Image.new("RGBA", (max(2, int(ln)), max(2, int(size * PX))), (122, 12, 20, 255)); paste(cv, im, cx, cy, -math.degrees(math.atan2(syv, sxv)) * -1 if False else math.degrees(math.atan2(-syv, sxv)))
     # tracers, muzzle flashes, hit puffs
     for tr in [q for q in tracers if t - q[0] < 0.07]:
         a, b = P(tr[1], tr[2], 0.5), P(tr[3], tr[4], 0.5); g.line([a, b], fill=(255, 238, 170, 200), width=2)
