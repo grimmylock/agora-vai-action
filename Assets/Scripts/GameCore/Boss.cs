@@ -63,6 +63,7 @@ namespace GameCore
             public float StepSeconds = 0.35f, Recover = 1.0f;
             public float Pace = 0.5f;          // Visor 4: his swings play at this speed - the strike starts ChopTime/Pace before the hit
             public int ParriesToStagger = 3;  // Yan: "make it so he needs 3 parries to get stunned"
+            public string OpeningMove; public float OpeningUntil;   // 2026-12-02 (Yan: "he only uses reap in the first phase up to 75%"): above this share of his health, in phase 1, he picks ONLY this move (the Verger: the Reap, until the first husk call)
             public bool StaggerLastOnly;     // 2026-12-02 (the Verger, Yan: "his posture isn't broken in the third parry but only if you parry the last attack in his chain"): a PERFECT parry of the LAST hit of a string breaks his posture (a lone swing needs an earlier perfect parry within GuardRecovers s)
             public float OpenScale = 1f;     // 2026-12-02: x his openings and his pauses between moves (the Verger took "loooong pauses")
             public bool Pursues;             // 2026-12-02: he walks toward you during a wind-up and between a string's hits when out of reach, and jogs when you keep away
@@ -91,7 +92,7 @@ namespace GameCore
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
             public float GlintAt = -99f; public bool GlintDanger;   // for the view
             public float Started;
-            public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
+            public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
@@ -206,7 +207,7 @@ namespace GameCore
         public static readonly Def Verger = new Def
         {
             Name = "The Verger", Title = "THE CATHEDRAL'S LAST HUNTER", Weapon = "VergerScythe", Armor = "VergerCoat", Hp = 112000, Faction = "Outcasts", Rank = "Legend", DoneFlag = "verger_done", Vanishes = false, PoseKey = HeldPoseMath.VergerPoses,
-            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, StaggerLastOnly = true, OpenScale = 0.75f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
+            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, OpeningMove = "Reap", OpeningUntil = 0.75f, StaggerLastOnly = true, OpenScale = 0.75f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
             Moves = VergerScytheMoves(),
         };
         /// <summary>2026-11-21: the scythe moveset (poses: 0 reap, 1 sweep, 2 rising, 3 hook, 4 danse, 5 ankle reap, 6 backhand, 7 impale). White = parry, red = dive under or get out of reach.</summary>
@@ -218,7 +219,6 @@ namespace GameCore
             // both phases: the measured hunter
             new Move { Name = "Reap", Wind = 1.0f, Weight = 1, Mult = 1.0f, MaxDist = 2f, Poses = new[] { 0 }, Open = 1.4f },                                                     // overhead, into the floor in front of him
             new Move { Name = "Sweep", Wind = 0.9f, Hits = 2, Gap = 0.55f, Mult = 0.65f, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6 }, Open = 1.7f },                         // round and back
-            new Move { Name = "Rising Cut", Wind = 0.7f, Mult = 0.8f, MaxDist = 2f, Weight = 1, Poses = new[] { 2 }, Open = 1.1f },                                              // the quick one: short wind, short opening
             new Move { Name = "Hook", Call = true, NoCounter = true, Wind = 1.0f, Lunge = 4f, Drag = 3.2f, Mult = 1.0f, Weight = 2, Cooldown = 12f, Poses = new[] { 3 }, Open = 1.2f },                           // from range: the beard catches you and he hauls you in
             new Move { Name = "Ankle Reap", Wind = 0.9f, Danger = true, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 5 }, Open = 1.6f },                               // low, at your feet: dive over it
             // 2026-12-02 (Yan: "more move mixups, attacks with different parry timings, more hits"): strings whose hits come on different beats. Leads = how long before each hit its glint shows (0.4 is the plain beat,
@@ -228,7 +228,7 @@ namespace GameCore
             new Move { Name = "Slow Harvest", Wind = 0.9f, Hits = 4, Gaps = new[] { 0.6f, 0.3f, 0.9f }, Mults = new[] { 0.5f, 0.6f, 0.5f, 1.1f }, Leads = new[] { 0.4f, 0.22f, 0.4f, 0.3f }, Delays = new[] { 0f, 0f, 0.35f, 0f }, RedHits = new[] { false, false, false, true }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0, 5 }, Open = 1.9f },
             // 2026-12-02 (Yan: "he could spin it like a fidget spinner ... or throw it like a boomerang"): the Whirlwind (the scythe at the end of his arms turning without a stop, six full turns while he walks in; every blow white, the sixth red)
             // and the Scythe Throw (it leaves his hands at range and comes back; he is open while it is away: dive it, then shoot him). The throw also answers someone who keeps their distance.
-            new Move { Name = "Whirlwind", Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, RedHits = new[] { false, false, false, false, false, true }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 8, 8, 8, 8, 8, 8 }, Open = 2.2f },
+            new Move { Name = "Whirlwind", Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 8, 8, 8, 8, 8, 8 }, Open = 2.2f },
             new Move { Name = "Scythe Throw", Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, NoCounter = true, Weight = 4, Cooldown = 9f, Poses = new[] { 9 }, Open = 3.1f },
             // phase 1 only
             new Move { Name = "Harvest", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f, Phase1Only = true },
@@ -341,6 +341,14 @@ namespace GameCore
                 if (now < f.NextMoveAt) return;
                 if (f.Def.HuskWaves != null && VergerHusks.Tick(f)) return;                                  // 2026-12-02: he calls the husks over (a wave at each share of health)
                 var options = f.Def.Moves.Where(m => (!m.Phase2Only || f.Phase == 2) && (!m.Phase1Only || f.Phase == 1) && (m.BelowHp <= 0f || h.Hp <= f.Def.Hp * m.BelowHp) && (m.Cooldown <= 0f || now - (f.UsedAt.TryGetValue(m.Name, out var usedAt) ? usedAt : -999f) >= m.Cooldown) && (m.Lunge > 0f ? dist >= 2 && dist <= m.Lunge : dist >= m.MinDist && dist <= m.MaxDist)).ToList();
+                if (options.Count == 0) return;
+                if (f.ForceNext != null)                                                                      // 2026-12-02: phase 2 opens with the Whirlwind: he walks in until it is in range, then does it
+                {
+                    var fm = f.Def.Moves.FirstOrDefault(m => m.Name == f.ForceNext);
+                    if (fm == null) f.ForceNext = null;
+                    else { if (!(fm.Lunge > 0f ? dist >= 2 && dist <= fm.Lunge : dist >= fm.MinDist && dist <= fm.MaxDist)) return; f.ForceNext = null; Begin(f, fm, now, speed); return; }
+                }
+                if (f.Def.OpeningMove != null && f.Phase == 1 && h.Hp > f.Def.Hp * f.Def.OpeningUntil) options = options.Where(m => m.Name == f.Def.OpeningMove).ToList();      // the opening stretch: the Reap and nothing else
                 if (options.Count == 0) return;
                 int roll = Random.Range(0, options.Sum(m => m.Weight));
                 foreach (var m in options) { if (roll < m.Weight) { Begin(f, m, now, speed); break; } roll -= m.Weight; }

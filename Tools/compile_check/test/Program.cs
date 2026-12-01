@@ -3162,7 +3162,7 @@ static class Program {
       Check(V.OpenScale <= 0.8f && V.StaggerLastOnly && V.Pursues, "Verger: shorter openings, stagger on the last hit, he pursues");
       // cooldowns: after a Hook he cannot pick it again at once
       var hook = V.Moves.First(m => m.Name == "Hook"); f.Doing = null; f.UsedAt["Hook"] = UnityEngine.Time.time; int hookAgain = 0;
-      for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = h.MaxHp; h.X = p.X + 3; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Boss.Tick(f, p); if (f.Doing != null && f.Doing.Name == "Hook") hookAgain++; }
+      for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = (int)(h.MaxHp * 0.6f); h.X = p.X + 3; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Boss.Tick(f, p); if (f.Doing != null && f.Doing.Name == "Hook") hookAgain++; }
       Check(hook.Cooldown >= 10f && hookAgain == 0, $"Verger: the chain is on a {hook.Cooldown:0} s cooldown ({hookAgain} repeats)");
       // varied parry beats: leads differ inside and across strings
       var feint = V.Moves.First(m => m.Name == "Feint Cut"); Check(Boss.LeadOf(feint, 1) < Boss.GlintLead && Boss.LeadOf(V.Moves.First(m => m.Name == "Reap"), 0) == Boss.GlintLead, "Verger: some glints are snaps (short lead), the plain beat is 0.4 s");
@@ -3175,6 +3175,14 @@ static class Program {
         Check(Math.Abs(f.StrikeAt - (plan + fm.Delays[0])) < 0.02f && slideAt >= Boss.FeintLead - 0.05f && markAfter - before >= fm.Delays[0] - 0.02f && Math.Abs(markNow - before) < 0.03f && f.FeintAt > 0f && Melee.ChargeOf(h).FeintAt > 0f, $"Verger: the feint pushes the blow {f.StrikeAt - plan:0.00} s back, {slideAt:0.00} s before it was due, and the counter's mark slides back with it"); f.Doing = null; }
       { var bsx = new List<Boss.Beat>(); foreach (var nm in new[] { "Hook", "Scythe Throw" }) { f.Doing = null; Boss.Begin(f, V.Moves.First(m => m.Name == nm), UnityEngine.Time.time, 1f); Boss.BeatsOf(f, bsx); Check(bsx.Count == 0, $"Verger: no string counter for the {nm} (read the animation)"); f.Doing = null; } }
       Check(V.Moves.Count(m => m.Hits >= 3 && !m.Phase2Only) >= 3 && V.Moves.Where(m => m.Hits == 1 && !m.Danger && m.Drag <= 0f && m.Effects == null).Sum(m => m.Weight) <= 3, "Verger: strings outweigh single swings");
+      // 2026-12-02: the opening stretch (Reap only, above 75 %), no Rising Cut, no red in the Whirlwind, and phase 2 opens with the Whirlwind
+      { Check(!V.Moves.Any(m => m.Name == "Rising Cut") && !V.Moves.First(m => m.Name == "Whirlwind").Danger && V.Moves.First(m => m.Name == "Whirlwind").RedHits == null, "Verger: no Rising Cut, and the Whirlwind has no red blow");
+        var opened = new HashSet<string>(); for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ChangeUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; f.ForceNext = null; h.Hp = (int)(V.Hp * 0.9f); h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); f.UsedAt.Clear(); Boss.Tick(f, p); if (f.Doing != null) opened.Add(f.Doing.Name); }
+        Check(opened.Count == 1 && opened.Contains("Reap"), $"Verger: above 75 % health he uses only the Reap ({string.Join(",", opened)})");
+        var later = new HashSet<string>(); for (int rep = 0; rep < 150; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ChangeUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; f.ForceNext = null; h.Hp = (int)(V.Hp * 0.7f); h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); f.UsedAt.Clear(); Boss.Tick(f, p); if (f.Doing != null) later.Add(f.Doing.Name); }
+        Check(later.Count > 2 && later.Contains("Reap"), $"Verger: below 75 % the rest of his phase 1 moves come out ({string.Join(",", later)})");
+        f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ChangeUntil = -1f; f.Phase = 1; h.Hp = (int)(V.Hp * 0.45f); VergerPhase2.Finish(f, UnityEngine.Time.time, false); f.NextMoveAt = UnityEngine.Time.time; f.StaggerUntil = -1f; h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); f.UsedAt["Whirlwind"] = UnityEngine.Time.time;
+        Check(f.ForceNext == "Whirlwind", "Verger: phase 2 is set to open with the Whirlwind"); Boss.Tick(f, p); Check(f.Doing != null && f.Doing.Name == "Whirlwind" && f.ForceNext == null, $"Verger: and it does (even with the Whirlwind's cooldown running: {f.Doing?.Name})"); f.Doing = null; f.Phase = 1; }
       // the last-hit stagger: a perfect parry of a middle hit does not break him, the last hit does
       f.Doing = feint; f.HitsLeft = 2; f.Parries = 0; f.LastParryAt = -99f; bool a = Boss.Stagger(h, 1f); Check(!a, "Verger: parrying a middle hit does not break his posture");
       f.HitsLeft = 1; bool b = Boss.Stagger(h, 1f); Check(b && Boss.Staggered(h), "Verger: parrying the last hit of a string does");
@@ -3214,7 +3222,7 @@ static class Program {
       Check(danse.arc >= 360f && danse.all && hook.reach > reap.reach && reap.reach >= 2f, $"Verger: the danse cuts all round him, the hook reaches furthest, the reap still reaches two tiles ({reap.reach:0.00})");
       // he fights from the blade's tip: a swing begins from two tiles out
       var seen = new HashSet<string>();
-      for (int rep = 0; rep < 200; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = h.MaxHp; h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); p.Hp = p.MaxHp; Boss.Tick(f, p); if (f.Doing != null) seen.Add(f.Doing.Name); }
+      for (int rep = 0; rep < 200; rep++) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.Phase = 1; h.Hp = (int)(h.MaxHp * 0.6f); h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); p.Hp = p.MaxHp; Boss.Tick(f, p); if (f.Doing != null) seen.Add(f.Doing.Name); }
       Check(seen.Contains("Reap") && seen.Contains("Hook") && !seen.Any(n => V.Moves.First(m => m.Name == n).Phase2Only), $"Verger: two tiles out he swings (and hooks), phase 1 moves only ({string.Join(",", seen)})");
       // the Hook drags; the Hook-Reap drags on the first blow only, and its reap is white
       var hk = V.Moves.First(m => m.Name == "Hook"); Check(hk.Drag > 0f && !hk.Danger, "Verger: the Hook is white (parry it) and drags");
