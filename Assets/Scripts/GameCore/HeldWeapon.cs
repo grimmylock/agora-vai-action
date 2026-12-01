@@ -262,6 +262,9 @@ namespace GameCore
                 ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 8 whirl (2026-12-02, Yan: "spin it like a fidget spinner"): the scythe held out in front and spun about the grip, two full turns a strike, one after another in the Whirlwind: he leans into it and the blade is a ring round him
                 ((-40f, -4f, -9f, 15f), (35f, 9f, -2f, -15f)),       // 9 throw (2026-12-02, "throw it like a boomerang"): the scythe held UP over the back shoulder, hand high, the whole body leaning behind it (it first hung down: -215), then flung out at the full stretch of the arm (the scythe leaves at the end: VergerScythe)
                 ((95f, 9f, -3f, -10f), (-70f, 3f, 0f, 8f)),          // 10 catch (2026-12-02): the arm snapped out to meet the scythe coming home, the fist closing on the snath, then the blade flicked up across the body (VergerScythe starts it as the scythe comes in)
+                ((65f, -6f, 1f, 9f), (65f, 11f, -1f, -14f)),         // 11 thrust (2026-12-02, Yan): the scythe held level and pointing straight at you, the hand drawn back at his hip, then the whole arm driven out along the line (the blade's point leads; a longer reach than the cuts)
+                ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
+                ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
             },
         };
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
@@ -281,7 +284,7 @@ namespace GameCore
         // the start of the follow-through. Read from the pose math at those times, so it's the same at any frame rate.
         public const float SmearStep = 0.025f; public const int SmearCount = 4;
         public static bool Striking(float sinceSwing, float swingHold) => swingHold < 0f && sinceSwing >= WindUp && sinceSwing < WindUp + ChopTime + Follow * 0.6f;   // px the fist travels on its arc per radian-ish of swing; how much of the turn the wrist takes
-        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 : st != Style.Knife && Wrap(st, move) == 1;
+        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 : st != Style.Knife && Wrap(st, move) == 1;
         static int Wrap(Style st, int move) => ((move % MoveCount(st)) + MoveCount(st)) % MoveCount(st);
 
         /// <summary>A swing at `t` s of move `move` (any number: it wraps) for this style; outside a swing, the stance. In a combo

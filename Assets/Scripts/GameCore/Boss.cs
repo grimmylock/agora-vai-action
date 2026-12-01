@@ -39,6 +39,7 @@ namespace GameCore
             public float MaxDist = 1f;     // how far from you he may start a move that is not a rush (a Howl reaches across the room)
             public float[] Gaps, Mults;    // 2026-11-21 (the Verger's combos): the pause before each following hit, and each hit's own damage multiplier (null = Gap / Mult for all)
             public float[] Delays;         // 2026-12-02 (the Verger's FEINT, Yan: "the mark slides back late ... it needs to not feel cheap"): per hit, how long the blow is HELD past its planned moment. FeintLead s before that moment the held blow's mark slides back on the counter (amber), a tell sounds and his arm flicks; a parry pressed on the old beat still BLOCKS (the hold is shorter than the parry window), it just is not perfect
+            public float Shove;            // 2026-12-02 (the Verger's shoulder bash): a landed blow also throws you this many tiles away from him
             public bool NoCounter;         // 2026-12-02: no string counter for this move (the Hook and the Scythe Throw: read the animation)
             public bool Advance;           // 2026-12-02 (the Verger's Whirlwind): he keeps walking in during the string even when already within reach (the spinning scythe closes on you)
             public float Cooldown;         // 2026-12-02 (the Verger): seconds before he may pick this move again (the chain spam)
@@ -230,6 +231,12 @@ namespace GameCore
             // and the Scythe Throw (it leaves his hands at range and comes back; he is open while it is away: dive it, then shoot him). The throw also answers someone who keeps their distance.
             new Move { Name = "Whirlwind", Phase2Only = true, Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 8, 8, 8, 8, 8, 8 }, Open = 2.2f },
             new Move { Name = "Scythe Throw", BelowHp = 0.75f, Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, NoCounter = true, Weight = 4, Cooldown = 9f, Poses = new[] { 9 }, Open = 3.1f },
+            // 2026-12-02 (Yan: "add a thrust, a shoulder-bash and a reverse-grip slash"): the Thrust (poses 11: a longer reach than any cut, so backing away one step does not save you), the Thrust-Slash (the thrust, then the reverse-grip scoop 13), the Shoulder Bash (12: red, he rushes in from 3 tiles and a landed hit
+            // throws you back; dive it) and the Reverse Slash alone.
+            new Move { Name = "Thrust", Wind = 0.7f, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 11 }, Open = 1.2f },
+            new Move { Name = "Thrust-Slash", BelowHp = 0.75f, Wind = 0.8f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 0.9f }, MaxDist = 2f, Weight = 3, Poses = new[] { 11, 13 }, Open = 1.3f },
+            new Move { Name = "Reverse Slash", BelowHp = 0.75f, Wind = 0.8f, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 13 }, Open = 1.2f },
+            new Move { Name = "Shoulder Bash", Phase2Only = true, Wind = 0.9f, Danger = true, Lunge = 3f, Shove = 2.5f, Mult = 0.8f, Weight = 2, Cooldown = 7f, Poses = new[] { 12 }, Open = 1.8f },
             // phase 1 only
             new Move { Name = "Harvest", BelowHp = 0.75f, Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f },
             // phase 2: the hat comes off
@@ -461,7 +468,7 @@ namespace GameCore
             if (fx == "brood") { f.StruckAt = Time.time; MotherHollow.Howl(f); return; }                // 2026-11-21 Mother Hollow: the den answers
             if (fx == "acid") { f.StruckAt = Time.time; MotherHollow.Acid(f, m, hi0); if (f.Doing != null && f.HitsLeft > 1) { var t2 = p; f.AimX = t2.X; f.AimY = t2.Y; } return; }   // a glob where you stood (the next one aims anew)
             f.StruckAt = Time.time;
-            bool standsAndSwings = !f.Beast && ((m.Lunge <= 0f && m.Drag <= 0f) || (f.Def == Verger && m.Name != "Reaper's Rush"));      // (2026-11-23, again: "he doesn't move when the attacks are going off": the Verger stands still for every move but his Rush; the hook is a chain that carries)
+            bool standsAndSwings = !f.Beast && ((m.Lunge <= 0f && m.Drag <= 0f) || (f.Def == Verger && m.Name != "Reaper's Rush" && m.Name != "Shoulder Bash"));      // (2026-11-23, again: "he doesn't move when the attacks are going off": the Verger stands still for every move but his Rush; the hook is a chain that carries)
             bool chainShot = f.Def == Verger && m.Drag > 0f && hi0 == 0;      // 2026-11-23 (Yan: "the Verger's attacks teleport him to the player, even if you space the attacks" ... "do the other bosses too"): every boss's plain swings no longer snap him to you at the hit - back out of the scythe's reach during the wind-up and it misses
             if (!f.Def.Rooted && !standsAndSwings) StepIn(h, p, m.Drag > 0f && hi0 == 0 ? HookGap : m.Lunge > 0f ? 0.8f : 0.9f);   // the hit comes with a step (a lunge: the whole rush; a hook: he stops at the blade's tip)
             var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(p);
@@ -473,6 +480,7 @@ namespace GameCore
             Parry.Unparryable = red; int hp0 = p.Hp, par0 = Parry.Count;
             try { if (chainShot) { if (CombatantUtil.Distance(h, p) <= m.Lunge) Melee.HitUnit(h, h.EquippedWeapon, p, MultOf(m, hi)); } else Melee.Swing(h, h.EquippedWeapon, dx / len, dy / len, 0.45f, MultOf(m, hi)); }      // the Verger's chain reaches as far as the move says (Lunge), from where he stands
             finally { Parry.Unparryable = false; }
+            if (m.Shove > 0f && p.Hp < hp0) { Rt.Shove(p, dx / len * m.Shove, dy / len * m.Shove, 0.3f); GameLog.Write("He drives his shoulder into you and you are thrown back."); }      // 2026-12-02: the shoulder bash
             if (VergerBoss.IsBeast(h)) { var sf = CombatFx.Push("beastslash", h, p, null); sf.Now = true; sf.Hit = p.Hp < hp0; if (sf.Hit) HitStop(0.05f); }      // 2026-11-21: the claws' slash is drawn, and a landed blow has weight
             if (m.Drag > 0f && hi == 0 && f.Def == Verger && Parry.Count != par0) { var pf = CombatFx.Push("hookchain", h, p, null); pf.Now = true; pf.Hit = true; VergerHook.Begin(f, p, Time.time); return; }      // parried: the tug-of-war
             if (m.Drag > 0f && hi == 0) { bool caught = p.Hp < hp0; var cf = CombatFx.Push("hookchain", h, p, null); cf.Now = true; cf.Hit = caught; if (caught) DragIn(h, p, m.Drag); }   // the chain: thrown, and if it cuts, hauled
