@@ -1553,7 +1553,7 @@ static class Program {
         if (i > 0) sb.Append('-', Math.Max(1, (int)Math.Round(Boss.GapBefore(m, i) / 0.25f)));
         bool red = Boss.Red(m, i), feint = m.Delays != null && m.Delays[Math.Min(i, m.Delays.Length - 1)] > 0f; sb.Append(red ? 'R' : feint ? 'F' : 'x');
       }
-      Console.WriteLine($"{m.Name,-16} {tag,-5} wind {m.Wind:0.0}s  hits {m.Hits}  weight {m.Weight}  cd {m.Cooldown:0}s  range {(m.Lunge > 0 ? "<=" + m.Lunge : m.MinDist > 0 ? m.MinDist + "-" + m.MaxDist : "<=" + m.MaxDist)}  counter {(m.NoCounter ? "none" : "yes")}  : {sb}   (open {m.Open * Boss.Verger.OpenScale:0.0}s after)");
+      Console.WriteLine($"POSES {m.Name,-16} {string.Join(",", m.Poses)}"); Console.WriteLine($"{m.Name,-16} {tag,-5} wind {m.Wind:0.0}s  hits {m.Hits}  weight {m.Weight}  cd {m.Cooldown:0}s  range {(m.Lunge > 0 ? "<=" + m.Lunge : m.MinDist > 0 ? m.MinDist + "-" + m.MaxDist : "<=" + m.MaxDist)}  counter {(m.NoCounter ? "none" : "yes")}  : {sb}   (open {m.Open * Boss.Verger.OpenScale:0.0}s after)");
     }
   }
   // 2026-12-02: for every Verger pose and both facings, the blade's pose through the strike (a -> b), for Tools/render/blade_edge_check.py (which way does the cutting edge point as it moves?)
