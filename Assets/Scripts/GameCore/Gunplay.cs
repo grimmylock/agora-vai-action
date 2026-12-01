@@ -388,6 +388,7 @@ namespace GameCore
         /// <summary>One trigger pull: rounds leave the muzzle, scattered by `spread` degrees sideways and up/down, at aim
         /// height h. Ammo, jams and the fire rate are the caller's (PlayerShoot / NpcShoot). RT 8: they fly (Fly), nothing lands yet.</summary>
         public const float PlayerVertical = 0.35f;
+        public const float PelletPadShare = 0.5f;
         public static List<Round> Shoot(ICombatant shooter, Weapon w, float dx, float dy, float h, float spread, bool ambush, float delay = 0f)
         {
             var rounds = new List<Round>();
@@ -425,7 +426,7 @@ namespace GameCore
                 if (r.Wait > 0f) { r.Wait -= dt; continue; }
                 float step = System.Math.Min(r.Speed * dt, r.Range - r.Gone);
                 float h = r.H + r.Up * (r.Gone + step * 0.5f) / Ballistics.BodyTiles;
-                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? 0f : -1f);   // (buckshot pellets get no padding: the spread of the load is its own accuracy)
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? Ballistics.PlayerHitPad * PelletPadShare : -1f);   // 2026-12-02 (Yan: "my shots going through him almost 50% of the time, using a shotgun, the bullets just fly through his sprite"): buckshot pellets used to get NO padding ("the spread of the load is its own accuracy"), so a player's pellet that visibly crossed the sprite's edge missed while every rifle round got Ballistics.PlayerHitPad; they get a share of it now (PelletPadShare: the full pad made buckshot as accurate as a slug at range, which the shotgun balance check forbids)
                 r.Through *= hit.Through;
                 if (hit.CoverX >= 0) { r.CoverX = hit.CoverX; r.CoverY = hit.CoverY; }
                 r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;

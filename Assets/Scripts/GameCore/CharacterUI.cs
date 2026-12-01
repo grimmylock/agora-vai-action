@@ -59,12 +59,15 @@ namespace GameCore
         public static void ShowSheet() => _instance?.Open("sheet");
 
         private bool _prevModal;
+        private bool _pausedForPerk;             // 2026-12-02 (Yan: "i ranked up and the perk screen showed up in the middle of combat and got me killed, it didn't pause the game"): the pick-a-perk screen stops the real-time world while it is up
 
         private void Open(string mode)
         {
             if (_panel == null) _prevModal = GameState.Current.ModalOpen && !ChoiceUI.IsOpen;
             _mode = mode;
             GameState.Current.ModalOpen = true;
+            if (mode != "perk") _pausedForPerk = false;                      // (a new character or the sheet: nothing of ours left to undo)
+            if (mode == "perk" && Rt.On && !Rt.Paused) { Rt.Paused = true; Time.timeScale = 0f; _pausedForPerk = true; }
             Rebuild();
         }
 
@@ -73,6 +76,7 @@ namespace GameCore
             if (_panel != null) Destroy(_panel);
             _panel = null;
             GameState.Current.ModalOpen = _prevModal || ChoiceUI.IsOpen;
+            if (_pausedForPerk) { _pausedForPerk = false; Rt.Paused = false; Time.timeScale = Rt.SlowMo ? Rt.SlowScale : 1f; }
         }
 
         private void Rebuild()
