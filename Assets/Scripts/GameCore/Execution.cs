@@ -6,7 +6,7 @@
 //    catches the arm instead (Melee.Strike -> TryIntercept), wrenches the weapon away and uses it: into the chest (blade) or over the head (blunt). The weapon is only shown in his hands, it stays his victim's loot.
 //  - Generic (E on a surrendered, prone or downed human, or one staggered under half HP): the first prototype's plain sequence.
 // While it plays the executor is LOCKED (Rt.PlayerTick) and UNTOUCHABLE (Rt.Untouchable, Player.TakeDamage), the victim is held; reward on the kill: temporary HP (Player.ApplyTemporaryHP) and Focus refilled.
-// Code only (rule 10: people are unit sprites): the poses are scripted on the existing melee frames and body-pose sprites, the views read ShownWeapon / SplitNeck here.
+// Code only (rule 10: people are unit sprites): the poses are scripted on the existing melee frames and body-pose sprites, the views read ShownWeapon and Counterpart here.
 // Per player and on the clock (Time.time), so frame rate changes nothing. Co-op: the host simulates, a joined player's E starts it (PlayerController); friends see the melee swings and the death through the
 // existing sync, not the scripted poses or the finisher burst (NetWorld carries shot/melee/strike/reload/impact/px effects only) - not synced yet.
 using System.Collections.Generic;
@@ -33,7 +33,7 @@ namespace GameCore
 
         class Exec
         {
-            public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, MovedFrac, LungeTotal, NextGush;
+            public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
             public bool Cut, Dead, Armed, Bare; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
@@ -118,8 +118,10 @@ namespace GameCore
             float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
             s.AimAt = (hx, hy);                                                                            // faces him
             Prune();
+            // He ends up BESIDE the victim, in his row, on the side he came from (the poses and the hands are authored side on; a victim straight above or below would put the anchors outside the cell)
+            float side = Mathf.Abs(px - hx) > 0.1f ? Mathf.Sign(px - hx) : -1f, tx = hx + side * CloseTo, ty = hy;
             var e = new Exec { P = p, Victim = h, Kind = kind, Start = Time.time, LastT = 0f, Held = h.EquippedWeapon, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null,
-                LungeTotal = d > CloseTo ? d - CloseTo : 0f };
+                StartX = px, StartY = py, TargetX = tx, TargetY = ty, Lunges = (tx - px) * (tx - px) + (ty - py) * (ty - py) > 0.0004f };
             Doing[p] = e; OfVictim[h] = e;
             float total = TotalOf(kind);
             Taken[h] = Time.time + total + Grace + 0.5f; OpenUntil[h] = Time.time + total + 1f;
@@ -162,7 +164,7 @@ namespace GameCore
                 if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
                 Lunge(p, e, t); Choreograph(p, e, t); Relate(p, e);
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
-                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.07f; }
+                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
                 if (t >= DeathOf(e.Kind)) Strike(p, e);
             }
             if (t >= TotalOf(e.Kind) + Grace) End(p, e);
@@ -173,7 +175,7 @@ namespace GameCore
         /// made up the next frame; a step is never more than 0.4 tiles.</summary>
         static void Choreograph(Player p, Exec e, float t)
         {
-            if (!ExecPose.Known(e.Kind) || (e.LungeTotal > 0.001f && e.MovedFrac < 1f)) return;
+            if (!ExecPose.Known(e.Kind) || t < LungeSeconds) return;                                       // (after the slide in)
             var (px, py) = Ballistics.Pos(p);
             if (!e.HasHome)
             {
@@ -196,14 +198,23 @@ namespace GameCore
             var v = Melee.ChargeOf(e.Victim); v.ScriptRelX = c.ScriptRelX; v.ScriptRelY = c.ScriptRelY;
         }
 
-        /// <summary>The executor closes the last tiles over LungeSeconds (a slide, not a jump).</summary>
+        /// <summary>The executor slides to his spot beside the victim over LungeSeconds (a slide, not a jump): absolute targets, a step never more than 0.4 tiles.</summary>
         static void Lunge(Player p, Exec e, float t)
         {
-            if (e.LungeTotal <= 0.001f || e.MovedFrac >= 1f) return;
-            float f = Mathf.Clamp01(t / LungeSeconds); f = f * f * (3f - 2f * f); float step = f - e.MovedFrac; if (step <= 0f) return;
-            var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
-            if (d > 0.001f) Rt.MoveBy(p, dx / d * e.LungeTotal * step, dy / d * e.LungeTotal * step);
-            e.MovedFrac = f; Rt.Of(p).AimAt = (hx, hy);
+            var (hx, hy) = Ballistics.Pos(e.Victim); Rt.Of(p).AimAt = (hx, hy);
+            if (!e.Lunges) return;
+            float f = Mathf.Clamp01(t / LungeSeconds); f = f * f * (3f - 2f * f);
+            var (px, py) = Ballistics.Pos(p); float mx = e.StartX + (e.TargetX - e.StartX) * f - px, my = e.StartY + (e.TargetY - e.StartY) * f - py, m = Mathf.Sqrt(mx * mx + my * my);
+            if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
+            if (m > 0.001f) Rt.MoveBy(p, mx, my);
+        }
+
+        /// <summary>For the views: the other party of an execution this unit is in (the victim for the executor, the executor for the victim), so both FACE each other - the crosshair and the nearest player are not who they face.</summary>
+        public static ICombatant Counterpart(ICombatant u)
+        {
+            if (u is Player p && Doing.TryGetValue(p, out var e) && ExecPose.Known(e.Kind) && Time.time < e.Start + TotalOf(e.Kind) + 0.3f) return e.Victim;
+            if (u is HumanEnemy h && OfVictim.TryGetValue(h, out var ev) && ExecPose.Known(ev.Kind) && Time.time < ev.Start + TotalOf(ev.Kind) + 0.3f) return ev.P;
+            return null;
         }
 
         /// <summary>The blow crosses its target: a slash starts its gush, a crush splashes at the knee, a steal changes hands.</summary>
@@ -218,7 +229,7 @@ namespace GameCore
         static void Gush(Player p, Exec e)
         {
             var (x, y) = Ballistics.Pos(e.Victim);
-            Blood.Hit(e.Victim, x, y, Random.Range(-0.25f, 0.25f), 1f, 60, false, 0.85f, p.EquippedWeapon, "Head");   // down the front of him
+            Blood.Hit(e.Victim, x, y, Random.Range(-0.25f, 0.25f), 1f, 30, false, 0.85f, p.EquippedWeapon, "Head");   // down the front of him (small and not too often: the shared drop cap is 220)
         }
 
         static void Strike(Player p, Exec e)

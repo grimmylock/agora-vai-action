@@ -2095,6 +2095,12 @@ static class Program {
         for (float tt = 0f; tt <= ExecPose.Timing(kind).Total; tt += 1f / 60f) { var (a, s) = ExecPose.Move(kind, tt); float gx = 0.85f - a, gy = -s; float d = UnityEngine.Mathf.Sqrt(gx * gx + gy * gy); minD = Math.Min(minD, d); maxD = Math.Max(maxD, d); if (!first) travel += UnityEngine.Mathf.Sqrt((a - pa) * (a - pa) + (s - ps) * (s - ps)); pa = a; ps = s; first = false; }
         Check(minD >= 0.78f && maxD <= 1.5f && travel >= 0.5f, $"Executor's feet {kind}: stays between {minD:0.00} and {maxD:0.00} tiles from him (body gap 0.8) and moves {travel:0.0} tiles in all");
       }
+      { // a victim straight above him: the executor slides into the victim's row, beside him, on the side he came from
+        Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var up = new HumanEnemy("exec_up", px, py - 1, "Raiders", "Rookie", WeaponDatabase.Categories["melee"].Values.First(w => w.Name == "Tactical Hatchet"), null); up.Hp = up.MaxHp / 4; EncounterState.Enemies.Add(up);
+        Check(Execution.OnPerfectParry(p, up), "Execution: a victim straight above is executable"); for (float tt = 0f; tt < 0.17f; tt += 1f / 60f) Step(1f / 60f);
+        var (ux, uy) = Ballistics.Pos(up); var (qx2, qy2) = Ballistics.Pos(p);
+        Check(Math.Abs(qy2 - uy) < 0.15f && Math.Abs(Math.Abs(qx2 - ux) - Execution.CloseTo) < 0.35f, $"Execution: it ends beside him in his row (dy {Math.Abs(qy2 - uy):0.00}, dx {Math.Abs(qx2 - ux):0.00} of {Execution.CloseTo})");
+        var cp = Execution.Counterpart(p); Check(cp == up && Execution.Counterpart(up) == p, "Execution: the two face each other (Counterpart, read by the views' aim point)"); }
       { // and it really moves him in the game (a slash: back, then through and past)
         Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var mv = Make(1, true, "Tactical Hatchet"); Execution.OnPerfectParry(p, mv); var (x0, y0) = Ballistics.Pos(p); float farD = 0f, nearD = 9f, lastY = y0;
         for (float tt = 0f; tt < 1.2f; tt += 1f / 60f) { Step(1f / 60f); var (qx, qy) = Ballistics.Pos(p); var (vx, vy) = Ballistics.Pos(mv); float d = UnityEngine.Mathf.Sqrt((vx - qx) * (vx - qx) + (vy - qy) * (vy - qy)); farD = Math.Max(farD, d); nearD = Math.Min(nearD, d); lastY = qy; }
