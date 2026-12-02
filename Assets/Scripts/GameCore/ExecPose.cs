@@ -28,10 +28,10 @@ namespace GameCore
         // ---- the executor ----
         static readonly K[] SlashDo = {
             P(0f, -5f, 0f, -2f, 0f),
-            P(0.24f, -135f, -3f, -6f, 5f, "crouch_h"),               // wound up: the blade behind him, the fist high (the sweep's start, a hand higher so it comes round at the neck)
-            P(0.31f, -140f, -3f, -6f, 6f, "crouch_h"),               // a beat at the top
-            P(0.40f, -275f, 5f, -6f, -8f, "lunge_h"),                 // the sweep: round in front at neck height (the blade crosses the neck at 0.36)
-            P(0.55f, -275f, 5f, -5f, -8f, "lunge"),
+            P(0.24f, -135f, -3f, -9f, 5f, "crouch_h"),               // wound up: the blade behind him, the fist high (the sweep's start, a hand higher so it comes round at the neck)
+            P(0.31f, -140f, -3f, -9f, 6f, "crouch_h"),               // a beat at the top
+            P(0.40f, -275f, 5f, -8.5f, -8f, "lunge_h"),               // the sweep: round in front at neck height (the blade crosses the neck at 0.36)
+            P(0.55f, -275f, 5f, -8f, -8f, "lunge"),
             P(0.95f, -5f, 0f, -2f, 0f),
         };
         static readonly K[] CrushDo = {
@@ -45,21 +45,21 @@ namespace GameCore
             P(1.15f, -5f, 0f, -2f, 0f),
         };
         static readonly K[] StealBladeDo = {
-            P(0f, -95f, 1f, -4f, 2f, "crouch_h", true),               // both hands up to catch the arm (his weapon is still in his own hand)
-            P(0.22f, -95f, 1f, -4f, 2f, "crouch_h"),                  // it is in the executor's hands now
-            P(0.52f, -70f, 0f, -2f, 3f, "crouch_h"),                  // the wrestle (shaken in Sample)
-            P(0.58f, 45f, -3f, 0f, 4f, "crouch_h"),                   // pulled back to the hip: the stab
-            P(0.70f, 55f, 5f, 0f, -8f, "lunge_h"),                    // driven into the chest
-            P(0.95f, 55f, 5f, 0f, -8f, "lunge"),
+            P(0f, 40f, 6f, -3f, 5f, "lunge_h", true),                 // both hands out to catch the arm (his weapon is still in his own hand)
+            P(0.22f, 40f, 6f, -3f, 5f, "lunge_h"),                    // it is in the executor's hands now
+            P(0.52f, 55f, 6f, -3f, 4f, "lunge_h"),                    // the wrestle (shaken in Sample)
+            P(0.58f, 40f, -2f, -4f, 4f, "crouch_h"),                  // pulled back to the chest: the stab
+            P(0.70f, 55f, 6f, -4f, -8f, "lunge_h"),                   // driven into the chest
+            P(0.95f, 55f, 6f, -4f, -8f, "lunge"),
             P(1.2f, -5f, 0f, -2f, 0f),
         };
         static readonly K[] StealBluntDo = {
-            P(0f, -95f, 1f, -4f, 2f, "crouch_h", true),
-            P(0.22f, -95f, 1f, -4f, 2f, "crouch_h"),
-            P(0.52f, -70f, 0f, -2f, 3f, "crouch_h"),
-            P(0.60f, -150f, -2f, -7f, 10f, "crouch_h"),               // lifted overhead
-            P(0.70f, 95f, 3f, 2f, -10f, "lunge_h"),                   // down over his head
-            P(0.95f, 95f, 3f, 2f, -10f, "lunge"),
+            P(0f, 40f, 6f, -3f, 5f, "lunge_h", true),
+            P(0.22f, 40f, 6f, -3f, 5f, "lunge_h"),
+            P(0.52f, 55f, 6f, -3f, 4f, "lunge_h"),
+            P(0.60f, -150f, -2f, -8f, 10f, "crouch_h"),               // lifted overhead
+            P(0.70f, 95f, 3f, 0f, -10f, "lunge_h"),                   // down over his head
+            P(0.95f, 95f, 3f, 0f, -10f, "lunge"),
             P(1.2f, -5f, 0f, -2f, 0f),
         };
 

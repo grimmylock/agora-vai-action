@@ -62,6 +62,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "restframes") { RestFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "weaponstates") { WeaponStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeframes") { MeleeFrames(args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "execframes") { ExecFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleemoves") { MeleeMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeduel") { MeleeDuel(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "visorstates") { VisorStates(args[1]); return 0; }
@@ -1730,6 +1731,37 @@ static class Program {
     System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("melee moves -> " + path);
   }
 
+  // 2026-12-02: the real scripted frames of the four executions (ExecPose + HeldPoseMath.MeleeFrame), for Tools/render/exec_scene.py
+  static void ExecFrames(string path) {
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
+    string KeyOf(string name) => WeaponDatabase.Categories["melee"].First(kv => kv.Value.Name == name).Key;
+    var sb = new System.Text.StringBuilder("{");
+    var kinds = new[] { (ExecPose.Slash, "Tactical Hatchet", "Tactical Hatchet"), (ExecPose.Crush, "Wooden Baseball Bat", "Tactical Hatchet"), (ExecPose.StealBlade, "Tactical Hatchet", "Tactical Hatchet"), (ExecPose.StealBlunt, "Wooden Baseball Bat", "Wooden Baseball Bat") };
+    bool firstKind = true;
+    foreach (var (kind, wExec, wVic) in kinds) {
+      // the steal: the executor wields the VICTIM's weapon (the attacker's), so its name decides which the executor swings
+      string shownExec = kind == ExecPose.StealBlade ? "Tactical Hatchet" : kind == ExecPose.StealBlunt ? "Wooden Baseball Bat" : wExec;
+      string kv = KeyOf(shownExec), kvv = KeyOf(wVic); var g = WeaponArt.GripOf("melee", kv); var gv = WeaponArt.GripOf("melee", kvv);
+      var (cut, death, total) = ExecPose.Timing(kind);
+      sb.Append(firstKind ? "" : ",").Append($"\"{kind}\":{{\"exec\":\"{kv}\",\"vic\":\"{kvv}\",\"grip\":[{F(g[0])},{F(g[1])}],\"gripv\":[{F(gv[0])},{F(gv[1])}],\"timing\":[{F(cut)},{F(death)},{F(total)}],\"frames\":[");
+      firstKind = false;
+      int n = (int)((total + 0.45f) * 30f);
+      for (int i = 0; i <= n; i++) {
+        float tt = i / 30f; var parts = new System.Collections.Generic.List<string>();
+        foreach (var vic in new[] { false, true }) {
+          ExecPose.Sample(kind, vic, tt, out var b);
+          var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: b);
+          parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)}]");
+        }
+        ExecPose.SplitNeck(kind, tt, out float shove); bool split = ExecPose.SplitNeck(kind, tt, out _);
+        sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"shove\":{F(shove)},\"split\":{(split ? 1 : 0)},\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
+      }
+      sb.Append("]}");
+    }
+    { int ar = Array.IndexOf(SpriteAtlasIndex.Armor, "Wanderer Trail Suit"), rd = Array.IndexOf(SpriteAtlasIndex.Armor, "Raider Jacket");
+      sb.Append(FormattableString.Invariant($",\"armor\":[{ar},\"{SpriteAtlasIndex.ArmorCuff[ar]}\",\"{SpriteAtlasIndex.ArmorGlove[ar]}\",{rd},\"{SpriteAtlasIndex.ArmorCuff[rd]}\",\"{SpriteAtlasIndex.ArmorGlove[rd]}\"]")); }
+    sb.Append("}"); System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("execframes -> " + path);
+  }
   static void MeleeFrames(string path) {
     var p = Arena(out int px, out int py); Melee.Reset();
     p.EquipWeapon("melee", "TacticalHatchet");
