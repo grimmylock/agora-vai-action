@@ -10,7 +10,7 @@ namespace GameCore
     {
         public const int Cells = 8;
         /// <summary>Milliseconds each cell stays up (the last one is held); the same for every mutant, see make_mutant_deaths.py.</summary>
-        public static readonly int[] Ms = { 90, 80, 80, 80, 80, 70, 70, 400 };
+        public static readonly int[] Ms = { 80, 80, 80, 80, 80, 80, 80, 500 };
         public static int TotalMs { get { int t = 0; foreach (var m in Ms) t += m; return t; } }
 
         class Seen { public bool Alive; public float DiedAt = -1f; }

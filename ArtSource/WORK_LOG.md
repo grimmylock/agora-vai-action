@@ -7786,3 +7786,9 @@ Yan: "leave boss reactions out until we fix the bosses; next thing is to create 
 - `MutantDeath.cs` plays it (0.55 s fall, last cell held); `TacticalGridView.ApplyUnitArt` calls it for dead HD mutants. A corpse first seen already dead shows the last cell (no replay on map load).
 - Harness: `MutantDeathChecks` (timing, every strip exists as 8 equal cells). ALL CHECKS PASSED. Previews are Python re-draws of the strips, not Unity. NOT run in Unity: pivot/feet alignment, sorting of the lying body, how the dark corpse tint looks on it.
 - Not done: bosses (their own clips), Swarm/Mind Weaver/Void Weaver (old atlas, ragdoll), blood on these bodies.
+
+## Batch 9iy - Pixel Lab death clips for the eight mutants (2026-12-02)
+Yan: "You can use credits, do one death animation for each." Cost said first: 1 generation each (animate_image, 8 frames, sprites <= 75x41/64x64), 8 in total (balance was 940.85); Maw first as a test, then the other seven. No redo needed.
+- Source frames `ArtSource/mutants_anim/death_pl/<key>_<0..8>.png` (0 = the stand sprite); `ArtSource/export_mutant_deaths_pl.py` writes frames 1-8 as `anim/<key>_death.bytes` at the stand sprite's size (replacing the rotation strips of 9ix; `make_mutant_deaths.py` stays as a fallback).
+- `MutantDeath.Ms` now 7 x 80 ms + a 500 ms held last cell. Harness: ALL CHECKS PASSED.
+- Notes: the Brute's last cell is not fully flat (kneels/slumps forward), the Ward Wretch is the clearest topple. NOT run in Unity (alignment, flip toward the last facing, tint on the corpse).

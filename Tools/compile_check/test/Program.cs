@@ -1958,8 +1958,8 @@ static class Program {
   }
   // 2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"; "the hand does not change sides when looking up or down"): the gun's cadence at any frame rate; the right-handed side seen from behind and in front
   static void MutantDeathChecks() {
-    Check(GameCore.MutantDeath.CellAt(0f) == 0 && GameCore.MutantDeath.CellAt(0.1f) == 1 && GameCore.MutantDeath.CellAt(5f) == 7, "death: cell by time (first, second, held last)");
-    Check(GameCore.MutantDeath.TotalMs == 950, "death: strip length (0.55 s of fall + 0.4 s held cell)");
+    Check(GameCore.MutantDeath.CellAt(0f) == 0 && GameCore.MutantDeath.CellAt(0.09f) == 1 && GameCore.MutantDeath.CellAt(5f) == 7, "death: cell by time (first, second, held last)");
+    Check(GameCore.MutantDeath.TotalMs == 1060, "death: strip length (0.56 s of fall + 0.5 s held cell)");
     string dir = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim");
     foreach (var k in new[] { "blight_brute", "blind_maw", "pallid_prowler", "veil_prowler", "dread_prowler", "ward_crawler", "ward_hulk", "ward_wretch" }) {
       string f = System.IO.Path.Combine(dir, k + "_death.bytes");
