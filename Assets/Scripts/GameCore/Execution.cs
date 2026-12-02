@@ -34,6 +34,7 @@ namespace GameCore
         class Exec
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, MovedFrac, LungeTotal, NextGush;
+            public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
             public bool Cut, Dead, Armed, Bare; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
@@ -130,6 +131,7 @@ namespace GameCore
                 var v = Melee.ChargeOf(h); v.ScriptKind = kind; v.ScriptVictim = true; v.ScriptAt = Melee.T;
             }
             else if (p.EquippedWeapon != null) { var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true; }   // the plain swing pose (synced to friends)
+            Relate(p, Doing[p]);
             Boss.HitStop(0.06f);
             return true;
         }
@@ -158,13 +160,40 @@ namespace GameCore
             if (!e.Dead)
             {
                 if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
-                Lunge(p, e, t);
+                Lunge(p, e, t); Choreograph(p, e, t); Relate(p, e);
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
-                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.06f; }
+                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.07f; }
                 if (t >= DeathOf(e.Kind)) Strike(p, e);
             }
             if (t >= TotalOf(e.Kind) + Grace) End(p, e);
             e.LastT = t;
+        }
+
+        /// <summary>The executor's feet (ExecPose.Move): from where the slide in ended he coils back, bursts through, slides past or steps in, as the kind asks. Absolute targets each frame, so a step a wall or a body refused is
+        /// made up the next frame; a step is never more than 0.4 tiles.</summary>
+        static void Choreograph(Player p, Exec e, float t)
+        {
+            if (!ExecPose.Known(e.Kind) || (e.LungeTotal > 0.001f && e.MovedFrac < 1f)) return;
+            var (px, py) = Ballistics.Pos(p);
+            if (!e.HasHome)
+            {
+                var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
+                e.HomeX = px; e.HomeY = py; e.Ux = d > 0.001f ? dx / d : 1f; e.Uy = d > 0.001f ? dy / d : 0f; e.HasHome = true;
+            }
+            var (along, side) = ExecPose.Move(e.Kind, t);
+            float vx = -e.Uy, vy = e.Ux;                                                                   // to the right of the line toward him (tile space, y down)
+            float tx = e.HomeX + e.Ux * along + vx * side, ty = e.HomeY + e.Uy * along + vy * side, mx = tx - px, my = ty - py, m = Mathf.Sqrt(mx * mx + my * my);
+            if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
+            if (m > 0.001f) Rt.MoveBy(p, mx, my);
+        }
+
+        /// <summary>The scripted hands anchor to the other unit: tell the executor's pose how far (in character px, toward the victim) and how much higher/lower the victim's cell is.</summary>
+        static void Relate(Player p, Exec e)
+        {
+            if (!ExecPose.Known(e.Kind)) return;
+            var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim);
+            var c = Melee.ChargeOf(p); c.ScriptRelX = Mathf.Abs(hx - px) * 16f; c.ScriptRelY = (hy - py) * 16f;
+            var v = Melee.ChargeOf(e.Victim); v.ScriptRelX = c.ScriptRelX; v.ScriptRelY = c.ScriptRelY;
         }
 
         /// <summary>The executor closes the last tiles over LungeSeconds (a slide, not a jump).</summary>
@@ -222,12 +251,5 @@ namespace GameCore
             return real;
         }
 
-        /// <summary>The slash: while the blade passes through the neck the victim is drawn as head + body with the blade between them. `shove` is how far the head is pushed back (character px); `from` is the executor.</summary>
-        public static bool NeckSplit(ICombatant victim, out float shove, out Player from)
-        {
-            shove = 0f; from = null;
-            if (!(victim is HumanEnemy h) || !OfVictim.TryGetValue(h, out var e) || e.Kind != ExecPose.Slash || e.Dead) return false;
-            from = e.P; return ExecPose.SplitNeck(e.Kind, Time.time - e.Start, out shove);
-        }
     }
 }

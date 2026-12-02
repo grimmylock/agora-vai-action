@@ -383,7 +383,7 @@ namespace GameCore
             float sx, sy; bool sup = throwHold < 0f && sinceThrow >= WhipTime;
             if (st == Style.Heavy || st == Style.Verger) { float r = deg * Mathf.Deg2Rad; sx = gx + cx + 4f * Mathf.Cos(r); sy = gy + 1.5f - 4f * Mathf.Sin(r); }
             else { float fx = ChestX + 3f - 0.3f * hx; sx = (left ? 13f - fx : fx) + cx; sy = ChestY - 1.5f - (st == Style.Knife ? 0f : 1f) + 0.5f * hy; }   // out in front of the chest
-            return new HeldFrame
+            var fr = new HeldFrame
             {
                 Body = script.HasValue ? ExecPose.BodyKey(script.Value.Body, left) : BodyPose(sinceSwing, swingHold, throwHold, sinceThrow, gk, sinceBroken, left),
                 Left = left, HasSupport = sup, MagShown = false, FlipBlade = throwHold < 0f && sinceThrow >= WhipTime && (swingHold >= 0f || (sinceSwing >= 0f && sinceSwing < SwingLength)) && FlipsBlade(st, move), SupX = Mathf.Round(sx), SupY = Mathf.Round(sy - 0.5f) + 0.5f,
@@ -394,6 +394,14 @@ namespace GameCore
                     ? 0.45f + 0.55f * Mathf.Abs(Mathf.Cos(deg * Mathf.Deg2Rad)) : 1f,   // a sweep foreshortens as it comes at the camera
                 Lean = side * lean, Thrown = throwHold < 0f && sinceThrow >= 0f && sinceThrow < WhipTime && sinceThrow >= 0.5f * WhipTime,
             };
+            if (script.HasValue && script.Value.AbsK > 0f)                                // 2026-12-02: the floating hands placed in the cell (ExecPose.Beat.AbsK): on a wrist, at a throat, on a weapon
+            {
+                var asb = script.Value; float ak = Mathf.Clamp01(asb.AbsK);
+                float afx = left ? 16f - asb.FistX : asb.FistX;
+                fr.GunX = fr.GripX = Mathf.Lerp(fr.GripX, afx, ak); fr.GunY = fr.GripY = Mathf.Lerp(fr.GripY, asb.FistY, ak);
+                if (asb.Sup) { float asx = left ? 16f - asb.SupX : asb.SupX; fr.SupX = Mathf.Lerp(fr.SupX, asx, ak); fr.SupY = Mathf.Lerp(fr.SupY, asb.SupY, ak); fr.HasSupport = true; }
+            }
+            return fr;
         }
         // ---- Use (Yan: "healing doesn't have an animation right now"): while you use an item (Rt.BeginUse .. UseDone) your weapon
         // dips and the free glove works with the item (Sprites/Items/use_<kind>.png, ArtSource/make_use_items.py): a bandage or

@@ -1749,12 +1749,12 @@ static class Program {
       for (int i = 0; i <= n; i++) {
         float tt = i / 60f; var parts = new System.Collections.Generic.List<string>();
         foreach (var vic in new[] { false, true }) {
-          ExecPose.Sample(kind, vic, tt, out var b);
+          var (mA, mS) = ExecPose.Move(kind, tt); ExecPose.Sample(kind, vic, tt, out var b, ExecPose.RelX - mA * 16f, -mS * 16f);
           var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: b);
           parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)}]");
         }
-        ExecPose.SplitNeck(kind, tt, out float shove); bool split = ExecPose.SplitNeck(kind, tt, out _);
-        sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"shove\":{F(shove)},\"split\":{(split ? 1 : 0)},\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
+        var (mvA, mvS) = ExecPose.Move(kind, tt);
+        sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"mv\":[{F(mvA)},{F(mvS)}],\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
       }
       sb.Append("]}");
     }
@@ -2080,8 +2080,26 @@ static class Program {
       }
       Check(ExecPose.BodyKey("lunge_h", true) == "lunge_h_l" && ExecPose.BodyKey("kneel", true) == "kneel" && ExecPose.BodyKey("stagger", false) == "stagger_r" && ExecPose.BodyKey(null, false) == null, "ExecPose: body keys carry a side only where the pose sprites have one");
       foreach (var kind in new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealBlunt }) { var (cut, death, total) = ExecPose.Timing(kind); Check(cut > 0f && cut < death && death < total, $"ExecPose {kind}: cut < death < end ({cut}, {death}, {total})"); }
-      Check(ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Cut, out float shove0) && shove0 == 0f && ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Cut + 0.15f, out float shove1) && shove1 > 1f && !ExecPose.SplitNeck(ExecPose.Slash, 0f, out _) && !ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Death + 0.01f, out _) && !ExecPose.SplitNeck(ExecPose.Crush, 0.3f, out _), "ExecPose: the neck is split only for the slash, around the cut, and the head is shoved back after it");
-      { ExecPose.Sample(ExecPose.Slash, false, 0.4f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
+      { ExecPose.Sample(ExecPose.Slash, true, ExecPose.Timing(ExecPose.Slash).Cut + 0.3f, out var sv); ExecPose.Sample(ExecPose.Slash, true, 0.3f, out var sv0);
+        Check(sv.AbsK >= 0.99f && sv.Sup && sv.FistY > 6f && sv.FistY < 8.5f && sv.FistX > 8f && sv.FistX < 11f && sv.SupY > 6.5f && sv.SupY < 9f && sv0.AbsK == 0f && sv.HideWeapon, "Slash: after the cut the victim's both hands are at his throat, his weapon gone, and not before"); }
+      { var (cut, death, total) = ExecPose.Timing(ExecPose.Slash); Check(cut >= 0.6f && death - cut >= 0.9f && total >= 2f, $"Slash is slow enough to read: the cut at {cut} s, {death - cut:0.0} s from the cut to the fall, {total} s in all"); }
+      // the steal: the executor's hands are ON the attacker's wrist through the wrestle (anchored to it), and the weapon changes hands at the cut
+      { bool onWrist = true; float worst = 0f; for (float tt = 0.3f; tt < 0.8f; tt += 1f / 60f) { ExecPose.Sample(ExecPose.StealBlade, true, tt, out var vb); ExecPose.Sample(ExecPose.StealBlade, false, tt, out var eb);
+          float wx = ExecPose.RelX + (16f - vb.FistX), wy = vb.FistY; float d = UnityEngine.Mathf.Sqrt((eb.FistX - wx) * (eb.FistX - wx) + (eb.FistY - wy) * (eb.FistY - wy)); worst = Math.Max(worst, d); onWrist &= d < 2.2f; }
+        Check(onWrist, $"Steal: through the wrestle the executor's fist is within 2.2 px of the attacker's weapon fist (worst {worst:0.0})");
+        ExecPose.Sample(ExecPose.StealBlade, false, 0.5f, out var hw0); ExecPose.Sample(ExecPose.StealBlade, false, 0.9f, out var hw1);
+        Check(hw0.HideWeapon && !hw1.HideWeapon && !ExecPose.WeaponWithExecutor(ExecPose.StealBlade, 0.5f) && ExecPose.WeaponWithExecutor(ExecPose.StealBlade, 0.9f), "Steal: the weapon is in his hand until the wrench and in the executor's after it"); }
+      // the executor's feet (Yan: the execution is as much the player's movement): each kind moves him, never inside the body gap of the victim and never far away
+      foreach (var kind in new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealBlunt }) {
+        float minD = 9f, maxD = 0f, travel = 0f; float pa = 0f, ps = 0f; bool first = true;
+        for (float tt = 0f; tt <= ExecPose.Timing(kind).Total; tt += 1f / 60f) { var (a, s) = ExecPose.Move(kind, tt); float gx = 0.85f - a, gy = -s; float d = UnityEngine.Mathf.Sqrt(gx * gx + gy * gy); minD = Math.Min(minD, d); maxD = Math.Max(maxD, d); if (!first) travel += UnityEngine.Mathf.Sqrt((a - pa) * (a - pa) + (s - ps) * (s - ps)); pa = a; ps = s; first = false; }
+        Check(minD >= 0.78f && maxD <= 1.5f && travel >= 0.5f, $"Executor's feet {kind}: stays between {minD:0.00} and {maxD:0.00} tiles from him (body gap 0.8) and moves {travel:0.0} tiles in all");
+      }
+      { // and it really moves him in the game (a slash: back, then through and past)
+        Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var mv = Make(1, true, "Tactical Hatchet"); Execution.OnPerfectParry(p, mv); var (x0, y0) = Ballistics.Pos(p); float farD = 0f, nearD = 9f, lastY = y0;
+        for (float tt = 0f; tt < 1.2f; tt += 1f / 60f) { Step(1f / 60f); var (qx, qy) = Ballistics.Pos(p); var (vx, vy) = Ballistics.Pos(mv); float d = UnityEngine.Mathf.Sqrt((vx - qx) * (vx - qx) + (vy - qy) * (vy - qy)); farD = Math.Max(farD, d); nearD = Math.Min(nearD, d); lastY = qy; }
+        Check(farD > 1.15f && nearD > 0.74f && Math.Abs(lastY - y0) > 0.3f, $"Execution 1 in the game: he steps back to {farD:0.00} tiles, comes through no closer than {nearD:0.00}, and ends {Math.Abs(lastY - y0):0.00} tiles to the side"); }
+      { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
         Check(fr.Body == "lunge_h_r" && fl.Body == "lunge_h_l", $"MeleeFrame takes the scripted pose and the body key with the side ({fr.Body}, {fl.Body})"); }
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out
       var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);

@@ -304,7 +304,6 @@ namespace GameCore
                 }
                 else if (_held.TryGetValue(_enemyMarkers[i], out var stale)) stale.Show(null, null, Vector3.zero, null, false);   // slot reused by a mutant
             }
-            ExecutionNeck();                                                                   // 2026-12-02: the slash's cut through the neck
             for (int i = 0; i < EncounterState.Enemies.Count && i < _enemyMarkers.Count; i++)   // 2026-12-02: a victim in a scripted execution leans with its pose (head thrown back, hunched) - only players leaned before
             {
                 if (!(EncounterState.Enemies[i] is HumanEnemy he)) continue; var mk = _enemyMarkers[i]; var sc = Melee.ChargeOf(he);
@@ -1198,65 +1197,7 @@ namespace GameCore
         /// no art keep the old flat marker in `fallbackColor`. Re-applied every frame, so armor swaps,
         /// cloaking and deaths show up immediately.</summary>
         static readonly HashSet<SpriteRenderer> _fallTilted = new HashSet<SpriteRenderer>();        // markers MutantDeath has turned
-        // ---- the slash (Execution 1, Yan: "make sure the blade goes in between the head vs body sprites to simulate the slash through the neck") ----
-        // Every unit is a SortingGroup (one blob among the others), so the executor's own blade can never sit between pieces of the VICTIM. For the moments of the cut the victim is drawn as two pieces inside HIS group
-        // - the body (rows 7 and below of the 16-row sprite, as the ragdoll cuts it) at the marker's own order, a copy of the blade just above it, the head (rows 0-6) above the blade, shoved back and up - and the
-        // executor's own blade is hidden for those frames. Everything is undone the frame the window ends.
         readonly HashSet<SpriteRenderer> _execTilted = new HashSet<SpriteRenderer>();
-        struct NeckParts { public Sprite Head, Body; }
-        static readonly Dictionary<Sprite, NeckParts> _neckCuts = new Dictionary<Sprite, NeckParts>();
-        readonly Dictionary<SpriteRenderer, int> _neckShadow = new Dictionary<SpriteRenderer, int>();   // marker -> its shadow's own sorting order, while the neck is split
-        readonly Dictionary<SpriteRenderer, (SpriteRenderer head, SpriteRenderer blade, int order)> _necks = new Dictionary<SpriteRenderer, (SpriteRenderer, SpriteRenderer, int)>();
-        static NeckParts CutNeck(Sprite sp)
-        {
-            if (sp == null) return default;
-            if (_neckCuts.TryGetValue(sp, out var hit)) return hit;
-            var rc = sp.rect; NeckParts np = default;
-            if (rc.width == rc.height && rc.width >= 16f && Mathf.Approximately(rc.width % 16f, 0f))
-            {
-                int k = Mathf.RoundToInt(rc.width / 16f); var pv = sp.pivot;                  // pixels from the rect's bottom-left: the pieces keep the same world place (a pivot outside a piece's rect is fine)
-                np.Head = Sprite.Create(sp.texture, new Rect(rc.x, rc.y + 9 * k, rc.width, 7 * k), new Vector2(pv.x / rc.width, (pv.y - 9 * k) / (7 * k)), sp.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-                np.Body = Sprite.Create(sp.texture, new Rect(rc.x, rc.y, rc.width, 9 * k), new Vector2(pv.x / rc.width, pv.y / (9 * k)), sp.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            }
-            _neckCuts[sp] = np; return np;
-        }
-        private void ExecutionNeck()
-        {
-            // put back whatever the last frame split, then split what splits now
-            foreach (var kv in _necks) if (kv.Value.head != null && kv.Value.head.gameObject.activeSelf)
-            {
-                kv.Value.head.gameObject.SetActive(false); kv.Value.blade.gameObject.SetActive(false); kv.Key.sortingOrder = kv.Value.order;
-                if (_neckShadow.TryGetValue(kv.Key, out var so)) { if (_shadows.TryGetValue(kv.Key, out var sh0) && sh0 != null) sh0.sortingOrder = so; _neckShadow.Remove(kv.Key); }   // the shadow goes back under everything
-            }
-            for (int i = 0; i < EncounterState.Enemies.Count && i < _enemyMarkers.Count; i++)
-            {
-                var victim = EncounterState.Enemies[i]; if (!Execution.NeckSplit(victim, out float shove, out var from)) continue;
-                var marker = _enemyMarkers[i]; var em = MarkerOf(from);
-                if (marker == null || em == null || !_held.TryGetValue(em, out var eh) || marker.sprite == null) continue;
-                if (_away.TryGetValue(marker, out var facingAway) && facingAway) continue;                        // seen from behind his own weapon parts sit at base-3..-1 and would tie with the pieces: no split then
-                var gun = eh.GunRenderer; var parts = CutNeck(marker.sprite);
-                if (parts.Head == null || gun == null || gun.sprite == null) continue;
-                if (!_necks.TryGetValue(marker, out var n) || n.head == null)
-                {
-                    var hg = new GameObject("ExecHead"); hg.transform.SetParent(marker.transform, false);
-                    var bg = new GameObject("ExecBlade"); bg.transform.SetParent(marker.transform, false);
-                    n = (hg.AddComponent<SpriteRenderer>(), bg.AddComponent<SpriteRenderer>(), marker.sortingOrder); _necks[marker] = n;
-                }
-                else n.order = marker.sortingOrder;
-                _necks[marker] = (n.head, n.blade, marker.sortingOrder);
-                int baseOrder = marker.sortingOrder;
-                float side = Mathf.Sign(marker.transform.position.x - em.transform.position.x + 0.0001f);
-                if (!_neckShadow.ContainsKey(marker) && _shadows.TryGetValue(marker, out var shd) && shd != null) { _neckShadow[marker] = shd.sortingOrder; shd.sortingOrder = baseOrder - 5; }   // the foot shadow under the body, not over the pieces
-                marker.sprite = parts.Body; marker.sortingOrder = baseOrder - 3;                                    // the body at the back,
-                n.blade.sprite = gun.sprite; n.blade.flipY = gun.flipY; n.blade.color = Color.white; n.blade.sortingOrder = baseOrder - 2;   // the blade between,
-                n.blade.transform.position = gun.transform.position; n.blade.transform.rotation = gun.transform.rotation;
-                var ps = marker.transform.lossyScale; var gs = gun.transform.lossyScale; n.blade.transform.localScale = new Vector3(gs.x / Mathf.Max(0.0001f, ps.x), gs.y / Mathf.Max(0.0001f, ps.y), 1f);
-                n.head.sprite = parts.Head; n.head.flipX = marker.flipX; n.head.color = marker.color; n.head.sortingOrder = baseOrder - 1;           // the head in front of it, shoved back and up
-                n.head.transform.localPosition = new Vector3(side * shove * 0.7f / 16f, shove * 0.5f / 16f, 0f); n.head.transform.localRotation = Quaternion.Euler(0f, 0f, -side * shove * 3f); n.head.transform.localScale = Vector3.one;
-                gun.color = new Color(1f, 1f, 1f, 0f);                                                              // the executor's own blade steps aside for these frames
-                n.head.gameObject.SetActive(true); n.blade.gameObject.SetActive(true);
-            }
-        }
 
         private static void ApplyUnitArt(SpriteRenderer marker, ICombatant unit, bool alive, Color fallbackColor)
         {

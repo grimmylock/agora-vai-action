@@ -108,12 +108,12 @@ namespace GameCore
             public float FeintAt = -99f;                        // 2026-12-02: when his last held blow (a feint) began: the arm flicks (HeldPoseMath.ApplyFeint)
             public float OpenFrom = -99f, OpenUntil = -99f;     // Visor 5: a boss's opening - his weapon sinks, he breathes
             public float OpenK(float now) => now < OpenFrom || now >= OpenUntil ? 0f : Mathf.Min(1f, Mathf.Min((now - OpenFrom) / 0.2f, (OpenUntil - now) / 0.15f));
-            public string ScriptKind; public bool ScriptVictim; public float ScriptAt = -99f;   // 2026-12-02: an execution is playing (ExecPose): its scripted pose replaces the swing until it ends
+            public string ScriptKind; public bool ScriptVictim; public float ScriptAt = -99f, ScriptRelX = ExecPose.RelX, ScriptRelY;   // 2026-12-02: an execution is playing (ExecPose): its scripted pose replaces the swing until it ends
             public ExecPose.Beat? Script(float now)
             {
                 if (ScriptKind == null || now < ScriptAt) return null;
                 float t = now - ScriptAt; if (t > ExecPose.Timing(ScriptKind).Total + 0.3f) { ScriptKind = null; return null; }
-                return ExecPose.Sample(ScriptKind, ScriptVictim, t, out var b) ? b : (ExecPose.Beat?)null;
+                return ExecPose.Sample(ScriptKind, ScriptVictim, t, out var b, ScriptRelX, ScriptRelY) ? b : (ExecPose.Beat?)null;
             }
             public bool Red;                                    // Melee 4: this swing can't be parried (a boss's red move): its smear is red
             public string PoseKey;
