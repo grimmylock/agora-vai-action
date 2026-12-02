@@ -7798,3 +7798,6 @@ Yan: the four dogs "look like they're lying down to sleep" (keep the clips, "we'
 - Causes: a prompt with no death cues (hit reaction, slack sprawled limbs, flop onto side/back); `animate_image` keeps the silhouette so a standing side view ends as a belly-down crouch; too little motion at 8 frames (Brute); no end pose pinned (`last_frame_url`); all eight generated before the first was reviewed.
 - Plan, not run: pin the rotation strips' dead pose as the last frame, hit-first prompts, 12-16 frames, one test before the rest.
 - Game now: the rotation strips (9ix) are back for the seven; the Wretch keeps its Pixel Lab clip. The seven Pixel Lab strips are kept in `ArtSource/mutants_anim/death_pl_kept/` (`*_death_pl.png`, 8 cells). No credits spent here. Not run in Unity.
+
+## Batch 9ja - Blind Maw death test v2 (2026-12-02)
+Yan: "yes, try the Blind Maw test first". 1 generation (animate_image, 12 frames, stand sprite as first frame, the rotated legs-up pose as `last_frame_url`, hit-first prompt). Frames in `ArtSource/mutants_anim/death_pl_v2/maw2_<0..12>.png` (0 = stand, 12 = the pinned end pose). Reads as dying (head snap, thrown off its feet, flips, legs up). Not wired into the game yet, waiting on Yan's look. Not Unity.
