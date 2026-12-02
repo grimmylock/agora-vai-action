@@ -77,9 +77,9 @@ def main(src, out):
             # blood: a gush down the front for the slash, a puff at each blow (crush: knee, then head; steal: the chest/head), drops that fall
             def burst(x, y, n, spread=10, vy=(-8, 3)):
                 for _ in range(n): drops.append([t, x + rnd.uniform(-1, 1), y, rnd.uniform(-spread, spread) * 0.25, rnd.uniform(*vy)])
-            if fr["gush"] and int(t * 30) % 2 == 0: burst(vx + 7, 4 + 6.5, 3, 6, (0, 4))
-            if kind == "crush" and abs(t - cut) < 0.017: burst(vx + 6, 4 + 13, 6)
-            if abs(t - death) < 0.017: burst(vx + 7, 4 + (4 if kind in ("crush", "steal_blunt") else 8), 14)
+            if fr["gush"] and int(round(t * 60)) % 4 == 0: burst(vx + 7, 4 + 6.5, 3, 6, (0, 4))
+            if kind == "crush" and abs(t - cut) < 0.009: burst(vx + 6, 4 + 13, 6)
+            if abs(t - death) < 0.009: burst(vx + 7, 4 + (4 if kind in ("crush", "steal_blunt") else 8), 14)
             dr = ImageDraw.Draw(img)
             for dpt in drops:
                 age = t - dpt[0]
@@ -87,14 +87,16 @@ def main(src, out):
                     px = dpt[1] + dpt[3] * age; py = dpt[2] + dpt[4] * age + 30 * age * age
                     if py < 4 + 16.5: dr.rectangle([px * S, py * S, px * S + S - 1, py * S + S - 1], fill=(150, 18, 24, 255))
             ph = "wind-up" if t < cut - 0.05 else "the blow" if t < death else "he is down" if t < total else "recover"
-            dr.text((8, 6), NAMES[kind], font=font, fill=(235, 235, 235)); dr.text((8, H * S - 22), f"{t:4.2f} s   {ph}   (Python re-draw of the real pose numbers - not Unity)", font=small, fill=(200, 200, 190))
+            dr.text((8, 6), NAMES[kind], font=font, fill=(235, 235, 235)); dr.text((8, H * S - 22), f"{t:4.2f} s   {ph}   HALF SPEED   (Python re-draw of the real pose numbers - not Unity)", font=small, fill=(200, 200, 190))
             frames.append(img)
-        frames[0].save(os.path.join(out, f"exec_{kind}.gif"), save_all=True, append_images=frames[1:], duration=33, loop=0, disposal=2)
-        n = len(frames); picks = [frames[min(n - 1, int(x * 30))] for x in ([0.0, cut * 0.6, cut - 0.03, cut + 0.03, cut + 0.14, death - 0.02, death + 0.12, total])]
+        durs = [900] + [33] * (len(frames) - 2) + [1200]          # 60 fps frames shown 33 ms each = half speed; a pause on the first and last
+        frames[0].save(os.path.join(out, f"exec_{kind}.gif"), save_all=True, append_images=frames[1:], duration=durs, loop=0, disposal=2)
+        ts = [fr["t"] for fr in c["frames"]]; near = lambda x: frames[min(range(len(ts)), key=lambda j: abs(ts[j] - x))]
+        n = len(frames); picks = [near(x) for x in ([0.0, cut * 0.6, cut - 0.03, cut + 0.03, cut + 0.14, death - 0.02, death + 0.12, total])]
         w, h = picks[0].size; sw, sh = w // 2, h // 2; sheet = Image.new("RGBA", (4 * sw + 50, 2 * sh + 30), (27, 29, 31, 255))
         for k, fr in enumerate(picks): sheet.alpha_composite(fr.resize((sw, sh), Image.NEAREST), (10 + (k % 4) * (sw + 10), 10 + (k // 4) * (sh + 10)))
-        sheet.convert("RGB").save(os.path.join(out, f"exec_{kind}_sheet.png")); sheets.append(kind); all_frames += frames + [frames[-1]] * 12
-    all_frames[0].save(os.path.join(out, "exec_all.gif"), save_all=True, append_images=all_frames[1:], duration=33, loop=0, disposal=2)
+        sheet.convert("RGB").save(os.path.join(out, f"exec_{kind}_sheet.png")); sheets.append(kind); all_frames += frames
+    all_frames[0].save(os.path.join(out, "exec_all.gif"), save_all=True, append_images=all_frames[1:], duration=33, loop=0, disposal=2) if len(all_frames) < 900 else None
     print("execution scenes ->", out, sheets)
 
 if __name__ == "__main__":

@@ -1745,9 +1745,9 @@ static class Program {
       var (cut, death, total) = ExecPose.Timing(kind);
       sb.Append(firstKind ? "" : ",").Append($"\"{kind}\":{{\"exec\":\"{kv}\",\"vic\":\"{kvv}\",\"grip\":[{F(g[0])},{F(g[1])}],\"gripv\":[{F(gv[0])},{F(gv[1])}],\"timing\":[{F(cut)},{F(death)},{F(total)}],\"frames\":[");
       firstKind = false;
-      int n = (int)((total + 0.45f) * 30f);
+      int n = (int)((total + 0.45f) * 60f);
       for (int i = 0; i <= n; i++) {
-        float tt = i / 30f; var parts = new System.Collections.Generic.List<string>();
+        float tt = i / 60f; var parts = new System.Collections.Generic.List<string>();
         foreach (var vic in new[] { false, true }) {
           ExecPose.Sample(kind, vic, tt, out var b);
           var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: b);
