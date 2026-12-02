@@ -30,10 +30,41 @@ namespace GameCore
             return Cells - 1;
         }
 
-        /// <summary>The fall picture for this dead mutant, or null (no strip: the old darkened stand-still sprite).</summary>
+        // The Blind Maw's fall is done in code (Yan, 2026-12-02: "do the code version, no credits"): its stand sprite jolts and tips back for FallSeconds, then a drawn corpse
+        // (Sprites/Mutants/anim/blind_maw_corpse.bytes, Yan's Gemini pose, 60x37 on the stand sprite's canvas) takes over and stays. TacticalGridView turns the marker by Tilt.
+        public const float FallSeconds = 0.28f;
+        /// <summary>The tip (degrees, toward the way it falls) `t` seconds after it died: a quick snap back, then it is thrown off its feet; 0 once the corpse is drawn (pure, for the tests).</summary>
+        public static float TiltAt(float t)
+        {
+            if (t < 0f || t >= FallSeconds) return 0f;
+            if (t < 0.10f) return 8f * Mathf.Clamp01(t / 0.05f);
+            return Mathf.Lerp(8f, 32f, (t - 0.10f) / (FallSeconds - 0.10f));
+        }
+        static Sprite Corpse(string name) { var f = name == null ? null : UnitSprites.GauntAnim(name, "corpse", 1); return f != null && f.Length > 0 ? f[0] : null; }
+        static bool Eligible(Mutant m, string name) => m != null && name != null && !Gaunt.Is(m) && !BrainBoss.Is(m) && !(m is HumanEnemy);
+
+        /// <summary>Seconds since death (a corpse first seen lying counts as long dead), or -1 while alive.</summary>
+        static float Age(Mutant m)
+        {
+            var s = Table.GetOrCreateValue(m);
+            if (m.IsAlive()) { s.Alive = true; s.DiedAt = -1f; return -1f; }
+            if (s.DiedAt < 0f) s.DiedAt = s.Alive ? Time.time : Time.time - 10f;
+            return Time.time - s.DiedAt;
+        }
+
+        /// <summary>How far the picture is turned while it falls (0 when it has no code fall or is not falling).</summary>
+        public static float Tilt(Mutant m, string name)
+        {
+            if (!Eligible(m, name) || Corpse(name) == null) return 0f;
+            float a = Age(m); return a < 0f ? 0f : TiltAt(a);
+        }
+
+        /// <summary>The fall picture for this dead mutant, or null (the stand-still sprite: no strip, or the jolt of a code fall).</summary>
         public static Sprite Frame(Mutant m, string name)
         {
-            if (m == null || name == null || Gaunt.Is(m) || BrainBoss.Is(m) || m is HumanEnemy) return null;
+            if (!Eligible(m, name)) return null;
+            var corpse = Corpse(name);
+            if (corpse != null) { float a0 = Age(m); return a0 >= FallSeconds ? corpse : null; }
             var frames = UnitSprites.GauntAnim(name, "death", Cells); if (frames == null) return null;
             var s = Table.GetOrCreateValue(m);
             if (m.IsAlive()) { s.Alive = true; s.DiedAt = -1f; return null; }

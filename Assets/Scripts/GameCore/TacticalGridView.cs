@@ -1212,6 +1212,8 @@ namespace GameCore
             }
             else marker.flipX = BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
             if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (GauntBoss.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
+            if (unit is Mutant tm && !(unit is HumanEnemy) && !Gaunt.Is(tm) && art != null && art == UnitSprites.HD(tm.Db?.Name ?? tm.Name))
+            { float dt = alive ? 0f : MutantDeath.Tilt(tm, tm.Db?.Name ?? tm.Name); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -dt : dt); }   // a code fall's tip (the Blind Maw)
             marker.color = alive ? live : new Color(0.35f, 0.32f, 0.3f, 0.9f);
         }
 
