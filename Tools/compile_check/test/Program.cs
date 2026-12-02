@@ -1956,7 +1956,7 @@ static class Program {
         Gunplay.Probe = null; Gunplay.Flying.Clear(); }
     } finally { Rt.On = false; EncounterState.Enemies.Clear(); Body.Reset(); }
   }
-  // 2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"; "the hand does not change sides when looking up or down"): the gun's cadence at any frame rate; the right-handed side seen from behind and in front
+  // 2026-12-02 (Yan: death animations for the mutants that had none): the pure parts of MutantDeath (cell timing, the code fall's tip) and that every strip / the Blind Maw corpse is in the project. Frame/Age/Eligible need Unity sprites the stubs do not load: not tested here.
   static void MutantDeathChecks() {
     Check(GameCore.MutantDeath.CellAt(0f) == 0 && GameCore.MutantDeath.CellAt(0.09f) == 1 && GameCore.MutantDeath.CellAt(5f) == 7, "death: cell by time (first, second, held last)");
     Check(GameCore.MutantDeath.TotalMs == 1060, "death: strip length (0.56 s of fall + 0.5 s held cell)");

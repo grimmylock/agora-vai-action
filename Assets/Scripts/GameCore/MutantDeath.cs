@@ -41,7 +41,7 @@ namespace GameCore
             return Mathf.Lerp(8f, 32f, (t - 0.10f) / (FallSeconds - 0.10f));
         }
         static Sprite Corpse(string name) { var f = name == null ? null : UnitSprites.GauntAnim(name, "corpse", 1); return f != null && f.Length > 0 ? f[0] : null; }
-        static bool Eligible(Mutant m, string name) => m != null && name != null && !Gaunt.Is(m) && !BrainBoss.Is(m) && !(m is HumanEnemy);
+        static bool Eligible(Mutant m, string name) => m != null && name != null && !Gaunt.Is(m) && !BrainBoss.Is(m) && !(m is HumanEnemy) && !CoopScale.IsBoss(m);
 
         /// <summary>Seconds since death (a corpse first seen lying counts as long dead), or -1 while alive.</summary>
         static float Age(Mutant m)
