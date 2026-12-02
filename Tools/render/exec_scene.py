@@ -11,7 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SPR = os.path.join(ROOT, "Assets/Resources/Sprites")
 S = 8; BG = (58, 54, 42, 255); W, H = 52, 26            # character px
 NAMES = {"slash": "1  BLADE: the throat slash (perfect parry, target under 50% HP)", "crush": "2  BLUNT: the knee, then the head (perfect parry, target under 50% HP)",
-         "steal_blade": "3a  UNARMED: catch the wrist, take the blade, into the chest", "steal_blunt": "3b  UNARMED: catch the wrist, take the weapon, over the head"}
+         "steal_blade": "3a  UNARMED vs a KNIFE: catch the wrist, take it, stab - it stays in him", "steal_chop": "3b  UNARMED vs an AXE (no point): catch the wrist, take it, chop - it stays in him",
+         "steal_blunt": "3c  UNARMED vs a CLUB: catch the wrist, take it, over the head"}
 
 def main(src, out):
     d = json.load(open(src)); os.makedirs(out, exist_ok=True)
@@ -42,6 +43,10 @@ def main(src, out):
         # the fall: the REAL ragdoll (UnitMotionView) keeps the body together - the head and legs hang off the torso on springs and lag its turn; only a big overkill tears a piece off. Stand-in: the whole body, from the pose
         # it died in, turning over about its feet with a lag on the head, and slid away from the executor.
         last_alive = [f for f in c["frames"] if f["t"] < death][-1]["v"]; fall_key = last_alive[10]; fall_sign = 1
+        embeds = kind in ("steal_blade", "steal_chop")
+        lastE = [f for f in c["frames"] if f["t"] < death][-1]; embed = None
+        if embeds:                                              # the weapon in the executor's hands at the blow, in the victim's cell (it stays there and rides the body down)
+            ge = lastE["e"]; embed = (ge[0] + (ex + lastE["mv"][0] * 16.0 - vx), ge[1] + (base_y + lastE["mv"][1] * 16.0 - base_y), ge[2], bool(ge[9]))
         for fr in c["frames"]:
             t = fr["t"]; img = Image.new("RGBA", (W * S, H * S), BG)
             mvA, mvS = fr["mv"]; exx = ex + mvA * 16.0; eyy = base_y + mvS * 16.0
@@ -69,7 +74,9 @@ def main(src, out):
                 a0 = last_alive[8]; ang = a0 + (-88 - a0) * ease     # from the lean he died in, away from the executor (he is on the left): clockwise
                 lag = a0 + (-88 - a0) * max(0.0, ease - 0.18) / 0.82 - 10 * math.sin(k * math.pi)   # the head lags, then flops
                 big = Image.new("RGBA", (16 * S * 3, 16 * S * 3)); big.alpha_composite(low, (16 * S, 16 * S + 7 * S)); big.alpha_composite(head, (16 * S, 16 * S))
-                lowr = Image.new("RGBA", big.size); lowr.alpha_composite(low, (16 * S, 16 * S + 7 * S)); lowr = lowr.rotate(ang, center=(16 * S + 8 * S, 16 * S + 16 * S), resample=Image.NEAREST)
+                lowr = Image.new("RGBA", big.size); lowr.alpha_composite(low, (16 * S, 16 * S + 7 * S))
+                if embed is not None: paste(lowr, wV if kind != "steal_blunt" else wE, gV if True else gE, (16 * S + embed[0] * S, 16 * S + embed[1] * S), embed[2], flip=embed[3])
+                lowr = lowr.rotate(ang, center=(16 * S + 8 * S, 16 * S + 16 * S), resample=Image.NEAREST)
                 headr = Image.new("RGBA", big.size); headr.alpha_composite(head, (16 * S, 16 * S)); headr = headr.rotate(lag, center=(16 * S + 8 * S, 16 * S + 16 * S), resample=Image.NEAREST)
                 body_img = Image.new("RGBA", big.size); body_img.alpha_composite(lowr); body_img.alpha_composite(headr)
                 slide = 0.9 * ease * 16

@@ -35,7 +35,7 @@ namespace GameCore
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
-            public bool Cut, Dead, Armed, Bare; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
+            public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
         static readonly Dictionary<HumanEnemy, Exec> OfVictim = new Dictionary<HumanEnemy, Exec>();
@@ -109,7 +109,7 @@ namespace GameCore
             if (NextIntercept.TryGetValue(p, out var next) && Time.time < next) return false;
             if (Random.value >= InterceptChance) return false;
             NextIntercept[p] = Time.time + InterceptCooldown;
-            return Begin(p, h, Melee.For(w).Blade ? ExecPose.StealBlade : ExecPose.StealBlunt);
+            return Begin(p, h, !Melee.For(w).Blade ? ExecPose.StealBlunt : Melee.Pointed(w) ? ExecPose.StealBlade : ExecPose.StealChop);   // a knife is stabbed in; an axe has no point and is chopped in; a club comes down over the head
         }
 
         static bool Begin(Player p, HumanEnemy h, string kind)
@@ -163,6 +163,7 @@ namespace GameCore
             {
                 if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
                 Lunge(p, e, t); Choreograph(p, e, t); Relate(p, e);
+                if (!e.Contacted && ExecPose.ContactAt(e.Kind) >= 0f && t >= ExecPose.ContactAt(e.Kind)) { e.Contacted = true; Boss.HitStop(0.07f); }   // the hands close on his wrist
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
                 if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
                 if (t >= DeathOf(e.Kind)) Strike(p, e);
@@ -203,8 +204,9 @@ namespace GameCore
         {
             var (hx, hy) = Ballistics.Pos(e.Victim); Rt.Of(p).AimAt = (hx, hy);
             if (!e.Lunges) return;
-            float f = Mathf.Clamp01(t / LungeSeconds); f = f * f * (3f - 2f * f);
-            var (px, py) = Ballistics.Pos(p); float mx = e.StartX + (e.TargetX - e.StartX) * f - px, my = e.StartY + (e.TargetY - e.StartY) * f - py, m = Mathf.Sqrt(mx * mx + my * my);
+            // An L, not a straight line: sideways first, then along (a straight path to a spot beside a victim who is above or below cuts through his 0.8-tile body gap and Rt.Crowds refuses the step)
+            float f = Mathf.Clamp01(t / LungeSeconds), fx = Mathf.Clamp01(f * 2f), fy = Mathf.Clamp01(f * 2f - 1f); fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            var (px, py) = Ballistics.Pos(p); float mx = e.StartX + (e.TargetX - e.StartX) * fx - px, my = e.StartY + (e.TargetY - e.StartY) * fy - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
             if (m > 0.001f) Rt.MoveBy(p, mx, my);
         }
@@ -235,12 +237,12 @@ namespace GameCore
         static void Strike(Player p, Exec e)
         {
             e.Dead = true; var v = e.Victim;
-            var fx = CombatFx.Push("finisher", p, v, e.Kind == ExecPose.StealBlade || e.Kind == ExecPose.StealBlunt ? e.Held : p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound; the ragdoll falls away from the blow
+            var fx = CombatFx.Push("finisher", p, v, ExecPose.IsSteal(e.Kind) ? e.Held : p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound; the ragdoll falls away from the blow
             v.Hp = 0; Weapon.OnTargetKilled(p, v);
             Boss.HitStop(0.22f);
             p.ApplyTemporaryHP(TempHp);
             Rt.AddFocus(p, FocusRefill);
-            string how = e.Kind == ExecPose.Slash ? $"You open {v.Name}'s throat." : e.Kind == ExecPose.Crush ? $"You break {v.Name} at the knee and finish him." : e.Kind == ExecPose.StealBlade ? $"You wrench the blade from {v.Name} and put it in him."
+            string how = e.Kind == ExecPose.Slash ? $"You open {v.Name}'s throat." : e.Kind == ExecPose.Crush ? $"You break {v.Name} at the knee and finish him." : e.Kind == ExecPose.StealBlade ? $"You wrench the knife from {v.Name} and put it in him." : e.Kind == ExecPose.StealChop ? $"You tear the axe from {v.Name} and bury it in his neck."
                 : e.Kind == ExecPose.StealBlunt ? $"You tear the weapon from {v.Name} and bring it down on his head." : e.Bare ? $"You break {v.Name}." : e.Armed ? $"You cut {v.Name} down." : $"A point-blank shot ends {v.Name}.";
             GameLog.Event(how + " Temporary health, Focus refilled.");
         }
@@ -257,10 +259,18 @@ namespace GameCore
         /// <summary>The weapon to draw in this unit's hands: a steal puts the victim's weapon in the executor's hands (hidden until it is wrenched free, ExecPose.Beat.HideWeapon) and leaves the victim's hands empty from then on.</summary>
         public static Weapon ShownWeapon(ICombatant u, Weapon real)
         {
-            if (u is Player p && Doing.TryGetValue(p, out var e) && (e.Kind == ExecPose.StealBlade || e.Kind == ExecPose.StealBlunt) && Time.time < e.Start + TotalOf(e.Kind) + 0.3f) return e.Held ?? real;
-            if (u is HumanEnemy h && OfVictim.TryGetValue(h, out var ev) && (ev.Kind == ExecPose.StealBlade || ev.Kind == ExecPose.StealBlunt) && ExecPose.WeaponWithExecutor(ev.Kind, Time.time - ev.Start)) return null;
+            if (u is Player p && Doing.TryGetValue(p, out var e) && ExecPose.IsSteal(e.Kind) && Time.time < e.Start + TotalOf(e.Kind) + 0.3f) return e.Held ?? real;
+            if (u is HumanEnemy h && OfVictim.TryGetValue(h, out var ev) && ExecPose.IsSteal(ev.Kind) && ExecPose.WeaponWithExecutor(ev.Kind, Time.time - ev.Start)) return null;
             return real;
         }
 
+
+        /// <summary>A stab or a chop leaves the weapon IN the victim: once he has been struck (his ragdoll is about to start) the view asks who struck him, to carry the executor's weapon over onto the falling body.</summary>
+        public static bool EmbedOf(ICombatant victim, out Player executor)
+        {
+            executor = null;
+            if (!(victim is HumanEnemy h) || !OfVictim.TryGetValue(h, out var e) || !e.Dead || !ExecPose.Embeds(e.Kind)) return false;
+            executor = e.P; return true;
+        }
     }
 }

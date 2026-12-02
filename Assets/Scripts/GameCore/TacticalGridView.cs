@@ -663,7 +663,10 @@ namespace GameCore
             _fx.OnKill = (u, dx, dy, gib) =>
             {
                 var m = MarkerOf(u);
-                _motion.Kill(u, m != null && m.sprite != null && Execution.Counterpart(u) != null && m.sprite.rect.width == m.sprite.rect.height ? m.sprite : UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false);   // 2026-12-02: a victim of an execution falls from the pose he is in (kneeling, clutching), not from a standing sprite
+                (Sprite sprite, Vector3 pos, float deg, bool flipY)? embedded = null;
+                if (Execution.EmbedOf(u, out var striker) && MarkerOf(striker) is SpriteRenderer sm && _held.TryGetValue(sm, out var sh) && sh.GunRenderer != null && sh.GunRenderer.sprite != null)
+                    embedded = (sh.GunRenderer.sprite, sh.GunRenderer.transform.position, sh.GunRenderer.transform.eulerAngles.z, sh.GunRenderer.flipY);   // the weapon in the executor's hands at the blow stays in the victim
+                _motion.Kill(u, m != null && m.sprite != null && Execution.Counterpart(u) != null && m.sprite.rect.width == m.sprite.rect.height ? m.sprite : UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false, embedded);   // 2026-12-02: a victim of an execution falls from the pose he is in (kneeling, clutching), not from a standing sprite
             };
         }
 

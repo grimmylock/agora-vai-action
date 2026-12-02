@@ -241,7 +241,7 @@ namespace GameCore
         /// settled = a body that was already dead before this view existed: drawn where it would have come to rest.
         /// Every death rolls its own push, spin, floppiness and limb angles, so no two falls look the same:
         /// most topple over, some spin round as they go, some just crumple where they stood.</summary>
-        public void Kill(ICombatant u, Sprite body, HeldWeaponView held, Vector3 at, float dx, float dy, int gib, bool settled)
+        public void Kill(ICombatant u, Sprite body, HeldWeaponView held, Vector3 at, float dx, float dy, int gib, bool settled, (Sprite sprite, Vector3 pos, float deg, bool flipY)? embedded = null)
         {
             var s = Get(u);
             if (s.Rag != null || body == null || body.rect.width != body.rect.height || (body.rect.width != 16f && body.rect.width != 32f)) return;
@@ -301,6 +301,12 @@ namespace GameCore
                 float sp = Random.Range(2.5f, 4.5f), sd = Random.Range(-1f, 1f);
                 p.V = new Vector3((dx - dy * sd) * sp, (dy + dx * sd) * sp, 0f);
                 p.W = Random.Range(-900f, 900f);
+            }
+            if (embedded.HasValue && embedded.Value.sprite != null)                // 2026-12-02: a weapon left IN the body (an execution): it hangs on the torso like the head and legs (not free), so it falls with him and lies in him
+            {
+                var em = embedded.Value; var off = em.pos - at;
+                var ep = NewPart(u.Name + "_Embedded", em.sprite, off.x, off.y, false); ep.Sr.flipY = em.flipY; ep.Sr.sortingOrder = 5; ep.RotOff = em.deg; ep.Rot = em.deg; ep.P = new Vector3(r.Torso.P.x + off.x, r.Torso.P.y + off.y, 0f);
+                r.Pieces.Add(ep);
             }
             if (held != null && held.Visible && held.GunSprite != null)
             {

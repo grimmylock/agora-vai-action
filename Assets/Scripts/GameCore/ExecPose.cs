@@ -18,9 +18,14 @@ namespace GameCore
     public static class ExecPose
     {
         public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; }
-        public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealBlunt = "steal_blunt";
-        public static bool Known(string kind) => kind == Slash || kind == Crush || kind == StealBlade || kind == StealBlunt;
-        public static bool IsSteal(string kind) => kind == StealBlade || kind == StealBlunt;
+        public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealChop = "steal_chop", StealBlunt = "steal_blunt";
+        public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind);
+        /// <summary>StealBlade: a knife (a point: stabbed into the chest); StealChop: an axe or hatchet (an edge: chopped into the neck and shoulder); StealBlunt: a club (over the head).</summary>
+        public static bool IsSteal(string kind) => kind == StealBlade || kind == StealChop || kind == StealBlunt;
+        /// <summary>The weapon is left IN him (it stays through the fall and on the corpse).</summary>
+        public static bool Embeds(string kind) => kind == StealBlade || kind == StealChop;
+        /// <summary>The moment the hands close on the attacker's wrist (a small hit-stop), or -1.</summary>
+        public static float ContactAt(string kind) => IsSteal(kind) ? 0.55f : -1f;
         /// <summary>The character px from an executor's cell to the victim's when he stands at Execution.CloseTo (0.85 tiles).</summary>
         public const float RelX = 13.6f;
 
@@ -29,7 +34,7 @@ namespace GameCore
         public static (float Cut, float Death, float Total) Timing(string kind) =>
             kind == Slash ? (0.70f, 1.70f, 2.2f)
             : kind == Crush ? (0.26f, 0.72f, 1.15f)
-            : (0.85f, 1.40f, 2.2f);
+            : (1.30f, 1.95f, 2.8f);                               // the steal: the catch alone takes over half a second (Yan: slower and clearer)
 
         struct K { public float T, Off, Hx, Hy, Lean; public string Body; public bool Hide; }
         static K P(float t, float off, float hx, float hy, float lean, string body = null, bool hide = false) => new K { T = t, Off = off, Hx = hx, Hy = hy, Lean = lean, Body = body, Hide = hide };
@@ -55,26 +60,31 @@ namespace GameCore
             P(0.90f, 95f, 3f, 2f, -10f, "lunge"),
             P(1.15f, -5f, 0f, -2f, 0f),
         };
-        // the steal: the weapon is hidden until it is wrenched free (0.85), then it is his: pulled back, then driven in (blade) / lifted and brought down (blunt)
+        // the steal: 0 - 0.55 the hands reach for his wrist, 0.55 - 0.70 they close on it, 0.70 - 1.30 the wrestle, 1.30 the weapon tears free (it is hidden until then), 1.30 - 1.75 it is drawn back / lifted,
+        // 1.75 - 1.90 the blow, 1.95 he dies, 2.0 the executor's hand lets go (the weapon stays in a stab or a chop: it is the victim's ragdoll that carries it)
         static readonly K[] StealBladeDo = {
-            P(0f, -25f, 0f, 0f, 4f, "lunge_h", true),                 // reaching for his wrist
-            P(0.25f, -25f, 0f, 0f, 6f, "crouch_h", true),             // braced for the wrestle
-            P(0.84f, -25f, 0f, 0f, 6f, "crouch_h", true),
-            P(0.85f, -25f, 0f, 0f, 6f, "crouch_h"),                   // the weapon is his
-            P(1.25f, 45f, 0f, 0f, 4f, "crouch_h"),                    // drawn back, level, pointing at him
-            P(1.40f, 55f, 0f, 0f, -8f, "lunge_h"),                    // driven into the chest
-            P(1.70f, 55f, 0f, 0f, -8f, "lunge"),
-            P(2.20f, -5f, 0f, -2f, 0f),
+            P(0f, -25f, 0f, 0f, 4f, "lunge_h", true), P(0.55f, -25f, 0f, 0f, 6f, "lunge_h", true), P(0.70f, -25f, 0f, 0f, 6f, "crouch_h", true), P(1.29f, -25f, 0f, 0f, 6f, "crouch_h", true),
+            P(1.30f, -25f, 0f, 0f, 6f, "crouch_h"),
+            P(1.75f, 45f, 0f, 0f, 4f, "crouch_h"),                    // drawn back to his hip, level, pointing at him
+            P(1.90f, 55f, 0f, 0f, -8f, "lunge_h"),                    // driven into the chest
+            P(2.00f, 55f, 0f, 0f, -8f, "lunge", true),                // he lets go: it stays in the victim
+            P(2.80f, -5f, 0f, -2f, 0f),
+        };
+        static readonly K[] StealChopDo = {
+            P(0f, -25f, 0f, 0f, 4f, "lunge_h", true), P(0.55f, -25f, 0f, 0f, 6f, "lunge_h", true), P(0.70f, -25f, 0f, 0f, 6f, "crouch_h", true), P(1.29f, -25f, 0f, 0f, 6f, "crouch_h", true),
+            P(1.30f, -25f, 0f, 0f, 6f, "crouch_h"),
+            P(1.75f, -55f, 0f, 0f, 10f, "crouch_h"),                  // the axe up and back behind his head
+            P(1.90f, 110f, 0f, 0f, -10f, "lunge_h"),                  // chopped down into the base of the neck
+            P(2.00f, 110f, 0f, 0f, -10f, "lunge", true),
+            P(2.80f, -5f, 0f, -2f, 0f),
         };
         static readonly K[] StealBluntDo = {
-            P(0f, -25f, 0f, 0f, 4f, "lunge_h", true),
-            P(0.25f, -25f, 0f, 0f, 6f, "crouch_h", true),
-            P(0.84f, -25f, 0f, 0f, 6f, "crouch_h", true),
-            P(0.85f, -25f, 0f, 0f, 6f, "crouch_h"),
-            P(1.25f, -25f, 0f, 0f, 10f, "crouch_h"),                  // held up over his head
-            P(1.40f, 95f, 0f, 0f, -10f, "lunge_h"),                   // down over the head
-            P(1.70f, 95f, 0f, 0f, -10f, "lunge"),
-            P(2.20f, -5f, 0f, -2f, 0f),
+            P(0f, -25f, 0f, 0f, 4f, "lunge_h", true), P(0.55f, -25f, 0f, 0f, 6f, "lunge_h", true), P(0.70f, -25f, 0f, 0f, 6f, "crouch_h", true), P(1.29f, -25f, 0f, 0f, 6f, "crouch_h", true),
+            P(1.30f, -25f, 0f, 0f, 6f, "crouch_h"),
+            P(1.75f, -55f, 0f, 0f, 10f, "crouch_h"),                  // up and back behind his head
+            P(1.90f, 95f, 0f, 0f, -10f, "lunge_h"),                   // down over his head
+            P(2.30f, 95f, 0f, 0f, -10f, "lunge"),
+            P(2.80f, -5f, 0f, -2f, 0f),
         };
 
         // ---- the victim ----
@@ -94,36 +104,40 @@ namespace GameCore
             P(0.72f, 20f, 0f, 3f, 26f, "kneel_h"),
         };
         static readonly K[] StealVictim = {
-            P(0f, 130f, 3f, 2f, -6f, "lunge_h"),                      // his swing, at its end: the weapon pointing at the floor
-            P(0.25f, 130f, 3f, 2f, -6f, "lunge_h"),
-            P(0.37f, -25f, 0f, 0f, 8f, "lunge"),                      // the weapon up between them, both straining
-            P(0.85f, -25f, 0f, 0f, 8f, "lunge"),
-            P(0.95f, 0f, 0f, 0f, 14f, "stagger_h", true),             // disarmed: thrown back
-            P(1.40f, 0f, 0f, 2f, 24f, "stagger", true),
+            P(0f, -60f, 0f, 0f, -4f, "crouch_h"),                     // his weapon up: the blow he is throwing
+            P(0.30f, 130f, 3f, 2f, -6f, "lunge_h"),                   // down: it has come all the way round, at the end of his swing
+            P(0.55f, 130f, 3f, 2f, -6f, "lunge_h"),
+            P(0.75f, -25f, 0f, 0f, 8f, "lunge"),                      // pushed back up between them, both straining
+            P(1.29f, -25f, 0f, 0f, 8f, "lunge"),
+            P(1.40f, 0f, 0f, 0f, 8f, "stagger_h", true),              // disarmed: thrown back, but upright enough that the blow reaches him
+            P(1.88f, 0f, 0f, 0f, 8f, "stagger_h", true),
+            P(1.95f, 0f, 0f, 2f, 24f, "stagger", true),               // and it throws him back as it lands
         };
 
         static K[] Track(string kind, bool victim) =>
             kind == Slash ? (victim ? SlashVictim : SlashDo) : kind == Crush ? (victim ? CrushVictim : CrushDo)
-            : kind == StealBlade ? (victim ? StealVictim : StealBladeDo) : kind == StealBlunt ? (victim ? StealVictim : StealBluntDo) : null;
+            : kind == StealBlade ? (victim ? StealVictim : StealBladeDo) : kind == StealChop ? (victim ? StealVictim : StealChopDo) : kind == StealBlunt ? (victim ? StealVictim : StealBluntDo) : null;
 
         static readonly HashSet<string> Sided = new HashSet<string> { "lunge", "lunge_h", "stagger", "stagger_h", "lean", "lean_h", "sit", "sit_h" };
         /// <summary>The body-pose key as UnitSprites.Pose wants it: the facing ones carry _l / _r, crouch / kneel / lying do not.</summary>
         public static string BodyKey(string key, bool left) => key == null ? null : Sided.Contains(key) ? key + (left ? "_l" : "_r") : key;
 
         // ---- the steal's hands. The victim's weapon fist and support hand, in HIS frame (+x toward the executor, y down) ----
-        /// <summary>His weapon fist: low in front at the end of his swing, then up between them wrestling, then flung back when it is torn away, then hanging.</summary>
+        /// <summary>His weapon fist: the down-swing (0 - 0.30), held low in front while the hands reach (to 0.70), then up between them wrestling (0.70 - 1.30), flung back when it is torn away, then hanging.</summary>
         public static (float x, float y) VictimFist(float t)
         {
-            if (t < 0.25f) return (14.5f, 11.5f);
-            if (t < 0.85f) { float a = Sm((t - 0.25f) / 0.12f); return (Mathf.Lerp(14.5f, 12.5f, a) + 1.2f * a * Mathf.Sin(t * 30f), Mathf.Lerp(11.5f, 7.5f, a) + 1.4f * a * Mathf.Sin(t * 23f + 1f)); }
-            float b = Sm((t - 0.85f) / 0.18f), c = Sm((t - 1.05f) / 0.35f);
+            if (t < 0.30f) { float a0 = Sm(t / 0.30f); return (Mathf.Lerp(12.5f, 14.5f, a0), Mathf.Lerp(4.0f, 11.5f, a0)); }
+            if (t < 0.70f) return (14.5f, 11.5f);
+            if (t < 1.30f) { float a = Sm((t - 0.70f) / 0.15f); return (Mathf.Lerp(14.5f, 12.5f, a) + 1.2f * a * Mathf.Sin(t * 30f), Mathf.Lerp(11.5f, 7.5f, a) + 1.4f * a * Mathf.Sin(t * 23f + 1f)); }
+            float b = Sm((t - 1.30f) / 0.18f), c = Sm((t - 1.50f) / 0.35f);
             return (Mathf.Lerp(Mathf.Lerp(12.5f, 4.5f, b), 4f, c), Mathf.Lerp(Mathf.Lerp(7.5f, 5f, b), 10f, c));
         }
         public static (float x, float y) VictimSupport(float t)
         {
-            if (t < 0.25f) return (10.5f, 10.5f);
-            if (t < 0.85f) { float a = Sm((t - 0.25f) / 0.12f); return (Mathf.Lerp(10.5f, 10.2f, a), Mathf.Lerp(10.5f, 9.4f, a)); }
-            float b = Sm((t - 0.85f) / 0.18f), c = Sm((t - 1.05f) / 0.35f);
+            if (t < 0.30f) { float a0 = Sm(t / 0.30f); return (10.5f, Mathf.Lerp(8f, 10.5f, a0)); }
+            if (t < 0.70f) return (10.5f, 10.5f);
+            if (t < 1.30f) { float a = Sm((t - 0.70f) / 0.15f); return (Mathf.Lerp(10.5f, 10.2f, a), Mathf.Lerp(10.5f, 9.4f, a)); }
+            float b = Sm((t - 1.30f) / 0.18f), c = Sm((t - 1.50f) / 0.35f);
             return (Mathf.Lerp(Mathf.Lerp(10.2f, 6f, b), 5f, c), Mathf.Lerp(Mathf.Lerp(9.4f, 6f, b), 10.5f, c));
         }
 
@@ -146,22 +160,35 @@ namespace GameCore
                 if (victim) { var f = VictimFist(t); var s = VictimSupport(t); b.AbsK = 1f; b.FistX = f.x; b.FistY = f.y; b.SupX = s.x; b.SupY = s.y; b.Sup = true; }
                 else
                 {
-                    // the executor's hands: on the victim's wrist until the wrench (he reaches for it first), then they hold the weapon
+                    // the executor's hands: they REACH for his wrist (0 - 0.55), CLOSE on it (0.55 - 0.70), hold it through the wrestle, and from the wrench on they have the weapon
                     var f = VictimFist(t); var s = VictimSupport(t);
-                    float fx = relX + (16f - f.x) - 1.0f, fy = relY + f.y + 0.8f, sx = relX + (16f - s.x) - 2.6f, sy = relY + s.y - 0.6f;   // (his frame is mirrored into ours, then a hand's width to our side)
-                    float reach = Sm(t / 0.25f);
+                    float clamp = Sm((t - 0.55f) / 0.15f), offx = Mathf.Lerp(1.5f, 0.8f, clamp);                 // the hands close the last pixel or two on the wrist
+                    float fx = relX + (16f - f.x) - offx, fy = relY + f.y + 0.8f, sx = relX + (16f - s.x) - (offx + 1.6f), sy = relY + s.y - 0.6f;   // (his frame is mirrored into ours, then a hand's width to our side)
+                    float reach = Sm(t / 0.55f);
                     fx = Mathf.Lerp(11f, fx, reach); fy = Mathf.Lerp(10f, fy, reach); sx = Mathf.Lerp(8.5f, sx, reach); sy = Mathf.Lerp(9.8f, sy, reach);
+                    b.AbsK = 1f;
                     if (t >= cut)
                     {
-                        // from the wrench on: the weapon is his. Blade: back to his chest, then into the victim's. Blunt: up over his head, then down over the victim's.
-                        bool blade = kind == StealBlade; float pull = Sm((t - cut) / 0.40f), hit = Sm((t - 1.25f) / 0.15f), rel = Sm((t - 1.70f) / 0.5f);
-                        float f0x = blade ? 9.5f : 10.5f, f0y = blade ? 8.5f : 0.8f, s0x = blade ? 8f : 9.2f, s0y = blade ? 9.2f : 2.0f;
-                        float f1x = relX - (blade ? 1.8f : 3.0f), f1y = relY + (blade ? 9.0f : 5.2f), s1x = relX - (blade ? 3.4f : 4.6f), s1y = relY + (blade ? 9.6f : 4.8f);
-                        fx = Mathf.Lerp(Mathf.Lerp(fx, f0x, pull), f1x, hit); fy = Mathf.Lerp(Mathf.Lerp(fy, f0y, pull), f1y, hit);
-                        sx = Mathf.Lerp(Mathf.Lerp(sx, s0x, pull), s1x, hit); sy = Mathf.Lerp(Mathf.Lerp(sy, s0y, pull), s1y, hit);
+                        // from the wrench on: the weapon is his. The HANDS travel (not just the weapon turning on the spot): a stab is drawn back to the hip and driven straight out; a chop or a club is cocked behind
+                        // the head and brought over the top in an arc down onto the victim.
+                        float pull = Sm((t - cut) / 0.45f), hit = Sm((t - 1.75f) / 0.15f), rel = Sm((t - 2.05f) / 0.5f);
+                        float f0x, f0y, s0x, s0y, f1x, f1y, s1x, s1y;
+                        if (kind == StealBlade) { f0x = 4.0f; f0y = 9.0f; s0x = 2.6f; s0y = 9.6f; f1x = relX - 1.8f; f1y = relY + 9.0f; s1x = relX - 3.4f; s1y = relY + 9.6f; }
+                        else if (kind == StealChop) { f0x = 5.5f; f0y = 0.5f; s0x = 4.0f; s0y = 1.6f; f1x = relX + 0.4f; f1y = relY + 0.4f; s1x = relX - 1.2f; s1y = relY + 1.2f; }   // (the axe's head, a hand's length out and down, lands at the base of his neck)
+                        else { f0x = 5.5f; f0y = 0.5f; s0x = 4.0f; s0y = 1.6f; f1x = relX - 1.4f; f1y = relY + 3.5f; s1x = relX - 3.0f; s1y = relY + 3.9f; }
+                        fx = Mathf.Lerp(fx, f0x, pull); fy = Mathf.Lerp(fy, f0y, pull); sx = Mathf.Lerp(sx, s0x, pull); sy = Mathf.Lerp(sy, s0y, pull);
+                        if (hit > 0f)
+                        {
+                            if (kind == StealBlade) { fx = Mathf.Lerp(fx, f1x, hit); fy = Mathf.Lerp(fy, f1y, hit); sx = Mathf.Lerp(sx, s1x, hit); sy = Mathf.Lerp(sy, s1y, hit); }
+                            else   // an arc up and over: a quadratic Bezier through a control point high above him
+                            {
+                                float bu = hit, bv = 1f - hit; float cx = (f0x + f1x) * 0.5f + 3.0f, cy = Mathf.Min(f0y, f1y) - 7.5f, csx = cx - 1.6f, csy = cy + 1.1f;
+                                fx = bv * bv * f0x + 2f * bv * bu * cx + bu * bu * f1x; fy = bv * bv * f0y + 2f * bv * bu * cy + bu * bu * f1y;
+                                sx = bv * bv * s0x + 2f * bv * bu * csx + bu * bu * s1x; sy = bv * bv * s0y + 2f * bv * bu * csy + bu * bu * s1y;
+                            }
+                        }
                         b.AbsK = 1f - rel;
                     }
-                    else b.AbsK = 1f;
                     b.FistX = fx; b.FistY = fy; b.SupX = sx; b.SupY = sy; b.Sup = true;
                     if (t >= cut - 0.3f && t < cut) { b.Lean += 6f * Mathf.Sin((t - cut + 0.3f) / 0.3f * Mathf.PI); }   // the heave before it comes free
                 }
@@ -180,16 +207,16 @@ namespace GameCore
             new[] { 0f, 0f, 0f }, new[] { 0.12f, -0.30f, 0f }, new[] { 0.28f, 0f, 0.15f }, new[] { 0.42f, 0f, 0.15f },   // back, then in for the knee
             new[] { 0.60f, -0.40f, 0f }, new[] { 0.70f, 0f, 0f }, new[] { 1.15f, 0f, 0f } };            // back again to gather, then in for the head
         static readonly float[][] StealMove = {
-            new[] { 0f, 0f, 0f }, new[] { 0.25f, 0.03f, 0f }, new[] { 0.85f, 0f, 0f },                  // in on his wrist, braced (a sway is added)
-            new[] { 1.00f, -0.40f, 0f }, new[] { 1.25f, -0.40f, 0f },                                   // the weapon tears free and he is hauled back with it
-            new[] { 1.40f, 0f, 0f }, new[] { 2.20f, 0f, 0f } };                                         // and steps back in with the blow
+            new[] { 0f, 0f, 0f }, new[] { 0.55f, 0.02f, 0f }, new[] { 1.30f, 0f, 0f },                  // in on his wrist, braced (a sway is added)
+            new[] { 1.45f, -0.40f, 0f }, new[] { 1.75f, -0.40f, 0f },                                   // the weapon tears free and he is hauled back with it
+            new[] { 1.90f, 0f, 0f }, new[] { 2.80f, 0f, 0f } };                                         // and steps back in with the blow
         public static (float along, float side) Move(string kind, float t)
         {
             var k = kind == Slash ? SlashMove : kind == Crush ? CrushMove : IsSteal(kind) ? StealMove : null; if (k == null) return (0f, 0f);
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1][0]) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n[0] > a[0] ? Sm((t - a[0]) / (n[0] - a[0])) : 0f;
             float along = Mathf.Lerp(a[1], n[1], u), side = Mathf.Lerp(a[2], n[2], u);
-            if (IsSteal(kind) && t >= 0.25f && t < 0.85f) along += 0.04f * Mathf.Sin(t * 30f);          // the wrestle rocks him to and fro
+            if (IsSteal(kind) && t >= 0.70f && t < 1.30f) along += 0.03f * Mathf.Sin(t * 30f);          // the wrestle rocks him to and fro
             return (along, side);
         }
 

@@ -57,6 +57,8 @@ namespace GameCore
             return s;
         }
         static readonly Dictionary<string, Stats> Cache = new Dictionary<string, Stats>();
+        /// <summary>A knife has a point; an axe, hatchet or machete is a blade with an edge and no point (a stab with it does not work: it is chopped in instead).</summary>
+        public static bool Pointed(Weapon w) => w?.Db != null && HeldPoseMath.StyleOf(KeyOf(w)) == HeldPoseMath.Style.Knife;
         static string KeyOf(Weapon w) => WeaponDatabase.Categories["melee"].FirstOrDefault(kv => kv.Value.Name == w.Db.Name).Key;
 
         // Melee 2c (Yan chose "option 1": each swing its own hit shape, each weapon its own reach). Reach in tiles from your middle,
