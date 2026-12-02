@@ -40,6 +40,20 @@ namespace GameCore
             if (t < 0.10f) return 8f * Mathf.Clamp01(t / 0.05f);
             return Mathf.Lerp(8f, 32f, (t - 0.10f) / (FallSeconds - 0.10f));
         }
+        // A drawn fall (Pixel Lab, stand sprite -> Yan's corpse pose; Yan, 2026-12-02: "add the in-between fall animation for the Blind Maw"): Sprites/Mutants/anim/<key>_fall.bytes, FallMs per cell, the
+        // last cell (the corpse itself) is held. It replaces the code tip below for that mutant.
+        static readonly System.Collections.Generic.Dictionary<string, int[]> FallClips = new System.Collections.Generic.Dictionary<string, int[]>
+        { ["Blind Maw"] = new[] { 70, 60, 60, 60, 70, 70, 80, 80, 80, 80, 90, 900 } };
+        public static int FallClipCell(string name, float secondsSinceDeath)
+        {
+            if (name == null || !FallClips.TryGetValue(name, out var ms)) return -1;
+            float t = secondsSinceDeath * 1000f, acc = 0f;
+            for (int i = 0; i < ms.Length - 1; i++) { acc += ms[i]; if (t < acc) return i; }
+            return ms.Length - 1;
+        }
+        public static int FallClipMs(string name) { if (name == null || !FallClips.TryGetValue(name, out var ms)) return 0; int s = 0; for (int i = 0; i < ms.Length - 1; i++) s += ms[i]; return s; }
+        static Sprite[] FallStrip(string name) => name != null && FallClips.TryGetValue(name, out var ms) ? UnitSprites.GauntAnim(name, "fall", ms.Length) : null;
+
         static Sprite Corpse(string name) { var f = name == null ? null : UnitSprites.GauntAnim(name, "corpse", 1); return f != null && f.Length > 0 ? f[0] : null; }
         static bool Eligible(Mutant m, string name) => m != null && name != null && !Gaunt.Is(m) && !BrainBoss.Is(m) && !(m is HumanEnemy) && !CoopScale.IsBoss(m);
 
@@ -55,7 +69,7 @@ namespace GameCore
         /// <summary>How far the picture is turned while it falls (0 when it has no code fall or is not falling).</summary>
         public static float Tilt(Mutant m, string name)
         {
-            if (!Eligible(m, name) || Corpse(name) == null) return 0f;
+            if (!Eligible(m, name) || Corpse(name) == null || FallStrip(name) != null) return 0f;
             float a = Age(m); return a < 0f ? 0f : TiltAt(a);
         }
 
@@ -63,6 +77,8 @@ namespace GameCore
         public static Sprite Frame(Mutant m, string name)
         {
             if (!Eligible(m, name)) return null;
+            var fall = FallStrip(name);
+            if (fall != null) { float a1 = Age(m); return a1 < 0f ? null : fall[FallClipCell(name, a1)]; }
             var corpse = Corpse(name);
             if (corpse != null) { float a0 = Age(m); return a0 >= FallSeconds ? corpse : null; }
             var frames = UnitSprites.GauntAnim(name, "death", Cells); if (frames == null) return null;
