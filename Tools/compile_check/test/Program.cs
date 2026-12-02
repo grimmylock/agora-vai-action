@@ -2001,6 +2001,14 @@ static class Program {
       var v2 = Make(1); Execution.Stagger(v2, Execution.StaggerWindow); Rt.Of(p).Focus = 0f;
       Execution.TryStart(p); for (float t = 0f; t < Execution.Seconds + Execution.Grace + 0.1f; t += 0.05f) Step(0.05f);
       Check(!v2.IsAlive() && !Execution.Active(p) && Rt.Of(p).Focus >= Rt.FocusMax - 0.01f, "Execution: the same at 20 fps (it runs on the clock, not the frame count)");
+      // nothing hurts you mid-execution (bleeding and anomalies go through Player.TakeDamage), and a lost sequence lets the victim go
+      var v4 = Make(1); Execution.Stagger(v4, Execution.StaggerWindow); p.PermHP = p.MaxHp; Execution.TryStart(p); int hp0 = p.Hp; p.TakeDamage(300);
+      Check(p.Hp == hp0 && Execution.Active(p), "Execution: Player.TakeDamage does nothing while it plays");
+      Execution.Abort(p); Check(!Execution.Active(p) && !Rt.Untouchable(p), "Execution: abort frees the executor"); Check(v4.IsAlive() && Execution.IsOpen(v4), "Execution: abort frees the victim (open again, not stuck as taken)");
+      p.TakeDamage(300); Check(p.Hp < hp0, "Execution: after it ends damage lands again");
+      // a victim removed from the map mid-way ends it without a kill
+      Execution.TryStart(p); EncounterState.Enemies.Remove(v4); for (float t = 0f; t < 0.2f; t += step) Step(step);
+      Check(v4.IsAlive() && !Execution.Active(p), "Execution: a victim taken off the map ends it and is not killed");
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out
       var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);
       Check(!Execution.IsOpen(v3) && Execution.Target(p) == null, "Execution: the stagger window runs out");

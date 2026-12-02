@@ -378,6 +378,7 @@ namespace GameCore
         public void TakeDamage(int amount)
         {
             amount = System.Math.Max(0, amount);
+            if (Execution.Active(this)) return;                  // 2026-12-02: nothing hurts you mid-execution, bleeding and anomalies included (Execution.cs)
             if (TempHP >= amount)
             {
                 TempHP -= amount;

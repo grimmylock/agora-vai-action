@@ -4,6 +4,7 @@
 // - E next to an open human (InteractionEngine; the "E Execute" chip in InteractionPrompts): the executor closes in, is locked and untouchable (Rt.Untouchable) for Seconds,
 //   the victim is held; at StrikeAt the deathblow lands (the "finisher" effect: blood, shake, hit-stop) and the human dies like any other kill (Weapon.OnTargetKilled).
 // - Reward: temporary HP (TempHp, the same pool a stim gives: Player.ApplyTemporaryHP) and Focus refilled to FocusRefill.
+// - "Untouchable" also holds against bleeding and anomalies: Player.TakeDamage returns while Active. If the executor dies mid-way Execution.Abort frees the victim (PlayerController), and a claim on a victim lapses by itself.
 // - Code only (rule 10: people are unit sprites, never generated): the poses are the melee swing pose and the held weapon's own; a gun is a point-blank shot to the head.
 // Per player (Rt.Of / Player.All style: each executor has its own state), time-based (Time.time), so frame rate changes nothing. Co-op: the host simulates; a client sees the melee swing and the
 // death through the existing sync, but not the "finisher" burst (NetWorld only carries shot/melee/strike/reload/impact/px effects) - not synced yet.
@@ -24,10 +25,10 @@ namespace GameCore
         public const int TempHp = 250;
         public static float FocusRefill = Rt.FocusMax;
 
-        class Exec { public HumanEnemy Victim; public float Start; public bool Struck; public bool Armed; }
+        class Exec { public HumanEnemy Victim; public float Start; public bool Struck; public bool Armed, Bare; }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
         static readonly Dictionary<HumanEnemy, float> OpenUntil = new Dictionary<HumanEnemy, float>();
-        static readonly HashSet<HumanEnemy> Taken = new HashSet<HumanEnemy>();
+        static readonly Dictionary<HumanEnemy, float> Taken = new Dictionary<HumanEnemy, float>();   // victim -> when the claim lapses (so a lost sequence never leaves him untouchable for ever)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { Doing.Clear(); OpenUntil.Clear(); Taken.Clear(); }
@@ -40,11 +41,12 @@ namespace GameCore
             RtAi.Hold(h, seconds); RtAi.Pin(h, seconds);
             CombatFx.Push("stagger", h, null, null).Now = true;
         }
+        static bool IsTaken(HumanEnemy h) => Taken.TryGetValue(h, out var until) && Time.time < until;
         public static bool IsStaggered(HumanEnemy h) => h != null && OpenUntil.TryGetValue(h, out var t) && Time.time < t;
 
         /// <summary>Open to an execution: staggered, surrendered, prone or downed; alive; not a boss; not already being executed.</summary>
         public static bool IsOpen(HumanEnemy h) =>
-            h != null && h.IsAlive() && !Taken.Contains(h) && !CoopScale.IsBoss(h)
+            h != null && h.IsAlive() && !IsTaken(h) && !CoopScale.IsBoss(h)
             && (IsStaggered(h) || h.Morale == "Surrendered" || h.StatusEffects.Prone || Body.Down(h));
 
         public static bool CanExecute(Player p, HumanEnemy h)
@@ -76,13 +78,20 @@ namespace GameCore
             float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
             if (d > CloseTo && d > 0.001f) Rt.MoveBy(p, dx / d * (d - CloseTo), dy / d * (d - CloseTo));   // lunges in
             s.AimAt = (hx, hy);                                                                            // faces him
-            Doing[p] = new Exec { Victim = h, Start = Time.time, Armed = CombatRules.IsMelee(p.EquippedWeapon) };
-            Taken.Add(h); OpenUntil[h] = Time.time + Seconds + 1f;
+            Doing[p] = new Exec { Victim = h, Start = Time.time, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null };
+            Prune(); Taken[h] = Time.time + Seconds + Grace + 0.5f; OpenUntil[h] = Time.time + Seconds + 1f;
             RtAi.Hold(h, Seconds + 1f); RtAi.Pin(h, Seconds + 1f);
             h.StatusEffects.Prone = false;                                                                 // grabbed upright (a prone one stays down)
-            var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true;                    // the swing pose (synced to friends)
+            if (p.EquippedWeapon != null) { var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true; }                    // the swing pose (synced to friends)
             Boss.HitStop(0.06f);
             return true;
+        }
+
+        static void Prune()
+        {
+            float now = Time.time; List<HumanEnemy> gone = null;
+            foreach (var kv in OpenUntil) if (now > kv.Value + 5f || !kv.Key.IsAlive()) (gone ?? (gone = new List<HumanEnemy>())).Add(kv.Key);
+            if (gone != null) foreach (var g in gone) { OpenUntil.Remove(g); Taken.Remove(g); }
         }
 
         /// <summary>Locked and untouchable from the start until Grace after the animation ends.</summary>
@@ -95,7 +104,7 @@ namespace GameCore
             float t = Time.time - e.Start;
             if (!e.Struck)
             {
-                if (e.Victim == null || !e.Victim.IsAlive()) { End(p, e); return; }                       // someone else got him first
+                if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed                       // someone else got him first
                 if (t >= StrikeAt) Strike(p, e);
             }
             if (t >= Seconds + Grace) End(p, e);
@@ -104,15 +113,17 @@ namespace GameCore
         static void Strike(Player p, Exec e)
         {
             e.Struck = true; var v = e.Victim;
-            var blow = CombatFx.Push("melee", p, v, p.EquippedWeapon); blow.Now = true;                  // the blow's swing pose (synced to friends)
+            if (p.EquippedWeapon != null) { var blow = CombatFx.Push("melee", p, v, p.EquippedWeapon); blow.Now = true; }                  // the blow's swing pose (synced to friends)
             var fx = CombatFx.Push("finisher", p, v, p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound
             v.Hp = 0; Weapon.OnTargetKilled(p, v);
             Boss.HitStop(0.22f);
             p.ApplyTemporaryHP(TempHp);
             Rt.AddFocus(p, FocusRefill);
-            GameLog.Event(e.Armed ? $"You cut {v.Name} down. Temporary health, Focus refilled." : $"A point-blank shot ends {v.Name}. Temporary health, Focus refilled.");
+            GameLog.Event(e.Bare ? $"You break {v.Name}. Temporary health, Focus refilled." : e.Armed ? $"You cut {v.Name} down. Temporary health, Focus refilled." : $"A point-blank shot ends {v.Name}. Temporary health, Focus refilled.");
         }
 
         static void End(Player p, Exec e) { Doing.Remove(p); if (e.Victim != null) Taken.Remove(e.Victim); }
+        /// <summary>The executor died or left (Rt.PlayerTick no longer runs for the dead): let go of the victim.</summary>
+        public static void Abort(Player p) { if (p != null && Doing.TryGetValue(p, out var e)) End(p, e); }
     }
 }
