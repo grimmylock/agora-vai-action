@@ -70,7 +70,7 @@ namespace GameCore
             {
                 if (s.Flee || Body.Down(p) || !p.IsAlive() || !m.IsInEngageRange(p)) s.StrikeAt = -1f;
                 else if (now < s.StrikeAt) return;
-                else { s.StrikeAt = -1f; s.NextShot = now + MutantAttack.BiteCooldown(m, Random.value); m.Attack(p); return; }
+                else { s.StrikeAt = -1f; s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); m.Attack(p); return; }
             }
             if (!s.Flee && clips && MutantAttack.Update(m, p, now, ref s.NextShot)) return;   // 2026-11-12: a canine plays its attack animation (no walking, the strike lands on its contact frame)
             if (now >= s.NextStep)
@@ -196,7 +196,7 @@ namespace GameCore
                 if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe)) m.MoveToward(foe.X, foe.Y);
             }
             if (now < s.NextShot || !foe.IsAlive() || !m.IsInEngageRange(foe)) return;
-            s.NextShot = now + (Ballistics.MutantSize(m) >= 2f ? 1.6f : 1.0f) * Random.Range(0.85f, 1.2f);
+            s.NextShot = Gunplay.Next(s.NextShot, (Ballistics.MutantSize(m) >= 2f ? 1.6f : 1.0f) * Random.Range(0.85f, 1.2f));
             m.Attack(foe);
         }
 
@@ -226,7 +226,7 @@ namespace GameCore
             {
                 if (CombatantUtil.IsAdjacent(h, t))
                 {
-                    if (w != null && CombatRules.IsMelee(w)) { s.NextShot = now + 1.2f; w.Fire(t); }   // Melee 2c: a real swing with his blade (it winds up: parry it)
+                    if (w != null && CombatRules.IsMelee(w)) { s.NextShot = Gunplay.Next(s.NextShot, 1.2f); w.Fire(t); }   // Melee 2c: a real swing with his blade (it winds up: parry it)
                     else { s.StrikeAt = now + 0.5f; s.NextShot = s.StrikeAt; var tell = CombatFx.Push("glint", h, null); tell.Now = true; }   // out of rounds: fists and the rifle butt: a half-second wind-up with the parry tell
                 }
                 return;
@@ -301,7 +301,7 @@ namespace GameCore
             // the rest between bursts (an automatic) or between two pulls (anything else): the old 0.7-1.6 s pause came from the turn-based days and made a rifleman's real rate a third of
             // the gun's, and a pistol one shot a second (2026-11-17: a Rookie with every shot landing took 25 s to kill a player who stood still). Now a short, rank-scaled breath.
             float pause = (hd.Auto ? Random.Range(0.3f, 0.8f) : Random.Range(0.2f, 0.45f)) * (1.25f - 0.08f * rank) * (Pinned(h) ? 2f : 1f);
-            s.NextShot = now + (s.BurstLeft > 0 ? 60f / hd.Rpm : System.Math.Max(60f / hd.Rpm, pause));
+            s.NextShot = Gunplay.Next(s.NextShot, s.BurstLeft > 0 ? 60f / hd.Rpm : System.Math.Max(60f / hd.Rpm, pause));
         }
     }
 }

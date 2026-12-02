@@ -389,6 +389,14 @@ namespace GameCore
         /// height h. Ammo, jams and the fire rate are the caller's (PlayerShoot / NpcShoot). RT 8: they fly (Fly), nothing lands yet.</summary>
         public const float PlayerVertical = 0.35f;
         public const float PelletPadShare = 0.5f;
+        /// <summary>2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"): the time of the next shot (or bite, or swing) after one at `prev`. A cooldown set as `now + interval` is only noticed on the first frame
+        /// at or after it, so every shot ran up to a frame late: a rifle at 30 fps fired about 18 % slower than at 240. While the trigger is held (the last time was reached within a frame) the next one counts from that time instead of from
+        /// this frame, so the cadence is the gun's whatever the frame rate; after a pause it counts from now, as before.</summary>
+        public static float Next(float prev, float interval)
+        {
+            float now = UnityEngine.Time.time, dt = UnityEngine.Time.deltaTime;
+            return (prev > 0f && now - prev >= 0f && now - prev <= dt + 0.0005f ? prev : now) + interval;
+        }
         public static List<Round> Shoot(ICombatant shooter, Weapon w, float dx, float dy, float h, float spread, bool ambush, float delay = 0f)
         {
             var rounds = new List<Round>();

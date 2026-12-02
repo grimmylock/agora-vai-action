@@ -69,6 +69,8 @@ static class Program {
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
     if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
+    if (args.Length > 0 && args[0] == "fpsaudit") { FpsAudit(); FpsAuditMove(); return 0; }
+    if (args.Length > 0 && args[0] == "pointblank") { PointBlank(); return 0; }
     if (args.Length > 0 && args[0] == "aimerr") { AimErr(); return 0; }
     if (args.Length > 0 && args[0] == "pelletscan") { PelletScan(args.Length > 1 ? args[1] : "BlightBrute"); return 0; }
     if (args.Length > 0 && args[0] == "brutehits") { BruteHits(args.Length > 1 ? args[1] : "BlightBrute", args.Length > 2 ? args[2] : "shotgun"); return 0; }
@@ -197,7 +199,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -1954,6 +1956,23 @@ static class Program {
         Gunplay.Probe = null; Gunplay.Flying.Clear(); }
     } finally { Rt.On = false; EncounterState.Enemies.Clear(); Body.Reset(); }
   }
+  // 2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"; "the hand does not change sides when looking up or down"): the gun's cadence at any frame rate; the right-handed side seen from behind and in front
+  static void FpsChecks() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
+    try {
+      int Rounds(int fps) {
+        Rt.Reset(); Rt.On = true; Body.Reset(); Gunplay.Flying.Clear(); Gunplay.Reset(); EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 100f; UnityEngine.Time.unscaledTime = 100f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp = 100000;
+        var gun = p.MakeWeapon("smg", "VosaVz62"); p.EquippedWeapon = gun; int fired = 0; float dt = 1f / fps; Gunplay.Probe = (sh, w, ht) => { if (sh == (ICombatant)p) fired++; };
+        for (int k = 0; k < 6 * fps; k++) { UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; gun.CurrentMagazine = gun.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax;
+          Rt.PlayerTick(p, new Rt.Input { Mouse = (px + 9.5f, py + 0.5f), Aim = true, Fire = true }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); }
+        Gunplay.Probe = null; for (int k = 0; k < 120; k++) Gunplay.Fly(1f / 60f); return fired;
+      }
+      var counts = new[] { 30, 60, 144, 240 }.Select(Rounds).ToList(); float ideal = 6f * Gunplay.For(p.MakeWeapon("smg", "VosaVz62")).Rpm / 60f;
+      Check(counts.Max() - counts.Min() <= counts.Max() * 0.04f && Math.Abs(counts.Average() - ideal) < ideal * 0.08f, $"FPS: a held trigger fires the gun's own rate at 30, 60, 144 and 240 fps ({string.Join(", ", counts)} rounds in 6 s, the gun's {ideal:0})");
+      Check(HeldWeaponView.VerticalLeft(true) == false && HeldWeaponView.VerticalLeft(false) == true, "Held gun: right-handed: seen from behind (aiming up) the gun is on the screen's right, from the front (aiming down) on its left");
+    } finally { Rt.On = false; EncounterState.Enemies.Clear(); Gunplay.Probe = null; Body.Reset(); }
+  }
   // 2026-12-02: physical blood (Blood.cs)
   static void BloodChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); UnityEngine.Time.time = 70000f; UnityEngine.Time.deltaTime = 0.02f; UnityEngine.Random.InitState(5);
@@ -2094,6 +2113,78 @@ static class Program {
     }
     System.IO.File.WriteAllText(outPath, $"{{\"who\":\"{who}\",\"dir\":\"{dirName}\",\"spot\":[{sx},{sy}],\"npc\":[{nx0},{ny0}],\"parmor\":{aIdx(p)},\"earmor\":{aIdx(e)},\"gun\":\"{gkey}\",\"gunname\":\"{gun.Db.Name}\",\"egun\":\"{e.EquippedWeapon?.Db?.Name ?? ""}\",\"frames\":[{string.Join(",", frames)}]}}");
     Console.WriteLine($"bloodfight ({who}) -> {outPath}: {frames.Count} frames, {hits} hits, {bleds} drew blood, enemy at {e.Hp}/{e.MaxHp}");
+  }
+  // 2026-12-02 (Yan: "several point blank shots missing"): the real PlayerTick against a still human 1 and 2 tiles away in eight directions, crosshair on his chest, per gun and frame rate: the share of rounds that end on him
+  static void PointBlank() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Random.InitState(5);
+    int tot = 0, hit = 0; ICombatant target = null; Gunplay.Probe = (sh, w, ht) => { if (sh != (ICombatant)p) return; tot++; if (ht.Unit == target) hit++; };
+    var dirs = new (int dx, int dy, string n)[] { (1, 0, "E"), (-1, 0, "W"), (0, -1, "N"), (0, 1, "S"), (1, -1, "NE"), (-1, -1, "NW"), (1, 1, "SE"), (-1, 1, "SW") };
+    foreach (var (cat, key) in new[] { ("sidearm", "PSh18Pchela"), ("sidearm", "SteppeEagle"), ("shotgun", "Sever34"), ("assault", "VKS74U") }) {
+      var gun = p.MakeWeapon(cat, key); p.EquippedWeapon = gun;
+      foreach (int fps in new[] { 60, 144 }) foreach (int dist in new[] { 1, 2 }) {
+        var row = new System.Text.StringBuilder($"{gun.Db.Name,-16} {fps,3} fps {dist} tile: ");
+        foreach (var (ddx, ddy, nm) in dirs) { int T = 0, H = 0;
+          for (int v = 0; v < 12; v++) {
+            EncounterState.Enemies.Clear(); Gunplay.Flying.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f);
+            var t = new HumanEnemy("T", px + ddx * dist, py + ddy * dist, "Raiders", "Rookie", null, null); Rt.SetOffset(t, 0f, 0f); t.MaxHp = t.Hp = 100000000; EncounterState.Enemies.Add(t); target = t; var (bx, by) = Ballistics.Pos(t); tot = 0; hit = 0;
+            for (int k = 0; k < 160 && (tot == 0 || Gunplay.Flying.Count > 0 || k < 30); k++) { float dt = 1f / fps; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; gun.CurrentMagazine = gun.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax; p.Hp = p.MaxHp;
+              var inp = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * Ballistics.BodyTiles), Aim = true, Fire = k > 20 && k < 24, FireDown = k == 21 }; Rt.PlayerTick(p, inp); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); if (k > 21 + fps && tot > 0) break; }
+            T += tot; H += hit; }
+          row.Append($"{nm} {(T > 0 ? 100 * H / T : -1)}%  "); }
+        Console.WriteLine(row); }
+    }
+    Gunplay.Probe = null; Rt.On = false; EncounterState.Enemies.Clear();
+  }
+  // 2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"): the same four fights simulated at 30, 60, 144 and 240 frames a second (the real PlayerTick / WorldTick / Glide), three seeds each, and what came out of them:
+  // A damage a player's rifle deals a still Blight Brute in 8 s; B damage a Pallid Prowler (free to move and attack) deals a player who stands still in 15 s; C damage a hunting knife (hold, release) deals a still raider in 10 s; D damage a raider with a pistol deals a player standing still in 15 s
+  static void FpsAudit() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    float Sim(char scen, int fps, int seed) {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Random.InitState(seed);
+      for (int y = py - 10; y <= py + 10; y++) for (int x = px - 10; x <= px + 12; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type != TileType.Solid) TerrainMap.SetTileType(x, y, TileType.Empty); }
+      UnityEngine.Time.time = 100f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp = 100000;   // (a small start: a float clock at 120000 s cannot add 4 ms, which made the first audit look 2x faster at 240 fps) Rt.SetOffset(p, 0f, 0f); Rt.Of(p).Focus = Rt.FocusMax;
+      float secs = scen == 'A' ? 8f : scen == 'B' || scen == 'D' ? 15f : 10f; Mutant foe; ICombatant measured; int fx = px + 5, fy = py;
+      if (scen == 'A') { p.EquippedWeapon = p.MakeWeapon("assault", "VKS74U"); foe = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier4"]["BlightBrute"], fx, fy); foe.Hp = foe.MaxHp = 100000000; }
+      else if (scen == 'B') { foe = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], fx, fy); foe.IsAggroed = true; }
+      else if (scen == 'C') { p.EquippedWeapon = p.MakeWeapon("melee", "HuntingKnife"); fx = px + 1; foe = new HumanEnemy("T", fx, fy, "Raiders", "Rookie", null, null); foe.Hp = foe.MaxHp = 100000000; }
+      else { var (w, a) = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); foe = new HumanEnemy("Raider", fx, fy, "Raiders", "Rookie", w, a); foe.IsAggroed = true; }
+      int dbgEnded = 0, dbgOn = 0, dbgFoe = 0, dbgFoeOn = 0; Gunplay.Probe = (sh, w, ht) => { if (sh == (ICombatant)p) { dbgEnded++; if (ht.Unit == (ICombatant)foe) dbgOn++; } else if (sh == (ICombatant)foe) { dbgFoe++; if (ht.Unit == (ICombatant)p) dbgFoeOn++; } };
+      Rt.SetOffset(foe, 0f, 0f); EncounterState.Enemies.Add(foe); EncounterState.InCombat = true; measured = scen == 'B' || scen == 'D' ? (ICombatant)p : foe; int hp0 = measured.Hp;
+      int frames = (int)(secs * fps); float dt = 1f / fps; float mag = p.EquippedWeapon != null ? 1 : 0;
+      for (int k = 0; k < frames; k++) {
+        UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        if (scen == 'A' || scen == 'C') { foe.X = fx; foe.Y = fy; Rt.SetOffset(foe, 0f, 0f); foe.Hp = Math.Max(foe.Hp, 1); }
+        if (p.EquippedWeapon != null && p.EquippedWeapon.MagCapacity > 0) p.EquippedWeapon.CurrentMagazine = p.EquippedWeapon.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax; Body.Reset();
+        var (bx, by) = Ballistics.Pos(foe); var inp = new Rt.Input();
+        if (scen == 'A') { inp.Mouse = (bx, by + 0.44f - 0.45f * 1.94f); inp.Aim = true; inp.Fire = true; inp.FireDown = k % Math.Max(1, fps / 10) == 0; }
+        else if (scen == 'C') { inp.Mouse = (bx, by); float ph = (k * dt) % 0.8f; inp.Fire = ph < 0.35f; inp.FireDown = k > 0 && ph < dt; }
+        Rt.PlayerTick(p, inp); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
+        if (scen == 'B' || scen == 'D') { p.Hp = Math.Min(p.Hp, p.MaxHp); }
+      }
+      if (Environment.GetEnvironmentVariable("FPS_DBG") != null) Console.WriteLine($"      [{scen} {fps} fps seed {seed}] rounds ended {dbgEnded}, on him {dbgOn}, damage {hp0 - measured.Hp}, per hit {(dbgOn > 0 ? (hp0 - measured.Hp) / dbgOn : 0)}; his rounds {dbgFoe}, on the player {dbgFoeOn}"); Gunplay.Probe = null;
+      Rt.On = false; EncounterState.Enemies.Clear(); return hp0 - measured.Hp;
+    }
+    foreach (char sc in "ABCD") {
+      var row = new System.Text.StringBuilder($"{sc} {(sc == 'A' ? "rifle on a still Brute, 8 s" : sc == 'B' ? "Prowler on a still player, 15 s" : sc == 'C' ? "knife on a still raider, 10 s" : "raider's pistol on a still player, 15 s"),-40}");
+      var means = new List<float>();
+      foreach (int fps in new[] { 30, 60, 144, 240 }) { int n = sc == 'B' || sc == 'D' ? 10 : 3; float sum = 0f; for (int seed = 1; seed <= n; seed++) sum += Sim(sc, fps, seed * 11); means.Add(sum / n); row.Append($" {fps,3} fps {sum / n,9:0}"); }
+      float lo = means.Min(), hi = means.Max(); row.Append($"   spread {(hi > 0f ? 100 * (hi - lo) / hi : 0):0}%"); Console.WriteLine(row);
+    }
+  }
+  static void FpsAuditMove() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    foreach (var (name, sprint) in new[] { ("walk", false), ("sprint", true) }) {
+      var row = new System.Text.StringBuilder($"E {name,-7} 6 s, tiles:  "); var vals = new List<float>();
+      foreach (int fps in new[] { 30, 60, 144, 240 }) {
+        var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+        for (int y = py - 6; y <= py + 6; y++) for (int x = px - 4; x <= px + 40; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type != TileType.Solid) TerrainMap.SetTileType(x, y, TileType.Empty); }
+        UnityEngine.Time.time = 100f; UnityEngine.Time.unscaledTime = 100f; UnityEngine.Time.timeScale = 1f; p.HealPermanent(0); p.Hp = p.MaxHp = 100000; p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (x0, y0) = Ballistics.Pos(p); float dt = 1f / fps;
+        for (int k = 0; k < 6 * fps; k++) { UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; Rt.Of(p).Stamina = Rt.StaminaMax; Rt.PlayerTick(p, new Rt.Input { X = 1f, Sprint = sprint, Mouse = (px + 30f, py + 0.5f) }); Rt.WorldTick(p); Rt.Glide(dt); }
+        var (x1, y1) = Ballistics.Pos(p); vals.Add(x1 - x0); row.Append($" {fps,3} fps {x1 - x0,6:0.0}"); Rt.On = false;
+      }
+      row.Append($"   spread {(vals.Max() > 0 ? 100 * (vals.Max() - vals.Min()) / vals.Max() : 0):0}%"); Console.WriteLine(row);
+    }
   }
   // 2026-12-02: the real aim error of a player's volley: the sideways angle of every pellet off the line to a still target 6 tiles east, by gun, aiming for 0.35 s then firing once (mean and spread in degrees, share of pellets inside 0.5 tile at the target)
   static void AimErr() {

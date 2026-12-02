@@ -1269,6 +1269,10 @@ namespace GameCore
         }
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
         public static bool CarryInFrontWhenAway = false;
+        /// <summary>2026-12-02 (Yan, with a clip: the hand "doesn't change sides when looking up or down ... the characters are right-handed but when looking up he suddenly becomes left handed"): with the aim straight up or down the gun used to keep whichever side
+        /// it had (the dead band's hysteresis), so a man who had been facing left looked left-handed from behind. The shooters are right-handed: seen from behind (aiming up) the right hand is on the screen's right (false), seen from the front
+        /// (aiming down) it is on the screen's left (true).</summary>
+        public static bool VerticalLeft(bool aimingUp) => !aimingUp;
         void ShowCore(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             bool on = visible && weapon?.Db != null; BodyPose = null;
@@ -1353,7 +1357,7 @@ namespace GameCore
             float local = Mathf.DeltaAngle(0f, _angle - bodyTurn);
             // 2026-11-23 (Yan: the weapon vibrates in the hand when looking nearly straight up or down): which side the gun is on flips with the sign of cos(aim); with the mouse right over the line that sign flickers every frame. A 3 degree dead band
             // keeps the side it had (the aim is pinned to just past vertical on that side).
-            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); if (Mathf.Abs(cl) < 0.05f) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
+            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); if (Mathf.Abs(cl) < 0.05f) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
             float since = mc != null ? mc.Since(now) : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
             HeldFrame At(float sw) => HeldPoseMath.Frame(cat, g, local, HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _climb, _kick, sw,
                 _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f, _reloadStyle, _reloadTrips,
