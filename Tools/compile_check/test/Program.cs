@@ -63,6 +63,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "weaponstates") { WeaponStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeframes") { MeleeFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "execframes") { ExecFrames(args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "execjson") { System.IO.File.WriteAllText(args[1], ExecPose.ToJson()); Console.WriteLine("execjson -> " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleemoves") { MeleeMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeduel") { MeleeDuel(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "visorstates") { VisorStates(args[1]); return 0; }
@@ -200,7 +201,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -2003,6 +2004,39 @@ static class Program {
       var b = System.IO.File.ReadAllBytes(f); int w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
       Check(b[1] == 'P' && w % 8 == 0 && w > 0, "death: " + k + " strip is a PNG of 8 equal cells");
     }
+  }
+  // 2026-12-02: the executions as data (ExecData.cs): the JSON written from the built-in tracks must give the same poses, and the committed file must load
+  static void ExecDataChecks() {
+    string json = ExecPose.ToJson(); ExecPose.LoadData(json);
+    try {
+      var kinds = new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealChop, ExecPose.StealBlunt };
+      Check(kinds.All(k => ExecPose.DataKinds.Contains(k)), "ExecData: all five kinds are in the data");
+      float worstPose = 0f, worstHand = 0f, worstLoose = 0f, worstFeet = 0f; int bodyMis = 0, hideMis = 0, supMis = 0, timeMis = 0, n = 0;
+      foreach (var kind in kinds) {
+        ExecPose.UseData = false; var lt = ExecPose.Timing(kind); var lc = ExecPose.ContactAt(kind); var le = ExecPose.Embeds(kind); ExecPose.UseData = true;
+        if (ExecPose.Timing(kind) != lt || ExecPose.ContactAt(kind) != lc || ExecPose.Embeds(kind) != le) timeMis++;
+        foreach (var vic in new[] { false, true }) foreach (var (rx, ry) in new[] { (13.6f, 0f), (12.2f, 0.4f), (15.5f, -0.4f) }) {
+          for (float tt = 0f; tt <= lt.Total + 0.5f; tt += 1f / 120f) {
+            ExecPose.UseData = false; ExecPose.Sample(kind, vic, tt, out var a, rx, ry); var la = ExecPose.Move(kind, tt); bool lg = ExecPose.Gushing(kind, tt), lw = ExecPose.WeaponWithExecutor(kind, tt); ExecPose.UseData = true;
+            ExecPose.Sample(kind, vic, tt, out var b, rx, ry); var da = ExecPose.Move(kind, tt); n++;
+            worstPose = Math.Max(worstPose, Math.Max(Math.Max(Math.Abs(a.Off - b.Off), Math.Abs(a.Hx - b.Hx)), Math.Max(Math.Abs(a.Hy - b.Hy), Math.Abs(a.Lean - b.Lean))));
+            if (a.Body != b.Body) bodyMis++; if (a.HideWeapon != b.HideWeapon) hideMis++; if (lg != ExecPose.Gushing(kind, tt) || lw != ExecPose.WeaponWithExecutor(kind, tt)) timeMis++;
+            worstFeet = Math.Max(worstFeet, Math.Max(Math.Abs(la.along - da.along), Math.Abs(la.side - da.side)));
+            if (Math.Abs(a.AbsK - b.AbsK) > 0.01f) worstHand = Math.Max(worstHand, 9f);
+            if (a.AbsK > 0.001f && b.AbsK > 0.001f) { float d = Math.Max(Math.Max(Math.Abs(a.FistX - b.FistX), Math.Abs(a.FistY - b.FistY)), Math.Max(Math.Abs(a.SupX - b.SupX), Math.Abs(a.SupY - b.SupY))); if (rx == 13.6f && ry == 0f) worstHand = Math.Max(worstHand, d); else worstLoose = Math.Max(worstLoose, d); if (a.Sup != b.Sup) supMis++; }
+          }
+        }
+      }
+      Check(worstPose < 0.01f && bodyMis == 0 && hideMis == 0 && timeMis == 0 && worstFeet < 0.001f, $"ExecData: the data reproduces the built-in poses ({n} samples): pose channels off by at most {worstPose:0.0000}, {bodyMis} body keys, {hideMis} hide flags, {timeMis} timing facts and feet off by {worstFeet:0.0000}");
+      Check(worstHand < 0.02f && supMis == 0, $"ExecData: the floating hands match at the nominal offset (worst {worstHand:0.000} px, {supMis} support-hand flags)");
+      Check(worstLoose < 0.8f, $"ExecData: at other distances only the arcs' control points differ (worst {worstLoose:0.00} px, the legacy control point depends on the distance and the data's does not)");
+      // the committed file loads and is in step with the code's kinds
+      string path = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json");
+      Check(System.IO.File.Exists(path), "ExecData: Assets/Resources/Data/executions.json exists");
+      if (System.IO.File.Exists(path)) { ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(path)); Check(kinds.All(k => ExecPose.DataKinds.Contains(k)) && ExecPose.Timing(ExecPose.Slash).Total > 1f, "ExecData: the committed executions.json loads with all five kinds"); }
+      // a hand-made bad file is refused, not half-loaded
+      ExecPose.UnloadData(); bool threw = false; try { ExecPose.LoadData("{\"kinds\": [1,2"); } catch (Exception) { threw = true; } Check(threw && !ExecPose.DataLoaded, "ExecData: a broken file throws and leaves nothing loaded");
+    } finally { ExecPose.UseData = true; ExecPose.UnloadData(); }
   }
   // 2026-12-02: execution of an open human (Execution.cs)
   static void ExecutionChecks() {

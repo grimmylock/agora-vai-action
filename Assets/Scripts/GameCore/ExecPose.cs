@@ -15,23 +15,23 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public static class ExecPose
+    public static partial class ExecPose
     {
         public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; }
         public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealChop = "steal_chop", StealBlunt = "steal_blunt";
-        public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind);
+        public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind) || Has(kind);
         /// <summary>StealBlade: a knife (a point: stabbed into the chest); StealChop: an axe or hatchet (an edge: chopped into the neck and shoulder); StealBlunt: a club (over the head).</summary>
         public static bool IsSteal(string kind) => kind == StealBlade || kind == StealChop || kind == StealBlunt;
         /// <summary>The weapon is left IN him (it stays through the fall and on the corpse).</summary>
-        public static bool Embeds(string kind) => kind == StealBlade || kind == StealChop;
+        public static bool Embeds(string kind) => Has(kind) ? Data(kind).Embeds : kind == StealBlade || kind == StealChop;
         /// <summary>The moment the hands close on the attacker's wrist (a small hit-stop), or -1.</summary>
-        public static float ContactAt(string kind) => IsSteal(kind) ? 0.55f : -1f;
+        public static float ContactAt(string kind) => Has(kind) ? Data(kind).Contact : IsSteal(kind) ? 0.55f : -1f;
         /// <summary>The character px from an executor's cell to the victim's when he stands at Execution.CloseTo (0.85 tiles).</summary>
         public const float RelX = 13.6f;
 
         /// <summary>When things happen, seconds after the start: `Cut` is the moment the blow crosses the target (the neck, the knee, the weapon changing hands), `Death` when he dies, `Total` when it is over.
         /// Slowed on purpose (Yan: "it needs to be slow enough to be readable").</summary>
-        public static (float Cut, float Death, float Total) Timing(string kind) =>
+        public static (float Cut, float Death, float Total) Timing(string kind) => Has(kind) ? Data(kind).Timing :
             kind == Slash ? (0.70f, 1.70f, 2.2f)
             : kind == Crush ? (0.26f, 0.72f, 1.15f)
             : (1.30f, 1.95f, 2.8f);                               // the steal: the catch alone takes over half a second (Yan: slower and clearer)
@@ -144,6 +144,11 @@ namespace GameCore
         /// <summary>The pose `t` seconds into this execution for the executor (victim = false) or the victim; false for an unknown kind. (relX, relY): from the executor's cell to the victim's, in character px, relX toward the victim.</summary>
         public static bool Sample(string kind, bool victim, float t, out Beat b, float relX = RelX, float relY = 0f)
         {
+            if (Has(kind)) return DataSample(Data(kind), victim, t, out b, relX, relY);
+            return LegacySample(kind, victim, t, out b, relX, relY);
+        }
+        static bool LegacySample(string kind, bool victim, float t, out Beat b, float relX, float relY)
+        {
             b = default; var k = Track(kind, victim); if (k == null) return false;
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1].T) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a;
@@ -212,6 +217,7 @@ namespace GameCore
             new[] { 1.90f, 0f, 0f }, new[] { 2.80f, 0f, 0f } };                                         // and steps back in with the blow
         public static (float along, float side) Move(string kind, float t)
         {
+            if (Has(kind)) return DataMove(Data(kind), t);
             var k = kind == Slash ? SlashMove : kind == Crush ? CrushMove : IsSteal(kind) ? StealMove : null; if (k == null) return (0f, 0f);
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1][0]) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n[0] > a[0] ? Sm((t - a[0]) / (n[0] - a[0])) : 0f;
@@ -221,9 +227,9 @@ namespace GameCore
         }
 
         /// <summary>Where the weapon sits during the steal: the victim's own until `Timing.Cut`, the executor's after it. (false = the victim's hand.)</summary>
-        public static bool WeaponWithExecutor(string kind, float t) => IsSteal(kind) && t >= Timing(kind).Cut;
+        public static bool WeaponWithExecutor(string kind, float t) => Has(kind) ? (Data(kind).WeaponMoves && t >= Data(kind).Timing.Cut) : IsSteal(kind) && t >= Timing(kind).Cut;
 
         /// <summary>Blood: a slash's gush runs from the cut for a second (down the throat, between his fingers).</summary>
-        public static bool Gushing(string kind, float t) { if (kind != Slash) return false; float c = Timing(kind).Cut; return t >= c && t < c + 1.0f; }
+        public static bool Gushing(string kind, float t) { if (Has(kind)) { var d = Data(kind); return d.GushLen > 0f && t >= d.Timing.Cut && t < d.Timing.Cut + d.GushLen; } if (kind != Slash) return false; float c = Timing(kind).Cut; return t >= c && t < c + 1.0f; }
     }
 }

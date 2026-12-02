@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "note": "Poses of the executions. See ExecData.cs for the anchors. Edited by Tools/editor/exec_editor.html.",
+  "kinds": {
+    "slash": {
+      "label": "Blade: the throat slash",
+      "timing": {"cut":0.7,"death":1.7,"total":2.2,"contact":-1},
+      "embeds": false, "weaponMoves": false, "gushLen": 1.0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.3,-0.25,0],
+          [0.5,-0.45,-0.1],
+          [0.62,-0.45,-0.1],
+          [0.74,0.05,0.35],
+          [1,0,0.5],
+          [2.2,0,0.5]
+        ],
+        "shake": []
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.5,"off":-70,"hx":-3,"hy":-11,"lean":5,"body":"crouch_h","hide":false},
+          {"t":0.62,"off":-75,"hx":-3,"hy":-11,"lean":6,"body":"crouch_h","hide":false},
+          {"t":0.74,"off":130,"hx":4,"hy":-5,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":1,"off":130,"hx":4,"hy":-4,"lean":-6,"body":"lunge","hide":false},
+          {"t":1.7,"off":130,"hx":3,"hy":-2,"lean":-4,"body":"lunge","hide":false},
+          {"t":2.2,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [],
+        "shake": []
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":-60,"hx":-2,"hy":-7,"lean":12,"body":"stagger_h","hide":false},
+          {"t":0.5,"off":-60,"hx":-2,"hy":-7,"lean":12,"body":"stagger","hide":false},
+          {"t":0.7,"off":-55,"hx":-2,"hy":-7,"lean":14,"body":"stagger_h","hide":true},
+          {"t":1,"off":0,"hx":0,"hy":0,"lean":20,"body":"stagger","hide":true},
+          {"t":1.25,"off":0,"hx":0,"hy":2,"lean":28,"body":"kneel","hide":true},
+          {"t":1.7,"off":0,"hx":0,"hy":3,"lean":34,"body":"kneel_h","hide":true}
+        ],
+        "hands": [
+          {"t":0.7,"k":0,"anchor":"own","f":[9.4,7.3],"s":[6.8,7.8],"sup":true},
+          {"t":0.82,"k":1,"anchor":"own","f":[9.4,7.3],"s":[6.8,7.8],"sup":true}
+        ],
+        "shake": [
+          {"ch":"fx","from":0.7,"to":99,"amp":0.3,"freq":26,"phase":0,"in":0,"out":0,"shape":"sin"},
+          {"ch":"sy","from":0.7,"to":99,"amp":0.2,"freq":19,"phase":0,"in":0,"out":0,"shape":"sin"}
+        ]
+      }
+    },
+    "crush": {
+      "label": "Blunt: the knee, then the head",
+      "timing": {"cut":0.26,"death":0.72,"total":1.15,"contact":-1},
+      "embeds": false, "weaponMoves": false, "gushLen": 0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.12,-0.3,0],
+          [0.28,0,0.15],
+          [0.42,0,0.15],
+          [0.6,-0.4,0],
+          [0.7,0,0],
+          [1.15,0,0]
+        ],
+        "shake": []
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.17,"off":-110,"hx":-4,"hy":4,"lean":3,"body":"crouch_h","hide":false},
+          {"t":0.28,"off":-275,"hx":5,"hy":5,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.42,"off":-275,"hx":5,"hy":5,"lean":-6,"body":"lunge","hide":false},
+          {"t":0.62,"off":-150,"hx":-2,"hy":-7,"lean":10,"body":"crouch_h","hide":false},
+          {"t":0.7,"off":95,"hx":3,"hy":2,"lean":-10,"body":"lunge_h","hide":false},
+          {"t":0.9,"off":95,"hx":3,"hy":2,"lean":-10,"body":"lunge","hide":false},
+          {"t":1.15,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [],
+        "shake": []
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":-60,"hx":-2,"hy":-7,"lean":12,"body":"stagger_h","hide":false},
+          {"t":0.24,"off":-60,"hx":-2,"hy":-7,"lean":12,"body":"stagger","hide":false},
+          {"t":0.3,"off":-10,"hx":-2,"hy":-2,"lean":15,"body":"kneel","hide":false},
+          {"t":0.42,"off":20,"hx":0,"hy":2,"lean":22,"body":"kneel_h","hide":false},
+          {"t":0.72,"off":20,"hx":0,"hy":3,"lean":26,"body":"kneel_h","hide":false}
+        ],
+        "hands": [],
+        "shake": []
+      }
+    },
+    "steal_blade": {
+      "label": "Unarmed vs a knife: catch, take, stab",
+      "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "embeds": true, "weaponMoves": true, "gushLen": 0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.55,0.02,0],
+          [1.3,0,0],
+          [1.45,-0.4,0],
+          [1.75,-0.4,0],
+          [1.9,0,0],
+          [2.8,0,0]
+        ],
+        "shake": [
+          {"ch":"along","from":0.7,"to":1.3,"amp":0.03,"freq":30,"phase":0,"in":0,"out":0,"shape":"sin"}
+        ]
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":-25,"hx":0,"hy":0,"lean":4,"body":"lunge_h","hide":true},
+          {"t":0.55,"off":-25,"hx":0,"hy":0,"lean":6,"body":"lunge_h","hide":true},
+          {"t":0.7,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.3,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":false},
+          {"t":1.75,"off":45,"hx":0,"hy":0,"lean":4,"body":"crouch_h","hide":false},
+          {"t":1.9,"off":55,"hx":0,"hy":0,"lean":-8,"body":"lunge_h","hide":false},
+          {"t":2,"off":55,"hx":0,"hy":0,"lean":-8,"body":"lunge","hide":true},
+          {"t":2.8,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[11,10],"s":[8.5,9.8],"sup":true},
+          {"t":0.55,"k":1,"anchor":"hand","f":[-1.5,0.8],"s":[-3.1,-0.6],"sup":true},
+          {"t":0.7,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.3,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.75,"k":1,"anchor":"own","f":[4,9],"s":[2.6,9.6],"sup":true},
+          {"t":1.9,"k":1,"anchor":"cell","f":[-1.8,9],"s":[-3.4,9.6],"sup":true},
+          {"t":2.05,"k":1,"anchor":"cell","f":[-1.8,9],"s":[-3.4,9.6],"sup":true},
+          {"t":2.55,"k":0,"anchor":"cell","f":[-1.8,9],"s":[-3.4,9.6],"sup":true}
+        ],
+        "shake": [
+          {"ch":"lean","from":1,"to":1.3,"amp":6,"freq":0,"phase":0,"in":0,"out":0,"shape":"bump"}
+        ]
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":-60,"hx":0,"hy":0,"lean":-4,"body":"crouch_h","hide":false},
+          {"t":0.3,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.55,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.75,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.4,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.88,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.95,"off":0,"hx":0,"hy":2,"lean":24,"body":"stagger","hide":true}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[12.5,4],"s":[10.5,8],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.7,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.85,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.3,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.48,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.5,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.85,"k":1,"anchor":"own","f":[4,10],"s":[5,10.5],"sup":true}
+        ],
+        "shake": [
+          {"ch":"fx","from":0.7,"to":1.3,"amp":1.2,"freq":30,"phase":0,"in":0.15,"out":0,"shape":"sin"},
+          {"ch":"fy","from":0.7,"to":1.3,"amp":1.4,"freq":23,"phase":1,"in":0.15,"out":0,"shape":"sin"}
+        ]
+      }
+    },
+    "steal_chop": {
+      "label": "Unarmed vs an axe: catch, take, chop",
+      "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "embeds": true, "weaponMoves": true, "gushLen": 0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.55,0.02,0],
+          [1.3,0,0],
+          [1.45,-0.4,0],
+          [1.75,-0.4,0],
+          [1.9,0,0],
+          [2.8,0,0]
+        ],
+        "shake": [
+          {"ch":"along","from":0.7,"to":1.3,"amp":0.03,"freq":30,"phase":0,"in":0,"out":0,"shape":"sin"}
+        ]
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":-25,"hx":0,"hy":0,"lean":4,"body":"lunge_h","hide":true},
+          {"t":0.55,"off":-25,"hx":0,"hy":0,"lean":6,"body":"lunge_h","hide":true},
+          {"t":0.7,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.3,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":false},
+          {"t":1.75,"off":-55,"hx":0,"hy":0,"lean":10,"body":"crouch_h","hide":false},
+          {"t":1.9,"off":110,"hx":0,"hy":0,"lean":-10,"body":"lunge_h","hide":false},
+          {"t":2,"off":110,"hx":0,"hy":0,"lean":-10,"body":"lunge","hide":true},
+          {"t":2.8,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[11,10],"s":[8.5,9.8],"sup":true},
+          {"t":0.55,"k":1,"anchor":"hand","f":[-1.5,0.8],"s":[-3.1,-0.6],"sup":true},
+          {"t":0.7,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.3,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.75,"k":1,"anchor":"own","f":[5.5,0.5],"s":[4,1.6],"sup":true},
+          {"t":1.9,"k":1,"anchor":"cell","f":[0.4,0.4],"s":[-1.2,1.2],"sup":true,"c":[-0.85,-7.1],"cs":[-2.45,-6]},
+          {"t":2.05,"k":1,"anchor":"cell","f":[0.4,0.4],"s":[-1.2,1.2],"sup":true},
+          {"t":2.55,"k":0,"anchor":"cell","f":[0.4,0.4],"s":[-1.2,1.2],"sup":true}
+        ],
+        "shake": [
+          {"ch":"lean","from":1,"to":1.3,"amp":6,"freq":0,"phase":0,"in":0,"out":0,"shape":"bump"}
+        ]
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":-60,"hx":0,"hy":0,"lean":-4,"body":"crouch_h","hide":false},
+          {"t":0.3,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.55,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.75,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.4,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.88,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.95,"off":0,"hx":0,"hy":2,"lean":24,"body":"stagger","hide":true}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[12.5,4],"s":[10.5,8],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.7,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.85,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.3,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.48,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.5,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.85,"k":1,"anchor":"own","f":[4,10],"s":[5,10.5],"sup":true}
+        ],
+        "shake": [
+          {"ch":"fx","from":0.7,"to":1.3,"amp":1.2,"freq":30,"phase":0,"in":0.15,"out":0,"shape":"sin"},
+          {"ch":"fy","from":0.7,"to":1.3,"amp":1.4,"freq":23,"phase":1,"in":0.15,"out":0,"shape":"sin"}
+        ]
+      }
+    },
+    "steal_blunt": {
+      "label": "Unarmed vs a club: catch, take, over the head",
+      "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "embeds": false, "weaponMoves": true, "gushLen": 0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.55,0.02,0],
+          [1.3,0,0],
+          [1.45,-0.4,0],
+          [1.75,-0.4,0],
+          [1.9,0,0],
+          [2.8,0,0]
+        ],
+        "shake": [
+          {"ch":"along","from":0.7,"to":1.3,"amp":0.03,"freq":30,"phase":0,"in":0,"out":0,"shape":"sin"}
+        ]
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":-25,"hx":0,"hy":0,"lean":4,"body":"lunge_h","hide":true},
+          {"t":0.55,"off":-25,"hx":0,"hy":0,"lean":6,"body":"lunge_h","hide":true},
+          {"t":0.7,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":true},
+          {"t":1.3,"off":-25,"hx":0,"hy":0,"lean":6,"body":"crouch_h","hide":false},
+          {"t":1.75,"off":-55,"hx":0,"hy":0,"lean":10,"body":"crouch_h","hide":false},
+          {"t":1.9,"off":95,"hx":0,"hy":0,"lean":-10,"body":"lunge_h","hide":false},
+          {"t":2.3,"off":95,"hx":0,"hy":0,"lean":-10,"body":"lunge","hide":false},
+          {"t":2.8,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[11,10],"s":[8.5,9.8],"sup":true},
+          {"t":0.55,"k":1,"anchor":"hand","f":[-1.5,0.8],"s":[-3.1,-0.6],"sup":true},
+          {"t":0.7,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.3,"k":1,"anchor":"hand","f":[-0.8,0.8],"s":[-2.4,-0.6],"sup":true},
+          {"t":1.75,"k":1,"anchor":"own","f":[5.5,0.5],"s":[4,1.6],"sup":true},
+          {"t":1.9,"k":1,"anchor":"cell","f":[-1.4,3.5],"s":[-3,3.9],"sup":true,"c":[-1.75,-7],"cs":[-3.35,-5.9]},
+          {"t":2.05,"k":1,"anchor":"cell","f":[-1.4,3.5],"s":[-3,3.9],"sup":true},
+          {"t":2.55,"k":0,"anchor":"cell","f":[-1.4,3.5],"s":[-3,3.9],"sup":true}
+        ],
+        "shake": [
+          {"ch":"lean","from":1,"to":1.3,"amp":6,"freq":0,"phase":0,"in":0,"out":0,"shape":"bump"}
+        ]
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":-60,"hx":0,"hy":0,"lean":-4,"body":"crouch_h","hide":false},
+          {"t":0.3,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.55,"off":130,"hx":3,"hy":2,"lean":-6,"body":"lunge_h","hide":false},
+          {"t":0.75,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.29,"off":-25,"hx":0,"hy":0,"lean":8,"body":"lunge","hide":false},
+          {"t":1.4,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.88,"off":0,"hx":0,"hy":0,"lean":8,"body":"stagger_h","hide":true},
+          {"t":1.95,"off":0,"hx":0,"hy":2,"lean":24,"body":"stagger","hide":true}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[12.5,4],"s":[10.5,8],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.7,"k":1,"anchor":"own","f":[14.5,11.5],"s":[10.5,10.5],"sup":true},
+          {"t":0.85,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.3,"k":1,"anchor":"own","f":[12.5,7.5],"s":[10.2,9.4],"sup":true},
+          {"t":1.48,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.5,"k":1,"anchor":"own","f":[4.5,5],"s":[6,6],"sup":true},
+          {"t":1.85,"k":1,"anchor":"own","f":[4,10],"s":[5,10.5],"sup":true}
+        ],
+        "shake": [
+          {"ch":"fx","from":0.7,"to":1.3,"amp":1.2,"freq":30,"phase":0,"in":0.15,"out":0,"shape":"sin"},
+          {"ch":"fy","from":0.7,"to":1.3,"amp":1.4,"freq":23,"phase":1,"in":0.15,"out":0,"shape":"sin"}
+        ]
+      }
+    }
+  }
+}
