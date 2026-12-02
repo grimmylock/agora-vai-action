@@ -18,6 +18,7 @@ for (const kind of Object.keys(dump)) {
         if (names[i] === 'Sup' || names[i] === 'Left') continue;
         const key = kind + '/' + role + '/' + names[i]; worst[key] = Math.max(worst[key] || 0, d); if (d > 0.01) bad++;
       }
+      { const lj = (b.Lm || []).flat(), lc = arr[14] || []; if (lj.length !== lc.length || lj.some((v, i) => Math.abs(v - lc[i]) > 0.01)) { bad++; worst[kind + '/' + role + '/limbs'] = 9; } }
       if ((f.Body === null ? 'None' : f.Body) !== arr[10] && !(f.Body === null && (arr[10] === 'None' || arr[10] === ''))) bodyMis++;
       if ((f.Hide ? 1 : 0) !== arr[12] || (f.Sup ? 1 : 0) !== arr[11] || Math.abs(f.Length - arr[13]) > 0.01) flagMis++;
     }

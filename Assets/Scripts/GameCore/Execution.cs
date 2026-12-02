@@ -113,6 +113,18 @@ namespace GameCore
             return Begin(p, h, !Melee.For(w).Blade ? ExecPose.StealBlunt : Melee.Pointed(w) ? ExecPose.StealBlade : ExecPose.StealChop);   // a knife is stabbed in; an axe has no point and is chopped in; a club comes down over the head
         }
 
+        static int _customNext;
+        /// <summary>2026-12-02 (dev key F3, editor / development builds): plays the next animation made in the editor (ExecPose.CustomKinds: the kinds in executions.json that the game does not trigger itself) on the nearest living human within 9 tiles, ignoring the usual conditions.</summary>
+        public static bool PlayCustom(Player p)
+        {
+            var kinds = ExecPose.CustomKinds(); if (kinds.Count == 0) { GameLog.Write("[DEV] no custom execution in executions.json (the editor's New button makes one)"); return false; }
+            if (p == null || Active(p) || !Rt.On) return false;
+            HumanEnemy best = null; float bd = 81f; var (px, py) = Ballistics.Pos(p);
+            foreach (var e in EncounterState.Enemies) if (e is HumanEnemy h && h.IsAlive() && !CoopScale.IsBoss(h) && !IsTaken(h)) { var (hx, hy) = Ballistics.Pos(h); float d = (hx - px) * (hx - px) + (hy - py) * (hy - py); if (d < bd) { bd = d; best = h; } }
+            if (best == null) { GameLog.Write("[DEV] no human enemy within 9 tiles (Testing Ground spawns one)"); return false; }
+            string kind = kinds[_customNext++ % kinds.Count]; bool ok = Begin(p, best, kind); GameLog.Write($"[DEV] execution '{kind}' on {best.Name}"); return ok;
+        }
+
         static bool Begin(Player p, HumanEnemy h, string kind)
         {
             var s = Rt.Of(p); var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h);
@@ -166,7 +178,7 @@ namespace GameCore
                 Lunge(p, e, t); Choreograph(p, e, t); Slip(e, t); Relate(p, e);
                 if (!e.Contacted && ExecPose.ContactAt(e.Kind) >= 0f && t >= ExecPose.ContactAt(e.Kind)) { e.Contacted = true; Boss.HitStop(0.07f); }   // the hands close on his wrist
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
-                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
+                if (ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
                 if (t >= DeathOf(e.Kind)) Strike(p, e);
             }
             if (t >= TotalOf(e.Kind) + Grace) End(p, e);

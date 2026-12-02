@@ -5,7 +5,7 @@
 //   "own"  - (x, y) in the unit's own cell.
 //   "cell" - (x, y) in the OTHER unit's cell as the executor sees it (x grows toward and past the victim): own = (relX + x, relY + y). Only meaningful for the executor.
 //   "hand" - an OFFSET from the other unit's fist (for the fist) / support hand (for the support) in the executor's cell. Only for the executor, the victim's hands must be "own".
-// A pose key may carry wx / wy (the weapon's shift from the fist, px, in the unit's facing frame). A kind may carry vfeet {keys:[[t, along, side]...], shake} (the victim's body path in tiles, see ExecPose.VictimMove).
+// A track may carry limbs [{id, rect:[x,y,w,h], pivot:[px,py], back}] (parts cut out of the body sprite, see UnitParts) and a pose key limbs {id:[dx,dy,rot]} (that limb's shift in px and turn in degrees about its pivot); a pose key may carry wx / wy (the weapon's shift from the fist, px, in the unit's facing frame). A kind may carry vfeet {keys:[[t, along, side]...], shake} (the victim's body path in tiles, see ExecPose.VictimMove).
 // A hand key's k is how much of the pose's own fist/support the absolute position replaces (0 = none, 1 = all); between keys everything eases with a smoothstep, and a key's c/cs (optional) bend the way into
 // that key through a control point (a quadratic Bezier): the arc of an overhead blow.
 using System.Collections.Generic;
@@ -17,10 +17,13 @@ namespace GameCore
 {
     public static partial class ExecPose
     {
-        public class PKey { public float T, Off, Hx, Hy, Lean, Wx, Wy; public string Body; public bool Hide; }
+        public class PKey { public float T, Off, Hx, Hy, Lean, Wx, Wy; public float[] Lm; public string Body; public bool Hide; }
+        /// <summary>A part cut out of the body sprite: a rectangle of the 16 x 16 cell (x, y from the top left, as drawn; the same region is cut from whichever body sprite is showing) and the joint it turns about (cell px).</summary>
+        public class Limb { public string Id; public int X, Y, W, H; public float Px, Py; public bool Back; }
+        public class LimbSet { public Limb[] L = new Limb[0]; public string Key = ""; }
         public class HKey { public float T, K; public string Anchor = "own"; public float Fx, Fy, Sx, Sy; public bool Sup, HasC; public float Cx, Cy, Csx, Csy; }
         public class Shake { public string Ch, Shape = "sin"; public float From, To, Amp, Freq, Phase, In, Out; }
-        public class ETrack { public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
+        public class ETrack { public LimbSet Limbs; public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
             public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves;
@@ -69,10 +72,30 @@ namespace GameCore
             for (int i = 0; i < l.Count; i++) { var s = (Dictionary<string, object>)l[i]; r[i] = new Shake { Ch = S(s, "ch"), Shape = S(s, "shape") ?? "sin", From = F(s, "from"), To = s.ContainsKey("to") ? F(s, "to") : 99f, Amp = F(s, "amp"), Freq = F(s, "freq"), Phase = F(s, "phase"), In = F(s, "in"), Out = F(s, "out") }; }
             return r;
         }
+        static LimbSet ReadLimbs(Dictionary<string, object> o)
+        {
+            if (!o.ContainsKey("limbs")) return null; var l = (List<object>)o["limbs"]; if (l.Count == 0) return null; var set = new LimbSet { L = new Limb[l.Count] }; var sb = new StringBuilder();
+            for (int i = 0; i < l.Count; i++)
+            {
+                var d = (Dictionary<string, object>)l[i]; var r = (List<object>)d["rect"]; var pv = d.ContainsKey("pivot") ? (List<object>)d["pivot"] : null;
+                int x = Mathf.Clamp((int)(double)r[0], 0, 15), y = Mathf.Clamp((int)(double)r[1], 0, 15), w = Mathf.Clamp((int)(double)r[2], 1, 16 - x), h = Mathf.Clamp((int)(double)r[3], 1, 16 - y);
+                set.L[i] = new Limb { Id = S(d, "id"), X = x, Y = y, W = w, H = h, Px = pv != null ? (float)(double)pv[0] : x + w * 0.5f, Py = pv != null ? (float)(double)pv[1] : y + h * 0.5f, Back = B(d, "back") };
+                sb.Append(set.L[i].X).Append(',').Append(set.L[i].Y).Append(',').Append(set.L[i].W).Append(',').Append(set.L[i].H).Append(',').Append(set.L[i].Px.ToString(CultureInfo.InvariantCulture)).Append(',').Append(set.L[i].Py.ToString(CultureInfo.InvariantCulture)).Append(set.L[i].Back ? 'b' : 'f').Append(';');
+            }
+            set.Key = sb.ToString(); return set;
+        }
+        /// <summary>A pose key's "limbs": {"id": [dx, dy, rot]} as a flat array in the order of the limb definitions (zeros for a limb the key does not mention), or null when there are none.</summary>
+        static float[] LimbValues(LimbSet set, Dictionary<string, object> p)
+        {
+            if (set == null) return null; var v = new float[set.L.Length * 3]; if (!p.ContainsKey("limbs")) return v;
+            var d = (Dictionary<string, object>)p["limbs"];
+            for (int i = 0; i < set.L.Length; i++) if (d.TryGetValue(set.L[i].Id, out var e)) { var a = (List<object>)e; for (int j = 0; j < 3 && j < a.Count; j++) v[i * 3 + j] = (float)(double)a[j]; }
+            return v;
+        }
         static ETrack ReadTrack(Dictionary<string, object> o)
         {
-            var t = new ETrack(); var pl = (List<object>)o["pose"]; t.Pose = new PKey[pl.Count];
-            for (int i = 0; i < pl.Count; i++) { var p = (Dictionary<string, object>)pl[i]; t.Pose[i] = new PKey { T = F(p, "t"), Off = F(p, "off"), Hx = F(p, "hx"), Hy = F(p, "hy"), Lean = F(p, "lean"), Wx = F(p, "wx"), Wy = F(p, "wy"), Body = S(p, "body"), Hide = B(p, "hide") }; }
+            var t = new ETrack(); t.Limbs = ReadLimbs(o); var pl = (List<object>)o["pose"]; t.Pose = new PKey[pl.Count];
+            for (int i = 0; i < pl.Count; i++) { var p = (Dictionary<string, object>)pl[i]; t.Pose[i] = new PKey { T = F(p, "t"), Off = F(p, "off"), Hx = F(p, "hx"), Hy = F(p, "hy"), Lean = F(p, "lean"), Wx = F(p, "wx"), Wy = F(p, "wy"), Lm = LimbValues(t.Limbs, p), Body = S(p, "body"), Hide = B(p, "hide") }; }
             if (o.ContainsKey("hands")) { var hl = (List<object>)o["hands"]; t.Hands = new HKey[hl.Count]; for (int i = 0; i < hl.Count; i++) { var h = (Dictionary<string, object>)hl[i]; var k = new HKey { T = F(h, "t"), K = h.ContainsKey("k") ? F(h, "k") : 1f, Anchor = S(h, "anchor") ?? "own", Sup = B(h, "sup") };
                 if (h.ContainsKey("f")) { var f = (List<object>)h["f"]; k.Fx = (float)(double)f[0]; k.Fy = (float)(double)f[1]; } if (h.ContainsKey("s")) { var s = (List<object>)h["s"]; k.Sx = (float)(double)s[0]; k.Sy = (float)(double)s[1]; }
                 if (h.ContainsKey("c")) { var c = (List<object>)h["c"]; k.HasC = true; k.Cx = (float)(double)c[0]; k.Cy = (float)(double)c[1]; var cs = (List<object>)h["cs"]; k.Csx = (float)(double)cs[0]; k.Csy = (float)(double)cs[1]; }
@@ -118,7 +141,9 @@ namespace GameCore
             var tr = victim ? d.Victim : d.Exec; var k = tr.Pose; b = default; if (k.Length == 0) return false;
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1].T) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n.T > a.T ? Sm((t - a.T) / (n.T - a.T)) : 0f;
-            b = new Beat { Off = Mathf.Lerp(a.Off, n.Off, u), Hx = Mathf.Lerp(a.Hx, n.Hx, u), Hy = Mathf.Lerp(a.Hy, n.Hy, u), Lean = Mathf.Lerp(a.Lean, n.Lean, u), Body = a.Body, HideWeapon = a.Hide, Wx = Mathf.Lerp(a.Wx, n.Wx, u), Wy = Mathf.Lerp(a.Wy, n.Wy, u) };
+            b = new Beat { Off = Mathf.Lerp(a.Off, n.Off, u), Hx = Mathf.Lerp(a.Hx, n.Hx, u), Hy = Mathf.Lerp(a.Hy, n.Hy, u), Lean = Mathf.Lerp(a.Lean, n.Lean, u), Body = a.Body, HideWeapon = a.Hide, Wx = Mathf.Lerp(a.Wx, n.Wx, u), Wy = Mathf.Lerp(a.Wy, n.Wy, u),
+                Limbs = tr.Limbs };
+            if (tr.Limbs != null) { b.Lm = new float[tr.Limbs.L.Length * 3]; for (int li = 0; li < b.Lm.Length; li++) b.Lm[li] = Mathf.Lerp(a.Lm != null ? a.Lm[li] : 0f, n.Lm != null ? n.Lm[li] : 0f, u); }
             b.Wx += ShakeSum(tr.Shakes, "wx", t); b.Wy += ShakeSum(tr.Shakes, "wy", t);
             b.Off += ShakeSum(tr.Shakes, "off", t); b.Hx += ShakeSum(tr.Shakes, "hx", t); b.Hy += ShakeSum(tr.Shakes, "hy", t); b.Lean += ShakeSum(tr.Shakes, "lean", t);
             HandEval h;

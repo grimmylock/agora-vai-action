@@ -114,6 +114,7 @@ namespace GameCore
             if (k.f5Key.wasPressedThisFrame) { SaveSystem.Save(); return; }
             if (k.f9Key.wasPressedThisFrame) { SaveSystem.Load(); return; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (k.f3Key.wasPressedThisFrame) { Execution.PlayCustom(Player.Current); return; }   // an animation made in Tools/editor/exec_editor.html, on the nearest human
             if (k.f7Key.wasPressedThisFrame) { Lighting.Toggle(); return; }   // lighting v2 on/off, to compare with the old night overlay
             if (k.f6Key.wasPressedThisFrame) { Ballistics.ShowBoxes = !Ballistics.ShowBoxes; GameLog.Write($"[DEV] hit boxes {(Ballistics.ShowBoxes ? "on" : "off")}"); return; }
             if (k.f8Key.wasPressedThisFrame) { ColorGrade.Off = !ColorGrade.Off; return; }

@@ -48,6 +48,8 @@
     const b = { Off: lerp(a.off, n.off, u) + shakeSum(tr.shake, 'off', t), Hx: lerp(a.hx, n.hx, u) + shakeSum(tr.shake, 'hx', t), Hy: lerp(a.hy, n.hy, u) + shakeSum(tr.shake, 'hy', t), Lean: lerp(a.lean, n.lean, u) + shakeSum(tr.shake, 'lean', t),
       Wx: lerp(a.wx || 0, n.wx || 0, u) + shakeSum(tr.shake, 'wx', t), Wy: lerp(a.wy || 0, n.wy || 0, u) + shakeSum(tr.shake, 'wy', t),
       Body: a.body, HideWeapon: !!a.hide, AbsK: 0, FistX: 0, FistY: 0, SupX: 0, SupY: 0, Sup: false };
+    const ls = tr.limbs || []; b.Limbs = ls;   // parts cut out of the body sprite: each limb's [dx, dy, rot] eased between the keys (a key that does not mention a limb counts 0)
+    b.Lm = ls.map(l => { const g = q => (q.limbs && q.limbs[l.id]) || [0, 0, 0], A = g(a), N = g(n); return [0, 1, 2].map(j => lerp(A[j], N[j], u)); });
     let h;
     if (victim) h = evalHands(tr, t, relX, relY, null);
     else h = evalHands(tr, t, relX, relY, evalHands(def.victim, t, relX, relY, null));

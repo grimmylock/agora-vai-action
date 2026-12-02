@@ -1158,6 +1158,7 @@ namespace GameCore
         public float Lean { get; private set; }
         /// <summary>RT 7e: the player's melee charge (Melee.ChargeOf) - drives the wind-up, the lift and the whip; null for others.</summary>
         public Melee.Charge MeleeCharge;
+        public ExecPose.Beat? ScriptBeat; public bool ScriptLeft;   // 2026-12-02: the scripted pose this frame (null when none) and the side the unit faces: TacticalGridView hands them to UnitParts (head and legs pieces)
         public string BodyPose;                 // Melee 3: the body frame the swing wants (TacticalGridView.DrawUnit swaps it in)
         public string UseKind; public float UseT;   // Use: the item in use (HeldPoseMath.UseKindOf) and how far through (TacticalGridView sets it)
         public bool JawHold; public float JawGrip, JawTwitch;   // Boss 3: holding the eel's jaws open - hands up over the head (TacticalGridView sets it from EelSump)
@@ -1249,6 +1250,7 @@ namespace GameCore
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
+            ScriptBeat = null;                                                                                   // (set again below when a scripted pose plays this frame)
             var clean = unitPos - LifeOff; float spd = 0f;
             if (_lastPos2.HasValue) { float mx = clean.x - _lastPos2.Value.x, my = clean.y - _lastPos2.Value.y, mv = Mathf.Min(Mathf.Sqrt(mx * mx + my * my), 0.5f); float dt = Mathf.Max(Time.deltaTime, 0.0001f); spd = mv / dt; _phase2 += mv * Mathf.PI * 2f / CycleTiles(spd); }
             _lastPos2 = clean; // 2026-11-23 (Yan: the walk and run animations do nothing in Unity): the body is drawn snapped to 1/16 tile (UnitMotionView.Place), so a frame's travel is 0 or one pixel and the raw speed flickers between 0 and 4x the real one; the amplitudes (rounded to whole pixels) then collapsed to nothing. Smoothed over 0.12 s it reads the true tiles per second.
@@ -1399,6 +1401,7 @@ namespace GameCore
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
+            ScriptBeat = scriptBeat; ScriptLeft = f.Left;
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {

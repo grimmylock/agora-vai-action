@@ -17,7 +17,9 @@ namespace GameCore
 {
     public static partial class ExecPose
     {
-        public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; public float Wx, Wy; }   // Wx / Wy (2026-12-02, editor): the weapon's own shift away from the fist, in the unit's facing frame (px)
+        public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; public float Wx, Wy; public LimbSet Limbs; public float[] Lm; public bool HasParts { get { if (Limbs == null || Lm == null) return false; foreach (var v in Lm) if (v != 0f) return true; return false; } } }   // Limbs / Lm (2026-12-02, editor): parts cut out of the body sprite (rectangles of the 16 x 16 cell, each with a joint) and, per limb, its shift (px, y down) and turn (degrees, + = counter-clockwise) about the joint, in the unit's facing frame: UnitParts draws the body in pieces when any is set
+    // Hd* / Lg* (2026-12-02, editor): the head's and the legs' own shift (px, y down) and turn (degrees, + = counter-clockwise) about the neck / the hip, in the unit's facing frame: UnitParts draws the body in three pieces when any is set
+    // Wx / Wy (2026-12-02, editor): the weapon's own shift away from the fist, in the unit's facing frame (px)
         public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealChop = "steal_chop", StealBlunt = "steal_blunt";
         public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind) || Has(kind);
         /// <summary>StealBlade: a knife (a point: stabbed into the chest); StealChop: an axe or hatchet (an edge: chopped into the neck and shoulder); StealBlunt: a club (over the head).</summary>
@@ -218,6 +220,8 @@ namespace GameCore
         /// <summary>2026-12-02 (Yan: "make both bodies movable"): where the VICTIM's body is, in tiles from where he stood when the execution began: along = away from the executor (+) / toward him (-), side = to the right of that line
         /// (y down, as Move). Data only: the built-in tracks never moved him. Execution.Tick carries him there with Rt.SetSlide, so the hitbox and every view follow like any walking body.</summary>
         public static (float along, float side) VictimMove(string kind, float t) => Has(kind) ? DataMoveV(Data(kind), t) : (0f, 0f);
+        /// <summary>The kinds in the data that are not one of the five the game triggers itself: animations made in the editor (see Execution.PlayCustom).</summary>
+        public static List<string> CustomKinds() { var r = new List<string>(); foreach (var k in DataKinds) if (k != Slash && k != Crush && !IsSteal(k)) r.Add(k); return r; }
         public static bool VictimMoves(string kind) => Has(kind) && Data(kind).VFeet.Length > 0;
         public static (float along, float side) Move(string kind, float t)
         {

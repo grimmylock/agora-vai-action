@@ -243,6 +243,7 @@ namespace GameCore
             Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose
             UseOf(Held(_playerMarker), player);
             Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
+            UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
             EelGrip(Held(_playerMarker), player);
             DrawFriends();
             // Batch 123: while someone on the map talks to you, the camera frames you both (above the dialog panel) and a
@@ -310,6 +311,8 @@ namespace GameCore
                 if (sc.ScriptKind != null && sc.ScriptVictim && _held.TryGetValue(mk, out var vh)) { mk.transform.localRotation = Quaternion.Euler(0f, 0f, vh.Lean); _execTilted.Add(mk); }
                 else if (_execTilted.Remove(mk)) mk.transform.localRotation = Quaternion.identity;   // (a slot is reused: put it back the frame it ends)
             }
+
+            for (int pi = 0; pi < _enemyMarkers.Count; pi++) { var pm = _enemyMarkers[pi]; if (_held.TryGetValue(pm, out var ph)) UnitParts.Apply(pm, ph.ScriptBeat, ph.ScriptLeft); else UnitParts.Apply(pm, null, false); }   // 2026-12-02: head and legs pieces (also hides them when a slot is reused)
 
             // Anomalies stay invisible (per AnomalyEngine.RevealAnomaly) until something fails a
             // check stepping onto one — only draw the ones that have actually been revealed.
@@ -758,6 +761,7 @@ namespace GameCore
                 UseOf(Held(m), p);
                 Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
                 Held(m).Show(Execution.ShownWeapon(p, p.EquippedWeapon), p.EquippedArmor, m.transform.position, AimPoint(p, m), up && !down, Away(m), p.Gunslinging ? p.OffhandWeapon : null);
+                UnitParts.Apply(m, Held(m).ScriptBeat, Held(m).ScriptLeft);
                 EelGrip(Held(m), p);
             }
             foreach (var gone in System.Linq.Enumerable.ToList(System.Linq.Enumerable.Where(_friendMarkers.Keys, k => !Player.All.Contains(k))))

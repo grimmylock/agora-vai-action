@@ -1753,7 +1753,7 @@ static class Program {
         foreach (var vic in new[] { false, true }) {
           var (mA, mS) = ExecPose.Move(kind, tt); var (vA, vS) = ExecPose.VictimMove(kind, tt); ExecPose.Sample(kind, vic, tt, out var b, ExecPose.RelX - mA * 16f + vA * 16f, (vS - mS) * 16f);   // (the victim's own path moves the executor's anchors too: Execution.Relate reads the real positions)
           var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: vic ? kvv : kv, script: b);
-          parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)}]");
+          parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)},[{(b.Lm == null ? "" : string.Join(",", b.Lm.Select(v => F(v))))}]]");
         }
         var (mvA, mvS) = ExecPose.Move(kind, tt); var (vmA, vmS) = ExecPose.VictimMove(kind, tt);
         sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"mv\":[{F(mvA)},{F(mvS)}],\"vmv\":[{F(vmA)},{F(vmS)}],\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
@@ -2154,7 +2154,7 @@ static class Program {
         Check(farD > 1.15f && nearD > 0.74f && Math.Abs(Math.Abs(lastY - lastVy) - 0.5f) < 0.15f, $"Execution 1 in the game: he steps back to {farD:0.00} tiles, comes through no closer than {nearD:0.00}, and ends {Math.Abs(lastY - lastVy):0.00} tiles beside him (his row, then 0.5 to the side; the victim rests at a random sub-tile offset)"); }
       { // 2026-12-02 (the editor): a weapon shift on a pose key and a body path for the victim, written into the JSON the way the editor writes them, then played in the simulation
         string FirstReplace(string src, string a, string b) { int i = src.IndexOf(a); return i < 0 ? src : src.Substring(0, i) + b + src.Substring(i + a.Length); }
-        string j0 = ExecPose.ToJson(), j2 = FirstReplace(FirstReplace(j0, "\"embeds\"", "\"vfeet\":{\"keys\":[[0,0,0],[0.5,0.5,0.2],[1.2,0.5,0.2]],\"shake\":[]},\"embeds\""), "\"t\":0,\"off\"", "\"t\":0,\"wx\":3,\"wy\":-2,\"off\"");
+        string j0 = ExecPose.ToJson(), j2 = FirstReplace(FirstReplace(FirstReplace(j0, "\"pose\": [", "\"limbs\":[{\"id\":\"head\",\"rect\":[4,0,8,7],\"pivot\":[8,7]},{\"id\":\"legs\",\"rect\":[3,12,10,4],\"pivot\":[8,12]}],\"pose\": ["), "\"embeds\"", "\"vfeet\":{\"keys\":[[0,0,0],[0.5,0.5,0.2],[1.2,0.5,0.2]],\"shake\":[]},\"embeds\""), "\"t\":0,\"off\"", "\"t\":0,\"wx\":3,\"wy\":-2,\"limbs\":{\"head\":[4,1,10]},\"off\"");
         bool wasLoaded = ExecPose.DataLoaded; ExecPose.UnloadData();
         try {
           Check(!ExecPose.VictimMoves(ExecPose.Slash), "VictimMove: no data, no body path (the built-in tracks never moved him)");
@@ -2165,6 +2165,28 @@ static class Program {
           var lw = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb); var lw0 = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb0);
           Check(Math.Abs(wb.Wx - 3f) < 0.001f && Math.Abs((fw.GunX - fw0.GunX) - 3f) < 0.001f && Math.Abs((fw.GunY - fw0.GunY) + 2f) < 0.001f && Math.Abs(fw.GripX - fw0.GripX) < 0.001f && Math.Abs((lw.GunX - lw0.GunX) + 3f) < 0.001f && Math.Abs(lw.GripY - lw0.GripY) < 0.001f,
             $"Weapon shift (wx, wy): the weapon moves off the fist by it ({fw.GunX - fw0.GunX:0.0}, {fw.GunY - fw0.GunY:0.0}), mirrored for a left-facing unit ({lw.GunX - lw0.GunX:0.0}), the grip and the hands stay");
+          Check(wb.HasParts && wb.Limbs != null && wb.Limbs.L.Length == 2 && wb.Limbs.L[0].Id == "head" && wb.Limbs.L[1].Y == 12 && wb.Lm.Length == 6 && Math.Abs(wb.Lm[0] - 4f) < 0.001f && Math.Abs(wb.Lm[1] - 1f) < 0.001f && Math.Abs(wb.Lm[2] - 10f) < 0.001f && wb.Lm[3] == 0f && wb.Lm[5] == 0f && !default(ExecPose.Beat).HasParts,
+            "Limbs: the definitions and a pose key's limb shift / turn are read into the beat (Beat.HasParts), a limb the key does not mention stays 0, an empty beat has none");
+          { ExecPose.Sample(ExecPose.Slash, false, 0.4f, out var lb); ExecPose.Sample(ExecPose.Slash, false, 0.5f, out var lb2);
+            Check(lb.Lm != null && lb.Lm[0] > 0f && lb.Lm[0] < 4f, $"Limbs: a limb's shift eases between pose keys ({lb.Lm?[0]:0.00} of 4 at 0.4 s, {lb2.Lm?[0]:0.00} at 0.5 s)"); }
+          UnitParts.Apply(null, wb, false); UnitParts.Apply(new UnityEngine.SpriteRenderer(), wb, false);
+          { // the body pieces + the limbs cover the 16 x 16 cell exactly once (no gap, no overlap): the head and legs, a hole in the middle, an edge, touching limbs
+            var sets = new[] { new[] { new[] { 4, 0, 8, 7 }, new[] { 3, 12, 10, 4 } }, new[] { new[] { 5, 5, 6, 6 } }, new[] { new[] { 0, 3, 5, 4 } }, new[] { new[] { 2, 2, 4, 4 }, new[] { 6, 2, 4, 4 }, new[] { 2, 6, 8, 3 } }, new[] { new[] { 0, 0, 16, 16 } }, new int[0][] };
+            bool allOk = true; string why = "";
+            foreach (var st in sets) {
+              var ls = st.Select(r => new ExecPose.Limb { X = r[0], Y = r[1], W = r[2], H = r[3] }).ToArray(); var cover = new int[16, 16];
+              foreach (var r in UnitParts.BodyRects(ls)) for (int yy = r[1]; yy < r[1] + r[3]; yy++) for (int xx = r[0]; xx < r[0] + r[2]; xx++) cover[yy, xx]++;
+              foreach (var l in ls) for (int yy = l.Y; yy < l.Y + l.H; yy++) for (int xx = l.X; xx < l.X + l.W; xx++) cover[yy, xx]++;
+              for (int yy = 0; yy < 16; yy++) for (int xx = 0; xx < 16; xx++) if (cover[yy, xx] != 1) { allOk = false; why = $"set of {st.Length}: pixel {xx},{yy} covered {cover[yy, xx]} times"; }
+            }
+            Check(allOk, "UnitParts.BodyRects: the body pieces and the limbs cover every pixel of the cell exactly once" + (allOk ? "" : " (" + why + ")"));
+            Check(UnitParts.BodyRects(new ExecPose.Limb[0]).Count == 1 && UnitParts.BodyRects(new[] { new ExecPose.Limb { X = 0, Y = 0, W = 16, H = 16 } }).Count == 0, "UnitParts.BodyRects: no limbs = one whole piece, a limb that is the whole cell leaves none"); }
+          { string jc = j0.Replace("\"crush\": {", "\"my_anim\": {"); ExecPose.UnloadData(); ExecPose.LoadData(jc);
+            Check(ExecPose.CustomKinds().Count == 1 && ExecPose.CustomKinds()[0] == "my_anim" && ExecPose.Known("my_anim") && ExecPose.Timing("my_anim").Total > 0.5f, "Custom kinds: a kind in the data that the game does not trigger itself is listed (CustomKinds) and known, with its own timing");
+            Fresh(); var cv = Make(1, true, "Tactical Hatchet"); bool started = Execution.PlayCustom(p); bool act = Execution.Active(p) && Execution.KindOf(p) == "my_anim";
+            for (float tt = 0f; tt < ExecPose.Timing("my_anim").Total + 0.6f; tt += 1f / 60f) Step(1f / 60f);
+            Check(started && act && !cv.IsAlive() && !Execution.Active(p), "Custom kinds: PlayCustom (dev key F3) plays it on the nearest human to the end and he is dead after it");
+            ExecPose.UnloadData(); ExecPose.LoadData(j2); }
           Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var vm = Make(1, true, "Tactical Hatchet"); var (sx0, sy0) = Ballistics.Pos(p); var (vx0, vy0) = Ballistics.Pos(vm); float dirX = vx0 >= sx0 ? 1f : -1f;
           Execution.OnPerfectParry(p, vm); float atX = 0f, atY = 0f; bool slid = false;
           for (float tt = 0f; tt < 1.3f; tt += 1f / 60f) { Step(1f / 60f); if (tt > 1.24f) { var (qx, qy) = Ballistics.Pos(vm); atX = (qx - vx0) * dirX; atY = (qy - vy0) * dirX; } if (Rt.Sliding(vm)) slid = true; }

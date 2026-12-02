@@ -110,8 +110,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(await ev(() => LAY.e.weapon === false), 'and the layer is hidden in the preview'); await page.locator('#laybox button').nth(0).click();
   await page.locator('#laybox button').nth(1).click(); hs = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type)); ok(hs.includes('wpn') && !hs.includes('fist') ? false : true, 'a layer hidden by its eye is not grabbable'); await page.locator('#laybox button').nth(1).click();
   await page.locator('#laybox button').nth(3).click(); hs = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type)); ok(!hs.includes('fist') && hs.includes('rot'), 'locking the hands layer removes the hand handles (' + hs + ')'); await page.locator('#laybox button').nth(3).click();
-  const showHeadOnly = async () => { await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); return ev(() => ['weapon', 'hands', 'head', 'body', 'legs'].map(n => LAY.e[n] !== false)); };
-  ok(same(await showHeadOnly(), [false, false, true, false, false]), 'Alt+click an eye shows only that layer'); await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); ok(same(await ev(() => ['weapon', 'hands', 'head', 'body', 'legs'].map(n => LAY.e[n] !== false)), [true, true, true, true, true]), 'and Alt+click again brings them all back');
+  const showBodyOnly = async () => { await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); return ev(() => ['weapon', 'hands', 'body'].map(n => LAY.e[n] !== false)); };
+  ok(same(await showBodyOnly(), [false, false, true]), 'Alt+click an eye shows only that layer'); await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); ok(same(await ev(() => ['weapon', 'hands', 'body'].map(n => LAY.e[n] !== false)), [true, true, true]), 'and Alt+click again brings them all back');
   await page.locator('.tabs button[data-tab=pose]').click();
   // the Pose tab
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); });
@@ -132,12 +132,49 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.locator('#showside').uncheck(); const L5 = await sz(); ok(!L5.sideShown && L5.w > L4.w, 'the side panel can be hidden to give the picture the room'); await page.locator('#showside').check();
   await ev(() => { localStorage.removeItem('agora_exec_editor_view_v1'); });
 
+
+  // 9c. limbs: the cut tool, limb handles, sliders, layers, deleting; animations: New (blank), Duplicate, Delete
+  await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); });
+  await page.locator('.tabs button[data-tab=limbs]').click(); await page.locator('#limbbox button', { hasText: 'Cut sprite' }).first().click();
+  ok(await page.locator('#cutter').isVisible(), 'Cut sprite opens the pixel dialog');
+  const cc = await page.locator('#cutc').boundingBox(), kk = cc.width / 384, cpt = (x, y) => [cc.x + x * 24 * kk, cc.y + y * 24 * kk];
+  let [cx0, cy0] = cpt(4.5, 0.5), [cx1, cy1] = cpt(11.5, 6.5); await page.mouse.move(cx0, cy0); await page.mouse.down(); await page.mouse.move(cx1, cy1, { steps: 5 }); await page.mouse.up();
+  ok(same(await ev(() => cutS.rect), [4, 0, 8, 7]), 'dragging over pixels selects that rectangle (' + JSON.stringify(await ev(() => cutS.rect)) + ')');
+  const [jx, jy] = cpt(8, 7); await page.keyboard.down('Shift'); await page.mouse.click(jx, jy); await page.keyboard.up('Shift'); ok(same(await ev(() => cutS.pivot), [8, 7]), 'Shift+click sets the joint');
+  await page.locator('#cutname').fill('Head'); await page.locator('#cutadd').click(); d = await D(); const hl = d.kinds.slash.exec.limbs;
+  ok(hl && hl.length === 1 && hl[0].id === 'head' && same(hl[0].rect, [4, 0, 8, 7]) && same(hl[0].pivot, [8, 7]), 'Add limb puts it in the executor\'s track (' + JSON.stringify(hl) + ')');
+  await page.locator('#cutclose').click(); ok(!(await page.locator('#cutter').isVisible()), 'and Close shuts the dialog');
+  let lh = await handle('lmove', 'e'), lr = await handle('lrot', 'e'); ok(lh && lr, 'the limb has a move handle and a turn handle on the picture');
+  const gl = await drag('lmove', 'e', 12, -8); const lh1 = await handle('lmove', 'e'); d = await D(); let lk = d.kinds.slash.exec.pose.find(p => Math.abs(p.t - 0.9) < 0.01);
+  ok(lk && lk.limbs && lk.limbs.head && (lk.limbs.head[0] || lk.limbs.head[1]), 'dragging the limb handle sets its shift on a pose key at the playhead (' + JSON.stringify(lk && lk.limbs) + ')');
+  ok(Math.hypot(lh1.x - (lh.x + 12 / gl.k), lh1.y - (lh.y - 8 / gl.k)) < 4, 'the limb follows the mouse (off by ' + Math.hypot(lh1.x - (lh.x + 12 / gl.k), lh1.y - (lh.y - 8 / gl.k)).toFixed(2) + ')');
+  await drag('lrot', 'e', -25, 6); d = await D(); lk = d.kinds.slash.exec.pose.find(p => Math.abs(p.t - 0.9) < 0.01); ok(lk.limbs.head[2] !== 0, 'the turn handle sets its rotation about the joint (' + lk.limbs.head[2] + ')');
+  await page.locator('#limbbox .sl input[type=range]').nth(1).evaluate(el => { el.value = 3; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }); d = await D(); lk = d.kinds.slash.exec.pose.find(p => Math.abs(p.t - 0.9) < 0.01); ok(lk.limbs.head[1] === 3, 'the limb sliders edit the same key');
+  await ev(() => window.__exec.seek(0.3)); ok(await ev(() => { const be = ExecEval.sample(window.__exec.data.kinds.slash, false, 0.3, 13.6, 0); return be.Lm.length === 1 && be.Lm[0].every(Number.isFinite); }), 'the evaluator eases the limb between keys');
+  await ev(() => window.__exec.seek(0.9)); await page.locator('.tabs button[data-tab=layers]').click(); ok(await page.locator('#laybox span', { hasText: 'Limb: head' }).count() === 1, 'the Layers tab lists the limb');
+  await page.locator('#laybox button').nth(6).click(); const hs2 = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type)); ok(!hs2.includes('lmove') && await ev(() => LAY.e.l_head === false), 'hiding the limb layer hides its handles'); await page.locator('#laybox button').nth(6).click();
+  await page.locator('.tabs button[data-tab=limbs]').click();
+  await page.locator('#limbbox button', { hasText: 'delete' }).first().click(); d = await D(); ok(!d.kinds.slash.exec.limbs && !d.kinds.slash.exec.pose.some(p => p.limbs), 'deleting a limb removes its definition and its key values');
+  for (let i = 0; i < 8; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes every limb edit back to the original data');
+  // new blank / duplicate / delete
+  page.once('dialog', dlg => dlg.accept('Test anim')); await page.locator('#knew').click(); d = await D(); const nk = d.kinds.test_anim;
+  ok(nk && nk.exec.pose.length === 2 && nk.victim.pose.length === 2 && nk.timing.total === 1.8 && !('limbs' in nk.exec) && await ev(() => window.__exec.state.kind === 'test_anim'), 'New makes a blank animation (two still poses a side) and opens it');
+  await ev(() => window.__exec.seek(0.9)); await drag('fist', 'e', 20, -10); d = await D(); ok(d.kinds.test_anim.exec.hands.length >= 1, 'the blank animation can be edited with the same handles');
+  page.once('dialog', dlg => dlg.accept('Test anim copy')); await page.locator('#kdup').click(); d = await D(); ok(d.kinds.test_anim_copy && same(d.kinds.test_anim_copy.exec.hands, d.kinds.test_anim.exec.hands) && d.kinds.test_anim_copy.label === 'Test anim copy', 'Duplicate copies the animation under a new name');
+  page.once('dialog', dlg => dlg.accept()); await page.locator('#kdel').click(); d = await D(); ok(!d.kinds.test_anim_copy && !!d.kinds.test_anim, 'Delete removes one you made');
+  await ev(() => window.__exec.setKind('slash')); await page.locator('#kdel').click(); d = await D(); ok(!!d.kinds.slash, 'and refuses one of the five the game triggers itself');
+  for (let i = 0; i < 6; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the animations back too');
+  await ev(() => window.__exec.setKind('slash'));
+
   // 10. a stack of edits, then Save: the file is what the game will read
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); }); await drag('fist', 'v', 30, -20); await ev(() => window.__exec.seek(0.3)); await drag('rot', 'e', 25, 25); await ev(() => window.__exec.seek(0.62)); await drag('feet', 'e', 30, 0);
   await ev(() => { window.__exec.seek(0.3); }); await drag('wpn', 'e', 20, 8); await ev(() => { window.__exec.seek(0.9); }); await drag('vbody', 'v', 30, 10);
+  await page.locator('.tabs button[data-tab=limbs]').click(); await page.locator('#limbbox button', { hasText: '+ Head' }).first().click(); await page.locator('#limbbox button', { hasText: '+ Legs' }).first().click(); await ev(() => { window.__exec.seek(0.9); }); await drag('lrot', 'e', -20, 5); await drag('lmove', 'v', 0, 0);
+  await page.locator('#limbbox button', { hasText: '+ Head' }).nth(1).click(); await ev(() => { window.__exec.seek(0.5); }); await drag('lrot', 'v', 18, 4);
+  page.once('dialog', dlg => dlg.accept('My anim')); await page.locator('#knew').click(); await ev(() => { window.__exec.seek(0.9); }); await drag('fist', 'e', 20, -10);
   await ev(() => { window.__exec.setKind('crush'); window.__exec.seek(0.2); }); await drag('fist', 'e', 20, -10);
   const saved = await ev(async () => { let written = ''; window.showSaveFilePicker = async () => ({ name: 'executions.json', createWritable: async () => ({ write: async x => { written += x; }, close: async () => { } }) }); await window.__exec.saveFile(); window.__written = written; return written; }); fs.writeFileSync(path.join(out, 'edited_executions.json'), saved);
-  ok(saved.length > 1000 && saved === await ev(() => window.__lastSave), 'Save writes through the file picker handle'); ok(!(await ev(() => window.__exec.dirty())), 'after Save the page is clean'); const parsed = JSON.parse(saved); ok(Object.keys(parsed.kinds).length === 5 && !same(parsed, orig), 'the saved file has all five kinds and holds the edits');
+  ok(saved.length > 1000 && saved === await ev(() => window.__lastSave), 'Save writes through the file picker handle'); ok(!(await ev(() => window.__exec.dirty())), 'after Save the page is clean'); const parsed = JSON.parse(saved); ok(Object.keys(parsed.kinds).length === 6 && !!parsed.kinds.my_anim && parsed.kinds.slash.exec.limbs.length === 2 && !same(parsed, orig), 'the saved file has all five kinds and holds the edits');
   await page.waitForTimeout(700);
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); }); await page.locator('#stage').screenshot({ path: path.join(out, 'editor_stage.png') }); await page.screenshot({ path: path.join(out, 'editor_page.png') });
 
