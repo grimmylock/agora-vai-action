@@ -234,7 +234,7 @@ namespace GameCore
 
         /// <summary>Trace one round from (x0, y0) along the unit direction (dx, dy) for up to `range` tiles at height h.
         /// The first body, wall or blocking cover on the way ends it.</summary>
-        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f)
+        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f, float behind = 0.05f)
         {
             var hit = new Hit();
             // the nearest body the line passes close enough to, at this height
@@ -246,7 +246,7 @@ namespace GameCore
                 var (ux, uy) = Pos(u);
                 float rx = ux - x0, ry = uy - y0;
                 float t = rx * dx + ry * dy;                 // along the line
-                if (t <= 0.05f || t > range || t >= bestT) continue;
+                if (t <= behind || t > range + 0.0001f || t >= bestT) continue;      // 2026-12-02 (Yan: "the bullets just fly through his sprite"): `behind` was always 0.05, so a round flying frame by frame tunnelled through any body whose centre fell within 0.05 tile of the end of a frame's step (it was skipped at the end of one step and again at the start of the next): about 8 % of rounds at 60 fps, 18 % of a shotgun's pellets at 144 fps, ALL of them when the range happened to be a whole number of steps. A round already in flight now takes a body right up to its start (Gunplay.Fly passes a tiny negative)
                 float side = rx * dy - ry * dx;              // signed distance off the line (+ = the round passes on its right)
                 if (HumanSuit(u) is string suit)                                                // 2026-11-23: a human: hit on the outline of his suit in the pose he is in; head, torso, arm, legs as before
                 {

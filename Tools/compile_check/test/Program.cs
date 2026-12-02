@@ -69,6 +69,8 @@ static class Program {
     if (args.Length > 1 && args[0] == "spoolmoves") { VisorMoves(args[1], true); return 0; }
     if (args.Length > 0 && args[0] == "movelist") { MoveList(); return 0; }
     if (args.Length > 0 && args[0] == "mhtrace") { MhTrace(args.Length > 1 ? args[1] : "Mother Hollow", args.Length > 2 ? float.Parse(args[2]) : 90f); return 0; }
+    if (args.Length > 0 && args[0] == "aimerr") { AimErr(); return 0; }
+    if (args.Length > 0 && args[0] == "pelletscan") { PelletScan(args.Length > 1 ? args[1] : "BlightBrute"); return 0; }
     if (args.Length > 0 && args[0] == "brutehits") { BruteHits(args.Length > 1 ? args[1] : "BlightBrute", args.Length > 2 ? args[2] : "shotgun"); return 0; }
     if (args.Length > 1 && args[0] == "bloodfight") { BloodFight(args[1], args.Length > 2 ? args[2] : "human", args.Length > 3 ? args[3] : "right", args.Length > 4 && args[4] == "behind", args.Length > 5 ? args[5] : "assault:VK74"); return 0; }
     if (args.Length > 1 && args[0] == "bloodslice") { BloodSlice(args[1]); return 0; }
@@ -1941,6 +1943,15 @@ static class Program {
       var mdb = MutantDatabase.Tiers["tier4"]["BlightBrute"]; var br = EncounterGeneration.CreateMutantFromDb(mdb, px + 5, py + 3); Rt.SetOffset(br, 0f, 0f); EncounterState.Enemies.Add(br); var (bx, by) = Ballistics.Pos(br);
       ICombatant FireB(ICombatant who, float depth, float h) => Ballistics.Trace(who, bx - 4f, by + depth, 1f, 0f, 9f, h, new ICombatant[] { br }).Unit;
       Check(FireB(p, 0.8f, 1.3f) == br, "Screen hit: and on the Blight Brute: a pellet 0.8 tile off his footing at the height of his back crosses his drawn body and hits");
+      // tunnelling (Yan: "the bullets just fly through his sprite"): rounds that fly frame by frame must not skip a body whose centre falls on the end of a step; the Sever-34's 40 tiles/s at 60 fps is 2/3 tile a step, exactly nine steps to a body 6.0 tiles away
+      { EncounterState.Enemies.Clear(); var tb = EncounterGeneration.CreateMutantFromDb(mdb, px + 6, py); Rt.SetOffset(tb, 0f, 0f); EncounterState.Enemies.Add(tb); tb.Hp = tb.MaxHp = 100000000; ICombatant tgt = tb; int ended = 0, onHim2 = 0;
+        Gunplay.Probe = (sh, w, ht) => { ended++; if (ht.Unit == tgt) onHim2++; };
+        var gun = p.MakeWeapon("shotgun", "Sever34"); p.EquippedWeapon = gun; var (tbx, tby) = Ballistics.Pos(tb); var (sx1, sy1) = Ballistics.Pos(p);
+        foreach (int fps in new[] { 60, 90, 144, 240, 360 }) { ended = 0; onHim2 = 0; Gunplay.Flying.Clear();
+          for (int v = 0; v < 6; v++) Gunplay.Shoot(p, gun, 1f, (tby - sy1) / Math.Max(0.01f, tbx - sx1), 0.8f, 0f, false);
+          for (int f2 = 0; f2 < fps; f2++) Gunplay.Fly(1f / fps);
+          Check(ended >= 30 && onHim2 >= ended - 1, $"Screen hit: at {fps} fps a Sever-34's pellets do not tunnel through a body 6.0 tiles away ({onHim2} of {ended} hit)"); }
+        Gunplay.Probe = null; Gunplay.Flying.Clear(); }
     } finally { Rt.On = false; EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   // 2026-12-02: physical blood (Blood.cs)
@@ -2084,8 +2095,48 @@ static class Program {
     System.IO.File.WriteAllText(outPath, $"{{\"who\":\"{who}\",\"dir\":\"{dirName}\",\"spot\":[{sx},{sy}],\"npc\":[{nx0},{ny0}],\"parmor\":{aIdx(p)},\"earmor\":{aIdx(e)},\"gun\":\"{gkey}\",\"gunname\":\"{gun.Db.Name}\",\"egun\":\"{e.EquippedWeapon?.Db?.Name ?? ""}\",\"frames\":[{string.Join(",", frames)}]}}");
     Console.WriteLine($"bloodfight ({who}) -> {outPath}: {frames.Count} frames, {hits} hits, {bleds} drew blood, enemy at {e.Hp}/{e.MaxHp}");
   }
+  // 2026-12-02: the real aim error of a player's volley: the sideways angle of every pellet off the line to a still target 6 tiles east, by gun, aiming for 0.35 s then firing once (mean and spread in degrees, share of pellets inside 0.5 tile at the target)
+  static void AimErr() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Random.InitState(4);
+    foreach (var (cat, key) in new[] { ("shotgun", "Sever34"), ("shotgun", "Obrez66"), ("assault", "VKS74U"), ("sidearm", "SteppeEagle") }) {
+      var gun = p.MakeWeapon(cat, key); p.EquippedWeapon = gun; var errs = new List<float>(); var ups = new List<float>(); int first = 0;
+      for (int v = 0; v < 120; v++) {
+        EncounterState.Enemies.Clear(); Gunplay.Flying.Clear(); Gunplay.Reset(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Rt.Reset(); Rt.On = true;
+        var m = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier4"]["BlightBrute"], px + 6, py); Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); m.Hp = m.MaxHp = 100000000; var (bx, by) = Ballistics.Pos(m);
+        for (int k = 0; k < 40; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+          gun.CurrentMagazine = gun.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax; var inp = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * 1.94f), Aim = true, Fire = k > 20, FireDown = k == 21 }; Rt.PlayerTick(p, inp);
+          if (k == 21) { first++; foreach (var r in Gunplay.Flying) { errs.Add(UnityEngine.Mathf.Atan2(r.Dy, r.Dx) * 57.2958f); ups.Add(r.Up); } break; } }
+      }
+      float mean = errs.Average(), sd = (float)Math.Sqrt(errs.Average(e => (e - mean) * (e - mean))); int inside = errs.Count(e => Math.Abs(Math.Tan(e / 57.2958f) * 6f) < 0.5);
+      Console.WriteLine($"{gun.Db.Name,-18} {errs.Count} pellets: sideways mean {mean:+0.00;-0.00} deg, spread (sd) {sd:0.00} deg = {Math.Tan(sd / 57.2958f) * 6f:0.00} tiles at 6; inside 0.5 tile: {100 * inside / errs.Count}%");
+    }
+    Rt.On = false; EncounterState.Enemies.Clear();
+  }
+  // 2026-12-02: the share of a gun's rounds that end on a still mutant 6 tiles east, by how far off the middle (in tiles of depth) the round's LINE is aimed, no player spread: the hit shape and the gun's own pellet pattern, nothing else
+  static void PelletScan(string mutantKey) {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    MutantDef db = null; foreach (var t in MutantDatabase.Tiers.Values) if (t.TryGetValue(mutantKey, out var d)) db = d;
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Random.InitState(9);
+    for (int y = py - 12; y <= py + 12; y++) for (int x = px - 12; x <= px + 12; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type != TileType.Solid) TerrainMap.SetTileType(x, y, TileType.Empty); }
+    EncounterState.Enemies.Clear(); var m = EncounterGeneration.CreateMutantFromDb(db, px + 6, py); m.IsAggroed = true; EncounterState.Enemies.Add(m); Rt.SetOffset(m, 0f, float.Parse(Environment.GetEnvironmentVariable("BRUTE_OFFY") ?? "0", System.Globalization.CultureInfo.InvariantCulture)); m.Hp = m.MaxHp = 100000000; ICombatant target = m;
+    int tot = 0, hit = 0; Gunplay.Probe = (sh, w, ht) => { tot++; if (ht.Unit == target) hit++; };
+    var (bx, by) = Ballistics.Pos(m); var (sx0, sy0) = Ballistics.Pos(p); float top = Ballistics.MutantHeight(m);
+    foreach (var (cat, key) in new[] { ("shotgun", "Sever34"), ("shotgun", "Obrez66"), ("assault", "VKS74U") }) {
+      var gun = p.MakeWeapon(cat, key); var hd = Gunplay.For(gun); Console.WriteLine($"{gun.Db.Name} (choke {hd.Choke:0.0}, {hd.Pellets} pellets): share ending on {db.Name} by depth offset of the aimed line, crosshair height {0.45f * top:0.00} tiles");
+      var row = new System.Text.StringBuilder("   ");
+      for (float off = -1.2f; off <= 1.21f; off += 0.2f) {
+        tot = 0; hit = 0;
+        for (int v = 0; v < 150; v++) { float dx = bx - sx0, dy = (by + off) - sy0, l = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); Gunplay.Shoot(p, gun, dx / l, dy / l, 0.45f * top / Ballistics.BodyTiles, 0f, false); Gunplay.LandAll(); }
+        row.Append($"{off:+0.0;-0.0} {(tot > 0 ? 100 * hit / tot : -1),3}%  ");
+      }
+      Console.WriteLine(row);
+    }
+    Gunplay.Probe = null; Rt.On = false; EncounterState.Enemies.Clear();
+  }
   // 2026-12-02 (Yan: "my shots going through him almost 50% of the time, using a shotgun, the bullets just fly through his sprite"): the real Rt.PlayerTick / Gunplay / Ballistics against a still mutant: the crosshair on the middle of his sprite,
   // volleys from 8 directions at 3 ranges, every round's end counted (Gunplay.Probe): the share that ends on him, by direction and range
+  static float BruteFps => float.Parse(Environment.GetEnvironmentVariable("FPS") ?? "60", System.Globalization.CultureInfo.InvariantCulture);
   static void BruteHits(string mutantKey, string cat) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     MutantDef db = null; foreach (var t in MutantDatabase.Tiers.Values) if (t.TryGetValue(mutantKey, out var d)) db = d;
@@ -2105,9 +2156,9 @@ static class Program {
           EncounterState.Enemies.Clear(); Blood.Reset(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f);
           var m = EncounterGeneration.CreateMutantFromDb(db, px + ddx * dist, py + ddy * dist); m.IsAggroed = true; EncounterState.Enemies.Add(m); Rt.SetOffset(m, 0f, 0f); target = m; m.Hp = m.MaxHp = 10000000;
           var (bx, by) = Ballistics.Pos(m); float top = Ballistics.MutantHeight(m); total = 0; onHim = 0;
-          for (int k = 0; k < 40 && total == 0; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+          for (int k = 0; k < 40 && total == 0; k++) { float dt = 1f / BruteFps; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
             gun.CurrentMagazine = gun.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax; var inp = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * top), Aim = true, Fire = k > 20, FireDown = k == 21 }; Rt.PlayerTick(p, inp); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); p.Hp = p.MaxHp; }
-          for (int k = 0; k < 120; k++) { UnityEngine.Time.time += 1f / 60f; Rt.WorldTick(p); Rt.Glide(1f / 60f); CombatFx.Pending.Clear(); }
+          for (int k = 0; k < 120; k++) { UnityEngine.Time.time += 1f / BruteFps; Rt.WorldTick(p); Rt.Glide(1f / BruteFps); CombatFx.Pending.Clear(); }
           tot += total; hit += onHim; shotsFired++; }
         row.Append($"{nm} {(tot > 0 ? 100 * hit / tot : -1)}%  "); }
       Console.WriteLine(row); }
@@ -2119,9 +2170,9 @@ static class Program {
             EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f);
             var m = EncounterGeneration.CreateMutantFromDb(db, px + ddx * 5, py + ddy * 5); m.IsAggroed = true; EncounterState.Enemies.Add(m); Rt.SetOffset(m, 0f, 0f); target = m; m.Hp = m.MaxHp = 10000000;
             var (bx, by) = Ballistics.Pos(m); float top = Ballistics.MutantHeight(m); total = 0; onHim = 0;
-            for (int k = 0; k < 40 && total == 0; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+            for (int k = 0; k < 40 && total == 0; k++) { float dt = 1f / BruteFps; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
               gun.CurrentMagazine = gun.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax; var inp = new Rt.Input { Mouse = (bx + ox, by + 0.44f - kk * top), Aim = true, Fire = k > 20, FireDown = k == 21 }; Rt.PlayerTick(p, inp); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); p.Hp = p.MaxHp; }
-            for (int k = 0; k < 120; k++) { UnityEngine.Time.time += 1f / 60f; Rt.WorldTick(p); Rt.Glide(1f / 60f); CombatFx.Pending.Clear(); }
+            for (int k = 0; k < 120; k++) { UnityEngine.Time.time += 1f / BruteFps; Rt.WorldTick(p); Rt.Glide(1f / BruteFps); CombatFx.Pending.Clear(); }
             tot2 += total; hit2 += onHim; }
           row2.Append($"{nm} {(tot2 > 0 ? 100 * hit2 / tot2 : -1)}%  "); }
         Console.WriteLine(row2); }
@@ -2130,17 +2181,22 @@ static class Program {
     if (Environment.GetEnvironmentVariable("BRUTE_MOVE") != null) {
       foreach (var kv2 in new[] { ("Sever34", "shotgun"), ("Obrez66", "shotgun"), ("VKS74U", "assault") }) {
         var gk = p.MakeWeapon(kv2.Item2, kv2.Item1); p.EquippedWeapon = gk; var hdk = Gunplay.For(gk);
-        Console.WriteLine($"  {gk.Db.Name}: round speed {hdk.Speed:0.0} tiles/s, reach {hdk.Reach:0.0}, pellets {hdk.Pellets}, choke {hdk.Choke:0.0} deg");
+        Console.WriteLine($"  {gk.Db.Name}: round speed {hdk.Speed:0.0} tiles/s, reach {hdk.Reach:0.0}, pellets {hdk.Pellets}, choke {hdk.Choke:0.0} deg"); Console.WriteLine($"    steady {hdk.Steady} hip {hdk.Hip} steadyTime {hdk.SteadyTime} kick {hdk.Kick} recover {hdk.Recover} rpm {hdk.Rpm} move {hdk.Move} auto {hdk.Auto} pierce {Gunplay.PierceOf(gk).targets}/{Gunplay.PierceOf(gk).mul} playerSpread {Gunplay.PlayerSpread} maxBloom {Gunplay.PlayerMaxBloom} vert {Gunplay.PlayerVertical}");
         foreach (float mv in new[] { 0f, 2f, 4f }) { var row3 = new System.Text.StringBuilder($"    he moves across the line of fire at {mv:0} tiles/s, 6 tiles off: ");
           foreach (var (ddx, ddy, nm) in dirs.Take(4)) { int tot3 = 0, hit3 = 0;
             for (int v = 0; v < 20; v++) {
               EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f);
               var m = EncounterGeneration.CreateMutantFromDb(db, px + ddx * 6, py + ddy * 6); m.IsAggroed = true; EncounterState.Enemies.Add(m); Rt.SetOffset(m, 0f, 0f); target = m; m.Hp = m.MaxHp = 10000000;
               float ux0 = px + ddx * 6 + 0.5f, uy0 = py + ddy * 6 + 0.5f, top = Ballistics.MutantHeight(m); total = 0; onHim = 0; float moved = 0f; float perpX = -ddy, perpY = ddx;
-              for (int k = 0; k < 160; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+              for (int k = 0; k < 160; k++) { float dt = 1f / BruteFps; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
                 if (k > 20) moved += mv * dt; Rt.SetOffset(m, perpX * moved, perpY * moved);                                  // (he slides across, as a glide does)
                 var (bx, by) = Ballistics.Pos(m); gk.CurrentMagazine = gk.MagCapacity; Rt.Of(p).Focus = Rt.FocusMax;
-                var inp = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * top), Aim = true, Fire = k > 20 && k < 30, FireDown = k == 21 }; Rt.PlayerTick(p, inp); if (k == 21 && Environment.GetEnvironmentVariable("BRUTE_DBG3") != null && v < 3 && nm == "east") Console.WriteLine($"      {gk.Db.Name} v{v}: round heights {string.Join(" ", Gunplay.Flying.Select(r => r.H.ToString("0.00")))} dirs {string.Join(" ", Gunplay.Flying.Select(r => (System.Math.Atan2(r.Dy, r.Dx) * 57.3f).ToString("0.0")))} mouse y {inp.Mouse.Value.y:0.00} brute y {by:0.00} top {top:0.00} steady {Gunplay.AimOf(p).Steady:0.00} bloom {Gunplay.AimOf(p).Bloom:0.0}"); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); p.Hp = p.MaxHp; }
+                var inp = new Rt.Input { Mouse = (bx, by + 0.44f - 0.45f * top), Aim = true, Fire = k > 20 && k < 30, FireDown = k == 21 }; Rt.PlayerTick(p, inp);
+                if (Environment.GetEnvironmentVariable("BRUTE_DBG5") != null && nm == "east" && mv == 2f && v < 6 && k >= 21 && k <= 36) { var before = Gunplay.Flying.Select(r => (r, r.X, r.Y, r.H, r.Up, r.Gone)).ToList(); var (b0x, b0y) = Ballistics.Pos(m); int tb = total, hb = onHim; Rt.WorldTick(p); Rt.Glide(dt);
+                  foreach (var (r, x0r, y0r, hr, upr, gone) in before) { bool alive = Gunplay.Flying.Contains(r); float dyc = y0r - b0y; if (!alive || (x0r < b0x && r.X >= b0x - 0.01f) || x0r < b0x + 0.7f && x0r > b0x - 0.7f) Console.WriteLine($"      {gk.Db.Name} v{v} k{k} round x {x0r:0.00}->{(alive ? r.X.ToString("0.00") : "gone")} y {y0r:0.00} (brute {b0x:0.00},{b0y:0.00}; dy {dyc:+0.00;-0.00}) h {hr + upr * gone:0.00} {(alive ? "" : (onHim > hb ? "HIT" : "ended elsewhere"))}"); }
+                  CombatFx.Pending.Clear(); p.Hp = p.MaxHp; continue; }
+              if (Environment.GetEnvironmentVariable("BRUTE_DBG4") != null && v == 0 && nm == "east" && mv == 2f && k >= 20 && k <= 30) { var r0 = Gunplay.Flying.FirstOrDefault(); Console.WriteLine($"      {gk.Db.Name} k{k}: brute at ({Ballistics.Pos(m).x:0.00},{Ballistics.Pos(m).y:0.00}) off ({Rt.Offset(m).x:0.00},{Rt.Offset(m).y:0.00}) mouse ({inp.Mouse.Value.x:0.00},{inp.Mouse.Value.y:0.00}) flying {Gunplay.Flying.Count} first round at {(r0 != null ? r0.X.ToString("0.00") + "," + r0.Y.ToString("0.00") + " dir " + r0.Dx.ToString("0.00") + "," + r0.Dy.ToString("0.00") : "-")}"); }
+              if (k == 21 && Environment.GetEnvironmentVariable("BRUTE_DBG3") != null && v < 3 && nm == "east") Console.WriteLine($"      {gk.Db.Name} v{v}: round heights {string.Join(" ", Gunplay.Flying.Select(r => r.H.ToString("0.00")))} dirs {string.Join(" ", Gunplay.Flying.Select(r => (System.Math.Atan2(r.Dy, r.Dx) * 57.3f).ToString("0.0")))} mouse y {inp.Mouse.Value.y:0.00} brute y {by:0.00} top {top:0.00} steady {Gunplay.AimOf(p).Steady:0.00} bloom {Gunplay.AimOf(p).Bloom:0.0}"); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); p.Hp = p.MaxHp; }
               tot3 += total; hit3 += onHim; if (Environment.GetEnvironmentVariable("BRUTE_DBG") != null && nm == "east" && v < 4) Console.WriteLine($"      volley {v}: {total} rounds, {onHim} on him, he had moved {moved:0.00}, gun {gk.Db.Name}"); }
             row3.Append($"{nm} {(tot3 > 0 ? 100 * hit3 / tot3 : -1)}%  "); }
           Console.WriteLine(row3); } }
