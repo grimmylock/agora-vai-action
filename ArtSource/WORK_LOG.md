@@ -7792,3 +7792,9 @@ Yan: "You can use credits, do one death animation for each." Cost said first: 1 
 - Source frames `ArtSource/mutants_anim/death_pl/<key>_<0..8>.png` (0 = the stand sprite); `ArtSource/export_mutant_deaths_pl.py` writes frames 1-8 as `anim/<key>_death.bytes` at the stand sprite's size (replacing the rotation strips of 9ix; `make_mutant_deaths.py` stays as a fallback).
 - `MutantDeath.Ms` now 7 x 80 ms + a 500 ms held last cell. Harness: ALL CHECKS PASSED.
 - Notes: the Brute's last cell is not fully flat (kneels/slumps forward), the Ward Wretch is the clearest topple. NOT run in Unity (alignment, flip toward the last facing, tint on the corpse).
+
+## Batch 9iz - review of the Pixel Lab death clips (2026-12-02)
+Yan: the four dogs "look like they're lying down to sleep" (keep the clips, "we'll use them for something"), the Blight Brute is unusable (scrap), the Ward Crawler and Hulk "lie down to sleep instead of DYING", the Ward Wretch might be usable; "analyze what went wrong before trying again".
+- Causes: a prompt with no death cues (hit reaction, slack sprawled limbs, flop onto side/back); `animate_image` keeps the silhouette so a standing side view ends as a belly-down crouch; too little motion at 8 frames (Brute); no end pose pinned (`last_frame_url`); all eight generated before the first was reviewed.
+- Plan, not run: pin the rotation strips' dead pose as the last frame, hit-first prompts, 12-16 frames, one test before the rest.
+- Game now: the rotation strips (9ix) are back for the seven; the Wretch keeps its Pixel Lab clip. The seven Pixel Lab strips are kept in `ArtSource/mutants_anim/death_pl_kept/` (`*_death_pl.png`, 8 cells). No credits spent here. Not run in Unity.
