@@ -5,6 +5,7 @@
 //   "own"  - (x, y) in the unit's own cell.
 //   "cell" - (x, y) in the OTHER unit's cell as the executor sees it (x grows toward and past the victim): own = (relX + x, relY + y). Only meaningful for the executor.
 //   "hand" - an OFFSET from the other unit's fist (for the fist) / support hand (for the support) in the executor's cell. Only for the executor, the victim's hands must be "own".
+// A pose key may carry wx / wy (the weapon's shift from the fist, px, in the unit's facing frame). A kind may carry vfeet {keys:[[t, along, side]...], shake} (the victim's body path in tiles, see ExecPose.VictimMove).
 // A hand key's k is how much of the pose's own fist/support the absolute position replaces (0 = none, 1 = all); between keys everything eases with a smoothstep, and a key's c/cs (optional) bend the way into
 // that key through a control point (a quadratic Bezier): the arc of an overhead blow.
 using System.Collections.Generic;
@@ -16,14 +17,14 @@ namespace GameCore
 {
     public static partial class ExecPose
     {
-        public class PKey { public float T, Off, Hx, Hy, Lean; public string Body; public bool Hide; }
+        public class PKey { public float T, Off, Hx, Hy, Lean, Wx, Wy; public string Body; public bool Hide; }
         public class HKey { public float T, K; public string Anchor = "own"; public float Fx, Fy, Sx, Sy; public bool Sup, HasC; public float Cx, Cy, Csx, Csy; }
         public class Shake { public string Ch, Shape = "sin"; public float From, To, Amp, Freq, Phase, In, Out; }
         public class ETrack { public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
             public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves;
-            public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
+            public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
         }
 
         /// <summary>Set false to read the built-in tracks even when the data is loaded (the tests compare the two).</summary>
@@ -52,6 +53,7 @@ namespace GameCore
                 var tm = (Dictionary<string, object>)o["timing"]; d.Timing = (F(tm, "cut"), F(tm, "death"), F(tm, "total")); d.Contact = tm.ContainsKey("contact") ? F(tm, "contact") : -1f;
                 d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
                 var feet = (Dictionary<string, object>)o["feet"]; d.Feet = Rows((List<object>)feet["keys"]); d.FeetShakes = Shakes(feet);
+                if (o.ContainsKey("vfeet")) { var vf = (Dictionary<string, object>)o["vfeet"]; d.VFeet = Rows((List<object>)vf["keys"]); d.VFeetShakes = Shakes(vf); }   // the victim's own body path (optional)
                 d.Exec = ReadTrack((Dictionary<string, object>)o["exec"]); d.Victim = ReadTrack((Dictionary<string, object>)o["victim"]);
                 defs[kv.Key] = d;
             }
@@ -70,7 +72,7 @@ namespace GameCore
         static ETrack ReadTrack(Dictionary<string, object> o)
         {
             var t = new ETrack(); var pl = (List<object>)o["pose"]; t.Pose = new PKey[pl.Count];
-            for (int i = 0; i < pl.Count; i++) { var p = (Dictionary<string, object>)pl[i]; t.Pose[i] = new PKey { T = F(p, "t"), Off = F(p, "off"), Hx = F(p, "hx"), Hy = F(p, "hy"), Lean = F(p, "lean"), Body = S(p, "body"), Hide = B(p, "hide") }; }
+            for (int i = 0; i < pl.Count; i++) { var p = (Dictionary<string, object>)pl[i]; t.Pose[i] = new PKey { T = F(p, "t"), Off = F(p, "off"), Hx = F(p, "hx"), Hy = F(p, "hy"), Lean = F(p, "lean"), Wx = F(p, "wx"), Wy = F(p, "wy"), Body = S(p, "body"), Hide = B(p, "hide") }; }
             if (o.ContainsKey("hands")) { var hl = (List<object>)o["hands"]; t.Hands = new HKey[hl.Count]; for (int i = 0; i < hl.Count; i++) { var h = (Dictionary<string, object>)hl[i]; var k = new HKey { T = F(h, "t"), K = h.ContainsKey("k") ? F(h, "k") : 1f, Anchor = S(h, "anchor") ?? "own", Sup = B(h, "sup") };
                 if (h.ContainsKey("f")) { var f = (List<object>)h["f"]; k.Fx = (float)(double)f[0]; k.Fy = (float)(double)f[1]; } if (h.ContainsKey("s")) { var s = (List<object>)h["s"]; k.Sx = (float)(double)s[0]; k.Sy = (float)(double)s[1]; }
                 if (h.ContainsKey("c")) { var c = (List<object>)h["c"]; k.HasC = true; k.Cx = (float)(double)c[0]; k.Cy = (float)(double)c[1]; var cs = (List<object>)h["cs"]; k.Csx = (float)(double)cs[0]; k.Csy = (float)(double)cs[1]; }
@@ -116,7 +118,8 @@ namespace GameCore
             var tr = victim ? d.Victim : d.Exec; var k = tr.Pose; b = default; if (k.Length == 0) return false;
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1].T) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n.T > a.T ? Sm((t - a.T) / (n.T - a.T)) : 0f;
-            b = new Beat { Off = Mathf.Lerp(a.Off, n.Off, u), Hx = Mathf.Lerp(a.Hx, n.Hx, u), Hy = Mathf.Lerp(a.Hy, n.Hy, u), Lean = Mathf.Lerp(a.Lean, n.Lean, u), Body = a.Body, HideWeapon = a.Hide };
+            b = new Beat { Off = Mathf.Lerp(a.Off, n.Off, u), Hx = Mathf.Lerp(a.Hx, n.Hx, u), Hy = Mathf.Lerp(a.Hy, n.Hy, u), Lean = Mathf.Lerp(a.Lean, n.Lean, u), Body = a.Body, HideWeapon = a.Hide, Wx = Mathf.Lerp(a.Wx, n.Wx, u), Wy = Mathf.Lerp(a.Wy, n.Wy, u) };
+            b.Wx += ShakeSum(tr.Shakes, "wx", t); b.Wy += ShakeSum(tr.Shakes, "wy", t);
             b.Off += ShakeSum(tr.Shakes, "off", t); b.Hx += ShakeSum(tr.Shakes, "hx", t); b.Hy += ShakeSum(tr.Shakes, "hy", t); b.Lean += ShakeSum(tr.Shakes, "lean", t);
             HandEval h;
             if (victim) h = EvalHands(tr, t, relX, relY, false, default);
@@ -131,6 +134,14 @@ namespace GameCore
             t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1][0]) i++;
             var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n[0] > a[0] ? Sm((t - a[0]) / (n[0] - a[0])) : 0f;
             return (Mathf.Lerp(a[1], n[1], u) + ShakeSum(d.FeetShakes, "along", t), Mathf.Lerp(a[2], n[2], u) + ShakeSum(d.FeetShakes, "side", t));
+        }
+
+        static (float, float) DataMoveV(Def d, float t)
+        {
+            var k = d.VFeet; if (k.Length == 0) return (0f, 0f);
+            t = Mathf.Max(0f, t); int i = 0; while (i < k.Length - 1 && t >= k[i + 1][0]) i++;
+            var a = k[i]; var n = i + 1 < k.Length ? k[i + 1] : a; float u = n[0] > a[0] ? Sm((t - a[0]) / (n[0] - a[0])) : 0f;
+            return (Mathf.Lerp(a[1], n[1], u) + ShakeSum(d.VFeetShakes, "along", t), Mathf.Lerp(a[2], n[2], u) + ShakeSum(d.VFeetShakes, "side", t));
         }
 
         // ================= the starting data, written from the built-in tracks =================

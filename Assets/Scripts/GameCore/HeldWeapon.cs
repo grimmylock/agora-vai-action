@@ -401,6 +401,7 @@ namespace GameCore
                 fr.GunX = fr.GripX = Mathf.Lerp(fr.GripX, afx, ak); fr.GunY = fr.GripY = Mathf.Lerp(fr.GripY, asb.FistY, ak);
                 if (asb.Sup) { float asx = left ? 16f - asb.SupX : asb.SupX; fr.SupX = Mathf.Lerp(fr.SupX, asx, ak); fr.SupY = Mathf.Lerp(fr.SupY, asb.SupY, ak); fr.HasSupport = true; }
             }
+            if (script.HasValue && (script.Value.Wx != 0f || script.Value.Wy != 0f)) { fr.GunX += left ? -script.Value.Wx : script.Value.Wx; fr.GunY += script.Value.Wy; }   // 2026-12-02 (editor): the weapon moved off the fist (the grip and the hands stay)
             return fr;
         }
         // ---- Use (Yan: "healing doesn't have an animation right now"): while you use an item (Rt.BeginUse .. UseDone) your weapon

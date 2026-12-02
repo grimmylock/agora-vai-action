@@ -1751,12 +1751,12 @@ static class Program {
       for (int i = 0; i <= n; i++) {
         float tt = i / 60f; var parts = new System.Collections.Generic.List<string>();
         foreach (var vic in new[] { false, true }) {
-          var (mA, mS) = ExecPose.Move(kind, tt); ExecPose.Sample(kind, vic, tt, out var b, ExecPose.RelX - mA * 16f, -mS * 16f);
+          var (mA, mS) = ExecPose.Move(kind, tt); var (vA, vS) = ExecPose.VictimMove(kind, tt); ExecPose.Sample(kind, vic, tt, out var b, ExecPose.RelX - mA * 16f + vA * 16f, (vS - mS) * 16f);   // (the victim's own path moves the executor's anchors too: Execution.Relate reads the real positions)
           var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: vic ? kvv : kv, script: b);
           parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)}]");
         }
-        var (mvA, mvS) = ExecPose.Move(kind, tt);
-        sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"mv\":[{F(mvA)},{F(mvS)}],\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
+        var (mvA, mvS) = ExecPose.Move(kind, tt); var (vmA, vmS) = ExecPose.VictimMove(kind, tt);
+        sb.Append(i == 0 ? "" : ",").Append($"{{\"t\":{F(tt)},\"e\":{parts[0]},\"v\":{parts[1]},\"mv\":[{F(mvA)},{F(mvS)}],\"vmv\":[{F(vmA)},{F(vmS)}],\"gush\":{(ExecPose.Gushing(kind, tt) ? 1 : 0)},\"wex\":{(ExecPose.WeaponWithExecutor(kind, tt) ? 1 : 0)}}}");
       }
       sb.Append("]}");
     }
@@ -2152,6 +2152,27 @@ static class Program {
         Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var mv = Make(1, true, "Tactical Hatchet"); Execution.OnPerfectParry(p, mv); var (x0, y0) = Ballistics.Pos(p); float farD = 0f, nearD = 9f, lastY = y0, lastVy = y0;
         for (float tt = 0f; tt < 1.2f; tt += 1f / 60f) { Step(1f / 60f); var (qx, qy) = Ballistics.Pos(p); var (vx, vy) = Ballistics.Pos(mv); float d = UnityEngine.Mathf.Sqrt((vx - qx) * (vx - qx) + (vy - qy) * (vy - qy)); farD = Math.Max(farD, d); nearD = Math.Min(nearD, d); lastY = qy; lastVy = vy; }
         Check(farD > 1.15f && nearD > 0.74f && Math.Abs(Math.Abs(lastY - lastVy) - 0.5f) < 0.15f, $"Execution 1 in the game: he steps back to {farD:0.00} tiles, comes through no closer than {nearD:0.00}, and ends {Math.Abs(lastY - lastVy):0.00} tiles beside him (his row, then 0.5 to the side; the victim rests at a random sub-tile offset)"); }
+      { // 2026-12-02 (the editor): a weapon shift on a pose key and a body path for the victim, written into the JSON the way the editor writes them, then played in the simulation
+        string FirstReplace(string src, string a, string b) { int i = src.IndexOf(a); return i < 0 ? src : src.Substring(0, i) + b + src.Substring(i + a.Length); }
+        string j0 = ExecPose.ToJson(), j2 = FirstReplace(FirstReplace(j0, "\"embeds\"", "\"vfeet\":{\"keys\":[[0,0,0],[0.5,0.5,0.2],[1.2,0.5,0.2]],\"shake\":[]},\"embeds\""), "\"t\":0,\"off\"", "\"t\":0,\"wx\":3,\"wy\":-2,\"off\"");
+        bool wasLoaded = ExecPose.DataLoaded; ExecPose.UnloadData();
+        try {
+          Check(!ExecPose.VictimMoves(ExecPose.Slash), "VictimMove: no data, no body path (the built-in tracks never moved him)");
+          ExecPose.LoadData(j2);
+          Check(ExecPose.VictimMoves(ExecPose.Slash) && ExecPose.VictimMove(ExecPose.Slash, 0f) == (0f, 0f) && Math.Abs(ExecPose.VictimMove(ExecPose.Slash, 1.2f).along - 0.5f) < 0.001f && Math.Abs(ExecPose.VictimMove(ExecPose.Slash, 1.2f).side - 0.2f) < 0.001f && Math.Abs(ExecPose.VictimMove(ExecPose.Slash, 0.25f).along - 0.25f) < 0.01f, "VictimMove: reads vfeet and eases between its keys (0 at the start, 0.25 half way, 0.5 / 0.2 at the end)");
+          ExecPose.Sample(ExecPose.Slash, false, 0f, out var wb); var wb0 = wb; wb0.Wx = 0f; wb0.Wy = 0f;
+          var fw = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb); var fw0 = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb0);
+          var lw = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb); var lw0 = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: wb0);
+          Check(Math.Abs(wb.Wx - 3f) < 0.001f && Math.Abs((fw.GunX - fw0.GunX) - 3f) < 0.001f && Math.Abs((fw.GunY - fw0.GunY) + 2f) < 0.001f && Math.Abs(fw.GripX - fw0.GripX) < 0.001f && Math.Abs((lw.GunX - lw0.GunX) + 3f) < 0.001f && Math.Abs(lw.GripY - lw0.GripY) < 0.001f,
+            $"Weapon shift (wx, wy): the weapon moves off the fist by it ({fw.GunX - fw0.GunX:0.0}, {fw.GunY - fw0.GunY:0.0}), mirrored for a left-facing unit ({lw.GunX - lw0.GunX:0.0}), the grip and the hands stay");
+          Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var vm = Make(1, true, "Tactical Hatchet"); var (sx0, sy0) = Ballistics.Pos(p); var (vx0, vy0) = Ballistics.Pos(vm); float dirX = vx0 >= sx0 ? 1f : -1f;
+          Execution.OnPerfectParry(p, vm); float atX = 0f, atY = 0f; bool slid = false;
+          for (float tt = 0f; tt < 1.3f; tt += 1f / 60f) { Step(1f / 60f); if (tt > 1.24f) { var (qx, qy) = Ballistics.Pos(vm); atX = (qx - vx0) * dirX; atY = (qy - vy0) * dirX; } if (Rt.Sliding(vm)) slid = true; }
+          Check(slid && Math.Abs(atX - 0.5f) < 0.12f && Math.Abs(atY - 0.2f) < 0.12f, $"Execution with a body path: the victim is carried {atX:0.00} tiles away from him and {atY:0.00} to the side (the hitbox moves with him: Ballistics.Pos)");
+          for (float tt = 0f; tt < 1.6f; tt += 1f / 60f) Step(1f / 60f);
+          var (ox2, oy2) = Rt.Offset(vm); Check(!Rt.Sliding(vm) && Math.Abs(ox2) <= 0.481f && Math.Abs(oy2) <= 0.481f, $"Execution with a body path: when it is over he is put down where it left him ({ox2:0.00}, {oy2:0.00} inside his tile) and nothing is left sliding");
+        } finally { ExecPose.UnloadData(); if (wasLoaded) { string dp = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); if (System.IO.File.Exists(dp)) ExecPose.LoadData(System.IO.File.ReadAllText(dp)); } }
+      }
       { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
         Check(fr.Body == "lunge_h_r" && fl.Body == "lunge_h_l", $"MeleeFrame takes the scripted pose and the body key with the side ({fr.Body}, {fl.Body})"); }
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out

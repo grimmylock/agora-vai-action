@@ -17,7 +17,7 @@ namespace GameCore
 {
     public static partial class ExecPose
     {
-        public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; }
+        public struct Beat { public float Off, Hx, Hy, Lean; public string Body; public bool HideWeapon; public float AbsK, FistX, FistY, SupX, SupY; public bool Sup; public float Wx, Wy; }   // Wx / Wy (2026-12-02, editor): the weapon's own shift away from the fist, in the unit's facing frame (px)
         public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealChop = "steal_chop", StealBlunt = "steal_blunt";
         public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind) || Has(kind);
         /// <summary>StealBlade: a knife (a point: stabbed into the chest); StealChop: an axe or hatchet (an edge: chopped into the neck and shoulder); StealBlunt: a club (over the head).</summary>
@@ -215,6 +215,10 @@ namespace GameCore
             new[] { 0f, 0f, 0f }, new[] { 0.55f, 0.02f, 0f }, new[] { 1.30f, 0f, 0f },                  // in on his wrist, braced (a sway is added)
             new[] { 1.45f, -0.40f, 0f }, new[] { 1.75f, -0.40f, 0f },                                   // the weapon tears free and he is hauled back with it
             new[] { 1.90f, 0f, 0f }, new[] { 2.80f, 0f, 0f } };                                         // and steps back in with the blow
+        /// <summary>2026-12-02 (Yan: "make both bodies movable"): where the VICTIM's body is, in tiles from where he stood when the execution began: along = away from the executor (+) / toward him (-), side = to the right of that line
+        /// (y down, as Move). Data only: the built-in tracks never moved him. Execution.Tick carries him there with Rt.SetSlide, so the hitbox and every view follow like any walking body.</summary>
+        public static (float along, float side) VictimMove(string kind, float t) => Has(kind) ? DataMoveV(Data(kind), t) : (0f, 0f);
+        public static bool VictimMoves(string kind) => Has(kind) && Data(kind).VFeet.Length > 0;
         public static (float along, float side) Move(string kind, float t)
         {
             if (Has(kind)) return DataMove(Data(kind), t);

@@ -7,9 +7,10 @@ let worst = {}, bad = 0, n = 0, bodyMis = 0, flagMis = 0;
 for (const kind of Object.keys(dump)) {
   if (kind === 'armor') continue; const dk = dump[kind], def = data.kinds[kind];
   dk.frames.forEach((fr, idx) => {
-    const t = idx / 60, [mA, mS] = E.move(def, t);       // (the dump rounds t to 3 decimals: use the exact frame time)
+    const t = idx / 60, [mA, mS] = E.move(def, t), [vA, vS] = E.moveV(def, t);       // (the dump rounds t to 3 decimals: use the exact frame time)
     if (Math.abs(mA - fr.mv[0]) > 0.002 || Math.abs(mS - fr.mv[1]) > 0.002) { bad++; }
-    const relX = 13.6 - mA * 16, relY = -mS * 16;
+    if (Math.abs(vA - fr.vmv[0]) > 0.002 || Math.abs(vS - fr.vmv[1]) > 0.002) { bad++; }
+    const relX = 13.6 - mA * 16 + vA * 16, relY = (vS - mS) * 16;
     for (const [role, arr, style] of [['e', fr.e, dk.styleE], ['v', fr.v, dk.styleV]]) {
       const victim = role === 'v', b = E.sample(def, victim, t, relX, relY), left = victim, f = E.heldFrame(b, left, style); n++;
       for (let i = 0; i < 9; i++) {

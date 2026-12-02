@@ -35,6 +35,7 @@ namespace GameCore
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
+            public float VUx; public bool Slipped;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
             public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
@@ -121,7 +122,7 @@ namespace GameCore
             // He ends up BESIDE the victim, in his row, on the side he came from (the poses and the hands are authored side on; a victim straight above or below would put the anchors outside the cell)
             float side = Mathf.Abs(px - hx) > 0.1f ? Mathf.Sign(px - hx) : -1f, tx = hx + side * CloseTo, ty = hy;
             var e = new Exec { P = p, Victim = h, Kind = kind, Start = Time.time, LastT = 0f, Held = h.EquippedWeapon, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null,
-                StartX = px, StartY = py, TargetX = tx, TargetY = ty, Lunges = (tx - px) * (tx - px) + (ty - py) * (ty - py) > 0.0004f };
+                StartX = px, StartY = py, TargetX = tx, TargetY = ty, VUx = -side, Lunges = (tx - px) * (tx - px) + (ty - py) * (ty - py) > 0.0004f };
             Doing[p] = e; OfVictim[h] = e;
             float total = TotalOf(kind);
             Taken[h] = Time.time + total + Grace + 0.5f; OpenUntil[h] = Time.time + total + 1f;
@@ -162,7 +163,7 @@ namespace GameCore
             if (!e.Dead)
             {
                 if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
-                Lunge(p, e, t); Choreograph(p, e, t); Relate(p, e);
+                Lunge(p, e, t); Choreograph(p, e, t); Slip(e, t); Relate(p, e);
                 if (!e.Contacted && ExecPose.ContactAt(e.Kind) >= 0f && t >= ExecPose.ContactAt(e.Kind)) { e.Contacted = true; Boss.HitStop(0.07f); }   // the hands close on his wrist
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
                 if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
@@ -188,6 +189,20 @@ namespace GameCore
             float tx = e.HomeX + e.Ux * along + vx * side, ty = e.HomeY + e.Uy * along + vy * side, mx = tx - px, my = ty - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
             if (m > 0.001f) Rt.MoveBy(p, mx, my);
+        }
+
+        /// <summary>2026-12-02 (Yan: "make both bodies movable"): the victim's body path from the data (ExecPose.VictimMove, tiles along his row away from the executor and to the right of that): Rt.SetSlide carries him - hitbox and every view follow like a
+        /// walking body - at most 1.2 tiles each way. Settle puts him down where it ended when the execution is over.</summary>
+        static void Slip(Exec e, float t)
+        {
+            if (e.Victim == null || !ExecPose.VictimMoves(e.Kind)) return;
+            var (a, s) = ExecPose.VictimMove(e.Kind, t); a = Mathf.Clamp(a, -1.2f, 1.2f); s = Mathf.Clamp(s, -1.2f, 1.2f);
+            Rt.SetSlide(e.Victim, e.VUx * a, e.VUx * s); e.Slipped = true;
+        }
+        static void Settle(Exec e)
+        {
+            if (!e.Slipped || e.Victim == null) return; e.Slipped = false;
+            var (fx, fy) = Rt.Offset(e.Victim); Rt.SetOffset(e.Victim, Mathf.Clamp(fx, -0.48f, 0.48f), Mathf.Clamp(fy, -0.48f, 0.48f)); Rt.ReleaseSlide(e.Victim);   // stays where the path left him (inside his tile)
         }
 
         /// <summary>The scripted hands anchor to the other unit: tell the executor's pose how far (in character px, toward the victim) and how much higher/lower the victim's cell is.</summary>
@@ -249,7 +264,7 @@ namespace GameCore
 
         static void End(Player p, Exec e)
         {
-            Doing.Remove(p); if (e.Victim != null) { Taken.Remove(e.Victim); OfVictim.Remove(e.Victim); var vc = Melee.ChargeOf(e.Victim); if (vc.ScriptKind == e.Kind) vc.ScriptKind = null; }
+            Settle(e); Doing.Remove(p); if (e.Victim != null) { Taken.Remove(e.Victim); OfVictim.Remove(e.Victim); var vc = Melee.ChargeOf(e.Victim); if (vc.ScriptKind == e.Kind) vc.ScriptKind = null; }
             var c = Melee.ChargeOf(p); if (c.ScriptKind == e.Kind) c.ScriptKind = null;
         }
         /// <summary>The executor died or left (Rt.PlayerTick no longer runs for the dead): let go of the victim.</summary>

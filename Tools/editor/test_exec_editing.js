@@ -65,13 +65,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(Math.abs(after.find(t => !before.includes(t)) - 0.7) < 0.02 && after.every((t, i) => i === 0 || after[i - 1] <= t), `a key dragged on the timeline moves to the new time and the list stays sorted (${before} -> ${after})`);
   await ev(() => window.__exec.undo());
   // an event mark (the cut) can be dragged
-  const evx = await ev(() => { const r = document.getElementById('tl').getBoundingClientRect(); return { x: r.left + tlX(window.__exec.data.kinds.slash.timing.cut, r.width), y: r.top + 5 + 5 * 21 + 8, per: r.width }; });
+  const evx = await ev(() => { const r = document.getElementById('tl').getBoundingClientRect(); return { x: r.left + tlX(window.__exec.data.kinds.slash.timing.cut, r.width), y: r.top + 5 + 6 * 21 + 8, per: r.width }; });
   await page.mouse.move(evx.x, evx.y); await page.mouse.down(); await page.mouse.move(evx.x + 0.1 * pxPerS, evx.y, { steps: 4 }); await page.mouse.up(); d = await D();
   ok(Math.abs(d.kinds.slash.timing.cut - 0.8) < 0.02, `dragging the cut mark moves the cut (0.7 -> ${d.kinds.slash.timing.cut})`); await ev(() => window.__exec.undo());
 
   // 7. typing in the tables
-  const inp = page.locator('#meta input[type=number]').nth(1); await inp.fill('0.75'); await inp.dispatchEvent('change'); d = await D();
-  ok(d.kinds.slash.timing.cut === 0.75, 'typing a timing number changes the data'); await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'and undo takes it back');
+  await page.locator('.tabs button[data-tab=info]').click(); const inp = page.locator('#meta input[type=number]').nth(1); await inp.fill('0.75'); await inp.dispatchEvent('change'); d = await D();
+  ok(d.kinds.slash.timing.cut === 0.75, 'typing a timing number changes the data'); await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'and undo takes it back'); await page.locator('.tabs button[data-tab=keys]').click();
   const tcell = page.locator('#k_epose tbody.kb').nth(2).locator('input[type=number]').first(); await tcell.fill('0.65'); await tcell.dispatchEvent('change'); d = await D();
   ok(d.kinds.slash.exec.pose.map(p => p.t).join() === '0,0.5,0.65,0.74,1,1.7,2.2', 'retiming a key in the table keeps the keys sorted'); await ev(() => window.__exec.undo());
   const bsel = page.locator('#k_epose tbody.kb').nth(1).locator('select'); await bsel.selectOption('kneel'); d = await D(); ok(d.kinds.slash.exec.pose[1].body === 'kneel', 'the body pose picker changes the pose key'); await ev(() => window.__exec.undo());
@@ -88,8 +88,53 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await ev(() => window.__exec.setKind('steal_blade')); const sd = (await D()).kinds.steal_blade; const hasArc = sd.exec.hands.some(k => k.c); ok(true, 'steal_blade has ' + (hasArc ? 'arcs' : 'no arcs') + ' already');
   const i = sd.exec.hands.findIndex((k, j) => j > 0 && !k.c); if (i > 0) { await page.locator('#k_ehand tbody.kb').nth(i).locator('input[type=checkbox]').nth(1).check(); d = await D(); ok(!!d.kinds.steal_blade.exec.hands[i].c, 'the arc checkbox adds control points'); await ev(() => window.__exec.undo()); }
 
+
+  // 9b. new in this batch: the weapon slides off the fist, the victim's body moves, layers, tabs, the layout, the Pose tab
+  await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.3); });
+  const f_before = await handle('fist', 'e'), w0 = await handle('wpn', 'e'); const gw = await drag('wpn', 'e', 30, 14); const w1 = await handle('wpn', 'e'), f_after = await handle('fist', 'e'); d = await D();
+  const pk = d.kinds.slash.exec.pose.find(p => Math.abs(p.t - 0.3) < 0.01);
+  ok(pk && (pk.wx || pk.wy), 'dragging the weapon sets a weapon shift on the pose key (wx ' + (pk && pk.wx) + ', wy ' + (pk && pk.wy) + ')');
+  ok(Math.hypot(w1.x - (w0.x + 30 / gw.k), w1.y - (w0.y + 14 / gw.k)) < 4, 'the weapon handle ends under the mouse (off by ' + Math.hypot(w1.x - (w0.x + 30 / gw.k), w1.y - (w0.y + 14 / gw.k)).toFixed(2) + ')');
+  ok(Math.hypot(f_after.x - f_before.x, f_after.y - f_before.y) < 1.5, 'the fist stays where it was while the weapon slides');
+  await ev(() => window.__exec.undo());
+  await ev(() => window.__exec.seek(0.9)); const vf0 = await handle('fist', 'v'), vb0 = await handle('vbody', 'v'); const gv = await drag('vbody', 'v', 40, 12); const vb1 = await handle('vbody', 'v'), vf1 = await handle('fist', 'v'); d = await D();
+  ok(d.kinds.slash.vfeet && d.kinds.slash.vfeet.keys.length === 2 && d.kinds.slash.vfeet.keys[0].join() === '0,0,0' && d.kinds.slash.vfeet.keys[1][1] > 0.1, 'dragging the victim\'s body makes a body path: his start (0,0,0) and a key at the playhead (' + JSON.stringify(d.kinds.slash.vfeet && d.kinds.slash.vfeet.keys) + ')');
+  ok(Math.hypot(vb1.x - (vb0.x + 40 / gv.k), vb1.y - (vb0.y + 12 / gv.k)) < 5, 'the victim moves with the mouse (off by ' + Math.hypot(vb1.x - (vb0.x + 40 / gv.k), vb1.y - (vb0.y + 12 / gv.k)).toFixed(2) + ')');
+  ok(Math.hypot((vf1.x - vf0.x) - (vb1.x - vb0.x), (vf1.y - vf0.y) - (vb1.y - vb0.y)) < 3, 'his hands move with his body');
+  ok(await page.locator('#k_vfeet tbody.kb').count() === 2, 'the body path shows in its own table');
+  await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the body path away again (the data is back to the original, no vfeet)');
+  // layers
+  await page.locator('.tabs button[data-tab=layers]').click(); ok(await page.locator('#tab_layers.on').count() === 1, 'the Layers tab opens');
+  await page.locator('#laybox button').nth(0).click(); let hs = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type));
+  ok(!hs.includes('rot') && !hs.includes('wpn') && hs.includes('fist'), 'hiding the executor\'s weapon layer removes its handles only (' + hs + ')');
+  ok(await ev(() => LAY.e.weapon === false), 'and the layer is hidden in the preview'); await page.locator('#laybox button').nth(0).click();
+  await page.locator('#laybox button').nth(1).click(); hs = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type)); ok(hs.includes('wpn') && !hs.includes('fist') ? false : true, 'a layer hidden by its eye is not grabbable'); await page.locator('#laybox button').nth(1).click();
+  await page.locator('#laybox button').nth(3).click(); hs = await ev(() => window.__exec.handles().filter(h => h.u.id === 'e').map(h => h.type)); ok(!hs.includes('fist') && hs.includes('rot'), 'locking the hands layer removes the hand handles (' + hs + ')'); await page.locator('#laybox button').nth(3).click();
+  const showHeadOnly = async () => { await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); return ev(() => ['weapon', 'hands', 'head', 'body', 'legs'].map(n => LAY.e[n] !== false)); };
+  ok(same(await showHeadOnly(), [false, false, true, false, false]), 'Alt+click an eye shows only that layer'); await page.locator('#laybox button').nth(4).click({ modifiers: ['Alt'] }); ok(same(await ev(() => ['weapon', 'hands', 'head', 'body', 'legs'].map(n => LAY.e[n] !== false)), [true, true, true, true, true]), 'and Alt+click again brings them all back');
+  await page.locator('.tabs button[data-tab=pose]').click();
+  // the Pose tab
+  await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); });
+  ok(await page.locator('#posebox .pose').count() >= 28, 'the Pose tab lists every body pose for both units (' + await page.locator('#posebox .pose').count() + ' cards)');
+  await page.locator('#posebox .pose', { hasText: 'crouch_h' }).first().click(); d = await D(); const bk = d.kinds.slash.exec.pose.find(p => Math.abs(p.t - 0.9) < 0.01);
+  ok(bk && bk.body === 'crouch_h', 'clicking a pose card puts that body pose on a key at the playhead'); await ev(() => window.__exec.undo());
+  await page.locator('#posebox .sl input[type=range]').first().evaluate(el => { el.value = 25; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }); d = await D();
+  ok(d.kinds.slash.exec.pose.some(p => Math.abs(p.t - 0.9) < 0.01 && p.lean === 25), 'a pose slider writes the pose key at the playhead'); await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'one undo takes the whole slider drag back');
+  // the layout
+  await page.locator('.tabs button[data-tab=keys]').click();
+  const sz = () => ev(() => { const r = document.getElementById('stage').getBoundingClientRect(), tl = document.getElementById('tl').getBoundingClientRect(), s = document.getElementById('side').getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom, tlTop: tl.top, tlBottom: tl.bottom, vh: innerHeight, sideW: s.width, sideShown: s.width > 0 }; });
+  const L0 = await sz(); ok(L0.tlBottom <= L0.vh + 1 && L0.bottom <= L0.tlTop + 1, `the picture and the timeline are on screen together (picture bottom ${L0.bottom.toFixed(0)}, timeline ${L0.tlTop.toFixed(0)}-${L0.tlBottom.toFixed(0)} of ${L0.vh})`);
+  await page.locator('#zoom').evaluate(el => { el.value = 60; el.dispatchEvent(new Event('input', { bubbles: true })); }); const L1 = await sz(); ok(L1.w < L0.w * 0.7, `the picture size slider shrinks the picture (${L0.w.toFixed(0)} -> ${L1.w.toFixed(0)} px)`);
+  await page.locator('#zoom').evaluate(el => { el.value = 200; el.dispatchEvent(new Event('input', { bubbles: true })); }); const L2 = await sz(); ok(L2.w > L0.w * 1.5 && L2.tlBottom <= L2.vh + 1, 'and enlarges it without pushing the timeline off screen (' + L2.w.toFixed(0) + ' px)');
+  await page.locator('#fit').click(); const L3 = await sz(); ok(Math.abs(L3.w - L0.w) < 3, 'Fit goes back');
+  const sp = await ev(() => { const r = document.getElementById('split').getBoundingClientRect(); return { x: r.left + 3, y: r.top + 100 }; }); await page.mouse.move(sp.x, sp.y); await page.mouse.down(); await page.mouse.move(sp.x - 150, sp.y, { steps: 4 }); await page.mouse.up(); const L4 = await sz();
+  ok(L4.sideW > L0.sideW + 100 && L4.w < L0.w, `dragging the splitter widens the side panel (${L0.sideW.toFixed(0)} -> ${L4.sideW.toFixed(0)} px)`);
+  await page.locator('#showside').uncheck(); const L5 = await sz(); ok(!L5.sideShown && L5.w > L4.w, 'the side panel can be hidden to give the picture the room'); await page.locator('#showside').check();
+  await ev(() => { localStorage.removeItem('agora_exec_editor_view_v1'); });
+
   // 10. a stack of edits, then Save: the file is what the game will read
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); }); await drag('fist', 'v', 30, -20); await ev(() => window.__exec.seek(0.3)); await drag('rot', 'e', 25, 25); await ev(() => window.__exec.seek(0.62)); await drag('feet', 'e', 30, 0);
+  await ev(() => { window.__exec.seek(0.3); }); await drag('wpn', 'e', 20, 8); await ev(() => { window.__exec.seek(0.9); }); await drag('vbody', 'v', 30, 10);
   await ev(() => { window.__exec.setKind('crush'); window.__exec.seek(0.2); }); await drag('fist', 'e', 20, -10);
   const saved = await ev(async () => { let written = ''; window.showSaveFilePicker = async () => ({ name: 'executions.json', createWritable: async () => ({ write: async x => { written += x; }, close: async () => { } }) }); await window.__exec.saveFile(); window.__written = written; return written; }); fs.writeFileSync(path.join(out, 'edited_executions.json'), saved);
   ok(saved.length > 1000 && saved === await ev(() => window.__lastSave), 'Save writes through the file picker handle'); ok(!(await ev(() => window.__exec.dirty())), 'after Save the page is clean'); const parsed = JSON.parse(saved); ok(Object.keys(parsed.kinds).length === 5 && !same(parsed, orig), 'the saved file has all five kinds and holds the edits');

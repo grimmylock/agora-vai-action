@@ -46,6 +46,7 @@
     let i = 0; while (i < k.length - 1 && t >= k[i + 1].t) i++;
     const a = k[i], n = i + 1 < k.length ? k[i + 1] : a, u = n.t > a.t ? sm((t - a.t) / (n.t - a.t)) : 0;
     const b = { Off: lerp(a.off, n.off, u) + shakeSum(tr.shake, 'off', t), Hx: lerp(a.hx, n.hx, u) + shakeSum(tr.shake, 'hx', t), Hy: lerp(a.hy, n.hy, u) + shakeSum(tr.shake, 'hy', t), Lean: lerp(a.lean, n.lean, u) + shakeSum(tr.shake, 'lean', t),
+      Wx: lerp(a.wx || 0, n.wx || 0, u) + shakeSum(tr.shake, 'wx', t), Wy: lerp(a.wy || 0, n.wy || 0, u) + shakeSum(tr.shake, 'wy', t),
       Body: a.body, HideWeapon: !!a.hide, AbsK: 0, FistX: 0, FistY: 0, SupX: 0, SupY: 0, Sup: false };
     let h;
     if (victim) h = evalHands(tr, t, relX, relY, null);
@@ -59,6 +60,14 @@
     let i = 0; while (i < k.length - 1 && t >= k[i + 1][0]) i++;
     const a = k[i], n = i + 1 < k.length ? k[i + 1] : a, u = n[0] > a[0] ? sm((t - a[0]) / (n[0] - a[0])) : 0;
     return [lerp(a[1], n[1], u) + shakeSum(def.feet.shake, 'along', t), lerp(a[2], n[2], u) + shakeSum(def.feet.shake, 'side', t)];
+  }
+
+  // the victim's own body path (tiles from where he stood: along = away from the executor, side = to the right of that line); none unless the data has `vfeet`
+  function moveV(def, t) {
+    const vf = def.vfeet; if (!vf || !vf.keys.length) return [0, 0]; const k = vf.keys; t = Math.max(0, t);
+    let i = 0; while (i < k.length - 1 && t >= k[i + 1][0]) i++;
+    const a = k[i], n = i + 1 < k.length ? k[i + 1] : a, u = n[0] > a[0] ? sm((t - a[0]) / (n[0] - a[0])) : 0;
+    return [lerp(a[1], n[1], u) + shakeSum(vf.shake, 'along', t), lerp(a[2], n[2], u) + shakeSum(vf.shake, 'side', t)];
   }
 
   const SIDED = new Set(['lunge', 'lunge_h', 'stagger', 'stagger_h', 'lean', 'lean_h', 'sit', 'sit_h']);
@@ -88,6 +97,7 @@
       f.GunX = f.GripX = lerp(f.GripX, fx2, k); f.GunY = f.GripY = lerp(f.GripY, beat.FistY, k);
       if (beat.Sup) { const sx2 = left ? 16 - beat.SupX : beat.SupX; f.SupX = lerp(f.SupX, sx2, k); f.SupY = lerp(f.SupY, beat.SupY, k); f.Sup = true; }
     }
+    if (beat.Wx || beat.Wy) { f.GunX += left ? -beat.Wx : beat.Wx; f.GunY += beat.Wy; }   // the weapon moved off the fist (the grip and the hands stay)
     return f;
   }
 
@@ -95,5 +105,5 @@
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { evalHands, anchorBase, shakeSum, sample, move, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });
