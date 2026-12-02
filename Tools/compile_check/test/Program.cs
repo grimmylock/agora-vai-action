@@ -6174,7 +6174,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       back.EquipWeaponFromDb(WeaponDatabase.Categories["sidearm"]["PSh18Pchela"]);
       Player.All.Remove(q); EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(mate); EncounterState.Enemies.Add(back);
       int mh = mate.Hp, mag = back.EquippedWeapon.CurrentMagazine; Contact.Spot(p); EncounterState.InCombat = true;
-      for (int f = 0; f < 150; f++) { RtAi.Tick(back, p); UnityEngine.Time.time += 0.02f; }
+      for (int f = 0; f < 1500 && (back.Y == py || Gunplay.AllyInLine(back, p)) && mate.Hp == mh; f++) { RtAi.Tick(back, p); UnityEngine.Time.time += 0.02f; }   // (until he has stepped aside: when he decides to depends on the random order)
       Check(back.Y != py && !Gunplay.AllyInLine(back, p) && mate.Hp == mh,
         $"enemies: a Raider won't fire through his mate ({mate.Hp}/{mh}) and steps aside for a clear shot (now at y{back.Y - py:+0;-0})");
       Rt.SetSlow(false); Player.All.Remove(q); Rt.Remote.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; CombatFx.Pending.Clear(); }
@@ -7383,7 +7383,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var thin = wild.First(z => z.Id != m.CurrentZoneId && !z.ConnectedZones.Contains(m.CurrentZoneId) && !MacroMapDatabase.SameMap(z.Id, m.CurrentZoneId));
     m.OfflineSquads.RemoveAll(q => q.ZoneId == thin.Id || q.ZoneId == m.CurrentZoneId);
     int hours = 0;
-    while (!m.OfflineSquads.Any(q => q.ZoneId == thin.Id) && hours < 24 * 10) { Atmosphere.Advance(60f); hours++; }
+    while ((!m.OfflineSquads.Any(q => q.ZoneId == thin.Id) || !m.WorldNews.Any(n => n.Contains("|" + thin.Id + "|"))) && hours < 24 * 10) { Atmosphere.Advance(60f); hours++; }   // (until it is both refilled and news: which hour the news comes in is not seeded)
     Check(m.OfflineSquads.Any(q => q.ZoneId == thin.Id) && m.WorldNews.Any(n => n.Contains("|" + thin.Id + "|")), $"an emptied zone fills back up and it's news ({hours} h, {thin.Id}, news [{string.Join(" ;; ", m.WorldNews.TakeLast(4))}], heading there: {string.Join(",", m.OfflineSquads.Where(q => q.Heading == thin.Id).Select(q => q.Faction + "@" + q.ZoneId))})");
     int most = 0;
     string crowd = "";
