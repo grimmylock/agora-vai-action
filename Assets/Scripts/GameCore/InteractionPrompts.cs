@@ -22,6 +22,7 @@ namespace GameCore
             void Add(int x, int y, string key, string label) { if (!list.Any(q => q.X == x && q.Y == y)) list.Add(new Prompt { X = x, Y = y, Key = key, Label = label }); }
 
             // E: containers, locks, stashes (InteractionEngine; they're within one tile), and the two special machines
+            { var open = Execution.Target(p); if (open != null) Add(open.X, open.Y, "E", "Execute"); }       // 2026-12-02: an open human in reach (Execution.cs)
             var friend = Rt.DownedNear(p);
             if (friend != null) Add(friend.X, friend.Y, "HOLD E", "Revive");                          // co-op: a downed (or, out of a fight, dead) friend
             if (Death.Coop) foreach (var (fx, fy) in TerrainMap.GetAdjacentCoords(p.X, p.Y).Append((p.X, p.Y)))

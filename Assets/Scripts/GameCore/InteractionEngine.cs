@@ -12,6 +12,7 @@ namespace GameCore
             if (unit is Player carder && Tier2Story.TryUseDoor(carder)) return;           // Tier 2 "Taken": E at the lab door
             if (unit is Player ringer && CathedralJob.TryInteract(ringer)) return;      // the cathedral job: E at the Bell Rope
             if (unit is Player finisher && Boss.TryFinish(finisher)) return;              // Boss 1: E next to a broken boss
+            if (unit is Player executor && Execution.TryStart(executor)) return;         // 2026-12-02: E next to an open human: execute him
             if (unit is Player breaker && Boss.TryBreakWall(breaker)) return;            // Boss 1: the Visor's cracked wall
             if (unit is Player tester && TestingGround.TryInteract(tester)) return;
             if (unit is Player teller && (Tier1Story.TryInteract(teller) || Tier2Jobs.TryInteract(teller) || CrownJob.TryInteract(teller) || CrownJob.TryTruckStop(teller) || Tier3Story.TryInteract(teller) || Tier3Annex.TryInteract(teller) || Tier4Story.TryInteract(teller))) return;          // Story 4: a mission's conversation (before the bonfire's camp)

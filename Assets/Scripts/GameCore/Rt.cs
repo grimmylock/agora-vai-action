@@ -195,7 +195,7 @@ namespace GameCore
 
         /// <summary>2026-11-24 (static-state audit, STATICAUDIT=1): a New Game or a Load in the same session must start the real-time world from nothing - the minds of the old enemies, the round timer, the old players' states - but a joined friend's input stays (co-op joins before the world is built).</summary>
         public static void ResetWorld() { var keep = new List<KeyValuePair<Player, Input>>(Remote); Reset(); foreach (var kv in keep) Remote[kv.Key] = kv.Value; }
-        public static void Reset() { Blood.Reset(); RtAi.Reset(); Paused = false; Time.timeScale = 1f;   // (a restart from a screen that had stopped the clock, the perk pick over the death screen, must not leave it stopped)
+        public static void Reset() { Blood.Reset(); RtAi.Reset(); Execution.Reset(); Paused = false; Time.timeScale = 1f;   // (a restart from a screen that had stopped the clock, the perk pick over the death screen, must not leave it stopped)
              States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); _round = 0f; }
 
         /// <summary>Move a unit by (dx, dy) tiles, sliding along walls. Crossing into the next tile is a real step for the
@@ -335,7 +335,10 @@ namespace GameCore
         public static void PlayerTick(Player p, Input i)
         {
             float dt = Time.deltaTime;
-            var s = Of(p); ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
+            var s = Of(p);
+            Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
+            if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = false; }   // locked in it (and untouchable: Rt.Untouchable)
+            ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
             if (i.Parry) Parry.Press(p);                                                       // Boss 1
             TickThrow(p, s, ref i);                                                            // grenades, flashbangs and smokes: T takes one out, left click throws it
 
@@ -727,7 +730,7 @@ namespace GameCore
         }
 
         /// <summary>RT 9: nothing touches a diving player (rounds, blades, blasts); the prone landing is fair game.</summary>
-        public static bool Untouchable(ICombatant u) => On && u is Player p && Of(p).Diving;
+        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).Diving || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
 
         static void ToggleSlow(Player p)
         {

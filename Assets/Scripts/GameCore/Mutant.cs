@@ -278,6 +278,7 @@ namespace GameCore
             fx.Psi = psi;
 
             if (target is Player diver && Rt.Of(diver).Diving) { GameLog.Write($"You dive under {Name}'s strike."); return; }
+            if (target is Player held && Rt.Untouchable(held)) return;                                  // 2026-12-02: mid-execution, nothing lands
             if (!psi && !NoParry && target is Player par && Parry.Try(par, this) != Parry.Result.None) { fx.Hit = false; return; }   // 2026-11-17 (Yan): a bite, claw, swipe or slam can be parried like a blade: perfect = it staggers
             // real time: no dice - in reach when it strikes = hit
             float raw = AttackDamage * DamageMult;

@@ -568,7 +568,7 @@ namespace GameCore
             var f = Of(u);
             if (f == null)
             {
-                if (u is HumanEnemy he) RtAi.Hold(he, seconds);
+                if (u is HumanEnemy he) { RtAi.Hold(he, seconds); Execution.Stagger(he, Execution.StaggerWindow); }   // 2026-12-02: a parried human is open for an execution (Execution.cs)
                 else if (u is Mutant mu) { MutantAttack.Interrupt(mu); RtAi.Pin(mu, seconds); }   // a parried bite, claw or slam: the strike is cut short and it reels for a second
                 return true;
             }

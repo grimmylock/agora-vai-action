@@ -199,7 +199,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -1971,6 +1971,40 @@ static class Program {
       var b = System.IO.File.ReadAllBytes(f); int w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
       Check(b[1] == 'P' && w % 8 == 0 && w > 0, "death: " + k + " strip is a PNG of 8 equal cells");
     }
+  }
+  // 2026-12-02: execution of an open human (Execution.cs)
+  static void ExecutionChecks() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
+    try {
+      void Step(float dt) { UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; Rt.PlayerTick(p, new Rt.Input()); CombatFx.Pending.Clear(); }
+      HumanEnemy Make(int dx) { var h = new HumanEnemy("exec_victim", px + dx, py, "Raiders", "Rookie", null, null); EncounterState.Enemies.Add(h); return h; }
+      Rt.Reset(); Rt.On = true; Body.Reset(); EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 100f; UnityEngine.Time.unscaledTime = 100f;
+      var v = Make(1);
+      Check(!Execution.IsOpen(v) && Execution.Target(p) == null, "Execution: a healthy human is not open");
+      Execution.Stagger(v, Execution.StaggerWindow);
+      Check(Execution.IsOpen(v) && Execution.Target(p) == v, "Execution: a staggered human next to you is the target");
+      var far = Make(5); far.Morale = "Surrendered"; Check(Execution.IsOpen(far) && Execution.Target(p) == v, "Execution: a surrendered human is open, but only the one in reach is the target");
+      EncounterState.Enemies.Remove(far);
+      Rt.Of(p).Focus = 0f; p.PermHP = System.Math.Max(1, p.MaxHp - 600); p.TempHP = 0; int hpBefore = p.Hp;   // hurt, so the temporary pool has room (it only covers missing health, like a stim)
+      Check(Execution.TryStart(p) && Execution.Active(p) && Rt.Untouchable(p), "Execution: E starts it; the executor is locked and untouchable");
+      Check(v.IsAlive() && !Execution.IsOpen(v), "Execution: the victim is held and cannot be taken twice");
+      float step = 1f / 60f; bool stayedUntouchable = true;
+      for (float t = 0f; t < Execution.StrikeAt - 0.05f; t += step) { Step(step); stayedUntouchable &= Rt.Untouchable(p); }
+      Check(stayedUntouchable && v.IsAlive(), "Execution: untouchable the whole wind-up, victim alive before the blow");
+      for (float t = 0f; t < 0.2f; t += step) Step(step);
+      Check(!v.IsAlive() && v.Hp == 0, "Execution: the blow kills him");
+      Check(p.TempHP == Execution.TempHp && p.Hp == hpBefore + Execution.TempHp && Rt.Of(p).Focus >= Rt.FocusMax - 0.01f, $"Execution: reward - temporary HP ({p.TempHP}, HP {hpBefore} -> {p.Hp}) and Focus refilled ({Rt.Of(p).Focus:0})");
+      for (float t = 0f; t < Execution.Seconds + Execution.Grace; t += step) Step(step);
+      Check(!Execution.Active(p) && !Rt.Untouchable(p), "Execution: it ends and you can be hit again");
+      // slower frame rate, same result: 20 fps
+      var v2 = Make(1); Execution.Stagger(v2, Execution.StaggerWindow); Rt.Of(p).Focus = 0f;
+      Execution.TryStart(p); for (float t = 0f; t < Execution.Seconds + Execution.Grace + 0.1f; t += 0.05f) Step(0.05f);
+      Check(!v2.IsAlive() && !Execution.Active(p) && Rt.Of(p).Focus >= Rt.FocusMax - 0.01f, "Execution: the same at 20 fps (it runs on the clock, not the frame count)");
+      // a boss is never taken, a healthy human cannot be, and the stagger window runs out
+      var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);
+      Check(!Execution.IsOpen(v3) && Execution.Target(p) == null, "Execution: the stagger window runs out");
+    } finally { Rt.On = false; EncounterState.Enemies.Clear(); Body.Reset(); Execution.Reset(); }
   }
   static void FpsChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
