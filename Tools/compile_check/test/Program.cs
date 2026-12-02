@@ -2068,6 +2068,7 @@ static class Program {
       Run(ExecPose.Timing(ExecPose.StealBlade).Death); Check(!a3.IsAlive() && a3.EquippedWeapon == hatchet, "Execution 3: the blade goes into him, and the weapon stays his (loot as usual)");
       Run(1.5f); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: a cooldown of ten seconds before the next catch");
       Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: not while a melee weapon is in your hand (the parry covers that)");
+      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; Check(Execution.TryIntercept(p, Make(6, false, "Tactical Hatchet"), hatchet) == false && !Execution.Active(p), "Execution 3: a blow from beyond reach (a thrown weapon) is not caught"); Execution.InterceptChance = 0.35f;
       Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var b3 = Make(1, false, "Wooden Baseball Bat");
       Check(Execution.TryIntercept(p, b3, b3.EquippedWeapon) && Execution.KindOf(p) == ExecPose.StealBlunt, "Execution 3: a blunt weapon is caught as the blunt version");
       Execution.InterceptChance = 0.35f; Fresh();

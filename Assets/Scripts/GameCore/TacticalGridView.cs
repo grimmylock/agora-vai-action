@@ -1205,6 +1205,7 @@ namespace GameCore
         readonly HashSet<SpriteRenderer> _execTilted = new HashSet<SpriteRenderer>();
         struct NeckParts { public Sprite Head, Body; }
         static readonly Dictionary<Sprite, NeckParts> _neckCuts = new Dictionary<Sprite, NeckParts>();
+        readonly Dictionary<SpriteRenderer, int> _neckShadow = new Dictionary<SpriteRenderer, int>();   // marker -> its shadow's own sorting order, while the neck is split
         readonly Dictionary<SpriteRenderer, (SpriteRenderer head, SpriteRenderer blade, int order)> _necks = new Dictionary<SpriteRenderer, (SpriteRenderer, SpriteRenderer, int)>();
         static NeckParts CutNeck(Sprite sp)
         {
@@ -1222,12 +1223,17 @@ namespace GameCore
         private void ExecutionNeck()
         {
             // put back whatever the last frame split, then split what splits now
-            foreach (var kv in _necks) if (kv.Value.head != null && kv.Value.head.gameObject.activeSelf) { kv.Value.head.gameObject.SetActive(false); kv.Value.blade.gameObject.SetActive(false); kv.Key.sortingOrder = kv.Value.order; }
+            foreach (var kv in _necks) if (kv.Value.head != null && kv.Value.head.gameObject.activeSelf)
+            {
+                kv.Value.head.gameObject.SetActive(false); kv.Value.blade.gameObject.SetActive(false); kv.Key.sortingOrder = kv.Value.order;
+                if (_neckShadow.TryGetValue(kv.Key, out var so)) { if (_shadows.TryGetValue(kv.Key, out var sh0) && sh0 != null) sh0.sortingOrder = so; _neckShadow.Remove(kv.Key); }   // the shadow goes back under everything
+            }
             for (int i = 0; i < EncounterState.Enemies.Count && i < _enemyMarkers.Count; i++)
             {
                 var victim = EncounterState.Enemies[i]; if (!Execution.NeckSplit(victim, out float shove, out var from)) continue;
                 var marker = _enemyMarkers[i]; var em = MarkerOf(from);
                 if (marker == null || em == null || !_held.TryGetValue(em, out var eh) || marker.sprite == null) continue;
+                if (_away.TryGetValue(marker, out var facingAway) && facingAway) continue;                        // seen from behind his own weapon parts sit at base-3..-1 and would tie with the pieces: no split then
                 var gun = eh.GunRenderer; var parts = CutNeck(marker.sprite);
                 if (parts.Head == null || gun == null || gun.sprite == null) continue;
                 if (!_necks.TryGetValue(marker, out var n) || n.head == null)
@@ -1238,8 +1244,9 @@ namespace GameCore
                 }
                 else n.order = marker.sortingOrder;
                 _necks[marker] = (n.head, n.blade, marker.sortingOrder);
-                float ppu = marker.sprite.pixelsPerUnit; int baseOrder = marker.sortingOrder;
-                float side = Mathf.Sign(MarkerOf(victim).transform.position.x - em.transform.position.x + 0.0001f);
+                int baseOrder = marker.sortingOrder;
+                float side = Mathf.Sign(marker.transform.position.x - em.transform.position.x + 0.0001f);
+                if (!_neckShadow.ContainsKey(marker) && _shadows.TryGetValue(marker, out var shd) && shd != null) { _neckShadow[marker] = shd.sortingOrder; shd.sortingOrder = baseOrder - 5; }   // the foot shadow under the body, not over the pieces
                 marker.sprite = parts.Body; marker.sortingOrder = baseOrder - 3;                                    // the body at the back,
                 n.blade.sprite = gun.sprite; n.blade.flipY = gun.flipY; n.blade.color = Color.white; n.blade.sortingOrder = baseOrder - 2;   // the blade between,
                 n.blade.transform.position = gun.transform.position; n.blade.transform.rotation = gun.transform.rotation;

@@ -104,6 +104,7 @@ namespace GameCore
         {
             if (!Rt.On || !(by is HumanEnemy h) || w == null || !CombatRules.IsMelee(w) || !h.IsAlive() || CoopScale.IsBoss(h) || IsTaken(h)) return false;
             if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || CombatRules.IsMelee(p.EquippedWeapon)) return false;
+            { var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h); if ((hx - px) * (hx - px) + (hy - py) * (hy - py) > Reach * Reach) return false; }   // a thrown weapon from afar is not caught
             if (NextIntercept.TryGetValue(p, out var next) && Time.time < next) return false;
             if (Random.value >= InterceptChance) return false;
             NextIntercept[p] = Time.time + InterceptCooldown;
