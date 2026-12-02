@@ -1235,7 +1235,7 @@ namespace GameCore
         // the front of the body, close to it, level, pointing to the side he faces (the game's own resting stance at aim 0 or 180, drawn in front of the body, shifted 3 px toward the torso) instead of following the mouse
         // round to straight up or down. Aiming (right mouse), firing, reloading and melee leave it. _restLeft = which side (from the aim's sideways part, kept when the aim is nearly vertical).
         readonly SpriteRenderer[] _swingParts = new SpriteRenderer[11];
-        public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _restVert; float _carryK; WeaponSpring.State _spring;
+        public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _restVert, _restInit; float _restAng, _sideF; float _carryK; WeaponSpring.State _spring;
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
@@ -1256,12 +1256,12 @@ namespace GameCore
             var cd = WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1); float s1 = Mathf.Sin(_phase2), amp = Mathf.Lerp(cd.WalkAmp, cd.RunAmp, _runK), up = Mathf.Lerp(cd.WalkLift, cd.RunLift, _runK);
             float sw = carrying ? 1f : 0f, bobAim = carrying ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK);
             float dxp = Mathf.Round(s1 * amp * _walkK) * sw, liftp = Mathf.Round(s1 * s1 * up * _walkK) * sw - bobAim, th = -s1 * cd.RunTilt * _runK * sw;
-            float carryDx = (_restLeft ? cd.ShiftPx : -cd.ShiftPx) * _carryK, carryDrop = cd.DropPx * _carryK;                                  // close to the body: 3 px in toward the torso
+            float carryDx = cd.ShiftPx * _sideF * _carryK, carryDrop = cd.DropPx * _carryK;                                  // close to the body: 3 px in toward the torso
             Vector3 Swing(Vector3 p) => new Vector3(p.x + (dxp + carryDx) / 16f, p.y + (liftp - carryDrop) / 16f, p.z);
             bool freeArm = cd.FreeArm && carrying && _carryK > 0.5f;                                   // the pistol's other arm: hangs at the side and swings with the steps (not carried with the gun)
             if (freeArm)
             {
-                var (rx, ry, lx, ly) = HeldPoseMath.FreeHands(_phase2, _walkK, _runK); bool fl = _restLeft; float fx = fl ? rx : lx, fy = fl ? ry : ly;       // the arm on the side away from the gun
+                var (rx, ry, lx, ly) = HeldPoseMath.FreeHands(_phase2, _walkK, _runK); bool fl = _sideF > 0f; float st = (_sideF + 1f) * 0.5f, fx = Mathf.Lerp(lx, rx, st), fy = Mathf.Lerp(ly, ry, st);   // (the hand slides across while the sides turn)       // the arm on the side away from the gun
                 _support.gameObject.SetActive(true); _support.sprite = HandSprite(armor, false); _support.flipX = !fl; _support.transform.localPosition = Local(fx, fy) + new Vector3(0f, 0f, -0.015f); _support.transform.localRotation = Quaternion.Euler(0f, 0f, fl ? -90f : 90f);
             }
             _swingParts[0] = _gun; _swingParts[1] = _gun2; _swingParts[2] = _grip; _swingParts[3] = _support; _swingParts[4] = _mag; _swingParts[5] = _barrels; _swingParts[6] = _part2; _swingParts[7] = _optic; _swingParts[8] = _under; _swingParts[9] = _magHd; _swingParts[10] = _shell;   // 2026-11-24 (stutter hunt): a cached array, not a new one every frame for every visible unit
@@ -1269,6 +1269,7 @@ namespace GameCore
         }
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
         public static bool CarryInFrontWhenAway = false;
+        const float RestTurnSpeed = 900f, RestSideSpeed = 10f;     // degrees a second the resting angle turns to the new side; 1 / seconds for the sideways offset (full switch about 0.2 s)
         /// <summary>2026-12-02 (Yan, with a clip: the hand "doesn't change sides when looking up or down ... the characters are right-handed but when looking up he suddenly becomes left handed"): with the aim straight up or down the gun used to keep whichever side
         /// it had (the dead band's hysteresis), so a man who had been facing left looked left-handed from behind. The shooters are right-handed: seen from behind (aiming up) the right hand is on the screen's right (false), seen from the front
         /// (aiming down) it is on the screen's left (true).</summary>
@@ -1335,6 +1336,7 @@ namespace GameCore
                 float ddx = aimAt.Value.x - unitPos.x, ddy = aimAt.Value.y - unitPos.y;
                 if (ddx * ddx + ddy * ddy > 0.0001f) _angle = Mathf.Atan2(ddy, ddx) * Mathf.Rad2Deg;
             }
+            if (_carryK <= 0.001f) _restInit = false;
             if (_carryK > 0.001f)
             {
                 float cx = Mathf.Cos(_angle * Mathf.Deg2Rad), sy = Mathf.Sin(_angle * Mathf.Deg2Rad); bool oneHanded = WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1).FreeArm;
@@ -1346,7 +1348,16 @@ namespace GameCore
                 else if (Carry && Mathf.Abs(cx) > 0.08f) _restLeft = cx < 0f;   // (was 0.25: looking nearly straight up or down kept the old side)
                 if (oneHanded && !_restVert) _restLeft = true;                    // the right hand (the screen's left): a one-handed carry sits there when he faces left or right
                 float ease = _carryK * _carryK * (3f - 2f * _carryK);
-                _angle += Mathf.DeltaAngle(_angle, WeaponCarry.RestAngle(WeaponArt.Identify(weapon.Db).Item1, _restLeft)) * ease;                       // between the aim and the resting stance
+                // 2026-12-02 (Yan: "make it so the hands switch sides in this case, small animation of the hands just turning, instant pops look bad"): the resting angle and the sideways offset ease to the new side (about 0.2 s): the gun
+                // turns through straight up (looking up) or straight down (looking down) and the free hand slides across, instead of jumping
+                float restTarget = WeaponCarry.RestAngle(WeaponArt.Identify(weapon.Db).Item1, _restLeft), sideTarget = _restLeft ? 1f : -1f, rdt = Mathf.Min(Mathf.Max(Time.deltaTime, 0.0001f), 0.1f);
+                if (!_restInit) { _restAng = restTarget; _sideF = sideTarget; _restInit = true; }
+                else
+                {
+                    float dlt = Mathf.DeltaAngle(_restAng, restTarget); if (Mathf.Abs(dlt) > 150f) dlt = sy >= 0f ? Mathf.Abs(dlt) : -Mathf.Abs(dlt);       // a half turn goes the way he is looking: over the top when he looks up, under when he looks down
+                    _restAng += Mathf.Clamp(dlt, -RestTurnSpeed * rdt, RestTurnSpeed * rdt); _sideF = Mathf.MoveTowards(_sideF, sideTarget, RestSideSpeed * rdt);
+                }
+                _angle += Mathf.DeltaAngle(_angle, _restAng) * ease;                                                                                           // between the aim and the resting stance
             }
             var (cat, key) = WeaponArt.Identify(weapon.Db);
             _ejectKey = key;
