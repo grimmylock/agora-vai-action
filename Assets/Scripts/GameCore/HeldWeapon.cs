@@ -1340,13 +1340,16 @@ namespace GameCore
             if (_carryK > 0.001f)
             {
                 float cx = Mathf.Cos(_angle * Mathf.Deg2Rad), sy = Mathf.Sin(_angle * Mathf.Deg2Rad); bool oneHanded = WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1).FreeArm;
-                // 2026-12-02 (Yan: "not only when aiming, when idle as well, the character turns depending on where you're looking ... the hands switch sides when he looks up or down"): the shooters are right-handed. Looking mostly up (away from the camera) the
-                // trigger hand is on the screen's right, looking mostly down (toward it) on its left. A one-handed gun (FreeArm) simply sits in that hand; a long gun lies across the body with its grip at the trigger hand, so it points to the screen's LEFT when the
-                // trigger hand is the right one (looking up) and to its right when it is the left (looking down). The zone is the aim within 60 degrees of straight up or down, with a dead band (in at 60, out at 50) so the sides do not flicker.
-                if (Mathf.Abs(sy) > 0.87f) _restVert = true; else if (Mathf.Abs(sy) < 0.77f) _restVert = false;
-                if (Carry && _restVert) _restLeft = CarrySideLeft(sy > 0f, oneHanded);
+                // 2026-12-02 (Yan: "not only when aiming, when idle as well ... the hands switch sides when he looks up or down"; then, with a clip: "it's not working properly, something to do with where the mouse is on the screen, and not when running"):
+                // the shooters are right-handed, and the hand follows the body you SEE. The body shows its back once the aim is more than about 17 degrees above level (UnitSprites.Away; `back` here) and its front otherwise, so:
+                // back view = the trigger hand is on the screen's right, front view = on its left. A one-handed gun (FreeArm) simply sits in that hand. A long gun lies across the body with its grip at the trigger hand, so it points
+                // to the screen's LEFT when the trigger hand is the right one and to its right when it is the left; it only does that when he looks well up or down (the aim more than 30 degrees above or below level, in and out with a
+                // 10 degree dead band): looking just above level it keeps pointing the way he faces. (The first version keyed on an aim within 60 degrees of vertical, which is not where the picture changes.)
+                if (sy > 0.5f) _restVert = true; else if (sy < -0.5f) _restVert = true; else if (Mathf.Abs(sy) < 0.34f) _restVert = false;
+                bool lookingUp = back && sy > 0f;
+                if (Carry && oneHanded) _restLeft = CarrySideLeft(lookingUp, true);
+                else if (Carry && _restVert) _restLeft = CarrySideLeft(sy > 0f, false);
                 else if (Carry && Mathf.Abs(cx) > 0.08f) _restLeft = cx < 0f;   // (was 0.25: looking nearly straight up or down kept the old side)
-                if (oneHanded && !_restVert) _restLeft = true;                    // the right hand (the screen's left): a one-handed carry sits there when he faces left or right
                 float ease = _carryK * _carryK * (3f - 2f * _carryK);
                 // 2026-12-02 (Yan: "make it so the hands switch sides in this case, small animation of the hands just turning, instant pops look bad"): the resting angle and the sideways offset ease to the new side (about 0.2 s): the gun
                 // turns through straight up (looking up) or straight down (looking down) and the free hand slides across, instead of jumping
