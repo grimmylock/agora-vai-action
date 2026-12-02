@@ -1971,6 +1971,7 @@ static class Program {
       var counts = new[] { 30, 60, 144, 240 }.Select(Rounds).ToList(); float ideal = 6f * Gunplay.For(p.MakeWeapon("smg", "VosaVz62")).Rpm / 60f;
       Check(counts.Max() - counts.Min() <= counts.Max() * 0.04f && Math.Abs(counts.Average() - ideal) < ideal * 0.08f, $"FPS: a held trigger fires the gun's own rate at 30, 60, 144 and 240 fps ({string.Join(", ", counts)} rounds in 6 s, the gun's {ideal:0})");
       Check(HeldWeaponView.VerticalLeft(true) == false && HeldWeaponView.VerticalLeft(false) == true, "Held gun: right-handed: seen from behind (aiming up) the gun is on the screen's right, from the front (aiming down) on its left");
+      Check(HeldWeaponView.CarrySideLeft(true, true) == false && HeldWeaponView.CarrySideLeft(false, true) == true && HeldWeaponView.CarrySideLeft(true, false) == true && HeldWeaponView.CarrySideLeft(false, false) == false, "Held gun at rest: looking up the trigger hand is the screen's right (a pistol sits there, a rifle points left from it), looking down the screen's left (a rifle points right)");
     } finally { Rt.On = false; EncounterState.Enemies.Clear(); Gunplay.Probe = null; Body.Reset(); }
   }
   // 2026-12-02: physical blood (Blood.cs)

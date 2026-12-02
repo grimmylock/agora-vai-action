@@ -1235,7 +1235,7 @@ namespace GameCore
         // the front of the body, close to it, level, pointing to the side he faces (the game's own resting stance at aim 0 or 180, drawn in front of the body, shifted 3 px toward the torso) instead of following the mouse
         // round to straight up or down. Aiming (right mouse), firing, reloading and melee leave it. _restLeft = which side (from the aim's sideways part, kept when the aim is nearly vertical).
         readonly SpriteRenderer[] _swingParts = new SpriteRenderer[11];
-        public bool Carry, CarrySnap; bool _restLeft, _faceLeft; float _carryK; WeaponSpring.State _spring;
+        public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _restVert; float _carryK; WeaponSpring.State _spring;
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
@@ -1273,6 +1273,8 @@ namespace GameCore
         /// it had (the dead band's hysteresis), so a man who had been facing left looked left-handed from behind. The shooters are right-handed: seen from behind (aiming up) the right hand is on the screen's right (false), seen from the front
         /// (aiming down) it is on the screen's left (true).</summary>
         public static bool VerticalLeft(bool aimingUp) => !aimingUp;
+        /// <summary>The carry pose's side (the gun's, `_restLeft`) for a man looking mostly up or down: a one-handed gun sits at the trigger hand (up: the screen's right = false, down: left = true); a long gun points away from it (up: left = true, down: right = false).</summary>
+        public static bool CarrySideLeft(bool lookingUp, bool oneHanded) => oneHanded ? !lookingUp : lookingUp;
         void ShowCore(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             bool on = visible && weapon?.Db != null; BodyPose = null;
@@ -1335,8 +1337,14 @@ namespace GameCore
             }
             if (_carryK > 0.001f)
             {
-                float cx = Mathf.Cos(_angle * Mathf.Deg2Rad); if (Carry && Mathf.Abs(cx) > 0.08f) _restLeft = cx < 0f;   // (was 0.25: looking nearly straight up or down kept the old side)
-                if (WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1).FreeArm) _restLeft = true;     // the right hand (the screen's left): a one-handed carry always sits there
+                float cx = Mathf.Cos(_angle * Mathf.Deg2Rad), sy = Mathf.Sin(_angle * Mathf.Deg2Rad); bool oneHanded = WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1).FreeArm;
+                // 2026-12-02 (Yan: "not only when aiming, when idle as well, the character turns depending on where you're looking ... the hands switch sides when he looks up or down"): the shooters are right-handed. Looking mostly up (away from the camera) the
+                // trigger hand is on the screen's right, looking mostly down (toward it) on its left. A one-handed gun (FreeArm) simply sits in that hand; a long gun lies across the body with its grip at the trigger hand, so it points to the screen's LEFT when the
+                // trigger hand is the right one (looking up) and to its right when it is the left (looking down). The zone is the aim within 60 degrees of straight up or down, with a dead band (in at 60, out at 50) so the sides do not flicker.
+                if (Mathf.Abs(sy) > 0.87f) _restVert = true; else if (Mathf.Abs(sy) < 0.77f) _restVert = false;
+                if (Carry && _restVert) _restLeft = CarrySideLeft(sy > 0f, oneHanded);
+                else if (Carry && Mathf.Abs(cx) > 0.08f) _restLeft = cx < 0f;   // (was 0.25: looking nearly straight up or down kept the old side)
+                if (oneHanded && !_restVert) _restLeft = true;                    // the right hand (the screen's left): a one-handed carry sits there when he faces left or right
                 float ease = _carryK * _carryK * (3f - 2f * _carryK);
                 _angle += Mathf.DeltaAngle(_angle, WeaponCarry.RestAngle(WeaponArt.Identify(weapon.Db).Item1, _restLeft)) * ease;                       // between the aim and the resting stance
             }
