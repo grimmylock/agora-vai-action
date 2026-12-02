@@ -7801,3 +7801,6 @@ Yan: the four dogs "look like they're lying down to sleep" (keep the clips, "we'
 
 ## Batch 9ja - Blind Maw death test v2 (2026-12-02)
 Yan: "yes, try the Blind Maw test first". 1 generation (animate_image, 12 frames, stand sprite as first frame, the rotated legs-up pose as `last_frame_url`, hit-first prompt). Frames in `ArtSource/mutants_anim/death_pl_v2/maw2_<0..12>.png` (0 = stand, 12 = the pinned end pose). Reads as dying (head snap, thrown off its feet, flips, legs up). Not wired into the game yet, waiting on Yan's look. Not Unity.
+
+## Batch 9jb - Blind Maw corpse pose candidates (2026-12-02)
+Yan: legs-up flip "looks like belly rubs"; go with (1) a drawn dead pose then animate to it, plus (3) code effects. 3 generations (edit_image_pixen on the stand sprite padded to 60x40, seeds 1-3, different wording). `death_pl_v2/corpse_1..3.png`: 1 = symmetric on-back "rug" pose (rejected by me), 2 = low sprawled on its side, 3 = low on its side with a blood pool under it (best read as dead, but the wide maw is lost). Waiting on Yan's pick. Not Unity.
