@@ -7804,3 +7804,9 @@ Yan: "yes, try the Blind Maw test first". 1 generation (animate_image, 12 frames
 
 ## Batch 9jb - Blind Maw corpse pose candidates (2026-12-02)
 Yan: legs-up flip "looks like belly rubs"; go with (1) a drawn dead pose then animate to it, plus (3) code effects. 3 generations (edit_image_pixen on the stand sprite padded to 60x40, seeds 1-3, different wording). `death_pl_v2/corpse_1..3.png`: 1 = symmetric on-back "rug" pose (rejected by me), 2 = low sprawled on its side, 3 = low on its side with a blood pool under it (best read as dead, but the wide maw is lost). Waiting on Yan's pick. Not Unity.
+
+## Batch 9jc - Blind Maw corpse pose from Yan's Gemini image (2026-12-02)
+Yan: Pixel Lab poses did not read as the Blind Maw; he got a dead pose from Gemini ("might be usable if we fix the spots I painted over, they look like an eye hole and ears").
+- Source: his Gemini image (2000x1233, a 54x28 pixel grid at 33.3 px a block, offset 100/300). Snapped to the grid by the median colour of each block centre, palette merged to 9 colours (exact, no resampling), white to transparent.
+- Fixes (7 cells): the ear bump (rows 6-7, cols 43-45) flattened to the head's outline; the eye hole (col 45 rows 11-13, and (12,44)) filled with the head's pink. The Maw is blind, so no eyes or ears.
+- `death_pl_v2/blind_maw_corpse_54x28.png` (the art) and `blind_maw_corpse_60x37.png` (on the stand sprite's canvas, bottom-aligned, same pixel size). Not wired in yet. No credits. Not Unity.
