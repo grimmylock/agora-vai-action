@@ -9,7 +9,7 @@ from melee_scene import hexc, big_glove, glove, paste
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SPR = os.path.join(ROOT, "Assets/Resources/Sprites")
-S = 8; BG = (58, 54, 42, 255); W, H = 44, 26            # character px
+S = 8; BG = (58, 54, 42, 255); W, H = 52, 26            # character px
 NAMES = {"slash": "1  BLADE: the throat slash (perfect parry, target under 50% HP)", "crush": "2  BLUNT: the knee, then the head (perfect parry, target under 50% HP)",
          "steal_blade": "3a  UNARMED: catch the wrist, take the blade, into the chest", "steal_blunt": "3b  UNARMED: catch the wrist, take the weapon, over the head"}
 
@@ -39,8 +39,9 @@ def main(src, out):
         ex, vx, base_y = 9.0, 9.0 + 13.6, 3.0                  # char px: the executor's cell left edge when he starts, the victim's, the row of the cells' top
         rnd = random.Random(11); frames = []; drops = []
         vstand = cell(atlas, ri).transpose(Image.FLIP_LEFT_RIGHT)
-        # the stand-in ragdoll: head (rows 0-6), torso (7-11), legs (12-15) thrown away from him and turning over
-        pieces = [dict(rows=(0, 7), jy=-4.5, w=rnd.uniform(160, 260) * (1 if rnd.random() < 0.5 else -1), v=2.6), dict(rows=(7, 12), jy=0.0, w=rnd.uniform(120, 200) * (1 if rnd.random() < 0.5 else -1), v=3.2), dict(rows=(12, 16), jy=5.0, w=rnd.uniform(60, 140) * (1 if rnd.random() < 0.5 else -1), v=3.8)]
+        # the fall: the REAL ragdoll (UnitMotionView) keeps the body together - the head and legs hang off the torso on springs and lag its turn; only a big overkill tears a piece off. Stand-in: the whole body, from the pose
+        # it died in, turning over about its feet with a lag on the head, and slid away from the executor.
+        last_alive = [f for f in c["frames"] if f["t"] < death][-1]["v"]; fall_key = last_alive[10]; fall_sign = 1
         for fr in c["frames"]:
             t = fr["t"]; img = Image.new("RGBA", (W * S, H * S), BG)
             mvA, mvS = fr["mv"]; exx = ex + mvA * 16.0; eyy = base_y + mvS * 16.0
@@ -61,14 +62,18 @@ def main(src, out):
                 show_vw = not (kind.startswith("steal") and wex)
                 uv, ubv = unit(fr["v"], ri, gp, wV, gV, show_vw)
                 img.alpha_composite(uv, (round(vx * S - ubv), round(base_y * S - ubv)))
-            else:                                                    # the fall: pieces thrown away from the executor, turning
-                a = t - death; sb = vstand.resize((16 * S, 16 * S), Image.NEAREST)
-                for pc in pieces:
-                    r0, r1 = pc["rows"]; part = sb.crop((0, r0 * S, 16 * S, r1 * S)); k = min(1.0, a / 0.55); ease = 1 - (1 - k) ** 2
-                    ang = pc["w"] * ease * 0.5; dxp = pc["v"] * ease * 3.0; dyp = pc["jy"] * (1 - ease * 0.6) + 4.5 * ease
-                    big = Image.new("RGBA", (part.width * 2, part.height * 2)); big.alpha_composite(part, (part.width // 2, part.height // 2)); big = big.rotate(ang, resample=Image.NEAREST)
-                    px = vx + dxp + 8 - big.width / S / 2; py = base_y + dyp + (r0 + r1) / 2 - big.height / S / 2
-                    img.alpha_composite(big, (round(px * S), round(py * S)))
+            else:                                                    # the fall: one body, turning over about its feet and sliding away
+                a = t - death; k = min(1.0, a / 0.5); ease = 1 - (1 - k) ** 2.2
+                bb = body(ri, fall_key if fall_key != "None" else None)
+                bs = bb.resize((16 * S, 16 * S), Image.NEAREST); head = bs.crop((0, 0, 16 * S, 7 * S)); low = bs.crop((0, 7 * S, 16 * S, 16 * S))
+                a0 = last_alive[8]; ang = a0 + (-88 - a0) * ease     # from the lean he died in, away from the executor (he is on the left): clockwise
+                lag = a0 + (-88 - a0) * max(0.0, ease - 0.18) / 0.82 - 10 * math.sin(k * math.pi)   # the head lags, then flops
+                big = Image.new("RGBA", (16 * S * 3, 16 * S * 3)); big.alpha_composite(low, (16 * S, 16 * S + 7 * S)); big.alpha_composite(head, (16 * S, 16 * S))
+                lowr = Image.new("RGBA", big.size); lowr.alpha_composite(low, (16 * S, 16 * S + 7 * S)); lowr = lowr.rotate(ang, center=(16 * S + 8 * S, 16 * S + 16 * S), resample=Image.NEAREST)
+                headr = Image.new("RGBA", big.size); headr.alpha_composite(head, (16 * S, 16 * S)); headr = headr.rotate(lag, center=(16 * S + 8 * S, 16 * S + 16 * S), resample=Image.NEAREST)
+                body_img = Image.new("RGBA", big.size); body_img.alpha_composite(lowr); body_img.alpha_composite(headr)
+                slide = 0.9 * ease * 16
+                img.alpha_composite(body_img, (round((vx * S - 16 * S - 8 * S + 8 * S) + slide * S / 1.0 * 0 + slide * S * 0.5 * 1), round(base_y * S - 16 * S - 7 * S + 7 * S)))
             img.alpha_composite(ue, (round(exx * S - ube), round(eyy * S - ube)))
             def burst(x, y, n, spread=10, vy=(-8, 3)):
                 for _ in range(n): drops.append([t, x + rnd.uniform(-1, 1), y, rnd.uniform(-spread, spread) * 0.25, rnd.uniform(*vy)])

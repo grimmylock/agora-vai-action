@@ -663,7 +663,7 @@ namespace GameCore
             _fx.OnKill = (u, dx, dy, gib) =>
             {
                 var m = MarkerOf(u);
-                _motion.Kill(u, UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false);
+                _motion.Kill(u, m != null && m.sprite != null && Execution.Counterpart(u) != null && m.sprite.rect.width == m.sprite.rect.height ? m.sprite : UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false);   // 2026-12-02: a victim of an execution falls from the pose he is in (kneeling, clutching), not from a standing sprite
             };
         }
 
