@@ -108,6 +108,13 @@ namespace GameCore
             public float FeintAt = -99f;                        // 2026-12-02: when his last held blow (a feint) began: the arm flicks (HeldPoseMath.ApplyFeint)
             public float OpenFrom = -99f, OpenUntil = -99f;     // Visor 5: a boss's opening - his weapon sinks, he breathes
             public float OpenK(float now) => now < OpenFrom || now >= OpenUntil ? 0f : Mathf.Min(1f, Mathf.Min((now - OpenFrom) / 0.2f, (OpenUntil - now) / 0.15f));
+            public string ScriptKind; public bool ScriptVictim; public float ScriptAt = -99f;   // 2026-12-02: an execution is playing (ExecPose): its scripted pose replaces the swing until it ends
+            public ExecPose.Beat? Script(float now)
+            {
+                if (ScriptKind == null || now < ScriptAt) return null;
+                float t = now - ScriptAt; if (t > ExecPose.Timing(ScriptKind).Total + 0.3f) { ScriptKind = null; return null; }
+                return ExecPose.Sample(ScriptKind, ScriptVictim, t, out var b) ? b : (ExecPose.Beat?)null;
+            }
             public bool Red;                                    // Melee 4: this swing can't be parried (a boss's red move): its smear is red
             public string PoseKey;
             public float Pace = 1f;                             // Visor 4: how fast his swings play (0.5 = half speed: a strike you can see coming)
@@ -277,6 +284,7 @@ namespace GameCore
         public static void Strike(ICombatant by, Weapon w, ICombatant target, string part, float side, FxEvent fx = null, float mult = 1f)
         {
             if (Rt.Untouchable(target)) { if (fx != null) fx.Hit = false; return; }   // RT 9: dived clear
+            if (target is Player ip && Execution.TryIntercept(ip, by, w)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-02: no melee weapon in hand: he may catch the arm and use the weapon on its owner (Execution.cs)
             if (target is Player tp && Parry.Try(tp, by) != Parry.Result.None) { if (fx != null) fx.Hit = false; return; }   // Boss 1: parried or blocked
             var st = For(w);
             float raw = (w.BaseDamage + (w.Upgrades.Contains("Reinforced") ? 30 : 0)) * Ballistics.PartMult(part ?? "Torso") * mult;

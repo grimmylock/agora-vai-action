@@ -71,6 +71,7 @@ namespace GameCore
             if (perfect)
             {
                 bool broke = Boss.Stagger(by, StaggerSeconds);
+                Execution.OnPerfectParry(p, by);                                   // 2026-12-02: a human under half his HP is executed on the spot (Yan: auto for perfect parries)
                 Rt.AddFocus(p, PerfectFocus);
                 if (broke)
                 {

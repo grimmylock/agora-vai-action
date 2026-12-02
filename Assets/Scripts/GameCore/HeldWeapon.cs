@@ -339,7 +339,7 @@ namespace GameCore
         static float Hold(float t, float len, float rise, float fall) => t < 0f || t >= len ? 0f : Mathf.Min(1f, Mathf.Min(t / rise, (len - t) / fall));
 
         static HeldFrame MeleeFrame(float angle, float sinceSwing, float swingHold, float throwHold, float sinceThrow, string key, int move, float from,
-            float sinceGuard = 99f, float sinceBroken = 99f, float open = 0f)
+            float sinceGuard = 99f, float sinceBroken = 99f, float open = 0f, ExecPose.Beat? script = null)
         {
             bool left = Mathf.Cos(angle * Mathf.Deg2Rad) < -0.0001f;
             float side = left ? -1f : 1f;
@@ -363,11 +363,12 @@ namespace GameCore
             if (gk > 0f) (off, hx, hy, lean) = Blend((off, hx, hy, lean), Guard, gk);
             if (open > 0f) (off, hx, hy, lean) = Blend((off, hx, hy, lean), (stance.off + 25f, stance.hx - 1f, stance.hy + 2.5f + 0.6f * Mathf.Sin(Time.time * 7f), 0f), open);   // Visor 5: the weapon sinks, the shoulders heave
             if (bk > 0f) (off, hx, hy, lean) = Blend((off, hx, hy, lean), (Broken.off + 6f * Mathf.Sin(sinceBroken * 25f) * (1f - sinceBroken), Broken.hx, Broken.hy, Broken.lean), bk);   // it shudders
+            if (script.HasValue) (off, hx, hy, lean) = (script.Value.Off, script.Value.Hx, script.Value.Hy, script.Value.Lean);   // 2026-12-02: an execution's scripted pose (ExecPose) replaces the swing
             // Melee 2 (Yan: "the hand and angle stay the same ... they need to rotate as well with the swing"): in a swing the fist
             // rides an arc round the shoulder with the weapon (the arm swinging, not just the wrist) and turns with it; at the stance
             // the arc adds nothing
             float turn = 0f;
-            if (throwHold < 0f && sinceThrow >= WhipTime)
+            if (script.HasValue || (throwHold < 0f && sinceThrow >= WhipTime))
             {
                 float a = (65f - off) * Mathf.Deg2Rad, a0 = (65f - stance.off) * Mathf.Deg2Rad;   // the weapon's angle facing right, now and at the stance
                 hx += ArmArc * (Mathf.Cos(a) - Mathf.Cos(a0)); hy -= ArmArc * (Mathf.Sin(a) - Mathf.Sin(a0));
@@ -384,7 +385,7 @@ namespace GameCore
             else { float fx = ChestX + 3f - 0.3f * hx; sx = (left ? 13f - fx : fx) + cx; sy = ChestY - 1.5f - (st == Style.Knife ? 0f : 1f) + 0.5f * hy; }   // out in front of the chest
             return new HeldFrame
             {
-                Body = BodyPose(sinceSwing, swingHold, throwHold, sinceThrow, gk, sinceBroken, left),
+                Body = script.HasValue ? ExecPose.BodyKey(script.Value.Body, left) : BodyPose(sinceSwing, swingHold, throwHold, sinceThrow, gk, sinceBroken, left),
                 Left = left, HasSupport = sup, MagShown = false, FlipBlade = throwHold < 0f && sinceThrow >= WhipTime && (swingHold >= 0f || (sinceSwing >= 0f && sinceSwing < SwingLength)) && FlipsBlade(st, move), SupX = Mathf.Round(sx), SupY = Mathf.Round(sy - 0.5f) + 0.5f,
                 GunDeg = deg,                                                            // edge forward (a flipped sprite mirrors it)
                 HandDeg = -side * turn * HandTurn,
@@ -474,9 +475,9 @@ namespace GameCore
 
         public static HeldFrame Frame(string cat, float[] g, float angle, float k, float climb, float kick, float sinceSwing,
             float r, string style, int trips, float[] mag = null, float swingHold = -1f, float throwHold = -1f, float sinceThrow = 99f,
-            string key = null, int move = 0, float from = -1f, float sinceGuard = 99f, float sinceBroken = 99f, float open = 0f)
+            string key = null, int move = 0, float from = -1f, float sinceGuard = 99f, float sinceBroken = 99f, float open = 0f, ExecPose.Beat? script = null)
         {
-            if (cat == "melee") return MeleeFrame(angle, sinceSwing, swingHold, throwHold, sinceThrow, key, move, from, sinceGuard, sinceBroken, open);   // RT 7c, 7e, Melee 2
+            if (cat == "melee") return MeleeFrame(angle, sinceSwing, swingHold, throwHold, sinceThrow, key, move, from, sinceGuard, sinceBroken, open, script);   // RT 7c, 7e, Melee 2
             float bs = WeaponArt.Boost(cat);                                  // 2026-11-18: a bigger long gun: every point on it is bs times farther from the grip
             if (bs != 1f)
             {
@@ -1386,7 +1387,7 @@ namespace GameCore
                 key != null && (WeaponArt.Mag(cat, key).mag != null || WeaponArt.Clips.Contains(key)) && WeaponMags.Points.TryGetValue(key, out var pts) ? pts : null,
                 hold, mc != null && mc.ThrowFrom >= 0f ? now - mc.ThrowFrom : -1f, mc != null ? now - mc.ThrewAt : 99f,
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
-                mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f);
+                mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, mc?.Script(Melee.T));
             var f = At(since);
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item

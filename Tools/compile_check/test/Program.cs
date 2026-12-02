@@ -1978,10 +1978,13 @@ static class Program {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
     try {
       void Step(float dt) { UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; Rt.PlayerTick(p, new Rt.Input()); CombatFx.Pending.Clear(); }
-      HumanEnemy Make(int dx) { var h = new HumanEnemy("exec_victim", px + dx, py, "Raiders", "Rookie", null, null); EncounterState.Enemies.Add(h); return h; }
+      HumanEnemy Make(int dx, bool weak = true, string melee = null) { var h = new HumanEnemy("exec_victim", px + dx, py, "Raiders", "Rookie", melee == null ? null : WeaponDatabase.Categories["melee"].Values.First(w => w.Name == melee), null); if (weak) h.Hp = h.MaxHp / 4; EncounterState.Enemies.Add(h); return h; }
       Rt.Reset(); Rt.On = true; Body.Reset(); EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 100f; UnityEngine.Time.unscaledTime = 100f;
+      var healthy = Make(1, false); Execution.Stagger(healthy, Execution.StaggerWindow);
+      Check(!Execution.IsOpen(healthy) && Execution.Target(p) == null, "Execution: a healthy human is not open, even staggered (only a window for free hits)");
+      EncounterState.Enemies.Remove(healthy);
       var v = Make(1);
-      Check(!Execution.IsOpen(v) && Execution.Target(p) == null, "Execution: a healthy human is not open");
+      Check(!Execution.IsOpen(v) && Execution.Target(p) == null, "Execution: a weak human who is not staggered is not open");
       Execution.Stagger(v, Execution.StaggerWindow);
       Check(Execution.IsOpen(v) && Execution.Target(p) == v, "Execution: a staggered human next to you is the target");
       var far = Make(5); far.Morale = "Surrendered"; Check(Execution.IsOpen(far) && Execution.Target(p) == v, "Execution: a surrendered human is open, but only the one in reach is the target");
@@ -2009,6 +2012,44 @@ static class Program {
       // a victim removed from the map mid-way ends it without a kill
       Execution.TryStart(p); EncounterState.Enemies.Remove(v4); for (float t = 0f; t < 0.2f; t += step) Step(step);
       Check(v4.IsAlive() && !Execution.Active(p), "Execution: a victim taken off the map ends it and is not killed");
+      // ---- the three executions (Yan): poses, triggers, the weapon changing hands ----
+      var hk = WeaponDatabase.Categories["melee"].First(kv => kv.Value.Name == "Tactical Hatchet").Key; var bk = WeaponDatabase.Categories["melee"].First(kv => kv.Value.Name == "Wooden Baseball Bat").Key;
+      void Fresh() { Execution.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); p.PermHP = p.MaxHp - 600; p.TempHP = 0; Rt.Of(p).Focus = 0f; p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Melee.ChargeOf(p).ScriptKind = null; }
+      void Run(float secs, float dt = 1f / 60f) { for (float tt = 0f; tt < secs; tt += dt) Step(dt); }
+      // 1 slash: a blade in hand, a perfect parry of a human under half his HP
+      Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var s1 = Make(1, true, "Tactical Hatchet");
+      Check(Execution.OnPerfectParry(p, s1) && Execution.KindOf(p) == ExecPose.Slash && Melee.ChargeOf(p).ScriptKind == ExecPose.Slash && Melee.ChargeOf(s1).ScriptVictim, "Execution 1: a perfect parry of a weak human with a blade starts the slash, both units scripted");
+      Run(ExecPose.Timing(ExecPose.Slash).Death - 0.12f); Check(s1.IsAlive(), "Execution 1: he is still standing just before the end of the slash");
+      Run(0.2f); Check(!s1.IsAlive() && p.TempHP == Execution.TempHp && Rt.Of(p).Focus >= Rt.FocusMax - 0.01f, "Execution 1: he dies after the blade passes, reward paid");
+      // the same parry on a healthy human does nothing (just the stagger)
+      Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var h1 = Make(1, false, "Tactical Hatchet"); Check(!Execution.OnPerfectParry(p, h1) && !Execution.Active(p), "Execution 1/2: no execution while he is over half HP");
+      // 2 crush: a blunt weapon
+      Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", bk); var c2 = Make(1, true, "Tactical Hatchet");
+      Check(Execution.OnPerfectParry(p, c2) && Execution.KindOf(p) == ExecPose.Crush, "Execution 2: a perfect parry with a blunt weapon starts the crush");
+      Run(ExecPose.Timing(ExecPose.Crush).Death - 0.1f); Check(c2.IsAlive(), "Execution 2: the knee strike alone does not kill him");
+      Run(0.2f); Check(!c2.IsAlive(), "Execution 2: the overhead blow does");
+      // 3 steal: no melee weapon in hand, a human's blade swings at you
+      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var a3 = Make(1, false, "Tactical Hatchet"); var hatchet = a3.EquippedWeapon;
+      Check(Execution.TryIntercept(p, a3, hatchet) && Execution.KindOf(p) == ExecPose.StealBlade && Execution.ShownWeapon(p, null) == hatchet, "Execution 3: with empty hands a human's blade swing is caught, and his weapon is shown in your hands");
+      Check(Execution.ShownWeapon(a3, hatchet) == hatchet, "Execution 3: until it is wrenched free the weapon is still in his hand");
+      Run(ExecPose.Timing(ExecPose.StealBlade).Cut + 0.05f); Check(Execution.ShownWeapon(a3, hatchet) == null, "Execution 3: after the wrench his hands are empty");
+      Run(ExecPose.Timing(ExecPose.StealBlade).Death); Check(!a3.IsAlive() && a3.EquippedWeapon == hatchet, "Execution 3: the blade goes into him, and the weapon stays his (loot as usual)");
+      Run(1.5f); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: a cooldown of ten seconds before the next catch");
+      Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: not while a melee weapon is in your hand (the parry covers that)");
+      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var b3 = Make(1, false, "Wooden Baseball Bat");
+      Check(Execution.TryIntercept(p, b3, b3.EquippedWeapon) && Execution.KindOf(p) == ExecPose.StealBlunt, "Execution 3: a blunt weapon is caught as the blunt version");
+      Execution.InterceptChance = 0.35f; Fresh();
+      // the poses
+      foreach (var kind in new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealBlunt }) foreach (var vic in new[] { false, true }) {
+        float total = ExecPose.Timing(kind).Total; ExecPose.Beat prev = default; bool ok = true, first = true; float maxStep = 0f;
+        for (float tt = 0f; tt <= total; tt += 1f / 60f) { ExecPose.Sample(kind, vic, tt, out var b); if (!first) maxStep = Math.Max(maxStep, Math.Abs(b.Off - prev.Off)); prev = b; first = false; ok &= Math.Abs(b.Off) < 400f && Math.Abs(b.Hx) < 20f && Math.Abs(b.Hy) < 30f && Math.Abs(b.Lean) < 60f; }
+        Check(ok && maxStep < 90f, $"ExecPose {kind}/{(vic ? "victim" : "executor")}: poses in range and no jump over 90 degrees a frame at 60 fps - the existing 0.08 s strikes turn about 75 (max {maxStep:0})");
+      }
+      Check(ExecPose.BodyKey("lunge_h", true) == "lunge_h_l" && ExecPose.BodyKey("kneel", true) == "kneel" && ExecPose.BodyKey("stagger", false) == "stagger_r" && ExecPose.BodyKey(null, false) == null, "ExecPose: body keys carry a side only where the pose sprites have one");
+      foreach (var kind in new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealBlunt }) { var (cut, death, total) = ExecPose.Timing(kind); Check(cut > 0f && cut < death && death < total, $"ExecPose {kind}: cut < death < end ({cut}, {death}, {total})"); }
+      Check(ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Cut, out float shove0) && shove0 == 0f && ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Cut + 0.15f, out float shove1) && shove1 > 1f && !ExecPose.SplitNeck(ExecPose.Slash, 0f, out _) && !ExecPose.SplitNeck(ExecPose.Slash, ExecPose.Timing(ExecPose.Slash).Death + 0.01f, out _) && !ExecPose.SplitNeck(ExecPose.Crush, 0.3f, out _), "ExecPose: the neck is split only for the slash, around the cut, and the head is shoved back after it");
+      { ExecPose.Sample(ExecPose.Slash, false, 0.4f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
+        Check(fr.Body == "lunge_h_r" && fl.Body == "lunge_h_l", $"MeleeFrame takes the scripted pose and the body key with the side ({fr.Body}, {fl.Body})"); }
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out
       var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);
       Check(!Execution.IsOpen(v3) && Execution.Target(p) == null, "Execution: the stagger window runs out");

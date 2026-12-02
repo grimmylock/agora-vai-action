@@ -1,13 +1,14 @@
-// 2026-12-02 (Yan: "temporary health and focus refill, invulnerable during execution animations, build the human prototype"; references: RE4 Remake, RE Requiem,
-// Space Marine 2, John Wick gun-fu - ArtSource/EXECUTION_IDEAS.md): executing a human enemy who is OPEN.
-// - Open means: staggered by a perfect parry (Stagger below, called from Boss.Stagger), surrendered, prone or downed. Bosses and what CoopScale.IsBoss calls a boss are never executed here (they have Boss.TryFinish).
-// - E next to an open human (InteractionEngine; the "E Execute" chip in InteractionPrompts): the executor closes in, is locked and untouchable (Rt.Untouchable) for Seconds,
-//   the victim is held; at StrikeAt the deathblow lands (the "finisher" effect: blood, shake, hit-stop) and the human dies like any other kill (Weapon.OnTargetKilled).
-// - Reward: temporary HP (TempHp, the same pool a stim gives: Player.ApplyTemporaryHP) and Focus refilled to FocusRefill.
-// - "Untouchable" also holds against bleeding and anomalies: Player.TakeDamage returns while Active. If the executor dies mid-way Execution.Abort frees the victim (PlayerController), and a claim on a victim lapses by itself.
-// - Code only (rule 10: people are unit sprites, never generated): the poses are the melee swing pose and the held weapon's own; a gun is a point-blank shot to the head.
-// Per player (Rt.Of / Player.All style: each executor has its own state), time-based (Time.time), so frame rate changes nothing. Co-op: the host simulates; a client sees the melee swing and the
-// death through the existing sync, but not the "finisher" burst (NetWorld only carries shot/melee/strike/reload/impact/px effects) - not synced yet.
+// 2026-12-02 (Yan: "temporary health and focus refill, invulnerable during execution animations, build the human prototype", then his three executions): executing a human enemy.
+// Kinds (poses and timing in ExecPose.cs):
+//  - Slash  (a blade in hand) and Crush (a blunt weapon): AUTOMATIC on a perfect parry of a human who is under half his HP (Parry.Try -> OnPerfectParry). Slash: the blade crosses the neck, blood runs down, he falls.
+//    Crush: a swing at the knee drops him, an overhead blow ends it.
+//  - Steal (StealBlade / StealBlunt): the executor has NO melee weapon equipped (so he cannot parry) and a human's melee swing is about to hit him: sometimes (InterceptChance, InterceptCooldown) he
+//    catches the arm instead (Melee.Strike -> TryIntercept), wrenches the weapon away and uses it: into the chest (blade) or over the head (blunt). The weapon is only shown in his hands, it stays his victim's loot.
+//  - Generic (E on a surrendered, prone or downed human, or one staggered under half HP): the first prototype's plain sequence.
+// While it plays the executor is LOCKED (Rt.PlayerTick) and UNTOUCHABLE (Rt.Untouchable, Player.TakeDamage), the victim is held; reward on the kill: temporary HP (Player.ApplyTemporaryHP) and Focus refilled.
+// Code only (rule 10: people are unit sprites): the poses are scripted on the existing melee frames and body-pose sprites, the views read ShownWeapon / SplitNeck here.
+// Per player and on the clock (Time.time), so frame rate changes nothing. Co-op: the host simulates, a joined player's E starts it (PlayerController); friends see the melee swings and the death through the
+// existing sync, not the scripted poses or the finisher burst (NetWorld carries shot/melee/strike/reload/impact/px effects only) - not synced yet.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,21 +18,32 @@ namespace GameCore
     {
         /// <summary>How long a perfect parry leaves a human open for the E (the parry's own hold is 1 s; this gives time to press).</summary>
         public const float StaggerWindow = 1.6f;
-        /// <summary>Tiles (middle to middle) the executor may start from; he closes in to CloseTo.</summary>
-        public const float Reach = 1.7f, CloseTo = 0.85f;
-        /// <summary>The whole animation (executor locked and untouchable), the moment of the blow, and a short grace after it.</summary>
+        /// <summary>Tiles (middle to middle) the executor may start an E from; he closes in to CloseTo over LungeSeconds.</summary>
+        public const float Reach = 1.7f, CloseTo = 0.85f, LungeSeconds = 0.15f;
+        /// <summary>The generic sequence: whole length, the moment of the blow; and a short grace (still untouchable) after any execution.</summary>
         public const float Seconds = 0.95f, StrikeAt = 0.5f, Grace = 0.2f;
-        /// <summary>The reward (Yan): temporary HP on the HP x10 scale (a quarter of 1000), and Focus refilled to this much.</summary>
+        /// <summary>An automatic execution needs the target under this share of his HP (Yan).</summary>
+        public const float HpShare = 0.5f;
+        /// <summary>Steal: the chance that a human's melee hit on an unarmed player is intercepted, and the pause between two (Yan did not give numbers: tunable).</summary>
+        public static float InterceptChance = 0.35f; public const float InterceptCooldown = 10f;
+        /// <summary>The reward (Yan): temporary HP on the HP x10 scale, and Focus refilled to this much.</summary>
         public const int TempHp = 250;
         public static float FocusRefill = Rt.FocusMax;
+        public const string Generic = "generic";
 
-        class Exec { public HumanEnemy Victim; public float Start; public bool Struck; public bool Armed, Bare; }
+        class Exec
+        {
+            public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, MovedFrac, LungeTotal, NextGush;
+            public bool Cut, Dead, Armed, Bare; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
+        }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
+        static readonly Dictionary<HumanEnemy, Exec> OfVictim = new Dictionary<HumanEnemy, Exec>();
         static readonly Dictionary<HumanEnemy, float> OpenUntil = new Dictionary<HumanEnemy, float>();
         static readonly Dictionary<HumanEnemy, float> Taken = new Dictionary<HumanEnemy, float>();   // victim -> when the claim lapses (so a lost sequence never leaves him untouchable for ever)
+        static readonly Dictionary<Player, float> NextIntercept = new Dictionary<Player, float>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { Doing.Clear(); OpenUntil.Clear(); Taken.Clear(); }
+        public static void Reset() { Doing.Clear(); OfVictim.Clear(); OpenUntil.Clear(); Taken.Clear(); NextIntercept.Clear(); }
 
         /// <summary>A perfect parry (Boss.Stagger) or any other stagger: this human is open for `seconds` and does nothing meanwhile.</summary>
         public static void Stagger(HumanEnemy h, float seconds)
@@ -43,11 +55,12 @@ namespace GameCore
         }
         static bool IsTaken(HumanEnemy h) => Taken.TryGetValue(h, out var until) && Time.time < until;
         public static bool IsStaggered(HumanEnemy h) => h != null && OpenUntil.TryGetValue(h, out var t) && Time.time < t;
+        public static bool UnderHalf(HumanEnemy h) => h != null && h.MaxHp > 0 && h.Hp < h.MaxHp * HpShare;
 
-        /// <summary>Open to an execution: staggered, surrendered, prone or downed; alive; not a boss; not already being executed.</summary>
+        /// <summary>Open to the E: surrendered, prone or downed, or staggered with under half his HP (a healthy staggered one is only a window for free hits); alive; not a boss; not already taken.</summary>
         public static bool IsOpen(HumanEnemy h) =>
             h != null && h.IsAlive() && !IsTaken(h) && !CoopScale.IsBoss(h)
-            && (IsStaggered(h) || h.Morale == "Surrendered" || h.StatusEffects.Prone || Body.Down(h));
+            && ((IsStaggered(h) && UnderHalf(h)) || h.Morale == "Surrendered" || h.StatusEffects.Prone || Body.Down(h));
 
         public static bool CanExecute(Player p, HumanEnemy h)
         {
@@ -56,7 +69,7 @@ namespace GameCore
             return (hx - px) * (hx - px) + (hy - py) * (hy - py) <= Reach * Reach;
         }
 
-        /// <summary>The nearest open human this player can execute now, or null (the prompt and the E key both ask).</summary>
+        /// <summary>The nearest open human this player can execute with E now, or null (the prompt and the E key both ask).</summary>
         public static HumanEnemy Target(Player p)
         {
             if (p == null || !Rt.On) return null;
@@ -70,60 +83,150 @@ namespace GameCore
             return best;
         }
 
-        /// <summary>E: start it. False when there is nobody open in reach.</summary>
+        /// <summary>E: the generic execution. False when there is nobody open in reach.</summary>
         public static bool TryStart(Player p)
         {
             var h = Target(p); if (h == null) return false;
+            return Begin(p, h, Generic);
+        }
+
+        /// <summary>Parry.Try, on a PERFECT parry of `by`: a human under half his HP is executed on the spot with the blade or the blunt weapon in hand (Yan: auto for perfect parries under 50 %).</summary>
+        public static bool OnPerfectParry(Player p, ICombatant by)
+        {
+            if (!Rt.On || !(by is HumanEnemy h) || !h.IsAlive() || CoopScale.IsBoss(h) || IsTaken(h) || Active(p) || Body.Down(p) || !UnderHalf(h) || !CombatRules.IsMelee(p.EquippedWeapon)) return false;
+            var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h);
+            if ((hx - px) * (hx - px) + (hy - py) * (hy - py) > Reach * Reach) return false;
+            return Begin(p, h, Melee.For(p.EquippedWeapon).Blade ? ExecPose.Slash : ExecPose.Crush);
+        }
+
+        /// <summary>Melee.Strike, before a human's blow lands on a player: with no melee weapon in hand (so no parry) he may catch the arm instead and turn the weapon on its owner. True = the blow is spent.</summary>
+        public static bool TryIntercept(Player p, ICombatant by, Weapon w)
+        {
+            if (!Rt.On || !(by is HumanEnemy h) || w == null || !CombatRules.IsMelee(w) || !h.IsAlive() || CoopScale.IsBoss(h) || IsTaken(h)) return false;
+            if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || CombatRules.IsMelee(p.EquippedWeapon)) return false;
+            if (NextIntercept.TryGetValue(p, out var next) && Time.time < next) return false;
+            if (Random.value >= InterceptChance) return false;
+            NextIntercept[p] = Time.time + InterceptCooldown;
+            return Begin(p, h, Melee.For(w).Blade ? ExecPose.StealBlade : ExecPose.StealBlunt);
+        }
+
+        static bool Begin(Player p, HumanEnemy h, string kind)
+        {
             var s = Rt.Of(p); var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h);
             float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
-            if (d > CloseTo && d > 0.001f) Rt.MoveBy(p, dx / d * (d - CloseTo), dy / d * (d - CloseTo));   // lunges in
             s.AimAt = (hx, hy);                                                                            // faces him
-            Doing[p] = new Exec { Victim = h, Start = Time.time, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null };
-            Prune(); Taken[h] = Time.time + Seconds + Grace + 0.5f; OpenUntil[h] = Time.time + Seconds + 1f;
-            RtAi.Hold(h, Seconds + 1f); RtAi.Pin(h, Seconds + 1f);
-            h.StatusEffects.Prone = false;                                                                 // grabbed upright (a prone one stays down)
-            if (p.EquippedWeapon != null) { var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true; }                    // the swing pose (synced to friends)
+            Prune();
+            var e = new Exec { P = p, Victim = h, Kind = kind, Start = Time.time, LastT = 0f, Held = h.EquippedWeapon, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null,
+                LungeTotal = d > CloseTo ? d - CloseTo : 0f };
+            Doing[p] = e; OfVictim[h] = e;
+            float total = TotalOf(kind);
+            Taken[h] = Time.time + total + Grace + 0.5f; OpenUntil[h] = Time.time + total + 1f;
+            RtAi.Hold(h, total + 1f); RtAi.Pin(h, total + 1f);
+            h.StatusEffects.Prone = kind == Generic ? false : h.StatusEffects.Prone;
+            if (ExecPose.Known(kind))                                                                      // scripted poses on both units' melee frames (HeldPoseMath.MeleeFrame)
+            {
+                var c = Melee.ChargeOf(p); c.ScriptKind = kind; c.ScriptVictim = false; c.ScriptAt = Melee.T;
+                var v = Melee.ChargeOf(h); v.ScriptKind = kind; v.ScriptVictim = true; v.ScriptAt = Melee.T;
+            }
+            else if (p.EquippedWeapon != null) { var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true; }   // the plain swing pose (synced to friends)
             Boss.HitStop(0.06f);
             return true;
         }
+
+        static float CutOf(string kind) => kind == Generic ? StrikeAt : ExecPose.Timing(kind).Cut;
+        static float DeathOf(string kind) => kind == Generic ? StrikeAt : ExecPose.Timing(kind).Death;
+        static float TotalOf(string kind) => kind == Generic ? Seconds : ExecPose.Timing(kind).Total;
 
         static void Prune()
         {
             float now = Time.time; List<HumanEnemy> gone = null;
             foreach (var kv in OpenUntil) if (now > kv.Value + 5f || !kv.Key.IsAlive()) (gone ?? (gone = new List<HumanEnemy>())).Add(kv.Key);
-            if (gone != null) foreach (var g in gone) { OpenUntil.Remove(g); Taken.Remove(g); }
+            if (gone != null) foreach (var g in gone) { OpenUntil.Remove(g); Taken.Remove(g); OfVictim.Remove(g); }
         }
 
         /// <summary>Locked and untouchable from the start until Grace after the animation ends.</summary>
-        public static bool Active(Player p) => p != null && Doing.TryGetValue(p, out var e) && Time.time < e.Start + Seconds + Grace;
+        public static bool Active(Player p) => p != null && Doing.TryGetValue(p, out var e) && Time.time < e.Start + TotalOf(e.Kind) + Grace;
+        /// <summary>The kind this player is playing now (for the views and the tests), or null.</summary>
+        public static string KindOf(Player p) => Active(p) ? Doing[p].Kind : null;
 
         /// <summary>Rt.PlayerTick, every frame: runs the sequence for this player.</summary>
         public static void Tick(Player p)
         {
             if (!Doing.TryGetValue(p, out var e)) return;
             float t = Time.time - e.Start;
-            if (!e.Struck)
+            if (!e.Dead)
             {
-                if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed                       // someone else got him first
-                if (t >= StrikeAt) Strike(p, e);
+                if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
+                Lunge(p, e, t);
+                if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
+                if (e.Kind == ExecPose.Slash && ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.06f; }
+                if (t >= DeathOf(e.Kind)) Strike(p, e);
             }
-            if (t >= Seconds + Grace) End(p, e);
+            if (t >= TotalOf(e.Kind) + Grace) End(p, e);
+            e.LastT = t;
+        }
+
+        /// <summary>The executor closes the last tiles over LungeSeconds (a slide, not a jump).</summary>
+        static void Lunge(Player p, Exec e, float t)
+        {
+            if (e.LungeTotal <= 0.001f || e.MovedFrac >= 1f) return;
+            float f = Mathf.Clamp01(t / LungeSeconds); f = f * f * (3f - 2f * f); float step = f - e.MovedFrac; if (step <= 0f) return;
+            var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
+            if (d > 0.001f) Rt.MoveBy(p, dx / d * e.LungeTotal * step, dy / d * e.LungeTotal * step);
+            e.MovedFrac = f; Rt.Of(p).AimAt = (hx, hy);
+        }
+
+        /// <summary>The blow crosses its target: a slash starts its gush, a crush splashes at the knee, a steal changes hands.</summary>
+        static void DoCut(Player p, Exec e)
+        {
+            e.Cut = true; Boss.HitStop(0.08f);
+            var (x, y) = Ballistics.Pos(e.Victim);
+            if (e.Kind == ExecPose.Crush) Blood.Hit(e.Victim, x, y, 0f, 1f, 80, false, 0.25f, p.EquippedWeapon, "Legs");
+            if (e.Kind == ExecPose.Slash) { var blow = CombatFx.Push("melee", p, e.Victim, p.EquippedWeapon); blow.Now = true; }
+        }
+
+        static void Gush(Player p, Exec e)
+        {
+            var (x, y) = Ballistics.Pos(e.Victim);
+            Blood.Hit(e.Victim, x, y, Random.Range(-0.25f, 0.25f), 1f, 60, false, 0.85f, p.EquippedWeapon, "Head");   // down the front of him
         }
 
         static void Strike(Player p, Exec e)
         {
-            e.Struck = true; var v = e.Victim;
-            if (p.EquippedWeapon != null) { var blow = CombatFx.Push("melee", p, v, p.EquippedWeapon); blow.Now = true; }                  // the blow's swing pose (synced to friends)
-            var fx = CombatFx.Push("finisher", p, v, p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound
+            e.Dead = true; var v = e.Victim;
+            var fx = CombatFx.Push("finisher", p, v, e.Kind == ExecPose.StealBlade || e.Kind == ExecPose.StealBlunt ? e.Held : p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound; the ragdoll falls away from the blow
             v.Hp = 0; Weapon.OnTargetKilled(p, v);
             Boss.HitStop(0.22f);
             p.ApplyTemporaryHP(TempHp);
             Rt.AddFocus(p, FocusRefill);
-            GameLog.Event(e.Bare ? $"You break {v.Name}. Temporary health, Focus refilled." : e.Armed ? $"You cut {v.Name} down. Temporary health, Focus refilled." : $"A point-blank shot ends {v.Name}. Temporary health, Focus refilled.");
+            string how = e.Kind == ExecPose.Slash ? $"You open {v.Name}'s throat." : e.Kind == ExecPose.Crush ? $"You break {v.Name} at the knee and finish him." : e.Kind == ExecPose.StealBlade ? $"You wrench the blade from {v.Name} and put it in him."
+                : e.Kind == ExecPose.StealBlunt ? $"You tear the weapon from {v.Name} and bring it down on his head." : e.Bare ? $"You break {v.Name}." : e.Armed ? $"You cut {v.Name} down." : $"A point-blank shot ends {v.Name}.";
+            GameLog.Event(how + " Temporary health, Focus refilled.");
         }
 
-        static void End(Player p, Exec e) { Doing.Remove(p); if (e.Victim != null) Taken.Remove(e.Victim); }
+        static void End(Player p, Exec e)
+        {
+            Doing.Remove(p); if (e.Victim != null) { Taken.Remove(e.Victim); OfVictim.Remove(e.Victim); var vc = Melee.ChargeOf(e.Victim); if (vc.ScriptKind == e.Kind) vc.ScriptKind = null; }
+            var c = Melee.ChargeOf(p); if (c.ScriptKind == e.Kind) c.ScriptKind = null;
+        }
         /// <summary>The executor died or left (Rt.PlayerTick no longer runs for the dead): let go of the victim.</summary>
         public static void Abort(Player p) { if (p != null && Doing.TryGetValue(p, out var e)) End(p, e); }
+
+        // ---- what the views ask ----
+        /// <summary>The weapon to draw in this unit's hands: a steal puts the victim's weapon in the executor's hands (hidden until it is wrenched free, ExecPose.Beat.HideWeapon) and leaves the victim's hands empty from then on.</summary>
+        public static Weapon ShownWeapon(ICombatant u, Weapon real)
+        {
+            if (u is Player p && Doing.TryGetValue(p, out var e) && (e.Kind == ExecPose.StealBlade || e.Kind == ExecPose.StealBlunt) && Time.time < e.Start + TotalOf(e.Kind) + 0.3f) return e.Held ?? real;
+            if (u is HumanEnemy h && OfVictim.TryGetValue(h, out var ev) && (ev.Kind == ExecPose.StealBlade || ev.Kind == ExecPose.StealBlunt) && ExecPose.WeaponWithExecutor(ev.Kind, Time.time - ev.Start)) return null;
+            return real;
+        }
+
+        /// <summary>The slash: while the blade passes through the neck the victim is drawn as head + body with the blade between them. `shove` is how far the head is pushed back (character px); `from` is the executor.</summary>
+        public static bool NeckSplit(ICombatant victim, out float shove, out Player from)
+        {
+            shove = 0f; from = null;
+            if (!(victim is HumanEnemy h) || !OfVictim.TryGetValue(h, out var e) || e.Kind != ExecPose.Slash || e.Dead) return false;
+            from = e.P; return ExecPose.SplitNeck(e.Kind, Time.time - e.Start, out shove);
+        }
     }
 }
