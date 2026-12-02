@@ -5,6 +5,7 @@
     "slash": {
       "label": "Blade: the throat slash",
       "timing": {"cut":0.7,"death":1.7,"total":2.2,"contact":-1},
+      "weapons": {"exec":"TacticalHatchet","victim":"TacticalHatchet"},   "_weapons": "what each unit holds in the editor's preview (the game uses the real weapons)",
       "embeds": false, "weaponMoves": false, "gushLen": 1.0,
       "feet": {
         "keys": [
@@ -53,6 +54,7 @@
     "crush": {
       "label": "Blunt: the knee, then the head",
       "timing": {"cut":0.26,"death":0.72,"total":1.15,"contact":-1},
+      "weapons": {"exec":"WoodenBaseballBat","victim":"TacticalHatchet"},   "_weapons": "what each unit holds in the editor's preview (the game uses the real weapons)",
       "embeds": false, "weaponMoves": false, "gushLen": 0,
       "feet": {
         "keys": [
@@ -95,6 +97,7 @@
     "steal_blade": {
       "label": "Unarmed vs a knife: catch, take, stab",
       "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "weapons": {"exec":"HuntingKnife","victim":"HuntingKnife"},   "_weapons": "what each unit holds in the editor's preview (the game uses the real weapons)",
       "embeds": true, "weaponMoves": true, "gushLen": 0,
       "feet": {
         "keys": [
@@ -166,6 +169,7 @@
     "steal_chop": {
       "label": "Unarmed vs an axe: catch, take, chop",
       "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "weapons": {"exec":"TacticalHatchet","victim":"TacticalHatchet"},   "_weapons": "what each unit holds in the editor's preview (the game uses the real weapons)",
       "embeds": true, "weaponMoves": true, "gushLen": 0,
       "feet": {
         "keys": [
@@ -237,6 +241,7 @@
     "steal_blunt": {
       "label": "Unarmed vs a club: catch, take, over the head",
       "timing": {"cut":1.3,"death":1.95,"total":2.8,"contact":0.55},
+      "weapons": {"exec":"WoodenBaseballBat","victim":"WoodenBaseballBat"},   "_weapons": "what each unit holds in the editor's preview (the game uses the real weapons)",
       "embeds": false, "weaponMoves": true, "gushLen": 0,
       "feet": {
         "keys": [

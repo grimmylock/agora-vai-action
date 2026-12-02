@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Execution viewer</title>
+<style>
+  :root { --bg:#1b1d1f; --panel:#25282b; --line:#3a3f44; --ink:#e6e6e0; --dim:#9aa0a4; --acc:#e0a040; --blue:#6fa8dc; --orange:#e69138; --green:#7bc47f; --red:#d9534f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  label { color:var(--dim); font-size:12px; display:flex; gap:6px; align-items:center; }
+  select, button, input[type=checkbox] { font:inherit; }
+  select, button { background:#31363a; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:4px 9px; cursor:pointer; }
+  button:hover { border-color:var(--acc); } button.on { background:var(--acc); color:#1b1d1f; border-color:var(--acc); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:14px; padding:14px 16px; align-items:start; }
+  @media (max-width:980px) { main { grid-template-columns:minmax(0,1fr); } }
+  #stage { width:100%; image-rendering:pixelated; background:#3a362a; border:1px solid var(--line); border-radius:6px; display:block; }
+  #tl { width:100%; height:34px; display:block; margin-top:8px; }
+  input[type=range] { width:100%; margin:6px 0 0; accent-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin-bottom:12px; }
+  .panel h2 { font-size:13px; margin:0 0 6px; color:var(--acc); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font:11.5px/1.35 ui-monospace,Menlo,Consolas,monospace; }
+  td, th { padding:1px 5px; text-align:right; white-space:nowrap; } th { color:var(--dim); font-weight:500; } td:first-child, th:first-child { text-align:left; }
+  tr.act td { background:#3b3320; color:#fff; }
+  .note { color:var(--dim); font-size:12px; } .legend span { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
+  #read { font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; color:#cfd2cc; }
+</style></head>
+<body>
+<header>
+  <h1>Execution viewer</h1>
+  <label>Execution <select id="kind"></select></label>
+  <label>Victim <select id="varmor"></select></label>
+  <label>Executor <select id="earmor"></select></label>
+  <label><input type="checkbox" id="anch"> hand dots</label>
+  <label><input type="checkbox" id="loop" checked> loop</label>
+  <span class="note">A re-draw of the game's pose maths - not Unity. Space plays, arrows step a frame.</span>
+</header>
+<main>
+  <section>
+    <canvas id="stage"></canvas>
+    <canvas id="tl"></canvas>
+    <input id="t" type="range" min="0" max="3" step="0.0166667" value="0">
+    <div class="row">
+      <button id="first" title="Home">|&lt;</button><button id="prev" title="Left arrow">&lt;</button><button id="play" title="Space">Play</button><button id="next" title="Right arrow">&gt;</button><button id="last" title="End">&gt;|</button>
+      <span style="width:14px"></span><span class="note">speed</span><button data-sp="0.25">1/4</button><button data-sp="0.5" class="on">1/2</button><button data-sp="1">1</button>
+      <span style="flex:1"></span><span id="tt" class="note"></span>
+    </div>
+    <div class="note legend" style="margin-top:8px">timeline<span style="background:var(--blue)"></span>executor pose<span style="background:var(--orange)"></span>victim pose<span style="background:var(--green)"></span>hands<span style="background:#999"></span>feet<span style="background:var(--red)"></span>contact / cut / death</div>
+  </section>
+  <aside>
+    <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
+    <div class="panel"><h2>Executor: pose keys</h2><table id="k_epose"></table></div>
+    <div class="panel"><h2>Executor: hand keys</h2><table id="k_ehand"></table></div>
+    <div class="panel"><h2>Victim: pose keys</h2><table id="k_vpose"></table></div>
+    <div class="panel"><h2>Victim: hand keys</h2><table id="k_vhand"></table></div>
+    <div class="panel"><h2>Executor's feet</h2><table id="k_feet"></table></div>
+  </aside>
+</main>
+<script>__EXEC_EVAL__</script>
+<script>
+const DATA = __EXEC_DATA__, SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
+const S = 10, W = 52, H = 26, DEG = Math.PI / 180, BASEY = 3, EX0 = 9, VX = 9 + 13.6, FPS = 60;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ctx = stage.getContext('2d'); stage.width = W * S; stage.height = H * S; ctx.imageSmoothingEnabled = false;
+const st = { kind: 'slash', t: 0, playing: false, speed: 0.5, last: 0 };
+
+// ---------- images ----------
+const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/png;base64,' + src; });
+const IMG = { atlas: null, poses: {}, weapons: {} };
+async function loadAll() {
+  IMG.atlas = await load(SPR.atlas);
+  await Promise.all(Object.entries(SPR.poses).map(async ([k, v]) => { IMG.poses[k] = await load(v); }));
+  await Promise.all(Object.entries(SPR.weapons).map(async ([k, v]) => { IMG.weapons[k] = Object.assign({}, v, { im: await load(v.img) }); }));
+}
+const hex = h => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+const rgb = (c, k = 1) => `rgb(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))})`;
+function pixelArt(rows, colors, flip) {   // a tiny glove drawn at one canvas pixel per character px, scaled up when it is drawn
+  const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const g = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = colors[ch]; g.fillRect(flip ? row.length - 1 - x : x, y, 1, 1); } }));
+  return c;
+}
+const gloves = (cuff, glove, left) => { const g = hex(glove), cc = hex(cuff), K = '#141617';
+  return { big: pixelArt(['.KKK.', 'KcllK', 'KcgdK', '.KKK.'], { K, c: rgb(cc), l: rgb(g, 1.45), g: rgb(g), d: rgb(g, 0.65) }, left), small: pixelArt(['.KK.', 'KcgK', '.KK.'], { K, c: rgb(cc), g: rgb(g) }, false) }; };
+
+// ---------- drawing one unit (the cell is 16 x 16 character px at S screen px each; the canvas has a cell of margin round it) ----------
+function bodyImage(armor, key, left) {
+  const sheet = key && IMG.poses[key] ? IMG.poses[key] : IMG.atlas, flip = left && !(key && IMG.poses[key]);
+  return { sheet, sx: (armor.i % 16) * 16, sy: (armor.i >> 4) * 16, flip };
+}
+function drawUnit(f, armor, wkey, showWeapon, bodyOnly) {
+  const c = document.createElement('canvas'); c.width = c.height = 48 * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const ub = 16 * S;
+  const b = bodyImage(armor, f.Body, f.Left);
+  g.save(); if (b.flip) { g.translate(ub + 16 * S, ub); g.scale(-1, 1); g.drawImage(b.sheet, b.sx, b.sy, 16, 16, 0, 0, 16 * S, 16 * S); } else g.drawImage(b.sheet, b.sx, b.sy, 16, 16, ub, ub, 16 * S, 16 * S); g.restore();
+  if (bodyOnly) return c;
+  const w = IMG.weapons[wkey];
+  if (showWeapon && !f.Hide && w) {
+    const k = S / 2; g.save(); g.translate(ub + f.GunX * S, ub + f.GunY * S); g.rotate(-f.GunDeg * DEG); if (f.Left) g.scale(1, -1);
+    g.drawImage(w.im, -w.grip[0] * k, -w.grip[1] * k, w.im.width * k, w.im.height * k); g.restore();
+  }
+  const gl = gloves(armor.cuff, armor.glove, f.Left);
+  g.drawImage(gl.big, Math.round(ub + f.GripX * S - 2.5 * S), Math.round(ub + f.GripY * S - 2 * S), 5 * S, 4 * S);
+  if (f.Sup) g.drawImage(gl.small, Math.round(ub + f.SupX * S - 2 * S), Math.round(ub + f.SupY * S - 1.5 * S), 4 * S, 3 * S);
+  const r = document.createElement('canvas'); r.width = r.height = 48 * S; const rg = r.getContext('2d'); rg.imageSmoothingEnabled = false;
+  rg.translate(ub + 8 * S, ub + 8 * S); rg.rotate(-f.Lean * DEG); rg.translate(-(ub + 8 * S), -(ub + 8 * S)); rg.drawImage(c, 0, 0);
+  return r;
+}
+
+// ---------- blood: deterministic drops (a seeded stream per spawn), so scrubbing back and forth is exact ----------
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function bloodSpawns(def) {
+  const T = def.timing, out = []; let n = 0;
+  const burst = (t, x, y, count, spread, vy0, vy1) => { for (let i = 0; i < count; i++) { const r = rng(1000 + n++); out.push({ t, x: x + (r() * 2 - 1), y, vx: (r() * 2 - 1) * spread * 0.25, vy: vy0 + r() * (vy1 - vy0) }); } };
+  if (def.gushLen > 0) for (let t = T.cut; t < T.cut + def.gushLen; t += 1 / 15) burst(t, VX + 8, BASEY + 8, 2, 4, 1, 5);
+  if (state.kindName === 'crush') burst(T.cut, VX + 6, BASEY + 13, 6, 10, -8, 3);
+  burst(T.death, VX + 7, BASEY + (/crush|blunt/.test(state.kindName) ? 4 : 8), 14, 10, -8, 3);
+  return out;
+}
+const state = { kindName: 'slash' };
+
+// ---------- the scene ----------
+function frameOf(def, victim, t, along, side) {
+  const b = E.sample(def, victim, t, 13.6 - along * 16, -side * 16), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
+  return E.heldFrame(b, victim, style);
+}
+function render() {
+  const def = DATA.kinds[st.kind], T = def.timing, t = st.t; state.kindName = st.kind;
+  ctx.fillStyle = '#3a362a'; ctx.fillRect(0, 0, stage.width, stage.height);
+  const [al, sd] = E.move(def, t), ea = ARM.exec, va = ARM.victim;
+  const fe = frameOf(def, false, t, al, sd), alive = t < T.death;
+  const exx = EX0 + al * 16, eyy = BASEY + sd * 16;
+  if (alive) {
+    const fv = frameOf(def, true, t, al, sd), showVW = !(def.weaponMoves && E.weaponWithExecutor(def, t));
+    const u = drawUnit(fv, va, def.weapons.victim, showVW); ctx.drawImage(u, Math.round(VX * S - 16 * S), Math.round(BASEY * S - 16 * S));
+  } else drawFall(def, t, va);
+  const ue = drawUnit(fe, ea, def.weapons.exec, true); ctx.drawImage(ue, Math.round(exx * S - 16 * S), Math.round(eyy * S - 16 * S));
+  // blood
+  ctx.fillStyle = '#96121a';
+  for (const d of bloodSpawns(def)) { const age = t - d.t; if (age < 0 || age >= 0.9) continue; const px = d.x + d.vx * age, py = d.y + d.vy * age + 30 * age * age; if (py < BASEY + 17.5) ctx.fillRect(Math.round(px * S), Math.round(py * S), S - 1, S - 1); }
+  if ($('anch').checked) { const dot = (x, y, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); };
+    const fv2 = frameOf(def, true, Math.min(t, T.death - 0.001), al, sd);
+    dot(exx * S + fe.GripX * S - 0, eyy * S + fe.GripY * S, '#00ffff'); if (fe.Sup) dot(exx * S + fe.SupX * S, eyy * S + fe.SupY * S, '#00ff80');
+    if (alive) { dot(VX * S + fv2.GripX * S, BASEY * S + fv2.GripY * S, '#ffd000'); if (fv2.Sup) dot(VX * S + fv2.SupX * S, BASEY * S + fv2.SupY * S, '#ff8000'); } }
+  ctx.fillStyle = '#e6e6e0'; ctx.font = 'bold 15px system-ui'; ctx.fillText(def.label, 10, 20);
+  ctx.font = '12px system-ui'; ctx.fillStyle = '#c8c8be';
+  const ph = t < T.cut - 0.05 ? 'wind-up / catch' : t < T.death ? 'the blow' : t < T.total ? 'he falls' : 'recover';
+  ctx.fillText(`${t.toFixed(2)} s   ${ph}   x${st.speed}`, 10, H * S - 10);
+  refresh(def, t, fe, al, sd);
+}
+function drawFall(def, t, va) {   // one body turning over about its feet and sliding away, the head lagging (the game's ragdoll is physics; this is a stand-in)
+  const T = def.timing, lastT = T.death - 1 / FPS; const [al, sd] = E.move(def, lastT);
+  const fv = frameOf(def, true, lastT, al, sd), fe = frameOf(def, false, lastT, al, sd);
+  const a = t - T.death, k = Math.min(1, a / 0.5), ease = 1 - Math.pow(1 - k, 2.2), a0 = fv.Lean, ang = a0 + (-88 - a0) * ease, lag = a0 + (-88 - a0) * Math.max(0, ease - 0.18) / 0.82 - 10 * Math.sin(k * Math.PI);
+  const b = bodyImage(va, fv.Body, true), body = document.createElement('canvas'); body.width = body.height = 16 * S; const bg = body.getContext('2d'); bg.imageSmoothingEnabled = false;
+  if (b.flip) { bg.translate(16 * S, 0); bg.scale(-1, 1); } bg.drawImage(b.sheet, b.sx, b.sy, 16, 16, 0, 0, 16 * S, 16 * S);
+  const part = (r0, r1, deg, extra) => { const c = document.createElement('canvas'); c.width = c.height = 48 * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.save(); g.translate(24 * S, 32 * S); g.rotate(-deg * DEG); g.translate(-24 * S, -32 * S); g.drawImage(body, 0, r0 * S, 16 * S, (r1 - r0) * S, 16 * S, 16 * S + r0 * S, 16 * S, (r1 - r0) * S); if (extra) extra(g); g.restore(); return c; };
+  const embed = def.embeds ? (g => { const w = IMG.weapons[def.weapons.exec], k = S / 2, ex = EX0 + al * 16 - VX, ey = sd * 16;
+    g.save(); g.translate(16 * S + (fe.GunX + ex) * S, 16 * S + (fe.GunY + ey) * S); g.rotate(-fe.GunDeg * DEG); if (fe.Left) g.scale(1, -1); g.drawImage(w.im, -w.grip[0] * k, -w.grip[1] * k, w.im.width * k, w.im.height * k); g.restore(); }) : null;
+  const low = part(7, 16, ang, embed), head = part(0, 7, lag), slide = 0.9 * ease * 16;
+  const x = Math.round(VX * S - 16 * S + slide * S * 0.5), y = Math.round(BASEY * S - 16 * S);
+  ctx.drawImage(low, x, y); ctx.drawImage(head, x, y);
+}
+
+// ---------- panels ----------
+const f2 = v => (Math.round(v * 100) / 100).toString();
+function table(el, head, rows, active) {
+  el.innerHTML = '<tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' + rows.map((r, i) => '<tr class="' + (i === active ? 'act' : '') + '">' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('');
+}
+function idx(keys, t, get) { let i = -1; keys.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
+function refresh(def, t, fe, al, sd) {
+  $('label').textContent = def.label; $('tt').textContent = `${t.toFixed(3)} / ${def.timing.total} s`; $('t').value = t;
+  const be = E.sample(def, false, t, 13.6 - al * 16, -sd * 16), bv = E.sample(def, true, t, 13.6 - al * 16, -sd * 16);
+  $('read').textContent = `executor  off ${f2(be.Off)}  fist ${be.AbsK > 0 ? f2(be.FistX) + ',' + f2(be.FistY) : '-'}  body ${be.Body || '-'}${be.HideWeapon ? '  (weapon hidden)' : ''}\n          feet along ${f2(al)} side ${f2(sd)}  hands blend ${f2(be.AbsK)}\nvictim    off ${f2(bv.Off)}  fist ${bv.AbsK > 0 ? f2(bv.FistX) + ',' + f2(bv.FistY) : '-'}  body ${bv.Body || '-'}${bv.HideWeapon ? '  (weapon dropped)' : ''}\n          lean ${f2(bv.Lean)}  hands blend ${f2(bv.AbsK)}\ntiming    contact ${def.timing.contact < 0 ? '-' : def.timing.contact}  cut ${def.timing.cut}  death ${def.timing.death}  total ${def.timing.total}`;
+  const pose = tr => tr.pose.map(k => [f2(k.t), f2(k.off), f2(k.hx), f2(k.hy), f2(k.lean), k.body || '-', k.hide ? 'hide' : '']);
+  const hand = tr => (tr.hands || []).map(k => [f2(k.t), f2(k.k === undefined ? 1 : k.k), k.anchor, f2(k.f[0]) + ',' + f2(k.f[1]), f2(k.s[0]) + ',' + f2(k.s[1]), k.c ? 'arc' : '']);
+  table($('k_epose'), ['t', 'off', 'hx', 'hy', 'lean', 'body', ''], pose(def.exec), idx(def.exec.pose, t, k => k.t));
+  table($('k_ehand'), ['t', 'k', 'anchor', 'fist', 'support', ''], hand(def.exec), idx(def.exec.hands || [], t, k => k.t));
+  table($('k_vpose'), ['t', 'off', 'hx', 'hy', 'lean', 'body', ''], pose(def.victim), idx(def.victim.pose, t, k => k.t));
+  table($('k_vhand'), ['t', 'k', 'anchor', 'fist', 'support', ''], hand(def.victim), idx(def.victim.hands || [], t, k => k.t));
+  table($('k_feet'), ['t', 'along', 'side'], def.feet.keys.map(r => [f2(r[0]), f2(r[1]), f2(r[2])]), idx(def.feet.keys, t, k => k[0]));
+  drawTimeline(def, t);
+}
+function drawTimeline(def, t) {
+  const c = $('tl'); const w = c.clientWidth || 600; c.width = w * 2; c.height = 68; const g = c.getContext('2d'); g.scale(2, 2); const total = def.timing.total + 0.5, X = v => 6 + (w - 12) * v / total;
+  g.fillStyle = '#25282b'; g.fillRect(0, 0, w, 34);
+  const ticks = (keys, get, y, col) => { g.fillStyle = col; keys.forEach(k => g.fillRect(X(get(k)) - 1, y, 3, 6)); };
+  ticks(def.exec.pose, k => k.t, 4, '#6fa8dc'); ticks(def.victim.pose, k => k.t, 11, '#e69138'); ticks(def.exec.hands || [], k => k.t, 18, '#7bc47f'); ticks(def.victim.hands || [], k => k.t, 18, '#7bc47f'); ticks(def.feet.keys, k => k[0], 25, '#999');
+  g.fillStyle = '#d9534f'; [def.timing.contact, def.timing.cut, def.timing.death].forEach(v => { if (v >= 0) g.fillRect(X(v) - 1, 0, 2, 34); });
+  g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), 34); g.stroke();
+}
+
+// ---------- controls ----------
+const ARM = { exec: null, victim: null };
+function setKind(k) { st.kind = k; $('kind').value = k; const T = DATA.kinds[k].timing; $('t').max = (T.total + 0.5).toFixed(3); st.t = 0; render(); }
+function setT(t) { const max = DATA.kinds[st.kind].timing.total + 0.5; st.t = Math.min(max, Math.max(0, t)); render(); }
+function tick(now) {
+  if (st.playing) { const dt = Math.min(0.1, (now - st.last) / 1000) * st.speed; const max = DATA.kinds[st.kind].timing.total + 0.5;
+    let t = st.t + dt; if (t >= max) { if ($('loop').checked) t = 0; else { t = max; st.playing = false; $('play').textContent = 'Play'; } } st.t = t; render(); }
+  st.last = now; requestAnimationFrame(tick);
+}
+async function init() {
+  await loadAll();
+  const ks = Object.keys(DATA.kinds); $('kind').innerHTML = ks.map(k => `<option value="${k}">${DATA.kinds[k].label}</option>`).join('');
+  const opts = ARMORS.map(a => `<option value="${a.i}">${a.name}</option>`).join(''); $('varmor').innerHTML = opts; $('earmor').innerHTML = opts;
+  const byName = n => ARMORS.find(a => a.name === n) || ARMORS[0]; ARM.exec = byName('Wanderer Trail Suit'); ARM.victim = byName('Lab Coat'); $('earmor').value = ARM.exec.i; $('varmor').value = ARM.victim.i;
+  $('kind').onchange = e => setKind(e.target.value); $('varmor').onchange = e => { ARM.victim = ARMORS[+e.target.value]; render(); }; $('earmor').onchange = e => { ARM.exec = ARMORS[+e.target.value]; render(); };
+  $('t').oninput = e => setT(+e.target.value); $('anch').onchange = render;
+  const play = () => { st.playing = !st.playing; $('play').textContent = st.playing ? 'Pause' : 'Play'; st.last = performance.now(); };
+  $('play').onclick = play; $('first').onclick = () => setT(0); $('last').onclick = () => setT(DATA.kinds[st.kind].timing.total + 0.5);
+  $('prev').onclick = () => { st.playing = false; $('play').textContent = 'Play'; setT(st.t - 1 / FPS); }; $('next').onclick = () => { st.playing = false; $('play').textContent = 'Play'; setT(st.t + 1 / FPS); };
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { st.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.code === 'Space') { e.preventDefault(); play(); } else if (e.code === 'ArrowLeft') $('prev').click(); else if (e.code === 'ArrowRight') $('next').click(); else if (e.code === 'Home') $('first').click(); else if (e.code === 'End') $('last').click(); });
+  window.addEventListener('resize', render);
+  setKind(ks[0]); requestAnimationFrame(tick); window.__exec = { setKind, setT, state: st, ARM, render }; window.__ready = true;
+}
+init();
+</script>
+</body></html>

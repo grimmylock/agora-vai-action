@@ -1735,6 +1735,7 @@ static class Program {
   // 2026-12-02: the real scripted frames of the four executions (ExecPose + HeldPoseMath.MeleeFrame), for Tools/render/exec_scene.py
   static void ExecFrames(string path) {
     var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
+    { string dp = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); if (!System.IO.File.Exists(dp)) dp = System.IO.Path.Combine("Assets", "Resources", "Data", "executions.json"); if (System.IO.File.Exists(dp)) ExecPose.LoadData(System.IO.File.ReadAllText(dp)); }   // the frames come from the DATA the game plays
     string KeyOf(string name) => WeaponDatabase.Categories["melee"].First(kv => kv.Value.Name == name).Key;
     var sb = new System.Text.StringBuilder("{");
     var kinds = new[] { (ExecPose.Slash, "Tactical Hatchet", "Tactical Hatchet"), (ExecPose.Crush, "Wooden Baseball Bat", "Tactical Hatchet"), (ExecPose.StealBlade, "Hunting Knife", "Hunting Knife"), (ExecPose.StealChop, "Tactical Hatchet", "Tactical Hatchet"), (ExecPose.StealBlunt, "Wooden Baseball Bat", "Wooden Baseball Bat") };
@@ -1744,14 +1745,14 @@ static class Program {
       string shownExec = wExec;
       string kv = KeyOf(shownExec), kvv = KeyOf(wVic); var g = WeaponArt.GripOf("melee", kv); var gv = WeaponArt.GripOf("melee", kvv);
       var (cut, death, total) = ExecPose.Timing(kind);
-      sb.Append(firstKind ? "" : ",").Append($"\"{kind}\":{{\"exec\":\"{kv}\",\"vic\":\"{kvv}\",\"grip\":[{F(g[0])},{F(g[1])}],\"gripv\":[{F(gv[0])},{F(gv[1])}],\"timing\":[{F(cut)},{F(death)},{F(total)}],\"frames\":[");
+      sb.Append(firstKind ? "" : ",").Append($"\"{kind}\":{{\"exec\":\"{kv}\",\"vic\":\"{kvv}\",\"grip\":[{F(g[0])},{F(g[1])}],\"gripv\":[{F(gv[0])},{F(gv[1])}],\"styleE\":\"{HeldPoseMath.StyleOf(kv).ToString().ToLowerInvariant()}\",\"styleV\":\"{HeldPoseMath.StyleOf(kvv).ToString().ToLowerInvariant()}\",\"timing\":[{F(cut)},{F(death)},{F(total)}],\"frames\":[");
       firstKind = false;
       int n = (int)((total + 0.45f) * 60f);
       for (int i = 0; i <= n; i++) {
         float tt = i / 60f; var parts = new System.Collections.Generic.List<string>();
         foreach (var vic in new[] { false, true }) {
           var (mA, mS) = ExecPose.Move(kind, tt); ExecPose.Sample(kind, vic, tt, out var b, ExecPose.RelX - mA * 16f, -mS * 16f);
-          var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: b);
+          var f = HeldPoseMath.Frame("melee", null, vic ? 180f : 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: vic ? kvv : kv, script: b);
           parts.Add($"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{F(f.HandDeg)},{F(f.Lean)},{(f.Left ? 1 : 0)},\"{f.Body}\",{(f.HasSupport ? 1 : 0)},{(b.HideWeapon ? 1 : 0)},{F(f.Length > 0f ? f.Length : 1f)}]");
         }
         var (mvA, mvS) = ExecPose.Move(kind, tt);
