@@ -7826,3 +7826,4 @@ Yan: the pop into the corpse pose was funny; "add the in-between fall animation 
 
 ## Batch 9jh - Blind Maw fall faster, execution animations noted (2026-12-02)
 Yan: the Blind Maw fall "looks good, just needs to be a bit faster in-game": cell times cut to about 60 % (`MutantDeath.FallClips`, 42/36/36/36/42/42/48/48/48/48/54 ms, corpse held), test updated. Harness: ALL CHECKS PASSED, not Unity. New idea from Yan, parked: execution animations (Thing-Thing / Madness Combat feel). Web search was thin; notes and open questions in `ArtSource/EXECUTION_IDEAS.md`. Nothing built.
+- 9jh addendum: Yan clarified the execution idea: Thing-Thing / Madness Combat = the violent, bloody art style and combat feel; execution references = RE4 Remake, RE Requiem, Space Marine 2, John Wick style combat, gun-fu. Second search done; principles and a proposal in `ArtSource/EXECUTION_IDEAS.md`. Nothing built.
