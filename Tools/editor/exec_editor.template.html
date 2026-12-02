@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Execution viewer</title>
+<title>Execution editor</title>
 <style>
   :root { --bg:#1b1d1f; --panel:#25282b; --line:#3a3f44; --ink:#e6e6e0; --dim:#9aa0a4; --acc:#e0a040; --blue:#6fa8dc; --orange:#e69138; --green:#7bc47f; --red:#d9534f; }
   * { box-sizing:border-box; }
@@ -11,7 +11,7 @@
   select, button, input[type=checkbox] { font:inherit; }
   select, button { background:#31363a; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:4px 9px; cursor:pointer; }
   button:hover { border-color:var(--acc); } button.on { background:var(--acc); color:#1b1d1f; border-color:var(--acc); }
-  main { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:14px; padding:14px 16px; align-items:start; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 430px; gap:14px; padding:14px 16px; align-items:start; }
   @media (max-width:980px) { main { grid-template-columns:minmax(0,1fr); } }
   #stage { width:100%; image-rendering:pixelated; background:#3a362a; border:1px solid var(--line); border-radius:6px; display:block; }
   #tl { width:100%; height:34px; display:block; margin-top:8px; }
@@ -22,19 +22,30 @@
   table { border-collapse:collapse; width:100%; font:11.5px/1.35 ui-monospace,Menlo,Consolas,monospace; }
   td, th { padding:1px 5px; text-align:right; white-space:nowrap; } th { color:var(--dim); font-weight:500; } td:first-child, th:first-child { text-align:left; }
   tr.act td { background:#3b3320; color:#fff; }
+  input[type=number], input[type=text], td select { background:#1f2224; color:var(--ink); border:1px solid var(--line); border-radius:3px; font:inherit; padding:0 3px; }
+  input[type=number] { width:46px; text-align:right; -moz-appearance:textfield; } input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; } input.wide { width:150px !important; } td select { max-width:92px; padding:0; } input.wide { width:170px; text-align:left; }
+  tbody.kb.act td { background:#3b3320; } tbody.kb.sel td { outline:1px solid var(--acc); outline-offset:-1px; } thead th { font-size:11px; } td.x { cursor:pointer; color:var(--dim); } td.x:hover { color:var(--red); } tbody tr { cursor:pointer; }
+  button.small { padding:1px 7px; font-size:12px; } .addrow { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
+  #stage { touch-action:none; } #tl { touch-action:none; cursor:default; }
+  #banner { display:none; background:#3b3320; border-bottom:1px solid var(--acc); padding:6px 16px; } #banner.show { display:flex; gap:12px; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:center; font-size:12px; } .grid2 label { color:var(--dim); }
+  #status { color:var(--acc); font-size:12px; min-height:17px; } .dirty { color:var(--acc); }
   .note { color:var(--dim); font-size:12px; } .legend span { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
   #read { font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; color:#cfd2cc; }
 </style></head>
 <body>
 <header>
-  <h1>Execution viewer</h1>
+  <h1>Execution editor</h1>
   <label>Execution <select id="kind"></select></label>
   <label>Victim <select id="varmor"></select></label>
   <label>Executor <select id="earmor"></select></label>
-  <label><input type="checkbox" id="anch"> hand dots</label>
+  <label><input type="checkbox" id="anch" checked> handles</label>
   <label><input type="checkbox" id="loop" checked> loop</label>
-  <span class="note">A re-draw of the game's pose maths - not Unity. Space plays, arrows step a frame.</span>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+  <button id="save" title="Ctrl+S">Save executions.json</button><button id="load">Load JSON</button><button id="copy">Copy JSON</button><button id="revert" title="Throw away this execution's edits">Revert this one</button>
+  <span id="dirty" class="note"></span>
 </header>
+<div id="banner"><span id="bannertxt"></span><button id="restore">Restore it</button><button id="discard">Discard it</button></div>
 <main>
   <section>
     <canvas id="stage"></canvas>
@@ -45,21 +56,24 @@
       <span style="width:14px"></span><span class="note">speed</span><button data-sp="0.25">1/4</button><button data-sp="0.5" class="on">1/2</button><button data-sp="1">1</button>
       <span style="flex:1"></span><span id="tt" class="note"></span>
     </div>
-    <div class="note legend" style="margin-top:8px">timeline<span style="background:var(--blue)"></span>executor pose<span style="background:var(--orange)"></span>victim pose<span style="background:var(--green)"></span>hands<span style="background:#999"></span>feet<span style="background:var(--red)"></span>contact / cut / death</div>
+    <div id="status">&nbsp;</div>
+    <div class="note legend" style="margin-top:2px">timeline<span style="background:var(--blue)"></span>executor pose<span style="background:var(--orange)"></span>victim pose<span style="background:var(--green)"></span>hands<span style="background:#999"></span>feet<span style="background:var(--red)"></span>contact / cut / death / end. Click a key to select it, drag it to retime it, Delete removes it.</div>
+    <div class="note" style="margin-top:6px">Drag on the picture: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> = executor's fist / support hand, <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> = victim's, <b style="color:#fff">white</b> square on a weapon = turn it, <b style="color:#d6a0ff">purple</b> dot over a head = lean, <b style="color:#ff6fb5">pink</b> diamond under the executor = where his feet are. A handle edits the key at the playhead, or adds one there. Space plays, arrows step a frame, Ctrl+Z undoes.</div>
   </section>
   <aside>
     <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
-    <div class="panel"><h2>Executor: pose keys</h2><table id="k_epose"></table></div>
-    <div class="panel"><h2>Executor: hand keys</h2><table id="k_ehand"></table></div>
-    <div class="panel"><h2>Victim: pose keys</h2><table id="k_vpose"></table></div>
-    <div class="panel"><h2>Victim: hand keys</h2><table id="k_vhand"></table></div>
-    <div class="panel"><h2>Executor's feet</h2><table id="k_feet"></table></div>
+    <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
+    <div class="panel"><h2>Executor: pose keys</h2><table id="k_epose"></table><div class="addrow"><button class="small" data-add="epose">+ key at playhead</button></div></div>
+    <div class="panel"><h2>Executor: hand keys</h2><table id="k_ehand"></table><div class="addrow"><button class="small" data-add="ehand">+ key at playhead</button></div></div>
+    <div class="panel"><h2>Victim: pose keys</h2><table id="k_vpose"></table><div class="addrow"><button class="small" data-add="vpose">+ key at playhead</button></div></div>
+    <div class="panel"><h2>Victim: hand keys</h2><table id="k_vhand"></table><div class="addrow"><button class="small" data-add="vhand">+ key at playhead</button></div></div>
+    <div class="panel"><h2>Executor's feet</h2><table id="k_feet"></table><div class="addrow"><button class="small" data-add="feet">+ key at playhead</button></div></div>
   </aside>
 </main>
 <script>__EXEC_EVAL__</script>
 <script>
-const DATA = __EXEC_DATA__, SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
-const S = 10, W = 52, H = 26, DEG = Math.PI / 180, BASEY = 3, EX0 = 9, VX = 9 + 13.6, FPS = 60;
+let DATA = __EXEC_DATA__; const SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
+const S = 10, W = 58, H = 36, DEG = Math.PI / 180, BASEY = 7, EX0 = 15, VX = 15 + 13.6, FPS = 60;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), ctx = stage.getContext('2d'); stage.width = W * S; stage.height = H * S; ctx.imageSmoothingEnabled = false;
 const st = { kind: 'slash', t: 0, playing: false, speed: 0.5, last: 0 };
@@ -136,10 +150,7 @@ function render() {
   // blood
   ctx.fillStyle = '#96121a';
   for (const d of bloodSpawns(def)) { const age = t - d.t; if (age < 0 || age >= 0.9) continue; const px = d.x + d.vx * age, py = d.y + d.vy * age + 30 * age * age; if (py < BASEY + 17.5) ctx.fillRect(Math.round(px * S), Math.round(py * S), S - 1, S - 1); }
-  if ($('anch').checked) { const dot = (x, y, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); };
-    const fv2 = frameOf(def, true, Math.min(t, T.death - 0.001), al, sd);
-    dot(exx * S + fe.GripX * S - 0, eyy * S + fe.GripY * S, '#00ffff'); if (fe.Sup) dot(exx * S + fe.SupX * S, eyy * S + fe.SupY * S, '#00ff80');
-    if (alive) { dot(VX * S + fv2.GripX * S, BASEY * S + fv2.GripY * S, '#ffd000'); if (fv2.Sup) dot(VX * S + fv2.SupX * S, BASEY * S + fv2.SupY * S, '#ff8000'); } }
+  if ($('anch').checked) drawHandles();
   ctx.fillStyle = '#e6e6e0'; ctx.font = 'bold 15px system-ui'; ctx.fillText(def.label, 10, 20);
   ctx.font = '12px system-ui'; ctx.fillStyle = '#c8c8be';
   const ph = t < T.cut - 0.05 ? 'wind-up / catch' : t < T.death ? 'the blow' : t < T.total ? 'he falls' : 'recover';
@@ -161,57 +172,354 @@ function drawFall(def, t, va) {   // one body turning over about its feet and sl
   ctx.drawImage(low, x, y); ctx.drawImage(head, x, y);
 }
 
-// ---------- panels ----------
+// ================= EDITING (2026-12-02, step 3) =================
+// The data is edited in place (DATA); every gesture takes an undo snapshot first. Positions of hands are stored in "key space" (a key's numbers are added to its anchor and mirrored for the victim),
+// so a drag on the picture is turned back into key-space numbers here. The game plays whatever is saved: nothing in this file changes the game's maths.
+const ORIGDATA = JSON.parse(JSON.stringify(DATA));
+let SAVED = JSON.stringify(ORIGDATA), sel = null, hover = null, gest = null, tlGest = null, domOverride = null, fileHandle = null, draftTimer = 0;
+const undoS = [], redoS = [], syncs = [];
+const DRAFT = 'agora_exec_editor_draft_v1';
+const curDef = () => DATA.kinds[st.kind];
+const TRACKS = { epose: d => d.exec.pose, ehand: d => (d.exec.hands = d.exec.hands || []), vpose: d => d.victim.pose, vhand: d => (d.victim.hands = d.victim.hands || []), feet: d => d.feet.keys };
+const ROWS = ['epose', 'ehand', 'vpose', 'vhand', 'feet'], ROWNAME = { epose: 'exec pose', ehand: 'exec hands', vpose: 'victim pose', vhand: 'victim hands', feet: 'feet' };
+const isPose = tn => tn === 'epose' || tn === 'vpose', isHand = tn => tn === 'ehand' || tn === 'vhand';
+const tOf = (tn, k) => tn === 'feet' ? k[0] : k.t;
+const setTOf = (tn, k, t) => { if (tn === 'feet') k[0] = t; else k.t = t; };
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+const TOL = 0.5 / FPS, RAD = 180 / Math.PI;
+const shortest = a => ((a % 360) + 540) % 360 - 180;
+const domain = () => domOverride != null ? domOverride : curDef().timing.total + 0.5;
+const styleOf = wk => (IMG.weapons[wk] || { style: 'chop' }).style;
+const BODY_KEYS = (() => { const set = new Set(), sided = new Set(['lunge', 'lunge_h', 'stagger', 'stagger_h', 'lean', 'lean_h', 'sit', 'sit_h']);
+  Object.keys(SPR.poses).forEach(n => { const b = n.replace(/_(l|r)$/, ''); set.add(sided.has(b) ? b : n); }); return [...set].sort(); })();
+function status(msg) { $('status').innerHTML = msg || '&nbsp;'; }
+
+// ---------- undo / dirty / draft ----------
+function pushUndo() { undoS.push(JSON.stringify(DATA)); if (undoS.length > 300) undoS.shift(); redoS.length = 0; }
+function restore(text) { DATA = JSON.parse(text); if (!DATA.kinds[st.kind]) st.kind = Object.keys(DATA.kinds)[0]; sel = null; afterEdit(true); }
+function undo() { if (!undoS.length) return; redoS.push(JSON.stringify(DATA)); restore(undoS.pop()); status('undone'); }
+function redo() { if (!redoS.length) return; undoS.push(JSON.stringify(DATA)); restore(redoS.pop()); status('redone'); }
+function dirty() { return JSON.stringify(DATA) !== SAVED; }
+function dirtyUpdate() {
+  const d = dirty(); $('dirty').textContent = d ? '● unsaved edits' : 'saved'; $('dirty').className = 'note' + (d ? ' dirty' : '');
+  $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length;
+  clearTimeout(draftTimer); draftTimer = setTimeout(() => { try { if (dirty()) localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), data: JSON.stringify(DATA) })); else localStorage.removeItem(DRAFT); } catch (e) { } }, 500);
+}
+function fixSlider() { $('t').max = domain().toFixed(3); if (st.t > domain()) st.t = domain(); }
+function afterEdit(rebuild) { fillKinds(); fixSlider(); if (rebuild) buildPanels(); syncAll(); render(); dirtyUpdate(); }
+function edit(fn, rebuild) { const before = JSON.stringify(DATA); fn(); if (JSON.stringify(DATA) === before) return; undoS.push(before); if (undoS.length > 300) undoS.shift(); redoS.length = 0; afterEdit(rebuild); }   // an edit that changes nothing leaves no undo step
+const syncAll = () => syncs.forEach(f => f());
+
+// ---------- the picture's geometry ----------
+function scene(d, t) {
+  const [al, sd] = E.move(d, t), relX = 13.6 - al * 16, relY = -sd * 16;
+  const be = E.sample(d, false, t, relX, relY), bv = E.sample(d, true, t, relX, relY);
+  return { al, sd, relX, relY, be, bv, alive: t < d.timing.death, exx: EX0 + al * 16, eyy: BASEY + sd * 16,
+    fe: E.heldFrame(be, false, styleOf(d.weapons.exec)), fv: E.heldFrame(bv, true, styleOf(d.weapons.victim)) };
+}
+const rotPt = (lean, dx, dy) => { const a = -lean * DEG, c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; };
+const cell2scr = (o, lean, x, y) => { const [rx, ry] = rotPt(lean, x - 8, y - 8); return [o[0] + (8 + rx) * S, o[1] + (8 + ry) * S]; };
+const scr2cell = (o, lean, sx, sy) => { const [rx, ry] = rotPt(-lean, (sx - o[0]) / S - 8, (sy - o[1]) / S - 8); return [8 + rx, 8 + ry]; };
+const cp = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) * stage.width / r.width, (e.clientY - r.top) * stage.height / r.height]; };
+
+// ---------- making a key at the playhead without changing the curve ----------
+function ensurePoseKey(d, victim, t, sc) {
+  const tr = victim ? d.victim : d.exec, ks = tr.pose; let k = ks.find(q => Math.abs(q.t - t) < TOL); if (k) return k;
+  const b = victim ? sc.bv : sc.be, sh = ch => E.shakeSum(tr.shake, ch, t);
+  k = { t: r3(t), off: r2(b.Off - sh('off')), hx: r2(b.Hx - sh('hx')), hy: r2(b.Hy - sh('hy')), lean: r2(b.Lean - sh('lean')), body: b.Body === undefined ? null : b.Body, hide: !!b.HideWeapon };
+  ks.push(k); ks.sort((a, b2) => a.t - b2.t); return k;
+}
+function ensureHandKey(d, victim, t, sc) {
+  const tr = victim ? d.victim : d.exec, hk = (tr.hands = tr.hands || []);
+  let k = hk.find(q => Math.abs(q.t - t) < TOL); if (k) { if ((k.k === undefined ? 1 : k.k) < 0.5) k.k = 1; return k; }
+  const other = victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null);
+  let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
+  if (i < 0) {   // the hands are still procedural here: start from where they are drawn, and ease in over a moment before
+    const f = victim ? sc.fv : sc.fe, mx = x => victim ? 16 - x : x;
+    const pos = { f: [r2(mx(f.GripX)), r2(f.GripY)], s: [r2(mx(f.SupX)), r2(f.SupY)] };
+    const pre = t > 0.02 ? { t: r3(Math.max(0, t - 0.12)), k: 0, anchor: 'own', f: pos.f.slice(), s: pos.s.slice(), sup: true } : null;
+    k = { t: r3(t), k: 1, anchor: 'own', f: pos.f, s: pos.s, sup: true }; if (pre) hk.push(pre);
+  } else {
+    const a = hk[i], r = E.evalHands(tr, t, sc.relX, sc.relY, other), sh = ch => E.shakeSum(tr.shake, ch, t), bs = E.anchorBase(a.anchor, sc.relX, sc.relY, other);
+    k = { t: r3(t), k: 1, anchor: a.anchor, f: [r2(r.Fx - sh('fx') - bs[0]), r2(r.Fy - sh('fy') - bs[1])], s: [r2(r.Sx - sh('sx') - bs[2]), r2(r.Sy - sh('sy') - bs[3])], sup: !!(a.sup || r.Sup) };
+  }
+  hk.push(k); hk.sort((a, b) => a.t - b.t); return k;
+}
+function ensureFeetKey(d, t) {
+  const ks = d.feet.keys; let k = ks.find(q => Math.abs(q[0] - t) < TOL); if (k) return k;
+  const [al, sd] = E.move(d, t); k = [r3(t), r2(al - E.shakeSum(d.feet.shake, 'along', t)), r2(sd - E.shakeSum(d.feet.shake, 'side', t))];
+  ks.push(k); ks.sort((a, b) => a[0] - b[0]); return k;
+}
+const ensureFor = (tn, d, t, sc) => tn === 'epose' ? ensurePoseKey(d, false, t, sc) : tn === 'vpose' ? ensurePoseKey(d, true, t, sc) : tn === 'ehand' ? ensureHandKey(d, false, t, sc) : tn === 'vhand' ? ensureHandKey(d, true, t, sc) : ensureFeetKey(d, t);
+
+// ---------- handles on the picture ----------
+function handles() {
+  const d = curDef(), t = st.t, sc = scene(d, t), hs = [];
+  const units = [{ id: 'e', victim: false, o: [sc.exx * S, sc.eyy * S], f: sc.fe, wk: d.weapons.exec, name: 'executor' }];
+  if (sc.alive) units.push({ id: 'v', victim: true, o: [VX * S, BASEY * S], f: sc.fv, wk: d.weapons.victim, name: 'victim' });
+  for (const u of units) {
+    const f = u.f, L = f.Lean, side = u.victim ? -1 : 1, tr = u.victim ? d.victim : d.exec, tn = u.victim ? 'vhand' : 'ehand', pn = u.victim ? 'vpose' : 'epose';
+    const mk = (type, x, y, color, label, shape, extra) => hs.push(Object.assign({ type, u, x: x, y: y, color, label, shape, d, t, sc, tn, pn }, extra || {}));
+    const hp = cell2scr(u.o, L, f.GripX, f.GripY); mk('fist', hp[0], hp[1], u.victim ? '#ffd000' : '#00e5e5', u.name + "'s fist (hand key)", 'dot', { r: 5 });
+    if (f.Sup) { const sp = cell2scr(u.o, L, f.SupX, f.SupY); mk('sup', sp[0], sp[1], u.victim ? '#ff8000' : '#00ff80', u.name + "'s support hand (hand key)", 'dot', { r: 4 }); }
+    const w = IMG.weapons[u.wk], vis = !f.Hide && w && !(u.victim && d.weaponMoves && E.weaponWithExecutor(d, t));
+    if (vis) { const len = (w.im.width - w.grip[0]) * 0.5 * 0.85, a = f.GunDeg * DEG, tp = cell2scr(u.o, L, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len); mk('rot', tp[0], tp[1], '#ffffff', 'turn the ' + u.name + "'s weapon (pose key: off)", 'sq', { r: 4.5 }); }
+    const lp = cell2scr(u.o, L, 8, -1.5); mk('lean', lp[0], lp[1], '#d6a0ff', 'lean the ' + u.name + ' (pose key: lean)', 'dot', { r: 4 });
+    const hk = tr.hands || []; let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
+    if (i >= 0 && i + 1 < hk.length && hk[i + 1].c) {
+      const b = hk[i + 1], other = u.victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null), bs = E.anchorBase(b.anchor, sc.relX, sc.relY, other), mx = x => u.victim ? 16 - x : x;
+      const cf = cell2scr(u.o, L, mx(bs[0] + b.c[0]), bs[1] + b.c[1]), cs = cell2scr(u.o, L, mx(bs[2] + b.cs[0]), bs[3] + b.cs[1]);
+      mk('ctlf', cf[0], cf[1], u.victim ? '#ffd000' : '#00e5e5', "curve of the " + u.name + "'s fist (arc)", 'ring', { r: 4, key: b, arr: 'c' });
+      mk('ctls', cs[0], cs[1], u.victim ? '#ff8000' : '#00ff80', "curve of the " + u.name + "'s support hand (arc)", 'ring', { r: 3.5, key: b, arr: 'cs' });
+    }
+  }
+  const fu = units[0]; hs.push({ type: 'feet', u: fu, x: sc.exx * S + 8 * S, y: sc.eyy * S + 15.5 * S, color: '#ff6fb5', label: "where the executor stands (feet key)", shape: 'dia', r: 6, d, t, sc, tn: 'feet', pn: 'epose' });
+  return hs;
+}
+function drawHandles() {
+  const hs = handles(); ctx.save(); ctx.lineWidth = 2;
+  for (const h of hs) {
+    const on = (gest && gest.h.type === h.type && gest.h.u.id === h.u.id) || (!gest && hover && hover.type === h.type && hover.u.id === h.u.id);
+    ctx.strokeStyle = on ? '#fff' : '#101214'; ctx.fillStyle = h.color; ctx.beginPath();
+    const r = h.r + (on ? 2 : 0);
+    if (h.shape === 'sq') ctx.rect(h.x - r, h.y - r, 2 * r, 2 * r);
+    else if (h.shape === 'dia') { ctx.moveTo(h.x, h.y - r); ctx.lineTo(h.x + r, h.y); ctx.lineTo(h.x, h.y + r); ctx.lineTo(h.x - r, h.y); ctx.closePath(); }
+    else ctx.arc(h.x, h.y, r, 0, 7);
+    if (h.shape === 'ring') { ctx.strokeStyle = h.color; ctx.stroke(); } else { ctx.fill(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function nearest(p) {
+  const rect = stage.getBoundingClientRect(), k = stage.width / rect.width, R = 13 * k, pri = { fist: 0, sup: 0, ctlf: 0, ctls: 0, rot: 1, lean: 2, feet: 3 }; let best = null, bs = 1e9;
+  for (const hd of handles()) { const dd = Math.hypot(hd.x - p[0], hd.y - p[1]); if (dd > R + hd.r) continue; const sc = dd + pri[hd.type] * 3; if (sc < bs) { bs = sc; best = hd; } }
+  return best;
+}
+function hasKeyAt(h) { if (h.key) return true; if (h.type === 'feet') return h.d.feet.keys.some(k => Math.abs(k[0] - h.t) < TOL); const tn = (h.type === 'rot' || h.type === 'lean') ? h.pn : h.tn; return TRACKS[tn](h.d).some(k => Math.abs(tOf(tn, k) - h.t) < TOL); }
+function describe(h) { return `<b>${h.label}</b> - drag. ` + (h.key ? 'Edits the arc.' : (hasKeyAt(h) ? `Edits the key at ${r3(h.t)} s.` : `Adds a key at ${r3(h.t)} s.`)) + ' Shift = fine steps.'; }
+
+// begin() makes/finds the key (inside the gesture's undo snapshot), drag() turns the pointer into numbers
+function makeGesture(h, p0) {
+  const { u, d, t, sc } = h, L = u.f.Lean, side = u.victim ? -1 : 1; let key, a0, arr, off0, lean0, ang0, piv;
+  const fine = ev => ev && ev.shiftKey;
+  const base = { h, p0, moved: false };
+  if (h.type === 'fist' || h.type === 'sup' || h.type === 'ctlf' || h.type === 'ctls') return Object.assign(base, {
+    begin() { key = h.key || ensureHandKey(d, u.victim, t, sc); arr = h.arr || (h.type === 'fist' ? 'f' : 's'); if (h.type === 'sup' && !key.sup) key.sup = true; a0 = key[arr].slice(); },
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10;
+      key[arr] = [Math.round((a0[0] + (u.victim ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q]; } });
+  if (h.type === 'rot') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); off0 = key.off; },
+    drag(p, ev) { const m = scr2cell(u.o, L, p[0], p[1]), f = u.f, deg = Math.atan2(-(m[1] - f.GunY), m[0] - f.GunX) * RAD, sh = E.shakeSum((u.victim ? d.victim : d.exec).shake, 'off', t);
+      let off = (90 - deg) * side - 25 - sh; off = off0 + shortest(off - off0); key.off = fine(ev) ? r1(off) : Math.round(off); } });
+  if (h.type === 'lean') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); lean0 = key.lean; piv = [u.o[0] + 8 * S, u.o[1] + 8 * S]; ang0 = Math.atan2(-(p0[0] - piv[0]), -(p0[1] - piv[1])) * RAD; },
+    drag(p, ev) { const ang = Math.atan2(-(p[0] - piv[0]), -(p[1] - piv[1])) * RAD; key.lean = r1(lean0 + shortest(ang - ang0) * side); } });
+  if (h.type === 'feet') return Object.assign(base, {
+    begin() { key = ensureFeetKey(d, t); a0 = [key[1], key[2]]; },
+    drag(p, ev) { const q = fine(ev) ? 100 : 50; key[1] = Math.round((a0[0] + (p[0] - p0[0]) / (S * 16)) * q) / q; key[2] = Math.round((a0[1] + (p[1] - p0[1]) / (S * 16)) * q) / q; } });
+}
+
+// ---------- pointer on the picture ----------
+stage.addEventListener('pointerdown', e => {
+  if (!$('anch').checked || e.button !== 0) return; const p = cp(e), h = nearest(p); if (!h) return;
+  st.playing = false; $('play').textContent = 'Play'; gest = makeGesture(h, p); stage.setPointerCapture(e.pointerId); e.preventDefault(); render();
+});
+stage.addEventListener('pointermove', e => {
+  const p = cp(e);
+  if (gest) {
+    if (!gest.moved) { const rect = stage.getBoundingClientRect(); if (Math.hypot(p[0] - gest.p0[0], p[1] - gest.p0[1]) * rect.width / stage.width < 3) return; gest.moved = true; pushUndo(); gest.begin(); buildPanels(); }
+    gest.drag(p, e); syncAll(); render(); dirtyUpdate(); status(describe(gest.h)); return;
+  }
+  if (!$('anch').checked) { stage.style.cursor = 'default'; return; }
+  const h = nearest(p), same = (!h && !hover) || (h && hover && h.type === hover.type && h.u.id === hover.u.id);
+  stage.style.cursor = h ? 'grab' : 'default'; hover = h; if (!same) { status(h ? describe(h) : ''); render(); }
+});
+const endGesture = () => { if (!gest) return; const moved = gest.moved; gest = null; if (moved) { buildPanels(); status('done'); } render(); };
+stage.addEventListener('pointerup', endGesture); stage.addEventListener('pointercancel', endGesture);
+stage.addEventListener('pointerleave', () => { if (!gest && hover) { hover = null; status(''); render(); } });
+
+// ---------- panels: tables of keys you can type into ----------
 const f2 = v => (Math.round(v * 100) / 100).toString();
-function table(el, head, rows, active) {
-  el.innerHTML = '<tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' + rows.map((r, i) => '<tr class="' + (i === active ? 'act' : '') + '">' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('');
+function h(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) e.append(c && c.nodeType ? c : document.createTextNode(c == null ? '' : c)); return e; }
+const td = (...k) => h('td', null, ...k);
+function numIn(get, set, step, cls) { const i = h('input', { type: 'number', step: step || 0.01, class: cls || '' }); const sync = () => { if (document.activeElement !== i) i.value = f2(get()); }; syncs.push(sync); sync();
+  i.onchange = () => { const v = parseFloat(i.value); if (isNaN(v)) { sync(); return; } edit(() => set(v), true); }; return i; }
+function boolIn(get, set) { const i = h('input', { type: 'checkbox' }); const sync = () => { i.checked = !!get(); }; syncs.push(sync); sync(); i.onchange = () => edit(() => set(i.checked), true); return i; }
+function selIn(options, get, set) { const i = h('select'); options.forEach(([v, l]) => i.append(h('option', { value: v }, l))); const sync = () => { const v = get(); if (![...i.options].some(o => o.value === String(v))) i.append(h('option', { value: v }, v)); i.value = String(v); }; syncs.push(sync); sync(); i.onchange = () => edit(() => set(i.value), true); return i; }
+function retime(tn, k, t) { const arr = TRACKS[tn](curDef()); setTOf(tn, k, Math.max(0, r3(t))); arr.sort((a, b) => tOf(tn, a) - tOf(tn, b)); if (sel && sel.track === tn) sel.i = arr.indexOf(k); }
+function removeKey(tn, i) { const arr = TRACKS[tn](curDef()); if (isPose(tn) && arr.length <= 1) return; edit(() => { arr.splice(i, 1); sel = null; }, true); }
+function select(tn, i, seekTo) { sel = { track: tn, i }; if (seekTo) { const k = TRACKS[tn](curDef())[i]; if (k) { st.t = Math.min(domain(), tOf(tn, k)); } } markSel(); render(); }
+function markSel() { document.querySelectorAll('tbody.kb').forEach(tb => tb.classList.toggle('sel', !!sel && tb.dataset.track === sel.track && +tb.dataset.i === sel.i)); }
+function keyBody(tn, i, rows) {
+  const tb = h('tbody', { class: 'kb', 'data-track': tn, 'data-i': i }, ...rows);
+  tb.onclick = e => { const onCtl = e.target.closest('input,select,button'); select(tn, i, !onCtl); if (!onCtl) status('selected - Delete removes it, drag it on the timeline to retime'); };
+  return tb;
 }
-function idx(keys, t, get) { let i = -1; keys.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
-function refresh(def, t, fe, al, sd) {
-  $('label').textContent = def.label; $('tt').textContent = `${t.toFixed(3)} / ${def.timing.total} s`; $('t').value = t;
-  const be = E.sample(def, false, t, 13.6 - al * 16, -sd * 16), bv = E.sample(def, true, t, 13.6 - al * 16, -sd * 16);
-  $('read').textContent = `executor  off ${f2(be.Off)}  fist ${be.AbsK > 0 ? f2(be.FistX) + ',' + f2(be.FistY) : '-'}  body ${be.Body || '-'}${be.HideWeapon ? '  (weapon hidden)' : ''}\n          feet along ${f2(al)} side ${f2(sd)}  hands blend ${f2(be.AbsK)}\nvictim    off ${f2(bv.Off)}  fist ${bv.AbsK > 0 ? f2(bv.FistX) + ',' + f2(bv.FistY) : '-'}  body ${bv.Body || '-'}${bv.HideWeapon ? '  (weapon dropped)' : ''}\n          lean ${f2(bv.Lean)}  hands blend ${f2(bv.AbsK)}\ntiming    contact ${def.timing.contact < 0 ? '-' : def.timing.contact}  cut ${def.timing.cut}  death ${def.timing.death}  total ${def.timing.total}`;
-  const pose = tr => tr.pose.map(k => [f2(k.t), f2(k.off), f2(k.hx), f2(k.hy), f2(k.lean), k.body || '-', k.hide ? 'hide' : '']);
-  const hand = tr => (tr.hands || []).map(k => [f2(k.t), f2(k.k === undefined ? 1 : k.k), k.anchor, f2(k.f[0]) + ',' + f2(k.f[1]), f2(k.s[0]) + ',' + f2(k.s[1]), k.c ? 'arc' : '']);
-  table($('k_epose'), ['t', 'off', 'hx', 'hy', 'lean', 'body', ''], pose(def.exec), idx(def.exec.pose, t, k => k.t));
-  table($('k_ehand'), ['t', 'k', 'anchor', 'fist', 'support', ''], hand(def.exec), idx(def.exec.hands || [], t, k => k.t));
-  table($('k_vpose'), ['t', 'off', 'hx', 'hy', 'lean', 'body', ''], pose(def.victim), idx(def.victim.pose, t, k => k.t));
-  table($('k_vhand'), ['t', 'k', 'anchor', 'fist', 'support', ''], hand(def.victim), idx(def.victim.hands || [], t, k => k.t));
-  table($('k_feet'), ['t', 'along', 'side'], def.feet.keys.map(r => [f2(r[0]), f2(r[1]), f2(r[2])]), idx(def.feet.keys, t, k => k[0]));
-  drawTimeline(def, t);
+const kget = (tn, i) => () => TRACKS[tn](curDef())[i], kset = (tn, i, fn) => v => fn(TRACKS[tn](curDef())[i], v);
+function buildPose(tn, el) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'off', 'hx', 'hy', 'lean', 'body', 'hide', ''].map(x => h('th', null, x)))));
+  TRACKS[tn](curDef()).forEach((k, i) => { const K = kget(tn, i), S2 = (fn) => kset(tn, i, fn);
+    el.append(keyBody(tn, i, [h('tr', null,
+      td(numIn(() => K().t, S2((k2, v) => retime(tn, k2, v)))), td(numIn(() => K().off, S2((k2, v) => { k2.off = v; }), 1)), td(numIn(() => K().hx, S2((k2, v) => { k2.hx = v; }), 0.5)), td(numIn(() => K().hy, S2((k2, v) => { k2.hy = v; }), 0.5)), td(numIn(() => K().lean, S2((k2, v) => { k2.lean = v; }), 1)),
+      td(selIn([['', '-'], ...BODY_KEYS.map(b => [b, b])], () => K().body || '', S2((k2, v) => { k2.body = v === '' ? null : v; }))), td(boolIn(() => K().hide, S2((k2, v) => { k2.hide = v; }))),
+      h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey(tn, i); } }, '×'))])); });
 }
-function drawTimeline(def, t) {
-  const c = $('tl'); const w = c.clientWidth || 600; c.width = w * 2; c.height = 68; const g = c.getContext('2d'); g.scale(2, 2); const total = def.timing.total + 0.5, X = v => 6 + (w - 12) * v / total;
-  g.fillStyle = '#25282b'; g.fillRect(0, 0, w, 34);
-  const ticks = (keys, get, y, col) => { g.fillStyle = col; keys.forEach(k => g.fillRect(X(get(k)) - 1, y, 3, 6)); };
-  ticks(def.exec.pose, k => k.t, 4, '#6fa8dc'); ticks(def.victim.pose, k => k.t, 11, '#e69138'); ticks(def.exec.hands || [], k => k.t, 18, '#7bc47f'); ticks(def.victim.hands || [], k => k.t, 18, '#7bc47f'); ticks(def.feet.keys, k => k[0], 25, '#999');
-  g.fillStyle = '#d9534f'; [def.timing.contact, def.timing.cut, def.timing.death].forEach(v => { if (v >= 0) g.fillRect(X(v) - 1, 0, 2, 34); });
-  g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), 34); g.stroke();
+function buildHands(tn, el) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'blend', 'anchor', 'support', 'arc', ''].map(x => h('th', null, x)))));
+  TRACKS[tn](curDef()).forEach((k, i) => { const K = kget(tn, i), S2 = (fn) => kset(tn, i, fn); const pr = (a, j) => ({ get: () => K()[a][j], set: S2((k2, v) => { k2[a][j] = v; }) });
+    const arcOn = () => !!K().c;
+    el.append(keyBody(tn, i, [
+      h('tr', null, td(numIn(() => K().t, S2((k2, v) => retime(tn, k2, v)))), td(numIn(() => K().k === undefined ? 1 : K().k, S2((k2, v) => { k2.k = Math.max(0, Math.min(1, v)); }), 0.05)),
+        td(selIn([['own', 'own cell'], ['cell', 'other cell'], ['hand', 'other hand']], () => K().anchor, S2((k2, v) => { k2.anchor = v; }))), td(boolIn(() => K().sup, S2((k2, v) => { k2.sup = v; }))),
+        td(boolIn(arcOn, v => { const arr = TRACKS[tn](curDef()), b = arr[i], a = arr[i - 1]; if (!v) { delete b.c; delete b.cs; return; } if (!a) return; const same = a.anchor === b.anchor, mid = (p, q) => same ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 3] : [q[0], q[1] - 3]; b.c = mid(a.f, b.f).map(r2); b.cs = mid(a.s, b.s).map(r2); })),
+        h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey(tn, i); } }, '×')),
+      h('tr', null, td('fist'), td(numIn(pr('f', 0).get, pr('f', 0).set, 0.1)), td(numIn(pr('f', 1).get, pr('f', 1).set, 0.1)), td('support'), td(numIn(pr('s', 0).get, pr('s', 0).set, 0.1)), td(numIn(pr('s', 1).get, pr('s', 1).set, 0.1)))])); });
 }
+function buildFeet(el) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'along', 'side', ''].map(x => h('th', null, x)))));
+  TRACKS.feet(curDef()).forEach((k, i) => { const K = kget('feet', i);
+    el.append(keyBody('feet', i, [h('tr', null, td(numIn(() => K()[0], kset('feet', i, (k2, v) => retime('feet', k2, v)))), td(numIn(() => K()[1], kset('feet', i, (k2, v) => { k2[1] = v; }), 0.05)), td(numIn(() => K()[2], kset('feet', i, (k2, v) => { k2[2] = v; }), 0.05)),
+      h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey('feet', i); } }, '×'))])); });
+}
+function buildMeta() {
+  const m = $('meta'); m.innerHTML = ''; const d = () => curDef(), row = (l, ...c) => { m.append(h('label', null, l), h('div', null, ...c)); };
+  const wopts = Object.keys(IMG.weapons).map(k => [k, k]);
+  const txt = h('input', { type: 'text', class: 'wide' }); const ts = () => { if (document.activeElement !== txt) txt.value = d().label; }; syncs.push(ts); ts(); txt.onchange = () => edit(() => { d().label = txt.value; }, false);
+  row('name', txt);
+  row('executor holds', selIn(wopts, () => d().weapons.exec, v => { d().weapons.exec = v; }));
+  row('victim holds', selIn(wopts, () => d().weapons.victim, v => { d().weapons.victim = v; }));
+  row('contact (s, -1 = none)', numIn(() => d().timing.contact, v => { d().timing.contact = v; }));
+  row('cut / the blow (s)', numIn(() => d().timing.cut, v => { d().timing.cut = v; }));
+  row('death (s)', numIn(() => d().timing.death, v => { d().timing.death = v; }));
+  row('total (s)', numIn(() => d().timing.total, v => { d().timing.total = v; }));
+  row('blood gush (s)', numIn(() => d().gushLen, v => { d().gushLen = Math.max(0, v); }));
+  row('weapon stays in him', boolIn(() => d().embeds, v => { d().embeds = v; }));
+  row('weapon moves with executor', boolIn(() => d().weaponMoves, v => { d().weaponMoves = v; }));
+}
+function buildPanels() { syncs.length = 0; buildMeta(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet')); markSel(); }
+function idxAt(arr, t, get) { let i = -1; arr.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
+function updateActive(d, t) {
+  for (const tn of ROWS) { const arr = TRACKS[tn](d), a = idxAt(arr, t, k => tOf(tn, k)); document.querySelectorAll(`tbody.kb[data-track="${tn}"]`).forEach(tb => tb.classList.toggle('act', +tb.dataset.i === a)); }
+}
+function refresh(d, t, fe, al, sd) {
+  $('label').textContent = d.label; $('tt').textContent = `${t.toFixed(3)} / ${d.timing.total} s`; $('t').value = t;
+  const be = E.sample(d, false, t, 13.6 - al * 16, -sd * 16), bv = E.sample(d, true, t, 13.6 - al * 16, -sd * 16);
+  $('read').textContent = `executor  off ${f2(be.Off)}  fist ${be.AbsK > 0 ? f2(be.FistX) + ',' + f2(be.FistY) : '-'}  body ${be.Body || '-'}${be.HideWeapon ? '  (weapon hidden)' : ''}\n          feet along ${f2(al)} side ${f2(sd)}  hands blend ${f2(be.AbsK)}\nvictim    off ${f2(bv.Off)}  fist ${bv.AbsK > 0 ? f2(bv.FistX) + ',' + f2(bv.FistY) : '-'}  body ${bv.Body || '-'}${bv.HideWeapon ? '  (weapon dropped)' : ''}\n          lean ${f2(bv.Lean)}  hands blend ${f2(bv.AbsK)}`;
+  updateActive(d, t); drawTimeline(d, t);
+}
+
+// ---------- timeline: click a key to select it, drag to retime, drag the red marks ----------
+const RH = 21, TLX0 = 70;
+const tlX = (v, w) => TLX0 + (w - TLX0 - 8) * v / domain(), tlT = (x, w) => (x - TLX0) * domain() / (w - TLX0 - 8);
+function events(d) { const T = d.timing, out = [['cut', T.cut, 'cut'], ['death', T.death, 'death'], ['total', T.total, 'end']]; if (T.contact >= 0) out.unshift(['contact', T.contact, 'contact']); return out; }
+function drawTimeline(d, t) {
+  const c = $('tl'), w = c.clientWidth || 600, hgt = 6 * RH + 10; c.width = w * 2; c.height = hgt * 2; c.style.height = hgt + 'px'; const g = c.getContext('2d'); g.scale(2, 2);
+  g.fillStyle = '#25282b'; g.fillRect(0, 0, w, hgt); g.font = '10px system-ui';
+  const col = { epose: '#6fa8dc', ehand: '#7bc47f', vpose: '#e69138', vhand: '#7bc47f', feet: '#999' };
+  ROWS.forEach((tn, r) => { const y = 5 + r * RH; g.fillStyle = '#2d3135'; g.fillRect(TLX0 - 4, y + RH - 2, w - TLX0 - 2, 1); g.fillStyle = '#7d848a'; g.fillText(ROWNAME[tn], 6, y + 13);
+    TRACKS[tn](d).forEach((k, i) => { const x = tlX(tOf(tn, k), w), s = sel && sel.track === tn && sel.i === i; g.fillStyle = col[tn]; g.fillRect(x - (s ? 3 : 2), y + (s ? 2 : 4), s ? 6 : 4, s ? 15 : 11); if (s) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(x - 3, y + 2, 6, 15); } }); });
+  const ey = 5 + 5 * RH; g.fillStyle = '#7d848a'; g.fillText('events', 6, ey + 13);
+  g.fillStyle = '#d9534f'; events(d).forEach(([n, v, l]) => { const x = tlX(v, w); g.fillRect(x - 1, 0, 2, hgt); g.beginPath(); g.moveTo(x - 5, ey + 3); g.lineTo(x + 5, ey + 3); g.lineTo(x, ey + 13); g.closePath(); g.fill(); g.fillText(l, x + 6, ey + 14); });
+  g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.beginPath(); g.moveTo(tlX(t, w), 0); g.lineTo(tlX(t, w), hgt); g.stroke();
+}
+function tlHit(e) {
+  const r = $('tl').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, d = curDef(), row = Math.floor((y - 5) / RH); let best = null, bd = 7;
+  if (row >= 0 && row < 5) { const tn = ROWS[row]; TRACKS[tn](d).forEach((k, i) => { const dd = Math.abs(tlX(tOf(tn, k), w) - x); if (dd < bd) { bd = dd; best = { type: 'key', tn, i }; } }); }
+  else if (row === 5) events(d).forEach(([n, v]) => { const dd = Math.abs(tlX(v, w) - x); if (dd < bd) { bd = dd; best = { type: 'event', n }; } });
+  return best || { type: 'scrub' };
+}
+const snapT = (t, e) => e.shiftKey ? r3(t) : Math.round(t * 100) / 100;
+$('tl').addEventListener('pointerdown', e => {
+  const hit = tlHit(e), w = $('tl').getBoundingClientRect().width; st.playing = false; $('play').textContent = 'Play'; $('tl').setPointerCapture(e.pointerId);
+  tlGest = Object.assign({ moved: false, dom: domain() }, hit);
+  if (hit.type === 'key') { sel = { track: hit.tn, i: hit.i }; tlGest.key = TRACKS[hit.tn](curDef())[hit.i]; st.t = Math.min(domain(), tOf(hit.tn, tlGest.key)); markSel(); render(); }
+  else if (hit.type === 'scrub') { st.t = Math.min(domain(), Math.max(0, tlT(e.clientX - $('tl').getBoundingClientRect().left, w))); render(); }
+});
+$('tl').addEventListener('pointermove', e => {
+  if (!tlGest) { $('tl').style.cursor = tlHit(e).type === 'scrub' ? 'default' : 'ew-resize'; return; }
+  const r = $('tl').getBoundingClientRect(), w = r.width, d = curDef();
+  if (tlGest.type === 'scrub') { st.t = Math.min(domain(), Math.max(0, tlT(e.clientX - r.left, w))); render(); return; }
+  if (!tlGest.moved) { tlGest.moved = true; pushUndo(); if (tlGest.type === 'event') domOverride = tlGest.dom; }
+  const t = Math.max(0, Math.min(tlGest.dom, snapT(tlT(e.clientX - r.left, w), e)));
+  if (tlGest.type === 'key') { retime(tlGest.tn, tlGest.key, t); st.t = t; } else if (tlGest.type === 'event') { d.timing[tlGest.n] = t; }
+  syncAll(); render(); dirtyUpdate(); status(tlGest.type === 'key' ? `key at ${t} s` : `${tlGest.n} at ${t} s`);
+});
+const endTl = () => { if (!tlGest) return; const moved = tlGest.moved; tlGest = null; domOverride = null; fixSlider(); if (moved) buildPanels(); render(); };
+$('tl').addEventListener('pointerup', endTl); $('tl').addEventListener('pointercancel', endTl);
+
+// ---------- save / load / copy ----------
+function ser(v, ind) {
+  const pad = '  '.repeat(ind), prim = x => x === null || typeof x !== 'object';
+  if (prim(v)) return JSON.stringify(typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
+  const flat = x => prim(x) || (Array.isArray(x) && x.every(prim)), inl = x => prim(x) || (Array.isArray(x) ? x.every(prim) : Object.values(x).every(flat));
+  const one = x => Array.isArray(x) ? '[' + x.map(one).join(',') + ']' : (prim(x) ? ser(x, 0) : '{' + Object.entries(x).map(([k, y]) => JSON.stringify(k) + ':' + one(y)).join(',') + '}');
+  if (inl(v)) { const s = one(v); if (s.length <= 130) return s; }
+  if (Array.isArray(v)) return '[\n' + v.map(x => pad + '  ' + ser(x, ind + 1)).join(',\n') + '\n' + pad + ']';
+  return '{\n' + Object.entries(v).map(([k, y]) => pad + '  ' + JSON.stringify(k) + ': ' + ser(y, ind + 1)).join(',\n') + '\n' + pad + '}';
+}
+const serialize = data => ser(data, 0) + '\n';
+function download(text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: 'executions.json' }); document.body.append(a); a.click(); a.remove(); }
+async function saveFile() {
+  const text = serialize(DATA); let how = '';
+  try {
+    if (window.showSaveFilePicker) {
+      try { if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: 'executions.json', types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); const w = await fileHandle.createWritable(); await w.write(text); await w.close(); how = 'Saved to ' + fileHandle.name + '.'; }
+      catch (e) { if (e && e.name === 'AbortError') return; fileHandle = null; download(text); how = 'Downloaded executions.json.'; }
+    } else { download(text); how = 'Downloaded executions.json.'; }
+  } catch (e) { status('Could not save: ' + e.message); return; }
+  SAVED = JSON.stringify(DATA); try { localStorage.removeItem(DRAFT); } catch (e) { } dirtyUpdate();
+  status(how + ' It belongs at Assets/Resources/Data/executions.json; Unity reads it on the next Play, then commit it.'); window.__lastSave = text;
+}
+function loadText(text) {
+  const o = JSON.parse(text); if (!o || !o.kinds || !Object.keys(o.kinds).length) throw new Error('no kinds in that file');
+  pushUndo(); DATA = o; if (!DATA.kinds[st.kind]) st.kind = Object.keys(DATA.kinds)[0]; sel = null; fillKinds(); setKind(st.kind); afterEdit(true);
+}
+$('save').onclick = saveFile;
+$('load').onclick = () => { const i = h('input', { type: 'file', accept: '.json,application/json' }); i.onchange = async () => { try { loadText(await i.files[0].text()); status('Loaded ' + i.files[0].name); } catch (e) { status('Could not load: ' + e.message); } }; i.click(); };
+$('copy').onclick = async () => { const text = serialize(DATA); try { await navigator.clipboard.writeText(text); status('Copied the JSON to the clipboard.'); } catch (e) { download(text); status('Clipboard blocked: downloaded instead.'); } };
+$('revert').onclick = () => { if (!ORIGDATA.kinds[st.kind]) return; edit(() => { DATA.kinds[st.kind] = JSON.parse(JSON.stringify(ORIGDATA.kinds[st.kind])); sel = null; }, true); status('This execution is back to the version this page was built with.'); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const tn = b.dataset.add, d = curDef(), sc = scene(d, st.t); pushUndo(); const k = ensureFor(tn, d, st.t, sc); sel = { track: tn, i: TRACKS[tn](d).indexOf(k) }; afterEdit(true); status('key at ' + r3(st.t) + ' s (a copy of what is playing there)'); });
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- controls ----------
 const ARM = { exec: null, victim: null };
-function setKind(k) { st.kind = k; $('kind').value = k; const T = DATA.kinds[k].timing; $('t').max = (T.total + 0.5).toFixed(3); st.t = 0; render(); }
-function setT(t) { const max = DATA.kinds[st.kind].timing.total + 0.5; st.t = Math.min(max, Math.max(0, t)); render(); }
+function fillKinds() { const ks = Object.keys(DATA.kinds); $('kind').innerHTML = ks.map(k => `<option value="${k}">${DATA.kinds[k].label}</option>`).join(''); $('kind').value = st.kind; }
+function setKind(k) { st.kind = k; $('kind').value = k; sel = null; st.t = 0; fixSlider(); buildPanels(); render(); dirtyUpdate(); }
+function seek(t) { st.t = Math.min(domain(), Math.max(0, t)); render(); }
 function tick(now) {
-  if (st.playing) { const dt = Math.min(0.1, (now - st.last) / 1000) * st.speed; const max = DATA.kinds[st.kind].timing.total + 0.5;
+  if (st.playing) { const dt = Math.min(0.1, (now - st.last) / 1000) * st.speed, max = domain();
     let t = st.t + dt; if (t >= max) { if ($('loop').checked) t = 0; else { t = max; st.playing = false; $('play').textContent = 'Play'; } } st.t = t; render(); }
   st.last = now; requestAnimationFrame(tick);
 }
 async function init() {
   await loadAll();
-  const ks = Object.keys(DATA.kinds); $('kind').innerHTML = ks.map(k => `<option value="${k}">${DATA.kinds[k].label}</option>`).join('');
   const opts = ARMORS.map(a => `<option value="${a.i}">${a.name}</option>`).join(''); $('varmor').innerHTML = opts; $('earmor').innerHTML = opts;
   const byName = n => ARMORS.find(a => a.name === n) || ARMORS[0]; ARM.exec = byName('Wanderer Trail Suit'); ARM.victim = byName('Lab Coat'); $('earmor').value = ARM.exec.i; $('varmor').value = ARM.victim.i;
+  const ks = Object.keys(DATA.kinds); st.kind = ks[0]; fillKinds();
   $('kind').onchange = e => setKind(e.target.value); $('varmor').onchange = e => { ARM.victim = ARMORS[+e.target.value]; render(); }; $('earmor').onchange = e => { ARM.exec = ARMORS[+e.target.value]; render(); };
-  $('t').oninput = e => setT(+e.target.value); $('anch').onchange = render;
+  $('t').oninput = e => seek(+e.target.value); $('anch').onchange = render;
   const play = () => { st.playing = !st.playing; $('play').textContent = st.playing ? 'Pause' : 'Play'; st.last = performance.now(); };
-  $('play').onclick = play; $('first').onclick = () => setT(0); $('last').onclick = () => setT(DATA.kinds[st.kind].timing.total + 0.5);
-  $('prev').onclick = () => { st.playing = false; $('play').textContent = 'Play'; setT(st.t - 1 / FPS); }; $('next').onclick = () => { st.playing = false; $('play').textContent = 'Play'; setT(st.t + 1 / FPS); };
+  const stop = () => { st.playing = false; $('play').textContent = 'Play'; };
+  $('play').onclick = play; $('first').onclick = () => seek(0); $('last').onclick = () => seek(domain());
+  $('prev').onclick = () => { stop(); seek(st.t - 1 / FPS); }; $('next').onclick = () => { stop(); seek(st.t + 1 / FPS); };
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { st.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); render(); });
-  document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.code === 'Space') { e.preventDefault(); play(); } else if (e.code === 'ArrowLeft') $('prev').click(); else if (e.code === 'ArrowRight') $('next').click(); else if (e.code === 'Home') $('first').click(); else if (e.code === 'End') $('last').click(); });
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); saveFile(); return; }
+    if (typing) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); redo(); return; }
+    if (e.code === 'Space') { e.preventDefault(); play(); } else if (e.code === 'ArrowLeft') $('prev').click(); else if (e.code === 'ArrowRight') $('next').click(); else if (e.code === 'Home') $('first').click(); else if (e.code === 'End') $('last').click();
+    else if ((e.code === 'Delete' || e.code === 'Backspace') && sel) { e.preventDefault(); removeKey(sel.track, sel.i); } else if (e.code === 'Escape') { sel = null; markSel(); render(); }
+  });
   window.addEventListener('resize', render);
-  setKind(ks[0]); requestAnimationFrame(tick); window.__exec = { setKind, setT, state: st, ARM, render }; window.__ready = true;
+  try { const raw = localStorage.getItem(DRAFT); if (raw) { const dr = JSON.parse(raw); if (dr && dr.data && dr.data !== SAVED) {
+    $('bannertxt').textContent = 'Found unsaved edits from ' + new Date(dr.at).toLocaleString() + ' (this browser).'; $('banner').classList.add('show');
+    $('restore').onclick = () => { try { loadText(dr.data); } catch (e) { status('Could not restore: ' + e.message); } $('banner').classList.remove('show'); };
+    $('discard').onclick = () => { try { localStorage.removeItem(DRAFT); } catch (e) { } $('banner').classList.remove('show'); }; } } } catch (e) { }
+  setKind(st.kind); requestAnimationFrame(tick);
+  window.__exec = { setKind, setT: seek, seek, state: st, ARM, render, handles, undo, redo, serialize, saveFile, select, get data() { return DATA; }, get orig() { return ORIGDATA; }, get sel() { return sel; }, dirty };
+  window.__ready = true;
 }
 init();
 </script>

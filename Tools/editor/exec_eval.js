@@ -15,16 +15,20 @@
   }
   const shakeSum = (list, ch, t) => { let v = 0; for (const s of (list || [])) if (s.ch === ch) v += shk(s, t); return v; };
 
+  // what a hand key's numbers are added to: nothing (the unit's own cell), the other unit's cell, or the other unit's hands (mirrored)
+  function anchorBase(anchor, relX, relY, other) {
+    if (anchor === 'cell') return [relX, relY, relX, relY];
+    if (anchor === 'hand' && other) return [relX + (16 - other.Fx), relY + other.Fy, relX + (16 - other.Sx), relY + other.Sy];
+    return [0, 0, 0, 0];
+  }
   function evalHands(tr, t, relX, relY, other) {
     const hk = tr.hands || []; const r = { K: 0, Fx: 0, Fy: 0, Sx: 0, Sy: 0, Sup: false };
     if (!hk.length || t < hk[0].t) return r;
     let i = 0; while (i < hk.length - 1 && t >= hk[i + 1].t) i++;
     const a = hk[i], b = i + 1 < hk.length ? hk[i + 1] : a;
     const resolve = (k, ctrl) => {
-      const f = ctrl ? k.c : k.f, s = ctrl ? k.cs : k.s;
-      if (k.anchor === 'cell') return [relX + f[0], relY + f[1], relX + s[0], relY + s[1]];
-      if (k.anchor === 'hand' && other) return [relX + (16 - other.Fx) + f[0], relY + other.Fy + f[1], relX + (16 - other.Sx) + s[0], relY + other.Sy + s[1]];
-      return [f[0], f[1], s[0], s[1]];
+      const f = ctrl ? k.c : k.f, s = ctrl ? k.cs : k.s, bs = anchorBase(k.anchor, relX, relY, other);
+      return [bs[0] + f[0], bs[1] + f[1], bs[2] + s[0], bs[3] + s[1]];
     };
     const u = b.t > a.t ? sm((t - a.t) / (b.t - a.t)) : 0;
     const pa = resolve(a, false), pb = resolve(b, false); let p;
@@ -91,5 +95,5 @@
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { sample, move, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { evalHands, anchorBase, shakeSum, sample, move, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });
