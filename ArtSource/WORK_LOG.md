@@ -7931,3 +7931,6 @@ Review method: every frame of all 12 kinds measured in the editor's own maths (a
 
 ### Batch 9ki (2026-12-03): Mother Hollow v2, concept candidate 1 (Yan: "new one gets a fresh 50, let's try 1 candidate at a time, go first")
 Pixel Lab Pro Flash, 160x96, seed 11, style anchor = the Pallid Prowler HD sprite (`mutant_hd_pallid_prowler.png`), the prompt from MOTHER_HOLLOW_REWORK.md section 9 (a gaunt decayed wolf-dog, canine skull, ribs through torn hide, bare bone, acid-green drool; no human features). Cost 6 generations (ledger entry made; Mother Hollow v2 now at 6 of 50, the old one's 18 do not count). Output: `ArtSource/mutants_anim/bosses_v3/mother_hollow_v2/cand1_seed11.png` (+ `_6x.png` for viewing). Waiting on Yan's verdict before any further generation.
+
+### Batch 9kj (2026-12-03): spare concepts saved (Yan: "it looks like a rat ... save this one together with the other EEL redesign that wasn't used, might be used in the future as a different mutant")
+`ArtSource/spare_concepts/` (README with what each is, how it was made and why it was rejected): the two unused eel redesign candidates and Mother Hollow v2 candidate 1 ("a rat": narrow snout, whip tail). Copies; the originals stay where the log points.
