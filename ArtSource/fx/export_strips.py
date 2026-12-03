@@ -16,6 +16,7 @@ GUN = {"palette": FIRE, "light": 0.4}
 SMOKE = ["#121314", "#1f2122", "#2e3132", "#43474a", "#5c6164", "#7c8184", "#a2a6a8"]
 DUST = ["#1c1813", "#3a3229", "#5a4f40", "#7d7052", "#a0936f", "#cfc4a4", "#efe8d4"]
 GOLD = ["#2a1a08", "#5a3a12", "#8a6020", "#b88c3a", "#dcb862", "#efdca0", "#fbf4dc"]
+ACID = ["#0e1a08", "#1e3a0c", "#3a6a14", "#6aa020", "#a4d42e", "#d4f060", "#f0fba0"]
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -36,6 +37,9 @@ RENDERS = {
     "splash": ("water/splash", {"palette": MURK, "stone": False}, 0),                                   # the eel bursting out (no trigger yet)
     "ripples": ("water/ripples", {"palette": MURK}, 0),                                                 # wading
     "whirlpool": ("water/whirlpool", {"palette": MURK}, 0),                                             # a pump draining a level
+    "elder_stream": ("fire/flamethrower", {"palette": ACID}, 0),                                       # Pallid Elder: the acid hose (sputters out by itself), faces right
+    "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
+    "elder_slam": ("impacts/ground-slam", {"palette": DUST, "stone": "#6b6a60"}, 0),                    # Pallid Elder: the stilt stab landing
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
