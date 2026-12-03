@@ -43,6 +43,7 @@ RENDERS = {
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
+FADE = {"elder_stream": (72, 88)}   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)], cwd=PFX, check=True, capture_output=True)
@@ -62,6 +63,15 @@ def export(name, fid, opts, lift):
         step += 1
     strip = Image.new("RGBA", (S * len(pick), S))
     for i, f in enumerate(pick): strip.alpha_composite(f, (i * S + half - ox, half - oy))
+    if name in FADE:     # drop a part of the effect: alpha fades to nothing between FADE[name] = (x0, x1) px right of the origin
+        x0, x1 = FADE[name]; a = strip.split()[3]; px = a.load()
+        for i in range(len(pick)):
+            for x in range(S):
+                dx = x - half
+                k = 1.0 if dx < x0 else 0.0 if dx >= x1 else 1 - (dx - x0) / (x1 - x0)
+                if k < 1.0:
+                    for y in range(S): px[i * S + x, y] = int(px[i * S + x, y] * k)
+        strip.putalpha(a)
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)
