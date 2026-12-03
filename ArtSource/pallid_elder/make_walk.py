@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 import rig as R
-D = 70.0; DUTY = 0.62; LIFT = 8.0; SPEED_TILES = 3.2; N = 24
+D = 56.0; DUTY = 0.75; LIFT = 10.0; SPEED_TILES = 3.2; N = 24      # v2 (Yan: "looks like he's limping with all 4 legs"): a four-beat walk with a duty of 0.62 has only TWO paws down part of the time (a limp); 0.75 keeps three down at every moment, a shorter stride, a higher lift, one body dip per footfall
 DUR = D / (SPEED_TILES * 32.0)            # seconds per cycle at the design speed (32 px a tile)
 PH = {'near_hind': 0.0, 'near_fore': 0.25, 'far_hind': 0.5, 'far_fore': 0.75}
 def sm(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
@@ -18,7 +18,7 @@ def foot(ln, ph):   # the toe target in picture px and the paw tilt (deg) at thi
     return (x, y), tilt
 def pose(ph):
     prm = {}; a = 2 * math.pi * ph
-    bob = 1.4 * math.cos(2 * a); pitch = 1.3 * math.sin(a)
+    bob = 1.2 * math.cos(4 * a); pitch = 1.0 * math.sin(2 * a + 0.6)
     prm['torso'] = (pitch, 0.0, bob); prm['neck'] = (-0.8 * math.sin(2 * a), 0, 0); prm['head'] = (1.6 * math.cos(2 * a) + 1.0, 0, 0); prm['tail'] = (6.0 * math.sin(a + 1.0), 0, 0)   # (small: a seam between two parts shows when they turn a lot)
     for ln in R.LEGS:
         (tx, ty), tilt = foot(ln, ph); pv = np.array(R.LEGS[ln][4], float) - np.array(R.LEGS[ln][3], float)
