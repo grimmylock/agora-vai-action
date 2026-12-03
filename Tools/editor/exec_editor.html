@@ -99,6 +99,7 @@
     <div class="tab" id="tab_info">
       <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
       <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
+      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. The orange marks on the timeline are draggable.</div></div>
       <div class="panel"><h2>Handles on the picture</h2><div class="note">Drag: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> executor's fist / support hand; <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> victim's; <b style="color:#fff">white square</b> on a weapon = turn it; <b style="color:#ffb347">orange cross</b> on a weapon = slide the weapon off the fist; <b style="color:#d6a0ff">purple dot</b> over a head = lean; <b style="color:#ff6fb5">pink diamond</b> under the executor = where he really walks; <b style="color:#ffc4e1">light pink diamond</b> under the victim = his body path. A handle edits the key at the playhead, or adds one there. Shift = fine steps.</div></div>
       <div class="panel"><h2>Timeline</h2><div class="note">timeline<span style="display:inline-block;width:10px;height:10px;background:var(--blue);margin:0 4px 0 10px"></span>executor pose<span style="display:inline-block;width:10px;height:10px;background:var(--orange);margin:0 4px 0 10px"></span>victim pose<span style="display:inline-block;width:10px;height:10px;background:var(--green);margin:0 4px 0 10px"></span>hands<span style="display:inline-block;width:10px;height:10px;background:#999;margin:0 4px 0 10px"></span>feet<span style="display:inline-block;width:10px;height:10px;background:var(--red);margin:0 4px 0 10px"></span>events. Click a key to select it, drag it to retime it, Delete removes it. Space plays, arrows step a frame, Ctrl+Z undoes.</div></div>
     </div>
@@ -656,7 +657,8 @@ let DATA = {
         "shake": []
       },
       "passThrough": true,
-      "victimTurns": false
+      "victimTurns": false,
+      "events": [{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}]
     }
   }
 }
@@ -740,9 +742,24 @@ function frameOf(def, victim, t, g) {
   const b = E.sample(def, victim, t, g.relX, g.relY), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
   return E.heldFrame(b, victim ? g.leftV : g.leftE, style);
 }
+// what the events look like in the preview (the game's own effects are the real ones): a muzzle flash at the executor's weapon for 0.07 s after a shot, the camera shaking by the amount for 0.15 s after a shake (random each frame)
+function fxNow(d, t) {
+  let flash = null, shx = 0, shy = 0; const r = rng(7000 + Math.floor(t * 60));
+  for (const ev of (d.events || [])) { const age = t - ev.t; if (age < 0) continue;
+    if (ev.kind === 'shot' && age < 0.07) flash = 1 - age / 0.07;
+    if (ev.kind === 'shake' && age < 0.15) { const a = (ev.amp || 0.3) * (1 - age / 0.15) * 16 * S * 0.35; shx += (r() * 2 - 1) * a; shy += (r() * 2 - 1) * a; } }
+  return { flash, shx, shy };
+}
+function drawFlash(sc, d, k) {
+  const f = sc.fe, w = IMG.weapons[d.weapons.exec]; if (!w || f.Hide) return; const len = (w.im.width - w.grip[0]) * 0.5 * (w.boost || 1), a = f.GunDeg * DEG, tp = cell2scr([sc.exx * S, sc.eyy * S], f.Lean, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len);
+  ctx.save(); ctx.translate(tp[0], tp[1]); ctx.rotate(-a); const R = 26 * k + 6;
+  ctx.fillStyle = 'rgba(255,170,40,' + (0.9 * k) + ')'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const rr = i % 2 ? R * 0.35 : (i % 4 === 0 ? R * 1.5 : R); const an = i * Math.PI / 8; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,200,' + k + ')'; ctx.beginPath(); ctx.arc(0, 0, R * 0.38, 0, 7); ctx.fill(); ctx.restore();
+}
 function render() {
   const def = DATA.kinds[st.kind], T = def.timing, t = st.t; state.kindName = st.kind;
   ctx.fillStyle = '#3a362a'; ctx.fillRect(0, 0, stage.width, stage.height);
+  const fxo = fxNow(def, t); ctx.save(); ctx.translate(fxo.shx, fxo.shy);   // (events: the camera shakes)
   const gm = geo(def, t), al = gm.al, sd = gm.sd, ea = ARM.exec, va = ARM.victim;
   const fe = frameOf(def, false, t, gm), alive = t < T.death;
   const exx = gm.exx, eyy = gm.eyy; let vDraw = null;
@@ -755,6 +772,8 @@ function render() {
   // blood
   ctx.fillStyle = '#96121a';
   for (const d of bloodSpawns(def)) { const age = t - d.t; if (age < 0 || age >= 0.9) continue; const px = d.x + d.vx * age, py = d.y + d.vy * age + 30 * age * age; if (py < BASEY + 17.5) ctx.fillRect(Math.round(px * S), Math.round(py * S), S - 1, S - 1); }
+  if (fxo.flash) drawFlash(scene(def, t), def, fxo.flash);
+  ctx.restore();
   if ($('anch').checked) drawHandles();
   ctx.fillStyle = '#e6e6e0'; ctx.font = 'bold 15px system-ui'; ctx.fillText(def.label, 10, 20);
   ctx.font = '12px system-ui'; ctx.fillStyle = '#c8c8be';
@@ -1039,7 +1058,13 @@ function buildMeta() {
   row('executor may walk through him', boolIn(() => d().passThrough, v => { if (v) d().passThrough = true; else delete d().passThrough; }));
   row('weapon moves with executor', boolIn(() => d().weaponMoves, v => { d().weaponMoves = v; }));
 }
-function buildPanels() { syncs.length = 0; buildMeta(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
+function buildEvents() {
+  const el = $('k_events'); if (!el) return; el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'what', 'amount', ''].map(x => h('th', null, x)))));
+  (curDef().events || []).forEach((ev, i) => { const E0 = () => curDef().events[i];
+    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop']], () => E0().kind, v => { E0().kind = v; })),
+      td(numIn(() => E0().amp || 0, v => { if (v) E0().amp = v; else delete E0().amp; }, 0.05)), h('td', { class: 'x', title: 'delete', onclick: () => edit(() => { curDef().events.splice(i, 1); if (!curDef().events.length) delete curDef().events; }, true) }, '×')))); });
+}
+function buildPanels() { syncs.length = 0; buildMeta(); buildEvents(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
 function idxAt(arr, t, get) { let i = -1; arr.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
 function updateActive(d, t) {
   for (const tn of ROWS) { const arr = TRACKS[tn](d), a = idxAt(arr, t, k => tOf(tn, k)); document.querySelectorAll(`tbody.kb[data-track="${tn}"]`).forEach(tb => tb.classList.toggle('act', +tb.dataset.i === a)); }
@@ -1054,7 +1079,7 @@ function refresh(d, t) {
 // ---------- timeline: click a key to select it, drag to retime, drag the red marks ----------
 const RH = 21, TLX0 = 70;
 const tlX = (v, w) => TLX0 + (w - TLX0 - 8) * v / domain(), tlT = (x, w) => (x - TLX0) * domain() / (w - TLX0 - 8);
-function events(d) { const T = d.timing, out = [['cut', T.cut, 'cut'], ['death', T.death, 'death'], ['total', T.total, 'end']]; if (T.contact >= 0) out.unshift(['contact', T.contact, 'contact']); return out; }
+function events(d) { const T = d.timing, out = [['cut', T.cut, 'cut'], ['death', T.death, 'death'], ['total', T.total, 'end']]; if (T.contact >= 0) out.unshift(['contact', T.contact, 'contact']); (d.events || []).forEach((e, i) => out.push(['ev:' + i, e.t, e.kind])); return out; }
 function drawTimeline(d, t) {
   const c = $('tl'), w = c.clientWidth || 600, hgt = (ROWS.length + 1) * RH + 10; c.width = w * 2; c.height = hgt * 2; c.style.height = hgt + 'px'; const g = c.getContext('2d'); g.scale(2, 2);
   g.fillStyle = '#25282b'; g.fillRect(0, 0, w, hgt); g.font = '10px system-ui';
@@ -1062,7 +1087,7 @@ function drawTimeline(d, t) {
   ROWS.forEach((tn, r) => { const y = 5 + r * RH; g.fillStyle = '#2d3135'; g.fillRect(TLX0 - 4, y + RH - 2, w - TLX0 - 2, 1); g.fillStyle = '#7d848a'; g.fillText(ROWNAME[tn], 6, y + 13);
     TRACKS[tn](d).forEach((k, i) => { const x = tlX(tOf(tn, k), w), s = sel && sel.track === tn && sel.i === i; g.fillStyle = col[tn]; g.fillRect(x - (s ? 3 : 2), y + (s ? 2 : 4), s ? 6 : 4, s ? 15 : 11); if (s) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(x - 3, y + 2, 6, 15); } }); });
   const ey = 5 + ROWS.length * RH; g.fillStyle = '#7d848a'; g.fillText('events', 6, ey + 13);
-  g.fillStyle = '#d9534f'; events(d).forEach(([n, v, l]) => { const x = tlX(v, w); g.fillRect(x - 1, 0, 2, hgt); g.beginPath(); g.moveTo(x - 5, ey + 3); g.lineTo(x + 5, ey + 3); g.lineTo(x, ey + 13); g.closePath(); g.fill(); g.fillText(l, x + 6, ey + 14); });
+  events(d).forEach(([n, v, l]) => { const x = tlX(v, w); g.fillStyle = n.startsWith('ev:') ? '#e69138' : '#d9534f'; g.fillRect(x - 1, 0, 2, hgt); g.beginPath(); g.moveTo(x - 5, ey + 3); g.lineTo(x + 5, ey + 3); g.lineTo(x, ey + 13); g.closePath(); g.fill(); g.fillText(l, x + 6, ey + 14); });
   g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.beginPath(); g.moveTo(tlX(t, w), 0); g.lineTo(tlX(t, w), hgt); g.stroke();
 }
 function tlHit(e) {
@@ -1084,7 +1109,7 @@ $('tl').addEventListener('pointermove', e => {
   if (tlGest.type === 'scrub') { st.t = Math.min(domain(), Math.max(0, tlT(e.clientX - r.left, w))); render(); return; }
   if (!tlGest.moved) { tlGest.moved = true; pushUndo(); if (tlGest.type === 'event') domOverride = tlGest.dom; }
   const t = Math.max(0, Math.min(tlGest.dom, snapT(tlT(e.clientX - r.left, w), e)));
-  if (tlGest.type === 'key') { retime(tlGest.tn, tlGest.key, t); st.t = t; } else if (tlGest.type === 'event') { d.timing[tlGest.n] = t; }
+  if (tlGest.type === 'key') { retime(tlGest.tn, tlGest.key, t); st.t = t; } else if (tlGest.type === 'event') { if (tlGest.n.startsWith('ev:')) d.events[+tlGest.n.slice(3)].t = t; else d.timing[tlGest.n] = t; }
   syncAll(); render(); dirtyUpdate(); status(tlGest.type === 'key' ? `key at ${t} s` : `${tlGest.n} at ${t} s`);
 });
 const endTl = () => { if (!tlGest) return; const moved = tlGest.moved; tlGest = null; domOverride = null; fixSlider(); if (moved) buildPanels(); render(); };
@@ -1120,6 +1145,7 @@ $('save').onclick = saveFile;
 $('load').onclick = () => { const i = h('input', { type: 'file', accept: '.json,application/json' }); i.onchange = async () => { try { loadText(await i.files[0].text()); status('Loaded ' + i.files[0].name); } catch (e) { status('Could not load: ' + e.message); } }; i.click(); };
 $('copy').onclick = async () => { const text = serialize(DATA); try { await navigator.clipboard.writeText(text); status('Copied the JSON to the clipboard.'); } catch (e) { download(text); status('Clipboard blocked: downloaded instead.'); } };
 $('revert').onclick = () => { if (!ORIGDATA.kinds[st.kind]) return; edit(() => { DATA.kinds[st.kind] = JSON.parse(JSON.stringify(ORIGDATA.kinds[st.kind])); sel = null; }, true); status('This execution is back to the version this page was built with.'); };
+document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => edit(() => { const d = curDef(); d.events = d.events || []; const kind = b.dataset.ev; d.events.push({ t: r3(st.t), kind, ...(kind === 'shake' ? { amp: 0.35 } : kind === 'hitstop' ? { amp: 0.08 } : {}) }); d.events.sort((x, y) => x.t - y.t); }, true));
 $('simp').onclick = () => { let rep0; edit(() => { rep0 = ExecEval.simplify(curDef()); sel = null; }, true); status('Simplified: ' + Object.entries(rep0).map(([k, v]) => k + ' ' + v[0] + ' to ' + v[1]).join(', ') + '.'); };
 $('undo').onclick = undo; $('redo').onclick = redo;
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const tn = b.dataset.add, d = curDef(), sc = scene(d, st.t); pushUndo(); const k = ensureFor(tn, d, st.t, sc); sel = { track: tn, i: TRACKS[tn](d).indexOf(k) }; afterEdit(true); status('key at ' + r3(st.t) + ' s (a copy of what is playing there)'); });

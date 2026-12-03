@@ -226,6 +226,7 @@ namespace GameCore
         public static bool PassThrough(string kind) => Has(kind) && Data(kind).PassThrough;
         /// <summary>2026-12-02: `victimTurns: false` - the victim keeps facing where he faced when it began (a shot from behind: he does not spin round to look at the man behind him). Data only.</summary>
         public static bool VictimKeepsFacing(string kind) => Has(kind) && Data(kind).VictimKeepsFacing;
+        public static Ev[] EventsOf(string kind) => Has(kind) ? Data(kind).Events : new Ev[0];
         public static bool VictimMoves(string kind) => Has(kind) && Data(kind).VFeet.Length > 0;
         public static (float along, float side) Move(string kind, float t)
         {

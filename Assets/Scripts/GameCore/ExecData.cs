@@ -22,12 +22,14 @@ namespace GameCore
         public class Limb { public string Id; public int X, Y, W, H; public float Px, Py; public bool Back; }
         public class LimbSet { public Limb[] L = new Limb[0]; public string Key = ""; }
         public class HKey { public float T, K; public string Anchor = "own"; public float Fx, Fy, Sx, Sy; public bool Sup, HasC; public float Cx, Cy, Csx, Csy; }
+        /// <summary>A moment of the animation that does something in the world (Execution.FireEvents): "shot" (the executor's real gun fires at the victim's head: muzzle flash, sound, casing, recoil, tracer, blood), "shake" (the camera shakes, amp in tiles), "hitstop" (the game freezes for amp seconds).</summary>
+        public class Ev { public float T, Amp; public string Kind; }
         public class Shake { public string Ch, Shape = "sin"; public float From, To, Amp, Freq, Phase, In, Out; }
         public class ETrack { public LimbSet Limbs; public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
             public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough, VictimKeepsFacing;
-            public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
+            public Ev[] Events = new Ev[0]; public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
         }
 
         /// <summary>Set false to read the built-in tracks even when the data is loaded (the tests compare the two).</summary>
@@ -56,6 +58,7 @@ namespace GameCore
                 var tm = (Dictionary<string, object>)o["timing"]; d.Timing = (F(tm, "cut"), F(tm, "death"), F(tm, "total")); d.Contact = tm.ContainsKey("contact") ? F(tm, "contact") : -1f;
                 d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.PassThrough = B(o, "passThrough"); d.VictimKeepsFacing = o.ContainsKey("victimTurns") && !B(o, "victimTurns"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
                 var feet = (Dictionary<string, object>)o["feet"]; d.Feet = Rows((List<object>)feet["keys"]); d.FeetShakes = Shakes(feet);
+                if (o.ContainsKey("events")) { var el = (List<object>)o["events"]; d.Events = new Ev[el.Count]; for (int i = 0; i < el.Count; i++) { var q = (Dictionary<string, object>)el[i]; d.Events[i] = new Ev { T = F(q, "t"), Kind = S(q, "kind"), Amp = F(q, "amp") }; } System.Array.Sort(d.Events, (a, b) => a.T.CompareTo(b.T)); }
                 if (o.ContainsKey("vfeet")) { var vf = (Dictionary<string, object>)o["vfeet"]; d.VFeet = Rows((List<object>)vf["keys"]); d.VFeetShakes = Shakes(vf); }   // the victim's own body path (optional)
                 d.Exec = ReadTrack((Dictionary<string, object>)o["exec"]); d.Victim = ReadTrack((Dictionary<string, object>)o["victim"]);
                 defs[kv.Key] = d;

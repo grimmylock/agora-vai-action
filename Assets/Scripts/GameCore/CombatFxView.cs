@@ -381,6 +381,7 @@ namespace GameCore
             var (dx, dy) = Dir(from, to);
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
+            if (e.Kind == "camshake") { if (e.Actor == Player.Current) Shake(e.Seconds); return; }   // an execution's screen shake (Execution.FireEvents): only on the executor's own screen
             if (e.Kind == "px") { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }                       // RT fx 4: a ready-made strip at a tile
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {

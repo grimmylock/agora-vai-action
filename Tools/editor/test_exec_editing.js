@@ -166,6 +166,21 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (let i = 0; i < 6; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the animations back too');
   await ev(() => window.__exec.setKind('slash'));
 
+
+  // 9d. events: shot, screen shake, hit-stop (and what the preview shows of them)
+  await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.5); }); await page.locator('.tabs button[data-tab=info]').click();
+  await page.locator('[data-ev=shot]').click(); await page.locator('[data-ev=shake]').click(); d = await D();
+  ok(d.kinds.slash.events && d.kinds.slash.events.length === 2 && d.kinds.slash.events[0].kind === 'shot' && d.kinds.slash.events[1].kind === 'shake' && d.kinds.slash.events[1].amp === 0.35, 'the event buttons add a shot and a screen shake at the playhead (' + JSON.stringify(d.kinds.slash.events) + ')');
+  ok(await page.locator('#k_events tbody.kb').count() === 2, 'the events show in a table');
+  const fxs = await ev(() => { const dd = window.__exec.data.kinds.slash; const a = fxNow(dd, 0.51), b = fxNow(dd, 0.45), c = fxNow(dd, 0.7); let any = 0; for (let i = 0; i < 8; i++) { const q = fxNow(dd, 0.5 + i / 120); if (Math.abs(q.shx) + Math.abs(q.shy) > 0) any++; } return { flash: a.flash, before: b.flash, after: c.flash, shaking: any, calm: Math.abs(c.shx) + Math.abs(c.shy) }; });
+  ok(fxs.flash > 0 && !fxs.before && !fxs.after && fxs.shaking >= 6 && fxs.calm === 0, 'the preview flashes the muzzle for 0.07 s after a shot and shakes for 0.15 s after a shake (' + JSON.stringify(fxs) + ')');
+  const evm = await ev(() => { const r = document.getElementById('tl').getBoundingClientRect(); return { x: r.left + tlX(window.__exec.data.kinds.slash.events[0].t, r.width), y: r.top + 5 + 6 * 21 + 8, per: r.width, dom: domain() }; });
+  const ppE = (evm.per - 78) / evm.dom; await page.mouse.move(evm.x, evm.y); await page.mouse.down(); await page.mouse.move(evm.x + 0.1 * ppE, evm.y, { steps: 4 }); await page.mouse.up(); d = await D();
+  ok(d.kinds.slash.events.some(q => q.kind === 'shot' && Math.abs(q.t - 0.6) < 0.02), 'an event mark can be dragged on the timeline');
+  await page.locator('#k_events tbody.kb td.x').first().click(); d = await D(); ok(d.kinds.slash.events.length === 1, 'the x deletes an event');
+  for (let i = 0; i < 6; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the events away');
+  await page.locator('.tabs button[data-tab=keys]').click();
+
   // 10. a stack of edits, then Save: the file is what the game will read
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); }); await drag('fist', 'v', 30, -20); await ev(() => window.__exec.seek(0.3)); await drag('rot', 'e', 25, 25); await ev(() => window.__exec.seek(0.62)); await drag('feet', 'e', 30, 0);
   await ev(() => { window.__exec.seek(0.3); }); await drag('wpn', 'e', 20, 8); await ev(() => { window.__exec.seek(0.9); }); await drag('vbody', 'v', 30, 10);

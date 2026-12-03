@@ -35,7 +35,7 @@ namespace GameCore
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
-            public float VUx, FaceX, FaceY; public bool Slipped, Arrived;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
+            public float VUx, FaceX, FaceY; public bool Slipped, Arrived; public int EvNext;   // EvNext: the next of the kind's events (ExecPose.EventsOf) still to fire       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
             public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
@@ -177,7 +177,7 @@ namespace GameCore
             if (!e.Dead)
             {
                 if (e.Victim == null || !e.Victim.IsAlive() || !EncounterState.Enemies.Contains(e.Victim)) { End(p, e); return; }   // someone else got him first, or the map changed
-                Lunge(p, e, t); Choreograph(p, e, t); Slip(e, t); Relate(p, e);
+                Lunge(p, e, t); Choreograph(p, e, t); Slip(e, t); Relate(p, e); FireEvents(p, e, t);
                 if (!e.Contacted && ExecPose.ContactAt(e.Kind) >= 0f && t >= ExecPose.ContactAt(e.Kind)) { e.Contacted = true; Boss.HitStop(0.07f); }   // the hands close on his wrist
                 if (!e.Cut && t >= CutOf(e.Kind)) DoCut(p, e);
                 if (ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
@@ -203,6 +203,26 @@ namespace GameCore
             float tx = e.HomeX + e.Ux * along + vx * side, ty = e.HomeY + e.Uy * along + vy * side, mx = tx - px, my = ty - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
             if (m > 0.001f) Rt.MoveBy(p, mx, my, ExecPose.PassThrough(e.Kind) ? e.Victim : null);
+        }
+
+        /// <summary>2026-12-02 (Yan: "add a muzzle flash and screen shake on the shot"): the kind's events in time order. "shot": the executor's real gun (if he holds one) fires at the victim's head through the normal shot effect (CombatFx "shot", Now: muzzle flash,
+        /// sound, casing, recoil, tracer, the gun's own shake) and blood sprays from the head; no ammo is spent. "shake": the camera shakes (`camshake`, amp in tiles; CombatFxView). "hitstop": the game freezes for amp seconds.</summary>
+        static void FireEvents(Player p, Exec e, float t)
+        {
+            var evs = ExecPose.EventsOf(e.Kind);
+            while (e.EvNext < evs.Length && t >= evs[e.EvNext].T)
+            {
+                var ev = evs[e.EvNext++];
+                if (ev.Kind == "shot")
+                {
+                    var w = p.EquippedWeapon; if (w == null || CombatRules.IsMelee(w)) continue;
+                    var fx = CombatFx.Push("shot", p, e.Victim, w); fx.Now = true; fx.Hit = true; fx.Part = "Head";
+                    var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+                    Blood.Hit(e.Victim, hx, hy, dx / d, dy / d, 120, false, 0.9f, w, "Head");
+                }
+                else if (ev.Kind == "shake") { var fx = CombatFx.Push("camshake", p, null); fx.Seconds = ev.Amp; fx.Now = true; }
+                else if (ev.Kind == "hitstop") Boss.HitStop(ev.Amp);
+            }
         }
 
         /// <summary>2026-12-02 (Yan: "make both bodies movable"): the victim's body path from the data (ExecPose.VictimMove, tiles along his row away from the executor and to the right of that): Rt.SetSlide carries him - hitbox and every view follow like a

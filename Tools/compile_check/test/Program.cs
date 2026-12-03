@@ -2186,6 +2186,22 @@ static class Program {
             Fresh(); var cv = Make(1, true, "Tactical Hatchet"); bool started = Execution.PlayCustom(p); bool act = Execution.Active(p) && Execution.KindOf(p) == "my_anim";
             for (float tt = 0f; tt < ExecPose.Timing("my_anim").Total + 0.6f; tt += 1f / 60f) Step(1f / 60f);
             Check(started && act && !cv.IsAlive() && !Execution.Active(p), "Custom kinds: PlayCustom (dev key F3) plays it on the nearest human to the end and he is dead after it");
+          { // events: a shot (the real gun's effect + blood), a camera shake, a hit-stop, in time order, each once
+            string jev = FirstReplace(j0, "\"embeds\"", "\"events\":[{\"t\":0.5,\"kind\":\"shake\",\"amp\":0.4},{\"t\":0.2,\"kind\":\"shot\"}],\"embeds\"");
+            ExecPose.UnloadData(); ExecPose.LoadData(jev); var evs0 = ExecPose.EventsOf(ExecPose.Slash);
+            Check(evs0.Length == 2 && evs0[0].Kind == "shot" && evs0[1].Kind == "shake" && Math.Abs(evs0[1].Amp - 0.4f) < 0.001f, "Events: read from the data and sorted by time");
+            Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var ev = Make(1, true, "Tactical Hatchet"); Execution.OnPerfectParry(p, ev);
+            int early = 0; float firstAt = -1f;
+            for (float tt = 0f; tt < 0.9f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input());
+              int c = CombatFx.Pending.Count(x => x.Kind == "camshake" && Math.Abs(x.Seconds - 0.4f) < 0.001f); if (c > 0 && firstAt < 0f) firstAt = tt; if (c > 0 && tt < 0.45f) early++; CombatFx.Pending.Clear(); }
+            Check(early == 0 && firstAt > 0.45f && firstAt < 0.6f, $"Events: the shake fires at its time, not before ({firstAt:0.00} s for 0.5)");
+            { // and the shot: with a gun in hand the real shot effect fires once at the victim's head; with a melee weapon nothing does
+              string jev2 = j0.Replace("\"crush\": {", "\"my_shot\": {\"events\":[{\"t\":0.2,\"kind\":\"shot\"}],");
+              int shots(Weapon w0) { ExecPose.UnloadData(); ExecPose.LoadData(jev2); Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = w0; var v2 = Make(1, true, "Tactical Hatchet"); int n = 0; bool go = Execution.PlayCustom(p);
+                for (float tt = 0f; tt < 0.5f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input()); n += CombatFx.Pending.Count(x => x.Kind == "shot" && x.Part == "Head" && x.Now && x.Target == v2); CombatFx.Pending.Clear(); } return go ? n : -1; }
+              int gunShots = shots(p.MakeWeapon("sidearm", "PSh18Pchela")), meleeShots = shots(p.MakeWeapon("melee", hk));
+              Check(gunShots == 1 && meleeShots == 0, $"Events: a shot event fires the real shot effect once at the head with a gun in hand ({gunShots}) and nothing with a melee weapon ({meleeShots})"); }
+          }
           { // a dodge that goes THROUGH him and ends behind him (passThrough), against the same animation without the flag: the body gap stops him
             string dodge(bool through) => "\"dodge\":{\"label\":\"t\",\"timing\":{\"cut\":0.9,\"death\":1.0,\"total\":1.4,\"contact\":-1}," + (through ? "\"passThrough\":true," : "") + "\"embeds\":false,\"weaponMoves\":false,\"gushLen\":0,\"feet\":{\"keys\":[[0,0,0],[0.3,0,0],[0.8,1.7,0],[1.4,1.7,0]],\"shake\":[]},\"exec\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]},\"victim\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]}},";
             float[] ends = new float[2];

@@ -396,7 +396,8 @@
         "shake": []
       },
       "passThrough": true,
-      "victimTurns": false
+      "victimTurns": false,
+      "events": [{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}]
     }
   }
 }
