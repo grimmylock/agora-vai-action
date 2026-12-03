@@ -5405,6 +5405,17 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(CombatFx.Pending.Any(e => e.Kind == "camshake" && Math.Abs(e.Seconds - 0.6f) < 0.01f) && CombatFx.Pending.Any(e => e.Kind == "finisher" && e.HeadOff && e.Killed), "Co-op executions: the camera shake and the head-off finisher reach the client");
     UnityEngine.Time.time += 5f; Execution.NetTick();   // (a later snapshot no longer lists it)
     Check(Execution.Counterpart(mv) == null, "Co-op executions: when its length is up the client drops it (nothing stays posed)");
+    { // the blood: the client makes the gore burst from the same moment (a snapshot just before it, then time passes), and a JOINED friend's execution shows on that friend's own client as his body
+      Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7); EncounterState.Enemies.Clear(); Execution.Reset(); CombatFx.Pending.Clear(); var hp0 = Player.Current; q.X = hp0.X; q.Y = hp0.Y + 3; q.EquippedWeapon = q.MakeWeapon("shotgun", "Kaban12");
+      var v2 = new HumanEnemy("Raider", q.X + 1, q.Y, "Raiders", "Veteran", rw, ra) { IsAggroed = true }; v2.Hp = 3; EncounterState.Enemies.Add(v2);
+      UnityEngine.Time.time = 9600f; UnityEngine.Time.unscaledTime = 9600f; bool go2 = Execution.PlayKind(q, "shotgun_headshot"); UnityEngine.Time.time += 0.85f;
+      var snap2 = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Blood.Reset(); UnityEngine.Time.time = 9600.85f; UnityEngine.Time.unscaledTime = 9600.85f;
+      Net.OnSnapshot(snap2); var mv2 = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); int drops0 = Blood.Drops.Count;
+      Check(go2 && mv2 != null && ReferenceEquals(Execution.Counterpart(mv2), Player.Current), "Co-op executions: a joined friend's execution reaches HIS client with his own body as the executor");
+      UnityEngine.Time.time += 0.12f; Execution.NetTick();
+      Check(mv2 != null && Blood.Drops.Count > drops0, $"Co-op executions: the client sprays the gore burst from the same moment as the host ({Blood.Drops.Count - drops0} drops)");
+      UnityEngine.Time.time += 0.6f; Execution.NetTick(); int d1 = Blood.Drops.Count; Execution.NetTick(); UnityEngine.Time.time += 0.1f; Execution.NetTick(); Check(Blood.Drops.Count == d1, "Co-op executions: and it stops when he is dead (no second burst, no gush after the death time)"); }
     { var vk = ExecPose.VictimReachShift("dodge_shot_vgun", "sidearm", "Halden45Service", 60f); var (rc, rk) = WeaponArt.Identify(p.MakeWeapon("assault", "CorvanBattleRifle").Db); var rr = ExecPose.VictimReachShift("shotgun_headshot_vgun", rc, rk, 60f); var (c2, k2) = WeaponArt.Identify(p.MakeWeapon("sniper", "SV2Strela").Db); var sn = ExecPose.VictimReachShift("shotgun_headshot_vgun", c2, k2, 0f);
       Check(vk == (0f, 0f) && rr == (0f, 0f) && Math.Abs(sn.x) > 0.5f && Math.Abs(sn.x) <= 6f + 0.001f && Math.Abs(sn.y) < 0.001f, $"Victim variants: the fist moves along the gun so its muzzle is where the reference gun's was (same gun: none; a sniper rifle: {sn.x:0.0} px, at most 6)"); }
   }

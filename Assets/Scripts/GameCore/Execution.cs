@@ -205,16 +205,29 @@ namespace GameCore
         {
             if (p == null || v == null || !ExecPose.Known(kind)) return; float start = Time.time - age;
             if (Doing.TryGetValue(p, out var old) && old.Net && old.Kind == kind && old.Victim == v && Mathf.Abs(old.Start - start) < 0.3f) return;
-            var e = new Exec { P = p, Victim = v, Kind = kind, Start = start, Net = true, FaceX = fx, FaceY = fy, Held = v.EquippedWeapon }; Doing[p] = e; OfVictim[v] = e;
+            var e = new Exec { P = p, Victim = v, Kind = kind, Start = start, Net = true, FaceX = fx, FaceY = fy, Held = v.EquippedWeapon, Cut = age >= CutOf(kind) }; Doing[p] = e; OfVictim[v] = e; var evs0 = ExecPose.EventsOf(kind); while (e.EvNext < evs0.Length && evs0[e.EvNext].T < age) e.EvNext++;
             var c = Melee.ChargeOf(p); c.ScriptKind = kind; c.ScriptVictim = false; c.ScriptAt = Melee.T - age;
             var vc = Melee.ChargeOf(v); vc.ScriptKind = kind; vc.ScriptVictim = true; vc.ScriptAt = Melee.T - age;
             Relate(p, e);
+        }
+        /// <summary>Client: the blood an execution sprays is made from the same moments as on the host (the gore burst, the knee, the gush) - blood is drawn from the view's own drops and stains, so nothing travels. The shot's and the finisher's blood already come with their effects.</summary>
+        static void NetBlood(Player p, Exec e)
+        {
+            if (e.Victim == null) return; float t = Time.time - e.Start; var evs = ExecPose.EventsOf(e.Kind);
+            while (e.EvNext < evs.Length && t >= evs[e.EvNext].T) { if (evs[e.EvNext].Kind == "gore") GoreBurst(p, e); e.EvNext++; }
+            if (t >= DeathOf(e.Kind)) return;
+            if (!e.Cut && t >= CutOf(e.Kind)) { e.Cut = true; if (e.Kind == ExecPose.Crush) KneeBlood(p, e); }
+            if (ExecPose.Gushing(e.Kind, t) && Time.time >= e.NextGush) { Gush(p, e); e.NextGush = Time.time + 0.1f; }
         }
         /// <summary>Client, every snapshot: keep the hands anchored to the other unit and drop the executions that have run their length.</summary>
         public static void NetTick()
         {
             List<Player> done = null;
-            foreach (var kv in Doing) { var e = kv.Value; if (!e.Net) continue; if (Time.time >= e.Start + TotalOf(e.Kind) + 0.3f) (done ?? (done = new List<Player>())).Add(kv.Key); else Relate(kv.Key, e); }
+            foreach (var kv in Doing)
+            {
+                var e = kv.Value; if (!e.Net) continue; if (Time.time >= e.Start + TotalOf(e.Kind) + 0.3f) { (done ?? (done = new List<Player>())).Add(kv.Key); continue; }
+                Relate(kv.Key, e); NetBlood(kv.Key, e);
+            }
             if (done != null) foreach (var p in done) { var e = Doing[p]; Doing.Remove(p); if (e.Victim != null) { OfVictim.Remove(e.Victim); var vc = Melee.ChargeOf(e.Victim); if (vc.ScriptKind == e.Kind) vc.ScriptKind = null; } var c = Melee.ChargeOf(p); if (c.ScriptKind == e.Kind) c.ScriptKind = null; }
         }
 
@@ -293,11 +306,7 @@ namespace GameCore
                     var vw = e.Victim.EquippedWeapon; if (vw == null || CombatRules.IsMelee(vw)) continue;
                     var fx = CombatFx.Push("shot", e.Victim, p, vw); fx.Now = true; fx.Hit = false;
                 }
-                else if (ev.Kind == "gore")                                                            // the head goes: a heavy burst from the head, up and back, and the blood keeps coming (gushLen)
-                {
-                    var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
-                    for (int k = 0; k < 3; k++) Blood.Hit(e.Victim, hx, hy, dx / d + Random.Range(-0.5f, 0.5f), dy / d + Random.Range(-0.5f, 0.5f), 450, true, 0.95f, p.EquippedWeapon, "Head");
-                }
+                else if (ev.Kind == "gore") GoreBurst(p, e);                                           // the head goes: a heavy burst from the head, up and back, and the blood keeps coming (gushLen)
                 else if (ev.Kind == "shake") { var fx = CombatFx.Push("camshake", p, null); fx.Seconds = ev.Amp; fx.Now = true; }
                 else if (ev.Kind == "hitstop") Boss.HitStop(ev.Amp);
             }
@@ -354,14 +363,22 @@ namespace GameCore
             return null;
         }
 
+        static void GoreBurst(Player p, Exec e)
+        {
+            var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+            for (int k = 0; k < 3; k++) Blood.Hit(e.Victim, hx, hy, dx / d + Random.Range(-0.5f, 0.5f), dy / d + Random.Range(-0.5f, 0.5f), 450, true, 0.95f, p.EquippedWeapon, "Head");
+        }
+
         /// <summary>The blow crosses its target: a slash starts its gush, a crush splashes at the knee, a steal changes hands.</summary>
         static void DoCut(Player p, Exec e)
         {
             e.Cut = true; Boss.HitStop(0.08f);
             var (x, y) = Ballistics.Pos(e.Victim);
-            if (e.Kind == ExecPose.Crush) Blood.Hit(e.Victim, x, y, 0f, 1f, 80, false, 0.25f, p.EquippedWeapon, "Legs");
+            if (e.Kind == ExecPose.Crush) KneeBlood(p, e);
             if (e.Kind == ExecPose.Slash) { var blow = CombatFx.Push("melee", p, e.Victim, p.EquippedWeapon); blow.Now = true; }
         }
+
+        static void KneeBlood(Player p, Exec e) { var (x, y) = Ballistics.Pos(e.Victim); Blood.Hit(e.Victim, x, y, 0f, 1f, 80, false, 0.25f, p.EquippedWeapon, "Legs"); }
 
         static void Gush(Player p, Exec e)
         {
