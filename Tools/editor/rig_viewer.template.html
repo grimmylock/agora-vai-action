@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Rig viewer</title>
+<style>
+:root{--bg:#1b1a1f;--panel:#25242b;--line:#3a3944;--ink:#e7e5dc;--dim:#8d8b95;--acc:#ffb347}
+@media (prefers-color-scheme: light){:root{--bg:#eee;--panel:#fff;--line:#ccc;--ink:#222;--dim:#666;--acc:#b35a00}}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px system-ui,sans-serif}
+#wrap{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+canvas{background:#2a282f;border:1px solid var(--line);image-rendering:pixelated;max-width:100%}
+.panel{background:var(--panel);border:1px solid var(--line);padding:10px;border-radius:6px;min-width:260px}
+h1{font-size:15px;margin:0 0 8px}label{display:block;margin:6px 0 2px;color:var(--dim)}input[type=range]{width:100%}
+button,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:4px 8px;border-radius:4px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#parts{max-height:240px;overflow:auto;border:1px solid var(--line);padding:4px}
+#parts div{display:flex;justify-content:space-between;gap:6px}
+</style></head><body><div id="wrap">
+<canvas id="cv" width="800" height="560"></canvas>
+<div class="panel"><h1 id="title">Rig viewer</h1>
+<div class="row"><select id="clip"></select><button id="play">Pause</button></div>
+<label>time <span id="tv"></span></label><input id="t" type="range" min="0" max="1000" value="0">
+<label>ground speed (tiles/s) <span id="sv"></span></label><input id="speed" type="range" min="0" max="80" value="32">
+<div class="row"><label><input id="ground" type="checkbox" checked> ground ticks</label><label><input id="vols" type="checkbox" checked> volumes</label></div>
+<div class="note" style="color:var(--dim);margin:8px 0">The same maths as the game: <code>rig_eval.js</code> (parts turn about their joints, children follow). Playback runs at ground speed / the clip's design speed, so the stride follows the speed.</div>
+<div id="parts"></div></div></div>
+<script>
+__EVAL__
+const RIG = __RIG__, IMG = __IMAGES__, E = RigEval, S = 5, ctx = document.getElementById('cv').getContext('2d');
+ctx.imageSmoothingEnabled = false; document.getElementById('title').textContent = RIG.name + ' (rig viewer)';
+const pic = {}; let ready = 0; const names = RIG.order;
+for (const n of names) { const im = new Image(); im.onload = () => { if (++ready === names.length) start(); }; im.src = IMG[n]; pic[n] = im; }
+const sel = document.getElementById('clip'); for (const c of Object.keys(RIG.clips)) sel.add(new Option(c, c));
+let playing = true, time = 0, last = 0, groundX = 0;
+const $ = id => document.getElementById(id);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('t').oninput = () => { playing = false; $('play').textContent = 'Play'; time = $('t').value / 1000 * RIG.clips[sel.value].duration; };
+function draw() {
+  const clip = RIG.clips[sel.value], prm = E.sample(clip, time), M = E.fk(RIG, prm);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 800, 560); ctx.imageSmoothingEnabled = false;
+  const ox = -24 * S, oy = -4 * S;   // crop the picture's empty margin
+  if ($('ground').checked) { ctx.fillStyle = '#4a4960'; for (let x = -((groundX % 12) + 12); x < 900; x += 12) ctx.fillRect(x * S + 0, (RIG.ground + 1 - 4) * S, S, S * 1.5); ctx.fillStyle = '#3a394a'; ctx.fillRect(0, (RIG.ground - 4) * S, 800, 2); }
+  for (const n of names) { const m = M[n], info = RIG.parts[n]; ctx.setTransform(S * m[0], S * m[3], S * m[1], S * m[4], S * m[2] + ox, S * m[5] + oy); ctx.drawImage(pic[n], info.origin[0], info.origin[1]); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const list = $('parts'); if (!list.dataset.built) { list.dataset.built = 1; for (const n of names) { const d = document.createElement('div'); d.innerHTML = `<span>${n}</span><span id="p_${n}"></span>`; list.append(d); } }
+  for (const n of names) $('p_' + n).textContent = (prm[n] || [0, 0, 0]).map(v => v.toFixed(1)).join(', ');
+  $('tv').textContent = time.toFixed(3) + ' / ' + clip.duration + ' s'; $('t').value = Math.round((((time % clip.duration) + clip.duration) % clip.duration) / clip.duration * 1000);
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const clip = RIG.clips[sel.value], speed = $('speed').value / 10, design = clip.stride ? clip.stride / clip.duration / 32 : 1, rate = clip.stride ? speed / design : 1;
+  $('sv').textContent = speed.toFixed(1) + (clip.stride ? ' (design ' + design.toFixed(1) + ')' : '');
+  if (playing) { time += dt * rate; groundX += dt * speed * 32; } draw(); requestAnimationFrame(frame);
+}
+function start() { window.__rig = { setClip: c => { sel.value = c; }, setTime: t => { playing = false; time = t; draw(); }, E, RIG }; requestAnimationFrame(t => { last = t; frame(t); }); }
+</script></body></html>

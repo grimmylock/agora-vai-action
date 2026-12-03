@@ -157,7 +157,8 @@ for n in order: info[n].update(parent=parent[n], pivot=[pivot[n][0], pivot[n][1]
 info['belly_fill'] = belly; order = ['belly_fill'] + order
 if mouth: info['mouth'] = mouth_info; order.insert(order.index('jaw'), 'mouth')
 for i, n in enumerate(order): info[n]['draw'] = i
-json.dump(dict(source=SRC, size=[W, H], parts=info, order=order), open(OUT + '/parts.json', 'w'), indent=1)
+legs_out = {ln: [list(j) for j in L['joints']] for ln, L in LEGS.items()}
+json.dump(dict(source=SRC, size=[W, H], parts=info, order=order, legs=legs_out, ground=93), open(OUT + '/parts.json', 'w'), indent=1)
 # ---- check: composited in order equals the original; coloured map; exploded view
 chk = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 for n in order:
