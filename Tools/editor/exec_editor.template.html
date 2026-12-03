@@ -107,7 +107,7 @@
 <script>__EXEC_EVAL__</script>
 <script>
 let DATA = __EXEC_DATA__; const SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
-const S = 10, W = 58, H = 36, DEG = Math.PI / 180, BASEY = 7, EX0 = 15, VX = 15 + 13.6, FPS = 60;
+const S = 10, W = 72, H = 42, DEG = Math.PI / 180, BASEY = 12, EX0 = 15, VX = 15 + 13.6, FPS = 60;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), ctx = stage.getContext('2d'); stage.width = W * S; stage.height = H * S; ctx.imageSmoothingEnabled = false;
 const st = { kind: 'slash', t: 0, playing: false, speed: 0.5, last: 0 };
@@ -191,12 +191,13 @@ function render() {
   ctx.fillStyle = '#3a362a'; ctx.fillRect(0, 0, stage.width, stage.height);
   const gm = geo(def, t), al = gm.al, sd = gm.sd, ea = ARM.exec, va = ARM.victim;
   const fe = frameOf(def, false, t, gm), alive = t < T.death;
-  const exx = gm.exx, eyy = gm.eyy;
+  const exx = gm.exx, eyy = gm.eyy; let vDraw = null;
   if (alive) {
     const fv = frameOf(def, true, t, gm), showVW = !(def.weaponMoves && E.weaponWithExecutor(def, t));
-    const bvv = E.sample(def, true, t, gm.relX, gm.relY), u = drawUnit(fv, va, def.weapons.victim, showVW, false, LAY.v, def.victim.limbs, bvv.Lm); ctx.drawImage(u, Math.round(gm.vxx * S - 16 * S), Math.round(gm.vyy * S - 16 * S));
-  } else drawFall(def, t, va);
-  const bee = E.sample(def, false, t, gm.relX, gm.relY), ue = drawUnit(fe, ea, def.weapons.exec, true, false, LAY.e, def.exec.limbs, bee.Lm); ctx.drawImage(ue, Math.round(exx * S - 16 * S), Math.round(eyy * S - 16 * S));
+    const bvv = E.sample(def, true, t, gm.relX, gm.relY), u = drawUnit(fv, va, def.weapons.victim, showVW, false, LAY.v, def.victim.limbs, bvv.Lm); vDraw = () => ctx.drawImage(u, Math.round(gm.vxx * S - 16 * S), Math.round(gm.vyy * S - 16 * S));
+  } else vDraw = () => drawFall(def, t, va);
+  const bee = E.sample(def, false, t, gm.relX, gm.relY), ue = drawUnit(fe, ea, def.weapons.exec, true, false, LAY.e, def.exec.limbs, bee.Lm), eDraw = () => ctx.drawImage(ue, Math.round(exx * S - 16 * S), Math.round(eyy * S - 16 * S));
+  if (eyy < gm.vyy - 0.5) { eDraw(); vDraw(); } else { vDraw(); eDraw(); }   // the one further up the screen is behind (the game y-sorts them: TacticalGridView.SortAt)
   // blood
   ctx.fillStyle = '#96121a';
   for (const d of bloodSpawns(def)) { const age = t - d.t; if (age < 0 || age >= 0.9) continue; const px = d.x + d.vx * age, py = d.y + d.vy * age + 30 * age * age; if (py < BASEY + 17.5) ctx.fillRect(Math.round(px * S), Math.round(py * S), S - 1, S - 1); }
