@@ -1,5 +1,5 @@
 {
- "source": "ArtSource/mutants_anim/bosses_v3/mother_hollow_v2/cand3_seed31.png",
+ "source": "ArtSource/pallid_elder/concepts/cand3_seed31.png",
  "size": [
   192,
   112
@@ -250,7 +250,7 @@
     134,
     46
    ],
-   "draw": 13
+   "draw": 14
   },
   "near_hind_thigh": {
    "file": "near_hind_thigh.png",
@@ -269,7 +269,7 @@
     55,
     43
    ],
-   "draw": 14
+   "draw": 15
   },
   "near_hind_shin": {
    "file": "near_hind_shin.png",
@@ -288,7 +288,7 @@
     46,
     57
    ],
-   "draw": 15
+   "draw": 16
   },
   "near_hind_metatarsal": {
    "file": "near_hind_metatarsal.png",
@@ -307,7 +307,7 @@
     34,
     71
    ],
-   "draw": 16
+   "draw": 17
   },
   "near_hind_paw": {
    "file": "near_hind_paw.png",
@@ -326,7 +326,7 @@
     34,
     87
    ],
-   "draw": 17
+   "draw": 18
   },
   "near_fore_thigh": {
    "file": "near_fore_thigh.png",
@@ -345,7 +345,7 @@
     103,
     46
    ],
-   "draw": 18
+   "draw": 19
   },
   "near_fore_shin": {
    "file": "near_fore_shin.png",
@@ -364,7 +364,7 @@
     97,
     60
    ],
-   "draw": 19
+   "draw": 20
   },
   "near_fore_metatarsal": {
    "file": "near_fore_metatarsal.png",
@@ -383,7 +383,7 @@
     104,
     76
    ],
-   "draw": 20
+   "draw": 21
   },
   "near_fore_paw": {
    "file": "near_fore_paw.png",
@@ -402,7 +402,7 @@
     106,
     86
    ],
-   "draw": 21
+   "draw": 22
   },
   "belly_fill": {
    "file": "belly_fill.png",
@@ -422,6 +422,25 @@
     40
    ],
    "draw": 0
+  },
+  "mouth": {
+   "file": "mouth.png",
+   "origin": [
+    131,
+    44
+   ],
+   "size": [
+    22,
+    21
+   ],
+   "pixels": 0,
+   "pad": 127,
+   "parent": "head",
+   "pivot": [
+    128,
+    38
+   ],
+   "draw": 13
   }
  },
  "order": [
@@ -438,6 +457,7 @@
   "torso",
   "neck",
   "head",
+  "mouth",
   "jaw",
   "near_hind_thigh",
   "near_hind_shin",

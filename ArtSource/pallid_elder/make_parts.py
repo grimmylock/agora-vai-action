@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Mother Hollow v2 (Yan chose candidate 3, 2026-12-03): cut the picture into rig parts.
+"""The Pallid Elder (formerly "Mother Hollow v2"; Yan chose candidate 3 and renamed him, 2026-12-03): cut the picture into rig parts.
 Every opaque pixel of `cand3_seed31.png` goes to exactly ONE part (a partition), so the assembled parts equal the original pixel for pixel (checked). A leg is cut along its bones (each pixel goes to the nearest bone
 segment: thigh / shin / metatarsal / paw, the cuts fall on the joints); near legs are the light ones and far legs the dark ones of the same zone; the outline pixels go to the nearest part. The neck, head, lower jaw and tail are polygons.
-Outputs (ArtSource/mother_hollow_v2/parts/): one PNG per part (cropped, transparent), parts.json (the pivot of every part in picture px, its parent, its draw order), a coloured map and an exploded view.
-Run: python3 ArtSource/mother_hollow_v2/make_parts.py"""
+Outputs (ArtSource/pallid_elder/parts/): one PNG per part (cropped, transparent), parts.json (the pivot of every part in picture px, its parent, its draw order), a coloured map and an exploded view.
+Run: python3 ArtSource/pallid_elder/make_parts.py"""
 import json, math, os
 from PIL import Image, ImageDraw
-SRC = 'ArtSource/mutants_anim/bosses_v3/mother_hollow_v2/cand3_seed31.png'; OUT = 'ArtSource/mother_hollow_v2/parts'
+SRC = 'ArtSource/pallid_elder/concepts/cand3_seed31.png'; OUT = 'ArtSource/pallid_elder/parts'
 os.makedirs(OUT, exist_ok=True)
 im = Image.open(SRC).convert('RGBA'); W, H = im.size; px = im.load()
 def lum(p): return 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2]
@@ -125,6 +125,22 @@ if fill:
     fi = Image.new('RGBA', (fx1 - fx0 + 1, fy1 - fy0 + 1), (0, 0, 0, 0))
     for (x, y), c in fill.items(): fi.putpixel((x - fx0, y - fy0), c)
     fi.save(OUT + '/belly_fill.png'); belly = dict(file='belly_fill.png', origin=[fx0, fy0], size=[fi.width, fi.height], pixels=0, pad=len(fill), parent='torso', pivot=[88, 40], draw=-1)
+# the mouth: a dark cavity and a few upper fangs on the jaw's own footprint, drawn between the head and the jaw, so they are hidden at rest (the jaw covers them) and show when the jaw opens. No teeth at rest: his face is "Toothless"-like (Yan).
+jaw_px = {k for k, l in label.items() if l == 'jaw'}
+mouth = {}
+if jaw_px:
+    top = {}
+    for (x, y) in jaw_px: top[x] = min(top.get(x, 999), y)
+    for (x, y) in jaw_px:
+        d = y - top[x]; mouth[(x, y)] = (22, 10, 14, 255) if d >= 2 else (92, 34, 38, 255)          # the cavity, a lighter wet lip along its top
+    for fx in (139, 142, 145, 148, 151):                                                           # upper fangs hanging from the lip into the cavity
+        for dy, col in ((0, (222, 214, 186, 255)), (1, (222, 214, 186, 255)), (2, (196, 186, 160, 255)), (3, (150, 140, 118, 255))):
+            k = (fx, top.get(fx, 999) + dy) if top.get(fx) is not None else None
+            if k in mouth: mouth[k] = col
+    mx0, mx1 = min(k[0] for k in mouth), max(k[0] for k in mouth); my0, my1 = min(k[1] for k in mouth), max(k[1] for k in mouth)
+    mi = Image.new('RGBA', (mx1 - mx0 + 1, my1 - my0 + 1), (0, 0, 0, 0))
+    for (x, y), c in mouth.items(): mi.putpixel((x - mx0, y - my0), c)
+    mi.save(OUT + '/mouth.png'); mouth_info = dict(file='mouth.png', origin=[mx0, my0], size=[mi.width, mi.height], pixels=0, pad=len(mouth), parent='head', pivot=[128, 38], draw=0)
 info = {}
 for n in order:
     own = [(x, y) for (x, y), l in label.items() if l == n]; pts = own + padded.get(n, []); x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts); y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
@@ -139,6 +155,7 @@ for ln, L in LEGS.items():
     for i, s in enumerate(SEG): n = '%s_%s' % (ln, s); pivot[n] = j[i]; parent[n] = 'torso' if i == 0 else '%s_%s' % (ln, SEG[i - 1])
 for n in order: info[n].update(parent=parent[n], pivot=[pivot[n][0], pivot[n][1]], draw=order.index(n))
 info['belly_fill'] = belly; order = ['belly_fill'] + order
+if mouth: info['mouth'] = mouth_info; order.insert(order.index('jaw'), 'mouth')
 for i, n in enumerate(order): info[n]['draw'] = i
 json.dump(dict(source=SRC, size=[W, H], parts=info, order=order), open(OUT + '/parts.json', 'w'), indent=1)
 # ---- check: composited in order equals the original; coloured map; exploded view

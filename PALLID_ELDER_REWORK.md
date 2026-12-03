@@ -1,4 +1,6 @@
-# Mother Hollow rework: plan (2026-12-03)
+# The Pallid Elder (formerly Mother Hollow): rework plan (2026-12-03)
+
+**Renamed by Yan, 2026-12-03: "rename him to Pallid Elder".** The old fight (`MotherHollow.cs`, flag `mother_hollow_done`, trophy "Pack-Mother's Skull") stays until the new one replaces it; the new boss is the Pallid Elder, a bigger, older Pallid Prowler (his candidate 3, `ArtSource/pallid_elder/concepts/cand3_seed31.png`). Below, "Mother Hollow" means the old boss or the old plan text.
 
 Status: PLAN, nothing built. Decisions needed from Yan are at the end. Related: `BOSS_CONCEPTS_V3.md` (the old build), `ArtSource/canine_cutout.py` (the cut-out rig of Yan's own Prowler), `Tools/editor/` (the execution editor this reuses), `ArtSource/WORK_LOG.md` batches 9if, 9ih, 9bs-9bx.
 
