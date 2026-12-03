@@ -7981,3 +7981,8 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 ## 9kw - Pallid Elder: swipe and howl clips (2026-12-03)
 - Yan: "Go". Poses from `make_attack_poses.py` (new `paw` option for the near fore paw; fixed a forearm-length bug in the paw IK before submitting; lob and stream were unaffected, their paws stay planted). Two animate_with_skeleton_v3 runs, 10 frames, 3 generations each: `pixellab_swipe/`, `pixellab_howl/`. Pallid Elder now at 37 of 50 (13 left).
 - Not done: stab, hurt, death clips (9 generations planned); frames are raw, not exported to the game; no fight class; nothing run in Unity.
+
+## 9kx - Pallid Elder: beam clip, v2 lob and swipe poses prepared (2026-12-03)
+- Yan checked the first lob, stream and swipe: swipe too slow and not aggressive ("asking for pets"), lob and stream the same and read as puking on the ground. Kept those clips, asked for new ones, the stream "as if firing a beam from his mouth".
+- Beam: neck stretched 25-30 %, head level, jaw open, body braced back, hold with a shake: `pixellab_beam/` (3 generations, Pallid Elder at 40 of 50). v2 poses written but NOT yet generated (waiting on Yan for the spend): `lob2` (head tucked low, whipped up and forward, catapult), `swipe2` (6 frames: coil, paw high, lunge and slash down).
+- Budget note: lob2 + swipe2 = 6 generations leaves 4, enough for hurt and death at 3 frames each (2 generations each) only; the stab would be dropped or done in code.
