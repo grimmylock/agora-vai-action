@@ -43,7 +43,8 @@ RENDERS = {
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
-FADE = {"elder_stream": (72, 88)}   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
+FADE = {"elder_stream": (84, 102)}
+CLIP = {"elder_stream": (82, -15)}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)], cwd=PFX, check=True, capture_output=True)
@@ -63,6 +64,13 @@ def export(name, fid, opts, lift):
         step += 1
     strip = Image.new("RGBA", (S * len(pick), S))
     for i, f in enumerate(pick): strip.alpha_composite(f, (i * S + half - ox, half - oy))
+    if name in CLIP:
+        cx, cy = CLIP[name]; a = strip.split()[3]; px = a.load()
+        for i in range(len(pick)):
+            for x in range(S):
+                if x - half >= cx:
+                    for y in range(0, min(S, half + cy)): px[i * S + x, y] = 0
+        strip.putalpha(a)
     if name in FADE:     # drop a part of the effect: alpha fades to nothing between FADE[name] = (x0, x1) px right of the origin
         x0, x1 = FADE[name]; a = strip.split()[3]; px = a.load()
         for i in range(len(pick)):
