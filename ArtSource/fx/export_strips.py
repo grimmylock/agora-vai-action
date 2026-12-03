@@ -43,8 +43,9 @@ RENDERS = {
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
-FADE = {"elder_stream": (84, 102)}
-CLIP = {"elder_stream": (82, -15)}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
+CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
+FADE = {}
+CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)], cwd=PFX, check=True, capture_output=True)
@@ -64,6 +65,19 @@ def export(name, fid, opts, lift):
         step += 1
     strip = Image.new("RGBA", (S * len(pick), S))
     for i, f in enumerate(pick): strip.alpha_composite(f, (i * S + half - ox, half - oy))
+    if name in CAPS:     # close the thin dark gap between the jet's flat end and the curl: morphological closing of the bright mask, new pixels take the nearest bright colour
+        import numpy as np
+        from scipy import ndimage as ndi
+        arr = np.array(strip); R = CAPS[name]
+        for i in range(len(pick)):
+            f = arr[:, i * S:(i + 1) * S]; reg = np.zeros((S, S), bool); reg[half - 30:half + 31, half + 84:half + 136] = True
+            bright = (f[..., 3] > 150) & (f[..., 1] > 120)
+            closed = ndi.binary_closing(bright, structure=np.ones((R, R)), border_value=0) & reg & ~bright
+            if closed.any():
+                idx = ndi.distance_transform_edt(~bright, return_distances=False, return_indices=True)
+                src = f[idx[0], idx[1]]
+                f[closed] = src[closed]; f[closed, 3] = 230
+        strip = Image.fromarray(arr)
     if name in CLIP:
         cx, cy = CLIP[name]; a = strip.split()[3]; px = a.load()
         for i in range(len(pick)):
