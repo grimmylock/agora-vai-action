@@ -118,11 +118,16 @@ namespace GameCore
         public static bool PlayCustom(Player p)
         {
             var kinds = ExecPose.CustomKinds(); if (kinds.Count == 0) { GameLog.Write("[DEV] no custom execution in executions.json (the editor's New button makes one)"); return false; }
-            if (p == null || Active(p) || !Rt.On) return false;
+            return PlayKind(p, kinds[_customNext++ % kinds.Count]);
+        }
+        /// <summary>Plays one named kind of the data on the nearest living human within 9 tiles (dev key F3 cycles through them; the harness plays one by name).</summary>
+        public static bool PlayKind(Player p, string kind)
+        {
+            if (p == null || Active(p) || !Rt.On || !ExecPose.Known(kind)) return false;
             HumanEnemy best = null; float bd = 81f; var (px, py) = Ballistics.Pos(p);
             foreach (var e in EncounterState.Enemies) if (e is HumanEnemy h && h.IsAlive() && !CoopScale.IsBoss(h) && !IsTaken(h)) { var (hx, hy) = Ballistics.Pos(h); float d = (hx - px) * (hx - px) + (hy - py) * (hy - py); if (d < bd) { bd = d; best = h; } }
             if (best == null) { GameLog.Write("[DEV] no human enemy within 9 tiles (Testing Ground spawns one)"); return false; }
-            string kind = kinds[_customNext++ % kinds.Count]; bool ok = Begin(p, best, kind); GameLog.Write($"[DEV] execution '{kind}' on {best.Name}"); return ok;
+            bool ok = Begin(p, best, kind); GameLog.Write($"[DEV] execution '{kind}' on {best.Name}"); return ok;
         }
 
         static bool Begin(Player p, HumanEnemy h, string kind)
@@ -220,6 +225,11 @@ namespace GameCore
                     var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
                     Blood.Hit(e.Victim, hx, hy, dx / d, dy / d, 120, false, 0.9f, w, "Head");
                 }
+                else if (ev.Kind == "gore")                                                            // the head goes: a heavy burst from the head, up and back, and the blood keeps coming (gushLen)
+                {
+                    var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+                    for (int k = 0; k < 3; k++) Blood.Hit(e.Victim, hx, hy, dx / d + Random.Range(-0.5f, 0.5f), dy / d + Random.Range(-0.5f, 0.5f), 450, true, 0.95f, p.EquippedWeapon, "Head");
+                }
                 else if (ev.Kind == "shake") { var fx = CombatFx.Push("camshake", p, null); fx.Seconds = ev.Amp; fx.Now = true; }
                 else if (ev.Kind == "hitstop") Boss.HitStop(ev.Amp);
             }
@@ -295,6 +305,7 @@ namespace GameCore
         {
             e.Dead = true; var v = e.Victim;
             var fx = CombatFx.Push("finisher", p, v, ExecPose.IsSteal(e.Kind) ? e.Held : p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;   // blood, shake, the deathblow's sound; the ragdoll falls away from the blow
+            if (ExecPose.HeadOff(e.Kind)) { fx.HeadOff = true; fx.Part = "Head"; fx.Overkill = 200; }   // headOff: only the head comes off (and a lot of blood)
             v.Hp = 0; Weapon.OnTargetKilled(p, v);
             Boss.HitStop(0.22f);
             p.ApplyTemporaryHP(TempHp);

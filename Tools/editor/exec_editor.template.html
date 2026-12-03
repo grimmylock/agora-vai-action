@@ -99,7 +99,7 @@
     <div class="tab" id="tab_info">
       <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
       <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
-      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. The orange marks on the timeline are draggable.</div></div>
+      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button><button class="small" data-ev="gore">+ gore burst</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. <b>gore burst</b>: a heavy blood burst from the head. The orange marks on the timeline are draggable.</div></div>
       <div class="panel"><h2>Handles on the picture</h2><div class="note">Drag: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> executor's fist / support hand; <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> victim's; <b style="color:#fff">white square</b> on a weapon = turn it; <b style="color:#ffb347">orange cross</b> on a weapon = slide the weapon off the fist; <b style="color:#d6a0ff">purple dot</b> over a head = lean; <b style="color:#ff6fb5">pink diamond</b> under the executor = where he really walks; <b style="color:#ffc4e1">light pink diamond</b> under the victim = his body path. A handle edits the key at the playhead, or adds one there. Shift = fine steps.</div></div>
       <div class="panel"><h2>Timeline</h2><div class="note">timeline<span style="display:inline-block;width:10px;height:10px;background:var(--blue);margin:0 4px 0 10px"></span>executor pose<span style="display:inline-block;width:10px;height:10px;background:var(--orange);margin:0 4px 0 10px"></span>victim pose<span style="display:inline-block;width:10px;height:10px;background:var(--green);margin:0 4px 0 10px"></span>hands<span style="display:inline-block;width:10px;height:10px;background:#999;margin:0 4px 0 10px"></span>feet<span style="display:inline-block;width:10px;height:10px;background:var(--red);margin:0 4px 0 10px"></span>events. Click a key to select it, drag it to retime it, Delete removes it. Space plays, arrows step a frame, Ctrl+Z undoes.</div></div>
     </div>
@@ -171,6 +171,7 @@ function bloodSpawns(def) {
   const burst = (t, x, y, count, spread, vy0, vy1) => { const gg = geo(def, t); x += gg.va * 16; y += gg.vs * 16; for (let i = 0; i < count; i++) { const r = rng(1000 + n++); out.push({ t, x: x + (r() * 2 - 1), y, vx: (r() * 2 - 1) * spread * 0.25, vy: vy0 + r() * (vy1 - vy0) }); } };
   if (def.gushLen > 0) for (let t = T.cut; t < T.cut + def.gushLen; t += 1 / 15) burst(t, VX + 8, BASEY + 8, 2, 4, 1, 5);
   if (state.kindName === 'crush') burst(T.cut, VX + 6, BASEY + 13, 6, 10, -8, 3);
+  for (const ev of (def.events || [])) if (ev.kind === 'gore') burst(ev.t, VX + 8, BASEY + 3, 45, 70, -38, -6);
   burst(T.death, VX + 7, BASEY + (/crush|blunt/.test(state.kindName) ? 4 : 8), 14, 10, -8, 3);
   return out;
 }
@@ -236,9 +237,13 @@ function drawFall(def, t, va) {   // one body turning over about its feet and sl
     g.save(); g.translate(24 * S, 32 * S); g.rotate(-deg * DEG); g.translate(-24 * S, -32 * S); g.drawImage(body, 0, r0 * S, 16 * S, (r1 - r0) * S, 16 * S, 16 * S + r0 * S, 16 * S, (r1 - r0) * S); if (extra) extra(g); g.restore(); return c; };
   const embed = def.embeds ? (g => { const w = IMG.weapons[def.weapons.exec], k = S / 2, ex = gm.exx - gm.vxx, ey = (gm.eyy - gm.vyy), kb = w.boost || 1;
     g.save(); g.translate(16 * S + (fe.GunX + ex) * S, 16 * S + (fe.GunY + ey) * S); g.rotate(-fe.GunDeg * DEG); if (fe.Left) g.scale(1, -1); g.drawImage(w.im, -w.grip[0] * k * kb, -w.grip[1] * k * kb, w.im.width * k * kb, w.im.height * k * kb); g.restore(); }) : null;
-  const low = part(7, 16, ang, embed), head = part(0, 7, lag), slide = 0.9 * ease * 16;
+  const hl = def.headOff ? (def.victim.limbs || []).find(l => l.id === 'head') : null;   // a head that flew as a limb stays where it landed (the game's ragdoll carries it on)
+  let head = null; if (hl) { const hi = def.victim.limbs.indexOf(hl), m = (E.sample(def, true, lastT, gm.relX, gm.relY).Lm[hi]) || [0, 0, 0], sd = fv.Left ? -1 : 1;
+    head = document.createElement('canvas'); head.width = head.height = 48 * S; const g2 = head.getContext('2d'); g2.imageSmoothingEnabled = false;
+    g2.translate(16 * S + (hl.pivot[0] + sd * m[0]) * S, 16 * S + (hl.pivot[1] + m[1]) * S); g2.rotate(-sd * m[2] * DEG); g2.beginPath(); g2.rect((hl.rect[0] - hl.pivot[0]) * S, (hl.rect[1] - hl.pivot[1]) * S, hl.rect[2] * S, hl.rect[3] * S); g2.clip(); g2.translate(-hl.pivot[0] * S, -hl.pivot[1] * S); g2.drawImage(body, 0, 0); }
+  const low = part(7, 16, ang, embed); if (!head) head = part(0, 7, lag); const slide = 0.9 * ease * 16;
   const x = Math.round(gm.vxx * S - 16 * S + dir * slide * S * 0.5), y = Math.round(gm.vyy * S - 16 * S);
-  ctx.drawImage(low, x, y); ctx.drawImage(head, x, y);
+  ctx.drawImage(low, x, y); ctx.drawImage(head, hl ? Math.round(gm.vxx * S - 16 * S) : x, y);
 }
 
 // ================= EDITING (2026-12-02, step 3) =================
@@ -500,13 +505,14 @@ function buildMeta() {
   row('blood gush (s)', numIn(() => d().gushLen, v => { d().gushLen = Math.max(0, v); }));
   row('weapon stays in him', boolIn(() => d().embeds, v => { d().embeds = v; }));
   row('victim turns to face him', boolIn(() => d().victimTurns !== false, v => { if (v) delete d().victimTurns; else d().victimTurns = false; }));
+  row('head comes off at death', boolIn(() => d().headOff, v => { if (v) d().headOff = true; else delete d().headOff; }));
   row('executor may walk through him', boolIn(() => d().passThrough, v => { if (v) d().passThrough = true; else delete d().passThrough; }));
   row('weapon moves with executor', boolIn(() => d().weaponMoves, v => { d().weaponMoves = v; }));
 }
 function buildEvents() {
   const el = $('k_events'); if (!el) return; el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'what', 'amount', ''].map(x => h('th', null, x)))));
   (curDef().events || []).forEach((ev, i) => { const E0 = () => curDef().events[i];
-    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop']], () => E0().kind, v => { E0().kind = v; })),
+    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop'], ['gore', 'gore burst']], () => E0().kind, v => { E0().kind = v; })),
       td(numIn(() => E0().amp || 0, v => { if (v) E0().amp = v; else delete E0().amp; }, 0.05)), h('td', { class: 'x', title: 'delete', onclick: () => edit(() => { curDef().events.splice(i, 1); if (!curDef().events.length) delete curDef().events; }, true) }, '×')))); });
 }
 function buildPanels() { syncs.length = 0; buildMeta(); buildEvents(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }

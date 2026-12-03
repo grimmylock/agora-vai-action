@@ -237,11 +237,11 @@ namespace GameCore
         public bool Ragdolled(ICombatant u) => u != null && _s.TryGetValue(u, out var s) && s.Rag != null;
 
         /// <summary>Start the death fall. (dx, dy) = direction of the killing blow (world, y up).
-        /// gib: 0 = whole body, 1 = one piece comes off (head or a leg), 2 = several (a blast, a huge hit).
+        /// gib: 0 = whole body, 1 = one piece comes off (head or a leg), 2 = several (a blast, a huge hit), 3 = the head comes off and nothing else (an execution's headOff; `headFrom` = where the cut-out head limb had got to: the head piece starts there, offset in world units, turned by rot degrees).
         /// settled = a body that was already dead before this view existed: drawn where it would have come to rest.
         /// Every death rolls its own push, spin, floppiness and limb angles, so no two falls look the same:
         /// most topple over, some spin round as they go, some just crumple where they stood.</summary>
-        public void Kill(ICombatant u, Sprite body, HeldWeaponView held, Vector3 at, float dx, float dy, int gib, bool settled, (Sprite sprite, Vector3 pos, float deg, bool flipY)? embedded = null)
+        public void Kill(ICombatant u, Sprite body, HeldWeaponView held, Vector3 at, float dx, float dy, int gib, bool settled, (Sprite sprite, Vector3 pos, float deg, bool flipY)? embedded = null, (Vector3 off, float rot)? headFrom = null)
         {
             var s = Get(u);
             if (s.Rag != null || body == null || body.rect.width != body.rect.height || (body.rect.width != 16f && body.rect.width != 32f)) return;
@@ -285,6 +285,7 @@ namespace GameCore
                 p.RotOff = Random.Range(-25f, 25f);
             }
 
+            if (gib == 3 && headFrom.HasValue) { r.Head.P += headFrom.Value.off; r.Head.RotOff = headFrom.Value.rot; }          // the head limb's flight carries on as the ragdoll's head
             float push = (gib > 0 ? 1.4f : 0.9f) * Random.Range(0.6f, 1.35f) * (crumple ? 0.35f : 1f);
             r.Torso.V = new Vector3(dx * push, dy * push, 0f);
             r.Torso.W = spin ? side * Random.Range(900f, 1400f) : r.Fall * Random.Range(3f, 8f);
@@ -301,6 +302,7 @@ namespace GameCore
                 float sp = Random.Range(2.5f, 4.5f), sd = Random.Range(-1f, 1f);
                 p.V = new Vector3((dx - dy * sd) * sp, (dy + dx * sd) * sp, 0f);
                 p.W = Random.Range(-900f, 900f);
+                if (gib == 3 && headFrom.HasValue) { p.V *= 0.3f; p.W *= 0.4f; }                       // (it was already flying: do not throw it again)
             }
             if (embedded.HasValue && embedded.Value.sprite != null)                // 2026-12-02: a weapon left IN the body (an execution): it hangs on the torso like the head and legs (not free), so it falls with him and lies in him
             {
@@ -363,6 +365,7 @@ namespace GameCore
             var torn = new List<Part>();
             if (gib <= 0) return torn;
             Part head = r.Pieces[0], legL = r.Pieces[1], legR = r.Pieces[2];
+            if (gib == 3) { torn.Add(head); return torn; }
             int roll = Random.Range(0, gib == 1 ? 3 : 4);
             if (gib == 1) torn.Add(roll == 0 ? head : roll == 1 ? legL : legR);
             else if (roll == 0) { torn.Add(head); torn.Add(Random.value < 0.5f ? legL : legR); }

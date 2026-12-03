@@ -556,7 +556,7 @@ namespace GameCore
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
             if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
             if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
-            if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
+            if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.HeadOff ? 3 : e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
         }
         public const int GibOverkill = 150;
 

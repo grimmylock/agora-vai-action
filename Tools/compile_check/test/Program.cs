@@ -2202,6 +2202,21 @@ static class Program {
               int gunShots = shots(p.MakeWeapon("sidearm", "PSh18Pchela")), meleeShots = shots(p.MakeWeapon("melee", hk));
               Check(gunShots == 1 && meleeShots == 0, $"Events: a shot event fires the real shot effect once at the head with a gun in hand ({gunShots}) and nothing with a melee weapon ({meleeShots})"); }
           }
+          { // headOff: the finisher at his death takes only the head off (HeadOff, Part Head, a big overkill) and a gore event is accepted
+            string jh = j0.Replace("\"crush\": {", "\"my_head\": {\"headOff\":true,\"events\":[{\"t\":0.1,\"kind\":\"gore\"}],");
+            ExecPose.UnloadData(); ExecPose.LoadData(jh); Check(ExecPose.HeadOff("my_head") && !ExecPose.HeadOff(ExecPose.Slash), "headOff: read from the data");
+            Fresh(); CombatFx.Pending.Clear(); var hv = Make(1, true, "Tactical Hatchet"); bool hgo = Execution.PlayCustom(p); bool sawHead = false; bool sawCrash = false;
+            try { for (float tt = 0f; tt < ExecPose.Timing("my_head").Total + 0.4f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input()); if (CombatFx.Pending.Any(x => x.Kind == "finisher" && x.HeadOff && x.Part == "Head" && x.Overkill >= 150)) sawHead = true; CombatFx.Pending.Clear(); } } catch (Exception) { sawCrash = true; }
+            Check(hgo && sawHead && !sawCrash && !hv.IsAlive(), "headOff: the deathblow takes only the head (HeadOff, Part Head, big overkill) and a gore event does not break the run"); }
+          { // the committed shotgun animation: dodge the swing, barrel to the head, blast: plays to the end with a shotgun in hand, fires the shot at the head, takes the head off
+            string dp3 = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json");
+            if (System.IO.File.Exists(dp3) && System.IO.File.ReadAllText(dp3).Contains("\"shotgun_headshot\"")) {
+              ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp3)); Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = p.MakeWeapon("shotgun", "Kaban12"); var sg = Make(1, true, "Wooden Baseball Bat"); bool go = Execution.PlayKind(p, "shotgun_headshot");
+              bool shot = false, gore = false, head = false, crash = false; float tdead = -1f;
+              try { for (float tt = 0f; tt < ExecPose.Timing("shotgun_headshot").Total + 0.5f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input());
+                  if (tdead < 0f && !sg.IsAlive()) tdead = tt; if (CombatFx.Pending.Any(x => x.Kind == "shot" && x.Part == "Head" && x.Now)) shot = true; if (CombatFx.Pending.Any(x => x.Kind == "finisher" && x.HeadOff)) head = true; if (CombatFx.Pending.Any(x => x.Kind == "camshake")) gore = true; CombatFx.Pending.Clear(); } } catch (Exception) { crash = true; }
+              Check(go && shot && gore && head && !crash && tdead > 1.3f && tdead < 1.5f && !Execution.Active(p), $"shotgun_headshot (made in the editor) in the simulation: the shotgun fires at the head, the camera shakes, he dies at {tdead:0.00} s with only the head taken off, it ends cleanly"); }
+          }
           { // a dodge that goes THROUGH him and ends behind him (passThrough), against the same animation without the flag: the body gap stops him
             string dodge(bool through) => "\"dodge\":{\"label\":\"t\",\"timing\":{\"cut\":0.9,\"death\":1.0,\"total\":1.4,\"contact\":-1}," + (through ? "\"passThrough\":true," : "") + "\"embeds\":false,\"weaponMoves\":false,\"gushLen\":0,\"feet\":{\"keys\":[[0,0,0],[0.3,0,0],[0.8,1.7,0],[1.4,1.7,0]],\"shake\":[]},\"exec\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]},\"victim\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]}},";
             float[] ends = new float[2];

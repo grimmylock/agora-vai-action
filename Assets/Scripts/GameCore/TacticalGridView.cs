@@ -669,7 +669,16 @@ namespace GameCore
                 (Sprite sprite, Vector3 pos, float deg, bool flipY)? embedded = null;
                 if (Execution.EmbedOf(u, out var striker) && MarkerOf(striker) is SpriteRenderer sm && _held.TryGetValue(sm, out var sh) && sh.GunRenderer != null && sh.GunRenderer.sprite != null)
                     embedded = (sh.GunRenderer.sprite, sh.GunRenderer.transform.position, sh.GunRenderer.transform.eulerAngles.z, sh.GunRenderer.flipY);   // the weapon in the executor's hands at the blow stays in the victim
-                _motion.Kill(u, m != null && m.sprite != null && Execution.Counterpart(u) != null && m.sprite.rect.width == m.sprite.rect.height ? m.sprite : UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false, embedded);   // 2026-12-02: a victim of an execution falls from the pose he is in (kneeling, clutching), not from a standing sprite
+                (Vector3 off, float rot)? headFrom = null;                  // 2026-12-02: a head that already flew as a cut-out limb carries on as the ragdoll's head (UnitMotionView.Kill gib 3)
+                if (gib == 3 && m != null && _held.TryGetValue(m, out var hk) && hk.ScriptBeat is ExecPose.Beat sb && sb.Limbs != null && sb.Lm != null)
+                    for (int li = 0; li < sb.Limbs.L.Length; li++) if (sb.Limbs.L[li].Id == "head")
+                    {
+                        var l = sb.Limbs.L[li]; float sd = hk.ScriptLeft ? -1f : 1f, ldx = sb.Lm[li * 3], ldy = sb.Lm[li * 3 + 1], lr = sb.Lm[li * 3 + 2];
+                        float vx = l.X + l.W * 0.5f - l.Px, vy = l.Y + l.H * 0.5f - l.Py, a = -sd * lr * Mathf.Deg2Rad, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+                        float cx = l.Px + sd * ldx + vx * cs - vy * sn, cy = l.Py + ldy + vx * sn + vy * cs;      // where its centre is now (cell px, y down)
+                        headFrom = (new Vector3((cx - (l.X + l.W * 0.5f)) / 16f, -(cy - (l.Y + l.H * 0.5f)) / 16f, 0f), sd * lr);
+                    }
+                _motion.Kill(u, m != null && m.sprite != null && Execution.Counterpart(u) != null && m.sprite.rect.width == m.sprite.rect.height ? m.sprite : UnitSprites.For(u), m != null && _held.TryGetValue(m, out var h) ? h : null, GridToWorld(u.X, u.Y) + StandOffset(u), dx, dy, gib, false, embedded, headFrom);   // 2026-12-02: a victim of an execution falls from the pose he is in (kneeling, clutching), not from a standing sprite
             };
         }
 
