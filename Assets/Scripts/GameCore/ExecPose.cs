@@ -249,6 +249,21 @@ namespace GameCore
             if (!Has(kind) || Data(kind).GunRefKey == null) return 0f; var d = Data(kind); var a = GunShape(cat, key); var r = GunShape(d.GunRefCat, d.GunRefKey); if (!a.ok || !r.ok) return 0f;
             return (r.reach - a.reach) / 16f * Sm((t - d.ReachFrom) / 0.12f);
         }
+        /// <summary>2026-12-02: a weapon's class for the routes: "unarmed", "melee_blade", "melee_blunt", or the gun category ("sidearm", "smg", "shotgun", "assault", "sniper", "heavy").</summary>
+        public static string ClassOf(Weapon w)
+        {
+            if (w == null) return "unarmed";
+            if (CombatRules.IsMelee(w)) return Melee.For(w).Blade ? "melee_blade" : "melee_blunt";
+            return WeaponArt.Identify(w.Db).cat ?? "unarmed";
+        }
+        /// <summary>The animation for this pair of classes: the data's routes (victim-specific first, then "*"), else the built-in melee ones, else "generic" (the old E execution). Only a kind that exists comes back (or "generic").</summary>
+        public static string Route(string execClass, string victimClass)
+        {
+            string r = null;
+            if (Routes.TryGetValue(execClass, out var m) && ((victimClass != null && m.TryGetValue(victimClass, out r)) || m.TryGetValue("*", out r))) { }
+            if (r == null) r = execClass == "melee_blade" ? Slash : execClass == "melee_blunt" ? Crush : "generic";
+            return r == "generic" || Known(r) ? r : "generic";
+        }
         /// <summary>The key of the gun this kind was tuned with (`gunRef`), or null.</summary>
         public static string GunRefOf(string kind) => Has(kind) ? Data(kind).GunRefKey : null;
         public static Ev[] EventsOf(string kind) => Has(kind) ? Data(kind).Events : new Ev[0];

@@ -584,5 +584,16 @@
       ],
       "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6}
     }
+  },
+  "routes": {
+    "melee_blade": {"*":"slash"},
+    "melee_blunt": {"*":"crush"},
+    "sidearm": {"*":"dodge_shot"},
+    "smg": {"*":"dodge_shot"},
+    "shotgun": {"*":"shotgun_headshot"},
+    "assault": {"*":"shotgun_headshot"},
+    "sniper": {"*":"shotgun_headshot"},
+    "heavy": {"*":"shotgun_headshot"},
+    "unarmed": {"*":"generic"}
   }
 }

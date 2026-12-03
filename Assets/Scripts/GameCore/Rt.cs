@@ -381,7 +381,7 @@ namespace GameCore
             s.Moving = l > 0f && speed > 0f ? (sprint ? 2 : 1) : 0;
             if (i.BulletTime && !down) ToggleSlow(p);
             if (s.Slow && (s.Focus -= SlowDrain * Time.unscaledDeltaTime) <= 0f) { s.Focus = 0f; s.Slow = false; UpdateSlow(); }
-            if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse))
+            if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse) && !Execution.TryDodgeKill(p, i.Mouse))
                 TryDive(p, ix, iy, i.Mouse);                          // Space at low cover vaults it; anywhere else it dives
             if (s.Vaulting) { s.Moving = 0; TickVault(p, dt); }
             else if (s.Diving)

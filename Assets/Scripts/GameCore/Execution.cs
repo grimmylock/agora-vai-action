@@ -64,6 +64,34 @@ namespace GameCore
             h != null && h.IsAlive() && !IsTaken(h) && !CoopScale.IsBoss(h)
             && ((IsStaggered(h) && UnderHalf(h)) || h.Morale == "Surrendered" || h.StatusEffects.Prone || Body.Down(h));
 
+        // ---- 2026-12-02 (Yan: "enemies get into this executable state when below like 20% hp ... using the dodge key near them plays the animation and executes them instead of the jump/dodge"; no incoming attack needed, Space for now, the other
+        // enemies just watch, every weapon will have its animation): a human under DodgeShare of his HP within DodgeReach and in sight is a dodge-execution target; Space (Rt.PlayerTick, after the vault) starts the animation the routes pick for the
+        // class of the weapon in the executor's hands (and the victim's); everyone else within WatchRadius stops acting for its length (RtAi.Hold / Pin).
+        public const float DodgeShare = 0.2f, DodgeReach = 3f, WatchRadius = 16f;
+        public static bool Wounded(HumanEnemy h) => h != null && h.MaxHp > 0 && h.Hp < h.MaxHp * DodgeShare;
+        /// <summary>The wounded human Space would execute: the one nearest the crosshair (or, with none, nearest to him) within reach and sight, or null.</summary>
+        public static HumanEnemy DodgeTarget(Player p, (float x, float y)? mouse)
+        {
+            if (p == null || !Rt.On || !p.IsAlive() || Body.Down(p) || Active(p)) return null;
+            HumanEnemy best = null; float bd = float.MaxValue; var (px, py) = Ballistics.Pos(p); var grid = GameServices.RequireGrid();
+            foreach (var e in EncounterState.Enemies)
+            {
+                if (!(e is HumanEnemy h) || !h.IsAlive() || IsTaken(h) || CoopScale.IsBoss(h) || !Wounded(h)) continue;
+                var (hx, hy) = Ballistics.Pos(h); float d2 = (hx - px) * (hx - px) + (hy - py) * (hy - py); if (d2 > DodgeReach * DodgeReach) continue;
+                if (!grid.CheckLineOfSight(p.X, p.Y, h.X, h.Y)) continue;
+                float key = mouse.HasValue ? (hx - mouse.Value.x) * (hx - mouse.Value.x) + (hy - mouse.Value.y) * (hy - mouse.Value.y) : d2;
+                if (key < bd) { bd = key; best = h; }
+            }
+            return best;
+        }
+        /// <summary>Space: the dodge-execution if there is a target (returns true: the dive is not taken).</summary>
+        public static bool TryDodgeKill(Player p, (float x, float y)? mouse)
+        {
+            var h = DodgeTarget(p, mouse); if (h == null) return false;
+            string kind = ExecPose.Route(ExecPose.ClassOf(p.EquippedWeapon), ExecPose.ClassOf(h.EquippedWeapon));
+            return Begin(p, h, kind == "generic" ? Generic : kind, true);
+        }
+
         public static bool CanExecute(Player p, HumanEnemy h)
         {
             if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || !IsOpen(h)) return false;
@@ -130,7 +158,7 @@ namespace GameCore
             bool ok = Begin(p, best, kind); GameLog.Write($"[DEV] execution '{kind}' on {best.Name}"); return ok;
         }
 
-        static bool Begin(Player p, HumanEnemy h, string kind)
+        static bool Begin(Player p, HumanEnemy h, string kind, bool watch = false)
         {
             var s = Rt.Of(p); var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h);
             float dx = hx - px, dy = hy - py, d = Mathf.Sqrt(dx * dx + dy * dy);
@@ -152,6 +180,12 @@ namespace GameCore
             }
             else if (p.EquippedWeapon != null) { var wind = CombatFx.Push("melee", p, h, p.EquippedWeapon); wind.Now = true; }   // the plain swing pose (synced to friends)
             Relate(p, Doing[p]);
+            if (watch) foreach (var other in EncounterState.Enemies)                                           // the others watch: no shots, no steps for as long as it plays (bosses carry on)
+            {
+                if (!(other is Mutant om) || other == h || !other.IsAlive() || CoopScale.IsBoss(other)) continue;
+                var (ox, oy) = Ballistics.Pos(other); if ((ox - px) * (ox - px) + (oy - py) * (oy - py) > WatchRadius * WatchRadius) continue;
+                RtAi.Hold(om, total + 0.3f); RtAi.Pin(om, total + 0.3f);
+            }
             Boss.HitStop(0.06f);
             return true;
         }

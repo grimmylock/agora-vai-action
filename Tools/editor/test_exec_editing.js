@@ -181,6 +181,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   for (let i = 0; i < 6; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the events away');
   await page.locator('.tabs button[data-tab=keys]').click();
 
+
+  // 9e. routes: which animation plays for the weapon in the executor's hands
+  await page.locator('.tabs button[data-tab=info]').click(); ok(await page.locator('#routebox tbody').count() === 9, 'the routes panel lists the nine weapon classes');
+  await page.locator('#routebox tbody').nth(2).locator('select').selectOption('shotgun_headshot'); d = await ev(() => JSON.parse(JSON.stringify(window.__exec.data))); ok(d.routes.sidearm['*'] === 'shotgun_headshot', 'picking an animation for a class changes the route (' + JSON.stringify(d.routes.sidearm) + ')');
+  await page.locator('#routebox button', { hasText: '+ override' }).click(); d = await ev(() => JSON.parse(JSON.stringify(window.__exec.data))); ok(Object.values(d.routes).some(r => Object.keys(r).some(k => k !== '*')), 'an override (class vs the enemy\'s class) can be added');
+  for (let i = 0; i < 4; i++) await ev(() => window.__exec.undo()); ok(same(await D(), orig), 'undo takes the routes edits back'); await page.locator('.tabs button[data-tab=keys]').click();
+
   // 10. a stack of edits, then Save: the file is what the game will read
   await ev(() => { window.__exec.setKind('slash'); window.__exec.seek(0.9); }); await drag('fist', 'v', 30, -20); await ev(() => window.__exec.seek(0.3)); await drag('rot', 'e', 25, 25); await ev(() => window.__exec.seek(0.62)); await drag('feet', 'e', 30, 0);
   await ev(() => { window.__exec.seek(0.3); }); await drag('wpn', 'e', 20, 8); await ev(() => { window.__exec.seek(0.9); }); await drag('vbody', 'v', 30, 10);

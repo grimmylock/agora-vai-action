@@ -99,6 +99,7 @@
     <div class="tab" id="tab_info">
       <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
       <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
+      <div class="panel"><h2>Which animation plays (Space near a wounded enemy)</h2><div class="note" style="margin-bottom:6px">Space next to a human under 20 % HP (within 3 tiles, in sight) plays the animation picked here for the weapon in YOUR hands; the others stop and watch. A weapon class can have a different animation against a given kind of enemy weapon (overrides). "generic" = the old E execution.</div><div id="routebox"></div></div>
       <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button><button class="small" data-ev="gore">+ gore burst</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. <b>gore burst</b>: a heavy blood burst from the head. The orange marks on the timeline are draggable.</div></div>
       <div class="panel"><h2>Handles on the picture</h2><div class="note">Drag: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> executor's fist / support hand; <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> victim's; <b style="color:#fff">white square</b> on a weapon = turn it; <b style="color:#ffb347">orange cross</b> on a weapon = slide the weapon off the fist; <b style="color:#d6a0ff">purple dot</b> over a head = lean; <b style="color:#ff6fb5">pink diamond</b> under the executor = where he really walks; <b style="color:#ffc4e1">light pink diamond</b> under the victim = his body path. A handle edits the key at the playhead, or adds one there. Shift = fine steps.</div></div>
       <div class="panel"><h2>Timeline</h2><div class="note">timeline<span style="display:inline-block;width:10px;height:10px;background:var(--blue);margin:0 4px 0 10px"></span>executor pose<span style="display:inline-block;width:10px;height:10px;background:var(--orange);margin:0 4px 0 10px"></span>victim pose<span style="display:inline-block;width:10px;height:10px;background:var(--green);margin:0 4px 0 10px"></span>hands<span style="display:inline-block;width:10px;height:10px;background:#999;margin:0 4px 0 10px"></span>feet<span style="display:inline-block;width:10px;height:10px;background:var(--red);margin:0 4px 0 10px"></span>events. Click a key to select it, drag it to retime it, Delete removes it. Space plays, arrows step a frame, Ctrl+Z undoes.</div></div>
@@ -524,7 +525,25 @@ function buildEvents() {
     el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop'], ['gore', 'gore burst']], () => E0().kind, v => { E0().kind = v; })),
       td(numIn(() => E0().amp || 0, v => { if (v) E0().amp = v; else delete E0().amp; }, 0.05)), h('td', { class: 'x', title: 'delete', onclick: () => edit(() => { curDef().events.splice(i, 1); if (!curDef().events.length) delete curDef().events; }, true) }, '×')))); });
 }
-function buildPanels() { syncs.length = 0; buildMeta(); buildEvents(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
+const ROUTE_CLASSES = ['melee_blade', 'melee_blunt', 'sidearm', 'smg', 'shotgun', 'assault', 'sniper', 'heavy', 'unarmed'];
+function buildRoutes() {
+  const box = $('routebox'); if (!box) return; box.innerHTML = ''; const R = () => (DATA.routes = DATA.routes || {});
+  const kindOpts = () => [['generic', 'generic (old E execution)'], ...Object.keys(DATA.kinds).map(k => [k, DATA.kinds[k].label + ' (' + k + ')'])];
+  const get = (c, v) => (R()[c] && R()[c][v]) || '';
+  const setR = (c, v, val) => { const r = R(); r[c] = r[c] || {}; if (val) r[c][v] = val; else delete r[c][v]; if (!Object.keys(r[c]).length) delete r[c]; };
+  const t = h('table', null, h('thead', null, h('tr', null, h('th', null, 'you hold'), h('th', null, 'plays'))));
+  for (const c of ROUTE_CLASSES) { const sel = h('select', { style: 'max-width:230px' }); sel.append(h('option', { value: '' }, '(built-in default)')); kindOpts().forEach(([v, l]) => sel.append(h('option', { value: v }, l))); sel.value = get(c, '*');
+    sel.onchange = () => edit(() => setR(c, '*', sel.value), true); t.append(h('tbody', null, h('tr', null, h('td', null, c), h('td', null, sel)))); }
+  box.append(t);
+  const ov = []; for (const c of Object.keys(R())) for (const v of Object.keys(R()[c])) if (v !== '*') ov.push([c, v]);
+  if (ov.length) box.append(h('div', { class: 'note', style: 'margin:8px 0 2px' }, 'overrides (against an enemy holding...)'));
+  for (const [c, v] of ov) { const sel = h('select', { style: 'max-width:200px' }); kindOpts().forEach(([k, l]) => sel.append(h('option', { value: k }, l))); sel.value = R()[c][v];
+    sel.onchange = () => edit(() => setR(c, v, sel.value), true);
+    box.append(h('div', { class: 'row', style: 'margin:3px 0' }, h('span', { class: 'note' }, c + ' vs ' + v + ' ->'), sel, h('button', { class: 'small', onclick: () => edit(() => setR(c, v, ''), true) }, 'x'))); }
+  const cs = h('select'), vs = h('select'); ROUTE_CLASSES.forEach(c => { cs.append(h('option', { value: c }, c)); vs.append(h('option', { value: c }, c)); });
+  box.append(h('div', { class: 'row', style: 'margin-top:8px' }, h('span', { class: 'note' }, 'add: you hold'), cs, h('span', { class: 'note' }, 'vs'), vs, h('button', { class: 'small', onclick: () => edit(() => setR(cs.value, vs.value, st.kind), true) }, '+ override (this animation)')));
+}
+function buildPanels() { syncs.length = 0; buildMeta(); buildRoutes(); buildEvents(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
 function idxAt(arr, t, get) { let i = -1; arr.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
 function updateActive(d, t) {
   for (const tn of ROWS) { const arr = TRACKS[tn](d), a = idxAt(arr, t, k => tOf(tn, k)); document.querySelectorAll(`tbody.kb[data-track="${tn}"]`).forEach(tb => tb.classList.toggle('act', +tb.dataset.i === a)); }

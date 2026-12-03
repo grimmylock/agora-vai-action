@@ -65,8 +65,13 @@ namespace GameCore
                 d.Exec = ReadTrack((Dictionary<string, object>)o["exec"]); d.Victim = ReadTrack((Dictionary<string, object>)o["victim"]);
                 defs[kv.Key] = d;
             }
+            Routes = new Dictionary<string, Dictionary<string, string>>();
+            if (root.ContainsKey("routes") && root["routes"] is Dictionary<string, object> rt)
+                foreach (var rv in rt) if (rv.Value is Dictionary<string, object> rd) { var m = new Dictionary<string, string>(); foreach (var q in rd) if (q.Value is string qs) m[q.Key] = qs; Routes[rv.Key] = m; }
             _defs = defs; _triedLoad = true;
         }
+        /// <summary>Which animation plays for an executor's weapon class ("melee_blade", "melee_blunt", "sidearm", "smg", "shotgun", "assault", "sniper", "heavy", "unarmed") and optionally the victim's: Routes[exec][victim or "*"] = a kind, or "generic" (the old E execution).</summary>
+        public static Dictionary<string, Dictionary<string, string>> Routes = new Dictionary<string, Dictionary<string, string>>();
         static string S(Dictionary<string, object> o, string k) => o.ContainsKey(k) && o[k] != null ? (string)o[k] : null;
         static float F(Dictionary<string, object> o, string k) => o.ContainsKey(k) && o[k] != null ? (float)(double)o[k] : 0f;
         static bool B(Dictionary<string, object> o, string k) => o.ContainsKey(k) && o[k] is bool b && b;
