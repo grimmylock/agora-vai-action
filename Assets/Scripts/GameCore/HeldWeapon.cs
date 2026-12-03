@@ -1402,6 +1402,7 @@ namespace GameCore
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
             ScriptBeat = scriptBeat; ScriptLeft = f.Left;
+            if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && mc != null && mc.ScriptKind != null && cat != "melee") { var sdl = ExecPose.GunSupportDelta(mc.ScriptKind, cat, key, f.GunDeg, f.Left); f.SupX += sdl.x; f.SupY += sdl.y; }   // 2026-12-02: the support hand on THIS gun's fore-end (the animation was tuned with another gun)
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {

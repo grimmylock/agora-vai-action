@@ -144,9 +144,22 @@
     return skipped;
   }
 
+
+  // 2026-12-02: an animation tuned with one gun (def.gunRef: {cat, key, reachFrom}) adapts to another (port of ExecPose.GunSupportDelta / ReachDelta). A gun = {g: [grip x, y, support x, y, muzzle x, y], boost}
+  const gunShape = w => (w && w.g && w.g[2] != null && w.g[4] != null) ? { sx: (w.g[2] - w.g[0]) * 0.5 * w.boost, sy: (w.g[3] - w.g[1]) * 0.5 * w.boost, reach: (w.g[4] - w.g[0]) * 0.5 * w.boost } : null;
+  function gunSupportDelta(def, gun, ref, deg, left) {
+    const a = gunShape(gun), r = gunShape(ref); if (!def.gunRef || !a || !r) return [0, 0];
+    const dx = a.sx - r.sx, dy = a.sy - r.sy, rad = deg * DEG, ly = left ? dy : -dy, wx = dx * Math.cos(rad) - ly * Math.sin(rad), wy = dx * Math.sin(rad) + ly * Math.cos(rad);
+    return [wx, -wy];
+  }
+  function reachDelta(def, t, gun, ref) {
+    const a = gunShape(gun), r = gunShape(ref); if (!def.gunRef || !a || !r) return 0;
+    return (r.reach - a.reach) / 16 * sm((t - (def.gunRef.reachFrom || 0)) / 0.12);
+  }
+
   const timing = def => def.timing;
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });

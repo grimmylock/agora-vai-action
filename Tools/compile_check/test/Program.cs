@@ -1760,6 +1760,13 @@ static class Program {
       }
       sb.Append("]}");
     }
+    { // the gun adaptation (ExecPose.GunSupportDelta / ReachDelta) for the editor's port: a kind tuned with the Kaban12, other shotguns, angles and sides
+      var ga = new System.Text.StringBuilder(",\"gunadapt\":[");
+      string rk = ExecPose.CustomKinds().FirstOrDefault(k => ExecPose.GunRefOf(k) != null); bool firstG = true;
+      if (rk != null) foreach (var gk in new[] { "Kaban12", "Obrez66", "Tambour12", "BayouPump" }) foreach (var (deg, lf) in new[] { (30f, false), (200f, true), (95f, false) }) {
+        var dl = ExecPose.GunSupportDelta(rk, "shotgun", gk, deg, lf); var gg = WeaponArt.GripOf("shotgun", gk);
+        ga.Append(firstG ? "" : ",").Append($"{{\"kind\":\"{rk}\",\"key\":\"{gk}\",\"deg\":{F(deg)},\"left\":{(lf ? 1 : 0)},\"g\":[{string.Join(",", gg.Select(v => F(v)))}],\"sup\":[{F(dl.x)},{F(dl.y)}],\"reach\":[{F(ExecPose.ReachDelta(rk, 0.4f, "shotgun", gk))},{F(ExecPose.ReachDelta(rk, 1f, "shotgun", gk))}]}}"); firstG = false; }
+      ga.Append("]"); sb.Append(ga.ToString()); }
     { int ar = Array.IndexOf(SpriteAtlasIndex.Armor, "Wanderer Trail Suit"), rd = Array.IndexOf(SpriteAtlasIndex.Armor, "Raider Jacket");
       sb.Append(FormattableString.Invariant($",\"armor\":[{ar},\"{SpriteAtlasIndex.ArmorCuff[ar]}\",\"{SpriteAtlasIndex.ArmorGlove[ar]}\",{rd},\"{SpriteAtlasIndex.ArmorCuff[rd]}\",\"{SpriteAtlasIndex.ArmorGlove[rd]}\"]")); }
     sb.Append("}"); System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("execframes -> " + path);
@@ -2217,6 +2224,15 @@ static class Program {
                   if (tdead < 0f && !sg.IsAlive()) tdead = tt; if (CombatFx.Pending.Any(x => x.Kind == "shot" && x.Part == "Head" && x.Now)) shot = true; if (CombatFx.Pending.Any(x => x.Kind == "finisher" && x.HeadOff)) head = true; if (CombatFx.Pending.Any(x => x.Kind == "camshake")) gore = true; CombatFx.Pending.Clear(); } } catch (Exception) { crash = true; }
               Check(go && shot && gore && head && !crash && tdead > 1.3f && tdead < 1.5f && !Execution.Active(p), $"shotgun_headshot (made in the editor) in the simulation: the shotgun fires at the head, the camera shakes, he dies at {tdead:0.00} s with only the head taken off, it ends cleanly"); }
           }
+          { // gunRef: an animation tuned with one gun adapts to another: the support hand moves to its fore-end and the executor stands closer for a shorter muzzle
+            string jg = j0.Replace("\"crush\": {", "\"my_gun\": {\"gunRef\":{\"cat\":\"shotgun\",\"key\":\"Kaban12\",\"reachFrom\":0.5},");
+            ExecPose.UnloadData(); ExecPose.LoadData(jg);
+            var (gsx0, gsy0) = ExecPose.GunSupportDelta("my_gun", "shotgun", "Kaban12", 30f, false); float r0 = ExecPose.ReachDelta("my_gun", 1f, "shotgun", "Kaban12");
+            Check(Math.Abs(gsx0) < 0.001f && Math.Abs(gsy0) < 0.001f && Math.Abs(r0) < 0.001f, "gunRef: the reference gun itself needs no adaptation");
+            float rShort = ExecPose.ReachDelta("my_gun", 1f, "shotgun", "Obrez66"), rLong = ExecPose.ReachDelta("my_gun", 1f, "shotgun", "BayouPump"), rEarly = ExecPose.ReachDelta("my_gun", 0.4f, "shotgun", "Obrez66"), rMid = ExecPose.ReachDelta("my_gun", 0.56f, "shotgun", "Obrez66");
+            Check(rShort > 0.2f && rShort < 0.4f && rLong < 0f && rLong > -0.1f && rEarly == 0f && rMid > 0f && rMid < rShort, $"gunRef: a shorter shotgun makes him stand closer ({rShort:0.00} tiles for the Obrez, {rLong:0.00} for the longer Bayou), none before `reachFrom` ({rEarly:0.00}), eased in ({rMid:0.00})");
+            var (ax, ay) = ExecPose.GunSupportDelta("my_gun", "shotgun", "Obrez66", 0f, false); var (bx, by) = ExecPose.GunSupportDelta("my_gun", "shotgun", "Obrez66", 90f, false); var (cx, cy) = ExecPose.GunSupportDelta("my_gun", "shotgun", "Obrez66", 0f, true);
+            Check(ax < -1f && Math.Abs(ay) < 1.5f && Math.Abs(bx) < 1.5f && Math.Abs(by) > 1f && Math.Abs(ax - cx) < 0.001f, $"gunRef: the support hand moves back along the barrel ({ax:0.0}, {ay:0.0}) at 0 degrees, turns with the gun ({bx:0.0}, {by:0.0}) at 90, the same for a left-facing unit ({cx:0.0})"); }
           { // a dodge that goes THROUGH him and ends behind him (passThrough), against the same animation without the flag: the body gap stops him
             string dodge(bool through) => "\"dodge\":{\"label\":\"t\",\"timing\":{\"cut\":0.9,\"death\":1.0,\"total\":1.4,\"contact\":-1}," + (through ? "\"passThrough\":true," : "") + "\"embeds\":false,\"weaponMoves\":false,\"gushLen\":0,\"feet\":{\"keys\":[[0,0,0],[0.3,0,0],[0.8,1.7,0],[1.4,1.7,0]],\"shake\":[]},\"exec\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]},\"victim\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]}},";
             float[] ends = new float[2];
@@ -2231,8 +2247,7 @@ static class Program {
             string dp2 = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json");
             if (System.IO.File.Exists(dp2) && System.IO.File.ReadAllText(dp2).Contains("\"dodge_shot\"")) {
               ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp2)); Fresh(); var sv = Make(1, true, "Tactical Hatchet"); var (sx, _) = Ballistics.Pos(p); var (svx, _) = Ballistics.Pos(sv); float sd = svx >= sx ? 1f : -1f;
-              var cks = ExecPose.CustomKinds(); bool ok2 = cks.Contains("dodge_shot"); while (ok2 && cks[0] != "dodge_shot") { Execution.PlayCustom(p); Fresh(); sv = Make(1, true, "Tactical Hatchet"); (sx, _) = Ballistics.Pos(p); (svx, _) = Ballistics.Pos(sv); sd = svx >= sx ? 1f : -1f; cks.RemoveAt(0); }
-              bool st = Execution.PlayCustom(p); float tdead = -1f, past = -9f;
+              bool st = Execution.PlayKind(p, "dodge_shot"); float tdead = -1f, past = -9f;
               bool fixedAt = false; float fixedDx = 0f;
               for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; if (tt > 0.9f && tt < 0.95f && Execution.FacingFixed(sv, out var fdx0, out _)) { fixedAt = true; fixedDx = fdx0 * sd; } var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
               Check(st && tdead > 1.1f && tdead < 1.3f && past > 0.5f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes round and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly");

@@ -228,6 +228,29 @@ namespace GameCore
         public static bool VictimKeepsFacing(string kind) => Has(kind) && Data(kind).VictimKeepsFacing;
         /// <summary>2026-12-02: the kill takes the victim's head off (the ragdoll tears the head, blood sprays, UnitMotionView gib 3). Data only (`headOff`).</summary>
         public static bool HeadOff(string kind) => Has(kind) && Data(kind).HeadOff;
+        // ---- 2026-12-02 (Yan: "i don't know if the current placement will follow in other shotgun models since some are longer and shorter"): an animation tuned with one gun (`gunRef`) adapts to whatever gun the executor holds ----
+        // Two things depend on the gun: where its fore-end is (the support hand) and how far its muzzle is from the grip (how close he must stand to put the barrel on a head). The grip is the weapon's pivot, so the fist is
+        // already right. Lengths come from WeaponArt.GripOf ([grip x, y, support x, y, muzzle x, y] in the gun picture's virtual px: 2 of them are 1 character px) times the long-gun boost.
+        static (float sx, float sy, float reach, bool ok) GunShape(string cat, string key)
+        {
+            var g = WeaponArt.GripOf(cat, key); if (g == null || g.Length < 6 || float.IsNaN(g[2]) || float.IsNaN(g[4])) return (0f, 0f, 0f, false); float b = WeaponArt.Boost(cat) * 0.5f;
+            return ((g[2] - g[0]) * b, (g[3] - g[1]) * b, (g[4] - g[0]) * b, true);
+        }
+        /// <summary>How far the support hand must move (character px, in the cell, y down) to sit on the fore-end of THIS gun instead of the reference gun's, given the weapon's angle and whether the unit faces left. (0, 0) with no reference or no support point.</summary>
+        public static (float x, float y) GunSupportDelta(string kind, string cat, string key, float deg, bool left)
+        {
+            if (!Has(kind) || Data(kind).GunRefKey == null) return (0f, 0f); var d = Data(kind); var a = GunShape(cat, key); var r = GunShape(d.GunRefCat, d.GunRefKey); if (!a.ok || !r.ok) return (0f, 0f);
+            float dx = a.sx - r.sx, dy = a.sy - r.sy, rad = deg * Mathf.Deg2Rad, ly = left ? dy : -dy, wx = dx * Mathf.Cos(rad) - ly * Mathf.Sin(rad), wy = dx * Mathf.Sin(rad) + ly * Mathf.Cos(rad);   // (the picture's y is down, Unity's up; a left-facing unit's gun is drawn flipped)
+            return (wx, -wy);
+        }
+        /// <summary>How far (tiles, + = toward the victim) the executor must stand differently so THIS gun's muzzle is where the reference gun's was: it eases in over 0.12 s from `reachFrom` and holds to the end.</summary>
+        public static float ReachDelta(string kind, float t, string cat, string key)
+        {
+            if (!Has(kind) || Data(kind).GunRefKey == null) return 0f; var d = Data(kind); var a = GunShape(cat, key); var r = GunShape(d.GunRefCat, d.GunRefKey); if (!a.ok || !r.ok) return 0f;
+            return (r.reach - a.reach) / 16f * Sm((t - d.ReachFrom) / 0.12f);
+        }
+        /// <summary>The key of the gun this kind was tuned with (`gunRef`), or null.</summary>
+        public static string GunRefOf(string kind) => Has(kind) ? Data(kind).GunRefKey : null;
         public static Ev[] EventsOf(string kind) => Has(kind) ? Data(kind).Events : new Ev[0];
         public static bool VictimMoves(string kind) => Has(kind) && Data(kind).VFeet.Length > 0;
         public static (float along, float side) Move(string kind, float t)

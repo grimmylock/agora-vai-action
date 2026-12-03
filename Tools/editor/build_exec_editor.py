@@ -16,9 +16,10 @@ for p in sorted(glob.glob(os.path.join(SPR, "armor_pose_*.png"))):
 # WeaponArt.LongGunBoost bigger; a gun is only a size / shape reference here: the preview holds it in the melee stances (sidearm one-handed, the rest two-handed), the game's gun poses are HeldPoseMath.Frame.
 hw = open(os.path.join(ROOT, "Assets/Scripts/GameCore/HeldWeapon.cs"), encoding="utf8").read()
 grips = hw[hw.index("Dictionary<string, float[]> Grips = new"):]
-def gripOf(key):
-    m = re.search(r'\["' + key + r'"\]\s*=\s*new\[\]\s*\{\s*([-\d.]+)f,\s*([-\d.]+)f', grips)
-    return [float(m.group(1)), float(m.group(2))]
+def gripAll(key):   # [grip x, y, support x, y, muzzle x, y] (None where the game has NaN: a sidearm has no support point)
+    m = re.search(r'\["' + key + r'"\]\s*=\s*new\[\]\s*\{([^}]*)\}', grips)
+    return [None if "NaN" in v else float(v.strip().rstrip("f")) for v in m.group(1).split(",")]
+def gripOf(key): return gripAll(key)[:2]
 WEAPONS = {
     "HuntingKnife": {"style": "knife", "grip": [5.5, 4.5], "label": "Hunting Knife (melee: knife)"},
     "TacticalHatchet": {"style": "chop", "grip": [10, 7], "label": "Tactical Hatchet (melee: axe)"},
@@ -26,11 +27,17 @@ WEAPONS = {
     "Halden45Service": {"style": "chop", "label": "Halden 45 Service (sidearm)"},
     "CorvanWasp9": {"style": "heavy", "boost": 1.17, "label": "Corvan Wasp 9 (smg)"},
     "Kaban12": {"style": "heavy", "boost": 1.17, "label": "Kaban 12 (shotgun)"},
+    "Obrez66": {"style": "heavy", "boost": 1.17, "label": "Obrez 66 (shotgun, short)"},
+    "Tambour12": {"style": "heavy", "boost": 1.17, "label": "Tambour 12 (shotgun)"},
+    "BayouPump": {"style": "heavy", "boost": 1.17, "label": "Bayou Pump (shotgun, long)"},
     "CorvanBattleRifle": {"style": "heavy", "boost": 1.17, "label": "Corvan Battle Rifle (assault)"},
     "SV2Strela": {"style": "heavy", "boost": 1.17, "label": "SV2 Strela (sniper)"},
     "CorvanLMG": {"style": "heavy", "boost": 1.17, "label": "Corvan LMG (heavy)"},
 }
+CATS = {"Halden45Service": "sidearm", "CorvanWasp9": "smg", "Kaban12": "shotgun", "Obrez66": "shotgun", "Tambour12": "shotgun", "BayouPump": "shotgun", "CorvanBattleRifle": "assault", "SV2Strela": "sniper", "CorvanLMG": "heavy"}
 for k, v in WEAPONS.items():
+    v["cat"] = CATS.get(k, "melee")
+    if k in CATS: v["g"] = gripAll(k)
     if "grip" not in v: v["grip"] = gripOf(k)
     sprites["weapons"][k] = dict(v, img=b64(os.path.join(SPR, "Weapons", f"weapon_{k}.png")))
 idx = open(os.path.join(ROOT, "Assets/Scripts/GameData/SpriteAtlasIndex.cs"), encoding="utf8").read()

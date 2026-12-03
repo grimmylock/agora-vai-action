@@ -204,6 +204,7 @@ namespace GameCore
                 e.HomeX = px; e.HomeY = py; e.Ux = d > 0.001f ? dx / d : 1f; e.Uy = d > 0.001f ? dy / d : 0f; e.HasHome = true;
             }
             var (along, side) = ExecPose.Move(e.Kind, t);
+            if (p.EquippedWeapon != null && !CombatRules.IsMelee(p.EquippedWeapon)) { var (gc, gk) = WeaponArt.Identify(p.EquippedWeapon.Db); along += ExecPose.ReachDelta(e.Kind, t, gc, gk); }   // a longer or shorter gun: stand so its muzzle is where the authored gun's was
             float vx = -e.Uy, vy = e.Ux;                                                                   // to the right of the line toward him (tile space, y down)
             float tx = e.HomeX + e.Ux * along + vx * side, ty = e.HomeY + e.Uy * along + vy * side, mx = tx - px, my = ty - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
