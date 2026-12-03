@@ -176,12 +176,13 @@ namespace GameCore
 
         /// <summary>The living unit standing on a tile (player or enemy), ignoring `except`.
         /// Corpses don't block.</summary>
+        public static ICombatant Through;   // 2026-12-02: the body an execution's dodge may walk through (Rt.MoveBy sets it for the one step)
         public static ICombatant UnitAt(int x, int y, ICombatant except = null)
         {
             var p = Player.Current;
-            if (p != null && p != except && p.IsAlive() && p.X == x && p.Y == y) return p;
+            if (p != null && p != except && p != Through && p.IsAlive() && p.X == x && p.Y == y) return p;
             foreach (var e in EncounterState.Enemies)
-                if (e != except && e.IsAlive() && e.X == x && e.Y == y) return e;
+                if (e != except && e != Through && e.IsAlive() && e.X == x && e.Y == y) return e;
             return null;
         }
 

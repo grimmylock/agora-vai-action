@@ -60,7 +60,7 @@
   <label><input type="checkbox" id="showside" checked> side panel</label>
   <span style="width:8px"></span>
   <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
-  <button id="save" title="Ctrl+S">Save executions.json</button><button id="load">Load JSON</button><button id="copy">Copy JSON</button><button id="revert" title="Throw away this execution's edits">Revert this one</button>
+  <button id="save" title="Ctrl+S">Save executions.json</button><button id="load">Load JSON</button><button id="copy">Copy JSON</button><button id="revert" title="Throw away this execution's edits">Revert this one</button><button id="simp" title="Thin out recorded keys without changing the look (nothing moves more than 0.6 px, 2 degrees, 0.03 tiles)">Simplify keys</button>
   <span id="dirty" class="note"></span>
 </header>
 <div id="cutter" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;align-items:center;justify-content:center"><div class="panel" style="width:auto;max-width:96vw;max-height:96vh;overflow:auto;margin:0">
@@ -176,14 +176,15 @@ function bloodSpawns(def) {
 const state = { kindName: 'slash' };
 
 // ---------- the scene ----------
-// where everything is at t: the executor's feet (tiles), the victim's own body path (frozen at his death, as Execution.Tick stops moving him), and what the hands anchor to
+// where everything is at t: the executor's feet and the victim's own body path (tiles; both frozen at the death time), and what the hands anchor to
 function geo(d, t) {
-  const [al, sd] = E.move(d, t), [va, vs] = E.moveV(d, Math.min(t, d.timing.death));
-  return { al, sd, va, vs, relX: 13.6 - al * 16 + va * 16, relY: (vs - sd) * 16, exx: EX0 + al * 16, eyy: BASEY + sd * 16, vxx: VX + va * 16, vyy: BASEY + vs * 16 };
+  const tf = Math.min(t, d.timing.death), [al, sd] = E.move(d, tf), [va, vs] = E.moveV(d, tf);   // Execution.Tick stops walking both of them (Choreograph, Slip) when he dies: feet keys after the death time are not played
+  const exx = EX0 + al * 16, vxx = VX + va * 16, behind = exx > vxx;   // the executor went past the victim: both turn round (the game aims each at the other: Execution.Lunge, TacticalGridView.AimPoint), poses are authored facing right
+  return { al, sd, va, vs, relX: Math.abs(vxx - exx), relY: (vs - sd) * 16, exx, eyy: BASEY + sd * 16, vxx, vyy: BASEY + vs * 16, leftE: behind, leftV: !behind };
 }
 function frameOf(def, victim, t, g) {
   const b = E.sample(def, victim, t, g.relX, g.relY), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
-  return E.heldFrame(b, victim, style);
+  return E.heldFrame(b, victim ? g.leftV : g.leftE, style);
 }
 function render() {
   const def = DATA.kinds[st.kind], T = def.timing, t = st.t; state.kindName = st.kind;
@@ -267,7 +268,7 @@ const syncAll = () => syncs.forEach(f => f());
 function scene(d, t) {
   const gm = geo(d, t), be = E.sample(d, false, t, gm.relX, gm.relY), bv = E.sample(d, true, t, gm.relX, gm.relY);
   return { gm, al: gm.al, sd: gm.sd, relX: gm.relX, relY: gm.relY, be, bv, alive: t < d.timing.death, exx: gm.exx, eyy: gm.eyy, vxx: gm.vxx, vyy: gm.vyy,
-    fe: E.heldFrame(be, false, styleOf(d.weapons.exec)), fv: E.heldFrame(bv, true, styleOf(d.weapons.victim)) };
+    fe: E.heldFrame(be, gm.leftE, styleOf(d.weapons.exec)), fv: E.heldFrame(bv, gm.leftV, styleOf(d.weapons.victim)) };
 }
 const rotPt = (lean, dx, dy) => { const a = -lean * DEG, c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; };
 const cell2scr = (o, lean, x, y) => { const [rx, ry] = rotPt(lean, x - 8, y - 8); return [o[0] + (8 + rx) * S, o[1] + (8 + ry) * S]; };
@@ -289,7 +290,7 @@ function ensureHandKey(d, victim, t, sc) {
   const other = victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null);
   let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
   if (i < 0) {   // the hands are still procedural here: start from where they are drawn, and ease in over a moment before
-    const f = victim ? sc.fv : sc.fe, mx = x => victim ? 16 - x : x;
+    const f = victim ? sc.fv : sc.fe, mx = x => f.Left ? 16 - x : x;
     const pos = { f: [r2(mx(f.GripX)), r2(f.GripY)], s: [r2(mx(f.SupX)), r2(f.SupY)] };
     const pre = t > 0.02 ? { t: r3(Math.max(0, t - 0.12)), k: 0, anchor: 'own', f: pos.f.slice(), s: pos.s.slice(), sup: true } : null;
     k = { t: r3(t), k: 1, anchor: 'own', f: pos.f, s: pos.s, sup: true }; if (pre) hk.push(pre);
@@ -318,7 +319,7 @@ function handles() {
   const units = [{ id: 'e', victim: false, o: [sc.exx * S, sc.eyy * S], f: sc.fe, wk: d.weapons.exec, name: 'executor' }];
   if (sc.alive) units.push({ id: 'v', victim: true, o: [sc.vxx * S, sc.vyy * S], f: sc.fv, wk: d.weapons.victim, name: 'victim' });
   for (const u of units) {
-    const f = u.f, L = f.Lean, side = u.victim ? -1 : 1, tr = u.victim ? d.victim : d.exec, tn = u.victim ? 'vhand' : 'ehand', pn = u.victim ? 'vpose' : 'epose';
+    const f = u.f, L = f.Lean, side = f.Left ? -1 : 1, tr = u.victim ? d.victim : d.exec, tn = u.victim ? 'vhand' : 'ehand', pn = u.victim ? 'vpose' : 'epose';
     const LAYER = { fist: 'hands', sup: 'hands', ctlf: 'hands', ctls: 'hands', rot: 'weapon', wpn: 'weapon', lean: 'body', feet: 'body', vbody: 'body' };
     const mk = (type, x, y, color, label, shape, extra) => { const ly = LAYER[type]; if (LAY[u.id][ly] === false || LOCK[u.id][ly]) return; hs.push(Object.assign({ type, u, x: x, y: y, color, label, shape, d, t, sc, tn, pn }, extra || {})); };
     const hp = cell2scr(u.o, L, f.GripX, f.GripY); mk('fist', hp[0], hp[1], u.victim ? '#ffd000' : '#00e5e5', u.name + "'s fist (hand key)", 'dot', { r: 5 });
@@ -338,7 +339,7 @@ function handles() {
     });
     const hk = tr.hands || []; let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
     if (i >= 0 && i + 1 < hk.length && hk[i + 1].c) {
-      const b = hk[i + 1], other = u.victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null), bs = E.anchorBase(b.anchor, sc.relX, sc.relY, other), mx = x => u.victim ? 16 - x : x;
+      const b = hk[i + 1], other = u.victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null), bs = E.anchorBase(b.anchor, sc.relX, sc.relY, other), mx = x => f.Left ? 16 - x : x;
       const cf = cell2scr(u.o, L, mx(bs[0] + b.c[0]), bs[1] + b.c[1]), cs = cell2scr(u.o, L, mx(bs[2] + b.cs[0]), bs[3] + b.cs[1]);
       mk('ctlf', cf[0], cf[1], u.victim ? '#ffd000' : '#00e5e5', "curve of the " + u.name + "'s fist (arc)", 'ring', { r: 4, key: b, arr: 'c' });
       mk('ctls', cs[0], cs[1], u.victim ? '#ff8000' : '#00ff80', "curve of the " + u.name + "'s support hand (arc)", 'ring', { r: 3.5, key: b, arr: 'cs' });
@@ -372,13 +373,13 @@ function describe(h) { return `<b>${h.label}</b> - drag. ` + (h.key ? 'Edits the
 
 // begin() makes/finds the key (inside the gesture's undo snapshot), drag() turns the pointer into numbers
 function makeGesture(h, p0) {
-  const { u, d, t, sc } = h, L = u.f.Lean, side = u.victim ? -1 : 1; let key, a0, arr, off0, lean0, ang0, piv;
+  const { u, d, t, sc } = h, L = u.f.Lean, side = u.f.Left ? -1 : 1; let key, a0, arr, off0, lean0, ang0, piv;
   const fine = ev => ev && ev.shiftKey;
   const base = { h, p0, moved: false };
   if (h.type === 'fist' || h.type === 'sup' || h.type === 'ctlf' || h.type === 'ctls') return Object.assign(base, {
     begin() { key = h.key || ensureHandKey(d, u.victim, t, sc); arr = h.arr || (h.type === 'fist' ? 'f' : 's'); if (h.type === 'sup' && !key.sup) key.sup = true; a0 = key[arr].slice(); },
     drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10;
-      key[arr] = [Math.round((a0[0] + (u.victim ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q]; } });
+      key[arr] = [Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q]; } });
   if (h.type === 'rot') return Object.assign(base, {
     begin() { key = ensurePoseKey(d, u.victim, t, sc); off0 = key.off; },
     drag(p, ev) { const m = scr2cell(u.o, L, p[0], p[1]), f = u.f, deg = Math.atan2(-(m[1] - f.GunY), m[0] - f.GunX) * RAD, sh = E.shakeSum((u.victim ? d.victim : d.exec).shake, 'off', t);
@@ -388,13 +389,13 @@ function makeGesture(h, p0) {
     drag(p, ev) { const ang = Math.atan2(-(p[0] - piv[0]), -(p[1] - piv[1])) * RAD; key.lean = r1(lean0 + shortest(ang - ang0) * side); } });
   if (h.type === 'lmove') return Object.assign(base, {
     begin() { key = ensurePoseKey(d, u.victim, t, sc); key.limbs = key.limbs || {}; a0 = (key.limbs[h.limb.id] || [0, 0, 0]).slice(); },
-    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.limbs[h.limb.id] = [Math.round((a0[0] + (u.victim ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q, a0[2]]; } });
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.limbs[h.limb.id] = [Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q, a0[2]]; } });
   if (h.type === 'lrot') return Object.assign(base, {
     begin() { key = ensurePoseKey(d, u.victim, t, sc); key.limbs = key.limbs || {}; a0 = (key.limbs[h.limb.id] || [0, 0, 0]).slice(); ang0 = Math.atan2(-(p0[0] - h.jp[0]), -(p0[1] - h.jp[1])) * RAD; },
     drag(p, ev) { const ang = Math.atan2(-(p[0] - h.jp[0]), -(p[1] - h.jp[1])) * RAD; key.limbs[h.limb.id] = [a0[0], a0[1], fine(ev) ? r1(a0[2] + shortest(ang - ang0) * side) : Math.round(a0[2] + shortest(ang - ang0) * side)]; } });
   if (h.type === 'wpn') return Object.assign(base, {
     begin() { key = ensurePoseKey(d, u.victim, t, sc); a0 = [key.wx || 0, key.wy || 0]; },
-    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.wx = Math.round((a0[0] + (u.victim ? -1 : 1) * (c1[0] - c0[0])) * q) / q; key.wy = Math.round((a0[1] + c1[1] - c0[1]) * q) / q; if (!key.wx) delete key.wx; if (!key.wy) delete key.wy; } });
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.wx = Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q; key.wy = Math.round((a0[1] + c1[1] - c0[1]) * q) / q; if (!key.wx) delete key.wx; if (!key.wy) delete key.wy; } });
   if (h.type === 'vbody') return Object.assign(base, {
     begin() { key = ensureVFeetKey(d, t); a0 = [key[1], key[2]]; },
     drag(p, ev) { const q = fine(ev) ? 100 : 50, cl = v => Math.max(-1.2, Math.min(1.2, v)); key[1] = cl(Math.round((a0[0] + (p[0] - p0[0]) / (S * 16)) * q) / q); key[2] = cl(Math.round((a0[1] + (p[1] - p0[1]) / (S * 16)) * q) / q); } });
@@ -479,6 +480,7 @@ function buildMeta() {
   row('total (s)', numIn(() => d().timing.total, v => { d().timing.total = v; }));
   row('blood gush (s)', numIn(() => d().gushLen, v => { d().gushLen = Math.max(0, v); }));
   row('weapon stays in him', boolIn(() => d().embeds, v => { d().embeds = v; }));
+  row('executor may walk through him', boolIn(() => d().passThrough, v => { if (v) d().passThrough = true; else delete d().passThrough; }));
   row('weapon moves with executor', boolIn(() => d().weaponMoves, v => { d().weaponMoves = v; }));
 }
 function buildPanels() { syncs.length = 0; buildMeta(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
@@ -562,6 +564,7 @@ $('save').onclick = saveFile;
 $('load').onclick = () => { const i = h('input', { type: 'file', accept: '.json,application/json' }); i.onchange = async () => { try { loadText(await i.files[0].text()); status('Loaded ' + i.files[0].name); } catch (e) { status('Could not load: ' + e.message); } }; i.click(); };
 $('copy').onclick = async () => { const text = serialize(DATA); try { await navigator.clipboard.writeText(text); status('Copied the JSON to the clipboard.'); } catch (e) { download(text); status('Clipboard blocked: downloaded instead.'); } };
 $('revert').onclick = () => { if (!ORIGDATA.kinds[st.kind]) return; edit(() => { DATA.kinds[st.kind] = JSON.parse(JSON.stringify(ORIGDATA.kinds[st.kind])); sel = null; }, true); status('This execution is back to the version this page was built with.'); };
+$('simp').onclick = () => { let rep0; edit(() => { rep0 = ExecEval.simplify(curDef()); sel = null; }, true); status('Simplified: ' + Object.entries(rep0).map(([k, v]) => k + ' ' + v[0] + ' to ' + v[1]).join(', ') + '.'); };
 $('undo').onclick = undo; $('redo').onclick = redo;
 document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const tn = b.dataset.add, d = curDef(), sc = scene(d, st.t); pushUndo(); const k = ensureFor(tn, d, st.t, sc); sel = { track: tn, i: TRACKS[tn](d).indexOf(k) }; afterEdit(true); status('key at ' + r3(st.t) + ' s (a copy of what is playing there)'); });
 window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });

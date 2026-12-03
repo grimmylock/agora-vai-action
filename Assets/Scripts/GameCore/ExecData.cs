@@ -26,7 +26,7 @@ namespace GameCore
         public class ETrack { public LimbSet Limbs; public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
-            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves;
+            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough;
             public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
         }
 
@@ -54,7 +54,7 @@ namespace GameCore
             {
                 var o = (Dictionary<string, object>)kv.Value; var d = new Def { Label = S(o, "label") };
                 var tm = (Dictionary<string, object>)o["timing"]; d.Timing = (F(tm, "cut"), F(tm, "death"), F(tm, "total")); d.Contact = tm.ContainsKey("contact") ? F(tm, "contact") : -1f;
-                d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
+                d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.PassThrough = B(o, "passThrough"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
                 var feet = (Dictionary<string, object>)o["feet"]; d.Feet = Rows((List<object>)feet["keys"]); d.FeetShakes = Shakes(feet);
                 if (o.ContainsKey("vfeet")) { var vf = (Dictionary<string, object>)o["vfeet"]; d.VFeet = Rows((List<object>)vf["keys"]); d.VFeetShakes = Shakes(vf); }   // the victim's own body path (optional)
                 d.Exec = ReadTrack((Dictionary<string, object>)o["exec"]); d.Victim = ReadTrack((Dictionary<string, object>)o["victim"]);

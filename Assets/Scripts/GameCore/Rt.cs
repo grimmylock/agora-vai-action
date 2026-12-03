@@ -200,17 +200,17 @@ namespace GameCore
 
         /// <summary>Move a unit by (dx, dy) tiles, sliding along walls. Crossing into the next tile is a real step for the
         /// rules (Player.Move: doors, anomalies, exits), so the tile underneath always matches where the body is.</summary>
-        public static void MoveBy(Player p, float dx, float dy)
+        public static void MoveBy(Player p, float dx, float dy, ICombatant through = null)   // through (an execution's dodge that goes THROUGH the victim): walls and every other body still stop him, that one does not
         {
             var (ox, oy) = Offset(p);
             float x = p.X + 0.5f + ox, y = p.Y + 0.5f + oy;
-            if (dx != 0f && Clear(p, x + dx, y) && !Crowds(p, x, y, x + dx, y)) x += dx; else if (dx != 0f) LabLocks.Nag(Mathf.FloorToInt(x + dx + (dx > 0f ? Radius : -Radius)), Mathf.FloorToInt(y));   // Boss 2: bumping a locked door says why
-            if (dy != 0f && Clear(p, x, y + dy) && !Crowds(p, x, y, x, y + dy)) y += dy; else if (dy != 0f) LabLocks.Nag(Mathf.FloorToInt(x), Mathf.FloorToInt(y + dy + (dy > 0f ? Radius : -Radius)));
+            if (dx != 0f && Clear(p, x + dx, y) && !Crowds(p, x, y, x + dx, y, through)) x += dx; else if (dx != 0f) LabLocks.Nag(Mathf.FloorToInt(x + dx + (dx > 0f ? Radius : -Radius)), Mathf.FloorToInt(y));   // Boss 2: bumping a locked door says why
+            if (dy != 0f && Clear(p, x, y + dy) && !Crowds(p, x, y, x, y + dy, through)) y += dy; else if (dy != 0f) LabLocks.Nag(Mathf.FloorToInt(x), Mathf.FloorToInt(y + dy + (dy > 0f ? Radius : -Radius)));
             int tx = Mathf.FloorToInt(x), ty = Mathf.FloorToInt(y);
             if (tx != p.X || ty != p.Y)
             {
                 int bx = p.X, by = p.Y;
-                PlayerController.StepFree(p, tx - p.X, ty - p.Y);
+                TerrainMap.Through = through; PlayerController.StepFree(p, tx - p.X, ty - p.Y); TerrainMap.Through = null;
                 if (p.X == bx && p.Y == by) return;                       // refused: someone stands there
                 if (p.X != tx || p.Y != ty) { SetOffset(p, 0f, 0f); return; }   // thrown elsewhere (an anomaly) or a new map (an exit)
             }
@@ -225,10 +225,11 @@ namespace GameCore
         static IEnumerable<ICombatant> Bodies(Player p) =>
             EncounterState.Enemies.Cast<ICombatant>().Concat(Player.All).Where(u => u != p && u.IsAlive() && !Body.Down(u));
         /// <summary>Would moving from (x0, y0) to (x1, y1) take p closer to a body already inside the gap?</summary>
-        static bool Crowds(Player p, float x0, float y0, float x1, float y1)
+        static bool Crowds(Player p, float x0, float y0, float x1, float y1, ICombatant through = null)
         {
             foreach (var u in Bodies(p))
             {
+                if (u == through) continue;
                 var (ux, uy) = Ballistics.Pos(u);
                 float d1 = (x1 - ux) * (x1 - ux) + (y1 - uy) * (y1 - uy);
                 if (d1 < BodyGap * BodyGap && d1 < (x0 - ux) * (x0 - ux) + (y0 - uy) * (y0 - uy)) return true;
@@ -241,6 +242,7 @@ namespace GameCore
             var (px, py) = Ballistics.Pos(p);
             foreach (var u in Bodies(p))
             {
+                if (Execution.PassesThrough(p, u)) continue;                            // his dodge goes through the victim: do not push him back out
                 var (ux, uy) = Ballistics.Pos(u);
                 float dx = px - ux, dy = py - uy, d = Mathf.Sqrt(dx * dx + dy * dy);
                 if (d >= BodyGap) continue;

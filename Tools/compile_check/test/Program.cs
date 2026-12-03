@@ -2186,6 +2186,25 @@ static class Program {
             Fresh(); var cv = Make(1, true, "Tactical Hatchet"); bool started = Execution.PlayCustom(p); bool act = Execution.Active(p) && Execution.KindOf(p) == "my_anim";
             for (float tt = 0f; tt < ExecPose.Timing("my_anim").Total + 0.6f; tt += 1f / 60f) Step(1f / 60f);
             Check(started && act && !cv.IsAlive() && !Execution.Active(p), "Custom kinds: PlayCustom (dev key F3) plays it on the nearest human to the end and he is dead after it");
+          { // a dodge that goes THROUGH him and ends behind him (passThrough), against the same animation without the flag: the body gap stops him
+            string dodge(bool through) => "\"dodge\":{\"label\":\"t\",\"timing\":{\"cut\":0.9,\"death\":1.0,\"total\":1.4,\"contact\":-1}," + (through ? "\"passThrough\":true," : "") + "\"embeds\":false,\"weaponMoves\":false,\"gushLen\":0,\"feet\":{\"keys\":[[0,0,0],[0.3,0,0],[0.8,1.7,0],[1.4,1.7,0]],\"shake\":[]},\"exec\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]},\"victim\":{\"pose\":[{\"t\":0,\"off\":-5,\"hx\":0,\"hy\":-2,\"lean\":0,\"body\":null,\"hide\":false}],\"hands\":[],\"shake\":[]}},";
+            float[] ends = new float[2];
+            for (int run = 0; run < 2; run++) {
+              ExecPose.UnloadData(); ExecPose.LoadData(FirstReplace(j0, "\"kinds\": {", "\"kinds\": {" + dodge(run == 1)));
+              Fresh(); var dv = Make(1, true, "Tactical Hatchet"); var (dsx, _) = Ballistics.Pos(p); var (dvx, _) = Ballistics.Pos(dv); float dir = dvx >= dsx ? 1f : -1f; Execution.PlayCustom(p);
+              for (float tt = 0f; tt < 1.35f; tt += 1f / 60f) Step(1f / 60f);
+              var (qx, _) = Ballistics.Pos(p); var (vx2, _) = Ballistics.Pos(dv); ends[run] = (qx - vx2) * dir;      // > 0: he is on the far side of the victim now
+            }
+            Check(ends[0] < 0.05f && ends[1] > 0.3f, $"Pass-through dodge: without the flag the body gap stops the executor on his side ({ends[0]:0.00} tiles past him), with it he ends behind him ({ends[1]:0.00})"); }
+          { // the committed animation made in the editor (dodge the swipe, dodge the stab, shot from behind): it plays to the end, he ends behind the victim and the victim dies at its death time
+            string dp2 = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json");
+            if (System.IO.File.Exists(dp2) && System.IO.File.ReadAllText(dp2).Contains("\"dodge_shot\"")) {
+              ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp2)); Fresh(); var sv = Make(1, true, "Tactical Hatchet"); var (sx, _) = Ballistics.Pos(p); var (svx, _) = Ballistics.Pos(sv); float sd = svx >= sx ? 1f : -1f;
+              var cks = ExecPose.CustomKinds(); bool ok2 = cks.Contains("dodge_shot"); while (ok2 && cks[0] != "dodge_shot") { Execution.PlayCustom(p); Fresh(); sv = Make(1, true, "Tactical Hatchet"); (sx, _) = Ballistics.Pos(p); (svx, _) = Ballistics.Pos(sv); sd = svx >= sx ? 1f : -1f; cks.RemoveAt(0); }
+              bool st = Execution.PlayCustom(p); float tdead = -1f, past = -9f;
+              for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
+              Check(st && tdead > 0.95f && tdead < 1.15f && past > 0.3f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes through and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly"); }
+          }
             ExecPose.UnloadData(); ExecPose.LoadData(j2); }
           Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var vm = Make(1, true, "Tactical Hatchet"); var (sx0, sy0) = Ballistics.Pos(p); var (vx0, vy0) = Ballistics.Pos(vm); float dirX = vx0 >= sx0 ? 1f : -1f;
           Execution.OnPerfectParry(p, vm); float atX = 0f, atY = 0f; bool slid = false;
@@ -2197,6 +2216,8 @@ static class Program {
       }
       { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
         Check(fr.Body == "lunge_h_r" && fl.Body == "lunge_h_l", $"MeleeFrame takes the scripted pose and the body key with the side ({fr.Body}, {fl.Body})"); }
+      { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt2); var gg = WeaponArt.GripOf("sidearm", "Halden45Service"); var gf = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service", script: bt2); var gm = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service");
+        Check(gf.Body == "lunge_h_r" && Math.Abs(gf.GunDeg - 90f + (25f + bt2.Off)) < 0.01f && gm.Body != "lunge_h_r", $"A scripted execution poses a gun-holder too: the sidearm takes the script's body ({gf.Body}) and turn, without a script it keeps its own pose code"); }
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out
       var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);
       Check(!Execution.IsOpen(v3) && Execution.Target(p) == null, "Execution: the stagger window runs out");

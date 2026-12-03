@@ -486,7 +486,7 @@ namespace GameCore
             float r, string style, int trips, float[] mag = null, float swingHold = -1f, float throwHold = -1f, float sinceThrow = 99f,
             string key = null, int move = 0, float from = -1f, float sinceGuard = 99f, float sinceBroken = 99f, float open = 0f, ExecPose.Beat? script = null)
         {
-            if (cat == "melee") return MeleeFrame(angle, sinceSwing, swingHold, throwHold, sinceThrow, key, move, from, sinceGuard, sinceBroken, open, script);   // RT 7c, 7e, Melee 2
+            if (cat == "melee" || script.HasValue) return MeleeFrame(angle, sinceSwing, swingHold, throwHold, sinceThrow, key, move, from, sinceGuard, sinceBroken, open, script);   // RT 7c, 7e, Melee 2
             float bs = WeaponArt.Boost(cat);                                  // 2026-11-18: a bigger long gun: every point on it is bs times farther from the grip
             if (bs != 1f)
             {
@@ -1428,7 +1428,7 @@ namespace GameCore
                 var col = mc != null && mc.Red ? new Color(1f, 0.25f, 0.18f) : new Color(1f, 0.97f, 0.88f);
                 col.a = 0.55f * (1f - i / (float)_smear.Length); _smear[i].color = col;   // ponytail: tinted, not a white silhouette (needs a shader)
             }
-            Lean = f.Lean; BodyPose = cat == "melee" ? f.Body : null;
+            Lean = f.Lean; BodyPose = cat == "melee" || scriptBeat.HasValue ? f.Body : null;   // (2026-12-02: a scripted execution poses a gun-holder too)
 
             var (body, mag) = WeaponArt.Mag(cat, key);
             _gun.sprite = mag != null && body != null ? body : sprite;

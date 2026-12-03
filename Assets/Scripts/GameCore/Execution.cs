@@ -35,7 +35,7 @@ namespace GameCore
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
-            public float VUx; public bool Slipped;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
+            public float VUx; public bool Slipped, Arrived;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
             public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
@@ -164,6 +164,8 @@ namespace GameCore
 
         /// <summary>Locked and untouchable from the start until Grace after the animation ends.</summary>
         public static bool Active(Player p) => p != null && Doing.TryGetValue(p, out var e) && Time.time < e.Start + TotalOf(e.Kind) + Grace;
+        /// <summary>This player's execution lets him walk through `u` (the victim of a kind with passThrough): Rt.Separate leaves them overlapped.</summary>
+        public static bool PassesThrough(Player p, ICombatant u) => p != null && Doing.TryGetValue(p, out var e) && e.Victim == u && ExecPose.PassThrough(e.Kind) && Time.time < e.Start + TotalOf(e.Kind) + Grace;
         /// <summary>The kind this player is playing now (for the views and the tests), or null.</summary>
         public static string KindOf(Player p) => Active(p) ? Doing[p].Kind : null;
 
@@ -189,7 +191,7 @@ namespace GameCore
         /// made up the next frame; a step is never more than 0.4 tiles.</summary>
         static void Choreograph(Player p, Exec e, float t)
         {
-            if (!ExecPose.Known(e.Kind) || t < LungeSeconds) return;                                       // (after the slide in)
+            if (!ExecPose.Known(e.Kind) || t < LungeSeconds || (e.Lunges && !e.Arrived)) return;          // (after the slide in)
             var (px, py) = Ballistics.Pos(p);
             if (!e.HasHome)
             {
@@ -200,7 +202,7 @@ namespace GameCore
             float vx = -e.Uy, vy = e.Ux;                                                                   // to the right of the line toward him (tile space, y down)
             float tx = e.HomeX + e.Ux * along + vx * side, ty = e.HomeY + e.Uy * along + vy * side, mx = tx - px, my = ty - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
-            if (m > 0.001f) Rt.MoveBy(p, mx, my);
+            if (m > 0.001f) Rt.MoveBy(p, mx, my, ExecPose.PassThrough(e.Kind) ? e.Victim : null);
         }
 
         /// <summary>2026-12-02 (Yan: "make both bodies movable"): the victim's body path from the data (ExecPose.VictimMove, tiles along his row away from the executor and to the right of that): Rt.SetSlide carries him - hitbox and every view follow like a
@@ -230,12 +232,13 @@ namespace GameCore
         static void Lunge(Player p, Exec e, float t)
         {
             var (hx, hy) = Ballistics.Pos(e.Victim); Rt.Of(p).AimAt = (hx, hy);
-            if (!e.Lunges) return;
+            if (!e.Lunges || e.Arrived) return;                   // 2026-12-02: only the slide in: once he stands on his spot Choreograph walks him (before this Lunge pulled him back to the spot every frame, so no path could take him more than 0.4 tiles from it)
             // An L, not a straight line: sideways first, then along (a straight path to a spot beside a victim who is above or below cuts through his 0.8-tile body gap and Rt.Crowds refuses the step)
             float f = Mathf.Clamp01(t / LungeSeconds), fx = Mathf.Clamp01(f * 2f), fy = Mathf.Clamp01(f * 2f - 1f); fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
             var (px, py) = Ballistics.Pos(p); float mx = e.StartX + (e.TargetX - e.StartX) * fx - px, my = e.StartY + (e.TargetY - e.StartY) * fy - py, m = Mathf.Sqrt(mx * mx + my * my);
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
             if (m > 0.001f) Rt.MoveBy(p, mx, my);
+            if (t >= LungeSeconds && (m < 0.03f || t >= LungeSeconds + 0.3f)) e.Arrived = true;   // (or he could not get there: do not fight the walk)
         }
 
         /// <summary>For the views: the other party of an execution this unit is in (the victim for the executor, the executor for the victim), so both FACE each other - the crosshair and the nearest player are not who they face.</summary>

@@ -103,9 +103,50 @@
     return f;
   }
 
+
+  // 2026-12-02: thin out a recorded animation. Drag-recording makes a key per frame; this removes, one at a time, the key whose removal changes the animation least, while nothing moves more than the tolerance
+  // (degrees, px, tiles; blend). Keys that start a new body pose / hide, arcs, and the first and last key stay. Returns what it did.
+  function simplify(def, o) {
+    o = Object.assign({ deg: 2, px: 0.6, tile: 0.03, blend: 0.06, keep: [] }, o || {}); const kept = k => o.keep.some(t => Math.abs(k - t) < 0.012); const T = def.timing.total + 0.2, grid = []; for (let t = 0; t <= T; t += 1 / 60) grid.push(t);
+    const report = {};
+    const run = (name, arr, tOfK, sigAt, thr, protect) => {
+      const before = arr.length;
+      const sig = () => grid.map(sigAt);
+      let base = sig();
+      const worst = () => { const cur = sig(); let m = 0; for (let g = 0; g < cur.length; g++) for (let j = 0; j < cur[g].length; j++) m = Math.max(m, Math.abs(cur[g][j] - base[g][j]) / thr[j]); return m; };
+      for (;;) {
+        let best = -1, bestErr = 1e9;
+        for (let i = 1; i < arr.length - 1; i++) { if (protect(arr, i) || kept(tOfK(arr[i]))) continue; const k = arr.splice(i, 1)[0]; const e = worst(); arr.splice(i, 0, k); if (e < bestErr) { bestErr = e; best = i; } }
+        if (best < 0 || bestErr >= 1) break; arr.splice(best, 1);
+      }
+      report[name] = [before, arr.length];
+    };
+    for (const victim of [false, true]) {
+      const tr = victim ? def.victim : def.exec, nm = victim ? 'victim' : 'exec', ls = tr.limbs || [];
+      const poseSig = t => { const b = sample(def, victim, t, 13.6, 0); const v = [b.Off, b.Hx, b.Hy, b.Lean, b.Wx, b.Wy]; (b.Lm || []).forEach(m => v.push(m[0], m[1], m[2])); return v; };
+      const poseThr = [o.deg, o.px, o.px, o.deg, o.px, o.px]; ls.forEach(() => poseThr.push(o.px, o.px, o.deg));
+      run(nm + ' pose', tr.pose, k => k.t, poseSig, poseThr, (a, i) => (a[i].body || null) !== (a[i - 1].body || null) || !!a[i].hide !== !!a[i - 1].hide || (a[i + 1] && ((a[i + 1].body || null) !== (a[i].body || null) || !!a[i + 1].hide !== !!a[i].hide)));
+      if ((tr.hands || []).length > 2) run(nm + ' hands', tr.hands, k => k.t, t => { const b = sample(def, victim, t, 13.6, 0); return [b.AbsK, b.FistX, b.FistY, b.SupX, b.SupY]; }, [o.blend, o.px, o.px, o.px, o.px], (a, i) => !!a[i].c || !!a[i + 1].c);
+    }
+    run('executor feet', def.feet.keys, k => k[0], t => move(def, t), [o.tile, o.tile], () => false);
+    if (def.vfeet && def.vfeet.keys.length > 2) run('victim body path', def.vfeet.keys, k => k[0], t => moveV(def, t), [o.tile, o.tile], () => false);
+    return report;
+  }
+
+
+  // 2026-12-02: poses are authored facing right, and a unit that ends up on the other side of the other one turns round (the game aims each at the other). Keys written while he was still drawn facing right (the editor
+  // used to keep him so) look wrong once he turns: this converts the keys from t0 on into the mirrored frame, so the picture stays what it was: weapon turn off -> -50 - off (the weapon's screen angle mirrored), the
+  // hand shift, the weapon shift and the lean change sign, limbs' dx and turn change sign, and "own" hand keys take x -> 16 - x. Hand keys anchored to the other unit are left alone (returns how many).
+  function mirrorFrom(def, victim, t0) {
+    const tr = victim ? def.victim : def.exec; let skipped = 0;
+    for (const k of tr.pose) if (k.t >= t0) { k.off = Math.round((-50 - k.off) * 100) / 100; k.hx = -k.hx || 0; k.lean = -k.lean || 0; if (k.wx) k.wx = -k.wx; if (k.limbs) for (const id of Object.keys(k.limbs)) { const m = k.limbs[id]; k.limbs[id] = [-m[0] || 0, m[1], -m[2] || 0]; } }
+    for (const k of (tr.hands || [])) if (k.t >= t0) { if (k.anchor !== 'own') { skipped++; continue; } const fl = p => [Math.round((16 - p[0]) * 100) / 100, p[1]]; k.f = fl(k.f); k.s = fl(k.s); if (k.c) { k.c = fl(k.c); k.cs = fl(k.cs); } }
+    return skipped;
+  }
+
   const timing = def => def.timing;
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });
