@@ -7973,3 +7973,7 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 - Yan: cut the spine volley, keep the rest; melee players can flank him while he is busy with someone else; poses by Pixel Lab, attack effects by pixelfx like the brain.
 - Three new strips via `ArtSource/fx/export_strips.py` (15 fps): `px_elder_stream` (flamethrower recoloured acid green, sputters out by itself, faces right, nozzle at frame centre), `px_elder_puddle` (toxic puddle, loops, ~5 s pool), `px_elder_slam` (ground slam in the dust ramp, the stilt stab). The lob lands with the existing `px_acid_splash`; the howl reuses `px_thunderclap` for now.
 - Not done: no trigger code yet (no `PallidElder` boss class), `PxAt` has no rotation so the stream needs an angle option, the howl ring is a stand-in, nothing run in Unity. No Pixel Lab credits spent.
+
+## 9kv - Pallid Elder: lob and stream clips (2026-12-03)
+- Yan: "no thunderclap for the howl", "ok, go". Poses by `ArtSource/pallid_elder/pixellab_skel/make_attack_poses.py` (neck/head chain bent by angle, body dip and lean, paws planted; canvas padded to 192x152 so the rear-up fits; rig saved as `rig.json`). Two animate_with_skeleton_v3 runs, 10 frames each, 3 generations each: `pixellab_lob/`, `pixellab_stream/`. Pallid Elder now at 31 of 50.
+- Not done: frames are raw (not through `make_strips.py`, not exported to the game), no fight class, the acid is drawn by Pixel Lab on the jaw only (the pixelfx strips carry the arc, hose and pool). Nothing run in Unity.
