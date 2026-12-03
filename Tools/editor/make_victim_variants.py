@@ -107,50 +107,50 @@ def shots_rows(times, tgt, lean, body, f, last_tgt=None):   # an aim just before
     return r
 def build(base_key, suffix, label, wexec, cat, rows, feet, vfeet, vt, events, timing, passthrough=False):
     d = copy.deepcopy(K[base_key + suffix]); P, H = plan(wexec, rows, feet, vfeet); d['exec']['pose'] = P; d['exec']['hands'] = H; d['feet']['keys'] = feet; d['vfeet']['keys'] = vfeet
-    t0, pose_rows, hands = vt; v = d['victim']; v.pop('limbs', None); v['pose'] = before(v['pose'], t0) + [pk(t, 95, l, body=b) for t, l, b in pose_rows]; v['hands'] = before(v['hands'], t0) + [hk(t, f, s) for t, f, s in hands]
+    t0, pose_rows, hands = vt; v = d['victim']; v.pop('limbs', None); v['pose'] = before(v['pose'], t0) + [dict(pk(t, 95, r[1], body=r[2]), hide=bool(len(r) > 3 and r[3])) for r in pose_rows for t in [r[0]]]; v['hands'] = before(v['hands'], t0) + [hk(t, f, s) for t, f, s in hands]
     d['label'] = label + (' (victim with a gun)' if suffix else ''); d['weapons']['exec'] = wexec; d['gunRef'] = {'cat': cat, 'key': wexec, 'reachFrom': 0.6}
     d['events'] = sorted(events + [e for e in d['events'] if e['kind'] == 'vshot'], key=lambda e: e['t']); d['timing'] = dict(timing, contact=-1); d['gushLen'] = 0; d.pop('headOff', None)
     if passthrough: d['passThrough'] = True; d['victimTurns'] = False
     else: d.pop('passThrough', None); d.pop('victimTurns', None)
     return d
 def ev(t, kind, amp=None, part=None): return {k: v for k, v in (('t', t), ('kind', kind), ('amp', amp), ('part', part)) if v is not None}
-FS = (11, 8.6); RUN = (10, 9.6); DUCK = (10, 11)
+FS = (11, 8.6); RUN = (10, 9.6); DUCK = (10, 11); PORT = -25   # PORT: the gun held upright (a left-facing unit mirrors the same angle: no jump when he turns round)
 for suffix in ('', '_vgun'):
-    # ---- SMG: back off from the swing, then a wide FLANK round him (never within 14 px) to his back, a burst up it and a head shot
-    feet = [[0, 0, 0], [0.12, -0.85, 0], [0.3, -0.8, -0.45], [0.38, -0.25, -1.0], [0.48, 1.1, -1.0], [0.58, 1.85, -0.35], [0.66, 1.95, 0.0], [1.7, 1.95, 0]]
+    # ---- SMG: back off from the swipe, then a wide FLANK round him to his back (upright gun as he crosses, so the turn round is smooth), a burst up it and a head shot
+    feet = [[0, 0, 0], [0.12, -0.85, 0], [0.3, -0.8, -0.6], [0.4, -0.3, -1.5], [0.5, 1.2, -1.5], [0.6, 1.85, -0.5], [0.68, 1.95, 0.0], [1.7, 1.95, 0]]
     vfeet = [[0, 0, 0], [0.9, 0, 0], [0.97, 0.15, 0], [1.7, 0.15, 0]]
-    rows = [(0, 100, 0, None, RUN, None), (0.1, 'torso', 6, None, RUN, None), (0.3, 'torso', 10, None, RUN, None), (0.4, 46, 16, None, RUN, None), (0.5, 46, 14, None, RUN, None), (0.58, 'torso', 6, 'lunge_h', FS, None), (0.64, 'torso', 4, 'lunge_h', FS, None)]
-    rows += shots_rows([0.7, 0.76, 0.82], 'torso', 4, 'lunge_h', FS) + [(0.88, 'head', 3, 'lunge_h', FS, None)] + shots_rows([0.96], 'head', 3, 'lunge_h', FS) + [(1.2, 'head', 2, 'lunge_h', FS, None), (1.7, 'torso', 0, None, RUN, None)]
-    d = build('dodge_shot', suffix, 'Back off, flank him, burst into his back (SMG)', 'CorvanWasp9', 'smg', rows, feet, vfeet,
-        (0.5, [(0.5, 25, 'lean_h'), (0.7, -6, 'lean_h'), (0.76, -14, 'lean_h'), (0.82, -22, 'stagger_h'), (0.96, -32, 'stagger_h'), (1.06, -58, 'stagger')], [(0.5, [12, 8], [10, 8]), (1.06, [11, 7], [9, 7])]),
-        [ev(0.7, 'shot', None, 'Torso'), ev(0.76, 'shot', None, 'Torso'), ev(0.82, 'shot', None, 'Torso'), ev(0.7, 'shake', 0.12), ev(0.82, 'shake', 0.12), ev(0.96, 'shot', None, 'Head'), ev(0.96, 'shake', 0.35)],
-        {'cut': 0.96, 'death': 1.06, 'total': 1.7}, passthrough=True)
+    rows = [(0, PORT, -3, None, (10.5, 9.2), None), (0.06, 20, 8, 'lunge_h', RUN, None), (0.12, 'torso', 12, 'lunge_h', RUN, None), (0.3, 'torso', 14, 'lunge_h', RUN, None), (0.4, 50, 16, 'lunge_h', RUN, None), (0.43, 15, 12, 'lunge_h', (10, 9.4), None), (0.46, PORT, 10, 'lunge_h', (10, 9), None),
+        (0.52, PORT, 10, 'lunge_h', (10, 9), None), (0.56, 20, 8, 'lunge_h', (10.5, 9), None), (0.6, 'torso', 6, 'lunge_h', FS, None), (0.66, 'torso', 4, 'lunge_h', FS, None)]
+    rows += shots_rows([0.72, 0.78, 0.84], 'torso', 4, 'lunge_h', FS) + [(0.9, 'head', 3, 'lunge_h', FS, None)] + shots_rows([0.98], 'head', 3, 'lunge_h', FS) + [(1.2, 'head', 2, 'lunge_h', FS, None), (1.7, 'torso', 0, None, RUN, None)]
+    hits = [0.72, 0.78, 0.84]
+    vt = (0.5, [(0.5, 25, 'lean_h')] + sum([[(t, -9, 'lean_h'), (round(t + 0.04, 3), -4, 'lean_h')] for t in hits], []) + [(0.92, -22, 'stagger_h'), (0.98, -34, 'stagger_h'), (1.08, -58, 'stagger')], [(0.5, [12, 8], [10, 8]), (1.08, [11, 7], [9, 7])])
+    d = build('dodge_shot', suffix, 'Back off, flank him, burst into his back (SMG)', 'CorvanWasp9', 'smg', rows, feet, vfeet, vt,
+        [ev(t, 'shot', None, 'Torso') for t in hits] + [ev(0.72, 'shake', 0.12), ev(0.84, 'shake', 0.12), ev(0.98, 'shot', None, 'Head'), ev(0.98, 'shake', 0.35)], {'cut': 0.98, 'death': 1.08, 'total': 1.7}, passthrough=True)
     K['smg_burst' + suffix] = d
-    # ---- HEAVY: back off, and the moment his swing is spent a shoulder charge that floors him, then a hip burst into the man on the ground
-    feet = [[0, 0, 0], [0.14, -0.8, 0], [0.56, -0.8, 0], [0.7, 0.22, 0], [0.82, 0.08, 0], [1.9, 0.05, 0]]
+    # ---- HEAVY: low ready, back off AS HIS SWING COMES, and the moment it is spent a shoulder charge (gun upright, clear of his head) that floors him, then a hip burst into the man on the ground
+    feet = [[0, 0, 0], [0.3, 0, 0], [0.44, -0.8, 0], [0.56, -0.8, 0], [0.7, 0.18, 0], [0.82, 0.04, 0], [1.9, 0.0, 0]]
     vfeet = [[0, 0, 0], [0.7, 0, 0], [0.95, 0.75, 0], [1.9, 0.8, 0]]
-    rows = [(0, 100, 0, None, RUN, None), (0.14, 'torso', 4, 'lunge', FS, None), (0.5, 'torso', 4, 'lunge', FS, None), (0.6, 82, 28, 'lunge_h', (10.5, 10.5), None), (0.7, 82, 40, 'lunge_h', (10.5, 10.5), None), (0.78, 'low', 10, 'lunge', FS, None)]
+    rows = [(0, PORT, -3, None, (10.5, 9.2), None), (0.3, PORT, -6, None, (10.5, 9.2), None), (0.36, 40, -12, 'lean_h', RUN, None), (0.44, 'torso', -14, 'lean_h', FS, None), (0.5, 'torso', -8, 'lunge', FS, None), (0.54, 'torso', 2, 'lunge', FS, None),
+        (0.6, PORT, 28, 'lunge_h', (10.5, 9), None), (0.7, PORT, 40, 'lunge_h', (10.5, 9.5), None), (0.78, 'low', 10, 'lunge', FS, None)]
     shots = [0.86, 0.91, 0.96, 1.01, 1.06, 1.11]; rows += shots_rows(shots, 'low', 8, 'lunge', FS) + [(1.25, 'low', 4, 'lunge', FS, None), (1.6, 'low', 0, 'lunge', FS, None), (1.9, 'torso', 0, None, RUN, None)]
     d = build('shotgun_headshot', suffix, 'Back off, shoulder charge, hip burst into the man on the ground (heavy gun)', 'CorvanLMG', 'heavy', rows, feet, vfeet,
-        (0.62, [(0.62, -4, 'lunge'), (0.7, -30, 'stagger_h'), (0.78, -50, 'stagger_h'), (0.88, 0, 'lying'), (1.3, 0, 'lying')], [(0.62, [12, 8], [10, 8]), (0.88, [12, 9], [10, 9])]),
-        [ev(0.7, 'hitstop', 0.07), ev(0.7, 'shake', 0.5)] + [ev(t, 'shot', None, 'Torso') for t in shots] + [ev(0.86, 'shake', 0.3), ev(1.01, 'shake', 0.3)],
-        {'cut': 1.11, 'death': 1.24, 'total': 2.0})
+        (0.62, [(0.62, -4, 'lunge'), (0.7, -30, 'stagger_h', True), (0.78, -45, 'stagger_h', True), (0.84, -20, 'sit_h', True), (0.9, 0, 'lying', True), (1.3, 0, 'lying', True)], [(0.62, [12, 8], [10, 8]), (0.9, [12, 9], [10, 9])]),
+        [ev(0.7, 'hitstop', 0.07), ev(0.7, 'shake', 0.5)] + [ev(t, 'shot', None, 'Torso') for t in shots] + [ev(0.86, 'shake', 0.3), ev(1.01, 'shake', 0.3)], {'cut': 1.11, 'death': 1.24, 'total': 2.0})
     K['heavy_burst' + suffix] = d
-    # ---- ASSAULT: a wide sidestep out of the swing, in close from the side, the stock across his face, back out and a burst
-    feet = [[0, 0, 0], [0.14, -0.3, -0.85], [0.5, -0.3, -0.85], [0.62, 0.1, -0.35], [0.7, 0.25, -0.05], [0.84, 0.25, 0.0], [1.0, -0.5, 0], [1.9, -0.5, 0]]
+    # ---- ASSAULT: low ready, a wide sidestep as the swing comes, in close from the side, ONE smooth stock stroke across his face (upright, back, forward), out and a burst
+    feet = [[0, 0, 0], [0.3, 0, 0], [0.44, -0.3, -0.9], [0.52, -0.3, -0.9], [0.62, 0.05, -0.35], [0.7, 0.12, -0.05], [0.84, 0.12, 0.0], [1.0, -0.32, 0], [1.9, -0.32, 0]]
     vfeet = [[0, 0, 0], [0.7, 0, 0], [0.85, 0.35, 0], [1.9, 0.5, 0]]
-    rows = [(0, 100, 0, None, RUN, None), (0.14, 'torso', 4, 'lunge', FS, None), (0.5, 'torso', 4, 'lunge', FS, None), (0.58, -20, 6, 'lunge_h', (11, 6.5), None), (0.64, -65, 8, 'lunge_h', (11.5, 6), None),
-        (0.7, -112, 8, 'lunge_h', (12, 6), None), (0.78, -116, 6, 'lunge_h', (12, 6), None), (0.9, 40, 2, 'lunge', (11, 8), None), (0.98, 'torso', 2, 'lunge', FS, None)]
+    rows = [(0, PORT, -3, None, (10.5, 9.2), None), (0.3, PORT, -4, None, (10.5, 9.2), None), (0.36, 40, 6, 'crouch_h', RUN, None), (0.44, 'torso', 12, 'crouch_h', FS, None), (0.52, 'torso', 6, 'lunge', FS, None), (0.58, 65, 6, 'lunge_h', (11, 9), None),
+        (0.62, PORT, 6, 'lunge_h', (11, 9.5), None), (0.66, -70, 8, 'lunge_h', (11.5, 9.5), None), (0.7, -115, 8, 'lunge_h', (12, 9.5), 2), (0.78, -115, 6, 'lunge_h', (12, 9.5), None), (0.86, PORT, 4, 'lunge_h', (11, 9), None), (0.95, 70, 2, 'lunge', (11, 8.5), None), (1.0, 'torso', 2, 'lunge', FS, None)]
     sh = [1.04, 1.09, 1.14]; rows += shots_rows(sh, 'torso', 3, 'lunge', FS, last_tgt='head') + [(1.3, 'head', 2, 'lunge', FS, None), (1.6, 'torso', 0, 'lunge', FS, None), (1.9, 'torso', 0, None, RUN, None)]
     d = build('shotgun_headshot', suffix, 'Sidestep, stock across the face, burst (assault rifle)', 'CorvanBattleRifle', 'assault', rows, feet, vfeet,
-        (0.56, [(0.56, -4, 'lunge'), (0.7, -36, 'stagger_h'), (0.8, -20, 'lean_h'), (1.0, -14, 'lean_h'), (1.09, -26, 'stagger_h'), (1.14, -34, 'stagger_h'), (1.26, -58, 'stagger')], [(0.56, [12, 8], [10, 8]), (1.26, [11, 7], [9, 7])]),
-        [ev(0.7, 'hitstop', 0.07), ev(0.7, 'shake', 0.35), ev(1.04, 'shot', None, 'Torso'), ev(1.09, 'shot', None, 'Torso'), ev(1.14, 'shot', None, 'Head'), ev(1.14, 'shake', 0.4)],
-        {'cut': 1.14, 'death': 1.26, 'total': 1.9})
+        (0.56, [(0.56, -4, 'lunge'), (0.66, -8, 'lunge'), (0.7, -48, 'stagger_h'), (0.8, -26, 'lean_h'), (1.0, -16, 'lean_h'), (1.04, -26, 'stagger_h'), (1.09, -32, 'stagger_h'), (1.14, -40, 'stagger_h'), (1.26, -58, 'stagger')], [(0.56, [12, 8], [10, 8]), (1.26, [11, 7], [9, 7])]),
+        [ev(0.7, 'hitstop', 0.07), ev(0.7, 'shake', 0.35), ev(1.04, 'shot', None, 'Torso'), ev(1.09, 'shot', None, 'Torso'), ev(1.14, 'shot', None, 'Head'), ev(1.14, 'shake', 0.4)], {'cut': 1.14, 'death': 1.26, 'total': 1.9})
     K['assault_block' + suffix] = d
-    # ---- SNIPER: back off to the rifle's range, drop to a knee in one motion, brace, one shot to the head
-    feet = [[0, 0, 0], [0.14, -0.88, 0], [1.9, -0.88, 0]]
+    # ---- SNIPER: low ready, drop to a crouch and back off AS HIS SWING COMES, a knee, brace, one shot to the head
+    feet = [[0, 0, 0], [0.3, 0, 0], [0.44, -0.72, 0], [1.9, -0.72, 0]]
     vfeet = [[0, 0, 0], [0.88, 0, 0], [1.0, 0.3, 0], [1.9, 0.3, 0]]
-    rows = [(0, 100, 0, None, RUN, None), (0.14, 'torso', 4, None, RUN, None), (0.3, 'torso', 8, 'crouch_h', DUCK, None), (0.42, 'head', 10, 'kneel_h', (10, 10.6), None), (0.7, 'head', 10, 'kneel_h', (10, 10.6), None), (0.85, 'head', 10, 'kneel_h', (10, 10.6), None),
+    rows = [(0, PORT, -3, None, (10.5, 9.2), None), (0.3, PORT, -4, None, (10.5, 9.2), None), (0.38, 'torso', 8, 'crouch_h', DUCK, None), (0.46, 'torso', 10, 'crouch_h', DUCK, None), (0.54, 'head', 10, 'kneel_h', (10, 10.6), None), (0.7, 'head', 10, 'kneel_h', (10, 10.6), None), (0.85, 'head', 10, 'kneel_h', (10, 10.6), None),
         (0.86, 'head', 14, 'kneel_h', (10, 10.6), -3.5), (0.96, 'head', 10, 'kneel_h', (10, 10.6), None), (1.4, 'head', 8, 'kneel_h', (10, 10.6), None), (1.65, 'torso', 4, 'crouch_h', DUCK, None), (1.9, 'torso', 0, None, RUN, None)]
     d = build('shotgun_headshot', suffix, 'Back off, drop to a knee, one braced shot (sniper rifle)', 'SV2Strela', 'sniper', rows, feet, vfeet,
         (0.56, [(0.56, -4, 'lunge'), (0.7, -4, 'lunge'), (0.86, -4, 'lunge'), (0.92, -42, 'stagger_h'), (1.02, -58, 'stagger')], [(0.56, [12, 8], [10, 8]), (1.02, [11, 7], [9, 7])]),

@@ -307,6 +307,7 @@ namespace GameCore
                     var fx = CombatFx.Push("shot", e.Victim, p, vw); fx.Now = true; fx.Hit = false;
                     var (vx, vy) = Ballistics.Pos(e.Victim); float lx, ly;                                      // 2026-12-03: he fires at where the executor WAS 0.15 s ago (the data aims his gun there: tools aim_victims.py) and the round carries on past it
                     if (e.HasHome) { var (al, sd) = ExecPose.Move(e.Kind, Mathf.Max(0f, t - 0.15f)); lx = e.HomeX + e.Ux * al - e.Uy * sd; ly = e.HomeY + e.Uy * al + e.Ux * sd; } else (lx, ly) = Ballistics.Pos(p);
+                    ly += ev.Amp;   // the data's miss (tiles, + = down the screen): a wounded man shoots wide of where you were
                     float mdx = lx - vx, mdy = ly - vy, md = Mathf.Max(0.3f, Mathf.Sqrt(mdx * mdx + mdy * mdy)); fx.EndX = vx + mdx / md * (md + 4f); fx.EndY = vy + mdy / md * (md + 4f);
                 }
                 else if (ev.Kind == "gore") GoreBurst(p, e);                                           // the head goes: a heavy burst from the head, up and back, and the blood keeps coming (gushLen)

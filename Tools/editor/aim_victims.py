@@ -21,21 +21,25 @@ def iv(keys, t, c):
     while i < len(keys) - 1 and t >= keys[i + 1][0]: i += 1
     a = keys[i]; n = keys[i + 1] if i + 1 < len(keys) else a; u = sm((t - a[0]) / (n[0] - a[0])) if n[0] > a[0] else 0
     return a[c] + (n[c] - a[c]) * u
-def solve(d, t):   # the gun angle (off) that points the victim's gun at where the executor was LAG ago
+def solve(d, t, amp=0.0):   # the gun angle (off) that points the victim's gun at where the executor was LAG ago
     tl = max(0.0, t - LAG); fe, vf = d['feet']['keys'], d['vfeet']['keys']
-    dx = abs(GAP0 + (iv(vf, t, 1) - iv(fe, tl, 1)) * 16); ry = (iv(fe, tl, 2) - iv(vf, t, 2)) * 16
+    dx = abs(GAP0 + (iv(vf, t, 1) - iv(fe, tl, 1)) * 16); ry = (iv(fe, tl, 2) - iv(vf, t, 2)) * 16 + amp * 16   # amp: the miss, in tiles (+ = low on screen): a wounded man's shot goes wide of where you were
     return round(65 - math.degrees(math.atan2(FIST[1] - (9.0 + ry), 8 + dx - FIST[0])), 1)
 D = json.load(open(P)); K = D['kinds']; out = []
 for name, t0 in T0.items():
     d = K[name]; wk = d['weapons']['victim']; shots = sorted(e['t'] for e in d['events'] if e['kind'] == 'vshot' and e['t'] < t0)
     d['events'] = [e for e in d['events'] if not (e['kind'] == 'vshot' and e['t'] >= t0)]
+    amps = {}
+    for i, e in enumerate(sorted((e for e in d['events'] if e['kind'] == 'vshot'), key=lambda e: e['t'])):
+        sd = iv(d['feet']['keys'], e['t'], 2); e['amp'] = amps[round(e['t'], 3)] = (0.6 if sd < -0.05 else -0.6 if sd > 0.05 else (-0.6, 0.6)[i % 2])   # wide on the side AWAY from where the executor went (he moves up the screen: the round goes low), else alternate
+    def amp_at(x): return next((amps[round(s, 3)] for s in shots if s >= x - 1e-6), amps[round(shots[-1], 3)])
     ts = {0.0, round(shots[0] - 0.14, 3), round(shots[0] - 0.06, 3)}
     t = shots[0]
     while t < t0 - 0.04: ts.add(round(t, 3)); t += 0.05
     for s in shots: ts |= {round(s - 0.012, 3), round(s, 3), round(s + 0.04, 3)}
     ts = sorted(x for x in ts if x < t0); pose, hands = [], []
     for x in ts:
-        low = x <= shots[0] - 0.14 + 1e-6; off = 100.0 if low else solve(d, x); kick = any(abs(x - s) < 1e-6 for s in shots)
+        low = x <= shots[0] - 0.14 + 1e-6; off = 100.0 if low else solve(d, x, amp_at(x)); kick = any(abs(x - s) < 1e-6 for s in shots)
         if kick: off = round(off - 9, 1)
         k = {'t': x, 'off': off, 'hx': 0, 'hy': -2, 'lean': -2 if kick else 0, 'body': None, 'hide': False}
         if kick: k['wx'] = -2.5

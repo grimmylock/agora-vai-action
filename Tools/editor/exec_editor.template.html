@@ -109,7 +109,7 @@
 <script>__EXEC_EVAL__</script>
 <script>
 let DATA = __EXEC_DATA__; const SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
-const S = 10, W = 72, H = 46, DEG = Math.PI / 180, BASEY = 17, EX0 = 15, VX = 15 + 13.6, FPS = 60;
+const S = 10, W = 88, H = 60, DEG = Math.PI / 180, BASEY = 30, EX0 = 30, VX = 30 + 13.6, FPS = 60;   // (roomy: a long gun backs off 30 px, a flank swings 25 px round him, a charge pushes him 13 px)
 const $ = id => document.getElementById(id);
 const stage = $('stage'), ctx = stage.getContext('2d'); stage.width = W * S; stage.height = H * S; ctx.imageSmoothingEnabled = false;
 const st = { kind: 'slash', t: 0, playing: false, speed: 0.5, last: 0 };
