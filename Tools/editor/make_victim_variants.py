@@ -3,6 +3,9 @@
 (same executor, feet, events; a new victim pose + hands: gun up, fires at where the executor stood, he is gone: "vshot" events, a miss) and routes the gun classes to them.
 Run again after changing the base kinds: it rewrites the *_vgun kinds and the gun-victim routes."""
 import json, copy, sys
+import sys
+if '--force' not in sys.argv:
+    sys.exit("make_victim_variants.py rewrites the generated kinds from scratch, EXECUTOR TRACKS INCLUDED (anything tuned in the editor is lost). Use aim_victims.py to re-solve only the victims, or pass --force.")
 P = 'Assets/Resources/Data/executions.json'
 D = json.load(open(P)); K = D['kinds']
 
