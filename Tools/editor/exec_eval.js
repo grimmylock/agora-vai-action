@@ -157,6 +157,10 @@
     const rad = deg * DEG, ly = left ? a.sy : -a.sy, wx = a.sx * Math.cos(rad) - ly * Math.sin(rad), wy = a.sx * Math.sin(rad) + ly * Math.cos(rad);
     return [wx, -wy];
   }
+  function victimReachShift(def, gun, ref, deg) {   // ExecPose.VictimReachShift: the fist moves along the gun so its muzzle is where the reference gun's was (<= 6 px)
+    const a = gunShape(gun), r = def.victimGunRef && gunShape(ref); if (!a || !r) return [0, 0];
+    const s = Math.max(-6, Math.min(6, r.reach - a.reach)), rad = deg * DEG; return [s * Math.cos(rad), -s * Math.sin(rad)];
+  }
   function reachDelta(def, t, gun, ref) {
     const a = gunShape(gun), r = gunShape(ref); if (!def.gunRef || !a || !r) return 0;
     return (r.reach - a.reach) / 16 * sm((t - (def.gunRef.reachFrom || 0)) / 0.12);
@@ -166,5 +170,5 @@
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { foreEnd, gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { victimReachShift, foreEnd, gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });

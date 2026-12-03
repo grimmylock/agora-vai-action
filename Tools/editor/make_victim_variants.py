@@ -37,7 +37,7 @@ def splice(base, new, t0, t1):   # keep the base's keys outside [t0, t1], use `n
 # dodge_shot: two shots, at the knife's swipe (0.25) and its stab (0.72); the executor is already gone both times
 b = K['dodge_shot']; v = copy.deepcopy(b)
 v['label'] = 'Dodge two shots, shot from behind (victim with a gun)'
-v['weapons']['victim'] = 'Halden45Service'; v['victimGun'] = True
+v['weapons']['victim'] = 'Halden45Service'; v['victimGun'] = True; v['victimGunRef'] = {'cat': 'sidearm', 'key': 'Halden45Service'}
 v['victim']['pose'] = splice(b['victim']['pose'], [
     pk(0, 25), pk(0.1, 25, 0), pk(0.16, 62, 4), pk(0.22, 64, 4), pk(0.25, 48, 2, -2.5), pk(0.3, 62, 4, -1), pk(0.4, 66, 6), pk(0.6, 68, 8),
     pk(0.7, 70, 8), pk(0.72, 48, 4, -2.5), pk(0.78, 60, 2, -1), pk(0.8, 40, 0)], 0, 0.8)
@@ -53,7 +53,7 @@ K['dodge_shot_vgun'] = v
 # shotgun_headshot: one blast where the bat would have landed (0.5), a pump at 0.72, then the head goes as before
 b = K['shotgun_headshot']; v = copy.deepcopy(b)
 v['label'] = 'Dodge the blast, shotgun to the head (victim with a gun)'
-v['weapons']['victim'] = 'CorvanBattleRifle'; v['victimGun'] = True
+v['weapons']['victim'] = 'CorvanBattleRifle'; v['victimGun'] = True; v['victimGunRef'] = {'cat': 'assault', 'key': 'CorvanBattleRifle'}
 v['victim']['pose'] = splice(b['victim']['pose'], [
     pk(0, 25, 6), pk(0.3, 30, 6), pk(0.4, 62, 8), pk(0.46, 66, 8), pk(0.5, 46, 2, -2.5), pk(0.56, 62, 6, -1), pk(0.68, 66, 8), pk(0.72, 54, 8, -1.5), pk(0.78, 66, 8), pk(0.89, 70, 8)], 0, 0.89)
 v['victim']['hands'] = splice(b['victim']['hands'], [

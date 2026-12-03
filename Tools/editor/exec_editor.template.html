@@ -195,7 +195,7 @@ function frameOf(def, victim, t, g) {
   const b = E.sample(def, victim, t, g.relX, g.relY), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
   if (!victim) return execFrame(def, b, g.leftE);
   const vf = E.heldFrame(b, g.leftV, style);
-  if (def.victimGun && b.AbsK > 0) { const fe = E.foreEnd(IMG.weapons[def.weapons.victim], vf.GunDeg, vf.Left); if (fe) { vf.SupX = Math.round(vf.GripX + fe[0]); vf.SupY = Math.round(vf.GripY + fe[1] - 0.5) + 0.5; } }   // (a victim's gun is held by its own fore-end)
+  if (def.victimGun && b.AbsK > 0) { const rs = E.victimReachShift(def, IMG.weapons[def.weapons.victim], def.victimGunRef && IMG.weapons[def.victimGunRef.key], vf.GunDeg); vf.GunX += rs[0]; vf.GunY += rs[1]; vf.GripX += rs[0]; vf.GripY += rs[1]; const fe = E.foreEnd(IMG.weapons[def.weapons.victim], vf.GunDeg, vf.Left); if (fe) { vf.SupX = Math.round(vf.GripX + fe[0]); vf.SupY = Math.round(vf.GripY + fe[1] - 0.5) + 0.5; } }   // (a victim's gun is held by its own fore-end)
   return vf;
 }
 // what the events look like in the preview (the game's own effects are the real ones): a muzzle flash at the executor's weapon for 0.07 s after a shot, the camera shaking by the amount for 0.15 s after a shake (random each frame)

@@ -252,6 +252,12 @@ namespace GameCore
             float rad = deg * Mathf.Deg2Rad, ly = left ? a.sy : -a.sy, wx = a.sx * Mathf.Cos(rad) - ly * Mathf.Sin(rad), wy = a.sx * Mathf.Sin(rad) + ly * Mathf.Cos(rad);
             return (wx, -wy, true);
         }
+        /// <summary>2026-12-03 (Yan: sync the victim's hand to the gun's fixed points): `victimGunRef` = the gun the victim's poses were tuned with. The fist moves along the gun's axis so THIS gun's muzzle is where the reference gun's was (character px, in the cell, y down; at most 6 px).</summary>
+        public static (float x, float y) VictimReachShift(string kind, string cat, string key, float deg)
+        {
+            if (!Has(kind) || Data(kind).VGunRefKey == null) return (0f, 0f); var d = Data(kind); var a = GunShape(cat, key); var r = GunShape(d.VGunRefCat, d.VGunRefKey); if (!a.ok || !r.ok) return (0f, 0f);
+            float s = Mathf.Clamp(r.reach - a.reach, -6f, 6f), rad = deg * Mathf.Deg2Rad; return (s * Mathf.Cos(rad), -s * Mathf.Sin(rad));
+        }
         /// <summary>How far (tiles, + = toward the victim) the executor must stand differently so THIS gun's muzzle is where the reference gun's was: it eases in over 0.12 s from `reachFrom` and holds to the end.</summary>
         public static float ReachDelta(string kind, float t, string cat, string key)
         {

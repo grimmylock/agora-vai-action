@@ -56,9 +56,9 @@ namespace GameCore
         public static void TapFx(FxEvent e) { if (!Hosting || e == null) return; Fx.Add(new Tapped<FxEvent> { Seq = ++_seq, At = Time.time, V = e }); if (Fx.Count > 40) Fx.RemoveAt(0); }
 
         // ------------------------------------------------------------------ the wire
-        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6;
-        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : 0;
-        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : null;
+        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8;
+        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : 0;
+        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : null;
         static void WriteRef(BinaryWriter w, ICombatant u)
         {
             if (u is Player p) { w.Write((byte)1); w.Write(Net.OwnerOf(p)); }
@@ -89,11 +89,11 @@ namespace GameCore
                 var e = f.V; w.Write(f.Seq); w.Write((byte)KindCode(e.Kind)); WriteRef(w, e.Actor); WriteRef(w, e.Target);
                 var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)Idx(_wepIdx, wd));
                 int fl = (e.Hit ? 1 : 0) | (e.Jammed ? 2 : 0) | (e.NoLos ? 4 : 0) | (e.Psi ? 8 : 0) | (e.Killed ? 16 : 0) | (e.Pellet ? 32 : 0) | (e.Flying ? 64 : 0) | (e.Landed ? 128 : 0); w.Write((byte)fl);
-                w.Write((byte)e.Rounds); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
+                w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); int budget = Packet - (int)w.BaseStream.Length - 4; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 4 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -109,11 +109,20 @@ namespace GameCore
             }
             WriteBosses(w, send);
             WriteBrain(w);
+            WriteExecs(w, execs);
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
         }
         // ------------------------------------------------------------------ 2026-11-21: the duel bosses (Boss.cs) among the enemies just sent: which boss, the clip it plays (a creature boss's drawing, BossArt) and how far into it, its state.
         // So a client draws Mother Hollow as Mother Hollow (not a plain body) and its boss bar works. The fight itself stays the host's.
+        // ------------------------------------------------------------------ 2026-12-03: the scripted executions (Execution.NetList): kind index, executor, victim, age in ms, the facing of the victim (sbyte x 127). 30 bytes each at most.
+        static void WriteExecs(BinaryWriter w, List<(Player p, HumanEnemy v, string kind, float age, float fx, float fy)> l)
+        {
+            var kinds = Execution.NetKinds(); var ok = l.Where(x => kinds.Contains(x.kind) && Ids.ContainsKey(x.v)).ToList(); w.Write((byte)ok.Count);
+            foreach (var x in ok) { w.Write((byte)kinds.IndexOf(x.kind)); WriteRef(w, x.p); WriteRef(w, x.v); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(x.age * 1000f), 0, 65535)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(x.fx * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(x.fy * 127f), -127, 127)); }
+        }
+        public class ExecIn { public int Kind; public byte ActorT, VictimT; public ulong Actor, Victim; public float Age, Fx, Fy; }
+        static List<ExecIn> ReadExecs(BinaryReader r) { var l = new List<ExecIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new ExecIn { Kind = r.ReadByte(), ActorT = r.ReadByte(), Actor = r.ReadUInt64(), VictimT = r.ReadByte(), Victim = r.ReadUInt64(), Age = r.ReadUInt16() / 1000f, Fx = r.ReadSByte() / 127f, Fy = r.ReadSByte() / 127f }); return l; }
         static void WriteBosses(BinaryWriter w, List<Mutant> sent)
         {
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 120;            // the brain's block comes after
@@ -190,7 +199,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<BossIn> Bosses; public BrainIn Brain; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -211,11 +220,12 @@ namespace GameCore
             }
             o.Bosses = ReadBosses(r);
             o.Brain = ReadBrain(r);
+            o.Execs = ReadExecs(r);
             return o;
         }
 
         static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); _seenLog = _seenNum = _seenFx = 0; }
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); _seenLog = _seenNum = _seenFx = 0; Execution.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -246,6 +256,7 @@ namespace GameCore
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
+            { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)
                 if (n.seq > _seenNum) { _seenNum = n.seq; var who = Resolve(n.t, n.who); if (who != null) TestingGround.Numbers.Add(new TestingGround.Number { Who = who, Text = n.text, Kind = n.kind, At = Time.time }); }
@@ -253,7 +264,7 @@ namespace GameCore
             {
                 if (f.Seq <= _seenFx) continue; _seenFx = f.Seq;
                 var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && actor == null) continue;
-                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Rounds, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
+                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
                 CombatFx.Pending.Add(ev);

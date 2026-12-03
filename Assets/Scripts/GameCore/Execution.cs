@@ -36,7 +36,7 @@ namespace GameCore
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
             public float VUx, FaceX, FaceY; public bool Slipped, Arrived; public int EvNext;   // EvNext: the next of the kind's events (ExecPose.EventsOf) still to fire       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
-            public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
+            public bool Net, Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
         static readonly Dictionary<HumanEnemy, Exec> OfVictim = new Dictionary<HumanEnemy, Exec>();
@@ -188,6 +188,34 @@ namespace GameCore
             }
             Boss.HitStop(0.06f);
             return true;
+        }
+
+        // ------------------------------------------------------------------ co-op (2026-12-03, rule 9): the host plays the execution; a client gets (kind, who, whom, how long ago, which way the victim faces) in the snapshot and plays the same scripted poses from them
+        // (the pose, the limbs, the held gun, the facing are all a function of the kind and the age; the bodies' paths arrive as ordinary positions and offsets). Not synced: the blood the events spray (Blood.Hit), the victim's pass-through separation.
+        public static List<string> NetKinds() { var l = new List<string> { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealChop, ExecPose.StealBlunt }; var c = ExecPose.CustomKinds(); c.Sort(System.StringComparer.Ordinal); l.AddRange(c); return l; }
+        /// <summary>Host: the scripted executions running now (at most 2 are sent): executor, victim, kind, age in seconds, and the unit vector (tile space) from the victim toward where the executor stood.</summary>
+        public static List<(Player p, HumanEnemy v, string kind, float age, float fx, float fy)> NetList()
+        {
+            var r = new List<(Player, HumanEnemy, string, float, float, float)>();
+            foreach (var kv in Doing) { var e = kv.Value; if (e.Net || e.Victim == null || !ExecPose.Known(e.Kind) || Time.time >= e.Start + TotalOf(e.Kind) + 0.3f) continue; float l = Mathf.Max(0.001f, Mathf.Sqrt(e.FaceX * e.FaceX + e.FaceY * e.FaceY)); r.Add((kv.Key, e.Victim, e.Kind, Time.time - e.Start, e.FaceX / l, e.FaceY / l)); }
+            return r;
+        }
+        /// <summary>Client: this execution is playing on the host. The first time it is seen (or when its clock drifts) the scripted poses start on both units' melee frames at the same age; every snapshot after that only keeps it alive.</summary>
+        public static void NetMirror(Player p, HumanEnemy v, string kind, float age, float fx, float fy)
+        {
+            if (p == null || v == null || !ExecPose.Known(kind)) return; float start = Time.time - age;
+            if (Doing.TryGetValue(p, out var old) && old.Net && old.Kind == kind && old.Victim == v && Mathf.Abs(old.Start - start) < 0.3f) return;
+            var e = new Exec { P = p, Victim = v, Kind = kind, Start = start, Net = true, FaceX = fx, FaceY = fy, Held = v.EquippedWeapon }; Doing[p] = e; OfVictim[v] = e;
+            var c = Melee.ChargeOf(p); c.ScriptKind = kind; c.ScriptVictim = false; c.ScriptAt = Melee.T - age;
+            var vc = Melee.ChargeOf(v); vc.ScriptKind = kind; vc.ScriptVictim = true; vc.ScriptAt = Melee.T - age;
+            Relate(p, e);
+        }
+        /// <summary>Client, every snapshot: keep the hands anchored to the other unit and drop the executions that have run their length.</summary>
+        public static void NetTick()
+        {
+            List<Player> done = null;
+            foreach (var kv in Doing) { var e = kv.Value; if (!e.Net) continue; if (Time.time >= e.Start + TotalOf(e.Kind) + 0.3f) (done ?? (done = new List<Player>())).Add(kv.Key); else Relate(kv.Key, e); }
+            if (done != null) foreach (var p in done) { var e = Doing[p]; Doing.Remove(p); if (e.Victim != null) { OfVictim.Remove(e.Victim); var vc = Melee.ChargeOf(e.Victim); if (vc.ScriptKind == e.Kind) vc.ScriptKind = null; } var c = Melee.ChargeOf(p); if (c.ScriptKind == e.Kind) c.ScriptKind = null; }
         }
 
         static float CutOf(string kind) => kind == Generic ? StrikeAt : ExecPose.Timing(kind).Cut;

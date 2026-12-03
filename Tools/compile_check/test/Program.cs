@@ -5384,9 +5384,30 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
+      NetWorldExec(link, rw, ra);
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
+
+  // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
+  static void NetWorldExec(FakeLink link, WeaponDef rw, ArmorDef ra) {
+    string dpx = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dpx));
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Rt.SetSlow(false); Execution.Reset(); CombatFx.Pending.Clear(); var p = Player.Current; int px = p.X, py = p.Y;
+    p.EquippedWeapon = p.MakeWeapon("shotgun", "Kaban12"); var vic = new HumanEnemy("Raider", px + 1, py, "Raiders", "Veteran", rw, ra) { IsAggroed = true }; vic.Hp = 3; EncounterState.Enemies.Add(vic);
+    UnityEngine.Time.time = 9500f; UnityEngine.Time.unscaledTime = 9500f; bool go = Execution.PlayKind(p, "shotgun_headshot"); UnityEngine.Time.time += 0.4f;
+    var sh = CombatFx.Push("camshake", p, null); sh.Seconds = 0.6f; sh.Now = true; var fin = CombatFx.Push("finisher", p, vic, p.EquippedWeapon); fin.Now = true; fin.Hit = true; fin.Killed = true; fin.HeadOff = true;
+    var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
+    Check(go && snap.Length < NetWorld.Packet && d.World.Execs != null && d.World.Execs.Count == 1 && Math.Abs(d.World.Execs[0].Age - 0.4f) < 0.02f, $"Co-op executions: the snapshot lists the running execution with its age ({d.World?.Execs?.Count}, {snap.Length} bytes)");
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time = 9500.4f; UnityEngine.Time.unscaledTime = 9500.4f;
+    Net.OnSnapshot(snap);
+    var mv = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); var ex = mv == null ? null : Execution.Counterpart(mv) as Player; var vc = mv == null ? null : Melee.ChargeOf(mv);
+    Check(mv != null && ex != null && vc.ScriptKind == "shotgun_headshot" && vc.ScriptVictim && Melee.ChargeOf(ex).ScriptKind == "shotgun_headshot" && Math.Abs((Melee.T - vc.ScriptAt) - 0.4f) < 0.05f && Execution.FacingFixed(mv, out _, out _) == ExecPose.VictimKeepsFacing("shotgun_headshot"), "Co-op executions: the client plays the same kind on the executor and the mirrored victim, 0.4 s in, and keeps the facing rule");
+    Check(CombatFx.Pending.Any(e => e.Kind == "camshake" && Math.Abs(e.Seconds - 0.6f) < 0.01f) && CombatFx.Pending.Any(e => e.Kind == "finisher" && e.HeadOff && e.Killed), "Co-op executions: the camera shake and the head-off finisher reach the client");
+    UnityEngine.Time.time += 5f; Execution.NetTick();   // (a later snapshot no longer lists it)
+    Check(Execution.Counterpart(mv) == null, "Co-op executions: when its length is up the client drops it (nothing stays posed)");
+    { var vk = ExecPose.VictimReachShift("dodge_shot_vgun", "sidearm", "Halden45Service", 60f); var (rc, rk) = WeaponArt.Identify(p.MakeWeapon("assault", "CorvanBattleRifle").Db); var rr = ExecPose.VictimReachShift("shotgun_headshot_vgun", rc, rk, 60f); var (c2, k2) = WeaponArt.Identify(p.MakeWeapon("sniper", "SV2Strela").Db); var sn = ExecPose.VictimReachShift("shotgun_headshot_vgun", c2, k2, 0f);
+      Check(vk == (0f, 0f) && rr == (0f, 0f) && Math.Abs(sn.x) > 0.5f && Math.Abs(sn.x) <= 6f + 0.001f && Math.Abs(sn.y) < 0.001f, $"Victim variants: the fist moves along the gun so its muzzle is where the reference gun's was (same gun: none; a sniper rifle: {sn.x:0.0} px, at most 6)"); }
+  }
 
   static void NetWorldCrowd(FakeLink link, WeaponDef rw, ArmorDef ra, string mk) {
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Rt.SetSlow(false); var p = Player.Current; int px = p.X, py = p.Y;

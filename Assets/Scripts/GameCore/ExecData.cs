@@ -28,7 +28,7 @@ namespace GameCore
         public class ETrack { public LimbSet Limbs; public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
-            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough, VictimKeepsFacing, HeadOff, VictimGun; public string GunRefCat, GunRefKey; public float ReachFrom;
+            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough, VictimKeepsFacing, HeadOff, VictimGun; public string GunRefCat, GunRefKey, VGunRefCat, VGunRefKey; public float ReachFrom;
             public Ev[] Events = new Ev[0]; public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
         }
 
@@ -57,6 +57,7 @@ namespace GameCore
                 var o = (Dictionary<string, object>)kv.Value; var d = new Def { Label = S(o, "label") };
                 var tm = (Dictionary<string, object>)o["timing"]; d.Timing = (F(tm, "cut"), F(tm, "death"), F(tm, "total")); d.Contact = tm.ContainsKey("contact") ? F(tm, "contact") : -1f;
                 d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.PassThrough = B(o, "passThrough"); d.HeadOff = B(o, "headOff");
+                if (o.ContainsKey("victimGunRef") && o["victimGunRef"] is Dictionary<string, object> vgr) { d.VGunRefCat = S(vgr, "cat"); d.VGunRefKey = S(vgr, "key"); }
                 if (o.ContainsKey("gunRef") && o["gunRef"] is Dictionary<string, object> gr) { d.GunRefCat = S(gr, "cat"); d.GunRefKey = S(gr, "key"); d.ReachFrom = gr.ContainsKey("reachFrom") ? F(gr, "reachFrom") : 0f; }   // the gun the poses were tuned with (see ExecPose.GunSupportDelta / ReachDelta)
                 d.VictimKeepsFacing = o.ContainsKey("victimTurns") && !B(o, "victimTurns"); d.VictimGun = o.ContainsKey("victimGun") && B(o, "victimGun"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
                 var feet = (Dictionary<string, object>)o["feet"]; d.Feet = Rows((List<object>)feet["keys"]); d.FeetShakes = Shakes(feet);
