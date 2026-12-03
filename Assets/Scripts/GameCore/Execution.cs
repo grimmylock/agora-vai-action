@@ -260,6 +260,11 @@ namespace GameCore
                     var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
                     Blood.Hit(e.Victim, hx, hy, dx / d, dy / d, 120, false, 0.9f, w, "Head");
                 }
+                else if (ev.Kind == "vshot")                                                           // 2026-12-03 (Yan: victim side): the victim's own gun fires at where the executor stood - a miss (no Hit, no blood, no ammo)
+                {
+                    var vw = e.Victim.EquippedWeapon; if (vw == null || CombatRules.IsMelee(vw)) continue;
+                    var fx = CombatFx.Push("shot", e.Victim, p, vw); fx.Now = true; fx.Hit = false;
+                }
                 else if (ev.Kind == "gore")                                                            // the head goes: a heavy burst from the head, up and back, and the blood keeps coming (gushLen)
                 {
                     var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(e.Victim); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));

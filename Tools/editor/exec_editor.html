@@ -100,7 +100,7 @@
       <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
       <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
       <div class="panel"><h2>Which animation plays (Space near a wounded enemy)</h2><div class="note" style="margin-bottom:6px">Space next to a human under 20 % HP (within 3 tiles, in sight) plays the animation picked here for the weapon in YOUR hands; the others stop and watch. A weapon class can have a different animation against a given kind of enemy weapon (overrides). "generic" = the old E execution.</div><div id="routebox"></div></div>
-      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button><button class="small" data-ev="gore">+ gore burst</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. <b>gore burst</b>: a heavy blood burst from the head. The orange marks on the timeline are draggable.</div></div>
+      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button><button class="small" data-ev="gore">+ gore burst</button><button class="small" data-ev="vshot">+ victim shot</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. <b>gore burst</b>: a heavy blood burst from the head. <b>victim shot</b>: the victim\'s own gun fires at the executor and misses (nothing if he holds a melee weapon; no preview flash). The orange marks on the timeline are draggable.</div></div>
       <div class="panel"><h2>Handles on the picture</h2><div class="note">Drag: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> executor's fist / support hand; <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> victim's; <b style="color:#fff">white square</b> on a weapon = turn it; <b style="color:#ffb347">orange cross</b> on a weapon = slide the weapon off the fist; <b style="color:#d6a0ff">purple dot</b> over a head = lean; <b style="color:#ff6fb5">pink diamond</b> under the executor = where he really walks; <b style="color:#ffc4e1">light pink diamond</b> under the victim = his body path. A handle edits the key at the playhead, or adds one there. Shift = fine steps.</div></div>
       <div class="panel"><h2>Timeline</h2><div class="note">timeline<span style="display:inline-block;width:10px;height:10px;background:var(--blue);margin:0 4px 0 10px"></span>executor pose<span style="display:inline-block;width:10px;height:10px;background:var(--orange);margin:0 4px 0 10px"></span>victim pose<span style="display:inline-block;width:10px;height:10px;background:var(--green);margin:0 4px 0 10px"></span>hands<span style="display:inline-block;width:10px;height:10px;background:#999;margin:0 4px 0 10px"></span>feet<span style="display:inline-block;width:10px;height:10px;background:var(--red);margin:0 4px 0 10px"></span>events. Click a key to select it, drag it to retime it, Delete removes it. Space plays, arrows step a frame, Ctrl+Z undoes.</div></div>
     </div>
@@ -650,7 +650,7 @@ let DATA = {
           {"t":0.733,"k":1,"anchor":"own","f":[18.1,9.3],"s":[5.4,9.2],"sup":true},
           {"t":0.833,"k":1,"anchor":"own","f":[16,8.8],"s":[5.4,9.2],"sup":true},
           {"t":0.85,"k":1,"anchor":"own","f":[13.8,9.1],"s":[5.4,9.2],"sup":true},
-          {"t":0.883,"k":1,"anchor":"own","f":[12.8,9.7],"s":[5.4,9.2],"sup":true}
+          {"t":0.883,"k":1,"anchor":"own","f":[12.8,9.7],"s":[9.5,9.3],"sup":true}
         ],
         "shake": []
       },
@@ -858,17 +858,383 @@ let DATA = {
         {"t":0.9,"kind":"hitstop","amp":0.06}
       ],
       "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6}
+    },
+    "dodge_shot_vgun": {
+      "label": "Dodge two shots, shot from behind (victim with a gun)",
+      "timing": {"cut":1.06,"death":1.18,"total":1.9,"contact":-1},
+      "weapons": {"exec":"Halden45Service","victim":"Halden45Service"},
+      "embeds": false,
+      "weaponMoves": false,
+      "gushLen": 0,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.033,-0.056,0.015],
+          [0.083,-0.277,0.074],
+          [0.183,-0.46,0.06],
+          [0.317,-0.54,0.1],
+          [0.35,-0.42,0.04],
+          [0.433,-0.24,0.02],
+          [0.45,-0.18,0.02],
+          [0.54,0,0],
+          [0.6,0.12,-0.45],
+          [0.66,0.32,-0.72],
+          [0.8,0.9,-0.8],
+          [0.94,1.42,-0.5],
+          [1.02,1.55,-0.22],
+          [1.1,1.46,-0.12],
+          [1.9,1.46,-0.12]
+        ],
+        "shake": []
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":64,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.017,"off":63.98,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false},
+          {"t":0.033,"off":31,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false,"wx":0.1},
+          {"t":0.05,"off":16,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false,"wy":-0.2,"wx":0.2},
+          {"t":0.067,"off":15.99,"hx":0,"hy":-2,"lean":6,"body":"kneel","hide":false,"wx":0.2,"wy":-0.2},
+          {"t":0.083,"off":15.98,"hx":0,"hy":-2,"lean":14.9,"body":"kneel","hide":false,"wx":0.2,"wy":-0.2},
+          {"t":0.133,"off":-11,"hx":0,"hy":-2,"lean":14.86,"body":"kneel","hide":false,"wx":0.2},
+          {"t":0.467,"off":-10.38,"hx":0,"hy":-2,"lean":13.31,"body":"lean","hide":false,"wx":0.18},
+          {"t":0.54,"off":-35,"hx":0,"hy":1,"lean":8,"body":"crouch_h","hide":false},
+          {"t":0.6,"off":-20,"hx":0,"hy":0,"lean":-4,"body":"lunge_h","hide":false},
+          {"t":0.68,"off":-5,"hx":0,"hy":-1,"lean":-16,"body":"lunge","hide":false},
+          {"t":0.758,"off":0,"hx":0,"hy":-1,"lean":-18,"body":"lunge","hide":false},
+          {"t":0.766,"off":62,"hx":0,"hy":-2,"lean":16,"body":"lunge_h","hide":false},
+          {"t":0.88,"off":66,"hx":0,"hy":-2,"lean":6,"body":"lean_h","hide":false},
+          {"t":0.96,"off":70,"hx":0,"hy":-2,"lean":-6,"body":"kneel_h","hide":false},
+          {"t":1.03,"off":72,"hx":0,"hy":-2,"lean":-2,"body":"kneel_h","hide":false},
+          {"t":1.06,"off":50,"hx":0,"hy":-2,"lean":10,"body":"kneel_h","hide":false,"wx":-2.5},
+          {"t":1.12,"off":62,"hx":0,"hy":-2,"lean":3,"body":"kneel_h","hide":false,"wx":-1},
+          {"t":1.25,"off":68,"hx":0,"hy":-2,"lean":0,"body":"kneel_h","hide":false},
+          {"t":1.6,"off":70,"hx":0,"hy":-2,"lean":0,"body":"kneel_h","hide":false},
+          {"t":1.9,"off":-5,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[12.4,9.7],"s":[10.7,10.2],"sup":true},
+          {"t":0.033,"k":1,"anchor":"own","f":[11.1,8.6],"s":[10.7,10.2],"sup":true},
+          {"t":0.05,"k":1,"anchor":"own","f":[9,8.1],"s":[9.2,8.4],"sup":true},
+          {"t":0.117,"k":1,"anchor":"own","f":[8.1,7.7],"s":[8.4,7.7],"sup":true},
+          {"t":0.133,"k":1,"anchor":"own","f":[6.1,7.1],"s":[6.6,7.3],"sup":true},
+          {"t":0.54,"k":1,"anchor":"own","f":[9.3,8.2],"s":[9.3,8.6],"sup":true},
+          {"t":0.6,"k":1,"anchor":"own","f":[11,9.5],"s":[9.5,9.8],"sup":true},
+          {"t":0.758,"k":1,"anchor":"own","f":[11.5,9],"s":[9.8,9.4],"sup":true},
+          {"t":0.766,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":1.03,"k":1,"anchor":"own","f":[13.5,7.4],"s":[11.2,8.4],"sup":true},
+          {"t":1.06,"k":1,"anchor":"own","f":[11.8,7.8],"s":[10.3,8.6],"sup":true},
+          {"t":1.12,"k":1,"anchor":"own","f":[13.3,7.5],"s":[11.1,8.4],"sup":true},
+          {"t":1.6,"k":1,"anchor":"own","f":[13.5,7.4],"s":[11.2,8.4],"sup":true},
+          {"t":1.9,"k":0,"anchor":"own","f":[10.7,10.2],"s":[10.7,10.2],"sup":true}
+        ],
+        "shake": []
+      },
+      "victim": {
+        "pose": [
+          {"t":0,"off":25,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.1,"off":25,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.16,"off":62,"hx":0,"hy":-2,"lean":4,"body":null,"hide":false},
+          {"t":0.22,"off":64,"hx":0,"hy":-2,"lean":4,"body":null,"hide":false},
+          {"t":0.25,"off":48,"hx":0,"hy":-2,"lean":2,"body":null,"hide":false,"wx":-2.5},
+          {"t":0.3,"off":62,"hx":0,"hy":-2,"lean":4,"body":null,"hide":false,"wx":-1},
+          {"t":0.4,"off":66,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false},
+          {"t":0.6,"off":68,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.7,"off":70,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.72,"off":48,"hx":0,"hy":-2,"lean":4,"body":null,"hide":false,"wx":-2.5},
+          {"t":0.78,"off":60,"hx":0,"hy":-2,"lean":2,"body":null,"hide":false,"wx":-1},
+          {"t":0.8,"off":40,"hx":0,"hy":-2,"lean":0,"body":null,"hide":false},
+          {"t":0.867,"off":25,"hx":0,"hy":-2,"lean":0,"body":"lean_h","hide":false,"wx":-1.14,"wy":-1.14},
+          {"t":0.9,"off":24.77,"hx":0,"hy":-2,"lean":-1.89,"body":"lean_h","hide":false,"wx":-2.2,"wy":-0.1},
+          {"t":1.06,"off":24.77,"hx":0,"hy":-2,"lean":0,"body":"lean_h","hide":false,"wx":-2.2,"wy":-0.1},
+          {"t":1.1,"off":10,"hx":0,"hy":-2,"lean":-30,"body":"stagger_h","hide":false,"wx":-2.2,"wy":-0.1},
+          {"t":1.18,"off":0,"hx":0,"hy":-2,"lean":-58,"body":"stagger","hide":false,"wx":-2.2,"wy":-0.1}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[11,8.5],"s":[9.5,8.8],"sup":true},
+          {"t":0.1,"k":1,"anchor":"own","f":[11,8.5],"s":[9.5,8.8],"sup":true},
+          {"t":0.16,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.22,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.25,"k":1,"anchor":"own","f":[11.6,7.8],"s":[10.2,8.6],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.6,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.7,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.72,"k":1,"anchor":"own","f":[11.6,7.8],"s":[10.2,8.6],"sup":true},
+          {"t":0.78,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.85,"k":1,"anchor":"own","f":[12.8,9.5],"s":[9.5,9.2],"sup":true},
+          {"t":0.883,"k":1,"anchor":"own","f":[12.8,9.7],"s":[9.5,9.3],"sup":true}
+        ],
+        "shake": []
+      },
+      "vfeet": {
+        "keys": [
+          [0,0,0],
+          [0.3,0.064,0.06],
+          [0.317,0.04,0.08],
+          [0.75,0,0.08],
+          [0.767,-0.032,0.08],
+          [0.8,-0.064,0.1],
+          [0.833,-0.144,0.1],
+          [0.9,-0.44,0.1],
+          [1.06,-0.4,0.1],
+          [1.12,-0.58,0.1],
+          [1.18,-0.62,0.1]
+        ],
+        "shake": []
+      },
+      "passThrough": true,
+      "victimTurns": false,
+      "events": [{"t":0.25,"kind":"vshot"},{"t":0.72,"kind":"vshot"},{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}]
+    },
+    "shotgun_headshot_vgun": {
+      "label": "Dodge the blast, shotgun to the head (victim with a gun)",
+      "timing": {"cut":0.9,"death":1.4,"total":1.9,"contact":-1},
+      "weapons": {"exec":"Kaban12","victim":"CorvanBattleRifle"},
+      "embeds": false,
+      "weaponMoves": false,
+      "gushLen": 0.5,
+      "headOff": true,
+      "feet": {
+        "keys": [
+          [0,0,0],
+          [0.133,-0.386,0],
+          [0.183,-0.42,0],
+          [0.25,-0.32,0],
+          [0.3,-0.28,-0.02],
+          [0.38,-0.2,-0.3],
+          [0.417,-0.38,-0.44],
+          [0.45,-0.52,-0.54],
+          [0.46,-0.52,-0.56],
+          [0.483,-0.64,-0.46],
+          [0.517,-0.62,-0.48],
+          [0.533,-0.64,-0.44],
+          [0.55,-0.62,-0.44],
+          [0.56,-0.7,-0.32],
+          [0.583,-0.72,-0.22],
+          [0.6,-0.74,-0.2],
+          [0.617,-0.76,-0.02],
+          [0.633,-0.72,0],
+          [0.65,-0.66,-0.02],
+          [0.667,-0.74,0.08],
+          [0.68,-0.64,0.06],
+          [0.7,-0.6,0.06],
+          [0.717,-0.52,0.06],
+          [0.733,-0.46,0.02],
+          [0.78,-0.46,0],
+          [0.817,-0.46,0.02],
+          [0.833,-0.42,0],
+          [0.867,-0.44,0.06],
+          [0.883,-0.44,0.1],
+          [0.9,-0.66,0.26],
+          [0.967,-0.58,0.06],
+          [1.9,-0.33,0]
+        ],
+        "shake": []
+      },
+      "exec": {
+        "pose": [
+          {"t":0,"off":60,"hx":-1,"hy":-1,"lean":0,"body":null,"hide":false},
+          {"t":0.267,"off":62,"hx":-1,"hy":-1,"lean":0,"body":null,"hide":false},
+          {"t":0.3,"off":57,"hx":-1,"hy":-1,"lean":0,"body":null,"hide":false},
+          {"t":0.35,"off":-5,"hx":-1,"hy":-0.07,"lean":-7.41,"body":null,"hide":false},
+          {"t":0.36,"off":-2,"hx":-1,"hy":0,"lean":-8,"body":"crouch_h","hide":false},
+          {"t":0.383,"off":3,"hx":-1,"hy":0.21,"lean":-9.23,"body":"crouch_h","hide":false},
+          {"t":0.44,"off":-18,"hx":-1,"hy":1,"lean":-14,"body":"kneel","hide":false,"wx":0.1},
+          {"t":0.5,"off":-22,"hx":-1,"hy":1,"lean":-12,"body":"kneel","hide":false,"wx":0.05},
+          {"t":0.55,"off":-16,"hx":-1,"hy":1,"lean":-10.15,"body":"kneel","hide":false},
+          {"t":0.56,"off":-45,"hx":-1,"hy":1,"lean":-10,"body":"kneel_h","hide":false},
+          {"t":0.617,"off":-19.79,"hx":-0.54,"hy":0.08,"lean":-3.58,"body":"kneel_h","hide":false,"wy":-0.1,"wx":0.2},
+          {"t":0.68,"off":10,"hx":0,"hy":-1,"lean":4,"body":"lunge_h","hide":false},
+          {"t":0.78,"off":42,"hx":0,"hy":-1,"lean":2,"body":"lunge","hide":false},
+          {"t":0.817,"off":57,"hx":0,"hy":-1,"lean":2.44,"body":"lunge","hide":false,"wx":0.88},
+          {"t":0.86,"off":58,"hx":0,"hy":-1,"lean":3,"body":"lunge","hide":false,"wx":2},
+          {"t":0.9,"off":44,"hx":0,"hy":-1,"lean":3,"body":"lunge","hide":false,"wx":2},
+          {"t":0.94,"off":14,"hx":0,"hy":-1,"lean":14,"body":"lunge","hide":false,"wx":-5},
+          {"t":1.02,"off":35,"hx":0,"hy":-1,"lean":6,"body":"lunge","hide":false,"wx":-2},
+          {"t":1.12,"off":44,"hx":0,"hy":-1,"lean":0,"body":"lunge","hide":false},
+          {"t":1.5,"off":44,"hx":0,"hy":-1,"lean":0,"body":"lunge","hide":false},
+          {"t":1.9,"off":19,"hx":-1,"hy":-1,"lean":0,"body":null,"hide":false},
+          {"t":1.983,"off":38,"hx":-1,"hy":-1,"lean":0,"body":null,"hide":false}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[10,10.5],"s":[16.7,9.8],"sup":true},
+          {"t":0.283,"k":1,"anchor":"own","f":[9.06,10.5],"s":[16.2,10.1],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[9.05,10.5],"s":[15.7,9.1],"sup":true},
+          {"t":0.317,"k":1,"anchor":"own","f":[9.04,10.5],"s":[14.9,7.1],"sup":true},
+          {"t":0.333,"k":1,"anchor":"own","f":[9.03,10.5],"s":[12.1,3],"sup":true},
+          {"t":0.35,"k":1,"anchor":"own","f":[9.01,10.5],"s":[11.4,3.6],"sup":true},
+          {"t":0.36,"k":1,"anchor":"own","f":[9,10.5],"s":[11.6,4.1],"sup":true},
+          {"t":0.4,"k":1,"anchor":"own","f":[9,10.5],"s":[11,3.7],"sup":true},
+          {"t":0.417,"k":1,"anchor":"own","f":[9,10.5],"s":[11,3.5],"sup":true},
+          {"t":0.433,"k":1,"anchor":"own","f":[9,10.5],"s":[10.2,3.1],"sup":true},
+          {"t":0.483,"k":1,"anchor":"own","f":[9,10.5],"s":[8.6,4.1],"sup":true},
+          {"t":0.5,"k":1,"anchor":"own","f":[9,10.5],"s":[9.3,3.8],"sup":true},
+          {"t":0.517,"k":1,"anchor":"own","f":[9,10.5],"s":[9.6,4.1],"sup":true},
+          {"t":0.533,"k":1,"anchor":"own","f":[9,10.5],"s":[9.5,3.6],"sup":true},
+          {"t":0.55,"k":1,"anchor":"own","f":[9,10.5],"s":[10,3.1],"sup":true},
+          {"t":0.56,"k":1,"anchor":"own","f":[9,10.5],"s":[7.1,3.6],"sup":true},
+          {"t":0.633,"k":1,"anchor":"own","f":[10,9.84],"s":[11.6,3.5],"sup":true},
+          {"t":0.65,"k":1,"anchor":"own","f":[10.15,9.74],"s":[12.9,2.7],"sup":true},
+          {"t":0.667,"k":1,"anchor":"own","f":[10.35,9.6],"s":[14.3,3],"sup":true},
+          {"t":0.68,"k":1,"anchor":"own","f":[10.5,9.5],"s":[14.4,3.9],"sup":true},
+          {"t":0.78,"k":1,"anchor":"own","f":[11,8.6],"s":[17.3,5.7],"sup":true},
+          {"t":0.817,"k":1,"anchor":"own","f":[11.09,8.58],"s":[18.7,7.9],"sup":true},
+          {"t":0.883,"k":1,"anchor":"own","f":[11.37,8.51],"s":[20.5,6.9],"sup":true},
+          {"t":0.9,"k":1,"anchor":"own","f":[11.4,8.5],"s":[20.4,5.8],"sup":true},
+          {"t":0.917,"k":1,"anchor":"own","f":[10.65,8.84],"s":[16.3,5.4],"sup":true},
+          {"t":0.94,"k":1,"anchor":"own","f":[9.4,9.4],"s":[10.3,3],"sup":true},
+          {"t":1.02,"k":1,"anchor":"own","f":[10.6,8.8],"s":[15.2,5.3],"sup":true},
+          {"t":1.083,"k":1,"anchor":"own","f":[10.88,8.66],"s":[16.7,5.9],"sup":true},
+          {"t":1.12,"k":1,"anchor":"own","f":[11,8.6],"s":[17.9,6],"sup":true},
+          {"t":1.133,"k":1,"anchor":"own","f":[11,8.6],"s":[17.3,6.5],"sup":true},
+          {"t":1.15,"k":1,"anchor":"own","f":[11,8.6],"s":[17.5,6],"sup":true},
+          {"t":1.367,"k":1,"anchor":"own","f":[11,8.6],"s":[17.5,6.2],"sup":true},
+          {"t":1.45,"k":1,"anchor":"own","f":[11,8.6],"s":[17.9,5.7],"sup":true},
+          {"t":1.483,"k":1,"anchor":"own","f":[11,8.6],"s":[18.2,6.1],"sup":true},
+          {"t":1.5,"k":1,"anchor":"own","f":[11,8.6],"s":[17.6,5.8],"sup":true},
+          {"t":1.517,"k":1,"anchor":"own","f":[10.99,8.61],"s":[18.5,6],"sup":true},
+          {"t":1.583,"k":1,"anchor":"own","f":[10.87,8.84],"s":[17.9,5.6],"sup":true},
+          {"t":1.617,"k":1,"anchor":"own","f":[10.82,8.93],"s":[16.6,4.6],"sup":true},
+          {"t":1.633,"k":1,"anchor":"own","f":[10.8,8.96],"s":[16.7,5.4],"sup":true},
+          {"t":1.668,"k":1,"anchor":"own","f":[10.7,9.16],"s":[17.7,5.3],"sup":true},
+          {"t":1.7,"k":1,"anchor":"own","f":[10.61,9.34],"s":[16.6,5.4],"sup":true},
+          {"t":1.717,"k":1,"anchor":"own","f":[10.59,9.38],"s":[13.7,2.3],"sup":true},
+          {"t":1.767,"k":1,"anchor":"own","f":[10.43,9.69],"s":[16.2,5],"sup":true},
+          {"t":1.783,"k":1,"anchor":"own","f":[10.39,9.77],"s":[15.8,4.8],"sup":true},
+          {"t":1.8,"k":1,"anchor":"own","f":[10.34,9.86],"s":[15.6,5.1],"sup":true},
+          {"t":1.817,"k":1,"anchor":"own","f":[10.3,9.94],"s":[15.4,4.8],"sup":true},
+          {"t":1.867,"k":1,"anchor":"own","f":[10.06,10.39],"s":[14.8,4.8],"sup":true},
+          {"t":1.883,"k":1,"anchor":"own","f":[10.03,10.45],"s":[15.1,5.5],"sup":true},
+          {"t":1.9,"k":1,"anchor":"own","f":[10,10.5],"s":[14.9,5.6],"sup":true},
+          {"t":1.983,"k":1,"anchor":"own","f":[10,10.5],"s":[16.2,7.4],"sup":true}
+        ],
+        "shake": []
+      },
+      "vfeet": {
+        "keys": [
+          [0,0,0],
+          [0.15,0.05,0],
+          [0.4,0,0],
+          [0.5,-0.3,0],
+          [0.62,-0.32,0],
+          [0.667,-0.18,0],
+          [0.717,-0.06,-0.02],
+          [0.733,-0.1,-0.06],
+          [0.783,0.14,-0.1],
+          [0.833,0.14,-0.08],
+          [0.867,0.1,-0.06],
+          [0.883,0.1,-0.04],
+          [0.9,-0.32,0],
+          [0.96,-0.1,0],
+          [1.1,0.1,0],
+          [1.4,0.25,0]
+        ],
+        "shake": []
+      },
+      "victim": {
+        "limbs": [{"id":"head","rect":[4,0,8,7],"pivot":[8,7]}],
+        "pose": [
+          {"t":0,"off":25,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false},
+          {"t":0.3,"off":30,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false},
+          {"t":0.4,"off":62,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.46,"off":66,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.5,"off":46,"hx":0,"hy":-2,"lean":2,"body":null,"hide":false,"wx":-2.5},
+          {"t":0.56,"off":62,"hx":0,"hy":-2,"lean":6,"body":null,"hide":false,"wx":-1},
+          {"t":0.68,"off":66,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.72,"off":54,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false,"wx":-1.5},
+          {"t":0.78,"off":66,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.89,"off":70,"hx":0,"hy":-2,"lean":8,"body":null,"hide":false},
+          {"t":0.9,"off":95,"hx":0,"hy":-1,"lean":-8,"body":null,"hide":true,"limbs":{"head":[0,0,0]}},
+          {"t":0.93,"off":95,"hx":0,"hy":-1,"lean":0,"body":null,"hide":true,"limbs":{"head":[-2,-2,40]}},
+          {"t":1,"off":95,"hx":0,"hy":-1,"lean":8,"body":null,"hide":true,"limbs":{"head":[-7,-10,130]}},
+          {"t":1.1,"off":95,"hx":0,"hy":-1,"lean":18,"body":null,"hide":true,"limbs":{"head":[-13,-13,240]}},
+          {"t":1.2,"off":95,"hx":0,"hy":-1,"lean":30,"body":null,"hide":true,"limbs":{"head":[-18,-4,330]}},
+          {"t":1.283,"off":95,"hx":0,"hy":-1,"lean":39.26,"body":null,"hide":true,"limbs":{"head":[-16.9,-1.8,404]}},
+          {"t":1.3,"off":95,"hx":0,"hy":-1,"lean":40,"body":null,"hide":true,"limbs":{"head":[-22,8,420]}},
+          {"t":1.4,"off":95,"hx":0,"hy":-1,"lean":48,"body":null,"hide":true,"limbs":{"head":[-23,10,440]}}
+        ],
+        "hands": [
+          {"t":0,"k":1,"anchor":"own","f":[11,8.5],"s":[9.5,8.8],"sup":true},
+          {"t":0.3,"k":1,"anchor":"own","f":[11,8.5],"s":[9.5,8.8],"sup":true},
+          {"t":0.4,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.46,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.5,"k":1,"anchor":"own","f":[11.6,7.8],"s":[10.2,8.6],"sup":true},
+          {"t":0.56,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.68,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.72,"k":1,"anchor":"own","f":[11.4,8.4],"s":[9.2,9],"sup":true},
+          {"t":0.78,"k":1,"anchor":"own","f":[12.5,7.8],"s":[10.6,8.8],"sup":true},
+          {"t":0.89,"k":1,"anchor":"own","f":[14,11.5],"s":[12,10.5],"sup":true},
+          {"t":0.93,"k":1,"anchor":"own","f":[9,4],"s":[7,5],"sup":true},
+          {"t":1.3,"k":1,"anchor":"own","f":[8,3],"s":[6,4],"sup":true}
+        ],
+        "shake": []
+      },
+      "events": [
+        {"t":0.5,"kind":"vshot"},
+        {"t":0.9,"kind":"shot"},
+        {"t":0.9,"kind":"gore"},
+        {"t":0.9,"kind":"shake","amp":0.6},
+        {"t":0.9,"kind":"hitstop","amp":0.06}
+      ],
+      "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6}
     }
   },
   "routes": {
     "melee_blade": {"*":"slash"},
     "melee_blunt": {"*":"crush"},
-    "sidearm": {"*":"dodge_shot"},
-    "smg": {"*":"dodge_shot"},
-    "shotgun": {"*":"shotgun_headshot"},
-    "assault": {"*":"shotgun_headshot"},
-    "sniper": {"*":"shotgun_headshot"},
-    "heavy": {"*":"shotgun_headshot"},
+    "sidearm": {
+      "*": "dodge_shot",
+      "sidearm": "dodge_shot_vgun",
+      "smg": "dodge_shot_vgun",
+      "shotgun": "dodge_shot_vgun",
+      "assault": "dodge_shot_vgun",
+      "sniper": "dodge_shot_vgun",
+      "heavy": "dodge_shot_vgun"
+    },
+    "smg": {
+      "*": "dodge_shot",
+      "sidearm": "dodge_shot_vgun",
+      "smg": "dodge_shot_vgun",
+      "shotgun": "dodge_shot_vgun",
+      "assault": "dodge_shot_vgun",
+      "sniper": "dodge_shot_vgun",
+      "heavy": "dodge_shot_vgun"
+    },
+    "shotgun": {
+      "*": "shotgun_headshot",
+      "sidearm": "shotgun_headshot_vgun",
+      "smg": "shotgun_headshot_vgun",
+      "shotgun": "shotgun_headshot_vgun",
+      "assault": "shotgun_headshot_vgun",
+      "sniper": "shotgun_headshot_vgun",
+      "heavy": "shotgun_headshot_vgun"
+    },
+    "assault": {
+      "*": "shotgun_headshot",
+      "sidearm": "shotgun_headshot_vgun",
+      "smg": "shotgun_headshot_vgun",
+      "shotgun": "shotgun_headshot_vgun",
+      "assault": "shotgun_headshot_vgun",
+      "sniper": "shotgun_headshot_vgun",
+      "heavy": "shotgun_headshot_vgun"
+    },
+    "sniper": {
+      "*": "shotgun_headshot",
+      "sidearm": "shotgun_headshot_vgun",
+      "smg": "shotgun_headshot_vgun",
+      "shotgun": "shotgun_headshot_vgun",
+      "assault": "shotgun_headshot_vgun",
+      "sniper": "shotgun_headshot_vgun",
+      "heavy": "shotgun_headshot_vgun"
+    },
+    "heavy": {
+      "*": "shotgun_headshot",
+      "sidearm": "shotgun_headshot_vgun",
+      "smg": "shotgun_headshot_vgun",
+      "shotgun": "shotgun_headshot_vgun",
+      "assault": "shotgun_headshot_vgun",
+      "sniper": "shotgun_headshot_vgun",
+      "heavy": "shotgun_headshot_vgun"
+    },
     "unarmed": {"*":"generic"}
   }
 }
@@ -1286,7 +1652,7 @@ function buildMeta() {
 function buildEvents() {
   const el = $('k_events'); if (!el) return; el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'what', 'amount', ''].map(x => h('th', null, x)))));
   (curDef().events || []).forEach((ev, i) => { const E0 = () => curDef().events[i];
-    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop'], ['gore', 'gore burst']], () => E0().kind, v => { E0().kind = v; })),
+    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop'], ['gore', 'gore burst'], ['vshot', 'victim shot (miss)']], () => E0().kind, v => { E0().kind = v; })),
       td(numIn(() => E0().amp || 0, v => { if (v) E0().amp = v; else delete E0().amp; }, 0.05)), h('td', { class: 'x', title: 'delete', onclick: () => edit(() => { curDef().events.splice(i, 1); if (!curDef().events.length) delete curDef().events; }, true) }, '×')))); });
 }
 const ROUTE_CLASSES = ['melee_blade', 'melee_blunt', 'sidearm', 'smg', 'shotgun', 'assault', 'sniper', 'heavy', 'unarmed'];

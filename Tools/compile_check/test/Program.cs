@@ -2268,6 +2268,16 @@ static class Program {
               Check(st && tdead > 1.1f && tdead < 1.3f && past > 0.5f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes round and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly");
               Check(fixedAt && fixedDx < -0.5f, $"dodge_shot: the victim keeps facing away from where the executor ends up (victimTurns false: FacingFixed points back toward where the executor started, {fixedDx:0.0})"); }
           }
+          { // 2026-12-03 (Yan: victim side): a victim who holds a gun does not swing a blade - the routes pick the _vgun kinds, he fires at where the executor stood (a miss, no blood) and still dies the same way
+            string dp5 = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp5));
+            Check(ExecPose.Route("sidearm", "assault") == "dodge_shot_vgun" && ExecPose.Route("smg", "sidearm") == "dodge_shot_vgun" && ExecPose.Route("shotgun", "sidearm") == "shotgun_headshot_vgun" && ExecPose.Route("heavy", "shotgun") == "shotgun_headshot_vgun" && ExecPose.Route("sidearm", "melee_blade") == "dodge_shot" && ExecPose.Route("shotgun", "melee_blunt") == "shotgun_headshot" && ExecPose.Route("sidearm", null) == "dodge_shot", "Victim variants: a gun in the victim's hands picks the _vgun kind, a melee weapon (or none known) the old one");
+            foreach (var (kn, ex, exKey, vc, vKey, shots) in new[] { ("dodge_shot_vgun", "sidearm", "Halden45Service", "sidearm", "Halden45Service", 2), ("shotgun_headshot_vgun", "shotgun", "Kaban12", "assault", "CorvanBattleRifle", 1) }) {
+              Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = p.MakeWeapon(ex, exKey); var gv = Make(1, true, "Tactical Hatchet"); gv.EquippedWeapon = p.MakeWeapon(vc, vKey); bool go5 = Execution.PlayKind(p, kn);
+              int vs = 0, ownHit = 0; bool crash5 = false; float td5 = -1f;
+              try { for (float tt = 0f; tt < ExecPose.Timing(kn).Total + 0.5f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input());
+                  if (td5 < 0f && !gv.IsAlive()) td5 = tt; foreach (var x in CombatFx.Pending) if (x.Kind == "shot" && x.Now) { if (x.Actor == gv && !x.Hit) vs++; if (x.Actor == p && x.Hit) ownHit++; } CombatFx.Pending.Clear(); } } catch (Exception) { crash5 = true; }
+              Check(go5 && !crash5 && vs == shots && ownHit == 1 && td5 > 1f && !Execution.Active(p), $"{kn} in the simulation: the victim's gun fires {vs} miss(es) (want {shots}), the executor's shot lands once ({ownHit}), he dies at {td5:0.00} s, it ends cleanly"); }
+          }
             ExecPose.UnloadData(); ExecPose.LoadData(j2); }
           Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var vm = Make(1, true, "Tactical Hatchet"); var (sx0, sy0) = Ballistics.Pos(p); var (vx0, vy0) = Ballistics.Pos(vm); float dirX = vx0 >= sx0 ? 1f : -1f;
           Execution.OnPerfectParry(p, vm); float atX = 0f, atY = 0f; bool slid = false;
