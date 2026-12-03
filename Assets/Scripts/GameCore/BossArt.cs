@@ -73,6 +73,10 @@ namespace GameCore
                 ["run"] = new VergerBoss.Clip { Name = "boss_orderly_walk", Frames = 8, Ms = new float[] { 62, 62, 62, 62, 62, 62, 62, 62 }, Hit = -1, Loop = true },
                 ["walk_b"] = new VergerBoss.Clip { Name = "boss_orderly_walk_b", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
             } },
+            ["pallid_elder"] = new Art { Key = "pallid_elder", W = 152, H = 95, Facing = "right", Clips = new Dictionary<string, VergerBoss.Clip> {
+                ["idle"] = new VergerBoss.Clip { Name = "boss_pallid_elder_idle", Frames = 8, Ms = new float[] { 150, 150, 150, 150, 150, 150, 150, 150 }, Hit = -1, Loop = true },
+                ["walk"] = new VergerBoss.Clip { Name = "boss_pallid_elder_walk", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
+            } },
             ["specimen_eye"] = new Art { Key = "specimen_eye", W = 60, H = 68, Facing = "front", Clips = new Dictionary<string, VergerBoss.Clip> {
                 ["charge"] = new VergerBoss.Clip { Name = "boss_specimen_eye_charge", Frames = 9, Ms = new float[] { 110, 122, 135, 148, 161, 174, 187, 200, 80 }, Hit = 8 },
                 ["death"] = new VergerBoss.Clip { Name = "boss_specimen_eye_death", Frames = 9, Ms = new float[] { 126, 132, 138, 144, 150, 156, 162, 168, 174 }, Hit = -1 },
@@ -91,6 +95,11 @@ namespace GameCore
 
         /// <summary>How big each boss is drawn (x its strip's 32 px a tile), set apart from the generated table above.</summary>
         static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f };
+        /// <summary>2026-12-03 (Yan: "make sure the movement matches the walk"): a walk clip drawn by DISTANCE, not by time. `Strides[art]` = tiles of ground one cycle of the strip covers at scale 1 (the Pallid Elder's skeleton poses were written for 48 px = 1.5 tiles a cycle): the frame is
+        /// where the boss has got to in the cycle, so a paw that is down stays on the ground at any speed (slow, fast, stopped and started again), and the strip needs no speed of its own.</summary>
+        static readonly Dictionary<string, float> Strides = new Dictionary<string, float> { ["pallid_elder"] = 1.5f };
+        public static int WalkIndex(float groundTiles, float strideTiles, int frames) { float u = groundTiles / Mathf.Max(0.01f, strideTiles); u -= Mathf.Floor(u); return Mathf.Clamp((int)(u * frames), 0, frames - 1); }
+        static readonly Dictionary<HumanEnemy, float> _walked = new Dictionary<HumanEnemy, float>();
         public static Art Of(string key) => key != null && Table.TryGetValue(key, out var a) ? a : null;
         public static float ScaleOf(string key) => key != null && Scales.TryGetValue(key, out var s) ? s : 1f;
 
@@ -137,7 +146,7 @@ namespace GameCore
         {
             if (VergerBoss.IsBeast(h)) return VergerBoss.BeastFrame(h);
             var f = Boss.Of(h); var a = f != null ? Of(f.Def.Art) : null; if (a == null) return null; float now = Time.time;
-            var (x, y) = Ballistics.Pos(h); bool moving = _last.TryGetValue(h, out var l) && (Mathf.Abs(l.x - x) + Mathf.Abs(l.y - y)) > 0.01f; _last[h] = (x, y);
+            var (x, y) = Ballistics.Pos(h); bool moving = _last.TryGetValue(h, out var l) && (Mathf.Abs(l.x - x) + Mathf.Abs(l.y - y)) > 0.01f; if (moving) _walked[h] = (_walked.TryGetValue(h, out var wd) ? wd : 0f) + Mathf.Sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)); _last[h] = (x, y);
             if ((f.Broken || f.Finished) && a.Clips.TryGetValue("death", out var dc))
             {
                 if (f.Clip != "death") Play(f, "death");
@@ -153,7 +162,7 @@ namespace GameCore
             string loop = moving ? (a.Clips.ContainsKey("walk") ? "walk" : a.Clips.ContainsKey("drive") ? "drive" : "idle") : "idle";
             if (moving && f.Stalking && h.IsAggroed && a.Clips.ContainsKey("run")) loop = "run";                          // 2026-11-22: a hunting stalker runs (the walk strip played faster)
             var ls = Frames(a, V(f, a, loop)); if (ls == null) return null;
-            var lc = a.Clips[loop]; int li = lc.IndexAt(now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
+            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
         }
     }
 }

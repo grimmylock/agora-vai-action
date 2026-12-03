@@ -181,6 +181,7 @@ static class Program {
     ArmorFollowsWeaponChecks();
     VergerBeastChecks();
     MotherHollowChecks();
+    PallidElderChecks();
     SingerChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
@@ -4165,6 +4166,18 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Type == "weapon" && i.Name == "Verger's Scythe") && h.Inventory.Items.Any(i => i.Type == "armor" && i.Name == "Verger Coat"), "Verger: the scythe and the coat are on the body");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
   }
+  // 2026-12-03 (Yan: "make sure the movement matches the walk"): the Pallid Elder's walk strip (his picture walked along skeleton poses I wrote, Pixel Lab drew it) is played by DISTANCE: a paw that is down stays on the ground at any speed
+  static void PallidElderChecks() {
+    var a = BossArt.Of("pallid_elder"); var wk = a != null && a.Clips.ContainsKey("walk") ? a.Clips["walk"] : null;
+    Check(a != null && a.Facing == "right" && wk != null && wk.Frames == 8 && a.Clips.ContainsKey("idle"), $"Pallid Elder: the strips are in the clip table (facing {a?.Facing}, walk {wk?.Frames} frames, idle {a?.Clips.ContainsKey("idle")})");
+    string dir = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim");
+    Check(System.IO.File.Exists(System.IO.Path.Combine(dir, "boss_pallid_elder_walk.bytes")) && System.IO.File.Exists(System.IO.Path.Combine(dir, "boss_pallid_elder_idle.bytes")), "Pallid Elder: the walk and idle strips are exported");
+    float st = 1.5f; var idx = new System.Func<float, int>(d => BossArt.WalkIndex(d, st, 8));
+    bool cyc = idx(0f) == 0 && idx(st) == 0 && idx(st * 3.5f) == 4 && idx(st * 0.5f) == 4 && idx(st * 0.126f) == 1;
+    int sameAt = idx(0.9f); float d2 = 0f; for (int k = 0; k < 9; k++) d2 += 0.1f;        // the same ground covered in nine small steps or one: the same frame (no speed of its own)
+    Check(cyc && sameAt == idx(d2), $"Pallid Elder: the walk frame follows the ground covered (one stride = one cycle, half = frame 4, the same distance in any number of steps = the same frame)");
+  }
+
   static void MotherHollowChecks() {   // 2026-11-21: Mother Hollow (MotherHollow.cs, BOSS_CONCEPTS_V3.md): the den mother, drawn from Pixel Lab clips (BossArt), her brood and her acid
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     try {
