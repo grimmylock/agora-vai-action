@@ -348,6 +348,21 @@ namespace GameCore
         public static bool IsDummy(ICombatant u) => u is HumanEnemy h && h.FactionName == DummyFaction;
 
         /// <summary>A dummy at (x, y) wearing what `faction` gives a `rank` (null faction: no armor at all). Unarmed.</summary>
+        // 2026-12-03 (execution test): a human at 15 % of his health holding a gun or blade of the chosen class, 8 tiles out, so a Space (or E) execution can be tried at once without wounding anyone first.
+        public static bool WoundedAwake;
+        public static readonly string[] WoundedClasses = { "Pistol", "SMG", "Shotgun", "Assault rifle", "Sniper rifle", "Heavy gun", "Knife", "Club", "Unarmed" };
+        public static HumanEnemy SpawnWounded(Player p, string cls)
+        {
+            var (cat, key) = cls switch { "Pistol" => ("sidearm", "Halden45Service"), "SMG" => ("smg", "CorvanWasp9"), "Shotgun" => ("shotgun", "Kaban12"), "Assault rifle" => ("assault", "CorvanBattleRifle"), "Sniper rifle" => ("sniper", "SV2Strela"),
+                "Heavy gun" => ("heavy", "CorvanLMG"), "Knife" => ("melee", "HuntingKnife"), "Club" => ("melee", "WoodenBaseballBat"), _ => ((string)null, (string)null) };
+            WeaponDef wd = cat != null && WeaponDatabase.Categories.TryGetValue(cat, out var c) && c.TryGetValue(key, out var d) ? d : null;
+            var (x, y) = Spots(p, 1, true)[0]; var armor = EncounterGeneration.PickFactionLoadout("Raiders", "Veteran", TierOf("Veteran")).armor;
+            var h = new HumanEnemy("Wounded " + cls, x, y, "Raiders", "Veteran", wd, armor) { IsAggroed = WoundedAwake };
+            h.Hp = System.Math.Max(1, (int)(h.MaxHp * 0.15f)); EncounterState.Enemies.Add(h);
+            GameLog.Write($"[TESTING GROUND] A wounded {cls.ToLower()} man ({h.Hp}/{h.MaxHp} HP), {(WoundedAwake ? "awake" : "asleep")}. Walk up and press SPACE (or E).");
+            return h;
+        }
+
         public static HumanEnemy SpawnDummy(int x, int y, string faction, string rank)
         {
             var armor = faction == null ? null : EncounterGeneration.PickFactionLoadout(faction, rank, TierOf(rank)).armor;

@@ -62,6 +62,8 @@ namespace GameCore
             }
             else if (_tab == 3)
             {
+                list.Add(("<color=#ffb04a>EXECUTION TEST</color> a man at 15 % health (SPACE or E next to him)", TestingGround.WoundedClasses.Select(c => (c, (System.Action)(() => TestingGround.SpawnWounded(p, c)))).ToArray()));
+                list.Add(("<color=#ffb04a>EXECUTION TEST</color> they are " + (TestingGround.WoundedAwake ? "AWAKE and fight back" : "ASLEEP and stand still"), new (string, System.Action)[] { ("Switch", () => TestingGround.WoundedAwake = !TestingGround.WoundedAwake) }));
                 list.Add(("<color=#ff5a3a>BOSS</color> The Scrap King - sledgehammer duel (F parries)", new (string, System.Action)[] { ("Fight", () => TestingGround.KingDuel(p)) }));   // Boss 5
                 list.Add(("<color=#ffb04a>JOB</color> The cathedral job - bell, Husk waves, then the Verger (short contract: 8 Husks)", new (string, System.Action)[] { ("Go", () => TestingGround.CathedralJobTest(p)) }));
                 list.Add(("<color=#ff5a3a>BOSS</color> The Orderly - the morgue insect (parry the saw, dive the chop, the grab and the tube lash, shoot the IV bag high on its back)", new (string, System.Action)[] { ("Fight", () => TestingGround.OrderlyFight(p)) }));   // 2026-11-21

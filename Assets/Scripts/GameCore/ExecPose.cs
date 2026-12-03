@@ -264,6 +264,13 @@ namespace GameCore
             if (!Has(kind) || Data(kind).GunRefKey == null) return 0f; var d = Data(kind); var a = GunShape(cat, key); var r = GunShape(d.GunRefCat, d.GunRefKey); if (!a.ok || !r.ok) return 0f;
             return (r.reach - a.reach) / 16f * Sm((t - d.ReachFrom) / 0.12f);
         }
+        /// <summary>2026-12-03: the class a VICTIM'S weapon routes by: ClassOf, except that a long melee weapon (grip to tip 22 px or more in the weapon's own picture: bat, machete, fire axe, sledgehammer) is "melee_long" - it reaches further than a knife, so a kind can back the executor off deeper
+        /// (the data's routes: `"sidearm": {"melee_long": "dodge_shot_long"}`); with no route for it, it falls back to the class's `*` as before.</summary>
+        public static string VictimClassOf(Weapon w)
+        {
+            var c = ClassOf(w); if ((c != "melee_blade" && c != "melee_blunt") || w?.Db == null) return c;
+            var (cat, key) = WeaponArt.Identify(w.Db); var g = WeaponArt.GripOf(cat, key); return g != null && g.Length >= 5 && g[4] - g[0] >= 22f ? "melee_long" : c;
+        }
         /// <summary>2026-12-02: a weapon's class for the routes: "unarmed", "melee_blade", "melee_blunt", or the gun category ("sidearm", "smg", "shotgun", "assault", "sniper", "heavy").</summary>
         public static string ClassOf(Weapon w)
         {

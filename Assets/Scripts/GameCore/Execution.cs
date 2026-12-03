@@ -88,7 +88,7 @@ namespace GameCore
         public static bool TryDodgeKill(Player p, (float x, float y)? mouse)
         {
             var h = DodgeTarget(p, mouse); if (h == null) return false;
-            string kind = ExecPose.Route(ExecPose.ClassOf(p.EquippedWeapon), ExecPose.ClassOf(h.EquippedWeapon));
+            string kind = ExecPose.Route(ExecPose.ClassOf(p.EquippedWeapon), ExecPose.VictimClassOf(h.EquippedWeapon));
             return Begin(p, h, kind == "generic" ? Generic : kind, true);
         }
 

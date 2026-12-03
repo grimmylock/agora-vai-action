@@ -63,6 +63,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "weaponstates") { WeaponStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeframes") { MeleeFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "execframes") { ExecFrames(args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "gunlist") { var sb = new System.Text.StringBuilder(); foreach (var c in GameData.WeaponDatabase.Categories) foreach (var w in c.Value) sb.AppendLine(c.Key + " " + w.Key); System.IO.File.WriteAllText(args[1], sb.ToString()); Console.WriteLine("gunlist -> " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "execjson") { System.IO.File.WriteAllText(args[1], ExecPose.ToJson()); Console.WriteLine("execjson -> " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleemoves") { MeleeMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeduel") { MeleeDuel(args[1]); return 0; }
@@ -2283,6 +2284,15 @@ static class Program {
               if (td9 < 0f && !cv9.IsAlive()) td9 = tt; foreach (var x in CombatFx.Pending) if (x.Kind == "shot" && x.Now && x.Actor == p && x.Hit) hits9++; CombatFx.Pending.Clear(); } } catch (Exception) { crash9 = true; }
           Check(picks9 && go9 && !crash9 && hits9 == ExecPose.EventsOf(kn9).Count(e => e.Kind == "shot") && hits9 >= 1 && td9 > tm9.Death - 0.05f && td9 < tm9.Death + 0.1f && !Execution.Active(p), $"{kn9}: routed, plays through, {hits9} shot(s) as the data says, he dies at {td9:0.00} s (kind says {tm9.Death:0.00}), it ends cleanly"); }
     }
+            foreach (var (wc, wantCls) in new[] { ("Pistol", "sidearm"), ("SMG", "smg"), ("Shotgun", "shotgun"), ("Assault rifle", "assault"), ("Sniper rifle", "sniper"), ("Heavy gun", "heavy"), ("Knife", "melee_blade"), ("Club", "melee_blunt"), ("Unarmed", "unarmed") }) {
+              Fresh(); var wh = TestingGround.SpawnWounded(p, wc);
+              Check(wh != null && wh.Hp >= 1 && wh.Hp * 100 <= wh.MaxHp * 20 && ExecPose.ClassOf(wh.EquippedWeapon) == wantCls && EncounterState.Enemies.Contains(wh), $"Testing Ground: the wounded '{wc}' man is under 20 % health ({wh?.Hp}/{wh?.MaxHp}) and holds a {wantCls} ({ExecPose.ClassOf(wh?.EquippedWeapon)})"); }
+            { Fresh(); var bat = p.MakeWeapon("melee", "WoodenBaseballBat"); var kn0 = p.MakeWeapon("melee", "HuntingKnife"); var ha = p.MakeWeapon("melee", "Hatchet"); var sl = p.MakeWeapon("melee", "Sledgehammer"); var ar = p.MakeWeapon("assault", "CorvanBattleRifle");
+              Check(ExecPose.VictimClassOf(bat) == "melee_long" && ExecPose.VictimClassOf(sl) == "melee_long" && ExecPose.VictimClassOf(kn0) == "melee_blade" && ExecPose.VictimClassOf(ha) == "melee_blade" && ExecPose.VictimClassOf(ar) == "assault" && ExecPose.VictimClassOf(null) == "unarmed", "Victim classes: a long melee weapon (bat, sledgehammer) is melee_long, a knife or hatchet stays a blade, a gun its category");
+              Check(ExecPose.Route("sidearm", "melee_long") == "dodge_shot_long" && ExecPose.Route("shotgun", "melee_long") == "shotgun_headshot" && ExecPose.Route("sidearm", "melee_blade") == "dodge_shot", "Routes: the pistol finisher backs off deeper against a long weapon, the others have no long variant (they fall back to their own)");
+              Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = p.MakeWeapon("sidearm", "Halden45Service"); var lv = Make(1, true, "Wooden Baseball Bat"); bool lgo = Execution.PlayKind(p, "dodge_shot_long"); float ltd = -1f; bool lcr = false; var ltm = ExecPose.Timing("dodge_shot_long");
+              try { for (float tt = 0f; tt < ltm.Total + 0.5f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input()); if (ltd < 0f && !lv.IsAlive()) ltd = tt; CombatFx.Pending.Clear(); } } catch (Exception) { lcr = true; }
+              Check(lgo && !lcr && ltd > ltm.Death - 0.05f && ltd < ltm.Death + 0.1f && !Execution.Active(p), $"dodge_shot_long plays through: he dies at {ltd:0.00} s (kind says {ltm.Death:0.00}), it ends cleanly"); }
             foreach (var (kn, ex, exKey, vc, vKey, shots) in new[] { ("dodge_shot_vgun", "sidearm", "Halden45Service", "sidearm", "Halden45Service", 2), ("shotgun_headshot_vgun", "shotgun", "Kaban12", "assault", "CorvanBattleRifle", 1) }) {
               Fresh(); CombatFx.Pending.Clear(); p.EquippedWeapon = p.MakeWeapon(ex, exKey); var gv = Make(1, true, "Tactical Hatchet"); gv.EquippedWeapon = p.MakeWeapon(vc, vKey); bool go5 = Execution.PlayKind(p, kn);
               int vs = 0, ownHit = 0; bool crash5 = false; float td5 = -1f;
