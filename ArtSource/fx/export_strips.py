@@ -38,6 +38,7 @@ RENDERS = {
     "ripples": ("water/ripples", {"palette": MURK}, 0),                                                 # wading
     "whirlpool": ("water/whirlpool", {"palette": MURK}, 0),                                             # a pump draining a level
     "elder_stream": ("fire/flamethrower", {"palette": ACID}, 0),                                       # Pallid Elder: the acid hose (sputters out by itself), faces right
+    "elder_blob": ("fire/fireball", {"palette": ACID}, 0),                                              # Pallid Elder: the lobbed acid blob in flight (loops, faces right; the game rotates it along its path)
     "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
     "elder_slam": ("impacts/ground-slam", {"palette": DUST, "stone": "#6b6a60"}, 0),                    # Pallid Elder: the stilt stab landing
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)

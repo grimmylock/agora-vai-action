@@ -7986,3 +7986,8 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 - Yan checked the first lob, stream and swipe: swipe too slow and not aggressive ("asking for pets"), lob and stream the same and read as puking on the ground. Kept those clips, asked for new ones, the stream "as if firing a beam from his mouth".
 - Beam: neck stretched 25-30 %, head level, jaw open, body braced back, hold with a shake: `pixellab_beam/` (3 generations, Pallid Elder at 40 of 50). v2 poses written but NOT yet generated (waiting on Yan for the spend): `lob2` (head tucked low, whipped up and forward, catapult), `swipe2` (6 frames: coil, paw high, lunge and slash down).
 - Budget note: lob2 + swipe2 = 6 generations leaves 4, enough for hurt and death at 3 frames each (2 generations each) only; the stab would be dropped or done in code.
+
+## 9ky - Pallid Elder: beam effect polish and the blob lob (2026-12-03)
+- Beam: `px_elder_stream` re-anchored on the green line in his mouth (rotated about 22 degrees down, `compose_beam_preview.py`), the curl tip kept, the dark gap between the jet's flat end and the curl closed in `export_strips.py` (`CAPS`, a closing of the bright mask just at the junction). Yan: "look ok now".
+- Second ranged attack (Yan: reuse the beam clip, faster, mouth opens and closes to fire the blob, blob from pixelfx): `px_elder_blob` (pixelfx fireball in acid green, loops, faces right), lands in the existing `px_acid_splash` then `px_elder_puddle`. `compose_blob_preview.py` is the mock-up (clip frames 0,1,2,3,7,8,9 at 50-90 ms). No Pixel Lab credits spent (still 40 of 50).
+- Not done: no fight class or triggers; `PxAt` needs rotation (stream, blob) and a moving-projectile option (the blob); nothing run in Unity.
