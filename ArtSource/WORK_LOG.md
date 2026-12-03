@@ -7977,3 +7977,7 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 ## 9kv - Pallid Elder: lob and stream clips (2026-12-03)
 - Yan: "no thunderclap for the howl", "ok, go". Poses by `ArtSource/pallid_elder/pixellab_skel/make_attack_poses.py` (neck/head chain bent by angle, body dip and lean, paws planted; canvas padded to 192x152 so the rear-up fits; rig saved as `rig.json`). Two animate_with_skeleton_v3 runs, 10 frames each, 3 generations each: `pixellab_lob/`, `pixellab_stream/`. Pallid Elder now at 31 of 50.
 - Not done: frames are raw (not through `make_strips.py`, not exported to the game), no fight class, the acid is drawn by Pixel Lab on the jaw only (the pixelfx strips carry the arc, hose and pool). Nothing run in Unity.
+
+## 9kw - Pallid Elder: swipe and howl clips (2026-12-03)
+- Yan: "Go". Poses from `make_attack_poses.py` (new `paw` option for the near fore paw; fixed a forearm-length bug in the paw IK before submitting; lob and stream were unaffected, their paws stay planted). Two animate_with_skeleton_v3 runs, 10 frames, 3 generations each: `pixellab_swipe/`, `pixellab_howl/`. Pallid Elder now at 37 of 50 (13 left).
+- Not done: stab, hurt, death clips (9 generations planned); frames are raw, not exported to the game; no fight class; nothing run in Unity.
