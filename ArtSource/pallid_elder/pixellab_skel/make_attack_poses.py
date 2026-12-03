@@ -7,7 +7,7 @@ P0, Z, F0, WW, HH = W.P0, W.Z, W.F0, W.W, W.H
 def rot(v, a): a = math.radians(a); return (v[0]*math.cos(a)-v[1]*math.sin(a), v[0]*math.sin(a)+v[1]*math.cos(a))
 def add(p, v): return (p[0]+v[0], p[1]+v[1])
 def sub(a, b): return (a[0]-b[0], a[1]-b[1])
-def pose(neck, hb, head, dip=0.0, lean=0.0, shake=0.0, tail=0.0):
+def pose(neck, hb, head, dip=0.0, lean=0.0, shake=0.0, tail=0.0, paw=None):   # paw = (dx, dy, tilt deg) moves the near fore paw
     pts = {k: v for k, v in P0.items()}
     for k in ('pelvis','chest','tail_1','tail_2','tail_3'): pts[k] = (P0[k][0] + lean*0.4, P0[k][1] + dip)
     pts['chest'] = (P0['chest'][0] + lean*0.6, P0['chest'][1] + dip*0.7)
@@ -20,7 +20,9 @@ def pose(neck, hb, head, dip=0.0, lean=0.0, shake=0.0, tail=0.0):
     for name, (top, kn, an, ft, off) in W.LEGS.items():
         pts[top] = (P0[top][0] + (lean*0.6 if 'front' in name else lean*0.4), P0[top][1] + dip*(0.7 if 'front' in name else 1.0))
         ankle = P0[an]; pts[an] = ankle; pts[ft] = P0[ft]
-        pts[kn] = W.two_bone(pts[top], P0[kn], ankle, ankle, W.side(P0[top], P0[kn], P0[an]))
+        if paw and name == 'front_near':
+            ankle = (P0[an][0] + paw[0], P0[an][1] + paw[1]); pv = rot(sub(P0[ft], P0[an]), paw[2]); pts[an] = ankle; pts[ft] = add(ankle, pv)
+        pts[kn] = W.two_bone(pts[top], P0[kn], P0[an], ankle, W.side(P0[top], P0[kn], P0[an]))
     return pts
 # (neck, head_base, head, dip, lean, shake, tail)  angles in deg, dip px (+ down), lean px (+ forward)
 LOB = [(-8,-10,-8,0.5,-1,0,0.5), (-20,-22,-18,1.5,-2,0,1), (-30,-26,-20,2.5,-3,0,1.5), (-34,-30,-22,3,-3,-1,1.5), (-34,-30,-22,3,-3,1,1.5),
@@ -28,13 +30,17 @@ LOB = [(-8,-10,-8,0.5,-1,0,0.5), (-20,-22,-18,1.5,-2,0,1), (-30,-26,-20,2.5,-3,0
 STREAM = [(-14,-14,-10,1,-1,0,1), (6,10,8,-1,2,0,0), (14,18,12,-2,4,0,-1), (15,19,13,-2,4,-1.2,-1), (13,17,11,-2,4,1.2,-1), (15,19,13,-2,4,-1.2,-1),
           (13,17,11,-2,4,1.2,-1), (8,10,6,-1,2,0,-0.5), (-2,-2,0,0,0.5,0,0), (0,0,0,0,0,0,0)]
 PAD = 40; HP = HH + PAD   # canvas padded on top so the rear-up fits
+SWIPE = [(-4,-4,-2,1,-2,0,0.5,(-4,-10,-20)), (-8,-8,-4,2,-3,0,1,(-9,-24,-35)), (-8,-8,-4,2.5,-3,0,1,(-10,-30,-45)), (4,6,4,0,3,0,-1,(10,-30,10)),
+         (8,10,6,-1.5,5,0,-1.5,(26,-18,50)), (8,10,6,-1.5,5,0,-1.5,(30,-8,60)), (5,6,4,-1,4,0,-1,(24,-2,35)), (2,2,2,0,2,0,-0.5,(12,-2,15)), (0,0,0,0,0.5,0,0,(3,0,3)), (0,0,0,0,0,0,0,(0,0,0))]
+HOWL = [(-6,-6,-4,0.5,-1,0,0.5), (-18,-16,-12,1,-2,0,1), (-30,-26,-24,1.5,-3,0,1.5), (-36,-30,-30,2,-3,-1,1.5), (-36,-30,-30,2,-3,1,1.5), (-36,-30,-30,2,-3,-1,1.5),
+        (-36,-30,-30,2,-3,1,1.5), (-30,-26,-24,1.5,-3,0,1), (-12,-10,-8,0.5,-1,0,0.5), (0,0,0,0,0,0,0)]
 def out(frames):
     return [[{'label': j['label'], 'x': round(min(0.999, max(0.001, f[j['label']][0]/WW)), 4), 'y': round(min(0.999, max(0.001, (f[j['label']][1] + PAD)/HP)), 4), 'z_index': Z[j['label']]} for j in F0] for f in frames]
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__)); sets = {'lob': [pose(*p) for p in LOB], 'stream': [pose(*p) for p in STREAM]}
+    here = os.path.dirname(os.path.abspath(__file__)); sets = {'lob': [pose(*p) for p in LOB], 'stream': [pose(*p) for p in STREAM], 'swipe': [pose(*p) for p in SWIPE], 'howl': [pose(*p) for p in HOWL]}
     for n, fr in sets.items(): json.dump(out(fr), open(f'{here}/{n}_keypoints.json', 'w'))
     bones = [('pelvis','chest'),('chest','neck'),('neck','head_base'),('head_base','head'),('head','nose'),('pelvis','tail_1'),('tail_1','tail_2'),('tail_2','tail_3')] + [(l[0],l[1]) for l in W.LEGS.values()] + [(l[1],l[2]) for l in W.LEGS.values()] + [(l[2],l[3]) for l in W.LEGS.values()]
-    sh = Image.new('RGB', (WW*2*5, HP*2*4))
+    sh = Image.new('RGB', (WW*2*5, HP*2*8))
     for r, (n, fr) in enumerate(sets.items()):
         for i, f in enumerate(fr):
             im = Image.new('RGB', (WW, HP), (36,34,40)); d = ImageDraw.Draw(im); d.line([(0,94+PAD),(WW,94+PAD)], fill=(80,80,110))
