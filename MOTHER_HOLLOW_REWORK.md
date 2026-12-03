@@ -91,3 +91,11 @@ Steps 2-4 make a general boss rig system (the Orderly and the Excavator could fo
 5. **Adds and arena:** keep 2/3 adds from the three niches and the dark cave, or change the fight's shape?
 6. **Death:** parts falling and a heavy blood spill, or a quieter collapse?
 7. **Scope:** build the general boss-rig system first (steps 2-4) with her as the first user, or a Mother Hollow only version?
+
+## 9. Yan's answers (2026-12-03)
+- Size about 4 tiles long, moves as listed (bite, pounce, howl, spit, phase-2 drag), adds 2-3 from the niches: **yes** to all.
+- The vibe: **"a big dog, a little more decayed than the Pallid Prowlers."** What was wrong with the old sprite: **"it has a human skull for a head, hard to animate, not really doglike, just too smooth and round"** (the old concept `mother_hollow_vs_pallid.png`: a smooth tube body, round sacs, a bald skull head). So: a long canine skull and snout with teeth, gaunt and angular like the Prowler, torn hide over ribs, bare bone patches, nothing smooth or round.
+- Death (parts falling, spill): **after the concept.**
+- Scope: **the general rig system first**, Mother Hollow its first user.
+- Art route: **C, Pixel Lab** ("I can't draw and the Prowler's own art is too small": it is 47 x 23 px, 1.5 tiles; she needs about 128 px).
+- Rule 10 applies: the cost is said before any generation and Yan answers the approval prompt. Pro Flash prices (balance read 2026-12-03: 927.85 generations left, the guard keeps a 500 reserve, 40 per 12 h, 10 per call): 5 generations up to 96 px, 6 from 100 to 208 px, 9 from 212 to 256 px, per image (create, edit and inpaint cost the same).
