@@ -35,11 +35,15 @@ WEAPONS = {
     "CorvanLMG": {"style": "heavy", "boost": 1.17, "label": "Corvan LMG (heavy)"},
 }
 CATS = {"Halden45Service": "sidearm", "CorvanWasp9": "smg", "Kaban12": "shotgun", "Obrez66": "shotgun", "Tambour12": "shotgun", "BayouPump": "shotgun", "CorvanBattleRifle": "assault", "SV2Strela": "sniper", "CorvanLMG": "heavy"}
+dense_src = hw[hw.index("Dictionary<string, float> Dense = new"):]; dense_src = dense_src[:dense_src.index("};")]
+DENSE = {m.group(1): float(m.group(2)) for m in re.finditer(r'\["(\w+)"\]\s*=\s*([\d.]+)f', dense_src)}
 for k, v in WEAPONS.items():
     v["cat"] = CATS.get(k, "melee")
     if k in CATS: v["g"] = gripAll(k)
     if "grip" not in v: v["grip"] = gripOf(k)
-    sprites["weapons"][k] = dict(v, img=b64(os.path.join(SPR, "Weapons", f"weapon_{k}.png")))
+    hd = os.path.join(SPR, "Weapons", f"weapon_{k}_hd.png")   # the game holds the reworked picture (WeaponArt.Dense: texture px / k = the old virtual px the grips are in), so the editor draws that one too
+    if k in DENSE and os.path.exists(hd): v["k"] = DENSE[k]
+    sprites["weapons"][k] = dict(v, img=b64(hd if "k" in v else os.path.join(SPR, "Weapons", f"weapon_{k}.png")))
 idx = open(os.path.join(ROOT, "Assets/Scripts/GameData/SpriteAtlasIndex.cs"), encoding="utf8").read()
 arr = lambda n: re.findall(r'"([^"]*)"', re.search(r"public static readonly string\[\] " + n + r"\s*=\s*\{(.*?)\};", idx, re.S).group(1))
 names, cuffs, gloves = arr("Armor"), arr("ArmorCuff"), arr("ArmorGlove")

@@ -120,7 +120,7 @@ const IMG = { atlas: null, poses: {}, weapons: {} };
 async function loadAll() {
   IMG.atlas = await load(SPR.atlas);
   await Promise.all(Object.entries(SPR.poses).map(async ([k, v]) => { IMG.poses[k] = await load(v); }));
-  await Promise.all(Object.entries(SPR.weapons).map(async ([k, v]) => { IMG.weapons[k] = Object.assign({}, v, { im: await load(v.img) }); }));
+  await Promise.all(Object.entries(SPR.weapons).map(async ([k, v]) => { { const im = await load(v.img); IMG.weapons[k] = Object.assign({}, v, { im, vw: im.width / (v.k || 1), vh: im.height / (v.k || 1) }); } }));   // vw, vh: the picture size in the old virtual px the grips are in
 }
 const hex = h => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 const rgb = (c, k = 1) => `rgb(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))})`;
@@ -153,7 +153,7 @@ function drawUnit(f, armor, wkey, showWeapon, bodyOnly, lay, limbs, lm) {
   const w = IMG.weapons[wkey];
   if (showWeapon && !f.Hide && w && lay.weapon !== false) {
     const k = S / 2 * (w.boost || 1); g.save(); g.translate(ub + f.GunX * S, ub + f.GunY * S); g.rotate(-f.GunDeg * DEG); if (f.Left) g.scale(1, -1);
-    g.drawImage(w.im, -w.grip[0] * k, -w.grip[1] * k, w.im.width * k, w.im.height * k); g.restore();
+    g.drawImage(w.im, -w.grip[0] * k, -w.grip[1] * k, w.vw * k, w.vh * k); g.restore();
   }
   const gl = gloves(armor.cuff, armor.glove, f.Left);
   if (lay.hands !== false) {
@@ -207,7 +207,7 @@ function fxNow(d, t) {
   return { flash, shx, shy };
 }
 function drawFlash(sc, d, k) {
-  const f = sc.fe, w = IMG.weapons[d.weapons.exec]; if (!w || f.Hide) return; const len = (w.im.width - w.grip[0]) * 0.5 * (w.boost || 1), a = f.GunDeg * DEG, tp = cell2scr([sc.exx * S, sc.eyy * S], f.Lean, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len);
+  const f = sc.fe, w = IMG.weapons[d.weapons.exec]; if (!w || f.Hide) return; const len = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1), a = f.GunDeg * DEG, tp = cell2scr([sc.exx * S, sc.eyy * S], f.Lean, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len);
   ctx.save(); ctx.translate(tp[0], tp[1]); ctx.rotate(-a); const R = 26 * k + 6;
   ctx.fillStyle = 'rgba(255,170,40,' + (0.9 * k) + ')'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const rr = i % 2 ? R * 0.35 : (i % 4 === 0 ? R * 1.5 : R); const an = i * Math.PI / 8; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(255,250,200,' + k + ')'; ctx.beginPath(); ctx.arc(0, 0, R * 0.38, 0, 7); ctx.fill(); ctx.restore();
@@ -246,7 +246,7 @@ function drawFall(def, t, va) {   // one body turning over about its feet and sl
   const part = (r0, r1, deg, extra) => { const c = document.createElement('canvas'); c.width = c.height = 48 * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.save(); g.translate(24 * S, 32 * S); g.rotate(-deg * DEG); g.translate(-24 * S, -32 * S); g.drawImage(body, 0, r0 * S, 16 * S, (r1 - r0) * S, 16 * S, 16 * S + r0 * S, 16 * S, (r1 - r0) * S); if (extra) extra(g); g.restore(); return c; };
   const embed = def.embeds ? (g => { const w = IMG.weapons[def.weapons.exec], k = S / 2, ex = gm.exx - gm.vxx, ey = (gm.eyy - gm.vyy), kb = w.boost || 1;
-    g.save(); g.translate(16 * S + (fe.GunX + ex) * S, 16 * S + (fe.GunY + ey) * S); g.rotate(-fe.GunDeg * DEG); if (fe.Left) g.scale(1, -1); g.drawImage(w.im, -w.grip[0] * k * kb, -w.grip[1] * k * kb, w.im.width * k * kb, w.im.height * k * kb); g.restore(); }) : null;
+    g.save(); g.translate(16 * S + (fe.GunX + ex) * S, 16 * S + (fe.GunY + ey) * S); g.rotate(-fe.GunDeg * DEG); if (fe.Left) g.scale(1, -1); g.drawImage(w.im, -w.grip[0] * k * kb, -w.grip[1] * k * kb, w.vw * k * kb, w.vh * k * kb); g.restore(); }) : null;
   const hl = def.headOff ? (def.victim.limbs || []).find(l => l.id === 'head') : null;   // a head that flew as a limb stays where it landed (the game's ragdoll carries it on)
   let head = null; if (hl) { const hi = def.victim.limbs.indexOf(hl), m = (E.sample(def, true, lastT, gm.relX, gm.relY).Lm[hi]) || [0, 0, 0], sd = fv.Left ? -1 : 1;
     head = document.createElement('canvas'); head.width = head.height = 48 * S; const g2 = head.getContext('2d'); g2.imageSmoothingEnabled = false;
@@ -359,8 +359,8 @@ function handles() {
     const hp = cell2scr(u.o, L, f.GripX, f.GripY); mk('fist', hp[0], hp[1], u.victim ? '#ffd000' : '#00e5e5', u.name + "'s fist (hand key)", 'dot', { r: 5 });
     if (f.Sup) { const sp = cell2scr(u.o, L, f.SupX, f.SupY); mk('sup', sp[0], sp[1], u.victim ? '#ff8000' : '#00ff80', u.name + "'s support hand (hand key)", 'dot', { r: 4 }); }
     const w = IMG.weapons[u.wk], vis = !f.Hide && w && !(u.victim && d.weaponMoves && E.weaponWithExecutor(d, t));
-    if (vis) { const len = (w.im.width - w.grip[0]) * 0.5 * (w.boost || 1) * 0.85, a = f.GunDeg * DEG, tp = cell2scr(u.o, L, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len); mk('rot', tp[0], tp[1], '#ffffff', 'turn the ' + u.name + "'s weapon (pose key: off)", 'sq', { r: 4.5 });
-      const l2 = (w.im.width - w.grip[0]) * 0.5 * (w.boost || 1) * 0.4, mp = cell2scr(u.o, L, f.GunX + Math.cos(a) * l2, f.GunY - Math.sin(a) * l2); mk('wpn', mp[0], mp[1], '#ffb347', 'slide the ' + u.name + "'s weapon off the fist (pose key: wx, wy)", 'cross', { r: 5 }); }
+    if (vis) { const len = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1) * 0.85, a = f.GunDeg * DEG, tp = cell2scr(u.o, L, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len); mk('rot', tp[0], tp[1], '#ffffff', 'turn the ' + u.name + "'s weapon (pose key: off)", 'sq', { r: 4.5 });
+      const l2 = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1) * 0.4, mp = cell2scr(u.o, L, f.GunX + Math.cos(a) * l2, f.GunY - Math.sin(a) * l2); mk('wpn', mp[0], mp[1], '#ffb347', 'slide the ' + u.name + "'s weapon off the fist (pose key: wx, wy)", 'cross', { r: 5 }); }
     const lp = cell2scr(u.o, L, 8, -1.5); mk('lean', lp[0], lp[1], '#d6a0ff', 'lean the ' + u.name + ' (pose key: lean)', 'dot', { r: 4 });
     const bu = u.victim ? sc.bv : sc.be;
     limbsOf(d, u.victim).forEach((l, li) => {
