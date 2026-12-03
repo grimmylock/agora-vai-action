@@ -2202,8 +2202,10 @@ static class Program {
               ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp2)); Fresh(); var sv = Make(1, true, "Tactical Hatchet"); var (sx, _) = Ballistics.Pos(p); var (svx, _) = Ballistics.Pos(sv); float sd = svx >= sx ? 1f : -1f;
               var cks = ExecPose.CustomKinds(); bool ok2 = cks.Contains("dodge_shot"); while (ok2 && cks[0] != "dodge_shot") { Execution.PlayCustom(p); Fresh(); sv = Make(1, true, "Tactical Hatchet"); (sx, _) = Ballistics.Pos(p); (svx, _) = Ballistics.Pos(sv); sd = svx >= sx ? 1f : -1f; cks.RemoveAt(0); }
               bool st = Execution.PlayCustom(p); float tdead = -1f, past = -9f;
-              for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
-              Check(st && tdead > 0.95f && tdead < 1.15f && past > 0.3f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes through and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly"); }
+              bool fixedAt = false; float fixedDx = 0f;
+              for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; if (tt > 0.9f && tt < 0.95f && Execution.FacingFixed(sv, out var fdx0, out _)) { fixedAt = true; fixedDx = fdx0 * sd; } var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
+              Check(st && tdead > 1.1f && tdead < 1.3f && past > 0.5f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes round and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly");
+              Check(fixedAt && fixedDx < -0.5f, $"dodge_shot: the victim keeps facing away from where the executor ends up (victimTurns false: FacingFixed points back toward where the executor started, {fixedDx:0.0})"); }
           }
             ExecPose.UnloadData(); ExecPose.LoadData(j2); }
           Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); var vm = Make(1, true, "Tactical Hatchet"); var (sx0, sy0) = Ballistics.Pos(p); var (vx0, vy0) = Ballistics.Pos(vm); float dirX = vx0 >= sx0 ? 1f : -1f;

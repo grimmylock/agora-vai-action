@@ -35,7 +35,7 @@ namespace GameCore
         {
             public Player P; public HumanEnemy Victim; public string Kind; public float Start, LastT, NextGush, StartX, StartY, TargetX, TargetY; public bool Lunges;
             public bool HasHome; public float HomeX, HomeY, Ux, Uy;       // where he stood when the slide in ended, and the unit vector toward the victim (the executor's choreography is relative to them)
-            public float VUx; public bool Slipped, Arrived;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
+            public float VUx, FaceX, FaceY; public bool Slipped, Arrived;       // the victim's own body path (ExecPose.VictimMove): VUx = +-1, the direction from the executor toward him along his row; Slipped = Rt.SetSlide is holding him
             public bool Cut, Dead, Armed, Bare, Contacted; public Weapon Held;      // Held: the weapon the victim carries (a steal shows it in the executor's hands)
         }
         static readonly Dictionary<Player, Exec> Doing = new Dictionary<Player, Exec>();
@@ -134,7 +134,7 @@ namespace GameCore
             // He ends up BESIDE the victim, in his row, on the side he came from (the poses and the hands are authored side on; a victim straight above or below would put the anchors outside the cell)
             float side = Mathf.Abs(px - hx) > 0.1f ? Mathf.Sign(px - hx) : -1f, tx = hx + side * CloseTo, ty = hy;
             var e = new Exec { P = p, Victim = h, Kind = kind, Start = Time.time, LastT = 0f, Held = h.EquippedWeapon, Armed = CombatRules.IsMelee(p.EquippedWeapon), Bare = p.EquippedWeapon == null,
-                StartX = px, StartY = py, TargetX = tx, TargetY = ty, VUx = -side, Lunges = (tx - px) * (tx - px) + (ty - py) * (ty - py) > 0.0004f };
+                StartX = px, StartY = py, TargetX = tx, TargetY = ty, VUx = -side, FaceX = px - hx, FaceY = py - hy, Lunges = (tx - px) * (tx - px) + (ty - py) * (ty - py) > 0.0004f };
             Doing[p] = e; OfVictim[h] = e;
             float total = TotalOf(kind);
             Taken[h] = Time.time + total + Grace + 0.5f; OpenUntil[h] = Time.time + total + 1f;
@@ -239,6 +239,13 @@ namespace GameCore
             if (m > 0.4f) { mx *= 0.4f / m; my *= 0.4f / m; }
             if (m > 0.001f) Rt.MoveBy(p, mx, my);
             if (t >= LungeSeconds && (m < 0.03f || t >= LungeSeconds + 0.3f)) e.Arrived = true;   // (or he could not get there: do not fight the walk)
+        }
+
+        /// <summary>For the view's aim point: a victim of a kind with `victimTurns: false` keeps facing the way he faced at the start (tile-space vector toward where the executor stood); null = face the other one as usual.</summary>
+        public static bool FacingFixed(ICombatant u, out float dx, out float dy)
+        {
+            dx = dy = 0f; if (!(u is HumanEnemy h) || !OfVictim.TryGetValue(h, out var e) || !ExecPose.VictimKeepsFacing(e.Kind) || Time.time >= e.Start + TotalOf(e.Kind) + 0.3f) return false;
+            dx = e.FaceX; dy = e.FaceY; return true;
         }
 
         /// <summary>For the views: the other party of an execution this unit is in (the victim for the executor, the executor for the victim), so both FACE each other - the crosshair and the nearest player are not who they face.</summary>

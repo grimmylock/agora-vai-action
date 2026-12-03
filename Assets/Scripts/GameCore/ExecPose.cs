@@ -224,6 +224,8 @@ namespace GameCore
         public static List<string> CustomKinds() { var r = new List<string>(); foreach (var k in DataKinds) if (k != Slash && k != Crush && !IsSteal(k)) r.Add(k); return r; }
         /// <summary>2026-12-02: the executor may walk THROUGH the victim (a dodge that ends behind him); Rt.MoveBy then ignores the body gap. Data only (`passThrough`).</summary>
         public static bool PassThrough(string kind) => Has(kind) && Data(kind).PassThrough;
+        /// <summary>2026-12-02: `victimTurns: false` - the victim keeps facing where he faced when it began (a shot from behind: he does not spin round to look at the man behind him). Data only.</summary>
+        public static bool VictimKeepsFacing(string kind) => Has(kind) && Data(kind).VictimKeepsFacing;
         public static bool VictimMoves(string kind) => Has(kind) && Data(kind).VFeet.Length > 0;
         public static (float along, float side) Move(string kind, float t)
         {
