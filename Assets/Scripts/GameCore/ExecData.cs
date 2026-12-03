@@ -28,7 +28,7 @@ namespace GameCore
         public class ETrack { public LimbSet Limbs; public PKey[] Pose = new PKey[0]; public HKey[] Hands = new HKey[0]; public Shake[] Shakes = new Shake[0]; }
         public class Def
         {
-            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough, VictimKeepsFacing, HeadOff; public string GunRefCat, GunRefKey; public float ReachFrom;
+            public string Label; public (float Cut, float Death, float Total) Timing; public float Contact = -1f, GushLen; public bool Embeds, WeaponMoves, PassThrough, VictimKeepsFacing, HeadOff, VictimGun; public string GunRefCat, GunRefKey; public float ReachFrom;
             public Ev[] Events = new Ev[0]; public float[][] Feet = new float[0][]; public Shake[] FeetShakes = new Shake[0]; public float[][] VFeet = new float[0][]; public Shake[] VFeetShakes = new Shake[0]; public ETrack Exec = new ETrack(), Victim = new ETrack();
         }
 
@@ -58,7 +58,7 @@ namespace GameCore
                 var tm = (Dictionary<string, object>)o["timing"]; d.Timing = (F(tm, "cut"), F(tm, "death"), F(tm, "total")); d.Contact = tm.ContainsKey("contact") ? F(tm, "contact") : -1f;
                 d.Embeds = B(o, "embeds"); d.WeaponMoves = B(o, "weaponMoves"); d.PassThrough = B(o, "passThrough"); d.HeadOff = B(o, "headOff");
                 if (o.ContainsKey("gunRef") && o["gunRef"] is Dictionary<string, object> gr) { d.GunRefCat = S(gr, "cat"); d.GunRefKey = S(gr, "key"); d.ReachFrom = gr.ContainsKey("reachFrom") ? F(gr, "reachFrom") : 0f; }   // the gun the poses were tuned with (see ExecPose.GunSupportDelta / ReachDelta)
-                d.VictimKeepsFacing = o.ContainsKey("victimTurns") && !B(o, "victimTurns"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
+                d.VictimKeepsFacing = o.ContainsKey("victimTurns") && !B(o, "victimTurns"); d.VictimGun = o.ContainsKey("victimGun") && B(o, "victimGun"); d.GushLen = o.ContainsKey("gushLen") ? F(o, "gushLen") : 0f;
                 var feet = (Dictionary<string, object>)o["feet"]; d.Feet = Rows((List<object>)feet["keys"]); d.FeetShakes = Shakes(feet);
                 if (o.ContainsKey("events")) { var el = (List<object>)o["events"]; d.Events = new Ev[el.Count]; for (int i = 0; i < el.Count; i++) { var q = (Dictionary<string, object>)el[i]; d.Events[i] = new Ev { T = F(q, "t"), Kind = S(q, "kind"), Amp = F(q, "amp") }; } System.Array.Sort(d.Events, (a, b) => a.T.CompareTo(b.T)); }
                 if (o.ContainsKey("vfeet")) { var vf = (Dictionary<string, object>)o["vfeet"]; d.VFeet = Rows((List<object>)vf["keys"]); d.VFeetShakes = Shakes(vf); }   // the victim's own body path (optional)

@@ -708,7 +708,8 @@
       },
       "passThrough": true,
       "victimTurns": false,
-      "events": [{"t":0.25,"kind":"vshot"},{"t":0.72,"kind":"vshot"},{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}]
+      "events": [{"t":0.25,"kind":"vshot"},{"t":0.72,"kind":"vshot"},{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}],
+      "victimGun": true
     },
     "shotgun_headshot_vgun": {
       "label": "Dodge the blast, shotgun to the head (victim with a gun)",
@@ -900,7 +901,8 @@
         {"t":0.9,"kind":"shake","amp":0.6},
         {"t":0.9,"kind":"hitstop","amp":0.06}
       ],
-      "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6}
+      "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6},
+      "victimGun": true
     }
   },
   "routes": {

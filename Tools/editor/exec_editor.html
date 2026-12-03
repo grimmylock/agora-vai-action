@@ -260,6 +260,11 @@
     const dx = a.sx - r.sx, dy = a.sy - r.sy, rad = deg * DEG, ly = left ? dy : -dy, wx = dx * Math.cos(rad) - ly * Math.sin(rad), wy = dx * Math.sin(rad) + ly * Math.cos(rad);
     return [wx, -wy];
   }
+  function foreEnd(gun, deg, left) {   // ExecPose.ForeEnd: support hand relative to the main hand for this gun (null: no support point)
+    const a = gunShape(gun); if (!a) return null;
+    const rad = deg * DEG, ly = left ? a.sy : -a.sy, wx = a.sx * Math.cos(rad) - ly * Math.sin(rad), wy = a.sx * Math.sin(rad) + ly * Math.cos(rad);
+    return [wx, -wy];
+  }
   function reachDelta(def, t, gun, ref) {
     const a = gunShape(gun), r = gunShape(ref); if (!def.gunRef || !a || !r) return 0;
     return (r.reach - a.reach) / 16 * sm((t - (def.gunRef.reachFrom || 0)) / 0.12);
@@ -269,7 +274,7 @@
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { foreEnd, gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });
 </script>
 <script>
@@ -983,7 +988,8 @@ let DATA = {
       },
       "passThrough": true,
       "victimTurns": false,
-      "events": [{"t":0.25,"kind":"vshot"},{"t":0.72,"kind":"vshot"},{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}]
+      "events": [{"t":0.25,"kind":"vshot"},{"t":0.72,"kind":"vshot"},{"t":1.06,"kind":"shot"},{"t":1.06,"kind":"shake","amp":0.35}],
+      "victimGun": true
     },
     "shotgun_headshot_vgun": {
       "label": "Dodge the blast, shotgun to the head (victim with a gun)",
@@ -1175,7 +1181,8 @@ let DATA = {
         {"t":0.9,"kind":"shake","amp":0.6},
         {"t":0.9,"kind":"hitstop","amp":0.06}
       ],
-      "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6}
+      "gunRef": {"cat":"shotgun","key":"Kaban12","reachFrom":0.6},
+      "victimGun": true
     }
   },
   "routes": {
@@ -1323,7 +1330,10 @@ function execFrame(d, b, left) {
 }
 function frameOf(def, victim, t, g) {
   const b = E.sample(def, victim, t, g.relX, g.relY), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
-  return victim ? E.heldFrame(b, g.leftV, style) : execFrame(def, b, g.leftE);
+  if (!victim) return execFrame(def, b, g.leftE);
+  const vf = E.heldFrame(b, g.leftV, style);
+  if (def.victimGun && b.AbsK > 0) { const fe = E.foreEnd(IMG.weapons[def.weapons.victim], vf.GunDeg, vf.Left); if (fe) { vf.SupX = Math.round(vf.GripX + fe[0]); vf.SupY = Math.round(vf.GripY + fe[1] - 0.5) + 0.5; } }   // (a victim's gun is held by its own fore-end)
+  return vf;
 }
 // what the events look like in the preview (the game's own effects are the real ones): a muzzle flash at the executor's weapon for 0.07 s after a shot, the camera shaking by the amount for 0.15 s after a shake (random each frame)
 function fxNow(d, t) {

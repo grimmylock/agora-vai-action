@@ -243,6 +243,15 @@ namespace GameCore
             float dx = a.sx - r.sx, dy = a.sy - r.sy, rad = deg * Mathf.Deg2Rad, ly = left ? dy : -dy, wx = dx * Mathf.Cos(rad) - ly * Mathf.Sin(rad), wy = dx * Mathf.Sin(rad) + ly * Mathf.Cos(rad);   // (the picture's y is down, Unity's up; a left-facing unit's gun is drawn flipped)
             return (wx, -wy);
         }
+        /// <summary>2026-12-03: `victimGun: true` - the victim holds a gun in this kind (the _vgun kinds): whatever gun he really has, his support hand goes to ITS fore-end (ForeEnd).</summary>
+        public static bool VictimGun(string kind) => Has(kind) && Data(kind).VictimGun;
+        /// <summary>Where the support hand sits relative to the main hand (character px, in the cell, y down) for THIS gun at this angle: the grip-to-fore-end vector turned like GunSupportDelta does. ok = false for a gun with no support point (a sidearm).</summary>
+        public static (float x, float y, bool ok) ForeEnd(string cat, string key, float deg, bool left)
+        {
+            var a = GunShape(cat, key); if (!a.ok) return (0f, 0f, false);
+            float rad = deg * Mathf.Deg2Rad, ly = left ? a.sy : -a.sy, wx = a.sx * Mathf.Cos(rad) - ly * Mathf.Sin(rad), wy = a.sx * Mathf.Sin(rad) + ly * Mathf.Cos(rad);
+            return (wx, -wy, true);
+        }
         /// <summary>How far (tiles, + = toward the victim) the executor must stand differently so THIS gun's muzzle is where the reference gun's was: it eases in over 0.12 s from `reachFrom` and holds to the end.</summary>
         public static float ReachDelta(string kind, float t, string cat, string key)
         {

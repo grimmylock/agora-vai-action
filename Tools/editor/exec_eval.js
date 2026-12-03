@@ -152,6 +152,11 @@
     const dx = a.sx - r.sx, dy = a.sy - r.sy, rad = deg * DEG, ly = left ? dy : -dy, wx = dx * Math.cos(rad) - ly * Math.sin(rad), wy = dx * Math.sin(rad) + ly * Math.cos(rad);
     return [wx, -wy];
   }
+  function foreEnd(gun, deg, left) {   // ExecPose.ForeEnd: support hand relative to the main hand for this gun (null: no support point)
+    const a = gunShape(gun); if (!a) return null;
+    const rad = deg * DEG, ly = left ? a.sy : -a.sy, wx = a.sx * Math.cos(rad) - ly * Math.sin(rad), wy = a.sx * Math.sin(rad) + ly * Math.cos(rad);
+    return [wx, -wy];
+  }
   function reachDelta(def, t, gun, ref) {
     const a = gunShape(gun), r = gunShape(ref); if (!def.gunRef || !a || !r) return 0;
     return (r.reach - a.reach) / 16 * sm((t - (def.gunRef.reachFrom || 0)) / 0.12);
@@ -161,5 +166,5 @@
   const gushing = (def, t) => def.gushLen > 0 && t >= def.timing.cut && t < def.timing.cut + def.gushLen;
   const weaponWithExecutor = (def, t) => !!def.weaponMoves && t >= def.timing.cut;
 
-  return { gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
+  return { foreEnd, gunSupportDelta, reachDelta, mirrorFrom, simplify, evalHands, anchorBase, shakeSum, sample, move, moveV, heldFrame, bodyKey, timing, gushing, weaponWithExecutor, sm, lerp, STANCES, roundEven };
 });
