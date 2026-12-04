@@ -7995,3 +7995,8 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 ## 9kz - Pallid Elder: the lob on the howl clip (2026-12-04)
 - Yan: the fast beam clip looked wrong for the lob (head looks down, blob goes up); use the howl clip: head up, fire, head back down, blob direction = mouth direction. `compose_howl_blob_preview.py`: howl frames 0-5, 7-9 (frame 4, head fully up, launches), blob a ballistic arc launched along head->nose of the howl skeleton (about -85 degrees, nearly straight up), lands 170 px forward in `px_acid_splash` then `px_elder_puddle`. No credits spent.
 - Not done: mock-up only; the game needs the launch direction from his aim (a flatter lob would need a clip with the head tilted forward), a projectile effect, hit logic; nothing run in Unity.
+
+## 9la - Pallid Elder: lob preview fix, pool removed, swipe v2 (2026-12-04)
+- Yan: the blob "mortar" looks ok but the preview is VERY fast; the acid pool (`px_elder_puddle`, pixelfx toxic puddle) is a different art style and does not fit: removed (strip and .meta deleted, export entry commented out in `export_strips.py`; `px_acid_splash` stays). Blob flight in `compose_howl_blob_preview.py` slowed from 0.8 s to 1.5 s.
+- Swipe v2 (6 frames, crouch, paw high, lunge, slash down; for the clip timing 110/70/60/60/90/130 ms): `pixellab_swipe2/`, 3 generations, Pallid Elder at 43 of 50 (7 left). The first swipe, lob and stream clips are kept.
+- Not done: stab, hurt, death; nothing exported to the game; no fight class; nothing run in Unity.
