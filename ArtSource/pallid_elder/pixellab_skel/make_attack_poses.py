@@ -43,13 +43,15 @@ LOB2 = [(12,10,6,1.5,-2,0,0.5,None,1.0), (18,14,8,3,-4,0,1,None,1.0), (18,14,8,3
 SWIPE2 = [(8,10,12,3,-5,0,1,(-14,-6,-30),1.0), (4,6,8,2,-3,0,0.5,(-6,-34,-60),1.0), (6,8,10,-1,7,0,-1.5,(30,-36,20),1.15), (8,10,8,-2,8,0,-2,(24,-6,50),1.2), (4,4,4,-1,4,0,-1,(14,2,25),1.05), (0,0,0,0,0,0,0,(0,0,0),1.0)]
 # v3 swipe (Yan chose 'redo with a better pose'): the head is held HIGH and forward in a snarl, the paw swings in front of the chest below it, so the arm never crosses the neck or face
 SWIPE3 = [(-12,-8,-4,2,-3,0,0.5,(-6,-4,-12),1.0), (-18,-12,-6,2.5,-4,0,1,(20,-24,25),1.0), (-14,-8,-4,-1,7,0,-1.5,(34,-10,50),1.1), (-10,-6,-2,-2,8,0,-2,(30,-2,45),1.15), (-6,-4,-2,-1,4,0,-1,(14,2,18),1.05), (0,0,0,0,0,0,0,(0,0,0),1.0)]
+# hurt flinch (3 frames, 2 generations): the hit snaps his head up and back, the body shoves back and drops, then he rights himself
+HURT = [(-24,-22,-16,2.5,-6,0,1.5,None,1.0), (-30,-26,-20,3.5,-8,1.0,2,None,1.0), (-8,-6,-4,1,-2,0,0.5,None,1.0)]
 def out(frames):
     return [[{'label': j['label'], 'x': round(min(0.999, max(0.001, f[j['label']][0]/WW)), 4), 'y': round(min(0.999, max(0.001, (f[j['label']][1] + PAD)/HP)), 4), 'z_index': Z[j['label']]} for j in F0] for f in frames]
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__)); sets = {'lob': [pose(*p) for p in LOB], 'stream': [pose(*p) for p in STREAM], 'swipe': [pose(*p) for p in SWIPE], 'howl': [pose(*p) for p in HOWL], 'beam': [pose(*p) for p in BEAM], 'lob2': [pose(*p) for p in LOB2], 'swipe2': [pose(*p) for p in SWIPE2], 'swipe3': [pose(*p) for p in SWIPE3]}
+    here = os.path.dirname(os.path.abspath(__file__)); sets = {'lob': [pose(*p) for p in LOB], 'stream': [pose(*p) for p in STREAM], 'swipe': [pose(*p) for p in SWIPE], 'howl': [pose(*p) for p in HOWL], 'beam': [pose(*p) for p in BEAM], 'lob2': [pose(*p) for p in LOB2], 'swipe2': [pose(*p) for p in SWIPE2], 'swipe3': [pose(*p) for p in SWIPE3], 'hurt': [pose(*p) for p in HURT]}
     for n, fr in sets.items(): json.dump(out(fr), open(f'{here}/{n}_keypoints.json', 'w'))
     bones = [('pelvis','chest'),('chest','neck'),('neck','head_base'),('head_base','head'),('head','nose'),('pelvis','tail_1'),('tail_1','tail_2'),('tail_2','tail_3')] + [(l[0],l[1]) for l in W.LEGS.values()] + [(l[1],l[2]) for l in W.LEGS.values()] + [(l[2],l[3]) for l in W.LEGS.values()]
-    sh = Image.new('RGB', (WW*2*5, HP*2*20))
+    sh = Image.new('RGB', (WW*2*5, HP*2*22))
     for r, (n, fr) in enumerate(sets.items()):
         for i, f in enumerate(fr):
             im = Image.new('RGB', (WW, HP), (36,34,40)); d = ImageDraw.Draw(im); d.line([(0,94+PAD),(WW,94+PAD)], fill=(80,80,110))
