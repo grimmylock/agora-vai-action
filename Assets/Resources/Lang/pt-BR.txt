@@ -1357,3 +1357,14 @@ The tubes lash round your legs and haul you across the floor.	Os tubos se enrola
 Your round tears the IV bag open. Black fluid sprays across the tiles and it screams.	Seu tiro rasga a bolsa de soro. Fluido preto espirra pelos ladrilhos e ele grita.
 It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it.	Ele prende o trilho da lâmpada com uma lâmina de serra e o arranca do teto. A luz vai junto.
 Execute	Executar
+Pallid Elder	Ancião Pálido
+TOO TALL TO BE HUNTED	ALTO DEMAIS PARA SER CAÇADO
+Pallid Elder: TOO TALL TO BE HUNTED	Ancião Pálido: ALTO DEMAIS PARA SER CAÇADO
+It stops backing away. The ground between you is its now.	Ele para de recuar. O chão entre vocês agora é dele.
+Something stands up in the dark of the den, one long joint at a time. It has been watching you cross the floor. Green light leaks out of its jaw.	Algo se levanta no escuro do covil, uma junta comprida de cada vez. Estava vendo você atravessar o chão. Uma luz verde vaza da mandíbula.
+The Pallid Elder: something tall that kept its distance lived in the Secret Cave's Mutant Den. It is dead. Its skull is worth something to the right buyer.	O Ancião Pálido: algo alto que mantinha distância vivia no Covil Mutante da Caverna Secreta. Está morto. O crânio vale algo para o comprador certo.
+Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters.	As pernas compridas dobram debaixo dele, uma junta de cada vez. No escuro a ninhada para de se mexer e então se espalha.
+Pallid Elder's Skull	Crânio do Ancião Pálido
+Acid Beam	Jato de Ácido
+Acid Mortar	Morteiro de Ácido
+Mortar Volley	Salva de Morteiros

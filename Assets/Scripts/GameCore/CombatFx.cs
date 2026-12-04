@@ -66,6 +66,13 @@ namespace GameCore
             var e = Push("px", null, null); e.Px = name; e.FromX = x; e.FromY = y; e.Now = true;
         }
 
+        /// <summary>2026-12-04 (the Pallid Elder): a px event with an AIM point (tile space, y down): the view draws it from the caster's mouth, a stream turned to the aim or a projectile flying there
+        /// (CombatFxView.PxAimed). (x, y) is the caster's tile; it rides the net like every px event (EndX/EndY are already in the snapshot).</summary>
+        public static void PxAt(string name, int x, int y, float toX, float toY)
+        {
+            var e = Push("px", null, null); e.Px = name; e.FromX = x; e.FromY = y; e.EndX = toX; e.EndY = toY; e.Now = true;
+        }
+
         public static FxEvent Push(string kind, ICombatant actor, ICombatant target, Weapon weapon = null)
         {
             var e = new FxEvent { Kind = kind, Actor = actor, Target = target, Weapon = weapon };

@@ -1048,7 +1048,7 @@ static class Program {
     var muts_ = new HashSet<string>(); foreach (var t in MutantDatabase.Tiers) foreach (var m in t.Value) muts_.Add(m.Value.Name);
     double[] mutT = { 0, 1.0, 1.5, 2.0, 2.5, 3.0 }; double[] bossT = { 0, 120, 190, 260, 340, 410, 480 };
     int Solve(int tier, float dr, bool human, double target, int pack = 1) { int lo = 10, hi = 4000000; while (hi - lo > 1) { int mid = (lo + hi) / 2; if (Best(tier, mid, dr, human, null, pack).sec <= target) lo = mid; else hi = mid; } return lo; }
-    var perBoss = new Dictionary<string, double> { ["Mother Hollow"] = 120, ["Spool"] = 150, ["The Scrap King"] = 180, ["The Gallery Choir"] = 200, ["Brain in the vat"] = 260, ["The Ferryman"] = 280, ["The Drowner (eel)"] = 280, ["The Visor"] = 240, ["The Specimen"] = 340, ["The Grinder"] = 400, ["The Verger"] = 420, ["The Orderly"] = 480 };
+    var perBoss = new Dictionary<string, double> { ["Pallid Elder"] = 120, ["Spool"] = 150, ["The Scrap King"] = 180, ["The Gallery Choir"] = 200, ["Brain in the vat"] = 260, ["The Ferryman"] = 280, ["The Drowner (eel)"] = 280, ["The Visor"] = 240, ["The Specimen"] = 340, ["The Grinder"] = 400, ["The Verger"] = 420, ["The Orderly"] = 480 };
     var perMutant = new Dictionary<string, (double t, int pack)> { ["Blind Maw"] = (1.0, 3), ["Pallid Prowler"] = (1.2, 3), ["Veil Prowler"] = (1.5, 1), ["Mind Weaver"] = (1.6, 1), ["Gaunt"] = (2.2, 1), ["Dread Prowler"] = (2.4, 1), ["Void Weaver"] = (2.6, 1) };
     string Row(string name, int tier, int hp, float dr, bool human) { if (solve && perMutant.TryGetValue(name, out var pm)) { int ns = Solve(tier, dr, human, pm.t, pm.pack); int rd = ns >= 4000 ? 100 : 50; return $"{name,-22} T{tier} HP {hp,6} -> {(ns + rd / 2) / rd * rd,7}  (target {pm.t} s for {pm.pack})"; } if (!solve) { var bp = perMutant.TryGetValue(name, out var pm2) ? pm2.pack : 1; var b2 = Best(tier, hp, dr, human, null, bp); return $"{name,-22} T{tier} HP {hp,6} DR {dr:0.00}  {b2.name,-22} {b2.dmg,4}/shot  {b2.rounds,4} rounds  {b2.sec,5:0.0} s{(bp > 1 ? " (pack of " + bp + ")" : "")}"; } if (solve) { double tg = perBoss.TryGetValue(name, out var pbt) ? pbt : name.Contains("(ward)") || muts_.Contains(name) ? mutT[Math.Min(tier, 5)] : bossT[Math.Min(tier, 6)]; int ns = Solve(tier, dr, human, tg); int rd = ns >= 20000 ? 500 : ns >= 4000 ? 100 : 50; return $"{name,-22} T{tier} HP {hp,6} -> {(ns + rd / 2) / rd * rd,7}  (target {tg} s)"; } var b = Best(tier, hp, dr, human, null); return $"{name,-22} T{tier} HP {hp,6} DR {dr:0.00}  {b.name,-22} {b.dmg,4}/shot  {b.rounds,4} rounds  {b.sec,5:0.0} s"; }
     Console.WriteLine("== mutants ==");
@@ -1057,7 +1057,7 @@ static class Program {
     foreach (var m in MutantDatabase.Wards) muts.Add((m.Value.Name + " (ward)", m.Value.Tier, m.Value));
     foreach (var m in muts.OrderBy(x => x.tier).ThenBy(x => x.d.Hp)) Console.WriteLine(Row(m.name, m.tier, m.d.Hp, m.d.PhysDR, false));
     Console.WriteLine("== bosses ==");
-    var zoneOf = new Dictionary<string, string> { ["Mother Hollow"] = "secret_cave", ["The Gallery Choir"] = "valley_mine", ["The Ferryman"] = "stranded_ferry", ["The Specimen"] = "deep_caverns", ["The Grinder"] = "quarry_basin", ["The Orderly"] = "hospital_morgue", ["The Verger"] = "abandoned_cathedral", ["The Visor"] = "secret_lab_beta" };
+    var zoneOf = new Dictionary<string, string> { ["Pallid Elder"] = "secret_cave", ["The Gallery Choir"] = "valley_mine", ["The Ferryman"] = "stranded_ferry", ["The Specimen"] = "deep_caverns", ["The Grinder"] = "quarry_basin", ["The Orderly"] = "hospital_morgue", ["The Verger"] = "abandoned_cathedral", ["The Visor"] = "secret_lab_beta" };
     foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast).Distinct()) {
       for (int y = py - 7; y <= py + 7; y++) for (int x = px - 7; x <= px + 9; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
       Boss.Reset(); var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; int tier = zoneOf.TryGetValue(def.Name, out var zid) && MacroMapDatabase.Find(zid) != null ? MacroMapDatabase.Find(zid).Tier : 2;
@@ -1108,7 +1108,8 @@ static class Program {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out int apx0, out int apy0); var pp2 = Player.Current; var missed = new List<string>(); int tested = 0;
       foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast && d.Art != null && GameData.HitProfiles.HasRuns("boss:" + d.Art))) {
         Boss.Reset(); EncounterState.Enemies.Clear(); var fb = Boss.Spawn(def, pp2.X + 6, pp2.Y); var ub = fb.Unit; Vision.Spotlight = ub; var (bx, by) = Ballistics.Pos(ub); string key = "boss:" + def.Art; float ht = GameData.HitProfiles.Height(key); bool fl = Ballistics.OutlineFlipped(ub);
-        for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(key, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(bx + px0, by + Ballistics.FeetBelow - hh) != ub) missed.Add(def.Name + " h" + hh.ToString("0.0")); } } }
+        /* 0.157, not 0.15: a probe exactly on a profile row boundary (0.675 for the Pallid Elder) can land in the next row after float rounding */
+        for (float hh = 0.157f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(key, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(bx + px0, by + Ballistics.FeetBelow - hh) != ub) missed.Add(def.Name + " h" + hh.ToString("0.00") + " x" + px0.ToString("0.000") + " flip " + fl + " runs [" + string.Join(" ", rr.Select(v => v.ToString("0.000"))) + "] under " + (Rt.UnitUnder(bx + px0, by + Ballistics.FeetBelow - hh)?.Name ?? "nobody") + " oh " + ((by + Ballistics.FeetBelow) - (by + Ballistics.FeetBelow - hh)).ToString("0.00000") + " vs " + hh.ToString("0.00000") + " runs2 [" + string.Join(" ", (GameData.HitProfiles.RunsAt(key, (by + Ballistics.FeetBelow) - (by + Ballistics.FeetBelow - hh)) ?? new float[0]).Select(v => v.ToString("0.000"))) + "] ux " + Ballistics.Pos(ub).Item1.ToString("0.000") + " bx " + bx.ToString("0.000") + " vis " + Vision.Shows(ub)); } } }
         Boss.Reset(); EncounterState.Enemies.Clear(); }
       foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
         EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; EncounterState.Enemies.Add(mm); Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
@@ -4178,45 +4179,50 @@ static class Program {
     Check(cyc && sameAt == idx(d2), $"Pallid Elder: the walk frame follows the ground covered (one stride = one cycle, half = frame 4, the same distance in any number of steps = the same frame)");
   }
 
-  static void MotherHollowChecks() {   // 2026-11-21: Mother Hollow (MotherHollow.cs, BOSS_CONCEPTS_V3.md): the den mother, drawn from Pixel Lab clips (BossArt), her brood and her acid
-    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
+  static void MotherHollowChecks() {   // 2026-12-04: the Pallid Elder (MotherHollow.cs, PALLID_ELDER_REWORK.md; the class keeps its old name): a tall ranged boss, drawn from Pixel Lab clips (BossArt), the acid beam, the acid mortar, his brood
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     try {
       var D = MotherHollow.Def; var art = BossArt.Of(D.Art);
-      Check(art != null && new[] { "idle", "walk", "hurt", "death" }.All(c => art.Clips.ContainsKey(c)) && D.Moves.All(m => m.Clip == null || art.Clips.ContainsKey(m.Clip)), "Mother Hollow: her clip table has idle, walk, hurt, death and a clip for every move");
-      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Mother Hollow: every move's clip has a hit frame inside it");
-      var f = Boss.Spawn(D, px + 3, py); var h = f.Unit;
-      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "Mother's Jaws" && h.EquippedArmor == null && h.Unkillable && h.MaxHp == D.Hp, "Mother Hollow: a Mutant with her jaws, no armour, held at 1 HP until executed");
-      Check(!ShopDatabase.Items.Any(i => i.Name == "Mother's Jaws") && WeaponDatabase.Unique.Contains("MotherJaws"), "Mother Hollow: her jaws are in no shop");
-      // the bite starts the bite clip, timed to land on the strike
-      var bite = D.Moves.First(m => m.Name == "Bite"); h.X = p.X + 1; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, bite, UnityEngine.Time.time, 1f);
-      Check(f.Clip == "bite" && System.Math.Abs(f.ClipT0 + art.Clips["bite"].PreHitSeconds - f.StrikeAt) < 0.01f, "Mother Hollow: the Bite plays its clip, hit frame on the strike");
-      f.Doing = null; f.OpenUntil = -1f;
-      // the acid: where you stood when she wound up; step out and it misses, a dive goes under it
-      var spit = D.Moves.First(m => m.Name == "Spit");
-      void Run(Boss.Move mv, System.Action mid = null) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; }
-      void Reset() { h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; p.StatusEffects.ToxicBleed = false; Rt.Of(p).DiveUntil = -1f; Body.Reset(); }
-      Reset(); Run(spit); Check(p.Hp < p.MaxHp && p.StatusEffects.ToxicBleed, $"Mother Hollow: the Spit hits where you stood and burns ({p.Hp}/{p.MaxHp})");
-      Reset(); Run(spit, () => { p.Y = py + 3; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Mother Hollow: step out of where she aimed and the Spit misses");
-      Reset(); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(spit); Check(p.Hp == p.MaxHp, "Mother Hollow: a dive goes under the Spit");
-      // the howl: the brood comes (no niches on the range: a ring round her), never more than the cap
-      Reset(); var howl = D.Moves.First(m => m.Name == "Howl"); int e0 = EncounterState.Enemies.Count; Run(howl);
-      Check(MotherHollow.Brood.Count == MotherHollow.BroodPhase1 && MotherHollow.Brood.All(b => b.Db?.Name == "Pallid Prowler" && b.IsAggroed && CombatantUtil.Distance(b, p) >= 4), $"Mother Hollow: the Howl brings {MotherHollow.BroodPhase1} Pallid Prowlers, away from you ({MotherHollow.Brood.Count})");
-      f.Phase = 2; Run(howl); Run(howl); Check(MotherHollow.Brood.Count <= MotherHollow.BroodCap, $"Mother Hollow: never more than {MotherHollow.BroodCap} of her brood at once ({MotherHollow.Brood.Count})");
-      // 2026-12-02 (Yan: "it teleports on the leap", "too many adds", "attack animations are not synced")
-      { var pounce = D.Moves.First(m => m.Name == "Pounce"); Reset(); Rt.On = true; Boss.Begin(f, pounce, UnityEngine.Time.time, 1f); var (lx, ly) = Ballistics.Pos(h); float maxJump = 0f, total = 0f;
-        for (int i2 = 0; i2 < 140; i2++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Rt.Glide(1f / 60f); var (nx, ny) = Ballistics.Pos(h); float st = UnityEngine.Mathf.Sqrt((nx - lx) * (nx - lx) + (ny - ly) * (ny - ly)); maxJump = UnityEngine.Mathf.Max(maxJump, st); total += st; lx = nx; ly = ny; p.Hp = p.MaxHp; }
-        Check(total > 3f && maxJump < 0.6f, $"Mother Hollow: the Pounce is a rush you can see, not a snap (travelled {total:0.0} tiles, biggest one-frame jump {maxJump:0.00})"); f.Doing = null; f.OpenUntil = -1f; }
-      Check(D.Moves.All(m => (m.Clips != null ? art.Clips[m.Clips[0]] : m.Clip != null ? art.Clips[m.Clip] : null) is not { } c0 || c0.PreHitSeconds <= m.Wind + 0.001f), "Mother Hollow: no clip is longer than its wind-up, so each starts with the move and its hit frame lands on the strike");
-      { var ds = D.Moves.First(m => m.Name == "Double Spit"); Check(ds.Clips != null && ds.Clips.Length == ds.Hits, "Mother Hollow: the Double Spit plays a clip for each spit"); }
-      Check(howl.Cooldown >= 20f && MotherHollow.BroodPhase2 <= 3 && MotherHollow.BroodCap <= 4, "Mother Hollow: the Howl has a cooldown and the brood is small");
+      Check(D.Name == "Pallid Elder" && D.Art == "pallid_elder" && D.KeepAt >= 5 && !D.Rooted, "Pallid Elder: the old Mother Hollow slot, drawn as the Elder, keeping his distance");
+      Check(art != null && new[] { "idle", "walk", "hurt", "death", "beam", "howl" }.All(c => art.Clips.ContainsKey(c)) && D.Moves.All(m => (m.Clip == null || art.Clips.ContainsKey(m.Clip)) && (m.Clips == null || m.Clips.All(art.Clips.ContainsKey))), "Pallid Elder: his clip table has idle, walk, hurt, death, beam, howl and a clip for every move");
+      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
+      var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;
+      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "Mother's Jaws" && h.EquippedArmor == null && h.Unkillable && h.MaxHp == D.Hp, "Pallid Elder: a Mutant with his jaws, no armour, held at 1 HP until executed");
+      Check(!ShopDatabase.Items.Any(i => i.Name == "Mother's Jaws") && WeaponDatabase.Unique.Contains("MotherJaws"), "Pallid Elder: his jaws are in no shop");
+      var beam = D.Moves.First(m => m.Name == "Acid Beam"); var lob = D.Moves.First(m => m.Name == "Acid Mortar"); var howl = D.Moves.First(m => m.Name == "Howl");
+      void Reset() { h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; p.StatusEffects.ToxicBleed = false; Rt.Of(p).DiveUntil = -1f; Body.Reset(); CombatFx.Pending.Clear(); }
+      void Run(Boss.Move mv, System.Action mid = null, float after = 2.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f;
+        for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); h.Hp = h.MaxHp; } }       // the beats of the stream and the blob in the air
+      // the beam: the clip starts with the move and lands its hit frame on the strike; the stream is an aimed px event drawn from his mouth
+      Reset(); Boss.Begin(f, beam, UnityEngine.Time.time, 1f);
+      Check(f.Clip == "beam" && System.Math.Abs(f.ClipT0 + art.Clips["beam"].PreHitSeconds - f.StrikeAt) < 0.01f, "Pallid Elder: the Acid Beam plays its clip, hit frame on the strike"); f.Doing = null; f.OpenUntil = -1f;
+      Reset(); Run(beam); Check(p.Hp < p.MaxHp && p.StatusEffects.ToxicBleed, $"Pallid Elder: the Acid Beam hits what stands on the line he aimed and burns ({p.Hp}/{p.MaxHp})");
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_stream" && e.EndX >= 0f && System.Math.Abs(e.EndX - (px + 0.5f)) < 0.01f), "Pallid Elder: the stream is an aimed effect pointing at where you stood");
+      Reset(); Run(beam, () => { p.Y = py + 3; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Pallid Elder: step off the line he aimed and the Acid Beam misses");
+      Reset(); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(beam); Check(p.Hp == p.MaxHp, "Pallid Elder: a dive goes under the Acid Beam");
+      // the mortar: the blob flies (an aimed projectile effect), lands LobSeconds later; walk out of the ring and it misses
+      Reset(); Run(lob); Check(p.Hp < p.MaxHp && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_blob") && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "acid_splash"), $"Pallid Elder: the Acid Mortar flies, lands and hurts where you stood ({p.Hp}/{p.MaxHp})");
+      Reset(); Run(lob, () => { p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Pallid Elder: walk out of the mortar's ring and it misses");
+      Reset(); Boss.Begin(f, lob, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); }
+      Check(p.Hp == p.MaxHp, "Pallid Elder: the blob has not landed yet when the move's blow is struck (it is in the air for the flight time)"); for (float t = 0f; t < 1.7f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); } f.Doing = null; f.OpenUntil = -1f; h.Hp = h.MaxHp;
+      // the howl: the brood comes (no niches on the range: a ring round him), never more than the cap
+      Reset(); Run(howl);
+      Check(MotherHollow.Brood.Count == MotherHollow.BroodPhase1 && MotherHollow.Brood.All(b => b.Db?.Name == "Pallid Prowler" && b.IsAggroed && CombatantUtil.Distance(b, p) >= 4), $"Pallid Elder: the Howl brings {MotherHollow.BroodPhase1} Pallid Prowlers, away from you ({MotherHollow.Brood.Count})");
+      f.Phase = 2; Run(howl); Run(howl); Check(MotherHollow.Brood.Count <= MotherHollow.BroodCap, $"Pallid Elder: never more than {MotherHollow.BroodCap} of his brood at once ({MotherHollow.Brood.Count})");
+      Check(D.Moves.All(m => (m.Clips != null ? art.Clips[m.Clips[0]] : m.Clip != null ? art.Clips[m.Clip] : null) is not { } c0 || c0.PreHitSeconds <= m.Wind + 0.001f), "Pallid Elder: no clip is longer than its wind-up, so each starts with the move and its hit frame lands on the strike");
+      { var vol = D.Moves.First(m => m.Name == "Mortar Volley"); Check(vol.Phase2Only && vol.Clips != null && vol.Clips.Length == vol.Hits && vol.Effects.Length == vol.Hits && vol.RedHits.All(r => r), "Pallid Elder: the Mortar Volley (phase 2) is three red blobs, a clip for each"); }
+      Check(howl.Cooldown >= 20f && MotherHollow.BroodPhase2 <= 3 && MotherHollow.BroodCap <= 4, "Pallid Elder: the Howl has a cooldown and the brood is small");
       foreach (var b in MotherHollow.Brood) EncounterState.Enemies.Remove(b); MotherHollow.Brood.Clear();
-      // the den: she only wakes once the Brute's business is over
-      Check(!Boss.Fights.Any(x => x.Def == D && x != f), "Mother Hollow: (only the range one so far)");
-      // the break and the execution: her skull, no jaws or coat to loot
-      h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken, "Mother Hollow: at the break she goes down");
-      p.X = h.X - 1; p.Y = h.Y; Check(Boss.TryFinish(p) && Story.Has(MotherHollow.Done), "Mother Hollow: the execution sets mother_hollow_done");
-      Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Mother Hollow: her skull is on the body, no weapon to loot");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); }
+      // keeping his distance: with a player next to him he steps away rather than waiting to be hit
+      Reset(); f.Phase = 1; p.X = h.X - 1; f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time + 99f; int d0 = CombatantUtil.Distance(h, p);
+      for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 0.1f; Boss.Tick(f, p); } Check(CombatantUtil.Distance(h, p) > d0, "Pallid Elder: with you next to him he backs away (he is fragile up close)");
+      // the den: he only wakes once the Brute's business is over
+      Check(!Boss.Fights.Any(x => x.Def == D && x != f), "Pallid Elder: (only the range one so far)");
+      // the break and the execution: his skull, no jaws or coat to loot
+      h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken, "Pallid Elder: at the break he goes down");
+      p.X = h.X - 1; p.Y = h.Y; Check(Boss.TryFinish(p) && Story.Has(MotherHollow.Done), "Pallid Elder: the execution sets mother_hollow_done");
+      Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
+    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
   static void SingerChecks() {   // 2026-11-21: the Singer (SingerBoss.cs, BOSS_CONCEPTS_V3.md 2): a rooted wall; the note is blocked by cover, the grasp drags you in
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
@@ -5464,13 +5470,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
   static void NetWorldBoss(FakeLink link) {   // 2026-11-21: a creature boss reaches a friend as itself (which boss, its clip, its state), not as a plain body
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); var p = Player.Current; int px = p.X, py = p.Y; UnityEngine.Time.time = 9100f;
-    var f = Boss.Spawn(MotherHollow.Def, px + 3, py); Boss.Begin(f, MotherHollow.Def.Moves.First(m => m.Name == "Bite"), UnityEngine.Time.time, 1f); UnityEngine.Time.time += 0.2f;
+    var f = Boss.Spawn(MotherHollow.Def, px + 3, py); Boss.Begin(f, MotherHollow.Def.Moves.First(m => m.Name == "Acid Beam"), UnityEngine.Time.time, 1f); UnityEngine.Time.time += 0.2f; float elapsed = UnityEngine.Time.time - f.ClipT0;      // the Elder's clip starts later than the move (a short clip, a long wind-up): the elapsed time may be negative
     var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
-    Check(snap.Length <= NetWorld.Packet && d.World.Bosses != null && d.World.Bosses.Count == 1 && d.World.Bosses[0].Clip == "bite", $"Co-op boss: the snapshot names the boss and its clip ({snap.Length} bytes)");
+    Check(snap.Length <= NetWorld.Packet && d.World.Bosses != null && d.World.Bosses.Count == 1 && d.World.Bosses[0].Clip == "beam", $"Co-op boss: the snapshot names the boss and its clip ({snap.Length} bytes)");
     Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9300f;
     Net.OnSnapshot(snap);
     var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
-    Check(mf != null && mf.Def == MotherHollow.Def && mf.Clip == "bite" && System.Math.Abs((UnityEngine.Time.time - mf.ClipT0) - 0.2f) < 0.05f && EncounterState.Enemies.Contains(mf.Unit), "Co-op boss: the client has a mirror fight of Mother Hollow playing the bite where the host is in it");
+    Check(mf != null && mf.Def == MotherHollow.Def && mf.Clip == "beam" && System.Math.Abs((UnityEngine.Time.time - mf.ClipT0) - elapsed) < 0.05f && EncounterState.Enemies.Contains(mf.Unit), "Co-op boss: the client has a mirror fight of the Pallid Elder playing the beam where the host is in it");
     var hx = mf.Unit.X; mf.NextMoveAt = 0f; Boss.Tick(mf, Player.Current); Check(mf.Doing == null && mf.Unit.X == hx && Boss.BrokenNear(Player.Current) == null, "Co-op boss: the client never runs the fight (no moves, no finisher on its copy)");
     Net.OnSnapshot(Net.EncodeSnapshot() is byte[] _ ? snap : snap); Check(Boss.Fights.Count(x => x.Mirror) == 1, "Co-op boss: a resent snapshot keeps one mirror");
     Boss.Reset();

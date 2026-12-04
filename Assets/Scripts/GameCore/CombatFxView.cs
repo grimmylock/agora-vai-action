@@ -20,6 +20,7 @@ namespace GameCore
             public bool Fade; public float FadeFrom;                  // Fade: alpha falls to 0 over the life, starting at FadeFrom (0..1) of it
             public float Friction;   // top-down slide that slows down (gibs)
             public bool Stick;       // stays on the ground as a decal when its life ends (blood, gibs)
+            public bool FaceVel;     // 2026-12-04 (Pallid Elder): the sprite turns to where it is going (the lobbed acid blob)
         }
 
         /// <summary>Batch 24: called when a killing blow lands visually (direction, gib?). The grid view
@@ -320,6 +321,7 @@ namespace GameCore
                 p.Vel.y -= p.Gravity * dt;
                 if (p.Friction > 0f) p.Vel *= Mathf.Exp(-p.Friction * dt);
                 p.Sr.transform.position += p.Vel * dt;
+                if (p.FaceVel && p.Vel.x * p.Vel.x + p.Vel.y * p.Vel.y > 1e-4f) p.Sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(p.Vel.y, p.Vel.x) * Mathf.Rad2Deg);
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
@@ -382,7 +384,7 @@ namespace GameCore
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
             if (e.Kind == "camshake") { if (e.Actor == Player.Current) Shake(e.Seconds); return; }   // an execution's screen shake (Execution.FireEvents): only on the executor's own screen
-            if (e.Kind == "px") { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }                       // RT fx 4: a ready-made strip at a tile
+            if (e.Kind == "px") { PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {
                 if (e.Kind == "deflect" && e.Target != null && targetMarker != null) to = targetMarker.transform.position;
@@ -804,6 +806,36 @@ namespace GameCore
         { ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
         static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f };      // two more hit effects that play a little faster (the other, longer ones play as made)
+        // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:
+        //  - a stream strip ("elder_stream") turns to point at the aim, at full pixels (PxFull: its jet reaches about 6.5 tiles);
+        //  - a projectile ("elder_blob") flies there on an arc in PxFly seconds, with a ring on the ground where it will land (the splash itself is the game's own px event, at the landing).
+        static readonly Dictionary<string, (float secs, float arc)> PxFly = new Dictionary<string, (float, float)> { ["elder_blob"] = (MotherHollow.LobSeconds, 3f) };
+        static readonly HashSet<string> PxMouth = new HashSet<string> { "elder_stream", "elder_blob" };
+        static Sprite _ringSprite;
+        static Sprite RingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+            const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); bool ring = d >= 28f && d <= 31.5f, dash = ((int)(Mathf.Atan2(y - 31.5f, x - 31.5f) * 6f / Mathf.PI) & 1) == 0; px[y * S + x] = ring && dash ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0); }
+            tex.SetPixels32(px); tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+        }
+        void PxAimed(FxEvent e, Vector3 from)
+        {
+            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }
+            var to = new Vector3(e.EndX, -e.EndY, 0f);
+            if (PxMouth.Contains(e.Px)) from += new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth
+            if (PxFly.TryGetValue(e.Px, out var fly))
+            {
+                var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;
+                float T = fly.secs, g = 8f * fly.arc / (T * T); var sr = NewSprite("px_" + e.Px, frames[0], Color.white, _root, 9); sr.transform.position = new Vector3(from.x, from.y, 0f);
+                _live.Add(new Particle { Sr = sr, Born = Time.time, Life = T, Frames = frames, FaceVel = true, Gravity = g, Vel = new Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5f * g * T, 0f) });
+                var ring = NewSprite("px_ring", RingSprite(), new Color(0.55f, 0.95f, 0.2f, 0.9f), _root, 3); ring.transform.position = new Vector3(to.x, to.y, 0f); ring.transform.localScale = Vector3.one * 2f * MotherHollow.LobRadius;
+                _live.Add(new Particle { Sr = ring, Born = Time.time, Life = T, Fade = true, FadeFrom = 0.7f, Alpha = 0.9f });
+                return;
+            }
+            var (dx, dy) = Dir(from, to); PxFx(e.Px, from, dx, dy, PxFull);
+        }
+
         bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)
         {
             var frames = Strip("Sprites/Fx/px_" + name, 0, ppu, new Vector2(0.5f, 0.5f));

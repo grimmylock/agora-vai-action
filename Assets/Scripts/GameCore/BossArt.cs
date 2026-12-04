@@ -73,7 +73,11 @@ namespace GameCore
                 ["run"] = new VergerBoss.Clip { Name = "boss_orderly_walk", Frames = 8, Ms = new float[] { 62, 62, 62, 62, 62, 62, 62, 62 }, Hit = -1, Loop = true },
                 ["walk_b"] = new VergerBoss.Clip { Name = "boss_orderly_walk_b", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
             } },
-            ["pallid_elder"] = new Art { Key = "pallid_elder", W = 152, H = 95, Facing = "right", Clips = new Dictionary<string, VergerBoss.Clip> {
+            ["pallid_elder"] = new Art { Key = "pallid_elder", W = 160, H = 145, Facing = "right", Clips = new Dictionary<string, VergerBoss.Clip> {
+                ["beam"] = new VergerBoss.Clip { Name = "boss_pallid_elder_beam", Frames = 10, Ms = new float[] { 110, 90, 80, 300, 300, 300, 300, 120, 120, 150 }, Hit = 3 },
+                ["death"] = new VergerBoss.Clip { Name = "boss_pallid_elder_death", Frames = 5, Ms = new float[] { 120, 700, 100, 100, 900 }, Hit = -1 },
+                ["howl"] = new VergerBoss.Clip { Name = "boss_pallid_elder_howl", Frames = 10, Ms = new float[] { 110, 100, 110, 140, 200, 200, 200, 140, 100, 120 }, Hit = 4 },
+                ["hurt"] = new VergerBoss.Clip { Name = "boss_pallid_elder_hurt", Frames = 3, Ms = new float[] { 60, 110, 140 }, Hit = -1 },
                 ["idle"] = new VergerBoss.Clip { Name = "boss_pallid_elder_idle", Frames = 8, Ms = new float[] { 150, 150, 150, 150, 150, 150, 150, 150 }, Hit = -1, Loop = true },
                 ["walk"] = new VergerBoss.Clip { Name = "boss_pallid_elder_walk", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
             } },
@@ -94,7 +98,7 @@ namespace GameCore
         };
 
         /// <summary>How big each boss is drawn (x its strip's 32 px a tile), set apart from the generated table above.</summary>
-        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f };
+        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f, ["pallid_elder"] = 0.8f };
         /// <summary>2026-12-03 (Yan: "make sure the movement matches the walk"): a walk clip drawn by DISTANCE, not by time. `Strides[art]` = tiles of ground one cycle of the strip covers at scale 1 (the Pallid Elder's skeleton poses were written for 48 px = 1.5 tiles a cycle): the frame is
         /// where the boss has got to in the cycle, so a paw that is down stays on the ground at any speed (slow, fast, stopped and started again), and the strip needs no speed of its own.</summary>
         static readonly Dictionary<string, float> Strides = new Dictionary<string, float> { ["pallid_elder"] = 1.5f };

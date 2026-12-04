@@ -104,3 +104,6 @@ Steps 2-4 make a general boss rig system (the Orderly and the Excavator could fo
 
 ## 10. SCRAPPED (2026-12-03): the part rig
 Yan, after the Pixel Lab walk read as a limp again: "lets scrap the limb-by-limb cutting sprites version for the mutants, it only works with the human sprites, it looks terrible on the more detailed mutants." Sections 4 (parts) and 6 steps 2-4 (the rig data, the evaluator, the view, the editor mode) are dropped; what was built is in `ArtSource/_scrapped/pallid_elder_part_rig_2026-12-03/`. Kept from the plan: the pillars (one clock, movement is part of the animation, hit and hurt volumes that follow the body, physical response, readable poses, our own Prowler look), the creature (the chosen candidate 3, `concepts/cand3_seed31.png`), the moves and the fight's shape. How the animation and the hit volumes work without parts is open (see the chat of 2026-12-03).
+
+## 11. Built in the game (2026-12-04)
+The Pallid Elder is in the Secret Cave slot of Mother Hollow (class `MotherHollow`): clips idle, walk, hurt, beam, howl, death; ranged only (Acid Beam, Acid Mortar, Howl, phase 2 Mortar Volley), keeps ~7 tiles away, no melee yet. WORK_LOG 9le, checklist `PLAYTEST_PALLID_ELDER.md`. Nothing run in Unity.
