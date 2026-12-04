@@ -8009,3 +8009,8 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 - Yan: the repaired v2 frames clipped in places; pixen edit of the paw frame failed (it removed the head, 1 generation); chose "redo with a better pose". `SWIPE3` in `make_attack_poses.py`: head held high and forward in a snarl, the near paw swings in front of the chest below it, never across the neck or face. `pixellab_swipe3/` (6 frames, 3 generations), Pallid Elder at 47 of 50 (3 left). Timing 110/90/60/70/90/130 ms.
 - Checked frame by frame at 5x: the near leg stays a separate, outlined limb in all six frames; no paw over the face. Weak points: frames 2-3 reach long (the long legs), 3 and 4 are alike (reads as a forward stab more than a slash).
 - Not done: stab, hurt, death; nothing exported to the game; no fight class; nothing run in Unity.
+
+## 9lc - Pallid Elder: hurt flinch and a code death preview (2026-12-04)
+- Yan: melee later, focus on ranged; "hurt flinch, then the death ragdoll, i wanna see how it would look". Hurt: `HURT` in `make_attack_poses.py`, 3 frames (head snaps up and back, body shoves back and drops, rights itself), `pixellab_hurt/`, 2 generations, Pallid Elder at 49 of 50 (1 left). Looks clean at 3x.
+- Death: not a ragdoll (cutting a mutant into parts is against Yan's rule): `compose_death_preview.py`, whole sprite in code from the hurt frame: white flash and shake, rolls onto his back (vertical squash through zero, nearest neighbour), one bounce, legs up, the corpse darkens. Preview only.
+- Not done: the export to the game, `PxAt` rotation and a projectile mode, the fight class (the plan Yan agreed: export and PxAt first); nothing run in Unity.
