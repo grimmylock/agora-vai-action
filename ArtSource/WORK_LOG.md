@@ -8042,3 +8042,12 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 - Fix: `Wallish` now counts an open door as wall unless it was blown off (`door_broken` stays a gap). The same mask also turns props' facing (`WorldArt.Facing`), so props beside a door no longer flip when it opens.
 - Render tool: `OPENDOORS=1 Tools/render/render.sh <zone>` opens every door the way the game does before drawing. Before/after: `maps/renders/doors/door_walls_before_after.png` (Bonfire Village).
 - Checked: the render (compiles every script). Not checked: the harness (not run), Unity. Double doors open into two dark openings with the wall strip between them, as the art draws them.
+
+## 9lh - Pallid Prowler death: code fall + corpse pose (2026-12-05)
+Yan: "death animation for pallid prowler", then "try 1" (free code fall plus a drawn corpse pose, no credits). Zero credits spent.
+- Before: the 8-cell rotated-sprite strip of 9ix (knocked back, legs-up flip), which Yan had called "lying down to sleep" / "belly rubs". The Pixel Lab strip stays unused in `death_pl_kept/`.
+- Now: `anim/pallid_prowler_corpse.bytes` (47x23, the stand sprite's canvas, bottom-aligned) makes `MutantDeath` use the same code fall as the Blind Maw (9jd): snap back 8 deg, thrown off its feet to 32 deg by 0.28 s (`TiltAt`), then the corpse stays. No code change: `MutantDeath.Corpse/Tilt/Frame` and `TacticalGridView` are generic for any HD mutant that has a `_corpse` file (the old strip is the fallback).
+- The pose (`ArtSource/make_prowler_corpse.py`, no redraw, no stretching): first tried the sprite flipped legs-up (the belly-rubs look again), rejected; used instead the stand sprite with the legs cut off below row 14 (folded under it) and the front tipped 8 deg so the snout drops to the ground, on a small hard-edged dark stain (two tones of the sprite's own outline palette; no green puddle, Yan dropped the Elder's). Art copy `death_pl_v2/pallid_prowler_corpse_47x23.png`.
+- Previews (Python re-draw of the timeline, NOT Unity): `maps/renders/mutant_death/pallid_prowler_death_stills.png` and `..._timeline.gif`.
+- Harness: a check that the corpse file exists; ALL CHECKS PASSED. NOT run in Unity: the pivot the marker turns about, the pose on real terrain, the stain under the lying body, the facing flip, how it reads in motion. If the pose reads as a blob, the same file can be replaced by a drawn one (Yan's own, as for the Maw).
+- Other prowlers (Veil, Dread) and the Ward trio still use the rotation strips; the same script pattern would do them.
