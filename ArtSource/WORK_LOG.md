@@ -8043,7 +8043,7 @@ Measured first: the eight Pixel Lab frames are clean: hard alpha everywhere (no 
 - Render tool: `OPENDOORS=1 Tools/render/render.sh <zone>` opens every door the way the game does before drawing. Before/after: `maps/renders/doors/door_walls_before_after.png` (Bonfire Village).
 - Checked: the render (compiles every script). Not checked: the harness (not run), Unity. Double doors open into two dark openings with the wall strip between them, as the art draws them.
 
-## 9lh - Pallid Prowler death: code fall + corpse pose (2026-12-05)
+## 9li - Pallid Prowler death: code fall + corpse pose (2026-12-05)
 Yan: "death animation for pallid prowler", then "try 1" (free code fall plus a drawn corpse pose, no credits). Zero credits spent.
 - Before: the 8-cell rotated-sprite strip of 9ix (knocked back, legs-up flip), which Yan had called "lying down to sleep" / "belly rubs". The Pixel Lab strip stays unused in `death_pl_kept/`.
 - Now: `anim/pallid_prowler_corpse.bytes` (47x23, the stand sprite's canvas, bottom-aligned) makes `MutantDeath` use the same code fall as the Blind Maw (9jd): snap back 8 deg, thrown off its feet to 32 deg by 0.28 s (`TiltAt`), then the corpse stays. No code change: `MutantDeath.Corpse/Tilt/Frame` and `TacticalGridView` are generic for any HD mutant that has a `_corpse` file (the old strip is the fallback).
@@ -8051,3 +8051,8 @@ Yan: "death animation for pallid prowler", then "try 1" (free code fall plus a d
 - Previews (Python re-draw of the timeline, NOT Unity): `maps/renders/mutant_death/pallid_prowler_death_stills.png` and `..._timeline.gif`.
 - Harness: a check that the corpse file exists; ALL CHECKS PASSED. NOT run in Unity: the pivot the marker turns about, the pose on real terrain, the stain under the lying body, the facing flip, how it reads in motion. If the pose reads as a blob, the same file can be replaced by a drawn one (Yan's own, as for the Maw).
 - Other prowlers (Veil, Dread) and the Ward trio still use the rotation strips; the same script pattern would do them.
+
+## 9lh - Skills moved into the project (2026-12-05)
+- Yan: "do option 1, make sure to add pixelfx". `.claude/skills/` now carries `agora-vai-pixel-art`, `level-design`, `game-developer`, `ponytail` + 5 variants, `codixel` (SKILL.md, README, LICENSE, `core/pixel.js`; the 23 MB `images/` left out), `handoff`, `session-start-hook`, next to `pixelfx` (already there; its skill file is identical to the checkout's in `ArtSource/fx/pixelfx`, which is tracked with its LICENSE). About 2 MB. Index with sources and licences: `.claude/skills/README.md`. CLAUDE.md's old rule "account level only, never into this repo" is replaced.
+- Left out: `sprite-gen` (178 MB), the `agent-sprite-forge` plugin (113 MB, synced from claude.ai), `spritecook`/`watch` plugins.
+- Checked: licences where stated (MIT: level-design, game-developer, ponytail, codixel; none stated for handoff and session-start-hook), `level-design/scripts` has no network or process calls. Not checked: that Claude Code in a fresh cloud session picks them up (it should: project skills load from `.claude/skills/`).

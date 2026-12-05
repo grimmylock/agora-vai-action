@@ -1,0 +1,16 @@
+# Project skills (2026-12-05)
+
+Yan, 2026-12-05: "add all skills to the project", so a fresh cloud container or his PC gets them from the repo. This reverses the old rule "account level only, never into this repo". Claude Code loads everything in `.claude/skills/<name>/SKILL.md`.
+
+| Skill | Source | Licence | Notes |
+|-|-|-|-|
+| `pixelfx` | https://github.com/patch-gg/pixelfx (skill only; the library checkout is `ArtSource/fx/pixelfx`) | see that repo's LICENSE (in the checkout) | effects; renders strips for the game (`ArtSource/fx/export_strips.py`) |
+| `agora-vai-pixel-art` | Yan's own | his | the old locked pixel style; the style is no longer locked (CLAUDE.md rule 2), kept as a reference |
+| `level-design` | https://github.com/Scouten2/LevelDesignSkill | MIT (SKILL.md frontmatter) | scripts are plain Python (graph_check.py, grid_lint.py ...); read before running |
+| `game-developer` | https://github.com/Jeffallan | MIT (SKILL.md frontmatter) | text only |
+| `ponytail`, `ponytail-audit`, `-debt`, `-gain`, `-help`, `-review` | https://github.com/dietrichgebert/ponytail | MIT (ponytail's frontmatter) | text only |
+| `codixel` | https://github.com/mankidev/codixel | MIT (LICENSE kept) | `core/pixel.js` only; the demo `images/` (23 MB) were left out. Tested on 2026-12-04: its `pixel_look` made our Pixel Lab sprites worse; useful for its effects section |
+| `handoff` | source not recorded (it was in the account-level skills folder) | not stated | text only |
+| `session-start-hook` | the Claude Code environment's own skill | not stated | text only |
+
+**Left out on purpose:** `sprite-gen` (178 MB), the `agent-sprite-forge` plugin (113 MB, synced from claude.ai, needs a provider key and nothing in it is useful for us now), and `spritecook`/`watch` (plugins, not skills). Skills run instructions and sometimes code: skim a skill before adding a new one here, and never give one Pixel Lab / SpriteCook tools (CLAUDE.md rule 10).

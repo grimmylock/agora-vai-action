@@ -175,10 +175,7 @@ Longer list: `ACTION_DESIGN.md` "Later list".
 - The session needs `grimmylock/agora-vai-action` attached; work on `realtime-proto`, push it; Yan pulls in GitHub Desktop.
 - `apt-get update && apt-get install -y dotnet-sdk-8.0` for the harness and renders; python3 with numpy and pillow is there.
 - Send Yan the review images (renders, GIFs) directly, and say plainly what wasn't checked.
-- **Skills used** (install at account level only, never into this repo; read each SKILL.md and its scripts first; a cloud container
-  loses them, so reinstall per session): `level-design` https://github.com/Scouten2/LevelDesignSkill (dungeon mission graphs,
-  `graph_check.py`) - `agora-vai-pixel-art` (Yan's own, on the account). `pixelfx` (https://github.com/patch-gg/pixelfx, effects) is
-  already in the repo at `.claude/skills/pixelfx`: nothing to install.
+- **Skills** (2026-12-05, Yan: "add all skills to the project"): they live in the repo now, `.claude/skills/` (index and licences in `.claude/skills/README.md`: `pixelfx` (its library checkout is `ArtSource/fx/pixelfx`), `agora-vai-pixel-art`, `level-design`, `game-developer`, `ponytail*`, `codixel` (core only), `handoff`, `session-start-hook`). Nothing to install. The big ones stay out (`sprite-gen`, the `agent-sprite-forge` plugin). Read a skill's scripts before running them; no skill gets Pixel Lab / SpriteCook tools (rule 10).
 
 ## Handoff, 2026-11-24 (what a fresh session should know first)
 
