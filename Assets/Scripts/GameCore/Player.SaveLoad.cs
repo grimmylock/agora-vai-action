@@ -45,7 +45,7 @@ namespace GameCore
                 MaxNpcRankKilled = MaxNpcRankKilled, ArcsFinished = ArcsFinished, PendingPerkPicks = PendingPerkPicks,
                 HiddenNodeCleared = HiddenNodeCleared, MainStoryAct3Done = MainStoryAct3Done, MainStoryFinaleDone = MainStoryFinaleDone,
                 BonusMaxHp = BonusMaxHp,
-                ActivePerks = new List<string>(ActivePerks),
+                ActivePerks = new List<string>(ActivePerks), Past = Past,
                 Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness,
                 Ru = Ru,
                 ActiveQuests = new List<ActiveQuest>(ActiveQuests),
@@ -161,6 +161,7 @@ namespace GameCore
             Exp = d.Exp;
             MilestonesDone = d.MilestonesDone ?? new System.Collections.Generic.List<string>();
             DungeonsCleared = d.DungeonsCleared ?? new System.Collections.Generic.List<string>(); NamedKilled = d.NamedKilled;
+            Past = Backgrounds.Valid(d.Past);
             ActivePerks.Clear();
             if (d.ActivePerks != null) ActivePerks.AddRange(d.ActivePerks);
 

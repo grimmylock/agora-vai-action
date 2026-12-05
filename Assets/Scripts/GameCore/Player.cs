@@ -38,6 +38,7 @@ namespace GameCore
         public string Name => "Player";
         /// <summary>RT 7x: the name the player gave the character at creation (saved in its character file).</summary>
         public string CharacterName = "Scavenger";
+        public string Past = Backgrounds.Default;      // 2026-12-05: who you were (Backgrounds.cs), picked at creation, saved with the character
         public string Faction => "Player";
 
         public int X { get; set; } = 2;

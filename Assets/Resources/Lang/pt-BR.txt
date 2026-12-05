@@ -1368,3 +1368,30 @@ Pallid Elder's Skull	Crânio do Ancião Pálido
 Acid Beam	Jato de Ácido
 Acid Mortar	Morteiro de Ácido
 Mortar Volley	Salva de Morteiros
+Past	Passado
+Scrapper	Catador
+Ex-soldier	Ex-soldado
+Trader	Comerciante
+Surveyor's aide	Auxiliar de Levantamento
+You lived off the Zone's edge and learned what lies where nobody looks.	Você vivia na beira da Zona e aprendeu o que fica onde ninguém olha.
+You served and you left. People look at your hands before they look at your face.	Você serviu e saiu. As pessoas olham para as suas mãos antes do seu rosto.
+You counted other people's goods for a living. You know what things cost, and who is lying.	Você contava a mercadoria dos outros para viver. Sabe quanto as coisas custam e quem está mentindo.
+You carried a scientist's cases. You know what the instruments were for, and who signed for them.	Você carregava as maletas de um cientista. Sabe para que serviam os instrumentos e quem assinou por eles.
+You've got scavenger hands: cut knuckles, quick pockets. Good. Out here that is worth more than the rifle.	Você tem mãos de catador: nós dos dedos cortados, bolsos rápidos. Bom. Aqui isso vale mais que o fuzil.
+You walk like you carried a rifle. Keep the habit and lose the manners. Nobody here salutes.	Você anda como quem carregou um fuzil. Mantenha o hábito e largue as maneiras. Ninguém aqui bate continência.
+A counting man. You'll learn the Zone's prices soon enough: everything costs more than it is worth, and the difference is blood.	Um homem de contas. Vai aprender os preços da Zona logo: tudo custa mais do que vale, e a diferença é sangue.
+Those clean cuffs, that careful way of looking at the ground. Survey people. Careful is good. Careful is rare.	Esses punhos limpos, esse jeito cuidadoso de olhar o chão. Gente do Levantamento. Cuidado é bom. Cuidado é raro.
+You pick things up and look at the underside. I like that. Most people only look at the front of what they carry.	Você pega as coisas e olha por baixo. Gosto disso. A maioria só olha a frente do que carrega.
+You hold a door like someone who has been shot through one. I'll stay behind you, if that is all right.	Você segura uma porta como quem já levou tiro através de uma. Fico atrás de você, se não se importar.
+You listened for what I wasn't saying. That is a trader's ear. There is a lot I'm not saying.	Você ouviu o que eu não estava dizendo. Isso é ouvido de comerciante. Há muita coisa que não estou dizendo.
+That stencil on your strap: Survey issue. Then you know what we were allowed to ask, and what we weren't. I asked anyway.	Esse estêncil na sua alça: equipamento do Levantamento. Então você sabe o que podíamos perguntar e o que não podíamos. Eu perguntei assim mesmo.
+I know that stance. Different uniform, same drill. They taught us to stand like that so we would stop thinking.	Conheço essa postura. Outro uniforme, o mesmo treino. Ensinaram a gente a ficar assim para parar de pensar.
+You're pricing me. It's all right. I would price me too: a man with one job left and no one to do it for.	Você está me avaliando. Tudo bem. Eu me avaliaria também: um homem com um serviço sobrando e ninguém para quem fazê-lo.
+You carry their kind of silence. I won't ask whose cases you carried. I'd rather not know if I signed for them.	Você carrega o silêncio deles. Não vou perguntar de quem eram as maletas. Prefiro não saber se fui eu que assinei.
+Another one from the survey side. Good. I won't have to explain what a baseline is.	Mais um do lado do Levantamento. Ótimo. Não vou precisar explicar o que é uma linha de base.
+Keep the rifle pointed at the floor in here. The instruments hate the smell of gun oil, and so do I.	Mantenha o fuzil apontado para o chão aqui dentro. Os instrumentos odeiam cheiro de óleo de arma, e eu também.
+Scrapper's hands. The village always has work for those.	Mãos de catador. A vila sempre tem serviço para isso.
+A trader. Then you'll want to know the village pays in work, not in coin, when winter is close.	Um comerciante. Então vai querer saber que a vila paga em trabalho, não em moeda, quando o inverno chega.
+One of the picking crowd. Fine. Don't pick the Raiders' pockets before they're done being dangerous.	Um da turma da catação. Tudo bem. Não revire os bolsos dos Saqueadores antes de eles terminarem de ser perigosos.
+You've got a trader's eyes. Look at my jacket all you like. It isn't for sale.	Você tem olhos de comerciante. Olhe minha jaqueta o quanto quiser. Não está à venda.
+Don't give me that stare, civilian. I know the rank in your shoulders. It won't help you here.	Não me encare assim, civil. Conheço a patente nos seus ombros. Não vai ajudar aqui.

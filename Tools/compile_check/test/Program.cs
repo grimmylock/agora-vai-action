@@ -181,6 +181,7 @@ static class Program {
     ArmorFollowsWeaponChecks();
     VergerBeastChecks();
     MotherHollowChecks();
+    BackgroundChecks();
     PallidElderChecks();
     SingerChecks();
     FerrymanChecks();
@@ -4177,6 +4178,22 @@ static class Program {
     bool cyc = idx(0f) == 0 && idx(st) == 0 && idx(st * 3.5f) == 4 && idx(st * 0.5f) == 4 && idx(st * 0.126f) == 1;
     int sameAt = idx(0.9f); float d2 = 0f; for (int k = 0; k < 9; k++) d2 += 0.1f;        // the same ground covered in nine small steps or one: the same frame (no speed of its own)
     Check(cyc && sameAt == idx(d2), $"Pallid Elder: the walk frame follows the ground covered (one stride = one cycle, half = frame 4, the same distance in any number of steps = the same frame)");
+  }
+
+  static void BackgroundChecks() {   // 2026-12-05: who you were (Backgrounds.cs): four pasts, a line from a few people once, saved with the character
+    Console.WriteLine("-- backgrounds --");
+    try {
+      GameBootstrap.StartNewGame(new CharacterSpec { Past = "trader" }, null, save: false); var p = Player.Current; MacroState.Current.StoryFlags.Clear();
+      Check(p.Past == "trader" && Backgrounds.All.Length == 4 && Backgrounds.Default == "scrapper" && Backgrounds.Valid("nonsense") == "scrapper" && Backgrounds.Valid(null) == "scrapper", "backgrounds: four pasts; New Game keeps the one picked; an unknown or missing one is the default");
+      Check(Backgrounds.React.All(kv => Backgrounds.All.Any(d => d.Key == kv.Key.Item2) && kv.Value.Length > 20 && !kv.Value.Contains("  ")) && Backgrounds.All.All(d => d.Name.Length > 0 && d.Blurb.Length > 20), "backgrounds: every reaction belongs to a real past and has a line");
+      p.Past = "soldier"; var two = new[] { "A", "B" }; var w = Backgrounds.Weave("Yefim", two);
+      Check(w.Length == 3 && w[0] == "A" && w[1] == Backgrounds.React[("Yefim", "soldier")] && w[2] == "B", "backgrounds: the line comes after the person's first, once their conversation has two or more lines");
+      Check(Backgrounds.Weave("Yefim", two).Length == 2 && Story.Has("past:Yefim"), "backgrounds: only once per person per world");
+      var one = Backgrounds.Weave("Pavel", new[] { "Only line" }); Check(one.Length == 2 && one[1] == "Only line" && one[0] == Backgrounds.React[("Pavel", "soldier")], "backgrounds: a one-line conversation gets the line first, so its answers stay on the last");
+      Check(Backgrounds.Weave("Voss", two).Length == 2 && Backgrounds.Weave("Garrison Sergeant", two).Length == 3 && Backgrounds.Weave("Yefim (radio)", two).Length == 2, "backgrounds: nobody else, no radio voices, speaks about your past");
+      p.Past = "aide"; var d = p.CaptureSaveData(); new Player(); Player.Current.ApplyLoadedData(d); Check(Player.Current.Past == "aide", "backgrounds: the past is saved with the character");
+      d.Past = null; Player.Current.ApplyLoadedData(d); Check(Player.Current.Past == "scrapper", "backgrounds: an older save without one gets the default");
+    } finally { MacroState.Current.StoryFlags.Clear(); }
   }
 
   static void MotherHollowChecks() {   // 2026-12-04: the Pallid Elder (MotherHollow.cs, PALLID_ELDER_REWORK.md; the class keeps its old name): a tall ranged boss, drawn from Pixel Lab clips (BossArt), the acid beam, the acid mortar, his brood

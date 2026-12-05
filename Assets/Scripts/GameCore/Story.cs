@@ -90,6 +90,7 @@ namespace GameCore
         public static void Talk(string who, string[] lines, string[] answers = null, Action<int> then = null, ICombatant unit = null)
         {
             unit = unit ?? StoryNpcs.Find(who);   // the person on the map, if the story put him there
+            lines = Backgrounds.Weave(who, lines);   // 2026-12-05: a line about your past, once per person (Backgrounds.cs)
             void Line(int i)
             {
                 bool last = i == lines.Length - 1;

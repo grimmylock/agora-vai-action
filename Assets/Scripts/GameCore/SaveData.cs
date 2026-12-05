@@ -45,6 +45,7 @@ namespace GameCore
            // Batch 102: float MP
 
         public int StatS, StatA, StatI, StatP;
+        public string Past;   // 2026-12-05: Backgrounds.cs (null in older saves = the default)
 
         public string EquippedWeaponCategory, EquippedWeaponKey, EquippedWeaponCondition, EquippedWeaponUpgrades, EquippedArmorUpgrades;
         public string OffhandKey, OffhandCondition, OffhandUpgrades;

@@ -18,6 +18,7 @@ namespace GameCore
         public string Loadout = "Scavenger";
         public string Perk;
         public string Name = "";                 // RT 7x: typed at creation; empty = "Scavenger"
+        public string Past = Backgrounds.Default;   // 2026-12-05: who you were (Backgrounds.cs)
     }
 
     public class CharacterUI : MonoBehaviour
@@ -127,6 +128,14 @@ namespace GameCore
                 Text(t, new Vector2(0.18f, y0), new Vector2(0.5f, y1), LoadoutText[l], 12);
             }
 
+            Text(t, new Vector2(0.03f, 0.115f), new Vector2(0.1f, 0.16f), "Past", 18);      // 2026-12-05: who you were: a few people will remark on it (Backgrounds.cs); no numbers change
+            for (int i = 0; i < Backgrounds.All.Length; i++)
+            {
+                var bg = Backgrounds.All[i]; float x0 = 0.03f + i * 0.14f;
+                var pb = Btn(t, new Vector2(x0, 0.03f), new Vector2(x0 + 0.135f, 0.1f), bg.Name, () => { _spec.Past = bg.Key; Rebuild(); });
+                if (Backgrounds.Valid(_spec.Past) == bg.Key) Highlight(pb);
+            }
+            Text(t, new Vector2(0.1f, 0.105f), new Vector2(0.58f, 0.165f), Backgrounds.Of(_spec.Past).Blurb, 12);
             PerkGrid(t, new Vector2(0.52f, 0.14f), new Vector2(0.98f, 0.9f), null);
             Text(t, new Vector2(0.52f, 0.9f), new Vector2(0.98f, 0.96f), "Starting perk", 18);
 

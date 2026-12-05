@@ -181,7 +181,7 @@ namespace GameCore
             }
             ZoneTravel.EnterZone(MacroState.Current.CurrentZoneId);
             SquadManager.SeedWorld();               // Batch 41: the rest of the Zone is populated from the start (after a map is loaded)
-            player.CharacterName = SaveSystem.CleanName(spec.Name);
+            player.CharacterName = SaveSystem.CleanName(spec.Name); player.Past = Backgrounds.Valid(spec.Past);
             if (startZone == null && save) SaveSystem.Create(spec.Name);   // RT 7x: the save at creation (Yan) - a new character in a new world
             GameLog.Write($"You step into the Perimeter: a Rookie {spec.Loadout.ToLowerInvariant()} with {player.Ru} Ru. P shows your character, W the state of the Zone.");
         }
