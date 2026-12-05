@@ -179,6 +179,7 @@ namespace GameCore
             if (t == null) return false;
             if (t.Type == TileType.Door) return true;
             string l = _look[y * _w + x];
+            if (t.Type == TileType.DoorOpen) return l != "door_broken";   // 2026-12-05 (Yan: "when opening doors the walls bug-out"): an opened door still holds its wall (its _dooropen piece), so the walls beside it must not turn into end caps
             return t.Type == TileType.Solid && l != null && (BuiltWall.Contains(l) || Mass.Contains(l) || l == "window" || l == "metaldoor");
         }
 
