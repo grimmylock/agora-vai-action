@@ -130,6 +130,9 @@ static class Program {
     if (Environment.GetEnvironmentVariable("RTBAL") == "5") WeaponApReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "6") SlugReport();
     if (Environment.GetEnvironmentVariable("VISBENCH") == "1") VisionBench();
+    if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
+    if (Environment.GetEnvironmentVariable("FRAMEBENCH") == "1") FrameBench();
+    if (Environment.GetEnvironmentVariable("TICKBENCH") == "2") TickBench2();
     if (Environment.GetEnvironmentVariable("STATICAUDIT") == "1") StaticAudit();
     if (Environment.GetEnvironmentVariable("BUILDINGCENSUS") == "1") BuildingCensus();
     if (Environment.GetEnvironmentVariable("BUILDINGLIST") != null) BuildingList(Environment.GetEnvironmentVariable("BUILDINGLIST"));
@@ -141,6 +144,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("RTBAL") == "11") StarterKillProbe();
     if (Environment.GetEnvironmentVariable("RTBAL") == "12") LoadedBuildsReport();
     if (Environment.GetEnvironmentVariable("LMDUMP") != null) LandmarkDump();
+    VisionLosChecks();
     TestingGroundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -2008,6 +2012,7 @@ static class Program {
     Check(GameCore.MutantDeath.TiltAt(0f) == 0f && GameCore.MutantDeath.TiltAt(0.05f) == 8f && GameCore.MutantDeath.TiltAt(0.2f) > 8f && GameCore.MutantDeath.TiltAt(0.2f) < 32f && GameCore.MutantDeath.TiltAt(GameCore.MutantDeath.FallSeconds) == 0f, "death: code fall tip (snap back, thrown off its feet, then the corpse)");
     Check(System.IO.File.Exists(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim", "blind_maw_corpse.bytes")), "death: the Blind Maw corpse sprite exists");
     Check(System.IO.File.Exists(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim", "pallid_prowler_fall.bytes")) && GameCore.MutantDeath.FallClipCell("Pallid Prowler", 0f) == 0 && GameCore.MutantDeath.FallClipCell("Pallid Prowler", 0.1f) == 1 && GameCore.MutantDeath.FallClipCell("Pallid Prowler", 0.2f) == 2 && GameCore.MutantDeath.FallClipCell("Pallid Prowler", 5f) == 3, "death: the Pallid Prowler 4-cell fall (strip exists, cell by time, held last cell)");
+    Check(System.IO.File.Exists(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim", "blight_brute_fall.bytes")) && GameCore.MutantDeath.FallClipCell("Blight Brute", 0.1f) == 1 && GameCore.MutantDeath.FallClipCell("Blight Brute", 5f) == 3, "death: Blight Brute 4-cell fall (strip exists, cell by time, held last cell)");
     foreach (var pk in new[] { "dread_prowler", "veil_prowler" }) Check(System.IO.File.Exists(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim", pk + "_fall.bytes")) && GameCore.MutantDeath.FallClipCell(pk == "dread_prowler" ? "Dread Prowler" : "Veil Prowler", 0.1f) == 1 && GameCore.MutantDeath.FallClipCell(pk == "dread_prowler" ? "Dread Prowler" : "Veil Prowler", 5f) == 3, "death: " + pk + " 4-cell fall (strip exists, cell by time, held last cell)");
     Check(GameCore.MutantDeath.FallClipCell("Blind Maw", 0f) == 0 && GameCore.MutantDeath.FallClipCell("Blind Maw", 0.12f) == 3 && GameCore.MutantDeath.FallClipCell("Blind Maw", 9f) == 11 && GameCore.MutantDeath.FallClipCell("Gaunt", 1f) == -1, "death: Blind Maw fall clip cell by time (first, middle, held corpse, others none)");
     { string ff = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Mutants", "anim", "blind_maw_fall.bytes"); bool ok = System.IO.File.Exists(ff); if (ok) { var b = System.IO.File.ReadAllBytes(ff); int w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]; ok = w == 60 * 12; } Check(ok, "death: blind_maw_fall strip is 12 cells of 60 px"); }
@@ -6355,6 +6360,72 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var diff = s1.Where(kv => s2.TryGetValue(kv.Key, out var v) && v != kv.Value).OrderBy(kv => kv.Key).ToList();
     Console.WriteLine($"STATICAUDIT {fields.Count} static fields, {diff.Count} differ after play + New Game:");
     foreach (var kv in diff) Console.WriteLine($"  {kv.Key}: first start [{(kv.Value.Length > 70 ? kv.Value.Substring(0, 70) : kv.Value)}] -> second start [{(s2[kv.Key].Length > 70 ? s2[kv.Key].Substring(0, 70) : s2[kv.Key])}]");
+  }
+  // 2026-12-06: Vision.Update's own allocation-free line walk must give the same cells as TacticalGridSystem.CheckLineOfSight (perf fix for the overworld stutter).
+  static void VisionLosChecks() {
+    int bad = 0, total = 0;
+    foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
+      MacroState.Current.CurrentZoneId = zid; TerrainMap.BuildTerrainForZone(zid);
+      var grid = GameServices.Grid; var pv = new Player(); var rnd = new Random(11);
+      for (int s = 0, tries = 0; s < 6 && tries < 20000; tries++) {
+        int x = rnd.Next(2, TerrainMap.Width - 2), y = rnd.Next(2, TerrainMap.Height - 2); if (!TerrainMap.CanEnterTile(x, y)) continue; s++;
+        pv.X = x; pv.Y = y; Vision.Reset(); Vision.Update(pv, 0);
+        for (int yy = y - Vision.MaxRadius; yy <= y + Vision.MaxRadius; yy++) for (int xx = x - Vision.MaxRadius; xx <= x + Vision.MaxRadius; xx++) {
+          if (xx < 0 || yy < 0 || xx >= TerrainMap.Width || yy >= TerrainMap.Height) continue; int dx = xx - x, dy = yy - y; if (dx * dx + dy * dy > Vision.MaxRadius * Vision.MaxRadius) continue;
+          bool want = dx * dx + dy * dy <= 2 || grid.CheckLineOfSight(x, y, xx, yy); total++; if (want != Vision.RawLos(xx, yy)) bad++; } }
+    }
+    Check(bad == 0 && total > 0, "Vision line of sight matches CheckLineOfSight on open maps (" + bad + " of " + total + " cells differ)");
+  }
+  // FRAMEBENCH=1: the logic of one real-time frame (PlayerTick + clock + WorldTick + Glide) in the starting village while walking, ms per frame.
+  static void FrameBench() {
+    var p = Player.Current ?? Arena(out _, out _); GameBootstrap.StartNewGame(); p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset();
+    Console.WriteLine($"FRAMEBENCH zone {TerrainMap.ZoneId} {TerrainMap.Width}x{TerrainMap.Height} enemies {EncounterState.Enemies.Count} at {p.X},{p.Y}");
+    UnityEngine.Time.time = 5000f; UnityEngine.Time.unscaledTime = 5000f; const float dt = 1f / 60f; var times = new List<double>(); var rnd = new Random(3);
+    var sw = System.Diagnostics.Stopwatch.StartNew(); double tPlayer = 0, tClock = 0, tWorld = 0, tGlide = 0, tVision = 0; int N = 1800;
+    for (int f = 0; f < N; f++) {
+      UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++;
+      var inp = default(Rt.Input); inp.X = (f / 240 % 2 == 0) ? 1f : -1f;
+      double t0 = sw.Elapsed.TotalMilliseconds; Rt.PlayerTick(p, inp); double t1 = sw.Elapsed.TotalMilliseconds;
+      PlayerController_TickClock(p); double t2 = sw.Elapsed.TotalMilliseconds; Rt.WorldTick(p); double t3 = sw.Elapsed.TotalMilliseconds; Rt.Glide(dt); double t4 = sw.Elapsed.TotalMilliseconds;
+      Vision.Update(p, 0, 12f, 0f, 0f, 30f); double t5 = sw.Elapsed.TotalMilliseconds;
+      tPlayer += t1 - t0; tClock += t2 - t1; tWorld += t3 - t2; tGlide += t4 - t3; tVision += t5 - t4; if (f >= 120) times.Add(t5 - t0);
+    }
+    times.Sort(); Console.WriteLine($"FRAMEBENCH per frame: mean {times.Average():F2} median {times[times.Count / 2]:F2} p99 {times[(int)(times.Count * 0.99)]:F2} max {times.Last():F1} ms | totals/frame: player {tPlayer / N:F2} clock {tClock / N:F2} world {tWorld / N:F2} glide {tGlide / N:F2} vision {tVision / N:F2}");
+  }
+  static void PlayerController_TickClock(Player p) { var m = typeof(GameCore.PlayerController).GetMethod("TickClock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); m.Invoke(null, new object[] { p }); }
+  // TICKBENCH=2: a new game's own start, 6000 world ticks (a game day and a half): which part of TurnLoop.TickAwareness costs what (total ms, worst ms, calls).
+  static void TickBench2() {
+    GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
+    Console.WriteLine($"TICKBENCH2 {TerrainMap.ZoneId} enemies {EncounterState.Enemies.Count} squads {MacroState.Current.OfflineSquads.Count}");
+    var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    var parts = new Dictionary<string, (double tot, double max, int n)>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+    void T(string nm, Action a) { double t0 = sw.Elapsed.TotalMilliseconds; a(); double d = sw.Elapsed.TotalMilliseconds - t0; parts.TryGetValue(nm, out var v); parts[nm] = (v.tot + d, Math.Max(v.max, d), v.n + 1); }
+    var grid = GameServices.Grid; double worst = 0;
+    for (int i = 0; i < 6000; i++) {
+      UnityEngine.Time.time += 0.24f; double w0 = sw.Elapsed.TotalMilliseconds;
+      T("Stashes", Stashes.Tick); T("Tier1", Tier1Story.Tick); T("Tier2Jobs", Tier2Jobs.Tick); T("Tier3", Tier3Story.Tick); T("Tier4", Tier4Story.Tick); T("StoryNpcs", StoryNpcs.Tick); T("Banter", () => Banter.Tick(p));
+      foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) T("enemy " + (e is HumanEnemy ? "human" : "mutant"), () => m.Invoke(null, new object[] { e, p, grid }));
+      T("Shakedown", () => Shakedown.Tick(p)); T("Packs", Death.TickPacks); T("Detector", () => AnomalyEngine.DetectorSweep(p)); T("Hidden", ZoneTravel.SenseHiddenWays); T("Clues", QuestSystem.SenseClues); T("Advance", () => Atmosphere.Advance(1f));
+      worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds - w0);
+    }
+    foreach (var kv in parts.OrderByDescending(k => k.Value.tot).Take(8)) Console.WriteLine($"TICKBENCH2 {kv.Key}: total {kv.Value.tot:F0} ms, worst {kv.Value.max:F1} ms, {kv.Value.n} calls, {kv.Value.tot / kv.Value.n:F3} ms each");
+    Console.WriteLine($"TICKBENCH2 worst whole tick {worst:F0} ms; enemies now {EncounterState.Enemies.Count}");
+  }
+  // TICKBENCH=1: the slowest single call of the world's own upkeep while walking the overworld (ms): TickAwareness (4.2 a second) and TickHour (every 14 s of play).
+  static void TickBench() {
+    foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
+      var p = Arena(out _, out _); MacroState.Current.CurrentZoneId = zid; TerrainMap.BuildTerrainForZone(zid); Rt.On = true; Rt.Reset();
+      for (int tries = 0, x = 100, y = 100; tries < 20000; tries++, x = new Random(tries).Next(5, 195), y = new Random(tries + 77).Next(5, 195)) if (TerrainMap.CanEnterTile(x, y)) { p.X = x; p.Y = y; break; }
+      GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+      double maxA = 0, sumA = 0, maxH = 0, sumH = 0; int nh = 0, slow = 0; for (int w = 0; w < 120; w++) TurnLoop.TickAwareness();   // (warm-up: first calls are JIT)
+      for (int i = 0; i < 24 * 60; i++) {   // a game day of ticks
+        var sw = System.Diagnostics.Stopwatch.StartNew(); TurnLoop.TickAwareness(); double a = sw.Elapsed.TotalMilliseconds; sumA += a; maxA = Math.Max(maxA, a); if (a > 4) slow++; }
+      for (int i = 0; i < 48; i++) { var sw = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); double h = sw.Elapsed.TotalMilliseconds; sumH += h; maxH = Math.Max(maxH, h); nh++; }
+      { var parts = new (string, Action)[] { ("Stashes", Stashes.Tick), ("Tier1", Tier1Story.Tick), ("Tier2Jobs", Tier2Jobs.Tick), ("Tier3", Tier3Story.Tick), ("Tier4", Tier4Story.Tick), ("StoryNpcs", StoryNpcs.Tick), ("Banter", () => Banter.Tick(p)), ("Shakedown", () => Shakedown.Tick(p)), ("Packs", Death.TickPacks), ("Detector", () => AnomalyEngine.DetectorSweep(p)), ("Hidden", ZoneTravel.SenseHiddenWays), ("Clues", QuestSystem.SenseClues), ("Advance(1)", () => Atmosphere.Advance(0.0001f)) };
+        foreach (var (nm, act) in parts) { double mx = 0, sm = 0; for (int i = 0; i < 400; i++) { var sw2 = System.Diagnostics.Stopwatch.StartNew(); act(); double t = sw2.Elapsed.TotalMilliseconds; sm += t; mx = Math.Max(mx, t); } Console.WriteLine($"TICKBENCH   {zid} {nm}: mean {sm / 400:F3} max {mx:F2} ms"); }
+      }
+      Console.WriteLine($"TICKBENCH {zid} enemies {EncounterState.Enemies.Count}: TickAwareness mean {sumA / (24 * 60):F2} max {maxA:F1} ms, {slow} calls over 4 ms (incl. its hourly TickHour); TickHour mean {sumH / nh:F2} max {maxH:F1} ms");
+    }
   }
   // VISBENCH=1: what one Vision.Update costs (line of sight to every cell within Vision.MaxRadius) on the open tier maps, ms per call; compare runs with different MaxRadius.
   static void VisionBench() {

@@ -47,6 +47,7 @@ namespace GameCore
             ["Blind Maw"] = new[] { 42, 36, 36, 36, 42, 42, 48, 48, 48, 48, 54, 900 },
             ["Dread Prowler"] = new[] { 60, 80, 90, 900 },    // 2026-12-06 (Yan sent a dead pose for each): ArtSource/make_prowler_death_pair.py
             ["Veil Prowler"] = new[] { 60, 80, 90, 900 },
+            ["Blight Brute"] = new[] { 70, 90, 110, 1200 },   // 2026-12-06 (Yan sent a dead pose): ArtSource/make_brute_death.py
             ["Pallid Prowler"] = new[] { 60, 80, 90, 900 },   // 2026-12-06 (Yan: standing -> falling -> falling -> dead on its side; then his own dead pose, "try a code made one"): ArtSource/make_prowler_death_yan.py
         };
         public static int FallClipCell(string name, float secondsSinceDeath)

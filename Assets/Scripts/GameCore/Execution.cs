@@ -94,7 +94,7 @@ namespace GameCore
 
         public static bool CanExecute(Player p, HumanEnemy h)
         {
-            if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || !IsOpen(h)) return false;
+            if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || !IsOpen(h) || EnemyAI.FriendlyToPlayer(h)) return false;   // 2026-12-06: never a friendly person (a villager knocked prone used to take the E that was meant to talk to him)
             var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h);
             return (hx - px) * (hx - px) + (hy - py) * (hy - py) <= Reach * Reach;
         }

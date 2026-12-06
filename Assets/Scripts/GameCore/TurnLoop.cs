@@ -113,7 +113,7 @@ namespace GameCore
             // Ambient wander gets its own small top-up rather than relying on the combat Mp pool,
             // which only ever gets refreshed for enemies that reach the aggroed combat branch.
             if (enemy.PatrolTarget != null && CombatantUtil.Distance(enemy, enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y) > 0
-                && !enemy.MoveToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
+                && !enemy.WanderToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
             if (exitTo != null && CombatantUtil.Distance(enemy, exitTo.Value.x, exitTo.Value.y) <= 1) SquadManager.StepOut(enemy);
         }
 
@@ -130,6 +130,7 @@ namespace GameCore
             var player = Player.Current;
             var grid = GameServices.Grid;
             if (player == null || grid == null) return;
+            Mutant.SearchesLeft = 1;   // route searches the wanderers may start this tick
             Stashes.Tick();   // Batch 126
             Tier1Story.Tick(); Tier2Jobs.Tick(); Tier3Story.Tick(); Tier4Story.Tick(); StoryNpcs.Tick();   // Story 4: jobs that finish on their own, the distress loop
             Banter.Tick(player);   // Batch 129: squads you can see talk, friends say hi: stashes move every 7 days; a locked chest's key finds a carrier
