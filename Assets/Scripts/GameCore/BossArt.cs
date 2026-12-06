@@ -142,7 +142,12 @@ namespace GameCore
         /// <summary>A hit landed on it: the hurt clip, unless a move's clip is playing (a blow is not interrupted by the drawing).</summary>
         public static void Hurt(Boss.Fight f) { if (f.Def.Art != null && f.Doing == null && (f.Clip == null || f.Clip == "idle" || f.Clip == "walk" || f.Clip == "drive")) Play(f, "hurt"); }
 
+        /// <summary>2026-12-06 (Yan: the PNG-strip bosses "bug a lot between their animations"): a boss steps tile by tile and Rt.Glide slides it over, finishing a hair before the next step, so its position stopped changing for a few frames every step and the
+        /// walk flipped to the idle strip and back, each time. Moving now holds this long after the last movement (as MutantWalk does), and is worked out once a frame however many times the sprite is asked for.</summary>
+        public const float MoveHoldSeconds = 0.3f;
+        public static bool StillMoving(float now, float lastMoved) => lastMoved > 0f && now - lastMoved < MoveHoldSeconds;
         static readonly Dictionary<HumanEnemy, (float x, float y)> _last = new Dictionary<HumanEnemy, (float, float)>();
+        static readonly Dictionary<HumanEnemy, (int frame, float lastMoved, float walkStart)> _gait = new Dictionary<HumanEnemy, (int, float, float)>();
         /// <summary>2026-11-22: the strip a clip is drawn from: the Orderly's burst-bag copy (`<clip>_b`, ArtSource/mutants_anim/bosses_v3/make_burst_bag.py) once his IV bag has burst.</summary>
         static string V(Boss.Fight f, Art a, string clip) => f != null && a.Key == "orderly" && OrderlyBoss.BagBurst(f) && a.Clips.ContainsKey(clip + "_b") ? clip + "_b" : clip;
         /// <summary>Its picture this frame.</summary>
@@ -150,7 +155,14 @@ namespace GameCore
         {
             if (VergerBoss.IsBeast(h)) return VergerBoss.BeastFrame(h);
             var f = Boss.Of(h); var a = f != null ? Of(f.Def.Art) : null; if (a == null) return null; float now = Time.time;
-            var (x, y) = Ballistics.Pos(h); bool moving = _last.TryGetValue(h, out var l) && (Mathf.Abs(l.x - x) + Mathf.Abs(l.y - y)) > 0.01f; if (moving) _walked[h] = (_walked.TryGetValue(h, out var wd) ? wd : 0f) + Mathf.Sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)); _last[h] = (x, y);
+            _gait.TryGetValue(h, out var gait); bool moving;
+            if (gait.frame == Time.frameCount && gait.frame != 0) moving = StillMoving(now, gait.lastMoved);          // (asked again in the same frame: the same answer, not "no movement since a moment ago")
+            else
+            {
+                var (x, y) = Ballistics.Pos(h); float d = _last.TryGetValue(h, out var l) ? Mathf.Sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)) : 0f; _last[h] = (x, y);
+                if (d > 0.002f) { if (!StillMoving(now, gait.lastMoved)) gait.walkStart = now; gait.lastMoved = now; _walked[h] = (_walked.TryGetValue(h, out var wd) ? wd : 0f) + d; }
+                gait.frame = Time.frameCount; _gait[h] = gait; moving = StillMoving(now, gait.lastMoved);
+            }
             if ((f.Broken || f.Finished) && a.Clips.TryGetValue("death", out var dc))
             {
                 if (f.Clip != "death") Play(f, "death");
@@ -166,7 +178,7 @@ namespace GameCore
             string loop = moving ? (a.Clips.ContainsKey("walk") ? "walk" : a.Clips.ContainsKey("drive") ? "drive" : "idle") : "idle";
             if (moving && f.Stalking && h.IsAggroed && a.Clips.ContainsKey("run")) loop = "run";                          // 2026-11-22: a hunting stalker runs (the walk strip played faster)
             var ls = Frames(a, V(f, a, loop)); if (ls == null) return null;
-            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
+            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(loop == "walk" || loop == "run" ? now - gait.walkStart : now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
         }
     }
 }

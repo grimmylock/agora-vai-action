@@ -3152,6 +3152,14 @@ static class Program {
     Check(MutantWalk.FrameAt(10f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.124f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.126f, 10f) == 1, "MutantWalk: picture 0 for the first 125 ms, then picture 1");
     Check(MutantWalk.FrameAt(10f + 8 * MutantWalk.FrameSeconds + 0.01f, 10f) == 0 && MutantWalk.FrameAt(10f + 7.5f * MutantWalk.FrameSeconds, 10f) == 7, "MutantWalk: eight pictures, then round to the first");
     Check(MutantWalk.FrameAt(9f, 10f) == 0, "MutantWalk: a clock before the start never gives a negative picture");
+    // 2026-12-06 (jitter): a walk is not cut mid-cycle - it runs on to the cycle's end (within the wind-down window), and a stop shorter than that never restarts it
+    { float cy = 8 * MutantWalk.FrameSeconds, st0 = 10f, ls0 = 10.5f;
+      Check(MutantWalk.Active(ls0 + 0.1f, st0, ls0, cy) && !MutantWalk.Active(ls0 + 5f, st0, ls0, cy) && !MutantWalk.Active(9f, st0, 0f, cy), "MutantWalk: a walk shows during the hold, and is gone long after");
+      float stop = ls0 + MutantWalk.HoldSeconds, endC = st0 + (float)Math.Ceiling((stop - st0) / cy) * cy;
+      Check(MutantWalk.Active(stop + 0.001f, st0, ls0, cy) == (stop + 0.001f < endC) && !MutantWalk.Active(endC + 0.001f, st0, ls0, cy) && endC - stop <= cy, "MutantWalk: after the hold the walk plays on to the end of its cycle, then the stand sprite");
+      Check(MutantWalk.Active(ls0 + MutantWalk.HoldSeconds + MutantWalk.WindDownSeconds + 0.01f, st0, ls0, cy) == false, "MutantWalk: the wind-down never runs past its limit"); }
+    // 2026-12-06 (jitter): a boss that steps tile by tile stays 'moving' across the gaps between slides
+    Check(BossArt.StillMoving(5.2f, 5f) && !BossArt.StillMoving(5.4f, 5f) && !BossArt.StillMoving(5f, 0f), "BossArt: moving holds a short while after the last movement (no idle flicker between steps), and not for a boss that never moved");
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     Rt.On = true; Rt.Reset();
     var mut = new Mutant("Pallid Prowler", 5, 5);
