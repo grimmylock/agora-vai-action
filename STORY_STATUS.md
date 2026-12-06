@@ -49,6 +49,9 @@ Everything below passes the harness (`Tools/compile_check`, `Tier1StoryChecks`, 
 | The Summit (Dovbush and Miro, a truce) | built (flag `truce_sentinels_liberators`) |
 | Tolik fights beside you; a vision-swim effect and art for the Preacher's wave | not built |
 
+## Pavel's arc, Tiers 3-5 (2026-12-06)
+Drafted in `STORY_PAVEL_ARC.md` (P3-1..P5-5: Revision C, the husk sample, the margin note in his own hand, the night-before call, the core reactions, the console as hacker by radio, the register). **Nothing built; four NEW items wait on Yan's yes** (Lev and the clinic, the Commander as Pavel's old lead, a second 'fade' way through the Array console, a destroyed core made viable by the Annex table).
+
 ## Tiers 5-7
 Outline only (`STORY_OUTLINE_T4_T7.md`): the Array and the Array Commander, the Siege Ward and the portal, the Descent and the Mind. The ending ("those" lose the leash, the mutants are awake, the world hardens) is in `STORY.md`; the Tier 7 "how you leave" choice is still open.
 
