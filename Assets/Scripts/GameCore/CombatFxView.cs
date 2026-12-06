@@ -326,7 +326,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            DrawOrbs();
+            DrawOrbs(); DrawThreads();
             DrawRing();
             DrawDeckFx();
             DrawEelBody();

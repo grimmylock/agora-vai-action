@@ -12,7 +12,7 @@ namespace GameCore
         public const float BossPerExtraPlayer = 0.5f, BossHpShare = 0.5f;
         public static float BossHpFactor => 1f / BossHpShare;                   // a lone player's boss takes this many times a blow
         /// <summary>The boss fights: everything on Boss.cs, the brain in the vat, the Elder Gaunt while its fight is on, the eel, the Preacher.</summary>
-        public static bool IsBoss(ICombatant u) => u != null && (Boss.Of(u) != null || BrainBoss.Is(u) || (u is Mutant m && GauntBoss.Owns(m)) || EelArena.Is(u) || Preacher.Is(u));
+        public static bool IsBoss(ICombatant u) => u != null && (Boss.Of(u) != null || BrainBoss.Is(u) || WeaverBoss.Is(u) || (u is Mutant m && GauntBoss.Owns(m)) || EelArena.Is(u) || Preacher.Is(u));
         /// <summary>1 for one player; for a mutant 1.25 for two, 1.5 for three, 1.75 for four; for a boss 1.5, 2, 2.5.</summary>
         public static float HpMultFor(ICombatant u) => 1f + (IsBoss(u) ? BossPerExtraPlayer : PerExtraPlayer) * Math.Max(0, Player.All.Count - 1);
         public static float HpMult => 1f + PerExtraPlayer * Math.Max(0, Player.All.Count - 1);

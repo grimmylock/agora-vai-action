@@ -192,7 +192,7 @@ namespace GameCore
         static IEnumerable<Mutant> Enemies()
         {
             Tables(); var ps = Player.All.Where(p => p.IsAlive()).ToList(); if (ps.Count == 0) ps = Player.All.ToList();
-            return EncounterState.Enemies.Where(e => e != null && !BrainBoss.Is(e) && !EelArena.Is(e) && (e is HumanEnemy || e.Db != null && _mutIdx.ContainsKey(e.Db)))
+            return EncounterState.Enemies.Where(e => e != null && !BrainBoss.Is(e) && !WeaverBoss.Is(e) && !EelArena.Is(e) && (e is HumanEnemy || e.Db != null && _mutIdx.ContainsKey(e.Db)))
                 .OrderBy(e => ps.Count == 0 ? 0 : ps.Min(p => (p.X - e.X) * (p.X - e.X) + (p.Y - e.Y) * (p.Y - e.Y)));
         }
 

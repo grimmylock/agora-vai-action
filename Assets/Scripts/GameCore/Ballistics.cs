@@ -226,7 +226,7 @@ namespace GameCore
         }
 
         /// <summary>Mutant height in tiles from its sprite size (hounds 1, Dread Prowler 1.5, Brute 2).</summary>
-        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : m.Db.Name == EelArena.Name ? 4f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
+        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : WeaverBoss.Is(m) ? 4.5f : m.Db.Name == EelArena.Name ? 4f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
 
         /// <summary>2026-11-22 (Yan: "remove the hit feedback showing which part was hit, just keep the damage numbers"): a mutant or a creature boss has a single body part, so nothing says which part a round hit.</summary>
         public static bool OnePart(ICombatant u) => (u is Mutant && !(u is HumanEnemy)) || (u is HumanEnemy h && BossArt.HitKey(h) != null);

@@ -208,7 +208,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -2684,6 +2684,49 @@ static class Program {
       frames.Add($"{{\"u\":[{F(ux)},{F(uy)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)}]"))}],\"stains\":[{string.Join(",", Blood.Stains.Select(s => $"[{F(s.X)},{F(s.Y)},{F(s.Z)},{(s.Wall ? 1 : 0)},{F(s.Size)}]"))}]}}");
     }
     System.IO.File.WriteAllText(outPath, $"{{\"px\":{px},\"py\":{py},\"frames\":[{string.Join(",", frames)}]}}"); Console.WriteLine("bloodslice -> " + outPath);
+  }
+  static void WeaverChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9500f; UnityEngine.Time.deltaTime = 0.02f;
+    Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); MacroState.Current.StoryFlags.Remove("f:" + WeaverBoss.DoneFlag);
+    var f = WeaverBoss.Spawn(px + 6, py); var b = f.Unit; Rt.SetOffset(b, 0f, 0f);
+    void Tick(int n) { for (int i = 0; i < n; i++) { WeaverBoss.Tick(0.02f); UnityEngine.Time.time += 0.02f; } }
+    Check(WeaverBoss.Is(b) && b.Hp == WeaverBoss.MaxHp && WeaverBoss.Threads.Count == 0, "Weaver: spawns, full HP, no threads");
+    Tick(1); Check(f.Started, "Weaver: wakes when you are near");
+    f.Next = UnityEngine.Time.time + 999f; f.Moves.Clear();
+    // a thread's three beats: telegraph (nothing), taut (hurts once per 0.6 s), slack (nothing); the dive passes through
+    var (x0, y0) = Ballistics.Pos(p); float now = UnityEngine.Time.time;
+    var t = new WeaverBoss.Thread { Kind = "lash", Ax = x0 - 3f, Ay = y0, Bx = x0 + 3f, By = y0, Born = now, TautAt = now + 0.9f, SlackAt = now + 1.25f, GoneAt = now + 2f, Damage = 100 };
+    WeaverBoss.Threads.Add(t); int hp = p.Hp; Tick(40);
+    Check(t.StateAt(UnityEngine.Time.time) == "telegraph" && p.Hp == hp, "Weaver: a telegraphed thread does nothing");
+    Tick(10); Check(p.Hp < hp, $"Weaver: once taut it hurts ({hp} -> {p.Hp})");
+    hp = p.Hp; Tick(10); Check(p.Hp == hp, "Weaver: and only once per taut spell (0.6 s lockout)");
+    Tick(30); Check(t.StateAt(UnityEngine.Time.time) == "slack" || !WeaverBoss.Threads.Contains(t), "Weaver: then it goes slack");
+    now = UnityEngine.Time.time; WeaverBoss.Threads.Clear(); hp = p.Hp; Rt.Of(p).DiveUntil = now + 10f;
+    WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "lash", Ax = x0 - 3f, Ay = y0, Bx = x0 + 3f, By = y0, Born = now, TautAt = now, SlackAt = now + 1f, GoneAt = now + 2f, Damage = 100 }); Tick(20);
+    Check(p.Hp == hp, "Weaver: mid-dive a taut thread passes through you"); Rt.Of(p).DiveUntil = -1f; WeaverBoss.Threads.Clear();
+    Check(Math.Abs(WeaverBoss.SegDist(0f, 1f, -2f, 0f, 2f, 0f) - 1f) < 1e-4f && Math.Abs(WeaverBoss.SegDist(5f, 0f, -2f, 0f, 2f, 0f) - 3f) < 1e-4f, "Weaver: segment distance (side and end cap)");
+    // moves make threads: lash 1, fan 3 (x2 from the first crack), cradle 6, loom 8, snare 12 per player
+    int Count(string kind) { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Threads.Clear(); Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); int c = WeaverBoss.Threads.Count(th => th.Kind != "ghost"); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; return c; }
+    Check(Count("lash") == 1 && Count("fan") == 3 && Count("cradle") == 6 && Count("loom") == 8 && Count("snare") == 12, "Weaver: lash 1, fan 3, cradle 6, loom 8 and snare 12 threads");
+    // cradle fairness: when it snaps taut there is a spot in the hall that no thread covers (so there is somewhere to run)
+    f.Phase = 0; Count("cradle"); UnityEngine.Time.time = WeaverBoss.Threads[0].TautAt + 0.01f; Tick(1); int safe = 0;
+    for (float sx = x0 - 8f; sx <= x0 + 8f; sx += 0.5f) for (float sy = y0 - 8f; sy <= y0 + 8f; sy += 0.5f) if (WeaverBoss.Threads.All(th => WeaverBoss.SegDist(sx, sy, th.Ax, th.Ay, th.Bx, th.By) > 0.9f)) safe++;
+    Check(safe >= 4, $"Weaver: the net leaves safe ground ({safe} spots)");
+    // cutting: a melee swing that reaches a snare's thread takes a hit off it; 3 and the whole loop falls slack
+    WeaverBoss.Threads.Clear(); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("snare"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
+    var (qx, qy) = Ballistics.Pos(p); var sn = WeaverBoss.Threads.Where(th => th.Kind == "snare").ToList(); var grp = sn[0].Cuttable;
+    Check(sn.Count == 12 && grp != null && grp.Hp == 3, "Weaver: the snare is one cuttable loop (3 hits)");
+    Check(!WeaverBoss.CutByMelee(p, qx + 20f, qy + 20f, 1f, 0f, 1.5f, 90f) && grp.Hp == 3, "Weaver: a swing that reaches no thread cuts nothing");
+    for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, qx, qy, 1f, 0f, 5f, 360f);
+    Check(grp.Cut, "Weaver: three melee hits cut the loop"); Tick(2);
+    Check(WeaverBoss.Threads.All(th => th.StateAt(UnityEngine.Time.time) == "slack"), "Weaver: a cut loop goes slack"); hp = p.Hp; Tick(100); Check(p.Hp == hp, "Weaver: and does not close on you");
+    // phases and the end
+    WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
+    f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
+    b.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(b); Check(f.Phase == 2, "Weaver: under 40% phase 3");
+    b.Hp = 1; Boss.OnDamaged(b); Check(f.Drained && b.Hp >= 1 && !f.Gone, "Weaver: at 0 she holds at 1 and hangs");
+    UnityEngine.Time.time += 3.2f; Tick(2); Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then her strands snap, the flag is set, she is gone");
+    WeaverBoss.Reset(); Rt.Reset();
   }
   static void BrainChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f;

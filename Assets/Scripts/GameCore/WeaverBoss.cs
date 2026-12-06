@@ -1,0 +1,305 @@
+// Tier 5 boss: the Mind Weaver in the Coil Hall (design: BOSS_MIND_WEAVER.md, Yan's answers 2026-12-06). A dodge boss like the brain in the vat
+// (BrainBoss.cs: same Fight/Move/bag/phase loop) whose "bullets" are THREADS: line segments that TELEGRAPH (dashed) -> go TAUT (hurt) -> go SLACK.
+// The dive (Rt.Untouchable) passes through a taut thread. Only a MELEE swing cuts a cuttable thread (Yan: "melee only for now").
+// BUILT SO FAR (first slice): the thread core, phase 1 (lash, fan, sweep, cradle), phase 2 (loom, snare), the 70/40 % cracks, the end.
+// NOT BUILT YET: puppets + pull cord, residue (slow lines), the phase 3 web, hearts/damage windows, the net mirror (a client sees nothing yet,
+// like the brain boss), pt-BR lines, her own art (the old Mind Weaver sprite stands in), the real story entry (Testing Ground only).
+// Her end and her drop are TBD (Yan): OnDefeated is the one hook.
+using System.Collections.Generic;
+using System.Linq;
+using GameData;
+using UnityEngine;
+
+namespace GameCore
+{
+    public static class WeaverBoss
+    {
+        public const string Zone = "lattice_foundry_lower", Name = "Mind Weaver", Title = "THE MIND WEAVER", DoneFlag = "weaver_done";
+        public const int HomeX = 46, HomeY = 24, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
+        public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
+        public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
+        public const float Hall0X = 25f, Hall1X = 47f, Hall0Y = 15f, Hall1Y = 32f;     // the Coil Hall's floor (lattice_foundry_lower: p.room(24,14,25,20))
+
+        public static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 5, Hp = MaxHp, PhysDR = 0.2f, AnomDR = 0.5f, Ap = 0, Mp = 0,
+            Ac = 10, AttackDamage = 0, Behavior = "boss", PsiBlast = true, PanicThreshold = 0f };
+
+        public class Group { public int Hp; public bool Cut; }
+        public class Thread
+        {
+            public string Kind; public float Ax, Ay, Bx, By, Born, TautAt, SlackAt, GoneAt, Width = 0.22f; public int Damage; public bool Once; public Group Cuttable;
+            public System.Action<Thread, float> Upd; public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
+            public string StateAt(float now) => now < TautAt ? "telegraph" : now < SlackAt ? "taut" : "slack";
+        }
+        public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
+        public class Fight
+        {
+            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public int Phase; public float Next, StageAt, CrackAt = -1f;
+            public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
+            public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
+        }
+        public static Fight Current;
+        public static readonly List<Thread> Threads = new List<Thread>();
+        public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
+        public static void Reset() { Current = null; Threads.Clear(); }
+        public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x - 0.5f, y - 1f); }
+        public static bool Winding(Fight f) => f != null && !f.Drained && f.Moves.Any(m => Time.time < m.WindUntil);
+        static int PhaseOf(int hp) => hp > MaxHp * 7 / 10 ? 0 : hp > MaxHp * 4 / 10 ? 1 : 2;     // 70 % and 40 %
+
+        // ---------------- spawning, damage, the end ----------------
+
+        public static Fight Spawn(int x, int y)
+        {
+            Reset();
+            var m = new Mutant(Name, x, y, Def) { Hp = MaxHp };
+            EncounterState.Enemies.Add(m);
+            return Current = new Fight { Unit = m, HomeX = x, HomeY = y };
+        }
+
+        /// <summary>From Boss.OnDamaged: the cracks at 70 and 40 %, and no death at 0 (the end stage instead).</summary>
+        public static void OnDamaged(ICombatant u)
+        {
+            if (!Is(u)) return;
+            var f = Current; f.Unit.IsAggroed = true;
+            if (!f.Started) Start(f);
+            if (f.Drained) { u.Hp = System.Math.Max(1, u.Hp); return; }
+            if (u.Hp <= 1)
+            {
+                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear();
+                Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true;
+                GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
+                return;
+            }
+            int ph = PhaseOf(u.Hp);
+            if (ph <= f.Phase) return;
+            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear();
+            f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true;
+            GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
+        }
+
+        static void Start(Fight f)
+        {
+            f.Started = true; f.Next = Time.time + 1.4f; f.Unit.IsAggroed = true; EncounterState.InCombat = true;
+            Boss.Splash(Title, "Cut what holds you");
+            GameLog.Event("Something in the hall draws a breath, and every coil hums.");
+        }
+
+        /// <summary>Her end (TBD with Yan: dies or escapes, and what she drops). Today: the fight just ends and the story flag is set.</summary>
+        static void OnDefeated(Fight f)
+        {
+            f.Gone = true; EncounterState.Enemies.Remove(f.Unit); Threads.Clear();
+            Story.Set(DoneFlag);
+            GameLog.Event("Her strands snap. She falls.");
+        }
+
+        // ---------------- the loop ----------------
+
+        public static void Tick(float dt)
+        {
+            var f = Current;
+            if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { Threads.Clear(); return; }
+            float now = Time.time;
+            var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
+            if (!f.Started)
+            {
+                if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= Wake)) Start(f); else return;
+            }
+            if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }
+            for (int i = 0; i < Threads.Count; i++)
+            {
+                var t = Threads[i]; t.Upd?.Invoke(t, now);
+                if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
+                if (now >= t.GoneAt) Threads.RemoveAt(i--);
+            }
+            HitPlayers(players, now);
+            if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
+            if (players.Count == 0 || now < f.Next) { return; }
+            var target = players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)).First();
+            foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);
+            f.Moves.RemoveAll(m => m.Finished);
+            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue")) return;   // a volley runs out before the next
+            for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
+            {
+                var k = Pick(f); if (k == null) break;
+                float w = now + (k == "sweep" || k == "snare" ? 0.85f : k == "cradle" || k == "loom" ? 0.8f : 0.65f);
+                f.Moves.Add(new Move { Kind = k, WindUntil = w, DoneAt = w });
+            }
+            CombatFx.Push("charge", f.Unit, target, null).Now = true;
+        }
+
+        static bool Heavy(string k) => k == "loom" || k == "snare";
+        static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k)));
+        static string Pick(Fight f)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int i = f.Bag.Count - 1; i >= 0; i--) if (Fits(f, f.Bag[i])) { var k = f.Bag[i]; f.Bag.RemoveAt(i); return k; }
+                if (f.Bag.Count > 0) return null;
+                f.Bag.AddRange(new[] { "lash", "fan", "sweep", "cradle" });
+                if (f.Phase >= 1) f.Bag.AddRange(new[] { "loom", "snare" });
+                for (int i = f.Bag.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); (f.Bag[i], f.Bag[j]) = (f.Bag[j], f.Bag[i]); }
+            }
+            return null;
+        }
+        static float Gap(Fight f) => 2.2f - 0.3f * f.Phase;
+        static void Done(Fight f, Move mv, float now) { mv.Finished = true; f.Next = System.Math.Max(f.Next, now + Gap(f)); }
+
+        static void Act(Fight f, Move mv, Player target, List<Player> players, float now)
+        {
+            var (hx, hy) = Hand(f);
+            if (mv.Count == 0) CombatFx.Push("release", f.Unit, target, null).Now = true;
+            switch (mv.Kind)
+            {
+                case "lash": Lash(f, hx, hy, target, 0f, LashDamage, now); Done(f, mv, now); break;
+                case "fan":
+                    int n = f.Phase >= 2 ? 5 : 3;
+                    for (int k = 0; k < n; k++) Lash(f, hx, hy, target, (k - (n - 1) / 2f) * 14f, FanDamage, now);
+                    if (f.Phase >= 1 && ++mv.Count < 2) { mv.DoneAt = now + 0.5f; return; }
+                    Done(f, mv, now); break;
+                case "sweep": Sweep(f, hx, hy, target, now, 1f); if (f.Phase >= 2) Sweep(f, hx, hy, target, now + 1.0f, -1f); Done(f, mv, now); break;
+                case "cradle":
+                    foreach (var p in players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)).Take(Mathf.Min(players.Count, 2))) Cradle(f, p, now);
+                    if (f.Phase >= 2 && ++mv.Count < 2) { mv.DoneAt = now + 1.6f; return; }
+                    Done(f, mv, now); break;
+                case "loom": Loom(f, now); Done(f, mv, now); break;
+                case "snare": foreach (var p in players) Snare(f, p, now); Done(f, mv, now); break;
+                default: Done(f, mv, now); break;
+            }
+        }
+
+        // ---------------- thread helpers ----------------
+
+        /// <summary>How far a ray from (x,y) at `deg` runs before a wall or a coil (the brain laser's stepping loop).</summary>
+        public static float WallLen(float x, float y, float deg, float max = 30f)
+        {
+            float r = deg * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), len = 0f;
+            for (; len < max; len += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x + dx * len), Mathf.FloorToInt(y + dy * len)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+            return len;
+        }
+        static void Aim(Thread t, float x, float y, float deg, float len) { float r = deg * Mathf.Deg2Rad; t.Ax = x; t.Ay = y; t.Bx = x + Mathf.Cos(r) * len; t.By = y + Mathf.Sin(r) * len; }
+        static Thread Add(string kind, float now, float tele, float taut, int dmg) { var t = new Thread { Kind = kind, Born = now, TautAt = now + tele, SlackAt = now + tele + taut, GoneAt = now + tele + taut + 0.8f, Damage = dmg }; Threads.Add(t); return t; }
+
+        /// <summary>One line from her hand through where `p` stands. It follows you until 0.3 s before it goes taut, then it is fixed.</summary>
+        static void Lash(Fight f, float hx, float hy, Player p, float off, int dmg, float now)
+        {
+            var t = Add("lash", now, TeleFor, LashTaut, dmg);
+            t.Upd = (th, n) => { if (n < th.TautAt - 0.3f) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg + off; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
+            var (qx, qy) = Ballistics.Pos(p); float a0 = Mathf.Atan2(qy - hy, qx - hx) * Mathf.Rad2Deg + off; Aim(t, hx, hy, a0, WallLen(hx, hy, a0));
+        }
+
+        /// <summary>One thread pivoting round her hand over 110 degrees at 70 degrees a second; the two end lines glow during the telegraph.</summary>
+        static void Sweep(Fight f, float hx, float hy, Player p, float now, float dir)
+        {
+            var (px, py) = Ballistics.Pos(p); float mid = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg, a0 = mid - dir * 55f, span = 110f; const float turn = 70f;
+            float taut = span / turn; var t = Add("sweep", now, 1.0f, taut, SweepDamage); t.Once = true;
+            t.Upd = (th, n) => { float a = a0 + dir * Mathf.Clamp(n - th.TautAt, 0f, taut) * turn; Aim(th, hx, hy, a, WallLen(hx, hy, a)); };
+            t.Upd(t, now);
+            for (int e = 0; e < 2; e++)                                    // the end lines, telegraph only (harmless: Damage 0)
+            {
+                var g = Add("ghost", now, 1.0f, 0f, 0); float a = a0 + dir * span * e; Aim(g, hx, hy, a, WallLen(hx, hy, a)); g.SlackAt = g.TautAt; g.GoneAt = g.TautAt;
+            }
+        }
+
+        /// <summary>Six anchors on a ring round a spot a few tiles off you, tied into a star (each to the second next), snapping taut and closing from r 9 to 3.6 over 1.4 s.
+        /// With 7 anchors (phase 2) it is a 7/3 star. The spot is offset so the safe middle is not simply where you stand: run to a cell.</summary>
+        static void Cradle(Fight f, Player p, float now)
+        {
+            var (px, py) = Ballistics.Pos(p); float off = Random.value * 360f, offR = Mathf.Deg2Rad * off;
+            float cx = Mathf.Clamp(px + Mathf.Cos(offR) * 3.5f, Hall0X + 2f, Hall1X - 2f), cy = Mathf.Clamp(py + Mathf.Sin(offR) * 3.5f, Hall0Y + 2f, Hall1Y - 2f);
+            int n = f.Phase >= 1 ? 7 : 6, step = n == 7 ? 3 : 2; float a0 = Random.value * 360f; var lens = new float[n]; var angs = new float[n];
+            for (int k = 0; k < n; k++) { angs[k] = a0 + k * 360f / n; lens[k] = Mathf.Min(9f, WallLen(cx, cy, angs[k], 9f) - 0.4f); }
+            float closeFor = 1.4f;
+            for (int k = 0; k < n; k++)
+            {
+                int ia = k, ib = (k + step) % n; var t = Add("cradle", now, 1.1f, closeFor, NetDamage);
+                t.Upd = (th, nw) =>
+                {
+                    float s = nw < th.TautAt ? 1f : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((nw - th.TautAt) / closeFor)); float ra = angs[ia] * Mathf.Deg2Rad, rb = angs[ib] * Mathf.Deg2Rad;
+                    th.Ax = cx + Mathf.Cos(ra) * lens[ia] * s; th.Ay = cy + Mathf.Sin(ra) * lens[ia] * s; th.Bx = cx + Mathf.Cos(rb) * lens[ib] * s; th.By = cy + Mathf.Sin(rb) * lens[ib] * s;
+                };
+                t.Upd(t, now);
+            }
+            GameLog.Event("Threads tie themselves into a net. There are gaps in it.");
+        }
+
+        /// <summary>Eight lines across the hall (2.4 tiles apart), all dashed for 1.1 s, then plucked one row at a time, 0.25 s apart, each taut 0.3 s.</summary>
+        static void Loom(Fight f, float now)
+        {
+            bool down = Random.value < 0.5f;
+            for (int k = 0; k < 8; k++)
+            {
+                float y = Hall0Y + 1.2f + 2.2f * k; int order = down ? k : 7 - k; var t = Add("loom", now, 1.1f + 0.25f * order, 0.3f, LoomDamage);
+                float lx = 36f, l = WallLen(lx, y, 180f, 14f), r = WallLen(lx, y, 0f, 14f); t.Ax = lx - l; t.Bx = lx + r; t.Ay = t.By = y; t.Born = now; t.Width = 0.2f;
+                t.GoneAt = t.SlackAt + 0.4f;
+            }
+            GameLog.Event("The floor strings itself with lines. They are plucked one by one.");
+        }
+
+        /// <summary>A loop of 12 segments, radius 4, drops round the player and tightens to 0 over 2.2 s. Dive out through it, or cut it with a melee swing (3 hits).</summary>
+        static void Snare(Fight f, Player p, float now)
+        {
+            var (px, py) = Ballistics.Pos(p); var g = new Group { Hp = 3 }; const int n = 12; float closeFor = 2.2f;
+            for (int k = 0; k < n; k++)
+            {
+                int ka = k, kb = (k + 1) % n; var t = Add("snare", now, 0.9f, closeFor, SnareDamage); t.Cuttable = g; t.Width = 0.18f;
+                t.Upd = (th, nw) =>
+                {
+                    float r = nw < th.TautAt ? 4f : Mathf.Lerp(4f, 0.3f, Mathf.Clamp01((nw - th.TautAt) / closeFor)); float a = ka * 30f * Mathf.Deg2Rad, b = kb * 30f * Mathf.Deg2Rad;
+                    th.Ax = px + Mathf.Cos(a) * r; th.Ay = py + Mathf.Sin(a) * r; th.Bx = px + Mathf.Cos(b) * r; th.By = py + Mathf.Sin(b) * r;
+                };
+                t.Upd(t, now);
+            }
+            GameLog.Event("A loop of thread falls round you and starts to tighten. Cut it or dive out.");
+        }
+
+        // ---------------- collision and cutting ----------------
+
+        /// <summary>Distance from (px,py) to the segment A-B (the laser's `off` test with two ends).</summary>
+        public static float SegDist(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 < 1e-6f ? 0f : Mathf.Clamp01(((px - ax) * dx + (py - ay) * dy) / l2);
+            float cx = ax + t * dx - px, cy = ay + t * dy - py; return Mathf.Sqrt(cx * cx + cy * cy);
+        }
+
+        static void HitPlayers(List<Player> players, float now)
+        {
+            foreach (var t in Threads)
+            {
+                if (t.Damage <= 0 || t.StateAt(now) != "taut") continue;
+                foreach (var p in players)
+                {
+                    if (Rt.Untouchable(p)) continue;
+                    if (t.HitAt.TryGetValue(p, out var at) && (t.Once || now - at < TautGap)) continue;
+                    var (px, py) = Ballistics.Pos(p);
+                    if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
+                    if (Threads.Any(o => o != t && o.HitAt.TryGetValue(p, out var oa) && now - oa < 0.15f && o.Kind == t.Kind)) { t.HitAt[p] = now; continue; }   // two lines of one net cross you at once: one hit
+                    t.HitAt[p] = now;
+                    BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you");
+                }
+            }
+        }
+
+        /// <summary>Called by Melee.Swing for a player's swing: a cuttable thread with a point inside the swing's reach and arc loses one hit. Returns true if anything was hit.</summary>
+        public static bool CutByMelee(ICombatant by, float px, float py, float dx, float dy, float reach, float arcDeg)
+        {
+            if (Current == null || Current.Gone || !(by is Player)) return false;
+            bool any = false; float now = Time.time; var done = new HashSet<Group>();
+            foreach (var t in Threads)
+            {
+                if (t.Cuttable == null || t.Cuttable.Cut || done.Contains(t.Cuttable) || t.StateAt(now) == "slack") continue;
+                float len = Mathf.Sqrt((t.Bx - t.Ax) * (t.Bx - t.Ax) + (t.By - t.Ay) * (t.By - t.Ay)); int steps = Mathf.Max(1, Mathf.CeilToInt(len / 0.25f)); bool hit = false;
+                for (int i = 0; i <= steps && !hit; i++)
+                {
+                    float x = Mathf.Lerp(t.Ax, t.Bx, i / (float)steps) - px, y = Mathf.Lerp(t.Ay, t.By, i / (float)steps) - py, d = Mathf.Sqrt(x * x + y * y);
+                    if (d > reach + 0.3f) continue;
+                    if (d < 0.4f || (x * dx + y * dy) / d >= Mathf.Cos(arcDeg * 0.5f * Mathf.Deg2Rad)) hit = true;
+                }
+                if (!hit) continue;
+                done.Add(t.Cuttable); any = true;
+                if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); CombatFx.PxAt("blunt_hit", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
+                else CombatFx.PxAt("blunt_hit", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
+            }
+            return any;
+        }
+    }
+}
