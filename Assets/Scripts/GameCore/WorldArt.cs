@@ -575,10 +575,28 @@ namespace GameCore
             lock (Gate)
             {
                 SetSun();                     // the hour may have moved since Begin: re-bakes pick up the new sun
-                var px = new Color32[_w * Px * _h * Px];
+                // Perf (2026-12-06, Yan: "a LOT of stuttering just walking around"; his video froze for ~0.2 s about every 2.4 s = one sun step): this used to allocate a NEW 41 MB array each time
+                // (a large-object allocation per step: the garbage collector stops the game to deal with it) and paint with every core. Now two buffers take turns (the one on screen is never the one being painted).
+                int n = _w * Px * _h * Px;
+                if (_groundBuf[_groundNext] == null || _groundBuf[_groundNext].Length != n) _groundBuf[_groundNext] = new Color32[n];
+                var px = _groundBuf[_groundNext]; _groundNext ^= 1;
                 PaintGround(px, 0, 0, _w - 1, _h - 1);
                 return px;
             }
+        }
+        static readonly Color32[][] _groundBuf = new Color32[2][]; static int _groundNext;
+
+        /// <summary>The sun re-bake runs behind the game: a few threads at most, so the main and render threads keep their cores.</summary>
+        public static Color32[] ComposeGroundBackground()
+        {
+            _background = true;
+            try { return ComposeGround(); } finally { _background = false; }
+        }
+        [System.ThreadStatic] static bool _background;
+        static readonly System.Threading.Tasks.ParallelOptions BgPar = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = System.Math.Max(1, System.Environment.ProcessorCount / 4) };
+        static void ForRows(int from, int to, System.Action<int> body)
+        {
+            if (_background) System.Threading.Tasks.Parallel.For(from, to, BgPar, body); else System.Threading.Tasks.Parallel.For(from, to, body);
         }
 
         /// <summary>Clear daylight shear for unit shadows (see CastShadows); false when there is no sun.</summary>
@@ -700,7 +718,7 @@ namespace GameCore
                     }
                 }
             };
-            if (y1 - y0 > 16) System.Threading.Tasks.Parallel.For(y0, y1 + 1, paintRow);
+            if (y1 - y0 > 16) ForRows(y0, y1 + 1, paintRow);
             else for (int cy = y0; cy <= y1; cy++) paintRow(cy);
 
             // 2. flats and decals per cell (a cell's decal may spill a few px; repaint keeps it inside the region)
@@ -864,7 +882,7 @@ namespace GameCore
         {
             if (_blurTmp == null || _blurTmp.Length < a.Length) _blurTmp = new float[a.Length];
             var t = _blurTmp;
-            System.Threading.Tasks.Parallel.For(0, h, y =>
+            ForRows(0, h, y =>
             {
                 int r = y * w;
                 for (int x = 0; x < w; x++)
@@ -873,7 +891,7 @@ namespace GameCore
                     t[r + x] = (l + a[r + x] + rr) / 3f;
                 }
             });
-            System.Threading.Tasks.Parallel.For(0, h, y =>
+            ForRows(0, h, y =>
             {
                 int up = y > 0 ? y - 1 : y, dn = y < h - 1 ? y + 1 : y;
                 for (int x = 0; x < w; x++) a[y * w + x] = (t[up * w + x] + t[y * w + x] + t[dn * w + x]) / 3f;

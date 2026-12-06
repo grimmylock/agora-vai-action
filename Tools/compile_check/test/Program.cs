@@ -130,11 +130,12 @@ static class Program {
     if (Environment.GetEnvironmentVariable("RTBAL") == "5") WeaponApReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "6") SlugReport();
     if (Environment.GetEnvironmentVariable("VISBENCH") == "1") VisionBench();
+    if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
+    if (Environment.GetEnvironmentVariable("FRAMEBENCH") == "1") FrameBench();
     if (Environment.GetEnvironmentVariable("STATICAUDIT") == "1") StaticAudit();
     if (Environment.GetEnvironmentVariable("BUILDINGCENSUS") == "1") BuildingCensus();
     if (Environment.GetEnvironmentVariable("BUILDINGLIST") != null) BuildingList(Environment.GetEnvironmentVariable("BUILDINGLIST"));
     if (Environment.GetEnvironmentVariable("EMPTYAUDIT") != null) EmptyAudit(Environment.GetEnvironmentVariable("EMPTYAUDIT"));
-    if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
     if (Environment.GetEnvironmentVariable("RTBAL") == "7") FightRangeReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "8") MutantBehaviorReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "9") TakenSim();
@@ -6357,6 +6358,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var diff = s1.Where(kv => s2.TryGetValue(kv.Key, out var v) && v != kv.Value).OrderBy(kv => kv.Key).ToList();
     Console.WriteLine($"STATICAUDIT {fields.Count} static fields, {diff.Count} differ after play + New Game:");
     foreach (var kv in diff) Console.WriteLine($"  {kv.Key}: first start [{(kv.Value.Length > 70 ? kv.Value.Substring(0, 70) : kv.Value)}] -> second start [{(s2[kv.Key].Length > 70 ? s2[kv.Key].Substring(0, 70) : s2[kv.Key])}]");
+  }
   // 2026-12-06: Vision.Update's own allocation-free line walk must give the same cells as TacticalGridSystem.CheckLineOfSight (perf fix for the overworld stutter).
   static void VisionLosChecks() {
     int bad = 0, total = 0;
@@ -6372,6 +6374,23 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     Check(bad == 0 && total > 0, "Vision line of sight matches CheckLineOfSight on open maps (" + bad + " of " + total + " cells differ)");
   }
+  // FRAMEBENCH=1: the logic of one real-time frame (PlayerTick + clock + WorldTick + Glide) in the starting village while walking, ms per frame.
+  static void FrameBench() {
+    var p = Player.Current ?? Arena(out _, out _); GameBootstrap.StartNewGame(); p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset();
+    Console.WriteLine($"FRAMEBENCH zone {TerrainMap.ZoneId} {TerrainMap.Width}x{TerrainMap.Height} enemies {EncounterState.Enemies.Count} at {p.X},{p.Y}");
+    UnityEngine.Time.time = 5000f; UnityEngine.Time.unscaledTime = 5000f; const float dt = 1f / 60f; var times = new List<double>(); var rnd = new Random(3);
+    var sw = System.Diagnostics.Stopwatch.StartNew(); double tPlayer = 0, tClock = 0, tWorld = 0, tGlide = 0, tVision = 0; int N = 1800;
+    for (int f = 0; f < N; f++) {
+      UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++;
+      var inp = default(Rt.Input); inp.X = (f / 240 % 2 == 0) ? 1f : -1f;
+      double t0 = sw.Elapsed.TotalMilliseconds; Rt.PlayerTick(p, inp); double t1 = sw.Elapsed.TotalMilliseconds;
+      PlayerController_TickClock(p); double t2 = sw.Elapsed.TotalMilliseconds; Rt.WorldTick(p); double t3 = sw.Elapsed.TotalMilliseconds; Rt.Glide(dt); double t4 = sw.Elapsed.TotalMilliseconds;
+      Vision.Update(p, 0, 12f, 0f, 0f, 30f); double t5 = sw.Elapsed.TotalMilliseconds;
+      tPlayer += t1 - t0; tClock += t2 - t1; tWorld += t3 - t2; tGlide += t4 - t3; tVision += t5 - t4; if (f >= 120) times.Add(t5 - t0);
+    }
+    times.Sort(); Console.WriteLine($"FRAMEBENCH per frame: mean {times.Average():F2} median {times[times.Count / 2]:F2} p99 {times[(int)(times.Count * 0.99)]:F2} max {times.Last():F1} ms | totals/frame: player {tPlayer / N:F2} clock {tClock / N:F2} world {tWorld / N:F2} glide {tGlide / N:F2} vision {tVision / N:F2}");
+  }
+  static void PlayerController_TickClock(Player p) { var m = typeof(GameCore.PlayerController).GetMethod("TickClock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); m.Invoke(null, new object[] { p }); }
   // TICKBENCH=1: the slowest single call of the world's own upkeep while walking the overworld (ms): TickAwareness (4.2 a second) and TickHour (every 14 s of play).
   static void TickBench() {
     foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
