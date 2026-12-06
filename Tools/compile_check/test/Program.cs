@@ -134,6 +134,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("BUILDINGCENSUS") == "1") BuildingCensus();
     if (Environment.GetEnvironmentVariable("BUILDINGLIST") != null) BuildingList(Environment.GetEnvironmentVariable("BUILDINGLIST"));
     if (Environment.GetEnvironmentVariable("EMPTYAUDIT") != null) EmptyAudit(Environment.GetEnvironmentVariable("EMPTYAUDIT"));
+    if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
     if (Environment.GetEnvironmentVariable("RTBAL") == "7") FightRangeReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "8") MutantBehaviorReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "9") TakenSim();
@@ -141,6 +142,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("RTBAL") == "11") StarterKillProbe();
     if (Environment.GetEnvironmentVariable("RTBAL") == "12") LoadedBuildsReport();
     if (Environment.GetEnvironmentVariable("LMDUMP") != null) LandmarkDump();
+    VisionLosChecks();
     TestingGroundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -6355,6 +6357,36 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var diff = s1.Where(kv => s2.TryGetValue(kv.Key, out var v) && v != kv.Value).OrderBy(kv => kv.Key).ToList();
     Console.WriteLine($"STATICAUDIT {fields.Count} static fields, {diff.Count} differ after play + New Game:");
     foreach (var kv in diff) Console.WriteLine($"  {kv.Key}: first start [{(kv.Value.Length > 70 ? kv.Value.Substring(0, 70) : kv.Value)}] -> second start [{(s2[kv.Key].Length > 70 ? s2[kv.Key].Substring(0, 70) : s2[kv.Key])}]");
+  // 2026-12-06: Vision.Update's own allocation-free line walk must give the same cells as TacticalGridSystem.CheckLineOfSight (perf fix for the overworld stutter).
+  static void VisionLosChecks() {
+    int bad = 0, total = 0;
+    foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
+      MacroState.Current.CurrentZoneId = zid; TerrainMap.BuildTerrainForZone(zid);
+      var grid = GameServices.Grid; var pv = new Player(); var rnd = new Random(11);
+      for (int s = 0, tries = 0; s < 6 && tries < 20000; tries++) {
+        int x = rnd.Next(2, TerrainMap.Width - 2), y = rnd.Next(2, TerrainMap.Height - 2); if (!TerrainMap.CanEnterTile(x, y)) continue; s++;
+        pv.X = x; pv.Y = y; Vision.Reset(); Vision.Update(pv, 0);
+        for (int yy = y - Vision.MaxRadius; yy <= y + Vision.MaxRadius; yy++) for (int xx = x - Vision.MaxRadius; xx <= x + Vision.MaxRadius; xx++) {
+          if (xx < 0 || yy < 0 || xx >= TerrainMap.Width || yy >= TerrainMap.Height) continue; int dx = xx - x, dy = yy - y; if (dx * dx + dy * dy > Vision.MaxRadius * Vision.MaxRadius) continue;
+          bool want = dx * dx + dy * dy <= 2 || grid.CheckLineOfSight(x, y, xx, yy); total++; if (want != Vision.RawLos(xx, yy)) bad++; } }
+    }
+    Check(bad == 0 && total > 0, "Vision line of sight matches CheckLineOfSight on open maps (" + bad + " of " + total + " cells differ)");
+  }
+  // TICKBENCH=1: the slowest single call of the world's own upkeep while walking the overworld (ms): TickAwareness (4.2 a second) and TickHour (every 14 s of play).
+  static void TickBench() {
+    foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
+      var p = Arena(out _, out _); MacroState.Current.CurrentZoneId = zid; TerrainMap.BuildTerrainForZone(zid); Rt.On = true; Rt.Reset();
+      for (int tries = 0, x = 100, y = 100; tries < 20000; tries++, x = new Random(tries).Next(5, 195), y = new Random(tries + 77).Next(5, 195)) if (TerrainMap.CanEnterTile(x, y)) { p.X = x; p.Y = y; break; }
+      GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+      double maxA = 0, sumA = 0, maxH = 0, sumH = 0; int nh = 0, slow = 0; for (int w = 0; w < 120; w++) TurnLoop.TickAwareness();   // (warm-up: first calls are JIT)
+      for (int i = 0; i < 24 * 60; i++) {   // a game day of ticks
+        var sw = System.Diagnostics.Stopwatch.StartNew(); TurnLoop.TickAwareness(); double a = sw.Elapsed.TotalMilliseconds; sumA += a; maxA = Math.Max(maxA, a); if (a > 4) slow++; }
+      for (int i = 0; i < 48; i++) { var sw = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); double h = sw.Elapsed.TotalMilliseconds; sumH += h; maxH = Math.Max(maxH, h); nh++; }
+      { var parts = new (string, Action)[] { ("Stashes", Stashes.Tick), ("Tier1", Tier1Story.Tick), ("Tier2Jobs", Tier2Jobs.Tick), ("Tier3", Tier3Story.Tick), ("Tier4", Tier4Story.Tick), ("StoryNpcs", StoryNpcs.Tick), ("Banter", () => Banter.Tick(p)), ("Shakedown", () => Shakedown.Tick(p)), ("Packs", Death.TickPacks), ("Detector", () => AnomalyEngine.DetectorSweep(p)), ("Hidden", ZoneTravel.SenseHiddenWays), ("Clues", QuestSystem.SenseClues), ("Advance(1)", () => Atmosphere.Advance(0.0001f)) };
+        foreach (var (nm, act) in parts) { double mx = 0, sm = 0; for (int i = 0; i < 400; i++) { var sw2 = System.Diagnostics.Stopwatch.StartNew(); act(); double t = sw2.Elapsed.TotalMilliseconds; sm += t; mx = Math.Max(mx, t); } Console.WriteLine($"TICKBENCH   {zid} {nm}: mean {sm / 400:F3} max {mx:F2} ms"); }
+      }
+      Console.WriteLine($"TICKBENCH {zid} enemies {EncounterState.Enemies.Count}: TickAwareness mean {sumA / (24 * 60):F2} max {maxA:F1} ms, {slow} calls over 4 ms (incl. its hourly TickHour); TickHour mean {sumH / nh:F2} max {maxH:F1} ms");
+    }
   }
   // VISBENCH=1: what one Vision.Update costs (line of sight to every cell within Vision.MaxRadius) on the open tier maps, ms per call; compare runs with different MaxRadius.
   static void VisionBench() {

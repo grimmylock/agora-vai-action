@@ -113,7 +113,7 @@ namespace GameCore
             // Ambient wander gets its own small top-up rather than relying on the combat Mp pool,
             // which only ever gets refreshed for enemies that reach the aggroed combat branch.
             if (enemy.PatrolTarget != null && CombatantUtil.Distance(enemy, enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y) > 0
-                && !enemy.MoveToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
+                && !enemy.WanderToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
             if (exitTo != null && CombatantUtil.Distance(enemy, exitTo.Value.x, exitTo.Value.y) <= 1) SquadManager.StepOut(enemy);
         }
 
