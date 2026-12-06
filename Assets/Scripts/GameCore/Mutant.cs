@@ -167,6 +167,23 @@ namespace GameCore
         /// both with a full unit (target.x/target.y) and with plain {x,y} patrol-point objects
         /// (see the ambient-wander loop, ported in the game-loop step). Same logic either way.
         /// </summary>
+        // Perf (2026-12-06, Yan: "still stuttering a lot in the overworld"): a wandering unit asked A* for the WHOLE route to its stop (8-100+ tiles on a 200x200 map) every time it took ONE step,
+        // for every walker on the map, 2 times a second each. It now keeps the route it found and follows it; a new search only when the target changes, a step is blocked or it was pushed off the route.
+        List<(int x, int y)> _walk; int _walkAt, _walkX = -1, _walkY = -1;
+        public bool WanderToward(int targetX, int targetY)
+        {
+            var grid = GameServices.RequireGrid();
+            if (_walk != null && _walkX == targetX && _walkY == targetY && _walkAt >= 1 && _walkAt < _walk.Count && _walk[_walkAt - 1] == (X, Y))
+            {
+                var n = _walk[_walkAt];
+                if (grid.CanEnterTile(n.x, n.y) && TerrainMap.UnitAt(n.x, n.y, this) == null && grid.AttemptMove(this, n.x, n.y)) { _walkAt++; return true; }
+            }
+            _walk = grid.FindPath(X, Y, targetX, targetY, this); _walkX = targetX; _walkY = targetY; _walkAt = 1;
+            if (_walk.Count > 1 && grid.CanEnterTile(_walk[1].x, _walk[1].y) && TerrainMap.UnitAt(_walk[1].x, _walk[1].y, this) == null && grid.AttemptMove(this, _walk[1].x, _walk[1].y)) { _walkAt = 2; return true; }
+            _walk = null;
+            return MoveToward(targetX, targetY);        // blocked: the old behaviour (trade places with a squadmate, the straight-line fallback)
+        }
+
         public virtual bool MoveToward(int targetX, int targetY)
         {
             var grid = GameServices.RequireGrid();

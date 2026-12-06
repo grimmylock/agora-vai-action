@@ -60,21 +60,27 @@ namespace GameCore
             _w = TerrainMap.Width; _h = TerrainMap.Height;
             if (_los == null || _los.Length != _w * _h) _los = new bool[_w * _h]; else System.Array.Clear(_los, 0, _los.Length);
             var grid = GameServices.Grid;
+            // Perf (2026-12-06, Yan: "still stuttering a lot in the overworld"): this pass runs on every tile crossed and used to call grid.CheckLineOfSight ~7,800 times, each building a
+            // List of its whole Bresenham line (a few MB of garbage per pass -> GC hitches) and hitting Dictionary/GetTile per step. Same rule, now on a flat per-pass copy of the window
+            // (blocks sight, height) and a line walk with no allocation.
+            BuildWindow(p.X, p.Y);
+            _fastLos = grid is TacticalGridSystem;   // any other grid (a test double) keeps its own rule
             for (int y = p.Y - MaxRadius; y <= p.Y + MaxRadius; y++)
                 for (int x = p.X - MaxRadius; x <= p.X + MaxRadius; x++)
                 {
                     if (x < 0 || y < 0 || x >= _w || y >= _h) continue;
                     int dx = x - p.X, dy = y - p.Y;
                     if (dx * dx + dy * dy > MaxRadius * MaxRadius) continue;
-                    _los[y * _w + x] = dx * dx + dy * dy <= 2 || grid == null || grid.CheckLineOfSight(p.X, p.Y, x, y);
+                    _los[y * _w + x] = dx * dx + dy * dy <= 2 || grid == null || Los(grid, p.X, p.Y, x, y);
                 }
             // what's drawn as seen also counts what you'd see leaning one step (into a doorway, round a corner):
             // a single cell's line of sight hugs walls and leaves room corners dark. Gameplay (Sees) stays strict.
             if (_show == null || _show.Length != _los.Length) _show = new bool[_los.Length];
             System.Array.Copy(_los, _show, _los.Length);
             if (grid != null)
-                foreach (var (ox, oy) in new[] { (p.X + 1, p.Y), (p.X - 1, p.Y), (p.X, p.Y + 1), (p.X, p.Y - 1) })
+                for (int n = 0; n < 4; n++)
                 {
+                    int ox = p.X + (n == 0 ? 1 : n == 1 ? -1 : 0), oy = p.Y + (n == 2 ? 1 : n == 3 ? -1 : 0);
                     if (ox < 0 || oy < 0 || ox >= _w || oy >= _h || TerrainMap.BlocksSight(ox, oy)) continue;
                     for (int y = oy - LeanReach; y <= oy + LeanReach; y++)
                         for (int x = ox - LeanReach; x <= ox + LeanReach; x++)
@@ -82,9 +88,48 @@ namespace GameCore
                             if (x < 0 || y < 0 || x >= _w || y >= _h || _show[y * _w + x]) continue;
                             int dx = x - p.X, dy = y - p.Y;
                             if (dx * dx + dy * dy > LeanReach * LeanReach) continue;
-                            if (grid.CheckLineOfSight(ox, oy, x, y)) _show[y * _w + x] = true;
+                            if (Los(grid, ox, oy, x, y)) _show[y * _w + x] = true;
                         }
                 }
+        }
+
+        // ---- the per-pass window: blocks-sight and height of every tile within MaxRadius + 1 of the player (one TerrainMap lookup per tile instead of one per ray step)
+        const int WinR = MaxRadius + 1, WinW = WinR * 2 + 1;
+        static readonly bool[] _winBlock = new bool[WinW * WinW];
+        static readonly short[] _winH = new short[WinW * WinW];
+        static int _wx0, _wy0; static bool _fastLos;
+        static void BuildWindow(int cx, int cy)
+        {
+            _wx0 = cx - WinR; _wy0 = cy - WinR;
+            for (int y = 0; y < WinW; y++)
+                for (int x = 0; x < WinW; x++)
+                {
+                    int gx = _wx0 + x, gy = _wy0 + y;
+                    if (gx < 0 || gy < 0 || gx >= TerrainMap.Width || gy >= TerrainMap.Height) { _winBlock[y * WinW + x] = true; _winH[y * WinW + x] = 0; continue; }   // never read: a line between two map cells stays on the map
+                    _winBlock[y * WinW + x] = TerrainMap.BlocksSight(gx, gy);
+                    _winH[y * WinW + x] = (short)TerrainMap.GetHeight(gx, gy);
+                }
+        }
+
+        /// <summary>Same answer as TacticalGridSystem.CheckLineOfSight (Bresenham from a to b; a tile in between that blocks sight, or stands higher than the sightline + 0.5, stops it), read from the window.</summary>
+        static bool Los(IGridService grid, int sx0, int sy0, int tx, int ty)
+        {
+            if (!_fastLos) return grid.CheckLineOfSight(sx0, sy0, tx, ty);
+            int x0 = sx0, y0 = sy0;
+            int dx = System.Math.Abs(tx - x0), dy = System.Math.Abs(ty - y0);
+            int sx = x0 < tx ? 1 : -1, sy = y0 < ty ? 1 : -1, err = dx - dy;
+            int steps = System.Math.Max(dx, dy);                     // Bresenham here makes exactly max(dx, dy) moves
+            int h0 = _winH[(y0 - _wy0) * WinW + (x0 - _wx0)], h1 = _winH[(ty - _wy0) * WinW + (tx - _wx0)];
+            for (int i = 1; i < steps; i++)
+            {
+                int e2 = err * 2;
+                if (e2 > -dy) { err -= dy; x0 += sx; }
+                if (e2 < dx) { err += dx; y0 += sy; }
+                int k = (y0 - _wy0) * WinW + (x0 - _wx0);
+                if (_winBlock[k]) return false;
+                if (_winH[k] > h0 + (h1 - h0) * ((float)i / steps) + 0.5f) return false;
+            }
+            return true;
         }
 
         /// <summary>Things that glow in the dark (the eel: Yan, 2026-11-06, its body was lost in the black): tile-space centre, radius in tiles and strength 0..1, refilled every frame by the view
@@ -126,6 +171,7 @@ namespace GameCore
         /// that, which let a toll be asked from off screen right after the view was rebuilt).</summary>
         public static bool Ready => _los != null;
 
+        internal static bool RawLos(int x, int y) => _los != null && x >= 0 && y >= 0 && x < _w && y < _h && _los[y * _w + x];   // the line-of-sight pass alone (the harness compares it with TacticalGridSystem.CheckLineOfSight)
         public static bool Sees(int x, int y)
         {
             if (_los == null) return true;
