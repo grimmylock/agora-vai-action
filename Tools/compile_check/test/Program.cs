@@ -2687,25 +2687,25 @@ static class Program {
     System.IO.File.WriteAllText(outPath, $"{{\"px\":{px},\"py\":{py},\"frames\":[{string.Join(",", frames)}]}}"); Console.WriteLine("bloodslice -> " + outPath);
   }
   static void WeaverDump(string path) {
-    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    GameBootstrap.StartNewGame(); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
     MacroState.Current.CurrentZoneId = "lattice_foundry_lower"; TerrainMap.BuildTerrainForZone("lattice_foundry_lower");
     var p = Player.Current; Rt.On = true; Rt.Reset(); UnityEngine.Time.deltaTime = 0.02f; p.X = 30; p.Y = 22; Rt.SetOffset(p, 0f, 0f);
     var sb = new System.Text.StringBuilder(); var rows = new List<string>();
     for (int y = 12; y <= 35; y++) { var r = new System.Text.StringBuilder(); for (int x = 22; x <= 50; x++) { var t = TerrainMap.GetTile(x, y); r.Append(t == null || t.Type == TileType.Solid ? '#' : t.Type == TileType.Door ? 'D' : t.Type == TileType.Empty ? '.' : 'c'); } rows.Add(r.ToString()); }
     sb.Append("{\"x0\":22,\"y0\":12,\"map\":[" + string.Join(",", rows.Select(r => "\"" + r + "\"")) + "],\"clips\":[");
-    var kinds = new[] { ("lash", 0), ("fan", 0), ("sweep", 0), ("cradle", 0), ("loom", 1), ("snare", 1), ("cradle", 1), ("fan", 2), ("sweep", 2) };
+    var kinds = new[] { ("lash", 0), ("fan", 0), ("sweep", 0), ("cradle", 0), ("loom", 1), ("snare", 1), ("cradle", 1), ("fan", 2), ("sweep", 2), ("pull", 1), ("puppets", 1) };
     bool first = true;
     foreach (var (kind, phase) in kinds) {
       EncounterState.Enemies.Clear(); p.HealPermanent(100000); p.X = 30; p.Y = 22; Rt.SetOffset(p, 0f, 0f);
-      var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); f.Phase = phase; f.Started = true; f.Unit.IsAggroed = true; UnityEngine.Time.time = 20000f;
-      WeaverBoss.Tick(0.02f); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Tick(0.02f);
+      var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); f.Phase = 0; f.Started = true; f.Unit.IsAggroed = true; UnityEngine.Time.time = 20000f;
+      WeaverBoss.Tick(0.02f); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Tick(0.02f); f.Phase = phase;   // (one move, even in phase 2+: the clip shows that move alone)
       var fr = new List<string>(); float t0 = UnityEngine.Time.time; int hp0 = p.Hp, last = p.Hp;
-      for (int i = 0; i < 260; i++) {
+      for (int i = 0; i < 360; i++) {
         UnityEngine.Time.time += 0.02f; WeaverBoss.Tick(0.02f); if (f.Moves.Count == 0 && i > 3) f.Next = UnityEngine.Time.time + 999f;
         if (i % 2 != 0) continue;
         var (px, py) = Ballistics.Pos(p); var th = new System.Text.StringBuilder(); float now = UnityEngine.Time.time;
         foreach (var t in WeaverBoss.Threads) th.Append((th.Length > 0 ? "," : "") + $"[\"{t.Kind}\",\"{t.StateAt(now)[0]}\",{t.Ax:0.00},{t.Ay:0.00},{t.Bx:0.00},{t.By:0.00}]");
-        fr.Add($"{{\"t\":{now - t0:0.00},\"hit\":{(p.Hp < last ? 1 : 0)},\"th\":[{th}]}}"); last = p.Hp;
+        fr.Add($"{{\"t\":{now - t0:0.00},\"p\":[{px:0.00},{py:0.00}],\"hit\":{(p.Hp < last ? 1 : 0)},\"th\":[{th}]}}"); last = p.Hp;
       }
       sb.Append((first ? "" : ",") + $"{{\"kind\":\"{kind}\",\"phase\":{phase},\"px\":{p.X + 0.5f:0.00},\"py\":{p.Y + 0.5f:0.00},\"frames\":[" + string.Join(",", fr) + "]}"); first = false;
       WeaverBoss.Reset();
@@ -2751,6 +2751,30 @@ static class Program {
     WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.AddRange(new[] { "snare", "lash" }); f.Next = 0f; Tick(1);
     Check(f.Moves.Count == 2, "Weaver: phase 2 starts two moves at once"); UnityEngine.Time.time = f.Moves.Min(m => m.WindUntil) + 0.01f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1);
     Check(WeaverBoss.Threads.Any(th => th.Kind == "snare") && WeaverBoss.Threads.Any(th => th.Kind == "lash"), "Weaver: and both of them act when their wind-ups end"); f.Phase = 0; f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
+    // residue: in phase 2+ a loom row goes slack into a sticky line (slows, nicks once a second, one melee hit cuts it, at most 10)
+    WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.AddRange(new[] { "lash", "loom" }); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
+    Tick(180);
+    var res = WeaverBoss.Threads.Where(th => th.Kind == "residue").ToList(); Check(res.Count == 8, $"Weaver: after a phase 2 loom its 8 lines stay as residue ({res.Count})");
+    { var rt = res[0]; var rr = rt; p.X = (int)((rr.Ax + rr.Bx) / 2f); p.Y = (int)((rr.Ay + rr.By) / 2f); Rt.SetOffset(p, 0f, 0f); var (rx, ry) = Ballistics.Pos(p); WeaverBoss.Threads.Where(th => th != rt).ToList().ForEach(th => WeaverBoss.Threads.Remove(th));
+      rt.Ax = rx - 2f; rt.Ay = ry; rt.Bx = rx + 2f; rt.By = ry; hp = p.Hp; Tick(2);
+      Check(Rt.Of(p).SlowUntil > UnityEngine.Time.time && p.Hp < hp, $"Weaver: standing on residue slows you and nicks you ({hp} -> {p.Hp})");
+      var (cx2, cy2) = Ballistics.Pos(p); WeaverBoss.CutByMelee(p, cx2, cy2, 1f, 0f, 3f, 360f); Tick(2); Check(!WeaverBoss.Threads.Contains(rt), "Weaver: one melee hit cuts a residue line"); }
+    // the pull cord: it hooks you, reels you toward her, cutting it frees you and opens her for 0.8 s; the spindle hurts
+    WeaverBoss.Threads.Clear(); { p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (hx0, hy0) = WeaverBoss.Hand(f); var (ax, ay) = Ballistics.Pos(p); float dist0 = (float)Math.Sqrt((hx0 - ax) * (hx0 - ax) + (hy0 - ay) * (hy0 - ay)); hp = p.Hp;
+      f.Phase = 0; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("pull"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
+      var pt = WeaverBoss.Threads.First(th => th.Kind == "pull"); UnityEngine.Time.time = pt.TautAt + 0.01f; Tick(2);
+      Check(WeaverBoss.Hooks.Count == 1, "Weaver: a taut pull cord that crosses you hooks you");
+      Tick(50); var (bx2, by2) = Ballistics.Pos(p); float dist1 = (float)Math.Sqrt((hx0 - bx2) * (hx0 - bx2) + (hy0 - by2) * (hy0 - by2)); Check(dist1 < dist0 - 0.5f, $"Weaver: and reels you in ({dist0:0.0} -> {dist1:0.0} tiles)");
+      for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, bx2, by2, 1f, 0f, 20f, 360f); Tick(2);
+      Check(WeaverBoss.Hooks.Count == 0 && UnityEngine.Time.time < f.OpenUntil && WeaverBoss.DamageMult(b) == 2f, "Weaver: three melee hits cut it, you fall free and she is open (x2 damage)");
+      UnityEngine.Time.time = f.OpenUntil + 0.1f; Check(WeaverBoss.DamageMult(b) == 1f, "Weaver: the window closes after 0.8 s"); }
+    // puppets: husks on two cords each; a cut cord stuns, two cords down it for longer
+    WeaverBoss.Threads.Clear(); f.Phase = 0; f.NextPuppets = -1f; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
+    Check(WeaverBoss.Puppets.Count == 2 && WeaverBoss.Threads.Count(th => th.Kind == "cord") == 4 && WeaverBoss.Puppets.All(q => q.H.Hp == Husk.ShamblerHp), $"Weaver: puppets: 2 husks at 500 HP on 4 cords ({WeaverBoss.Puppets.Count})");
+    { var pu = WeaverBoss.Puppets[0]; Check(!WeaverBoss.Stunned(pu.H), "Weaver: a puppet starts free"); pu.Cords[0].Cut = true; Tick(2); Check(WeaverBoss.Stunned(pu.H), "Weaver: a cut cord stuns the husk");
+      float until = UnityEngine.Time.time; pu.Cords[1].Cut = true; Tick(2); UnityEngine.Time.time += 4f; Check(WeaverBoss.Stunned(pu.H), "Weaver: with both cords cut it stays down longer (8 s)"); UnityEngine.Time.time += 5f; Check(!WeaverBoss.Stunned(pu.H), "Weaver: then it gets up"); }
+    f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear();
+    Check(WeaverBoss.Puppets.Count == 2, "Weaver: she does not call more puppets while some live (and not within 40 s)"); f.Phase = 0; f.Next = UnityEngine.Time.time + 999f;
     // phases and the end
     WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 

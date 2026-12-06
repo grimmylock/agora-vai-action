@@ -39,12 +39,17 @@ namespace GameCore
                         Seg(ax, ay, bx, by, 0.22f + shiver, new Color(1f, 0.7f, 0.85f, 0.22f));            // the glow
                         Seg(ax, ay, bx, by, 0.07f, new Color(1f, 0.96f, 0.92f, 1f), 10);                  // the core
                     }
+                    else if (st == "residue")                                                              // a sticky leftover: dull grey-violet, a bead of light crawling along it, fades out the last second
+                    {
+                        float fade = Mathf.Clamp01((t.GoneAt - now) / 1f), u = (now * 0.6f + ax * 0.13f) % 1f, bx2 = Mathf.Lerp(ax, bx, u), by2 = Mathf.Lerp(ay, by, u);
+                        Seg(ax, ay, bx, by, 0.09f, new Color(0.5f, 0.42f, 0.62f, 0.7f * fade)); Seg(bx2 - 0.12f, by2, bx2 + 0.12f, by2, 0.12f, new Color(0.9f, 0.85f, 1f, 0.8f * fade), 10);
+                    }
                     else                                                                                   // slack: sags into three segments and fades
                     {
                         float fade = Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)), sag = 0.5f * (1f - fade) + 0.15f, mx = (ax + bx) / 2f, my = (ay + by) / 2f + sag; var c = new Color(0.55f, 0.5f, 0.65f, 0.55f * fade);
                         Seg(ax, ay, mx, my, 0.05f, c); Seg(mx, my, bx, by, 0.05f, c);
                     }
-                    if (st != "slack" && t.Kind != "ghost") { Color kc = st == "taut" ? new Color(1f, 0.85f, 0.9f, 0.9f) : new Color(0.85f, 0.75f, 1f, 0.5f); Seg(ax - 0.08f, ay, ax + 0.08f, ay, 0.16f, kc, 10); Seg(bx - 0.08f, by, bx + 0.08f, by, 0.16f, kc, 10); }
+                    if (st != "slack" && st != "residue" && t.Kind != "ghost") { Color kc = st == "taut" ? new Color(1f, 0.85f, 0.9f, 0.9f) : new Color(0.85f, 0.75f, 1f, 0.5f); Seg(ax - 0.08f, ay, ax + 0.08f, ay, 0.16f, kc, 10); Seg(bx - 0.08f, by, bx + 0.08f, by, 0.16f, kc, 10); }
                 }
             HideFrom(_thr, n);
         }

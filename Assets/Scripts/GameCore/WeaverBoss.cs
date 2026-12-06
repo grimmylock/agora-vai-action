@@ -1,8 +1,8 @@
 // Tier 5 boss: the Mind Weaver in the Coil Hall (design: BOSS_MIND_WEAVER.md, Yan's answers 2026-12-06). A dodge boss like the brain in the vat
 // (BrainBoss.cs: same Fight/Move/bag/phase loop) whose "bullets" are THREADS: line segments that TELEGRAPH (dashed) -> go TAUT (hurt) -> go SLACK.
 // The dive (Rt.Untouchable) passes through a taut thread. Only a MELEE swing cuts a cuttable thread (Yan: "melee only for now").
-// BUILT SO FAR (first slice): the thread core, phase 1 (lash, fan, sweep, cradle), phase 2 (loom, snare), the 70/40 % cracks, the end.
-// NOT BUILT YET: puppets + pull cord, residue (slow lines), the phase 3 web, hearts/damage windows, the net mirror (a client sees nothing yet,
+// BUILT: the thread core, phase 1 (lash, fan, sweep, cradle), phase 2 (loom, snare, PULL cord, PUPPETS, RESIDUE), the 70/40 % cracks, the end.
+// NOT BUILT YET: the phase 3 web, heart strands / damage windows, the net mirror (a client sees nothing yet,
 // like the brain boss), pt-BR lines, her own art (the old Mind Weaver sprite stands in), the real story entry (Testing Ground only).
 // Her end and her drop are TBD (Yan): OnDefeated is the one hook.
 using System.Collections.Generic;
@@ -17,6 +17,7 @@ namespace GameCore
         public const string Zone = "lattice_foundry_lower", Name = "Mind Weaver", Title = "THE MIND WEAVER", DoneFlag = "weaver_done";
         public const int HomeX = 46, HomeY = 24, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
         public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
+        public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, StunFor = 3f, StunBoth = 8f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, CordDamage = 60, SpindleDamage = 220;
         public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
         public const float Hall0X = 25f, Hall1X = 47f, Hall0Y = 15f, Hall1Y = 32f;     // the Coil Hall's floor (lattice_foundry_lower: p.room(24,14,25,20))
 
@@ -28,19 +29,28 @@ namespace GameCore
         {
             public string Kind; public float Ax, Ay, Bx, By, Born, TautAt, SlackAt, GoneAt, Width = 0.22f; public int Damage; public bool Once; public Group Cuttable;
             public System.Action<Thread, float> Upd; public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
-            public string StateAt(float now) => now < TautAt ? "telegraph" : now < SlackAt ? "taut" : "slack";
+            public bool Residue;                                      // a loom/cradle thread that turns into a slow, sticky line when it goes slack (phase 2+)
+            public string StateAt(float now) => Kind == "residue" ? "residue" : now < TautAt ? "telegraph" : now < SlackAt ? "taut" : "slack";
         }
         public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
         public class Fight
         {
             public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public int Phase; public float Next, StageAt, CrackAt = -1f;
-            public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
+            public float OpenUntil = -1f, NextPuppets = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
         public static Fight Current;
         public static readonly List<Thread> Threads = new List<Thread>();
+        public class Hook { public Player P; public Thread T; public Group G; public float Until; }
+        public class Puppet { public HumanEnemy H; public Group[] Cords = new Group[2]; public int Cut; }
+        public static readonly List<Hook> Hooks = new List<Hook>();
+        public static readonly List<Puppet> Puppets = new List<Puppet>();
+        static readonly Dictionary<ICombatant, float> StunnedUntil = new Dictionary<ICombatant, float>();
+        public static bool Stunned(ICombatant u) => StunnedUntil.TryGetValue(u, out var t) && Time.time < t;
+        /// <summary>2 for the 0.8 s after her pull cord is cut (she staggers: Boss.DamageScale).</summary>
+        public static float DamageMult(ICombatant u) => Is(u) && Time.time < Current.OpenUntil ? 2f : 1f;
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
-        public static void Reset() { Current = null; Threads.Clear(); }
+        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); }
         public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x - 0.5f, y - 1f); }
         public static bool Winding(Fight f) => f != null && !f.Drained && f.Moves.Any(m => Time.time < m.WindUntil);
         static int PhaseOf(int hp) => hp > MaxHp * 7 / 10 ? 0 : hp > MaxHp * 4 / 10 ? 1 : 2;     // 70 % and 40 %
@@ -64,16 +74,16 @@ namespace GameCore
             if (f.Drained) { u.Hp = System.Math.Max(1, u.Hp); return; }
             if (u.Hp <= 1)
             {
-                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear();
+                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear(); Hooks.Clear(); DropPuppets(true);
                 Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true;
                 GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
                 return;
             }
             int ph = PhaseOf(u.Hp);
             if (ph <= f.Phase) return;
-            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear();
+            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); DropPuppets(false);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
-            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true;
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y);
             GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
         }
 
@@ -87,7 +97,7 @@ namespace GameCore
         /// <summary>Her end (TBD with Yan: dies or escapes, and what she drops). Today: the fight just ends and the story flag is set.</summary>
         static void OnDefeated(Fight f)
         {
-            f.Gone = true; EncounterState.Enemies.Remove(f.Unit); Threads.Clear();
+            f.Gone = true; EncounterState.Enemies.Remove(f.Unit); Threads.Clear(); Hooks.Clear(); DropPuppets(true);
             Story.Set(DoneFlag);
             GameLog.Event("Her strands snap. She falls.");
         }
@@ -108,9 +118,11 @@ namespace GameCore
             for (int i = 0; i < Threads.Count; i++)
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
-                if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
+                if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = t.Kind == "residue" ? now : now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
+                if (t.Residue && t.Kind != "residue" && now >= t.SlackAt && now < t.GoneAt) Leave(t, now);
                 if (now >= t.GoneAt) Threads.RemoveAt(i--);
             }
+            TickPuppets(f, now); TickHooks(f, players, now);
             HitPlayers(players, now);
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
             if (players.Count == 0) return;
@@ -118,17 +130,18 @@ namespace GameCore
             foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
             f.Moves.RemoveAll(m => m.Finished);
             if (now < f.Next) return;
-            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue")) return;   // a volley runs out before the next
+            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord")) return;   // a volley runs out before the next
             for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
             {
                 var k = Pick(f); if (k == null) break;
-                float w = now + (k == "sweep" || k == "snare" ? 0.85f : k == "cradle" || k == "loom" ? 0.8f : 0.65f);
+                float w = now + (k == "sweep" || k == "snare" || k == "puppets" ? 0.85f : k == "pull" ? 0.8f : k == "cradle" || k == "loom" ? 0.8f : 0.65f);
                 f.Moves.Add(new Move { Kind = k, WindUntil = w, DoneAt = w });
             }
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
+            var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0));   // pixelfx: light gathers at her hand
         }
 
-        static bool Heavy(string k) => k == "loom" || k == "snare";
+        static bool Heavy(string k) => k == "loom" || k == "snare" || k == "pull";
         static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k)));
         static string Pick(Fight f)
         {
@@ -137,7 +150,7 @@ namespace GameCore
                 for (int i = f.Bag.Count - 1; i >= 0; i--) if (Fits(f, f.Bag[i])) { var k = f.Bag[i]; f.Bag.RemoveAt(i); return k; }
                 if (f.Bag.Count > 0) return null;
                 f.Bag.AddRange(new[] { "lash", "fan", "sweep", "cradle" });
-                if (f.Phase >= 1) f.Bag.AddRange(new[] { "loom", "snare" });
+                if (f.Phase >= 1) f.Bag.AddRange(new[] { "loom", "snare", "pull", "puppets" });
                 for (int i = f.Bag.Count - 1; i > 0; i--) { int j = Random.Range(0, i + 1); (f.Bag[i], f.Bag[j]) = (f.Bag[j], f.Bag[i]); }
             }
             return null;
@@ -163,6 +176,8 @@ namespace GameCore
                     if (f.Phase >= 2 && ++mv.Count < 2) { mv.DoneAt = now + 1.6f; return; }
                     Done(f, mv, now); break;
                 case "loom": Loom(f, now); Done(f, mv, now); break;
+                case "pull": Pull(f, hx, hy, target, now); Done(f, mv, now); break;
+                case "puppets": Summon(f, now); Done(f, mv, now); break;
                 case "snare": foreach (var p in players) Snare(f, p, now); Done(f, mv, now); break;
                 default: Done(f, mv, now); break;
             }
@@ -212,7 +227,7 @@ namespace GameCore
             float closeFor = 1.4f;
             for (int k = 0; k < n; k++)
             {
-                int ia = k, ib = (k + step) % n; var t = Add("cradle", now, 1.1f, closeFor, NetDamage);
+                int ia = k, ib = (k + step) % n; var t = Add("cradle", now, 1.1f, closeFor, NetDamage); t.Residue = f.Phase >= 1;
                 t.Upd = (th, nw) =>
                 {
                     float s = nw < th.TautAt ? 1f : Mathf.Lerp(1f, 0.4f, Mathf.Clamp01((nw - th.TautAt) / closeFor)); float ra = angs[ia] * Mathf.Deg2Rad, rb = angs[ib] * Mathf.Deg2Rad;
@@ -229,7 +244,7 @@ namespace GameCore
             bool down = Random.value < 0.5f;
             for (int k = 0; k < 8; k++)
             {
-                float y = Hall0Y + 1.2f + 2.2f * k; int order = down ? k : 7 - k; var t = Add("loom", now, 1.1f + 0.25f * order, 0.3f, LoomDamage);
+                float y = Hall0Y + 1.2f + 2.2f * k; int order = down ? k : 7 - k; var t = Add("loom", now, 1.1f + 0.25f * order, 0.3f, LoomDamage); t.Residue = f.Phase >= 1;
                 float lx = 36f, l = WallLen(lx, y, 180f, 14f), r = WallLen(lx, y, 0f, 14f); t.Ax = lx - l; t.Bx = lx + r; t.Ay = t.By = y; t.Born = now; t.Width = 0.2f;
                 t.GoneAt = t.SlackAt + 0.4f;
             }
@@ -250,7 +265,103 @@ namespace GameCore
                 };
                 t.Upd(t, now);
             }
+            CombatFx.PxAt("weaver_rune", p.X, p.Y);
             GameLog.Event("A loop of thread falls round you and starts to tighten. Cut it or dive out.");
+        }
+
+        // ---------------- residue, the pull cord, puppets ----------------
+
+        /// <summary>A loom or cradle thread that has gone slack stays as a grey sticky line for 9 s: slows you (x0.55 for 1.5 s) and nicks you 40 once a second; one melee hit cuts it; at most 10 at once.</summary>
+        static void Leave(Thread t, float now)
+        {
+            t.Kind = "residue"; t.Damage = ResidueDamage; t.Width = 0.15f; t.Upd = null; t.Once = false; t.Cuttable = new Group { Hp = 1 }; t.SlackAt = now; t.GoneAt = now + ResidueLife; t.HitAt.Clear();
+            var all = Threads.Where(o => o.Kind == "residue").OrderBy(o => o.GoneAt).ToList(); for (int i = 0; i < all.Count - ResidueCap; i++) all[i].GoneAt = now;
+        }
+
+        static void Stick(Thread t, List<Player> players, float now)
+        {
+            foreach (var p in players)
+            {
+                if (Rt.Untouchable(p)) continue;
+                var (px, py) = Ballistics.Pos(p); if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
+                Rt.Of(p).SlowUntil = now + ResidueSlow;
+                if (!t.HitAt.TryGetValue(p, out var at) || now - at >= 1f) { t.HitAt[p] = now; BrainBoss.Hurt(p, t.Damage, "A sticky thread clings to you"); }
+            }
+        }
+
+        /// <summary>The pull cord: a thin line from her hand through where you stand (warning 0.8 s). If it is taut and you are on it (not diving) you are hooked and dragged to her at 1.8 tiles a second
+        /// (the brain's pull is 1.3); at 1.6 tiles you are slammed into the spindle (220). Cut the cord with a melee swing (3 hits): you fall free and she staggers for 0.8 s (x2 damage).</summary>
+        static void Pull(Fight f, float hx, float hy, Player p, float now)
+        {
+            var t = Add("pull", now, 0.8f, 0.25f, 0); t.Width = 0.12f;
+            t.Upd = (th, n) => { if (n < th.TautAt - 0.3f) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
+            t.Upd(t, now);
+            GameLog.Event("A single thin cord is drawn back, humming. It has a hook.");
+        }
+
+        static void TickHooks(Fight f, List<Player> players, float now)
+        {
+            var (hx, hy) = Hand(f);
+            foreach (var t in Threads.Where(t => t.Kind == "pull" && t.StateAt(now) == "taut" && !Hooks.Any(h => h.T == t)).ToList())
+                foreach (var p in players)
+                {
+                    if (Rt.Untouchable(p) || Hooks.Any(h => h.P == p)) continue;
+                    var (px, py) = Ballistics.Pos(p); if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
+                    var g = new Group { Hp = 3 }; t.Cuttable = g; t.Upd = null; t.SlackAt = now + PullFor; t.GoneAt = now + PullFor + 0.6f; t.Width = 0.14f;
+                    Hooks.Add(new Hook { P = p, T = t, G = g, Until = now + PullFor }); GameLog.Event("The hook sinks in. The cord starts to reel you in. Cut it.");
+                    break;
+                }
+            for (int i = 0; i < Hooks.Count; i++)
+            {
+                var h = Hooks[i]; var p = h.P; var (px, py) = Ballistics.Pos(p); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+                bool cut = h.G.Cut || h.T.Cuttable == null, caught = d < 1.6f;
+                if (cut || caught || now >= h.Until || !p.IsAlive() || Rt.Untouchable(p))
+                {
+                    if (cut && !h.G.Cut) { }
+                    if (h.G.Cut) { f.OpenUntil = now + 0.8f; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; GameLog.Event("The cord parts. She reels, open."); }
+                    if (caught && !Rt.Untouchable(p)) { BrainBoss.Hurt(p, SpindleDamage, "You are caught in her spindle"); CombatFx.PxAt("weaver_arc", Mathf.RoundToInt(hx), Mathf.RoundToInt(hy)); Rt.MoveBy(p, -dx / d * 2.5f, -dy / d * 2.5f); }
+                    h.T.SlackAt = now; h.T.TautAt = Mathf.Min(h.T.TautAt, now); h.T.GoneAt = now + 0.5f; h.T.Cuttable = null; Hooks.RemoveAt(i--); continue;
+                }
+                Rt.MoveBy(p, dx / d * PullSpeed * Time.deltaTime, dy / d * PullSpeed * Time.deltaTime);
+                h.T.Ax = hx; h.T.Ay = hy; h.T.Bx = px; h.T.By = py;
+            }
+        }
+
+        /// <summary>Husks strung on her cords: 2 in phase 2, 3 in phase 3 (+1 with three or more players, at most 4), 500 HP shamblers with two cords each, one batch at a time and not more often than every 40 s.
+        /// Cut a cord (3 melee hits): the husk is stunned 3 s; cut both and it is down for 8 s. A taut cord hurts if you cross it (60).</summary>
+        static void Summon(Fight f, float now)
+        {
+            if (Puppets.Any(q => q.H.IsAlive()) || now < f.NextPuppets) return;
+            int n = Mathf.Min(4, (f.Phase >= 2 ? 3 : 2) + (Player.All.Count >= 3 ? 1 : 0)); var occupied = new HashSet<(int, int)>(Player.All.Select(q => (q.X, q.Y))); int placed = 0;
+            for (int i = 0; i < n * 6 && placed < n; i++)
+            {
+                var (x, y) = TerrainMap.FindNearestEnterable(f.HomeX - 5 + Random.Range(-3, 2), f.HomeY - 5 + (placed * 3) + Random.Range(-1, 2)); if (occupied.Contains((x, y))) continue; occupied.Add((x, y));
+                var hk = Husk.Make(5, placed == 0); Husk.Shamble(hk); hk.X = x; hk.Y = y; hk.IsAggroed = true; Rt.SetOffset(hk, 0f, 0f); EncounterState.Enemies.Add(hk);
+                var pu = new Puppet { H = hk }; Puppets.Add(pu);
+                for (int c = 0; c < 2; c++)
+                {
+                    var g = pu.Cords[c] = new Group { Hp = 3 }; float side = c == 0 ? -0.7f : 0.7f; var cord = Add("cord", now, 0.6f, 9999f, CordDamage); cord.Cuttable = g; cord.Width = 0.14f; cord.GoneAt = now + 9999f + 1f;
+                    cord.Upd = (th, nw) => { var (qx, qy) = Hand(f); var (bx, by) = Ballistics.Pos(hk); th.Ax = qx; th.Ay = qy + side; th.Bx = bx; th.By = by - 0.6f; if (!hk.IsAlive() || !EncounterState.Enemies.Contains(hk)) { th.GoneAt = nw; } };
+                    cord.Upd(cord, now);
+                }
+                placed++;
+            }
+            f.NextPuppets = now + ResummonGap; GameLog.Event(placed > 0 ? $"{placed} husks are hauled in on her cords." : "She reaches for husks, but none come.");
+        }
+
+        static void TickPuppets(Fight f, float now)
+        {
+            foreach (var pu in Puppets)
+                for (int c = 0; c < 2; c++)
+                    if (pu.Cords[c] != null && pu.Cords[c].Cut) { pu.Cords[c] = null; pu.Cut++; StunnedUntil[pu.H] = now + (pu.Cut >= 2 ? StunBoth : StunFor); CombatFx.Push("stagger", pu.H, null, null).Now = true; GameLog.Event(pu.Cut >= 2 ? "Both cords part. The husk folds to the floor." : "A cord parts. The husk jerks and stops."); }
+            Puppets.RemoveAll(q => !q.H.IsAlive());
+        }
+
+        /// <summary>Her cords go (the crack, the end): the husks stay if `keep`... they are removed with the fight; at a crack they are cut loose and left shambling.</summary>
+        static void DropPuppets(bool remove)
+        {
+            foreach (var pu in Puppets) { foreach (var g in pu.Cords) if (g != null) g.Cut = true; if (remove) { pu.H.Hp = 0; EncounterState.Enemies.Remove(pu.H); } }
+            Puppets.Clear();
         }
 
         // ---------------- collision and cutting ----------------
@@ -266,6 +377,7 @@ namespace GameCore
         {
             foreach (var t in Threads)
             {
+                if (t.Kind == "residue") { Stick(t, players, now); continue; }
                 if (t.Damage <= 0 || t.StateAt(now) != "taut") continue;
                 foreach (var p in players)
                 {

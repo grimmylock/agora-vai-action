@@ -17,6 +17,7 @@ SMOKE = ["#121314", "#1f2122", "#2e3132", "#43474a", "#5c6164", "#7c8184", "#a2a
 DUST = ["#1c1813", "#3a3229", "#5a4f40", "#7d7052", "#a0936f", "#cfc4a4", "#efe8d4"]
 GOLD = ["#2a1a08", "#5a3a12", "#8a6020", "#b88c3a", "#dcb862", "#efdca0", "#fbf4dc"]
 ACID = ["#0e1a08", "#1e3a0c", "#3a6a14", "#6aa020", "#a4d42e", "#d4f060", "#f0fba0"]
+VIOLET = ["#0f0a18", "#1f1433", "#38225a", "#5a3a8c", "#8660bd", "#b894e6", "#dcc4fa", "#f6ecff"]
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -42,6 +43,10 @@ RENDERS = {
     # "elder_puddle" removed for now (Yan: different art style, does not fit): ("nature/toxic-puddle", {}, 0)
     # "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
     "elder_slam": ("impacts/ground-slam", {"palette": DUST, "stone": "#6b6a60"}, 0),                    # Pallid Elder: the stilt stab landing
+    # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
+    "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
+    "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping
+    "weaver_arc": ("lightning/spark-arc", {}, 0),                                                       # a coil arcing (the pull's second hazard, phase 3)
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384

@@ -137,6 +137,7 @@ namespace GameCore
             if (husk) { h.Morale = "Steady"; s.Flee = false; if (!Barrier.Controls(h)) s.Goal = (p.X, p.Y); }   // (the Barrier's wall sends the horde to it first)   // Husks never break and always close in, whatever they hold
             if (h.Morale == "Surrendered" || h.StatusEffects.Prone) return;
             if (Melee.Busy(h)) return;                                             // RT 7a: wrenching a blade out of himself
+            if (WeaverBoss.Stunned(h)) return;                                     // a puppet whose cord was cut stands stunned
 
             // ---- walking ----
             if (now >= s.NextStep && !Pinned(h))

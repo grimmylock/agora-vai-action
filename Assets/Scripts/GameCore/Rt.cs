@@ -98,6 +98,7 @@ namespace GameCore
         public class State
         {
             public bool Slow;                                         // RT 9: this player has bullet time on (its own key, drains Focus)
+            public float SlowUntil = -1f;                              // the Mind Weaver's residue: x0.55 walking speed until then
             public float Stamina = StaminaMax, StaminaRest, Focus, DiveUntil = -1f, ProneUntil = -1f, PinnedUntil = -1f, DiveX, DiveY;
             public float VaultFrom = -1f, VaultLen, VaultX, VaultY, VaultDist, UseDone, UseFrom;
             public float ScreenReach = Vision.MaxRadius;              // 2026-11-19 (Yan: "enemies are still shooting a lot at me from veeeeery far away, I had to zoom all the way out"): how far this player's SCREEN shows (half the view's width plus how far the camera looks ahead); nobody fair-shoots from past it
@@ -371,6 +372,7 @@ namespace GameCore
             else if ((s.StaminaRest -= dt) <= 0f) s.Stamina = Mathf.Min(StaminaMax, s.Stamina + StaminaRegen * dt);
             float speed = sprint ? Sprint : p.Sneaking ? Crouch : Walk;
             if (s.Aiming) speed *= AimSlow;
+            if (Time.time < s.SlowUntil) speed *= 0.55f;               // sticky thread (WeaverBoss residue)
             speed *= p.MoveScale;                                       // heavy armor -10% (Yan); artifacts and armor mods nudge it
             if (Body.LegHurt(p)) speed *= 0.6f;                       // RT batch 2: a broken or fractured leg limps
             if (s.UsingId != null) speed *= 0.5f;                     // patching yourself up
