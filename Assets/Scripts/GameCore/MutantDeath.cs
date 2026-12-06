@@ -45,7 +45,7 @@ namespace GameCore
         static readonly System.Collections.Generic.Dictionary<string, int[]> FallClips = new System.Collections.Generic.Dictionary<string, int[]>
         {
             ["Blind Maw"] = new[] { 42, 36, 36, 36, 42, 42, 48, 48, 48, 48, 54, 900 },
-            ["Pallid Prowler"] = new[] { 60, 80, 90, 900 },   // 2026-12-06 (Yan: standing -> falling -> falling -> dead on its side, 4 cells; then "use pixellab as was done with blind maw"): 3 Pixel Lab in-betweens + the drawn dead pose, ArtSource/make_prowler_fall_pl.py
+            ["Pallid Prowler"] = new[] { 60, 80, 90, 900 },   // 2026-12-06 (Yan: standing -> falling -> falling -> dead on its side; then his own dead pose, "try a code made one"): ArtSource/make_prowler_death_yan.py
         };
         public static int FallClipCell(string name, float secondsSinceDeath)
         {
