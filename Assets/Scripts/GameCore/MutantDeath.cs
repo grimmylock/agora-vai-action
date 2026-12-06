@@ -43,7 +43,10 @@ namespace GameCore
         // A drawn fall (Pixel Lab, stand sprite -> Yan's corpse pose; Yan, 2026-12-02: "add the in-between fall animation for the Blind Maw"): Sprites/Mutants/anim/<key>_fall.bytes, FallMs per cell, the
         // last cell (the corpse itself) is held. It replaces the code tip below for that mutant.
         static readonly System.Collections.Generic.Dictionary<string, int[]> FallClips = new System.Collections.Generic.Dictionary<string, int[]>
-        { ["Blind Maw"] = new[] { 42, 36, 36, 36, 42, 42, 48, 48, 48, 48, 54, 900 } };
+        {
+            ["Blind Maw"] = new[] { 42, 36, 36, 36, 42, 42, 48, 48, 48, 48, 54, 900 },
+            ["Pallid Prowler"] = new[] { 60, 80, 90, 900 },   // 2026-12-06 (Yan: standing -> falling -> falling -> dead on its side, 4 cells): ArtSource/make_prowler_death4.py
+        };
         public static int FallClipCell(string name, float secondsSinceDeath)
         {
             if (name == null || !FallClips.TryGetValue(name, out var ms)) return -1;
