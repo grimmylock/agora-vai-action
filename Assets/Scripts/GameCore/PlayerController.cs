@@ -86,6 +86,7 @@ namespace GameCore
             if (panel || Body.Down(player)) return;   // RT batch 2: down - crawl, or a stim from the belt (1-4)
             if (k.eKey.wasPressedThisFrame && Rt.DownedNear(player) == null)    // E next to a downed friend revives them (held, Rt.PlayerTick)
             {
+                try {
                 var corpse = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => !e.IsAlive() && CombatantUtil.Distance(player, e) <= 1);
                 var ground = TerrainMap.GetGroundItemsAt(player.X, player.Y);
                 if (Emplacement.TryInteract(player)) { }                                                                                                  // the Barrier's tower gun: E climbs up or down before anything else can take the press (a corpse or an item beside the nook used to eat it)
@@ -100,6 +101,7 @@ namespace GameCore
                 }
                 else if (Melee.PullLodged(player)) { }                                  // RT 7a: a blade stuck in cover next to you
                 else InteractionEngine.AttemptInteract(player);
+                } catch (System.Exception ex) { Debug.LogError("[INPUT] E handler threw: " + ex); GameLog.Write("[DEV] E failed: " + ex.Message); }   // 2026-12-06 (Yan: NPC interaction does nothing): an exception here used to vanish into one red Console line
                 return;
             }
             if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
