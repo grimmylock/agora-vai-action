@@ -1,6 +1,6 @@
 # The Mind Weaver (Tier 5 boss) - design for Yan's approval
 
-DRAFT, 2026-12-06. **Design only: no code written, no art credits spent.** Yan agreed the sketch in chat ("sounds good"); this
+DRAFT v2, 2026-12-06 (Yan's answers folded in, see section 12). **Design only: no code written, no art credits spent.** Yan agreed the sketch in chat ("sounds good"); this
 turns it into numbers and a build plan. Every number is a first guess in the same units as `BrainBoss.cs` (tiles, seconds, damage per
 `Hurt`) and is meant to be tuned in Unity. Roster entry: `BOSS_ROSTER.md` #6 (Lattice Foundry, Synthesis Level, the Coil Hall).
 Puppets as adds: Yan's pick ("Husks on threads; cutting a thread frees/stuns the Husk"). The small Mind Weaver stays out of every pool.
@@ -90,11 +90,8 @@ t = clamp(dot(P-A, B-A) / |B-A|^2, 0, 1);  d = |P - (A + t(B-A))|;   hit if d <=
   tile with the same 0.25-tile stepping loop as `SweepBeams`.
 - **Moving endpoints** (snare ring, puppet cord, lash tip) just update A/B every frame before the test; swept area is covered by testing at
   `dt` steps of at most 0.25 tile of tip travel (same as the beam loop), so a fast tip cannot skip a player.
-- **Cutting**: a `Cuttable` thread is hit by (a) a *round* whose `Ballistics` ground line crosses AB (2D segment-segment test; bullets at the
-  height of the thread, I propose all rounds, any height: a thread is thin, but forgiving is better than fiddly), (b) a *melee swing* whose arc
-  (`Melee.cs` / `HeldPoseMath.MeleeFrame`) overlaps AB, (c) an explosion/fire (grenades and incendiaries cut or **burn** threads in radius).
-  Each cut takes `Hp` hits (knots 1, puppet cords 3, phase-3 strands 6). Non-cuttable taut threads shrug off bullets so the player can't just
-  shoot a net away (that would delete the cradle and snare moves).
+- **Cutting (Yan, 2026-12-06: melee only for now)**: a `Cuttable` thread is cut only by a *melee swing* whose arc (`Melee.cs` / `HeldPoseMath.MeleeFrame`) overlaps AB (segment vs the swing's arc/box, the same test the melee hit uses). **Rounds pass through threads and do not cut them**; explosives and fire do not cut or burn either. Parked as later options, not designed: round cutting, burning (incendiaries, fire pools, coil arcs).
+  Each cut takes `Hp` hits (knots 1, puppet cords 3, phase-3 strands 6). Non-cuttable taut threads are not cuttable at all, so a net can't just be swung away (that would delete the cradle and snare moves). Because only melee cuts, **every cut puts the player in reach** of a thread (and of puppets): cuts are a risk, which is the point; knots and cords are placed within 2-3 tiles of the thing they hold, and a cut swing counts as an attack (can be done in a dive's recovery).
 
 ### 4.4 Rendering
 
@@ -116,7 +113,7 @@ Reuse what `CombatFxView.cs` already does for the Brain (`Line(angle, len, width
 When some threads go slack in phase 2-3 they become `Kind = "residue"`: a grey, slightly glistening line that stays for **9 s**
 (then fades 1 s). Touching it does **no big damage**: `SlowMul = 0.55` (movement 55 %, applied through the same hook a bleed/stagger
 uses on `Rt.State`) for 1.5 s and 40 damage once per second ("sticky"). Dive passes through it. Residue is **cuttable (1 hit)** and
-**burnable**; a cut residue strand is gone. At most 10 residue threads at once (oldest vanish first) so the room never becomes unfair.
+a cut residue strand is gone. At most 10 residue threads at once (oldest vanish first) so the room never becomes unfair.
 
 ## 5. Attacks
 
@@ -134,7 +131,7 @@ lines unless the gap is a dive-only gap) are harness checks (section 10).
 | 6 | **Snare loop** | A thread loop (a ring of 12 segments, r = 4) falls around **each** player (nearest first) and **tightens** r 4 -> 0 over 2.2 s. Inside = safe now, but the loop is *taut* and cuts at the end: when r < 0.9 you are bound (rooted 1.5 s, 160 damage). | telegraph 0.9 s (a dashed circle on the floor, the Brain's close ring warn style); close 2.2 s; **break out**: dive through the thread (immune), or cut the loop with 3 hits (it has a visible knot where it ties, Cuttable, Hp 3); in co-op another player can cut it | 2 | dive out, or cut the knot |
 | 7 | **Puppet pull** | A hooked cord shoots at **you** from the Weaver (single taut cord, thin, fast: telegraph 0.8 s on the line, taut at once): if it hits you (not diving) you're *hooked* and dragged toward a hazard at 1.8 tiles/s (Brain pull is 1.3): the hazard is the Weaver's **loom spindle** (burning hum, 220 damage "caught in the spindle" at the end) or a coil (phase 3, electric arc 160). **Cuttable at the knot** (the point where the cord is tied to the Weaver, 2 hits, or the cord itself 3 hits). Cut = you fall free, the Weaver staggers 0.8 s (damage window, section 7) | cord 0.12 s travel at 18 tiles/s; drag up to 6 tiles; cut = free + the Weaver takes a 0.8 s open window (x2 damage) | 2 | dive before it lands, or cut it, or have a friend cut it |
 | 8 | **Puppets** | The Weaver strings 2 Husks (500 HP shamblers) in; each hangs from two cords to her hand. A puppet moves toward you at ShamblerStepMul 1.5. **Cut a cord (3 hits)**: the Husk is **stunned 3 s** (falls, can be executed/killed). Cut both: it dies. A living puppet's cord stays taut (and hurts you if you cross it), so they are also *moving hazards* | 2 husks (phase 2), 3 (phase 3, 4 in 4-player co-op), cords Cuttable Hp 3, stun 3 s, re-summon every 40 s if killed | 2 | cut -> stun -> kill |
-| 9 | **Woven room** (phase 3) | See section 6: the whole hall is pre-strung with strands, you cut or burn to carve lanes | | 3 | cut, burn |
+| 9 | **Woven room** (phase 3) | See section 6: the whole hall is pre-strung with strands, you cut strands with melee to carve lanes | | 3 | cut (melee) |
 
 **Bag growth** (Brain: `Refill`): phase 1 = {lash, fan, sweep, cradle}; phase 2 adds {loom, snare, puppets, pull}; phase 3 adds {woven room} and makes
 every repeat shorter. Two moves at once from phase 2 (Brain's phase >= 2 rule), with the `Heavy` set = {loom, snare, pull, woven room} that
@@ -155,8 +152,7 @@ threads ripple outward (a pulse-like wave that re-skins `BrainBoss.Pulse`: all c
 
 **Phase 3 (40-0 %): the pre-woven room.** At 40 % she pulls the whole hall into a **web**: 14-18 *strands* strung floor to ceiling wall to wall
 (authored per hall as `WeaverBoss.Web`, e.g. a "6 x 6 skein" of diagonals forming 9-12 safe pockets), all **taut but not killing: they hurt on
-touch (80) and slow** like residue. Standing in a pocket is safe; lanes are carved by **cutting strands** (3-6 hits, bullets/melee/explosives)
-or **burning** them (incendiary / fire pools / the coils' electric arcs). **Her attacks now use the web**: lashes need an open line so a cut lane is
+touch (80) and slow** like residue. Standing in a pocket is safe; lanes are carved by **cutting strands** (3-6 melee hits) **Her attacks now use the web**: lashes need an open line so a cut lane is
 also a firing line for her, the sweep stops at strands (they are cover, ironically). Every 20 s she **re-strings** 2-3 strands (so lanes close).
 A cut strand goes slack and vanishes.
 Attacks in the bag: fan, sweep, cradle (inside the web, anchors snap to strand nodes), loom plucks along strand rows, puppet pull
@@ -179,8 +175,7 @@ falls; the story key/flag (open question 4).
 | web strand (phase 3) | opens a lane; a heart strand = the 3 s x2 damage window (25 s cooldown) |
 | thread cut while an ally is in it (co-op) | frees the ally; no friendly fire between players already (`Gunplay.Targets`) |
 Non-cuttable: lash, fan, sweep, cradle (they exist for 0.35-1.4 s anyway), the loom's plucks .
-Fire: an incendiary round or fire pool within 0.5 tile of a thread **burns** it (cuts it and sets a 1.5 s spark at the burnt point,
-`CombatFx.PxAt` pixelfx "ember"). Electric coils: a thread that touches a coil arcs (phase 3 puppet pull's second hazard).
+Fire, explosives and bullets do **not** cut threads in this version (Yan: melee only for now). Electric coils: a thread that touches a coil arcs (phase 3 puppet pull's second hazard).
 
 ## 8. Art needed (no paid credits; this is what exists and what I would hand-draw or code)
 
@@ -197,7 +192,7 @@ New, all hand-built or code-drawn (Yan: free assets/recolouring allowed; pixel s
 4. **The spindle** (the puppet-pull hazard): a 24x24 spinning spool, 6 frames, hand-built (cheap), in front of the Weaver.
 5. **Puppet look**: the existing Husk sprites; cords are lines; an "unstrung" fall (code: the ragdoll that already exists for deaths).
 6. **Residue** is the slack thread shader (grey, glistening highlight scrolling along it).
-7. **FX**: existing pixelfx effects (`CombatFx.PxAt`): a spark for a cut, an ember for a burn, a flash on snap; maybe a new "thread snap" effect via the pixelfx skill (code, free).
+7. **FX**: existing pixelfx effects (`CombatFx.PxAt`): a spark for a cut, a flash on snap; maybe a new "thread snap" effect via the pixelfx skill (code, free).
 8. **Sounds**, procedural like the Brain's (`ArtSource/audio/sfx.py`): a low hum for telegraph, a twang for taut (pitch by row for the loom scale), a wet snap for a cut,
    a rising scale for the loom, a creak for a closing net, a spindle whirr.
 9. **Web strands** (phase 3): also lines, plus node knots.
@@ -210,13 +205,13 @@ Optional, **only with Yan's go and a stated cost**: a second pose (arms wide, "w
 - Anyone can cut anything; damage windows apply to everyone.
 - Net: `NetWorld` mirror like the duel bosses: snapshot (<= 1280 bytes, unreliable) carries the live threads as (id, kind, state, A, B as 1/16-tile shorts, width index): about
   10 bytes each, 40 threads = 400 bytes, plus the Weaver's pose and phase. The client never ticks the fight; it draws threads from the mirror, interpolating A/B,
-  and runs the same render path. Cuts are decided on the host (rounds/melee are already host-resolved).
+  and runs the same render path. Cuts are decided on the host (melee is already host-resolved).
 
 ## 10. Harness checks to write with the implementation (not run now)
 
 - Thread lifecycle (times, states, dive immunity, 0.6 s lockout); segment-vs-circle hit test (end caps, degenerate A=B).
 - **Fairness**: for every pattern, over a simulated 2 s, there is a reachable standing cell or a dive window: min gap >= 1.6 tiles for loom and cradle, closing nets leave a path until the last 0.3 s; a bot (`bossprobe`, like the other bosses) must beat the fight with the standard dive.
-- Cut tests (round, melee, grenade, fire), Hp counts, puppet stun, the damage window cooldown, phase thresholds, co-op 2 players, a client mirror round trip.
+- Cut tests (melee cuts; rounds, grenades and fire must NOT cut), Hp counts, puppet stun, the damage window cooldown, phase thresholds, co-op 2 players, a client mirror round trip.
 - Performance: thread count <= 40, pool reuse, no allocation per frame in `Tick`.
 
 ## 11. Build plan (when Yan approves)
@@ -228,14 +223,14 @@ Optional, **only with Yan's go and a stated cost**: a second pose (arms wide, "w
 5. Net mirror, pt-BR lines, harness checks, `PLAYTEST_MIND_WEAVER.md` like the other bosses, work-log batch.
 Each step is pushable to `realtime-proto`; nothing is run in Unity by me.
 
-## 12. Open questions for Yan
+## 12. Yan's answers (2026-12-06) and what is still open
 
-1. **Dive through a net or not?** The sketch says the dive passes taut threads like orbs. Fine for lashes, but a closing cradle/snare you can always
-   dive out of may feel cheap. Option: the dive is only *invulnerable* for the first 70 % of a cradle's close; the last 30 % the lines are too tight to pass. (My default: dive always works; the closing is the clock.)
-2. **Cut with bullets, or only melee?** Guns cutting threads is easy and fair in a gunfight game; melee-only would make the fight a knife/hatchet event.
-   (Default: both; melee and fire cut in one hit fewer.)
-3. **Cover in the hall:** coils indestructible (my default) or do the Brain-style cover rules (they take damage from pulses)?
-4. **What does she drop / what is her end?** Dies, or escapes like the Brain (the amplifier "moved north", the Annex log)? And what is the Coil Hall cache and the "psi perk" in the roster?
-5. **Puppet count and HP:** 2/3/4 Husks at 500 HP each ok? (Verger's husks: Yan asked for 500 and "more zombie like".)
-6. **Do you want new art for her?** The six cast frames cover the fight; a weaving pose and a death pose would be nicer but cost Pixel Lab generations (Mind Weaver's cap is spent). I would hand-build the small props only.
-7. **Name** of the phase-3 web mechanic and any lines you want in the log (current strings are placeholders, English first, pt-BR table later).
+Decided:
+1. **Dive always gets you through a net**: yes. The closing is the clock; no "too tight to dive" tail.
+2. **Cutting is melee only for now**: bullets, explosives and fire do not cut (sections 4.3, 7). A melee weapon is therefore required for the puppet and web mechanics; a player with no melee weapon still has the dodge and can fight the phase-1 and phase-2 attacks and aim at the Weaver, but cannot free a snare except by diving. Check at build time that every player starts with a melee weapon (the Hunting Knife is in the starting kit; verify) and consider a fallback: a cut-free knot (if no one cuts a puppet cord, it slackens by itself after 12 s).
+3. **Her end (dies or escapes) and her drop**: **TBD, Yan is not sure yet.** The build defaults to the fight ending at 0 HP with the 3 s hanging-by-threads stage and no flag; the story flag, the cache and the "psi perk" get filled in later without touching the fight code (a single `OnDefeated` hook).
+4. **Puppets: 2 / 3 / 4 Husks at 500 HP**: "seems right".
+
+Still open (small, no one is waiting on them):
+- Do you want new weaving and death poses? The six cast frames cover the fight; new poses cost Pixel Lab generations (her cap is spent), so none are planned.
+- Names and log lines for the phase-3 web are placeholders (English first, pt-BR table later).
