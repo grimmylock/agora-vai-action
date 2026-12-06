@@ -50,6 +50,7 @@ static class Program {
       Console.WriteLine("dumped " + n + " plans"); return 0; }
     if (args.Length > 0 && args[0] == "lakeeel") { LakeEelDump(); return 0; }
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
+    if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
     if (args.Length > 0 && args[0] == "mutanthits") { MutantHits(); return 0; }
@@ -2684,6 +2685,32 @@ static class Program {
       frames.Add($"{{\"u\":[{F(ux)},{F(uy)}],\"drops\":[{string.Join(",", Blood.Drops.Select(d => $"[{F(d.X)},{F(d.Y)},{F(d.Z)}]"))}],\"stains\":[{string.Join(",", Blood.Stains.Select(s => $"[{F(s.X)},{F(s.Y)},{F(s.Z)},{(s.Wall ? 1 : 0)},{F(s.Size)}]"))}]}}");
     }
     System.IO.File.WriteAllText(outPath, $"{{\"px\":{px},\"py\":{py},\"frames\":[{string.Join(",", frames)}]}}"); Console.WriteLine("bloodslice -> " + outPath);
+  }
+  static void WeaverDump(string path) {
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    MacroState.Current.CurrentZoneId = "lattice_foundry_lower"; TerrainMap.BuildTerrainForZone("lattice_foundry_lower");
+    var p = Player.Current; Rt.On = true; Rt.Reset(); UnityEngine.Time.deltaTime = 0.02f; p.X = 30; p.Y = 22; Rt.SetOffset(p, 0f, 0f);
+    var sb = new System.Text.StringBuilder(); var rows = new List<string>();
+    for (int y = 12; y <= 35; y++) { var r = new System.Text.StringBuilder(); for (int x = 22; x <= 50; x++) { var t = TerrainMap.GetTile(x, y); r.Append(t == null || t.Type == TileType.Solid ? '#' : t.Type == TileType.Door ? 'D' : t.Type == TileType.Empty ? '.' : 'c'); } rows.Add(r.ToString()); }
+    sb.Append("{\"x0\":22,\"y0\":12,\"map\":[" + string.Join(",", rows.Select(r => "\"" + r + "\"")) + "],\"clips\":[");
+    var kinds = new[] { ("lash", 0), ("fan", 0), ("sweep", 0), ("cradle", 0), ("loom", 1), ("snare", 1), ("cradle", 1), ("fan", 2), ("sweep", 2) };
+    bool first = true;
+    foreach (var (kind, phase) in kinds) {
+      EncounterState.Enemies.Clear(); p.HealPermanent(100000); p.X = 30; p.Y = 22; Rt.SetOffset(p, 0f, 0f);
+      var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); f.Phase = phase; f.Started = true; f.Unit.IsAggroed = true; UnityEngine.Time.time = 20000f;
+      WeaverBoss.Tick(0.02f); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Tick(0.02f);
+      var fr = new List<string>(); float t0 = UnityEngine.Time.time; int hp0 = p.Hp, last = p.Hp;
+      for (int i = 0; i < 260; i++) {
+        UnityEngine.Time.time += 0.02f; WeaverBoss.Tick(0.02f); if (f.Moves.Count == 0 && i > 3) f.Next = UnityEngine.Time.time + 999f;
+        if (i % 2 != 0) continue;
+        var (px, py) = Ballistics.Pos(p); var th = new System.Text.StringBuilder(); float now = UnityEngine.Time.time;
+        foreach (var t in WeaverBoss.Threads) th.Append((th.Length > 0 ? "," : "") + $"[\"{t.Kind}\",\"{t.StateAt(now)[0]}\",{t.Ax:0.00},{t.Ay:0.00},{t.Bx:0.00},{t.By:0.00}]");
+        fr.Add($"{{\"t\":{now - t0:0.00},\"hit\":{(p.Hp < last ? 1 : 0)},\"th\":[{th}]}}"); last = p.Hp;
+      }
+      sb.Append((first ? "" : ",") + $"{{\"kind\":\"{kind}\",\"phase\":{phase},\"px\":{p.X + 0.5f:0.00},\"py\":{p.Y + 0.5f:0.00},\"frames\":[" + string.Join(",", fr) + "]}"); first = false;
+      WeaverBoss.Reset();
+    }
+    sb.Append("]}"); System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("wrote " + path);
   }
   static void WeaverChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9500f; UnityEngine.Time.deltaTime = 0.02f;
