@@ -1,0 +1,17 @@
+balance before: 874.85 generations of 2000 (usd 0.0)
+== pair 1-2: raise the arms, thread energy building seed 77
+{'usage': None, 'background_job_id': '04c666c8-69fe-4a21-a55d-e17bf9d0be0c', 'status': 'processing'}
+frames 2 ['seed', 'type', 'action', 'images', 'progress', 'billing_usage']
+== pair 2-3: arms rise higher, lightning thread crackling seed 77
+{'usage': None, 'background_job_id': 'd9addd4f-d7c7-4990-9107-4b038b4cf6d9', 'status': 'processing'}
+frames 2 ['seed', 'type', 'action', 'images', 'progress', 'billing_usage']
+== pair 3-4: sweep the arms across in a thread lash seed 77
+{'usage': None, 'background_job_id': 'd25ec105-3bcd-48b4-8fc4-fac42993e74e', 'status': 'processing'}
+frames 2 ['seed', 'type', 'action', 'images', 'progress', 'billing_usage']
+== pair 4-5: continue the sweeping lash, thread arcs trailing seed 77
+{'usage': None, 'background_job_id': '203daf0b-145c-4144-a57d-9a70f6b5784e', 'status': 'processing'}
+frames 2 ['seed', 'type', 'action', 'images', 'progress', 'billing_usage']
+== pair 5-6: arms open wide, sparks fading seed 77
+{'usage': None, 'background_job_id': 'feffc0d4-5eab-4d90-8afb-f7304d6fbd39', 'status': 'processing'}
+frames 2 ['seed', 'type', 'action', 'images', 'progress', 'billing_usage']
+{"credits":{"type":"usd","usd":0.0},"subscription":{"type":"generations","status":"active","plan":"Tier 1: Pixel Apprentice","generations":824.8499999999999,"total":2000.0}}
