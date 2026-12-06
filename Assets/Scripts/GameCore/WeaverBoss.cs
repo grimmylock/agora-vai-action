@@ -113,10 +113,11 @@ namespace GameCore
             }
             HitPlayers(players, now);
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
-            if (players.Count == 0 || now < f.Next) { return; }
+            if (players.Count == 0) return;
             var target = players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)).First();
-            foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);
+            foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
             f.Moves.RemoveAll(m => m.Finished);
+            if (now < f.Next) return;
             if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue")) return;   // a volley runs out before the next
             for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
             {

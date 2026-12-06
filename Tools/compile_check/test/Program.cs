@@ -2747,6 +2747,10 @@ static class Program {
     for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, qx, qy, 1f, 0f, 5f, 360f);
     Check(grp.Cut, "Weaver: three melee hits cut the loop"); Tick(2);
     Check(WeaverBoss.Threads.All(th => th.StateAt(UnityEngine.Time.time) == "slack"), "Weaver: a cut loop goes slack"); hp = p.Hp; Tick(100); Check(p.Hp == hp, "Weaver: and does not close on you");
+    // a two-move volley (phase 2): both moves act at their own wind-up end, one move's Done must not hold the other back
+    WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.AddRange(new[] { "snare", "lash" }); f.Next = 0f; Tick(1);
+    Check(f.Moves.Count == 2, "Weaver: phase 2 starts two moves at once"); UnityEngine.Time.time = f.Moves.Min(m => m.WindUntil) + 0.01f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1);
+    Check(WeaverBoss.Threads.Any(th => th.Kind == "snare") && WeaverBoss.Threads.Any(th => th.Kind == "lash"), "Weaver: and both of them act when their wind-ups end"); f.Phase = 0; f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
     // phases and the end
     WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
