@@ -75,6 +75,7 @@ namespace GameCore
             // available/active quests or let the player accept one. Same self-building convention.
             if (GetComponent<TestingGroundUI>() == null)
                 gameObject.AddComponent<TestingGroundUI>();
+            if (GetComponent<FrameDebugHud>() == null) gameObject.AddComponent<FrameDebugHud>();
             if (GetComponent<QuestUI>() == null)
                 gameObject.AddComponent<QuestUI>();
             if (GetComponent<WorldUI>() == null)

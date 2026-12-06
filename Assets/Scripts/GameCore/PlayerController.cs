@@ -117,6 +117,15 @@ namespace GameCore
             if (k.f3Key.wasPressedThisFrame) { Execution.PlayCustom(Player.Current); return; }   // an animation made in Tools/editor/exec_editor.html, on the nearest human
             if (k.f7Key.wasPressedThisFrame) { Lighting.Toggle(); return; }   // lighting v2 on/off, to compare with the old night overlay
             if (k.f6Key.wasPressedThisFrame) { Ballistics.ShowBoxes = !Ballistics.ShowBoxes; GameLog.Write($"[DEV] hit boxes {(Ballistics.ShowBoxes ? "on" : "off")}"); return; }
+            if (k.f12Key.wasPressedThisFrame) { FrameDebug.Toggle(); return; }   // 2026-12-06: hitbox and frame debug view (FrameDebug.cs)
+            if (FrameDebug.On)
+            {
+                if (k.commaKey.wasPressedThisFrame) { FrameDebug.Step(-1); return; }
+                if (k.periodKey.wasPressedThisFrame) { FrameDebug.Step(1); return; }
+                if (k.leftBracketKey.wasPressedThisFrame) { FrameDebug.NextTrack(-1); return; }
+                if (k.rightBracketKey.wasPressedThisFrame) { FrameDebug.NextTrack(1); return; }
+                if (k.slashKey.wasPressedThisFrame) { FrameDebug.Free(); return; }
+            }
             if (k.f8Key.wasPressedThisFrame) { ColorGrade.Off = !ColorGrade.Off; return; }
             if (k.f10Key.wasPressedThisFrame) { Atmosphere.Advance(60f); GameLog.Write($"[DEV] {Atmosphere.Clock()} {Atmosphere.Current}"); return; }
             if (k.f11Key.wasPressedThisFrame) { Atmosphere.Current = (Weather)(((int)Atmosphere.Current + 1) % 5); GameLog.Write($"[DEV] {Atmosphere.Clock()} {Atmosphere.Current}"); }

@@ -155,6 +155,7 @@ namespace GameCore
         private static TacticalGridView _self;
         private void Awake() { _self = this; }
         /// <summary>Batch 129: where a unit is drawn right now (smooth walking included), for lines over its head; null when not shown.</summary>
+        public static SpriteRenderer MarkerFor(ICombatant u) => _self != null ? _self.MarkerOf(u) : null;   // 2026-12-06: the frame debug HUD
         public static Vector3? UnitPos(ICombatant u)
         {
             var m = _self != null ? _self.MarkerOf(u) : null;
@@ -403,6 +404,7 @@ namespace GameCore
             }
             for (int i = smoked; i < _smokePool.Count; i++) _smokePool[i].gameObject.SetActive(false);
 
+            FrameDebug.Cursor = FrameDebug.On ? MouseWorld() : null;
             _fx.Tick(); _beats?.Tick();
             _motion.PruneGone(u => u is Player || EncounterState.Enemies.Contains(u as Mutant));
             _motion.TickRagdolls();
@@ -911,6 +913,7 @@ namespace GameCore
             if (wf >= 0 && wf != lastWf && u is Player && TerrainMap.GetTile(u.X, u.Y).Ground == GroundType.Water && Time.time - _rippleAt > 0.6f)
             { _rippleAt = Time.time; CombatFx.PxAt("ripples", u.X, u.Y); }   // RT fx 4: wading sets the water moving
             _lastFoot[marker] = wf;
+            if (FrameDebug.On && up) FrameDebug.Apply(u, marker);   // 2026-12-06: which clip and frame this is; holds a pinned frame
             return up;
         }
 

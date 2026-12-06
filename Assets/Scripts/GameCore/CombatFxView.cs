@@ -260,6 +260,7 @@ namespace GameCore
                     }
                 }
             }
+            if (FrameDebug.On) TickFrameDebug();
             for (int i = _boxUsed; i < _boxPool.Count; i++) if (_boxPool[i] != null && _boxPool[i].gameObject.activeSelf) _boxPool[i].gameObject.SetActive(false);
         }
 
