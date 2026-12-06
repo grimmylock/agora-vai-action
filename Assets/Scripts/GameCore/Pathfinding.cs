@@ -47,7 +47,7 @@ namespace GameCore
         /// scanned twice per node - seconds for an unreachable target on a big map), and an NPC's search stops after
         /// NpcNodeBudget nodes and walks toward the closest point it found instead of standing still.
         /// </summary>
-        public const int NpcNodeBudget = 6000;
+        public const int NpcNodeBudget = 3000;   // 2026-12-06: was 6000 (a search that long took hundreds of ms in the Editor)
         static float[] _g; static int[] _came, _stamp, _closed; static int _gen, _size;
         static int[] _heapIdx = new int[1024]; static float[] _heapF = new float[1024]; static int _heapN;
 

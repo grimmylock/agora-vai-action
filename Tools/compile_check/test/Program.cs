@@ -132,6 +132,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("VISBENCH") == "1") VisionBench();
     if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
     if (Environment.GetEnvironmentVariable("FRAMEBENCH") == "1") FrameBench();
+    if (Environment.GetEnvironmentVariable("TICKBENCH") == "2") TickBench2();
     if (Environment.GetEnvironmentVariable("STATICAUDIT") == "1") StaticAudit();
     if (Environment.GetEnvironmentVariable("BUILDINGCENSUS") == "1") BuildingCensus();
     if (Environment.GetEnvironmentVariable("BUILDINGLIST") != null) BuildingList(Environment.GetEnvironmentVariable("BUILDINGLIST"));
@@ -6391,6 +6392,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     times.Sort(); Console.WriteLine($"FRAMEBENCH per frame: mean {times.Average():F2} median {times[times.Count / 2]:F2} p99 {times[(int)(times.Count * 0.99)]:F2} max {times.Last():F1} ms | totals/frame: player {tPlayer / N:F2} clock {tClock / N:F2} world {tWorld / N:F2} glide {tGlide / N:F2} vision {tVision / N:F2}");
   }
   static void PlayerController_TickClock(Player p) { var m = typeof(GameCore.PlayerController).GetMethod("TickClock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); m.Invoke(null, new object[] { p }); }
+  // TICKBENCH=2: a new game's own start, 6000 world ticks (a game day and a half): which part of TurnLoop.TickAwareness costs what (total ms, worst ms, calls).
+  static void TickBench2() {
+    GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
+    Console.WriteLine($"TICKBENCH2 {TerrainMap.ZoneId} enemies {EncounterState.Enemies.Count} squads {MacroState.Current.OfflineSquads.Count}");
+    var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    var parts = new Dictionary<string, (double tot, double max, int n)>(); var sw = System.Diagnostics.Stopwatch.StartNew();
+    void T(string nm, Action a) { double t0 = sw.Elapsed.TotalMilliseconds; a(); double d = sw.Elapsed.TotalMilliseconds - t0; parts.TryGetValue(nm, out var v); parts[nm] = (v.tot + d, Math.Max(v.max, d), v.n + 1); }
+    var grid = GameServices.Grid; double worst = 0;
+    for (int i = 0; i < 6000; i++) {
+      UnityEngine.Time.time += 0.24f; double w0 = sw.Elapsed.TotalMilliseconds;
+      T("Stashes", Stashes.Tick); T("Tier1", Tier1Story.Tick); T("Tier2Jobs", Tier2Jobs.Tick); T("Tier3", Tier3Story.Tick); T("Tier4", Tier4Story.Tick); T("StoryNpcs", StoryNpcs.Tick); T("Banter", () => Banter.Tick(p));
+      foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) T("enemy " + (e is HumanEnemy ? "human" : "mutant"), () => m.Invoke(null, new object[] { e, p, grid }));
+      T("Shakedown", () => Shakedown.Tick(p)); T("Packs", Death.TickPacks); T("Detector", () => AnomalyEngine.DetectorSweep(p)); T("Hidden", ZoneTravel.SenseHiddenWays); T("Clues", QuestSystem.SenseClues); T("Advance", () => Atmosphere.Advance(1f));
+      worst = Math.Max(worst, sw.Elapsed.TotalMilliseconds - w0);
+    }
+    foreach (var kv in parts.OrderByDescending(k => k.Value.tot).Take(8)) Console.WriteLine($"TICKBENCH2 {kv.Key}: total {kv.Value.tot:F0} ms, worst {kv.Value.max:F1} ms, {kv.Value.n} calls, {kv.Value.tot / kv.Value.n:F3} ms each");
+    Console.WriteLine($"TICKBENCH2 worst whole tick {worst:F0} ms; enemies now {EncounterState.Enemies.Count}");
+  }
   // TICKBENCH=1: the slowest single call of the world's own upkeep while walking the overworld (ms): TickAwareness (4.2 a second) and TickHour (every 14 s of play).
   static void TickBench() {
     foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
