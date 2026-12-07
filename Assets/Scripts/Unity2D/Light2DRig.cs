@@ -153,7 +153,9 @@ namespace GameCore
             {
                 var L = _lamps[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.LampSpots[i]; L.gameObject.SetActive(true);
-                var w = TacticalGridView.GridToWorld(s.x, s.y); L.transform.position = new Vector3(w.x + 0.15f * Mathf.Cos(Beacon.LampFacing(i)) * u, w.y + 0.3f * u, 0f);
+                var w = TacticalGridView.GridToWorld(s.x, s.y); float fs = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f;
+                L.transform.position = WorkLightArt.Have ? new Vector3(w.x + WorkLightArt.Head.x * fs * u, w.y - 0.3f * u + WorkLightArt.Head.y * u, 0f)   // the lamp head found in Yan's sprite (feet = cell centre - 0.3)
+                                                         : new Vector3(w.x + 0.15f * fs * u, w.y + 0.3f * u, 0f);
                 L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.LampFacing(i) * Mathf.Rad2Deg - 90f);
                 L.pointLightOuterRadius = 11f * u; L.pointLightInnerRadius = 0.5f * u; L.pointLightOuterAngle = 110f; L.pointLightInnerAngle = 40f;
                 L.falloffIntensity = 0.5f; L.intensity = 1.5f; L.color = new Color(1f, 0.95f, 0.78f); L.shadowsEnabled = Lighting2D.Shadows && k < 2; L.shadowIntensity = 0.85f;

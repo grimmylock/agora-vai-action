@@ -119,3 +119,7 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 
 ## Taken corridor: tripod work lights (2026-12-07, from Yan's reference photo; first guess, may be replaced)
 - [ ] Along the corridor's north wall, one every ~11 tiles, a yellow tripod work lamp stands (code-drawn); grey panel while off. At the alarm the panels light up and (F6 on) each casts a wide warm cone, the nearest two with shadows; (F6 off) a soft warm glow quad. Say if you want them at all, elsewhere, or only the beacon.
+
+## Tripod work light: Yan's own sprite (2026-12-07)
+- [ ] Drop `worklight_off.png` and `worklight_on.png` (same size, identical framing, 32 px = 1 tile, lamp facing right, feet at the bottom centre) into `Assets/Resources/Sprites/Props/`. Unity imports them (`Editor/WorkLightImport.cs`: point filter, readable, 32 px/unit). No PNGs = the code-drawn lamp stays.
+- [ ] The lamps stand on the floor, y-sorted with the players, mirrored for the ones facing west; the lit PNG shows after the alarm; with F6 the real light starts at the lamp head (the centre of the pixels that differ between the two PNGs) and points the way the lamp faces. Check the cone starts at the panel, not above or below it.

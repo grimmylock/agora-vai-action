@@ -1374,6 +1374,15 @@ namespace GameCore
             for (int i = 0; i < n; i++)
             {
                 var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
+                if (WorkLightArt.Have)   // Yan's own pixel art (WorkLightArt.cs): one sprite, the code-drawn parts hidden; the glow below still applies
+                {
+                    var sr0 = _lampR[b]; sr0.gameObject.SetActive(true); sr0.sprite = on ? WorkLightArt.On : WorkLightArt.Off; sr0.color = Color.white; sr0.flipX = f < 0f;
+                    sr0.transform.position = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.3f, 0f); sr0.transform.rotation = Quaternion.identity; sr0.transform.localScale = Vector3.one; sr0.sortingOrder = WorldArt.SortBase + Mathf.RoundToInt((spots[i].y + 0.8f) * WorldArt.Px);
+                    for (int k = 1; k < 6; k++) _lampR[b + k].gameObject.SetActive(false);
+                    var g2 = _lampR[b + 6]; bool glow2 = on && !Lighting2D.On; g2.gameObject.SetActive(glow2);
+                    if (glow2) { g2.transform.position = sr0.transform.position + new Vector3(WorkLightArt.Head.x * f + 2.6f * f, WorkLightArt.Head.y, 0f); g2.transform.rotation = Quaternion.identity; g2.transform.localScale = new Vector3(5.5f, 3.2f, 1f); g2.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
+                    continue;
+                }
                 void Put(int k, float cx, float cy, float w, float h, Color c, float rot = 0f) { var r = _lampR[b + k]; r.transform.position = p + new Vector3(cx * f, cy, 0f); r.transform.rotation = Quaternion.Euler(0f, 0f, rot * f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
                 Put(0, -0.1f, -0.2f, 0.05f, 0.34f, yellow, -24f); Put(1, 0.1f, -0.2f, 0.05f, 0.34f, yellow, 24f);      // the legs
                 Put(2, 0f, 0.02f, 0.06f, 0.7f, yellow);                                                                     // the pole
