@@ -154,7 +154,7 @@ namespace GameCore
                 var L = _lamps[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.LampSpots[i]; L.gameObject.SetActive(true);
                 var w = TacticalGridView.GridToWorld(s.x, s.y); float fs = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f;
-                L.transform.position = WorkLightArt.Have ? new Vector3(w.x + WorkLightArt.Head.x * fs * u, w.y + Mathf.Min(WorkLightArt.Head.y - 0.3f, 0.4f) * u, 0f)   // the lamp head found in Yan's sprite (feet = cell centre - 0.3), but kept inside the lamp's own cell: the head is drawn ~1.1 tiles up, which is inside the wall's shadow caster, and a light inside a caster lights nothing
+                L.transform.position = WorkLightArt.Have ? new Vector3(w.x - WorkLightArt.Head.x * fs * u, w.y + Mathf.Min(WorkLightArt.Head.y - 0.3f, 0.4f) * u, 0f)   // the lamp head found in Yan's sprite (feet = cell centre - 0.3), but kept inside the lamp's own cell: the head is drawn ~1.1 tiles up, which is inside the wall's shadow caster, and a light inside a caster lights nothing
                                                          : new Vector3(w.x + 0.15f * fs * u, w.y + 0.3f * u, 0f);
                 L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.LampFacing(i) * Mathf.Rad2Deg - 90f);
                 L.pointLightOuterRadius = 11f * u; L.pointLightInnerRadius = 0.5f * u; L.pointLightOuterAngle = 110f; L.pointLightInnerAngle = 40f;

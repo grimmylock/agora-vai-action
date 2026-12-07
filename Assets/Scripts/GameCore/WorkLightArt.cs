@@ -1,6 +1,6 @@
 // 2026-12-07 (Yan: "i'll get a better pixel art sprite and you make sure it works as a light source"): the tripod work light's art. Drop two PNGs with IDENTICAL framing into Assets/Resources/Sprites/Props/ :
 //   worklight_off.png  (lamp dark)     worklight_on.png  (panel lit, NO glow or beam baked in: the light is the game's)
-// Ppu pixels = 1 tile (Yan's Gemini sprite is 96 x 115 at 64: 1.8 tiles tall, pixels half the size of the double-density props; change Ppu, and Editor/WorkLightImport.cs, to scale it), the lamp faces right (east) / the viewer; the game mirrors it for the lamps that face west; pivot = bottom centre (the feet).
+// Ppu pixels = 1 tile (Yan's Gemini sprite is 96 x 115 at 96: 1.2 tiles tall, a player is 1; change Ppu to scale it, the import follows), the lamp's LED faces LEFT (west) in the PNGs (its right side is the one you see); the game mirrors it for the lamps that face east; pivot = bottom centre (the feet).
 // The light is anchored at the lamp head found by itself: the centre of the pixels that differ between the two PNGs (the lit panel). No PNGs = TacticalGridView draws the old code-drawn lamp.
 // Editor/WorkLightImport.cs sets the import (point filter, readable, no compression, 32 px per unit).
 using UnityEngine;
@@ -9,8 +9,8 @@ namespace GameCore
 {
     public static class WorkLightArt
     {
-        public const float Ppu = 64f; public const string Dir = "Sprites/Props/";
-        static bool _tried; public static Sprite Off, On; public static Vector2 Head;   // Head: from the pivot, in tiles (x toward the facing side, y up)
+        public const float Ppu = 96f; public const string Dir = "Sprites/Props/";
+        static bool _tried; public static Sprite Off, On; public static Vector2 Head;   // Head: from the pivot, in tiles (x in the PNG's own direction, i.e. +x = right of the unflipped picture; y up)
 
         public static bool Have { get { Load(); return Off != null && On != null; } }
 
