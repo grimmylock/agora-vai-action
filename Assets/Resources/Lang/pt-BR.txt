@@ -1453,3 +1453,15 @@ The howl goes over you.	O uivo passa por cima de você.
 EXECUTE	EXECUTAR
 The plaster was hollow. It caves in - behind it, a long dark corridor that isn't on any plan.	O reboco era oco. Ele desaba - atrás dele, um longo corredor escuro que não está em nenhuma planta.
 You work the hatchet loose from the black armour. It comes free with a wet sound.	Você solta o machado da armadura negra. Ele sai com um som úmido.
+
+# ---- the Pallid Elder as a hazard fight (2026-12-07) ----
+The light and the lane, together.	A luz e o corredor, juntos.
+PHASE 3	FASE 3
+Green light climbs its throat. The dark niches are open.	Uma luz verde sobe pela garganta dele. Os nichos escuros estão abertos.
+He howls. Nothing more is left in the dark to answer.	Ele uiva. Não resta mais nada no escuro para responder.
+He slams into the end of the lane and stands there, winded.	Ele se choca contra o fim do corredor e fica ali, sem fôlego.
+The den answers: {} pale shapes come down the lane.	O covil responde: {1} vultos pálidos descem pelo corredor.
+{} staggers, and the light goes out of it.	{1} cambaleia, e a luz se apaga dentro dele.
+{} is dead.	{1} está morto.
+Light and Lane	Luz e Corredor
+Den Rush	Investida do Covil
