@@ -41,7 +41,7 @@ namespace GameCore
                 for (int gi = 0; gi + 1 < gh.Count; gi += 2)
                 {
                     var g0 = gh[gi]; var g1 = gh[gi + 1]; float a0 = Mathf.Atan2(g0.By - g0.Ay, g0.Bx - g0.Ax), a1 = Mathf.Atan2(g1.By - g1.Ay, g1.Bx - g1.Ax), da = Mathf.DeltaAngle(a0 * Mathf.Rad2Deg, a1 * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                    for (int k = 1; k < 12; k++) { float an = a0 + da * k / 12f, ln = WeaverBoss.WallLen(g0.Ax, g0.Ay, an * Mathf.Rad2Deg); Seg(g0.Ax, g0.Ay, g0.Ax + Mathf.Cos(an) * ln, g0.Ay + Mathf.Sin(an) * ln, 0.5f, new Color(0.7f, 0.5f, 1f, 0.035f), 8); }
+                    for (int k = 1; k < 12; k++) { float an = a0 + da * k / 12f, ln = WeaverBoss.WallLen(g0.Ax, g0.Ay, an * Mathf.Rad2Deg); Strand(g0.Ax, g0.Ay, g0.Ax + Mathf.Cos(an) * ln, g0.Ay + Mathf.Sin(an) * ln, 0.18f, 1.6f, now * 3f + k, 0.07f, new Color(0.7f, 0.5f, 1f, 0.12f), 8); }   // loose strands, not ruled rays
                 }
             }
             if (f != null && !f.Gone)
@@ -70,6 +70,15 @@ namespace GameCore
                         }
                         float ux = (bx - ax) / len, uy = (by - ay) / len;
                         for (float d = 0.3f; d < len; d += 0.9f) Seg(ax + ux * d - 0.04f, ay + uy * d, ax + ux * d + 0.04f, ay + uy * d, 0.09f, new Color(0.8f, 0.7f, 1f, 0.15f + 0.2f * k));   // the beads
+                    }
+                    else if (st == "taut" && t.Kind == "web")                                              // the phase 3 web: a dull, slightly sagging cord that hums when you touch it
+                    {
+                        Strand(ax, ay, bx, by, 0.12f, 2.8f, ax * 0.7f + ay, 0.07f, new Color(0.62f, 0.5f, 0.82f, 0.9f), 9); Strand(ax, ay, bx, by, 0.08f, 1.9f, ay * 0.9f - ax, 0.04f, new Color(0.88f, 0.8f, 1f, 0.55f), 9);
+                    }
+                    else if (st == "taut" && t.Kind == "heart")                                            // a heart strand: warm, glowing, breathing (cut it to open her)
+                    {
+                        float br = 0.65f + 0.35f * Mathf.Sin(now * 4f + ax);
+                        Seg(ax, ay, bx, by, 0.26f, new Color(1f, 0.55f, 0.7f, 0.16f * br)); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f, 0.1f, new Color(1f, 0.8f, 0.7f, br), 10); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f + Mathf.PI, 0.07f, new Color(1f, 0.5f, 0.75f, br), 10);
                     }
                     else if (st == "taut")                                                                 // landed: a rope of two strands twisted round each other, lying in a loose S (not a ruled line), humming
                     {

@@ -73,17 +73,20 @@ namespace GameCore
             return _vat;
         }
 
-        static Sprite[] _weaver;
-        /// <summary>The Mind Weaver (ArtSource/make_weaver_sheet.py: Yan's six cast frames, 6 cells of 240x320 in a row, double resolution, the tail end on the tile); WeaverBoss.ArtFrame picks the cell.</summary>
+        static readonly Sprite[][] _weaver = new Sprite[3][];
+        /// <summary>The Mind Weaver (ArtSource/make_weaver_sheet.py: Yan's six cast frames, 6 cells of 240x320 in a row, double resolution, the tail end on the tile); WeaverBoss.ArtFrame picks the cell,
+        /// her phase the wear (0 clean, 1 after the 70 % crack, 2 after the 40 % crack: boss_weaver_d1 / _d2, darker and drained).</summary>
         static Sprite WeaverFrame()
         {
-            if (_weaver == null)
+            int ph = Mathf.Clamp(WeaverBoss.Current?.Phase ?? 0, 0, 2);
+            if (_weaver[ph] == null)
             {
-                var tex = Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver");
-                if (tex == null) _weaver = new Sprite[0];
-                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 2 * Cell, 0, SpriteMeshType.FullRect); }
+                var tex = Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver" + (ph == 0 ? "" : "_d" + ph)) ?? Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver");
+                if (tex == null) _weaver[ph] = new Sprite[0];
+                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver[ph] = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[ph][i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 2 * Cell, 0, SpriteMeshType.FullRect); }
             }
-            return _weaver.Length > 0 ? _weaver[Mathf.Clamp(WeaverBoss.ArtFrame, 0, _weaver.Length - 1)] : null;
+            var set = _weaver[ph];
+            return set.Length > 0 ? set[Mathf.Clamp(WeaverBoss.ArtFrame, 0, set.Length - 1)] : null;
         }
 
         public static Sprite For(ICombatant unit)

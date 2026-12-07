@@ -93,7 +93,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 4 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 5 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -109,6 +109,7 @@ namespace GameCore
             }
             WriteBosses(w, send);
             WriteBrain(w);
+            WriteWeaver(w);
             WriteExecs(w, execs);
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
@@ -189,6 +190,42 @@ namespace GameCore
             BrainBoss.Orbs.Clear(); foreach (var o in b.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = o.x, Y = o.y, Dx = o.dx, Dy = o.dy, Kind = o.kind == 1 ? "bolt" : o.kind == 2 ? "void" : o.kind == 3 ? "shard" : "ring", Look = o.kind == 3 ? "crate" : null, Age = o.age });
             BrainBoss.Throws.Clear(); foreach (var t in b.Throws) BrainBoss.Throws.Add(new BrainBoss.Thrown { Look = t.look, X = t.x, Y = t.y, Flying = t.flying, Born = now - t.age });
         }
+        // ------------------------------------------------------------------ 2026-12-07: the Mind Weaver (boss audit: she was left out of the snapshot, so a joined friend saw an empty hall)
+        // Her threads and her pose: per thread a kind, both ends (1/16 tile), its age, and when it goes taut / slack (1/100 s). The client's copy of the fight is dormant, like the brain's: it only draws.
+        static readonly string[] WeaverKinds = { "lash", "fan", "sweep", "cradle", "loom", "snare", "pull", "cord", "ghost", "residue", "web", "heart" };
+        public static void WriteWeaver(BinaryWriter w)
+        {
+            var f = WeaverBoss.Current; w.Flush(); bool has = f != null && !f.Gone; w.Write(has); if (!has) return;
+            float now = Time.time;
+            w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0))); w.Write((byte)f.Phase); w.Write((byte)WeaverBoss.ArtFrame); w.Write((sbyte)(f.Side < 0f ? -1 : 1)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((f.OpenUntil - now) * 100f), 0, 65535)); w.Write(f.Unit.Hp);
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110;                                              // (the executions block follows: keep it room)
+            var ts = WeaverBoss.Threads.Where(t => t.Kind != "ghost" || t.StateAt(now) == "telegraph").Take(System.Math.Max(0, System.Math.Min(40, room / 15))).ToList(); w.Write((byte)ts.Count);
+            foreach (var t in ts)
+            {
+                w.Write((byte)System.Math.Max(0, System.Array.IndexOf(WeaverKinds, t.Kind)));
+                w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Ax * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Ay * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Bx * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.By * 16f), -32000, 32000));
+                w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - t.Born) * 100f), 0, 65535)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((t.TautAt - now) * 100f), -32000, 32000)); w.Write((ushort)(t.SlackAt > now + 600f ? 65535 : Mathf.Clamp(Mathf.RoundToInt((t.SlackAt - now) * 100f), 0, 65534)));
+            }
+        }
+        public class WeaverIn { public bool Has, Started, Drained; public int Phase, Art, Side, Hp; public float Open; public List<(int kind, float ax, float ay, float bx, float by, float age, float taut, float slack)> Threads = new List<(int, float, float, float, float, float, float, float)>(); }
+        public static WeaverIn ReadWeaver(BinaryReader r)
+        {
+            var o = new WeaverIn { Has = r.ReadBoolean() }; if (!o.Has) return o;
+            int fl = r.ReadByte(); o.Started = (fl & 1) != 0; o.Drained = (fl & 2) != 0; o.Phase = r.ReadByte(); o.Art = r.ReadByte(); o.Side = r.ReadSByte(); o.Open = r.ReadUInt16() / 100f; o.Hp = r.ReadInt32();
+            int n = r.ReadByte(); for (int i = 0; i < n; i++) { int k = r.ReadByte(); float ax = r.ReadInt16() / 16f, ay = r.ReadInt16() / 16f, bx = r.ReadInt16() / 16f, by = r.ReadInt16() / 16f; float age = r.ReadUInt16() / 100f, taut = r.ReadInt16() / 100f; int sl = r.ReadUInt16(); o.Threads.Add((k, ax, ay, bx, by, age, taut, sl == 65535 ? float.MaxValue : sl / 100f)); }
+            return o;
+        }
+        /// <summary>On a client: the dormant Weaver (made here when the host has one) takes the host's pose and threads; WeaverBoss.Tick does nothing on a client, the view draws what is here.</summary>
+        public static void ApplyWeaver(WeaverIn o)
+        {
+            var f = WeaverBoss.Current;
+            if (o == null || !o.Has) { if (f != null && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); WeaverBoss.Threads.Clear(); } return; }
+            if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); }
+            float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; f.Phase = o.Phase; f.Side = o.Side; f.OpenUntil = now + o.Open; f.Unit.Hp = o.Hp; f.Unit.IsAggroed = o.Started; WeaverBoss.NetArt = o.Art;
+            WeaverBoss.Threads.Clear();
+            foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
+                GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });
+        }
         static IEnumerable<Mutant> Enemies()
         {
             Tables(); var ps = Player.All.Where(p => p.IsAlive()).ToList(); if (ps.Count == 0) ps = Player.All.ToList();
@@ -199,7 +236,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -220,6 +257,7 @@ namespace GameCore
             }
             o.Bosses = ReadBosses(r);
             o.Brain = ReadBrain(r);
+            o.Weaver = ReadWeaver(r);
             o.Execs = ReadExecs(r);
             return o;
         }
@@ -256,6 +294,7 @@ namespace GameCore
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
+            ApplyWeaver(o.Weaver);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

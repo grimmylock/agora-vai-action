@@ -1395,3 +1395,61 @@ A trader. Then you'll want to know the village pays in work, not in coin, when w
 One of the picking crowd. Fine. Don't pick the Raiders' pockets before they're done being dangerous.	Um da turma da catação. Tudo bem. Não revire os bolsos dos Saqueadores antes de eles terminarem de ser perigosos.
 You've got a trader's eyes. Look at my jacket all you like. It isn't for sale.	Você tem olhos de comerciante. Olhe minha jaqueta o quanto quiser. Não está à venda.
 Don't give me that stare, civilian. I know the rank in your shoulders. It won't help you here.	Não me encare assim, civil. Conheço a patente nos seus ombros. Não vai ajudar aqui.
+# ---- boss audit 2026-12-07: lines the boss files wrote with no pt-BR ----
+The last of the liquid runs out. {} slumps in the empty vat, still.	O último líquido escorre. {1} cai, imóvel, na cuba vazia.
+Its eyes snap open. A wave of force rolls out across the room.	Seus olhos se abrem de repente. Uma onda de força se espalha pela sala.
+The giant eye turns and a pale cone of sight starts to sweep the room. Do not be where it was.	O olho gigante se vira e um cone pálido de visão começa a varrer a sala. Não esteja onde ele estava.
+A beam lances out of the vat and starts to sweep the room.	Um raio dispara da cuba e começa a varrer a sala.
+A ring of orbs forms around you. There is a gap in it.	Um anel de orbes se forma ao seu redor. Há uma brecha nele.
+Orbs gather and circle the vat.	Orbes se juntam e circulam a cuba.
+Something near you is torn loose and hangs in the air, shaking.	Algo perto de você é arrancado e fica pairando no ar, tremendo.
+Its eyes open again. It lifts off the floor of the vat.	Seus olhos se abrem de novo. Ele se ergue do fundo da cuba.
+Something huge slides out from behind it - an eye, on a cord of flesh. It looks straight at you.	Algo enorme desliza por trás dele - um olho, preso a um cordão de carne. Ele olha direto para você.
+The void opens in the vat and swallows it whole. It isn't dead. It's somewhere else, thinking.	O vazio se abre na cuba e o engole inteiro. Ele não está morto. Está em outro lugar, pensando.
+Every thread in the hall goes slack at once. The {} hangs from her own strands.	Todos os fios do salão afrouxam de uma vez. A {1} fica pendurada nos próprios fios.
+Something in the hall draws a breath, and every coil hums.	Algo no salão respira fundo, e todas as bobinas zumbem.
+Her strands snap. She falls.	Seus fios se rompem. Ela cai.
+Threads tie themselves into a net. There are gaps in it.	Os fios se amarram numa rede. Há brechas nela.
+The floor strings itself with lines. They are plucked one by one.	O chão se enche de linhas. Elas são dedilhadas uma a uma.
+A loop of thread falls round you and starts to tighten. Cut it or dive out.	Um laço de fio cai ao seu redor e começa a apertar. Corte-o ou role para fora.
+A single thin cord is drawn back, humming. It has a hook.	Um único cordão fino é puxado para trás, zumbindo. Tem um gancho.
+The hook sinks in. The cord starts to reel you in. Cut it.	O gancho se crava. O cordão começa a puxar você. Corte-o.
+The cord parts. She reels, open.	O cordão se rompe. Ela cambaleia, exposta.
+The thread parts.	O fio se rompe.
+The grating hums. Every plate on the deck's rim is live now.	A grade zumbe. Todas as placas da borda do convés estão energizadas agora.
+The eel's skin crawls with a blue shield. Stand by a power pole, and parry its head slam into it.	A pele da enguia se cobre de um escudo azul. Fique perto de um poste de energia e apare a cabeçada dela contra ele.
+The eel goes slack. The grating goes quiet.	A enguia afrouxa. A grade silencia.
+The eel drags you toward the water.	A enguia arrasta você em direção à água.
+The tail throws you back on the deck.	A cauda joga você de volta no convés.
+The shield grounds out through the pole. The eel convulses.	O escudo se descarrega pelo poste. A enguia se contorce.
+The pole tears loose. Cables spit sparks across the deck.	O poste se solta. Cabos cospem faíscas pelo convés.
+The valve's wheel sits on the deck, under the live grating, and something huge is circling the pit. Nobody is turning it until the eel is put down.	A roda da válvula está no convés, sob a grade energizada, e algo enorme circula o poço. Ninguém vai girá-la até a enguia ser abatida.
+A body lies where the eel did, a lab coat soaked dark. Something heavy is in its pocket.	Um corpo jaz onde a enguia estava, o jaleco encharcado de escuro. Há algo pesado no bolso.
+MASH PARRY	APERTE APARAR
+MASH  PARRY	APERTE  APARAR
+You caught the chain! MASH the parry key to haul him in!	Você pegou a corrente! APERTE a tecla de aparar para puxá-lo!
+You haul him in - he's stunned!	Você o puxa - ele está atordoado!
+The chain wins.	A corrente vence.
+He stops. The scythe comes down point-first onto the stones.	Ele para. A foice desce, ponta primeiro, sobre as pedras.
+The red scythe comes down: MASH the parry key to turn it aside!	A foice vermelha desce: APERTE a tecla de aparar para desviá-la!
+You turn it aside! He reels.	Você a desvia! Ele cambaleia.
+The red scythe lands.	A foice vermelha acerta.
+The Verger hurls the scythe!	O Sacristão arremessa a foice!
+Among the dead consoles something hangs in the air: the brain from Lab Alpha's vat, grown, its violet eyes open. On a cord of nerve beside it floats the giant eye, and it turns to look at you. It remembers you.	Entre os consoles mortos, algo paira no ar: o cérebro da cuba do Laboratório Alfa, crescido, os olhos violeta abertos. Num cordão de nervo ao lado flutua o olho gigante, que se vira para olhar você. Ele se lembra de você.
+The eye bursts on its cord. The cord goes slack, and the brain shrieks without a sound.	O olho estoura no cordão. O cordão afrouxa, e o cérebro grita sem emitir som.
+The air folds toward the brain and takes you with it.	O ar se dobra em direção ao cérebro e leva você junto.
+Its eyes go dark one by one. The cord falls, the eye with it, and the brain drops onto the floor of the Signal Room and lies still.	Seus olhos se apagam um a um. O cordão cai, o olho junto, e o cérebro desaba no chão da Sala de Sinal e fica imóvel.
+The violet shell round the Preacher gutters out.	A casca violeta em volta do Pregador se apaga.
+A violet shell closes round the Preacher. Nothing gets through it, and more of them are coming out of the woods.	Uma casca violeta se fecha em volta do Pregador. Nada a atravessa, e mais deles saem do mato.
+A wave of violet light rolls out from him. Your vision swims.	Uma onda de luz violeta se espalha dele. Sua visão gira.
+The wave hits you for {}.	A onda atinge você com {1}.
+Spool pushes himself up, takes the wire-wrapped bat by the barrel, and puts it in your hands. \"Proof,\" he says.	Spool se levanta, pega o taco enrolado em arame pelo cano e o põe nas suas mãos. \"Prova\", diz ele.
+The IV bag bursts. Black fluid sprays over the tiles, and it bleeds.	A bolsa de soro estoura. Fluido preto esguicha pelos azulejos, e ele sangra.
+He draws breath. You have a moment.	Ele toma fôlego. Você tem um momento.
+He steps back and resets. A moment to breathe.	Ele recua e se recompõe. Um momento para respirar.
+He drives his shoulder into you and you are thrown back.	Ele investe com o ombro e você é jogado para trás.
+The howl hits you like a wall: your ears give out and you go down.	O uivo bate em você como uma parede: seus ouvidos falham e você cai.
+The howl goes over you.	O uivo passa por cima de você.
+EXECUTE	EXECUTAR
+The plaster was hollow. It caves in - behind it, a long dark corridor that isn't on any plan.	O reboco era oco. Ele desaba - atrás dele, um longo corredor escuro que não está em nenhuma planta.
+You work the hatchet loose from the black armour. It comes free with a wet sound.	Você solta o machado da armadura negra. Ele sai com um som úmido.

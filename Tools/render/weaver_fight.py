@@ -60,6 +60,10 @@ for f in d:
             L = math.hypot(bx - ax, by - ay) or 1; dd = 0.3
             while dd < L:
                 x, y = S(ax + (bx - ax) / L * dd, ay + (by - ay) / L * dd); ImageDraw.Draw(ov).ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(205, 180, 255, 70)); dd += 0.9
+        elif st == 'ta' and kind == 'web':
+            strand(ov, A, B, 0.12, 2.8, ax * 0.7 + ay, 3, (158, 128, 210, 230)); strand(ov, A, B, 0.08, 1.9, ay * 0.9 - ax, 1, (225, 205, 255, 140))
+        elif st == 'ta' and kind == 'heart':
+            br = 0.65 + 0.35 * math.sin(tm * 4 + ax); line(ov, A, B, 7, (255, 140, 180, int(40 * br))); strand(ov, A, B, 0.1, 2.2, tm * 2, 3, (255, 205, 180, int(255 * br))); strand(ov, A, B, 0.1, 2.2, tm * 2 + math.pi, 2, (255, 128, 190, int(255 * br)))
         elif st == 'ta':                                    # landed: a twisted two-strand rope in a loose S
             line(ov, A, B, 4, (190, 115, 255, 30)); strand(ov, A, B, 0.15, 2.4, 0.6, 4, (255, 220, 242, 255)); strand(ov, A, B, 0.15, 2.4, 0.6 + 0.35 * math.sin(tm * 10), 3, (210, 158, 255, 255))
         else:

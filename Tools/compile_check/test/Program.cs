@@ -2829,7 +2829,35 @@ static class Program {
     WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
     b.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(b); Check(f.Phase == 2, "Weaver: under 40% phase 3");
+    { // the phase 3 web (2026-12-07): strands wall to wall, touch slows and hurts, melee cuts, the heart strands open her, strands creep back
+      var web = WeaverBoss.Threads.Where(th => th.Kind == "web").ToList(); var hearts = WeaverBoss.Threads.Where(th => th.Kind == "heart").ToList();
+      Check(web.Count >= 12 && web.Count <= 20 && hearts.Count == 3, $"Weaver: the 40% crack strings the web ({web.Count} strands + {hearts.Count} heart strands)");
+      Check(web.All(w => w.Cuttable != null && w.Damage == WeaverBoss.WebDamage && w.StateAt(UnityEngine.Time.time) == "taut"), "Weaver: web strands are taut, cuttable and hurt for 80");
+      // a pocket exists: find a spot in the hall further than 1.2 tiles from every strand
+      bool pocket = false; for (float gx = 26f; gx < 47f && !pocket; gx += 0.5f) for (float gy = 16f; gy < 32f && !pocket; gy += 0.5f) if (web.All(w => WeaverBoss.SegDist(gx, gy, w.Ax, w.Ay, w.Bx, w.By) > 1.2f)) pocket = true;
+      Check(pocket, "Weaver: the web leaves safe pockets");
+      var w0 = web[0]; float mx = (w0.Ax + w0.Bx) / 2f, my = (w0.Ay + w0.By) / 2f; p.X = (int)mx; p.Y = (int)my; Rt.SetOffset(p, mx - (int)mx - 0.5f, my - (int)my - 0.5f); int hpw = p.Hp; Rt.Of(p).SlowUntil = 0f;
+      Tick(3); Check(p.Hp < hpw && Rt.Of(p).SlowUntil > UnityEngine.Time.time, $"Weaver: touching a web strand hurts and slows ({hpw} -> {p.Hp})");
+      var (cx3, cy3) = Ballistics.Pos(p); for (int i = 0; i < WeaverBoss.WebHp; i++) WeaverBoss.CutByMelee(p, cx3, cy3, 1f, 0f, 0.6f, 360f); Tick(2);
+      Check(!WeaverBoss.Threads.Contains(w0) || w0.Cuttable == null, "Weaver: four melee hits cut a strand");
+      int webBefore = WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null); var h0 = hearts[0]; float dmg0 = WeaverBoss.DamageMult(b); for (int i = 0; i < WeaverBoss.HeartHp; i++) WeaverBoss.CutByMelee(p, h0.Bx, h0.By, 1f, 0f, 0.5f, 360f); Tick(2);
+      Check(f.OpenUntil > UnityEngine.Time.time + 2.5f && WeaverBoss.DamageMult(b) == 2f && dmg0 == 1f, "Weaver: cutting a heart strand opens her for 3 s of double damage");
+      float opened = f.OpenUntil; var h1 = WeaverBoss.Threads.FirstOrDefault(th => th.Kind == "heart" && th.Cuttable != null); if (h1 != null) { for (int i = 0; i < WeaverBoss.HeartHp; i++) WeaverBoss.CutByMelee(p, h1.Bx, h1.By, 1f, 0f, 0.5f, 360f); Tick(2); }
+      Check(f.OpenUntil == opened, "Weaver: a second heart strand inside the 25 s cooldown opens nothing");
+      UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore, "Weaver: after 20 s the cut strands creep back (hearts first)");
+    }
     b.Hp = 1; Boss.OnDamaged(b); Check(f.Drained && b.Hp >= 1 && !f.Gone, "Weaver: at 0 she holds at 1 and hangs");
+    { // co-op (2026-12-07): the snapshot carries her pose and threads; a client's dormant copy draws them
+      WeaverBoss.Reset(); var fN = WeaverBoss.Spawn(36, 23); Rt.SetOffset(fN.Unit, 0f, 0f); fN.Started = true; fN.Unit.IsAggroed = true; fN.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fN.Unit);   // a fresh fight at 40 %: the web is strung
+      WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "lash", Ax = 34f, Ay = 22f, Bx = 28f, By = 25f, Born = UnityEngine.Time.time, TautAt = UnityEngine.Time.time + 0.5f, SlackAt = UnityEngine.Time.time + 0.85f, GoneAt = UnityEngine.Time.time + 1.6f });
+      var f2 = WeaverBoss.Current; var live = WeaverBoss.Threads.Where(th => th.Kind != "ghost").ToList(); int nLive = live.Count; string kinds = string.Join(",", live.Select(th => th.Kind)); int ph = f2.Phase;
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteWeaver(bw); bw.Flush(); var bytes = ms.ToArray();
+      Check(bytes.Length < 700, $"Weaver net: pose + {nLive} threads fit the snapshot ({bytes.Length} bytes)");
+      var inn = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes))); WeaverBoss.Reset(); NetWorld.ApplyWeaver(inn); var fc = WeaverBoss.Current;
+      Check(fc != null && fc.Phase == ph && WeaverBoss.Threads.Count == inn.Threads.Count && inn.Threads.Count >= 1 && string.Join(",", WeaverBoss.Threads.Select(th => th.Kind)) == string.Join(",", kinds.Split(',').Take(inn.Threads.Count)), "Weaver net: a client's copy has the same phase and threads");
+      Check(WeaverBoss.Threads.Where(th => th.Kind == "web").All(th => th.StateAt(UnityEngine.Time.time) == "taut"), "Weaver net: web strands arrive taut");
+      WeaverBoss.Reset(); var f3 = WeaverBoss.Spawn(36, 23); Rt.SetOffset(f3.Unit, 0f, 0f); f = f3; b = f3.Unit; f.Phase = 2; f.Started = true; f.Unit.IsAggroed = true; f.Drained = false; b.Hp = 1; Boss.OnDamaged(b);   // back to a live fight for the end check below
+    }
     UnityEngine.Time.time += 3.2f; Tick(2); Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then her strands snap, the flag is set, she is gone");
     WeaverBoss.Reset(); Rt.Reset();
   }

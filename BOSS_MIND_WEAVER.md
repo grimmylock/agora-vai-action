@@ -1,6 +1,6 @@
 # The Mind Weaver (Tier 5 boss) - design for Yan's approval
 
-DRAFT v2, 2026-12-06 (Yan's answers folded in, see section 12). **BUILD STATUS (WORK_LOG 9lo): first slice done in `WeaverBoss.cs`: thread core, phase 1 moves, loom, snare, melee cutting, Testing Ground entry. Not yet: puppets, pull, residue, phase 3 web, net mirror, art, sounds.** **Design only: no code written, no art credits spent.** Yan agreed the sketch in chat ("sounds good"); this
+DRAFT v2, 2026-12-06 (Yan's answers folded in, see section 12). **BUILD STATUS 2026-12-07 (WORK_LOG 9lo-9lw): puppets, pull, residue, the phase 3 web with heart strands (simplified: her attacks do not yet use the web), sounds, damage wear, co-op snapshot are now built; still open: her end/drop, the real story entry, HP tuning, unique poses. Older status (9lo): first slice done in `WeaverBoss.cs`: thread core, phase 1 moves, loom, snare, melee cutting, Testing Ground entry. Not yet: puppets, pull, residue, phase 3 web, net mirror, art, sounds.** **Design only: no code written, no art credits spent.** Yan agreed the sketch in chat ("sounds good"); this
 turns it into numbers and a build plan. Every number is a first guess in the same units as `BrainBoss.cs` (tiles, seconds, damage per
 `Hurt`) and is meant to be tuned in Unity. Roster entry: `BOSS_ROSTER.md` #6 (Lattice Foundry, Synthesis Level, the Coil Hall).
 Puppets as adds: Yan's pick ("Husks on threads; cutting a thread frees/stuns the Husk"). The small Mind Weaver stays out of every pool.

@@ -18,6 +18,7 @@ namespace GameCore
         public const int HomeX = 36, HomeY = 23, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
         public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
         public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, StunFor = 3f, StunBoth = 8f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, CordDamage = 60, SpindleDamage = 220;
+        public const float HeartWindow = 3f, HeartCooldown = 25f, WebStep = 5.5f, ReStringEvery = 20f; public const int WebDamage = 80, WebHp = 4, HeartHp = 6;
         public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
         public const float Hall0X = 25f, Hall1X = 47f, Hall0Y = 15f, Hall1Y = 32f;     // the Coil Hall's floor (lattice_foundry_lower: p.room(24,14,25,20))
 
@@ -35,7 +36,7 @@ namespace GameCore
         public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
         public class Fight
         {
-            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float Side = 1f; public int Phase; public float Next, StageAt, CrackAt = -1f;
+            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float Side = 1f, NextWeb = -1f, HeartCool = -1f; public readonly List<(float ax, float ay, float bx, float by, bool heart)> WebDefs = new List<(float, float, float, float, bool)>(); public readonly List<Thread> WebThreads = new List<Thread>(); public int Phase; public float Next, StageAt, CrackAt = -1f;
             public float OpenUntil = -1f, NextPuppets = -1f, ActAt = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
@@ -56,12 +57,14 @@ namespace GameCore
         // ---------------- her art: Yan's six cast frames (UnitSprites.WeaverFrame) ----------------
         /// <summary>The cell of the sheet to draw: 0..5 = cast frames 1..6. Idle: frame 6 (arms open), breathing into frame 1 now and then; a wind-up eases 1 -> 2 -> 3 over the wind-up;
         /// the release is the lash (4, then 5) and comes back through 6; a crack flinches on frame 2 (the head tilt); hanging at 0 HP: frame 1 (arms up, limp on her own threads).</summary>
+        public static int NetArt = -1;                                              // on a client: the host's art frame (the dormant fight there does not tick)
         public static int ArtFrame
         {
             get
             {
-                var f = Current; if (f == null) return 5; float now = Time.time;
+                var f = Current; if (f == null) return 5; if (Net.Client && NetArt >= 0) return NetArt; float now = Time.time;
                 if (f.Drained) return 0;
+                if (now < f.OpenUntil && f.Phase >= 2) return 1;                                  // a heart strand was cut: she sags, open
                 if (f.CrackAt >= 0f && now - f.CrackAt < 0.6f) return 1;
                 if (f.Moves.Count > 0 && now < f.Moves.Max(m => m.WindUntil)) { var m = f.Moves[0]; float len = 0.8f, u = Mathf.Clamp01(1f - (m.WindUntil - now) / len); return u < 0.34f ? 0 : u < 0.67f ? 1 : 2; }
                 float since = now - f.ActAt;
@@ -99,8 +102,9 @@ namespace GameCore
             int ph = PhaseOf(u.Hp);
             if (ph <= f.Phase) return;
             f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); DropPuppets(false);
+            if (ph >= 2) BuildWeb(f, Time.time);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
-            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y);
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y); Sfx.Play("weaver_crack", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
             GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
         }
 
@@ -123,7 +127,7 @@ namespace GameCore
 
         public static void Tick(float dt)
         {
-            var f = Current;
+            var f = Current; if (Net.Client) return;                                       // a joined friend only draws what the host sent (NetWorld.ApplyWeaver)
             if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { Threads.Clear(); return; }
             float now = Time.time;
             var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
@@ -135,10 +139,12 @@ namespace GameCore
             for (int i = 0; i < Threads.Count; i++)
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
+                if (t.Cuttable != null && t.Cuttable.Cut && t.Kind == "heart" && now >= f.HeartCool) { f.OpenUntil = now + HeartWindow; f.HeartCool = now + HeartCooldown; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y); GameLog.Event("A strand to her hands parts. She sags, open."); }
                 if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = t.Kind == "residue" ? now : now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
                 if (t.Residue && t.Kind != "residue" && now >= t.SlackAt && now < t.GoneAt) Leave(t, now);
                 if (now >= t.GoneAt) Threads.RemoveAt(i--);
             }
+            if (f.Phase >= 2 && f.NextWeb >= 0f && now >= f.NextWeb && !f.Drained) Rewire(f, now);
             TickPuppets(f, now); TickHooks(f, players, now);
             Snaps(now); HitPlayers(players, now);
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
@@ -147,7 +153,7 @@ namespace GameCore
             foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
             f.Moves.RemoveAll(m => m.Finished);
             if (now < f.Next) return;
-            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord")) return;   // a volley runs out before the next
+            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart")) return;   // a volley runs out before the next
             for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
             {
                 var k = Pick(f); if (k == null) break;
@@ -156,6 +162,7 @@ namespace GameCore
             }
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
             if (target != null) f.Side = Ballistics.Pos(target).x >= Ballistics.Pos(f.Unit).x ? 1f : -1f;
+            Sfx.Play("weaver_hum", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 0.8f, 0.05f);
             var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - 3.4f));   // pixelfx: light gathers at her hand
         }
 
@@ -180,7 +187,7 @@ namespace GameCore
         {
             if (mv.Count == 0 && target != null) f.Side = Ballistics.Pos(target).x >= Ballistics.Pos(f.Unit).x ? 1f : -1f;
             var (hx, hy) = Hand(f);
-            if (mv.Count == 0) CombatFx.Push("release", f.Unit, target, null).Now = true;
+            if (mv.Count == 0) { CombatFx.Push("release", f.Unit, target, null).Now = true; Sfx.Play("weaver_throw", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.06f); }
             if (mv.Count == 0) f.ActAt = now;
             switch (mv.Kind)
             {
@@ -394,6 +401,49 @@ namespace GameCore
         }
 
         /// <summary>The frame a thread goes taut it cracks a violet spark where it ends (a lash or sweep where it meets the wall, a loom row at both ends, a net at its anchors, the pull cord at its hook).</summary>
+        static float _tautSoundAt = -9f;
+
+        /// <summary>Phase 3: the whole hall is strung with a web (design section 6): 14 diagonal strands wall to wall forming ~4 tile pockets, taut but not killing (80 and a slow on touch, melee cuts a strand in 4 hits) and
+        /// three glowing "heart" strands from her hands that open her for 3 s of double damage when cut (25 s apart). Every 20 s up to three cut strands are re-strung. Simplified against the design: her attacks do not yet use the web.</summary>
+        static void BuildWeb(Fight f, float now)
+        {
+            f.WebDefs.Clear(); f.WebThreads.Clear();
+            float x0 = Hall0X + 0.6f, x1 = Hall1X - 0.6f, y0 = Hall0Y + 0.6f, y1 = Hall1Y - 0.6f;
+            for (int sign = -1; sign <= 1; sign += 2)                                                       // one family of lines x - y = c, the other x + y = c
+            {
+                float lo = sign < 0 ? x0 - y1 : x0 + y0, hi = sign < 0 ? x1 - y0 : x1 + y1;
+                for (float c = lo + WebStep * 0.5f; c < hi; c += WebStep)
+                {
+                    var pts = new List<(float x, float y)>();
+                    for (int e = 0; e < 4; e++)                                                             // where the line meets each edge of the hall
+                    {
+                        float x = e == 0 ? x0 : e == 1 ? x1 : float.NaN, y = e == 2 ? y0 : e == 3 ? y1 : float.NaN;
+                        if (e < 2) y = sign < 0 ? x - c : c - x; else x = sign < 0 ? c + y : c - y;
+                        if (x >= x0 - 0.01f && x <= x1 + 0.01f && y >= y0 - 0.01f && y <= y1 + 0.01f) pts.Add((x, y));
+                    }
+                    pts = pts.Distinct().ToList(); if (pts.Count >= 2) f.WebDefs.Add((pts[0].x, pts[0].y, pts[1].x, pts[1].y, false));
+                }
+            }
+            var (hx, hy) = Ballistics.Pos(f.Unit);                                                          // the three heart strands: from her two hands and her crown to the wall
+            f.WebDefs.Add((hx - 2.6f, hy - 0.4f, x0, y0 + 1f, true)); f.WebDefs.Add((hx + 2.6f, hy - 0.4f, x1, y0 + 1f, true)); f.WebDefs.Add((hx, hy - 0.4f, hx, y1, true));
+            foreach (var d in f.WebDefs) f.WebThreads.Add(SpinWeb(d, now));
+            f.NextWeb = now + ReStringEvery; f.HeartCool = -1f;
+            GameLog.Event("She pulls the whole hall tight. A web hangs in the air, floor to ceiling. Cut a way through, and cut the three bright strands that run to her hands.");
+        }
+        static Thread SpinWeb((float ax, float ay, float bx, float by, bool heart) d, float now)
+        {
+            var t = new Thread { Kind = d.heart ? "heart" : "web", Ax = d.ax, Ay = d.ay, Bx = d.bx, By = d.by, Born = now, TautAt = now, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Width = 0.14f, Damage = d.heart ? 0 : WebDamage, Snapped = true,
+                Cuttable = new Group { Hp = d.heart ? HeartHp : WebHp } };
+            Threads.Add(t); return t;
+        }
+        /// <summary>Every 20 s up to three cut strands (hearts first) are strung again, so the lanes you carved close.</summary>
+        static void Rewire(Fight f, float now)
+        {
+            f.NextWeb = now + ReStringEvery; int left = 3;
+            var missing = Enumerable.Range(0, f.WebDefs.Count).Where(i => f.WebThreads[i] == null || f.WebThreads[i].Cuttable == null || !Threads.Contains(f.WebThreads[i]) || f.WebThreads[i].StateAt(now) == "slack").OrderByDescending(i => f.WebDefs[i].heart).ToList();
+            foreach (int i in missing) { if (left-- <= 0) break; f.WebThreads[i] = SpinWeb(f.WebDefs[i], now); }
+            if (missing.Count > 0) GameLog.Event("Strands creep back across the hall.");
+        }
         static void Snaps(float now)
         {
             int sparks = 0;
@@ -402,6 +452,7 @@ namespace GameCore
                 if (t.Snapped || t.Kind == "residue" || t.Kind == "ghost" || t.StateAt(now) != "taut") continue;
                 t.Snapped = true; if (t.Kind == "cord" || sparks >= 8) continue; sparks++;
                 CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By));
+                if (now - _tautSoundAt > 0.15f) { _tautSoundAt = now; Sfx.Play("weaver_taut", TacticalGridView.GridToWorld(Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By)), 0.9f, 0.08f); }   // one twang per volley, not per thread
                 if (t.Kind == "loom" || t.Kind == "cradle") CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay));
             }
         }
@@ -411,6 +462,18 @@ namespace GameCore
             foreach (var t in Threads)
             {
                 if (t.Kind == "residue") { Stick(t, players, now); continue; }
+                if (t.Kind == "web" && t.Cuttable != null)                                                  // the web: touching a strand slows you, and hurts (not while diving)
+                {
+                    foreach (var p in players)
+                    {
+                        if (Rt.Untouchable(p)) continue;
+                        var (wx, wy) = Ballistics.Pos(p); if (SegDist(wx, wy, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
+                        Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + 1.0f);
+                        if (t.HitAt.TryGetValue(p, out var wat) && now - wat < TautGap * 1.5f) continue;
+                        t.HitAt[p] = now; BrainBoss.Hurt(p, t.Damage, "You are caught in the web"); CombatFx.PxAt("weaver_hit", p.X, p.Y);
+                    }
+                    continue;
+                }
                 if (t.Damage <= 0 || t.StateAt(now) != "taut") continue;
                 foreach (var p in players)
                 {
@@ -428,7 +491,7 @@ namespace GameCore
         /// <summary>Called by Melee.Swing for a player's swing: a cuttable thread with a point inside the swing's reach and arc loses one hit. Returns true if anything was hit.</summary>
         public static bool CutByMelee(ICombatant by, float px, float py, float dx, float dy, float reach, float arcDeg)
         {
-            if (Current == null || Current.Gone || !(by is Player)) return false;
+            if (Current == null || Current.Gone || !(by is Player) || Net.Client) return false;     // the host resolves every cut
             bool any = false; float now = Time.time; var done = new HashSet<Group>();
             foreach (var t in Threads)
             {
@@ -442,7 +505,7 @@ namespace GameCore
                 }
                 if (!hit) continue;
                 done.Add(t.Cuttable); any = true;
-                if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); CombatFx.PxAt("weaver_cut", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
+                if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); Sfx.Play("weaver_snap", TacticalGridView.GridToWorld(Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)), 1f, 0.05f); CombatFx.PxAt("weaver_cut", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
                 else CombatFx.PxAt("weaver_hit", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
             }
             return any;

@@ -14,9 +14,17 @@ sheet = Image.new("RGBA", (240 * 6, 320), (0, 0, 0, 0))
 filled = register([fill_body(np.array(c))[0] for c in cells], 4)      # cell 5 is her idle: the others are moved to put the skull where it sits
 for i, c in enumerate(filled): sheet.paste(Image.fromarray(c), (i * 240, 0))
 sheet.save(OUT)
+# damage stages (2026-12-07, boss audit): after her cracks at 70 % and 40 % she looks worn - the same cells, darker and drained of colour (boss_weaver_d1 / _d2), picked by WeaverBoss's phase
+def worn(img, dark, drain):
+    a = np.array(img).astype(float); g = a[..., :3].mean(axis=2, keepdims=True)
+    a[..., :3] = (a[..., :3] * (1 - drain) + g * drain) * dark; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+for n, (dk, dr) in {1: (0.86, 0.25), 2: (0.7, 0.5)}.items(): worn(sheet, dk, dr).save(OUT.replace(".png", "_d%d.png" % n))
 meta = OUT + ".meta"
 if not os.path.exists(meta):
     m = open(os.path.join(HERE, "..", "Assets", "Resources", "Sprites", "Fx", "fx_hit_spark.png.meta")).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1); m = re.sub(r"maxTextureSize: \d+", "maxTextureSize: 16384", m)
     open(meta, "w").write(m)
+for n in (1, 2):
+    mm = OUT.replace(".png", "_d%d.png" % n) + ".meta"
+    if not os.path.exists(mm): open(mm, "w").write(re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, open(meta).read(), count=1))
 print("wrote", OUT, sheet.size)
