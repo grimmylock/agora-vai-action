@@ -193,7 +193,7 @@ static class Program {
     SingerChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
-    EelDeckChecks(); EelArenaChecks();
+    EelDeckChecks(); EelArenaChecks(); EelNetChecks();
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
@@ -4742,6 +4742,21 @@ static class Program {
     Hazards.Detached = false; Console.WriteLine($"  fairness pole bait: {pr.Cases} start tiles, worst margin {pr.WorstMargin:0.00} tiles ({pr.WorstWhere}), {pr.Fails.Count} without an escape"); Check(pr.Cases > 20 && pr.Fails.Count == 0 && pr.WorstMargin >= 0.5f, $"eel bait fairness: {pr.Cases} tiles, worst margin {pr.WorstMargin:0.00}, fails {pr.Fails.Count}"); }
   d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
   Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
+}
+static void EelNetChecks()
+{   // 2026-12-07: the deck eel's snapshot block: a host's mid-fight state, written, read and applied to a dormant deck, comes out the same; it stays small
+  UnityEngine.Time.time = 97000f; Net.Mode = Net.Role.Host; EelArena.Reset();
+  var h = new EelDeck(EelArena.MaxHp, 33); h.Start(0f); var P = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; P[0].Hp = 1e9f; h.Damage(10000000, 0); h.Pin(0, 0); for (int i = 0; i < 60; i++) { h.Tick(0.1f, P); P[0].Hp = 1e9f; }
+  bool got = false; for (int i = 0; i < 3000 && !got; i++) { h.Tick(0.05f, P); P[0].Hp = 1e9f; h.Events.Clear(); if (h.Cur != null && h.Cur.Kind == "head" && h.LastSlamKind != 0 && h.Hazards.Count > 0) got = true; }
+  EelArena.Deck = h; var ms = new System.IO.MemoryStream(); var w = new System.IO.BinaryWriter(ms); NetWorld.WriteEel(w); w.Flush(); int bytes = (int)ms.Length;
+  var o = NetWorld.ReadEel(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
+  var c = new EelDeck(EelArena.MaxHp, 1); EelArena.Deck = c; NetWorld.ApplyEel(o);
+  Check(got && bytes < 200, $"eel net: the block is small ({bytes} bytes)");
+  Check(c.Started && c.Phase == h.Phase && c.Poles.Count == h.Poles.Count && c.HomeSide == h.HomeSide && System.Math.Abs(c.Hp - h.Hp) <= EelArena.MaxHp / 6000 + 1, $"eel net: phase, poles, side and HP arrive (hp {c.Hp}/{h.Hp})");
+  Check((h.Cur == null) == (c.Cur == null) && (h.Cur == null || (c.Cur.Kind == h.Cur.Kind && System.Math.Abs(c.Cur.X - h.Cur.X) < 0.1f && System.Math.Abs(c.Cur.Hit - c.Now - (h.Cur.Hit - h.Now)) < 0.02f)), "eel net: the attack in progress arrives with its time left");
+  Check(c.LastSlamKind == h.LastSlamKind && System.Math.Abs((c.Now - c.LastSlamAt) - (h.Now - h.LastSlamAt)) < 0.02f && c.Hazards.Count == h.Hazards.Count && c.Air.Count == h.Air.Count, "eel net: the last slam, juveniles and cables arrive");
+  var d0 = h.HitPos(h.Now); var d1 = c.HitPos(c.Now); Check(System.Math.Abs(d0.x - d1.x) < 0.1f && d0.kind == d1.kind, "eel net: the mirror puts the eel where the host does");
+  EelArena.Reset(); Net.Mode = Net.Role.Off;
 }
 static void EelArenaChecks()
 {

@@ -58,3 +58,4 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Bitten: you are really carried to the grating's edge and held down 1.6 s, then thrown back on the deck (before only the numbers moved). The ring's short stun now knocks you down for 0.6 s.
 - [ ] Torn pole's cable burns out after 12 s; juveniles after 9 s. A downed player no longer takes ring damage.
 - [ ] The eel's body drawing: does the view's head sit where the hit target is (it rests beside the deck, the home position now follows the side of the last slam, eased faster)? Not synced to clients yet: a client sees the telegraphs but not the eel's body.
+- [ ] Co-op: a client sees the eel's body (slam, tail, serpentine run, pinned, juveniles, cables, death) on its own clock, not only the telegraphs.

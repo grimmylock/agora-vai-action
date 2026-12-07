@@ -111,6 +111,7 @@ namespace GameCore
             WriteBrain(w);
             WriteWeaver(w);
             WriteHazards(w);
+            WriteEel(w);
             WriteExecs(w, execs);
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
@@ -227,12 +228,58 @@ namespace GameCore
             foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
                 GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });
         }
+        // ------------------------------------------------------------------ 2026-12-07: the deck eel (EelDeck): state, the attack it is in, where its head / tail last slammed, the juveniles and cables, with every time as "seconds ago / from now"
+        // (1/100 s) so a client's mirror, on its own clock, plays the same view. At most ~170 bytes. The client's deck is dormant (never ticked); the telegraphs ride the hazard block.
+        static short Q16(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000); static ushort Cs(float t) => (ushort)Mathf.Clamp(Mathf.RoundToInt(t * 100f), 0, 65535);
+        public static void WriteEel(BinaryWriter w)
+        {
+            var d = EelArena.Deck; bool has = d != null && d.Started && !Net.Client; w.Write(has); if (!has) return; float now = d.Now;
+            w.Write((byte)((d.Dead ? 1 : 0) | (d.Held ? 2 : 0) | (d.Pinned ? 4 : 0) | (d.IsRunning ? 8 : 0))); w.Write((byte)d.Phase);
+            int mask = 0; for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (d.Poles.Contains(EelFightSpec.Poles[i])) mask |= 1 << i; w.Write((byte)mask);
+            w.Write((sbyte)d.PinnedPole); w.Write((sbyte)d.HomeSide); w.Write((byte)Mathf.Clamp(EelArena.LastPole, 0, 3)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(d.Hp * 65535f / EelArena.MaxHp), 0, 65535));
+            w.Write(Cs(now - d.LastSlamAt)); w.Write((byte)d.LastSlamKind); w.Write(Q16(d.LastSlamX)); w.Write(Q16(d.LastSlamY)); w.Write(Cs(now - d.DeadAt));
+            var c = d.Cur; w.Write((byte)(c == null ? 0 : c.Kind == "head" ? 1 : c.Kind == "tail" ? 2 : c.Kind == "serp" ? 3 : 4));
+            if (c != null) { w.Write(Q16(c.X)); w.Write(Q16(c.Y)); w.Write((byte)c.Side); w.Write(Q16(c.Centre)); w.Write(Q16(c.SerpPhase)); w.Write(Cs(now - c.Start)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((c.Hit - now) * 100f), -32000, 32000)); }
+            if (d.IsRunning) w.Write(Q16(d.RunXNow));
+            int na = System.Math.Min(6, d.Air.Count); w.Write((byte)na); for (int i = 0; i < na; i++) { var f = d.Air[i]; w.Write(Q16(f.X0)); w.Write(Q16(f.Y0)); w.Write(Q16(f.X1)); w.Write(Q16(f.Y1)); w.Write(Cs(now - f.T0)); }
+            int nh = System.Math.Min(10, d.Hazards.Count); w.Write((byte)nh); for (int i = 0; i < nh; i++) { var h = d.Hazards[i]; w.Write((byte)h.x); w.Write((byte)h.y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((h.until - now) * 10f), 0, 255)); w.Write(h.cable); }
+        }
+        public class EelIn
+        {
+            public bool Has, Dead, Held, Pinned, Run; public int Phase, Mask, PinnedPole, Side, LastPole, SlamKind, CurKind, CurSide; public float Hp, SlamAgo, SlamX, SlamY, DeadAgo, CurX, CurY, CurCentre, CurPhase, CurAge, CurToHit, RunX;
+            public List<(float x0, float y0, float x1, float y1, float age)> Air = new List<(float, float, float, float, float)>(); public List<(int x, int y, float left, bool cable)> Haz = new List<(int, int, float, bool)>();
+        }
+        public static EelIn ReadEel(BinaryReader r)
+        {
+            var o = new EelIn { Has = r.ReadBoolean() }; if (!o.Has) return o;
+            int fl = r.ReadByte(); o.Dead = (fl & 1) != 0; o.Held = (fl & 2) != 0; o.Pinned = (fl & 4) != 0; o.Run = (fl & 8) != 0; o.Phase = r.ReadByte(); o.Mask = r.ReadByte(); o.PinnedPole = r.ReadSByte(); o.Side = r.ReadSByte(); o.LastPole = r.ReadByte(); o.Hp = r.ReadUInt16() / 65535f;
+            o.SlamAgo = r.ReadUInt16() / 100f; o.SlamKind = r.ReadByte(); o.SlamX = r.ReadInt16() / 16f; o.SlamY = r.ReadInt16() / 16f; o.DeadAgo = r.ReadUInt16() / 100f;
+            o.CurKind = r.ReadByte(); if (o.CurKind != 0) { o.CurX = r.ReadInt16() / 16f; o.CurY = r.ReadInt16() / 16f; o.CurSide = r.ReadByte(); o.CurCentre = r.ReadInt16() / 16f; o.CurPhase = r.ReadInt16() / 16f; o.CurAge = r.ReadUInt16() / 100f; o.CurToHit = r.ReadInt16() / 100f; }
+            if (o.Run) o.RunX = r.ReadInt16() / 16f;
+            int na = r.ReadByte(); for (int i = 0; i < na; i++) o.Air.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadUInt16() / 100f));
+            int nh = r.ReadByte(); for (int i = 0; i < nh; i++) o.Haz.Add((r.ReadByte(), r.ReadByte(), r.ReadByte() / 10f, r.ReadBoolean()));
+            return o;
+        }
+        /// <summary>On a client: the dormant deck (made by EelArena.OnEnterZone when the client loads the level) takes the host's state; the view draws it on the client's own clock (Time.time).</summary>
+        public static void ApplyEel(EelIn o)
+        {
+            if (o == null || !o.Has) return;
+            if (EelArena.Deck == null && TerrainMap.ZoneId == LabLocks.Depths3) EelArena.OnEnterZone(LabLocks.Depths3); var d = EelArena.Deck; if (d == null) return;
+            float now = Time.time; d.Now = now; d.Started = true; d.Dead = o.Dead; d.Held = o.Held; d.Pinned = o.Pinned; d.Phase = o.Phase; d.PinnedPole = o.PinnedPole; d.HomeSide = o.Side; EelArena.LastPole = o.LastPole; d.Hp = Mathf.RoundToInt(o.Hp * EelArena.MaxHp);
+            d.Poles.Clear(); for (int i = 0; i < EelFightSpec.Poles.Length; i++) if ((o.Mask & (1 << i)) != 0) d.Poles.Add(EelFightSpec.Poles[i]);
+            d.LastSlamAt = now - o.SlamAgo; d.LastSlamKind = o.SlamKind; d.LastSlamX = o.SlamX; d.LastSlamY = o.SlamY; d.DeadAt = o.Dead ? now - o.DeadAgo : -99f;
+            d.Cur = o.CurKind == 0 ? null : new EelDeck.Tell { Kind = o.CurKind == 1 ? "head" : o.CurKind == 2 ? "tail" : o.CurKind == 3 ? "serp" : "serp2", X = o.CurX, Y = o.CurY, Side = o.CurSide, Centre = o.CurCentre, SerpPhase = o.CurPhase, Start = now - o.CurAge, Hit = now + o.CurToHit };
+            d.NetRun(o.Run, o.RunX, o.CurCentre, o.CurPhase);
+            d.Air.Clear(); foreach (var f in o.Air) d.Air.Add(new EelDeck.Flying { X0 = f.x0, Y0 = f.y0, X1 = f.x1, Y1 = f.y1, T0 = now - f.age, Land = now - f.age + EelDeck.FlightSeconds, Tx = Mathf.FloorToInt(f.x1), Ty = Mathf.FloorToInt(f.y1) });
+            d.Hazards.Clear(); foreach (var h in o.Haz) d.Hazards.Add((h.x, h.y, now + h.left, h.cable));
+        }
+
         // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 16 bytes: shape (low 2 bits) and tint, the kind (index in HazardKinds),
         // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
         static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone" };
         public static void WriteHazards(BinaryWriter w)
         {
-            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110; float now = Time.time;
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
             var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 16))).ToList(); w.Write((byte)hs.Count);
             short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
             foreach (var h in hs)
@@ -277,7 +324,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -300,6 +347,7 @@ namespace GameCore
             o.Brain = ReadBrain(r);
             o.Weaver = ReadWeaver(r);
             o.Hazards = ReadHazards(r);
+            o.Eel = ReadEel(r);
             o.Execs = ReadExecs(r);
             return o;
         }
@@ -336,7 +384,7 @@ namespace GameCore
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyHazards(o.Hazards);
+            ApplyWeaver(o.Weaver); ApplyHazards(o.Hazards); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

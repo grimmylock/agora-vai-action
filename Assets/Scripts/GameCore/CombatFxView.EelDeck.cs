@@ -36,7 +36,7 @@ namespace GameCore
 
         void DrawDeckFx()
         {
-            var dk = EelArena.Deck; var pl = Player.Current;
+            var dk = EelArena.Deck; var pl = Player.Current; if (dk != null && Net.Client) dk.Now = Time.time;
             if (dk == null || !dk.Electrified || pl == null) { HideFrom(_deckQuads, 0); HideFrom(_deckJuv, 0); return; }
             float now = dk.Now, t = Time.time; int n = 0; int top = TacticalGridView.SortAt(-(EelArena.Origin.y - 6f));
             // ---- the telegraphs (head circle, tail strip, serpentine band) are hazard-kit markers now (EelArena.Mark*, drawn by DrawHazards, synced to clients)

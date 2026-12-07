@@ -36,6 +36,8 @@ namespace GameCore
         public const float PoleRange = 2.0f;
         public int HomeSide = -1;       // which side of the deck it rests on (-1 west, +1 east): the side nearer to what it last went for
         public float LastSlamAt = -99f, LastSlamX, LastSlamY, DeadAt = -99f; public int LastSlamKind;      // for the view: when and where the last head (1) or tail (2) slam landed, when it died
+        /// <summary>A client's mirror (NetWorld.ApplyEel): the serpentine run state the host sent.</summary>
+        public void NetRun(bool on, float x, float centre, float phase) { running = on; runX = x; runCentre = centre; runPhase = phase; }
         public bool IsRunning => running; public float RunXNow => runX; public float RunCentreNow => runCentre; public float RunPhaseNow => runPhase;
         public Tell Cur; public readonly List<Ev> Events = new List<Ev>();
         // serpentine run state
