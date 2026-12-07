@@ -25,10 +25,10 @@ namespace GameCore
         static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
         public static readonly HashSet<(int x, int y)> Grid = new HashSet<(int, int)>();      // world tiles of the electrified ring and gantry
         public static int LastPole;      // the pole the eel was last pinned at (the view's death clip plays there)
-        static int lastHp; static bool announced;
+        static int lastHp; static bool announced, spoiled;
 
         public static bool Active => Deck != null && !Deck.Dead;
-        public static void Reset() { if (Deck != null) Hazards.ClearOwner(Deck); Grid.Clear(); Acc.Clear(); Applied.Clear(); Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; }
+        public static void Reset() { if (Deck != null) Hazards.ClearOwner(Deck); Grid.Clear(); Acc.Clear(); Applied.Clear(); Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; spoiled = false; }
 
         /// <summary>The core's top-left tile, from the plan's four poles; null if the level has none.</summary>
         public static (int x, int y)? FindOrigin(string[] rows)
@@ -95,7 +95,8 @@ namespace GameCore
                 else if (dp.StunUntil > Deck.Now && (!Applied.TryGetValue(p, out var st) || st != dp.StunUntil)) { Applied[p] = dp.StunUntil; Rt.Knockdown(p, EelDeck.RingStun); }      // the ring's short stun
             }
             if (!Deck.Dead) { var (hx, hy, _) = Deck.HitPos(Deck.Now); Place(Unit, hx, hy); }      // the hit target follows the eel (guns and blades reach what is on the deck; the water takes most of a shot)
-            if (Deck.Dead) { Hazards.ClearOwner(Deck); Story.Set(Fled); EncounterState.Enemies.Remove(Unit); Unit.Hp = 0; GameLog.Event("The eel goes slack. The grating goes quiet."); Spoils(); }
+            if (Deck.Dead) Deck.Now += dt;      // the deck's clock stops at death; the view's death animation (3.2 s) needs it to run out
+            if (Deck.Dead && !spoiled) { spoiled = true; Hazards.ClearOwner(Deck); Story.Set(Fled); EncounterState.Enemies.Remove(Unit); Unit.Hp = 0; GameLog.Event("The eel goes slack. The grating goes quiet."); Spoils(); }
         }
 
         // ---- the telegraphs as hazard-kit markers (harmless: EelDeck does the damage): drawn by the kit's view and carried to co-op clients by the hazard block of the snapshot

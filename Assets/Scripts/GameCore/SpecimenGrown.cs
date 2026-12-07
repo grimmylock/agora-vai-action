@@ -24,11 +24,11 @@ namespace GameCore
         public const float WakeRange = 12f, MindRange = 11f, BeamReach = 14f, BeamHalfWidth = 0.55f, BeamFor = 0.6f, SweepFor = 1.2f, SweepArc = 60f;
         public const float CordLength = 3.2f, EyeOrbit = 45f, EyeLift = 1.1f, EyeCharge = 1.0f, EyeEvery = 5f, EyeEvery2 = 3.4f, PulseRadius = 6f, PullReach = 10f, PullTiles = 3f, BrainLift = 1.0f;
         public const float EyeWindow = 6f;
-        public const int LaserDamage = 150, PulseDamage = 120, PullDamage = 60, EyeHp = 55100;
+        public const int LaserDamage = 150, PulseDamage = 120, PullDamage = 60, EyeHp = 27550;
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Specimen", Title = "IT REMEMBERS YOU", Weapon = "SpecimenLegs", Armor = null, Hp = 183800, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false, Hazard = true, Phase2At = 0.7f,
+            Name = "The Specimen", Title = "IT REMEMBERS YOU", Weapon = "SpecimenLegs", Armor = null, Hp = 91900, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false, Hazard = true, Phase2At = 0.7f,
             Art = "specimen_v2", Creature = true, KeepAt = 5, StepSeconds = 0.3f, Recover = 1.0f, Phase2Line = "The eye on its cord opens all the way. Every eye on the brain opens with it.",
             Moves = new[]
             {

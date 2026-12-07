@@ -108,6 +108,8 @@ namespace GameCore
         public static float ScaleOf(string key) => key != null && Scales.TryGetValue(key, out var s) ? s : 1f;
 
         static Art ArtOf(ICombatant u) => Boss.Of(u) is Boss.Fight f ? Of(f.Def.Art) : null;
+        /// <summary>A boss's invisible target (the deck eel's hit box, the Choir's lamps, the Grinder's crew): the view draws its own picture, never this unit's stand-in mutant sprite.</summary>
+        public static bool Hitbox(ICombatant u) => u is Mutant && !(u is HumanEnemy) && (u.Name == EelArena.Name || u.Name == "Choir Lamp" || u.Name == "Grinder Crew");   // by name, so a co-op client's mirror of it is hidden too
         /// <summary>Is this unit drawn from boss clips (a creature boss, or the Verger's parked beast)?</summary>
         public static bool Drawn(ICombatant u) => VergerBoss.IsBeast(u) || (u is HumanEnemy && ArtOf(u) != null && Frames(ArtOf(u), "idle") != null);
         public static float Scale(ICombatant u) => VergerBoss.IsBeast(u) ? VergerBoss.BeastScale : Boss.Of(u) is Boss.Fight f && f.Def.Art != null ? ScaleOf(f.Def.Art) : 1f;

@@ -288,7 +288,7 @@ namespace GameCore
                 // HumanEnemy corpse invisible right when CorpseLootUI made it worth clicking on.
                 // Keep the marker up so a body stays a visible thing in the world (Batch 24: as a
                 // fallen ragdoll; the corpse is still clickable on its tile).
-                bool shown = Vision.Shows(enemy);                // out of sight: not drawn at all
+                bool shown = Vision.Shows(enemy) && !BossArt.Hitbox(enemy);                // out of sight: not drawn at all (and a boss's hit box is drawn by the fx view)
                 _enemyMarkers[i].gameObject.SetActive(shown);
                 bool red = Time.time - enemy.SpottedAt < 2.5f, yellow = !enemy.IsAggroed && enemy.Alert > 0f;
                 bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f;
@@ -869,7 +869,7 @@ namespace GameCore
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
-            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y);
+            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y) + (BossArt.Drawn(u) ? 3 * TerrainArt.Px : 0);   // a giant boss draws over rocks and clutter up to 3 tiles in front of its feet (Yan: small rocks hid the big ones)
             bool up = u.IsAlive() || _fx.DeathPending(u);
             ApplyUnitArt(marker, u, up, fallback);
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him

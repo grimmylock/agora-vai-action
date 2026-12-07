@@ -176,3 +176,11 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Campfire shadows: not changed here; the URP 2D lights branch (claude/project-thread-wgy2hd, F6) already makes placed lights incl. campfires into Point lights with shadow casters, needs Yan's F6 test first.
 
 > Condensed ordered list for a testing pass: `ArtSource/UNITY_TEST_PASS.md`.
+
+## Boss fix pass after Yan's 2026-12-07 Unity run (not run in Unity)
+- [ ] Hazard markers now paint the GROUND (sort order 3/4, under units and the eel), alpha about halved, huge discs (mind pulse) halved again: no more giant overlay, enemies stay visible.
+- [ ] The little dummy figures behind bosses are gone: the eel's hit box, the Choir's 3 lamps and the Grinder's 3 crew are no longer drawn as stand-in mutants (`BossArt.Hitbox`, matched by name so a co-op client hides its mirrors too). The Choir lamps keep their glow, the Grinder crew are now small rusty discs.
+- [ ] Giant bosses draw over rocks/clutter up to 3 tiles in front of their feet.
+- [ ] Specimen rematch HP halved (183800 -> 91900, eye 55100 -> 27550).
+- [ ] Deck eel: the whole body shows (a comment had swallowed the slices' position/rotation line, so only the head drew); on death one corpse with the key and parts, not one per frame; death animation ends instead of jittering. Check it slides/lunges as wanted (neck stretches to the slam point and back by design: say if you want it to travel more).
+- Not fixed: arenas too small (needs map edits, see thread), the Taken scene freezing on the ladder (cause not found without a Unity run).

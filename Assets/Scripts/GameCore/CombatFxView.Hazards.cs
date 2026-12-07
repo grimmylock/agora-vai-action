@@ -25,26 +25,27 @@ namespace GameCore
         void DrawHazards()
         {
             int n = 0; float now = Time.time;
-            void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 8)
+            void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3)
             {
                 float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
-                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return;
+                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
                 sr.sprite = White(); sr.color = col; sr.transform.position = W((ax + bx) / 2f, (ay + by) / 2f, 0.1f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, width, 1f);
             }
-            void Round(Sprite spr, float cx, float cy, float radius, Color col, int order = 8)
+            void Round(Sprite spr, float cx, float cy, float radius, Color col, int order = 3)
             {
-                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return;
+                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
                 sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
             }
             foreach (var h in Hazards.All)
             {
                 string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele), breathe = 0.5f + 0.5f * Mathf.Sin(now * 9f);
                 float fade = st == "recovery" ? Mathf.Clamp01((h.GoneAt - now) / Mathf.Max(0.1f, h.GoneAt - h.SlackAt)) : 1f;
-                Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.16f + 0.16f * u + 0.06f * breathe) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.85f) : new Color(0.55f, 0.55f, 0.55f, 0.35f * fade);
+                Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.08f + 0.10f * u + 0.04f * breathe) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.45f) : new Color(0.55f, 0.55f, 0.55f, 0.18f * fade);
                 bool faint = h.Tint == "ember";      // Yan's pick for the eel (2026-12-07, style B): a soft ground tint, no edges, no dashes; same timing
-                if (faint) { col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.30f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade); }
-                Color edge = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.55f + 0.3f * u) : st == "danger" ? new Color(1f, 1f, 0.9f, 0.95f) : new Color(0.7f, 0.7f, 0.7f, 0.3f * fade);
+                if (faint) { col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade); }
+                if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
+                Color edge = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.3f + 0.2f * u) : st == "danger" ? new Color(1f, 1f, 0.9f, 0.6f) : new Color(0.7f, 0.7f, 0.7f, 0.3f * fade);
                 switch (h.Shape)
                 {
                     case HazardShape.Line:
@@ -52,19 +53,19 @@ namespace GameCore
                             float dx = h.Bx - h.Ax, dy = h.By - h.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.05f) break; float ux = dx / len, uy = dy / len, nx = -uy * h.Width * 0.5f, ny = ux * h.Width * 0.5f;
                             Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width, col);
                             if (faint) { }
-                            else if (st == "danger") Quad(h.Ax, h.Ay, h.Bx, h.By, Mathf.Max(0.12f, h.Width * 0.3f), edge, 9);
-                            else if (st == "telegraph") for (float d = 0f; d < len; d += 0.9f) { float e = Mathf.Min(len, d + 0.5f); foreach (int sgn in new[] { -1, 1 }) Quad(h.Ax + ux * d + nx * sgn, h.Ay + uy * d + ny * sgn, h.Ax + ux * e + nx * sgn, h.Ay + uy * e + ny * sgn, 0.08f, edge, 9); }   // dashed edges
+                            else if (st == "danger") Quad(h.Ax, h.Ay, h.Bx, h.By, Mathf.Max(0.12f, h.Width * 0.3f), edge, 4);
+                            else if (st == "telegraph") for (float d = 0f; d < len; d += 0.9f) { float e = Mathf.Min(len, d + 0.5f); foreach (int sgn in new[] { -1, 1 }) Quad(h.Ax + ux * d + nx * sgn, h.Ay + uy * d + ny * sgn, h.Ax + ux * e + nx * sgn, h.Ay + uy * e + ny * sgn, 0.08f, edge, 4); }   // dashed edges
                             break;
                         }
                     case HazardShape.Disc:
                         Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f), col);                  // the blob comes down: the fill grows to the ring
-                        if (st != "recovery" && !faint) Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 9);
+                        if (st != "recovery" && !faint) Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 4);
                         break;
                     case HazardShape.Ring:
-                        Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 9); Round(RingSprite(), h.Ax, h.Ay, h.R + h.Width * 0.5f, col, 8); Round(RingSprite(), h.Ax, h.Ay, Mathf.Max(0.1f, h.R - h.Width * 0.5f), col, 8);
+                        Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 4); Round(RingSprite(), h.Ax, h.Ay, h.R + h.Width * 0.5f, col, 3); Round(RingSprite(), h.Ax, h.Ay, Mathf.Max(0.1f, h.R - h.Width * 0.5f), col, 3);
                         break;
                     default:                                                                                                    // CONE: a fan of rays
-                        for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, k == 0 || k == 8 ? 0.12f : 0.3f, k == 0 || k == 8 ? edge : col); }
+                        for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, k == 0 || k == 8 ? 0.12f : 0.3f, k == 0 || k == 8 ? edge : col, 3); }
                         break;
                 }
             }
@@ -75,6 +76,8 @@ namespace GameCore
                 if (!l.Down) { Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
+            // the Grinder's crew: three small rusty targets (a disc each; the unit itself is not drawn)
+            foreach (var cu in ExcavatorBoss.Crew) { if (!cu.IsAlive()) continue; var (cx, cy) = Ballistics.Pos(cu); Round(DiscSprite(), cx, cy - 0.4f, 0.4f, new Color(0.75f, 0.45f, 0.2f, 0.55f), 9); Round(DiscSprite(), cx, cy - 0.4f, 0.18f, new Color(1f, 0.8f, 0.5f, 0.9f), 10); }
             // the Pallid Elder in the dark: only his maw shows
             foreach (var f in Boss.Fights)
             {

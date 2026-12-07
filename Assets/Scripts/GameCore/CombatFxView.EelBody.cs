@@ -158,7 +158,8 @@ namespace GameCore
                     var sr = Pooled(_eelBody, n++, "EelBody", 2); if (sr == null) continue; int si = i * EelSub + kq; if (si >= sl.Length || sl[si] == null) { sr.gameObject.SetActive(false); continue; }
                     sr.sprite = sl[si]; sr.flipX = left; bool wet = EelOverWater(gr[i].x, gr[i].y) && gr[i].z < 0.45f; Color col0 = wet ? new Color(0.5f, 0.62f, 0.66f, 0.82f) : Color.white;      // the part still under the surface: dark, cold and a little see-through
                     sr.color = dk.Shielded && ((i * 13 + Mathf.FloorToInt(t * 24f) * 7) % 11) < 3 ? new Color(0.7f, 0.93f, 1f, 1f) * (wet ? 0.8f : 1f) : tint * col0;       // the shield's flicker over the skin
-                    sr.sortingOrder = TacticalGridView.SortAt(-(EelArena.Origin.y + gr[i].y)) + 2 + (EelN - i) / 20 - kq / 2;      // sorted by where it lies on the ground, like a unit: behind a pole that is in front of it sr.transform.position = Vector3.Lerp(sp[i], sp[i + 1], kq / (float)EelSub); sr.transform.rotation = Quaternion.Euler(0f, 0f, left ? ang + 180f : ang);
+                    sr.sortingOrder = TacticalGridView.SortAt(-(EelArena.Origin.y + gr[i].y)) + 2 + (EelN - i) / 20 - kq / 2;      // sorted by where it lies on the ground, like a unit: behind a pole that is in front of it
+                    sr.transform.position = Vector3.Lerp(sp[i], sp[i + 1], kq / (float)EelSub); sr.transform.rotation = Quaternion.Euler(0f, 0f, left ? ang + 180f : ang);
                     sr.transform.localScale = new Vector3(Mathf.Clamp(seg / EelSub * 1.5f / (EelSliceW / EelPpu), 1f, 6f), 1f, 1f);
                 }
             }
