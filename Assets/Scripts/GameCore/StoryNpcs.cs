@@ -85,7 +85,8 @@ namespace GameCore
         }
 
         /// <summary>A map loaded: the old units went with it.</summary>
-        public static void OnEnterZone() { Live.Clear(); Tick(); Settlements.Populate(); }
+        // no Live.Clear(): UpdateRegion calls this on every region border inside one map, and clearing forgot the live people (Tick then made every one again = duplicates). Tick re-makes whoever left Enemies.
+        public static void OnEnterZone() { Tick(); Settlements.Populate(); }
 
         public static void Tick()
         {

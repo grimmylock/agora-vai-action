@@ -412,6 +412,9 @@ namespace GameCore
 
         /// <summary>Batch 44: a quest's targets as a real squad in the quest zone. If you're standing in that zone they
         /// walk in through the exit farthest from you instead of appearing out of thin air.</summary>
+        /// <summary>The job (QuestId) whose target squad this unit belongs to, else null.</summary>
+        public static string QuestIdOf(Mutant m) => MacroState.Current.OfflineSquads.FirstOrDefault(q => q.QuestId != null && q.Members.Contains(m))?.QuestId;
+
         public static OfflineSquad PlaceQuestSquad(string zoneId, string faction, List<Mutant> members, string questId)
         {
             EnsureInitialized();
@@ -647,7 +650,7 @@ namespace GameCore
                         if (regions)
                         {
                             if (camp == null && squad.Checkpoint != null) camp = Checkpoints.Spot(squad.Checkpoint);   // Batch 126: at its post
-                            if (camp == null) camp = TerrainMap.RandomTileIn(zoneId, player?.X ?? -1, player?.Y ?? -1, 24) ?? TerrainMap.RegionCenter(zoneId);
+                            if (camp == null) camp = TerrainMap.RandomTileIn(zoneId, player?.X ?? -1, player?.Y ?? -1, squad.QuestId != null ? 60 : 24) ?? TerrainMap.RegionCenter(zoneId);
                             candidate = attempts == 0 && occupied.Count == 0 ? camp.Value : TerrainMap.FindNearestEnterable(
                                 Mathf.Clamp(camp.Value.x + Random.Range(-2, 3), 0, TerrainMap.Width - 1), Mathf.Clamp(camp.Value.y + Random.Range(-2, 3), 0, TerrainMap.Height - 1));
                         }

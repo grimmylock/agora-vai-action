@@ -8299,3 +8299,13 @@ Melee slot + F parry (2026-12-07, Yan: "remove the sniper restriction on seconda
 
 ## RT riot shield (2026-12-07)
 Yan's design: frontal block only, slower and no sprint while raised, durability, right mouse (aim) raises it, gun can't fire while it's up, only pistols/SMGs (or the new Shield Wall perk) go with it, shotguns/explosives/melee pressure it, bosses' rounds ignore it, a friend behind is covered but nothing is shot through the plate from either side. Built as a pack item (Type "shield", baseline stock, 900 RU), no new slot (the melee slot / F parry untouched). `Shield.cs` (rules, `Cross` = plate geometry used by `Ballistics.Trace(..., shields: true)` from `Gunplay.Fly`), `Rt.cs` (state, slow, trigger lock), `Gunplay.Resolve` (wear), `Net.cs` (one byte per player), `ShieldView.cs` (stand-in art, PNG slots), harness `ShieldChecks`. Harness: ALL CHECKS PASSED. Not run in Unity (ArtSource/TO_TEST.md). Note: nothing was run on a CLAUDE.md-named `realtime-proto` branch; pushed to this session's branch.
+
+## Village NPC thread, 2026-12-07 (Yan's Unity test report)
+- pt-BR: the line `{} for {}.` was a catch-all pattern that matched every English line shaped "X for Y." and added "de dano". Removed it; EelArena/BrainBoss damage lines now build the Portuguese text themselves. Added ~70 lines for the village talk boxes (Settlements/TalkBox).
+- Duplicates: `ZoneTravel.UpdateRegion` calls `StorySystem.OnEnterZone` on every region border inside one map, and `StoryNpcs.OnEnterZone` cleared `Live`, so `Tick` made every story person again (Petro, Yefim, Stas ...). Removed the clear. Village bar/medic crews are one person each (were 3 and 2).
+- Nadia: `Settlements.PersonAt` only looked at the landmark within 3 tiles; farther away the generic friend box opened. The person you stand next to now decides first (`TalkKey`).
+- Yefim trades (topic opens ShopUI, local player only), Yefim/Petro/Stas have chat topics (`TalkBox.FolkTopics`).
+- Jobs: `QuestSystem.OnKill` got the killed unit's job id (`SquadManager.QuestIdOf`); an elimination job counts only its own squad (one kill used to finish every open one). Quest squads are placed 60+ tiles from you.
+- Lockers/workbenches: a failed roll in `ContainerLoot.Grant` was silent while the object vanished; now it says so.
+- Village rookies reroll heavy/sniper weapons. Harness: 10 village people; new checks for the "for" regression, dupes, Yefim/Petro topics. Two unrelated checks failed in the full run (Melee slot "gun shown again", FPS trigger rate), not touched here.
+- Not fixed / not mine: friendly husks in the Sub-Station, guards at the village gates, villagers not aggroing on raiders, the Medic prompt that sticks (not reproduced).

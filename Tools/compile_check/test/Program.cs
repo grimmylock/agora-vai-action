@@ -4188,7 +4188,7 @@ static class Program {
       MacroState.Current.OfflineSquads.Remove(sq); MacroState.Current.OfflineSquads.Remove(sq1); }
     { Story.Reset(); Settlements.Populate();
       var folk = MacroState.Current.OfflineSquads.Where(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")).ToList();
-      Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 13 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 13 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
+      Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 10 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 10 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
       Check(TerrainMap.Landmarks.Any(l => l.Name == "The Smoking Barrel") && TerrainMap.Landmarks.Any(l => l.Name == "Medic's House"), "the village has a bar and a medic's house");
       Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 6, "...made once");
       { // 2026-12-07 (Yan: five medics): a squad file left in the working folder by an older build is never read, so a New Game's crews are not doubled
@@ -4204,6 +4204,14 @@ static class Program {
         Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)");
         var vl = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Villager"); if (!EncounterState.Enemies.Contains(vl)) EncounterState.Enemies.Add(vl);
         pl.X = ml.X + 8; pl.Y = ml.Y; vl.X = pl.X + 1; vl.Y = pl.Y; Check(TalkBox.Press(pl), "E next to any friendly villager opens his talk box"); }
+      { // 2026-12-07 (Yan): UpdateRegion calls StoryNpcs.OnEnterZone on every region border; people must not be made again. Yefim trades; Petro chats; an elimination job counts only its own target.
+        StoryNpcs.ZoneOverride = TerrainMap.ZoneId; StoryNpcs.OnEnterZone(); StoryNpcs.OnEnterZone(); StoryNpcs.ZoneOverride = null;
+        Check(EncounterState.Enemies.Count(e => e.Name == "Headman Petro") <= 1 && EncounterState.Enemies.Count(e => e.Name == "Yefim") <= 1, "Story people are not duplicated by a second OnEnterZone");
+        var yef = new TalkBox.Session { P = Player.Current, Who = new TalkBox.Person { Name = "Yefim", Greeting = "\"Yes?\"", Fixed = true } };
+        var pet = new TalkBox.Session { P = Player.Current, Who = new TalkBox.Person { Name = "Headman Petro", Greeting = "\"Yes?\"", Fixed = true } };
+        Check(TalkBox.Topics(yef).Any(t => t.Label == "Let me see your goods") && TalkBox.Topics(pet).Count(t => t.Prio == 30) >= 2, "Yefim trades, Petro has things to say beyond the story");
+        
+      }
       var hum = new HumanEnemy("T", 5, 5, "Raiders", "Rookie", null, null) { Hp = 1 }; Check(!hum.IsFleeing() && !EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 0, 0).IsFleeing() && true, "nothing flees at a share of health");
       foreach (var q in folk) { MacroState.Current.OfflineSquads.Remove(q); EncounterState.Enemies.RemoveAll(e => q.Members.Contains(e)); } }
     var bad = new List<string>(); foreach (var z in MacroMapDatabase.Zones) if (z.IsDungeon && z.AllowedFactions.Count == 0) foreach (var f in new[] { "Garrison", "Raiders", "Mutant", "Obelisk", "Wanderers" }) if (SquadManager.CanEnter(z.Id, f)) bad.Add(z.Id + "/" + f);
@@ -7192,6 +7200,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(Loc.T("INTAKE LEDGER") == "LIVRO DE TRIAGEM" && Loc.T("Search the desk") == "Revistar a mesa" && Loc.T("THE ELDER CALLS - KILL THE HORDE") == "O ANCIÃO CHAMA - MATEM A HORDA" && Loc.T("Dr. Priya Osei") == "Dr. Priya Osei", "pt-BR: Annex documents, prompts and the boss bar line; the names stay");
     Check(Loc.T("The Door Under the Dock: the calibration table is with Osei. The leash was built with a person, Orlov, and then replaced by a device. The pulses under the lake changed when the Elder fell.").StartsWith("A Porta Sob a Doca:") && Loc.T("JOURNAL") == "DIÁRIO", "pt-BR: journal entries of the Annex");
     Check(Loc.T("A line that is not in the table.") == "A line that is not in the table.", "pt-BR: a missing line stays English");
+    Check(Loc.T("Grisha hands you a cup for a walk.") == "Grisha hands you a cup for a walk." && Loc.T("Patch me up (30 RU)") == "Cure-me (30 RU)" && Loc.T("\"Mind the bench, it bites.\"") == "\"Cuidado com o banco, ele morde.\"", "pt-BR: no catch-all '{} for {}.' line (it added 'de dano' to every English line ending 'for ...'), and the village people's lines are translated");
     Check(Loc.T("  New Game  ") == "  Novo Jogo  ", "pt-BR: surrounding spaces are kept");
     Check(Loc.Count > 500, $"pt-BR: the table has {Loc.Count} lines ({Loc.PatternCount} patterns)");
     // every pattern's Portuguese side uses only placeholders its English side has

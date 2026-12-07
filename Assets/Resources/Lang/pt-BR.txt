@@ -1527,7 +1527,6 @@ The wave of force throws you back	A onda de força te arremessa para trás
 A shard of flying debris hits you	Um estilhaço de destroços voando te atinge
 A psychic orb hits you	Uma esfera psíquica te atinge
 A flying {} smashes into you	Um objeto voador ({1}) te atinge
-{} for {}.	{1}: {2} de dano.
 What is going on?	O que está acontecendo?
 Goodbye	Até mais
 Any work for me?	Tem trabalho para mim?
@@ -1536,3 +1535,75 @@ Make camp by the fire	Acampar junto ao fogo
 Job Board	Quadro de trabalhos
 "Nothing new. Come back when you have something."	"Nada de novo. Volte quando tiver algo."
 "Keep your ears open. That is all anyone can do here."	"Fique de ouvidos abertos. É tudo o que se pode fazer aqui."
+# village people (TalkBox, Settlements)
+"Door's open, boots off the mat. Who did this to you?"	"A porta está aberta, tire as botas do capacho. Quem fez isso com você?"
+Who is hurt in the village?	Quem está ferido na vila?
+"Everyone, a little. The ones who come in at night are the ones I worry about. Husks leave something in a cut that does not wash out."	"Todo mundo, um pouco. Os que chegam à noite são os que me preocupam. Os Cascas deixam algo no corte que não sai com água."
+Where did you learn this?	Onde você aprendeu isso?
+"A hospital that does not exist any more. Pavel taught me the rest, and Pavel is the kind of man who tells you the truth about your stitches."	"Num hospital que não existe mais. Pavel me ensinou o resto, e Pavel é do tipo que diz a verdade sobre os seus pontos."
+Any advice?	Algum conselho?
+"Keep a splint in the pack, and do not run on a broken leg. Sleep somewhere with a fire. I charge less than the Zone does."	"Leve uma tala na mochila e não corra com a perna quebrada. Durma perto de uma fogueira. Eu cobro menos que a Zona."
+"Sit. Do not touch the shelves. They are in an order only I understand."	"Sente. Não mexa nas prateleiras. Elas estão numa ordem que só eu entendo."
+Busy?	Movimentado?
+"Sentinels with burns, scavengers with broken wrists, the odd Contractor who thinks he is made of iron. A slow day is a good day."	"Sentinelas com queimaduras, catadores com punhos quebrados, um ou outro Contratado que se acha de ferro. Dia parado é dia bom."
+What do you need?	Do que você precisa?
+"Clean bandages and silence. I can only supply one of those, and it is not the silence."	"Ataduras limpas e silêncio. Só consigo fornecer um deles, e não é o silêncio."
+What happened to the lake?	O que aconteceu com o lago?
+"People who go out to the old pier come back quiet. I treat the body. The rest is somebody else's department."	"Quem vai ao velho cais volta calado. Eu trato o corpo. O resto é departamento de outra pessoa."
+"State your wounds, soldier. Quickly. The line does not stop for you."	"Diga seus ferimentos, soldado. Rápido. A linha não para por você."
+How bad is the Barrier?	Quão ruim está a Barreira?
+"Worse each month. They send me boys who held it for a week and cannot hold a cup. We patch them and send them back. That is the job."	"Pior a cada mês. Mandam rapazes que seguraram a linha por uma semana e não conseguem segurar um copo. Remendamos e mandamos de volta. Esse é o trabalho."
+Who commands here?	Quem comanda aqui?
+"Commander Miro. Ask him anything you like. He will answer with a question about your intentions. I only ask about your wounds."	"O Comandante Miro. Pergunte o que quiser. Ele vai responder com uma pergunta sobre suas intenções. Eu só pergunto sobre seus ferimentos."
+Anything I should carry?	Devo levar alguma coisa?
+"Field dressings, a splint, and an AP round for whatever stands in front of you. Do not count on the Sentinels to cover your flank."	"Curativos de campo, uma tala e uma munição perfurante para o que estiver na sua frente. Não conte com os Sentinelas para cobrir seu flanco."
+"Sit anywhere. If it wobbles, it is a stool. If it does not, it is a table."	"Sente onde quiser. Se balança, é um banco. Se não balança, é uma mesa."
+What is the barrel?	O que é o barril?
+"The barrel is none of your business. It is also why the roof has not caught fire. Draw your own conclusions."	"O barril não é da sua conta. É também o motivo de o telhado não ter pegado fogo. Tire suas conclusões."
+Who drinks here?	Quem bebe aqui?
+"Wanderers back from the marsh, guards coming off the fence, Stas when he thinks Yefim is not counting. Everybody talks. I just pour."	"Andarilhos voltando do pântano, guardas saindo da cerca, Stas quando acha que Yefim não está contando. Todo mundo fala. Eu só sirvo."
+"A truck went down by the Culvert and did not come up. The Raiders are quiet. Quiet is when I count the bottles twice."	"Um caminhão afundou perto do Bueiro e não voltou. Os Saqueadores estão quietos. Quando fica quieto, eu conto as garrafas duas vezes."
+"Welcome to the Anchor. The soup is a rumour. The beer is real."	"Bem-vindo à Âncora. A sopa é um boato. A cerveja é de verdade."
+"Contractors on the clock, Sentinels off it, Wanderers who owe me money. Voss comes on Fridays, if the Zone has Fridays."	"Contratados em serviço, Sentinelas de folga, Andarilhos que me devem dinheiro. Voss vem às sextas, se a Zona tiver sextas."
+Any work going?	Tem algum trabalho?
+"The board by the door, and whatever the room is whispering. Pay attention to the quiet table. They are the ones with jobs."	"O quadro ao lado da porta e o que o salão estiver sussurrando. Preste atenção na mesa quieta. São eles que têm serviço."
+Anything about the lake?	Algo sobre o lago?
+"Nobody fishes there now. A man came in last week, drank four, and left a note on the counter. It said 'do not'. Just that."	"Ninguém pesca lá agora. Um homem veio semana passada, bebeu quatro e deixou um bilhete no balcão. Dizia 'não'. Só isso."
+"Move along, or stay and be useful. Both are fine."	"Circulando, ou fique e seja útil. Os dois servem."
+"The fence holds because we count it every night. Do not touch the wire."	"A cerca se mantém porque a contamos toda noite. Não toque no arame."
+"Mind the bench, it bites."	"Cuidado com o banco, ele morde."
+"It is quiet. I do not trust quiet, but I take it."	"Está quieto. Não confio no silêncio, mas aceito."
+"Ask Grisha, he pours. I carry."	"Fale com o Grisha, ele serve. Eu carrego."
+"Nadia is the one with the steady hands. I hold the lamp."	"A Nadia é a de mãos firmes. Eu seguro a lamparina."
+"Everything has a price. Even the weather."	"Tudo tem preço. Até o clima."
+"I paid for the bed. The snoring came free."	"Paguei pela cama. O ronco veio de graça."
+"If it clicks, it is fine. If it grinds, bring RU."	"Se estala, está bom. Se range, traga RU."
+"Keep your weapon down inside the line."	"Mantenha a arma baixa dentro da linha."
+"Eyes up, soldier. The Barrier does not blink."	"Olhos erguidos, soldado. A Barreira não pisca."
+"Yes?"	"Sim?"
+"I would like to, but I do not work for free. Come back with {} RU."	"Eu gostaria, mas não trabalho de graça. Volte com {1} RU."
+"There. Do not make me do it twice in one day."	"Pronto. Não me faça fazer isso duas vezes no mesmo dia."
+"On credit? Ha. No."	"Fiado? Ha. Não."
+"Good. Now you look less like a funeral."	"Bom. Agora você parece menos um funeral."
+"Then sit a minute. Ask what you like."	"Então sente um minuto. Pergunte o que quiser."
+"That is all I have. If you hear more, I want to hear it."	"É tudo que tenho. Se ouvir mais, quero saber."
+Business going well?	Os negócios vão bem?
+"Business is a word for a place with customers. I have you, and the rats."	"Negócio é palavra para lugar com clientes. Eu tenho você e os ratos."
+What do you buy?	O que você compra?
+"Anything that is not trying to eat me. Bring it clean and I will not haggle. Much."	"Qualquer coisa que não esteja tentando me comer. Traga limpo e eu não pechincho. Muito."
+How is the village?	Como está a vila?
+"Alive. Fed, mostly. The fence holds because I count it every night, and I count it badly."	"Viva. Alimentada, na maior parte. A cerca se mantém porque eu a conto toda noite, e conto mal."
+Who looks after the fence?	Quem cuida da cerca?
+"The guards, and whoever owes me a favour. Do not touch the wire, and do not ask which of those you are."	"Os guardas e quem me deve um favor. Não toque no arame e não pergunte qual dos dois você é."
+Quiet night?	Noite tranquila?
+"Never. But nobody has died on my watch since spring, and I intend to keep it that way."	"Nunca. Mas ninguém morreu no meu turno desde a primavera, e pretendo manter assim."
+Anything to drink?	Tem algo para beber?
+"Ask Grisha. I am not allowed near the barrel any more."	"Pergunte ao Grisha. Não tenho mais permissão de chegar perto do barril."
+Let me see your goods	Deixe-me ver suas mercadorias
+Patch me up ({} RU)	Cure-me ({1} RU)
+I am fine, just talking	Estou bem, só conversando
+A drink ({} RU)	Uma bebida ({1} RU)
+What is the news? (rumours)	Quais as novidades? (boatos)
+{} cleans you up and binds you (-{} RU).	{1} limpa e enfaixa você (-{2} RU).
+You drink with {} (-{} RU).	Você bebe com {1} (-{2} RU).
+{} nods and goes back to what they were doing.	{1} acena com a cabeça e volta ao que fazia.

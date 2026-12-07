@@ -16,15 +16,15 @@ namespace GameCore
         {
             // Bonfire Village (Safe Zone, Tier 1)
             D("village_guards", "The Bonfire Camp", "Wanderers", "Village Guard", "Experienced", 3),
-            D("village_medic", "Medic's House", "Wanderers", "Medic", "Rookie", 2, "Nadia"),
+            D("village_medic", "Medic's House", "Wanderers", "Medic", "Rookie", 1, "Nadia"),
             D("village_bench", "Repair Bench", "Wanderers", "Villager", "Rookie", 2),
             D("village_bunk", "Bunkhouse", "Wanderers", "Villager", "Rookie", 2),
-            D("village_bar", "The Smoking Barrel", "Wanderers", "Barman", "Rookie", 3, "Grisha"),
+            D("village_bar", "The Smoking Barrel", "Wanderers", "Barman", "Rookie", 1, "Grisha"),
             D("village_stall", "Yefim's Footlocker", "Wanderers", "Villager", "Rookie", 1),
             // Scavengers' Hub (Safe Zone, Tier 3)
-            D("hub_bar", "The Rusty Anchor", "Wanderers", "Barman", "Professional", 4, "Marta"),
+            D("hub_bar", "The Rusty Anchor", "Wanderers", "Barman", "Professional", 1, "Marta"),
             D("hub_bazaar", "The Bazaar", "Wanderers", "Trader", "Professional", 4),
-            D("hub_clinic", "Hub Clinic", "Wanderers", "Medic", "Professional", 2, "Doctor Ilko"),
+            D("hub_clinic", "Hub Clinic", "Wanderers", "Medic", "Professional", 1, "Doctor Ilko"),
             D("hub_bunk", "Hub Bunkhouse", "Wanderers", "Lodger", "Professional", 2),
             D("hub_yard", "Repair Yard", "Wanderers", "Mechanic", "Professional", 2),
             D("hub_barracks", "Sentinel Barracks", "Sentinels", "Sentinel", "Veteran", 3),
@@ -32,7 +32,7 @@ namespace GameCore
             // Vanguard Barracks (Safe Zone, Tier 4)
             D("van_post", "Command Post", "Liberators", "Liberator", "Expert", 3),
             D("van_row", "Barracks Row", "Liberators", "Liberator", "Expert", 4),
-            D("van_aid", "Aid Post", "Liberators", "Medic", "Expert", 2, "Sergeant Orsa"),
+            D("van_aid", "Aid Post", "Liberators", "Medic", "Expert", 1, "Sergeant Orsa"),
             D("van_parade", "Parade Ground", "Liberators", "Liberator", "Expert", 4),
             D("van_motor", "Motor Pool", "Liberators", "Mechanic", "Expert", 2),
             D("van_sentinels", "Sentinel Firebase", "Sentinels", "Sentinel", "Expert", 3),
@@ -65,6 +65,7 @@ namespace GameCore
                 for (int i = 0; i < d.N; i++)
                 {
                     var (w, a) = EncounterGeneration.PickFactionLoadout(d.Faction, d.Rank, tier, i == 0);
+                    for (int t = 0; t < 12 && d.Rank == "Rookie" && (CombatRules.Category(w) == "heavy" || CombatRules.Category(w) == "sniper"); t++) (w, a) = EncounterGeneration.PickFactionLoadout(d.Faction, d.Rank, tier, i == 0);   // a village rookie with a machine gun (Yan)
                     if (w == null && a == null) break;
                     list.Add(new HumanEnemy(i == 0 && d.Lead != null ? d.Lead : d.Who, 0, 0, d.Faction, d.Rank, w, a));
                 }
@@ -118,13 +119,18 @@ namespace GameCore
         };
         internal static string Greeting(string name) => Folk.TryGetValue(name, out var l) ? l[UnityEngine.Random.Range(0, l.Length)] : "\"Yes?\"";
 
-        static string TalkKey(IEnumerable<string> names, Player p) { var l = Near(p, names); return l?.Name; }
+        // the person you stand next to wins over the landmark (Nadia 4 tiles from her house used to open the generic box); then the landmark
+        static string TalkKey(Player p)
+        {
+            var f = Radiant.NearFriend(p); var byUnit = f == null ? null : Talks.Where(kv => kv.Value.Name == f.Name).Select(kv => kv.Key).FirstOrDefault();
+            return byUnit ?? Near(p, Medics.Concat(Bars))?.Name;
+        }
 
         /// <summary>The medic or barman next to you (null: nobody, or a fight within 12 tiles: they take cover, as before).</summary>
         internal static (string name, string greeting, HumanEnemy unit)? PersonAt(Player p)
         {
             if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return null;
-            string key = TalkKey(Medics, p) ?? TalkKey(Bars, p);
+            string key = TalkKey(p);
             if (key == null || !Talks.TryGetValue(key, out var t)) return null;
             return (t.Name, t.Greeting, EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name));
         }
@@ -133,7 +139,7 @@ namespace GameCore
         internal static void Offer(TalkBox.Session s, List<TalkBox.Topic> into)
         {
             var p = s.P; if (PersonAt(p) == null) return;
-            string key = TalkKey(Medics, p) ?? TalkKey(Bars, p); var t = Talks[key];
+            string key = TalkKey(p); var t = Talks[key];
             bool medic = t.Role == "medic", hurt = p.Hp < p.MaxHp || p.StatusEffects.Bleeding;
             into.Add(new TalkBox.Topic { Prio = 10, Label = medic ? (hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking") : $"A drink ({DrinkCost} RU)", Run = x =>
             {

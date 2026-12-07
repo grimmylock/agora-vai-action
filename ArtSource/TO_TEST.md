@@ -184,3 +184,11 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Specimen rematch HP halved (183800 -> 91900, eye 55100 -> 27550).
 - [ ] Deck eel: the whole body shows (a comment had swallowed the slices' position/rotation line, so only the head drew); on death one corpse with the key and parts, not one per frame; death animation ends instead of jittering. Check it slides/lunges as wanted (neck stretches to the slam point and back by design: say if you want it to travel more).
 - Not fixed: arenas too small (needs map edits, see thread), the Taken scene freezing on the ladder (cause not found without a Unity run).
+## Village people, dialogue, jobs (2026-12-07, Yan's test report; harness passes, NOT run in Unity)
+- [ ] No "de dano" tacked onto English log/dialogue lines in pt-BR; the village people's lines, labels and prices are Portuguese.
+- [ ] Walk in and out of Bonfire Village a few times: still one Petro, one Yefim, one Nadia, one barman (Grisha). Village crews are now 10 people, not 13.
+- [ ] E next to Nadia (even a few tiles from her house) opens HER box the first time. Medic prompt leaves when you walk away (not reproduced offline: if it still sticks, tell me what stood near).
+- [ ] Yefim: "Let me see your goods" opens the shop; he and Petro/Stas have chat topics after their quests. In co-op a joined friend uses B for the shop.
+- [ ] Take two or three "kill the boss" board jobs: killing one boss finishes only its own job; the boss stands 60+ tiles from you.
+- [ ] Lockers/workbenches always say something ("nothing worth taking" / "is empty") instead of silently doing nothing.
+- [ ] No village rookie with a machine gun or sniper rifle (new game).

@@ -651,7 +651,7 @@ namespace GameCore
             p.Hp = System.Math.Max(0, p.Hp - dealt);
             if (p.IsAlive()) Body.Hit(p, "Torso", 0f, dealt, "Psi");
             var e = CombatFx.Push("psihit", null, p, null); e.Psi = true; e.Hit = true; e.Now = true;
-            GameLog.Write($"{Loc.T(what)} for {dealt}.");
+            GameLog.Write(Loc.Pt ? $"{Loc.T(what)}: {dealt} de dano." : $"{what} for {dealt}.");
             if (p.Hp <= 0) TurnLoop.CheckCombatEnd();
         }
     }

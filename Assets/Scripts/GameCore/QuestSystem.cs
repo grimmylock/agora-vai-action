@@ -163,7 +163,7 @@ namespace GameCore
         /// than an exact match, since there's no GM to adjudicate "close enough"). Also re-checks
         /// ClearZone objectives for that same zone regardless of what was killed - any kill can be
         /// the one that empties it.</summary>
-        public static void OnKill(string targetKind, int targetTier, string zoneId)
+        public static void OnKill(string targetKind, int targetTier, string zoneId, string killedQuestId = null)
         {
             var player = Player.Current;
             if (player == null) return;
@@ -175,7 +175,8 @@ namespace GameCore
                 bool zoneCleared = MacroMapDatabase.SameMap(zoneId, MacroState.Current.CurrentZoneId) && ZoneClear(aq.ZoneId);
                 foreach (var obj in aq.Objectives.Where(o => !o.Done))
                 {
-                    if (obj.Kind == "Kill" && obj.TargetKind == targetKind && targetTier >= obj.TargetTier)
+                    // an elimination job is about ITS target (its squad's QuestId): any other rank-fit kill used to finish every open job at once
+                    if (obj.Kind == "Kill" && obj.TargetKind == targetKind && targetTier >= obj.TargetTier && !(QuestDatabase.Find(aq.QuestId)?.Category == QuestCategory.Elimination && killedQuestId != aq.QuestId))
                     {
                         obj.CurrentCount++;
                         if (obj.CurrentCount >= obj.NeededCount) obj.Done = true;

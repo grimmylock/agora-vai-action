@@ -148,7 +148,7 @@ namespace GameCore
             int dealt = Mathf.RoundToInt(dmg * (1f - Mathf.Min(0.75f, kind == "Psi" ? p.AnomDR : p.PhysDR)));
             p.Hp = System.Math.Max(0, p.Hp - dealt);
             if (p.IsAlive()) Body.Hit(p, "Torso", 0f, dealt, kind);
-            GameLog.Write($"{Loc.T(what)} for {dealt}.");
+            GameLog.Write(Loc.Pt ? $"{Loc.T(what)}: {dealt} de dano." : $"{what} for {dealt}.");
             if (p.Hp <= 0) TurnLoop.CheckCombatEnd();
         }
 

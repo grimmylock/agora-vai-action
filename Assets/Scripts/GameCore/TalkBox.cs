@@ -23,7 +23,7 @@ namespace GameCore
             public void Reply(string line) { Said = line; Open(this); }
         }
         public delegate void Provider(Session s, List<Topic> into);
-        public static readonly List<Provider> Providers = new List<Provider> { StoryTopic, Settlements.Offer, Radiant.Offer, NewsTopic, CampTopic };
+        public static readonly List<Provider> Providers = new List<Provider> { StoryTopic, Settlements.Offer, Radiant.Offer, FolkTopics, NewsTopic, CampTopic };
 
         /// <summary>Whose box is being served right now (so Story.Talk and TalkBox.Show send their text to that player); null = nobody in particular, the local screen.</summary>
         public static Player Running;
@@ -31,6 +31,25 @@ namespace GameCore
         static void StoryTopic(Session s, List<Topic> into)
         {
             if (s.Who.Fixed) into.Add(new Topic { Prio = 0, Label = "What is going on?", Run = x => { if (!StoryChain(x.P)) x.Reply("\"Nothing new. Come back when you have something.\""); } });
+        }
+        // the village's own people always have something to say and ask, after their story is told too (Yan: Petro and Yefim "only basic dialogue", Yefim "is not a trader")
+        static readonly Dictionary<string, (string ask, string reply)[]> Folk = new Dictionary<string, (string, string)[]>
+        {
+            ["Yefim"] = new[] {
+                ("Business going well?", "\"Business is a word for a place with customers. I have you, and the rats.\""),
+                ("What do you buy?", "\"Anything that is not trying to eat me. Bring it clean and I will not haggle. Much.\"") },
+            ["Headman Petro"] = new[] {
+                ("How is the village?", "\"Alive. Fed, mostly. The fence holds because I count it every night, and I count it badly.\""),
+                ("Who looks after the fence?", "\"The guards, and whoever owes me a favour. Do not touch the wire, and do not ask which of those you are.\"") },
+            ["Stas"] = new[] {
+                ("Quiet night?", "\"Never. But nobody has died on my watch since spring, and I intend to keep it that way.\""),
+                ("Anything to drink?", "\"Ask Grisha. I am not allowed near the barrel any more.\"") },
+        };
+        static void FolkTopics(Session s, List<Topic> into)
+        {
+            var n = s.Who.Name; if (!Folk.TryGetValue(n, out var talk)) return;
+            foreach (var (ask, reply) in talk) into.Add(new Topic { Prio = 30, Label = ask, Run = x => x.Reply(reply) });
+            if (n == "Yefim" && Local(s.P)) into.Add(new Topic { Prio = 10, Label = "Let me see your goods", Run = x => ShopUI.Toggle() });   // ponytail: the shop panel is the host's own screen; a joined friend opens it with B
         }
         static void NewsTopic(Session s, List<Topic> into)
         {
