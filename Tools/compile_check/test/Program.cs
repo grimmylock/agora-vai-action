@@ -635,7 +635,7 @@ static class Program {
       int traps = seen.Count(t => !back.Contains(t));
       if (traps > 0) Check(false, $"{zone.Id}: {traps} tiles you can reach but never leave, e.g. {seen.First(t => !back.Contains(t))}");
       foreach (var e in TerrainMap.Exits) Check(seen.Contains((e.X, e.Y)), $"{zone.Id}: exit to {e.TargetZoneId} at ({e.X},{e.Y}) unreachable");
-      foreach (var l in TerrainMap.Landmarks) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");
+      foreach (var l in TerrainMap.Landmarks.Where(q => q.Name != Boss.VisorMark)) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");   // (the Visor's room lies behind the cracked wall, by design)
       int walk = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.CanEnterTile(x, y)) walk++;
       if (seen.Count < walk * 0.85) Console.WriteLine($"note {zone.Id}: only {seen.Count}/{walk} walkable tiles reachable");
     }
@@ -1155,6 +1155,30 @@ static class Program {
         Console.WriteLine("  " + string.Join(" | ", bl)); Check(bdone >= 4 && bl.All(x => x.EndsWith("on during") && !x.Contains("ALREADY")), "bosses: the far reach of an attack clip is under the crosshair only while the clip plays (" + string.Join(" | ", bl) + ")"); }
       { var pt = Player.Current; TestingGround.OrderlyChase(pt); var chaseF = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
         Check(TerrainMap.ZoneId == OrderlyBoss.MorgueZone && Math.Abs(pt.X - OrderlyBoss.PatrolStart.x) <= 3 && Math.Abs(pt.Y - OrderlyBoss.PatrolStart.y) <= 3 && chaseF != null && chaseF.Stalking && !OrderlyBoss.InChase(pt), "Testing Ground: the Orderly morgue entry puts you at the west end of the long patrol corridor with the stalker loose"); }
+      { // 2026-12-07 (Yan: "every option for testing a boss sends the player to its arena"): each entry lands you on the boss's real map, near its lair, with the boss in place; Respawn restarts it; BACK TO RANGE returns
+        var pa = Player.Current; Rt.On = true; TestingGround.Session = true; var arenaBad = new List<string>();
+        var cases = new (string name, Action go, string zone, Boss.Def def)[] {
+          ("Spool", () => TestingGround.SpoolDuel(pa), "scrapyard", Boss.Spool), ("King", () => TestingGround.KingDuel(pa), "scrapyard", Boss.King),
+          ("Elder", () => TestingGround.MotherHollowFight(pa), MotherHollow.Zone, MotherHollow.Def), ("Singer", () => TestingGround.SingerFight(pa), SingerBoss.Zone, SingerBoss.Def),
+          ("Ferryman", () => TestingGround.FerrymanFight(pa), FerrymanBoss.Zone, FerrymanBoss.Def), ("Specimen grown", () => TestingGround.SpecimenGrownFight(pa), SpecimenGrown.Zone, SpecimenGrown.Def),
+          ("Grinder", () => TestingGround.ExcavatorFight(pa), "quarry_basin", ExcavatorBoss.Def), ("Orderly corridor", () => TestingGround.OrderlyFight(pa), OrderlyBoss.MorgueZone, OrderlyBoss.Def),
+          ("Orderly theatre", () => TestingGround.OrderlyFight(pa, true), OrderlyBoss.MorgueZone, OrderlyBoss.Def), ("Visor", () => TestingGround.VisorDuel(pa), Boss.VisorLab, null) };
+        foreach (var c in cases) {
+          pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
+          string mapId = MacroMapDatabase.MapOf(c.zone); var lm = TerrainMap.Landmarks;
+          var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone);
+          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fight != null && EncounterState.Enemies.Contains(fight.Unit);
+          bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fight != null ? CombatantUtil.Distance(pa, fight.Unit.X, fight.Unit.Y) : 0;
+          bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= 16;
+          bool noRange = !TestingGround.Here && TestingGround.InArena;
+          if (!(zoneOk && bossOk && onFloor && inRange && noRange)) arenaBad.Add($"{c.name}: zone {TerrainMap.ZoneId} (want {mapId}) boss {bossOk} floor {onFloor} dist {dist} arena {noRange}");
+          Console.WriteLine($"    [enemies {string.Join(",", EncounterState.Enemies.Select(e => e.Name).Take(4))}] arena {c.name}: {TerrainMap.ZoneId} you ({pa.X},{pa.Y}) boss {(fight != null ? $"({fight.Unit.X},{fight.Unit.Y}) {dist} tiles" : "-")}");
+          pa.Hp = 0; GameState.Current.CurrentTurn = Turn.CombatOver; TestingGround.Respawn(pa);
+          if (!(pa.IsAlive() && TestingGround.InArena && TerrainMap.ZoneId == mapId)) arenaBad.Add($"{c.name}: Respawn did not restart the arena");
+        }
+        TestingGround.BackToRange(pa);
+        Check(arenaBad.Count == 0 && TestingGround.Here && !TestingGround.InArena && EncounterState.Enemies.Count(e => e is Mutant m && Boss.Of(m) != null) == 0, "Testing Ground: every boss entry goes to its arena with the boss in place, Respawn restarts it, BACK TO RANGE returns " + string.Join(" | ", arenaBad));
+        Rt.On = false; }
       { Preacher.Reset(); Rt.On = true; var pr9 = Preacher.Spawn(pp2.X + 8, pp2.Y); UnityEngine.Time.time = 140000f; EncounterState.Enemies.Add(pr9);
         bool normalHp = Preacher.Hp == 1000 && pr9.MaxHp == 1000; pr9.Hp = 700; Preacher.Tick(0.1f); bool off1 = !Preacher.Shielded(pr9);
         pr9.Hp = 660; Preacher.Tick(0.1f); bool on1 = Preacher.Shielded(pr9); pr9.Hp -= 300; Preacher.Tick(0.1f); bool holds = pr9.Hp == 660;

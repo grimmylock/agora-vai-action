@@ -36,3 +36,14 @@ Everything below is built and passes the offline harness but has NOT been run in
 - [ ] Execution poses: gun executions and the shotgun head-off (commit 35f6b59).
 - [ ] New lab floors: four code-drawn floors replace the green tile (commit a0d0717).
 - [ ] Earlier: stutter fixes (ground re-bake, LOS, NPC A*, tick burst cap); [PERF] lines in the Console if it persists.
+
+## Testing Ground boss entries now go to the real arenas (2026-12-07)
+Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which already did) now closes the panel, loads the boss's real map, lands you ~9 tiles from its lair on the side you would arrive from, and spawns the boss with its own intro. Harness: all entries land in the right map near a live boss (Respawn restarts it, BACK TO RANGE returns); nothing here was run in Unity.
+- [ ] Console first: red errors after pressing each BOSS button (map load from the range, then the fight).
+- [ ] Spool (Scrapyard, Dog Kennels), Scrap King (Scrapyard, his Nest): do you land on open ground, can you see the boss, does the intro camera look right?
+- [ ] Pallid Elder (Secret Cave, Mutant Den): niches, hazard lanes and brood work on the real map (they use the den's niche landmarks).
+- [ ] Gallery Choir (valley mine, Miners' Rest), Ferryman (Stranded Ferry car deck), Specimen grown (Lab Gamma, Signal Room), Grinder (Quarry Basin pit): land position, cover and walls as the fight expects.
+- [ ] Orderly: "Corridor" = the real flow (stalker loose, reach the Autopsy Theatre for the fight); "Theatre" = straight into the finale with the Orderly in the room.
+- [ ] Visor: Lab Beta's hidden wing, the wall already broken, E on the body in black armour pulls the hatchet and he gets up. (This needed a fix: "Cracked Wall" and "The Black Visor" were missing from LandmarkDatabase, so in the real game the body never lay down and the wall could not be broken. Check the real flow too: Lab Beta, find the cracked wall.)
+- [ ] Die in an arena: the death screen's Respawn restarts the same fight. Pause menu > BACK TO RANGE returns to the range with a healed character.
+- [ ] Tier maps (Scrapyard, Quarry Basin): does the map load leave other squads on the map near the arena? (The entry clears enemies after loading; squads still exist in the A-Life.)

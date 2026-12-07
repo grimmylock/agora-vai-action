@@ -460,6 +460,8 @@ namespace GameData
                 L("Reception", "A front desk under dead lamps: a card door one side, a door with no power the other."),
                 L("Archive Room", "Intact filing and old terminals - good Intelligence-check flavor."),
                 L("Isolation Ward", "A row of sealed cells - deeply unsettling, worth investigating carefully."),
+                L("Cracked Wall", "Plaster that sounds hollow. Something was walled up behind it."),   // 2026-12-07: Boss 1's two marks (Boss.CrackedWall / Boss.VisorMark) were in the floor plan but not here, so no landmark was ever placed and the Visor never lay down
+                L("The Black Visor", "A body in black armour at the end of a corridor nobody was meant to find, a hatchet in its back."),
             },
             ["deep_caverns"] = new List<LandmarkDef>
             {
