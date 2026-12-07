@@ -320,7 +320,13 @@ namespace GameCore
         {
             var all = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return all;
             for (int y = door.Y - 1; y <= door.Y + 4; y++) for (int x = 3; x <= 90; x++) { var l = TerrainMap.GetTile(x, y)?.Look; if (l == "light" || l == "redlight") all.Add((x, y)); }
-            var r = new List<(int x, int y)>(); for (int i = 0; i < all.Count; i += 2) r.Add(all[i]); return r;
+            var r = new List<(int x, int y)>();
+            for (int i = 0; i < all.Count; i += 2)                                    // Yan (2026-12-07): the emergency lights hang IN THE WALL, not mid-corridor: the cell is the corridor's first floor cell under the north wall at that lamp's x
+            {
+                int wy = all[i].y; while (wy > 0 && TerrainMap.GetTile(all[i].x, wy - 1)?.Type != TileType.Solid && wy > all[i].y - 8) wy--;
+                if (TerrainMap.GetTile(all[i].x, wy - 1)?.Type == TileType.Solid && !r.Contains((all[i].x, wy))) r.Add((all[i].x, wy));
+            }
+            return r;
         }
 
         /// <summary>Where the tripod work lights stand: along the corridor's north wall, one every 11 tiles (first walkable cell with a wall to its north). Same cells on every machine.</summary>

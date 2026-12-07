@@ -14,15 +14,13 @@ def lerp(a, b, k): return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
 SW = [3.2, 4.4, 5.6]; DOWN, BACK, BUZZ, RED = 0.35, 0.3, 0.5, 6.1
 REST, TOP, BOT = (-0.3, 0.32), (0.0, -0.26), (0.0, 0.1)
 RW, RH, SLOT = 0.3, 0.46, 0.26
-def hand(t):
-    for i, s in enumerate(SW):
-        if t < s - 0.3: return REST
-        if t < s: return lerp(REST, TOP, smooth((t - (s - 0.3)) / 0.3))
-        if t < s + DOWN: return lerp(TOP, BOT, (t - s) / DOWN)
-        if t < s + DOWN + BACK:
-            if i + 1 < len(SW) and SW[i + 1] - 0.3 < s + DOWN + BACK: continue
-            return lerp(BOT, REST, smooth((t - s - DOWN) / BACK))
-    return REST
+def hand(t):                                                      # (position relative to the reader, reach 0..1): as DoorReader.HandReach
+    for s_ in SW:
+        if t < s_ - 0.3: return TOP, 0.0
+        if t < s_: return TOP, smooth((t - (s_ - 0.3)) / 0.3)
+        if t < s_ + DOWN: return lerp(TOP, BOT, (t - s_) / DOWN), 1.0
+        if t < s_ + DOWN + BACK: return BOT, 1.0 - smooth((t - s_ - DOWN) / BACK)
+    return TOP, 0.0
 def lamp(t):
     red = t >= RED or any(s + BUZZ <= t < s + BUZZ + 0.6 and math.sin(t * 40) > 0 for s in SW)
     return (255, 38, 25) if red else (217, 140, 25)
@@ -47,15 +45,17 @@ for i in range(0, 76):
     def R(cx, cy, w, h, col): a = scr(RX + cx, RY + cy); d.rectangle((a[0] - w * PX / 2, a[1] - h * PX / 2, a[0] + w * PX / 2, a[1] + h * PX / 2), fill=col)
     p1 = 1 / 16
     R(0, 0, RW + 2 * p1, RH + 2 * p1, (20, 20, 23, 255)); R(0, 0, RW, RH, (128, 133, 133, 255)); R(0, 0.02, RW - 2 * p1, RH - 3 * p1, (56, 61, 64, 255)); R(0, 0, p1, SLOT, (0, 0, 0, 255)); R(0, -RH / 2 + 2.2 * p1, p1, p1, lamp(t) + (255,))
-    h = hand(t); R(h[0], h[1] + 0.02, 2 * p1, 3 * p1, (219, 212, 184, 255))
-    cuff, glove = (0x6a, 0x9a, 0xb2), (0x3d, 0x41, 0x48); lit = tuple(min(255, int(c * 1.45)) for c in glove); dk = tuple(int(c * .65) for c in glove); pal = {'K': (20, 22, 23), 'c': cuff, 'l': lit, 'g': glove, 'd': dk}
-    gx, gy = scr(RX + h[0], RY + h[1] + 0.17)
-    for ry_, row in enumerate([".KKK.", "KcllK", "KcgdK", ".KKK."]):
-        for rx_, ch in enumerate(row):
-            if ch in pal: d.rectangle((gx + (rx_ - 2.5) * 4, gy + (ry_ - 2) * 4, gx + (rx_ - 1.5) * 4 - 1, gy + (ry_ - 1) * 4 - 1), fill=pal[ch] + (255,))
+    (hp, reach) = hand(t); hx = pos[0] + 0.28 + (RX + hp[0] - (pos[0] + 0.28)) * reach; hy = pos[1] + 0.05 + (RY + hp[1] - (pos[1] + 0.05)) * reach    # from his own side to the reader and back
+    if reach > 0.02:
+        a_ = scr(hx, hy); d.rectangle((a_[0] - 2 * 4 / 2 * 1, a_[1] - 3 * 4 / 2 + 1, a_[0] + 4, a_[1] + 3 * 4 / 2 - 1), fill=(219, 212, 184, 255))
+        cuff, glove = (0x6a, 0x9a, 0xb2), (0x3d, 0x41, 0x48); lit = tuple(min(255, int(c * 1.45)) for c in glove); dk = tuple(int(c * .65) for c in glove); pal = {'K': (20, 22, 23), 'c': cuff, 'l': lit, 'g': glove, 'd': dk}
+        gx, gy = scr(hx, hy + 0.17)
+        for ry_, row in enumerate([".KKK.", "KcllK", "KcgdK", ".KKK."]):
+            for rx_, ch in enumerate(row):
+                if ch in pal: d.rectangle((gx + (rx_ - 2.5) * 4, gy + (ry_ - 2) * 4, gx + (rx_ - 1.5) * 4 - 1, gy + (ry_ - 1) * 4 - 1), fill=pal[ch] + (255,))
     if t >= RED:                                                  # the corridor beacons (TacticalGridView.BeaconProps): dome on a cream base over a black horn, highlight sweeping, glow pulsing
-        for bi, (bx, by) in enumerate([(34, 18), (46, 18)]):
-            c = scr(bx + 0.5, by + 0.5); ang = t * 3.4 + bi * 1.7; lens = 0.5 + 0.5 * math.cos(ang - math.pi / 2)
+        for bi, (bx, by) in enumerate([(34, 16), (46, 16)]):
+            c = scr(bx + 0.5, by - 0.35); ang = t * 3.4 + bi * 1.7; lens = 0.5 + 0.5 * math.cos(ang - math.pi / 2)
             def Pt(cx, cy, w, h, col, al=255): blend(im, (c[0] + (cx - w / 2) * 4, c[1] - (cy + h / 2) * 4, c[0] + (cx + w / 2) * 4 - 1, c[1] - (cy - h / 2) * 4 - 1), col + (al,))
             dome = tuple(int(a_ + (b_ - a_) * lens) for a_, b_ in zip((140, 15, 13), (255, 64, 46)))
             Pt(0, 2.5, 11, 11, (255, 25, 13), int(255 * (0.08 + 0.14 * lens))); Pt(0, -3, 8, 4, (18, 18, 20)); Pt(0, -3, 2, 2, (69, 77, 87)); Pt(0, 0, 5, 2, (219, 214, 199)); Pt(0, 0, 3, 1, (179, 26, 26))
