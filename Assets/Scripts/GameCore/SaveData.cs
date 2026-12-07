@@ -133,7 +133,10 @@ namespace GameCore
         public int Version = 2;
         public string Id, HostCharacterId, SavedAtUtc;
         public MacroSaveData Macro;
+        public string Squads;                                        // 2026-12-07 (Yan: "loading a save should keep everything as is"): SquadManager.ExportSquads - every squad, member, corpse and what they carry
+        public List<GroundItemSave> Ground = new List<GroundItemSave>();   // what lies on the ground, every zone
     }
+    [Serializable] public class GroundItemSave { public string Zone; public int X, Y; public InventoryItemSave Item; }
 
     /// <summary>The old single-file save (savegame.json, before RT 7x); read once to move it into a slot.</summary>
     [Serializable]

@@ -6,7 +6,9 @@
 // Co-op: Save() writes the world and the local character; a joined player's character lives on their own machine (the network
 // layer asks them to save when the host does - not wired yet); the harness's local joiners aren't saved.
 //
-// Deliberately does NOT snapshot the
+// 2026-12-07 (Yan: "loading a save should keep everything as is"): the world file now also carries every squad with its members, corpses and
+// what they carry (SquadManager.ExportSquads) and everything lying on the ground (WorldSave.Ground). Doors opened and cover destroyed in a zone are still not saved.
+// Deliberately does NOT snapshot the rest of the
 // live tactical state of the zone you're standing in: MacroState.PersistedZoneTerrain/
 // PersistedZoneInteractiveObjects/PersistedZoneLandmarks/PersistedZoneAnomalies/OfflineSquads/
 // RolledShopStock/WanderingTrader* are all runtime caches JsonUtility can't serialize anyway
@@ -125,6 +127,27 @@ namespace GameCore
         }
         static void WriteSafe(string path, string json) { File.WriteAllText(path + ".tmp", json); if (File.Exists(path)) File.Delete(path); File.Move(path + ".tmp", path); }   // a crash mid-write never eats the last save
 
+        public static InventoryItemSave ItemSave(InventoryItem item) => new InventoryItemSave
+        {
+            Id = item.Id, Name = item.Name, WeightKg = item.WeightKg, Qty = item.Qty, Type = item.Type,
+            Price = item.Price ?? 0, Category = item.Category, Key = item.Key, Condition = item.Condition, Upgrades = item.Upgrades, Optic = item.Optic, Under = item.Under,
+            GridX = item.GridX, GridY = item.GridY, Rot = item.Rot,
+        };
+        public static InventoryItem ItemLoad(InventoryItemSave item) => new InventoryItem
+        {
+            Id = item.Id, Name = item.Name, WeightKg = item.WeightKg, Qty = item.Qty, Type = item.Type,
+            Price = item.Price, Category = item.Category, Key = item.Key, Condition = item.Condition, Upgrades = item.Upgrades, Optic = item.Optic, Under = item.Under,
+            GridX = item.GridX, GridY = item.GridY, Rot = item.Rot,
+        };
+
+        /// <summary>Everything lying on the ground, every zone visited (the one you stand in included).</summary>
+        static List<GroundItemSave> GroundSaves(MacroState macro)
+        {
+            var all = new Dictionary<string, List<GroundItem>>(macro.PersistedZoneGroundItems);
+            if (TerrainMap.ZoneId != null && TerrainMap.GroundItems != null) all[TerrainMap.ZoneId] = TerrainMap.GroundItems;
+            return all.SelectMany(kv => kv.Value.Where(g => g?.Item != null).Select(g => new GroundItemSave { Zone = kv.Key, X = g.X, Y = g.Y, Item = ItemSave(g.Item) })).ToList();
+        }
+
         public static bool Save()
         {
             Emplacement.ReleaseAll();   // nobody is ever saved holding the tower's gun
@@ -172,6 +195,7 @@ namespace GameCore
                     CampZone = macro.CampZone, CampX = macro.CampX, CampY = macro.CampY,
                 },
             };
+            world.Squads = SquadManager.ExportSquads(); world.Ground = GroundSaves(macro);
             var character = new CharacterSave { Id = CharacterId, Name = player.CharacterName, WorldId = WorldId, SavedAtUtc = now, Player = player.CaptureSaveData() };
 
             try
@@ -255,6 +279,13 @@ namespace GameCore
             macro.Ending = string.IsNullOrEmpty(dm.Ending) ? null : dm.Ending;
             StorySystem.ResetWorld();
             StorySystem.ApplyEnding(null, apply: false);
+            SquadManager.ImportSquads(world.Squads);   // 2026-12-07: this slot's squads, not whichever game was saved last
+            foreach (var g in world.Ground ?? new List<GroundItemSave>())
+            {
+                if (g?.Item == null || string.IsNullOrEmpty(g.Zone)) continue;
+                if (!macro.PersistedZoneGroundItems.TryGetValue(g.Zone, out var list)) macro.PersistedZoneGroundItems[g.Zone] = list = new List<GroundItem>();
+                list.Add(new GroundItem { X = g.X, Y = g.Y, Item = ItemLoad(g.Item) });
+            }
 
             new Player();
             var player = Player.Current;
@@ -263,6 +294,8 @@ namespace GameCore
             CharacterId = character.Id; WorldId = world.Id;
 
             ZoneTravel.EnterZone(macro.CurrentZoneId);
+            foreach (var sq in macro.OfflineSquads.Where(q => GameData.MacroMapDatabase.SameMap(q.ZoneId, macro.CurrentZoneId)).ToList())   // the dead stay where they fell (EnterZone only brings back the living)
+                foreach (var m in sq.Members) if (m != null && !m.IsAlive() && !EncounterState.Enemies.Contains(m)) EncounterState.Enemies.Add(m);
             // EnterZone's own spawn placement (FindEntrySpawn) has no "came from" zone to work off
             // here and falls back to map-center - snap to the saved position instead, same
             // nearest-walkable-tile fallback ZoneTravel already uses for every other spawn.

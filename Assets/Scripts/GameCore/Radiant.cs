@@ -203,8 +203,8 @@ namespace GameCore
             return true;
         }
 
-        /// <summary>Walk-up conversation: E next to a friendly stalker, or at the board.</summary>
-        public static bool TryTalk(Player p, bool late = false)   // late: after the story and the settlements had their turn (they used to lose it: any friend within 2 tiles, Yefim and the medic included, answered with a radiant job or "nothing for you")
+        /// <summary>E at the board.</summary>
+        public static bool TryTalk(Player p)   // the job board only: a person's radiant job is an option in his talk box (Settlements.Menu)
         {
             if (p == null || ChoiceUI.IsOpen) return false;
             foreach (var l in TerrainMap.Landmarks)
@@ -216,15 +216,6 @@ namespace GameCore
                     ChoiceUI.Show("JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i]); });
                     return true;
                 }
-            var h = NearFriend(p);
-            if (h != null && !late && (StoryNpcs.Holds(h) || Settlements.PromptAt(p) != null)) return false;
-            if (h != null)
-            {
-                var j = StalkerJob(h);
-                if (j == null || j.Taken) { GameLog.Write($"{h.Name} has nothing for you."); return true; }
-                ChoiceUI.Show(h.Name.ToUpperInvariant(), Describe(j), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(j); }, h);
-                return true;
-            }
             return false;
         }
 

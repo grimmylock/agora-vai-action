@@ -103,15 +103,33 @@ namespace GameCore
                 ("Anything about the lake?", new[] { "\"Nobody fishes there now. A man came in last week, drank four, and left a note on the counter. It said 'do not'. Just that.\"" }) } },
         };
 
-        static string TalkKey(IEnumerable<string> names, Player p) { var l = Near(p, names); return l?.Name; }
+        // 2026-12-07 (Yan: "a stalker-style talk-box for every npc, then we can add the dialogue for everything inside it and prevent these story vs radiant quests vs random dialogue from bugging out"):
+        // E next to any friendly person that the story did not claim opens ONE box: his greeting, his service (medic, bar), his radiant job ("Any work?"), his topics (add lines to Talks / Folk below), goodbye.
+        // Story conversations still run first at their landmarks (Tier1Story.TryInteract ...); when a person has nothing to say there, this box is what opens.
+        static readonly Dictionary<string, string[]> Folk = new Dictionary<string, string[]>
+        {
+            ["Village Guard"] = new[] { "\"Move along, or stay and be useful. Both are fine.\"", "\"The fence holds because we count it every night. Do not touch the wire.\"" },
+            ["Villager"] = new[] { "\"Mind the bench, it bites.\"", "\"It is quiet. I do not trust quiet, but I take it.\"" },
+            ["Barman"] = new[] { "\"Ask Grisha, he pours. I carry.\"" },
+            ["Medic"] = new[] { "\"Nadia is the one with the steady hands. I hold the lamp.\"" },
+            ["Trader"] = new[] { "\"Everything has a price. Even the weather.\"" },
+            ["Lodger"] = new[] { "\"I paid for the bed. The snoring came free.\"" },
+            ["Mechanic"] = new[] { "\"If it clicks, it is fine. If it grinds, bring RU.\"" },
+            ["Sentinel"] = new[] { "\"Keep your weapon down inside the line.\"" },
+            ["Liberator"] = new[] { "\"Eyes up, soldier. The Barrier does not blink.\"" },
+        };
 
-        /// <summary>E at a medic's or a bar: true if handled. A greeting, topics to ask about, and the service.</summary>
+        /// <summary>The person to talk to: the nearest friendly one within reach (Radiant.NearFriend), or null.</summary>
+        static HumanEnemy PersonNear(Player p) => Radiant.NearFriend(p);
+
+        /// <summary>E at a medic's or a bar, or next to a friendly person: true if handled.</summary>
         public static bool TryInteract(Player p)
         {
-            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && CombatantUtil.Distance(p, e) <= 12)) return false;
-            string key = TalkKey(Medics, p) ?? TalkKey(Bars, p);
-            if (key == null || !Talks.TryGetValue(key, out var t)) return false;
-            var who = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name);
+            if (p == null || ChoiceUI.IsOpen || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return false;
+            string key = Near(p, Medics)?.Name ?? Near(p, Bars)?.Name;
+            Talk t = null; HumanEnemy who = null;
+            if (key != null && Talks.TryGetValue(key, out t)) who = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name);
+            else { who = PersonNear(p); if (who == null) return false; Talks.TryGetValue(who.Name, out t); t = t ?? new Talk { Name = who.Name, Role = "folk", Greeting = Folk.TryGetValue(who.Name, out var l) ? l[UnityEngine.Random.Range(0, l.Length)] : "\"Yes?\"", Topics = new (string, string[])[0] }; }
             Menu(p, t, t.Greeting, who);
             return true;
         }
@@ -120,37 +138,31 @@ namespace GameCore
         static void Menu(Player p, Talk t, string said, HumanEnemy who)
         {
             if (_menuDepth >= 3) return;
-            bool medic = t.Role == "medic", hurt = p.Hp < p.MaxHp || p.StatusEffects.Bleeding;
-            var opts = new List<string>();
-            opts.Add(medic ? (hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking") : $"A drink ({DrinkCost} RU)");
-            foreach (var tp in t.Topics) opts.Add(tp.ask);
-            if (!medic) opts.Add("What is the news? (rumours)");
-            opts.Add("Goodbye");
-            _menuDepth++;
-            try { ChoiceUI.Show(t.Name.ToUpperInvariant(), said, opts, i =>
+            bool medic = t.Role == "medic", bar = t.Role == "bar", hurt = p.Hp < p.MaxHp || p.StatusEffects.Bleeding;
+            var opts = new List<(string label, System.Action go)>();
+            void Again(string line) => Menu(p, t, line, who);
+            if (medic) opts.Add((hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking", () =>
             {
-                if (i == opts.Count - 1) { GameLog.Write(medic ? $"{t.Name} nods and goes back to work." : $"{t.Name} wipes the counter and nods."); return; }
-                if (i == 0)
-                {
-                    if (medic && hurt)
-                    {
-                        if (p.Ru < TreatCost) { Menu(p, t, "\"I would like to, but I do not work for free. Come back with " + TreatCost + " RU.\"", who); return; }
-                        p.Ru -= TreatCost; p.HealPermanent(p.MaxHp); p.StatusEffects.Bleeding = false; Body.Heal(p, 100000); while (Body.Splint(p)) { }
-                        GameLog.Write($"{t.Name} cleans you up and binds you (-{TreatCost} RU).");
-                        Menu(p, t, "\"There. Do not make me do it twice in one day.\"", who); return;
-                    }
-                    if (!medic)
-                    {
-                        if (p.Ru < DrinkCost) { Menu(p, t, "\"On credit? Ha. No.\"", who); return; }
-                        p.Ru -= DrinkCost; p.Tiredness = System.Math.Max(0, p.Tiredness - 1);
-                        GameLog.Write($"You drink with {t.Name} (-{DrinkCost} RU).");
-                        Menu(p, t, "\"Good. Now you look less like a funeral.\"", who); return;
-                    }
-                    Menu(p, t, "\"Then sit a minute. Ask what you like.\"", who); return;
-                }
-                if (!medic && i == opts.Count - 2) { WorldEvents.TellRumors(); Menu(p, t, "\"That is all I have. If you hear more, I want to hear it.\"", who); return; }
-                var topic = t.Topics[i - 1]; Menu(p, t, string.Join("\n", topic.reply), who);
-            }, who); } finally { _menuDepth--; }
+                if (!hurt) { Again("\"Then sit a minute. Ask what you like.\""); return; }
+                if (p.Ru < TreatCost) { Again("\"I would like to, but I do not work for free. Come back with " + TreatCost + " RU.\""); return; }
+                p.Ru -= TreatCost; p.HealPermanent(p.MaxHp); p.StatusEffects.Bleeding = false; Body.Heal(p, 100000); while (Body.Splint(p)) { }
+                GameLog.Write($"{t.Name} cleans you up and binds you (-{TreatCost} RU).");
+                Again("\"There. Do not make me do it twice in one day.\"");
+            }));
+            if (bar) opts.Add(($"A drink ({DrinkCost} RU)", () =>
+            {
+                if (p.Ru < DrinkCost) { Again("\"On credit? Ha. No.\""); return; }
+                p.Ru -= DrinkCost; p.Tiredness = System.Math.Max(0, p.Tiredness - 1);
+                GameLog.Write($"You drink with {t.Name} (-{DrinkCost} RU).");
+                Again("\"Good. Now you look less like a funeral.\"");
+            }));
+            foreach (var tp in t.Topics) { var topic = tp; opts.Add((topic.ask, () => Again(string.Join("\n", topic.reply)))); }
+            if (bar) opts.Add(("What is the news? (rumours)", () => { WorldEvents.TellRumors(); Again("\"That is all I have. If you hear more, I want to hear it.\""); }));
+            var job = who == null ? null : Radiant.StalkerJob(who);
+            if (job != null && !job.Taken) opts.Add(("Any work for me?", () => { ChoiceUI.Show(t.Name.ToUpperInvariant(), Radiant.Describe(job), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Radiant.Take(job); }, who); }));
+            opts.Add(("Goodbye", () => GameLog.Write(medic ? $"{t.Name} nods and goes back to work." : bar ? $"{t.Name} wipes the counter and nods." : $"{t.Name} nods.")));
+            _menuDepth++;
+            try { ChoiceUI.Show(t.Name.ToUpperInvariant(), said, opts.Select(o => o.label).ToList(), i => { if (i >= 0 && i < opts.Count) opts[i].go(); }, who); } finally { _menuDepth--; }
         }
     }
 }

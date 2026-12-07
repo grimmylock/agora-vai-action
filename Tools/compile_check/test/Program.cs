@@ -4185,16 +4185,18 @@ static class Program {
       Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 13 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 13 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
       Check(TerrainMap.Landmarks.Any(l => l.Name == "The Smoking Barrel") && TerrainMap.Landmarks.Any(l => l.Name == "Medic's House"), "the village has a bar and a medic's house");
       Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 6, "...made once");
-      { // 2026-12-07 (Yan: five medics): a squad file left by the last game must not be loaded on top of a new game's crews
-        SquadManager.SaveOfflineSquadsToDisk(); MacroState.Current = new MacroState(); Story.Reset();
-        typeof(SquadManager).GetField("_initialized", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, false);
-        SquadManager.StartFresh(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
+      { // 2026-12-07 (Yan: five medics): a squad file left in the working folder by an older build is never read, so a New Game's crews are not doubled
+        File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json"), "{\"Squads\":[{\"ZoneId\":\"bonfire_village\",\"Faction\":\"Wanderers\",\"QuestId\":\"story:village_medic\",\"Count\":2}]}");
+        MacroState.Current = new MacroState(); Story.Reset(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
         int crews = MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")), nad = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Count(e => e.Name == "Nadia");
+        try { File.Delete(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
         Check(crews == 6 && nad == 1, "New Game after a saved one: still 6 village crews and one Nadia (" + crews + " crews, " + nad + " Nadias)"); }
       { var pl = Player.Current; var ml = TerrainMap.Landmarks.First(l => l.Name == "Medic's House"); pl.X = ml.X; pl.Y = ml.Y + 1; StoryNpcs.Tick();
         var nadia = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Nadia"); if (!EncounterState.Enemies.Contains(nadia)) EncounterState.Enemies.Add(nadia); nadia.X = pl.X + 1; nadia.Y = pl.Y;
         Check(Settlements.PromptAt(pl) != null && !Radiant.TryTalk(pl), "E by the medic: the radiant talk leaves it to the medic's menu");
-        Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)"); }
+        Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)");
+        var vl = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Villager"); if (!EncounterState.Enemies.Contains(vl)) EncounterState.Enemies.Add(vl);
+        pl.X = ml.X + 8; pl.Y = ml.Y; vl.X = pl.X + 1; vl.Y = pl.Y; Check(Settlements.TryInteract(pl), "E next to any friendly villager opens his talk box"); }
       var hum = new HumanEnemy("T", 5, 5, "Raiders", "Rookie", null, null) { Hp = 1 }; Check(!hum.IsFleeing() && !EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 0, 0).IsFleeing() && true, "nothing flees at a share of health");
       foreach (var q in folk) { MacroState.Current.OfflineSquads.Remove(q); EncounterState.Enemies.RemoveAll(e => q.Members.Contains(e)); } }
     var bad = new List<string>(); foreach (var z in MacroMapDatabase.Zones) if (z.IsDungeon && z.AllowedFactions.Count == 0) foreach (var f in new[] { "Garrison", "Raiders", "Mutant", "Obelisk", "Wanderers" }) if (SquadManager.CanEnter(z.Id, f)) bad.Add(z.Id + "/" + f);
@@ -6236,11 +6238,21 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       GameBootstrap.StartNewGame(new CharacterSpec { Name = "  Vasya  " });
       var vasya = SaveSystem.CharacterId;
       Check(vasya != null && SaveSystem.Slots().Count == 1 && SaveSystem.Slots()[0].Name == "Vasya", "RT 7x: New Game saves a named slot at once");
-      Player.Current.Ru = 4321; Check(SaveSystem.Save(), "RT 7x: saving the slot in play");
+      Player.Current.Ru = 4321;
+      // 2026-12-07 (Yan: "loading a save should keep everything as is", "a new game should always clean everything up"): a dropped item, a dead enemy and the squads survive Save + Load; a New Game in between leaves nothing behind
+      var drop = new InventoryItem { Id = "marker_drop", Name = "Marker", Qty = 1, Type = "loot" }; TerrainMap.GroundItems.Add(new GroundItem { X = Player.Current.X + 1, Y = Player.Current.Y, Item = drop });
+      var victim = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().FirstOrDefault(h => EncounterState.Enemies.Contains(h));
+      Check(victim != null, "save/load: the new world has people to kill");
+      string victimName = victim.Name; victim.Hp = 0; victim.Inventory.Items.Add(new InventoryItem { Id = "marker_loot", Name = "Marker loot", Qty = 1, Type = "loot" });
+      int squadsBefore = MacroState.Current.OfflineSquads.Count;
+      Check(SaveSystem.Save(), "RT 7x: saving the slot in play");
       GameBootstrap.StartNewGame(new CharacterSpec { Name = "" });
       var kolya = SaveSystem.CharacterId;
+      Check(!TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && !EncounterState.Enemies.Any(e => !e.IsAlive()) && !MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Any(m => !m.IsAlive()), "New Game after another game: no dropped item, no corpse, no dead member of the last world");
       Check(SaveSystem.Slots().Count == 2 && Player.Current.CharacterName == "Scavenger" && kolya != vasya, "RT 7x: a second character gets its own slot (no name -> Scavenger)");
       Check(SaveSystem.Load(vasya) && Player.Current.Ru == 4321 && Player.Current.CharacterName == "Vasya" && SaveSystem.CharacterId == vasya, "RT 7x: loading a slot brings that character back");
+      { var body = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => !h.IsAlive() && h.Name == victimName && h.Inventory.Items.Any(i => i.Id == "marker_loot"));
+        Check(TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && body != null && MacroState.Current.OfflineSquads.Count == squadsBefore, "Load keeps everything: the dropped item (" + TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") + "), the dead enemy with his loot (" + (body != null) + ") and every squad are back (" + squadsBefore + " squads before, " + MacroState.Current.OfflineSquads.Count + " after)"); }
       var kolyaWorld = SaveSystem.Slots().First(x => x.CharacterId == kolya).WorldId;
       Check(SaveSystem.Delete(kolya) && SaveSystem.Slots().Count == 1 && !File.Exists(Path.Combine(SaveSystem.Root, "worlds", kolyaWorld + ".json")), "RT 7x: deleting a character takes its world along");
       GameBootstrap.StartNewGame(new CharacterSpec(), TestingGround.Zone);

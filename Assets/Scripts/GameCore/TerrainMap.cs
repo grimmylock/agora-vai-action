@@ -416,7 +416,7 @@ namespace GameCore
                 SpawnLandmarks(zoneId);
                 Checkpoints.Dress(zoneId);   // Batch 126
                 LabLocks.Refresh();          // Boss 2: doors whose key you already hold start unlocked
-                GroundItems = new List<GroundItem>(); // a freshly generated zone has nothing dropped on it yet
+                GroundItems = MacroState.Current.PersistedZoneGroundItems.TryGetValue(zoneId, out var savedGround) ? savedGround : new List<GroundItem>(); // a freshly generated zone has nothing dropped on it yet - unless a save put things there
                 PersistZoneTerrain(zoneId);
                 // Play on the persisted copy itself, so doors opened and cover destroyed on this
                 // first visit are still that way when you come back (revisits already do this).

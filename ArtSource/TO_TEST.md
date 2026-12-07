@@ -134,3 +134,9 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] New Game: E next to Yefim gives his introduction and the courier job (not a radiant job offer); E at the Medic's House opens Nadia's menu; the village has exactly one Nadia and one other "Medic" (start a second New Game in the same session and after restarting Unity, and check again).
 - [ ] Fight something out of sight (behind a wall, in the dark): no blood puff, hurt/flesh sound or spark at the hidden target; gunshots are still heard. Hits on visible units and on you look and sound as before.
 - [ ] A friend with no story and no service (a passing Wanderer) still offers his radiant job on E.
+
+## Talk box, save/load, New Game clean-up (2026-12-07, Yan: "a stalker-style talk-box for every npc", "starting a new game should always clean everything up", "loading a save should keep everything as is")
+- [ ] E next to any friendly person (villager, guard, trader, a passer-by) opens one box: greeting, his service (medic: patch up; bar: drink and rumours), his topics, "Any work for me?" when he has a radiant job, Goodbye. Yefim and the other story people still run their story lines first at their landmarks and fall to this box when they have nothing to say. Lines to add live in `Settlements.Talks` (named people) and `Settlements.Folk` (by name).
+- [ ] Drop an item, kill someone and loot only half of him, save, quit Unity, load: the item lies where it was, the body is there with the rest of his loot, the squads are where they were. Load a different slot: its own world, not the other one.
+- [ ] New Game straight after a loaded game: no corpses, no dropped items, no old squads, no stray hit effects; one Nadia.
+- [ ] Not saved yet: doors opened, cover destroyed, containers already searched in the current zone, boss and story units' live state (story people re-appear from the story flags).
