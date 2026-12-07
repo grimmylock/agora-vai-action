@@ -165,3 +165,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Co-op: a friend standing behind you is covered; nobody shoots through the plate either way; a client sees the host's and the friend's plate and its wear.
 - [ ] Art: drop riot_shield_down/up/side.png into Assets/Resources/Sprites/ (brief: ArtSource/riot_shield/GEMINI_PROMPT.md); the stand-in is code-drawn.
 - Not built: repairing a broken shield, shield-bash, loot drops, pack icon, pt-BR lines (missing lines stay English), a joined friend's own pack contents on the host.
+
+> Condensed ordered list for a testing pass: `ArtSource/UNITY_TEST_PASS.md`.
