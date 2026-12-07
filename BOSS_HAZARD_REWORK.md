@@ -141,7 +141,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 - **Break + execution finisher on creatures:** dropped (Yan: death scene only; finishers are for human bosses).
 - **Drag/grab:** four copies (`VergerHook`, Choir Grasp, Ferryman Hook, Weaver Hook) collapse into one shared drag + mash; the Verger keeps his own (human duel).
 - **The eel (Yan, 2026-12-07 correction: the deck version was never scrapped, it just did not work as a parry duel; the scrapped one was the older five-deep-pool Sump fight, already deleted 2026-12-01). Today: `EelArena.cs`, `EelDeck.cs`, `EelFightSpec.cs`, `CombatFxView.Eel*.cs`, `LakeEel.cs` (~960 lines), the `EelDodge` harness, the v2 Depths plans `ArtSource/plans/depths_v2_*.txt`, `EEL_FIGHT_SPEC.md`):**
-  - The deck design (a platform, heads and tails slamming from the water, electrified ring, four poles) is already a hazard fight, God of War hydra style. It is the natural candidate to be rebuilt on the kit as a hazard boss, with its parry-hold beats replaced by pole pins and windows. Nothing is archived or deleted in this plan.
+  - The deck design (a platform, heads and tails slamming from the water, electrified ring, four poles) is already a hazard fight, God of War hydra style. Yan (2026-12-07): it already has the base, the fight just needs to work (it bugs a lot). So the plan is to fix it, not rebuild it; art needs are to be checked in the audit. Nothing is archived or deleted.
   - Generalise its fairness test (`EelDodge`) into the kit's `FairnessProbe`; keep everything else as is until Yan decides where the eel goes in the order (it has no sprite or animation yet, so it needs art before it can ship).
 
 ## 7. Build order (recommended)
@@ -157,7 +157,8 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 | 6 | **Ferryman** | needs a tide/water look and a lantern cone | M-L |
 | 7 | **Orderly** | hardest (darkness, gurneys, vents); best done when the kit is mature | L |
 | 8 | **The Mind (T7)** with the ending | uses every verb | L |
-| later | migrate Brain/Weaver to the kit, eel (deck version) rebuilt on the kit | optional | S each |
+| 3 | **Deck eel: fix the fight** (Yan: it has the base, it bugs a lot) | already built, only needs to work; audit first | S-M |
+| later | migrate Brain/Weaver to the kit | optional | S each |
 
 Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alternative:** worst-first, move the Orderly to step 3 (it is the one that is broken today). I recommend not doing it before the kit has two bosses proven, because it is also the hardest.
 
@@ -183,7 +184,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 2. **Cuts (answered by Yan, 2026-12-07: not every boss needs a permanent-unless-cut hazard):** cutting stays the Weaver's own verb. Other bosses use only timed hazards that expire by themselves; where a boss has a small interactive target (lamp, hose, crystal, Ferryman's rope, Choir hands), it is a window opener, not a hazard you must clear, and guns and melee can both hit it. Weaver cords stay melee-only until Yan says otherwise.
 3. **Finishers (answered by Yan, 2026-12-07):** hazard bosses get a death scene only; finishers and executions are for human bosses. A drained stage like the Weaver's hang or the Brain's still stage is fine as the death scene.
 4. **Order (answered by Yan, 2026-12-07):** finish the Weaver and the Pallid Elder first (kit built under the Elder); the Orderly waits, it will take a lot of work. The rest follows the table in section 7.
-5. **The deck eel:** rebuild it as a hazard boss on the kit (needs art first) once two other bosses are proven. Where should it sit in the order?
+5. **The deck eel (answered by Yan, 2026-12-07):** it already has the base; the job is to make the fight work (it bugs a lot today), not to rebuild it. Planned right after the Weaver and the Pallid Elder: first a bug audit of `EelArena/EelDeck` and the Testing Ground entry (I have not read its bugs yet), then the fixes, using the kit's fairness probe where it helps.
 6. **Colour per fight:** is a distinct telegraph colour per boss fine (acid green, amber, lantern teal, ...) or do you want one colour for all hazards?
 
 ## 10. What I did not check
