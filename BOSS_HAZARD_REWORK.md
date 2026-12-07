@@ -161,6 +161,8 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 
 Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alternative:** worst-first, move the Orderly to step 3 (it is the one that is broken today). I recommend not doing it before the kit has two bosses proven, because it is also the hardest.
 
+**Decided (Yan, 2026-12-07): the next work is finishing the Mind Weaver and the Pallid Elder on the shared kit. Everything else, the Orderly included, comes after.**
+
 ## 8. Sameness risks and how each is handled
 
 | Risk | Handling |
@@ -180,7 +182,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 1. **Scope (answered by Yan, 2026-12-07):** Ferryman and Orderly are mutants and in; the Elder Gaunt stays as is, the Preacher stays as a human wave fight, the Verger beast is scrapped and the Blight Brute is no longer a boss.
 2. **Cuts (answered by Yan, 2026-12-07: not every boss needs a permanent-unless-cut hazard):** cutting stays the Weaver's own verb. Other bosses use only timed hazards that expire by themselves; where a boss has a small interactive target (lamp, hose, crystal, Ferryman's rope, Choir hands), it is a window opener, not a hazard you must clear, and guns and melee can both hit it. Weaver cords stay melee-only until Yan says otherwise.
 3. **Finishers (answered by Yan, 2026-12-07):** hazard bosses get a death scene only; finishers and executions are for human bosses. A drained stage like the Weaver's hang or the Brain's still stage is fine as the death scene.
-4. **Order:** build the shared kit and the Pallid Elder first and wait for your Weaver playtest before the rest, or go worst-first with the Orderly?
+4. **Order (answered by Yan, 2026-12-07):** finish the Weaver and the Pallid Elder first (kit built under the Elder); the Orderly waits, it will take a lot of work. The rest follows the table in section 7.
 5. **The deck eel:** rebuild it as a hazard boss on the kit (needs art first) once two other bosses are proven. Where should it sit in the order?
 6. **Colour per fight:** is a distinct telegraph colour per boss fine (acid green, amber, lantern teal, ...) or do you want one colour for all hazards?
 
