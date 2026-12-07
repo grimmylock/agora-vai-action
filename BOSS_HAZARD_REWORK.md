@@ -64,7 +64,7 @@ Common to all (not repeated): one HP pool (existing `tierttk` HP targets stay as
 *Today:* `SingerBoss.cs`, rooted wall; Note (knockdown + deafen), Grasp (drag 4 tiles), Crush (parry), phase 2 Scream and Chorus. Lamps as weak points and the face tearing open were never built. Static art = the least sprite risk of all.
 - **Verb: the 11 s beat** (the game's pulse). A metronome pip on the boss bar; every attack lands on a beat, so the fight is a rhythm you read. Nothing else in the game has this.
 - **Arena fit:** the Main Gallery is a long corridor: rolling wave bands travel down it, timber alcoves (existing cover) are the safe pockets. Needs a rock-frame mask so the painted rectangle's edges stop showing (known issue in `BOSS_CONCEPTS_V3.md`).
-- **Attacks:** *Note* -> a ring pulse with 2-3 rotating gaps (the Preacher's ring code, gaps added), 1.2 s tell on the beat, 120. *Reaching hands* -> at 4-6 cracked spots hands push out of the wall (disc telegraph 0.9 s); a caught player is dragged toward the mouth (one shared drag) until the hand is shot or cut (hand = a small target with HP, melee or gun). *Scream* (P2) -> a lane/cone straight down the gallery, hide in an alcove. *Chorus* -> two rings offset by half a beat.
+- **Attacks:** *Note* -> a ring pulse with 2-3 rotating gaps (the Preacher's pulse ring idea, gaps added), 1.2 s tell on the beat, 120. *Reaching hands* -> at 4-6 cracked spots hands push out of the wall (disc telegraph 0.9 s); a caught player is dragged toward the mouth (one shared drag) until the hand is shot or cut (hand = a small target with HP, melee or gun). *Scream* (P2) -> a lane/cone straight down the gallery, hide in an alcove. *Chorus* -> two rings offset by half a beat.
 - **Phases:** 70 / 40 %. P2 lamps: the two amber lamps are targets; killing one blinds that side's hands for 10 s; both = the face tears open and the chest is the exposed target (x2, 6 s).
 - **Damage:** body in the open face; lamps, hands are shootable *and* meleeable; the alcoves are close-range pockets (melee can stand next to the wall).
 - **Co-op:** ring and lanes are global; hands one per player; metronome is host time.
@@ -114,9 +114,9 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 - **Leftovers:** parry/grab, the stalk stage (`StalkTick`) can be removed once the new loop runs.
 
 ### 3.8 Not in the first wave
-- **Elder Gaunt (T3, `GauntBoss.cs`):** a brawler with a scream and boulders. Leave it a brawler for contrast (a boss you hit and that hits you), optionally turn the scream into a ring with gaps later. Cost S if wanted.
-- **Preacher (T4):** already waves with a dive; only a ring-with-gaps tweak if the kit makes it free. He is not creature-art driven.
-- **Blight Brute / Verger beast (parked):** unchanged; brawlers/duels are the "physical" counterpoint.
+- **Elder Gaunt (T3, `GauntBoss.cs`):** kept as is (Yan, 2026-12-07: basically ready as a fight). No change in this plan.
+- **Preacher (T4):** a human NPC boss and a wave fight: he fights alongside a horde of human enemies in the Barrier defence mission (Yan, 2026-12-07). Not part of this rework; stays as is.
+- **Blight Brute / Verger beast:** out of scope (Yan, 2026-12-07: the Verger beast is scrapped, the Blight Brute is no longer a boss). Nothing to rework.
 - **The Mind (T7, final boss):** the natural last piece. A living arena that uses every verb (walls, husks, threads, the pulse). Build last, with the ending, **L**.
 - **The eel (deck version, parked):** see section 6; a strong later candidate for the kit.
 
@@ -157,7 +157,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 | 6 | **Ferryman** | needs a tide/water look and a lantern cone | M-L |
 | 7 | **Orderly** | hardest (darkness, gurneys, vents); best done when the kit is mature | L |
 | 8 | **The Mind (T7)** with the ending | uses every verb | L |
-| later | Gaunt tweak, Preacher ring gaps, migrate Brain/Weaver to the kit, eel (deck version) rebuilt on the kit | optional | S each |
+| later | migrate Brain/Weaver to the kit, eel (deck version) rebuilt on the kit | optional | S each |
 
 Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alternative:** worst-first, move the Orderly to step 3 (it is the one that is broken today). I recommend not doing it before the kit has two bosses proven, because it is also the hardest.
 
@@ -177,7 +177,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 
 ## 9. Open questions for Yan
 
-1. **Scope:** treating the Ferryman and the Orderly as mutants (creature art, not human duels) and leaving the Elder Gaunt, the Preacher, the Blight Brute and the Verger beast alone. Right?
+1. **Scope (answered by Yan, 2026-12-07):** Ferryman and Orderly are mutants and in; the Elder Gaunt stays as is, the Preacher stays as a human wave fight, the Verger beast is scrapped and the Blight Brute is no longer a boss.
 2. **Bullets and cuts:** the Weaver's cords are melee-only. Should every hazard boss let guns do it too, at a higher cost (more hits, small target), so gun builds are not locked out?
 3. **Finishers:** should hazard bosses keep a finish prompt / execution at 0 HP, or just their death scene?
 4. **Order:** build the shared kit and the Pallid Elder first and wait for your Weaver playtest before the rest, or go worst-first with the Orderly?
