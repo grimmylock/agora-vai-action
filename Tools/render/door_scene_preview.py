@@ -10,7 +10,8 @@ S = T.S
 def smooth(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 def lerp(a, b, k): return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
 SW = [3.2, 4.4, 5.6]; DOWN, BACK, BUZZ, RED = 0.35, 0.3, 0.5, 6.1
-REST, TOP, BOT = (-0.55, 0.2), (-0.05, -0.5), (-0.05, 0.15)
+REST, TOP, BOT = (-0.42, 0.18), (0.0, -0.26), (0.0, 0.1)
+RW, RH, SLOT = 0.3, 0.46, 0.26
 def hand(t):
     for i, s in enumerate(SW):
         if t < s - 0.3: return REST
@@ -41,8 +42,14 @@ for i in range(0, 76):
     d.ellipse((foot[0] - 18, foot[1] - 6, foot[0] + 18, foot[1] + 6), fill=(0, 0, 0, 90)); im.alpha_composite(back, (int(foot[0] - 32), int(foot[1] - 60 - bob)))
     d = ImageDraw.Draw(im, 'RGBA')
     def R(cx, cy, w, h, col): a = scr(RX + cx, RY + cy); d.rectangle((a[0] - w * PX / 2, a[1] - h * PX / 2, a[0] + w * PX / 2, a[1] + h * PX / 2), fill=col)
-    R(0, 0, 0.7, 0.95, (107, 110, 102, 255)); R(0, 0, 0.58, 0.82, (43, 46, 46, 255)); R(0, -0.2, 0.42, 1 / 16, (0, 0, 0, 255)); R(0, 0.3, 2 / 16, 2 / 16, lamp(t) + (255,))
-    h = hand(t); R(h[0], h[1] + 0.05, 6 / 16, 4 / 16, (219, 212, 184, 255)); R(h[0] - 0.08, h[1] + 0.2, 5 / 16, 5 / 16, (51, 59, 46, 255)); R(h[0] + 0.04, h[1] + 0.12, 3 / 16, 3 / 16, (66, 77, 56, 255))
+    p1 = 1 / 16
+    R(0, 0, RW + 2 * p1, RH + 2 * p1, (20, 20, 23, 255)); R(0, 0, RW, RH, (128, 133, 133, 255)); R(0, 0.02, RW - 2 * p1, RH - 3 * p1, (56, 61, 64, 255)); R(0, 0, p1, SLOT, (0, 0, 0, 255)); R(0, -RH / 2 + 2.2 * p1, p1, p1, lamp(t) + (255,))
+    h = hand(t); R(h[0], h[1] + 0.02, 2 * p1, 3 * p1, (219, 212, 184, 255))
+    cuff, glove = (0x6a, 0x9a, 0xb2), (0x3d, 0x41, 0x48); lit = tuple(min(255, int(c * 1.45)) for c in glove); dk = tuple(int(c * .65) for c in glove); pal = {'K': (20, 22, 23), 'c': cuff, 'l': lit, 'g': glove, 'd': dk}
+    gx, gy = scr(RX + h[0], RY + h[1] + 0.17)
+    for ry_, row in enumerate([".KKK.", "KcllK", "KcgdK", ".KKK."]):
+        for rx_, ch in enumerate(row):
+            if ch in pal: d.rectangle((gx + (rx_ - 2.5) * 4, gy + (ry_ - 2) * 4, gx + (rx_ - 1.5) * 4 - 1, gy + (ry_ - 1) * 4 - 1), fill=pal[ch] + (255,))
     for (a, b, kind, text) in LINES:
         if a <= t < b:
             if kind == 'bark':
