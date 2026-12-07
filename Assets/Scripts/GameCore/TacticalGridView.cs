@@ -1315,46 +1315,54 @@ namespace GameCore
         SpriteRenderer[] _reader; SpriteRenderer _glove;
         private void CineProps()
         {
-            bool on = Cine.Active && Cine.CurId == "taken_door" && _root != null; var at = on ? Tier2Story.ReaderPoint : null;
+            bool scene = Cine.Active && Cine.CurId == "taken_door", on = scene && _root != null; var at = on ? Tier2Story.ReaderPoint : null;
             if (_reader == null)
             {
                 if (!on || !at.HasValue) return;
-                _reader = new SpriteRenderer[6]; for (int i = 0; i < 6; i++) _reader[i] = CreateMarker("DoorReader" + i, Color.white, 1f / 16f, WorldArt.SortTop - 8 + i, _root.transform, GetWhiteSprite());
+                _reader = new SpriteRenderer[6]; for (int i = 0; i < 6; i++) _reader[i] = CreateMarker("DoorProp" + i, Color.white, 1f / 16f, WorldArt.SortTop - 8 + i, _root.transform, GetWhiteSprite());
                 _glove = CreateMarker("DoorGlove", Color.white, 1f, WorldArt.SortTop - 1, _root.transform, null);
             }
             bool show = on && at.HasValue; foreach (var r in _reader) r.gameObject.SetActive(show); _glove.gameObject.SetActive(show); if (!show) return;
-            float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; var hand = DoorReader.Hand(t);
-            void Put(int i, float cx, float cy, float w, float h, Color c) { var r = _reader[i]; r.transform.position = new Vector3(rx + cx, -(ry + cy), 0f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
-            float px = 1f / 16f, W = DoorReader.W, H = DoorReader.H;
-            Put(0, 0f, 0f, W + 2 * px, H + 2 * px, new Color(0.08f, 0.08f, 0.09f));                                                  // the rim
-            Put(1, 0f, 0f, W, H, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.02f, W - 2 * px, H - 3 * px, new Color(0.22f, 0.24f, 0.25f));  // the metal case, the face
-            Put(3, 0f, 0.0f, px, DoorReader.SlotLen, Color.black);                                                                   // the swipe slot
-            Put(4, 0f, -H / 2 + 2.2f * px, px, px, DoorReader.Lamp(t));                                                              // the lamp
-            Put(5, hand.x, hand.y + 0.02f, 2 * px, 3 * px, new Color(0.86f, 0.83f, 0.72f));                                         // the card, held between the fingers
-            var who = Cine.Actor ?? Player.Current; _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(rx + hand.x, -(ry + hand.y + 0.17f), 0f);   // the player's own glove (HeldWeaponView.Glove, the one the floating hands use)
+            float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; float px = 1f / 16f;
+            void Put(int i, float cx, float cy, float w, float h, Color c, float bx = 0f, float by = 0f) { var r = _reader[i]; r.gameObject.SetActive(true); r.transform.position = new Vector3(rx + bx + cx * px, -(ry + by + cy * px), 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
+            var hand = DoorReader.Hand(t); float W = DoorReader.W, H = DoorReader.H;
+            Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
+            Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
+            Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
+            Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
+            Put(5, hand.x / px, hand.y / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f));               // the card, held between the fingers
+            var who = Cine.Actor ?? Player.Current; _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(rx + hand.x, -(ry + hand.y + 0.17f), 0f);   // the player's own glove
         }
 
         // 2026-12-07: the Taken corridor's emergency beacons: a small code-drawn lamp (dark base, red lens) at each Beacon.Spots cell while the alarm runs, and, when the 2D lights are off (F6 off), a cheap
         // red beam quad sweeping round it instead of the spot light (Light2DRig draws the real light). Every machine draws it.
-        SpriteRenderer[] _bcn; int _bcnN;
+        // 2026-12-07 (Yan, with a photo: "the lamp doesn't look good, one of those with the sirens below"): the lamp is a red dome on a cream base over a black horn siren, like the real warning lights; the dome brightens as the
+        // beam swings past the camera and a highlight sweeps across it while it turns. Per beacon: 0 beam, 1 glow, 2 horn, 3 lens, 4 base, 5 label, 6 dome, 7 dome top, 8 highlight.
+        SpriteRenderer[] _bcn; int _bcnN; const int BcnParts = 9;
         private void BeaconProps()
         {
             bool on = _root != null && Beacon.Active; var spots = on ? Beacon.Spots : null; int n = on ? spots.Count : 0;
             if (_bcn == null || _bcnN != n)
             {
                 if (_bcn != null) foreach (var r in _bcn) if (r != null) Destroy(r.gameObject);
-                _bcnN = n; _bcn = new SpriteRenderer[n * 3];
-                for (int i = 0; i < n * 3; i++) _bcn[i] = CreateMarker("Beacon" + i, Color.white, 1f, WorldArt.SortTop - 30 + i % 3, _root.transform, GetWhiteSprite());
+                _bcnN = n; _bcn = new SpriteRenderer[n * BcnParts];
+                for (int i = 0; i < n * BcnParts; i++) _bcn[i] = CreateMarker("Beacon" + i, Color.white, 1f, WorldArt.SortTop - 40 + i % BcnParts, _root.transform, GetWhiteSprite());
             }
-            float t = Time.time; float tw = TileWorldSize;
+            float t = Time.time; float tw = TileWorldSize, px = tw / 16f;
             for (int i = 0; i < n; i++)
             {
-                var p = GridToWorld(spots[i].x, spots[i].y); float a = Beacon.Angle(t, i);
-                var bs = _bcn[i * 3]; bs.transform.position = p; bs.transform.localScale = new Vector3(0.34f * tw, 0.34f * tw, 1f); bs.color = new Color(0.16f, 0.16f, 0.17f);   // the base
+                var p = GridToWorld(spots[i].x, spots[i].y); float a = Beacon.Angle(t, i); int b = i * BcnParts;
                 float lens = 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f);                                                                                                     // brightest as the beam swings past the camera
-                var ls = _bcn[i * 3 + 1]; ls.transform.position = p; ls.transform.localScale = new Vector3(0.2f * tw, 0.2f * tw, 1f); ls.color = Color.Lerp(new Color(0.45f, 0.04f, 0.03f), new Color(1f, 0.25f, 0.18f), lens);
-                var bm = _bcn[i * 3 + 2]; bool beam = !Lighting2D.On; bm.gameObject.SetActive(beam);
-                if (beam) { float len = 5f * tw; bm.transform.position = p + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
+                void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
+                var dome = Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens);
+                Part(1, 0f, 2.5f, 11f, 11f, new Color(1f, 0.1f, 0.05f, 0.08f + 0.14f * lens));                                                                               // the glow round the dome
+                Part(2, 0f, -3f, 8f, 4f, new Color(0.07f, 0.07f, 0.08f)); Part(3, 0f, -3f, 2f, 2f, new Color(0.27f, 0.30f, 0.34f));                                          // the horn and its lens
+                Part(4, 0f, 0f, 5f, 2f, new Color(0.86f, 0.84f, 0.78f)); Part(5, 0f, 0f, 3f, 1f, new Color(0.7f, 0.1f, 0.1f));                                               // the cream base and its red label
+                Part(6, 0f, 2.5f, 4f, 3f, dome); Part(7, 0f, 4.5f, 2f, 1f, dome);                                                                                            // the dome
+                Part(8, Mathf.Round(Mathf.Cos(a)), 3f, 1f, 1f, new Color(1f, 0.8f, 0.7f));                                                                                    // the highlight sweeping round it
+                var bm = _bcn[b]; bool beam = !Lighting2D.On; bm.gameObject.SetActive(beam);
+                var pc = p + new Vector3(0f, 2.5f * px, 0f);
+                if (beam) { float len = 5f * tw; bm.transform.position = pc + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
             }
         }
 
