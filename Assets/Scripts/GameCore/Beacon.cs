@@ -34,8 +34,11 @@ namespace GameCore
         static object _ltiles; static List<(int x, int y)> _lamps = new List<(int, int)>();
         public static IReadOnlyList<(int x, int y)> LampSpots
         {
-            get { if (!ReferenceEquals(_ltiles, TerrainMap.Tiles)) { _ltiles = TerrainMap.Tiles; _lamps = Tier2Story.LampSpots(); } return _lamps; }
+            get { if (!ReferenceEquals(_ltiles, TerrainMap.Tiles)) { _ltiles = TerrainMap.Tiles; _lamps = Tier2Story.LampSpots(); _lampSet.Clear(); foreach (var l in _lamps) _lampSet.Add(l); } return _lamps; }
         }
+        static readonly HashSet<(int, int)> _lampSet = new HashSet<(int, int)>();
+        /// <summary>A tripod stands here: walking is blocked (TerrainMap.CanEnterTile, so A* routes round it too). Only on the Taken corridor map.</summary>
+        public static bool LampAt(int x, int y) { if (TerrainMap.ZoneId != Tier2Story.Maze) return false; var _ = LampSpots; return _lampSet.Contains((x, y)); }
         public static float LampFacing(int i) => i % 2 == 0 ? 0f : 3.14159265f;      // radians, world angle (y up): east, west, east...
         public static void Reset() { _tiles = null; _ltiles = null; ClientZone = null; }
     }

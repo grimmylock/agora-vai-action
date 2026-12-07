@@ -5999,6 +5999,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
 
   static bool ZoneTravelBlocked() => Tier2Story.BlocksTravel && !ZoneTravel.TravelToSector("secret_lab_alpha");
+  static int BaseReach(int sx, int sy) {   // how far east the Taken corridor can be walked with no lamps in it
+    var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); int y0 = TileRules.BlocksMovement(TerrainMap.GetTile(sx, sy).Type) ? sy + 1 : sy; seen.Add((sx, y0)); q.Enqueue((sx, y0)); int mx = sx;
+    while (q.Count > 0) { var (cx, cy) = q.Dequeue(); mx = Math.Max(mx, cx); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = cx + dx, ny = cy + dy; if (ny < sy - 1 || ny > sy + 4 || nx < 3 || nx > 90 || seen.Contains((nx, ny))) continue; var t = TerrainMap.GetTile(nx, ny); if (t == null || TileRules.BlocksMovement(t.Type)) continue; seen.Add((nx, ny)); q.Enqueue((nx, ny)); } }
+    return mx;
+  }
   static void TakenChecks() {   // 2026-11-16: Tier 2 beat 1 "Taken" (Tier2Story)
     Console.WriteLine("-- taken --");
     try {
@@ -6051,8 +6056,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int horde = EncounterState.Enemies.Count(e => !(e is HumanEnemy) && e.IsAlive()); int rats = EncounterState.Enemies.Count(e => e is Mutant m && m.Db?.Name == "Swarm");
       Check(Tier2Story.Step == 4 && horde <= 1 && rats == 0 && EncounterState.Enemies.Count(e => e is Mutant gm && gm.Db?.Name == Gaunt.Name) == 0, $"taken: the passcard fails - the alarm; the horde is NOT in the world yet ({horde} mutants: just the Elder Gaunt in the dark; step {Tier2Story.Step})");
       { var bs = Beacon.Spots; bool host = Beacon.Active; float a0 = Beacon.Angle(1f, 0), a1 = Beacon.Angle(1.1f, 0); var sp2 = Tier2Story.BeaconSpots();
-        { var ls = Beacon.LampSpots; var ws = ls.Select(q => TerrainMap.GetTile(q.x, q.y)).ToList();
-          Check(ls.Count >= 3 && ws.All(t => t != null && !TileRules.BlocksMovement(t.Type)) && ls.All(q => TerrainMap.GetTile(q.x, q.y - 1).Type == TileType.Solid) && Beacon.LampFacing(0) != Beacon.LampFacing(1), $"taken: the tripod work lights stand on walkable cells against the corridor's north wall, alternate ones facing the other way ({ls.Count} lamps)"); }
+        { var ls = Beacon.LampSpots; var ldoor = TerrainMap.Landmarks.First(l => l.Name == "Lab Door");
+          bool blocked = ls.All(q => !TerrainMap.CanEnterTile(q.x, q.y)) && TerrainMap.CanEnterTile(ls[0].x + 1, ls[0].y);
+          var seen = new HashSet<(int, int)>(); var qq = new Queue<(int, int)>(); int sy0 = TerrainMap.CanEnterTile(ldoor.X, ldoor.Y) ? ldoor.Y : ldoor.Y + 1; seen.Add((ldoor.X, sy0)); qq.Enqueue((ldoor.X, sy0));
+          while (qq.Count > 0) { var (cx, cy) = qq.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = cx + dx, ny = cy + dy; if (ny < ldoor.Y - 1 || ny > ldoor.Y + 4 || nx < 3 || nx > 90 || seen.Contains((nx, ny)) || !TerrainMap.CanEnterTile(nx, ny)) continue; seen.Add((nx, ny)); qq.Enqueue((nx, ny)); } }
+          Check(ls.Count >= 3 && blocked && Beacon.LampFacing(0) != Beacon.LampFacing(1) && ls.Select(q => q.y).Distinct().Count() >= 2 && seen.Max(c => c.Item1) >= BaseReach(ldoor.X, ldoor.Y) - 0 , $"taken: the tripod work lights are obstacles (walking is blocked on their cells), staggered over the corridor rows, alternate ones facing the other way, and the corridor can still be run end to end ({ls.Count} lamps, rows {string.Join(",", ls.Select(q => q.y).Distinct())}, reached x {(seen.Count == 0 ? 0 : seen.Max(c => c.Item1))})"); }
         Check(host && bs.Count >= 3 && bs.Count == sp2.Count && bs.Select(q => q.y).Distinct().Count() >= 1 && a1 > a0 && Beacon.Angle(1f, 1) != a0, $"taken: the alarm hangs spinning emergency beacons in the corridor ({bs.Count} spots, active {host}), each turning and starting at its own angle");
       }
       Run(2.4f); Check(EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m.IsAlive()).All(m => !m.IsAggroed), "taken: the alarm goes and nothing charges yet - the Gaunt comes first");

@@ -329,16 +329,21 @@ namespace GameCore
             return r;
         }
 
-        /// <summary>Where the tripod work lights stand: along the corridor's north wall, one every 11 tiles (first walkable cell with a wall to its north). Same cells on every machine.</summary>
+        /// <summary>Where the tripod work lights stand: one every 11 tiles along the corridor, staggered over the rows (the first walkable row, then two and four rows down, again) so a run down the corridor has to weave round them (Yan, 2026-12-07: "they can be used as obstacles"). Same cells on every machine; Beacon blocks them for walking.</summary>
         internal static List<(int x, int y)> LampSpots()
         {
             var r = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return r;
-            for (int x = 8; x <= 88; x += 11)
-                for (int y = door.Y - 1; y <= door.Y + 4; y++)
-                {
-                    var t = TerrainMap.GetTile(x, y); var n = TerrainMap.GetTile(x, y - 1);
-                    if (t != null && n != null && !TileRules.BlocksMovement(t.Type) && t.Type != TileType.Door && n.Type == TileType.Solid) { r.Add((x, y)); break; }
-                }
+            int k = 0;
+            for (int x = 8; x <= 88; x += 11, k++)
+            {
+                int open = 0; for (int y = door.Y - 1; y <= door.Y + 4; y++) { var o = TerrainMap.GetTile(x, y); if (o != null && !TileRules.BlocksMovement(o.Type)) open++; }
+                if (open < 5) continue;                      // never in a narrow stretch: the corridor must stay runnable
+                int first = -1;
+                for (int y = door.Y - 1; y <= door.Y + 4 && first < 0; y++) { var t = TerrainMap.GetTile(x, y); if (t != null && !TileRules.BlocksMovement(t.Type) && t.Type != TileType.Door && t.Type != TileType.DoorOpen) first = y; }
+                if (first < 0) continue;
+                int ty = Mathf.Min(first + (k % 3) * 2, door.Y + 4); var tt = TerrainMap.GetTile(x, ty);
+                if (tt != null && !TileRules.BlocksMovement(tt.Type) && tt.Type != TileType.Door && tt.Type != TileType.DoorOpen) r.Add((x, ty));
+            }
             return r;
         }
 

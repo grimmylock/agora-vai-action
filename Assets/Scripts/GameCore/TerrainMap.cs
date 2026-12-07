@@ -171,7 +171,7 @@ namespace GameCore
         /// them (TacticalGridSystem.AttemptMove) - so A* routes through buildings normally.</summary>
         public static bool CanEnterTile(int x, int y)
         {
-            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !LabLocks.Locked(GetTile(x, y));
+            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !LabLocks.Locked(GetTile(x, y)) && !Beacon.LampAt(x, y);   // a tripod work light (Taken corridor) is an obstacle
         }
 
         /// <summary>The living unit standing on a tile (player or enemy), ignoring `except`.
