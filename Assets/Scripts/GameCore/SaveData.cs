@@ -134,6 +134,7 @@ namespace GameCore
         public string Id, HostCharacterId, SavedAtUtc;
         public MacroSaveData Macro;
         public string Squads;                                        // 2026-12-07 (Yan: "loading a save should keep everything as is"): SquadManager.ExportSquads - every squad, member, corpse and what they carry
+        public List<ZoneSave> Zones = new List<ZoneSave>();                // tiles, objects, landmarks, anomalies of every zone (WorldSnapshot)
         public List<GroundItemSave> Ground = new List<GroundItemSave>();   // what lies on the ground, every zone
     }
     [Serializable] public class GroundItemSave { public string Zone; public int X, Y; public InventoryItemSave Item; }

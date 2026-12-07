@@ -7,7 +7,7 @@
 // layer asks them to save when the host does - not wired yet); the harness's local joiners aren't saved.
 //
 // 2026-12-07 (Yan: "loading a save should keep everything as is"): the world file now also carries every squad with its members, corpses and
-// what they carry (SquadManager.ExportSquads) and everything lying on the ground (WorldSave.Ground). Doors opened and cover destroyed in a zone are still not saved.
+// what they carry (SquadManager.ExportSquads) and everything lying on the ground (WorldSave.Ground). Tiles, objects, landmarks and anomaly fields go with it (WorldSnapshot).
 // Deliberately does NOT snapshot the rest of the
 // live tactical state of the zone you're standing in: MacroState.PersistedZoneTerrain/
 // PersistedZoneInteractiveObjects/PersistedZoneLandmarks/PersistedZoneAnomalies/OfflineSquads/
@@ -195,7 +195,7 @@ namespace GameCore
                     CampZone = macro.CampZone, CampX = macro.CampX, CampY = macro.CampY,
                 },
             };
-            world.Squads = SquadManager.ExportSquads(); world.Ground = GroundSaves(macro);
+            world.Squads = SquadManager.ExportSquads(); world.Zones = WorldSnapshot.Capture(macro); world.Ground = GroundSaves(macro);
             var character = new CharacterSave { Id = CharacterId, Name = player.CharacterName, WorldId = WorldId, SavedAtUtc = now, Player = player.CaptureSaveData() };
 
             try
@@ -279,6 +279,7 @@ namespace GameCore
             macro.Ending = string.IsNullOrEmpty(dm.Ending) ? null : dm.Ending;
             StorySystem.ResetWorld();
             StorySystem.ApplyEnding(null, apply: false);
+            WorldSnapshot.Restore(macro, world.Zones);
             SquadManager.ImportSquads(world.Squads);   // 2026-12-07: this slot's squads, not whichever game was saved last
             foreach (var g in world.Ground ?? new List<GroundItemSave>())
             {

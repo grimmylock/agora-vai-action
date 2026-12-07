@@ -6265,12 +6265,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(victim != null, "save/load: the new world has people to kill");
       string victimName = victim.Name; victim.Hp = 0; victim.Inventory.Items.Add(new InventoryItem { Id = "marker_loot", Name = "Marker loot", Qty = 1, Type = "loot" });
       int squadsBefore = MacroState.Current.OfflineSquads.Count;
+      TerrainMap.Tiles[7, 9].Damage = 7; TerrainMap.Tiles[7, 9].Look = "marker_look"; TerrainMap.Tiles[8, 9].Type = TileType.DoorOpen;   // a door opened, cover shot up
+      var stash = TerrainMap.InteractiveObjects.FirstOrDefault(); if (stash != null) stash.Opened = true; int objBefore = TerrainMap.InteractiveObjects.Count, lmBefore = TerrainMap.Landmarks.Count;
+      var anom = EncounterState.Anomalies.FirstOrDefault(); if (anom != null) anom.Searched = true; int anomBefore = EncounterState.Anomalies.Count;
       Check(SaveSystem.Save(), "RT 7x: saving the slot in play");
       GameBootstrap.StartNewGame(new CharacterSpec { Name = "" });
       var kolya = SaveSystem.CharacterId;
       Check(!TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && !EncounterState.Enemies.Any(e => !e.IsAlive()) && !MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Any(m => !m.IsAlive()), "New Game after another game: no dropped item, no corpse, no dead member of the last world");
       Check(SaveSystem.Slots().Count == 2 && Player.Current.CharacterName == "Scavenger" && kolya != vasya, "RT 7x: a second character gets its own slot (no name -> Scavenger)");
       Check(SaveSystem.Load(vasya) && Player.Current.Ru == 4321 && Player.Current.CharacterName == "Vasya" && SaveSystem.CharacterId == vasya, "RT 7x: loading a slot brings that character back");
+      Check(TerrainMap.Tiles[7, 9].Damage == 7 && TerrainMap.Tiles[7, 9].Look == "marker_look" && TerrainMap.Tiles[8, 9].Type == TileType.DoorOpen, "Load keeps the map as it was: damaged cover and an opened door");
+      Check(TerrainMap.InteractiveObjects.Count == objBefore && (stash == null || TerrainMap.InteractiveObjects.Any(o => o.Opened && o.Name == stash.Name && o.X == stash.X && o.Y == stash.Y)) && TerrainMap.Landmarks.Count == lmBefore, "Load keeps the stashes as they were (" + objBefore + " objects, one opened) and the landmarks");
+      Check(EncounterState.Anomalies.Count == anomBefore && (anom == null || EncounterState.Anomalies.Any(a => a.Searched && a.Name == anom.Name && a.X == anom.X && a.Y == anom.Y)), "Load keeps the anomaly fields as they were (" + anomBefore + ", one searched)");
       { var body = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => !h.IsAlive() && h.Name == victimName && h.Inventory.Items.Any(i => i.Id == "marker_loot"));
         Check(TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && body != null && MacroState.Current.OfflineSquads.Count == squadsBefore, "Load keeps everything: the dropped item (" + TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") + "), the dead enemy with his loot (" + (body != null) + ") and every squad are back (" + squadsBefore + " squads before, " + MacroState.Current.OfflineSquads.Count + " after)"); }
       var kolyaWorld = SaveSystem.Slots().First(x => x.CharacterId == kolya).WorldId;
