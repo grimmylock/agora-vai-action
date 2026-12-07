@@ -75,7 +75,7 @@ Common to all (not repeated): one HP pool (existing `tierttk` HP targets stay as
 - **Verb: the lighthouse.** The lantern is a rotating beam (a cone sweep, Brain scan style); you hide in the shadow of the cars (cover) or turn away (aim off). Plus the **phantom lake**: the deck floods in bands (tide lines wash across, slowing, bright foam leading edge), cars and raised bumpers are dry islands.
 - **Arena fit:** the car deck (rows of cars are the cover and the islands). No arena tilt (too costly and it moves everything): the tide band carries the "deck rows" idea instead.
 - **Attacks:** *Lantern sweep* -> 100 degree cone, 1.0 s telegraph (the lamp glows), sweeps 60 degrees/s, dazzle 2 s + 90 damage (dive no help against the gaze, as now; cover does). *Boat-hook cast* -> a rope line thrown at you (thread rules), catches = drag to the rail; cut the rope (melee, 3 hits) or shoot the hook (gun, hook is a small target). *Tide* -> a band 3 tiles wide, 1.5 s tell as a dashed row, then water sweeps over the deck: slow 0.55 for 3 s and drowned hands (small disc hazards) grab; stand on cars/dry. *Row* (P2) -> a full-width sweep with one gap.
-- **Phases:** 70 / 40 %. P2: two bands at once, lantern sweeps both ways. P3: the glass cracks, the lantern is the exposed target (x2) for 4 s after each sweep; the face-in-glass beat (concept) = an execution prompt.
+- **Phases:** 70 / 40 %. P2: two bands at once, lantern sweeps both ways. P3: the glass cracks, the lantern is the exposed target (x2) for 4 s after each sweep; the face-in-glass beat (concept) is part of the death scene.
 - **Damage:** body; the lantern glass (shootable) and the rope (meleeable) are the two routes. The dry cars are melee pockets near him.
 - **Co-op:** per-player hook; one lantern; tide global.
 - **Leftovers:** Thrust/parry and `Flare` duel logic go; clips stay. Needs a water look for the tide (code, no paid art).
@@ -138,7 +138,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 ## 6. What happens to the leftover parry / grab / eel code
 
 - **Boss.cs parry duel stays** (humans use it: Visor, Spool, King, Verger). Creature `Def`s are removed from `Boss.Registry` one at a time, only when their replacement runs, so harness checks and the Testing Ground entries keep working until then. No big deletion up front.
-- **Break + execution finisher on creatures:** open question. Executions are a big investment; a drained stage (like the Weaver's "hangs for 3 s", the Brain's still stage) can offer a finish prompt if Yan wants it.
+- **Break + execution finisher on creatures:** dropped (Yan: death scene only; finishers are for human bosses).
 - **Drag/grab:** four copies (`VergerHook`, Choir Grasp, Ferryman Hook, Weaver Hook) collapse into one shared drag + mash; the Verger keeps his own (human duel).
 - **The eel (Yan, 2026-12-07 correction: the deck version was never scrapped, it just did not work as a parry duel; the scrapped one was the older five-deep-pool Sump fight, already deleted 2026-12-01). Today: `EelArena.cs`, `EelDeck.cs`, `EelFightSpec.cs`, `CombatFxView.Eel*.cs`, `LakeEel.cs` (~960 lines), the `EelDodge` harness, the v2 Depths plans `ArtSource/plans/depths_v2_*.txt`, `EEL_FIGHT_SPEC.md`):**
   - The deck design (a platform, heads and tails slamming from the water, electrified ring, four poles) is already a hazard fight, God of War hydra style. It is the natural candidate to be rebuilt on the kit as a hazard boss, with its parry-hold beats replaced by pole pins and windows. Nothing is archived or deleted in this plan.
@@ -179,7 +179,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 
 1. **Scope (answered by Yan, 2026-12-07):** Ferryman and Orderly are mutants and in; the Elder Gaunt stays as is, the Preacher stays as a human wave fight, the Verger beast is scrapped and the Blight Brute is no longer a boss.
 2. **Cuts (answered by Yan, 2026-12-07: not every boss needs a permanent-unless-cut hazard):** cutting stays the Weaver's own verb. Other bosses use only timed hazards that expire by themselves; where a boss has a small interactive target (lamp, hose, crystal, Ferryman's rope, Choir hands), it is a window opener, not a hazard you must clear, and guns and melee can both hit it. Weaver cords stay melee-only until Yan says otherwise.
-3. **Finishers:** should hazard bosses keep a finish prompt / execution at 0 HP, or just their death scene?
+3. **Finishers (answered by Yan, 2026-12-07):** hazard bosses get a death scene only; finishers and executions are for human bosses. A drained stage like the Weaver's hang or the Brain's still stage is fine as the death scene.
 4. **Order:** build the shared kit and the Pallid Elder first and wait for your Weaver playtest before the rest, or go worst-first with the Orderly?
 5. **The deck eel:** rebuild it as a hazard boss on the kit (needs art first) once two other bosses are proven. Where should it sit in the order?
 6. **Colour per fight:** is a distinct telegraph colour per boss fine (acid green, amber, lantern teal, ...) or do you want one colour for all hazards?
