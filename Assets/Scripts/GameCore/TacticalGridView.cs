@@ -1375,7 +1375,7 @@ namespace GameCore
             {
                 var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
                 void Put(int k, float cx, float cy, float w, float h, Color c, float rot = 0f) { var r = _lampR[b + k]; r.transform.position = p + new Vector3(cx * f, cy, 0f); r.transform.rotation = Quaternion.Euler(0f, 0f, rot * f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
-                Put(0, -0.16f, -0.28f, 0.05f, 0.34f, yellow, 24f); Put(1, 0.16f, -0.28f, 0.05f, 0.34f, yellow, -24f);      // the legs
+                Put(0, -0.1f, -0.2f, 0.05f, 0.34f, yellow, -24f); Put(1, 0.1f, -0.2f, 0.05f, 0.34f, yellow, 24f);      // the legs
                 Put(2, 0f, 0.02f, 0.06f, 0.7f, yellow);                                                                     // the pole
                 Put(3, 0.04f * f, 0.4f, 0.4f, 0.3f, dark); Put(4, 0.1f * f, 0.4f, 0.28f, 0.2f, panel);                      // the housing and its panel, turned to the front
                 Put(5, 0.04f * f, 0.58f, 0.3f, 0.05f, yellow);                                                              // the handle
