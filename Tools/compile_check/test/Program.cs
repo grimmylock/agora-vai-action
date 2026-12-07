@@ -50,6 +50,7 @@ static class Program {
       Console.WriteLine("dumped " + n + " plans"); return 0; }
     if (args.Length > 0 && args[0] == "lakeeel") { LakeEelDump(); return 0; }
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
+    if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
@@ -2686,6 +2687,48 @@ static class Program {
     }
     System.IO.File.WriteAllText(outPath, $"{{\"px\":{px},\"py\":{py},\"frames\":[{string.Join(",", frames)}]}}"); Console.WriteLine("bloodslice -> " + outPath);
   }
+  static void WeaverFrames(string path) {
+    GameBootstrap.StartNewGame(); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    MacroState.Current.CurrentZoneId = "lattice_foundry_lower"; TerrainMap.BuildTerrainForZone("lattice_foundry_lower");
+    var p = Player.Current; Rt.On = true; Rt.Reset(); UnityEngine.Time.deltaTime = 0.02f; UnityEngine.Time.time = 30000f; EncounterState.Enemies.Clear();
+    p.X = 29; p.Y = 22; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); UnityEngine.Random.InitState(7);
+    var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); WeaverBoss.Tick(0.02f); f.Started = true; f.Unit.IsAggroed = true; f.Next = UnityEngine.Time.time + 1.5f;
+    var sb = new System.Text.StringBuilder("{\"frames\":["); bool first = true; float t0 = UnityEngine.Time.time, swingAt = -9f; int lastHp = p.Hp; float px = p.X + 0.5f, py = p.Y + 0.5f;
+    bool crack1 = false, crack2 = false; float swingDir = 0f;
+    for (int i = 0; i < 3300; i++) {                                  // 66 s at 50 ticks a second
+      float now = UnityEngine.Time.time, el = now - t0;
+      if (!crack1 && el > 16f) { crack1 = true; f.Unit.Hp = WeaverBoss.MaxHp * 65 / 100; Boss.OnDamaged(f.Unit); }
+      if (!crack2 && el > 40f) { crack2 = true; f.Unit.Hp = WeaverBoss.MaxHp * 35 / 100; Boss.OnDamaged(f.Unit); }
+      // the bot: walk to the safest nearby spot (away from telegraphed and taut lines), and swing at a cuttable thread that is close
+      var (bx, by) = Ballistics.Pos(p); (float x, float y) best = (bx, by); float bestC = float.MaxValue;
+      for (float ox = -4f; ox <= 4f; ox += 0.5f) for (float oy = -4f; oy <= 4f; oy += 0.5f) {
+        float cx = bx + ox, cy = by + oy; var tl = TerrainMap.GetTile(UnityEngine.Mathf.FloorToInt(cx), UnityEngine.Mathf.FloorToInt(cy)); if (tl == null || tl.Type != TileType.Empty) continue;
+        float c = 0.6f * UnityEngine.Mathf.Sqrt(ox * ox + oy * oy) + 0.08f * Math.Abs(UnityEngine.Mathf.Sqrt((cx - 46f) * (cx - 46f) + (cy - 24f) * (cy - 24f)) - 12f);
+        foreach (var th in WeaverBoss.Threads) { if (th.Kind == "ghost") continue; string st = th.StateAt(now); if (st == "slack") continue; float d = WeaverBoss.SegDist(cx, cy, th.Ax, th.Ay, th.Bx, th.By), w = st == "residue" ? 0.25f : 1f; if (d < 1.3f) c += (1.3f - d) * 40f * w; }
+        if (c < bestC) { bestC = c; best = (cx, cy); } }
+      { float dx = best.x - bx, dy = best.y - by, d = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); if (d > 0.05f) { float st = Math.Min(d, 3.4f * 0.02f); Rt.MoveBy(p, dx / d * st, dy / d * st); } }
+      bool swung = false;
+      if (now - swingAt > 0.45f) foreach (var th in WeaverBoss.Threads.Where(q => q.Cuttable != null && q.StateAt(now) != "slack")) {
+        float d = WeaverBoss.SegDist(bx, by, th.Ax, th.Ay, th.Bx, th.By); if (d > 2.2f) continue;
+        var (qx, qy) = Ballistics.Pos(p); float mx = (th.Ax + th.Bx) / 2f - qx, my = (th.Ay + th.By) / 2f - qy, l = Math.Max(0.01f, UnityEngine.Mathf.Sqrt(mx * mx + my * my)); swingDir = UnityEngine.Mathf.Atan2(my, mx);
+        WeaverBoss.CutByMelee(p, qx, qy, mx / l, my / l, 2.2f, 360f); swingAt = now; swung = true; break; }
+      WeaverBoss.Tick(0.02f);
+      // husks that are not stunned shamble toward the player (the harness does not run their AI)
+      foreach (var pu in WeaverBoss.Puppets) if (pu.H.IsAlive() && !WeaverBoss.Stunned(pu.H) && i % 25 == 0) { int sx = Math.Sign(p.X - pu.H.X), sy = Math.Sign(p.Y - pu.H.Y); var t1 = TerrainMap.GetTile(pu.H.X + sx, pu.H.Y); if (t1 != null && t1.Type == TileType.Empty && Math.Abs(p.X - pu.H.X) >= Math.Abs(p.Y - pu.H.Y)) pu.H.X += sx; else { var t2 = TerrainMap.GetTile(pu.H.X, pu.H.Y + sy); if (t2 != null && t2.Type == TileType.Empty) pu.H.Y += sy; } }
+      var fxs = new List<string>(); foreach (var e in CombatFx.Pending) if (e.Kind == "px" && e.Px != null && e.Px.StartsWith("weaver_")) fxs.Add($"[\"{e.Px}\",{e.FromX},{e.FromY}]"); CombatFx.Pending.Clear();
+      if (i % 2 == 0) {
+        if (pendingFx.Count > 0) { fxs.AddRange(pendingFx); pendingFx.Clear(); }
+        var th = new System.Text.StringBuilder(); foreach (var t in WeaverBoss.Threads) th.Append((th.Length > 0 ? "," : "") + $"[\"{t.Kind}\",\"{t.StateAt(now).Substring(0, 2)}\",{t.Ax:0.00},{t.Ay:0.00},{t.Bx:0.00},{t.By:0.00}]");
+        var pz = string.Join(",", WeaverBoss.Puppets.Where(q => q.H.IsAlive()).Select(q => $"[{q.H.X + 0.5f:0.00},{q.H.Y + 0.5f:0.00},{(WeaverBoss.Stunned(q.H) ? 1 : 0)}]"));
+        var (qx2, qy2) = Ballistics.Pos(p);
+        sb.Append((first ? "" : ",") + $"{{\"t\":{el:0.00},\"art\":{WeaverBoss.ArtFrame},\"ph\":{f.Phase},\"p\":[{qx2:0.00},{qy2:0.00},{(p.Hp < lastHp ? 1 : 0)},{(swung || now - swingAt < 0.2f ? 1 : 0)},{swingDir:0.00}],\"th\":[{th}],\"pu\":[{pz}],\"fx\":[{string.Join(",", fxs)}]}}"); first = false;
+      } else if (fxs.Count > 0) { /* fx between recorded frames ride the next frame */ foreach (var s2 in fxs) pendingFx.Add(s2); }
+      lastHp = p.Hp; UnityEngine.Time.time += 0.02f;
+    }
+    sb.Append("]}"); System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("wrote " + path);
+  }
+  static List<string> pendingFx = new List<string>();
   static void WeaverDump(string path) {
     GameBootstrap.StartNewGame(); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
     MacroState.Current.CurrentZoneId = "lattice_foundry_lower"; TerrainMap.BuildTerrainForZone("lattice_foundry_lower");

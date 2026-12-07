@@ -8156,3 +8156,6 @@ Yan: "no other frames for now, we need to create the visual effects for the atta
 - `CombatFxView.Weaver.cs`: a faint fan of rays under the sweep's warning (the danger wedge), brass floor plates where loom rows are tied, a turning hook on the pull cord.
 - Preview page updated (wedge, plates, hook, a violet burst on a hit). Harness ALL CHECKS PASSED. NOT run in Unity.
 - Not done: sounds for the threads (twang/snap/hum: `ArtSource/audio/sfx_bosses.py` is the place), a cord-wrap on the puppets, damage tint.
+
+## 9ls - Mind Weaver: a harness render of the real fight (2026-12-07)
+Yan: "i want to see the boss in action in-game". Unity cannot run in the cloud, so as with the Brain and the eel: harness command `weaverframes` (Program.cs) runs the real `WeaverBoss` code for 66 s against a dodging, melee-cutting bot (forced cracks at 16 s and 40 s) and dumps per-frame JSON; `Tools/render/weaver_fight.py` draws it on the real Coil Hall render with her real cells, the violet pixelfx strips and the threads (telegraph dashed, taut glow, slack sag, residue) in the Unity view's colours. Output `maps/renders/weaver/weaver_fight.mp4`. NOT a Unity capture: no camera, lighting, HUD, sounds; thread drawing is a Python imitation of `CombatFxView.Weaver.cs`; the bot is not a player. Unity run still owed (Testing Ground > BOSS The Mind Weaver).
