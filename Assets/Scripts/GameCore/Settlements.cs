@@ -105,52 +105,39 @@ namespace GameCore
 
         static string TalkKey(IEnumerable<string> names, Player p) { var l = Near(p, names); return l?.Name; }
 
-        /// <summary>E at a medic's or a bar: true if handled. A greeting, topics to ask about, and the service.</summary>
-        public static bool TryInteract(Player p)
+        /// <summary>The medic or barman next to you (null: nobody, or a fight within 12 tiles: they take cover, as before).</summary>
+        internal static (string name, string greeting, HumanEnemy unit)? PersonAt(Player p)
         {
-            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && CombatantUtil.Distance(p, e) <= 12)) return false;
+            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && CombatantUtil.Distance(p, e) <= 12)) return null;
             string key = TalkKey(Medics, p) ?? TalkKey(Bars, p);
-            if (key == null || !Talks.TryGetValue(key, out var t)) return false;
-            var who = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name);
-            Menu(p, t, t.Greeting, who);
-            return true;
+            if (key == null || !Talks.TryGetValue(key, out var t)) return null;
+            return (t.Name, t.Greeting, EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name));
         }
 
-        static int _menuDepth;      // ChoiceUI.Show with no canvas picks option 0 at once (the harness, a missing UI): option 0 re-opens this menu, so without a cap it recursed until the stack overflowed (seen in SoakTest)
-        static void Menu(Player p, Talk t, string said, HumanEnemy who)
+        /// <summary>The talk box's topics for a medic or a bar (2026-12-07: the old menu, moved into TalkBox): the service, what they say about themselves, the news.</summary>
+        internal static void Offer(TalkBox.Session s, List<TalkBox.Topic> into)
         {
-            if (_menuDepth >= 3) return;
+            var p = s.P; if (PersonAt(p) == null) return;
+            string key = TalkKey(Medics, p) ?? TalkKey(Bars, p); var t = Talks[key];
             bool medic = t.Role == "medic", hurt = p.Hp < p.MaxHp || p.StatusEffects.Bleeding;
-            var opts = new List<string>();
-            opts.Add(medic ? (hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking") : $"A drink ({DrinkCost} RU)");
-            foreach (var tp in t.Topics) opts.Add(tp.ask);
-            if (!medic) opts.Add("What is the news? (rumours)");
-            opts.Add("Goodbye");
-            _menuDepth++;
-            try { ChoiceUI.Show(t.Name.ToUpperInvariant(), said, opts, i =>
+            into.Add(new TalkBox.Topic { Prio = 10, Label = medic ? (hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking") : $"A drink ({DrinkCost} RU)", Run = x =>
             {
-                if (i == opts.Count - 1) { GameLog.Write(medic ? $"{t.Name} nods and goes back to work." : $"{t.Name} wipes the counter and nods."); return; }
-                if (i == 0)
+                if (medic && hurt)
                 {
-                    if (medic && hurt)
-                    {
-                        if (p.Ru < TreatCost) { Menu(p, t, "\"I would like to, but I do not work for free. Come back with " + TreatCost + " RU.\"", who); return; }
-                        p.Ru -= TreatCost; p.HealPermanent(p.MaxHp); p.StatusEffects.Bleeding = false; Body.Heal(p, 100000); while (Body.Splint(p)) { }
-                        GameLog.Write($"{t.Name} cleans you up and binds you (-{TreatCost} RU).");
-                        Menu(p, t, "\"There. Do not make me do it twice in one day.\"", who); return;
-                    }
-                    if (!medic)
-                    {
-                        if (p.Ru < DrinkCost) { Menu(p, t, "\"On credit? Ha. No.\"", who); return; }
-                        p.Ru -= DrinkCost; p.Tiredness = System.Math.Max(0, p.Tiredness - 1);
-                        GameLog.Write($"You drink with {t.Name} (-{DrinkCost} RU).");
-                        Menu(p, t, "\"Good. Now you look less like a funeral.\"", who); return;
-                    }
-                    Menu(p, t, "\"Then sit a minute. Ask what you like.\"", who); return;
+                    if (p.Ru < TreatCost) { x.Reply("\"I would like to, but I do not work for free. Come back with " + TreatCost + " RU.\""); return; }
+                    p.Ru -= TreatCost; p.HealPermanent(p.MaxHp); p.StatusEffects.Bleeding = false; Body.Heal(p, 100000); while (Body.Splint(p)) { }
+                    GameLog.Write($"{t.Name} cleans you up and binds you (-{TreatCost} RU)."); x.Reply("\"There. Do not make me do it twice in one day.\""); return;
                 }
-                if (!medic && i == opts.Count - 2) { WorldEvents.TellRumors(); Menu(p, t, "\"That is all I have. If you hear more, I want to hear it.\"", who); return; }
-                var topic = t.Topics[i - 1]; Menu(p, t, string.Join("\n", topic.reply), who);
-            }, who); } finally { _menuDepth--; }
+                if (!medic)
+                {
+                    if (p.Ru < DrinkCost) { x.Reply("\"On credit? Ha. No.\""); return; }
+                    p.Ru -= DrinkCost; p.Tiredness = System.Math.Max(0, p.Tiredness - 1);
+                    GameLog.Write($"You drink with {t.Name} (-{DrinkCost} RU)."); x.Reply("\"Good. Now you look less like a funeral.\""); return;
+                }
+                x.Reply("\"Then sit a minute. Ask what you like.\"");
+            } });
+            foreach (var tp in t.Topics) { var reply = string.Join("\n", tp.reply); into.Add(new TalkBox.Topic { Prio = 30, Label = tp.ask, Run = x => x.Reply(reply) }); }
+            if (!medic) into.Add(new TalkBox.Topic { Prio = 40, Label = "What is the news? (rumours)", Run = x => { WorldEvents.TellRumors(); x.Reply("\"That is all I have. If you hear more, I want to hear it.\""); } });
         }
     }
 }

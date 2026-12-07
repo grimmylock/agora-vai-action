@@ -64,6 +64,9 @@ namespace GameCore
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() => Live.Clear();
 
+        /// <summary>The story person nearest to u within r tiles (the talk box's "who am I talking to").</summary>
+        public static HumanEnemy Near(ICombatant u, int r) => Live.Values.Where(h => h.IsAlive() && System.Math.Max(System.Math.Abs(h.X - u.X), System.Math.Abs(h.Y - u.Y)) <= r).OrderBy(h => CombatantUtil.Distance(u, h)).FirstOrDefault();
+
         public static bool Holds(ICombatant u) => u is HumanEnemy h && Live.ContainsValue(h);
 
         /// <summary>The unit for a speaker's name ("Yefim"), or null: radio voices ("Yefim (radio)") and unknown names have none.</summary>

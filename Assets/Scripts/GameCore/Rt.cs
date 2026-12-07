@@ -139,6 +139,7 @@ namespace GameCore
             public bool Fire2Down;                                    // RT 7z-c: right mouse pressed - a Gunslinger's left-hand gun
             public bool Parry;                                        // Boss 1: the parry key pressed (F by default, Keybinds)
             public bool Throw;                                        // 2026-11-18: the throw key pressed (T by default, Keybinds): take out a grenade / the next kind / put it away
+            public byte PickSeq, Pick1;                               // 2026-12-07: a joined friend's answer in a talk box (TalkBox): the page and option+1 (0 = none)
             public bool Skip;                                         // 2026-12-07: ESC held (skips a cutscene when everyone holds, Cine.cs)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space

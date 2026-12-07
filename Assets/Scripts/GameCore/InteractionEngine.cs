@@ -15,16 +15,14 @@ namespace GameCore
             if (unit is Player executor && Execution.TryStart(executor)) return;         // 2026-12-02: E next to an open human: execute him
             if (unit is Player breaker && Boss.TryBreakWall(breaker)) return;            // Boss 1: the Visor's cracked wall
             if (unit is Player tester && TestingGround.TryInteract(tester)) return;
-            if (unit is Player teller && (Tier1Story.TryInteract(teller) || Tier2Jobs.TryInteract(teller) || CrownJob.TryInteract(teller) || CrownJob.TryTruckStop(teller) || Tier3Story.TryInteract(teller) || Tier3Annex.TryInteract(teller) || Tier4Story.TryInteract(teller))) return;          // Story 4: a mission's conversation (before the bonfire's camp)
+            if (unit is Player speaker && TalkBox.Press(speaker)) return;                  // 2026-12-07: a person next to you: their talk box (story, services, jobs, chat all live in it)
+            if (unit is Player teller && TalkBox.StoryChain(teller)) return;          // Story 4: a mission's landmark or conversation with nobody in reach (before the bonfire's camp)
             if (unit is Player camper && Death.TryCamp(camper)) return;                  // E at a bonfire: make camp   // the testing ground's crate and terminal
             if (GameState.Current.CurrentTurn != Turn.Player)
             {
                 GameLog.Write("You can't interact right now.");
                 return;
             }
-            if (unit is Player storyPlayer && StorySystem.TryInteract(storyPlayer)) return;
-            if (unit is Player servicePlayer && Settlements.TryInteract(servicePlayer)) return;   // 2026-11-24: the medic and the bar
-            if (unit is Player talker && Radiant.TryTalk(talker, true)) return;   // a person the story and settlements did not claim: his radiant job
             if (unit is Player raider && GarrisonRaid.TryInteract(raider)) return;   // Batch 87
             if (unit is Player synth && G7Lab.TryInteract(synth)) return;            // Batch 88
 
