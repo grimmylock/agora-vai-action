@@ -199,6 +199,8 @@ namespace GameCore
                 weight += OffhandWeapon.Db.WeightKg.Value;
             if (SecondaryWeapon?.Db?.WeightKg != null)
                 weight += SecondaryWeapon.Db.WeightKg.Value;
+            if (MeleeWeapon?.Db?.WeightKg != null)
+                weight += MeleeWeapon.Db.WeightKg.Value;
             if (EquippedArmor?.WeightKg != null)
                 weight += System.Math.Max(0f, EquippedArmor.WeightKg.Value - (EquippedArmorUpgrades.Contains("Lightened") ? 3f : 0f));
 

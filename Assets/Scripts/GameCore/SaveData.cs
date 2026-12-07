@@ -50,6 +50,7 @@ namespace GameCore
         public string EquippedWeaponCategory, EquippedWeaponKey, EquippedWeaponCondition, EquippedWeaponUpgrades, EquippedArmorUpgrades;
         public string OffhandKey, OffhandCondition, OffhandUpgrades;
         public string EquippedWeaponOptic, EquippedWeaponUnder, SecondaryOptic, SecondaryUnder, OffhandOptic, OffhandUnder;   // Optics.cs
+        public string MeleeKey, MeleeCondition, MeleeUpgrades;   // 2026-12-07: the melee slot
         public string SecondaryCategory, SecondaryKey, SecondaryCondition, SecondaryUpgrades, SecondaryAmmoType;   // Batch 80
         public bool Sneaking, FlashlightOff;   // Batch 96: toggles survive a load (off, not on, so old saves load with the light on)
         public int SecondaryMagazine;

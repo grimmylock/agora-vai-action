@@ -416,6 +416,7 @@ namespace GameCore
         /// <summary>The weapon to draw in this unit's hands: a steal puts the victim's weapon in the executor's hands (hidden until it is wrenched free, ExecPose.Beat.HideWeapon) and leaves the victim's hands empty from then on.</summary>
         public static Weapon ShownWeapon(ICombatant u, Weapon real)
         {
+            if (u is Player pp && Parry.Drawn(pp) is Weapon pw) return pw;                       // 2026-12-07: F parries with the slotted blade, the gun stays equipped
             if (u is Player p && Doing.TryGetValue(p, out var e) && ExecPose.IsSteal(e.Kind) && Time.time < e.Start + TotalOf(e.Kind) + 0.3f) return e.Held ?? real;
             if (u is HumanEnemy h && OfVictim.TryGetValue(h, out var ev) && ExecPose.IsSteal(ev.Kind) && ExecPose.WeaponWithExecutor(ev.Kind, Time.time - ev.Start)) return null;
             return real;

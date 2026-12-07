@@ -200,7 +200,7 @@ namespace GameCore
             var d = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == cat && i.Key == key);
             if (d == null) return;
             p.AddItem(new InventoryItem { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = 1, Type = "weapon", Price = d.Price, Category = cat, Key = key });
-            if (p.SecondaryWeapon == null) p.EquipSecondaryFromInventory(d.Id);   // Batch 80: the starting blade sits in the second slot (Y)
+            if (cat == "melee" ? p.MeleeWeapon == null : p.SecondaryWeapon == null) { if (cat == "melee") p.EquipMeleeFromInventory(d.Id); else p.EquipSecondaryFromInventory(d.Id); }   // the starting blade sits in the melee slot (F parries with it)
         }
 
         /// <summary>uGUI Buttons (the shop panel, the death screen's Restart button) silently do
