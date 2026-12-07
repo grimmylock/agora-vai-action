@@ -73,6 +73,7 @@ namespace GameCore
             var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
             Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
             if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
+            if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)
             if (player.IsAlive()) Rt.PlayerTick(player, mine);       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
             {
@@ -85,6 +86,7 @@ namespace GameCore
             TickClock(player);
             using (Perf.Sec("Rt.WorldTick")) Rt.WorldTick(player);
             if (!player.IsAlive()) { TurnLoop.CheckCombatEnd(); return; }   // dead: the world still runs above while a friend lives
+            if (!panel && k.uKey.wasPressedThisFrame) { player.ToggleFlashlight(); return; }   // 2026-12-07 (Yan: the flashlight would not come back on): before the downed/E branches, nothing can eat the press
             if (panel || Body.Down(player)) return;   // RT batch 2: down - crawl, or a stim from the belt (1-4)
             if (k.eKey.wasPressedThisFrame && Rt.DownedNear(player) == null)    // E next to a downed friend revives them (held, Rt.PlayerTick)
             {
@@ -107,9 +109,8 @@ namespace GameCore
                 return;
             }
             if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
-            if (k.uKey.wasPressedThisFrame) { player.ToggleFlashlight(); return; }
             if (k.qKey.wasPressedThisFrame) { player.CycleAmmoType(); return; }
-            if (k.yKey.wasPressedThisFrame) { player.SwapWeapons(); return; }
+            if (k.yKey.wasPressedThisFrame) { player.CycleWeapons(); return; }
             if (k.zKey.wasPressedThisFrame && !EncounterState.InCombat) { WorldDays.Rest(); return; }
             if (k.bKey.wasPressedThisFrame) { ShopUI.Toggle(); return; }
             if (k.pKey.wasPressedThisFrame) { CharacterUI.ShowSheet(); return; }

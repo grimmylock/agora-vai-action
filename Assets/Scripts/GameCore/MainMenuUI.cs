@@ -36,12 +36,21 @@ namespace GameCore
         /// reference GameBootstrap added.</summary>
         public static void Show() => _instance?.ShowInternal();
 
+        /// <summary>2026-12-07 (Yan: the pause menu has no configurations button): the Options panel straight over the paused game; Back closes the whole menu again.</summary>
+        public static void OpenOptions() => _instance?.OpenOptionsInternal();
+        bool _fromPause;
+        private void OpenOptionsInternal()
+        {
+            BuildPanelIfNeeded(); if (_panel == null) return;
+            CloseSlots(); _creditsPanel.SetActive(false); _panel.SetActive(true); _panel.transform.SetAsLastSibling(); _optionsPanel.SetActive(true); _fromPause = true;
+        }
+
         private void ShowInternal()
         {
             BuildPanelIfNeeded();
             if (_panel == null) return; // no Canvas in the scene - already warned in BuildPanelIfNeeded
 
-            _panel.SetActive(true);
+            _fromPause = false; _panel.SetActive(true);
             _panel.transform.SetAsLastSibling();
             if (_optionsPanel != null) _optionsPanel.SetActive(false);
             if (_creditsPanel != null) _creditsPanel.SetActive(false);
@@ -169,7 +178,7 @@ namespace GameCore
             // 2026-11-18: the language (Loc.cs, Unity2D/LocHook.cs): one button, cycles English / Português (Brasil)
             var lang = UIBuildUtil.CreateButton(fill.transform, "LanguageButton", new Vector2(0.56f, 0.88f), new Vector2(0.94f, 0.96f), "Language / Idioma: " + Loc.Label(Loc.Lang), () => Loc.Cycle());
             _langLabel = lang.GetComponentInChildren<TextMeshProUGUI>();
-            var back = UIBuildUtil.CreateButton(fill.transform, "BackButton", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.11f), "Back", () => _optionsPanel.SetActive(false));
+            var back = UIBuildUtil.CreateButton(fill.transform, "BackButton", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.11f), "Back", () => { _optionsPanel.SetActive(false); if (_fromPause) { _fromPause = false; Hide(); } });
             back.GetComponent<Image>().color = HudView.Lip;
 
             _optionsPanel.SetActive(false);

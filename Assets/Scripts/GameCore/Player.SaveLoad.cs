@@ -14,6 +14,7 @@ namespace GameCore
         /// captured, the same way equipping something already does.</summary>
         public PlayerSaveData CaptureSaveData()
         {
+            UndrawMelee();
             var d = new PlayerSaveData
             {
                 X = X, Y = Y, WorldX = WorldX, WorldY = WorldY,
@@ -124,7 +125,7 @@ namespace GameCore
                 SecondaryWeapon.CurrentMagazine = System.Math.Min(d.SecondaryMagazine, SecondaryWeapon.MagCapacity);
                 if (!string.IsNullOrEmpty(d.SecondaryAmmoType)) SecondaryWeapon.CurrentAmmoType = d.SecondaryAmmoType;
             }
-            MeleeWeapon = null; MeleeKey = null;
+            MeleeWeapon = null; MeleeKey = null; MeleeDrawn = GunsSwapped = false;
             if (!string.IsNullOrEmpty(d.MeleeKey) && (MeleeWeapon = MakeWeapon("melee", d.MeleeKey)) != null)
             {
                 MeleeKey = d.MeleeKey;

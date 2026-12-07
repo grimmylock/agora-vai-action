@@ -125,6 +125,7 @@ static class Program {
     Batch72Checks();
     RaidChecks();
     RtChecks();
+    ThreadChecks();
     ShieldChecks();
     RtBalanceChecks();
     if (float.TryParse(Environment.GetEnvironmentVariable("HUMANMULT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hmult)) Gunplay.HumanDamageMult = hmult;   // what if every gun did this much more to humans?
@@ -7236,6 +7237,37 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(s.Shielded && q.Shielded && q.ShieldCarry && Math.Abs(q.ShieldHp - Shield.MaxHp * 0.5f) < 5f, $"shield co-op: raised state and durability survive the snapshot (byte {e.Shield}, hp {q.ShieldHp:0})");
     Rt.On = false;
   }
+  // 2026-12-07 (Yan's Unity report): Y cycles main -> second -> melee, nothing is carried outside the bag, a stash holds at most one piece of gear
+  static void ThreadChecks() {
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); p.Inventory.Items.Clear();
+    p.EquipWeapon("sidearm", "PSh18Pchela");
+    void Add(string type, string id, string cat, string key) => p.AddItem(new InventoryItem { Id = id, Name = id, Type = type, Qty = 1, Category = cat, Key = key, WeightKg = 1f });
+    Add("weapon", "VK74", "assault", "VK74"); p.EquipSecondaryFromInventory("VK74");
+    Add("weapon", "HuntingKnife", "melee", "HuntingKnife"); p.EquipMeleeFromInventory("HuntingKnife");
+    string Hand() => p.EquippedWeaponKey;
+    Check(Hand() == "PSh18Pchela", "Y cycle starts on the main gun");
+    p.CycleWeapons(); Check(Hand() == "VK74" && !p.MeleeDrawn, "Y 1: the second weapon");
+    p.CycleWeapons(); Check(Hand() == "HuntingKnife" && p.MeleeDrawn && CombatRules.IsMelee(p.EquippedWeapon), "Y 2: the melee weapon is in hand");
+    var sd = p.CaptureSaveData(); Check(sd.EquippedWeaponKey == "VK74" && sd.MeleeKey == "HuntingKnife" && !p.MeleeDrawn, "a save while the knife is out stows it first (gun back, knife in its slot)");
+    p.CycleWeapons();
+    Check(Hand() == "HuntingKnife" && p.MeleeDrawn, "Y after a save goes on to the knife");
+    p.CycleWeapons(); Check(Hand() == "PSh18Pchela" && p.MeleeKey == "HuntingKnife" && p.SecondaryKey == "VK74" && !p.MeleeDrawn, "Y 3: back to the main gun, every slot as it was");
+    // nothing outside the bag
+    p.Inventory.Items.Clear(); p.Inventory.Backpack = "none"; Pack.Refit(p);
+    for (int i = 0; i < 40; i++) p.AddItem(new InventoryItem { Id = "rifle" + i, Name = "Rifle", Type = "weapon", Qty = 1, Category = "assault", Key = "VK74", WeightKg = 1f });
+    Check(Pack.Outside(p).Any(), "setup: the pockets overflow");
+    int g0 = TerrainMap.GroundItems.Count; int n = Pack.DropOverflow(p);
+    Check(n > 0 && !Pack.Outside(p).Any() && TerrainMap.GroundItems.Count > g0, "what does not fit in the bag is dropped at your feet, not carried");
+    // stashes: one piece of gear at most (armor counts), and often none
+    int multi = 0, anyGear = 0; p.Inventory.Items.Clear();
+    for (int i = 0; i < 400; i++) {
+      p.Inventory.Items.Clear(); InteractionEngine.GrantStashLoot(p);
+      int gear = p.Inventory.Items.Where(x => x.Type == "weapon" || x.Type == "armor").Sum(x => x.Qty); if (gear > 1) multi++; if (gear > 0) anyGear++;
+    }
+    Check(multi == 0, $"a random stash never holds two pieces of gear ({multi} of 400 did)");
+    Check(anyGear < 120, $"gear is rare in stashes ({anyGear} of 400)");
+  }
+
   static void RtChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset();
     // Yan's first real-time playtest: sprinting made enemies zoom - each tile you crossed also ticked the world

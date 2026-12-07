@@ -104,27 +104,33 @@ namespace GameCore
         /// give, even if nothing is exactly tier 0-1).</summary>
         /// <summary>Footlocker / stash / container: 3-6 rolls on the zone's table (file 07).</summary>
         /// <summary>Yan, 2026-11-19: "make stashes 2 to 4 items max, cap weapons at 1, make them only roll in about 15% of stashes (random generated ones, not the handpicked ones)": a random stash is 2-4 rolls on the zone's table (Scavenger: the better of two draws); a weapon (melee included) may come up in only 15% of stashes, and then only once - every other weapon roll is re-rolled.</summary>
-        private static void GrantStashLoot(Player p)
+        internal static void GrantStashLoot(Player p)
         {
             int tier = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId)?.Tier ?? 1;
             int rolls = Random.Range(2, 5);
             if (CombatantUtil.HasPerk(p, "Scavenger")) rolls = System.Math.Max(rolls, Random.Range(2, 5));
-            bool weaponAllowed = Random.value < 0.15f;
-            for (int i = 0; i < rolls; i++)
-            {
-                LootRoll r = Economy.Roll(tier, trader: false);
-                for (int tries = 0; tries < 20 && r.Type == "weapon" && !weaponAllowed; tries++) r = Economy.Roll(tier, trader: false);
-                if (r.Type == "weapon") weaponAllowed = false;            // the one weapon is taken
-                GrantRoll(p, r);
-            }
+            bool gearAllowed = Random.value < 0.15f;   // 2026-12-07 (Yan: "stashes are giving multiple weapons and armor per loot"): armor counts like a weapon - one piece of gear at most, in 15% of stashes
+            for (int i = 0; i < rolls; i++) { var r = RollNoGear(tier, ref gearAllowed); if (r != null) GrantRoll(p, r); }
         }
 
-        private static void GrantContainerLoot(Player p)
+        static bool IsGear(LootRoll r) => r.Type == "weapon" || r.Type == "armor";
+        /// <summary>A roll that is not gear once the stash's one piece is spent (null if twenty tries all came up gear).</summary>
+        internal static LootRoll RollNoGear(int tier, ref bool gearAllowed)
+        {
+            LootRoll r = Economy.Roll(tier, trader: false);
+            for (int tries = 0; tries < 20 && IsGear(r) && !gearAllowed; tries++) r = Economy.Roll(tier, trader: false);
+            if (!IsGear(r)) return r;
+            if (!gearAllowed) return null;
+            gearAllowed = false; return r;                                  // the one piece is taken
+        }
+
+        internal static void GrantContainerLoot(Player p)   // only the hoard's extra rolls: its one gear piece is the high-tier roll, so these are not gear
         {
             int tier = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId)?.Tier ?? 1;
             int rolls = Random.Range(3, 7);
             if (CombatantUtil.HasPerk(p, "Scavenger")) rolls = System.Math.Max(rolls, Random.Range(3, 7));
-            for (int i = 0; i < rolls; i++) GrantRoll(p, Economy.Roll(tier, trader: false));
+            bool none = false;
+            for (int i = 0; i < rolls; i++) { var r = RollNoGear(tier, ref none); if (r != null) GrantRoll(p, r); }
         }
 
         internal static void GrantRoll(Player p, LootRoll r)

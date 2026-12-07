@@ -43,7 +43,7 @@ namespace GameCore
 
             PackOpen = !PackOpen;
             GameState.Current.ModalOpen = PackOpen;
-            if (PackOpen) { Pack.Settle(Player.Current); _packStamp = null; }
+            if (PackOpen) { Player.Current.UndrawMelee(); Pack.Settle(Player.Current); _packStamp = null; }
             else { PackClosedFrame = Time.frameCount; DropDrag(); if (_packBox != null) Destroy(_packBox); _packBox = null; _pack = null; KillDim(); }   // the whole box (Yan: "it stays a grey screen")
         }
 

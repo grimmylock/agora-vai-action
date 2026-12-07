@@ -109,6 +109,7 @@ namespace GameCore
         /// name/weight/price rather than a second hand-typed copy here.</summary>
         public void EquipWeaponFromInventory(string itemId)
         {
+            UndrawMelee(); GunsSwapped = false;
             var item = Inventory.Items.FirstOrDefault(i => i.Id == itemId && i.Type == "weapon");
             if (item == null) { GameLog.Write("You don't own that weapon."); return; }
 
@@ -164,6 +165,7 @@ namespace GameCore
 
         public void EquipSecondaryFromInventory(string itemId)
         {
+            UndrawMelee(); GunsSwapped = false;
             var item = Inventory.Items.FirstOrDefault(i => i.Id == itemId && i.Type == "weapon");
             if (item == null) return;
             var w = MakeWeapon(item.Category, item.Key);
@@ -181,6 +183,7 @@ namespace GameCore
         /// <summary>The melee slot: a blade, club or axe that never leaves its sheath - F parries with it (Parry.Press) while the gun stays in hand.</summary>
         public void EquipMeleeFromInventory(string itemId)
         {
+            UndrawMelee(); GunsSwapped = false;
             var item = Inventory.Items.FirstOrDefault(i => i.Id == itemId && i.Type == "weapon");
             if (item == null) return;
             if (item.Category != "melee") { GameLog.Write("The melee slot takes a blade, a club or an axe."); return; }
@@ -197,6 +200,7 @@ namespace GameCore
 
         public void StowMelee()
         {
+            UndrawMelee(); GunsSwapped = false;
             var w = MeleeWeapon;
             if (w == null) return;
             var d = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == "melee" && i.Key == MeleeKey);
@@ -209,6 +213,7 @@ namespace GameCore
         /// <summary>The second weapon back into the pack (its loaded rounds back into the reserve).</summary>
         public void StowSecondary()
         {
+            UndrawMelee(); GunsSwapped = false;
             var w = SecondaryWeapon;
             if (w == null) return;
             if (w.CurrentMagazine > 0 && !CombatRules.IsMelee(w))
@@ -226,6 +231,7 @@ namespace GameCore
         /// empty - the second weapon, if any, comes up instead.</summary>
         public void UnequipWeapon()
         {
+            UndrawMelee(); GunsSwapped = false;
             var w = EquippedWeapon;
             if (w == null) return;
             if (w.CurrentMagazine > 0 && !CombatRules.IsMelee(w)) Ammo.Add(Inventory, Ammo.Key(w.Db, w.CurrentAmmoType), w.CurrentMagazine);
@@ -239,10 +245,33 @@ namespace GameCore
             ApplyCarryEffects();
         }
 
+        // 2026-12-07 (Yan: "Pressing Y only changes between main and secondary weapon, nothing equips the melee"): Y cycles main -> second -> melee -> main (empty slots skipped).
+        // Drawing the melee weapon swaps it with the hand (the gun waits in the melee slot, UndrawMelee puts everything back before any pack change or save).
+        public bool MeleeDrawn, GunsSwapped; string _parkedCat;
+        public void UndrawMelee()
+        {
+            if (!MeleeDrawn) return; MeleeDrawn = false;
+            (EquippedWeapon, MeleeWeapon) = (MeleeWeapon, EquippedWeapon); (EquippedWeaponKey, MeleeKey) = (MeleeKey, EquippedWeaponKey); EquippedWeaponCategory = _parkedCat;
+            ApplyCarryEffects();
+        }
+        public bool CycleWeapons()
+        {
+            if (MeleeDrawn) { UndrawMelee(); if (GunsSwapped) { SwapWeapons(); GunsSwapped = false; } else GameLog.Write($"You draw your {EquippedWeapon?.Name ?? "weapon"}."); return true; }
+            if (!GunsSwapped && SecondaryWeapon != null) { GunsSwapped = SwapWeapons(); return GunsSwapped; }
+            if (MeleeWeapon != null)
+            {
+                _parkedCat = EquippedWeaponCategory; (EquippedWeapon, MeleeWeapon) = (MeleeWeapon, EquippedWeapon); (EquippedWeaponKey, MeleeKey) = (MeleeKey, EquippedWeaponKey); EquippedWeaponCategory = "melee"; MeleeDrawn = true;
+                GameLog.Write($"You draw your {EquippedWeapon.Name}."); ApplyCarryEffects(); return true;
+            }
+            if (GunsSwapped) { GunsSwapped = false; return SwapWeapons(); }
+            GameLog.Write("No second or melee weapon."); return false;
+        }
+
         /// <summary>Y: swap the two weapons. Both keep their loaded rounds.</summary>
         public bool SwapWeapons()
         {
             if (SecondaryWeapon == null) { GameLog.Write("No second weapon (Second in the pack)."); return false; }
+            if (MeleeDrawn) UndrawMelee();
             (EquippedWeapon, SecondaryWeapon) = (SecondaryWeapon, EquippedWeapon);
             (EquippedWeaponCategory, SecondaryCategory) = (SecondaryCategory, EquippedWeaponCategory);
             (EquippedWeaponKey, SecondaryKey) = (SecondaryKey, EquippedWeaponKey);

@@ -192,3 +192,9 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Take two or three "kill the boss" board jobs: killing one boss finishes only its own job; the boss stands 60+ tiles from you.
 - [ ] Lockers/workbenches always say something ("nothing worth taking" / "is empty") instead of silently doing nothing.
 - [ ] No village rookie with a machine gun or sniper rifle (new game).
+## RT fix thread: stashes, pack, Y, flashlight, pause options (2026-12-07)
+- [ ] Pause (ESC) > OPTIONS opens the controls/language panel over the game; Back returns to the pause menu's game (menu closed, still paused).
+- [ ] Y cycles main gun > second > melee > main (empty slots skipped); LMB swings the drawn blade; opening the pack or saving puts the gun back first. Y is local-player only (a joined friend has no Y packet yet).
+- [ ] Pick up more than the bag holds: after about half a second the surplus falls at your feet ("No room in your pack"). With the case open the strip still stages items.
+- [ ] Random stashes: never two weapons/armor in one; gear in about 15%.
+- [ ] Flashlight: U toggles even while downed; the log says it only shines in the dark. NOT in the net snapshot (Light2DRig uses Player.Current only).

@@ -568,7 +568,7 @@ namespace GameCore
         public void ToggleFlashlight()
         {
             FlashlightOn = !FlashlightOn;
-            GameLog.Write(FlashlightOn ? "Flashlight on." : "Flashlight off: harder to spot in the dark, and you see only what's lit.");
+            GameLog.Write(FlashlightOn ? (Atmosphere.Look().Cone <= 0f ? "Flashlight on (it only shines in the dark: dusk, night, caves)." : "Flashlight on.") : "Flashlight off: harder to spot in the dark, and you see only what's lit.");
         }
         public void ToggleSneak()
         {
