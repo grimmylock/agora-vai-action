@@ -8193,3 +8193,6 @@ Yan: "find a place for her in-game ... fit the sprite into the room nicely, lets
 - Harness: "Weaver flow" checks (corridor = nothing, door = spawn + camera, one only, wakes after the hold, reset on re-entry, never after the flag). ALL CHECKS PASSED. Not run in Unity.
 - New `ArtSource/TO_TEST.md`: the yet-to-test list.
 - Still open (Yan): her end/drop, HP (placeholder 214600), whether she should be reachable from the story (quest/rumour) rather than only the lock chain.
+
+## 2026-12-07 - Plan: mutant bosses as hazard fights (planning only)
+Yan: keep human bosses as parry/dodge duels; rework mutant bosses into semi-bullet-hell fights like the Brain and the Mind Weaver, because mutant sprites come from outside the engine and hitbox tuning failed. Wrote `BOSS_HAZARD_REWORK.md`: shared hazard kit (shapes, HazardFight, one net block, generic fairness probe from EelDodge), per-boss verb/arena/attacks/phases/damage routes for Elder, Choir, Ferryman, Specimen, Excavator, Orderly (Weaver = reference, Mind last), co-op, leftover code, build order, sameness risks, open questions. No code, no credits, harness and Unity not run.
