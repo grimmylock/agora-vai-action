@@ -115,7 +115,7 @@ namespace GameCore
             public bool ReloadOffhand;                                // RT 7z-c: R was pressed while the right-hand gun reloaded: the left one is next
             public bool Dead;                                         // co-op: the dead penalty has been taken (Death.Tick)
             public float ThrowReadyAt;                                // a grenade can leave the hand again at this time
-            public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
+            public Weapon ParryWeapon; public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
             public float BleedSince = -1f, ToxicSince = -1f, SecondWindUntil = -99f;   // 2026-11-23: when the bleeding / toxic bleed began (they clot by themselves), and the perfect parry's pause on both
             public float FiredAt = -99f;                              // 2026-11-23: when the trigger last went down (the held weapon leaves its carry pose for a moment: HeldWeaponView.Carry)
             public float GrabAt = -99f;                               // Boss 3: when the parry key last went down, weapon or not (the eel's bite is parried bare-handed)

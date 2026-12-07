@@ -147,3 +147,9 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Not STALKER-looking yet: the box is the existing dialogue panel (portrait, name, typed text, numbered answers). A restyle (topic list left, history) waits for Yan's picks.
 - [ ] Open a door, shoot cover to pieces, search a stash and an anomaly field, save, quit, load: all as you left them (`WorldSnapshot.cs`; the map is saved whole, so it is also the same map, not a regenerated one). Check a save file size and the time Save/Load take with several visited maps (each map is a run-length coded string, a few KB to a few hundred KB).
 - [ ] Not saved: a boss fight in progress (its moves, hazards and phase timers; a boss you have not beaten starts again from the arena entrance). Boss wins and story progress are saved as before (story flags).
+## Melee slot and F parry (2026-12-07, Yan: "remove the sniper restriction on secondary weapons, add a melee slot ... F always parries with the slotted melee weapon but doesn't equip it")
+- [ ] Pack (I): a third slot MELEE under SECOND. Drag a blade/club/axe onto it (or right-click > MELEE SLOT); a gun is refused. Drag out / right-click to unslot. Layout of the five slots and the info text below them fits.
+- [ ] Sniper in hand + rifle (or anything) as SECOND now works; no "goes back in the pack" message.
+- [ ] Gun in hand, knife slotted: F plays the guard on the knife, the gun is still equipped and back in your hand right after; parry/perfect parry/blocked work as before. No melee slotted: F is a bare-handed parry (no weapon drawn).
+- [ ] New Game: the starting blade sits in MELEE (not SECOND). Save, quit, Continue: the melee slot is still filled.
+- [ ] Co-op (never tried over a real connection): the friend's client shows your guard on the slotted blade.

@@ -32,6 +32,7 @@ namespace GameCore
                 SecondaryCategory = SecondaryCategory, SecondaryKey = SecondaryKey, SecondaryCondition = SecondaryWeapon?.Condition,
                 SecondaryUpgrades = SecondaryWeapon != null ? Upgrades.Join(SecondaryWeapon.Upgrades) : null,
                 SecondaryMagazine = SecondaryWeapon?.CurrentMagazine ?? 0, SecondaryAmmoType = SecondaryWeapon?.CurrentAmmoType,
+                MeleeKey = MeleeKey, MeleeCondition = MeleeWeapon?.Condition, MeleeUpgrades = MeleeWeapon != null ? Upgrades.Join(MeleeWeapon.Upgrades) : null,
                 EquippedArmorTier = EquippedArmorTier, EquippedArmorKey = EquippedArmorKey,
                 EquippedArmorCondition = EquippedArmorCondition,
                 ArmorModSlotA = ArmorMods.SlotA, ArmorModSlotB = ArmorMods.SlotB,
@@ -122,6 +123,13 @@ namespace GameCore
                 SecondaryWeapon.ApplyUpgrades();
                 SecondaryWeapon.CurrentMagazine = System.Math.Min(d.SecondaryMagazine, SecondaryWeapon.MagCapacity);
                 if (!string.IsNullOrEmpty(d.SecondaryAmmoType)) SecondaryWeapon.CurrentAmmoType = d.SecondaryAmmoType;
+            }
+            MeleeWeapon = null; MeleeKey = null;
+            if (!string.IsNullOrEmpty(d.MeleeKey) && (MeleeWeapon = MakeWeapon("melee", d.MeleeKey)) != null)
+            {
+                MeleeKey = d.MeleeKey;
+                MeleeWeapon.Condition = string.IsNullOrEmpty(d.MeleeCondition) ? ItemCondition.Working : d.MeleeCondition;
+                MeleeWeapon.Upgrades = Upgrades.Parse(d.MeleeUpgrades); MeleeWeapon.ApplyUpgrades();
             }
             ArmorMods.SlotA = d.ArmorModSlotA;
             ArmorMods.SlotB = d.ArmorModSlotB;

@@ -3783,10 +3783,15 @@ static class Program {
       Check(p.Hp < hp, "Boss 1: a red-glint hit can't be parried");
       var pistol = ShopDatabase.Items.First(i => i.Type == "weapon" && i.Category == "sidearm" && i.Key == "PSh18Pchela");
       p.AddItem(TestingGround.ItemOf(pistol)); p.EquipWeaponFromInventory(pistol.Id);   // the hatchet goes back in the pack
+      p.EquipMeleeFromInventory(p.Inventory.Items.First(i => i.Key == "TacticalHatchet").Id);
       UnityEngine.Time.time += 1f; p.Hp = p.MaxHp; Body.Forget(p); hp = p.Hp; Parry.Press(p);
+      Check(Parry.Drawn(p)?.Db?.Name == "Tactical Hatchet" && Execution.ShownWeapon(p, p.EquippedWeapon)?.Db?.Name == "Tactical Hatchet", "Melee slot: the guard is drawn on the slotted hatchet");
       UnityEngine.Time.time += 0.05f; Hit();
-      Check(p.Hp == hp && p.EquippedWeapon?.Db?.Name == "Tactical Hatchet", "Boss 1: a gun in hand - the parry key draws the hatchet from the pack and parries");
-      Check(Parry.MeleeInPack(p) == null || p.EquippedWeapon?.Db?.Name == "Tactical Hatchet", "Boss 1: (the hatchet left the pack for the hand)");
+      Check(p.Hp == hp && CombatRules.Category(p.EquippedWeapon.Db) == "sidearm", "Melee slot: F parries with the slotted hatchet and the gun stays in hand");
+      UnityEngine.Time.time += 1f; Check(Parry.Drawn(p) == null && Execution.ShownWeapon(p, p.EquippedWeapon) == p.EquippedWeapon, "Melee slot: afterwards the gun is the one shown again");
+      p.StowMelee(); UnityEngine.Time.time += 1f; Body.Forget(p); hp = p.Hp; Parry.Press(p); UnityEngine.Time.time += 0.05f; Hit();
+      Check(p.Hp == hp && Parry.Drawn(p) == null, "Melee slot: nothing slotted - a bare-handed parry still takes the hit");
+      p.EquipMeleeFromInventory(p.Inventory.Items.First(i => i.Key == "TacticalHatchet").Id);
       // the perfect parry's moment: frozen, then a second of slow motion, then back
       UnityEngine.Time.unscaledTime += 10f; Boss.ParryMoment(); float u0 = UnityEngine.Time.unscaledTime;
       Check(UnityEngine.Time.timeScale < 0.1f && Boss.Punch >= 0f, "Boss 1: perfect parry - a hit-stop first");
@@ -5931,7 +5936,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldExec(link, rw, ra);
+      NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
       TalkBoxNet(link, rw, ra);
@@ -5940,6 +5945,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
 
   // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
+  // Co-op: F parries with the slotted blade - the parry/guard effect carries that blade (not the gun in hand) to a friend's client
+  static void NetWorldParry(FakeLink link) {
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); var p = Player.Current;
+    p.EquipWeapon("sniper", "M91Trekhlineyka"); p.MeleeWeapon = p.MakeWeapon("melee", "TacticalHatchet"); p.MeleeKey = "TacticalHatchet";
+    UnityEngine.Time.time = 9700f; UnityEngine.Time.unscaledTime = 9700f; Rt.Of(p).ParryReady = -99f; Parry.Press(p);
+    var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Net.OnSnapshot(snap);
+    var mf = CombatFx.Pending.FirstOrDefault(e => e.Kind == "melee");
+    Check(d.World.Fx.Count >= 1 && mf != null && mf.Weapon?.Db?.Name == "Tactical Hatchet", $"Co-op melee slot: the client plays the guard on the slotted hatchet ({mf?.Weapon?.Db?.Name})");
+  }
   static void NetWorldExec(FakeLink link, WeaponDef rw, ArmorDef ra) {
     string dpx = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dpx));
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Rt.SetSlow(false); Execution.Reset(); CombatFx.Pending.Clear(); var p = Player.Current; int px = p.X, py = p.Y;
@@ -7910,7 +7925,12 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         ShopItemDef Item(string cat, string key) => ShopDatabase.Items.First(i => i.Type == "weapon" && i.Category == cat && i.Key == key);
         void Give(string cat, string key) { var d = Item(cat, key); p.AddItem(new InventoryItem { Id = d.Id, Name = d.Name, Type = "weapon", Category = cat, Key = key, Qty = 1, WeightKg = d.WeightKg }); }
         Give("assault", "VK74"); p.EquipSecondaryFromInventory(Item("assault", "VK74").Id);
-        Check(p.SecondaryWeapon == null, "sniper + rifle refused");
+        Check(p.SecondaryCategory == "assault", "sniper + rifle is allowed now (Yan: no sniper restriction)"); p.StowSecondary();
+        Give("melee", "HuntingKnife"); p.EquipMeleeFromInventory(Item("melee", "HuntingKnife").Id); Give("assault", "VK74"); p.EquipSecondaryFromInventory(Item("assault", "VK74").Id);
+        Check(p.MeleeWeapon != null && p.SecondaryWeapon != null && p.EquippedWeaponCategory == "sniper", "primary, secondary and melee all slotted at once");
+        Give("sidearm", "PSh18Pchela"); p.EquipMeleeFromInventory(Item("sidearm", "PSh18Pchela").Id); Check(p.MeleeKey == "HuntingKnife", "the melee slot refuses a gun");
+        { var sd = p.CaptureSaveData(); var q2 = new Player(); q2.ApplyLoadedData(sd); Check(q2.MeleeWeapon?.Db?.Name == p.MeleeWeapon.Db.Name && q2.MeleeKey == "HuntingKnife" && q2.SecondaryWeapon != null, "the melee slot survives save and load"); }
+        p.StowMelee(); Check(p.MeleeWeapon == null && p.Inventory.Items.Any(i => i.Key == "HuntingKnife"), "unslotting the melee weapon returns it to the pack"); p.StowSecondary();
         Give("sidearm", "PSh18Pchela"); p.EquipSecondaryFromInventory(Item("sidearm", "PSh18Pchela").Id);
         Check(p.SecondaryCategory == "sidearm", "sniper + pistol ok");
         p.SwapWeapons(); Check(p.EquippedWeaponCategory == "sidearm", "to the pistol");
@@ -7918,7 +7938,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         p.EquipWeaponFromInventory(Item("assault", "VK74").Id); p.SwapWeapons();
         Check(p.EquippedWeaponCategory == "sidearm" && p.SecondaryCategory == "assault", "rifle + pistol swap");
         p.EquipWeaponFromInventory(Item("sniper", "M91Trekhlineyka").Id);
-        Check(p.EquippedWeaponCategory == "sniper" && p.SecondaryCategory == null && p.Inventory.Items.Any(i => i.Key == "VK74"), "equipping a sniper sends the rifle back to the pack");
+        Check(p.EquippedWeaponCategory == "sniper" && p.SecondaryCategory == "assault", "equipping a sniper keeps the second weapon");
         EncounterState.InCombat = false; }
       // Batch 78: squad sizes - Garrison duos in Tier 2, 4-6 from Tier 4, Raiders 4-6 from Tier 2
       { bool ok = true; for (int i = 0; i < 30; i++) { ok &= SquadManager.HumanSquadSize("Garrison", 2) == 2; int b4 = SquadManager.HumanSquadSize("Contractors", 4); ok &= b4 >= 4 && b4 <= 6; int r3 = SquadManager.HumanSquadSize("Raiders", 3); ok &= r3 >= 4 && r3 <= 6; int c3 = SquadManager.HumanSquadSize("Contractors", 3); ok &= c3 >= 4 && c3 <= 6; /* Batch 80: Tier 3 4-6 */ int r2 = SquadManager.HumanSquadSize("Raiders", 2); ok &= r2 >= 3 && r2 <= 4; }
@@ -8026,7 +8046,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(p.Ru == GameConstants.StartingRu + (l == "Scavenger" ? 200 : l == "Ex-Military" ? 100 : 500), $"loadout ru {l} {p.Ru}");
       Check(p.ActivePerks.Contains("Haggler") && p.Stats.A == 14, "spec applied " + l);
       Check(p.Inventory.Items.Any(i => i.Id == "basicMedkit"), "medkit " + l);
-      if (l == "Ex-Military") Check(p.EquippedWeapon.Name == "VKS-74U" && p.SecondaryWeapon != null, "ex-mil gear");
+      if (l == "Ex-Military") Check(p.EquippedWeapon.Name == "VKS-74U" && p.MeleeWeapon != null, "ex-mil gear");
       if (l == "Freelance Trader") Check(p.CarryCapacityBonus == 10, "trader sack");
       Check(p.GetRepLevel("Raiders") == "Hostile" && p.GetRepLevel("Wanderers") == "Neutral", "raiders start hostile, others neutral");
       float h0 = p.Hunger; p.UseConsumable("basicMedkit");
@@ -8245,7 +8265,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(Upgrades.Buy(p, false, "Plating") && Math.Abs(p.PhysDR - dr - 0.05f) < 0.001f, $"plating {dr}->{p.PhysDR}");
     // upgrades ride along through a swap and a save
     var save = p.CaptureSaveData();
-    p.StowSecondary(); p.EquipWeaponFromInventory(p.Inventory.Items.First(i => i.Type == "weapon").Id);
+    p.StowMelee(); p.EquipWeaponFromInventory(p.Inventory.Items.First(i => i.Type == "weapon").Id);
     var aks = p.Inventory.Items.First(i => i.Key == "VKS74U");
     Check(Upgrades.Parse(aks.Upgrades).Count == 3, "upgrades kept on the stowed gun: " + aks.Upgrades);
     p.EquipWeaponFromInventory(aks.Id);
@@ -8825,13 +8845,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     string pk = Ammo.Key(p.EquippedWeapon.Db, "Standard");   // Batch 80: "pistol1|Standard"
     int stash = Ammo.Get(p.Inventory, pk), mag = p.EquippedWeapon.CurrentMagazine;
     Check(pk == "9x18mm|Standard" && stash == 30 && Ammo.Label(pk) == "9x18mm Ball", $"starting rounds are 9x18mm ball ({pk} {stash})");
-    Check(p.SecondaryWeapon?.Db?.Name == "Hunting Knife", "the starting knife sits in the second slot");
+    Check(p.MeleeWeapon?.Db?.Name == "Hunting Knife", "the starting knife sits in the melee slot");
     { var w = p.EquippedWeapon; int m0 = w.CurrentMagazine; w.CurrentMagazine = 0; int keep = Ammo.Get(p.Inventory, pk); p.Inventory.AmmoReserve[pk] = 0;
       Ammo.Add(p.Inventory, "pistol2|Standard", 50); Ammo.Add(p.Inventory, "rifle1|Standard", 50);
       Check(!w.Reload() && w.CurrentMagazine == 0, "a T1 pistol won't load T2 pistol or T1 rifle rounds");
       p.Inventory.AmmoReserve[pk] = keep; p.Inventory.AmmoReserve.Remove("pistol2|Standard"); p.Inventory.AmmoReserve.Remove("rifle1|Standard"); w.CurrentMagazine = m0;
       }
-    p.StowSecondary();
+    p.StowMelee();
     var knife = p.Inventory.Items.First(i => i.Key == "HuntingKnife");
     p.EquipWeaponFromInventory(knife.Id);
     Check(Ammo.Get(p.Inventory, pk) == stash + mag, "swapping out unloads into the stash");
