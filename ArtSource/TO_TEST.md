@@ -66,7 +66,7 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Lamps: three amber glows on the faces (no art yet, positions are guesses in SingerBoss.LampAt: do they sit on the three faces, on the side facing you?). Shoot or cut one: its glow goes grey, its mouths stop ringing 12 s, x2 window 3 s; all three out = 6 s window and a splash. They relight.
 - [ ] Grasp: an amber lane to you, steps off after it locks (0.3 s before bright) dodge it; a hit drags you in. Slam: a disc round it. Phase 2 (70 %): Scream = a cone (cover stops it), Chorus = two sets of rings 0.9 s apart.
 - [ ] Death: the death clip, then it ends by itself (no E), singer_done, trophy lamp.
-- [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art, lamp state on co-op clients (rings and lanes sync).
+- [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art.
 
 ## Grinder as a hazard fight (Testing Ground > BOSS The Grinder, Quarry Basin) 2026-12-07
 - [ ] Console first: red errors from ExcavatorBoss / Hazards.
@@ -76,7 +76,7 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Burrow: a dashed ripple to you, it surfaces under the disc. Scoop: three small discs.
 - [ ] Crew: three small targets between its rings (placeholder mutants: do they sit right?). Shoot one: 3 s window; all three: 8 s. Phase 2 (70 %): Double Bite.
 - [ ] Death: death scene only, no execution; crew and mounds vanish.
-- [ ] Not built: it does not vanish while burrowing, crew/mound state on co-op clients, crew art.
+- [ ] Not built: it does not vanish while burrowing, crew art.
 
 ## Specimen grown on the hazard kit (Testing Ground > BOSS The Specimen, Lab Gamma) 2026-12-07
 - [ ] Console first: red errors from SpecimenGrown / Hazards.
@@ -93,3 +93,11 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Stand-ins (Hands plays the claw, Reel plays the lure): readable enough, or do you want the two key poses?
 - [ ] Grinder Burrow Rush and Elder Den Rush: the walk plays fast while they run. A boss's x2 window tints it warm: noticeable, too strong?
 - [ ] Specimen: are the purple spheres baked into the orbs / mind strips acceptable? (BOSS_ART_AUDIT.md 4.3)
+
+## Co-op sync of the hazard bosses (2026-12-07, WORK_LOG RT 9mb) - needs two instances; never tried over a real connection
+- [ ] Choir: a client sees the three lamps (lit glow / grey ring when broken) and the Choir's x2 window glow on the body.
+- [ ] Grinder: a client sees the rubble mounds appear and crumble as low-cover tiles (can it walk over / shelter behind them?), the crew units, the window glow.
+- [ ] Specimen: a client sees the eye on its cord (charge frames), its beams and the storm orbs, and the cord going slack when the eye dies.
+- [ ] Any hazard boss: the x2 window glow shows on the client; the Orderly's roaming state shows (run loop while it stalks).
+- [ ] Known not synced: ChoirBoss (the Great Bell, Tier 6: bell, toll warning, husk waves are plain host state), the Weaver's hooks and puppet cord groups, the Brain's cones/bursts, the Eel's juvenile art beyond its block, per-boss intro/death scenes.
+

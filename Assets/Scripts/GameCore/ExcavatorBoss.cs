@@ -104,6 +104,7 @@ namespace GameCore
         public sealed class Mound { public int X, Y; public float Until; public TileType PrevType; public string PrevLook; }
         public static readonly List<Mound> Mounds = new List<Mound>();
         public static readonly List<Mutant> Crew = new List<Mutant>(); static readonly bool[] _crewDown = new bool[3];
+        public static bool CrewDown(int i) => i >= 0 && i < _crewDown.Length && _crewDown[i];
         public static bool IsCrew(ICombatant u) => u is Mutant m && Crew.Contains(m);
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
@@ -175,6 +176,17 @@ namespace GameCore
             if (t == null || t.Type != TileType.Empty || TerrainMap.UnitAt(x, y, null) != null) return;
             if (Mounds.Count >= MaxMounds) RemoveMound(Mounds[0]);
             Mounds.Add(new Mound { X = x, Y = y, Until = now + MoundSeconds, PrevType = t.Type, PrevLook = t.Look }); TerrainMap.SetTileType(x, y, TileType.ScatterCover, "stones");
+        }
+        /// <summary>On a client (NetWorld.ApplyProps): the host's mounds are the truth; tiles change here the same way.</summary>
+        public static void NetMounds(List<(int x, int y, float left)> l)
+        {
+            float now = Time.time; foreach (var m in Mounds.Where(m => !l.Any(q => q.x == m.X && q.y == m.Y)).ToList()) RemoveMound(m);
+            foreach (var q in l)
+            {
+                var m = Mounds.FirstOrDefault(z => z.X == q.x && z.Y == q.y); if (m != null) { m.Until = now + q.left; continue; }
+                var t = TerrainMap.GetTile(q.x, q.y); if (t == null) continue;
+                Mounds.Add(new Mound { X = q.x, Y = q.y, Until = now + q.left, PrevType = t.Type, PrevLook = t.Look }); TerrainMap.SetTileType(q.x, q.y, TileType.ScatterCover, "stones");
+            }
         }
         static void RemoveMound(Mound m) { Mounds.Remove(m); TerrainMap.SetTileType(m.X, m.Y, m.PrevType, m.PrevLook); }
 

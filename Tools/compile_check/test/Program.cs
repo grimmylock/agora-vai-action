@@ -4537,6 +4537,7 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
+  static NetWorld.PropsIn PropsTrip() { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteProps(bw); bw.Flush(); Check(ms.Length < 130, $"Props block is small ({ms.Length} bytes)"); ms.Position = 0; return NetWorld.ReadProps(new System.IO.BinaryReader(ms)); }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     GameServices.Grid = new TacticalGridSystem();
@@ -4568,6 +4569,9 @@ static class Program {
       Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.CrewWindow - 0.1f, "Grinder: a crewman going still opens a window on the worm");
       ExcavatorBoss.Crew[1].Hp = 0; ExcavatorBoss.Crew[2].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
       Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.AllCrewWindow - 0.1f, "Grinder: with the whole crew gone the window is long");
+      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time);      // co-op: what a client sees of the crew and the mounds
+      var pi = PropsTrip(); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(ExcavatorBoss.Crew.Count == 0 && !ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.Empty, "Grinder co-op: an empty props block clears the crew and the mounds");
+      NetWorld.ApplyProps(pi); Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => c.Hp == 0) && ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.ScatterCover, "Grinder co-op: a client gets three downed crew and the mound as a real low-cover tile");
       f.Finished = true; ExcavatorBoss.Tick(1f / 60f); Check(ExcavatorBoss.Crew.Count == 0 && ExcavatorBoss.Mounds.Count == 0, "Grinder: when it ends the crew and mounds are cleared");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
   }
@@ -4598,6 +4602,8 @@ static class Program {
       Hazards.Reset(); Boss.Begin(f, note, UnityEngine.Time.time, 1f); Check(Hazards.All.Count(z => z.Kind == "ring") == 2, "Choir: with lamp 1 out its two mouths are silent (two rings left)"); f.Doing = null; Hazards.Reset();
       UnityEngine.Time.time += SingerBoss.LampDownSeconds + 1f; SingerBoss.Tick(1f / 60f); Check(!SingerBoss.LampDown(0) && SingerBoss.Lamps[0].U.Hp == SingerBoss.LampHp, "Choir: the lamp relights by itself");
       foreach (var l in SingerBoss.Lamps) l.U.Hp = 0; SingerBoss.Tick(1f / 60f); Check(SingerBoss.Lamps.All(l => l.Down) && f.ExposedUntil - UnityEngine.Time.time > SingerBoss.AllLampsWindow - 0.5f, "Choir: all three out is the long window");
+      { var pi = PropsTrip(); foreach (var l in SingerBoss.Lamps) EncounterState.Enemies.Remove(l.U); SingerBoss.Lamps.Clear(); NetWorld.ApplyProps(pi);      // co-op: a client's lamps
+        Check(SingerBoss.Lamps.Count == 3 && SingerBoss.Lamps.All(l => l.Down && !EncounterState.Enemies.Contains(l.U)), "Choir co-op: a client gets three dark lamps"); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(SingerBoss.Lamps.Count == 0, "Choir co-op: an empty props block clears the lamps"); }
       Reset(0, 0);
       // the arm: a lane that drags you in
       Reset(1, 0); var (bx, by) = Ballistics.Pos(p); Run(grasp, 0.05f); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
@@ -4870,6 +4876,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       // the Specimen, grown (v3, 2026-11-21: Lab Gamma; the brain blinks, pulses, pulls; the eye on its cord circles and fires, and can be shot off)
       f = SpecimenGrown.Spawn(px + 5, py, false); h = f.Unit; var eye = SpecimenGrown.Eye;
       Check(SpecimenGrown.Zone == "secret_lab_gamma" && eye != null && EncounterState.Enemies.Contains(eye) && SpecimenGrown.IsEye(eye), "Specimen grown: it lives in Lab Gamma now, and its eye is a target of its own");
+      { SpecimenGrown.Beams.Add(new SpecimenGrown.EyeBeam { X = px + 1, Y = py + 1, Angle = 30f, Length = 6f, Lift = 1.1f, Until = UnityEngine.Time.time + 1f }); BrainBoss.Orbs.Add(new BrainBoss.Orb { X = px + 2, Y = py + 2, Dx = 0.5f, Dy = -0.5f, Kind = "bolt" });      // co-op: what a client sees of the eye
+        var pi = PropsTrip(); EncounterState.Enemies.Remove(eye); SpecimenGrown.Eye = null; SpecimenGrown.Beams.Clear(); BrainBoss.Orbs.Clear(); NetWorld.ApplyProps(pi); var ce = SpecimenGrown.Eye;
+        Check(ce != null && ce != eye && EncounterState.Enemies.Contains(ce) && SpecimenGrown.EyeAlive && SpecimenGrown.Beams.Count == 1 && System.Math.Abs(SpecimenGrown.Beams[0].Angle - 30f) < 0.1f && BrainBoss.Orbs.Count == 1 && BrainBoss.Orbs[0].Kind == "bolt", "Specimen co-op: a client gets the eye, its beam and the storm orbs");
+        NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(SpecimenGrown.Eye == null && SpecimenGrown.Beams.Count == 0 && !EncounterState.Enemies.Contains(ce), "Specimen co-op: an empty props block clears the eye"); SpecimenGrown.Eye = eye; EncounterState.Enemies.Add(eye); BrainBoss.Orbs.Clear(); }
       var mind = SpecimenGrown.Def.Moves.First(m => m.Name == "Mind-Lash");
       Reset(6); Run(mind, null, () => { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }); Check(Body.Concussed(p), "Specimen grown: the Mind-Lash dazes you in its sight");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 2, y, TileType.Solid);

@@ -110,6 +110,7 @@ namespace GameCore
             WriteBosses(w, send);
             WriteBrain(w);
             WriteWeaver(w);
+            WriteProps(w);
             WriteHazards(w);
             WriteEel(w);
             WriteExecs(w, execs);
@@ -134,7 +135,7 @@ namespace GameCore
             {
                 w.Write((ushort)IdOf(f.Unit)); w.Write((byte)System.Math.Max(0, System.Array.IndexOf(Boss.Registry, f.Def)));
                 string clip = f.Clip ?? ""; if (clip.Length > 12) clip = clip.Substring(0, 12); w.Write(clip); w.Write(f.Clip != null ? (now - f.ClipT0) / Mathf.Max(0.01f, f.ClipScale) : 0f);
-                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0)));
+                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0)));
             }
         }
         public class BossIn { public int Id, Def, Flags; public string Clip; public float T; }
@@ -149,7 +150,9 @@ namespace GameCore
                 var f = Boss.Fights.FirstOrDefault(x => x.Mirror && x.Unit == h);
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
                 f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
-                f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f; keep.Add(f);
+                f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
+                bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; keep.Add(f);      // the x2 window (glow) and the Orderly's roaming run
+
             }
             Boss.Fights.RemoveAll(f => f.Mirror && !keep.Contains(f));
         }
@@ -274,6 +277,63 @@ namespace GameCore
             d.Hazards.Clear(); foreach (var h in o.Haz) d.Hazards.Add((h.x, h.y, now + h.left, h.cable));
         }
 
+
+        // ------------------------------------------------------------------ 2026-12-07: what the hazard bosses carry besides hazards (every one a Mutant the host ticks, so a client had nothing): the Choir's three lamps, the Grinder's three crew and its rubble mounds,
+        // the Specimen's eye, its cord charge and its eye beams. Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y, tenths of a second left.
+        // Beams: start, angle, length (1/16), lift (/50), seconds left (1/100). The client builds real Mutants for the units (so the unit view and the lists the views read work as on the host); at most ~100 bytes.
+        public class PropsIn { public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float a, float l, float lift, float left)> Beams = new List<(float, float, float, float, float, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
+        public static void WriteProps(BinaryWriter w)
+        {
+            float now = Time.time; var us = new List<(int kind, int idx, bool up, float x, float y, int charge)>();
+            for (int i = 0; i < SingerBoss.Lamps.Count; i++) { var l = SingerBoss.Lamps[i]; if (l.U == null) continue; var (x, y) = Ballistics.Pos(l.U); us.Add((1, i, !l.Down, x, y, 0)); }
+            for (int i = 0; i < ExcavatorBoss.Crew.Count; i++) { var (x, y) = Ballistics.Pos(ExcavatorBoss.Crew[i]); us.Add((2, i, !ExcavatorBoss.CrewDown(i), x, y, 0)); }
+            if (SpecimenGrown.Eye != null) { var (x, y) = Ballistics.Pos(SpecimenGrown.Eye); us.Add((3, 0, SpecimenGrown.EyeAlive, x, y, Mathf.RoundToInt(SpecimenGrown.EyeChargeT * 255f))); }
+            w.Write((byte)us.Count); foreach (var u in us) { w.Write((byte)u.kind); w.Write((byte)u.idx); w.Write(u.up); w.Write(Q16(u.x)); w.Write(Q16(u.y)); if (u.kind == 3) w.Write((byte)u.charge); }
+            var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((byte)m.X); w.Write((byte)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
+            var bs = SpecimenGrown.Beams.Take(4).ToList(); w.Write((byte)bs.Count); foreach (var b in bs) { w.Write(Q16(b.X)); w.Write(Q16(b.Y)); w.Write(Q16(b.Angle)); w.Write(Q16(b.Length)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(b.Lift * 50f), 0, 255)); w.Write(Cs(b.Until - now)); }
+            // the Specimen's storm orbs (the vat's own ride in the brain block)
+            var os = BrainBoss.Current == null ? BrainBoss.Orbs.Take(20).ToList() : new List<BrainBoss.Orb>(); w.Write((byte)os.Count);
+            foreach (var o in os) { w.Write(Q16(o.X)); w.Write(Q16(o.Y)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dx * 100f), -100, 100)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dy * 100f), -100, 100)); w.Write((byte)(o.Kind == "bolt" ? 1 : o.Kind == "void" ? 2 : o.Kind == "shard" ? 3 : 0)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(o.Age * 50f), 0, 255)); }
+        }
+        public static PropsIn ReadProps(BinaryReader r)
+        {
+            var o = new PropsIn(); int n = r.ReadByte();
+            for (int i = 0; i < n; i++) { int k = r.ReadByte(), ix = r.ReadByte(); bool up = r.ReadBoolean(); float x = r.ReadInt16() / 16f, y = r.ReadInt16() / 16f; o.Units.Add((k, ix, up, x, y, k == 3 ? r.ReadByte() : 0)); }
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Mounds.Add((r.ReadByte(), r.ReadByte(), r.ReadByte() / 10f));
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Beams.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadByte() / 50f, r.ReadUInt16() / 100f));
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Orbs.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadSByte() / 100f, r.ReadSByte() / 100f, r.ReadByte(), r.ReadByte() / 50f));
+            return o;
+        }
+        static readonly Dictionary<(int, int), Mutant> _props = new Dictionary<(int, int), Mutant>();
+        /// <summary>On a client: the units, mounds and beams are the host's. An empty PropsIn clears them all.</summary>
+        public static void ApplyProps(PropsIn o)
+        {
+            if (o == null) return; float now = Time.time; var seen = new HashSet<(int, int)>();
+            foreach (var u in o.Units)
+            {
+                var key = (u.kind, u.idx); seen.Add(key);
+                if (!_props.TryGetValue(key, out var m))
+                {
+                    var (name, def, hp) = u.kind == 1 ? ("Choir Lamp", SingerBoss.LampDef, SingerBoss.LampHp) : u.kind == 2 ? ("Grinder Crew", ExcavatorBoss.CrewDef, ExcavatorBoss.CrewHp) : (SpecimenGrown.EyeName, SpecimenGrown.EyeDef, SpecimenGrown.EyeHp);
+                    m = new Mutant(name, 0, 0, def) { Hp = hp, MaxHp = hp, IsAggroed = true }; _props[key] = m;
+                }
+                int tx = Mathf.FloorToInt(u.x), ty = Mathf.FloorToInt(u.y); m.X = tx; m.Y = ty; Rt.SetOffset(m, u.x - tx - 0.5f, u.y - ty - 0.5f); m.Hp = u.up ? m.MaxHp : 0;
+                bool inList = EncounterState.Enemies.Contains(m); if (u.up && !inList) EncounterState.Enemies.Add(m); else if (!u.up && inList) EncounterState.Enemies.Remove(m);
+            }
+            foreach (var key in _props.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(_props[key]); _props.Remove(key); }
+            SingerBoss.Lamps.Clear(); ExcavatorBoss.Crew.Clear();
+            foreach (var u in o.Units.OrderBy(q => q.idx))
+            {
+                var m = _props[(u.kind, u.idx)];
+                if (u.kind == 1) SingerBoss.Lamps.Add(new SingerBoss.Lamp { U = m, DownUntil = u.up ? -1f : now + 1f }); else if (u.kind == 2) ExcavatorBoss.Crew.Add(m);
+                else { if (SpecimenGrown.Eye != m) SpecimenGrown.Eye = m; SpecimenGrown.NetEye(u.up, u.charge / 255f); }
+            }
+            if (!seen.Any(k => k.Item1 == 3)) SpecimenGrown.Eye = null;
+            ExcavatorBoss.NetMounds(o.Mounds);
+            if (BrainBoss.Current == null) { BrainBoss.Orbs.Clear(); foreach (var q in o.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = q.x, Y = q.y, Dx = q.dx, Dy = q.dy, Kind = q.kind == 1 ? "bolt" : q.kind == 2 ? "void" : q.kind == 3 ? "shard" : "ring", Look = q.kind == 3 ? "crate" : null, Age = q.age }); }
+            SpecimenGrown.Beams.Clear(); foreach (var b in o.Beams) SpecimenGrown.Beams.Add(new SpecimenGrown.EyeBeam { X = b.x, Y = b.y, Angle = b.a, Length = b.l, Lift = b.lift, Until = now + b.left });
+        }
+
         // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 16 bytes: shape (low 2 bits) and tint, the kind (index in HazardKinds),
         // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
         static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone" };
@@ -324,7 +384,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -346,6 +406,7 @@ namespace GameCore
             o.Bosses = ReadBosses(r);
             o.Brain = ReadBrain(r);
             o.Weaver = ReadWeaver(r);
+            o.Props = ReadProps(r);
             o.Hazards = ReadHazards(r);
             o.Eel = ReadEel(r);
             o.Execs = ReadExecs(r);
@@ -353,7 +414,7 @@ namespace GameCore
         }
 
         static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); _seenLog = _seenNum = _seenFx = 0; Execution.Reset(); }
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = 0; Execution.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -384,7 +445,7 @@ namespace GameCore
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyHazards(o.Hazards); ApplyEel(o.Eel);
+            ApplyWeaver(o.Weaver); ApplyProps(o.Props); ApplyHazards(o.Hazards); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

@@ -56,6 +56,10 @@ namespace GameCore
         public static bool EyeCharging => EyeAlive && _eyeFireAt >= 0f;
         public static float EyeChargeT => _eyeFireAt < 0f ? 0f : Mathf.Clamp01(1f - (_eyeFireAt - Time.time) / EyeCharge);
         public static float EyeDiedAt = -99f;
+        /// <summary>On a client (NetWorld.ApplyProps): the eye's charge (0 = none) and death time as the host reports them.</summary>
+        public static void NetEye(bool alive, float charge) { _eyeFireAt = alive && charge > 0f ? Time.time + (1f - charge) * EyeCharge : -1f; if (alive) EyeDiedAt = -99f; else if (EyeDiedAt < 0f) EyeDiedAt = Time.time; }
+        /// <summary>The fight the view draws: on a client the mirror too (Current skips mirrors).</summary>
+        public static Boss.Fight Shown => Boss.Fights.FirstOrDefault(f => f.Def == Def && !f.Gone);
         /// <summary>Where the brain's cord leaves it and where the eye hangs (tile space, y down: the drawing height already taken off).</summary>
         public static (float x, float y) BrainCord(Boss.Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x + 0.3f, y - BrainLift); }
         public static (float x, float y) EyeAt() { if (Eye == null) return (0f, 0f); var (x, y) = Ballistics.Pos(Eye); return (x, y - EyeLift); }
