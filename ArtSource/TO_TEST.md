@@ -54,8 +54,16 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Damage feel: resting in the water a shot counts a quarter, lying on the deck full, shield up nothing, pinned double. Is the quarter too low or too high for gun builds? Is the 2 s window (EelFightSpec.Expose) long enough for a melee build to walk in, hit and leave before the next slam?
 - [ ] Phase 1 now has single head slams (it used to have none: a blade had nothing to reach).
 - [ ] Pole bait: with the blue shield up, stand within ~3 tiles of a pole; the next head slam shows its circle ON the pole. Step out of the circle: the head crashes into the pole, the eel is pinned 5 s (double damage, driven down to the next threshold at most), then it tears the pole off. No parry needed any more.
-- [ ] Telegraphs are now the hazard kit's (volt blue placeholder tint): pale dashed = coming, bright = hit, grey = over. Circle for the head slam, a lane for the tail, a chain of lane pieces for the serpentine that turn bright as the head reaches them. Are they readable? (Yan once asked for fainter ground tints; these are the kit's.) A co-op client should see them too.
+- [ ] Telegraphs are now the hazard kit's timing with Yan's style B look (tint "ember": a faint red ground tint, no edges or dashes; he picked it 2026-12-07): faint = coming, stronger = hit, grey = over. Circle for the head slam, a lane for the tail, a chain of lane pieces for the serpentine that turn bright as the head reaches them. Are they readable? (Yan once asked for fainter ground tints; these are the kit's.) A co-op client should see them too.
 - [ ] Bitten: you are really carried to the grating's edge and held down 1.6 s, then thrown back on the deck (before only the numbers moved). The ring's short stun now knocks you down for 0.6 s.
 - [ ] Torn pole's cable burns out after 12 s; juveniles after 9 s. A downed player no longer takes ring damage.
 - [ ] The eel's body drawing: does the view's head sit where the hit target is (it rests beside the deck, the home position now follows the side of the last slam, eased faster)? Not synced to clients yet: a client sees the telegraphs but not the eel's body.
 - [ ] Co-op: a client sees the eel's body (slam, tail, serpentine run, pinned, juveniles, cables, death) on its own clock, not only the telegraphs.
+
+## Gallery Choir as a hazard fight (Testing Ground > BOSS The Gallery Choir, Valley Mine, Miners' Rest) 2026-12-07
+- [ ] Console first: red errors from SingerBoss / CombatFxView.Hazards.
+- [ ] Note: four pale amber rings stand at the mouths along its back during the wind-up, then roll outward (5.5 tiles/s, to 14 tiles). Timber/cover between a mouth and you stops the hurt; a dive goes under. Does the ring read? Are the mouth positions (MouthDX/MouthDY) on the sprite's mouths?
+- [ ] Lamps: three amber glows on the faces (no art yet, positions are guesses in SingerBoss.LampAt: do they sit on the three faces, on the side facing you?). Shoot or cut one: its glow goes grey, its mouths stop ringing 12 s, x2 window 3 s; all three out = 6 s window and a splash. They relight.
+- [ ] Grasp: an amber lane to you, steps off after it locks (0.3 s before bright) dodge it; a hit drags you in. Slam: a disc round it. Phase 2 (70 %): Scream = a cone (cover stops it), Chorus = two sets of rings 0.9 s apart.
+- [ ] Death: the death clip, then it ends by itself (no E), singer_done, trophy lamp.
+- [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art, lamp state on co-op clients (rings and lanes sync).

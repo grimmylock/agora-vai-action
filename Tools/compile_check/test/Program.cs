@@ -4537,27 +4537,47 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
-  static void SingerChecks() {   // 2026-11-21: the Singer (SingerBoss.cs, BOSS_CONCEPTS_V3.md 2): a rooted wall; the note is blocked by cover, the grasp drags you in
-    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
+  static void SingerChecks() {   // 2026-12-07: the Gallery Choir as a hazard fight (SingerBoss.cs, BOSS_HAZARD_REWORK.md 3.2): ring notes from the mouths, the arm lane, the slam disc, the scream cone, the three lamps
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
     GameServices.Grid = new TacticalGridSystem();
     try {
-      var D = SingerBoss.Def;   // 2026-11-21: the Gallery Choir (was the parked Singer)
-      var f = Boss.Spawn(D, px + 6, py); var h = f.Unit; int hx0 = h.X, hy0 = h.Y;
-      Check(!D.Rooted && h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Choir's Hands", "Singer: rooted, a Mutant, its hands as its weapon");
-      void Reset(int dx, int dy) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); }
-      void Run(Boss.Move mv) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; }
-      var note = D.Moves.First(m => m.Name == "Note");
-      Reset(0, 0); Run(note); Check(p.Hp < p.MaxHp && Body.Concussed(p) && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1f, $"Singer: the Note hits you in the open six tiles away, deafens and knocks you down ({p.Hp}/{p.MaxHp})");
+      var D = SingerBoss.Def;
+      var f = Boss.Spawn(D, px + 6, py); var h = f.Unit;
+      Check(D.Hazard && !Boss.Deflects(h) && h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Choir's Hands" && D.Moves.All(m => m.Effects != null), "Choir: a hazard boss, every blow is a hazard effect, rounds do not glance off");
+      void Reset(int dx, int dy) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); SingerBoss.Lamps.Clear(); SingerBoss.Tick(1f / 60f); }
+      void Run(Boss.Move mv, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } }
+      var note = D.Moves.First(m => m.Name == "Note"); var chorus = D.Moves.First(m => m.Name == "Chorus"); var grasp = D.Moves.First(m => m.Name == "Grasp"); var slam = D.Moves.First(m => m.Name == "Slam"); var scream = D.Moves.First(m => m.Name == "Scream");
+      Reset(0, 0); Boss.Begin(f, note, UnityEngine.Time.time, 1f);
+      Check(Hazards.All.Count(z => z.Kind == "ring" && z.Owner == f && z.TautAt - UnityEngine.Time.time >= Hazards.MinTele) == 4 && p.Hp == p.MaxHp, "Choir: the Note shows four pale rings, one per singing mouth, and is harmless until they roll");
+      f.Doing = null; int hpWant = p.MaxHp;
+      Reset(0, 0); Run(note); Check(p.Hp < p.MaxHp && Body.Concussed(p), $"Choir: the Note's rings roll over you in the open six tiles away and hurt ({p.Hp}/{p.MaxHp})");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid);   // a wall of timbers between you
-      Reset(0, 0); Run(note); Check(p.Hp == p.MaxHp && !Body.Concussed(p), "Singer: behind cover the Note goes past you");
+      Reset(0, 0); Run(note); Check(p.Hp == p.MaxHp && !Body.Concussed(p), "Choir: behind cover the rings go past you");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Empty);
-      Reset(0, 0); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(note); Check(p.Hp == p.MaxHp, "Singer: a dive goes under the Note");
-      Reset(-10, 0); Run(note); Check(p.Hp == p.MaxHp, "Singer: past its range (16 tiles) the Note is only a sound");
-      var grasp = D.Moves.First(m => m.Name == "Grasp");
-      Reset(1, 0); var (bx, by) = Ballistics.Pos(p); Run(grasp); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
-      var (ax, ay) = Ballistics.Pos(p); Check(p.Hp < p.MaxHp && ax > bx + 1f, $"Singer: the Grasp hits and hauls you toward the wall ({bx:0.0} -> {ax:0.0})");
-      h.Hp = 1; Boss.OnDamaged(h); p.X = h.X - 1; p.Y = h.Y; Check(f.Broken && Boss.TryFinish(p) && Story.Has(SingerBoss.Done) && h.Inventory.Items.Any(i => i.Name == SingerBoss.Trophy), "Singer: broken, executed, singer_done, the Singing Stone on it");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
+      Reset(0, 0); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(note); Check(p.Hp == p.MaxHp, "Choir: a dive goes under the rings");
+      Reset(-12, 0); Run(note); Check(p.Hp == p.MaxHp, "Choir: past its range the Note is only a sound");
+      Reset(0, 0); Run(note); int oneSet = p.MaxHp - p.Hp; Reset(0, 0); f.Phase = 2; Run(chorus); int twoSets = p.MaxHp - p.Hp; Check(twoSets > oneSet, $"Choir: the Chorus is two sets of rings half a beat apart ({oneSet} -> {twoSets})");
+      // the lamps: three targets of their own; a broken one silences its mouths for a while and opens a window
+      Reset(0, 0); SingerBoss.Tick(1f / 60f); Check(SingerBoss.Lamps.Count == 3 && SingerBoss.Lamps.All(l => EncounterState.Enemies.Contains(l.U) && l.U.Hp == SingerBoss.LampHp), "Choir: three lamps stand on the faces as targets");
+      SingerBoss.Lamps[0].U.Hp = 0; UnityEngine.Time.time += 0.1f; SingerBoss.Tick(1f / 60f); Check(SingerBoss.LampDown(0) && f.ExposedUntil > UnityEngine.Time.time && !EncounterState.Enemies.Contains(SingerBoss.Lamps[0].U), "Choir: a broken lamp goes dark and opens the window");
+      Hazards.Reset(); Boss.Begin(f, note, UnityEngine.Time.time, 1f); Check(Hazards.All.Count(z => z.Kind == "ring") == 2, "Choir: with lamp 1 out its two mouths are silent (two rings left)"); f.Doing = null; Hazards.Reset();
+      UnityEngine.Time.time += SingerBoss.LampDownSeconds + 1f; SingerBoss.Tick(1f / 60f); Check(!SingerBoss.LampDown(0) && SingerBoss.Lamps[0].U.Hp == SingerBoss.LampHp, "Choir: the lamp relights by itself");
+      foreach (var l in SingerBoss.Lamps) l.U.Hp = 0; SingerBoss.Tick(1f / 60f); Check(SingerBoss.Lamps.All(l => l.Down) && f.ExposedUntil - UnityEngine.Time.time > SingerBoss.AllLampsWindow - 0.5f, "Choir: all three out is the long window");
+      Reset(0, 0);
+      // the arm: a lane that drags you in
+      Reset(1, 0); var (bx, by) = Ballistics.Pos(p); Run(grasp, 0.05f); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
+      var (ax, ay) = Ballistics.Pos(p); Check(p.Hp < p.MaxHp && ax > bx + 1f, $"Choir: the Grasp's lane hits and hauls you toward the wall ({bx:0.0} -> {ax:0.0})");
+      Reset(1, 0); Boss.Begin(f, grasp, UnityEngine.Time.time, 1f); { bool moved = false; float lock0 = f.StrikeAt - 0.25f; for (int i = 0; i < 400 && UnityEngine.Time.time < f.StrikeAt + 0.6f; i++) { UnityEngine.Time.time += 1f / 60f; if (!moved && UnityEngine.Time.time >= lock0) { moved = true; p.Y = py + 5; Rt.SetOffset(p, 0f, 0f); } Boss.Tick(f, p); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; } } Check(p.Hp == p.MaxHp, "Choir: step off the arm's lane and the Grasp misses"); f.Doing = null;
+      Reset(4, 0); Run(slam, 0.4f); Check(p.Hp < p.MaxHp, "Choir: the Slam hurts what stands at it"); Reset(-2, 0); Run(slam, 0.4f); Check(p.Hp == p.MaxHp, "Choir: step away and the Slam disc misses");
+      f.Phase = 2; Reset(0, 0); Run(scream, 0.2f); Check(p.Hp < p.MaxHp, "Choir: the Scream's cone hurts what stands in it");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid); Reset(0, 0); Run(scream, 0.2f); Check(p.Hp == p.MaxHp, "Choir: cover stops the Scream"); for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Empty);
+      Reset(0, 0); f.Phase = 1; Boss.Begin(f, note, UnityEngine.Time.time, 1f); for (int i = 0; i < 300 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Hazards.Tick(1f / 60f); } Check(f.ExposedUntil > UnityEngine.Time.time, "Choir: after the Note it is open for a moment"); f.Doing = null;
+      // death scene, no execution
+      h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken && f.EndAt > 0f && Boss.BrokenNear(p) == null, "Choir: broken, a death scene starts (nothing to execute)");
+      for (int i = 0; i < 400 && !f.Finished; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); SingerBoss.Tick(1f / 60f); }
+      Check(f.Finished && Story.Has(SingerBoss.Done) && SingerBoss.Lamps.Count == 0, "Choir: the death scene ends by itself: singer_done set, the lamps gone");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); SingerBoss.Lamps.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
   }
   static void FerrymanChecks() {   // 2026-11-21: the Ferryman (FerrymanBoss.cs): the flare dazzles whoever looks at him, the hands pull down whoever is near, the hook drags
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 93000f; UnityEngine.Time.unscaledTime = 93000f;
@@ -4784,7 +4804,7 @@ static void EelArenaChecks()
   p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000; int php = p.Hp; bool aimedPole = false;
   for (int i = 0; i < 600 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); var cc = EelArena.Deck.Cur; if (cc != null && cc.Kind == "head" && cc.Pole >= 0 && !aimedPole) { aimedPole = true; p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 9; Rt.SetOffset(p, 0f, 0f); php = p.Hp; } }
   Check(aimedPole && (EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1), "eel arena: standing by a pole draws a head slam onto it and pins the eel (no parry)");
-  { int markers = Hazards.All.Count(h => h.Owner == EelArena.Deck && h.Tint == "volt"); Check(markers >= 1 || EelArena.Deck.Pinned, $"eel arena: the telegraphs are hazard-kit markers ({markers})"); }
+  { int markers = Hazards.All.Count(h => h.Owner == EelArena.Deck && h.Tint == "ember"); Check(markers >= 1 || EelArena.Deck.Pinned, $"eel arena: the telegraphs are hazard-kit markers ({markers})"); }
   { var (ux1, uy1) = Ballistics.Pos(EelArena.Unit); var pl0 = EelFightSpec.Poles[EelArena.Deck.PinnedPole >= 0 ? EelArena.Deck.PinnedPole : 0]; Check(!EelArena.Deck.Pinned || (System.Math.Abs(ux1 - (EelArena.Origin.x + pl0.x)) < 2.5f), $"eel arena: pinned, the hit target is at its pole ({ux1:0.0},{uy1:0.0})"); }
   { int before = EelArena.Hp; EelArena.Unit.Hp -= 1000; EelArena.Tick(0.05f); Check(EelArena.Hp <= before - (EelArena.Deck.Pinned ? 1500 : 200), $"eel arena: a pinned eel takes double ({before} -> {EelArena.Hp})"); }
   p.Hp = 100000; for (int i = 0; i < 400; i++) { EelArena.Tick(0.05f); p.X = p.X; }
