@@ -8,7 +8,8 @@ namespace GameCore
     {
         public static readonly float[] Swipes = { 3.2f, 4.4f, 5.6f };                  // the card goes down the slot at these times (0.35 s each); the buzz follows each by 0.5 s
         public const float Down = 0.35f, Back = 0.3f, BuzzAfter = 0.5f, Red = 6.1f;
-        static readonly Vector2 Rest = new Vector2(-0.55f, 0.2f), Top = new Vector2(-0.05f, -0.5f), Bottom = new Vector2(-0.05f, 0.15f);
+        public const float W = 0.3f, H = 0.46f, SlotLen = 0.26f;                           // the reader: about a hand's size (the glove is 5 x 4 px, a tile is 16), not a man's
+        static readonly Vector2 Rest = new Vector2(-0.42f, 0.18f), Top = new Vector2(0f, -0.26f), Bottom = new Vector2(0f, 0.1f);
 
         /// <summary>Where the hand (and the card in it) is at scene time t.</summary>
         public static Vector2 Hand(float t)

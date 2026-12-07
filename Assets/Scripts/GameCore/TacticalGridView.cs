@@ -1312,18 +1312,26 @@ namespace GameCore
         }
 
         // 2026-12-07: the Taken door's reader, its lamp, and the hand with the card (DoorReader gives their places from the scene's time; code-drawn from flat rectangles, no art). Every machine draws it.
-        SpriteRenderer[] _reader;
+        SpriteRenderer[] _reader; SpriteRenderer _glove;
         private void CineProps()
         {
             bool on = Cine.Active && Cine.CurId == "taken_door" && _root != null; var at = on ? Tier2Story.ReaderPoint : null;
-            if (_reader == null) { if (!on || !at.HasValue) return; _reader = new SpriteRenderer[7]; for (int i = 0; i < 7; i++) _reader[i] = CreateMarker("DoorReader" + i, Color.white, 1f / 16f, WorldArt.SortTop - 7 + i, _root.transform, GetWhiteSprite()); }
-            foreach (var r in _reader) r.gameObject.SetActive(on && at.HasValue); if (!on || !at.HasValue) return;
+            if (_reader == null)
+            {
+                if (!on || !at.HasValue) return;
+                _reader = new SpriteRenderer[6]; for (int i = 0; i < 6; i++) _reader[i] = CreateMarker("DoorReader" + i, Color.white, 1f / 16f, WorldArt.SortTop - 8 + i, _root.transform, GetWhiteSprite());
+                _glove = CreateMarker("DoorGlove", Color.white, 1f, WorldArt.SortTop - 1, _root.transform, null);
+            }
+            bool show = on && at.HasValue; foreach (var r in _reader) r.gameObject.SetActive(show); _glove.gameObject.SetActive(show); if (!show) return;
             float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; var hand = DoorReader.Hand(t);
-            void Put(int i, float cx, float cy, float w, float h, Color c) { var r = _reader[i]; r.transform.position = new Vector3(rx + cx, -(ry + cy), 0f); r.transform.localScale = new Vector3(w / 16f, h / 16f, 1f); r.color = c; }
-            Put(0, 0f, 0f, 0.7f * 16f, 0.95f * 16f, new Color(0.42f, 0.43f, 0.40f)); Put(1, 0f, 0f, 0.58f * 16f, 0.82f * 16f, new Color(0.17f, 0.18f, 0.18f));
-            Put(2, 0f, -0.2f, 0.42f * 16f, 1f, Color.black); Put(3, 0f, 0.3f, 2f, 2f, DoorReader.Lamp(t));
-            Put(4, hand.x, hand.y + 0.05f, 6f, 4f, new Color(0.86f, 0.83f, 0.72f));                       // the card
-            Put(5, hand.x - 0.08f, hand.y + 0.2f, 5f, 5f, new Color(0.20f, 0.23f, 0.18f)); Put(6, hand.x + 0.04f, hand.y + 0.12f, 3f, 3f, new Color(0.26f, 0.30f, 0.22f));   // the glove: palm, thumb
+            void Put(int i, float cx, float cy, float w, float h, Color c) { var r = _reader[i]; r.transform.position = new Vector3(rx + cx, -(ry + cy), 0f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
+            float px = 1f / 16f, W = DoorReader.W, H = DoorReader.H;
+            Put(0, 0f, 0f, W + 2 * px, H + 2 * px, new Color(0.08f, 0.08f, 0.09f));                                                  // the rim
+            Put(1, 0f, 0f, W, H, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.02f, W - 2 * px, H - 3 * px, new Color(0.22f, 0.24f, 0.25f));  // the metal case, the face
+            Put(3, 0f, 0.0f, px, DoorReader.SlotLen, Color.black);                                                                   // the swipe slot
+            Put(4, 0f, -H / 2 + 2.2f * px, px, px, DoorReader.Lamp(t));                                                              // the lamp
+            Put(5, hand.x, hand.y + 0.02f, 2 * px, 3 * px, new Color(0.86f, 0.83f, 0.72f));                                         // the card, held between the fingers
+            var who = Cine.Actor ?? Player.Current; _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(rx + hand.x, -(ry + hand.y + 0.17f), 0f);   // the player's own glove (HeldWeaponView.Glove, the one the floating hands use)
         }
 
         // 2026-12-07: the Taken corridor's emergency beacons: a small code-drawn lamp (dark base, red lens) at each Beacon.Spots cell while the alarm runs, and, when the 2D lights are off (F6 off), a cheap
