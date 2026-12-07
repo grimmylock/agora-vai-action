@@ -119,3 +119,4 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 
 ## Taken corridor: tripod work lights (2026-12-07, from Yan's reference photo; first guess, may be replaced)
 - [ ] Along the corridor's north wall, one every ~11 tiles, a yellow tripod work lamp stands (code-drawn); grey panel while off. At the alarm the panels light up and (F6 on) each casts a wide warm cone, the nearest two with shadows; (F6 off) a soft warm glow quad. Say if you want them at all, elsewhere, or only the beacon.
+- [ ] Door scene v4: the player stands closer to the reader and uses his real walk frames (scripted input, same as walking); the corridor beacons are red domes on cream bases over black horn sirens (spinning highlight, pulsing glow; the real spot light with F6, the cheap beam without).

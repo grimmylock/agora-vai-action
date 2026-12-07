@@ -267,7 +267,7 @@ namespace GameCore
         /// <summary>The door's own tile: the "Lab Door" landmark stands in front of it (the plan's D is two rows up), so look north for the Door tile.</summary>
         static (int x, int y)? DoorWall() { var m = Mark(Door); if (m == null) return null; for (int y = m.Y; y >= m.Y - 5; y--) for (int dx = -1; dx <= 1; dx++) { var t = TerrainMap.GetTile(m.X + dx, y); if (t != null && (t.Type == TileType.Door || t.Type == TileType.DoorOpen)) return (m.X + dx, y); } return (m.X, m.Y); }
         static (float x, float y)? ReaderAt() { var d = DoorWall(); return d.HasValue ? (d.Value.x + 1.5f, d.Value.y + 0.55f) : ((float, float)?)null; }          // the reader on the wall beside the door (its middle)
-        static (float x, float y)? ReaderSpot() { var r = ReaderAt(); return r.HasValue ? (r.Value.x - 0.55f, r.Value.y + 0.9f) : ((float, float)?)null; }          // where the actor stands: just south of the wall, left of the reader
+        static (float x, float y)? ReaderSpot() { var r = ReaderAt(); return r.HasValue ? (r.Value.x - 0.3f, r.Value.y + 0.72f) : ((float, float)?)null; }          // where the actor stands: just south of the wall, left of the reader
         static Rt.Input? DoorScript(Player p)
         {
             var s = ReaderSpot(); if (!s.HasValue) return null;

@@ -6,6 +6,8 @@ static class Program {
     // RT 7z-d: the real JsonUtility stub (RT 7x) made SquadManager's offline_squads.json persist between runs, so every run started
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
+    if (args.Length > 0 && args[0] == "beaconspots") {   // where the Taken corridor's beacons and tripod lamps hang (for Tools/render/door_scene_preview.py)
+      MacroState.Current.CurrentZoneId = "taken_tunnels"; TerrainMap.BuildTerrainForZone("taken_tunnels"); Console.WriteLine("BEACONS " + string.Join(" ", Tier2Story.BeaconSpots().Select(b => b.x + "," + b.y))); return 0; }
     if (args.Length > 0 && args[0] == "doorscan") {   // doors that are not embedded in a wall run (free-standing), and doors in vertical walls, per tier map
       foreach (var dtm in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }) {
         MacroState.Current.CurrentZoneId = dtm; TerrainMap.BuildTerrainForZone(dtm); int W = MapLayoutDatabase.All[dtm].Tiles[0].Length, H = MapLayoutDatabase.All[dtm].Tiles.Length; int free = 0, vert = 0, horiz = 0; var sample = new List<string>();
@@ -5817,7 +5819,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     UnityEngine.Time.time = 9800.2f; Net.OnSnapshot(snap2);
     Check(!Story.CamLock.HasValue && !Story.Letterbox && Vision.Spotlight == null, "Co-op scene: when the host lets the camera go, the client's bars, lock and spotlight end");
     { var h0 = DoorReader.Hand(0f); var hd = DoorReader.Hand(DoorReader.Swipes[1] + 0.17f); var hz = DoorReader.Hand(DoorReader.Swipes[1] + DoorReader.Down);
-      Check(h0.x < -0.3f && hd.y > -0.3f && hd.y < 0.11f && Math.Abs(hz.y - 0.1f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
+      Check(h0.x < -0.25f && hd.y > -0.3f && hd.y < 0.11f && Math.Abs(hz.y - 0.1f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
     Story.CineEnd(); Banter.Active.Clear();
   }
   class FakeLink : INetLink {
