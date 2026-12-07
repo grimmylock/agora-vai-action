@@ -49,18 +49,32 @@ namespace GameCore
                 {
                     string st = t.StateAt(now); float ax = t.Ax, ay = t.Ay, bx = t.Bx, by = t.By, len = Mathf.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
                     if (len < 0.05f) continue;
-                    if (st == "telegraph")                                                                 // a loose, wavering strand being spun: pale, drifting, not yet pulled straight
+                    if (st == "telegraph")                                                                 // THROWN: a weighted strand leaves her hand, arcs through the air and lands, paying out behind it; faint beads mark where it will lie
                     {
-                        float k = 0.5f + 0.5f * Mathf.Sin(now * 8f), tl = Mathf.Clamp01((t.TautAt - now) / 0.9f);   // tl: 1 = just cast (loose), 0 = about to go taut
-                        Strand(ax, ay, bx, by, 0.28f * tl + 0.04f, 1.3f, now * 5f + ax, 0.05f, new Color(0.8f, 0.7f, 1f, 0.3f + 0.3f * k));
-                        Strand(ax, ay, bx, by, 0.2f * tl + 0.03f, 1.7f, -now * 4f + ay, 0.035f, new Color(0.65f, 0.5f, 0.95f, 0.22f + 0.2f * k));
+                        float k = 0.5f + 0.5f * Mathf.Sin(now * 8f), dur = Mathf.Max(0.15f, t.TautAt - t.Born), u = Mathf.Clamp01((now - t.Born) / dur);
+                        var (fx0, fy0) = Ballistics.Pos(f.Unit); float hx = fx0 + (bx >= fx0 ? 2.6f : -2.6f), hy = fy0 - 3.8f; bool far = t.Kind != "pull";   // her raised hand on the side it is thrown to (the sprite's arms are ~4 tiles above her base)
+                        float u1 = far ? Mathf.Clamp01(u / 0.3f) : 1f, u2 = far ? Mathf.Clamp01((u - 0.3f) / 0.7f) : u; u1 = 1f - (1f - u1) * (1f - u1); u2 = 1f - (1f - u2) * (1f - u2);
+                        Color tc = new Color(0.82f, 0.7f, 1f, 0.75f);
+                        if (far && u1 < 1f)                                                                // from her hand to this thread's start: a weight on a cord, arcing
+                        {
+                            float tx = Mathf.Lerp(hx, ax, u1), ty = Mathf.Lerp(hy, ay, u1) - Mathf.Sin(u1 * Mathf.PI) * 0.9f;
+                            Strand(hx, hy, tx, ty, 0.3f, 1.2f, now * 9f, 0.05f, tc); Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
+                        }
+                        if (u2 > 0.02f)                                                                    // from its start across the floor: the tip flies on an arc, the cord trails loose behind it
+                        {
+                            float tx = ax + (bx - ax) * u2, ty = ay + (by - ay) * u2 - Mathf.Sin(u2 * Mathf.PI) * 0.7f * (1f - u2 * 0.4f);
+                            Strand(ax, ay, tx, ty, 0.32f * (1f - u2) + 0.06f, 1.1f, now * 8f + ax, 0.055f, tc); Strand(ax, ay, tx, ty, 0.22f * (1f - u2) + 0.04f, 1.6f, -now * 6f + ay, 0.035f, new Color(0.65f, 0.5f, 0.95f, 0.5f));
+                            Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
+                        }
+                        float ux = (bx - ax) / len, uy = (by - ay) / len;
+                        for (float d = 0.3f; d < len; d += 0.9f) Seg(ax + ux * d - 0.04f, ay + uy * d, ax + ux * d + 0.04f, ay + uy * d, 0.09f, new Color(0.8f, 0.7f, 1f, 0.15f + 0.2f * k));   // the beads
                     }
-                    else if (st == "taut")                                                                 // two strands twisted round each other (a braid), humming, with a faint haze
+                    else if (st == "taut")                                                                 // landed: a rope of two strands twisted round each other, lying in a loose S (not a ruled line), humming
                     {
-                        float hum = 0.05f + 0.03f * Mathf.Sin(now * 60f + ax * 3f), tw = now * 14f;
-                        Seg(ax, ay, bx, by, 0.2f, new Color(0.75f, 0.45f, 1f, 0.16f));
-                        Strand(ax, ay, bx, by, 0.1f + hum, 0.9f, tw, 0.075f, new Color(1f, 0.86f, 0.95f, 1f), 10);
-                        Strand(ax, ay, bx, by, 0.1f + hum, 0.9f, tw + Mathf.PI, 0.075f, new Color(0.82f, 0.62f, 1f, 1f), 10);
+                        float hum = 0.03f * Mathf.Sin(now * 60f + ax * 3f), tw = now * 10f;
+                        Seg(ax, ay, bx, by, 0.12f, new Color(0.75f, 0.45f, 1f, 0.12f));
+                        Strand(ax, ay, bx, by, 0.15f + hum, 2.4f, 0.6f, 0.11f, new Color(1f, 0.86f, 0.95f, 1f), 10);
+                        Strand(ax, ay, bx, by, 0.15f + hum, 2.4f, 0.6f + 0.35f * Mathf.Sin(tw), 0.085f, new Color(0.82f, 0.62f, 1f, 1f), 10);
                     }
                     else if (st == "residue")                                                              // a sticky leftover: dull grey-violet, a bead of light crawling along it, fades out the last second
                     {

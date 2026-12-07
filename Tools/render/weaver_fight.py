@@ -39,16 +39,29 @@ for f in d:
     c = base.copy(); ov = Image.new('RGBA', c.size, (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
     c.alpha_composite(cell(f['art']), (int(36.5 * T - 120), int(24.0 * T - 312)))
     S = lambda x, y: (x * T, y * T)
-    for kind, st, ax, ay, bx, by in f['th']:
+    hx0, hy0 = f['h'][0] + 0.5, f['h'][1] + 1
+    for kind, st, ax, ay, bx, by, born, taut in f['th']:
         A, B = S(ax, ay), S(bx, by)
         if kind == 'ghost' or kind == 'residue':
             if kind == 'residue': strand(ov, A, B, 0.12, 0.8, f['t'] * 1.5 + ax, 2, (150, 100, 230, 170))
             continue
         tm = f['t']
-        if st == 'te':
-            strand(ov, A, B, 0.16, 1.3, tm * 5 + ax, 2, (205, 180, 255, 130)); strand(ov, A, B, 0.12, 1.7, -tm * 4 + ay, 1, (165, 125, 245, 100))
-        elif st == 'ta':
-            line(ov, A, B, 7, (190, 115, 255, 40)); strand(ov, A, B, 0.13, 0.9, tm * 14, 3, (255, 220, 242, 255)); strand(ov, A, B, 0.13, 0.9, tm * 14 + math.pi, 3, (210, 158, 255, 255))
+        if st == 'te':                                      # thrown: a weight leaves her hand, arcs, lands; the cord trails behind it
+            hx, hy = hx0 + (2.6 if bx >= hx0 else -2.6), hy0 - 3.8; dur = max(0.15, taut - born); u = min(1, max(0, (tm - born) / dur)); far = kind != 'pull'
+            u1 = min(1, u / 0.3) if far else 1; u2 = min(1, max(0, (u - 0.3) / 0.7)) if far else u; u1 = 1 - (1 - u1) ** 2; u2 = 1 - (1 - u2) ** 2
+            col = (210, 180, 255, 190)
+            def tip(x, y, r=4): ImageDraw.Draw(ov).ellipse((x - r, y - r, x + r, y + r), fill=(255, 235, 255, 240))
+            if far and u1 < 1:
+                tx, ty = hx + (ax - hx) * u1, hy + (ay - hy) * u1 - math.sin(u1 * math.pi) * 0.9
+                strand(ov, S(hx, hy), S(tx, ty), 0.3, 1.2, tm * 9, 2, col); tip(*S(tx, ty))
+            if u2 > 0.02:
+                tx, ty = ax + (bx - ax) * u2, ay + (by - ay) * u2 - math.sin(u2 * math.pi) * 0.7 * (1 - u2 * 0.4)
+                strand(ov, A, S(tx, ty), 0.32 * (1 - u2) + 0.06, 1.1, tm * 8 + ax, 2, col); strand(ov, A, S(tx, ty), 0.22 * (1 - u2) + 0.04, 1.6, -tm * 6 + ay, 1, (165, 125, 245, 130)); tip(*S(tx, ty))
+            L = math.hypot(bx - ax, by - ay) or 1; dd = 0.3
+            while dd < L:
+                x, y = S(ax + (bx - ax) / L * dd, ay + (by - ay) / L * dd); ImageDraw.Draw(ov).ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(205, 180, 255, 70)); dd += 0.9
+        elif st == 'ta':                                    # landed: a twisted two-strand rope in a loose S
+            line(ov, A, B, 4, (190, 115, 255, 30)); strand(ov, A, B, 0.15, 2.4, 0.6, 4, (255, 220, 242, 255)); strand(ov, A, B, 0.15, 2.4, 0.6 + 0.35 * math.sin(tm * 10), 3, (210, 158, 255, 255))
         else:
             strand(ov, (A[0], A[1] + 6), (B[0], B[1] + 12), 0.1, 1.1, tm * 2 + ax, 1, (140, 128, 166, 120))
     c.alpha_composite(ov)

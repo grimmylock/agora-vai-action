@@ -2719,10 +2719,10 @@ static class Program {
       var fxs = new List<string>(); foreach (var e in CombatFx.Pending) if (e.Kind == "px" && e.Px != null && e.Px.StartsWith("weaver_")) fxs.Add($"[\"{e.Px}\",{e.FromX},{e.FromY}]"); CombatFx.Pending.Clear();
       if (i % 2 == 0) {
         if (pendingFx.Count > 0) { fxs.AddRange(pendingFx); pendingFx.Clear(); }
-        var th = new System.Text.StringBuilder(); foreach (var t in WeaverBoss.Threads) th.Append((th.Length > 0 ? "," : "") + $"[\"{t.Kind}\",\"{t.StateAt(now).Substring(0, 2)}\",{t.Ax:0.00},{t.Ay:0.00},{t.Bx:0.00},{t.By:0.00}]");
+        var th = new System.Text.StringBuilder(); foreach (var t in WeaverBoss.Threads) th.Append((th.Length > 0 ? "," : "") + $"[\"{t.Kind}\",\"{t.StateAt(now).Substring(0, 2)}\",{t.Ax:0.00},{t.Ay:0.00},{t.Bx:0.00},{t.By:0.00},{t.Born - t0:0.00},{t.TautAt - t0:0.00}]");
         var pz = string.Join(",", WeaverBoss.Puppets.Where(q => q.H.IsAlive()).Select(q => $"[{q.H.X + 0.5f:0.00},{q.H.Y + 0.5f:0.00},{(WeaverBoss.Stunned(q.H) ? 1 : 0)}]"));
         var (qx2, qy2) = Ballistics.Pos(p);
-        sb.Append((first ? "" : ",") + $"{{\"t\":{el:0.00},\"art\":{WeaverBoss.ArtFrame},\"ph\":{f.Phase},\"p\":[{qx2:0.00},{qy2:0.00},{(p.Hp < lastHp ? 1 : 0)},{(swung || now - swingAt < 0.2f ? 1 : 0)},{swingDir:0.00}],\"th\":[{th}],\"pu\":[{pz}],\"fx\":[{string.Join(",", fxs)}]}}"); first = false;
+        sb.Append((first ? "" : ",") + $"{{\"t\":{el:0.00},\"art\":{WeaverBoss.ArtFrame},\"ph\":{f.Phase},\"p\":[{qx2:0.00},{qy2:0.00},{(p.Hp < lastHp ? 1 : 0)},{(swung || now - swingAt < 0.2f ? 1 : 0)},{swingDir:0.00}],\"h\":[{WeaverBoss.Hand(f).x:0.00},{WeaverBoss.Hand(f).y:0.00}],\"th\":[{th}],\"pu\":[{pz}],\"fx\":[{string.Join(",", fxs)}]}}"); first = false;
       } else if (fxs.Count > 0) { /* fx between recorded frames ride the next frame */ foreach (var s2 in fxs) pendingFx.Add(s2); }
       lastHp = p.Hp; UnityEngine.Time.time += 0.02f;
     }
