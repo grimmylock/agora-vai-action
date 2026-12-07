@@ -75,3 +75,15 @@ Global light (ambient, ~10 % at night), a spot light for the local flashlight, a
 4. Performance target and the minimum machine: it sets the number of shadowed lights.
 5. OK to remove the current CPU night overlay once the new one passes his eye (recommended), accepting that he is the test loop?
 6. Does he want Stage 0 first (run F6 and tell me what he sees)? Recommended: yes.
+
+---
+## Yan's decisions (2026-12-07) and the revised plan
+1. **Real sun by day too** (not just night). 2. **Normal maps: yes** (ground and walls first). 3. **Units cast shadows from lamps and flashlight: yes, all units** (players, NPCs, mutants). 4. **Spec:** his PC is an RTX 4060 Ti + Ryzen 5 5600G; lower spec is better, graphics options are fine. 5. **OK to delete the CPU night overlay** once the new look passes. 6. Stage 0 (F6 run) postponed: he is away from the PC.
+
+What the sun decision changes (my assessment, not yet tried):
+- URP 2D has **no directional light and no height-based shadows**: a Point light's shadow is a flat extrusion away from the light. A far point light can fake a sun direction, but shadow length would not follow wall height or time of day. So the sun needs its own shadow pass: extrude each caster by its tile `Height` along the sun vector (we already know the sun angle, `WorldArt.SunKey`) into a small shadow render texture that multiplies the ground and the sprites. Done on the GPU this **replaces the baked CPU sun re-bake** (`ComposeGround` every 10 game minutes, the cause of the 0.2 s freezes in perf_notes), so it should be a perf gain, and shadows then move smoothly with the clock.
+- Normal maps then need a sun direction too: a simple custom lit shader (or a far light) feeding sun + lamps into the normal-map shading. Starting point: ground and walls only.
+- Unit shadows: each unit casts a small ShadowCaster2D (footprint ellipse) for lamps/flashlight, plus a sun shadow from its silhouette, replacing today's shear in `CastShadows`. Needs a graphics option (off/low/high) since it is the main extra cost with many NPCs.
+- Graphics options (suggested): lighting quality Low (unshadowed points, baked sun as today), Medium (shadowed flashlight + 4 lamps, GPU sun), High (all shadows, unit shadows, normal maps). Low keeps the game playable on weak PCs.
+
+Effort goes up: sun pass +2-3 sessions, normal maps +3-4 (ground map composed beside `ComposeGround`, wall maps from the atlas, a script to generate them), unit shadows +1-2. Total about 4-5 weeks of sessions. Order: stage 1 (casters + shadowed lamps/flashlight), GPU sun shadows, normal-mapped ground/walls, unit shadows, retire overlay and CPU sun bake, graphics options.
