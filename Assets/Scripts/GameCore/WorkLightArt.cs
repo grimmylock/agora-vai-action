@@ -26,10 +26,10 @@ namespace GameCore
             try
             {
                 var pa = a.GetPixels32(); var pb = b.GetPixels32();
-                for (int i = 0; i < pa.Length; i++) { int d = (pb[i].r + pb[i].g + pb[i].b) - (pa[i].r + pa[i].g + pa[i].b); if (d > 120 && pb[i].a > 0)   // pixels that got BRIGHTER: the lit panel { sx += i % a.width; sy += i / a.width; n++; } }
+                for (int i = 0; i < pa.Length; i++) { int d = (pb[i].r + pb[i].g + pb[i].b) - (pa[i].r + pa[i].g + pa[i].b); if (d > 120 && pb[i].a > 0) { sx += i % a.width; sy += i / a.width; n++; } }
             }
             catch (System.Exception) { }   // texture not readable: the fallback below
-            Head = n > 20 ? new Vector2((sx / n + 0.5f - a.width * 0.5f) / Ppu, (sy / n + 0.5f) / Ppu)   // GetPixels32 rows run from the BOTTOM, like the pivot : new Vector2(0.15f, a.height * 0.8f / Ppu);
+            Head = n > 20 ? new Vector2((sx / n + 0.5f - a.width * 0.5f) / Ppu, (sy / n + 0.5f) / Ppu) : new Vector2(0.15f, a.height * 0.8f / Ppu);
         }
     }
 }
