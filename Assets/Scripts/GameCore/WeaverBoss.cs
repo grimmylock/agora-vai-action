@@ -35,7 +35,7 @@ namespace GameCore
         public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
         public class Fight
         {
-            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public int Phase; public float Next, StageAt, CrackAt = -1f;
+            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float Side = 1f; public int Phase; public float Next, StageAt, CrackAt = -1f;
             public float OpenUntil = -1f, NextPuppets = -1f, ActAt = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
@@ -51,7 +51,8 @@ namespace GameCore
         public static float DamageMult(ICombatant u) => Is(u) && Time.time < Current.OpenUntil ? 2f : 1f;
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
         public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); }
-        public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x - 0.5f, y - 1f); }
+        /// <summary>The floor point under her raised hand on the side she is throwing to (the sprite's arms reach ~2.6 tiles out and ~3.8 tiles above her base).</summary>
+        public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x + 2.6f * f.Side, y - 0.4f); }
         // ---------------- her art: Yan's six cast frames (UnitSprites.WeaverFrame) ----------------
         /// <summary>The cell of the sheet to draw: 0..5 = cast frames 1..6. Idle: frame 6 (arms open), breathing into frame 1 now and then; a wind-up eases 1 -> 2 -> 3 over the wind-up;
         /// the release is the lash (4, then 5) and comes back through 6; a crack flinches on frame 2 (the head tilt); hanging at 0 HP: frame 1 (arms up, limp on her own threads).</summary>
@@ -154,7 +155,8 @@ namespace GameCore
                 f.Moves.Add(new Move { Kind = k, WindUntil = w, DoneAt = w });
             }
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
-            var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0));   // pixelfx: light gathers at her hand
+            if (target != null) f.Side = Ballistics.Pos(target).x >= Ballistics.Pos(f.Unit).x ? 1f : -1f;
+            var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - 3.4f));   // pixelfx: light gathers at her hand
         }
 
         static bool Heavy(string k) => k == "loom" || k == "snare" || k == "pull";
@@ -176,6 +178,7 @@ namespace GameCore
 
         static void Act(Fight f, Move mv, Player target, List<Player> players, float now)
         {
+            if (mv.Count == 0 && target != null) f.Side = Ballistics.Pos(target).x >= Ballistics.Pos(f.Unit).x ? 1f : -1f;
             var (hx, hy) = Hand(f);
             if (mv.Count == 0) CombatFx.Push("release", f.Unit, target, null).Now = true;
             if (mv.Count == 0) f.ActAt = now;

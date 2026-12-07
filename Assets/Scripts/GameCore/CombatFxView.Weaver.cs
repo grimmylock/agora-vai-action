@@ -52,7 +52,8 @@ namespace GameCore
                     if (st == "telegraph")                                                                 // THROWN: a weighted strand leaves her hand, arcs through the air and lands, paying out behind it; faint beads mark where it will lie
                     {
                         float k = 0.5f + 0.5f * Mathf.Sin(now * 8f), dur = Mathf.Max(0.15f, t.TautAt - t.Born), u = Mathf.Clamp01((now - t.Born) / dur);
-                        var (fx0, fy0) = Ballistics.Pos(f.Unit); float hx = fx0 + (bx >= fx0 ? 2.6f : -2.6f), hy = fy0 - 3.8f; bool far = t.Kind != "pull";   // her raised hand on the side it is thrown to (the sprite's arms are ~4 tiles above her base)
+                        var (fx0, fy0) = Ballistics.Pos(f.Unit); bool own = Mathf.Abs(ay - (fy0 - 0.4f)) < 1f && Mathf.Abs(Mathf.Abs(ax - fx0) - 2.6f) < 1f;   // starts under one of her hands: the cord stays in that hand
+                        float hx = own ? ax : fx0 + (bx >= fx0 ? 2.6f : -2.6f), hy = fy0 - 3.8f; bool far = !own;   // her raised hand on the side it is thrown to (the sprite's arms are ~4 tiles above her base)
                         float u1 = far ? Mathf.Clamp01(u / 0.3f) : 1f, u2 = far ? Mathf.Clamp01((u - 0.3f) / 0.7f) : u; u1 = 1f - (1f - u1) * (1f - u1); u2 = 1f - (1f - u2) * (1f - u2);
                         Color tc = new Color(0.82f, 0.7f, 1f, 0.75f);
                         if (far && u1 < 1f)                                                                // from her hand to this thread's start: a weight on a cord, arcing
@@ -63,7 +64,8 @@ namespace GameCore
                         if (u2 > 0.02f)                                                                    // from its start across the floor: the tip flies on an arc, the cord trails loose behind it
                         {
                             float tx = ax + (bx - ax) * u2, ty = ay + (by - ay) * u2 - Mathf.Sin(u2 * Mathf.PI) * 0.7f * (1f - u2 * 0.4f);
-                            Strand(ax, ay, tx, ty, 0.32f * (1f - u2) + 0.06f, 1.1f, now * 8f + ax, 0.055f, tc); Strand(ax, ay, tx, ty, 0.22f * (1f - u2) + 0.04f, 1.6f, -now * 6f + ay, 0.035f, new Color(0.65f, 0.5f, 0.95f, 0.5f));
+                            float ox = own ? hx : ax, oy = own ? hy : ay;   // an own cord pays out from the raised hand, not from her base
+                            Strand(ox, oy, tx, ty, 0.32f * (1f - u2) + 0.06f, 1.1f, now * 8f + ax, 0.055f, tc); Strand(ox, oy, tx, ty, 0.22f * (1f - u2) + 0.04f, 1.6f, -now * 6f + ay, 0.035f, new Color(0.65f, 0.5f, 0.95f, 0.5f));
                             Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
                         }
                         float ux = (bx - ax) / len, uy = (by - ay) / len;
@@ -86,6 +88,8 @@ namespace GameCore
                         float fade = Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)), sag = 0.5f * (1f - fade) + 0.15f; var c = new Color(0.55f, 0.5f, 0.65f, 0.55f * fade);
                         Strand(ax, ay + sag * 0.5f, bx, by + sag, 0.22f * (1f - fade) + 0.06f, 1.1f, now * 2f + ax, 0.045f, c);
                     }
+                    if ((st == "taut" || st == "slack") && Mathf.Abs(ay - (WeaverBoss.Hand(f).y)) < 1f && Mathf.Abs(ax - WeaverBoss.Hand(f).x) < 1f && t.Kind != "ghost")   // the end still in her raised hand: a loose cord hangs from it to where the thread lies
+                    { float fd = st == "slack" ? Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)) : 1f; var (_, fy1) = Ballistics.Pos(f.Unit); Strand(ax, fy1 - 3.8f, ax, ay, 0.22f, 1.4f, now * 3f, 0.06f, new Color(0.9f, 0.8f, 1f, 0.7f * fd)); }
                     if (t.Kind == "loom" && st != "slack") { foreach (var q in new[] { (ax, ay), (bx, by) }) { Seg(q.Item1 - 0.16f, q.Item2, q.Item1 + 0.16f, q.Item2, 0.3f, new Color(0.72f, 0.55f, 0.25f, 0.95f), 8); Seg(q.Item1 - 0.08f, q.Item2, q.Item1 + 0.08f, q.Item2, 0.14f, new Color(1f, 0.85f, 0.5f, 0.95f), 8); } }   // the brass floor plates it is tied to
                     if (t.Kind == "pull" && st == "taut")                                                  // the hook at the cord's end: a small J of two bars, turning
                     {

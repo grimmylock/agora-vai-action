@@ -2805,9 +2805,9 @@ static class Program {
     // the pull cord: it hooks you, reels you toward her, cutting it frees you and opens her for 0.8 s; the spindle hurts
     WeaverBoss.Threads.Clear(); { p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (hx0, hy0) = WeaverBoss.Hand(f); var (ax, ay) = Ballistics.Pos(p); float dist0 = (float)Math.Sqrt((hx0 - ax) * (hx0 - ax) + (hy0 - ay) * (hy0 - ay)); hp = p.Hp;
       f.Phase = 0; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("pull"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
-      var pt = WeaverBoss.Threads.First(th => th.Kind == "pull"); UnityEngine.Time.time = pt.TautAt + 0.01f; Tick(2);
+      var pt = WeaverBoss.Threads.First(th => th.Kind == "pull"); UnityEngine.Time.time = pt.TautAt + 0.01f; Tick(2); (hx0, hy0) = WeaverBoss.Hand(f); { var (ax1, ay1) = Ballistics.Pos(p); dist0 = (float)Math.Sqrt((hx0 - ax1) * (hx0 - ax1) + (hy0 - ay1) * (hy0 - ay1)); }   // her hand is on the side she threw to
       Check(WeaverBoss.Hooks.Count == 1, "Weaver: a taut pull cord that crosses you hooks you");
-      Tick(50); var (bx2, by2) = Ballistics.Pos(p); float dist1 = (float)Math.Sqrt((hx0 - bx2) * (hx0 - bx2) + (hy0 - by2) * (hy0 - by2)); Check(dist1 < dist0 - 0.5f, $"Weaver: and reels you in ({dist0:0.0} -> {dist1:0.0} tiles)");
+      Tick(25); var (bx2, by2) = Ballistics.Pos(p); float dist1 = (float)Math.Sqrt((hx0 - bx2) * (hx0 - bx2) + (hy0 - by2) * (hy0 - by2)); Check(dist1 < dist0 - 0.5f, $"Weaver: and reels you in ({dist0:0.0} -> {dist1:0.0} tiles)");
       for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, bx2, by2, 1f, 0f, 20f, 360f); Tick(2);
       Check(WeaverBoss.Hooks.Count == 0 && UnityEngine.Time.time < f.OpenUntil && WeaverBoss.DamageMult(b) == 2f, "Weaver: three melee hits cut it, you fall free and she is open (x2 damage)");
       UnityEngine.Time.time = f.OpenUntil + 0.1f; Check(WeaverBoss.DamageMult(b) == 1f, "Weaver: the window closes after 0.8 s"); }

@@ -39,7 +39,7 @@ for f in d:
     c = base.copy(); ov = Image.new('RGBA', c.size, (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
     c.alpha_composite(cell(f['art']), (int(36.5 * T - 120), int(24.0 * T - 312)))
     S = lambda x, y: (x * T, y * T)
-    hx0, hy0 = f['h'][0] + 0.5, f['h'][1] + 1
+    P0 = (36.5, 23.5); hx0, hy0 = f['h']
     for kind, st, ax, ay, bx, by, born, taut in f['th']:
         A, B = S(ax, ay), S(bx, by)
         if kind == 'ghost' or kind == 'residue':
@@ -47,7 +47,7 @@ for f in d:
             continue
         tm = f['t']
         if st == 'te':                                      # thrown: a weight leaves her hand, arcs, lands; the cord trails behind it
-            hx, hy = hx0 + (2.6 if bx >= hx0 else -2.6), hy0 - 3.8; dur = max(0.15, taut - born); u = min(1, max(0, (tm - born) / dur)); far = kind != 'pull'
+            own = abs(ay - (P0[1] - 0.4)) < 1 and abs(abs(ax - P0[0]) - 2.6) < 1; hx, hy = (ax if own else P0[0] + (2.6 if bx >= P0[0] else -2.6)), P0[1] - 3.8; dur = max(0.15, taut - born); u = min(1, max(0, (tm - born) / dur)); far = not own
             u1 = min(1, u / 0.3) if far else 1; u2 = min(1, max(0, (u - 0.3) / 0.7)) if far else u; u1 = 1 - (1 - u1) ** 2; u2 = 1 - (1 - u2) ** 2
             col = (210, 180, 255, 190)
             def tip(x, y, r=4): ImageDraw.Draw(ov).ellipse((x - r, y - r, x + r, y + r), fill=(255, 235, 255, 240))
@@ -56,7 +56,7 @@ for f in d:
                 strand(ov, S(hx, hy), S(tx, ty), 0.3, 1.2, tm * 9, 2, col); tip(*S(tx, ty))
             if u2 > 0.02:
                 tx, ty = ax + (bx - ax) * u2, ay + (by - ay) * u2 - math.sin(u2 * math.pi) * 0.7 * (1 - u2 * 0.4)
-                strand(ov, A, S(tx, ty), 0.32 * (1 - u2) + 0.06, 1.1, tm * 8 + ax, 2, col); strand(ov, A, S(tx, ty), 0.22 * (1 - u2) + 0.04, 1.6, -tm * 6 + ay, 1, (165, 125, 245, 130)); tip(*S(tx, ty))
+                O = S(hx, hy) if own else A; strand(ov, O, S(tx, ty), 0.32 * (1 - u2) + 0.06, 1.1, tm * 8 + ax, 2, col); strand(ov, O, S(tx, ty), 0.22 * (1 - u2) + 0.04, 1.6, -tm * 6 + ay, 1, (165, 125, 245, 130)); tip(*S(tx, ty))
             L = math.hypot(bx - ax, by - ay) or 1; dd = 0.3
             while dd < L:
                 x, y = S(ax + (bx - ax) / L * dd, ay + (by - ay) / L * dd); ImageDraw.Draw(ov).ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(205, 180, 255, 70)); dd += 0.9
@@ -64,6 +64,8 @@ for f in d:
             line(ov, A, B, 4, (190, 115, 255, 30)); strand(ov, A, B, 0.15, 2.4, 0.6, 4, (255, 220, 242, 255)); strand(ov, A, B, 0.15, 2.4, 0.6 + 0.35 * math.sin(tm * 10), 3, (210, 158, 255, 255))
         else:
             strand(ov, (A[0], A[1] + 6), (B[0], B[1] + 12), 0.1, 1.1, tm * 2 + ax, 1, (140, 128, 166, 120))
+        if st in ('ta', 'sl') and abs(ay - (P0[1] - 0.4)) < 1 and abs(abs(ax - P0[0]) - 2.6) < 1:      # the cord still hangs from her raised hand
+            strand(ov, S(ax, P0[1] - 3.8), A, 0.22, 1.4, tm * 3, 2, (230, 205, 255, 180))
     c.alpha_composite(ov)
     for x, y, st in f['pu']:
         h = husk.copy()
