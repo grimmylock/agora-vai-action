@@ -36,3 +36,76 @@ Everything below is built and passes the offline harness but has NOT been run in
 - [ ] Execution poses: gun executions and the shotgun head-off (commit 35f6b59).
 - [ ] New lab floors: four code-drawn floors replace the green tile (commit a0d0717).
 - [ ] Earlier: stutter fixes (ground re-bake, LOS, NPC A*, tick burst cap); [PERF] lines in the Console if it persists.
+
+## Testing Ground boss entries now go to the real arenas (2026-12-07)
+Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which already did) now closes the panel, loads the boss's real map, lands you ~9 tiles from its lair on the side you would arrive from, and spawns the boss with its own intro. Harness: all entries land in the right map near a live boss (Respawn restarts it, BACK TO RANGE returns); nothing here was run in Unity.
+- [ ] Console first: red errors after pressing each BOSS button (map load from the range, then the fight).
+- [ ] Spool (Scrapyard, Dog Kennels), Scrap King (Scrapyard, his Nest): do you land on open ground, can you see the boss, does the intro camera look right?
+- [ ] Pallid Elder (Secret Cave, Mutant Den): niches, hazard lanes and brood work on the real map (they use the den's niche landmarks).
+- [ ] Gallery Choir (valley mine, Miners' Rest), Ferryman (Stranded Ferry car deck), Specimen grown (Lab Gamma, Signal Room), Grinder (Quarry Basin pit): land position, cover and walls as the fight expects.
+- [ ] Orderly: "Corridor" = the real flow (stalker loose, reach the Autopsy Theatre for the fight); "Theatre" = straight into the finale with the Orderly in the room.
+- [ ] Visor: Lab Beta's hidden wing, the wall already broken, E on the body in black armour pulls the hatchet and he gets up. (This needed a fix: "Cracked Wall" and "The Black Visor" were missing from LandmarkDatabase, so in the real game the body never lay down and the wall could not be broken. Check the real flow too: Lab Beta, find the cracked wall.)
+- [ ] Die in an arena: the death screen's Respawn restarts the same fight. Pause menu > BACK TO RANGE returns to the range with a healed character.
+- [ ] Tier maps (Scrapyard, Quarry Basin): does the map load leave other squads on the map near the arena? (The entry clears enemies after loading; squads still exist in the A-Life.)
+
+## Deck eel (The Drowner, Sub-Station Depths level 3) after the 2026-12-07 audit (Testing Ground > BOSS The Drowner)
+- [ ] Console first: red errors from EelArena / CombatFxView.EelDeck / EelBody / the hazard view.
+- [ ] Hit target: shoot the eel where you SEE it. At rest it lies in the water beside the deck (west or east), after a head slam it lies on the slam spot, after a tail slam at the tail's tip, pinned it is at the pole. (Before, the target stood on the north gantry, nowhere near the picture.) Does a blade reach it when it lies on the deck?
+- [ ] Damage feel: resting in the water a shot counts a quarter, lying on the deck full, shield up nothing, pinned double. Is the quarter too low or too high for gun builds? Is the 2 s window (EelFightSpec.Expose) long enough for a melee build to walk in, hit and leave before the next slam?
+- [ ] Phase 1 now has single head slams (it used to have none: a blade had nothing to reach).
+- [ ] Pole bait: with the blue shield up, stand within ~3 tiles of a pole; the next head slam shows its circle ON the pole. Step out of the circle: the head crashes into the pole, the eel is pinned 5 s (double damage, driven down to the next threshold at most), then it tears the pole off. No parry needed any more.
+- [ ] Telegraphs are now the hazard kit's timing with Yan's style B look (tint "ember": a faint red ground tint, no edges or dashes; he picked it 2026-12-07): faint = coming, stronger = hit, grey = over. Circle for the head slam, a lane for the tail, a chain of lane pieces for the serpentine that turn bright as the head reaches them. Are they readable? (Yan once asked for fainter ground tints; these are the kit's.) A co-op client should see them too.
+- [ ] Bitten: you are really carried to the grating's edge and held down 1.6 s, then thrown back on the deck (before only the numbers moved). The ring's short stun now knocks you down for 0.6 s.
+- [ ] Torn pole's cable burns out after 12 s; juveniles after 9 s. A downed player no longer takes ring damage.
+- [ ] The eel's body drawing: does the view's head sit where the hit target is (it rests beside the deck, the home position now follows the side of the last slam, eased faster)? Not synced to clients yet: a client sees the telegraphs but not the eel's body.
+- [ ] Co-op: a client sees the eel's body (slam, tail, serpentine run, pinned, juveniles, cables, death) on its own clock, not only the telegraphs.
+
+## Gallery Choir as a hazard fight (Testing Ground > BOSS The Gallery Choir, Valley Mine, Miners' Rest) 2026-12-07
+- [ ] Console first: red errors from SingerBoss / CombatFxView.Hazards.
+- [ ] Note: four pale amber rings stand at the mouths along its back during the wind-up, then roll outward (5.5 tiles/s, to 14 tiles). Timber/cover between a mouth and you stops the hurt; a dive goes under. Does the ring read? Are the mouth positions (MouthDX/MouthDY) on the sprite's mouths?
+- [ ] Lamps: three amber glows on the faces (no art yet, positions are guesses in SingerBoss.LampAt: do they sit on the three faces, on the side facing you?). Shoot or cut one: its glow goes grey, its mouths stop ringing 12 s, x2 window 3 s; all three out = 6 s window and a splash. They relight.
+- [ ] Grasp: an amber lane to you, steps off after it locks (0.3 s before bright) dodge it; a hit drags you in. Slam: a disc round it. Phase 2 (70 %): Scream = a cone (cover stops it), Chorus = two sets of rings 0.9 s apart.
+- [ ] Death: the death clip, then it ends by itself (no E), singer_done, trophy lamp.
+- [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art.
+
+## Grinder as a hazard fight (Testing Ground > BOSS The Grinder, Quarry Basin) 2026-12-07
+- [ ] Console first: red errors from ExcavatorBoss / Hazards.
+- [ ] Bite: amber lane from its head, tracks you until just before it goes bright; step out of it. Leaves its head open (x2 damage) ~1.6 s.
+- [ ] Dig-Slam: disc where you stood, then a rubble mound (real cover tile) stays 25 s. Do mounds look like tiles you can shoot behind? Do they ever trap you?
+- [ ] Burrow Rush: wide lane, it charges. Stand so a mound sits in the lane: it should stall into the rubble and open a ~4 s window.
+- [ ] Burrow: a dashed ripple to you, it surfaces under the disc. Scoop: three small discs.
+- [ ] Crew: three small targets between its rings (placeholder mutants: do they sit right?). Shoot one: 3 s window; all three: 8 s. Phase 2 (70 %): Double Bite.
+- [ ] Death: death scene only, no execution; crew and mounds vanish.
+- [ ] Not built: it does not vanish while burrowing, crew art.
+
+## Specimen grown on the hazard kit (Testing Ground > BOSS The Specimen, Lab Gamma) 2026-12-07
+- [ ] Console first: red errors from SpecimenGrown / Hazards.
+- [ ] The eye's beam: a faint lane while it charges (1 s), fixed where you stood, then bright 0.6 s. Is the lane drawn from the floating eye correctly (lift)? Phase 2: a sweep.
+- [ ] Pulse / Pull / Mind-Lash: a marker disc round the brain during the wind-up showing the reach.
+- [ ] Blink: a disc where it will come up; it hurts if you stand there; the brain is open 1.2 s after landing.
+- [ ] Shoot the eye off: beams stop, the brain takes x2 for 6 s.
+- [ ] Not built: reflectors, bounces, phase 3.
+
+## Ferryman as a hazard fight + the free art batch (Testing Ground > BOSS The Ferryman) 2026-12-07
+- [ ] Console first: red errors from FerrymanBoss / BossArt / TacticalGridView.
+- [ ] Bite and Claw: amber lanes from the body that follow you until just before they go bright; step out. Hands: a disc round it. Reel (phase 2, 70 %): a lane that hauls you in.
+- [ ] Lantern sweep (Lure): a cone turns from the lantern over ~1.7 s; its origin should ride the lantern as it rises. Looking at it dazzles, looking away only costs the damage. Does the cone start where the green lantern is drawn?
+- [ ] Stand-ins (Hands plays the claw, Reel plays the lure): readable enough, or do you want the two key poses?
+- [ ] Grinder Burrow Rush and Elder Den Rush: the walk plays fast while they run. A boss's x2 window tints it warm: noticeable, too strong?
+- [ ] Specimen: are the purple spheres baked into the orbs / mind strips acceptable? (BOSS_ART_AUDIT.md 4.3)
+
+## Co-op sync of the hazard bosses (2026-12-07, WORK_LOG RT 9mb) - needs two instances; never tried over a real connection
+- [ ] Choir: a client sees the three lamps (lit glow / grey ring when broken) and the Choir's x2 window glow on the body.
+- [ ] Grinder: a client sees the rubble mounds appear and crumble as low-cover tiles (can it walk over / shelter behind them?), the crew units, the window glow.
+- [ ] Specimen: a client sees the eye on its cord (charge frames), its beams and the storm orbs, and the cord going slack when the eye dies.
+- [ ] Any hazard boss: the x2 window glow shows on the client; the Orderly's roaming state shows (run loop while it stalks).
+- [ ] Known not synced: ChoirBoss (the Great Bell, Tier 6: bell, toll warning, husk waves are plain host state), the Weaver's hooks and puppet cord groups, the Brain's cones/bursts, the Eel's juvenile art beyond its block, per-boss intro/death scenes.
+
+
+## Cutscene toolkit + Taken door (2026-12-07, `Cine.cs`, `CUTSCENES_DESIGN.md`)
+- [ ] Taken: E at the lab door: bars come in, the player who pressed E WALKS to the reader on the wall beside the door (back to the camera, facing north) while the others stand still, swipes the card down it 3 times (hand + card + lamp drawn in code), sergeant lines, then the alarm. Check: he really walks there (not a snap), faces north, the reader sits on the wall beside the door at the right height, the hand reads as a swipe, timing feels right (7 s).
+- [ ] Hold ESC during it: "Hold ESC to skip" shows at the bottom; releasing resets; the alarm still starts after a skip. Does 1.2 s feel right?
+- [ ] Co-op: a joined player sees the bars and the camera on the door (not just the host). Skip needs ALL living players to hold ("1/2" label); the friend's hold reaches the host.
+- [ ] Co-op: the friend who pressed E is the one who walks (the host sees him walk, he sees himself walk); the host watching sees the same reader/hand.
+- [ ] Co-op: after the alarm the client's camera follows the sergeant, then the Gaunt (lit in the dark) as on the host; soldiers' shouts show over their heads on the client; the bars end when the host's do.
+- [ ] Known: the red corridor lights and the Gaunt's hordes are not part of this (tile changes / enemy mirrors are the older sync).

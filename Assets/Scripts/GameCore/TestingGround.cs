@@ -62,7 +62,7 @@ namespace GameCore
         {
             GameBootstrap.StartNewGame(new CharacterSpec(), Zone);
             var p = Player.Current;
-            Session = true; _spawn = (p.X, p.Y);
+            Session = true; _spawn = (p.X, p.Y); _again = null; _againZone = null;
             foreach (var f in FactionDatabase.Factions.Keys) p.Reputation[f] = -3 * Player.RepPoint;
             p.Ru = 999999; p.CarryCapacityBonus = 500; p.ApplyCarryEffects();
             Dummies.Clear(); Numbers.Clear(); LastHp.Clear(); Noted.Clear();
@@ -98,18 +98,74 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] Two pistols: left button fires the right-hand gun, right button the left. R reloads both.");
         }
 
-        /// <summary>Boss 1: the Visor's duel on the range - the hatchet in your hand, him getting up 5 tiles in front of you.</summary>
-        public static void VisorDuel(Player p)
+        // ======================= 2026-12-07 (Yan: "make it so every option for testing a boss sends the player to its arena with it instead of spawning the boss in the testing grounds") =======================
+        // Every boss entry goes to the boss's REAL map and lair, with the boss placed the way the game places it (its own Spawn and intro), the lair's flags cleared so it can be fought again,
+        // and you landing ~9 tiles from it on the side you would arrive from. Dying in the Testing Ground session restarts the same arena (Respawn); the pause menu's BACK TO RANGE returns to the range.
+
+        static System.Action _again; static string _againZone;
+
+        /// <summary>True while a boss arena (not the range) is being tested: the pause menu offers BACK TO RANGE.</summary>
+        public static bool InArena => Session && !Here && _again != null && TerrainMap.ZoneId == _againZone;
+        public static void BackToRange(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y);
-            Boss.WakeVisor(p, x, y);
+            _again = null; _againZone = null; Boss.Reset(); Body.Reset();
+            p.HealPermanent(p.MaxHp * 2); p.Hp = p.MaxHp; p.StatusEffects.Bleeding = false;
+            if (!Here) { MacroState.Current.CurrentZoneId = Zone; ZoneTravel.EnterZone(Zone); }
+            Clear(); p.X = _spawn.x; p.Y = _spawn.y; Rt.SetOffset(p, 0f, 0f);
+            GameLog.Write("[TESTING GROUND] Back on the range.");
         }
 
-        /// <summary>Boss 4: Spool's duel on the range - him 5 tiles in front of you, the bat in his hands (F parries).</summary>
+        /// <summary>Goes to `zone`, clears the world and the story flags in `clear`, and stands every player `dist` tiles from the landmark `lair`, on the side of the landmark `from` (default: where the zone's entry put you).
+        /// Returns the lair's landmark (null: the map has none, you stay at the entry); the caller spawns the boss.</summary>
+        static LandmarkInstance EnterArena(string zone, string lair, int dist, string from, System.Action again, params string[] clear)
+        {
+            _again = again; _againZone = zone;
+            Boss.Reset(); foreach (var c in clear) Story.Clear(c);
+            DungeonLairs.Skip(zone); MacroState.Current.CurrentZoneId = zone; ZoneTravel.EnterZone(zone);
+            EncounterState.Enemies.RemoveAll(e => !(e is HumanEnemy h && h.Name == "Body in black armour")); EncounterState.InCombat = false;     // (a tier map's squads are walked in by EnterZone; the arena is the boss alone, and the Visor's body, which EnterZone laid down)
+            var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == lair); if (l == null) return null;
+            var fm = from == null ? null : TerrainMap.Landmarks.FirstOrDefault(m => m.Name == from);
+            int ex = fm != null ? fm.X : Player.Current.X, ey = fm != null ? fm.Y : Player.Current.Y;
+            float dx = ex - l.X, dy = ey - l.Y, len = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); if (len < 1f) { dx = -1f; dy = 0f; len = 1f; }
+            int k = 0;
+            foreach (var q in Player.All)
+            {
+                var (px, py) = TerrainMap.FindNearestEnterable(l.X + (int)(dx / len * dist) + k % 3, l.Y + (int)(dy / len * dist) + k / 3);
+                q.X = px; q.Y = py; Rt.SetOffset(q, 0f, 0f); k++;
+            }
+            return l;
+        }
+
+        static void ArenaLog(string what) => GameLog.Write("[TESTING GROUND] " + what + " Dying restarts it; pause menu > BACK TO RANGE to leave.");
+
+        /// <summary>Boss 1: the Visor in Secret Lab Beta's hidden wing: the wall already broken, you at the corridor's near end, his body in black armour in its room (E on it pulls the hatchet and he gets up).</summary>
+        public static void VisorDuel(Player p)
+        {
+            var l = EnterArena(Boss.VisorLab, Boss.VisorMark, 8, Boss.CrackedWall, () => VisorDuel(Player.Current), "visor_done");
+            if (l == null) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); Boss.WakeVisor(p, x, y); return; }
+            var w = TerrainMap.Landmarks.FirstOrDefault(m => m.Name == Boss.CrackedWall);
+            if (w != null && TerrainMap.GetTile(w.X, w.Y).Type == TileType.Solid) TerrainMap.SetTileType(w.X, w.Y, TileType.Difficult, "rubble");
+            ArenaLog("Secret Lab Beta, the hidden wing: the body in black armour lies ahead. E on it pulls the hatchet.");
+        }
+
+        /// <summary>Boss 4: Spool at the Scrapyard's Dog Kennels, on his crate with the bat.</summary>
         public static void SpoolDuel(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y);
-            SpoolBoss.Spawn(x, y, false);
+            var l = EnterArena("scrapyard", SpoolBoss.Lair, 9, null, () => SpoolDuel(Player.Current), SpoolBoss.Done, "spool_spared", "rooke_sided");
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); SpoolBoss.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y + 1); SpoolBoss.Spawn(x, y, true);
+            ArenaLog("The Dog Kennels: Spool on his crate (F parries).");
+        }
+
+        /// <summary>Boss 5: the Scrap King at his Nest (the Scrapyard's tallest pile), sledgehammer (F parries).</summary>
+        public static void KingDuel(Player p)
+        {
+            var l = EnterArena("scrapyard", Tier2Jobs.King, 9, null, () => KingDuel(Player.Current), "king_done", "king_exiled");
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); Boss.Spawn(Boss.King, fx, fy).NextMoveAt = UnityEngine.Time.time + 1.6f; return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y + 1);
+            var f = Boss.Spawn(Boss.King, x, y); f.NextMoveAt = UnityEngine.Time.time + 2.6f; Rt.SetOffset(f.Unit, 0f, 0f);
+            Story.Cutscene(x + 0.5f, y + 0.5f, 2.0f);
+            ArenaLog("The Scrap King's Nest: the King on his pile with the sledgehammer (F parries).");
         }
 
         /// <summary>The cathedral job on a short contract (8 Husks, then the Verger).</summary>
@@ -129,56 +185,76 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] The abandoned cathedral: you at the doors, the Verger coming down the nave from the altar. Main menu > Testing Ground to come back.");
         }
 
-        /// <summary>2026-11-21: Mother Hollow on the range, 7 tiles in front of you (the range has no niches: her brood crawls in from 10 tiles round her).</summary>
+        /// <summary>Boss: the Pallid Elder in the Mutant Den (the secret cave): its niches, hazard lanes and brood as in the game; it stands up as you come into the den.</summary>
         public static void MotherHollowFight(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y);
-            MotherHollow.Spawn(x, y, false);
+            var l = EnterArena(MotherHollow.Zone, MotherHollow.Lair, 10, null, () => MotherHollowFight(Player.Current), MotherHollow.Done);
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y); MotherHollow.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y - 1); MotherHollow.Spawn(x, y, true);
+            ArenaLog("The Mutant Den: the Pallid Elder stands up (step out of the acid beam, walk out of the mortar ring, the brood comes).");
         }
 
-        /// <summary>2026-11-21: the Singer on the range, 8 tiles in front of you (it never moves: find cover from its note).</summary>
+        /// <summary>Boss: the Gallery Choir (the Singer) at Miners' Rest in the valley mine: it never moves, find cover from its note.</summary>
         public static void SingerFight(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 8, p.Y);
-            SingerBoss.Spawn(x, y, false);
+            var l = EnterArena(SingerBoss.Zone, SingerBoss.Lair, 10, null, () => SingerFight(Player.Current), SingerBoss.Done);
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 8, p.Y); SingerBoss.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); SingerBoss.Spawn(x, y, true);
+            ArenaLog("Miners' Rest: the Gallery Choir at the head of the gallery (cover from its note, dive the grasp, parry the crush).");
         }
 
-        /// <summary>2026-11-21: the Ferryman on the range, 6 tiles in front of you (don't look at the lantern when it flares).</summary>
+        /// <summary>Boss: the Ferryman on the Stranded Ferry's car deck (don't look at the lantern when it flares).</summary>
         public static void FerrymanFight(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y);
-            FerrymanBoss.Spawn(x, y, false);
+            var l = EnterArena(FerrymanBoss.Zone, FerrymanBoss.Lair, 10, null, () => FerrymanFight(Player.Current), FerrymanBoss.Done);
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y); FerrymanBoss.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); FerrymanBoss.Spawn(x, y, true);
+            ArenaLog("The Stranded Ferry's car deck: the Ferryman crawls out of the water (parry the bite, dive the hands, look away from the lantern).");
         }
 
-        /// <summary>2026-11-21: the Specimen, grown, on the range, 7 tiles in front of you.</summary>
+        /// <summary>Boss: the Specimen, grown, in Gamma's Signal Room (with the story flag that the brain escaped Alpha).</summary>
         public static void SpecimenGrownFight(Player p)
         {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y);
-            SpecimenGrown.Spawn(x, y, false);
+            var l = EnterArena(SpecimenGrown.Zone, SpecimenGrown.Lair, 10, null, () => SpecimenGrownFight(Player.Current), SpecimenGrown.Done);
+            Story.Set(BrainBoss.Escaped);
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y); SpecimenGrown.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); SpecimenGrown.Spawn(x, y, true);
+            ArenaLog("Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (parry the lashes, dive the skitter, break its sight for the mind-lash).");
         }
 
-        /// <summary>2026-11-21: the Excavator on the range, 9 tiles in front of you.</summary>
-        public static void ExcavatorFight(Player p) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 9, p.Y); ExcavatorBoss.Spawn(x, y, false); }
-        /// <summary>2026-11-21: the Orderly on the range, 6 tiles in front of you.</summary>
-        public static void OrderlyFight(Player p) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y); OrderlyBoss.Spawn(x, y, false); }
-        /// <summary>2026-11-21: the Orderly as a STALKER on the range: it roams six points on a ring round you, hunts what it sees or hears and cannot be hurt (the boiler power does not exist here: it never ends).</summary>
-        public static void OrderlyStalkFight(Player p) { OrderlyBoss.RingWaypoints(p.X, p.Y, 14); OrderlyBoss.SpawnStalker(); GameLog.Write("[TESTING GROUND] The Orderly is loose on the range. It cannot be hurt. Stay out of its sight and quiet. Main menu > Testing Ground to come back."); }
+        /// <summary>Boss: the Grinder at the Pit Floor of the Quarry Basin (dive the bite and the rush, step out of the slam and the gravel).</summary>
+        public static void ExcavatorFight(Player p)
+        {
+            var l = EnterArena("quarry_basin", ExcavatorBoss.Lair, 11, null, () => ExcavatorFight(Player.Current), ExcavatorBoss.Done);
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 9, p.Y); ExcavatorBoss.Spawn(fx, fy, false); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); ExcavatorBoss.Spawn(x, y, true);
+            ArenaLog("The Quarry Basin's pit floor: the Grinder rises out of the gravel.");
+        }
+
+        /// <summary>Boss: the Orderly in the Hospital Morgue. `toTheatre` false: the real flow, the west end of the patrol corridor with the stalker loose (it cannot be hurt; reach the big room and the fight starts).
+        /// True: you stand in the Autopsy Theatre itself and the finale begins.</summary>
+        public static void OrderlyFight(Player p, bool toTheatre = false)
+        {
+            OrderlyChase(p);
+            if (!toTheatre) return;
+            var th = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == OrderlyBoss.Lair); if (th == null) return;
+            int k = 0; foreach (var q in Player.All) { var (x, y) = TerrainMap.FindNearestEnterable(th.X - 5 + k % 3, th.Y + 5 + k / 3); q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); k++; }
+            _again = () => OrderlyFight(Player.Current, true);
+            OrderlyBoss.Tick(0f); OrderlyBoss.Tick(0f);                   // it appears, sees you in the theatre: the stalk ends
+            var of = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
+            if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.Unit.X = ox; of.Unit.Y = oy; Rt.SetOffset(of.Unit, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
+            ArenaLog("The Autopsy Theatre: the Orderly.");
+        }
 
         /// <summary>2026-11-23 (Yan: "add a testing ground entry to the orderly dungeon, spawning right at the beginning of the corridor"): the Hospital Morgue with the Orderly's story fresh, you standing at the WEST END of the long patrol corridor (Yan, 2026-11-23: "i meant the long patrol one"): the stalker is loose and patrolling it, the chase corridor and the big room lie east.</summary>
         public static void OrderlyChase(Player p)
         {
+            _again = () => OrderlyFight(Player.Current, false); _againZone = OrderlyBoss.MorgueZone; Boss.Reset();
             Story.Clear(OrderlyBoss.Done); Story.Clear("orderly_stalking");
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
             var (x, y) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x, OrderlyBoss.PatrolStart.y);
             EncounterState.InCombat = false; p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); OrderlyBoss.Tick(0f);
             GameLog.Write("[TESTING GROUND] Hospital Morgue, the west end of the long corridor. The Orderly is loose and patrols it: use the rooms off it to hide, the chase corridor and the big room are east. Main menu > Testing Ground to come back.");
-        }
-
-        /// <summary>Boss 5: the Scrap King's duel on the range (the sledgehammer, F parries), him 5 tiles in front of you.</summary>
-        public static void KingDuel(Player p)
-        {
-            var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y);
-            var f = Boss.Spawn(Boss.King, x, y); f.NextMoveAt = UnityEngine.Time.time + 1.6f;
         }
 
         /// <summary>Boss 2 (Yan: "add a 'go to brain boss' button in the testing ground, if you just spawn him there the fight wont work"):
@@ -240,7 +316,7 @@ namespace GameCore
             ZoneTravel.EnterZone(LabLocks.Depths3);
             EncounterState.Enemies.RemoveAll(e => !EelArena.Is(e)); EncounterState.InCombat = false;
             if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x + 10, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the gantry, north of the deck
-            if (EelArena.Unit != null && hpFraction < 1f) { EelArena.Unit.Hp = System.Math.Max(2, (int)(EelArena.MaxHp * hpFraction)); EelArena.SetHp(EelArena.Unit.Hp); }
+            if (EelArena.Unit != null && hpFraction < 1f) EelArena.SetHp(System.Math.Max(2, (int)(EelArena.MaxHp * hpFraction)));
             GameLog.Write("[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
         }
 
@@ -257,6 +333,7 @@ namespace GameCore
             if (Tier4Story.SiegeOn) { Tier4Story.StartForTest(); return; }                               // died in the siege: straight back to the dawn
             if (TerrainMap.ZoneId == BrainBoss.Lab) { BrainFight(p); return; }
             if (TerrainMap.ZoneId == LabLocks.Depths3) { EelFight(p); return; }
+            if (InArena) { _again(); GameLog.Write("[TESTING GROUND] Respawned at the arena."); return; }   // died in a boss arena: the same fight again
             if (!Here) { MacroState.Current.CurrentZoneId = Zone; ZoneTravel.EnterZone(Zone); }
             Clear();
             p.X = _spawn.x; p.Y = _spawn.y; Rt.SetOffset(p, 0f, 0f);

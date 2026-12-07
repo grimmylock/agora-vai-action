@@ -94,9 +94,9 @@ namespace GameCore
 
         void DrawEelBody()
         {
-            var dk = EelArena.Deck;
+            var dk = EelArena.Deck; if (dk != null && Net.Client) dk.Now = Time.time;      // a client's mirror runs on its own clock (NetWorld.ApplyEel anchors the times to it)
             if (dk == null || !dk.Started || EelArena.Unit == null) { HideFrom(_envFx, 0); HideFrom(_eelBody, 0); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false); return; }
-            float now = dk.Now, t = Time.time; float hp = EelArena.Unit.Hp / (float)EelArena.MaxHp; int stage = hp > 0.75f ? 0 : hp > 0.5f ? 1 : hp > 0.25f ? 2 : 3;
+            float now = dk.Now, t = Time.time; float hp = EelArena.Hp / (float)EelArena.MaxHp; int stage = hp > 0.75f ? 0 : hp > 0.5f ? 1 : hp > 0.25f ? 2 : 3;
             int baseOrder = WorldArt.SortTop - 3000;
             // ---- the spine: the head and the tail are placed by the state, the BODY LENGTH IS ALWAYS THE SAME (35 tiles, as baked): the neck runs from the head to the pit's coil, the coil in the water takes up whatever
             // length is left (so a far-reaching head does not stretch or squash the body), and the tail runs on from it. A travelling ripple runs down the neck and tail so nothing is a rigid tube.
@@ -105,9 +105,8 @@ namespace GameCore
             if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false);
             var c = dk.Cur;
             // it rests in the open water BESIDE the deck (never over the gantry that runs north from it), on the side nearer to what it is about to hit
-            if (c != null && c.Kind == "head") _eelSide = c.X > EelFightSpec.CoreW / 2f ? 1f : -1f; else if (c != null && c.Kind == "tail") _eelSide = c.Side == 1 ? 1f : -1f;
-            else if (dk.LastSlamKind == 1 && now - dk.LastSlamAt < 2f) _eelSide = dk.LastSlamX > EelFightSpec.CoreW / 2f ? 1f : -1f;
-            float homeX = _eelSide > 0f ? EelFightSpec.CoreW + 6.5f : -6.5f; _eelHomeX = Mathf.Lerp(_eelHomeX, homeX, 1f - Mathf.Exp(-Time.deltaTime * 2.5f));
+            _eelSide = dk.HomeSide;      // the logic's side: the hit target rests there too (EelDeck.HitPos)
+            float homeX = _eelSide > 0f ? EelFightSpec.CoreW + 6.5f : -6.5f; _eelHomeX = Mathf.Lerp(_eelHomeX, homeX, 1f - Mathf.Exp(-Time.deltaTime * 6f));
             Vector2 home = new Vector2(_eelHomeX, 6.5f); float sway = Mathf.Sin(t * 1.3f);
             Vector2 head = home + new Vector2(sway * 0.8f, 0.9f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(_eelSide * 12f + 2f * Mathf.Sin(t * 0.9f), -1f);      // trailing away from the deck
             float tailZ = 0.25f;
@@ -135,13 +134,13 @@ namespace GameCore
                 Vector2 tip = c.Side == 0 ? new Vector2(EelFightSpec.TailLength * 0.85f, c.Y) : c.Side == 1 ? new Vector2(EelFightSpec.CoreW - EelFightSpec.TailLength * 0.85f, c.Y) : c.Side == 2 ? new Vector2(c.X, EelFightSpec.TailLength * 0.85f) : new Vector2(c.X, EelFightSpec.CoreH - EelFightSpec.TailLength * 0.85f);
                 tail = Vector2.Lerp(tail, tip, Sm(0f, 0.8f, k)); tailZ = Mathf.Lerp(0.25f, 3.2f, Sm(0f, 0.6f, k)) * (1f - Sm(0.86f, 1f, k)) + 0.15f * Sm(0.86f, 1f, k);
             }
-            else if (sinceSlam < 0.9f && sinceSlam >= 0f && dk.LastSlamKind == 1)
+            else if (sinceSlam < EelFightSpec.Expose + 0.45f && sinceSlam >= 0f && dk.LastSlamKind == 1)
             {
-                float back = Sm(0.45f, 0.9f, sinceSlam); head = Vector2.Lerp(new Vector2(dk.LastSlamX, dk.LastSlamY), home, back); headZ = Mathf.Lerp(0.15f, 0.5f, back);        // stays down a moment, then draws back
+                float back = Sm(EelFightSpec.Expose, EelFightSpec.Expose + 0.45f, sinceSlam); head = Vector2.Lerp(new Vector2(dk.LastSlamX, dk.LastSlamY), home, back); headZ = Mathf.Lerp(0.15f, 0.5f, back);        // stays down a moment, then draws back
             }
-            else if (sinceSlam < 0.9f && sinceSlam >= 0f && dk.LastSlamKind == 2)
+            else if (sinceSlam < EelFightSpec.Expose + 0.45f && sinceSlam >= 0f && dk.LastSlamKind == 2)
             {
-                float back = Sm(0.45f, 0.9f, sinceSlam); tail = Vector2.Lerp(new Vector2(dk.LastSlamX, dk.LastSlamY), tail, back); tailZ = Mathf.Lerp(0.15f, 0.25f, back);
+                float back = Sm(EelFightSpec.Expose, EelFightSpec.Expose + 0.45f, sinceSlam); tail = Vector2.Lerp(new Vector2(dk.LastSlamX, dk.LastSlamY), tail, back); tailZ = Mathf.Lerp(0.15f, 0.25f, back);
             }
             if (!_eelHeadInit) { _eelHeadSm = head; _eelTailSm = tail; _eelHeadInit = true; }
             float follow = (c != null && c.Kind == "head") || sinceSlam < 0.1f || dk.IsRunning || pinned || dying ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f);                    // the attacks move on their own curves; the rest is eased

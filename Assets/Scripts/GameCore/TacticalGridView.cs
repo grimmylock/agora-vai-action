@@ -165,6 +165,7 @@ namespace GameCore
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
+            CineProps();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
@@ -704,6 +705,7 @@ namespace GameCore
         private Vector3? AimPoint(ICombatant u, SpriteRenderer m)
         {
             { if (Execution.FacingFixed(u, out var fdx, out var fdy)) return m.transform.position + new Vector3(fdx * TileWorldSize, -fdy * TileWorldSize, 0f); var other = Execution.Counterpart(u); var om = other != null ? MarkerOf(other) : null; if (om != null) return om.transform.position; }   // 2026-12-02: in an execution the two face EACH OTHER (not the mouse, not the nearest player)
+            if (Cine.FaceOf(u) is (float cfx, float cfy)) return new Vector3(cfx, -cfy, 0f);       // 2026-12-07: a scene's actor looks where the scene says (back to the camera at the reader)
             if (u is Player fp && fp != Player.Current)                       // a friend: their own crosshair (their Input packets / the snapshot)
                 return Rt.Of(fp).AimAt is (float, float) a ? new Vector3(a.Item1, -a.Item2, 0f) : (Vector3?)null;
             if (u is Player)
@@ -1231,6 +1233,7 @@ namespace GameCore
             marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : 1f);
             Color live = art != null ? Color.white : fallbackColor;
             if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
+            if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
             if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
             {
@@ -1306,6 +1309,21 @@ namespace GameCore
             var exit = TerrainMap.Exits.Find(e => e.X == x && e.Y == y);
             if (exit != null) return $"To {GameData.MacroMapDatabase.Find(exit.TargetZoneId)?.Name ?? exit.TargetZoneId}";
             return "";
+        }
+
+        // 2026-12-07: the Taken door's reader, its lamp, and the hand with the card (DoorReader gives their places from the scene's time; code-drawn from flat rectangles, no art). Every machine draws it.
+        SpriteRenderer[] _reader;
+        private void CineProps()
+        {
+            bool on = Cine.Active && Cine.CurId == "taken_door" && _root != null; var at = on ? Tier2Story.ReaderPoint : null;
+            if (_reader == null) { if (!on || !at.HasValue) return; _reader = new SpriteRenderer[7]; for (int i = 0; i < 7; i++) _reader[i] = CreateMarker("DoorReader" + i, Color.white, 1f / 16f, WorldArt.SortTop - 7 + i, _root.transform, GetWhiteSprite()); }
+            foreach (var r in _reader) r.gameObject.SetActive(on && at.HasValue); if (!on || !at.HasValue) return;
+            float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; var hand = DoorReader.Hand(t);
+            void Put(int i, float cx, float cy, float w, float h, Color c) { var r = _reader[i]; r.transform.position = new Vector3(rx + cx, -(ry + cy), 0f); r.transform.localScale = new Vector3(w / 16f, h / 16f, 1f); r.color = c; }
+            Put(0, 0f, 0f, 0.7f * 16f, 0.95f * 16f, new Color(0.42f, 0.43f, 0.40f)); Put(1, 0f, 0f, 0.58f * 16f, 0.82f * 16f, new Color(0.17f, 0.18f, 0.18f));
+            Put(2, 0f, -0.2f, 0.42f * 16f, 1f, Color.black); Put(3, 0f, 0.3f, 2f, 2f, DoorReader.Lamp(t));
+            Put(4, hand.x, hand.y + 0.05f, 6f, 4f, new Color(0.86f, 0.83f, 0.72f));                       // the card
+            Put(5, hand.x - 0.08f, hand.y + 0.2f, 5f, 5f, new Color(0.20f, 0.23f, 0.18f)); Put(6, hand.x + 0.04f, hand.y + 0.12f, 3f, 3f, new Color(0.26f, 0.30f, 0.22f));   // the glove: palm, thumb
         }
 
         private static SpriteRenderer CreateMarker(string name, Color color, float scale, int sortingOrder, Transform parent, Sprite sprite = null)

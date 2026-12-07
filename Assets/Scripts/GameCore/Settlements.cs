@@ -116,15 +116,18 @@ namespace GameCore
             return true;
         }
 
+        static int _menuDepth;      // ChoiceUI.Show with no canvas picks option 0 at once (the harness, a missing UI): option 0 re-opens this menu, so without a cap it recursed until the stack overflowed (seen in SoakTest)
         static void Menu(Player p, Talk t, string said, HumanEnemy who)
         {
+            if (_menuDepth >= 3) return;
             bool medic = t.Role == "medic", hurt = p.Hp < p.MaxHp || p.StatusEffects.Bleeding;
             var opts = new List<string>();
             opts.Add(medic ? (hurt ? $"Patch me up ({TreatCost} RU)" : "I am fine, just talking") : $"A drink ({DrinkCost} RU)");
             foreach (var tp in t.Topics) opts.Add(tp.ask);
             if (!medic) opts.Add("What is the news? (rumours)");
             opts.Add("Goodbye");
-            ChoiceUI.Show(t.Name.ToUpperInvariant(), said, opts, i =>
+            _menuDepth++;
+            try { ChoiceUI.Show(t.Name.ToUpperInvariant(), said, opts, i =>
             {
                 if (i == opts.Count - 1) { GameLog.Write(medic ? $"{t.Name} nods and goes back to work." : $"{t.Name} wipes the counter and nods."); return; }
                 if (i == 0)
@@ -147,7 +150,7 @@ namespace GameCore
                 }
                 if (!medic && i == opts.Count - 2) { WorldEvents.TellRumors(); Menu(p, t, "\"That is all I have. If you hear more, I want to hear it.\"", who); return; }
                 var topic = t.Topics[i - 1]; Menu(p, t, string.Join("\n", topic.reply), who);
-            }, who);
+            }, who); } finally { _menuDepth--; }
         }
     }
 }

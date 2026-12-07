@@ -47,6 +47,7 @@ namespace GameCore
             _pauseItems.Add(("SAVE", () => SaveSystem.Save()));
             if (SaveSystem.HasSave()) _pauseItems.Add(("LOAD", () => { Unpause(); SaveSystem.Load(); }));
             _pauseItems.Add(("HUD STYLE", () => ToggleRe4()));
+            if (TestingGround.InArena) _pauseItems.Add(("BACK TO RANGE", () => { Unpause(); TestingGround.BackToRange(Player.Current); }));
             _pauseItems.Add(("MAIN MENU", () => { SaveSystem.Save(); Unpause(); MainMenuUI.Show(); }));
 
             _pauseUI = Rect(_root.transform, "PauseMenu", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;

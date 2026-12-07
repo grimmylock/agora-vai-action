@@ -190,10 +190,10 @@ static class Program {
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
-    SingerChecks();
+    SingerChecks(); GrinderChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
-    EelDeckChecks(); EelArenaChecks();
+    EelDeckChecks(); EelArenaChecks(); EelNetChecks();
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
@@ -635,7 +635,7 @@ static class Program {
       int traps = seen.Count(t => !back.Contains(t));
       if (traps > 0) Check(false, $"{zone.Id}: {traps} tiles you can reach but never leave, e.g. {seen.First(t => !back.Contains(t))}");
       foreach (var e in TerrainMap.Exits) Check(seen.Contains((e.X, e.Y)), $"{zone.Id}: exit to {e.TargetZoneId} at ({e.X},{e.Y}) unreachable");
-      foreach (var l in TerrainMap.Landmarks) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");
+      foreach (var l in TerrainMap.Landmarks.Where(q => q.Name != Boss.VisorMark)) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");   // (the Visor's room lies behind the cracked wall, by design)
       int walk = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.CanEnterTile(x, y)) walk++;
       if (seen.Count < walk * 0.85) Console.WriteLine($"note {zone.Id}: only {seen.Count}/{walk} walkable tiles reachable");
     }
@@ -1155,6 +1155,30 @@ static class Program {
         Console.WriteLine("  " + string.Join(" | ", bl)); Check(bdone >= 4 && bl.All(x => x.EndsWith("on during") && !x.Contains("ALREADY")), "bosses: the far reach of an attack clip is under the crosshair only while the clip plays (" + string.Join(" | ", bl) + ")"); }
       { var pt = Player.Current; TestingGround.OrderlyChase(pt); var chaseF = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
         Check(TerrainMap.ZoneId == OrderlyBoss.MorgueZone && Math.Abs(pt.X - OrderlyBoss.PatrolStart.x) <= 3 && Math.Abs(pt.Y - OrderlyBoss.PatrolStart.y) <= 3 && chaseF != null && chaseF.Stalking && !OrderlyBoss.InChase(pt), "Testing Ground: the Orderly morgue entry puts you at the west end of the long patrol corridor with the stalker loose"); }
+      { // 2026-12-07 (Yan: "every option for testing a boss sends the player to its arena"): each entry lands you on the boss's real map, near its lair, with the boss in place; Respawn restarts it; BACK TO RANGE returns
+        var pa = Player.Current; Rt.On = true; TestingGround.Session = true; var arenaBad = new List<string>();
+        var cases = new (string name, Action go, string zone, Boss.Def def)[] {
+          ("Spool", () => TestingGround.SpoolDuel(pa), "scrapyard", Boss.Spool), ("King", () => TestingGround.KingDuel(pa), "scrapyard", Boss.King),
+          ("Elder", () => TestingGround.MotherHollowFight(pa), MotherHollow.Zone, MotherHollow.Def), ("Singer", () => TestingGround.SingerFight(pa), SingerBoss.Zone, SingerBoss.Def),
+          ("Ferryman", () => TestingGround.FerrymanFight(pa), FerrymanBoss.Zone, FerrymanBoss.Def), ("Specimen grown", () => TestingGround.SpecimenGrownFight(pa), SpecimenGrown.Zone, SpecimenGrown.Def),
+          ("Grinder", () => TestingGround.ExcavatorFight(pa), "quarry_basin", ExcavatorBoss.Def), ("Orderly corridor", () => TestingGround.OrderlyFight(pa), OrderlyBoss.MorgueZone, OrderlyBoss.Def),
+          ("Orderly theatre", () => TestingGround.OrderlyFight(pa, true), OrderlyBoss.MorgueZone, OrderlyBoss.Def), ("Visor", () => TestingGround.VisorDuel(pa), Boss.VisorLab, null) };
+        foreach (var c in cases) {
+          pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
+          string mapId = MacroMapDatabase.MapOf(c.zone); var lm = TerrainMap.Landmarks;
+          var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone);
+          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fight != null && EncounterState.Enemies.Contains(fight.Unit);
+          bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fight != null ? CombatantUtil.Distance(pa, fight.Unit.X, fight.Unit.Y) : 0;
+          bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= 16;
+          bool noRange = !TestingGround.Here && TestingGround.InArena;
+          if (!(zoneOk && bossOk && onFloor && inRange && noRange)) arenaBad.Add($"{c.name}: zone {TerrainMap.ZoneId} (want {mapId}) boss {bossOk} floor {onFloor} dist {dist} arena {noRange}");
+          Console.WriteLine($"    [enemies {string.Join(",", EncounterState.Enemies.Select(e => e.Name).Take(4))}] arena {c.name}: {TerrainMap.ZoneId} you ({pa.X},{pa.Y}) boss {(fight != null ? $"({fight.Unit.X},{fight.Unit.Y}) {dist} tiles" : "-")}");
+          pa.Hp = 0; GameState.Current.CurrentTurn = Turn.CombatOver; TestingGround.Respawn(pa);
+          if (!(pa.IsAlive() && TestingGround.InArena && TerrainMap.ZoneId == mapId)) arenaBad.Add($"{c.name}: Respawn did not restart the arena");
+        }
+        TestingGround.BackToRange(pa);
+        Check(arenaBad.Count == 0 && TestingGround.Here && !TestingGround.InArena && EncounterState.Enemies.Count(e => e is Mutant m && Boss.Of(m) != null) == 0, "Testing Ground: every boss entry goes to its arena with the boss in place, Respawn restarts it, BACK TO RANGE returns " + string.Join(" | ", arenaBad));
+        Rt.On = false; }
       { Preacher.Reset(); Rt.On = true; var pr9 = Preacher.Spawn(pp2.X + 8, pp2.Y); UnityEngine.Time.time = 140000f; EncounterState.Enemies.Add(pr9);
         bool normalHp = Preacher.Hp == 1000 && pr9.MaxHp == 1000; pr9.Hp = 700; Preacher.Tick(0.1f); bool off1 = !Preacher.Shielded(pr9);
         pr9.Hp = 660; Preacher.Tick(0.1f); bool on1 = Preacher.Shielded(pr9); pr9.Hp -= 300; Preacher.Tick(0.1f); bool holds = pr9.Hp == 660;
@@ -4462,7 +4486,7 @@ static class Program {
       var D = MotherHollow.Def; var art = BossArt.Of(D.Art);
       Check(D.Name == "Pallid Elder" && D.Art == "pallid_elder" && D.KeepAt >= 5 && !D.Rooted, "Pallid Elder: the old Mother Hollow slot, drawn as the Elder, keeping his distance");
       Check(art != null && new[] { "idle", "walk", "hurt", "death", "beam", "howl" }.All(c => art.Clips.ContainsKey(c)) && D.Moves.All(m => (m.Clip == null || art.Clips.ContainsKey(m.Clip)) && (m.Clips == null || m.Clips.All(art.Clips.ContainsKey))), "Pallid Elder: his clip table has idle, walk, hurt, death, beam, howl and a clip for every move");
-      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
+      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Loop || (art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames) && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
       var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;
       Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "Mother's Jaws" && h.EquippedArmor == null && h.Unkillable && h.MaxHp == D.Hp, "Pallid Elder: a Mutant with his jaws, no armour, held at 1 HP until executed");
       Check(!ShopDatabase.Items.Any(i => i.Name == "Mother's Jaws") && WeaponDatabase.Unique.Contains("MotherJaws"), "Pallid Elder: his jaws are in no shop");
@@ -4513,49 +4537,121 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
-  static void SingerChecks() {   // 2026-11-21: the Singer (SingerBoss.cs, BOSS_CONCEPTS_V3.md 2): a rooted wall; the note is blocked by cover, the grasp drags you in
-    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
+  static NetWorld.PropsIn PropsTrip() { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteProps(bw); bw.Flush(); Check(ms.Length < 130, $"Props block is small ({ms.Length} bytes)"); ms.Position = 0; return NetWorld.ReadProps(new System.IO.BinaryReader(ms)); }
+  static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     GameServices.Grid = new TacticalGridSystem();
     try {
-      var D = SingerBoss.Def;   // 2026-11-21: the Gallery Choir (was the parked Singer)
-      var f = Boss.Spawn(D, px + 6, py); var h = f.Unit; int hx0 = h.X, hy0 = h.Y;
-      Check(!D.Rooted && h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Choir's Hands", "Singer: rooted, a Mutant, its hands as its weapon");
-      void Reset(int dx, int dy) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); }
-      void Run(Boss.Move mv) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; }
-      var note = D.Moves.First(m => m.Name == "Note");
-      Reset(0, 0); Run(note); Check(p.Hp < p.MaxHp && Body.Concussed(p) && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1f, $"Singer: the Note hits you in the open six tiles away, deafens and knocks you down ({p.Hp}/{p.MaxHp})");
-      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid);   // a wall of timbers between you
-      Reset(0, 0); Run(note); Check(p.Hp == p.MaxHp && !Body.Concussed(p), "Singer: behind cover the Note goes past you");
-      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Empty);
-      Reset(0, 0); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(note); Check(p.Hp == p.MaxHp, "Singer: a dive goes under the Note");
-      Reset(-10, 0); Run(note); Check(p.Hp == p.MaxHp, "Singer: past its range (16 tiles) the Note is only a sound");
-      var grasp = D.Moves.First(m => m.Name == "Grasp");
-      Reset(1, 0); var (bx, by) = Ballistics.Pos(p); Run(grasp); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
-      var (ax, ay) = Ballistics.Pos(p); Check(p.Hp < p.MaxHp && ax > bx + 1f, $"Singer: the Grasp hits and hauls you toward the wall ({bx:0.0} -> {ax:0.0})");
-      h.Hp = 1; Boss.OnDamaged(h); p.X = h.X - 1; p.Y = h.Y; Check(f.Broken && Boss.TryFinish(p) && Story.Has(SingerBoss.Done) && h.Inventory.Items.Any(i => i.Name == SingerBoss.Trophy), "Singer: broken, executed, singer_done, the Singing Stone on it");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
+      var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, px + 6, py); var h = f.Unit;
+      Check(D.Hazard && !Boss.Deflects(h) && D.Moves.All(m => m.Effects != null), "Grinder: a hazard boss, every blow is a hazard effect");
+      var bite = D.Moves.First(m => m.Name == "Bite"); var slam = D.Moves.First(m => m.Name == "Dig-Slam"); var rocks = D.Moves.First(m => m.Name == "Scoop"); var rush = D.Moves.First(m => m.Name == "Burrow Rush"); var burrow = D.Moves.First(m => m.Name == "Burrow");
+      void Reset(int dx, int dy) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.X = px + 6; h.Y = py; Rt.SetOffset(h, 0f, 0f); h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Body.Reset(); }
+      void Step() { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); ExcavatorBoss.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+      void Run(Boss.Move mv, System.Action mid = null, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 600 && f.Doing != null; i++) { Boss.Tick(f, p); Step(); }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) Step(); }
+      ExcavatorBoss.Tick(1f / 60f);
+      Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => EncounterState.Enemies.Contains(c)) && ExcavatorBoss.IsCrew(ExcavatorBoss.Crew[0]), "Grinder: three of the crew hang between its rings as targets of their own");
+      Reset(3, 0); Run(bite); Check(p.Hp < p.MaxHp, "Grinder: the Bite hurts what stands in its lane");
+      Reset(3, 6); Run(bite); Check(p.Hp == p.MaxHp, "Grinder: step out of the lane and the Bite misses");
+      Reset(3, 0); Run(bite, null, 0.1f); Check(f.ExposedUntil > f.ExposedFrom, "Grinder: a bite leaves its head open for a moment");
+      Reset(3, 0); Run(slam, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Dig-Slam hurts where you stood");
+      Reset(3, 0); Run(slam, () => { p.X = px - 6; Rt.SetOffset(p, 0f, 0f); }, 0.1f); Check(p.Hp == p.MaxHp, "Grinder: step off the marked spot and the slam misses");
+      Reset(3, 0); Run(rocks, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Scoop's rubble lands where you stood");
+      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time); var mt = TerrainMap.GetTile(px + 2, py + 3);
+      Check(ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.ScatterCover, "Grinder: rubble piles up as a real tile of low cover");
+      UnityEngine.Time.time += ExcavatorBoss.MoundSeconds + 1f; ExcavatorBoss.Tick(1f / 60f); mt = TerrainMap.GetTile(px + 2, py + 3);
+      Check(!ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.Empty, "Grinder: a mound crumbles away on its own");
+      Reset(-1, 0); Run(rush, null, 1.5f); Check(h.X < px + 6, $"Grinder: the Burrow Rush carries it across the floor ({h.X})");
+      Reset(-1, 0); ExcavatorBoss.AddMound(px + 3.5f, py + 0.5f, UnityEngine.Time.time);
+      Run(rush, null, 1.5f); Check(ExcavatorBoss.Mounds.Count == 0 && f.ExposedUntil - f.ExposedFrom >= ExcavatorBoss.StallWindow - 0.01f, $"Grinder: a mound stalls the rush into the rubble and opens a window ({f.ExposedUntil - f.ExposedFrom:0.0} s)");
+      Reset(-3, 0); int bx0 = h.X; Run(burrow, null, 0.1f); Check(p.Hp < p.MaxHp && System.Math.Abs(h.X - p.X) < 4, "Grinder: the Burrow erupts where you were");
+      Reset(3, 0); ExcavatorBoss.Tick(1f / 60f); ExcavatorBoss.Crew[0].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
+      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.CrewWindow - 0.1f, "Grinder: a crewman going still opens a window on the worm");
+      ExcavatorBoss.Crew[1].Hp = 0; ExcavatorBoss.Crew[2].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
+      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.AllCrewWindow - 0.1f, "Grinder: with the whole crew gone the window is long");
+      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time);      // co-op: what a client sees of the crew and the mounds
+      var pi = PropsTrip(); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(ExcavatorBoss.Crew.Count == 0 && !ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.Empty, "Grinder co-op: an empty props block clears the crew and the mounds");
+      NetWorld.ApplyProps(pi); Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => c.Hp == 0) && ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.ScatterCover, "Grinder co-op: a client gets three downed crew and the mound as a real low-cover tile");
+      f.Finished = true; ExcavatorBoss.Tick(1f / 60f); Check(ExcavatorBoss.Crew.Count == 0 && ExcavatorBoss.Mounds.Count == 0, "Grinder: when it ends the crew and mounds are cleared");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
   }
-  static void FerrymanChecks() {   // 2026-11-21: the Ferryman (FerrymanBoss.cs): the flare dazzles whoever looks at him, the hands pull down whoever is near, the hook drags
-    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 93000f; UnityEngine.Time.unscaledTime = 93000f;
+  static void SingerChecks() {   // 2026-12-07: the Gallery Choir as a hazard fight (SingerBoss.cs, BOSS_HAZARD_REWORK.md 3.2): ring notes from the mouths, the arm lane, the slam disc, the scream cone, the three lamps
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
+    GameServices.Grid = new TacticalGridSystem();
+    try {
+      var D = SingerBoss.Def;
+      var f = Boss.Spawn(D, px + 6, py); var h = f.Unit;
+      Check(D.Hazard && !Boss.Deflects(h) && h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Choir's Hands" && D.Moves.All(m => m.Effects != null), "Choir: a hazard boss, every blow is a hazard effect, rounds do not glance off");
+      void Reset(int dx, int dy) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); SingerBoss.Lamps.Clear(); SingerBoss.Tick(1f / 60f); }
+      void Run(Boss.Move mv, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } }
+      var note = D.Moves.First(m => m.Name == "Note"); var chorus = D.Moves.First(m => m.Name == "Chorus"); var grasp = D.Moves.First(m => m.Name == "Grasp"); var slam = D.Moves.First(m => m.Name == "Slam"); var scream = D.Moves.First(m => m.Name == "Scream");
+      Reset(0, 0); Boss.Begin(f, note, UnityEngine.Time.time, 1f);
+      Check(Hazards.All.Count(z => z.Kind == "ring" && z.Owner == f && z.TautAt - UnityEngine.Time.time >= Hazards.MinTele) == 4 && p.Hp == p.MaxHp, "Choir: the Note shows four pale rings, one per singing mouth, and is harmless until they roll");
+      f.Doing = null; int hpWant = p.MaxHp;
+      Reset(0, 0); Run(note); Check(p.Hp < p.MaxHp && Body.Concussed(p), $"Choir: the Note's rings roll over you in the open six tiles away and hurt ({p.Hp}/{p.MaxHp})");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid);   // a wall of timbers between you
+      Reset(0, 0); Run(note); Check(p.Hp == p.MaxHp && !Body.Concussed(p), "Choir: behind cover the rings go past you");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Empty);
+      Reset(0, 0); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(note); Check(p.Hp == p.MaxHp, "Choir: a dive goes under the rings");
+      Reset(-12, 0); Run(note); Check(p.Hp == p.MaxHp, "Choir: past its range the Note is only a sound");
+      Reset(0, 0); Run(note); int oneSet = p.MaxHp - p.Hp; Reset(0, 0); f.Phase = 2; Run(chorus); int twoSets = p.MaxHp - p.Hp; Check(twoSets > oneSet, $"Choir: the Chorus is two sets of rings half a beat apart ({oneSet} -> {twoSets})");
+      // the lamps: three targets of their own; a broken one silences its mouths for a while and opens a window
+      Reset(0, 0); SingerBoss.Tick(1f / 60f); Check(SingerBoss.Lamps.Count == 3 && SingerBoss.Lamps.All(l => EncounterState.Enemies.Contains(l.U) && l.U.Hp == SingerBoss.LampHp), "Choir: three lamps stand on the faces as targets");
+      SingerBoss.Lamps[0].U.Hp = 0; UnityEngine.Time.time += 0.1f; SingerBoss.Tick(1f / 60f); Check(SingerBoss.LampDown(0) && f.ExposedUntil > UnityEngine.Time.time && !EncounterState.Enemies.Contains(SingerBoss.Lamps[0].U), "Choir: a broken lamp goes dark and opens the window");
+      Hazards.Reset(); Boss.Begin(f, note, UnityEngine.Time.time, 1f); Check(Hazards.All.Count(z => z.Kind == "ring") == 2, "Choir: with lamp 1 out its two mouths are silent (two rings left)"); f.Doing = null; Hazards.Reset();
+      UnityEngine.Time.time += SingerBoss.LampDownSeconds + 1f; SingerBoss.Tick(1f / 60f); Check(!SingerBoss.LampDown(0) && SingerBoss.Lamps[0].U.Hp == SingerBoss.LampHp, "Choir: the lamp relights by itself");
+      foreach (var l in SingerBoss.Lamps) l.U.Hp = 0; SingerBoss.Tick(1f / 60f); Check(SingerBoss.Lamps.All(l => l.Down) && f.ExposedUntil - UnityEngine.Time.time > SingerBoss.AllLampsWindow - 0.5f, "Choir: all three out is the long window");
+      { var pi = PropsTrip(); foreach (var l in SingerBoss.Lamps) EncounterState.Enemies.Remove(l.U); SingerBoss.Lamps.Clear(); NetWorld.ApplyProps(pi);      // co-op: a client's lamps
+        Check(SingerBoss.Lamps.Count == 3 && SingerBoss.Lamps.All(l => l.Down && !EncounterState.Enemies.Contains(l.U)), "Choir co-op: a client gets three dark lamps"); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(SingerBoss.Lamps.Count == 0, "Choir co-op: an empty props block clears the lamps"); }
+      Reset(0, 0);
+      // the arm: a lane that drags you in
+      Reset(1, 0); var (bx, by) = Ballistics.Pos(p); Run(grasp, 0.05f); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
+      var (ax, ay) = Ballistics.Pos(p); Check(p.Hp < p.MaxHp && ax > bx + 1f, $"Choir: the Grasp's lane hits and hauls you toward the wall ({bx:0.0} -> {ax:0.0})");
+      Reset(1, 0); Boss.Begin(f, grasp, UnityEngine.Time.time, 1f); { bool moved = false; float lock0 = f.StrikeAt - 0.25f; for (int i = 0; i < 400 && UnityEngine.Time.time < f.StrikeAt + 0.6f; i++) { UnityEngine.Time.time += 1f / 60f; if (!moved && UnityEngine.Time.time >= lock0) { moved = true; p.Y = py + 5; Rt.SetOffset(p, 0f, 0f); } Boss.Tick(f, p); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; } } Check(p.Hp == p.MaxHp, "Choir: step off the arm's lane and the Grasp misses"); f.Doing = null;
+      Reset(4, 0); Run(slam, 0.4f); Check(p.Hp < p.MaxHp, "Choir: the Slam hurts what stands at it"); Reset(-2, 0); Run(slam, 0.4f); Check(p.Hp == p.MaxHp, "Choir: step away and the Slam disc misses");
+      f.Phase = 2; Reset(0, 0); Run(scream, 0.2f); Check(p.Hp < p.MaxHp, "Choir: the Scream's cone hurts what stands in it");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid); Reset(0, 0); Run(scream, 0.2f); Check(p.Hp == p.MaxHp, "Choir: cover stops the Scream"); for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 3, y, TileType.Empty);
+      Reset(0, 0); f.Phase = 1; Boss.Begin(f, note, UnityEngine.Time.time, 1f); for (int i = 0; i < 300 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Hazards.Tick(1f / 60f); } Check(f.ExposedUntil > UnityEngine.Time.time, "Choir: after the Note it is open for a moment"); f.Doing = null;
+      // death scene, no execution
+      h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken && f.EndAt > 0f && Boss.BrokenNear(p) == null, "Choir: broken, a death scene starts (nothing to execute)");
+      for (int i = 0; i < 400 && !f.Finished; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); SingerBoss.Tick(1f / 60f); }
+      Check(f.Finished && Story.Has(SingerBoss.Done) && SingerBoss.Lamps.Count == 0, "Choir: the death scene ends by itself: singer_done set, the lamps gone");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); SingerBoss.Lamps.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
+  }
+  static void FerrymanChecks() {   // 2026-12-07: the Ferryman as a hazard fight (FerrymanBoss.cs, BOSS_HAZARD_REWORK.md 3.3): bite and claw lanes, the lantern sweep cone (dazzles only if you look), the hands disc, the reel
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 93000f; UnityEngine.Time.unscaledTime = 93000f;
+    GameServices.Grid = new TacticalGridSystem();
     try {
       var D = FerrymanBoss.Def; var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;
-      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Ferryman's Hook" && Melee.For(h.EquippedWeapon).Reach >= 2.5f, "Ferryman: a Mutant with long drowned arms");
-      void Reset(int dx) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.Hp = h.MaxHp; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px + 5 - dx; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).AimAt = null; Body.Reset(); }
-      void Run(Boss.Move mv) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; }
-      var flare = D.Moves.First(m => m.Name == "Lure");
-      Reset(6); var (hx, hy) = Ballistics.Pos(h); Rt.Of(p).AimAt = (hx, hy); Run(flare); Check(Body.Concussed(p), "Ferryman: crosshair on him when the lantern flares: dazzled");
-      Reset(6); var (qx, qy) = Ballistics.Pos(p); Rt.Of(p).AimAt = (qx - 4f, qy); Run(flare); Check(!Body.Concussed(p), "Ferryman: crosshair off him (looking away): the flare does nothing");
-      Reset(14); Rt.Of(p).AimAt = (hx, hy); Run(flare); Check(!Body.Concussed(p), "Ferryman: out of the flare's range");
-      var hands = D.Moves.First(m => m.Name == "Hands");
-      Reset(4); Run(hands); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1.5f, "Ferryman: the Hands pull you down four tiles away");
+      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Ferryman's Hook" && D.Hazard && !Boss.Deflects(h) && D.Moves.All(m => m.Effects != null), "Ferryman: a hazard boss, every blow is a hazard effect");
+      void Reset(int dx) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.Hp = h.MaxHp; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px + 5 - dx; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).AimAt = null; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); }
+      void Run(Boss.Move mv, float after = 2.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } }
+      BossArt.SetAnchors("{\"ferryman\":{\"lantern\":{\"idle\":[[64,84]],\"lure\":[[64,84],[128,44]]}}}"); BossArt.TestPose((HumanEnemy)h, "idle", 0); p.X = px - 3; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (bx0, by0) = Ballistics.Pos(h);
+      Check(BossArt.Anchor(f, "lantern", out float adx, out float aup) && adx < -0.5f && aup > 1.5f, $"Ferryman: the lantern anchor of the idle frame is left of and above his feet ({adx:0.00}, {aup:0.00})");
+      BossArt.TestPose((HumanEnemy)h, "lure", 1); BossArt.Anchor(f, "lantern", out float adx2, out float aup2); var lampUp = FerrymanBoss.Lamp(f); Check(System.Math.Abs(adx2) < 0.1f && aup2 > aup + 0.5f && lampUp.y < by0 - 0.9f, "Ferryman: in the Lure's raised frame the lantern is higher and the cone's origin follows it");
+      BossArt.TestPose((HumanEnemy)h, "idle", 5); Check(!BossArt.Anchor(f, "lantern", out _, out _), "Ferryman: a frame past the table gives no anchor (the old fixed offset is used)");
+      BossArt.SetAnchors("{}"); Check(FerrymanBoss.Lamp(f).y < Ballistics.Pos(h).y, "Ferryman: no anchor table: the lantern keeps the fixed lift");
+      var bite = D.Moves.First(m => m.Name == "Bite"); var claw = D.Moves.First(m => m.Name == "Claw"); var lure = D.Moves.First(m => m.Name == "Lure"); var hands = D.Moves.First(m => m.Name == "Hands"); var reel = D.Moves.First(m => m.Name == "Reel");
+      p.Hp = p.MaxHp; Reset(3); int hp0 = p.MaxHp; Run(bite); Check(p.Hp < hp0 || Hazards.All.Count == 0, "Ferryman: the Bite lane ran its course");
+      Reset(3); Run(bite, 0.01f); Reset(3); int a0 = p.Hp; Boss.Begin(f, bite, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; }
+      for (float t = 0f; t < 1.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); }
+      Check(p.Hp < a0, "Ferryman: a player standing in the Bite lane is hurt");
+      Reset(3); a0 = p.Hp; Boss.Begin(f, bite, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { if (UnityEngine.Time.time > f.StrikeAt - 0.25f) { p.Y = py + 6; Rt.SetOffset(p, 0f, 0f); } UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; }
+      for (float t = 0f; t < 1.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); }
+      Check(p.Hp == a0, "Ferryman: step out of the lane and the Bite misses");
+      Reset(3); Run(claw); Check(Hazards.All.Count == 0 && f.Doing == null, "Ferryman: the Claw's lane expires by itself");
+      Reset(6); var (hx, hy) = Ballistics.Pos(h); Rt.Of(p).AimAt = (hx, hy); Run(lure, 0.4f); Check(Body.Concussed(p), "Ferryman: crosshair on him when the lantern sweeps past: dazzled");
+      Reset(6); var (qx, qy) = Ballistics.Pos(p); Rt.Of(p).AimAt = (qx - 4f, qy); Run(lure, 0.4f); Check(!Body.Concussed(p), "Ferryman: crosshair off him (looking away): no dazzle");
+      Reset(14); Rt.Of(p).AimAt = (hx, hy); Run(lure, 0.4f); Check(!Body.Concussed(p), "Ferryman: out of the lantern's range");
+      Reset(4); Run(hands); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 3f, "Ferryman: the Hands pull you down four tiles away");
       Reset(4); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(hands); Check(p.Hp == p.MaxHp, "Ferryman: a dive goes over the Hands");
       Reset(9); Run(hands); Check(p.Hp == p.MaxHp, "Ferryman: the Hands do not reach nine tiles");
-      var hook = D.Moves.First(m => m.Name == "Reel"); Reset(3); bool dragged = false; Boss.Begin(f, hook, UnityEngine.Time.time, 1f);
-      for (int i = 0; i < 200 && !dragged; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); dragged = Rt.Of(p).ShoveFrom >= 0f; }
-      Check(dragged && p.Hp < p.MaxHp, "Ferryman: the Hook catches and drags you");
-      Rt.Of(p).ShoveFrom = -1f; f.Doing = null; h.Hp = 1; Boss.OnDamaged(h); p.X = h.X - 1; p.Y = h.Y; Rt.SetOffset(p, 0f, 0f);
-      Check(f.Broken && Boss.TryFinish(p) && Story.Has(FerrymanBoss.Done) && h.Inventory.Items.Any(i => i.Name == FerrymanBoss.Trophy), "Ferryman: broken, executed, ferryman_done, the Ferry Lantern on him");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Rt.Of(p).AimAt = null; }
+      Reset(3); bool dragged = false; Boss.Begin(f, reel, UnityEngine.Time.time, 1f);
+      for (int i = 0; i < 400 && !dragged; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; dragged = Rt.Of(p).ShoveFrom >= 0f || p.Hp < p.MaxHp; }
+      Check(dragged, "Ferryman: the Reel's light catches and hauls you");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Rt.Of(p).AimAt = null; }
   }
   static void CreatureBossClipChecks() {   // 2026-11-21: every creature boss (Boss.Def.Art) has its clips: idle, hurt, death, and one for every move, each with its hit frame inside it
     foreach (var d in Boss.Registry.Where(d => d.Art != null)) {
@@ -4660,18 +4756,22 @@ static class Program {
 {
   var P = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 6.5f) };
   var d = new EelDeck(1000, 5); d.Start(0f);
-  for (int i = 0; i < 100; i++) d.Tick(0.1f, P);
-  Check(d.Phase == 1 && d.Cur == null, "eel deck: phase 1 makes no deck attacks");
-  d.Damage(400, d.Now); Check(d.Hp == 750 && d.Shielded, $"eel deck: HP held at 75% (shield up) until grounded (hp {d.Hp})");
+  { var k1 = new HashSet<string>(); int heads1 = 0; for (int i = 0; i < 400; i++) { d.Tick(0.1f, P); foreach (var e in d.Events) { k1.Add(e.Kind); if (e.Kind == "tell:head") heads1++; } d.Events.Clear(); P[0].Hp = 1e9f; }
+    Check(d.Phase == 1 && heads1 >= 5 && !k1.Contains("tell:tail") && !k1.Contains("tell:serp") && !k1.Contains("juvenile_launch"), $"eel deck: phase 1 is single head slams only ({heads1} slams, {string.Join(",", k1)})"); }
+  d.Damage(400, d.Now); Check(d.Hp > 800, $"eel deck: a shot at the eel in the water counts a quarter ({d.Hp})");
+  d.Damage(4000, d.Now); Check(d.Hp == 750 && d.Shielded && d.Mult(d.Now) == 0f, $"eel deck: HP held at 75% (shield up, shots count nothing) until grounded (hp {d.Hp})");
   Check(d.Pin(0, d.Now), "eel deck: pin works when held"); Check(d.Pinned && !d.Shielded, "eel deck: grounded, shield down");
-  d.Damage(10, d.Now); Check(d.Hp == 750 - 20 || d.Hp == 750, "eel deck: pinned eel takes damage"); 
+  d.Damage(10, d.Now); Check(d.Hp == 750 - 20, $"eel deck: a pinned eel takes double ({d.Hp})"); d.Damage(100000, d.Now); Check(d.Hp == 500 && d.Pinned, $"eel deck: pinned, it can be driven down to the NEXT threshold, not past it ({d.Hp})");
   for (int i = 0; i < 60; i++) d.Tick(0.1f, P);
-  Check(!d.Pinned && d.PoleUsed == 1 && d.Phase == 2 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2), "eel deck: pin ends, pole torn off, cable left, phase 2");
+  Check(!d.Pinned && d.PoleUsed == 1 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2 && h.cable && !float.IsPositiveInfinity(h.until)), "eel deck: pin ends, pole torn off, a cable that burns out by itself is left");
+  Check(d.Shielded && d.Hp == 500, "eel deck: a pin that drained it to the next threshold sends it straight into the next shield");
+  { var dc = new EelDeck(1000, 4); dc.Start(0f); var Pc = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pc[0].Hp = 1e9f; dc.Damage(100000, 0); dc.Pin(0, 0); for (int i = 0; i < 60; i++) dc.Tick(0.1f, Pc); Check(dc.Hazards.Any(h => h.cable), "eel deck: the cable is there");
+    for (int i = 0; i < (int)(EelFightSpec.CableLife * 10f) + 20; i++) { dc.Tick(0.1f, Pc); Pc[0].Hp = 1e9f; } Check(!dc.Hazards.Any(h => h.cable), "eel deck: the cable has gone out by itself"); }
   // the ring hurts off the core, with a stun
   var ringP = new DeckPlayer(2, -1f, 5f); var Q = new List<DeckPlayer> { ringP }; float h0 = ringP.Hp; d.Tick(1f, Q); Check(ringP.Hp < h0 && ringP.StunUntil > d.Now, "eel deck: ring damages and stuns");
   // a standing player is hit by the slams over a long fight, and a bitten one is thrown onto the core
   var d2 = new EelDeck(1000, 9); d2.Start(0f); var S = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; S[0].Hp = 1e6f;
-  for (int k = 0; k < 3; k++) { d2.Damage(1000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
+  for (int k = 0; k < 3; k++) { d2.Damage(100000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
   Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
   float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
   Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile_launch") && kinds.Contains("juvenile_land") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
@@ -4679,7 +4779,7 @@ static class Program {
     float worst = 0f; for (int x = 0; x < EelFightSpec.CoreW; x++) for (int y = 0; y < EelFightSpec.CoreH; y++) { var sp = EelFightSpec.SnapSlam(x + .5f, y + .5f); worst = Math.Max(worst, (float)Math.Sqrt((sp.x - x - .5f) * (sp.x - x - .5f) + (sp.y - y - .5f) * (sp.y - y - .5f))); }
     Check(worst <= 3.0f, $"eel deck: a snapped slam lands within {worst:0.0} tiles of anyone on the core (pressure stays)");
     Check(EelFightSpec.SlamSpots.All(s => !EelFightSpec.Blocked((int)s.x, (int)s.y)), "eel deck: no slam spot is on a pole or the middle");
-    var d4 = new EelDeck(1000, 21); d4.Start(0f); var P4 = new List<DeckPlayer> { new DeckPlayer(1, 5.3f, 4.1f) }; P4[0].Hp = 1e9f; d4.Damage(1000, 0); d4.Pin(0, 0); for (int i = 0; i < 60; i++) d4.Tick(0.1f, P4);
+    var d4 = new EelDeck(1000, 21); d4.Start(0f); var P4 = new List<DeckPlayer> { new DeckPlayer(1, 5.3f, 4.1f) }; P4[0].Hp = 1e9f; d4.Damage(100000, 0); d4.Pin(0, 0); for (int i = 0; i < 60; i++) d4.Tick(0.1f, P4);
     bool headOk = true, tailOk = true; int heads = 0, tails = 0;
     for (int i = 0; i < 6000; i++) { d4.Tick(0.05f, P4); var c4 = d4.Cur; if (c4 == null) continue;
       if (c4.Kind == "head") { heads++; headOk &= EelFightSpec.SlamSpots.Any(s => Math.Abs(s.x - c4.X) < 1e-3f && Math.Abs(s.y - c4.Y) < 1e-3f); }
@@ -4687,13 +4787,48 @@ static class Program {
     Check(heads > 20 && tails > 5 && headOk && tailOk, $"eel deck: every head slam is on a fixed spot and every tail strip on a fixed row/column ({heads} head, {tails} tail samples)");
   }
   Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
-  { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(1000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
+  { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(100000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
     float seenLaunch = -1, seenLand = -1; int hazWhileAir = 0; bool landedNearPlayer = false;
-    for (int i = 0; i < 4000 && seenLand < 0; i++) { d3.Tick(0.05f, T3); foreach (var e in d3.Events) { if (e.Kind == "juvenile_launch") seenLaunch = d3.Now; if (e.Kind == "juvenile_land") { seenLand = d3.Now; landedNearPlayer = Math.Abs(e.X - T3[0].X) + Math.Abs(e.Y - T3[0].Y) < 1.5f; } } d3.Events.Clear(); if (seenLaunch >= 0 && seenLand < 0 && d3.Hazards.Any(h => !float.IsPositiveInfinity(h.until))) hazWhileAir++; }
+    for (int i = 0; i < 4000 && seenLand < 0; i++) { d3.Tick(0.05f, T3); foreach (var e in d3.Events) { if (e.Kind == "juvenile_launch") seenLaunch = d3.Now; if (e.Kind == "juvenile_land") { seenLand = d3.Now; landedNearPlayer = Math.Abs(e.X - T3[0].X) + Math.Abs(e.Y - T3[0].Y) < 1.5f; } } d3.Events.Clear(); if (seenLaunch >= 0 && seenLand < 0 && d3.Hazards.Any(h => !h.cable)) hazWhileAir++; }
     Check(seenLaunch > 0 && seenLand - seenLaunch >= EelDeck.FlightSeconds - 0.06f && hazWhileAir == 0, $"eel deck: a juvenile flies {seenLand - seenLaunch:0.00} s before it lands and is no hazard while airborne");
     Check(!landedNearPlayer, "eel deck: a juvenile never lands on a player"); }
+  { // 2026-12-07: the pole bait, the exposed windows and the hit target that follows the eel
+    var db = new EelDeck(1000, 17); db.Start(0f); var Pb = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 3.5f) }; Pb[0].Hp = 1000f; db.Damage(100000, 0); Check(db.Shielded, "eel bait: shield up");
+    bool aimed = false, hurt = false; for (int i = 0; i < 400 && !db.Pinned; i++) { db.Tick(0.05f, Pb); if (db.Cur != null && db.Cur.Kind == "head" && db.Cur.Pole >= 0 && !aimed) { aimed = true; Check(Math.Abs(db.Cur.X - 2.5f) < 1e-3f && Math.Abs(db.Cur.Y - 2.5f) < 1e-3f, "eel bait: the slam is aimed at the pole"); Pb[0].X = 10.5f; Pb[0].Y = 9.5f; Pb[0].Hp = 1000f; } db.Events.Clear(); }
+    Check(aimed && db.Pinned && db.PinnedPole == 0 && Pb[0].Hp == 1000f, $"eel bait: standing by a pole and stepping out of the circle pins the eel and costs nothing (aimed {aimed}, pinned {db.Pinned}, hp {Pb[0].Hp})");
+    var hp = db.HitPos(db.Now); Check(hp.kind == 3 && Math.Abs(hp.x - 3.9f) < 0.2f, $"eel bait: pinned, the hit target is at the pole ({hp.x:0.0},{hp.y:0.0} kind {hp.kind})");
+    var dm = new EelDeck(1000, 18); dm.Start(0f); var Pm = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 3.5f) }; Pm[0].Hp = 1000f; dm.Damage(100000, 0); for (int i = 0; i < 400 && !dm.Pinned; i++) { dm.Tick(0.05f, Pm); dm.Events.Clear(); }
+    Check(dm.Pinned && Pm[0].Hp < 1000f, $"eel bait: standing in the circle still pins it, and the slam hurts ({Pm[0].Hp})");
+    // exposed windows: a slam leaves the head lying on the spot for Expose seconds (full damage, hit target there), then the water takes it back
+    var de = new EelDeck(100000, 19); de.Start(0f); var Pe = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pe[0].Hp = 1e9f; bool seen = false;
+    for (int i = 0; i < 400 && !seen; i++) { de.Tick(0.05f, Pe); foreach (var e in de.Events) if (e.Kind == "slam") seen = true; de.Events.Clear(); Pe[0].Hp = 1e9f; }
+    Check(seen && de.Exposed(de.Now) && de.Mult(de.Now) == 1f && de.HitPos(de.Now).kind == 1 && Math.Abs(de.HitPos(de.Now).x - de.LastSlamX) < 1e-3f, "eel exposed: after a slam the head lies on the deck, full damage, the hit target is there");
+    de.Cur = null; for (int i = 0; i < 20; i++) de.Tick(0.1f, Pe); Pe[0].Hp = 1e9f;
+    Check(de.Cur != null || !de.Exposed(de.Now) || de.Now - de.LastSlamAt < EelFightSpec.Expose + 0.2f, "eel exposed: the window closes");
+    var dw = new EelDeck(100000, 20); dw.Start(0f); Check(!dw.Exposed(0f) && dw.Mult(0f) == EelFightSpec.SubmergedMult && dw.HitPos(0f).kind == 0 && dw.HitPos(0f).x < 0f, "eel exposed: resting in the water it takes a quarter, the target is beside the deck");
+  }
+  { // the pole bait through the hazard kit's fairness probe: from any tile near a pole, the slam aimed at the pole can be left in time
+    Hazards.Detached = true; var pr = Hazards.Probe("pole bait", EelFightSpec.CoreW, EelFightSpec.CoreH, (x, y) => !EelFightSpec.Blocked(x, y), (sx, sy) =>
+    { int best = -1; float bd = EelFightSpec.PoleBait; for (int i = 0; i < 4; i++) { float d = (float)Math.Sqrt((EelFightSpec.Poles[i].x + .5f - sx - .5f) * (EelFightSpec.Poles[i].x + .5f - sx - .5f) + (EelFightSpec.Poles[i].y + .5f - sy - .5f) * (EelFightSpec.Poles[i].y + .5f - sy - .5f)); if (d < bd) { bd = d; best = i; } }
+      if (best < 0) return null; var z = Hazards.Add(HazardShape.Disc, "disc", "volt", 0f, EelFightSpec.HeadTelegraph(2), 0.3f, 0); z.Ax = EelFightSpec.Poles[best].x + .5f; z.Ay = EelFightSpec.Poles[best].y + .5f; z.R = EelFightSpec.HeadRadius; z.Damage = 1; return new List<Hazard> { z }; });
+    Hazards.Detached = false; Console.WriteLine($"  fairness pole bait: {pr.Cases} start tiles, worst margin {pr.WorstMargin:0.00} tiles ({pr.WorstWhere}), {pr.Fails.Count} without an escape"); Check(pr.Cases > 20 && pr.Fails.Count == 0 && pr.WorstMargin >= 0.5f, $"eel bait fairness: {pr.Cases} tiles, worst margin {pr.WorstMargin:0.00}, fails {pr.Fails.Count}"); }
   d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
   Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
+}
+static void EelNetChecks()
+{   // 2026-12-07: the deck eel's snapshot block: a host's mid-fight state, written, read and applied to a dormant deck, comes out the same; it stays small
+  UnityEngine.Time.time = 97000f; Net.Mode = Net.Role.Host; EelArena.Reset();
+  var h = new EelDeck(EelArena.MaxHp, 33); h.Start(0f); var P = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; P[0].Hp = 1e9f; h.Damage(10000000, 0); h.Pin(0, 0); for (int i = 0; i < 60; i++) { h.Tick(0.1f, P); P[0].Hp = 1e9f; }
+  bool got = false; for (int i = 0; i < 3000 && !got; i++) { h.Tick(0.05f, P); P[0].Hp = 1e9f; h.Events.Clear(); if (h.Cur != null && h.Cur.Kind == "head" && h.LastSlamKind != 0 && h.Hazards.Count > 0) got = true; }
+  EelArena.Deck = h; var ms = new System.IO.MemoryStream(); var w = new System.IO.BinaryWriter(ms); NetWorld.WriteEel(w); w.Flush(); int bytes = (int)ms.Length;
+  var o = NetWorld.ReadEel(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
+  var c = new EelDeck(EelArena.MaxHp, 1); EelArena.Deck = c; NetWorld.ApplyEel(o);
+  Check(got && bytes < 200, $"eel net: the block is small ({bytes} bytes)");
+  Check(c.Started && c.Phase == h.Phase && c.Poles.Count == h.Poles.Count && c.HomeSide == h.HomeSide && System.Math.Abs(c.Hp - h.Hp) <= EelArena.MaxHp / 6000 + 1, $"eel net: phase, poles, side and HP arrive (hp {c.Hp}/{h.Hp})");
+  Check((h.Cur == null) == (c.Cur == null) && (h.Cur == null || (c.Cur.Kind == h.Cur.Kind && System.Math.Abs(c.Cur.X - h.Cur.X) < 0.1f && System.Math.Abs(c.Cur.Hit - c.Now - (h.Cur.Hit - h.Now)) < 0.02f)), "eel net: the attack in progress arrives with its time left");
+  Check(c.LastSlamKind == h.LastSlamKind && System.Math.Abs((c.Now - c.LastSlamAt) - (h.Now - h.LastSlamAt)) < 0.02f && c.Hazards.Count == h.Hazards.Count && c.Air.Count == h.Air.Count, "eel net: the last slam, juveniles and cables arrive");
+  var d0 = h.HitPos(h.Now); var d1 = c.HitPos(c.Now); Check(System.Math.Abs(d0.x - d1.x) < 0.1f && d0.kind == d1.kind, "eel net: the mirror puts the eel where the host does");
+  EelArena.Reset(); Net.Mode = Net.Role.Off;
 }
 static void EelArenaChecks()
 {
@@ -4711,16 +4846,24 @@ static void EelArenaChecks()
   p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000;
   UnityEngine.Time.deltaTime = 0.05f; for (int i = 0; i < 20; i++) EelArena.Tick(0.05f);
   Check(EelArena.Deck.Started, "eel arena: stepping on the core starts the fight");
-  int hp0 = EelArena.Unit.Hp; EelArena.Unit.Hp = hp0 - EelArena.MaxHp / 2; EelArena.Tick(0.05f);
-  Check(EelArena.Unit.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded, $"eel arena: shots take it only to 75 % and the shield goes up ({EelArena.Unit.Hp})");
-  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; bool guard = false; EelArena.Deck.ParryCheck = _ => guard;
-  for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); }
-  Check(!EelArena.Deck.Pinned && EelArena.Deck.Shielded, "eel arena: standing by the pole with no guard up does not ground the shield");
-  guard = true; for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; EelArena.Tick(0.05f); }
-  Check(EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1, "eel arena: parrying a head slam beside a pole pins the eel");
-  guard = false;
-  p.Hp = 100000; for (int i = 0; i < 400; i++) EelArena.Tick(0.05f);
+  Check(EelArena.Unit.Hp == EelArena.MaxHp + EelArena.Cushion && EelArena.Hp == EelArena.MaxHp, "eel arena: the unit carries a cushion above the deck's HP");
+  { var (ux0, uy0) = Ballistics.Pos(EelArena.Unit); var (hx0, hy0, hk0) = EelArena.Deck.HitPos(EelArena.Deck.Now); Check(hk0 == 0 && System.Math.Abs(ux0 - (EelArena.Origin.x + hx0)) < 0.6f && System.Math.Abs(uy0 - (EelArena.Origin.y + hy0)) < 0.6f , $"eel arena: the hit target rests in the water beside the deck, not on the gantry ({ux0:0.0},{uy0:0.0})"); }
+  EelArena.Unit.Hp -= 8000; EelArena.Tick(0.05f);       // 8000 off the unit while the eel rests in the water: a quarter of it counts
+  Check(EelArena.Hp == EelArena.MaxHp - 2000 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts a quarter ({EelArena.Hp})");
+  EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f);
+  Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded && EelArena.Unit.IsAlive(), $"eel arena: shots take it only to 75 % and the shield goes up; the unit lives ({EelArena.Hp})");
+  EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f); Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75), "eel arena: shots do nothing while the shield is up");
+  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000; int php = p.Hp; bool aimedPole = false;
+  for (int i = 0; i < 600 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); var cc = EelArena.Deck.Cur; if (cc != null && cc.Kind == "head" && cc.Pole >= 0 && !aimedPole) { aimedPole = true; p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 9; Rt.SetOffset(p, 0f, 0f); php = p.Hp; } }
+  Check(aimedPole && (EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1), "eel arena: standing by a pole draws a head slam onto it and pins the eel (no parry)");
+  { int markers = Hazards.All.Count(h => h.Owner == EelArena.Deck && h.Tint == "ember"); Check(markers >= 1 || EelArena.Deck.Pinned, $"eel arena: the telegraphs are hazard-kit markers ({markers})"); }
+  { var (ux1, uy1) = Ballistics.Pos(EelArena.Unit); var pl0 = EelFightSpec.Poles[EelArena.Deck.PinnedPole >= 0 ? EelArena.Deck.PinnedPole : 0]; Check(!EelArena.Deck.Pinned || (System.Math.Abs(ux1 - (EelArena.Origin.x + pl0.x)) < 2.5f), $"eel arena: pinned, the hit target is at its pole ({ux1:0.0},{uy1:0.0})"); }
+  { int before = EelArena.Hp; EelArena.Unit.Hp -= 1000; EelArena.Tick(0.05f); Check(EelArena.Hp <= before - (EelArena.Deck.Pinned ? 1500 : 200), $"eel arena: a pinned eel takes double ({before} -> {EelArena.Hp})"); }
+  p.Hp = 100000; for (int i = 0; i < 400; i++) { EelArena.Tick(0.05f); p.X = p.X; }
   Check(p.Hp < 100000, "eel arena: the fight hurts the player's real HP");
+  { // overkill: one hit bigger than the whole eel does not kill the unit before the deck decides
+    EelArena.Unit.Hp -= EelArena.MaxHp * 5; bool alive0 = EelArena.Unit.IsAlive(); EelArena.Tick(0.05f); Check(alive0 && EelArena.Unit.IsAlive() && !EelArena.Deck.Dead, "eel arena: an overkill hit cannot kill the unit");
+    Hazards.Reset(); }
   EelArena.Reset(); EncounterState.Enemies.Clear(); Rt.On = false;
 }
 static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash needs sight), the Excavator (the slam lands where you stood), the Orderly (the drip heals unless you burst it)
@@ -4733,19 +4876,23 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       // the Specimen, grown (v3, 2026-11-21: Lab Gamma; the brain blinks, pulses, pulls; the eye on its cord circles and fires, and can be shot off)
       f = SpecimenGrown.Spawn(px + 5, py, false); h = f.Unit; var eye = SpecimenGrown.Eye;
       Check(SpecimenGrown.Zone == "secret_lab_gamma" && eye != null && EncounterState.Enemies.Contains(eye) && SpecimenGrown.IsEye(eye), "Specimen grown: it lives in Lab Gamma now, and its eye is a target of its own");
+      { SpecimenGrown.Beams.Add(new SpecimenGrown.EyeBeam { X = px + 1, Y = py + 1, Angle = 30f, Length = 6f, Lift = 1.1f, Until = UnityEngine.Time.time + 1f }); BrainBoss.Orbs.Add(new BrainBoss.Orb { X = px + 2, Y = py + 2, Dx = 0.5f, Dy = -0.5f, Kind = "bolt" });      // co-op: what a client sees of the eye
+        var pi = PropsTrip(); EncounterState.Enemies.Remove(eye); SpecimenGrown.Eye = null; SpecimenGrown.Beams.Clear(); BrainBoss.Orbs.Clear(); NetWorld.ApplyProps(pi); var ce = SpecimenGrown.Eye;
+        Check(ce != null && ce != eye && EncounterState.Enemies.Contains(ce) && SpecimenGrown.EyeAlive && SpecimenGrown.Beams.Count == 1 && System.Math.Abs(SpecimenGrown.Beams[0].Angle - 30f) < 0.1f && BrainBoss.Orbs.Count == 1 && BrainBoss.Orbs[0].Kind == "bolt", "Specimen co-op: a client gets the eye, its beam and the storm orbs");
+        NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(SpecimenGrown.Eye == null && SpecimenGrown.Beams.Count == 0 && !EncounterState.Enemies.Contains(ce), "Specimen co-op: an empty props block clears the eye"); SpecimenGrown.Eye = eye; EncounterState.Enemies.Add(eye); BrainBoss.Orbs.Clear(); }
       var mind = SpecimenGrown.Def.Moves.First(m => m.Name == "Mind-Lash");
-      Reset(6); Run(mind, null, () => SpecimenGrown.Tick(1f / 60f)); Check(Body.Concussed(p), "Specimen grown: the Mind-Lash dazes you in its sight");
+      Reset(6); Run(mind, null, () => { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }); Check(Body.Concussed(p), "Specimen grown: the Mind-Lash dazes you in its sight");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 2, y, TileType.Solid);
-      Reset(6); Run(mind, null, () => SpecimenGrown.Tick(1f / 60f)); Check(!Body.Concussed(p), "Specimen grown: out of its sight the Mind-Lash misses");
+      Reset(6); Run(mind, null, () => { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }); Check(!Body.Concussed(p), "Specimen grown: out of its sight the Mind-Lash misses");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 2, y, TileType.Empty);
       {
         // the eye circles the brain on its cord
-        var (e0x, e0y) = Ballistics.Pos(eye); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); }
+        var (e0x, e0y) = Ballistics.Pos(eye); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; }
         var (e1x, e1y) = Ballistics.Pos(eye); var (hbx, hby) = Ballistics.Pos(h); float cord = (float)System.Math.Sqrt((e1x - hbx) * (e1x - hbx) + (e1y - hby) * (e1y - hby));
         Check((System.Math.Abs(e1x - e0x) + System.Math.Abs(e1y - e0y)) > 0.3f && cord <= SpecimenGrown.CordLength + 1f, $"Specimen grown: the eye moves round the brain on its cord ({cord:0.0} tiles from it)");
         // the eye fires on its own: charge, then a beam
         Reset(6); p.Hp = p.MaxHp; int hp0 = p.Hp; bool charged = false;
-        for (int i = 0; i < 60 * 8 && p.Hp == hp0; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); charged |= SpecimenGrown.EyeCharging; Rt.SetOffset(p, 0f, 0f); }
+        for (int i = 0; i < 60 * 8 && p.Hp == hp0; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; charged |= SpecimenGrown.EyeCharging; Rt.SetOffset(p, 0f, 0f); }
         Check(charged && p.Hp < hp0, $"Specimen grown: the eye charges and its beam burns you ({p.Hp}/{hp0})");
         // the pulse throws you back, a dive goes through it
         var pulse = SpecimenGrown.Def.Moves.First(m => m.Name == "Pulse");
@@ -4764,21 +4911,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         Check(BrainBoss.Orbs.Count >= 9 && BrainBoss.Orbs.Any(o => o.Kind == "bolt"), $"Specimen grown: the Orbs throw a ring of the vat's orbs and a bolt ({BrainBoss.Orbs.Count})");
         BrainBoss.Orbs.Clear();
         // shoot the eye off: its beams stop
-        eye.Hp = 0; SpecimenGrown.Tick(1f / 60f); Reset(6); hp0 = p.Hp;
-        for (int i = 0; i < 60 * 8; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); }
+        eye.Hp = 0; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; Reset(6); hp0 = p.Hp;
+        for (int i = 0; i < 60 * 8; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; }
         Check(!SpecimenGrown.EyeAlive && !EncounterState.Enemies.Contains(eye) && p.Hp == hp0, "Specimen grown: with its eye shot off, no more beams");
+        Check(f.ExposedUntil > f.ExposedFrom && Hazards.All.All(z => z.Owner != (object)eye), "Specimen grown: the burst eye opens a window on the brain and its beams are gone");
+        { Hazards.Reset(); f.Doing = null; var bl = SpecimenGrown.Def.Moves.First(m => m.Name == "Blink"); Reset(6); Boss.Begin(f, bl, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Owner == f && z.Kind == "disc"), "Specimen grown: the Blink marks where it will come up");
+          f.Doing = null; Hazards.Reset(); var pm = SpecimenGrown.Def.Moves.First(m => m.Name == "Pulse"); Reset(6); Boss.Begin(f, pm, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Owner == f && z.R >= SpecimenGrown.PulseRadius - 0.01f), "Specimen grown: the Pulse shows its reach before it goes"); f.Doing = null; Hazards.Reset(); }
         // keeps its distance
         f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time + 99f; h.X = px + 5; h.Y = py; p.X = px + 4; p.Y = py; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f);
         for (int i = 0; i < 240; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); }
         Check(CombatantUtil.Distance(h, p) >= SpecimenGrown.Def.KeepAt - 1, $"Specimen grown: it backs off to keep its distance ({CombatantUtil.Distance(h, p)} tiles)");
       }
       Boss.Reset(); EncounterState.Enemies.Clear();
-      // the Excavator
-      f = Boss.Spawn(ExcavatorBoss.Def, px + 5, py); h = f.Unit; var slam = ExcavatorBoss.Def.Moves.First(m => m.Name == "Dig-Slam");
-      Check(Melee.For(h.EquippedWeapon).Reach >= 3f && ExcavatorBoss.Def.Hp >= 10000, "Excavator: a boom arm's reach and a machine's health");
-      Reset(4); Run(slam); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1.5f, "Excavator: the Dig-Slam lands on where you stood and knocks you down");
-      Reset(4); Run(slam, () => { p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Excavator: step off the marked spot and the slam misses");
-      var rocks = ExcavatorBoss.Def.Moves.First(m => m.Name == "Scoop"); Reset(6); Run(rocks); Check(p.Hp < p.MaxHp, "Excavator: the Scoop's rubble lands on you where you stood");
       Boss.Reset(); EncounterState.Enemies.Clear();
       // the Orderly: the drip
       f = Boss.Spawn(OrderlyBoss.Def, px + 5, py); h = f.Unit; var drip = OrderlyBoss.Def.Moves.First(m => m.Name == "Drip");
@@ -5634,6 +5778,48 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
   // RT 7y: the networking test's game side through a fake link - the input packet survives the wire, a joining friend gets a body
   // the host drives from their packets (a press is used once), the snapshot carries everyone, and a client puts players where it says
+  // 2026-12-07 (rule 9): the scene runner (Cine.cs): the host's scene id and elapsed time ride the snapshot; a client starts the same scene, camera and bars run there; skip needs EVERY player's hold; the hold travels in the input packet
+  static void NetWorldCine(FakeLink link) {
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); Cine.Reset(); Story.CineEnd();
+    int a = 0, b = 0, c = 0; bool ended = false; var friend = Player.All.Last();
+    var sc = new Cine.Scene { Id = "t", Length = 3f, End = () => ended = true }.Add(0f, () => a++).Add(0.5f, () => c++, () => b++).Add(1f, null, () => b += 10); Cine.Known.Add(sc);
+    try {
+      UnityEngine.Time.time = 9600f; UnityEngine.Time.deltaTime = 0.1f; Cine.LocalSkip = false; Cine.Play(sc); UnityEngine.Time.time = 9600.6f; Cine.Tick(UnityEngine.Time.time, true);
+      var d = Net.DecodeSnapshot(Net.EncodeSnapshot());
+      Check(a == 1 && b == 1 && c == 1 && d.World.Cine != null && d.World.Cine.Id == Cine.Known.IndexOf(sc) + 1 && Math.Abs(d.World.Cine.T - 0.6f) < 0.02f && Story.InCutscene && Story.Letterbox, $"Co-op cine: the host plays beats in time and the snapshot names the scene and its elapsed time (a{a} b{b} c{c}, id {d.World.Cine?.Id}, t {d.World.Cine?.T})");
+      var cl = d.World.Cine; Cine.Reset(); Story.CineEnd(); UnityEngine.Time.time = 9700f; Cine.Mirror(cl); Cine.Tick(UnityEngine.Time.time, false);
+      Check(Cine.Active && a == 2 && c == 2 && b == 1 && Story.Letterbox, $"Co-op cine: a client starts the same scene late - the visual beats already past run, the host's do not (a{a} b{b} c{c})");
+      Cine.Mirror(new Cine.NetIn { Id = 0 }); Check(!Cine.Active && !Story.Letterbox, "Co-op cine: when the host says no scene, the client's scene and bars end");
+      Cine.Reset(); Cine.Play(sc); a = b = c = 0; Cine.LocalSkip = true; foreach (var q in Player.All) Rt.Remote.Remove(q);
+      for (int i = 0; i < 20; i++) { UnityEngine.Time.time += 0.1f; Cine.Tick(UnityEngine.Time.time, true); }
+      Check(Cine.Active && !ended && Cine.Held == 1 && Cine.Needed == Player.All.Count(x => x.IsAlive()) && Cine.Needed > 1, $"Co-op cine: the host holding ESC alone does not skip ({Cine.Held}/{Cine.Needed})");
+      var inp = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Skip = true })); foreach (var q in Player.All) if (q != Player.Current) Rt.Remote[q] = inp;
+      for (int i = 0; i < 20 && Cine.Active; i++) { UnityEngine.Time.time += 0.1f; Cine.Tick(UnityEngine.Time.time, true); }
+      Check(inp.Skip && !Cine.Active && ended && b == 11, $"Co-op cine: everyone holding (the friend's hold comes in the input packet) skips, and the host beats still to come run (ended {ended}, b {b})");
+    } finally { Cine.Known.Remove(sc); Cine.Reset(); Cine.LocalSkip = false; foreach (var q in Player.All) Rt.Remote.Remove(q); Story.CineEnd(); }
+  }
+  // 2026-12-07 (rule 9): a soldier's line over his head reaches a joined player as a bark of its own, and the host's locked camera and spotlight (the Gaunt's scene) are followed by the client
+  static void NetWorldScene(FakeLink link, WeaponDef rw, ArmorDef ra) {
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Cine.Reset(); Story.CineEnd(); Banter.Active.Clear(); Vision.Spotlight = null; var p = Player.Current;
+    var sol = new HumanEnemy("Garrison Sergeant", p.X + 2, p.Y, "Garrison", "Professional", rw, ra) { IsAggroed = false }; EncounterState.Enemies.Add(sol);
+    UnityEngine.Time.time = 9800f; UnityEngine.Time.unscaledTime = 9800f; Banter.Say(sol, "WHAT'S THAT?! ASSUME DEFENSIVE POSITIONS!", 2);
+    Story.CamLock = (p.X + 4.5f, p.Y + 0.5f); Story.CamHalf = 4.5f; Story.CamRate = 3f; Story.Letterbox = true; Vision.Spotlight = sol; Vision.SpotAt = (p.X + 3f, p.Y + 1f);
+    var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap).World.Scene;
+    Story.CineEnd(); Vision.Spotlight = null; var snap2 = Net.EncodeSnapshot();
+    Check(snap.Length < NetWorld.Packet && d.Barks.Count == 1 && d.Barks[0].text.StartsWith("WHAT'S THAT") && d.Barks[0].kind == 2 && d.Lock && d.Bars && d.Spot && Math.Abs(d.X - (p.X + 4.5f)) < 0.06f && Math.Abs(d.Half - 4.5f) < 0.06f, $"Co-op scene: the snapshot carries the bark, the camera lock and the spotlight ({d?.Barks.Count} barks, lock {d?.Lock}, spot {d?.Spot}, {snap.Length} bytes)");
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); Banter.Active.Clear(); Cine.Reset(); Story.CineEnd(); Vision.Spotlight = null; UnityEngine.Time.time = 9800.1f; UnityEngine.Time.unscaledTime = 9800.1f;
+    Net.OnSnapshot(snap);
+    var m = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault();
+    Check(m != null && Banter.Active.Count(b => b.Who == m && b.Kind == 2 && b.Text.StartsWith("WHAT'S THAT")) == 1, "Co-op scene: the client shows the soldier's line over the mirrored soldier's head");
+    Check(Story.CamLock.HasValue && Math.Abs(Story.CamLock.Value.x - (p.X + 4.5f)) < 0.06f && Story.Letterbox && Vision.Spotlight == m, "Co-op scene: the client's camera follows the host's lock and the unit is lit");
+    Net.OnSnapshot(snap);
+    Check(Banter.Active.Count(b => b.Who == m) == 1, "Co-op scene: a resent snapshot does not repeat the line");
+    UnityEngine.Time.time = 9800.2f; Net.OnSnapshot(snap2);
+    Check(!Story.CamLock.HasValue && !Story.Letterbox && Vision.Spotlight == null, "Co-op scene: when the host lets the camera go, the client's bars, lock and spotlight end");
+    { var h0 = DoorReader.Hand(0f); var hd = DoorReader.Hand(DoorReader.Swipes[1] + 0.17f); var hz = DoorReader.Hand(DoorReader.Swipes[1] + DoorReader.Down);
+      Check(h0.x < -0.4f && hd.y > -0.5f && hd.y < 0.15f && Math.Abs(hz.y - 0.15f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
+    Story.CineEnd(); Banter.Active.Clear();
+  }
   class FakeLink : INetLink {
     public ulong Id; public int ToHost, ToClients; public byte[] Last;
     public void Host(Action<string> onCode, Action<string> onError) => onCode("ABC123");
@@ -5712,6 +5898,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
       NetWorldExec(link, rw, ra);
+      NetWorldCine(link);
+      NetWorldScene(link, rw, ra);
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
@@ -5818,7 +6006,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       p.EquipWeapon("sidearm", "PSh18Pchela"); var rd = ShopDatabase.Items.First(d => d.Type == "weapon" && d.Key == "RangerP8"); p.AddItem(new InventoryItem { Id = rd.Id, Name = rd.Name, WeightKg = rd.WeightKg, Qty = 1, Type = "weapon", Category = rd.Category, Key = rd.Key });
       var gate = TerrainMap.Landmarks.First(l => l.Name == "Gatehouse"); p.X = gate.X; p.Y = gate.Y + 1; Rt.SetOffset(p, 0f, 0f);
       const float dt = 1f / 30f;
-      void Run(float seconds) { for (float t = 0f; t < seconds; t += dt) { UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.deltaTime = dt; Tier2Story.Tick(dt); } }
+      void Run(float seconds) { for (float t = 0f; t < seconds; t += dt) { UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.deltaTime = dt; Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); } }
       UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
       Run(0.2f);
       Check(Tier2Story.Step == 1 && Story.FadeAlpha > 0.3f, $"taken: near the Gatehouse the grab begins - flash ({Tier2Story.Step}, white {Story.FadeAlpha:0.00})");

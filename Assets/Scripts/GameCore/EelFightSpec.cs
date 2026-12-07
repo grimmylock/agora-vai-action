@@ -36,6 +36,11 @@ namespace GameCore
         public const float SerpTelegraph2 = 1.4f;
         // thrown juveniles: small electric hazards (one tile, shock damage per second), at most MaxHazards at once, apart from each other, the poles and the middle
         public const int MaxHazards = 6; public const float HazardApart = 3f, HazardLife = 9f, ThrowLandSafe = 1.0f;
+        // 2026-12-07 (hazard rework): the POLE BAIT (no parry any more): while the shield is up and a player stands within PoleBait tiles of a standing pole, the next head slam is aimed AT that pole; whoever steps out of the circle in time
+        // is untouched and the head crashes into the pole: the eel is pinned. EXPOSED WINDOWS: after a head or tail slam the head / tail lies on the deck for Expose seconds (guns AND blades reach it: it is on the cement); a shot at the eel
+        // while it is in the water does SubmergedMult of its damage; pinned = x2, shielded = nothing. A torn pole's cable sparks CableLife seconds and goes out by itself. The eel rests HomeOut tiles beside the deck at HomeY.
+        public const float PoleBait = 3.2f, Expose = 2.0f, SubmergedMult = 0.25f, CableLife = 12f, HomeOut = 6.5f, HomeY = 6.5f;
+        public static readonly float[] Floors = { 0.75f, 0.50f, 0.25f, 0f };       // the HP fraction the eel is held at before pole 0, 1, 2, 3
 
         // ---- the FIXED attack positions (Yan, 2026-12-01, option 2: so each can be checked frame by frame in the real arena and authored one by one): a head slam lands on the SLAM SPOT nearest the player
         // (never nearer than the pole or the middle), a tail strip runs along the nearest of three ROWS (from the east/west) or COLUMNS (from the north/south). The "no unavoidable attack" test still

@@ -628,7 +628,7 @@ namespace GameCore
         /// brain to the eye (a sagging chain of flesh-coloured bits, slack once the eye is dead); returns how many beam sprites it used.</summary>
         int SpecimenBeams(string pn)
         {
-            var sf = SpecimenGrown.Current; if (sf == null) { HideFrom(_cord, 0); return 0; }
+            var sf = SpecimenGrown.Shown; if (sf == null) { HideFrom(_cord, 0); return 0; }
             int nb = 0; var beamF = Strip("Sprites/Fx/boss_brain_beam" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); var capF = Strip("Sprites/Fx/boss_brain_beamcap" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
             foreach (var b in SpecimenGrown.Beams)
             {
