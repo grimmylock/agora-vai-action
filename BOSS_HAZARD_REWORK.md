@@ -12,7 +12,7 @@ Conditions that keep it from going wrong:
 
 1. **Do not build six more before the Weaver has been played.** Nothing of the Weaver has run in Unity (`ArtSource/TO_TEST.md`); the Brain ran once. If the telegraph / taut / slack language does not read on screen, we find out on one boss, not seven. Meanwhile we can build the shared kit and one cheap pilot (section 3, 7).
 2. **Every hazard boss needs two ways to hurt it and room for both builds** (section 4). The Weaver's "cut with melee only" is the one place where a gun build is locked out of a mechanic; that is Yan's own call ("for now"), so it is a question (section 9), not something I changed.
-3. **Keep one "contact" beat per fight.** The eel felt real because you touched it. A hazard boss loses that unless the world supplies contact: a cord you cut, a lamp you shatter, a crystal you turn, a rock you duck behind. Each boss below has one on purpose.
+3. **Keep one "contact" beat per fight.** The eel felt real because you touched it. A hazard boss loses that unless the world supplies contact: a cord you cut, a lamp you shatter, a reflector you turn, a rock you duck behind. Each boss below has one on purpose.
 4. **Each boss gets its own verb**, otherwise they all become "dodge the lines" (sameness risks in section 8).
 
 ## 2. The shared kit (what we reuse, what we add)
@@ -28,7 +28,7 @@ What exists and is reusable as-is (cite: `BrainBoss.cs`, `WeaverBoss.cs`):
 | Beam sweep, cone scan, ring pulse, thrown objects, orbs | `BrainBoss` (Beams, Cones, Pulse, Throws, Orbs) | discs, rings, cones |
 | Cuttable groups (Hp, melee arc test) | `WeaverBoss.Group`, `CutByMelee` | cords, hoses, knots |
 | Hook / drag / mash | `WeaverBoss.Hook`, `VergerHook.cs`, Choir Grasp, Ferryman Hook | one drag mechanic instead of four |
-| Weak point as its own unit | `SpecimenGrown.EyeDef` (a separate `Mutant`) | lamps, hoses, crystals, sacs: targets placed by code, not read off the sprite |
+| Weak point as its own unit | `SpecimenGrown.EyeDef` (a separate `Mutant`) | lamps, reflectors, the Grinder's crew, the IV bag: targets placed by code, not read off the sprite |
 | Damage window x2 | `WeaverBoss.DamageMult`, heart strands | "exposed" state, a bonus window instead of a nerf |
 | Phase cracks, hit-stop, splash card, boss bar | `Boss.HitStop`, `Boss.Splash`, `HudView.Boss.cs` | plumbing |
 | Co-op snapshot block | `NetWorld.WriteWeaver/WriteBrain` | mirror pattern (clients never tick) |
@@ -60,58 +60,56 @@ Common to all (not repeated): one HP pool (existing `tierttk` HP targets stay as
 - **Co-op:** per-player aim for beam and mortar; lanes shared; Prowler count capped at 4 (existing cap).
 - **Leftovers:** keep the clips, `px_elder_*` effects, the death clip. Drop his duel `Boss.Def` moves once the new loop runs.
 
-### 3.2 The Gallery Choir / the Singer (T2, Valley Mine, Miners' Rest) - the rhythm fight. Cost **M**
-*Today:* `SingerBoss.cs`, rooted wall; Note (knockdown + deafen), Grasp (drag 4 tiles), Crush (parry), phase 2 Scream and Chorus. Lamps as weak points and the face tearing open were never built. Static art = the least sprite risk of all.
-- **Verb: the 11 s beat** (the game's pulse). A metronome pip on the boss bar; every attack lands on a beat, so the fight is a rhythm you read. Nothing else in the game has this.
-- **Arena fit:** the Main Gallery is a long corridor: rolling wave bands travel down it, timber alcoves (existing cover) are the safe pockets. Needs a rock-frame mask so the painted rectangle's edges stop showing (known issue in `BOSS_CONCEPTS_V3.md`).
-- **Attacks:** *Note* -> a ring pulse with 2-3 rotating gaps (the Preacher's pulse ring idea, gaps added), 1.2 s tell on the beat, 120. *Reaching hands* -> at 4-6 cracked spots hands push out of the wall (disc telegraph 0.9 s); a caught player is dragged toward the mouth (one shared drag) until the hand is shot or cut (hand = a small target with HP, melee or gun). *Scream* (P2) -> a lane/cone straight down the gallery, hide in an alcove. *Chorus* -> two rings offset by half a beat.
-- **Phases:** 70 / 40 %. P2 lamps: the two amber lamps are targets; killing one blinds that side's hands for 10 s; both = the face tears open and the chest is the exposed target (x2, 6 s).
-- **Damage:** body in the open face; lamps, hands are shootable *and* meleeable; the alcoves are close-range pockets (melee can stand next to the wall).
-- **Co-op:** ring and lanes are global; hands one per player; metronome is host time.
-- **Leftovers:** keep Singer clips; the Crush parry goes away; Rooted already exists.
+### 3.2 The Gallery Choir (T2, Valley Mine, Miners' Rest) - the rhythm fight. Cost **M**
+*Today:* `SingerBoss.cs` (class and flag keep the old Singer name). Since 2026-11-21 it is Yan's ChatGPT drawing: a dozen dead miners fused into one crawling mass, singing mouths along its back, three screaming faces with burning helmet lamps at the front, timber and a cart wheel grown through it. It crawls (not rooted). Moves today: Note, Grasp, Crush (parry), Scream, Chorus.
+- **Verb: the 11 s beat** (the game's pulse). The mouths sing in time; a metronome pip on the boss bar; every attack lands on a beat, so the fight is a rhythm you read.
+- **Arena fit:** the gallery corridor. It crawls toward you slowly, so the corridor is the lane and the timber props and carts are the safe pockets.
+- **Attacks:** *Note* -> ring pulses from several mouths along its back (each mouth a source), with gaps; 1.2 s tell on the beat, 120; the Chorus is two rings offset by half a beat. *Grasp* -> the long arm as a lane/line, 1.0 s tell; a caught player is dragged (shared drag + mash) and the arm retracts on its own. *Scream* (P2) -> a cone/lane down the gallery, hide behind timber. *Crush* (parry) is replaced by a close slam disc.
+- **Phases:** 70 / 40 %. The three faces carry the three lamps: each lamp is a small target (gun or melee); breaking one silences its mouth group (fewer ring sources) for 10 s and opens a window. All three out = the exposed phase.
+- **Damage:** body, lamps; the timber pockets let melee stand next to it between pulses.
+- **Co-op:** rings global, arm per player, metronome is host time.
+- **Leftovers:** keep the clips; the parry Crush goes away.
 
-### 3.3 The Ferryman (T3, Stranded Ferry, Car Deck) - gaze and tide. Cost **M-L**
-*Today:* `FerrymanBoss.cs` duel frame: Thrust (parry), Hook (drag), Flare (don't look), Hands; P2 Row. Yan's playtest asked for "clearly mutant, not human-shaped" (task #17); the cone/gaze idea is already unique.
-- **Verb: the lighthouse.** The lantern is a rotating beam (a cone sweep, Brain scan style); you hide in the shadow of the cars (cover) or turn away (aim off). Plus the **phantom lake**: the deck floods in bands (tide lines wash across, slowing, bright foam leading edge), cars and raised bumpers are dry islands.
-- **Arena fit:** the car deck (rows of cars are the cover and the islands). No arena tilt (too costly and it moves everything): the tide band carries the "deck rows" idea instead.
-- **Attacks:** *Lantern sweep* -> 100 degree cone, 1.0 s telegraph (the lamp glows), sweeps 60 degrees/s, dazzle 2 s + 90 damage (dive no help against the gaze, as now; cover does). *Boat-hook cast* -> a rope line thrown at you (thread rules), catches = drag to the rail; cut the rope (melee, 3 hits) or shoot the hook (gun, hook is a small target). *Tide* -> a band 3 tiles wide, 1.5 s tell as a dashed row, then water sweeps over the deck: slow 0.55 for 3 s and drowned hands (small disc hazards) grab; stand on cars/dry. *Row* (P2) -> a full-width sweep with one gap.
-- **Phases:** 70 / 40 %. P2: two bands at once, lantern sweeps both ways. P3: the glass cracks, the lantern is the exposed target (x2) for 4 s after each sweep; the face-in-glass beat (concept) is part of the death scene.
-- **Damage:** body; the lantern glass (shootable) and the rope (meleeable) are the two routes. The dry cars are melee pockets near him.
-- **Co-op:** per-player hook; one lantern; tide global.
-- **Leftovers:** Thrust/parry and `Flare` duel logic go; clips stay. Needs a water look for the tide (code, no paid art).
+### 3.3 The Ferryman (T3, Stranded Ferry, Car Deck) - lure and tide. Cost **M-L**
+*Today:* `FerrymanBoss.cs`. Since 2026-11-21 it is Yan's anglerfish drawing: a drowned corpse with a split-torso mouth, rib teeth, four backward-bent limbs, a spine with a ship's lantern and a drowned face in the glass. Crawls, side on. Moves today: Bite (parry), Claw, Lure (the lantern dazzle: aim on the light = dazed), Hands; P2 Reel (drag), Double Claw. Not built: the dive and ambush from the water.
+- **Verb: the lure.** The lantern on its spine is a lighthouse: a rotating cone (Brain scan style); you hide in the shadow of the cars or look away (aim off the light). Plus the **phantom lake**: the deck floods in bands that wash across (slow + drowned hands), cars and bumpers are dry islands.
+- **Arena fit:** the car deck. No arena tilt (too costly).
+- **Attacks:** *Lantern sweep* -> 100 degree cone, 1.0 s telegraph (the lamp glows), 60 degrees/s, dazzle 2 s + 90 damage. *Bite* -> a lunge lane across the deck (dive under; parry dropped). *Claw* -> a long-arm line. *Tide* -> a 3-tile band, 1.5 s dashed tell, then slow 0.55 for 3 s and hand discs. *Reel* (P2) -> the drag, mash to break.
+- **Phases:** 70 / 40 %. P2 two bands and a two-way sweep; P3 the glass cracks: the lantern is a window target after each sweep. The face in the glass is part of its death scene.
+- **Damage:** body; the lantern (a small target above the body, guns and melee) opens the window; dry cars are close-range pockets.
+- **Co-op:** one lantern, per-player bite/claw aim, tide global.
+- **Leftovers:** parry Bite goes; clips stay. Needs a water look for the tide (code, no paid art).
 
-### 3.4 The Specimen, grown (T4, Deep Caverns, Crystal Pool) - mirrors. Cost **M**
-*Today:* `SpecimenGrown.cs` on `BrainBoss` code with an eye target (`EyeHp 55100`), Lash, Skitter, Mind-Lash, Scream, Frenzy. Biggest sameness risk: it is "the Brain with legs".
-- **Verb: reflect.** Four crystal clusters round the pool; its eye beam (the Brain's laser) bounces off crystals. You rotate/shatter crystals by shooting or striking them (they turn 45 degrees per hit), so the beam is steered back at its own body for big damage, or at its pool. It also drinks from the pool to heal (the concept's idea); a shattered crystal denies a drink.
-- **Arena fit:** the island is round and open, perfect for bouncing lines. Water ring = the edge.
-- **Attacks:** *Eye beam* with 1-2 bounces (line, 1.0 s tell as a dashed polyline), *stalk lash* lanes from the island edge, *skitter* dash (lane, 0.8 s), *Mind-Lash* (aim drift, kept as a status), *scream* (cone, P2). Husk puppets are **dropped** here (they belong to the Weaver, sameness).
-- **Phases:** 70 / 40 %. P3: two eyes' worth of beams; crystals regrow every 25 s.
-- **Damage:** a reflected beam hits for a fixed percentage (x3 an ordinary window), body and eye also hittable normally; crystals are shot or struck (both builds). "It remembers" becomes a cheap opener: it picks its first move from your last fight's most used weapon type (gun / melee) if we want it.
-- **Co-op:** crystals are shared, the beam targets per player; mirrors are synced like hazards.
-- **Leftovers:** keep the Brain loop as the parent; skip `PulseDamage/LaserDamage` duplication by moving to the shared kit.
+### 3.4 The Specimen, grown (T4, Secret Lab Gamma, Signal Room) - the cord and the eye. Cost **S-M**
+*Today:* `SpecimenGrown.cs`, built on the Brain's moves (Orbs/Storm, Pulse, Pull, Pull-Pulse, Mind-Lash, Blink) plus **the eye as its own unit** on a cord that circles the brain and fires beams (sweeps in P2; shooting the eye off stops the beams). The brain keeps its distance and blinks. It is already mostly a hazard boss; the rework is smaller than the others, and the biggest risk is that it is "the Brain again".
+- **Verb: reflect.** The beam is the one hazard that can be turned back: reflectors in the Signal Room (monitor glass, dish panels; to be authored in the plan, the earlier crystal pool belonged to an old location) bounce the eye's beam; you rotate or break them so a bounce hits the brain for a big fixed-percentage window. The cord is also a line the eye drags across the room (a moving hazard, telegraphed).
+- **Arena fit:** the Signal Room, a lab room: open floor, consoles as cover.
+- **Attacks:** *Eye beam* with 1-2 bounces (dashed polyline 1.0 s), *Orbs/Storm* as patterned discs/rings (existing code), *Pulse* ring with a gap, *Pull*, *Blink* with a landing disc telegraph, *Mind-Lash* (aim drift, kept as a status).
+- **Phases:** 70 / 40 %. P3: two beams; reflectors reset every 25 s.
+- **Damage:** body, the eye (own unit, gun or melee), a reflected beam.
+- **Co-op:** the beam targets per player; reflectors synced as hazards.
+- **Leftovers:** the Brain loop stays the parent; no puppets (the Weaver has them).
 
 ### 3.5 The Mind Weaver (T5, Coil Hall) - the reference, mostly built
 Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, phase 1-2, web, heart strands, co-op snapshot. Open: her end/drop (Yan), HP placeholder, the web attacks not yet using the strands, Unity run. Nothing in this plan changes her; she is the control experiment.
 
-### 3.6 The Grinder / Excavator (T5, Quarry Basin, Pit Floor) - build the cover. Cost **M**
-*Today:* `ExcavatorBoss.cs` duel frame: Boom Sweep, Dig-Slam, Scoop, Track Charge. A machine has a solid, honest body, so it is the cheapest creature to keep real.
-- **Verb: rubble.** Every dig-slam leaves a rubble mound (cover that blocks lanes). The Track Charge ploughs through the mounds and stalls on the pit wall = the cab opens (exposed window), so you steer his charge into the walls by where you stand and where the rubble is. Your cover is built out of his attacks.
-- **Arena fit:** the pit floor is a large flat rectangle, ideal for lane charges; the crane rig and the overturned excavator are fixed cover.
-- **Attacks:** *Boom sweep* around the cab: a wrecking arc with a **dead zone** next to the cab (hugging him is safe = melee pocket), 1.0 s tell, 140. *Dig-slam* -> a disc where you stood (r 2), leaves a mound. *Scoop-and-throw* -> rubble lands on 3-5 marked spots. *Track charge* -> a 3-tile-wide lane, 1.1 s tell, 8 tiles.
-- **Phases:** 70 / 40 %. P2 the glass breaks and the husk driver is shootable; P3 the boom drags along the ground (a sweep that never lifts, you dive).
-- **Damage:** body is huge; **hoses** (3, small targets on the boom, shoot or cut, each slows the boom) and the **cab glass** are the exposed routes. A stalled charge = 4 s window, any weapon.
-- **Co-op:** charge targets the nearest player, the rest keep the sweep busy; mounds are shared state (small, sync as hazards).
-- **Leftovers:** the "board its arm" idea stays parked.
+### 3.6 The Grinder (T5, Quarry Basin, Pit Floor) - build the cover. Cost **M**
+*Today:* `ExcavatorBoss.cs` (class and flag keep the old Excavator name). The Excavator was scrapped (art style); since 2026-11-21 the boss is **the Grinder**, Yan's drawing of a huge blind toothed worm that ate a quarry crew and their digger (rusted spikes, boots and hands between its rings), side on, crawling. Moves today: Bite, Dig-Slam, Scoop (gravel), Burrow Rush, P2 Double Bite. Not built: the exposed crew as weak points, burrowing under the ground. A worm body is a long, soft silhouette, so hazards matter more than its hurtbox.
+- **Verb: rubble and the burrow.** Every dig-slam leaves a rubble mound (cover that blocks lanes). The Burrow Rush drives straight down a lane and, if it hits a mound or the pit wall, it stalls and the exposed crew show: a window. The worm also can burrow: it vanishes into the pit floor and its path is shown as a moving ripple line, then it erupts at a marked disc (a new telegraphed move, replacing the unbuilt "burrow").
+- **Arena fit:** the Pit Floor, a wide flat area; the crane rig and the crew's wreck are fixed cover.
+- **Attacks:** *Bite* -> a close lane lunge, 1.1 s tell; *Dig-Slam* -> a disc where you stood (r 2) leaving a mound; *Scoop* -> gravel on 3-5 marked spots; *Burrow Rush* -> a 3-tile lane, 8 tiles; *Burrow and erupt* -> a rippling line then an eruption disc; P2 *Double Bite*.
+- **Phases:** 70 / 40 %. P3 two ripples at once; mounds are buried by new slams.
+- **Damage:** body; the **exposed crew** along its rings (3 small targets, gun or melee) each open a window; a stalled rush = a 4 s window.
+- **Co-op:** the rush targets the nearest player; ripples and mounds are shared hazard state.
 
-### 3.7 The Orderly (T6, Hospital Morgue, Autopsy Theatre) - the worst fight today, so the biggest win. Cost **L**
-*Today:* `OrderlyBoss.cs`, a huge parry duel; Yan's playtest called it unusable and "doesn't line up" (task #22; handoff 4). Duelling a 3/4-view giant on mismatched sprites is exactly the case Yan describes.
-- **Verb: lights out.** The morgue lights die at phase 2 and you read the room by his saw sparks and the dashed telegraphs. Contact comes from the world: **cold drawers** along the walls slide out as lane gates (rows to dive or duck behind), steam vents in a floor grid.
-- **Arena fit:** the Autopsy Theatre as a room with slabs (cover) and a drain grid.
-- **Attacks:** *Gurney roll* -> a bed on wheels shoved across the room as a bouncing hazard (lane + 2 bounces, 1.2 s tell, 130; Gungeon feel), *saw drag* -> he drags the rail and leaves a spark trail line that stays 2 s, *steam vents* -> grid discs on a 3x3 pattern, going off in order (a pattern you read), *grab* removed (becomes the drag to the slab on a lane hit, shared drag).
-- **Phases:** 70 / 40 %. P2 lights out + double gurney; P3 he unhooks the rail: two saw trails at once.
-- **Damage:** body is huge; **the IV bag** on his back (existing, 55000 HP target, shoot or hit) stops his healing and makes him bleed (gives players a tool). Heals 6 % once per squeeze unless interrupted (kept).
-- **Co-op:** gurneys target a player each; darkness is per player light (`Vision.Light` already per local player).
-- **Leftovers:** parry/grab, the stalk stage (`StalkTick`) can be removed once the new loop runs.
+### 3.7 The Orderly (T6, Hospital Morgue, Autopsy Theatre) - the biggest job, built later. Cost **L**
+*Today:* `OrderlyBoss.cs`. Since 2026-11-21 it is Yan's insect drawing: a patient stretched into a mantis, bone-saw blade arms, a body bag fused over the back like wing cases, six forearm legs, a face on its belly, an IV pole with a bag of dark blood on its back. Moves today: Saw (parry), Chop, Grab, Tube Lash, Drip, Saw Rush (+ a stalk stage). Yan's playtest called it unusable; **he asked for it to wait** (it will take a lot of work).
+- **Verb: lights out.** The morgue lights die at P2 and you read the room by saw sparks and dashed telegraphs. Cold drawers along the walls slide out as lane gates; steam vents in a floor grid.
+- **Attacks:** *Gurney roll* (bouncing bed lane), *Saw drag* (a spark-trail line that lasts 2 s), *Steam vents* (a 3x3 disc pattern in order), *Tube Lash* as a line, *Saw Rush* as a lane. Grab becomes a lane hit that drags (shared drag).
+- **Phases:** 70 / 40 %; P2 lights out; P3 two saw trails.
+- **Damage:** body; the **IV bag** on its back (a target, existing 55000 HP) stops its healing (Drip is kept).
+- **Co-op:** gurneys target a player each; darkness per player light.
+- **Leftovers:** parry Saw, Grab as slab slam and the stalk stage go.
 
 ### 3.8 Not in the first wave
 - **Elder Gaunt (T3, `GauntBoss.cs`):** kept as is (Yan, 2026-12-07: basically ready as a fight). No change in this plan.
@@ -123,7 +121,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 ## 4. Melee and gun builds both get a route (rule for every boss)
 
 1. **Body**: always hittable, full damage, a generous hurtbox (one big ellipse per boss; no per-frame tuning, which is the part that failed). No "invulnerable unless" gating: damage is never switched off, only boosted in windows.
-2. **Windows**: each boss has an "exposed" state (x2 damage, 3-6 s; the Weaver's heart-strand pattern) opened by a **mechanic with two routes**: ranged (shoot the lamp / hose / crystal / hook) and melee (cut the cord / strike the crystal / stand in the dead zone). Cost to the player is symmetrical: ranged is safer and slower (more hits), melee is faster but inside the hazards. (Not every boss needs a hazard that stays until cut: the persistent-until-cut idea is the Weaver's alone; elsewhere the target only opens a window, and every hazard expires on its own.)
+2. **Windows**: each boss has an "exposed" state (x2 damage, 3-6 s; the Weaver's heart-strand pattern) opened by a **mechanic with two routes**: ranged (shoot a lamp, reflector, crew member or the IV bag) and melee (strike the same target up close / stand in a safe pocket). Cost to the player is symmetrical: ranged is safer and slower (more hits), melee is faster but inside the hazards. (Not every boss needs a hazard that stays until cut: the persistent-until-cut idea is the Weaver's alone; elsewhere the target only opens a window, and every hazard expires on its own.)
 3. **Safe pockets**: every arena has a close pocket (dead zone under the boom, an alcove, a dry car) so melee can fight next to him, and a far pocket so guns can stand off.
 4. **Check the numbers**: boss HP was solved with the best *gun* (`tierttk`, `WORK_LOG` 9bi). The same harness should be run with the best melee weapon per tier before tuning, because hazard fights punish melee harder; adjust windows first, HP second (rule 6 was removed 2026-12-02, so HP may move, but windows keep the "tool, not nerf" feel).
 
@@ -151,13 +149,13 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 | 0 | **Yan plays the Weaver and Brain** (`TO_TEST.md`) | decides whether the language reads | Yan |
 | 1 | Shared kit: `Hazard` shapes, `HazardFight`, hazard net block, generic `FairnessProbe` | everything below needs it; built under step 2, not before | M |
 | 2 | **Pallid Elder** | first boss a player meets, art and clips exist, already ranged, cheapest proof the kit works | S-M |
-| 3 | **Gallery Choir** | static boss, distinct verb (rhythm), cheap art, lamps/hands test the "two routes" rule | M |
-| 4 | **Excavator** | solid body, rubble gives the cover verb, tests dead-zone pockets for melee | M |
-| 5 | **Specimen, grown** | extends the Brain code, mirror verb | M |
-| 6 | **Ferryman** | needs a tide/water look and a lantern cone | M-L |
-| 7 | **Orderly** | hardest (darkness, gurneys, vents); best done when the kit is mature | L |
-| 8 | **The Mind (T7)** with the ending | uses every verb | L |
 | 3 | **Deck eel: fix the fight** (Yan: it has the base, it bugs a lot) | already built, only needs to work; audit first | S-M |
+| 4 | **Gallery Choir** | distinct verb (rhythm), a slow crawler in a corridor, lamps test the "two routes" rule | M |
+| 5 | **Grinder** (the worm; the Excavator was scrapped) | rubble and burrow verbs, tests exposed-crew windows | M |
+| 6 | **Specimen, grown** | already half hazard (eye on a cord), reflect verb | S-M |
+| 7 | **Ferryman** | needs a tide/water look and a lantern cone | M-L |
+| 8 | **Orderly** | hardest (darkness, gurneys, vents); Yan: it waits | L |
+| 9 | **The Mind (T7)** with the ending | uses every verb | L |
 | later | migrate Brain/Weaver to the kit | optional | S each |
 
 Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alternative:** worst-first, move the Orderly to step 3 (it is the one that is broken today). I recommend not doing it before the kit has two bosses proven, because it is also the hardest.
@@ -168,9 +166,9 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 
 | Risk | Handling |
 |-|-|
-| Every fight is "dodge the lines" | each boss owns a verb: Weaver cut, Choir rhythm, Elder light/lanes, Ferryman gaze/tide, Specimen reflect, Excavator rubble, Orderly darkness; the verb is also the second damage route |
-| The same shapes everywhere | each boss owns a shape: Weaver lines, Choir rings, Elder lanes, Ferryman rotating cone and bands, Specimen bouncing beams, Excavator discs and a lane charge, Orderly bouncing bodies and a vent grid |
-| Round arena, boss at the wall, every time | mix rooted (Choir, Weaver) and mobile (Elder, Excavator, Specimen); corridor (Choir), field (Elder, Excavator), island (Specimen), deck rows (Ferryman), room with gates (Orderly) |
+| Every fight is "dodge the lines" | each boss owns a verb: Weaver cut, Choir rhythm, Elder light/lanes, Ferryman gaze/tide, Specimen reflect, Grinder rubble and burrow, Orderly darkness; the verb is also the second damage route |
+| The same shapes everywhere | each boss owns a shape: Weaver lines, Choir rings, Elder lanes, Ferryman rotating cone and bands, Specimen bouncing beams, Grinder discs and a lane charge, Orderly bouncing bodies and a vent grid |
+| Round arena, boss at the wall, every time | mix rooted (Weaver) and mobile (Elder, Choir, Grinder, Specimen, Ferryman); corridor (Choir), field (Elder, Grinder), room (Specimen), deck rows (Ferryman), room with gates (Orderly) |
 | Same HP/phase rhythm | 70/40 is the default; the Elder and Specimen can use 3 phases with different gimmicks, the Choir 2 phases + a finale |
 | Puppets / cords / drag repeat | puppets only for the Weaver; cords for the Weaver and Ferryman (different purpose); one shared drag |
 | Bosses stop feeling like a threat | keep one contact beat per fight and a real body hit target (section 1 condition 3) |
@@ -189,4 +187,4 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 
 ## 10. What I did not check
 
-All code references are from reading the repo; no harness, no Unity. Numbers are guesses. The Excavator, Ferryman and Orderly moves are read from `BOSS_CONCEPTS_V3.md` and the boss files' headers, not from a run. Costs are rough.
+All code references are from reading the repo; no harness, no Unity. Numbers are guesses. The first draft of the Choir, Ferryman, Specimen, Grinder and Orderly sections used the older `BOSS_CONCEPTS_V3.md` concepts; they were rewritten on 2026-12-07 from the boss files' headers and WORK_LOG 9aj-9ar, still not from a run. Costs are rough.
