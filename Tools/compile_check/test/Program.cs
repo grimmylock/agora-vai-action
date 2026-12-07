@@ -6010,6 +6010,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
       Run(0.2f);
       Check(Tier2Story.Step == 1 && Story.FadeAlpha > 0.3f, $"taken: near the Gatehouse the grab begins - flash ({Tier2Story.Step}, white {Story.FadeAlpha:0.00})");
+      { float tsave = UnityEngine.Time.time; var fake = new Cine.Scene { Id = "taken_door", Length = 9f }; Net.Reset(); Net.Mode = Net.Role.Client; Beacon.Reset(); bool before = Beacon.Active;
+        Cine.Play(fake); UnityEngine.Time.time += DoorReader.Red + 0.1f; bool during = Beacon.Active; UnityEngine.Time.time = tsave; Cine.Reset(); Net.Reset(); Beacon.Reset();
+        Check(!before && during, $"taken (co-op): a client turns the emergency beacons on when the mirrored door scene passes the alarm moment, with no extra wire data (before {before}, after {during})"); }
       Run(6.9f);   // 7 s in: awake at the base, the questions not asked yet
       int soldiers = EncounterState.Enemies.Count(e => e is HumanEnemy h && h.FactionName == "Garrison" && h.IsAlive());
       var dock = TerrainMap.Landmarks.First(l => l.Name == "Loading Dock");
@@ -6045,6 +6048,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Run(3f);
       int horde = EncounterState.Enemies.Count(e => !(e is HumanEnemy) && e.IsAlive()); int rats = EncounterState.Enemies.Count(e => e is Mutant m && m.Db?.Name == "Swarm");
       Check(Tier2Story.Step == 4 && horde <= 1 && rats == 0 && EncounterState.Enemies.Count(e => e is Mutant gm && gm.Db?.Name == Gaunt.Name) == 0, $"taken: the passcard fails - the alarm; the horde is NOT in the world yet ({horde} mutants: just the Elder Gaunt in the dark; step {Tier2Story.Step})");
+      { var bs = Beacon.Spots; bool host = Beacon.Active; float a0 = Beacon.Angle(1f, 0), a1 = Beacon.Angle(1.1f, 0); var sp2 = Tier2Story.BeaconSpots();
+        Check(host && bs.Count >= 3 && bs.Count == sp2.Count && bs.Select(q => q.y).Distinct().Count() >= 1 && a1 > a0 && Beacon.Angle(1f, 1) != a0, $"taken: the alarm hangs spinning emergency beacons in the corridor ({bs.Count} spots, active {host}), each turning and starting at its own angle");
+      }
       Run(2.4f); Check(EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m.IsAlive()).All(m => !m.IsAggroed), "taken: the alarm goes and nothing charges yet - the Gaunt comes first");
       Run(3f);
       { var dl = TerrainMap.Landmarks.First(l => l.Name == "Lab Door"); var bwl = TerrainMap.Landmarks.First(l => l.Name == "Broken Wall"); var sol = EncounterState.Enemies.OfType<HumanEnemy>().Where(h => h.IsAlive()).ToList();

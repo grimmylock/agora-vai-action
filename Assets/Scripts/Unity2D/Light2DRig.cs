@@ -18,6 +18,7 @@ namespace GameCore
         Light2D _global, _flash; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
         readonly Dictionary<SpriteRenderer, UnityEngine.Material> _orig = new Dictionary<SpriteRenderer, UnityEngine.Material>();
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
+        readonly List<Light2D> _beams = new List<Light2D>();
         // wall shadow casters
         Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); float _casterAt; int _casterHash; int _casterCount;
 
@@ -39,6 +40,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
             if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
+            using (Perf.Sec("Light2DRig.Beacons")) Beacons(p);
             if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
@@ -123,6 +125,23 @@ namespace GameCore
 
         void ClearCasters() { foreach (var c in _casters) if (c != null) Destroy(c); _casters.Clear(); }
 
+        // The Taken corridor's emergency beacons (Beacon.cs): a red spot per beacon near you, turning at Beacon.Turn; the nearest three cast shadows. TacticalGridView.BeaconProps draws the lamp itself.
+        void Beacons(Player p)
+        {
+            var near = new List<(float d, int i)>();
+            if (Beacon.Active) { var sp = Beacon.Spots; for (int i = 0; i < sp.Count; i++) { float d = Mathf.Sqrt((sp[i].x - p.X) * (sp[i].x - p.X) + (sp[i].y - p.Y) * (sp[i].y - p.Y)); if (d <= 30f) near.Add((d, i)); } near.Sort((a, b) => a.d.CompareTo(b.d)); }
+            int n = Mathf.Min(near.Count, 8); float u = TileUnits();
+            while (_beams.Count < n) _beams.Add(Make("Beacon" + _beams.Count, Light2D.LightType.Point));
+            for (int k = 0; k < _beams.Count; k++)
+            {
+                var L = _beams[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
+                int i = near[k].i; var s = Beacon.Spots[i]; L.gameObject.SetActive(true);
+                L.transform.position = TacticalGridView.GridToWorld(s.x, s.y); L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.Angle(Time.time, i) * Mathf.Rad2Deg - 90f);   // a spot points up at rotation 0
+                L.pointLightOuterRadius = 9f * u; L.pointLightInnerRadius = 0.4f * u; L.pointLightOuterAngle = 38f; L.pointLightInnerAngle = 8f;
+                L.falloffIntensity = 0.5f; L.intensity = 1.8f; L.color = new Color(1f, 0.1f, 0.06f); L.shadowsEnabled = Lighting2D.Shadows && k < 3; L.shadowIntensity = 0.85f;
+            }
+        }
+
         void Flicker()
         {
             for (int i = 0; i < _points.Count; i++)
@@ -143,6 +162,7 @@ namespace GameCore
             if (_orig.Count > 0) { foreach (var kv in _orig) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value; _orig.Clear(); }
             if (_global != null) _global.gameObject.SetActive(false);
             if (_flash != null) _flash.gameObject.SetActive(false);
+            foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             ClearCasters(); _casterHash = 0;
             foreach (var l in _points) if (l != null) l.gameObject.SetActive(false);
         }

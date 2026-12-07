@@ -315,6 +315,14 @@ namespace GameCore
         }
 
         /// <summary>Yan (2026-11-16): the corridor is white-lit; when the card fails the ceiling lights turn to red hazard lights (their tiles change look, the light map and the lighting bake follow) and the siren starts.</summary>
+        /// <summary>The corridor's ceiling lamps (still "light" or already "redlight"), every second one by position: where the spinning emergency beacons hang (Beacon.cs). Same answer on every machine.</summary>
+        internal static List<(int x, int y)> BeaconSpots()
+        {
+            var all = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return all;
+            for (int y = door.Y - 1; y <= door.Y + 4; y++) for (int x = 3; x <= 90; x++) { var l = TerrainMap.GetTile(x, y)?.Look; if (l == "light" || l == "redlight") all.Add((x, y)); }
+            var r = new List<(int x, int y)>(); for (int i = 0; i < all.Count; i += 2) r.Add(all[i]); return r;
+        }
+
         internal static void RedLights()
         {
             int ly = Mark(Door)?.Y ?? 7;                                                  // (the corridor is the six rows from one above the door's landmark: it was y 6-11, it is now 16-21)

@@ -109,3 +109,10 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Co-op: the friend who pressed E is the one who walks (the host sees him walk, he sees himself walk); the host watching sees the same reader/hand.
 - [ ] Co-op: after the alarm the client's camera follows the sergeant, then the Gaunt (lit in the dark) as on the host; soldiers' shouts show over their heads on the client; the bars end when the host's do.
 - [ ] Known: the red corridor lights and the Gaunt's hordes are not part of this (tile changes / enemy mirrors are the older sync).
+
+## Taken corridor: spinning red emergency beacons (2026-12-07)
+- [ ] Console first (new code in `Beacon.cs`, `Light2DRig.Beacons`, `TacticalGridView.BeaconProps`).
+- [ ] At the lab door the alarm starts: a small lamp (dark base, red lens) hangs at every second ceiling light of the corridor, the lens pulsing as the beam swings. Without F6: a red beam quad sweeps round each lamp.
+- [ ] With F6 (2D lights): each beacon is a red spot light turning about once every 1.8 s, nearest three cast shadows behind walls/doors. Frame cost (`[PERF]` Light2DRig.Beacons).
+- [ ] The old steady red point lights are still there (dim ambient); say if they should go.
+- [ ] Co-op: a client sees the beacons from the moment the door scene reaches the alarm (6.1 s), and they stay until it leaves the map.

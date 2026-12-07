@@ -165,7 +165,7 @@ namespace GameCore
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
-            CineProps();
+            CineProps(); BeaconProps();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
@@ -1324,6 +1324,30 @@ namespace GameCore
             Put(2, 0f, -0.2f, 0.42f * 16f, 1f, Color.black); Put(3, 0f, 0.3f, 2f, 2f, DoorReader.Lamp(t));
             Put(4, hand.x, hand.y + 0.05f, 6f, 4f, new Color(0.86f, 0.83f, 0.72f));                       // the card
             Put(5, hand.x - 0.08f, hand.y + 0.2f, 5f, 5f, new Color(0.20f, 0.23f, 0.18f)); Put(6, hand.x + 0.04f, hand.y + 0.12f, 3f, 3f, new Color(0.26f, 0.30f, 0.22f));   // the glove: palm, thumb
+        }
+
+        // 2026-12-07: the Taken corridor's emergency beacons: a small code-drawn lamp (dark base, red lens) at each Beacon.Spots cell while the alarm runs, and, when the 2D lights are off (F6 off), a cheap
+        // red beam quad sweeping round it instead of the spot light (Light2DRig draws the real light). Every machine draws it.
+        SpriteRenderer[] _bcn; int _bcnN;
+        private void BeaconProps()
+        {
+            bool on = _root != null && Beacon.Active; var spots = on ? Beacon.Spots : null; int n = on ? spots.Count : 0;
+            if (_bcn == null || _bcnN != n)
+            {
+                if (_bcn != null) foreach (var r in _bcn) if (r != null) Destroy(r.gameObject);
+                _bcnN = n; _bcn = new SpriteRenderer[n * 3];
+                for (int i = 0; i < n * 3; i++) _bcn[i] = CreateMarker("Beacon" + i, Color.white, 1f, WorldArt.SortTop - 30 + i % 3, _root.transform, GetWhiteSprite());
+            }
+            float t = Time.time; float tw = TileWorldSize;
+            for (int i = 0; i < n; i++)
+            {
+                var p = GridToWorld(spots[i].x, spots[i].y); float a = Beacon.Angle(t, i);
+                var bs = _bcn[i * 3]; bs.transform.position = p; bs.transform.localScale = new Vector3(0.34f * tw, 0.34f * tw, 1f); bs.color = new Color(0.16f, 0.16f, 0.17f);   // the base
+                float lens = 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f);                                                                                                     // brightest as the beam swings past the camera
+                var ls = _bcn[i * 3 + 1]; ls.transform.position = p; ls.transform.localScale = new Vector3(0.2f * tw, 0.2f * tw, 1f); ls.color = Color.Lerp(new Color(0.45f, 0.04f, 0.03f), new Color(1f, 0.25f, 0.18f), lens);
+                var bm = _bcn[i * 3 + 2]; bool beam = !Lighting2D.On; bm.gameObject.SetActive(beam);
+                if (beam) { float len = 5f * tw; bm.transform.position = p + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
+            }
         }
 
         private static SpriteRenderer CreateMarker(string name, Color color, float scale, int sortingOrder, Transform parent, Sprite sprite = null)
