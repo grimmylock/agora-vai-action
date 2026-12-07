@@ -136,7 +136,7 @@ namespace GameCore
             {
                 var L = _beams[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.Spots[i]; L.gameObject.SetActive(true);
-                L.transform.position = TacticalGridView.GridToWorld(s.x, s.y); L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.Angle(Time.time, i) * Mathf.Rad2Deg - 90f);   // a spot points up at rotation 0
+                L.transform.position = TacticalGridView.GridToWorld(s.x, s.y) + new Vector3(0f, 0.4f * u, 0f); L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.Angle(Time.time, i) * Mathf.Rad2Deg - 90f);   // a spot points up at rotation 0
                 L.pointLightOuterRadius = 9f * u; L.pointLightInnerRadius = 0.4f * u; L.pointLightOuterAngle = 38f; L.pointLightInnerAngle = 8f;
                 L.falloffIntensity = 0.5f; L.intensity = 1.8f; L.color = new Color(1f, 0.1f, 0.06f); L.shadowsEnabled = Lighting2D.Shadows && k < 3; L.shadowIntensity = 0.85f;
             }

@@ -318,13 +318,15 @@ namespace GameCore
         /// <summary>The corridor's ceiling lamps (still "light" or already "redlight"), every second one by position: where the spinning emergency beacons hang (Beacon.cs). Same answer on every machine.</summary>
         internal static List<(int x, int y)> BeaconSpots()
         {
+            // 2026-12-07 (Yan: "i'd like them on the walls, yes"): a beacon is mounted on the corridor's NORTH WALL: the cell is the floor right under it (the first walkable row of the column with a wall above), and the drawn lamp hangs on the wall face above that cell (TacticalGridView.BeaconProps).
             var all = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return all;
             for (int y = door.Y - 1; y <= door.Y + 4; y++) for (int x = 3; x <= 90; x++) { var l = TerrainMap.GetTile(x, y)?.Look; if (l == "light" || l == "redlight") all.Add((x, y)); }
             var r = new List<(int x, int y)>();
-            for (int i = 0; i < all.Count; i += 2)                                    // Yan (2026-12-07): the emergency lights hang IN THE WALL, not mid-corridor: the cell is the corridor's first floor cell under the north wall at that lamp's x
+            for (int i = 0; i < all.Count; i += 2)
             {
-                int wy = all[i].y; while (wy > 0 && TerrainMap.GetTile(all[i].x, wy - 1)?.Type != TileType.Solid && wy > all[i].y - 8) wy--;
-                if (TerrainMap.GetTile(all[i].x, wy - 1)?.Type == TileType.Solid && !r.Contains((all[i].x, wy))) r.Add((all[i].x, wy));
+                int x = all[i].x, wy = -1;
+                for (int y = door.Y - 1; y <= door.Y + 4 && wy < 0; y++) { var t = TerrainMap.GetTile(x, y); var n = TerrainMap.GetTile(x, y - 1); if (t != null && n != null && !TileRules.BlocksMovement(t.Type) && n.Type == TileType.Solid) wy = y; }
+                if (wy >= 0 && !r.Contains((x, wy))) r.Add((x, wy));
             }
             return r;
         }
