@@ -13,6 +13,18 @@ Everything below is built and passes the offline harness but has NOT been run in
 - [ ] Cell registration: the six cast frames do not jump on the skull between frames.
 - [ ] Testing Ground > Weaver still works.
 
+## Pallid Elder as a hazard fight (Testing Ground > BOSS Pallid Elder; real flow: Secret Cave, Mutant Den)
+- [ ] Console first: red errors from Hazards / CombatFxView.Hazards / MotherHollow?
+- [ ] Beam: a pale dashed line from his mouth that follows you, goes bright after ~1.2 s (with the stream), turns grey; the jet matches the line; walls shorten it; stepping off after it locks dodges it.
+- [ ] Mortar: rings appear with the blob in the air; fill grows to the ring; splash when it lands. Patterns: single, line of three, cross, ring (stand in the hole = safe).
+- [ ] Howl: a dashed lane from a niche, then Prowlers run down it (do they slide or jump tile to tile?). Cap 4 alive.
+- [ ] Phase 2 at 70 %: he stops backing away; Den Rush lane, he runs it and stands winded (x2 damage ~1.6 s; is the window readable?). Phase 3 at 40 %: splash, three beam lines + lane together.
+- [ ] Do guns hurt him all the time (no more glancing)? After a beam, is his open jaw window clear?
+- [ ] Death: the death clip, then it ends by itself (no E prompt), skull on the body, `mother_hollow_done`.
+- [ ] In the den, outside your light only his green maw glows.
+- [ ] Co-op: a client sees the rings, lines and lanes (hazard snapshot block).
+- [ ] Balance: damage per ring/line, telegraph times, how often he attacks.
+
 ## Bosses and fights
 - [ ] Wind-up speed fit: creature clips sped up (never below x0.55) so the hit lands with the move; 17 attacks changed. Does the animation still look right?
 - [ ] Pallid Elder: strip alignment (feet on the line, no hop between idle/walk/beam/howl/hurt/death).

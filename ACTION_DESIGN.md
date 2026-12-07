@@ -474,3 +474,6 @@ Most enemies carry guns (melee is about 6 % of the weapon weights), so execution
 - **Co-op:** the host plays it, a client mirrors it from the snapshot (`Execution.NetList / NetMirror / NetTick`, the execution block, `camshake` / `finisher` effects, blood replayed from the same moments).
 - **Testing Ground:** Humans tab > EXECUTION TEST: a man at 15 % health holding a gun or blade of the chosen class, asleep or awake.
 - **Open:** a visible cue on an executable enemy (needs Yan's OK, rule 7), execution sounds, XP, how nearby enemies react afterwards, and the Unity pass (nothing here has run in Unity).
+
+## Hazard bosses (Yan, 2026-12-07; BOSS_HAZARD_REWORK.md)
+Mutant bosses become semi-bullet-hell hazard fights; humans stay parry/dodge duels. Shared kit `Hazards.cs`: one grammar (pale dashed = coming, bright = hurts, grey = harmless; telegraph never under 0.6 s; dive passes through). Only the Weaver has cords you cut (melee only); every other hazard expires by itself. Hazard bosses end in a death scene, no execution. Per-boss colour fine, colours TBD. Built: the Pallid Elder (WORK_LOG 9ly). Next in the plan's order: the deck eel fix, then Choir, Grinder, Specimen, Ferryman; the Orderly waits.

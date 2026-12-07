@@ -326,7 +326,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            DrawOrbs(); DrawThreads();
+            DrawOrbs(); DrawThreads(); DrawHazards();
             DrawRing();
             DrawDeckFx();
             DrawEelBody();
@@ -830,8 +830,7 @@ namespace GameCore
                 var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;
                 float T = fly.secs, g = 8f * fly.arc / (T * T); var sr = NewSprite("px_" + e.Px, frames[0], Color.white, _root, 9); sr.transform.position = new Vector3(from.x, from.y, 0f);
                 _live.Add(new Particle { Sr = sr, Born = Time.time, Life = T, Frames = frames, FaceVel = true, Gravity = g, Vel = new Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5f * g * T, 0f) });
-                var ring = NewSprite("px_ring", RingSprite(), new Color(0.55f, 0.95f, 0.2f, 0.9f), _root, 3); ring.transform.position = new Vector3(to.x, to.y, 0f); ring.transform.localScale = Vector3.one * 2f * MotherHollow.LobRadius;
-                _live.Add(new Particle { Sr = ring, Born = Time.time, Life = T, Fade = true, FadeFrom = 0.7f, Alpha = 0.9f });
+                // (the landing ring is a Hazard now: Hazards.cs / CombatFxView.Hazards.cs draws it, on the host and on a client)
                 return;
             }
             var (dx, dy) = Dir(from, to); PxFx(e.Px, from, dx, dy, PxFull);

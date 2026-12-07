@@ -865,6 +865,7 @@ namespace GameCore
             Boss.TickAll();                                                        // Boss 1: the hit-stop, a looted boss's smoke
             BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
             WeaverBoss.Tick(Time.deltaTime);                                       // Tier 5: the Mind Weaver's threads
+            Hazards.Tick(Time.deltaTime);                                          // 2026-12-07: the hazard kit (the Pallid Elder's lines, rings and lanes)
             EelArena.Tick(Time.deltaTime);                                         // the redone eel (2026-11-30)
             Tier2Story.Tick(Time.deltaTime);                                       // Tier 2 beat 1 "Taken"
             CathedralJob.Tick(Time.deltaTime);                                     // the cathedral job: the bell, the waves, the Verger at the end
@@ -892,7 +893,7 @@ namespace GameCore
             {
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
-                if (BrainBoss.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
+                if (BrainBoss.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e) && NpcFights.Real(e, grid)) { } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)

@@ -112,7 +112,7 @@ static class Program {
     LegendChecks();
     QuestRuleChecks();
     ArtifactChecks();
-    HazardChecks();
+    KitHazardChecks();
     args_soak = args.Contains("soak");
     ReviewFixChecks();
     AiFixChecks();
@@ -187,6 +187,7 @@ static class Program {
     ArmorFollowsWeaponChecks();
     VergerBeastChecks();
     MotherHollowChecks();
+    HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
     SingerChecks();
@@ -4403,6 +4404,58 @@ static class Program {
     } finally { MacroState.Current.StoryFlags.Clear(); }
   }
 
+  // 2026-12-07: the hazard kit (Hazards.cs) and the Pallid Elder's patterns: the grammar, the fairness probe (EelDodge made generic), the net block round trip.
+  static void KitHazardChecks() {
+    UnityEngine.Time.time = 96000f; float t0 = UnityEngine.Time.time; Hazards.Reset(); Rt.On = true; Net.Mode = Net.Role.Host;
+    try {
+      // grammar: no telegraph under MinTele, three beats, the dive passes through, a hit only once per lockout
+      var g = Hazards.Add(HazardShape.Disc, "t", "acid", t0, 0.1f, 0.5f, 10); Check(g.TautAt - t0 >= Hazards.MinTele - 1e-4f && g.StateAt(t0) == "telegraph" && g.StateAt(g.TautAt + 0.1f) == "danger" && g.StateAt(g.SlackAt + 0.1f) == "recovery", "Hazards: never a telegraph under 0.6 s; telegraph, danger, recovery"); Hazards.Reset();
+      var hz = new Hazard { Shape = HazardShape.Line, Ax = 0, Ay = 0, Bx = 10, By = 0, Width = 1f }; Check(Hazards.Overlaps(hz, 5f, 0.8f, 0.3f) && !Hazards.Overlaps(hz, 5f, 1.0f, 0.3f), "Hazards: a line is a capsule: half its width plus the body");
+      var dz = new Hazard { Shape = HazardShape.Disc, Ax = 5, Ay = 5, R = 2f }; var rz = new Hazard { Shape = HazardShape.Ring, Ax = 5, Ay = 5, R = 3f, Width = 0.6f }; var cz = new Hazard { Shape = HazardShape.Cone, Ax = 0, Ay = 0, Angle = 0f, Span = 60f, R = 8f };
+      Check(Hazards.Overlaps(dz, 6.5f, 5f, 0.3f) && !Hazards.Overlaps(dz, 8f, 5f, 0.3f) && Hazards.Overlaps(rz, 8f, 5f, 0.3f) && !Hazards.Overlaps(rz, 5f, 5f, 0.3f) && Hazards.Overlaps(cz, 5f, 1f, 0.3f) && !Hazards.Overlaps(cz, 5f, 5f, 0.3f), "Hazards: disc, ring and cone shapes");
+      var p = Arena(out int px, out int py); Rt.Reset(); Body.Reset(); p.Hp = p.MaxHp; p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (qx, qy) = Ballistics.Pos(p); int hits = 0;
+      var d1 = Hazards.Add(HazardShape.Disc, "t", "acid", UnityEngine.Time.time, 0.6f, 1.5f, 50); d1.Ax = qx; d1.Ay = qy; d1.R = 2f; d1.Hit = (z, q) => hits++;
+      for (float t = 0f; t < 0.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); } Check(hits == 0, "Hazards: nothing hurts during the telegraph");
+      for (float t = 0f; t < 1.0f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); } Check(hits >= 1 && hits <= 2, $"Hazards: it hurts once the shape is bright, not every frame ({hits})");
+      Hazards.Reset(); hits = 0; Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; var d2 = Hazards.Add(HazardShape.Disc, "t", "acid", UnityEngine.Time.time, 0.6f, 1.5f, 50); d2.Ax = qx; d2.Ay = qy; d2.R = 2f; d2.Hit = (z, q) => hits++;
+      for (float t = 0f; t < 2.0f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); } Check(hits == 0, "Hazards: a dive passes through"); Rt.Of(p).DiveUntil = -1f;
+      Hazards.Reset(); var m1 = Hazards.Add(HazardShape.Disc, "lane", "acid", UnityEngine.Time.time, 0.6f, 1.5f, 0); m1.Ax = qx; m1.Ay = qy; m1.R = 2f; int hp1 = p.Hp; for (float t = 0f; t < 2.0f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); } Check(m1.Harmless && p.Hp == hp1, "Hazards: a marker (no damage, no hit) never hurts"); Hazards.Reset();
+
+      // the fairness probe over the Elder's patterns, on an open den with four stalagmites; the shortest tells he can have (phase 2: wind-ups x0.8)
+      const int W = 34, H = 26; System.Func<int, int, bool> stand = (x, y) => !((x >= 12 && x <= 13 && y >= 6 && y <= 7) || (x >= 20 && x <= 21 && y >= 17 && y <= 18) || (x >= 25 && x <= 26 && y >= 8 && y <= 9) || (x >= 8 && x <= 9 && y >= 18 && y <= 19));
+      System.Func<float, float, float, float> open = (x, y, a) => MotherHollow.BeamRange;      // (open floor: the cover case is its own check below)
+      var ctx = new object(); float now0 = 0f; Hazards.Detached = true; float mx0 = 4f, my0 = 11f, tBeam = 1.5f * 0.8f, tRush = 1.2f * 0.8f;
+      var results = new List<(string name, Hazards.Result r)>(); System.Action<Hazard, Player> hitDummy = (z, q) => { };
+      results.Add(("beam x1", Hazards.Probe("beam x1", W, H, stand, (sx, sy) => MotherHollow.BeamLines(ctx, now0, tBeam, mx0, my0, () => (sx + 0.5f, sy + 0.5f), 1, open, hitDummy))));
+      results.Add(("beam fan", Hazards.Probe("beam fan", W, H, stand, (sx, sy) => MotherHollow.BeamLines(ctx, now0, tBeam, mx0, my0, () => (sx + 0.5f, sy + 0.5f), 3, open, hitDummy))));
+      foreach (var pat in new[] { "single", "line", "cross", "ring" })
+        results.Add(("rings " + pat, Hazards.Probe("rings " + pat, W, H, stand, (sx, sy) => MotherHollow.DiscPattern(ctx, now0, pat, sx + 0.5f, sy + 0.5f, mx0, my0, hitDummy, hitDummy))));
+      results.Add(("rings ring, player drifted off the hole", Hazards.Probe("ring drift", W, H, stand, (sx, sy) => MotherHollow.DiscPattern(ctx, now0, "ring", sx + 3.0f, sy + 1.0f, mx0, my0, hitDummy, hitDummy))));
+      results.Add(("den rush", Hazards.Probe("den rush", W, H, stand, (sx, sy) => new List<Hazard> { MotherHollow.Lane(ctx, now0, tRush, MotherHollow.DashSeconds, mx0, 13f, () => (sx + 0.5f, sy + 0.5f), 3f, 11f, 1.8f, (z, q) => { }) })));
+      Hazards.Detached = false;
+      foreach (var (name, r) in results) { Console.WriteLine($"  fairness {name}: {r.Cases} start tiles, worst margin {r.WorstMargin:0.00} tiles ({r.WorstWhere}), {r.Fails.Count} without an escape"); Check(r.Cases > 100 && r.Fails.Count == 0, $"Elder fairness: {name} always has an escape: {string.Join("; ", r.Fails.Take(3))}"); }
+      // the probe itself must be able to fail: a ring that is far too wide and quick
+      Hazards.Detached = true; var bad = Hazards.Probe("bad", W, H, stand, (sx, sy) => { var z = Hazards.Add(HazardShape.Disc, "t", "acid", 0f, 0.6f, 1f, 1); z.Ax = sx + 0.5f; z.Ay = sy + 0.5f; z.R = 12f; return new List<Hazard> { z }; }); Hazards.Detached = false;
+      Check(bad.Fails.Count > 0, "Elder fairness: the probe does catch an unfair pattern");
+
+      // cover: a wall stops the beam line (rings and lanes ignore it)
+      Hazards.Detached = true; var cover = MotherHollow.BeamLines(ctx, 0f, 1f, 0f, 0f, () => (10f, 0f), 1, (x, y, a) => 3f, null); Hazards.Detached = false; Check(System.Math.Abs(cover[0].Bx - 3f) < 0.01f, "Elder beam: cover shortens the line");
+
+      // the net block: write, read, apply on a client: the same shapes, the same beats
+      Hazards.Reset(); float tn = UnityEngine.Time.time; var a1 = Hazards.Add(HazardShape.Disc, "disc", "acid", tn, 1.5f, 0.35f, 10); a1.Ax = 12.5f; a1.Ay = 8f; a1.R = 2f;
+      var a2 = Hazards.Add(HazardShape.Line, "beam", "acid", tn, 1.0f, 1.2f, 10); a2.Ax = 3f; a2.Ay = 4f; a2.Bx = 9.5f; a2.By = 6.25f; a2.Width = 1.6f;
+      var a3 = Hazards.Add(HazardShape.Line, "lane", "acid", tn, 0.9f, 0.9f, 0); a3.Ax = 1f; a3.Ay = 1f; a3.Bx = -4f; a3.By = 20f; a3.Width = 1.4f;
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); Check(ms.Length <= 1 + 16 * Hazards.NetCap, $"Hazards net: 16 bytes each ({ms.Length})");
+      ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd);
+      bool same = Hazards.All.Count == 3 && Hazards.All[0].Shape == HazardShape.Disc && System.Math.Abs(Hazards.All[0].R - 2f) < 0.07f && Hazards.All[1].Kind == "beam" && System.Math.Abs(Hazards.All[1].Bx - 9.5f) < 0.07f && System.Math.Abs(Hazards.All[1].Width - 1.6f) < 0.06f && Hazards.All[2].Kind == "lane" && System.Math.Abs(Hazards.All[2].Bx + 4f) < 0.07f
+        && System.Math.Abs((Hazards.All[1].TautAt - Hazards.All[1].Born) - 1.0f) < 0.03f && Hazards.All[1].StateAt(UnityEngine.Time.time) == "telegraph" && Hazards.All[2].Harmless;
+      Check(same, "Hazards net: a client gets the same shapes, kinds and beats back");
+      UnityEngine.Time.time += 5f; Hazards.Tick(0.02f); Check(Hazards.All.Count == 0, "Hazards net: a client's copy expires by itself"); 
+      // a full snapshot with the Elder fight on stays inside the packet
+      Net.Mode = Net.Role.Host; Hazards.Reset(); for (int i = 0; i < 40; i++) { var z = Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 1.5f, 0.35f, 1); z.Ax = i; z.Ay = i; z.R = 1.5f; }
+      var ms2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(ms2); NetWorld.WriteHazards(bw2); bw2.Flush(); Check(ms2.Length <= 1 + 16 * Hazards.NetCap, $"Hazards net: capped at {Hazards.NetCap} ({ms2.Length} bytes)");
+    } finally { Hazards.Detached = false; Hazards.Reset(); Rt.On = false; Net.Mode = Net.Role.Off; }
+  }
   static void MotherHollowChecks() {   // 2026-12-04: the Pallid Elder (MotherHollow.cs, PALLID_ELDER_REWORK.md; the class keeps its old name): a tall ranged boss, drawn from Pixel Lab clips (BossArt), the acid beam, the acid mortar, his brood
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     try {
@@ -4414,15 +4467,17 @@ static class Program {
       Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "Mother's Jaws" && h.EquippedArmor == null && h.Unkillable && h.MaxHp == D.Hp, "Pallid Elder: a Mutant with his jaws, no armour, held at 1 HP until executed");
       Check(!ShopDatabase.Items.Any(i => i.Name == "Mother's Jaws") && WeaponDatabase.Unique.Contains("MotherJaws"), "Pallid Elder: his jaws are in no shop");
       var beam = D.Moves.First(m => m.Name == "Acid Beam"); var lob = D.Moves.First(m => m.Name == "Acid Mortar"); var howl = D.Moves.First(m => m.Name == "Howl");
-      void Reset() { h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; p.StatusEffects.ToxicBleed = false; Rt.Of(p).DiveUntil = -1f; Body.Reset(); CombatFx.Pending.Clear(); }
-      void Run(Boss.Move mv, System.Action mid = null, float after = 2.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f;
-        for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); h.Hp = h.MaxHp; } }       // the beats of the stream and the blob in the air
+      void Reset() { Hazards.Reset(); h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; p.StatusEffects.ToxicBleed = false; Rt.Of(p).DiveUntil = -1f; Body.Reset(); CombatFx.Pending.Clear(); }
+      void Run(Boss.Move mv, System.Action mid = null, float after = 2.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f;
+        for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; } }       // the beats of the stream and the blob in the air
       // the beam: the clip starts with the move and lands its hit frame on the strike; the stream is an aimed px event drawn from his mouth
       Reset(); Boss.Begin(f, beam, UnityEngine.Time.time, 1f);
+      Check(Hazards.All.Any(z => z.Kind == "beam" && z.StateAt(UnityEngine.Time.time) == "telegraph" && z.TautAt - UnityEngine.Time.time >= Hazards.MinTele) && p.Hp == p.MaxHp, "Pallid Elder: the beam is a dashed line the moment the move begins, and it is harmless until it goes bright");
       Check(f.Clip == "beam" && System.Math.Abs(f.ClipT0 + art.Clips["beam"].PreHitSeconds - f.StrikeAt) < 0.01f, "Pallid Elder: the Acid Beam plays its clip, hit frame on the strike"); f.Doing = null; f.OpenUntil = -1f;
       Reset(); Run(beam); Check(p.Hp < p.MaxHp && p.StatusEffects.ToxicBleed, $"Pallid Elder: the Acid Beam hits what stands on the line he aimed and burns ({p.Hp}/{p.MaxHp})");
-      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_stream" && e.EndX >= 0f && System.Math.Abs(e.EndX - (px + 0.5f)) < 0.01f), "Pallid Elder: the stream is an aimed effect pointing at where you stood");
-      Reset(); Run(beam, () => { p.Y = py + 3; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Pallid Elder: step off the line he aimed and the Acid Beam misses");
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_stream" && e.EndX >= 0f), "Pallid Elder: the stream is an aimed effect drawn from his mouth");
+      Reset(); Boss.Begin(f, beam, UnityEngine.Time.time, 1f); { float lock0 = f.StrikeAt - 0.25f; float end0 = f.StrikeAt + 2.5f; bool moved = false; while (UnityEngine.Time.time < end0) { UnityEngine.Time.time += 1f / 60f; if (!moved && UnityEngine.Time.time >= lock0) { moved = true; p.Y = py + 3; Rt.SetOffset(p, 0f, 0f); } Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; }
+      Check(p.Hp == p.MaxHp, "Pallid Elder: step off the line after it locks (0.3 s before it goes bright) and the Acid Beam misses");
       Reset(); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(beam); Check(p.Hp == p.MaxHp, "Pallid Elder: a dive goes under the Acid Beam");
       // the mortar: the blob flies (an aimed projectile effect), lands LobSeconds later; walk out of the ring and it misses
       Reset(); Run(lob); Check(p.Hp < p.MaxHp && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_blob") && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "acid_splash"), $"Pallid Elder: the Acid Mortar flies, lands and hurts where you stood ({p.Hp}/{p.MaxHp})");
@@ -4430,8 +4485,8 @@ static class Program {
       Reset(); Boss.Begin(f, lob, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); }
       Check(p.Hp == p.MaxHp, "Pallid Elder: the blob has not landed yet when the move's blow is struck (it is in the air for the flight time)"); for (float t = 0f; t < 1.7f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); } f.Doing = null; f.OpenUntil = -1f; h.Hp = h.MaxHp;
       // the howl: the brood comes (no niches on the range: a ring round him), never more than the cap
-      Reset(); Run(howl);
-      Check(MotherHollow.Brood.Count == MotherHollow.BroodPhase1 && MotherHollow.Brood.All(b => b.Db?.Name == "Pallid Prowler" && b.IsAggroed && CombatantUtil.Distance(b, p) >= 4), $"Pallid Elder: the Howl brings {MotherHollow.BroodPhase1} Pallid Prowlers, away from you ({MotherHollow.Brood.Count})");
+      Reset(); bool laneSeen = false; Run(howl, () => { laneSeen = Hazards.All.Any(z => z.Kind == "lane" && z.Harmless && z.TautAt - UnityEngine.Time.time >= Hazards.MinTele); });
+      Check(laneSeen && MotherHollow.Brood.Count == MotherHollow.BroodPhase1 && MotherHollow.Brood.All(b => b.Db?.Name == "Pallid Prowler" && b.IsAggroed), $"Pallid Elder: the Howl dashes a lane and {MotherHollow.BroodPhase1} Pallid Prowlers come down it ({MotherHollow.Brood.Count})");
       f.Phase = 2; Run(howl); Run(howl); Check(MotherHollow.Brood.Count <= MotherHollow.BroodCap, $"Pallid Elder: never more than {MotherHollow.BroodCap} of his brood at once ({MotherHollow.Brood.Count})");
       Check(D.Moves.All(m => (m.Clips != null ? art.Clips[m.Clips[0]] : m.Clip != null ? art.Clips[m.Clip] : null) is not { } c0 || c0.PreHitSeconds <= m.Wind + 0.001f), "Pallid Elder: no clip is longer than its wind-up, so each starts with the move and its hit frame lands on the strike");
       { var vol = D.Moves.First(m => m.Name == "Mortar Volley"); Check(vol.Phase2Only && vol.Clips != null && vol.Clips.Length == vol.Hits && vol.Effects.Length == vol.Hits && vol.RedHits.All(r => r), "Pallid Elder: the Mortar Volley (phase 2) is three red blobs, a clip for each"); }
@@ -4442,9 +4497,19 @@ static class Program {
       for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 0.1f; Boss.Tick(f, p); } Check(CombatantUtil.Distance(h, p) > d0, "Pallid Elder: with you next to him he backs away (he is fragile up close)");
       // the den: he only wakes once the Brute's business is over
       Check(!Boss.Fights.Any(x => x.Def == D && x != f), "Pallid Elder: (only the range one so far)");
-      // the break and the execution: his skull, no jaws or coat to loot
-      h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken, "Pallid Elder: at the break he goes down");
-      p.X = h.X - 1; p.Y = h.Y; Check(Boss.TryFinish(p) && Story.Has(MotherHollow.Done), "Pallid Elder: the execution sets mother_hollow_done");
+      // 2026-12-07: the hazard fight
+      Check(D.Hazard && !Boss.Deflects(h) && D.Phase2At > 0.5f, "Pallid Elder: a hazard boss: rounds do not glance off him, phase 2 comes at 70 %");
+      { var dash = D.Moves.First(m => m.Name == "Den Rush"); Reset(); f.Phase = 2; p.X = h.X - 4; Rt.SetOffset(p, 0f, 0f); int hx0 = h.X; Run(dash, null, 1.2f);
+        Check(p.Hp < p.MaxHp && h.X < hx0, $"Pallid Elder: the Den Rush hurts what stands in the lane and he runs it (hp {p.Hp}/{p.MaxHp}, x {hx0} -> {h.X})");
+        Check(f.ExposedUntil > f.ExposedFrom && f.ExposedFrom > UnityEngine.Time.time - 3f, "Pallid Elder: the end of the rush opens a window");
+        float t0 = UnityEngine.Time.time; f.ExposedFrom = f.ExposedUntil = -1f; float baseScale = Boss.DamageScale(h); f.ExposedFrom = t0 - 1f; f.ExposedUntil = t0 + 1f; Check(System.Math.Abs(Boss.DamageScale(h) - 2f * baseScale) < 0.001f, "Pallid Elder: x2 damage in his window"); f.ExposedUntil = t0 - 0.5f; Check(System.Math.Abs(Boss.DamageScale(h) - baseScale) < 0.001f, "Pallid Elder: and only in his window"); f.ExposedFrom = f.ExposedUntil = -1f; }
+      { var lb = D.Moves.First(m => m.Name == "Light and Lane"); Reset(); f.Phase = 2; Boss.Begin(f, lb, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Kind == "beam") && Hazards.All.Any(z => z.Kind == "lane") && lb.BelowHp > 0f, "Pallid Elder: stage 3 throws the lines and a lane together"); f.Doing = null; f.OpenUntil = -1f; Hazards.Reset(); }
+      Reset(); h.Hp = (int)(D.Hp * 0.8f); Check(MotherHollow.Stage(f) == 0, "Pallid Elder: stage 1 above 70 %"); h.Hp = (int)(D.Hp * 0.5f); Check(MotherHollow.Stage(f) == 1, "Pallid Elder: stage 2 from 70 %"); h.Hp = (int)(D.Hp * 0.3f); Check(MotherHollow.Stage(f) == 2, "Pallid Elder: stage 3 from 40 %"); h.Hp = h.MaxHp;
+      // the end: a death scene, no execution (Yan 2026-12-07): his skull, no jaws or coat to loot
+      Reset(); f.Phase = 1; f.Doing = null; h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken && f.EndAt > 0f && !f.Finished, "Pallid Elder: at the break he goes down and the death scene starts");
+      p.X = h.X - 1; p.Y = h.Y; Check(!Boss.TryFinish(p) && Boss.BrokenNear(p) == null, "Pallid Elder: there is no execution prompt for a hazard boss");
+      for (int i = 0; i < 200 && !f.Finished; i++) { UnityEngine.Time.time += 0.05f; Boss.Tick(f, p); }
+      Check(f.Finished && Story.Has(MotherHollow.Done), "Pallid Elder: the death scene finishes by itself and sets mother_hollow_done");
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }

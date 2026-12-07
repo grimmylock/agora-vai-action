@@ -110,6 +110,7 @@ namespace GameCore
             WriteBosses(w, send);
             WriteBrain(w);
             WriteWeaver(w);
+            WriteHazards(w);
             WriteExecs(w, execs);
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
@@ -226,6 +227,46 @@ namespace GameCore
             foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
                 GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });
         }
+        // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 16 bytes: shape (low 2 bits) and tint, the kind (index in HazardKinds),
+        // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
+        static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone" };
+        public static void WriteHazards(BinaryWriter w)
+        {
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110; float now = Time.time;
+            var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 16))).ToList(); w.Write((byte)hs.Count);
+            short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
+            foreach (var h in hs)
+            {
+                w.Write((byte)((int)h.Shape | (System.Math.Max(0, System.Array.IndexOf(Hazards.Tints, h.Tint)) << 2) | (System.Math.Max(0, System.Array.IndexOf(HazardKinds, h.Kind)) << 5)));
+                bool line = h.Shape == HazardShape.Line; w.Write(Q(h.Ax)); w.Write(Q(h.Ay));
+                if (line) { w.Write(Q(h.Bx)); w.Write(Q(h.By)); } else { w.Write(Q(h.R)); w.Write(Q(h.Shape == HazardShape.Cone ? h.Angle / 16f : 0f)); }
+                w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((h.Shape == HazardShape.Cone ? h.Span * 0.5f : h.Width * 20f)), 0, 255));
+                w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - h.Born) * 100f), 0, 65535)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((h.TautAt - now) * 100f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((h.SlackAt - now) * 100f), -32000, 32000));
+            }
+        }
+        public class HazardIn { public int Shape, Tint, Kind; public float Ax, Ay, Bx, By, R, Angle, Param, Age, Taut, Slack; }
+        public static List<HazardIn> ReadHazards(BinaryReader r)
+        {
+            var l = new List<HazardIn>(); int n = r.ReadByte();
+            for (int i = 0; i < n; i++)
+            {
+                int b0 = r.ReadByte(); var o = new HazardIn { Shape = b0 & 3, Tint = (b0 >> 2) & 7, Kind = (b0 >> 5) & 7 }; o.Ax = r.ReadInt16() / 16f; o.Ay = r.ReadInt16() / 16f; float c = r.ReadInt16() / 16f, d = r.ReadInt16() / 16f;
+                if (o.Shape == (int)HazardShape.Line) { o.Bx = c; o.By = d; } else { o.R = c; o.Angle = d * 16f; }
+                o.Param = r.ReadByte(); o.Age = r.ReadUInt16() / 100f; o.Taut = r.ReadInt16() / 100f; o.Slack = r.ReadInt16() / 100f; l.Add(o);
+            }
+            return l;
+        }
+        /// <summary>On a client: the hazard list is the host's (rebuilt each snapshot; Hazards.Tick only expires them there).</summary>
+        public static void ApplyHazards(List<HazardIn> l)
+        {
+            if (l == null) return; Hazards.All.Clear(); float now = Time.time;
+            foreach (var o in l)
+            {
+                var z = new Hazard { Shape = (HazardShape)o.Shape, Tint = Hazards.Tints[System.Math.Min(Hazards.Tints.Length - 1, o.Tint)], Kind = HazardKinds[System.Math.Min(HazardKinds.Length - 1, o.Kind)], Ax = o.Ax, Ay = o.Ay, Bx = o.Bx, By = o.By, R = o.R, Angle = o.Angle,
+                    Born = now - o.Age, TautAt = now + o.Taut, SlackAt = now + o.Slack, GoneAt = now + o.Slack + Hazards.Recovery, Snapped = true };
+                if (z.Shape == HazardShape.Cone) z.Span = o.Param * 2f; else z.Width = o.Param / 20f; Hazards.All.Add(z);
+            }
+        }
         static IEnumerable<Mutant> Enemies()
         {
             Tables(); var ps = Player.All.Where(p => p.IsAlive()).ToList(); if (ps.Count == 0) ps = Player.All.ToList();
@@ -236,7 +277,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -258,6 +299,7 @@ namespace GameCore
             o.Bosses = ReadBosses(r);
             o.Brain = ReadBrain(r);
             o.Weaver = ReadWeaver(r);
+            o.Hazards = ReadHazards(r);
             o.Execs = ReadExecs(r);
             return o;
         }
@@ -294,7 +336,7 @@ namespace GameCore
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver);
+            ApplyWeaver(o.Weaver); ApplyHazards(o.Hazards);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)
