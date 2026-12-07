@@ -45,10 +45,12 @@ namespace GameCore
            // Batch 102: float MP
 
         public int StatS, StatA, StatI, StatP;
+        public string Past;   // 2026-12-05: Backgrounds.cs (null in older saves = the default)
 
         public string EquippedWeaponCategory, EquippedWeaponKey, EquippedWeaponCondition, EquippedWeaponUpgrades, EquippedArmorUpgrades;
         public string OffhandKey, OffhandCondition, OffhandUpgrades;
         public string EquippedWeaponOptic, EquippedWeaponUnder, SecondaryOptic, SecondaryUnder, OffhandOptic, OffhandUnder;   // Optics.cs
+        public string MeleeKey, MeleeCondition, MeleeUpgrades;   // 2026-12-07: the melee slot
         public string SecondaryCategory, SecondaryKey, SecondaryCondition, SecondaryUpgrades, SecondaryAmmoType;   // Batch 80
         public bool Sneaking, FlashlightOff;   // Batch 96: toggles survive a load (off, not on, so old saves load with the light on)
         public int SecondaryMagazine;
@@ -132,7 +134,11 @@ namespace GameCore
         public int Version = 2;
         public string Id, HostCharacterId, SavedAtUtc;
         public MacroSaveData Macro;
+        public string Squads;                                        // 2026-12-07 (Yan: "loading a save should keep everything as is"): SquadManager.ExportSquads - every squad, member, corpse and what they carry
+        public List<ZoneSave> Zones = new List<ZoneSave>();                // tiles, objects, landmarks, anomalies of every zone (WorldSnapshot)
+        public List<GroundItemSave> Ground = new List<GroundItemSave>();   // what lies on the ground, every zone
     }
+    [Serializable] public class GroundItemSave { public string Zone; public int X, Y; public InventoryItemSave Item; }
 
     /// <summary>The old single-file save (savegame.json, before RT 7x); read once to move it into a slot.</summary>
     [Serializable]

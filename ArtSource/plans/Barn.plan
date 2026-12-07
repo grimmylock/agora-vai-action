@@ -1,0 +1,30 @@
+plan Barn
+floor d
+floorrows
+................
+...........wwww.
+...........wwww.
+...........wwww.
+................
+................
+................
+................
+................
+................
+endfloor
+rows
+###n####n####n##
+#8...#....#x7hR#
+n88..#.88.#F...n
+#8...#..8.#....#
+#.........##D###
+D..............D
+#...........cc.#
+#c.......r....Xn
+n888888........#
+####n##D####n###
+end
+# spacefix: Barn: REPORT 'F' at 11,1 overlaps '7' at 12,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap
+# spacefix: Barn: deleted decor 'x' at 11,1 (overlapped '7' at 12,1)
+# autofix: Barn: REPORT unreachable floor [(11, 1)] (no decor to remove)

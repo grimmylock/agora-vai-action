@@ -120,7 +120,10 @@ public class InventoryUI : MonoBehaviour
                         "Equip", () => Player.Current.EquipWeaponFromInventory(itemId));
                     UIBuildUtil.CreateButton(row.transform, "SecondBtn", new Vector2(0.68f, 0.1f), new Vector2(0.78f, 0.9f),
                         "Second", () => Player.Current.EquipSecondaryFromInventory(itemId));   // Batch 80: the second weapon slot (Y swaps)
-                    if (offhand)
+                    if (item.Category == "melee")
+                        UIBuildUtil.CreateButton(row.transform, "MeleeBtn", new Vector2(0.79f, 0.1f), new Vector2(0.89f, 0.9f),
+                            "Melee", () => Player.Current.EquipMeleeFromInventory(itemId));   // the F-parry slot
+                    else if (offhand)
                         UIBuildUtil.CreateButton(row.transform, "OffBtn", new Vector2(0.79f, 0.1f), new Vector2(0.89f, 0.9f),
                             "Off-hand", () => Player.Current.EquipOffhandFromInventory(itemId));
                     break;

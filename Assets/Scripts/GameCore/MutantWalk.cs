@@ -15,6 +15,20 @@ namespace GameCore
         /// <summary>Seconds a picture of the gallop stays up (8 pictures in 0.64 s: a canine at a run).</summary>
         public const float RunFrameSeconds = 0.08f;
 
+        /// <summary>2026-12-06 (Yan: the PNG-strip mutants "almost never finish the full animation cycle so they jitter"): when the slide stops, the walk is not cut to the stand sprite mid-stride (the 8-picture cycle is 1 s, a pack's stop-and-go or a
+        /// reached goal gave a fraction of it every time); it plays on to the end of the cycle it is in, at most this long past the hold, and a walk that starts again inside that window carries on instead of restarting at picture 0.</summary>
+        public const float WindDownSeconds = 0.6f;
+
+        /// <summary>Is the walk still showing at `now`? `start` = when this walk began, `lastSlide` = when the body last slid (0 = never): pure, for the tests.</summary>
+        public static bool Active(float now, float start, float lastSlide, float cycle)
+        {
+            if (lastSlide <= 0f) return false;
+            float since = now - lastSlide; if (since < HoldSeconds) return true;
+            if (since >= HoldSeconds + WindDownSeconds || cycle <= 0f) return false;
+            float stopAt = lastSlide + HoldSeconds, end = start + Mathf.Ceil((stopAt - start) / cycle - 0.0001f) * cycle;
+            return now < end;
+        }
+
         static readonly Dictionary<ICombatant, (float start, float lastSlide)> State = new Dictionary<ICombatant, (float, float)>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -32,7 +46,7 @@ namespace GameCore
             var run = m.IsAggroed ? UnitSprites.HDRun(name) : null;                // Yan, 2026-11-16: it RUNS once it has detected enemies (IsAggroed, which co-op mirrors get from the snapshot), WALKS while it has not
             var frames = run ?? walk; float fs = Gaunt.Is(m) ? (Gaunt.IsElder(m) ? (m.IsAggroed ? Gaunt.ElderRunFrameSeconds : Gaunt.ElderWalkFrameSeconds) : m.IsAggroed ? Gaunt.RunFrameSeconds : Gaunt.WalkFrameSeconds) : run != null ? RunFrameSeconds : FrameSeconds;   // the Gaunt's legs were drawn for its own ground speed
             State.TryGetValue(m, out var st);
-            bool walking = st.lastSlide > 0f && now - st.lastSlide < HoldSeconds;
+            float cycle = fs * frames.Length; bool walking = Active(now, st.start, st.lastSlide, cycle);
             if (Rt.Sliding(m))
             {
                 if (!walking) st.start = now;                         // a new walk begins on its first picture

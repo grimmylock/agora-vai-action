@@ -14,7 +14,8 @@ namespace GameCore
     {
         private void Awake() { Radiant.Init(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
 
-        private void Update()
+        private void Update() { Perf.Frame(Time.unscaledDeltaTime); using (Perf.Sec("PlayerController.Update")) UpdateInner(); }
+        private void UpdateInner()
         {
             var player = Player.Current;
             if (player == null) return;
@@ -46,7 +47,7 @@ namespace GameCore
         private static void TickClock(Player player)
         {
             _clock += Time.deltaTime;
-            while (_clock >= SecondsPerMinute) { _clock -= SecondsPerMinute; TurnLoop.TickAwareness(); }
+            while (_clock >= SecondsPerMinute) { _clock -= SecondsPerMinute; using (Perf.Sec("TickAwareness")) TurnLoop.TickAwareness(); }
         }
 
         public static bool Exploring() =>
@@ -62,30 +63,36 @@ namespace GameCore
         private static void RealTime(Player player, Keyboard k, Mouse m)
         {
             bool panel = GameState.Current.ModalOpen || Story.InCutscene;   // a panel (or a cutscene) is up: you stand still, everything else runs
+            Cine.LocalSkip = k != null && k.escapeKey.isPressed; Cine.Tick(Time.time, !Net.Client);      // 2026-12-07: the scene runner, on every machine
             if (k == null && !panel) return;
+            if (k != null && k.eKey.wasPressedThisFrame && (panel || Rt.Paused || !player.IsAlive() || Body.Down(player)))   // 2026-11-29 (Yan: E did nothing): say why, once per press
+            { string why = panel ? "a panel or cutscene is open (ModalOpen=" + GameState.Current.ModalOpen + ", cutscene=" + Story.InCutscene + ")" : Rt.Paused ? "the game is paused" : !player.IsAlive() ? "you are dead" : "you are down"; Debug.Log("[INPUT] E ignored: " + why); }
             if (!panel && k.escapeKey.wasPressedThisFrame && Time.frameCount != HudView.PackClosedFrame && (Rt.Paused || !HudView.CloseOldPanels())) { Rt.Paused = !Rt.Paused; Time.timeScale = Rt.Paused ? 0f : Rt.SlowMo ? Rt.SlowScale : 1f; }   // ESC pauses; nothing else does
-            if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { if (!VergerPhase2.Skip()) EelBoss.SkipIntro(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
+            if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
-            var mine = panel || k == null ? default : Rt.Read(k, m);
+            var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
             Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
             if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
             if (player.IsAlive()) Rt.PlayerTick(player, mine);       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
             {
                 var ji = Net.TakeInput(j); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
-                if (edge && (EelBoss.TryExamine(j) || Tier2Story.TryUseDoor(j))) continue;                                      // a friend presses E at the crewman on the slab: the eel's cutscene
-                Rt.PlayerTick(j, Story.InCutscene ? default : ji);                                // and in a cutscene they stand still, like the host
+                if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
+                if (edge && (Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
+                Rt.PlayerTick(j, Cine.ScriptFor(j) ?? (Story.InCutscene ? default : ji));                                // and in a cutscene they stand still, like the host
             }
+            foreach (var dead in Player.All) if (!dead.IsAlive()) Execution.Abort(dead);          // 2026-12-02: an executor who died mid-way lets his victim go
             TickClock(player);
-            Rt.WorldTick(player);
+            using (Perf.Sec("Rt.WorldTick")) Rt.WorldTick(player);
             if (!player.IsAlive()) { TurnLoop.CheckCombatEnd(); return; }   // dead: the world still runs above while a friend lives
             if (panel || Body.Down(player)) return;   // RT batch 2: down - crawl, or a stim from the belt (1-4)
             if (k.eKey.wasPressedThisFrame && Rt.DownedNear(player) == null)    // E next to a downed friend revives them (held, Rt.PlayerTick)
             {
+                try {
                 var corpse = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => !e.IsAlive() && CombatantUtil.Distance(player, e) <= 1);
                 var ground = TerrainMap.GetGroundItemsAt(player.X, player.Y);
                 if (Emplacement.TryInteract(player)) { }                                                                                                  // the Barrier's tower gun: E climbs up or down before anything else can take the press (a corpse or an item beside the nook used to eat it)
-                else if (EelBoss.TryExamine(player) || Tier2Story.TryUseDoor(player) || Radiant.TryTalk(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
+                else if (Tier2Story.TryUseDoor(player) || TalkBox.Press(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
                 else if (corpse != null) { if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
                 else if (ground.Count > 0)
                 {
@@ -96,6 +103,7 @@ namespace GameCore
                 }
                 else if (Melee.PullLodged(player)) { }                                  // RT 7a: a blade stuck in cover next to you
                 else InteractionEngine.AttemptInteract(player);
+                } catch (System.Exception ex) { Debug.LogError("[INPUT] E handler threw: " + ex); GameLog.Write("[DEV] E failed: " + ex.Message); }   // 2026-12-06 (Yan: NPC interaction does nothing): an exception here used to vanish into one red Console line
                 return;
             }
             if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
@@ -110,8 +118,18 @@ namespace GameCore
             if (k.f5Key.wasPressedThisFrame) { SaveSystem.Save(); return; }
             if (k.f9Key.wasPressedThisFrame) { SaveSystem.Load(); return; }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (k.f3Key.wasPressedThisFrame) { Execution.PlayCustom(Player.Current); return; }   // an animation made in Tools/editor/exec_editor.html, on the nearest human
             if (k.f7Key.wasPressedThisFrame) { Lighting.Toggle(); return; }   // lighting v2 on/off, to compare with the old night overlay
             if (k.f6Key.wasPressedThisFrame) { Ballistics.ShowBoxes = !Ballistics.ShowBoxes; GameLog.Write($"[DEV] hit boxes {(Ballistics.ShowBoxes ? "on" : "off")}"); return; }
+            if (k.f12Key.wasPressedThisFrame) { FrameDebug.Toggle(); return; }   // 2026-12-06: hitbox and frame debug view (FrameDebug.cs)
+            if (FrameDebug.On)
+            {
+                if (k.commaKey.wasPressedThisFrame) { FrameDebug.Step(-1); return; }
+                if (k.periodKey.wasPressedThisFrame) { FrameDebug.Step(1); return; }
+                if (k.leftBracketKey.wasPressedThisFrame) { FrameDebug.NextTrack(-1); return; }
+                if (k.rightBracketKey.wasPressedThisFrame) { FrameDebug.NextTrack(1); return; }
+                if (k.slashKey.wasPressedThisFrame) { FrameDebug.Free(); return; }
+            }
             if (k.f8Key.wasPressedThisFrame) { ColorGrade.Off = !ColorGrade.Off; return; }
             if (k.f10Key.wasPressedThisFrame) { Atmosphere.Advance(60f); GameLog.Write($"[DEV] {Atmosphere.Clock()} {Atmosphere.Current}"); return; }
             if (k.f11Key.wasPressedThisFrame) { Atmosphere.Current = (Weather)(((int)Atmosphere.Current + 1) % 5); GameLog.Write($"[DEV] {Atmosphere.Clock()} {Atmosphere.Current}"); }

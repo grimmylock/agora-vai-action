@@ -38,6 +38,7 @@ namespace GameCore
         public string Name => "Player";
         /// <summary>RT 7x: the name the player gave the character at creation (saved in its character file).</summary>
         public string CharacterName = "Scavenger";
+        public string Past = Backgrounds.Default;      // 2026-12-05: who you were (Backgrounds.cs), picked at creation, saved with the character
         public string Faction => "Player";
 
         public int X { get; set; } = 2;
@@ -198,6 +199,8 @@ namespace GameCore
                 weight += OffhandWeapon.Db.WeightKg.Value;
             if (SecondaryWeapon?.Db?.WeightKg != null)
                 weight += SecondaryWeapon.Db.WeightKg.Value;
+            if (MeleeWeapon?.Db?.WeightKg != null)
+                weight += MeleeWeapon.Db.WeightKg.Value;
             if (EquippedArmor?.WeightKg != null)
                 weight += System.Math.Max(0f, EquippedArmor.WeightKg.Value - (EquippedArmorUpgrades.Contains("Lightened") ? 3f : 0f));
 
@@ -378,6 +381,7 @@ namespace GameCore
         public void TakeDamage(int amount)
         {
             amount = System.Math.Max(0, amount);
+            if (Execution.Active(this)) return;                  // 2026-12-02: nothing hurts you mid-execution, bleeding and anomalies included (Execution.cs)
             if (TempHP >= amount)
             {
                 TempHP -= amount;

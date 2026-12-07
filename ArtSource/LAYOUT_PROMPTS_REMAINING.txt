@@ -1,0 +1,667 @@
+HOW TO USE
+1. Copy ONE prompt (from the line starting "A flat top-down" to the end of its block) into Gemini. It already asks for 4 versions.
+2. Send me the picture and say which number it is (for example "P07"). If one version is clearly best, send only that one.
+3. I rebuild it as a plan with our tiles and props, check it, and show you the render. Gemini draws its squares about half the size we ask, so I use its proportions, not its counts.
+4. Every prompt is ground floor only and ruined (a little rubble, no second floor). Tell me if you want one intact, bigger or smaller.
+5. "Inside" sizes are bigger than some existing bare blocks on purpose: I enlarge the block on the map, as I did for the department store and the flats.
+
+Buildings with no designed interior yet are grouped by type, so one prompt can serve several of them (the list after each title says where). Order: biggest and most visited first.
+
+
+==============================================================================
+
+LIST: P01 Hospital ward block (Siege Ward Hospital); P02 Garrison armoury compound; P03 Parking garage ground floor; P04 Cinema; P05 Bell tower ground floor; P06 Morgue entrance; P07 Expedition camp hut; P08 Guard hut (barricade); P09 Corner shop with flat behind (city blocks); P10 Office block ground floor; P11 Captain's Row cabins and officers' hall; P12 Fish cannery; P13 Shipyard workshop and slipway; P14 Stranded ship interior (The Hulks); P15 Relay station; P16 Small utility sheds (blast shack, generator shed, dry dock hut); P17 Net shed and boat store; P18 Main Street shops, first four; P19 Main Street shops, second four; P20 School; P21 Semi-detached flats; P22 Laundromat; P23 Bus station waiting hall; P24 Town hall basement; P25 Military post huts (firebase, outpost, shelter hatch); P26 Forest and lake huts (forester, boathouse, fisherman, logger, hunter, hermit); P27 Unnamed city and town blocks; P28 Roundhouse and rail sheds; P29 Tower line dormitory; P30 Factory hall (Central Plant); P31 Crypt chapel; P32 Concrete utility rooms (flooded bunker, pump room, loading office, rail depot); P33 Roadside inn
+
+==============================================================================
+P01  Hospital ward block (Siege Ward Hospital)
+For: Abandoned City: 22x7 at 92,19 and 10x4 at 94,13
+Ask Gemini for: 26 x 10 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a ruined hospital ward block, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 26 squares wide and 10 squares tall. Write "26 x 10 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 26 across, 10 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT (bottom wall): a double main door (2 squares) into a reception hall (6 x 4 squares) with a reception desk (3 x 1) and 4 waiting chairs (each 1 x 1).
+- A long corridor, 2 squares wide, runs the full width above the reception hall.
+- Above the corridor, left to right: Ward 1 (8 x 5) with 6 hospital beds (each 1 x 2) in two rows and a curtain rail, Ward 2 (8 x 5) the same, a nurses' station (5 x 5, desk 3 x 1, filing cabinet 1 x 2, medicine cabinet 1 x 2), and an operating room (5 x 5, table 2 x 1, two trolleys each 1 x 1, sink 2 x 1).
+- Below the corridor, right of the reception: a pharmacy (6 x 4, shelf units each 3 x 1, counter 3 x 1), a toilet block (4 x 4, 3 toilets each 1 x 1, 2 basins each 1 x 1) and a mortuary store (6 x 4, 4 drawers wall units each 1 x 2).
+- A back door (1 square) at the end of the corridor.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P02  Garrison armoury compound
+For: Abandoned City: 23x5 at 68,8; 7x8 at 68,18; 16x7 at 75,19; 6x4 at 79,13
+Ask Gemini for: 22 x 9 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small army armoury and guard post, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 22 squares wide and 9 squares tall. Write "22 x 9 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 22 across, 9 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT (bottom wall): a double steel door (2 squares) into a guard room (8 x 4): a desk 3 x 1, a weapon rack 3 x 1, 2 chairs, a notice board 2 x 1.
+- Behind it a weapons cage (6 x 4) with 4 racks (each 3 x 1) behind a bar line, an ammunition store (5 x 4) with 6 crates (each 1 x 1) and 2 shelf units (each 3 x 1).
+- A briefing room (7 x 4) with a map table (3 x 2) and 6 chairs; two barracks rooms (each 6 x 4) with 4 bunk beds (each 1 x 2) and lockers (each 1 x 1).
+- A short corridor (2 squares wide) joins the rooms; a back door (1 square) at its end.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P03  Parking garage ground floor
+For: Abandoned City: 12x12 at 96,164 and 5x7 at 109,163
+Ask Gemini for: 16 x 12 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small multi-storey car park, ground level, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 16 squares wide and 12 squares tall. Write "16 x 12 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 16 across, 12 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Open floor with 3 rows of 4 parking bays (each 2 x 4 squares, marked by lines) and 8 square pillars (each 1 x 1) on a grid.
+- A vehicle ramp (4 x 12 squares, drawn with diagonal lines) along the right side going up, a car entrance gap (4 squares wide) in the front wall and a car exit gap (4 squares) at the back.
+- An attendant booth (3 x 3) beside the entrance with a counter 2 x 1 and a barrier arm; a stairwell (3 x 3) and a lift shaft (2 x 2) in the back left corner; a pay machine (1 x 1).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P04  Cinema
+For: Abandoned City: block 20x14 at 160,120 and small block 4x5 at 171,120
+Ask Gemini for: 20 x 13 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small old cinema, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 20 squares wide and 13 squares tall. Write "20 x 13 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 20 across, 13 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT (bottom wall): a double entrance door (2 squares) into a foyer (20 x 3) with a ticket counter (4 x 1), a snack bar counter (5 x 1) with a popcorn machine (1 x 1) and 2 posters (each 2 x 1) on the wall.
+- Above the foyer, the auditorium (14 x 8) with 6 rows of seats (each row 10 x 1) facing a stage and screen (10 x 1) at the back wall, a centre aisle (2 squares) and two side aisles.
+- To the right of the auditorium: a projection room (4 x 4) with a projector (2 x 1) and film shelves (each 2 x 1), and toilets (4 x 4, 3 cubicles, 2 basins).
+- Side emergency door (1 square) on the left of the auditorium.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P05  Bell tower ground floor
+For: Abandoned City: 12x12 at 160,8 (stairs down to the Siege Catacombs at 169,16)
+Ask Gemini for: 10 x 10 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of the ground floor of a ruined stone bell tower, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 10 squares tall. Write "10 x 10 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 10 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One big square room (10 x 10) with a heavy double entrance door (2 squares) in the bottom wall, a stone spiral staircase (4 x 4, drawn as steps in a circle) in the back right corner going up, a bell rope (1 x 1) in the middle, a trapdoor (2 x 2) in the floor on the left leading down, an altar table (3 x 1) against the back wall and 2 benches (each 3 x 1).
+- Two narrow windows (1 square each) on the side walls. Rubble heaps in two corners.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P06  Morgue entrance
+For: Abandoned City: 7x6 at 118,10
+Ask Gemini for: 12 x 8 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a hospital morgue entrance block, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 12 squares wide and 8 squares tall. Write "12 x 8 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 12 across, 8 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT: a door (1 square) into a reception (6 x 4) with a desk (3 x 1), 2 chairs and a stair going down (3 x 3, drawn as steps) in the corner.
+- Behind it a cold room (8 x 4) with 8 drawer units (each 1 x 2) along two walls and 2 steel tables (each 2 x 1) in the middle; a small office (4 x 4) with a desk (2 x 1) and a filing cabinet (1 x 2).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P07  Expedition camp hut
+For: Abandoned City: Lost Expedition 5x4 at 32,62 and Petrified Tree 5x4 at 39,62
+Ask Gemini for: 8 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a ruined scientific expedition field hut, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 8 squares wide and 6 squares tall. Write "8 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 8 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One room (8 x 6): 4 camp cots (each 1 x 2) along one wall, a radio table (3 x 1) with a radio (1 x 1), a specimen shelf (3 x 1), 5 equipment crates (each 1 x 1), a map table (2 x 2), a stove (1 x 1). One door (1 square) at the front and two windows (2 squares each).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P08  Guard hut (barricade)
+For: Abandoned City: Garrison Barricade huts 12x5 (two) and 12x4 at 150,175 / 174,175 / 162,160
+Ask Gemini for: 10 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a soldiers' guard hut at a barricade, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 5 squares tall. Write "10 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One room (10 x 5) split by a low partition into a day area and a sleeping area: 4 bunk beds (each 1 x 2), a table (3 x 2) with 4 stools, a weapon rack (3 x 1), a stove (1 x 1), a radio table (2 x 1), 4 ammo crates (each 1 x 1). A door (1 square) at the front and a side door (1 square), two firing-slit windows (each 2 squares).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P09  Corner shop with flat behind (city blocks)
+For: Abandoned City: unnamed 7x5 (80,91 / 88,91 / 120,91 / 128,91), 12x5 (80,101), 8x4 (150,160)
+Ask Gemini for: 10 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small corner shop with a one-room flat behind it, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 6 squares tall. Write "10 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT: a shop (10 x 3): door (1 square) and a shop window (3 squares), a counter (4 x 1) with a till (1 x 1), 3 shelf units (each 3 x 1) on the side walls.
+- BEHIND: a store cupboard (3 x 3) with crates, and a one-room flat (7 x 3): a bed (1 x 2), a table with 2 chairs (2 x 2), a stove (1 x 1), a sink (1 x 1), a wardrobe (1 x 2), connected by a door (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P10  Office block ground floor
+For: Abandoned City: unnamed 14x10 at 100,8 and 13x6 at 183,95, 7x6 at 183,88
+Ask Gemini for: 16 x 10 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small office building, ground floor, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 16 squares wide and 10 squares tall. Write "16 x 10 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 16 across, 10 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT: a double door (2 squares) into a lobby (16 x 3) with a reception desk (4 x 1), 4 waiting chairs and a plant.
+- Behind it: an open office (9 x 6) with 6 desks (each 2 x 1) in two rows and 6 chairs; a manager's office (5 x 3) with a desk (2 x 1), a safe (1 x 1) and a bookshelf (3 x 1); a meeting room (5 x 3) with a long table (4 x 2) and 6 chairs; a kitchenette (3 x 3) with sink, fridge and counter; toilets (3 x 3). A corridor (2 squares wide) joins everything.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P11  Captain's Row cabins and officers' hall
+For: Quarry Basin: Captain's Row 8x6 (56,80 / 68,80) and 12x7 hull at 60,68
+Ask Gemini for: 10 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a captain's cabin on a stranded ship (a weathered steel hull room), ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 6 squares tall. Write "10 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Left cabin (5 x 6): a bunk (1 x 2), a chart table (2 x 2) with a lamp, a small stove (1 x 1), two lockers (each 1 x 2), a porthole window (1 square). Right room (5 x 6): an officers' mess with a table (3 x 2), 6 stools, a galley counter (3 x 1) with sink and stove. A door (1 square) from each room onto a shared deck strip at the front; a back hatch (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P12  Fish cannery
+For: Quarry Basin: 8x4 at 76,30
+Ask Gemini for: 12 x 7 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small fish cannery, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 12 squares wide and 7 squares tall. Write "12 x 7 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 12 across, 7 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT: a loading door (2 squares) into a gutting hall (12 x 3) with 2 gutting tables (each 4 x 1), a sink trough (3 x 1) and crates of fish (each 1 x 1).
+- Behind it: a canning line room (7 x 4) with a conveyor (6 x 1), a sealing machine (2 x 2) and a boiler (2 x 2); an ice store (4 x 4) with ice blocks (each 1 x 1); a packing room (5 x 3) with a packing table (3 x 1) and stacked crates.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P13  Shipyard workshop and slipway
+For: Quarry Basin: Flooded Slipway 38x38 at 10,56 and 7x6 at 23,64
+Ask Gemini for: 30 x 18 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a ruined shipyard hall with a slipway, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 30 squares wide and 18 squares tall. Write "30 x 18 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 30 across, 18 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- The main hall (30 x 10): a half-built boat hull (16 x 4) on wooden stocks in the middle, a slipway ramp (8 x 10, diagonal lines) going down to water on the left, 4 workbenches (each 3 x 1), a steam box (3 x 2), saw horses (each 2 x 1), tool racks (each 3 x 1).
+- Along the back: a tool crib (6 x 4) with racks and a counter, a foreman's office (6 x 4) with a desk (2 x 1), a drawing table (3 x 2) and a safe, a boiler room (6 x 4) with a boiler (3 x 2) and a coal bin (2 x 2), toilets (4 x 4).
+- Large double doors (4 squares) at the front and the slipway opening (6 squares) at the left side.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P14  Stranded ship interior (The Hulks)
+For: Quarry Basin: The Hulks 40x34 at 10,10 and 8x6 / 9x6 hulls (22,18 / 22,30 / 36,18 / 36,30)
+Ask Gemini for: 24 x 10 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of the main deck rooms of a stranded rusting ship, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 24 squares wide and 10 squares tall. Write "24 x 10 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 24 across, 10 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A central passage (2 squares wide) runs the full length. Above it: a bridge (6 x 4) with a wheel (1 x 1), a chart table (3 x 1) and a radio (1 x 1); the captain's cabin (5 x 4); two crew cabins (each 4 x 4, two bunks each 1 x 2, a locker 1 x 2).
+- Below it: a mess room (8 x 4) with 2 long tables (each 4 x 1) and benches; a galley (5 x 4) with a stove, sink and counter; an engine room (7 x 4) with an engine (4 x 2), pipes (each 1 x 3) and a workbench (3 x 1).
+- A deck door (1 square) at each end and a hatch (1 x 1) in the floor.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P15  Relay station
+For: Quarry Basin: 7x5 (138,53 / 156,53) and 12x5 (138,63 / 151,63); Hub: Breaker Room 5x4, Sub-Station House 12x4 and 8x4
+Ask Gemini for: 12 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of an electrical relay station, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 12 squares wide and 6 squares tall. Write "12 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 12 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A switch room (6 x 6) with 4 tall switch cabinets (each 1 x 3) along the wall and a cable trench (6 x 1); a control room (6 x 3) with a console desk (4 x 1), 2 chairs and a wall panel (3 x 1); a battery room (6 x 3) with 6 battery racks (each 1 x 2); a store (4 x 3) with shelves. A door (1 square) to the outside and doors between the rooms.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P16  Small utility sheds (blast shack, generator shed, dry dock hut)
+For: Quarry Basin: Blast Shack 8x6 at 146,128, Generator Shed 6x5 at 64,186, Dry Dock 4x7 at 27,77
+Ask Gemini for: 8 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small steel utility shed (use the variant named in the next line: generator shed with a generator 3 x 2 and fuel drums, or explosives store with shelves and crates, or dry dock hut with tools and a winch), ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 8 squares wide and 5 squares tall. Write "8 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 8 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One room (8 x 5) with the main piece of equipment for the variant against the back wall, 4 shelf units (each 2 x 1), 6 crates or drums (each 1 x 1), a workbench (3 x 1), a door (1 square) at the front and one window (2 squares).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P17  Net shed and boat store
+For: Quarry Basin: unnamed metal sheds 8x6 at 56,89 / 68,89 / 80,80 / 80,89; hull 13x5 at 25,71
+Ask Gemini for: 10 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a fishermen's net shed and boat store, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 5 squares tall. Write "10 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One long room (10 x 5): a small rowing boat (5 x 2) on trestles, 3 net racks (each 3 x 1), 2 crab pot stacks (each 2 x 1), a workbench (3 x 1) with tools, 5 fish crates (each 1 x 1), a stove (1 x 1). A double door (2 squares) at the front and a window (2 squares) on each side.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P18  Main Street shops, first four
+For: Vanguard Barracks / Ghost Town: Main Street 69x6 blocks at 14,102 and 14,111 (first block)
+Ask Gemini for: 33 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of one side of a high street: four narrow shopfronts side by side, each with a shop floor and a back room, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 33 squares wide and 5 squares tall. Write "33 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 33 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Four shops each about 8 squares wide and 5 deep, separated by walls; each has a street door (1 square) with a shop window (3 squares) in the bottom wall and a door to its back room.
+- Shop 1 grocer: counter 4 x 1, 4 shelf units (each 3 x 1), crates of vegetables (each 1 x 1), scales. Shop 2 tailor: cutting table 3 x 2, 3 clothes racks (each 2 x 1), a sewing machine (1 x 1), a mannequin. Shop 3 barber: 2 chairs (each 1 x 1) with mirrors, a basin 1 x 1, a waiting bench 3 x 1. Shop 4 cafe: 4 small tables (each 2 x 2) with chairs, a counter 4 x 1, a coffee machine 1 x 1, a stove.
+- Each back room (3 deep): a storage shelf (3 x 1), crates.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P19  Main Street shops, second four
+For: Vanguard Barracks / Ghost Town: Main Street 69x6 second block and the rest of the first
+Ask Gemini for: 33 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of one side of a high street: four narrow shopfronts side by side, each with a shop floor and a back room, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 33 squares wide and 5 squares tall. Write "33 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 33 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Four shops each about 8 squares wide and 5 deep with a street door (1 square) and a shop window (3 squares) each.
+- Shop 1 bakery: counter 4 x 1, an oven 2 x 2, a rack of loaves 3 x 1. Shop 2 bookshop: 5 bookshelves (each 3 x 1), a reading table 2 x 2, a counter 3 x 1. Shop 3 pawnbroker: a barred counter 5 x 1, glass cases (each 2 x 1), a safe, hanging tools on the wall. Shop 4 empty shop: only a broken counter and rubble.
+- Each back room (3 deep): shelves and crates.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P20  School
+For: Vanguard Barracks: 5x4 at 48,164, 10x6 at 68,164, 5x5 at 73,158, and the school block at 68,164
+Ask Gemini for: 22 x 9 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small village school, ground floor, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 22 squares wide and 9 squares tall. Write "22 x 9 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 22 across, 9 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- FRONT: a double door (2 squares) into an entrance hall (6 x 3) with coat hooks (a row of 6 pegs, 5 x 1) and a notice board (2 x 1).
+- A corridor (2 squares wide) along the middle. Above it, two classrooms (each 8 x 5): 12 school desks (each 1 x 1, with chairs) in three rows, a teacher's desk (3 x 1) and a blackboard (4 x 1) on the wall. Below it: a staff room (6 x 4) with a table (3 x 2), 4 chairs, a kettle shelf; a small library (5 x 4) with 4 bookshelves (each 3 x 1); toilets (5 x 4, 4 cubicles, 3 basins).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P21  Semi-detached flats
+For: Vanguard Barracks: Flats 6x7 at 10,184 and 20,184
+Ask Gemini for: 10 x 7 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of two small one-room flats sharing a staircase, ground floor, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 7 squares tall. Write "10 x 7 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 7 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Two flats (each 4 x 7) either side of a central stairwell (2 x 7). Each flat: a bed (1 x 2), a table with 2 chairs (2 x 2), a stove (1 x 1), a sink (1 x 1), a wardrobe (1 x 2), a small bathroom (2 x 2) with toilet and basin. A front door (1 square) per flat from the stairwell and a communal front door (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P22  Laundromat
+For: Vanguard Barracks: 8x6 at 86,100
+Ask Gemini for: 10 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small laundromat, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 6 squares tall. Write "10 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A row of 5 washing machines (each 1 x 1) along the left wall and 4 dryers (each 1 x 1) on the right, a folding table (4 x 2) in the middle, a change machine (1 x 1) and a detergent vending machine (1 x 1) by the door, benches (each 3 x 1), a back room (4 x 3) with a boiler (2 x 2) and a mop sink (1 x 1).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P23  Bus station waiting hall
+For: Vanguard Barracks: Bus Stop 18x7 at 54,156 and 5x5 at 48,158
+Ask Gemini for: 16 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small roadside bus station building, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 16 squares wide and 6 squares tall. Write "16 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 16 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A waiting hall (10 x 6) with 4 benches (each 3 x 1), a timetable board (3 x 1) on the wall, a ticket window counter (4 x 1) with a till; a kiosk (4 x 3) selling snacks (counter 3 x 1, shelf 3 x 1); toilets (3 x 3); a luggage store (4 x 3) with 6 crates and a trolley (2 x 1). A double door (2 squares) to the platform at the front and a back door (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P24  Town hall basement
+For: Vanguard Barracks: 7x6 at 31,158
+Ask Gemini for: 10 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a town hall basement archive, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 6 squares tall. Write "10 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- Stairs down (3 x 3) in a corner, a records room (7 x 6) with 6 tall archive shelves (each 1 x 4) in rows, a clerk's desk (2 x 1), a boiler (3 x 2) with pipes, a safe (1 x 1), a locked cage (3 x 3) with crates.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P25  Military post huts (firebase, outpost, shelter hatch)
+For: Vanguard Barracks: Sentinel Firebase 7x5 (92,54 and 104,63), Shelter Hatch 6x5 at 126,64; Hub: Sentinel Outpost 6x5 at 94,120
+Ask Gemini for: 9 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small military outpost hut, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 9 squares wide and 5 squares tall. Write "9 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 9 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One room (9 x 5): 4 bunks (each 1 x 2), a radio desk (3 x 1) with radio, an ammo store corner (3 x 3) with 6 crates, a weapon rack (3 x 1), a table (2 x 2) with 4 stools, a stove (1 x 1). Front door (1 square), a side door (1 square), 2 firing-slit windows. For the shelter hatch: replace the bunks with a hatch (2 x 2) in the floor, a lamp and a supply shelf.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P26  Forest and lake huts (forester, boathouse, fisherman, logger, hunter, hermit)
+For: Vanguard: Forester's Hut 6x5 at 10,30, Boathouse 6x5 at 176,56; Perimeter: Fisherman's Shack 6x5, Logging Camp 4x4; Scrapyard: Hunter's Shack; Quarry: Hermit's Shack 6x5
+Ask Gemini for: 7 x 5 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small one-room wooden hut (make it the forester's hut: a desk with maps, a bed, a stove, tool rack, a rifle rack; ask me for a variant next for boathouse, fisherman, logger, hunter or hermit), ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 7 squares wide and 5 squares tall. Write "7 x 5 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 7 across, 5 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One room (7 x 5): a bed (1 x 2), a stove (1 x 1), a table (2 x 2) with 2 stools, a shelf unit (3 x 1), a tool or gear rack (3 x 1), 2 crates (each 1 x 1). A door (1 square) at the front and a window (2 squares).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P27  Unnamed city and town blocks
+For: Vanguard Barracks: 4x9 at 84,165, 6x4 at 92,160, 5x5 at 173,39; Hub: 8x4 / 12x4 / 8x4 at 120,114 / 120,122 / 152,114
+Ask Gemini for: 10 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small mixed shop-and-storage building, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 10 squares wide and 6 squares tall. Write "10 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 10 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A shop room (6 x 6) with a counter (3 x 1), 3 shelf units (each 3 x 1) and a window; a store room (4 x 3) with 6 crates; an office nook (4 x 3) with a desk (2 x 1) and a chair. A front door (1 square), a side door (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P28  Roundhouse and rail sheds
+For: Scavengers Hub: Roundhouse 8x4 at 148,122, Track Workers' Hut 6x5 at 186,184, The Flats 6x4 at 40,74
+Ask Gemini for: 16 x 8 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small railway depot with a locomotive shed, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 16 squares wide and 8 squares tall. Write "16 x 8 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 16 across, 8 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A locomotive shed (10 x 8) with two rail tracks (each 10 x 1, drawn as parallel lines with sleepers), a small shunting engine (6 x 2) on one, an inspection pit (6 x 1), tool racks (each 3 x 1), and big double doors (4 squares) at the front.
+- Next to it: a workers' room (6 x 8) with 4 bunks (each 1 x 2), a stove, a table (2 x 2) and lockers (each 1 x 1); a ticket-clerk's office (4 x 3) with a desk and a safe.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P29  Tower line dormitory
+For: Scavengers Hub: Tower Line 24x8 hull at 50,40
+Ask Gemini for: 24 x 8 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a long workers' dormitory building at a pylon line, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 24 squares wide and 8 squares tall. Write "24 x 8 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 24 across, 8 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A long hall (24 x 4) with 12 bunk beds (each 1 x 2) in two rows, 6 lockers (each 1 x 1), a stove (1 x 1) and a long table (4 x 1). Behind it: a mess room (8 x 3) with 2 tables (each 4 x 1) and a serving counter (4 x 1), a washroom (5 x 3) with 4 basins and 3 toilets, an equipment store (8 x 3) with racks and cable drums (each 1 x 1). Doors (1 square) between rooms and a double door (2 squares) at the front.
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P30  Factory hall (Central Plant)
+For: Scrapyard: Central Plant 26x12 at 14,102 and 14,115, 27x12 at 41,102, 27x13 at 41,115
+Ask Gemini for: 24 x 10 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a ruined factory hall, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 24 squares wide and 10 squares tall. Write "24 x 10 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 24 across, 10 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A production floor (24 x 6) with 2 long machine lines (each 12 x 2) of presses (each 2 x 2) and conveyors (each 4 x 1), a loading bay (6 x 4) at the front with a ramp and big double doors (4 squares), a foreman's glass office (5 x 3) raised at one end with a desk and a window onto the floor, a tool crib (5 x 3) with racks and a counter, a staff canteen (7 x 4) with 4 tables (each 2 x 2) and a serving counter (4 x 1), toilets (4 x 3), a boiler room (5 x 3) with a boiler (3 x 2).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P31  Crypt chapel
+For: Perimeter: Chapel Crypt 9x12 at 18,161
+Ask Gemini for: 9 x 12 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small ruined crypt chapel, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 9 squares wide and 12 squares tall. Write "9 x 12 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 9 across, 12 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A nave (9 x 7) with 4 pews on each side (each 3 x 1), a centre aisle (2 squares), an altar (3 x 1) at the back, candle stands (each 1 x 1); below it an entrance porch (9 x 2) with a double door (2 squares) and a font (1 x 1); behind the altar a crypt stair (3 x 3, steps down) and an ossuary room (9 x 3) with 6 burial niches (each 1 x 2) along the walls and a stone coffin (3 x 1).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P32  Concrete utility rooms (flooded bunker, pump room, loading office, rail depot)
+For: Perimeter: Flooded Bunker 8x6 (183,20), Pump Room 6x6 (170,121), Loading Office 7x6 (58,86), Rail Depot 4x5 (35,76)
+Ask Gemini for: 8 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small concrete utility building (make it a pump room: two pumps each 2 x 2, a pipe run, a control cabinet 1 x 2, valves; ask me for the other variants: bunker control room, loading office with a desk, rail depot with a ticket counter), ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 8 squares wide and 6 squares tall. Write "8 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 8 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- One main room (8 x 6) with the equipment above, a workbench (3 x 1), 4 crates or barrels (each 1 x 1), a door (1 square) at the front and a hatch (1 x 1) in the floor, one window (2 squares).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.
+
+==============================================================================
+P33  Roadside inn
+For: Perimeter: unnamed 12x6 at 17,113
+Ask Gemini for: 12 x 6 squares inside
+------------------------------------------------------------------------------
+A flat top-down architectural floor plan of a small roadside inn, ground floor, ground floor only, seen straight from above with no perspective, no 3D, no shadows, no colour fills (white background, black lines, dark grey walls).
+
+SIZE: the inside of the building is exactly 12 squares wide and 6 squares tall. Write "12 x 6 squares inside" under the plan. Every square is the same size and perfectly square. Draw the grid as thin light lines over the whole plan, and make the grid lines run exactly along the edges of the walls, so the walls sit on the grid. Count carefully: 12 across, 6 down, not more, not fewer.
+
+WALLS: thick dark outer walls exactly 1 square thick; interior walls the same thickness, on grid lines. A door is a gap in a wall with a door arc (1 square wide, or 2 squares for double doors). A window is a 2-square break in the OUTER wall drawn as a thin double line. Every room must be at least 3 squares deep.
+
+LAYOUT (top of the plan = back of the building, bottom = front/entrance):
+- A common room (7 x 6) with 4 tables (each 2 x 2) with chairs, a bar counter (4 x 1) and a fireplace (2 x 1); a kitchen (5 x 3) with a stove, sink and counter; two guest rooms (each 5 x 3) with a bed (1 x 2) and a chest (1 x 1); a front door (1 square) and a back door (1 square).
+- Show a little ruin: a few rubble piles (small irregular shapes) and one short broken stretch of wall. Everything must be reachable from the main entrance.
+
+LABELS: label every room and piece of furniture in plain text. Plain white background and no other text except the size line.
+
+Give me 4 different versions of this plan, each following the same size and room list but with the rooms arranged differently.

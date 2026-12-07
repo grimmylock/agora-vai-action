@@ -32,6 +32,7 @@ namespace GameCore
                 SecondaryCategory = SecondaryCategory, SecondaryKey = SecondaryKey, SecondaryCondition = SecondaryWeapon?.Condition,
                 SecondaryUpgrades = SecondaryWeapon != null ? Upgrades.Join(SecondaryWeapon.Upgrades) : null,
                 SecondaryMagazine = SecondaryWeapon?.CurrentMagazine ?? 0, SecondaryAmmoType = SecondaryWeapon?.CurrentAmmoType,
+                MeleeKey = MeleeKey, MeleeCondition = MeleeWeapon?.Condition, MeleeUpgrades = MeleeWeapon != null ? Upgrades.Join(MeleeWeapon.Upgrades) : null,
                 EquippedArmorTier = EquippedArmorTier, EquippedArmorKey = EquippedArmorKey,
                 EquippedArmorCondition = EquippedArmorCondition,
                 ArmorModSlotA = ArmorMods.SlotA, ArmorModSlotB = ArmorMods.SlotB,
@@ -45,7 +46,7 @@ namespace GameCore
                 MaxNpcRankKilled = MaxNpcRankKilled, ArcsFinished = ArcsFinished, PendingPerkPicks = PendingPerkPicks,
                 HiddenNodeCleared = HiddenNodeCleared, MainStoryAct3Done = MainStoryAct3Done, MainStoryFinaleDone = MainStoryFinaleDone,
                 BonusMaxHp = BonusMaxHp,
-                ActivePerks = new List<string>(ActivePerks),
+                ActivePerks = new List<string>(ActivePerks), Past = Past,
                 Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness,
                 Ru = Ru,
                 ActiveQuests = new List<ActiveQuest>(ActiveQuests),
@@ -123,6 +124,13 @@ namespace GameCore
                 SecondaryWeapon.CurrentMagazine = System.Math.Min(d.SecondaryMagazine, SecondaryWeapon.MagCapacity);
                 if (!string.IsNullOrEmpty(d.SecondaryAmmoType)) SecondaryWeapon.CurrentAmmoType = d.SecondaryAmmoType;
             }
+            MeleeWeapon = null; MeleeKey = null;
+            if (!string.IsNullOrEmpty(d.MeleeKey) && (MeleeWeapon = MakeWeapon("melee", d.MeleeKey)) != null)
+            {
+                MeleeKey = d.MeleeKey;
+                MeleeWeapon.Condition = string.IsNullOrEmpty(d.MeleeCondition) ? ItemCondition.Working : d.MeleeCondition;
+                MeleeWeapon.Upgrades = Upgrades.Parse(d.MeleeUpgrades); MeleeWeapon.ApplyUpgrades();
+            }
             ArmorMods.SlotA = d.ArmorModSlotA;
             ArmorMods.SlotB = d.ArmorModSlotB;
 
@@ -161,6 +169,7 @@ namespace GameCore
             Exp = d.Exp;
             MilestonesDone = d.MilestonesDone ?? new System.Collections.Generic.List<string>();
             DungeonsCleared = d.DungeonsCleared ?? new System.Collections.Generic.List<string>(); NamedKilled = d.NamedKilled;
+            Past = Backgrounds.Valid(d.Past);
             ActivePerks.Clear();
             if (d.ActivePerks != null) ActivePerks.AddRange(d.ActivePerks);
 

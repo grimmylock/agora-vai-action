@@ -1,0 +1,28 @@
+plan Garage
+floor c
+floorrows
+.............
+.............
+.............
+.............
+.............
+.............
+..........kk.
+..........kk.
+.............
+endfloor
+rows
+###n#####n###
+#7..h.....{x#
+#........@.@#
+#...]......r#
+n(.........rn
+#(......x####
+#.*......#¡δ#
+#........D..#
+#####DD######
+end
+# spacefix: Garage: REPORT '@' at 9,1 overlaps '{' at 10,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap
+# spacefix: Garage: deleted decor 'x' at 11,1 (overlapped '{' at 10,1)
+# autofix: Garage: REPORT unreachable floor [(11, 1)] (no decor to remove)

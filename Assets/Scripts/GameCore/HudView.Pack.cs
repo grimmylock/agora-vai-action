@@ -19,7 +19,7 @@ namespace GameCore
         public static bool PackOpen;
         public static int PackClosedFrame = -1;          // the ESC that closed it doesn't also pause (PlayerController)
         const float Cell = 56f;
-        RectTransform _pack, _bagRect, _outRect; GameObject _packBox; readonly RectTransform[] _slots = new RectTransform[4]; TextMeshProUGUI _packInfo, _packHint;
+        RectTransform _pack, _bagRect, _outRect; GameObject _packBox; readonly RectTransform[] _slots = new RectTransform[5]; TextMeshProUGUI _packInfo, _packHint;
         HumanEnemy _loot; RectTransform _lootRect; GameObject _lootBox; bool _dragBody;   // the body being looted (CorpseLootUI), its grid, its box; _dragBody: the item in the hand lies on the body
         string _packStamp; bool _beside;   // _beside: the pack is open next to a loot panel (CorpseLootUI), on the left
         InventoryItem _drag; bool _dragRot; int _dragDx, _dragDy; Image _dragImg;
@@ -140,7 +140,7 @@ namespace GameCore
             if (_packBox != null) Destroy(_packBox);
             EnsureDim();
             var bag = Pack.Bag(p);
-            float bw = bag.Cols * Cell, bh = bag.Rows * Cell, W = bw + 48f + 420f, H = Mathf.Max(bh + 48f + 150f, 560f);
+            float bw = bag.Cols * Cell, bh = bag.Rows * Cell, W = bw + 48f + 420f, H = Mathf.Max(bh + 48f + 150f, 640f);
             _pack = Box(_root.transform, "Pack", new Vector2(_beside ? 0.3f : 0.5f, 0.5f), Vector2.zero, new Vector2(W, H));   // centred (left of the loot panel while looting) (Rect's pivot is its anchor)
             _packBox = _pack.parent.gameObject;
             Txt(_pack, "Title", new Vector2(18, -12), new Vector2(600, 30), (bag.Id == "none" ? "POCKETS" : bag.Name.Split('(')[0].Trim().ToUpperInvariant()), true, 20, Cream);
@@ -164,6 +164,7 @@ namespace GameCore
             Txt(_pack, "EqTitle", new Vector2(rx, -12), new Vector2(380, 26), "EQUIPPED", true, 16, Cream);
             var eq = new (string slot, InventoryItem item)[] {
                 ("WEAPON", p.EquippedWeapon != null ? AsItem(p.EquippedWeapon) : null), ("SECOND", p.SecondaryWeapon != null ? AsItem(p.SecondaryWeapon) : null),
+                ("MELEE", p.MeleeWeapon != null ? AsItem(p.MeleeWeapon) : null),   // slot 2: the F-parry blade
                 ("ARMOR", p.EquippedArmor != null ? new InventoryItem { Type = "armor", Name = p.EquippedArmor.Name } : null),
                 ("BACKPACK", bag.Id != "none" ? new InventoryItem { Type = "backpack", Id = bag.Id, Name = bag.Name } : null) };
             for (int i = 0; i < eq.Length; i++)
@@ -174,7 +175,7 @@ namespace GameCore
                 Txt(_pack, "SlotName", new Vector2(rx + 160, y - 6), new Vector2(260, 20), eq[i].slot, true, 12, Dim);
                 Txt(_pack, "SlotItem", new Vector2(rx + 160, y - 28), new Vector2(260, 24), eq[i].item?.Name ?? "-", false, 15, Cream);
             }
-            _packInfo = Txt(_pack, "Info", new Vector2(rx, -346), new Vector2(400, 120), "", false, 15, Cream);
+            _packInfo = Txt(_pack, "Info", new Vector2(rx, -420), new Vector2(400, 110), "", false, 15, Cream);
             _packInfo.enableWordWrapping = true;
             _packHint = Txt(_pack, "Hint", new Vector2(rx, -H + 84), new Vector2(400, 80), "DRAG to move, onto a slot to equip, out of a slot to unequip    R turn\nRIGHT-CLICK use / equip / unequip    X drop    sights: onto the gun slot, C / V off    I close", true, 11, Dim);
             _packHint.enableWordWrapping = true;
@@ -320,12 +321,12 @@ namespace GameCore
             int over = SlotAt(screen);
             if (over >= 0 && hover == null)                                                   // an equipped slot: drag it out or right-click to unequip
             {
-                var sw = over == 0 ? p.EquippedWeapon : over == 1 ? p.SecondaryWeapon : null;
+                var sw = over == 0 ? p.EquippedWeapon : over == 1 ? p.SecondaryWeapon : over == 2 ? p.MeleeWeapon : null;
                 if (sw != null) _packInfo.text = $"<b>{sw.Name}</b>\n{Optics.Describe(sw)}" + (sw.Optic != null || sw.Under != null ? "\nC takes the sight off, V the laser" : "");
                 if (sw != null && k != null && k.cKey.wasPressedThisFrame) { Optics.TakeOff(p, sw, false); _packStamp = null; }
                 else if (sw != null && k != null && k.vKey.wasPressedThisFrame) { Optics.TakeOff(p, sw, true); _packStamp = null; }
                 else if (m.rightButton.wasPressedThisFrame) { Unequip(p, over, null); _packStamp = null; }
-                else if (m.leftButton.wasPressedThisFrame && SlotItem(p, over) is InventoryItem si && over < 2) { StartDrag(si, 0, 0); _dragSlot = over; }
+                else if (m.leftButton.wasPressedThisFrame && SlotItem(p, over) is InventoryItem si && over < 3) { StartDrag(si, 0, 0); _dragSlot = over; }
                 return;
             }
             if (hover == null) return;
@@ -351,7 +352,7 @@ namespace GameCore
         }
         void DropDrag() { _drag = null; _dragBody = false; _dragSlot = -1; if (_dragImg != null) Destroy(_dragImg.transform.parent.gameObject); _dragImg = null; }
 
-        /// <summary>Which equipped slot (0 weapon, 1 second, 2 armor, 3 backpack) the mouse is over, or -1.</summary>
+        /// <summary>Which equipped slot (0 weapon, 1 second, 2 melee, 3 armor, 4 backpack) the mouse is over, or -1.</summary>
         int SlotAt(Vector2 screen)
         {
             for (int i = 0; i < _slots.Length; i++)
@@ -359,15 +360,16 @@ namespace GameCore
             return -1;
         }
         static InventoryItem SlotItem(Player p, int slot) =>
-            slot == 0 ? (p.EquippedWeapon != null ? AsItem(p.EquippedWeapon) : null) : slot == 1 ? (p.SecondaryWeapon != null ? AsItem(p.SecondaryWeapon) : null) : null;
+            slot == 0 ? (p.EquippedWeapon != null ? AsItem(p.EquippedWeapon) : null) : slot == 1 ? (p.SecondaryWeapon != null ? AsItem(p.SecondaryWeapon) : null) : slot == 2 ? (p.MeleeWeapon != null ? AsItem(p.MeleeWeapon) : null) : null;
 
         /// <summary>Dropped on a slot: the weapon slots take weapons (second: Second), armor takes a suit, the backpack slot a pack.</summary>
         static void EquipTo(Player p, InventoryItem it, int slot)
         {
             if (slot == 0 && it.Type == "weapon") p.EquipWeaponFromInventory(it.Id);
             else if (slot == 1 && it.Type == "weapon") p.EquipSecondaryFromInventory(it.Id);
-            else if (slot == 2 && it.Type == "armor") p.EquipArmorFromInventory(it.Id);
-            else if (slot == 3 && it.Type == "backpack") p.EquipBackpackFromInventory(it.Id);
+            else if (slot == 2 && it.Type == "weapon") p.EquipMeleeFromInventory(it.Id);
+            else if (slot == 3 && it.Type == "armor") p.EquipArmorFromInventory(it.Id);
+            else if (slot == 4 && it.Type == "backpack") p.EquipBackpackFromInventory(it.Id);
             else if (slot < 2 && it.Type == "attachment") Optics.FitFromInventory(p, it, slot == 0 ? p.EquippedWeapon : p.SecondaryWeapon);
             else GameLog.Write($"The {it.Name} doesn't go there.");
         }
@@ -378,7 +380,8 @@ namespace GameCore
             int before = p.Inventory.Items.Count;
             if (slot == 0) p.UnequipWeapon();
             else if (slot == 1) p.StowSecondary();
-            else { GameLog.Write(slot == 2 ? "Put another suit on to take this one off (drag it onto ARMOR)." : "Put another pack on to swap (drag it onto BACKPACK)."); return; }
+            else if (slot == 2) p.StowMelee();
+            else { GameLog.Write(slot == 3 ? "Put another suit on to take this one off (drag it onto ARMOR)." : "Put another pack on to swap (drag it onto BACKPACK)."); return; }
             var it = p.Inventory.Items.Count > before ? p.Inventory.Items[p.Inventory.Items.Count - 1] : null;
             if (it != null && cell.HasValue) Pack.Move(p, it, cell.Value.x, cell.Value.y, it.Rot);
         }

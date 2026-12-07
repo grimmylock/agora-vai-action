@@ -2,7 +2,7 @@
 Pose data is the game's own (`dotnet /tmp/test.dll vergermoves vm.json`: the real Boss.Begin/Tick and HeldPoseMath.Frame of every Verger move); the sprites are the game's (bare coat, his scythe); the glow, afterimage and embers are
 re-implemented here with the same numbers as the C# (Tint: white -> (1, 0.3, 0.22); ghost every 0.05 s, red (1,.4,.35) at alpha 0.3, fading over 0.3 s, body AND scythe; embers 1-2 px red/orange rising off random pixels of the blade). It is a preview of the intent, not a Unity screenshot.
 Usage: python3 Tools/render/verger_phase2.py vm.json out_dir [move name]  -> verger_phase2.gif, verger_phase2_sheet.png, verger_rite_sheet.png"""
-import json, os, random, sys
+import json, math, os, random, sys
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from melee_scene import SPR, S, BG, big_glove, glove, paste
@@ -24,19 +24,27 @@ def main(src, out, move="Widow's Harvest"):
     W = 16 * S * 3; ub = 16 * S
     mi = [i for i, m in enumerate(wpn["moves"]) if m.startswith(move)][0]
     idx = [i for i, f in enumerate(wpn["frames"]) if f[9] == mi]; lo, hi = max(0, idx[0] - 10), min(len(wpn["frames"]), idx[-1] + 14); idx = list(range(lo, hi))
-    def layers(frm, glow):
+    def layers(frm, glow, flick=0.0):
         gx, gy, deg, hx, hy, sup, sx, sy, lean, mv, swinging, length = frm[:12]; hdeg = frm[12]
+        if flick > 0: deg -= 38.0 * math.sin(flick * math.pi); lean += 7.0 * math.sin(flick * math.pi); gy += 0.8 * math.sin(flick * math.pi)      # HeldPoseMath.ApplyFeint (he faces left here)
         wi = wimg if length > 0.99 else wimg.resize((max(1, round(wimg.width * length)), wimg.height), Image.NEAREST); wi = tint(wi, glow)
-        wl = Image.new("RGBA", (W, W)); paste(wl, wi, (wpn["grip"][0] * length, wpn["grip"][1]), (ub + gx * S, ub + gy * S), deg)
+        flip = len(frm) > 16 and bool(frm[15]) ^ bool(frm[16])        # HeldWeaponView: flipY = Left xor FlipBlade (the sprite is mirrored across its shaft for a boss facing left, and again on the swings that run the other way round)
+        wl = Image.new("RGBA", (W, W)); paste(wl, wi, (wpn["grip"][0] * length, wpn["grip"][1]), (ub + gx * S, ub + gy * S), deg, flip=flip)
         bl = Image.new("RGBA", (W, W)); bl.alpha_composite(body, (ub, ub))
         fz = fist.rotate(hdeg, expand=True, resample=Image.NEAREST); fl = Image.new("RGBA", (W, W)); fl.alpha_composite(fz, (round(ub + hx * S - fz.width / 2), round(ub + hy * S - fz.height / 2)))
         if sup: fl.alpha_composite(other, (round(ub + sx * S - 2 * S), round(ub + sy * S - 1.5 * S)))
         return bl, wl, fl, lean, swinging
-    def scene(i_list, glow=1.0, ghosts=True, embers=True, hat_at=None, label=""):
-        frames = []; parts = []; last_g = -9
+    def scene(i_list, glow=1.0, ghosts=True, embers=True, hat_at=None, label="", trail=False, feint=None):
+        frames = []; parts = []; last_g = -9; hist = []
         for n, i in enumerate(i_list):
-            t = n / FPS; bl, wl, fl, lean, swing = layers(wpn["frames"][i], glow)
-            u = Image.new("RGBA", (W, W))
+            t = n / FPS; fk = 0.0
+            if feint is not None and 0 <= n - feint[0] < 12: fk = (n - feint[0]) / 12.0           # the arm flicks for 0.4 s from the moment the blow is held
+            bl, wl, fl, lean, swing = layers(wpn["frames"][i], glow, fk)
+            u = Image.new("RGBA", (W, W)); hist.append(wl)
+            if trail and swing:                                 # the game's smear for the Whirlwind (HeldWeaponView): four ghosts of the blade 0.026 s apart, cream (red when the blow is red), fading
+                for gi in range(1, 5):
+                    if len(hist) > gi:
+                        gh = hist[-1 - gi].copy(); r_, g_, b_, a_ = gh.split(); gh = Image.merge("RGBA", (r_.point(lambda v: int(v * 1.0)), g_.point(lambda v: int(v * .97)), b_.point(lambda v: int(v * .88)), a_.point(lambda v, k=0.55 * (1 - gi / 4): int(v * k)))); u.alpha_composite(gh)
             if ghosts and swing:
                 if t - last_g >= 0.05:
                     last_g = t; parts.append(("g", t, ghost(bl), ghost(wl), ghost(fl)))
@@ -63,10 +71,23 @@ def main(src, out, move="Widow's Harvest"):
                 ImageDraw.Draw(u).rectangle((x, y, x + S // 2, y + S // 2), fill=col)
             parts = nxt
             u = u.rotate(lean, center=(ub + 8 * S, ub + 8 * S), resample=Image.NEAREST)
-            c = Image.new("RGBA", (W, W + 40), BG); c.alpha_composite(u, (0, 40)); dr = ImageDraw.Draw(c); dr.text((8, 6), label, font=font, fill=(240, 200, 90)); frames.append(c)
+            c = Image.new("RGBA", (W, W + 40), BG); c.alpha_composite(u, (0, 40)); dr = ImageDraw.Draw(c); dr.text((8, 6), label, font=font, fill=(240, 200, 90))
+            if feint is not None:                              # the string counter above his head (BossBeatsView): marks slide toward the notch; the held one slides back, amber
+                fi, dfr, hits = feint; hx0 = ub + 5 * S; hy0 = 40 + ub - 4; dr.rectangle((hx0 - 1, hy0 - 9, hx0 + 1, hy0 + 9), fill=(255, 255, 255))
+                for hn, hf in enumerate(hits):
+                    sl = min(1.0, max(0.0, (n - fi) / 7.5)); sl = sl * sl * (3 - 2 * sl)                           # 0.25 s = 7.5 frames, smoothstep
+                    at = hf + dfr * sl                                                                              # the whole rest of the string slides back
+                    dx = (at - n) / FPS * 0.55 * 16 * S
+                    if dx < -2 or dx > 190: continue
+                    held = hn == 0 and 0 <= n - fi < 18; col = (255, 184, 46) if held and (n // 2) % 2 == 0 else (255, 255, 235)
+                    wmk = 14 if held else 10; hmk = 6 if held else 4; dr.rectangle((hx0 + dx, hy0 - hmk, hx0 + dx + wmk, hy0 + hmk), fill=col)
+            frames.append(c)
         return frames
     # 1) the move in phase 2: glow, ghosts, embers  vs  phase 1 for comparison
-    p2 = scene(idx, 1.0, True, True, label=f"phase 2: {move}"); p1 = scene(idx, 0.0, False, False, label=f"phase 1 look (no effects)")
+    wh = move.startswith("Whirl"); fe = None
+    if move.startswith("Feint"):
+        b = next(k for k, i in enumerate(idx) if wpn["frames"][i][10]); fe = (b + 21, 10.5, [b + 36, b + 48])    # the game's timeline: held 0.5 s before it was due (21 frames in), the blow pushed 0.35 s (10.5 frames), the second hit 0.4 s after
+    p2 = scene(idx, 1.0, True, True, label=f"phase 2: {move}", trail=wh, feint=fe); p1 = scene(idx, 0.0, False, False, label=f"phase 1 look" + (" + the game's trail" if wh else " (no effects)"), trail=wh, feint=fe)
     gif = []
     for a, b in zip(p1, p2):
         c = Image.new("RGB", (W * 2, W + 40)); c.paste(b.convert("RGB"), (0, 0)); c.paste(a.convert("RGB"), (W, 0)); gif.append(c)

@@ -147,7 +147,7 @@ namespace GameCore
 
         /// <summary>Ported from isFleeing().</summary>
         public virtual bool IsFleeing() =>
-            State == "fleeing" || (PanicThreshold > 0 && (float)Hp / MaxHp <= PanicThreshold);
+            State == "fleeing";   // 2026-11-23: the health-share clause is gone for good (Yan asked in 9bm, 2026-11-22: CheckPanic was emptied but this property still tested PanicThreshold, so low mutants still ran off and vanished)
 
         /// <summary>Ported from checkPanic().</summary>
         public void CheckPanic()
@@ -167,6 +167,37 @@ namespace GameCore
         /// both with a full unit (target.x/target.y) and with plain {x,y} patrol-point objects
         /// (see the ambient-wander loop, ported in the game-loop step). Same logic either way.
         /// </summary>
+        // Perf (2026-12-06, Yan: "still stuttering a lot in the overworld"): a wandering unit asked A* for the WHOLE route to its stop (8-100+ tiles on a 200x200 map) every time it took ONE step,
+        // for every walker on the map, 2 times a second each. It now keeps the route it found and follows it; a new search only when the target changes, a step is blocked or it was pushed off the route.
+        List<(int x, int y)> _walk; int _walkAt, _walkX = -1, _walkY = -1;
+        /// <summary>Route searches the wanderers may start in the current world tick (TurnLoop.TickAwareness resets it). One A* over a 200x200 map is 10-30 ms in the harness and several
+        /// hundred in the Editor (Yan's Console, 2026-12-06: TickAwareness 270-390 ms, 7 times a second); the rest of the walkers wait a tick for their turn.</summary>
+        public static int SearchesLeft = 1;
+        public bool WanderToward(int targetX, int targetY)
+        {
+            var grid = GameServices.RequireGrid();
+            if (_walk != null && _walkX == targetX && _walkY == targetY && _walkAt >= 1 && _walkAt < _walk.Count && _walk[_walkAt - 1] == (X, Y))
+            {
+                var n = _walk[_walkAt];
+                if (grid.CanEnterTile(n.x, n.y) && TerrainMap.UnitAt(n.x, n.y, this) == null && grid.AttemptMove(this, n.x, n.y)) { _walkAt++; return true; }
+            }
+            if (SearchesLeft <= 0) return true;              // not this tick: keep the target, try again next tick
+            SearchesLeft--;
+            _walk = grid.FindPath(X, Y, targetX, targetY, this); _walkX = targetX; _walkY = targetY; _walkAt = 1;
+            if (_walk.Count > 1)
+            {
+                var n = _walk[1];
+                if (grid.CanEnterTile(n.x, n.y) && TerrainMap.UnitAt(n.x, n.y, this) == null && grid.AttemptMove(this, n.x, n.y)) { _walkAt = 2; return true; }
+                // a squadmate in the way (out of a fight): trade places with it (as MoveToward does)
+                if (!EncounterState.InCombat && Pathfinding.SquadLeader(this) && TerrainMap.UnitAt(n.x, n.y, this) is Mutant mate
+                    && MacroState.Current.OfflineSquads.Any(q => q.Members.Contains(this) && q.Members.Contains(mate)))
+                { mate.X = X; mate.Y = Y; X = n.x; Y = n.y; _walkAt = 2; return true; }
+            }
+            _walk = null;
+            int fx = X + System.Math.Sign(targetX - X), fy = Y + System.Math.Sign(targetY - Y);   // no route: the straight step, if it can be taken
+            return grid.CanEnterTile(fx, fy) && grid.AttemptMove(this, fx, fy);
+        }
+
         public virtual bool MoveToward(int targetX, int targetY)
         {
             var grid = GameServices.RequireGrid();
@@ -278,6 +309,7 @@ namespace GameCore
             fx.Psi = psi;
 
             if (target is Player diver && Rt.Of(diver).Diving) { GameLog.Write($"You dive under {Name}'s strike."); return; }
+            if (target is Player held && Rt.Untouchable(held)) return;                                  // 2026-12-02: mid-execution, nothing lands
             if (!psi && !NoParry && target is Player par && Parry.Try(par, this) != Parry.Result.None) { fx.Hit = false; return; }   // 2026-11-17 (Yan): a bite, claw, swipe or slam can be parried like a blade: perfect = it staggers
             // real time: no dice - in reach when it strikes = hit
             float raw = AttackDamage * DamageMult;

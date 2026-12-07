@@ -48,7 +48,7 @@ CENTRE = {}
 # y 0 = the feet .. 1 = the crown). Read off the pictures (maps/renders/hitboxes). Bosses: a height range only (they are not stored per side). Tiles come out of it: HitProfiles.Head[key] = (x0, x1, yLo, yHi), x from the unit's centre, y above the feet.
 HEAD_FRAC = {'Pallid Prowler': (0.80, 1.0, 0.23, 0.68), 'Blind Maw': (0.65, 1.0, 0.20, 0.78), 'Veil Prowler': (0.82, 1.0, 0.35, 0.72), 'Dread Prowler': (0.78, 1.0, 0.36, 0.74), 'Blight Brute': (0.43, 0.72, 0.32, 0.63),
              'Gaunt': (0.60, 1.0, 0.56, 1.0), 'Elder Gaunt': (0.65, 1.0, 0.64, 1.0), 'Ward Wretch': (0.30, 0.72, 0.83, 1.0), 'Ward Hulk': (0.35, 0.78, 0.72, 1.0), 'Ward Crawler': (0.48, 0.85, 0.60, 1.0)}   # (the Wards: stored mirrored, they are drawn facing left)
-BOSS_HEAD = {'boss:mother_hollow': (0.10, 0.60), 'boss:ferryman': (0.30, 0.78), 'boss:grinder': (0.55, 1.0), 'boss:orderly': (0.12, 0.42), 'boss:choir': (0.70, 1.0), 'boss:specimen_v2': (0.55, 1.0), 'boss:specimen_eye': (0.0, 1.0)}
+BOSS_HEAD = {'boss:pallid_elder': (0.55, 1.0), 'boss:mother_hollow': (0.10, 0.60), 'boss:ferryman': (0.30, 0.78), 'boss:grinder': (0.55, 1.0), 'boss:orderly': (0.12, 0.42), 'boss:choir': (0.70, 1.0), 'boss:specimen_v2': (0.55, 1.0), 'boss:specimen_eye': (0.0, 1.0)}
 HEAD = {}
 def add_head(name, stand_alpha, ppt):
     if name not in HEAD_FRAC: return
@@ -153,7 +153,7 @@ for i, n in {2: 'Swarm', 7: 'Mind Weaver', 10: 'Void Weaver'}.items(): E_[n] = p
 vat = np.array(Image.open(f'{R}/Mutants/boss_brain_vat.png').convert('RGBA'))[..., 3] > 0; p_, ppt_ = profile(vat[0:160, 0:128], 32); E_['The Specimen'] = (np.concatenate([np.full(6, p_[0]), p_]), ppt_)
 # 2026-11-21: the creature bosses drawn from Pixel Lab clips (BossArt.cs): the idle clip's first frame, at the scale they are drawn (BossArt.Scales: 32 px a tile / scale); key "boss:<art key>"
 import re as _re, io as _io
-_ba = open(os.path.join(ROOT, 'Assets/Scripts/GameCore/BossArt.cs')).read(); _sc = dict((k, float(v)) for k, v in _re.findall(r'\["(\w+)"\] = ([0-9.]+)f', _ba[_ba.index('Scales'):_ba.index('Scales') + 400]))
+_ba = open(os.path.join(ROOT, 'Assets/Scripts/GameCore/BossArt.cs')).read(); _sc = dict((k, float(v)) for k, v in _re.findall(r'\["(\w+)"\] = ([0-9.]+)f', _ba[_ba.index('Scales'):_ba.index('Scales') + 700]))
 for _k, _s in _sc.items():
     _m = _re.search(r'"boss_%s_idle", Frames = (\d+)' % _k, _ba); _f = os.path.join(R, 'Mutants', 'anim', 'boss_%s_idle.bytes' % _k)
     if not _m or not os.path.exists(_f): continue
@@ -211,7 +211,7 @@ L += ['        };', '', '        /// <summary>2026-11-22 (Yan: the hit shape fol
       '        public static float Half(string key, float height)', '        {', '            if (key == null || !All.TryGetValue(key, out var p) || height < 0f) return -1f;',
       '            int row = (int)(height * p.ppt); if (row >= p.half.Length) return -1f;', '            return p.half[row];', '        }', '',
       '        /// <summary>How deep a body is front to back as a cap on its half-width (tiles): a hound is long on screen but thin, so a round that comes along its length sees only this much of it; 9 = no cap.</summary>',
-      '        public static float DepthCap(string key) => key == "Pallid Prowler" || key == "Blind Maw" || key == "Veil Prowler" || key == "Dread Prowler" ? 0.38f : key == "Blight Brute" ? 0.6f : key == "boss:mother_hollow" ? 0.7f : key == "boss:excavator" ? 1.6f : 9f;', '',
+      '        public static float DepthCap(string key) => key == "Pallid Prowler" || key == "Blind Maw" || key == "Veil Prowler" || key == "Dread Prowler" ? 0.38f : key == "Blight Brute" ? 0.6f : key == "boss:mother_hollow" || key == "boss:pallid_elder" ? 0.7f : key == "boss:excavator" ? 1.6f : 9f;', '',
       '        /// <summary>The eel\'s body: the radius (tiles) of its hit column at each of the 140 spine samples, from the thickness of its drawn body (so it tapers to the tail); the head zone\'s radius.</summary>',
       '        public static readonly float[] EelBody = new[] { ' + ', '.join(f'{v:.3f}f' for v in EEL) + ' };', f'        public const float EelHeadHalf = {EELHEAD:.3f}f;', '',
       '        /// <summary>The silhouette\'s height in tiles (feet to crown), 0 for a body without one.</summary>', '        public static float Height(string key) => key != null && All.TryGetValue(key, out var p) ? (Runs.TryGetValue(key, out var rr) ? rr.Length : p.half.Length) / (float)p.ppt : 0f;', '    }', '}', '']

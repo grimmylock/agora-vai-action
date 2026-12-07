@@ -1,0 +1,13 @@
+# Guard hut: sleeping area with bunks, day area with table, radio and stove (Gemini layout, 2026-11-29)
+plan GuardHut
+floor w
+region c 6 1 10 5
+rows
+#######n####
+#K.K.#0.R.s#
+n....#.....#
+#K.K.#..T..#
+#..........D
+#+.......cc#
+###D###n####
+end

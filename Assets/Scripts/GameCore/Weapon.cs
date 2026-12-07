@@ -232,6 +232,13 @@ namespace GameCore
         }
 
         /// <summary>Ported from reload(). Consumes from the player's global ammo reserve first, then local reserve.</summary>
+        /// <summary>2026-11-29 (Yan: "you can reload without ammo, it plays the animation anyway"): rounds the owner could load right now (the player's pool plus the weapon's own reserve).</summary>
+        public int RoundsAvailable()
+        {
+            bool ownerIsPlayer = Owner == null || Owner == (ICombatant)Player.Current;
+            int g = 0; if (ownerIsPlayer && Player.Current != null) Player.Current.Inventory.AmmoReserve.TryGetValue(Ammo.Key(Db, CurrentAmmoType), out g);
+            return g + (ReserveAmmo.TryGetValue(CurrentAmmoType, out var l) ? l : 0);
+        }
         public bool Reload(int max = int.MaxValue)   // RT 6h: max = 1 loads a single round
         {
             if (CurrentMagazine >= MagCapacity)

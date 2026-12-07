@@ -11,7 +11,7 @@ namespace GameCore
     {
         Image _edge, _cineTop, _cineBot; float _cine;                               // the cutscene's black bars (Story.Letterbox)
 
-        RectTransform _bossBar; Image _bossFill, _bossGhost; TextMeshProUGUI _bossName, _bossState, _splash, _splashSub;
+        RectTransform _bossBar; Image _bossFill, _bossGhost; TextMeshProUGUI _bossName, _bossState, _splash, _splashSub, _skipTxt;
         float _ghost = 1f;
         Image _tailEdge, _tailFill;                                  // Boss 3: the eel's tail is a target of its own
         Image _mashEdge, _mashFill; TextMeshProUGUI _mashText;       // Boss 3: the jaw-hold's struggle prompt (whoever holds the jaws)
@@ -41,6 +41,8 @@ namespace GameCore
                 _splash.outlineWidth = 0.25f; _splash.outlineColor = new Color32(0, 0, 0, 255);
                 _splashSub = Txt(_root.transform, "SplashSub", Vector2.zero, new Vector2(1400f, 40f), "", false, 24, Yellow, TextAlignmentOptions.Center);
                 Pin(_splashSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
+                _skipTxt = Txt(_root.transform, "CineSkip", Vector2.zero, new Vector2(600f, 30f), "", false, 18, Cream, TextAlignmentOptions.Center);      // 2026-12-07: the scene runner's skip hint (Cine.cs)
+                Pin(_skipTxt.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 40f));
             }
 
             // the perfect parry: a cold edge closes in round the screen and fades with the slow motion
@@ -52,7 +54,8 @@ namespace GameCore
             if (_cineTop == null) { _cineTop = CineBar("CineTop", true); _cineBot = CineBar("CineBot", false); }
             _cine = Mathf.MoveTowards(_cine, Story.Letterbox ? 1f : 0f, Time.unscaledDeltaTime * 2.2f); float bh = Screen.height * 0.115f * _cine * _cine * (3f - 2f * _cine);
             _cineTop.gameObject.SetActive(bh > 0.5f); _cineBot.gameObject.SetActive(bh > 0.5f); _cineTop.rectTransform.sizeDelta = new Vector2(0f, bh); _cineBot.rectTransform.sizeDelta = new Vector2(0f, bh);
-            var f = Boss.Current; var ef = EelBoss.Current; bool eel = f == null && ef != null && !ef.Gone && ef.Started && ef.Sump != null && ef.Stage != "intro";       // Boss 3: the eel in the Sump uses the same bar
+            _skipTxt.gameObject.SetActive(Cine.Active); if (Cine.Active) _skipTxt.text = "Hold ESC to skip" + (Cine.Needed > 1 ? "  " + Cine.Held + "/" + Cine.Needed : "");
+            var f = Boss.Current; bool eel = f == null && EelArena.Active && EelArena.Deck.Started;       // Boss 3: the eel in the Sump uses the same bar
             var gb = f == null && !eel ? GauntBoss.Current : null;                                                                                                  // Tier 3: the Elder Gaunt in its cavern
             var cb = f == null && !eel && gb == null ? ChoirBoss.Current : null;                                                                                    // Tier 6: the Choir's Great Bell
             bool on = (f != null || eel || gb != null || cb != null) && !GameState.Current.ModalOpen;
@@ -77,13 +80,12 @@ namespace GameCore
             }
             else if (on && f == null)
             {
-                float hp = Mathf.Clamp01(ef.Unit.Hp / (float)EelBoss.MaxHp);
+                float hp = Mathf.Clamp01(EelArena.Hp / (float)EelArena.MaxHp); var dk = EelArena.Deck; bool late = dk.Phase >= 3;
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
-                _bossFill.color = ef.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
-                _bossName.text = "THE DROWNER" + (ef.Phase >= 2 ? "  <color=#ff5a3a>II</color>" : "");        // placeholder name
-                _bossState.text = ef.Label ?? ""; _bossState.color = Yellow;
-                if (EelSump.ParryCue(ef)) { _bossState.text = "<size=200%><b>PARRY!</b></size>"; _bossState.color = Color.Lerp(Yellow, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 30f)); }   // the tell: parry NOW
+                _bossFill.color = dk.Shielded ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : late ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
+                _bossName.text = "THE DROWNER" + (dk.Phase >= 2 ? "  <color=#ff5a3a>" + new string('I', dk.Phase) + "</color>" : "");        // placeholder name
+                _bossState.text = dk.Shielded ? "SHIELDED - PARRY ITS SLAM BESIDE A POLE" : dk.Pinned ? "GROUNDED" : ""; _bossState.color = Yellow;
             }
             else if (on)
             {
@@ -96,7 +98,7 @@ namespace GameCore
                 _bossFill.color = open ? Color.Lerp(C("b8302a"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 30f)) : f.Phase == 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : C("b8302a");
                 _bossName.text = f.Def.Name.ToUpperInvariant() + (f.Phase == 2 ? "  <color=#ff5a3a>II</color>" : "");
                 int gd = Boss.GuardDamage(f);                                       // perfect parries toward the stagger
-                _bossState.text = f.Finished ? "DEFEATED" : f.Broken ? "EXECUTE - E" : open ? "STAGGERED" : Boss.Open(f.Unit) ? "OPEN" : gd > 0 ? $"GUARD {gd}/{f.Def.ParriesToStagger}" : "";
+                _bossState.text = f.Finished ? "DEFEATED" : f.Broken ? "EXECUTE - E" : open ? "STAGGERED" : Boss.Open(f.Unit) ? "OPEN" : gd > 0 && !f.Def.StaggerLastOnly ? $"GUARD {gd}/{f.Def.ParriesToStagger}" : "";
                 _bossState.color = f.Broken ? new Color(1f, 0.35f, 0.3f) : Yellow;
             }
             else _ghost = 1f;
@@ -105,7 +107,7 @@ namespace GameCore
                 _tailEdge = Img(_root.transform, "TailBar", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(BossW * 0.5f, 10f), Edge);
                 _tailFill = Img(_tailEdge.transform, "Fill", new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(BossW * 0.5f - 4f, 6f), C("d0642a"));
             }
-            bool grip = eel && EelSump.Gripping(Player.Current), tailOn = eel && ef.Sump.TailOut && !GameState.Current.ModalOpen;           // the tail's bar slot doubles as the jaw-hold's struggle bar
+            bool grip = false, tailOn = false;           // the tail's bar slot doubles as the jaw-hold's struggle bar
             _tailEdge.gameObject.SetActive(tailOn && !grip);
             // the jaw-hold's struggle: its own prompt and bar low on the screen (it used to share the boss name's slots and its text overlapped the name)
             if (_mashText == null)
@@ -116,13 +118,6 @@ namespace GameCore
                 _mashFill = Img(_mashEdge.transform, "Fill", new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(376f, 14f), Yellow);
             }
             _mashText.gameObject.SetActive(grip); _mashEdge.gameObject.SetActive(grip);
-            if (grip)
-            {
-                float g = Mathf.Clamp01(EelSump.GripOf(ef)), pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 24f);
-                _mashFill.rectTransform.sizeDelta = new Vector2(376f * g, 14f); _mashFill.color = Color.Lerp(Yellow, Color.white, pulse);
-                _mashText.text = "MASH  PARRY  TO  SHUT  ITS  JAWS!"; _mashText.color = Color.Lerp(Cream, Yellow, pulse); _mashText.rectTransform.localScale = Vector3.one * (1f + 0.04f * pulse);
-            }
-            if (tailOn && !grip) { _tailFill.color = C("d0642a"); _tailFill.rectTransform.sizeDelta = new Vector2((BossW * 0.5f - 4f) * Mathf.Clamp01(ef.Sump.Tail.Hp / (float)EelSump.TailMax), 6f); }
 
             float age = Time.unscaledTime - Boss.SplashAt;
             bool splash = age >= 0f && age < Boss.SplashSeconds && !GameState.Current.ModalOpen;

@@ -38,6 +38,12 @@ namespace GameCore
             public float MinDist;          // 2026-11-22 (the Orderly's tube lash): a move that only starts at least this far away
             public float MaxDist = 1f;     // how far from you he may start a move that is not a rush (a Howl reaches across the room)
             public float[] Gaps, Mults;    // 2026-11-21 (the Verger's combos): the pause before each following hit, and each hit's own damage multiplier (null = Gap / Mult for all)
+            public float[] Delays;         // 2026-12-02 (the Verger's FEINT, Yan: "the mark slides back late ... it needs to not feel cheap"): per hit, how long the blow is HELD past its planned moment. FeintLead s before that moment the held blow's mark slides back on the counter (amber), a tell sounds and his arm flicks; a parry pressed on the old beat still BLOCKS (the hold is shorter than the parry window), it just is not perfect
+            public float Shove;            // 2026-12-02 (the Verger's shoulder bash): a landed blow also throws you this many tiles away from him
+            public bool NoCounter;         // 2026-12-02: no string counter for this move (the Hook and the Scythe Throw: read the animation)
+            public bool Advance;           // 2026-12-02 (the Verger's Whirlwind): he keeps walking in during the string even when already within reach (the spinning scythe closes on you)
+            public float Cooldown;         // 2026-12-02 (the Verger): seconds before he may pick this move again (the chain spam)
+            public float[] Leads;          // 2026-12-02: per hit, how long BEFORE it lands the glint shows (default GlintLead 0.4): a short lead = a snap hit, a long one = an early glint and a late blow (a feint for anyone who parries on sight)
             public bool[] RedHits;         // 2026-11-21: which hits of a combo are red (can't be parried, a dive goes under): the Smash that finishes a combo
             public float BelowHp;          // 2026-11-21: > 0: only once his health is below this share of his full health (the beast's last stretch)
             public string[] Clips;         // 2026-11-22 (the Orderly's Saw Rush): a combo whose hits each play their own clip, one after the other (null = Clip for all)
@@ -58,12 +64,20 @@ namespace GameCore
             public float StepSeconds = 0.35f, Recover = 1.0f;
             public float Pace = 0.5f;          // Visor 4: his swings play at this speed - the strike starts ChopTime/Pace before the hit
             public int ParriesToStagger = 3;  // Yan: "make it so he needs 3 parries to get stunned"
+            public string OpeningMove; public float OpeningUntil;   // 2026-12-02 (Yan: "he only uses reap in the first phase up to 75%"): above this share of his health, in phase 1, he picks ONLY this move (the Verger: the Reap, until the first husk call)
+            public bool StaggerLastOnly;     // 2026-12-02 (the Verger, Yan: "his posture isn't broken in the third parry but only if you parry the last attack in his chain"): a PERFECT parry of the LAST hit of a string breaks his posture (a lone swing needs an earlier perfect parry within GuardRecovers s)
+            public float OpenScale = 1f;     // 2026-12-02: x his openings and his pauses between moves (the Verger took "loooong pauses")
+            public bool Pursues;             // 2026-12-02: he walks toward you during a wind-up and between a string's hits when out of reach, and jogs when you keep away
+            public float[] HuskWaves; public int HuskTier = 4;   // 2026-12-02: shares of his health at which he calls the husks (VergerHusks.cs)
             public Move[] Moves;
             public string Phase2Line;
             public bool Breathers;         // 2026-11-23 (Yan): after every third string and at the phase change he stops for BreatherSeconds, hittable by nobody and attacking nobody: the player keeps control and can heal
             public string[] BreatherBarks;
             public string Art;             // 2026-11-21: a creature boss drawn from Pixel Lab clips (BossArt.cs, BOSS_CONCEPTS_V3.md); null = a body with a held weapon
             public bool Rooted;            // 2026-11-21 (the Singer): it never walks or steps into a blow
+            public bool Hazard;            // 2026-12-07 (BOSS_HAZARD_REWORK.md): a hazard fight, not a duel: its blows are Hazards (telegraph, danger, recovery), the body is always hittable, x2 in its windows, and it ends in a death scene (no execution)
+            public float Phase2At = 0.5f;  // share of health at which phase 2 starts
+            public int KeepAt2 = -1;       // >= 0: KeepAt in phase 2
             public int KeepAt;             // 2026-11-21 (the grown Specimen): > 0: it keeps about this many tiles from its target (a caster), stepping back when closer
             public bool Creature;          // no weapon or armour to loot from it (its execution gives its own spoils)
             public System.Action<Player, HumanEnemy> Defeated;     // its own end (spoils, story), called by the execution
@@ -82,7 +96,7 @@ namespace GameCore
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
             public float GlintAt = -99f; public bool GlintDanger;   // for the view
             public float Started;
-            public int Parries; public float LastParryAt = -99f;
+            public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
@@ -90,9 +104,10 @@ namespace GameCore
             public bool Mirror;                // 2026-11-21: a client's copy of the host's fight (NetWorld): drawn, never ticked or finished here
             public bool Stalking;              // 2026-11-21 (the Orderly, Yan: "a kind of stalker type enemy that roams the halls and has to be avoided until the final confrontation"): it roams and hunts by sight and sound, takes no damage, and has no boss bar until OrderlyBoss ends the stalk
             public float ChangeUntil = -1f; public bool Beast;   // the half-health change: the window it lasts, and whether he is in his second form
+            public float ExposedFrom = -1f, ExposedUntil = -1f, EndAt = -1f;   // hazard bosses: the x2 window, and when the death scene finishes the fight
             public float OpenUntil = -1f;  // Visor 5: his opening after a move (Yan: "a few in between pauses between his attacks and combos, window of oportunity")   // Visor 4: the glint comes GlintLead before each hit, the same beat for every move   // perfect parries toward the next stagger (they fade after GuardRecovers s)
         }
-        public const float GuardRecovers = 8f, GlintLead = 0.4f;
+        public const float GuardRecovers = 8f, GlintLead = 0.4f, FeintLead = 0.5f, FeintSlide = 0.25f;
         /// <summary>2026-11-21: is hit `i` (0-based) of this move red? A move is red whole (Danger) or hit by hit (RedHits).</summary>
         public static bool Red(Move m, int i) => m.Danger || (m.RedHits != null && m.RedHits[System.Math.Min(i, m.RedHits.Length - 1)]);
         /// <summary>2026-11-23: how high a leaping move has him off the ground right now (tiles): rises to 1.3 tiles and comes down on the player as the blow lands.</summary>
@@ -105,10 +120,12 @@ namespace GameCore
         /// <summary>2026-11-23 (Yan: a rhythm counter over the attacker's head, "2 attacks / mini delay / 2 attacks / mini delay / 1 attack"): every blow still to come in the move he is doing, as seconds from now (the spacing is the real timing) and whether it is a red one.</summary>
         public static void BeatsOf(Fight f, List<Beat> into)
         {
-            into.Clear(); if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone) return;
+            into.Clear(); if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone || f.Doing.NoCounter) return;
             var m = f.Doing; float t = f.StrikeAt - Time.time; int i0 = m.Hits - f.HitsLeft;
+            if (f.FeintDelay > 0f && Time.time - f.FeintAt < FeintSlide) t -= f.FeintDelay * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - f.FeintAt) / FeintSlide));      // a feint: the marks start where they were and SLIDE back to the new time (not a jump)
             for (int i = i0; i < m.Hits; i++) { if (i > i0) t += GapBefore(m, i) * f.MoveSpeed; into.Add(new Beat { In = t, Red = Red(m, i) }); }
         }
+        public static float LeadOf(Move m, int i) => m.Leads != null ? m.Leads[System.Math.Min(i, m.Leads.Length - 1)] : GlintLead;      // how long before hit i the glint shows
         public static float GapBefore(Move m, int i) => m.Gaps != null ? m.Gaps[System.Math.Min(System.Math.Max(0, i - 1), m.Gaps.Length - 1)] : m.Gap;      // the pause before hit i (i >= 1)
         public static float MultOf(Move m, int i) { float first = m.Mults != null ? m.Mults[0] : m.Mult; if (m.Falloff && m.Hits > 1) return first * Mathf.Max(0.2f, 1f - 0.2f * i); return m.Mults != null ? m.Mults[i % m.Mults.Length] : m.Mult; }
 
@@ -125,7 +142,7 @@ namespace GameCore
         internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 
@@ -175,7 +192,7 @@ namespace GameCore
         // Boss 5: the Scrap King himself (CrownJob.cs, "The Crown"): the Tier 2 finale. A sledgehammer, a crown of scrap, the Nest's yard.
         public static readonly Def King = new Def
         {
-            Name = "The Scrap King", Title = "KING OF THE HEAP", Weapon = "Sledgehammer", Armor = "The Scrap King", Hp = 5000, Faction = "Raiders", Rank = "Expert", DoneFlag = "king_done", Vanishes = false,
+            Name = "The Scrap King", Title = "KING OF THE HEAP", Weapon = "Sledgehammer", Armor = "The Scrap King", Hp = 24000, Faction = "Raiders", Rank = "Expert", DoneFlag = "king_done", Vanishes = false,
             StepSeconds = 0.4f, Recover = 1.0f, Breathers = true, Phase2Line = "He throws the crown down. \"Then you can have the whole yard.\"",
             Moves = ScaleDamage(new[]
             {
@@ -195,7 +212,7 @@ namespace GameCore
         public static readonly Def Verger = new Def
         {
             Name = "The Verger", Title = "THE CATHEDRAL'S LAST HUNTER", Weapon = "VergerScythe", Armor = "VergerCoat", Hp = 112000, Faction = "Outcasts", Rank = "Legend", DoneFlag = "verger_done", Vanishes = false, PoseKey = HeldPoseMath.VergerPoses,
-            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
+            StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, StaggerLastOnly = true, OpenScale = 0.75f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
             Moves = VergerScytheMoves(),
         };
         /// <summary>2026-11-21: the scythe moveset (poses: 0 reap, 1 sweep, 2 rising, 3 hook, 4 danse, 5 ankle reap, 6 backhand, 7 impale). White = parry, red = dive under or get out of reach.</summary>
@@ -205,18 +222,33 @@ namespace GameCore
         static Move[] VergerScytheMovesRaw() => new[]
         {
             // both phases: the measured hunter
-            new Move { Name = "Reap", Wind = 1.0f, Weight = 3, Mult = 1.0f, MaxDist = 2f, Poses = new[] { 0 }, Open = 1.4f },                                                     // overhead, into the floor in front of him
+            new Move { Name = "Reap", Wind = 1.0f, Weight = 1, Mult = 1.0f, MaxDist = 2f, Poses = new[] { 0 }, Open = 1.4f },                                                     // overhead, into the floor in front of him
             new Move { Name = "Sweep", Wind = 0.9f, Hits = 2, Gap = 0.55f, Mult = 0.65f, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6 }, Open = 1.7f },                         // round and back
-            new Move { Name = "Rising Cut", Wind = 0.7f, Mult = 0.8f, MaxDist = 2f, Weight = 2, Poses = new[] { 2 }, Open = 1.1f },                                              // the quick one: short wind, short opening
-            new Move { Name = "Hook", Call = true, Wind = 1.0f, Lunge = 4f, Drag = 3.2f, Mult = 1.0f, Weight = 2, Poses = new[] { 3 }, Open = 1.2f },                           // from range: the beard catches you and he hauls you in
-            new Move { Name = "Ankle Reap", Wind = 0.9f, Danger = true, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 5 }, Open = 1.6f },                               // low, at your feet: dive over it
+            new Move { Name = "Hook", Call = true, NoCounter = true, Wind = 1.0f, Lunge = 4f, Drag = 3.2f, Mult = 1.0f, Weight = 2, Cooldown = 12f, Poses = new[] { 3 }, Open = 1.2f },                           // from range: the beard catches you and he hauls you in
+            new Move { Name = "Ankle Reap", Wind = 0.9f, Danger = true, Mult = 0.9f, MaxDist = 2f, Weight = 2, Phase2Only = true, Poses = new[] { 5 }, Open = 1.6f },                               // low, at your feet: dive over it
+            // 2026-12-02 (Yan: "more move mixups, attacks with different parry timings, more hits"): strings whose hits come on different beats. Leads = how long before each hit its glint shows (0.4 is the plain beat,
+            // 0.2 a snap you parry on reflex, 0.7-0.8 an early glint and a late blow: parry on sight and you are early)
+            new Move { Name = "Feint Cut", BelowHp = 0.75f, Wind = 0.9f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 1.0f }, Leads = new[] { 0.4f, 0.2f }, Delays = new[] { 0.35f, 0f }, MaxDist = 2f, Weight = 3, Poses = new[] { 0, 2 }, Open = 1.3f },
+            new Move { Name = "Crossing Reap", BelowHp = 0.75f, Wind = 0.8f, Hits = 3, Gaps = new[] { 0.3f, 0.3f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, Leads = new[] { 0.4f, 0.24f, 0.24f }, MaxDist = 2f, Weight = 3, Poses = new[] { 1, 6, 1 }, Open = 1.5f },
+            new Move { Name = "Slow Harvest", BelowHp = 0.75f, Wind = 0.9f, Hits = 4, Gaps = new[] { 0.6f, 0.3f, 0.9f }, Mults = new[] { 0.5f, 0.6f, 0.5f, 1.1f }, Leads = new[] { 0.4f, 0.22f, 0.4f, 0.3f }, Delays = new[] { 0f, 0f, 0.35f, 0f }, RedHits = new[] { false, false, false, true }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0, 5 }, Open = 1.9f },
+            // 2026-12-02 (Yan: "he could spin it like a fidget spinner ... or throw it like a boomerang"): the Whirlwind (the scythe at the end of his arms turning without a stop, six full turns while he walks in; every blow white, the sixth red)
+            // and the Scythe Throw (it leaves his hands at range and comes back; he is open while it is away: dive it, then shoot him). The throw also answers someone who keeps their distance.
+            new Move { Name = "Whirlwind", Phase2Only = true, Wind = 0.8f, Hits = 6, Gap = 0.34f, Mults = new[] { 0.35f, 0.35f, 0.35f, 0.35f, 0.35f, 0.8f }, Leads = new[] { 0.3f, 0.2f, 0.2f, 0.2f, 0.2f, 0.4f }, MaxDist = 3f, Advance = true, Weight = 2, Cooldown = 10f, Poses = new[] { 8, 8, 8, 8, 8, 8 }, Open = 2.2f },
+            new Move { Name = "Scythe Throw", BelowHp = 0.75f, Call = true, Wind = 1.0f, Danger = true, MinDist = 4f, MaxDist = 11f, Effects = new[] { "boomerang" }, NoCounter = true, Weight = 4, Cooldown = 9f, Poses = new[] { 9 }, Open = 3.1f },
+            // 2026-12-02 (Yan: "add a thrust, a shoulder-bash and a reverse-grip slash"): the Thrust (poses 11: a longer reach than any cut, so backing away one step does not save you), the Thrust-Slash (the thrust, then the reverse-grip scoop 13), the Shoulder Bash (12: red, he rushes in from 3 tiles and a landed hit
+            // throws you back; dive it) and the Reverse Slash alone.
+            new Move { Name = "Thrust", Wind = 0.7f, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 11 }, Open = 1.2f },
+            new Move { Name = "Thrust-Slash", BelowHp = 0.75f, Wind = 0.8f, Hits = 2, Gap = 0.4f, Mults = new[] { 0.7f, 0.9f }, MaxDist = 2f, Weight = 3, Poses = new[] { 11, 13 }, Open = 1.3f },
+            new Move { Name = "Reverse Slash", BelowHp = 0.75f, Wind = 0.8f, Mult = 0.9f, MaxDist = 2f, Weight = 2, Poses = new[] { 13 }, Open = 1.2f },
+            new Move { Name = "Shoulder Bash", Phase2Only = true, Wind = 0.9f, Danger = true, Lunge = 3f, Shove = 2.5f, Mult = 0.8f, Weight = 2, Cooldown = 7f, Poses = new[] { 12 }, Open = 1.8f },
             // phase 1 only
-            new Move { Name = "Harvest", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f, Phase1Only = true },
+            new Move { Name = "Harvest", BelowHp = 0.75f, Wind = 0.8f, Hits = 3, Gaps = new[] { 0.45f, 0.6f }, Mults = new[] { 0.5f, 0.5f, 0.9f }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 0 }, Open = 1.8f },
             // phase 2: the hat comes off
+            new Move { Name = "Rapid Reaper", Wind = 0.7f, Hits = 5, Gaps = new[] { 0.28f, 0.28f, 0.28f, 0.55f }, Mults = new[] { 0.45f, 0.45f, 0.45f, 0.5f, 1.0f }, Leads = new[] { 0.3f, 0.22f, 0.22f, 0.22f, 0.35f }, Delays = new[] { 0f, 0f, 0f, 0f, 0.3f }, MaxDist = 2f, Weight = 3, Poses = new[] { 2, 6, 1, 6, 0 }, Open = 1.9f, Phase2Only = true },
             new Move { Name = "Danse", Wind = 0.8f, Hits = 4, Gaps = new[] { 0.5f, 1.0f, 0.5f }, Mult = 0.8f, MaxDist = 2f, Weight = 2, Poses = new[] { 4, 4, 4, 4 }, Open = 2.0f, Phase2Only = true },          // four full turns, all round him (2026-11-23: phase 2 is longer combos, not faster)
-            new Move { Name = "Toll", Wind = 1.0f, Danger = true, MaxDist = 6f, Effects = new[] { "toll" }, Weight = 1, Poses = new[] { 0 }, Open = 1.3f, Phase2Only = true },     // the blade struck on the flagstones rings like the bell: deafened and your aim gone (dive)
-            new Move { Name = "Hook-Reap", Call = true, Wind = 1.0f, Hits = 3, Lunge = 4f, Drag = 3.2f, Gaps = new[] { 0.7f, 0.55f }, Mults = new[] { 1.0f, 1.0f, 1.4f }, RedHits = new[] { false, false, false }, Weight = 2, Poses = new[] { 3, 0, 2 }, Open = 2.2f, Phase2Only = true },   // hauled in, then the reap: parry the second
-            new Move { Name = "Reaper's Rush", Wind = 1.0f, Danger = true, Lunge = 6f, Mult = 1.6f, Weight = 2, Poses = new[] { 7 }, Open = 2.2f, Phase2Only = true },             // across the nave and the point driven down
+            new Move { Name = "Toll", Wind = 1.0f, Danger = true, Cooldown = 14f, MaxDist = 6f, Effects = new[] { "toll" }, Weight = 1, Poses = new[] { 0 }, Open = 1.3f, Phase2Only = true },     // the blade struck on the flagstones rings like the bell: deafened and your aim gone (dive)
+            new Move { Name = "Hook-Reap", Call = true, Cooldown = 14f, Wind = 1.0f, Hits = 3, Lunge = 4f, Drag = 3.2f, Gaps = new[] { 0.7f, 0.55f }, Mults = new[] { 1.0f, 1.0f, 1.4f }, RedHits = new[] { false, false, false }, Weight = 2, Poses = new[] { 3, 0, 2 }, Open = 2.2f, Phase2Only = true },   // hauled in, then the reap: parry the second
+            new Move { Name = "Reaper's Rush", Wind = 1.0f, Danger = true, Cooldown = 8f, Lunge = 6f, Mult = 1.6f, Weight = 2, Poses = new[] { 7 }, Open = 2.2f },             // across the nave and the point driven down
             new Move { Name = "Widow's Harvest", Wind = 0.7f, Hits = 7, Gaps = new[] { 0.45f, 0.45f, 1.0f, 0.45f, 0.45f, 1.0f }, Mults = new[] { 0.5f, 0.5f, 0.6f, 0.6f, 0.7f, 0.6f, 1.3f }, RedHits = new[] { false, false, true, false, false, true, false }, MaxDist = 2f, Weight = 2, Poses = new[] { 1, 6, 5, 2, 4, 5, 0 }, Open = 2.6f, Phase2Only = true },   // sweep, back, the feet (dive), up, down
             new Move { Name = "Last Rite", Wind = 0.9f, Hits = 6, Gaps = new[] { 0.5f, 0.9f, 0.5f, 0.9f, 0.5f }, Mults = new[] { 0.7f, 0.6f, 0.7f, 0.7f, 0.6f, 1.9f }, RedHits = new[] { false, false, true, false, true, true }, MaxDist = 2f, BelowHp = 0.25f, Weight = 3, Poses = new[] { 4, 6, 5, 4, 5, 7 }, Open = 3.0f, Phase2Only = true },   // the last quarter: danse, back, the feet, the impale
         };
@@ -272,6 +304,8 @@ namespace GameCore
 
         // ---------------- every frame (Rt.WorldTick, instead of RtAi for this unit) ----------------
 
+        static int KeepOf(Fight f) => f.Phase == 2 && f.Def.KeepAt2 >= 0 ? f.Def.KeepAt2 : f.Def.KeepAt;
+
         public static void Tick(Fight f, Player p)
         {
             if (f.Mirror) return;                                                   // a client's copy: the host runs the fight
@@ -283,13 +317,14 @@ namespace GameCore
             else if (mc.SwingFrom >= 0f && now >= f.StrikeAt - HeldPoseMath.ChopTime / mc.Pace) { float held = now - mc.SwingFrom; mc.SwingFrom = -1f; mc.SwungAt = now - Mathf.Min(held, HeldPoseMath.WindUp) / mc.Pace; }
             if (f.Doing != null && f.GlintDue >= 0f && now >= f.GlintDue) { f.GlintDue = -1f; Glint(f, Red(f.Doing, f.Doing.Hits - f.HitsLeft)); }
             if (!f.Broken && !f.Finished && h.Hp <= 1) OnDamaged(h);              // bled (or blown) down to the break
+            if (f.Broken && !f.Finished && f.Def.Hazard && f.EndAt > 0f && now >= f.EndAt) { DeathScene(f); return; }   // a hazard boss ends by itself
             if (f.Broken || f.Finished || !h.IsAlive() || p == null) return;
             if (f.Def == Verger && (VergerPhase2.Tick(f, p, now) || VergerHook.Tick(f, now))) return;                     // 2026-11-23: the half-health cutscene and its mash (VergerPhase2.cs); afterwards just the red sparks
             if (now < f.StaggerUntil) return;
             if (now < f.ChangeUntil) return;                                                  // mid-change: he does nothing, and takes a tenth
             if (f.Phase == 1 && h.Hp <= f.Def.Hp / 2 && f.Def.Change != null) { BeginChange(f, now); return; }
             if (f.Phase == 1 && h.Hp <= f.Def.Hp / 2 && f.Def == Verger) { VergerPhase2.Begin(f, now); return; }
-            if (f.Phase == 1 && h.Hp <= f.Def.Hp / 2)
+            if (f.Phase == 1 && h.Hp <= f.Def.Hp * f.Def.Phase2At)
             {
                 f.Phase = 2; f.Doing = null; f.NextMoveAt = now + 1.4f; if (f.Def.Breathers) Breather(f, now, true);
                 Splash("PHASE 2", f.Def.Phase2Line);
@@ -306,32 +341,48 @@ namespace GameCore
             if (f.Doing == null)
             {
                 if (now < f.OpenUntil) return;                                  // Visor 5: getting his breath back - he doesn't move
-                if (now >= f.NextStep && !f.Def.Rooted && f.Def.KeepAt > 0 && (dist < f.Def.KeepAt - 1 || dist > f.Def.KeepAt + 1))   // a caster keeps its distance
+                if (now >= f.NextStep && !f.Def.Rooted && KeepOf(f) > 0 && (dist < KeepOf(f) - 1 || dist > KeepOf(f) + 1))   // a caster keeps its distance
                 {
                     f.NextStep = now + f.Def.StepSeconds * speed;
-                    if (dist > f.Def.KeepAt + 1) h.MoveToward(p.X, p.Y);
+                    if (dist > KeepOf(f) + 1) h.MoveToward(p.X, p.Y);
                     else { int ax = h.X + System.Math.Sign(h.X - p.X), ay = h.Y + System.Math.Sign(h.Y - p.Y); if (TerrainMap.CanEnterTile(ax, ay) && TerrainMap.UnitAt(ax, ay, h) == null) { h.X = ax; h.Y = ay; } }
                 }
-                else if (dist > 1 && now >= f.NextStep && !f.Def.Rooted && f.Def.KeepAt <= 0)
+                else if (dist > 1 && now >= f.NextStep && !f.Def.Rooted && KeepOf(f) <= 0)
                 {
-                    f.NextStep = now + f.Def.StepSeconds * speed;
+                    f.NextStep = now + f.Def.StepSeconds * speed * (f.Def.Pursues && dist > 5 ? 0.5f : 1f);      // he jogs after someone who keeps away
                     h.MoveToward(p.X, p.Y);
                 }
                 if (now < f.NextMoveAt) return;
-                var options = f.Def.Moves.Where(m => (!m.Phase2Only || f.Phase == 2) && (!m.Phase1Only || f.Phase == 1) && (m.BelowHp <= 0f || h.Hp <= f.Def.Hp * m.BelowHp) && (m.Lunge > 0f ? dist >= 2 && dist <= m.Lunge : dist >= m.MinDist && dist <= m.MaxDist)).ToList();
+                if (f.Def.HuskWaves != null && VergerHusks.Tick(f)) return;                                  // 2026-12-02: he calls the husks over (a wave at each share of health)
+                var options = f.Def.Moves.Where(m => (!m.Phase2Only || f.Phase == 2) && (!m.Phase1Only || f.Phase == 1) && (m.BelowHp <= 0f || h.Hp <= f.Def.Hp * m.BelowHp) && (m.Cooldown <= 0f || now - (f.UsedAt.TryGetValue(m.Name, out var usedAt) ? usedAt : -999f) >= m.Cooldown) && (m.Lunge > 0f ? dist >= 2 && dist <= m.Lunge : dist >= m.MinDist && dist <= m.MaxDist)).ToList();
+                if (options.Count == 0) return;
+                if (f.ForceNext != null)                                                                      // 2026-12-02: phase 2 opens with the Whirlwind: he walks in until it is in range, then does it
+                {
+                    var fm = f.Def.Moves.FirstOrDefault(m => m.Name == f.ForceNext);
+                    if (fm == null) f.ForceNext = null;
+                    else { if (!(fm.Lunge > 0f ? dist >= 2 && dist <= fm.Lunge : dist >= fm.MinDist && dist <= fm.MaxDist)) return; f.ForceNext = null; Begin(f, fm, now, speed); return; }
+                }
+                if (f.Def.OpeningMove != null && f.Phase == 1 && h.Hp > f.Def.Hp * f.Def.OpeningUntil) options = options.Where(m => m.Name == f.Def.OpeningMove).ToList();      // the opening stretch: the Reap and nothing else
                 if (options.Count == 0) return;
                 int roll = Random.Range(0, options.Sum(m => m.Weight));
                 foreach (var m in options) { if (roll < m.Weight) { Begin(f, m, now, speed); break; } roll -= m.Weight; }
                 return;
             }
+            if (f.Doing.Delays != null && f.FeintFor != f.StrikeAt && now >= f.StrikeAt - FeintLead && now < f.StrikeAt)      // 2026-12-02: a feint: this blow is held; the counter's mark slides back, the arm flicks, a tell sounds
+            {
+                int fh = System.Math.Min(f.Doing.Hits - f.HitsLeft, f.Doing.Delays.Length - 1); float dl = f.Doing.Delays[fh]; f.FeintFor = f.StrikeAt + dl;
+                if (dl > 0f) { f.StrikeAt += dl; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(f.Doing, f.Doing.Hits - f.HitsLeft)); f.FeintAt = now; f.FeintDelay = dl; Melee.ChargeOf(h).FeintAt = now; Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 0.55f, 0.03f, 0.55f); }
+            }
+            if (f.Def.Pursues && !f.Def.Rooted && f.Doing.Lunge <= 0f && f.Doing.Effects == null && now >= f.NextStep && now < f.StrikeAt - 0.12f && (dist > System.Math.Max(1f, f.Doing.MaxDist) || (f.Doing.Advance && dist > 1)))      // 2026-12-02 (Yan: "he just stands still if the player doesn't move" / the attacks whiff): he keeps closing during the wind-up and the pauses of a string
+            { f.NextStep = now + f.Def.StepSeconds * 0.8f * speed; h.MoveToward(p.X, p.Y); }
             if (f.Doing.Lunge > 0f && !f.Def.Rooted && !(f.Def == Verger && f.Doing.Drag > 0f) && f.LungedFor != f.StrikeAt && now >= f.StrikeAt - LungeLead && now < f.StrikeAt)   // 2026-11-22 (Yan: "the Ferryman's lunge bite teleports him"): the lunge used to happen at the hit and was drawn in 0.12 s; now he sets off LungeLead before it, and Rt.Glide draws a boss's rush over RushTimeBoss
             { f.LungedFor = f.StrikeAt; StepIn(f.Unit, p, f.Doing.Drag > 0f ? HookGap : 0.8f); }
             if (now < f.StrikeAt) return;
             Land(f, p);
             if (f.Doing == null) return;                                    // parried mid-combo: the stagger already cut it short
-            if (--f.HitsLeft > 0) { f.StrikeAt = now + GapBefore(f.Doing, f.Doing.Hits - f.HitsLeft) * speed; if (f.Doing.Clips != null) BossArt.Start(f, f.Doing.Clips[System.Math.Min(f.Doing.Clips.Length - 1, f.Doing.Hits - f.HitsLeft)], f.StrikeAt, speed); f.GlintDue = Mathf.Max(now, f.StrikeAt - GlintLead); WindPose(f, now); return; }
+            if (--f.HitsLeft > 0) { f.StrikeAt = now + GapBefore(f.Doing, f.Doing.Hits - f.HitsLeft) * speed; if (f.Doing.Clips != null) BossArt.Start(f, f.Doing.Clips[System.Math.Min(f.Doing.Clips.Length - 1, f.Doing.Hits - f.HitsLeft)], f.StrikeAt, speed); f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(f.Doing, f.Doing.Hits - f.HitsLeft)); WindPose(f, now); return; }
             OpenUp(f, f.Doing.Open * speed, now);
-            f.Doing = null; f.NextMoveAt = f.OpenUntil + 0.3f * Random.Range(0.8f, 1.3f);
+            f.Doing = null; f.NextMoveAt = f.OpenUntil + 0.3f * f.Def.OpenScale * Random.Range(0.8f, 1.3f);
             if (f.Def.Breathers && ++f.Strings % 3 == 0 && !f.Beast) Breather(f, f.OpenUntil, false);              // every third string: a real pause after his opening
         }
 
@@ -351,7 +402,9 @@ namespace GameCore
             GameLog.Event($"{f.Def.Name}: {c.Line ?? f.Def.Phase2Line}");
         }
         /// <summary>2026-11-20: the damage multiplier a boss takes right now (Melee.Strike and Gunplay.Resolve): a tenth while he changes.</summary>
-        public static float DamageScale(ICombatant u) => (Of(u) is Fight f ? (f.Stalking || VergerPhase2.Active(f) || Time.time < f.BreatherUntil ? 0f : f.Def.Change != null && Time.time < f.ChangeUntil ? 1f - f.Def.Change.Reduction : 1f) : 1f) * CoopScale.DamageTakenMult(u) * Parry.ExposedMult(u);   // 2026-11-22: x 1 / (1 + 0.25 per extra player) for every mutant and boss (CoopScale)   // 2026-11-20: the Verger takes a tenth while he changes; 2026-11-21: a stalker takes nothing
+        /// <summary>x2 while a hazard boss is in its window (after a beam, at the end of a dash): the tool, not a nerf.</summary>
+        static float HazardWindow(ICombatant u) => Of(u) is Fight f && f.Def.Hazard && Time.time >= f.ExposedFrom && Time.time < f.ExposedUntil ? 2f : 1f;
+        public static float DamageScale(ICombatant u) => (Of(u) is Fight f ? (f.Stalking || VergerPhase2.Active(f) || Time.time < f.BreatherUntil ? 0f : f.Def.Change != null && Time.time < f.ChangeUntil ? 1f - f.Def.Change.Reduction : 1f) : 1f) * CoopScale.DamageTakenMult(u) * Parry.ExposedMult(u) * WeaverBoss.DamageMult(u) * HazardWindow(u);   // 2026-11-22: x 1 / (1 + 0.25 per extra player) for every mutant and boss (CoopScale)   // 2026-11-20: the Verger takes a tenth while he changes; 2026-11-21: a stalker takes nothing
 
         /// <summary>Visor 5: the window after a move - he stands, knife low, breathing; bullets get through (Deflects).</summary>
         public const float BreatherSeconds = 4f;
@@ -367,7 +420,7 @@ namespace GameCore
         }
         static void OpenUp(Fight f, float seconds, float now)
         {
-            f.OpenUntil = now + seconds;
+            f.OpenUntil = now + seconds * f.Def.OpenScale;
             var mc = Melee.ChargeOf(f.Unit); mc.OpenFrom = now + HeldPoseMath.Follow / mc.Pace; mc.OpenUntil = f.OpenUntil;   // the pose sinks after the follow-through
         }
         public static bool Open(ICombatant u) => Of(u) is Fight f && Time.time < f.OpenUntil && !f.Broken && !f.Finished;
@@ -377,7 +430,8 @@ namespace GameCore
         {
             f.Doing = m; f.HitsLeft = m.Hits; f.MoveSpeed = speed; f.StrikeAt = now + m.Wind * speed;
             { Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } } if (t != null) { f.AimX = t.X; f.AimY = t.Y; } }
-            f.GlintDue = Mathf.Max(now, f.StrikeAt - GlintLead); WindPose(f, now);
+            f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
+            if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == SpecimenGrown.Def) SpecimenGrown.Telegraph(f, m, now); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
             else if (m.Clip != null && !BossArt.Start(f, m.Clip, f.StrikeAt, speed)) VergerBoss.StartClip(f, m.Clip, f.StrikeAt, speed);                 // the beast's animation, timed so its hit frame lands on the strike
@@ -405,11 +459,12 @@ namespace GameCore
             string fx = m.Effects != null && m.Effects.Length > 0 ? m.Effects[System.Math.Min(hi0, m.Effects.Length - 1)] : null;
             if (fx == "howl") { Howl(f, p, Red(m, hi0)); return; }                                  // 2026-11-21: a sound, not a swing: it reaches across the room
             if (fx == "quake") { Quake(f, p, m, hi0); return; }                                      // a ring round him
+            if (fx == "boomerang") { f.StruckAt = Time.time; VergerScythe.Throw(f, p); return; }      // 2026-12-02 the Verger: the scythe leaves his hands and comes back
             if (fx == "toll") { Toll(f); return; }                                                   // 2026-11-21 the Verger: the blade rung on the stone
             if (fx == "note") { f.StruckAt = Time.time; SingerBoss.Note(f, m, hi0); return; }          // 2026-11-21 the Singer
             if (fx == "grasp") { f.StruckAt = Time.time; SingerBoss.Grasp(f, p, m, hi0); return; }
-            if (fx == "flare") { f.StruckAt = Time.time; FerrymanBoss.Flare(f); return; }               // 2026-11-21 the Ferryman
-            if (fx == "hands") { f.StruckAt = Time.time; FerrymanBoss.Hands(f, m, hi0); return; }
+                           // 2026-11-21 the Ferryman
+            
             if (fx == "mind") { f.StruckAt = Time.time; SpecimenGrown.Mind(f); return; }
             if (fx == "pulse") { f.StruckAt = Time.time; SpecimenGrown.Pulse(f); return; }
             if (fx == "pull") { f.StruckAt = Time.time; SpecimenGrown.Pull(f); return; }
@@ -420,10 +475,9 @@ namespace GameCore
             if (fx == "slab") { f.StruckAt = Time.time; OrderlyBoss.Slab(f, p, m, hi0); return; }         // 2026-11-21 the Orderly
             if (fx == "drip") { OrderlyBoss.Drip(f); return; }
             if (fx == "lash") { f.StruckAt = Time.time; OrderlyBoss.Lash(f, p, m, hi0); return; }          // 2026-11-22 the Orderly: the IV tubes whip out and haul you in
-            if (fx == "brood") { f.StruckAt = Time.time; MotherHollow.Howl(f); return; }                // 2026-11-21 Mother Hollow: the den answers
-            if (fx == "acid") { f.StruckAt = Time.time; MotherHollow.Acid(f, m, hi0); if (f.Doing != null && f.HitsLeft > 1) { var t2 = p; f.AimX = t2.X; f.AimY = t2.Y; } return; }   // a glob where you stood (the next one aims anew)
+            if (f.Def.Hazard && fx != null) { f.StruckAt = Time.time; if (f.Def == SingerBoss.Def) SingerBoss.Land(f, m, fx, hi0); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Land(f, m, fx, hi0); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Land(f, m, fx, hi0); else MotherHollow.Land(f, m, fx, hi0); if (f.Doing != null && f.HitsLeft > 1) { f.AimX = p.X; f.AimY = p.Y; } return; }   // 2026-12-07 the Pallid Elder: hazards (MotherHollow.cs); the next blow of a volley aims anew
             f.StruckAt = Time.time;
-            bool standsAndSwings = !f.Beast && ((m.Lunge <= 0f && m.Drag <= 0f) || (f.Def == Verger && m.Name != "Reaper's Rush"));      // (2026-11-23, again: "he doesn't move when the attacks are going off": the Verger stands still for every move but his Rush; the hook is a chain that carries)
+            bool standsAndSwings = !f.Beast && ((m.Lunge <= 0f && m.Drag <= 0f) || (f.Def == Verger && m.Name != "Reaper's Rush" && m.Name != "Shoulder Bash"));      // (2026-11-23, again: "he doesn't move when the attacks are going off": the Verger stands still for every move but his Rush; the hook is a chain that carries)
             bool chainShot = f.Def == Verger && m.Drag > 0f && hi0 == 0;      // 2026-11-23 (Yan: "the Verger's attacks teleport him to the player, even if you space the attacks" ... "do the other bosses too"): every boss's plain swings no longer snap him to you at the hit - back out of the scythe's reach during the wind-up and it misses
             if (!f.Def.Rooted && !standsAndSwings) StepIn(h, p, m.Drag > 0f && hi0 == 0 ? HookGap : m.Lunge > 0f ? 0.8f : 0.9f);   // the hit comes with a step (a lunge: the whole rush; a hook: he stops at the blade's tip)
             var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(p);
@@ -435,6 +489,7 @@ namespace GameCore
             Parry.Unparryable = red; int hp0 = p.Hp, par0 = Parry.Count;
             try { if (chainShot) { if (CombatantUtil.Distance(h, p) <= m.Lunge) Melee.HitUnit(h, h.EquippedWeapon, p, MultOf(m, hi)); } else Melee.Swing(h, h.EquippedWeapon, dx / len, dy / len, 0.45f, MultOf(m, hi)); }      // the Verger's chain reaches as far as the move says (Lunge), from where he stands
             finally { Parry.Unparryable = false; }
+            if (m.Shove > 0f && p.Hp < hp0) { Rt.Shove(p, dx / len * m.Shove, dy / len * m.Shove, 0.3f); GameLog.Write("He drives his shoulder into you and you are thrown back."); }      // 2026-12-02: the shoulder bash
             if (VergerBoss.IsBeast(h)) { var sf = CombatFx.Push("beastslash", h, p, null); sf.Now = true; sf.Hit = p.Hp < hp0; if (sf.Hit) HitStop(0.05f); }      // 2026-11-21: the claws' slash is drawn, and a landed blow has weight
             if (m.Drag > 0f && hi == 0 && f.Def == Verger && Parry.Count != par0) { var pf = CombatFx.Push("hookchain", h, p, null); pf.Now = true; pf.Hit = true; VergerHook.Begin(f, p, Time.time); return; }      // parried: the tug-of-war
             if (m.Drag > 0f && hi == 0) { bool caught = p.Hp < hp0; var cf = CombatFx.Push("hookchain", h, p, null); cf.Now = true; cf.Hit = caught; if (caught) DragIn(h, p, m.Drag); }   // the chain: thrown, and if it cuts, hauled
@@ -522,14 +577,19 @@ namespace GameCore
             var f = Of(u);
             if (f == null)
             {
-                if (u is HumanEnemy he) RtAi.Hold(he, seconds);
+                if (u is HumanEnemy he) { RtAi.Hold(he, seconds); Execution.Stagger(he, Execution.StaggerWindow); }   // 2026-12-02: a parried human is open for an execution (Execution.cs)
                 else if (u is Mutant mu) { MutantAttack.Interrupt(mu); RtAi.Pin(mu, seconds); }   // a parried bite, claw or slam: the strike is cut short and it reels for a second
                 return true;
             }
             if (f.Broken) return false;
             if (Time.time - f.LastParryAt > GuardRecovers) f.Parries = 0;
             f.LastParryAt = Time.time;
-            if (++f.Parries < f.Def.ParriesToStagger) return false;
+            if (f.Def.StaggerLastOnly)
+            {   // the Verger: a perfect parry of the LAST hit of a string breaks his posture; a lone swing needs an earlier perfect parry (within GuardRecovers s) too
+                f.Parries++; bool last = f.Doing == null || f.HitsLeft <= 1;
+                if (!(last && (f.Doing == null || f.Doing.Hits >= 2 || f.Parries >= 2))) return false;
+            }
+            else if (++f.Parries < f.Def.ParriesToStagger) return false;
             f.Parries = 0;
             f.Clip = null; f.StaggerUntil = Time.time + seconds; f.Doing = null; f.NextMoveAt = f.StaggerUntil + 0.3f; f.OpenUntil = -1f;
             CombatFx.Push("stagger", u, null, null).Now = true;
@@ -541,25 +601,30 @@ namespace GameCore
         public static bool Staggered(ICombatant u) => Of(u) is Fight f && Time.time < f.StaggerUntil;
 
         /// <summary>Rounds glance off him unless he's staggered (or already broken).</summary>
-        public static bool Deflects(ICombatant u) => Of(u) is Fight f && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil;      // (mid-change rounds land, at a tenth)
+        public static bool Deflects(ICombatant u) => Of(u) is Fight f && !f.Def.Hazard && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil;      // (mid-change rounds land, at a tenth)
 
         /// <summary>After any damage (Gunplay.Resolve, Melee.Strike): a boss at 0 doesn't die, he breaks.</summary>
         public static void OnDamaged(ICombatant u)
         {
             GreyRobes.OnDamaged(u);                                        // Tier 1: "those" never die: the smoke goes up
             BrainBoss.OnDamaged(u);                                        // Boss 2: cracks, and no death at 0
-            EelBoss.OnDamaged(u);                                          // Boss 3: wounds at 75/50/25%, the vomit at 0
+            WeaverBoss.OnDamaged(u);                                       // Tier 5: the Mind Weaver, cracks at 70 / 40 %
             var f = Of(u);
             if (f != null && !f.Finished && !f.Broken && u.Hp > 1) BossArt.Hurt(f);       // 2026-11-21: a creature boss flinches (its hurt clip)
             if (f == null || f.Finished || f.Broken || u.Hp > 1) return;   // Unkillable holds him at 1: that's the break
             f.Broken = true; f.Doing = null;
+            if (f.Def.Hazard)                                              // 2026-12-07: a death scene, not an execution (Yan): the death clip plays, then DeathScene finishes it
+            {
+                f.EndAt = Time.time + 2.4f; Hazards.ClearOwner(f); CombatFx.Push("stagger", u, null, null).Now = true; HitStop(0.35f);
+                GameLog.Event($"{f.Def.Name} staggers, and the light goes out of it."); return;
+            }
             Splash("EXECUTE", "E - next to him");
             CombatFx.Push("stagger", u, null, null).Now = true;
             HitStop(0.35f);
             GameLog.Event($"{f.Def.Name} drops to one knee. E next to him: execute.");
         }
 
-        public static Fight BrokenNear(Player p) => Fights.FirstOrDefault(f => f.Broken && !f.Finished && !f.Mirror && CombatantUtil.Distance(p, f.Unit) <= 2);
+        public static Fight BrokenNear(Player p) => Fights.FirstOrDefault(f => f.Broken && !f.Finished && !f.Mirror && !f.Def.Hazard && CombatantUtil.Distance(p, f.Unit) <= 2);
 
         /// <summary>E next to a broken boss: the finisher.</summary>
         public static bool TryFinish(Player p)
@@ -571,13 +636,20 @@ namespace GameCore
         }
 
         /// <summary>The finisher itself (slow motion, the camera on you both): `TryFinish` calls it, or a choice made in a dialogue.</summary>
-        internal static bool FinishNow(Player p, Fight f)
+        /// <summary>2026-12-07: the end of a hazard boss: nobody presses E. The camera finds the body, the spoils and the story flag are the execution's, minus the finisher.</summary>
+        static void DeathScene(Fight f)
+        {
+            var p = Player.All.FirstOrDefault(q => q.IsAlive()) ?? Player.Current; if (p == null) return;
+            FinishNow(p, f, true);
+        }
+
+        internal static bool FinishNow(Player p, Fight f, bool scene = false)
         {
             f.Finished = true;
             var (x, y) = Ballistics.Pos(f.Unit);
             Story.Cutscene(x, y, 1.6f);
             HitStop(0.45f);
-            var fx = CombatFx.Push("finisher", p, f.Unit, p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true;
+            if (!scene) { var fx = CombatFx.Push("finisher", p, f.Unit, p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true; }
             if (f.Def.Change != null) HumanLootSystem.StashArmorOnly(f.Unit, ItemCondition.Working);   // the Verger: his coat (the scythe went into his pack at the change)
             else if (f.Def == Spool) HumanLootSystem.StashWornGear(f.Unit, ItemCondition.Working);   // before the death hook rolls his loot: the bat and the coat, in good order
             if (f.Def == Verger && f.Unit.EquippedArmor?.Name == "Verger Coat (bare)") f.Unit.EquippedArmor = SuitOf(f.Def);   // the coat you loot is his coat (the hat look was only the drawing)
@@ -586,8 +658,8 @@ namespace GameCore
             f.Unit.Unkillable = false; f.Unit.Hp = 0;
             Weapon.OnTargetKilled(p, f.Unit);
             Splash(f.Def.Name.ToUpperInvariant(), "DEFEATED");
-            Rt.AddFocus(p, Rt.FocusMax);                                           // Yan: "executing gives slow-mo energy" - Focus full
-            GameLog.Event($"You execute {f.Def.Name}. Your Focus surges.");
+            if (!scene) { Rt.AddFocus(p, Rt.FocusMax); GameLog.Event($"You execute {f.Def.Name}. Your Focus surges."); }   // Yan: "executing gives slow-mo energy" - Focus full
+            else GameLog.Event($"{f.Def.Name} is dead.");
             if (f.Def.DoneFlag != null) Story.Set(f.Def.DoneFlag);
             if (f.Def == Spool) SpoolBoss.Defeated(p, f.Unit);
             if (f.Def == Verger || f.Def == VergerBeast) VergerBoss.Defeated(p, f.Unit);
@@ -655,6 +727,7 @@ namespace GameCore
         /// <summary>Every frame: the hit-stop wears off; a looted boss's smoke grenade.</summary>
         public static void TickAll()
         {
+            VergerScythe.Tick(Time.deltaTime);
             if (_stopUntil >= 0f && Time.unscaledTime >= _stopUntil)
             {
                 _stopUntil = -1f;

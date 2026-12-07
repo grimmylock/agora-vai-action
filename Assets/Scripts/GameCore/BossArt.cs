@@ -73,6 +73,14 @@ namespace GameCore
                 ["run"] = new VergerBoss.Clip { Name = "boss_orderly_walk", Frames = 8, Ms = new float[] { 62, 62, 62, 62, 62, 62, 62, 62 }, Hit = -1, Loop = true },
                 ["walk_b"] = new VergerBoss.Clip { Name = "boss_orderly_walk_b", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
             } },
+            ["pallid_elder"] = new Art { Key = "pallid_elder", W = 160, H = 145, Facing = "right", Clips = new Dictionary<string, VergerBoss.Clip> {
+                ["beam"] = new VergerBoss.Clip { Name = "boss_pallid_elder_beam", Frames = 10, Ms = new float[] { 110, 90, 80, 300, 300, 300, 300, 120, 120, 150 }, Hit = 3 },
+                ["death"] = new VergerBoss.Clip { Name = "boss_pallid_elder_death", Frames = 5, Ms = new float[] { 120, 700, 100, 100, 900 }, Hit = -1 },
+                ["howl"] = new VergerBoss.Clip { Name = "boss_pallid_elder_howl", Frames = 10, Ms = new float[] { 110, 100, 110, 140, 200, 200, 200, 140, 100, 120 }, Hit = 4 },
+                ["hurt"] = new VergerBoss.Clip { Name = "boss_pallid_elder_hurt", Frames = 3, Ms = new float[] { 60, 110, 140 }, Hit = -1 },
+                ["idle"] = new VergerBoss.Clip { Name = "boss_pallid_elder_idle", Frames = 8, Ms = new float[] { 150, 150, 150, 150, 150, 150, 150, 150 }, Hit = -1, Loop = true },
+                ["walk"] = new VergerBoss.Clip { Name = "boss_pallid_elder_walk", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
+            } },
             ["specimen_eye"] = new Art { Key = "specimen_eye", W = 60, H = 68, Facing = "front", Clips = new Dictionary<string, VergerBoss.Clip> {
                 ["charge"] = new VergerBoss.Clip { Name = "boss_specimen_eye_charge", Frames = 9, Ms = new float[] { 110, 122, 135, 148, 161, 174, 187, 200, 80 }, Hit = 8 },
                 ["death"] = new VergerBoss.Clip { Name = "boss_specimen_eye_death", Frames = 9, Ms = new float[] { 126, 132, 138, 144, 150, 156, 162, 168, 174 }, Hit = -1 },
@@ -90,7 +98,12 @@ namespace GameCore
         };
 
         /// <summary>How big each boss is drawn (x its strip's 32 px a tile), set apart from the generated table above.</summary>
-        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f };
+        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f, ["pallid_elder"] = 0.8f };
+        /// <summary>2026-12-03 (Yan: "make sure the movement matches the walk"): a walk clip drawn by DISTANCE, not by time. `Strides[art]` = tiles of ground one cycle of the strip covers at scale 1 (the Pallid Elder's skeleton poses were written for 48 px = 1.5 tiles a cycle): the frame is
+        /// where the boss has got to in the cycle, so a paw that is down stays on the ground at any speed (slow, fast, stopped and started again), and the strip needs no speed of its own.</summary>
+        static readonly Dictionary<string, float> Strides = new Dictionary<string, float> { ["pallid_elder"] = 1.5f };
+        public static int WalkIndex(float groundTiles, float strideTiles, int frames) { float u = groundTiles / Mathf.Max(0.01f, strideTiles); u -= Mathf.Floor(u); return Mathf.Clamp((int)(u * frames), 0, frames - 1); }
+        static readonly Dictionary<HumanEnemy, float> _walked = new Dictionary<HumanEnemy, float>();
         public static Art Of(string key) => key != null && Table.TryGetValue(key, out var a) ? a : null;
         public static float ScaleOf(string key) => key != null && Scales.TryGetValue(key, out var s) ? s : 1f;
 
@@ -115,7 +128,12 @@ namespace GameCore
         public static bool Start(Boss.Fight f, string clip, float hitAt, float scale)
         {
             var a = Of(f.Def.Art); if (a == null || clip == null || !a.Clips.TryGetValue(clip, out var c)) return false;
-            f.Clip = clip; f.ClipScale = scale; f.ClipT0 = hitAt - c.PreHitSeconds * scale; return true;
+            // 2026-12-07 (boss audit part 2): 17 of 33 moves had a clip whose lead-up to the hit was LONGER than the move's wind-up (Ferryman bite 1.24 s in a 0.80 s wind-up, Orderly catch 1.24 in 0.70...),
+            // so the clip had to start in the past and joined mid-swing, skipping its first frames (a pop at the telegraph). Now the whole clip is played faster, just enough for its lead-up to fit the wind-up
+            // (never below x0.55), so it always starts at its first frame.
+            float wind = hitAt - Time.time, pre = c.PreHitSeconds;
+            if (wind > 0.05f && pre > 0.05f && pre * scale > wind + 0.02f) scale = Mathf.Max(0.55f, wind / pre);
+            f.Clip = clip; f.ClipScale = scale; f.ClipT0 = hitAt - pre * scale; return true;
         }
         /// <summary>2026-11-22 (Yan: "do the same for the bosses' attacks"): the attack clip this boss is drawing right now (not a loop, not hurt or death), or null: his hit outline gains that clip's (HitProfiles.AttackRuns).</summary>
         public static string AttackNow(Boss.Fight f)
@@ -126,10 +144,19 @@ namespace GameCore
         }
         /// <summary>A clip that is not a blow (hurt, death, a call): from now, at its own pace.</summary>
         public static void Play(Boss.Fight f, string clip) { var a = Of(f.Def.Art); if (a != null && a.Clips.ContainsKey(clip)) { f.Clip = clip; f.ClipScale = 1f; f.ClipT0 = Time.time; } }
+        /// <summary>0..1: how strongly the marker is warmed while this boss's x2 damage window (Boss.Fight.ExposedFrom/Until) is open; 0 otherwise. A slow pulse so a long window does not read as a flat tint.</summary>
+        public static float WindowGlow(ICombatant u) { if (!(Boss.Of(u) is Boss.Fight f) || !f.Def.Hazard || f.Finished || f.Broken || Time.time < f.ExposedFrom || Time.time >= f.ExposedUntil) return 0f; return 0.7f + 0.3f * Mathf.Sin(Time.time * 6f); }
+        /// <summary>Moves that are a run: the walk strip plays faster during them (2026-12-07; the stalker's "run" did this already, now the Grinder's Burrow Rush and the Elder's Den Rush too).</summary>
+        static bool Rushing(Boss.Fight f) => f.Doing?.Effects != null && (System.Array.IndexOf(f.Doing.Effects, "grrush") >= 0 || System.Array.IndexOf(f.Doing.Effects, "dash") >= 0);
         /// <summary>A hit landed on it: the hurt clip, unless a move's clip is playing (a blow is not interrupted by the drawing).</summary>
         public static void Hurt(Boss.Fight f) { if (f.Def.Art != null && f.Doing == null && (f.Clip == null || f.Clip == "idle" || f.Clip == "walk" || f.Clip == "drive")) Play(f, "hurt"); }
 
+        /// <summary>2026-12-06 (Yan: the PNG-strip bosses "bug a lot between their animations"): a boss steps tile by tile and Rt.Glide slides it over, finishing a hair before the next step, so its position stopped changing for a few frames every step and the
+        /// walk flipped to the idle strip and back, each time. Moving now holds this long after the last movement (as MutantWalk does), and is worked out once a frame however many times the sprite is asked for.</summary>
+        public const float MoveHoldSeconds = 0.3f;
+        public static bool StillMoving(float now, float lastMoved) => lastMoved > 0f && now - lastMoved < MoveHoldSeconds;
         static readonly Dictionary<HumanEnemy, (float x, float y)> _last = new Dictionary<HumanEnemy, (float, float)>();
+        static readonly Dictionary<HumanEnemy, (int frame, float lastMoved, float walkStart)> _gait = new Dictionary<HumanEnemy, (int, float, float)>();
         /// <summary>2026-11-22: the strip a clip is drawn from: the Orderly's burst-bag copy (`<clip>_b`, ArtSource/mutants_anim/bosses_v3/make_burst_bag.py) once his IV bag has burst.</summary>
         static string V(Boss.Fight f, Art a, string clip) => f != null && a.Key == "orderly" && OrderlyBoss.BagBurst(f) && a.Clips.ContainsKey(clip + "_b") ? clip + "_b" : clip;
         /// <summary>Its picture this frame.</summary>
@@ -137,23 +164,48 @@ namespace GameCore
         {
             if (VergerBoss.IsBeast(h)) return VergerBoss.BeastFrame(h);
             var f = Boss.Of(h); var a = f != null ? Of(f.Def.Art) : null; if (a == null) return null; float now = Time.time;
-            var (x, y) = Ballistics.Pos(h); bool moving = _last.TryGetValue(h, out var l) && (Mathf.Abs(l.x - x) + Mathf.Abs(l.y - y)) > 0.01f; _last[h] = (x, y);
+            _gait.TryGetValue(h, out var gait); bool moving;
+            if (gait.frame == Time.frameCount && gait.frame != 0) moving = StillMoving(now, gait.lastMoved);          // (asked again in the same frame: the same answer, not "no movement since a moment ago")
+            else
+            {
+                var (x, y) = Ballistics.Pos(h); float d = _last.TryGetValue(h, out var l) ? Mathf.Sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)) : 0f; _last[h] = (x, y);
+                if (d > 0.002f) { if (!StillMoving(now, gait.lastMoved)) gait.walkStart = now; gait.lastMoved = now; _walked[h] = (_walked.TryGetValue(h, out var wd) ? wd : 0f) + d; }
+                gait.frame = Time.frameCount; _gait[h] = gait; moving = StillMoving(now, gait.lastMoved);
+            }
             if ((f.Broken || f.Finished) && a.Clips.TryGetValue("death", out var dc))
             {
                 if (f.Clip != "death") Play(f, "death");
-                int di = dc.IndexAt(now - f.ClipT0); var ds = Frames(a, V(f, a, "death")); if (ds != null) return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
+                int di = dc.IndexAt(now - f.ClipT0); var ds = Frames(a, V(f, a, "death")); if (ds != null) { int dj = di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1); _pose[h] = ("death", dj); return ds[dj]; }
             }
             if (f.Clip != null && a.Clips.TryGetValue(f.Clip, out var c) && !c.Loop)
             {
                 int i = c.IndexAt((now - f.ClipT0) / f.ClipScale);
-                if (i >= 0) { var cs = Frames(a, V(f, a, f.Clip)); if (cs != null && i < cs.Length) return cs[i]; }
-                else if (i == -2) { var idle0 = Frames(a, V(f, a, "idle")); if (idle0 != null) return idle0[0]; }     // a long wind-up: the stand until the clip begins
+                if (i >= 0) { var cs = Frames(a, V(f, a, f.Clip)); if (cs != null && i < cs.Length) { _pose[h] = (f.Clip, i); return cs[i]; } }
+                else if (i == -2) { var idle0 = Frames(a, V(f, a, "idle")); if (idle0 != null) { _pose[h] = ("idle", 0); return idle0[0]; } }     // a long wind-up: the stand until the clip begins
                 else f.Clip = null;
             }
             string loop = moving ? (a.Clips.ContainsKey("walk") ? "walk" : a.Clips.ContainsKey("drive") ? "drive" : "idle") : "idle";
             if (moving && f.Stalking && h.IsAggroed && a.Clips.ContainsKey("run")) loop = "run";                          // 2026-11-22: a hunting stalker runs (the walk strip played faster)
             var ls = Frames(a, V(f, a, loop)); if (ls == null) return null;
-            var lc = a.Clips[loop]; int li = lc.IndexAt(now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
+            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(loop == "walk" || loop == "run" ? (now - gait.walkStart) * (Rushing(f) ? 2.2f : 1f) : now + (h.GetHashCode() & 7) * 0.13f); li = Mathf.Clamp(li, 0, ls.Length - 1); _pose[h] = (loop, li); return ls[li];
         }
+
+        // 2026-12-07 (boss art audit, free batch): where a part of the drawing is, per frame. ArtSource/make_boss_anchors.py reads Data/boss_anchors.json off the strips by colour (the Ferryman's lantern, the Pallid Elder's mouth):
+        // a cone, a blob or a window target then follows the drawing instead of a fixed offset. The clip and frame `Frame` last chose for a boss are kept here.
+        static readonly Dictionary<HumanEnemy, (string clip, int idx)> _pose = new Dictionary<HumanEnemy, (string, int)>();
+        static Dictionary<string, object> _anchors; static bool _anchorsTried;
+        internal static void TestPose(HumanEnemy h, string clip, int idx) => _pose[h] = (clip, idx);
+        public static void SetAnchors(string json) { _anchorsTried = true; _anchors = MiniJson.Parse(json) as Dictionary<string, object>; }
+        /// <summary>The anchor `name` of this boss's drawing now, as a tile offset from its feet: (dx to the right, up above the feet), already scaled and mirrored like the sprite. False when the boss has no such anchor (or no frame yet): use the old fixed offset.</summary>
+        public static bool Anchor(Boss.Fight f, string name, out float dx, out float up)
+        {
+            dx = up = 0f; var a = f?.Def.Art != null ? Of(f.Def.Art) : null; if (a == null || !(f.Unit is HumanEnemy h) || !_pose.TryGetValue(h, out var ps)) return false;
+            if (!_anchorsTried) { _anchorsTried = true; var ta = Resources.Load<TextAsset>("Data/boss_anchors"); if (ta != null) SetAnchors(ta.text); }
+            if (_anchors == null || !_anchors.TryGetValue(a.Key, out var bo) || !(bo is Dictionary<string, object> bd) || !bd.TryGetValue(name, out var an) || !(an is Dictionary<string, object> cd)) return false;
+            string clip = ps.clip; if (!cd.ContainsKey(clip)) { if (!cd.ContainsKey("idle")) return false; clip = "idle"; }
+            if (!(cd[clip] is List<object> row) || ps.idx < 0 || ps.idx >= row.Count || !(row[ps.idx] is List<object> pt) || pt.Count < 2) return false;
+            float sc = ScaleOf(a.Key); dx = ((float)(double)pt[0] - a.W / 2f) / 32f * sc; up = ((a.H - (float)(double)pt[1]) - 6f) / 32f * sc; if (Flip(h)) dx = -dx; return true;
+        }
+
     }
 }

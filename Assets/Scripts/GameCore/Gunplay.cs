@@ -388,6 +388,15 @@ namespace GameCore
         /// <summary>One trigger pull: rounds leave the muzzle, scattered by `spread` degrees sideways and up/down, at aim
         /// height h. Ammo, jams and the fire rate are the caller's (PlayerShoot / NpcShoot). RT 8: they fly (Fly), nothing lands yet.</summary>
         public const float PlayerVertical = 0.35f;
+        public const float PelletPadShare = 0.5f;
+        /// <summary>2026-12-02 (Yan: "FPS should not affect anything in the game besides the frame rate itself"): the time of the next shot (or bite, or swing) after one at `prev`. A cooldown set as `now + interval` is only noticed on the first frame
+        /// at or after it, so every shot ran up to a frame late: a rifle at 30 fps fired about 18 % slower than at 240. While the trigger is held (the last time was reached within a frame) the next one counts from that time instead of from
+        /// this frame, so the cadence is the gun's whatever the frame rate; after a pause it counts from now, as before.</summary>
+        public static float Next(float prev, float interval)
+        {
+            float now = UnityEngine.Time.time, dt = UnityEngine.Time.deltaTime;
+            return (prev > 0f && now - prev >= 0f && now - prev <= dt + 0.0005f ? prev : now) + interval;
+        }
         public static List<Round> Shoot(ICombatant shooter, Weapon w, float dx, float dy, float h, float spread, bool ambush, float delay = 0f)
         {
             var rounds = new List<Round>();
@@ -425,7 +434,7 @@ namespace GameCore
                 if (r.Wait > 0f) { r.Wait -= dt; continue; }
                 float step = System.Math.Min(r.Speed * dt, r.Range - r.Gone);
                 float h = r.H + r.Up * (r.Gone + step * 0.5f) / Ballistics.BodyTiles;
-                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? 0f : -1f, true);   // (buckshot pellets get no padding: the spread of the load is its own accuracy)
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? Ballistics.PlayerHitPad * PelletPadShare : -1f, r.Gone > 0.001f ? -0.0001f : 0.05f, true);   // 2026-12-02 (Yan: "my shots going through him almost 50% of the time, using a shotgun, the bullets just fly through his sprite"): buckshot pellets used to get NO padding ("the spread of the load is its own accuracy"), so a player's pellet that visibly crossed the sprite's edge missed while every rifle round got Ballistics.PlayerHitPad; they get a share of it now (PelletPadShare: the full pad made buckshot as accurate as a slug at range, which the shotgun balance check forbids)
                 r.Through *= hit.Through;
                 if (hit.CoverX >= 0) { r.CoverX = hit.CoverX; r.CoverY = hit.CoverY; }
                 r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;
@@ -503,7 +512,7 @@ namespace GameCore
             }
             if (target != null)
             {
-                fx.Target = target; fx.ToX = target.X; fx.ToY = target.Y; fx.Hit = true;
+                fx.Target = target; fx.ToX = target.X; fx.ToY = target.Y; fx.Hit = true; fx.Part = hit.Part;
                 // RT batch 6: a helmet can turn the round away
                 if (hit.Part == "Head" && UnityEngine.Random.value < HeadGear.DeflectChance(target, w))
                 {
@@ -516,7 +525,6 @@ namespace GameCore
                 float raw = RoundDamage(w, hit.Part, hit.Dist, pellets) * hit.Through;
                 raw *= TuneMult(w, target is Player || target is HumanEnemy) * FalloffMult(w, hit.Dist);   // the 2026-11-17 weapon pass (Tune) and the fall-off with distance
                 if (ambush) raw *= 1.3f;                                       // they never saw it coming (Batch 64, as a bonus now)
-                if (EelSump.IsEelHead(target, hit.Part)) raw *= EelSump.HeadBonus;   // Boss 3: only the eel's head takes extra damage (Yan, 2026-11-06)
                 if (ItemCondition.IsDamaged(w.Condition)) raw *= 0.75f;
                 if (shooter is Player) raw *= CombatRules.PlayerDamage;
                 raw *= CombatRules.Lethality * Boss.DamageScale(target);   // 2026-11-20: the Verger takes a tenth while he changes

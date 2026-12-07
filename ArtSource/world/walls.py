@@ -239,12 +239,36 @@ def gothic_face(pal):
 
 # name: (H, T, organic, cap(x,y,r)->c, face(x,k,H,r)->c, cap_edge_light)
 STOREY2 = 40  # Batch 119 (Yan: buildings "go with the concept"): brick, plaster and concrete buildings are two storeys, 20 px a floor
+def stucco_face(x, k, H, r):
+    """2026-11-26 (place 1, gas station): painted stucco - a red fascia band under the roof line, a cream body, a grey concrete foot"""
+    if k <= 1: return hx("#b2453a") if k == 0 else hx("#9a382f")
+    if k <= 4: return hx("#a63e34") if k < 4 else hx("#7d2c26")
+    if k >= H - 3: return hx("#8a857a") if (x + k) % 3 else hx("#767168")
+    v = hx("#d1c9b1") if r.random() > .10 else hx("#bdb59b")
+    if (x * 11 + 3) % 19 == 0: v = hx("#b4ac94")
+    if ((x // 5) * 7 + (k // 6) * 13) % 11 == 0 and r.random() < .6: v = hx("#8b6a55") if r.random() < .5 else hx("#7e7b72")   # fallen plaster: patches of brick and block showing through
+    if (x * 5 + k * 3) % 29 < 2 and k > 6: v = hx("#6f6a5e")                                                              # long damp stains
+    return v
+
+def driftwood_face(pal):
+    """2026-11-26 (place 2, fishing village): grey sea-bleached boards, a tarred black foot"""
+    inner = plank_face(pal)
+    def f(x, k, H, r):
+        if k >= H - 4: return hx("#1b1917") if x % 4 != 3 else hx("#0e0d0c")
+        return inner(x, k, H, r)
+    return f
+DRIFT = ramp("#26231f", "#3d3a34", "#5c5750", "#7a756b", "#948e82")
+
 STOREY = 28   # Batch 106: a built wall is one real storey (3 m; a 16 px person is 1.8 m). Was 18 (2 m). RoofView.Lift matches.
 MATERIALS = {
     "wall":       (STOREY2, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(brick_face(P["brick"])), P["concrete"][4]),
     "plaster":    (STOREY2, 10, False, plain_cap([P["plaster"][3]], P["plaster"][2]), weather(plaster_face(P["plaster"], P["brick"])), P["plaster"][4]),
     "concrete":   (STOREY2, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(panel_face(P["concrete"])), P["concrete"][4]),
     "gothic":     (STOREY2, 10, False, plain_cap([P["gothic"][3]], P["gothic"][2]), weather(gothic_face(P["gothic"])), P["gothic"][4]),
+    "brick":      (STOREY, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(brick_face(P["brick"])), P["concrete"][4]),   # 2026-11-26: the brick wall at ONE storey (the two-storey wall hid most of a house's rooms)
+    "driftwood":  (STOREY, 10, False, plain_cap([DRIFT[3]], DRIFT[2]), weather(driftwood_face(DRIFT)), DRIFT[4]),
+    "slab":       (STOREY, 10, False, plain_cap([P["concrete"][3]], P["concrete"][2]), weather(panel_face(P["concrete"])), P["concrete"][4]),   # 2026-11-28: the concrete panel wall at ONE storey (two-storey concrete hid most of a guard post's room)
+    "stucco":     (STOREY, 10, False, plain_cap([hx("#d8d0b8")], hx("#c9c1a8")), weather(stucco_face), hx("#efe9d8")),
     "hull":       (STOREY, 10, False, plain_cap([P["steel"][3]], P["rust"][2]), corrugated_face(P["steel"]), P["steel"][4]),
     "metal":      (STOREY, 10, False, plain_cap([P["tin"][2]], P["rust"][2]), corrugated_face(P["tin"]), P["tin"][3]),
     "plank":      (STOREY, 10, False, plain_cap([P["wood"][3]], P["wood"][2]), weather(plank_face(P["wood"])), P["wood"][4]),
@@ -284,13 +308,13 @@ TAR = ramp("#2f2c2a", "#3a3634", "#45403c", "#57524b")
 def roof_px(mat, x, y, r):
     if mat in ("hull", "metal", "plank"):
         return (P["tin"][1], P["tin"][2], P["tin"][2], P["tin"][3])[x % 4] if r.random() > .04 else P["rust"][2]
-    if mat == "concrete":
+    if mat in ("concrete", "slab"):
         return P["concrete"][1] if x % 16 == 15 or y % 16 == 15 else P["concrete"][2] if r.random() > .08 else P["concrete"][1]
     v = r.random()
     return TAR[3] if v < .05 else TAR[1] if v < .3 else TAR[2]
 
-NEW_DOORS = ('x_glass', 'x_barred', 'x_roller', 'x_cell', 'x_lab', 'x_arched', 'x_plank', 'x_gothic_l', 'x_gothic_r', 'x_barn_l', 'x_barn_r', 'x_steel_l', 'x_steel_r', 'x_glassd_l', 'x_glassd_r', 'x_gate_l', 'x_gate_r')   # 2026-11-20 door variety (doors_new.py)
-NEW_DOOR_MATS = ('concrete', 'plaster', 'wall', 'gothic')
+NEW_DOORS = ('x_curtain', 'x_glass', 'x_barred', 'x_roller', 'x_cell', 'x_lab', 'x_arched', 'x_plank', 'x_gothic_l', 'x_gothic_r', 'x_barn_l', 'x_barn_r', 'x_steel_l', 'x_steel_r', 'x_glassd_l', 'x_glassd_r', 'x_gate_l', 'x_gate_r')   # 2026-11-20 door variety (doors_new.py)
+NEW_DOOR_MATS = ('concrete', 'plaster', 'wall', 'gothic', 'brick', 'stucco', 'slab')   # 2026-11-27: + the one-storey brick and stucco walls
 
 def build(mat, mask, variant=0, extra=None, corners=0):
     """extra: None | 'window' | 'door' | 'metaldoor' | 'crack'"""
@@ -300,10 +324,11 @@ def build(mat, mask, variant=0, extra=None, corners=0):
     f = footprint(mask, T, 1000 * variant + mask * 7 + len(mat), organic, corners)
     roof = roof_mask(f, mask, corners) if not organic else np.zeros((C, C), bool)
     im = np.zeros((C + H, C, 4), np.uint8)
-    if extra == "door" and (mask & 5) == 5 and not (mask & 10):      # door in a N-S wall: planks across the cap
+    if extra == "door" and (mask & 5) == 5 and not (mask & 10):      # door in a N-S wall: an open doorway (2026-11-29, Yan: "why is the top of some parts of the structure wood"): the floor shows through, two wooden jamb posts at the north and south ends, a thin plank (the leaf swung open) along the west side
         for y in range(C):
             for x in range(C):
-                if f[y, x]: im[y, x] = P["wood"][3] if (y % 4) else P["wood"][1]
+                if f[y, x] and (y < 3 or y >= C - 3): im[y, x] = P["wood"][3] if x % 2 else P["wood"][2]
+                elif f[y, x] and x == np.where(f[y, :])[0].min(): im[y, x] = P["wood"][1]
     else:
         for y in range(C):
             for x in range(C):
@@ -333,13 +358,13 @@ def build(mat, mask, variant=0, extra=None, corners=0):
     # openings on a horizontal stretch of built wall
     fx = [x for x in face_top]
     LOCKS = ("badgedoor", "badgedoor_on", "powerdoor", "powerdoor_on", "keypaddoor", "keypaddoor_on", "steamdoor", "steamdoor_on")   # Boss 2: the lab's lock faces (LabLocks): one lock type, one look; 2026-11-11: + the keypad door (a code) and the steam door (a coolant valve)
-    if extra in NEW_DOORS and fx and T < C and (mask & 10) == 10 and H >= 36:                       # 2026-11-20: a door of a new kind, pasted into the lower storey of a horizontal wall
+    if extra in NEW_DOORS and fx and T < C and (mask & 10) == 10 and H >= 28:                       # 2026-11-20: a door of a new kind, pasted into the lower storey of a horizontal wall
         import doors_new
         art = doors_new.face(extra); ft = min(face_top[x] for x in fx); r0 = ft + H - 19
         for yy in range(19):
             for xx in range(16):
                 if art[yy, xx, 3] and r0 + yy < im.shape[0]: im[r0 + yy, xx] = art[yy, xx]
-    if extra in ("window", "uwin", "door", "metaldoor", "blastdoor") + LOCKS and fx and T < C and not ((mask & 5) == 5 and not (mask & 10)):
+    if extra in ("window", "uwin", "door", "dooropen", "metaldoor", "blastdoor") + LOCKS and fx and T < C and not ((mask & 5) == 5 and not (mask & 10)):
         ft = min(face_top[x] for x in fx)
         two = H >= 36                                                    # Batch 119: two storeys - the top half is the upper floor
         if extra in ("window", "uwin") and mat == "gothic":
@@ -362,19 +387,26 @@ def build(mat, mask, variant=0, extra=None, corners=0):
             for dx in (-1, 0, 1):                                                                    # the rose at the head
                 for dy in range(-1, 2): im[ft + 8 + dy, 7 + dx] = hx("#d8b0a0") if (dx, dy) == (0, 0) else hx("#c8584c")
             for x in range(2, 14): im[ft + k1 - 1, x] = STN[4]; im[ft + k1, x] = STN[0]               # the sill
+        elif extra in ("window", "uwin") and mat == "stucco":                    # a shop front: one wide pane with a steel frame and a mullion, a glint
+            for k in range(6, H - 4):
+                for x in range(1, 15):
+                    edge = x in (1, 14) or k in (6, H - 5) or x in (7, 8)
+                    c = P["steel"][2] if edge else (hx("#4f7c86") if (x - k) % 7 == 0 else hx("#1d3034"))
+                    if k == H - 5: c = P["steel"][3]
+                    im[ft + k, x] = c
         elif extra in ("window", "uwin"):
             for k0 in ([3] if extra == "uwin" else [3, H // 2 + 3]) if two else [2]:
-                boarded = r.random() < .5
+                boarded = False   # 2026-11-25 (Yan: the wooden windows never made sense): no boards
                 for k in range(k0, k0 + 11):
                     for x in range(3, 13):
                         edge = k in (k0, k0 + 10) or x in (3, 12)
-                        if edge: c = P["wood"][1]
+                        if edge: c = P["steel"][1]                                 # a stone/concrete frame, not wood
                         elif boarded: c = P["wood"][3] if (k - k0 - 2) % 3 else P["wood"][1]
                         else: c = hx("#1d2629") if (x - k) % 6 else hx("#4f6468")
-                        if edge and k == k0 + 10: c = P["wood"][3]           # sill
+                        if edge and k == k0 + 10: c = P["steel"][3]         # sill
                         im[ft + k, x] = c
         else:
-            pal = P["wood"] if extra == "door" else P["steel"]
+            pal = P["wood"] if extra in ("door", "dooropen") else P["steel"]
             if extra == "blastdoor":                                     # 2026-11-10 (Yan: "all doors are wooden doors, even a blast door"): a heavy steel double door, thick dark frame, hazard
                 top0 = H - 19 if two else 1                              # stripes along the lintel, a seam down the middle, a valve wheel on one leaf, a lamp
                 for k in range(top0, H):
@@ -394,8 +426,16 @@ def build(mat, mask, variant=0, extra=None, corners=0):
                       edge = x in (3, 12) or k == (H - 19 if two else 1)
                       c = pal[0] if edge else pal[2] if (x % 3) else pal[1]
                       if extra in ("metaldoor",) + LOCKS and not edge: c = pal[3] if k in (5, 12) else pal[2]
+                      if mat == "stucco" and extra == "door": c = P["steel"][1] if edge else (hx("#4f7c86") if (x + k) % 6 == 0 else hx("#1d3034"))   # a glass shop door in a steel frame
                       im[ft + k, x] = c
-            if extra != "blastdoor": im[ft + (H - 9 if two else H // 2 + 1), 10] = P["steel"][4] if extra == "door" else P["rust"][3]
+            if extra == "dooropen":     # 2026-11-29 (Yan: doors open the entire wall): an opened door keeps the wall above it; only the door's own opening goes dark, with a sliver of lit floor and the leaf swung against the east jamb
+                d0 = H - 19 if two else 1
+                for k in range(d0, H):
+                    for x in range(3, 13):
+                        edge = x in (3, 12) or k == d0
+                        im[ft + k, x] = pal[0] if edge else hx("#2a2723") if k >= H - 3 else hx("#0f0d0c")
+                for k in range(d0 + 2, H - 1): im[ft + k, 11] = pal[2]
+            elif extra != "blastdoor": im[ft + (H - 9 if two else H // 2 + 1), 10] = P["steel"][4] if extra == "door" else P["rust"][3]
             if extra in LOCKS:
                 on = extra.endswith("_on"); badge = extra.startswith("badge")
                 lamp = hx("#5ee07a") if on else hx("#4aa8ff") if badge else hx("#e0503a")   # green once it's unlocked; blue badge reader; red dead power
@@ -520,7 +560,7 @@ def wear(im, seed, mat):
             x = max(1, min(w - 2, x + r.choice((-1, 0, 0, 1))))
     return Image.fromarray(a, "RGBA")
 
-RUBBLE_TOP = {"wall": P["brick"], "plaster": P["brick"], "plank": P["wood"]}
+RUBBLE_TOP = {"brick": P["brick"], "wall": P["brick"], "plaster": P["brick"], "plank": P["wood"], "driftwood": DRIFT}
 def ruin_wall(mat, mask, cs, key):
     """the cap of a broken wall is exposed core (brick under the plaster, splintered boards), not a clean concrete top"""
     import zlib
@@ -547,14 +587,14 @@ def all_tiles():
                 if cs & ~vc: continue
                 key = f"{mask}c{cs}" if cs else f"{mask}"
                 if cs: t[f"w_{mat}_{key}_0"] = build(mat, mask, 0, None, cs)
-                for ex in ("window", "door", "metaldoor", "blastdoor", "crack"): t[f"w_{mat}_{key}_{ex}"] = build(mat, mask, 0, ex, cs)
+                for ex in ("window", "door", "dooropen", "metaldoor", "blastdoor", "crack"): t[f"w_{mat}_{key}_{ex}"] = build(mat, mask, 0, ex, cs)
                 if mat in ("concrete", "plaster", "hull", "wall"):          # Boss 2: the lab's lock doors; 2026-11-11: every wall material a lock-and-key dungeon is built of (the ferry's hull, the morgue's and Beta's plaster, the crypts' brick fell back to a plain steel door)
                     for ex in ("badgedoor", "badgedoor_on", "powerdoor", "powerdoor_on", "keypaddoor", "keypaddoor_on", "steamdoor", "steamdoor_on"): t[f"w_{mat}_{key}_{ex}"] = build(mat, mask, 0, ex, cs)
                 if H >= 36: t[f"w_{mat}_{key}_uwin"] = build(mat, mask, 0, "uwin", cs)   # Batch 119: an upper-floor window on a plain wall
-                if mat in ("wall", "plaster", "plank"): t[f"w_{mat}_{key}_ruin"] = ruin_wall(mat, mask, cs, key)   # Batch 97
+                if mat in ("wall", "plaster", "plank", "driftwood", "brick"): t[f"w_{mat}_{key}_ruin"] = ruin_wall(mat, mask, cs, key)   # Batch 97
                 if mat in NEW_DOOR_MATS and (mask & 10) == 10:
                     for ex in NEW_DOORS: t[f"w_{mat}_{key}_{ex}"] = build(mat, mask, 0, ex, cs)
-                if mat in ("wall", "plaster", "plank", "concrete", "gothic"):   # Batch 98: worn, for intact walls
+                if mat in ("wall", "plaster", "plank", "concrete", "gothic", "stucco", "driftwood", "brick", "slab"):   # Batch 98: worn, for intact walls
                     t[f"w_{mat}_{key}_worn"] = wear(build(mat, mask, 0, None, cs), __import__("zlib").crc32(f"worn{mat}{key}".encode()), mat)
     return t
 

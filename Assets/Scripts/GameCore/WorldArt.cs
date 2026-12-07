@@ -101,7 +101,7 @@ namespace GameCore
         }
 
         // ------------------------------------------------------------------ classification
-        private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "concrete", "gothic", "hull", "metal", "plank", "container" };   // Batch 101: containers fill their rectangle like a wall block
+        private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
         private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "foliage", "redfoliage", "junk" };
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
@@ -179,6 +179,7 @@ namespace GameCore
             if (t == null) return false;
             if (t.Type == TileType.Door) return true;
             string l = _look[y * _w + x];
+            if (t.Type == TileType.DoorOpen) return l != "door_broken";   // 2026-12-05 (Yan: "when opening doors the walls bug-out"): an opened door still holds its wall (its _dooropen piece), so the walls beside it must not turn into end caps
             return t.Type == TileType.Solid && l != null && (BuiltWall.Contains(l) || Mass.Contains(l) || l == "window" || l == "metaldoor");
         }
 
@@ -305,7 +306,7 @@ namespace GameCore
             bool Open(int i) { var ty = TerrainMap.Tiles[i / _w, i % _w]?.Type ?? TileType.Empty; return ty != TileType.Solid && ty != TileType.Door && ty != TileType.DoorOpen; }
             var q = new Queue<int>();
             for (int i = 0; i < _w * _h; i++)
-                if (Open(i) && _ground[i] != GroundType.Floor && _ground[i] != GroundType.LabTile) { _outside[i] = true; q.Enqueue(i); }
+                if (Open(i) && !GroundKinds.Indoor(_ground[i])) { _outside[i] = true; q.Enqueue(i); }
             while (q.Count > 0)
             {
                 int i = q.Dequeue(), x = i % _w, y = i / _w;
@@ -392,7 +393,8 @@ namespace GameCore
                 st = new Standing { Spr = s, CellX = x, CellY = y, Fades = true, X = x * Px + 8 + (int)((H01(x, y, 4) - 0.5f) * 10), Y = y * Px + 13 - (int)(H01(x, y, 5) * 6) };
                 return true;
             }
-            if (t.Type == TileType.Door)
+            if (t.Type == TileType.DoorOpen && l != "door_broken" && Get($"w_{HostMaterial(x, y)}_{WallKey(x, y)}_dooropen") is Spr opened) { s = opened; wall = true; }   // 2026-11-29: an opened door in a wall keeps the wall over it (it used to be a flat floor piece: the whole wall cell turned into a gap)
+            else if (t.Type == TileType.Door)
             {
                 string hm = HostMaterial(x, y), wk = WallKey(x, y), face = DoorFace(l);   // Boss 2: staff-badge and power doors have their own faces
                 s = Get($"w_{hm}_{wk}_{face}") ?? (face.StartsWith("x_") ? Get($"w_{hm}_{wk}_door") : null) ?? Get($"w_{hm}_{wk}_metaldoor"); wall = true;   // 2026-11-20: a door of a new kind falls back to the plain door where its face was not built
@@ -444,7 +446,7 @@ namespace GameCore
         }
 
         // ------------------------------------------------------------------ ground layer
-        private static bool Crisp(GroundType g) => g == GroundType.Floor || g == GroundType.LabTile || g == GroundType.Grate;
+        private static bool Crisp(GroundType g) => GroundKinds.Indoor(g) || g == GroundType.Grate || g == GroundType.Boards;
         private static bool Paved(GroundType g) => g == GroundType.Concrete || g == GroundType.Asphalt;
         private static bool Soft(GroundType g) => g == GroundType.Grass || g == GroundType.DarkGrass || g == GroundType.Dirt || g == GroundType.Mud || g == GroundType.Sand || g == GroundType.Gravel || g == GroundType.CaveFloor;   // loose ground: its borders fray into each other
         private const float Warp = 11f;
@@ -522,6 +524,8 @@ namespace GameCore
             /* Water     */ new Style { Ramp = Ramp("1d2624", "212b28", "24302c", "283430"), Cuts = Cuts3, Big = 34, Mid = 12, SpeckA = Hex("4F6458"), SpeckB = Hex("1B2422"), DensA = .004f, DensB = .01f },
             /* CaveFloor */ new Style { Ramp = Ramp("232220", "2c2a27", "322f2b", "36332f"), Cuts = Cuts3, Big = 22, Mid = 7, SpeckA = Hex("423e39"), SpeckB = Hex("1a1918"), DensA = .03f, DensB = .02f },
             /* Grate     */ null,                                   // a texture (g_grate), like Floor and LabTile
+            /* KitchenTile */ null,                                 // a texture (g_kitchentile)
+            /* Boards    */ null,                                   // a texture (g_boards)
         };
 
         private static void Prime(Style st, int gi)
@@ -558,7 +562,7 @@ namespace GameCore
             return c;
         }
 
-        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate" };
+        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate", "kitchentile", "boards" };
         private static readonly Color32 KerbLight = new Color32(0x8f, 0x8c, 0x83, 255), KerbDark = new Color32(0x4a, 0x48, 0x44, 255);
         private static readonly Color32 ShadowCol = new Color32(0x32, 0x21, 0x25, 255);
         private static readonly Color32 Black = new Color32(0, 0, 0, 255), White = new Color32(255, 255, 255, 255);
@@ -571,14 +575,44 @@ namespace GameCore
             lock (Gate)
             {
                 SetSun();                     // the hour may have moved since Begin: re-bakes pick up the new sun
-                var px = new Color32[_w * Px * _h * Px];
+                // Perf (2026-12-06, Yan: "a LOT of stuttering just walking around"; his video froze for ~0.2 s about every 2.4 s = one sun step): this used to allocate a NEW 41 MB array each time
+                // (a large-object allocation per step: the garbage collector stops the game to deal with it) and paint with every core. Now two buffers take turns (the one on screen is never the one being painted).
+                int n = _w * Px * _h * Px;
+                if (_groundBuf[_groundNext] == null || _groundBuf[_groundNext].Length != n) _groundBuf[_groundNext] = new Color32[n];
+                var px = _groundBuf[_groundNext]; _groundNext ^= 1;
                 PaintGround(px, 0, 0, _w - 1, _h - 1);
                 return px;
             }
         }
+        static readonly Color32[][] _groundBuf = new Color32[2][]; static int _groundNext;
+
+        /// <summary>The sun re-bake runs behind the game: a few threads at most, so the main and render threads keep their cores.</summary>
+        public static Color32[] ComposeGroundBackground()
+        {
+            _background = true;
+            try { return ComposeGround(); } finally { _background = false; }
+        }
+        [System.ThreadStatic] static bool _background;
+        static readonly System.Threading.Tasks.ParallelOptions BgPar = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = System.Math.Max(1, System.Environment.ProcessorCount / 4) };
+        static void ForRows(int from, int to, System.Action<int> body)
+        {
+            if (_background) System.Threading.Tasks.Parallel.For(from, to, BgPar, body); else System.Threading.Tasks.Parallel.For(from, to, body);
+        }
 
         /// <summary>Clear daylight shear for unit shadows (see CastShadows); false when there is no sun.</summary>
         public static bool Sun(out float kx, out float ky) { kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
+
+        /// <summary>Which of the four lab floors (ArtSource/world/lab_floors.py) a map's LabTile ground shows: concrete slabs, steel tread plate, pale linoleum, dark grating. Unlisted maps (a clinic or lab room inside a town) get the linoleum.</summary>
+        public static string LabFloorFor(string zone)
+        {
+            switch (zone)
+            {
+                case "lattice_foundry_lower": case "secret_lab_beta": return "labconcrete";   // the Coil Hall, the Beta lab
+                case "lattice_foundry": case "secret_lab_gamma": return "labsteel";           // the Foundry works, the Gamma vault
+                case "loading_annex": return "labgrate";                                      // utility / machinery
+                default: return "lablino";                                                    // Alpha, the morgue, clinics
+            }
+        }
 
         /// <summary>Repaints cells x0..x1, y0..y1 (inclusive) of the ground layer.</summary>
         public static void PaintGround(Color32[] px, int x0, int y0, int x1, int y1) { lock (Gate) PaintGroundLocked(px, x0, y0, x1, y1); }
@@ -590,6 +624,7 @@ namespace GameCore
             var rockTex = Get("g_rocktop_pl");
             var texFirst = new bool[GroundName.Length];   // 2026-11-21 (Yan: "try the 16px pixel lab tilesets"): a Pixel Lab ground texture (g_<name>_pl, ArtSource/world/tiles_pl) replaces the procedural look of that ground
             for (int i = 0; i < tex.Length; i++) { var pl = Get("g_" + GroundName[i] + "_pl"); if (pl != null) { tex[i] = pl; texFirst[i] = true; } else tex[i] = Get("g_" + GroundName[i]); }
+            { var lf = Get("g_" + LabFloorFor(TerrainMap.ZoneId)); if (lf != null) { tex[(int)GroundType.LabTile] = lf; texFirst[(int)GroundType.LabTile] = true; } }   // 2026-12-07 (Yan: the green lab tile "does not fit a lab"): four lab floors, one per kind of place
             if (TerrainMap.ZoneId == "abandoned_cathedral") { var fl = Get("g_flagstone"); if (fl != null) tex[(int)GroundType.LabTile] = fl; }   // 2026-11-20: the cathedral's floor is a checker of flagstones (indoor logic stays LabTile's)
             int gx0 = x0 * Px, gy0 = y0 * Px, gx1 = (x1 + 1) * Px, gy1 = (y1 + 1) * Px;
 
@@ -619,7 +654,7 @@ namespace GameCore
                     kerb = kN || kS || kW || kE;
                     float hShade = Mathf.Min(0.15f, Mathf.Abs(hgt) * 0.025f);
                     // Batch 92 (Yan: "dark, gritty, dirty"): indoor floors carry water stains and dirt banked against the walls
-                    bool indoor = !core && !buried && (own == GroundType.Floor || own == GroundType.LabTile || _interior && own == GroundType.Concrete);
+                    bool indoor = !core && !buried && (GroundKinds.Indoor(own) || _interior && own == GroundType.Concrete);
                     bool wN = indoor && Walled(cx, cy - 1), wS = indoor && Walled(cx, cy + 1), wW = indoor && Walled(cx - 1, cy), wE = indoor && Walled(cx + 1, cy);
                     var hCol = hgt > 0 ? White : Black;
                     for (int py = 0; py < Px; py++)
@@ -662,7 +697,7 @@ namespace GameCore
                                     c = py == 0 ? PlatTop : py == 5 ? PlatFoot : Lerp(PlatFace, Black, 0.04f * py);
                                 if (g == GroundType.Grate) c = DeckEdge(Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
                             }
-                            if (g != GroundType.Floor && g != GroundType.LabTile)
+                            if (!GroundKinds.Indoor(g))
                             {
                                 float macro = macroLat.At(gx, gy) - 0.5f;                     // big soft light/dark patches
                                 c = Lerp(c, macro > 0 ? White : Black, Mathf.Abs(macro) * 0.07f);
@@ -696,7 +731,7 @@ namespace GameCore
                     }
                 }
             };
-            if (y1 - y0 > 16) System.Threading.Tasks.Parallel.For(y0, y1 + 1, paintRow);
+            if (y1 - y0 > 16) ForRows(y0, y1 + 1, paintRow);
             else for (int cy = y0; cy <= y1; cy++) paintRow(cy);
 
             // 2. flats and decals per cell (a cell's decal may spill a few px; repaint keeps it inside the region)
@@ -847,7 +882,7 @@ namespace GameCore
                     if (m < 0.02f) continue;
                     int gx = gx0 + i, gy = gy0 + j;
                     var fl = _ground[(gy / Px) * _w + gx / Px];
-                    if (fl == GroundType.Floor || fl == GroundType.LabTile) continue;   // indoors: under a roof, no sun
+                    if (GroundKinds.Indoor(fl)) continue;   // indoors: under a roof, no sun
                     if (m > 0.5f) _shade[gy * W + gx] = 1;
                     int k = (H - 1 - gy) * W + gx;
                     px[k] = Lerp(px[k], SunShadowCol, _sunA * m);
@@ -860,7 +895,7 @@ namespace GameCore
         {
             if (_blurTmp == null || _blurTmp.Length < a.Length) _blurTmp = new float[a.Length];
             var t = _blurTmp;
-            System.Threading.Tasks.Parallel.For(0, h, y =>
+            ForRows(0, h, y =>
             {
                 int r = y * w;
                 for (int x = 0; x < w; x++)
@@ -869,7 +904,7 @@ namespace GameCore
                     t[r + x] = (l + a[r + x] + rr) / 3f;
                 }
             });
-            System.Threading.Tasks.Parallel.For(0, h, y =>
+            ForRows(0, h, y =>
             {
                 int up = y > 0 ? y - 1 : y, dn = y < h - 1 ? y + 1 : y;
                 for (int x = 0; x < w; x++) a[y * w + x] = (t[up * w + x] + t[y * w + x] + t[dn * w + x]) / 3f;
@@ -889,7 +924,9 @@ namespace GameCore
                 string L(int ax, int ay) { var k = LookAt(ax, ay); return k == "rail_v" ? "rail" : k; }
                 if (L(x, y - 1) == b) m |= 1; if (L(x + 1, y) == b) m |= 2; if (L(x, y + 1) == b) m |= 4; if (L(x - 1, y) == b) m |= 8;
                 if (m == 0 && l == "rail_v") m = 5;
-                s = Get($"f_{b}_{m}");
+                s = null;
+                if (b == "boardwalk") { float wr = H01(x, y, 31); s = Get($"f_boardwalk_{m}_w{(wr < 0.30f ? 1 : wr < 0.46f ? 2 : 0)}".Replace("_w0", "")); }   // 2026-11-26: a third of the planks are worn, some broken
+                if (s == null) s = Get($"f_{b}_{m}");
             }
             else if (l == "platform") s = Pick("f_platform", H01(x, y, 6));
             else if (t.Type == TileType.DoorOpen) s = Get(l == "door_broken" ? "f_door_broken_0" : "f_door_open_0");
@@ -914,13 +951,13 @@ namespace GameCore
         {
             switch (g)
             {
-                case GroundType.Grate: return null;                                  // nothing lies on a grate
+                case GroundType.Grate: case GroundType.Boards: return null;                                  // nothing lies on a grate
                 case GroundType.Grass: case GroundType.DarkGrass:
                     return r < 0.45f ? "d_tallgrass" : r < 0.72f ? "d_tallgrass_dry" : r < 0.8f ? "d_tuft" : r < 0.86f ? "d_flowers" : r < 0.93f ? "d_pebbles" : "d_leaves";
                 case GroundType.Dirt: return r < 0.4f ? "d_pebbles" : r < 0.65f ? "d_tallgrass_dry" : r < 0.85f ? "d_leaves" : "d_litter";
                 case GroundType.Mud: return r < 0.3f ? "d_puddle" : r < 0.65f ? "d_tallgrass_dry" : r < 0.9f ? "d_tallgrass" : "d_pebbles";   // sedge in the mud
                 case GroundType.Asphalt: case GroundType.Concrete: return r < 0.45f ? "d_crack" : r < 0.7f ? "d_oil" : "d_litter";
-                case GroundType.Floor: case GroundType.LabTile: return r < 0.6f ? "d_litter" : "d_crack";
+                case GroundType.Floor: case GroundType.LabTile: case GroundType.KitchenTile: return r < 0.6f ? "d_litter" : "d_crack";
                 case GroundType.Sand: case GroundType.Gravel: return r < 0.6f ? "d_pebbles" : "d_tallgrass_dry";
                 case GroundType.CaveFloor: return r < 0.85f ? "d_pebbles" : "d_bones";
                 case GroundType.Water: return r < 0.45f ? "d_lily" : null;          // pads on still water

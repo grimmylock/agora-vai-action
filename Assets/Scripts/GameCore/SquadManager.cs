@@ -8,7 +8,6 @@ namespace GameCore
 {
     public static class SquadManager
     {
-        private static bool _initialized = false;
 
         public static IEnumerable<OfflineSquad> GetSquadsInZone(string zoneId)
         {
@@ -163,8 +162,23 @@ namespace GameCore
         /// Tiers 1-3. Mutants go anywhere. (Walking through on the way to an objective is fine - routes aren't limited.)</summary>
         public static bool InBand(OfflineSquad squad, string zoneId)
         {
-            int home = HomeTier(squad);
-            return home == 0 || (home >= 4) == ((MacroMapDatabase.Find(zoneId)?.Tier ?? 1) >= 4);
+            int home = HomeTier(squad), zt = MacroMapDatabase.Find(zoneId)?.Tier ?? 1;
+            if (zt <= 1 && home >= 2 && squad.QuestId == null && squad.Job == null) return false;   // 2026-11-24 (Yan: Raiders with Tier 2-3 gear rushed him in the starting village): Tier 1 belongs to Tier 1 leaders (Rookie / Experienced); Tier 2-3 squads do not drift down into it
+            return home == 0 || (home >= 4) == (zt >= 4);
+        }
+
+        /// <summary>2026-11-24 (Yan: Maws and Raiders rushed him inside Bonfire Village): a hostile unit does not walk INTO a Safe Zone that is not its faction's. Pathing refuses the step from outside the region to inside it
+        /// (Pathfinding.FindPath Edge). Husks (the night defence), quest and story crews, and anyone friendly to you are exempt; the player's own guns are untouched.</summary>
+        public static bool Barred(Mutant m, int fromX, int fromY, int toX, int toY)
+        {
+            var to = MacroMapDatabase.Find(TerrainMap.RegionAt(toX, toY));
+            if (to == null || !to.IsSafeZone) return false;
+            if (MacroMapDatabase.Find(TerrainMap.RegionAt(fromX, fromY)) == to) return false;     // already inside: no wall between squares of the village
+            string f = m is HumanEnemy h ? h.FactionName : "Mutant";
+            if (f == Husk.Faction || f == "Folk" || to.AllowedFactions.Contains(f)) return false;
+            if (m is HumanEnemy fh && EnemyAI.FriendlyToPlayer(fh)) return false;
+            var q = MacroState.Current.OfflineSquads.FirstOrDefault(s => s.Members.Contains(m));
+            return q == null || (q.QuestId == null && q.Job == null);
         }
 
         // ------------------------------------------------------------------ Batch 76: squads live where their leader belongs
@@ -678,10 +692,11 @@ namespace GameCore
             return z == null || !z.IsSafeZone || faction != null && z.AllowedFactions.Contains(faction);
         }
 
-        static bool CanEnter(string zoneId, string faction)
+        public static bool CanEnter(string zoneId, string faction)
         {
             var z = MacroMapDatabase.Find(zoneId);
             if (faction == Husk.Faction) return z != null && !z.IsSafeZone && !z.IsDungeon;   // Husks walk anywhere that isn't a Safe Zone
+            if (z != null && z.IsDungeon && WorldEvents.Factions(z).Count == 0) return false;   // 2026-11-23 (Yan: a Garrison squad stood in the Verger's cathedral): an EMPTY allowed list meant 'anyone may enter' - but for a dungeon with no inhabitants of its own (the cathedral, boss arenas) it means nobody
             return z != null && (WorldEvents.Factions(z).Count == 0 || WorldEvents.Factions(z).Contains(faction));
         }
 
@@ -1079,19 +1094,6 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             Mutant,
         }
 
-        private static string GetSavePath()
-        {
-            try
-            {
-                return Path.Combine(Application.persistentDataPath, "offline_squads.json");
-            }
-            catch
-            {
-                // Fallback to current directory if Application.persistentDataPath isn't available
-                return Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json");
-            }
-        }
-
         [System.Serializable]
         private class PersistedSquad
         {
@@ -1132,6 +1134,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public int Xp;
             public string EquippedWeaponName;
             public string EquippedArmorName;
+            public List<InventoryItemSave> Items; public int Ru;   // 2026-12-07: what he carries (null in files from before: a fresh roll)
         }
 
         [System.Serializable]
@@ -1140,14 +1143,12 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public List<PersistedSquad> Squads = new List<PersistedSquad>();
         }
 
-        private static void EnsureInitialized()
-        {
-            if (_initialized) return;
-            _initialized = true;
-            LoadOfflineSquadsFromDisk();
-        }
+        /// <summary>2026-12-07: the squads live in MacroState and are saved in the slot's world file (SaveSystem, ExportSquads / ImportSquads). The one global offline_squads.json is gone: it loaded the last game into a new one (doubled village crews) and ignored which slot you loaded.</summary>
+        private static void EnsureInitialized() { }
 
-        public static void SaveOfflineSquadsToDisk()
+        public static void SaveOfflineSquadsToDisk() { }   // see EnsureInitialized
+
+        public static string ExportSquads()
         {
             try
             {
@@ -1169,7 +1170,6 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         Members = null
                     };
 
-                    if (s.PersistFullState || s.IsActiveCombat)
                     {
                         ps.Members = new List<PersistedMember>();
                         foreach (var m in s.Members)
@@ -1195,6 +1195,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                                 pm.Rank = he.Rank; pm.Card = he.Card; pm.Xp = he.Xp; pm.Named = he.Named; pm.ApRounds = he.ApRounds;
                                 pm.EquippedWeaponName = he.EquippedWeapon?.Db?.Name;
                                 pm.EquippedArmorName = he.EquippedArmor?.Name;
+                                pm.Items = he.Inventory.Items.Select(SaveSystem.ItemSave).ToList(); pm.Ru = he.Ru;
                             }
                             else if (m.Db != null)
                             {
@@ -1208,25 +1209,22 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                     wrapper.Squads.Add(ps);
                 }
 
-                string json = JsonUtility.ToJson(wrapper, true);
-                File.WriteAllText(GetSavePath(), json);
+                return JsonUtility.ToJson(wrapper);
             }
             catch (System.Exception ex)
             {
                 GameLog.Event($"[PERSIST] Failed to save offline squads: {ex.Message}");
+                return null;
             }
         }
 
-        public static void LoadOfflineSquadsFromDisk()
+        public static void ImportSquads(string json)
         {
             try
             {
-                var path = GetSavePath();
-                if (!File.Exists(path)) return;
-
                 MacroState.Current.OfflineSquads.Clear();
-
-                var json = NameMigration.Apply(File.ReadAllText(path));
+                if (string.IsNullOrEmpty(json)) return;
+                json = NameMigration.Apply(json);
                 var wrapper = JsonUtility.FromJson<PersistedWrapper>(json);
                 if (wrapper?.Squads == null) return;
 
@@ -1245,7 +1243,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         Members = new List<Mutant>(),
                     };
 
-                    if (ps.Members != null && ps.Members.Count > 0)
+                    if (ps.Members != null)
                     {
                         foreach (var pm in ps.Members)
                         {
@@ -1271,7 +1269,8 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                             // closest approximation available, same tradeoff the rest of this
                             // fallback already makes (weapon/armor looked up by name, not fully
                             // round-tripped either).
-                            HumanLootSystem.RollSpawnStash(he, MacroMapDatabase.Find(ps.ZoneId)?.Tier ?? 1);
+                            if (pm.Items != null) { he.Inventory.Items.Clear(); he.Inventory.Items.AddRange(pm.Items.Select(SaveSystem.ItemLoad)); he.Ru = pm.Ru; }
+                            else HumanLootSystem.RollSpawnStash(he, MacroMapDatabase.Find(ps.ZoneId)?.Tier ?? 1);
                             squad.Members.Add(he);
                         }
                         else

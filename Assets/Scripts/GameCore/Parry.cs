@@ -10,8 +10,9 @@
 //   little zoom-in and something on the edges"): the hit-stop, then a second of slow motion, the camera leaning in, a cold edge
 //   round the screen (Boss.ParryMoment, HudView.Boss.cs).
 // 2026-11-17 (Yan: "do both"): mutants' bites, claws, swipes and slams go through Parry.Try too (Mutant.Attack); a spit, a thrown rock, a psi blast and a charge's body-slam can't be parried (dodge them). A perfect parry cuts the
-//   strike short and pins the mutant for StaggerSeconds. ponytail: the melee slot isn't built, so
-// the drawn weapon stays in your hand (Y / the pack to go back to the gun).
+//   strike short and pins the mutant for StaggerSeconds. 2026-12-07 (Yan): F parries with the weapon in the MELEE slot
+//   (Player.MeleeWeapon) and never equips it: the guard is drawn on the slotted blade for a moment (Rt.State.ParryWeapon -> Execution.ShownWeapon)
+//   and the gun in hand stays equipped. A melee weapon already in hand is used as is; no melee slotted = a bare-handed parry (same windows, no weapon).
 using System.Linq;
 using UnityEngine;
 
@@ -31,9 +32,11 @@ namespace GameCore
         public static void ResetExposed() => Exposed.Clear();
         public static bool Unparryable; public static int Count;      // Count: parries that took (a caller compares before and after a swing)
 
-        static float Long(Player p) => p.EquippedWeapon?.Db?.Name == "Serrated Trench Knife" ? 1.5f : 1f;
+        /// <summary>The weapon the guard is made with: a melee weapon in hand, else the slotted one, else null (bare hands).</summary>
+        public static Weapon Guarding(Player p) => p.EquippedWeapon != null && CombatRules.IsMelee(p.EquippedWeapon) ? p.EquippedWeapon : p.MeleeWeapon;
+        static float Long(Player p) => Guarding(p)?.Db?.Name == "Serrated Trench Knife" ? 1.5f : 1f;
 
-        public static bool CanParry(Player p) => p != null && p.EquippedWeapon != null && CombatRules.IsMelee(p.EquippedWeapon) && !Body.Down(p);
+        public static bool CanParry(Player p) => p != null && !Body.Down(p);
 
         /// <summary>The best melee weapon in the pack (the heaviest hitter), or null.</summary>
         public static InventoryItem MeleeInPack(Player p) =>
@@ -44,19 +47,16 @@ namespace GameCore
         public static void Press(Player p)
         {
             var s = Rt.Of(p); float now = Time.time;
-            s.GrabAt = now; if (EelSump.GrappleInput(p) || VergerPhase2.MashInput(p) || VergerHook.MashInput(p)) return;                      // Boss 3: any press counts against the eel's bite; holding its jaws, the key is the mash
+            s.GrabAt = now; if (VergerPhase2.MashInput(p) || VergerHook.MashInput(p)) return;                      // Boss 3: any press counts against the eel's bite; holding its jaws, the key is the mash
             if (now < s.ParryReady || s.Diving || p == null || Body.Down(p)) return;
-            if (!CanParry(p))                                                      // a gun in hand: the knife comes out with the guard
-            {
-                var item = MeleeInPack(p);
-                if (item == null) return;
-                p.EquipWeaponFromInventory(item.Id);
-                if (!CanParry(p)) return;
-            }
+            var gw = Guarding(p); s.ParryWeapon = gw != null && gw != p.EquippedWeapon ? gw : null;   // a gun in hand: the slotted blade is only drawn for the guard
             s.ParryAt = now; s.ParryReady = now + Cooldown;
             Melee.ChargeOf(p).GuardAt = Melee.T;                                   // Melee 2d: the guard pose
-            var anim = CombatFx.Push("melee", p, null, p.EquippedWeapon); anim.Now = true;   // the guard comes up (the swing pose)
+            var anim = CombatFx.Push("melee", p, null, gw); anim.Now = true;   // the guard comes up (the swing pose)
         }
+
+        /// <summary>The slotted blade shown in the hand while the guard is up (TacticalGridView via Execution.ShownWeapon), else null.</summary>
+        public static Weapon Drawn(Player p) { var s = Rt.Of(p); return s.ParryWeapon != null && Time.time - s.ParryAt < HeldPoseMath.GuardTime + 0.1f ? s.ParryWeapon : null; }
 
         /// <summary>A melee hit is about to land on p (Melee.Strike): parried, blocked or not.</summary>
         public static Result Try(Player p, ICombatant by)
@@ -67,10 +67,11 @@ namespace GameCore
             s.ParryReady = Time.time;                                              // Visor 4: one that lands frees the key - deflections chain through a combo (only a whiff costs the cooldown)
             bool perfect = since <= Perfect * Long(p); Count++;
             Expose(by, perfect ? PerfectExposure : BlockExposure, Time.time + ExposeSeconds); if (perfect) s.SecondWindUntil = Time.time + SecondWindSeconds;     // 2026-11-23 (Yan): a parry leaves the enemy open (+10% damage 5 s, a perfect one +20%) and a perfect one buys a second wind (bleed and toxic pause 6 s)
-            var fx = CombatFx.Push("parry", p, by, p.EquippedWeapon); fx.Now = true; fx.Hit = perfect;
+            var fx = CombatFx.Push("parry", p, by, Guarding(p)); fx.Now = true; fx.Hit = perfect;
             if (perfect)
             {
                 bool broke = Boss.Stagger(by, StaggerSeconds);
+                Execution.OnPerfectParry(p, by);                                   // 2026-12-02: a human under half his HP is executed on the spot (Yan: auto for perfect parries)
                 Rt.AddFocus(p, PerfectFocus);
                 if (broke)
                 {

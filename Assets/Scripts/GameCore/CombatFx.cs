@@ -23,6 +23,8 @@ namespace GameCore
         public bool CoverHit, Through;          // Batch 105: the round hit the cover at (CoverX, CoverY) / went through it
         public int CoverX, CoverY;
         public Material CoverMat;               // read before the hit can break it
+        public string Part;            // 2026-12-02: the part a round hit ("Head" | "Torso" | "Arm" | "Legs"; null for melee and psi): the blood sprays from that height
+        public bool HeadOff;           // 2026-12-02: the kill takes the head off and only the head (an execution's `headOff`: UnitMotionView.Kill gib 3)
         public bool Killed;            // this hit killed the target (Batch 24: the view starts the ragdoll then)
         public int Overkill;           // damage past the target's remaining HP; big overkill = gibs
         public int FromX, FromY, ToX, ToY;
@@ -62,6 +64,13 @@ namespace GameCore
         public static void PxAt(string name, int x, int y)
         {
             var e = Push("px", null, null); e.Px = name; e.FromX = x; e.FromY = y; e.Now = true;
+        }
+
+        /// <summary>2026-12-04 (the Pallid Elder): a px event with an AIM point (tile space, y down): the view draws it from the caster's mouth, a stream turned to the aim or a projectile flying there
+        /// (CombatFxView.PxAimed). (x, y) is the caster's tile; it rides the net like every px event (EndX/EndY are already in the snapshot).</summary>
+        public static void PxAt(string name, int x, int y, float toX, float toY)
+        {
+            var e = Push("px", null, null); e.Px = name; e.FromX = x; e.FromY = y; e.EndX = toX; e.EndY = toY; e.Now = true;
         }
 
         public static FxEvent Push(string kind, ICombatant actor, ICombatant target, Weapon weapon = null)

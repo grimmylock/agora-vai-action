@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Execution editor</title>
+<style>
+  :root { --bg:#1b1d1f; --panel:#25282b; --line:#3a3f44; --ink:#e6e6e0; --dim:#9aa0a4; --acc:#e0a040; --blue:#6fa8dc; --orange:#e69138; --green:#7bc47f; --red:#d9534f; --side:430px; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
+  header { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:6px 12px; background:var(--panel); border-bottom:1px solid var(--line); flex:none; }
+  header h1 { font-size:15px; margin:0 6px 0 0; }
+  label { color:var(--dim); font-size:12px; display:flex; gap:6px; align-items:center; }
+  select, button, input[type=checkbox] { font:inherit; }
+  select, button { background:#31363a; color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:3px 8px; cursor:pointer; }
+  button:hover { border-color:var(--acc); } button.on { background:var(--acc); color:#1b1d1f; border-color:var(--acc); } button:disabled { opacity:.45; cursor:default; }
+  #wrap { flex:1; min-height:0; display:flex; }
+  #left { flex:1; min-width:0; display:flex; flex-direction:column; }
+  #stagebox { flex:1; min-height:0; overflow:auto; background:#16181a; display:flex; padding:8px; }
+  #stage { image-rendering:pixelated; background:#3a362a; border:1px solid var(--line); border-radius:6px; display:block; margin:auto; flex:none; touch-action:none; }
+  #dock { flex:none; padding:6px 10px 8px; background:var(--bg); border-top:1px solid var(--line); }
+  #tl { width:100%; display:block; touch-action:none; cursor:default; }
+  input[type=range] { width:100%; margin:4px 0 0; accent-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }
+  #split { flex:none; width:7px; cursor:col-resize; background:var(--line); } #split:hover, #split.drag { background:var(--acc); }
+  #side { flex:none; width:var(--side); overflow:auto; background:var(--bg); padding:8px; min-width:240px; }
+  body.noside #side, body.noside #split { display:none; }
+  .tabs { display:flex; gap:4px; margin-bottom:8px; position:sticky; top:-8px; background:var(--bg); padding:4px 0; z-index:2; } .tabs button { flex:1; } .tab { display:none; } .tab.on { display:block; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:10px; }
+  .panel h2 { font-size:13px; margin:0 0 6px; color:var(--acc); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font:11.5px/1.35 ui-monospace,Menlo,Consolas,monospace; }
+  td, th { padding:1px 4px; text-align:right; white-space:nowrap; } th { color:var(--dim); font-weight:500; } td:first-child, th:first-child { text-align:left; }
+  input[type=number], input[type=text], td select { background:#1f2224; color:var(--ink); border:1px solid var(--line); border-radius:3px; font:inherit; padding:0 3px; }
+  input[type=number] { width:42px; text-align:right; -moz-appearance:textfield; } input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+  input.wide { width:150px !important; text-align:left; } td select { max-width:74px; padding:0; }
+  tbody.kb.act td { background:#3b3320; } tbody.kb.sel td { outline:1px solid var(--acc); outline-offset:-1px; } thead th { font-size:11px; }
+  td.x { cursor:pointer; color:var(--dim); } td.x:hover { color:var(--red); } tbody.kb { cursor:pointer; }
+  button.small { padding:1px 7px; font-size:12px; } .addrow { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
+  #banner { display:none; background:#3b3320; border-bottom:1px solid var(--acc); padding:5px 14px; flex:none; } #banner.show { display:flex; gap:12px; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:center; font-size:12px; } .grid2 label { color:var(--dim); }
+  #status { color:var(--acc); font-size:12px; min-height:17px; } .dirty { color:var(--acc); }
+  .note { color:var(--dim); font-size:12px; } .legend span { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
+  #read { font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-word; color:#cfd2cc; }
+  .lay { display:grid; grid-template-columns:1fr 66px 66px; gap:3px 6px; align-items:center; font-size:12px; } .lay h3 { grid-column:1/-1; margin:8px 0 2px; font-size:12px; color:var(--blue); }
+  .lay button { padding:1px 0; font-size:12px; } .lay .dim { color:var(--dim); }
+  .poses { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px,1fr)); gap:6px; } .pose { background:#1f2224; border:1px solid var(--line); border-radius:5px; padding:3px; text-align:center; cursor:pointer; font-size:11px; color:var(--dim); }
+  .pose canvas { width:64px; height:64px; image-rendering:pixelated; display:block; margin:0 auto; } .pose.cur { border-color:var(--acc); color:var(--ink); background:#3b3320; } .pose:hover { border-color:var(--acc); }
+  .sl { display:grid; grid-template-columns:70px 1fr 50px; gap:6px; align-items:center; font-size:12px; margin:3px 0; } .sl input[type=range] { margin:0; }
+</style></head>
+<body>
+<header>
+  <h1>Execution editor</h1>
+  <label>Animation <select id="kind"></select></label>
+  <button id="knew" title="Start a blank animation from scratch">New…</button><button id="kdup" title="Copy this animation">Duplicate</button><button id="kdel" title="Delete this animation (only the ones you made)">Delete</button>
+  <label>Victim <select id="varmor"></select></label>
+  <label>Executor <select id="earmor"></select></label>
+  <label><input type="checkbox" id="anch" checked> handles</label>
+  <label><input type="checkbox" id="loop" checked> loop</label>
+  <span style="width:8px"></span>
+  <label title="How big the picture is">picture <input type="range" id="zoom" min="40" max="300" step="5" value="100" style="width:110px"><span id="zoomv" style="width:34px">100%</span></label>
+  <button id="fit" title="Fit the picture to the free space">Fit</button>
+  <label><input type="checkbox" id="showside" checked> side panel</label>
+  <span style="width:8px"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+  <button id="save" title="Ctrl+S">Save executions.json</button><button id="load">Load JSON</button><button id="copy">Copy JSON</button><button id="revert" title="Throw away this execution's edits">Revert this one</button><button id="simp" title="Thin out recorded keys without changing the look (nothing moves more than 0.6 px, 2 degrees, 0.03 tiles)">Simplify keys</button>
+  <span id="dirty" class="note"></span>
+</header>
+<div id="cutter" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;align-items:center;justify-content:center"><div class="panel" style="width:auto;max-width:96vw;max-height:96vh;overflow:auto;margin:0">
+  <h2>Cut sprite: drag a rectangle over the pixels you want as a new limb</h2>
+  <div style="display:flex;gap:14px;flex-wrap:wrap"><div><canvas id="cutc" width="384" height="384" style="image-rendering:pixelated;background:#3a362a;border:1px solid var(--line);cursor:crosshair;touch-action:none"></canvas><div class="note" style="margin-top:4px">Drag = the rectangle. Shift+click = the joint (where it turns). The body shown is the unit's pose at the playhead; the same rectangle is cut from whichever pose is showing.</div></div>
+  <div class="grid2" id="cutf" style="align-content:start;min-width:230px"></div></div>
+  <div class="row"><button id="cutadd">Add limb</button><button id="cutclose">Close</button><span id="cutmsg" class="note"></span></div></div></div>
+<div id="banner"><span id="bannertxt"></span><button id="restore">Restore it</button><button id="discard">Discard it</button></div>
+<div id="wrap">
+  <div id="left">
+    <div id="stagebox"><canvas id="stage"></canvas></div>
+    <div id="dock">
+      <canvas id="tl"></canvas>
+      <input id="t" type="range" min="0" max="3" step="0.0166667" value="0">
+      <div class="row">
+        <button id="first" title="Home">|&lt;</button><button id="prev" title="Left arrow">&lt;</button><button id="play" title="Space">Play</button><button id="next" title="Right arrow">&gt;</button><button id="last" title="End">&gt;|</button>
+        <span style="width:10px"></span><span class="note">speed</span><button data-sp="0.25">1/4</button><button data-sp="0.5" class="on">1/2</button><button data-sp="1">1</button>
+        <span id="status" style="flex:1;margin-left:12px">&nbsp;</span><span id="tt" class="note"></span>
+      </div>
+    </div>
+  </div>
+  <div id="split" title="Drag to resize the side panel"></div>
+  <aside id="side">
+    <div class="tabs"><button data-tab="keys" class="on">Keys</button><button data-tab="pose">Pose</button><button data-tab="limbs">Limbs</button><button data-tab="layers">Layers</button><button data-tab="info">Info</button></div>
+    <div class="tab on" id="tab_keys">
+      <div class="panel"><h2>Executor: pose keys</h2><table id="k_epose"></table><div class="addrow"><button class="small" data-add="epose">+ key at playhead</button></div></div>
+      <div class="panel"><h2>Executor: hand keys</h2><table id="k_ehand"></table><div class="addrow"><button class="small" data-add="ehand">+ key at playhead</button></div></div>
+      <div class="panel"><h2>Victim: pose keys</h2><table id="k_vpose"></table><div class="addrow"><button class="small" data-add="vpose">+ key at playhead</button></div></div>
+      <div class="panel"><h2>Victim: hand keys</h2><table id="k_vhand"></table><div class="addrow"><button class="small" data-add="vhand">+ key at playhead</button></div></div>
+      <div class="panel"><h2>Executor's feet (he really walks)</h2><table id="k_feet"></table><div class="addrow"><button class="small" data-add="feet">+ key at playhead</button></div></div>
+      <div class="panel"><h2>Victim's body path (pushed / knocked)</h2><table id="k_vfeet"></table><div class="addrow"><button class="small" data-add="vfeet">+ key at playhead</button></div></div>
+    </div>
+    <div class="tab" id="tab_pose"><div id="posebox"></div></div>
+    <div class="tab" id="tab_limbs"><div id="limbbox"></div></div>
+    <div class="tab" id="tab_layers"><div class="panel"><h2>Layers</h2><div class="note" style="margin-bottom:6px">Eye = show / hide in this preview. Lock = its handles can't be grabbed. Alt+click an eye = show only that layer. Limbs are the parts you cut out of the body with the cut tool (Limbs tab).</div><div class="lay" id="laybox"></div></div></div>
+    <div class="tab" id="tab_info">
+      <div class="panel"><h2 id="label"></h2><div id="read"></div></div>
+      <div class="panel"><h2>This execution</h2><div class="grid2" id="meta"></div></div>
+      <div class="panel"><h2>Which animation plays (Space near a wounded enemy)</h2><div class="note" style="margin-bottom:6px">Space next to a human under 20 % HP (within 3 tiles, in sight) plays the animation picked here for the weapon in YOUR hands; the others stop and watch. A weapon class can have a different animation against a given kind of enemy weapon (overrides). "generic" = the old E execution.</div><div id="routebox"></div></div>
+      <div class="panel"><h2>Events: things that happen in the world</h2><table id="k_events"></table><div class="addrow"><button class="small" data-ev="shot">+ shot</button><button class="small" data-ev="shake">+ screen shake</button><button class="small" data-ev="hitstop">+ hit-stop</button><button class="small" data-ev="gore">+ gore burst</button><button class="small" data-ev="vshot">+ victim shot</button></div><div class="note" style="margin-top:6px">at the playhead. <b>shot</b>: the executor's real gun fires at the victim's head (muzzle flash, sound, casing, recoil, blood), nothing if he holds a melee weapon. <b>shake</b>: the camera shakes (amount in tiles, 0.3 is strong). <b>hit-stop</b>: the game freezes for that many seconds. <b>gore burst</b>: a heavy blood burst from the head. <b>victim shot</b>: the victim\'s own gun fires at the executor and misses (nothing if he holds a melee weapon; no preview flash). The orange marks on the timeline are draggable.</div></div>
+      <div class="panel"><h2>Handles on the picture</h2><div class="note">Drag: <b style="color:#00e5e5">cyan</b>/<b style="color:#00ff80">green</b> executor's fist / support hand; <b style="color:#ffd000">yellow</b>/<b style="color:#ff8000">orange</b> victim's; <b style="color:#fff">white square</b> on a weapon = turn it; <b style="color:#ffb347">orange cross</b> on a weapon = slide the weapon off the fist; <b style="color:#d6a0ff">purple dot</b> over a head = lean; <b style="color:#ff6fb5">pink diamond</b> under the executor = where he really walks; <b style="color:#ffc4e1">light pink diamond</b> under the victim = his body path. A handle edits the key at the playhead, or adds one there. Shift = fine steps.</div></div>
+      <div class="panel"><h2>Timeline</h2><div class="note">timeline<span style="display:inline-block;width:10px;height:10px;background:var(--blue);margin:0 4px 0 10px"></span>executor pose<span style="display:inline-block;width:10px;height:10px;background:var(--orange);margin:0 4px 0 10px"></span>victim pose<span style="display:inline-block;width:10px;height:10px;background:var(--green);margin:0 4px 0 10px"></span>hands<span style="display:inline-block;width:10px;height:10px;background:#999;margin:0 4px 0 10px"></span>feet<span style="display:inline-block;width:10px;height:10px;background:var(--red);margin:0 4px 0 10px"></span>events. Click a key to select it, drag it to retime it, Delete removes it. Space plays, arrows step a frame, Ctrl+Z undoes.</div></div>
+    </div>
+  </aside>
+</div>
+<script>__EXEC_EVAL__</script>
+<script>
+let DATA = __EXEC_DATA__; const SPR = __SPRITES__, ARMORS = __ARMORS__, E = ExecEval;
+const S = 10, W = 88, H = 60, DEG = Math.PI / 180, BASEY = 30, EX0 = 30, VX = 30 + 13.6, FPS = 60;   // (roomy: a long gun backs off 30 px, a flank swings 25 px round him, a charge pushes him 13 px)
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ctx = stage.getContext('2d'); stage.width = W * S; stage.height = H * S; ctx.imageSmoothingEnabled = false;
+const st = { kind: 'slash', t: 0, playing: false, speed: 0.5, last: 0 };
+
+// ---------- images ----------
+const load = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/png;base64,' + src; });
+const IMG = { atlas: null, poses: {}, weapons: {} };
+async function loadAll() {
+  IMG.atlas = await load(SPR.atlas);
+  await Promise.all(Object.entries(SPR.poses).map(async ([k, v]) => { IMG.poses[k] = await load(v); }));
+  await Promise.all(Object.entries(SPR.weapons).map(async ([k, v]) => { { const im = await load(v.img); IMG.weapons[k] = Object.assign({}, v, { im, vw: im.width / (v.k || 1), vh: im.height / (v.k || 1) }); } }));   // vw, vh: the picture size in the old virtual px the grips are in
+}
+const hex = h => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+const rgb = (c, k = 1) => `rgb(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))})`;
+function pixelArt(rows, colors, flip) {   // a tiny glove drawn at one canvas pixel per character px, scaled up when it is drawn
+  const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const g = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = colors[ch]; g.fillRect(flip ? row.length - 1 - x : x, y, 1, 1); } }));
+  return c;
+}
+const gloves = (cuff, glove, left) => { const g = hex(glove), cc = hex(cuff), K = '#141617';
+  return { big: pixelArt(['.KKK.', 'KcllK', 'KcgdK', '.KKK.'], { K, c: rgb(cc), l: rgb(g, 1.45), g: rgb(g), d: rgb(g, 0.65) }, left), small: pixelArt(['.KK.', 'KcgK', '.KK.'], { K, c: rgb(cc), g: rgb(g) }, false) }; };
+
+// ---------- drawing one unit (the cell is 16 x 16 character px at S screen px each; the canvas has a cell of margin round it) ----------
+function bodyImage(armor, key, left) {
+  const sheet = key && IMG.poses[key] ? IMG.poses[key] : IMG.atlas, flip = false;   // (the game never mirrors a human's sprite: a left-facing pose is its own _l sheet)
+  return { sheet, sx: (armor.i % 16) * 16, sy: (armor.i >> 4) * 16, flip };
+}
+const LAY = { e: {}, v: {} }, LOCK = { e: {}, v: {} };   // layers: false = hidden / locked (the Layers tab); limbs are LAY[u]['l_' + id]
+function drawUnit(f, armor, wkey, showWeapon, bodyOnly, lay, limbs, lm) {
+  lay = lay || {}; limbs = limbs || []; lm = lm || [];
+  const c = document.createElement('canvas'); c.width = c.height = 48 * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const ub = 16 * S;
+  const b = bodyImage(armor, f.Body, f.Left), side = f.Left ? -1 : 1;
+  const bodyAt = () => g.drawImage(b.sheet, b.sx, b.sy, 16, 16, 0, 0, 16 * S, 16 * S);
+  const limbAt = (l, i, k) => { if (lay['l_' + l.id] === false) return; const m = lm[i] || [0, 0, 0];
+    g.save(); g.translate(ub + (l.pivot[0] + side * m[0]) * S, ub + (l.pivot[1] + m[1]) * S); g.rotate(-side * m[2] * DEG); g.beginPath(); g.rect((l.rect[0] - l.pivot[0]) * S, (l.rect[1] - l.pivot[1]) * S, l.rect[2] * S, l.rect[3] * S); g.clip();
+    g.translate(-l.pivot[0] * S, -l.pivot[1] * S); bodyAt(); g.restore(); };
+  limbs.forEach((l, i) => { if (l.back) limbAt(l, i); });
+  if (lay.body !== false) { g.save(); g.translate(ub, ub); if (limbs.length) { g.beginPath(); g.rect(0, 0, 16 * S, 16 * S); limbs.forEach(l => g.rect(l.rect[0] * S, l.rect[1] * S, l.rect[2] * S, l.rect[3] * S)); g.clip('evenodd'); } bodyAt(); g.restore(); }
+  limbs.forEach((l, i) => { if (!l.back) limbAt(l, i); });
+  if (bodyOnly) return c;
+  const w = IMG.weapons[wkey];
+  if (showWeapon && !f.Hide && w && lay.weapon !== false) {
+    const k = S / 2 * (w.boost || 1); g.save(); g.translate(ub + f.GunX * S, ub + f.GunY * S); g.rotate(-f.GunDeg * DEG); if (f.Left) g.scale(1, -1);
+    g.drawImage(w.im, -w.grip[0] * k, -w.grip[1] * k, w.vw * k, w.vh * k); g.restore();
+  }
+  const gl = gloves(armor.cuff, armor.glove, f.Left);
+  if (lay.hands !== false) {
+  g.drawImage(gl.big, Math.round(ub + f.GripX * S - 2.5 * S), Math.round(ub + f.GripY * S - 2 * S), 5 * S, 4 * S);
+  if (f.Sup) g.drawImage(gl.small, Math.round(ub + f.SupX * S - 2 * S), Math.round(ub + f.SupY * S - 1.5 * S), 4 * S, 3 * S);
+  }
+  const r = document.createElement('canvas'); r.width = r.height = 48 * S; const rg = r.getContext('2d'); rg.imageSmoothingEnabled = false;
+  rg.translate(ub + 8 * S, ub + 8 * S); rg.rotate(-f.Lean * DEG); rg.translate(-(ub + 8 * S), -(ub + 8 * S)); rg.drawImage(c, 0, 0);
+  return r;
+}
+
+// ---------- blood: deterministic drops (a seeded stream per spawn), so scrubbing back and forth is exact ----------
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function bloodSpawns(def) {
+  const T = def.timing, out = []; let n = 0;
+  const burst = (t, x, y, count, spread, vy0, vy1) => { const gg = geo(def, t); x += gg.va * 16; y += gg.vs * 16; for (let i = 0; i < count; i++) { const r = rng(1000 + n++); out.push({ t, x: x + (r() * 2 - 1), y, vx: (r() * 2 - 1) * spread * 0.25, vy: vy0 + r() * (vy1 - vy0) }); } };
+  if (def.gushLen > 0) for (let t = T.cut; t < T.cut + def.gushLen; t += 1 / 15) burst(t, VX + 8, BASEY + 8, 2, 4, 1, 5);
+  if (state.kindName === 'crush') burst(T.cut, VX + 6, BASEY + 13, 6, 10, -8, 3);
+  for (const ev of (def.events || [])) if (ev.kind === 'gore') burst(ev.t, VX + 8, BASEY + 3, 45, 70, -38, -6);
+  burst(T.death, VX + 7, BASEY + (/crush|blunt/.test(state.kindName) ? 4 : 8), 14, 10, -8, 3);
+  return out;
+}
+const state = { kindName: 'slash' };
+
+// ---------- the scene ----------
+// where everything is at t: the executor's feet and the victim's own body path (tiles; both frozen at the death time), and what the hands anchor to
+function geo(d, t) {
+  const tf = Math.min(t, d.timing.death), [al0, sd] = E.move(d, tf), [va, vs] = E.moveV(d, tf), gunRef = d.gunRef ? IMG.weapons[d.gunRef.key] : null, al = al0 + (gunRef ? E.reachDelta(d, tf, IMG.weapons[d.weapons.exec], gunRef) : 0);   // (a longer or shorter gun than the one it was tuned with: he stands so the muzzle is where it was)   // Execution.Tick stops walking both of them (Choreograph, Slip) when he dies: feet keys after the death time are not played
+  const exx = EX0 + al * 16, vxx = VX + va * 16, behind = exx > vxx;   // the executor went past the victim: both turn round (the game aims each at the other: Execution.Lunge, TacticalGridView.AimPoint), poses are authored facing right
+  return { al, sd, va, vs, relX: Math.abs(vxx - exx), relY: (vs - sd) * 16, exx, eyy: BASEY + sd * 16, vxx, vyy: BASEY + vs * 16, leftE: behind, leftV: d.victimTurns === false ? true : !behind };   // (victimTurns: false = he keeps facing where he faced: a shot from behind)
+}
+// the executor's frame: a gun other than the one the poses were tuned with has its fore-end somewhere else, so the support hand follows it (ExecPose.GunSupportDelta)
+function execFrame(d, b, left) {
+  const f = E.heldFrame(b, left, styleOf(d.weapons.exec));
+  if (d.gunRef && b.AbsK > 0) { const dl = E.gunSupportDelta(d, IMG.weapons[d.weapons.exec], IMG.weapons[d.gunRef.key], f.GunDeg, f.Left); f.SupX += dl[0]; f.SupY += dl[1]; }
+  return f;
+}
+function frameOf(def, victim, t, g) {
+  const b = E.sample(def, victim, t, g.relX, g.relY), wk = def.weapons[victim ? 'victim' : 'exec'], style = IMG.weapons[wk].style;
+  if (!victim) return execFrame(def, b, g.leftE);
+  const vf = E.heldFrame(b, g.leftV, style);
+  if (def.victimGun && b.AbsK > 0) { const rs = E.victimReachShift(def, IMG.weapons[def.weapons.victim], def.victimGunRef && IMG.weapons[def.victimGunRef.key], vf.GunDeg); vf.GunX += rs[0]; vf.GunY += rs[1]; vf.GripX += rs[0]; vf.GripY += rs[1]; const fe = E.foreEnd(IMG.weapons[def.weapons.victim], vf.GunDeg, vf.Left); if (fe) { vf.SupX = Math.round(vf.GripX + fe[0]); vf.SupY = Math.round(vf.GripY + fe[1] - 0.5) + 0.5; } }   // (a victim's gun is held by its own fore-end)
+  return vf;
+}
+// what the events look like in the preview (the game's own effects are the real ones): a muzzle flash at the executor's weapon for 0.07 s after a shot, the camera shaking by the amount for 0.15 s after a shake (random each frame)
+function fxNow(d, t) {
+  let flash = null, shx = 0, shy = 0; const r = rng(7000 + Math.floor(t * 60));
+  for (const ev of (d.events || [])) { const age = t - ev.t; if (age < 0) continue;
+    if (ev.kind === 'shot' && age < 0.07) flash = 1 - age / 0.07;
+    if (ev.kind === 'shake' && age < 0.15) { const a = (ev.amp || 0.3) * (1 - age / 0.15) * 16 * S * 0.35; shx += (r() * 2 - 1) * a; shy += (r() * 2 - 1) * a; } }
+  return { flash, shx, shy };
+}
+function drawFlash(sc, d, k) {
+  const f = sc.fe, w = IMG.weapons[d.weapons.exec]; if (!w || f.Hide) return; const len = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1), a = f.GunDeg * DEG, tp = cell2scr([sc.exx * S, sc.eyy * S], f.Lean, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len);
+  ctx.save(); ctx.translate(tp[0], tp[1]); ctx.rotate(-a); const R = 26 * k + 6;
+  ctx.fillStyle = 'rgba(255,170,40,' + (0.9 * k) + ')'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const rr = i % 2 ? R * 0.35 : (i % 4 === 0 ? R * 1.5 : R); const an = i * Math.PI / 8; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,200,' + k + ')'; ctx.beginPath(); ctx.arc(0, 0, R * 0.38, 0, 7); ctx.fill(); ctx.restore();
+}
+function render() {
+  const def = DATA.kinds[st.kind], T = def.timing, t = st.t; state.kindName = st.kind;
+  ctx.fillStyle = '#3a362a'; ctx.fillRect(0, 0, stage.width, stage.height);
+  const fxo = fxNow(def, t); ctx.save(); ctx.translate(fxo.shx, fxo.shy);   // (events: the camera shakes)
+  const gm = geo(def, t), al = gm.al, sd = gm.sd, ea = ARM.exec, va = ARM.victim;
+  const fe = frameOf(def, false, t, gm), alive = t < T.death;
+  const exx = gm.exx, eyy = gm.eyy; let vDraw = null;
+  if (alive) {
+    const fv = frameOf(def, true, t, gm), showVW = !(def.weaponMoves && E.weaponWithExecutor(def, t));
+    const bvv = E.sample(def, true, t, gm.relX, gm.relY), u = drawUnit(fv, va, def.weapons.victim, showVW, false, LAY.v, def.victim.limbs, bvv.Lm); vDraw = () => ctx.drawImage(u, Math.round(gm.vxx * S - 16 * S), Math.round(gm.vyy * S - 16 * S));
+  } else vDraw = () => drawFall(def, t, va);
+  const bee = E.sample(def, false, t, gm.relX, gm.relY), ue = drawUnit(fe, ea, def.weapons.exec, true, false, LAY.e, def.exec.limbs, bee.Lm), eDraw = () => ctx.drawImage(ue, Math.round(exx * S - 16 * S), Math.round(eyy * S - 16 * S));
+  if (eyy < gm.vyy - 0.5) { eDraw(); vDraw(); } else { vDraw(); eDraw(); }   // the one further up the screen is behind (the game y-sorts them: TacticalGridView.SortAt)
+  // blood
+  ctx.fillStyle = '#96121a';
+  for (const d of bloodSpawns(def)) { const age = t - d.t; if (age < 0 || age >= 0.9) continue; const px = d.x + d.vx * age, py = d.y + d.vy * age + 30 * age * age; if (py < BASEY + 17.5) ctx.fillRect(Math.round(px * S), Math.round(py * S), S - 1, S - 1); }
+  if (fxo.flash) drawFlash(scene(def, t), def, fxo.flash);
+  ctx.restore();
+  if ($('anch').checked) drawHandles();
+  ctx.fillStyle = '#e6e6e0'; ctx.font = 'bold 15px system-ui'; ctx.fillText(def.label, 10, 20);
+  ctx.font = '12px system-ui'; ctx.fillStyle = '#c8c8be';
+  const ph = t < T.cut - 0.05 ? 'wind-up / catch' : t < T.death ? 'the blow' : t < T.total ? 'he falls' : 'recover';
+  ctx.fillText(`${t.toFixed(2)} s   ${ph}   x${st.speed}`, 10, H * S - 10);
+  refresh(def, t);
+}
+function drawFall(def, t, va) {   // one body turning over about its feet and sliding away, the head lagging (the game's ragdoll is physics; this is a stand-in)
+  const T = def.timing, lastT = T.death - 1 / FPS, gm = geo(def, lastT), al = gm.al, sd = gm.sd;
+  const fv = frameOf(def, true, lastT, gm), fe = frameOf(def, false, lastT, gm);
+  const a = t - T.death, k = Math.min(1, a / 0.5), ease = 1 - Math.pow(1 - k, 2.2), a0 = fv.Lean, dir = gm.vxx >= gm.exx ? 1 : -1, tgt = -88 * dir, ang = a0 + (tgt - a0) * ease, lag = a0 + (tgt - a0) * Math.max(0, ease - 0.18) / 0.82 - 10 * dir * Math.sin(k * Math.PI);   // (the stand-in falls away from the executor; the game's ragdoll is physics)
+  const b = bodyImage(va, fv.Body, true), body = document.createElement('canvas'); body.width = body.height = 16 * S; const bg = body.getContext('2d'); bg.imageSmoothingEnabled = false;
+  if (b.flip) { bg.translate(16 * S, 0); bg.scale(-1, 1); } bg.drawImage(b.sheet, b.sx, b.sy, 16, 16, 0, 0, 16 * S, 16 * S);
+  const part = (r0, r1, deg, extra) => { const c = document.createElement('canvas'); c.width = c.height = 48 * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.save(); g.translate(24 * S, 32 * S); g.rotate(-deg * DEG); g.translate(-24 * S, -32 * S); g.drawImage(body, 0, r0 * S, 16 * S, (r1 - r0) * S, 16 * S, 16 * S + r0 * S, 16 * S, (r1 - r0) * S); if (extra) extra(g); g.restore(); return c; };
+  const embed = def.embeds ? (g => { const w = IMG.weapons[def.weapons.exec], k = S / 2, ex = gm.exx - gm.vxx, ey = (gm.eyy - gm.vyy), kb = w.boost || 1;
+    g.save(); g.translate(16 * S + (fe.GunX + ex) * S, 16 * S + (fe.GunY + ey) * S); g.rotate(-fe.GunDeg * DEG); if (fe.Left) g.scale(1, -1); g.drawImage(w.im, -w.grip[0] * k * kb, -w.grip[1] * k * kb, w.vw * k * kb, w.vh * k * kb); g.restore(); }) : null;
+  const hl = def.headOff ? (def.victim.limbs || []).find(l => l.id === 'head') : null;   // a head that flew as a limb stays where it landed (the game's ragdoll carries it on)
+  let head = null; if (hl) { const hi = def.victim.limbs.indexOf(hl), m = (E.sample(def, true, lastT, gm.relX, gm.relY).Lm[hi]) || [0, 0, 0], sd = fv.Left ? -1 : 1;
+    head = document.createElement('canvas'); head.width = head.height = 48 * S; const g2 = head.getContext('2d'); g2.imageSmoothingEnabled = false;
+    g2.translate(16 * S + (hl.pivot[0] + sd * m[0]) * S, 16 * S + (hl.pivot[1] + m[1]) * S); g2.rotate(-sd * m[2] * DEG); g2.beginPath(); g2.rect((hl.rect[0] - hl.pivot[0]) * S, (hl.rect[1] - hl.pivot[1]) * S, hl.rect[2] * S, hl.rect[3] * S); g2.clip(); g2.translate(-hl.pivot[0] * S, -hl.pivot[1] * S); g2.drawImage(body, 0, 0); }
+  const low = part(7, 16, ang, embed); if (!head) head = part(0, 7, lag); const slide = 0.9 * ease * 16;
+  const x = Math.round(gm.vxx * S - 16 * S + dir * slide * S * 0.5), y = Math.round(gm.vyy * S - 16 * S);
+  ctx.drawImage(low, x, y); ctx.drawImage(head, hl ? Math.round(gm.vxx * S - 16 * S) : x, y);
+}
+
+// ================= EDITING (2026-12-02, step 3) =================
+// The data is edited in place (DATA); every gesture takes an undo snapshot first. Positions of hands are stored in "key space" (a key's numbers are added to its anchor and mirrored for the victim),
+// so a drag on the picture is turned back into key-space numbers here. The game plays whatever is saved: nothing in this file changes the game's maths.
+const ORIGDATA = JSON.parse(JSON.stringify(DATA));
+let SAVED = JSON.stringify(ORIGDATA), sel = null, hover = null, gest = null, tlGest = null, domOverride = null, fileHandle = null, draftTimer = 0;
+const undoS = [], redoS = [], syncs = [];
+const DRAFT = 'agora_exec_editor_draft_v1';
+const curDef = () => DATA.kinds[st.kind];
+const TRACKS = { epose: d => d.exec.pose, ehand: d => (d.exec.hands = d.exec.hands || []), vpose: d => d.victim.pose, vhand: d => (d.victim.hands = d.victim.hands || []), feet: d => d.feet.keys, vfeet: d => d.vfeet ? d.vfeet.keys : [] };   // (vfeet is read without creating it: only ensureVFeetKey makes it)
+const ROWS = ['epose', 'ehand', 'vpose', 'vhand', 'feet', 'vfeet'], ROWNAME = { epose: 'exec pose', ehand: 'exec hands', vpose: 'victim pose', vhand: 'victim hands', feet: 'exec feet', vfeet: 'victim body' };
+const isPose = tn => tn === 'epose' || tn === 'vpose', isHand = tn => tn === 'ehand' || tn === 'vhand';
+const isRow = tn => tn === 'feet' || tn === 'vfeet';
+const tOf = (tn, k) => isRow(tn) ? k[0] : k.t;
+const setTOf = (tn, k, t) => { if (isRow(tn)) k[0] = t; else k.t = t; };
+const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+const TOL = 0.5 / FPS, RAD = 180 / Math.PI;
+const shortest = a => ((a % 360) + 540) % 360 - 180;
+const domain = () => domOverride != null ? domOverride : curDef().timing.total + 0.5;
+const limbsOf = (d, victim) => (victim ? d.victim : d.exec).limbs || [];
+const slug = n => String(n).toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'limb';
+const BUILTIN = new Set(['slash', 'crush', 'steal_blade', 'steal_chop', 'steal_blunt']);   // the five the game triggers itself
+const styleOf = wk => (IMG.weapons[wk] || { style: 'chop' }).style;
+const BODY_KEYS = (() => { const set = new Set(), sided = new Set(['lunge', 'lunge_h', 'stagger', 'stagger_h', 'lean', 'lean_h', 'sit', 'sit_h']);
+  Object.keys(SPR.poses).forEach(n => { const b = n.replace(/_(l|r)$/, ''); set.add(sided.has(b) ? b : n); }); return [...set].sort(); })();
+function status(msg) { $('status').innerHTML = msg || '&nbsp;'; }
+
+// ---------- undo / dirty / draft ----------
+function pushUndo() { undoS.push(JSON.stringify(DATA)); if (undoS.length > 300) undoS.shift(); redoS.length = 0; }
+function restore(text) { DATA = JSON.parse(text); if (!DATA.kinds[st.kind]) st.kind = Object.keys(DATA.kinds)[0]; sel = null; afterEdit(true); }
+function undo() { if (!undoS.length) return; redoS.push(JSON.stringify(DATA)); restore(undoS.pop()); status('undone'); }
+function redo() { if (!redoS.length) return; undoS.push(JSON.stringify(DATA)); restore(redoS.pop()); status('redone'); }
+function dirty() { return JSON.stringify(DATA) !== SAVED; }
+function dirtyUpdate() {
+  const d = dirty(); $('dirty').textContent = d ? '● unsaved edits' : 'saved'; $('dirty').className = 'note' + (d ? ' dirty' : '');
+  $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length;
+  clearTimeout(draftTimer); draftTimer = setTimeout(() => { try { if (dirty()) localStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), data: JSON.stringify(DATA) })); else localStorage.removeItem(DRAFT); } catch (e) { } }, 500);
+}
+function fixSlider() { $('t').max = domain().toFixed(3); if (st.t > domain()) st.t = domain(); }
+function afterEdit(rebuild) { fillKinds(); fixSlider(); if (rebuild) buildPanels(); syncAll(); render(); dirtyUpdate(); }
+function edit(fn, rebuild) { const before = JSON.stringify(DATA); fn(); if (JSON.stringify(DATA) === before) return; undoS.push(before); if (undoS.length > 300) undoS.shift(); redoS.length = 0; afterEdit(rebuild); }   // an edit that changes nothing leaves no undo step
+const syncAll = () => syncs.forEach(f => f());
+
+// ---------- the picture's geometry ----------
+function scene(d, t) {
+  const gm = geo(d, t), be = E.sample(d, false, t, gm.relX, gm.relY), bv = E.sample(d, true, t, gm.relX, gm.relY);
+  return { gm, al: gm.al, sd: gm.sd, relX: gm.relX, relY: gm.relY, be, bv, alive: t < d.timing.death, exx: gm.exx, eyy: gm.eyy, vxx: gm.vxx, vyy: gm.vyy,
+    fe: execFrame(d, be, gm.leftE), fv: E.heldFrame(bv, gm.leftV, styleOf(d.weapons.victim)) };
+}
+const rotPt = (lean, dx, dy) => { const a = -lean * DEG, c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; };
+const cell2scr = (o, lean, x, y) => { const [rx, ry] = rotPt(lean, x - 8, y - 8); return [o[0] + (8 + rx) * S, o[1] + (8 + ry) * S]; };
+const scr2cell = (o, lean, sx, sy) => { const [rx, ry] = rotPt(-lean, (sx - o[0]) / S - 8, (sy - o[1]) / S - 8); return [8 + rx, 8 + ry]; };
+const cp = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) * stage.width / r.width, (e.clientY - r.top) * stage.height / r.height]; };
+
+// ---------- making a key at the playhead without changing the curve ----------
+function ensurePoseKey(d, victim, t, sc) {
+  const tr = victim ? d.victim : d.exec, ks = tr.pose; let k = ks.find(q => Math.abs(q.t - t) < TOL); if (k) return k;
+  const b = victim ? sc.bv : sc.be, sh = ch => E.shakeSum(tr.shake, ch, t);
+  k = { t: r3(t), off: r2(b.Off - sh('off')), hx: r2(b.Hx - sh('hx')), hy: r2(b.Hy - sh('hy')), lean: r2(b.Lean - sh('lean')), body: b.Body === undefined ? null : b.Body, hide: !!b.HideWeapon };
+  const wx = r2(b.Wx - sh('wx')), wy = r2(b.Wy - sh('wy')); if (wx) k.wx = wx; if (wy) k.wy = wy;
+  const lm = {}; limbsOf(d, victim).forEach((l, i) => { const v = (b.Lm[i] || [0, 0, 0]).map(r2); if (v.some(x => x)) lm[l.id] = v; }); if (Object.keys(lm).length) k.limbs = lm;
+  ks.push(k); ks.sort((a, b2) => a.t - b2.t); return k;
+}
+function ensureHandKey(d, victim, t, sc) {
+  const tr = victim ? d.victim : d.exec, hk = (tr.hands = tr.hands || []);
+  let k = hk.find(q => Math.abs(q.t - t) < TOL); if (k) { if ((k.k === undefined ? 1 : k.k) < 0.5) k.k = 1; return k; }
+  const other = victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null);
+  let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
+  if (i < 0) {   // the hands are still procedural here: start from where they are drawn, and ease in over a moment before
+    const f = victim ? sc.fv : sc.fe, mx = x => f.Left ? 16 - x : x;
+    const pos = { f: [r2(mx(f.GripX)), r2(f.GripY)], s: [r2(mx(f.SupX)), r2(f.SupY)] };
+    const pre = t > 0.02 ? { t: r3(Math.max(0, t - 0.12)), k: 0, anchor: 'own', f: pos.f.slice(), s: pos.s.slice(), sup: true } : null;
+    k = { t: r3(t), k: 1, anchor: 'own', f: pos.f, s: pos.s, sup: true }; if (pre) hk.push(pre);
+  } else {
+    const a = hk[i], r = E.evalHands(tr, t, sc.relX, sc.relY, other), sh = ch => E.shakeSum(tr.shake, ch, t), bs = E.anchorBase(a.anchor, sc.relX, sc.relY, other);
+    k = { t: r3(t), k: 1, anchor: a.anchor, f: [r2(r.Fx - sh('fx') - bs[0]), r2(r.Fy - sh('fy') - bs[1])], s: [r2(r.Sx - sh('sx') - bs[2]), r2(r.Sy - sh('sy') - bs[3])], sup: !!(a.sup || r.Sup) };
+  }
+  hk.push(k); hk.sort((a, b) => a.t - b.t); return k;
+}
+function ensureFeetKey(d, t) {
+  const ks = d.feet.keys; let k = ks.find(q => Math.abs(q[0] - t) < TOL); if (k) return k;
+  const [al, sd] = E.move(d, t); k = [r3(t), r2(al - E.shakeSum(d.feet.shake, 'along', t)), r2(sd - E.shakeSum(d.feet.shake, 'side', t))];
+  ks.push(k); ks.sort((a, b) => a[0] - b[0]); return k;
+}
+function ensureVFeetKey(d, t) {
+  d.vfeet = d.vfeet || { keys: [], shake: [] }; const ks = d.vfeet.keys; let k = ks.find(q => Math.abs(q[0] - t) < TOL); if (k) return k;
+  const [a, s2] = E.moveV(d, t); k = [r3(t), r2(a - E.shakeSum(d.vfeet.shake, 'along', t)), r2(s2 - E.shakeSum(d.vfeet.shake, 'side', t))];
+  if (!ks.length && t > 0.02) ks.push([0, 0, 0]);   // he starts where he stood
+  ks.push(k); ks.sort((x, y) => x[0] - y[0]); return k;
+}
+const ensureFor = (tn, d, t, sc) => tn === 'epose' ? ensurePoseKey(d, false, t, sc) : tn === 'vpose' ? ensurePoseKey(d, true, t, sc) : tn === 'ehand' ? ensureHandKey(d, false, t, sc) : tn === 'vhand' ? ensureHandKey(d, true, t, sc) : tn === 'vfeet' ? ensureVFeetKey(d, t) : ensureFeetKey(d, t);
+
+// ---------- handles on the picture ----------
+function handles() {
+  const d = curDef(), t = st.t, sc = scene(d, t), hs = [];
+  const units = [{ id: 'e', victim: false, o: [sc.exx * S, sc.eyy * S], f: sc.fe, wk: d.weapons.exec, name: 'executor' }];
+  if (sc.alive) units.push({ id: 'v', victim: true, o: [sc.vxx * S, sc.vyy * S], f: sc.fv, wk: d.weapons.victim, name: 'victim' });
+  for (const u of units) {
+    const f = u.f, L = f.Lean, side = f.Left ? -1 : 1, tr = u.victim ? d.victim : d.exec, tn = u.victim ? 'vhand' : 'ehand', pn = u.victim ? 'vpose' : 'epose';
+    const LAYER = { fist: 'hands', sup: 'hands', ctlf: 'hands', ctls: 'hands', rot: 'weapon', wpn: 'weapon', lean: 'body', feet: 'body', vbody: 'body' };
+    const mk = (type, x, y, color, label, shape, extra) => { const ly = LAYER[type]; if (LAY[u.id][ly] === false || LOCK[u.id][ly]) return; hs.push(Object.assign({ type, u, x: x, y: y, color, label, shape, d, t, sc, tn, pn }, extra || {})); };
+    const hp = cell2scr(u.o, L, f.GripX, f.GripY); mk('fist', hp[0], hp[1], u.victim ? '#ffd000' : '#00e5e5', u.name + "'s fist (hand key)", 'dot', { r: 5 });
+    if (f.Sup) { const sp = cell2scr(u.o, L, f.SupX, f.SupY); mk('sup', sp[0], sp[1], u.victim ? '#ff8000' : '#00ff80', u.name + "'s support hand (hand key)", 'dot', { r: 4 }); }
+    const w = IMG.weapons[u.wk], vis = !f.Hide && w && !(u.victim && d.weaponMoves && E.weaponWithExecutor(d, t));
+    if (vis) { const len = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1) * 0.85, a = f.GunDeg * DEG, tp = cell2scr(u.o, L, f.GunX + Math.cos(a) * len, f.GunY - Math.sin(a) * len); mk('rot', tp[0], tp[1], '#ffffff', 'turn the ' + u.name + "'s weapon (pose key: off)", 'sq', { r: 4.5 });
+      const l2 = (w.vw - w.grip[0]) * 0.5 * (w.boost || 1) * 0.4, mp = cell2scr(u.o, L, f.GunX + Math.cos(a) * l2, f.GunY - Math.sin(a) * l2); mk('wpn', mp[0], mp[1], '#ffb347', 'slide the ' + u.name + "'s weapon off the fist (pose key: wx, wy)", 'cross', { r: 5 }); }
+    const lp = cell2scr(u.o, L, 8, -1.5); mk('lean', lp[0], lp[1], '#d6a0ff', 'lean the ' + u.name + ' (pose key: lean)', 'dot', { r: 4 });
+    const bu = u.victim ? sc.bv : sc.be;
+    limbsOf(d, u.victim).forEach((l, li) => {
+      if (LAY[u.id]['l_' + l.id] === false) return; const m = bu.Lm[li] || [0, 0, 0];
+      const jx = l.pivot[0] + side * m[0], jy = l.pivot[1] + m[1], jp = cell2scr(u.o, L, jx, jy);
+      let vx = l.rect[0] + l.rect[2] / 2 - l.pivot[0], vy = l.rect[1] + l.rect[3] / 2 - l.pivot[1]; if (Math.hypot(vx, vy) < 3) { vx = 0; vy = -5; }
+      const [rx, ry] = rotPt(side * m[2], vx, vy), rp = cell2scr(u.o, L, jx + rx, jy + ry);
+      mk('lrot', rp[0], rp[1], '#7fe0c8', 'turn the ' + u.name + "'s limb " + l.id + ' about its joint (pose key: limbs)', 'sq', { r: 4, limb: l, li, jp });
+      mk('lmove', jp[0], jp[1], '#40c0a0', 'move the ' + u.name + "'s limb " + l.id + ' (pose key: limbs)', 'cross', { r: 5, limb: l, li, jp });
+    });
+    const hk = tr.hands || []; let i = -1; hk.forEach((q, j) => { if (q.t <= t) i = j; });
+    if (i >= 0 && i + 1 < hk.length && hk[i + 1].c) {
+      const b = hk[i + 1], other = u.victim ? null : E.evalHands(d.victim, t, sc.relX, sc.relY, null), bs = E.anchorBase(b.anchor, sc.relX, sc.relY, other), mx = x => f.Left ? 16 - x : x;
+      const cf = cell2scr(u.o, L, mx(bs[0] + b.c[0]), bs[1] + b.c[1]), cs = cell2scr(u.o, L, mx(bs[2] + b.cs[0]), bs[3] + b.cs[1]);
+      mk('ctlf', cf[0], cf[1], u.victim ? '#ffd000' : '#00e5e5', "curve of the " + u.name + "'s fist (arc)", 'ring', { r: 4, key: b, arr: 'c' });
+      mk('ctls', cs[0], cs[1], u.victim ? '#ff8000' : '#00ff80', "curve of the " + u.name + "'s support hand (arc)", 'ring', { r: 3.5, key: b, arr: 'cs' });
+    }
+  }
+  if (LAY.e.body !== false && !LOCK.e.body) hs.push({ type: 'feet', u: units[0], x: sc.exx * S + 8 * S, y: sc.eyy * S + 15.5 * S, color: '#ff6fb5', label: "where the executor really walks (feet key)", shape: 'dia', r: 6, d, t, sc, tn: 'feet', pn: 'epose' });
+  if (sc.alive && LAY.v.body !== false && !LOCK.v.body) hs.push({ type: 'vbody', u: units[1], x: sc.vxx * S + 8 * S, y: sc.vyy * S + 15.5 * S, color: '#ffc4e1', label: "where the victim is pushed / knocked (his body path: he really moves)", shape: 'dia', r: 6, d, t, sc, tn: 'vfeet', pn: 'vpose' });
+  return hs;
+}
+function drawHandles() {
+  const hs = handles(); ctx.save(); ctx.lineWidth = 2;
+  for (const h of hs) {
+    const on = (gest && gest.h.type === h.type && gest.h.u.id === h.u.id) || (!gest && hover && hover.type === h.type && hover.u.id === h.u.id);
+    ctx.strokeStyle = on ? '#fff' : '#101214'; ctx.fillStyle = h.color; ctx.beginPath();
+    const r = h.r + (on ? 2 : 0);
+    if (h.shape === 'sq') ctx.rect(h.x - r, h.y - r, 2 * r, 2 * r);
+    else if (h.shape === 'cross') { ctx.rect(h.x - r, h.y - 1.5, 2 * r, 3); ctx.rect(h.x - 1.5, h.y - r, 3, 2 * r); }
+    else if (h.shape === 'dia') { ctx.moveTo(h.x, h.y - r); ctx.lineTo(h.x + r, h.y); ctx.lineTo(h.x, h.y + r); ctx.lineTo(h.x - r, h.y); ctx.closePath(); }
+    else ctx.arc(h.x, h.y, r, 0, 7);
+    if (h.shape === 'ring') { ctx.strokeStyle = h.color; ctx.stroke(); } else { ctx.fill(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function nearest(p) {
+  const rect = stage.getBoundingClientRect(), k = stage.width / rect.width, R = 13 * k, pri = { fist: 0, sup: 0, ctlf: 0, ctls: 0, lmove: 0, lrot: 1, rot: 1, wpn: 1, lean: 2, feet: 3, vbody: 3 }; let best = null, bs = 1e9;
+  for (const hd of handles()) { const dd = Math.hypot(hd.x - p[0], hd.y - p[1]); if (dd > R + hd.r) continue; const sc = dd + pri[hd.type] * 3; if (sc < bs) { bs = sc; best = hd; } }
+  return best;
+}
+function hasKeyAt(h) { if (h.key) return true; if (h.type === 'feet') return h.d.feet.keys.some(k => Math.abs(k[0] - h.t) < TOL); if (h.type === 'vbody') return TRACKS.vfeet(h.d).some(k => Math.abs(k[0] - h.t) < TOL); const tn = (h.type === 'rot' || h.type === 'lean' || h.type === 'wpn' || h.type === 'lmove' || h.type === 'lrot') ? h.pn : h.tn; return TRACKS[tn](h.d).some(k => Math.abs(tOf(tn, k) - h.t) < TOL); }
+function describe(h) { return `<b>${h.label}</b> - drag. ` + (h.key ? 'Edits the arc.' : (hasKeyAt(h) ? `Edits the key at ${r3(h.t)} s.` : `Adds a key at ${r3(h.t)} s.`)) + ' Shift = fine steps.'; }
+
+// begin() makes/finds the key (inside the gesture's undo snapshot), drag() turns the pointer into numbers
+function makeGesture(h, p0) {
+  const { u, d, t, sc } = h, L = u.f.Lean, side = u.f.Left ? -1 : 1; let key, a0, arr, off0, lean0, ang0, piv;
+  const fine = ev => ev && ev.shiftKey;
+  const base = { h, p0, moved: false };
+  if (h.type === 'fist' || h.type === 'sup' || h.type === 'ctlf' || h.type === 'ctls') return Object.assign(base, {
+    begin() { key = h.key || ensureHandKey(d, u.victim, t, sc); arr = h.arr || (h.type === 'fist' ? 'f' : 's'); if (h.type === 'sup' && !key.sup) key.sup = true; a0 = key[arr].slice(); },
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10;
+      key[arr] = [Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q]; } });
+  if (h.type === 'rot') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); off0 = key.off; },
+    drag(p, ev) { const m = scr2cell(u.o, L, p[0], p[1]), f = u.f, deg = Math.atan2(-(m[1] - f.GunY), m[0] - f.GunX) * RAD, sh = E.shakeSum((u.victim ? d.victim : d.exec).shake, 'off', t);
+      let off = (90 - deg) * side - 25 - sh; off = off0 + shortest(off - off0); key.off = fine(ev) ? r1(off) : Math.round(off); } });
+  if (h.type === 'lean') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); lean0 = key.lean; piv = [u.o[0] + 8 * S, u.o[1] + 8 * S]; ang0 = Math.atan2(-(p0[0] - piv[0]), -(p0[1] - piv[1])) * RAD; },
+    drag(p, ev) { const ang = Math.atan2(-(p[0] - piv[0]), -(p[1] - piv[1])) * RAD; key.lean = r1(lean0 + shortest(ang - ang0) * side); } });
+  if (h.type === 'lmove') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); key.limbs = key.limbs || {}; a0 = (key.limbs[h.limb.id] || [0, 0, 0]).slice(); },
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.limbs[h.limb.id] = [Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q, Math.round((a0[1] + c1[1] - c0[1]) * q) / q, a0[2]]; } });
+  if (h.type === 'lrot') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); key.limbs = key.limbs || {}; a0 = (key.limbs[h.limb.id] || [0, 0, 0]).slice(); ang0 = Math.atan2(-(p0[0] - h.jp[0]), -(p0[1] - h.jp[1])) * RAD; },
+    drag(p, ev) { const ang = Math.atan2(-(p[0] - h.jp[0]), -(p[1] - h.jp[1])) * RAD; key.limbs[h.limb.id] = [a0[0], a0[1], fine(ev) ? r1(a0[2] + shortest(ang - ang0) * side) : Math.round(a0[2] + shortest(ang - ang0) * side)]; } });
+  if (h.type === 'wpn') return Object.assign(base, {
+    begin() { key = ensurePoseKey(d, u.victim, t, sc); a0 = [key.wx || 0, key.wy || 0]; },
+    drag(p, ev) { const c0 = scr2cell(u.o, L, p0[0], p0[1]), c1 = scr2cell(u.o, L, p[0], p[1]), q = fine(ev) ? 100 : 10; key.wx = Math.round((a0[0] + (u.f.Left ? -1 : 1) * (c1[0] - c0[0])) * q) / q; key.wy = Math.round((a0[1] + c1[1] - c0[1]) * q) / q; if (!key.wx) delete key.wx; if (!key.wy) delete key.wy; } });
+  if (h.type === 'vbody') return Object.assign(base, {
+    begin() { key = ensureVFeetKey(d, t); a0 = [key[1], key[2]]; },
+    drag(p, ev) { const q = fine(ev) ? 100 : 50, cl = v => Math.max(-1.2, Math.min(1.2, v)); key[1] = cl(Math.round((a0[0] + (p[0] - p0[0]) / (S * 16)) * q) / q); key[2] = cl(Math.round((a0[1] + (p[1] - p0[1]) / (S * 16)) * q) / q); } });
+  if (h.type === 'feet') return Object.assign(base, {
+    begin() { key = ensureFeetKey(d, t); a0 = [key[1], key[2]]; },
+    drag(p, ev) { const q = fine(ev) ? 100 : 50; key[1] = Math.round((a0[0] + (p[0] - p0[0]) / (S * 16)) * q) / q; key[2] = Math.round((a0[1] + (p[1] - p0[1]) / (S * 16)) * q) / q; } });
+}
+
+// ---------- pointer on the picture ----------
+stage.addEventListener('pointerdown', e => {
+  if (!$('anch').checked || e.button !== 0) return; const p = cp(e), h = nearest(p); if (!h) return;
+  st.playing = false; $('play').textContent = 'Play'; gest = makeGesture(h, p); stage.setPointerCapture(e.pointerId); e.preventDefault(); render();
+});
+stage.addEventListener('pointermove', e => {
+  const p = cp(e);
+  if (gest) {
+    if (!gest.moved) { const rect = stage.getBoundingClientRect(); if (Math.hypot(p[0] - gest.p0[0], p[1] - gest.p0[1]) * rect.width / stage.width < 3) return; gest.moved = true; pushUndo(); gest.begin(); buildPanels(); }
+    gest.drag(p, e); syncAll(); render(); dirtyUpdate(); status(describe(gest.h)); return;
+  }
+  if (!$('anch').checked) { stage.style.cursor = 'default'; return; }
+  const h = nearest(p), same = (!h && !hover) || (h && hover && h.type === hover.type && h.u.id === hover.u.id);
+  stage.style.cursor = h ? 'grab' : 'default'; hover = h; if (!same) { status(h ? describe(h) : ''); render(); }
+});
+const endGesture = () => { if (!gest) return; const moved = gest.moved; gest = null; if (moved) { buildPanels(); status('done'); } render(); };
+stage.addEventListener('pointerup', endGesture); stage.addEventListener('pointercancel', endGesture);
+stage.addEventListener('pointerleave', () => { if (!gest && hover) { hover = null; status(''); render(); } });
+
+// ---------- panels: tables of keys you can type into ----------
+const f2 = v => (Math.round(v * 100) / 100).toString();
+function h(tag, attrs, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) e.append(c && c.nodeType ? c : document.createTextNode(c == null ? '' : c)); return e; }
+const td = (...k) => h('td', null, ...k);
+function numIn(get, set, step, cls) { const i = h('input', { type: 'number', step: step || 0.01, class: cls || '' }); const sync = () => { if (document.activeElement !== i) i.value = f2(get()); }; syncs.push(sync); sync();
+  i.onchange = () => { const v = parseFloat(i.value); if (isNaN(v)) { sync(); return; } edit(() => set(v), true); }; return i; }
+function boolIn(get, set) { const i = h('input', { type: 'checkbox' }); const sync = () => { i.checked = !!get(); }; syncs.push(sync); sync(); i.onchange = () => edit(() => set(i.checked), true); return i; }
+function selIn(options, get, set) { const i = h('select'); options.forEach(([v, l]) => i.append(h('option', { value: v }, l))); const sync = () => { const v = get(); if (![...i.options].some(o => o.value === String(v))) i.append(h('option', { value: v }, v)); i.value = String(v); }; syncs.push(sync); sync(); i.onchange = () => edit(() => set(i.value), true); return i; }
+function retime(tn, k, t) { const arr = TRACKS[tn](curDef()); setTOf(tn, k, Math.max(0, r3(t))); arr.sort((a, b) => tOf(tn, a) - tOf(tn, b)); if (sel && sel.track === tn) sel.i = arr.indexOf(k); }
+function removeKey(tn, i) { const arr = TRACKS[tn](curDef()); if (isPose(tn) && arr.length <= 1) return; edit(() => { arr.splice(i, 1); sel = null; }, true); }
+function select(tn, i, seekTo) { sel = { track: tn, i }; if (seekTo) { const k = TRACKS[tn](curDef())[i]; if (k) { st.t = Math.min(domain(), tOf(tn, k)); } } markSel(); render(); }
+function markSel() { document.querySelectorAll('tbody.kb').forEach(tb => tb.classList.toggle('sel', !!sel && tb.dataset.track === sel.track && +tb.dataset.i === sel.i)); }
+function keyBody(tn, i, rows) {
+  const tb = h('tbody', { class: 'kb', 'data-track': tn, 'data-i': i }, ...rows);
+  tb.onclick = e => { const onCtl = e.target.closest('input,select,button'); select(tn, i, !onCtl); if (!onCtl) status('selected - Delete removes it, drag it on the timeline to retime'); };
+  return tb;
+}
+const kget = (tn, i) => () => TRACKS[tn](curDef())[i], kset = (tn, i, fn) => v => fn(TRACKS[tn](curDef())[i], v);
+function buildPose(tn, el) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'off', 'hx', 'hy', 'lean', 'body', 'hide', ''].map(x => h('th', null, x)))));
+  TRACKS[tn](curDef()).forEach((k, i) => { const K = kget(tn, i), S2 = (fn) => kset(tn, i, fn);
+    el.append(keyBody(tn, i, [h('tr', null,
+      td(numIn(() => K().t, S2((k2, v) => retime(tn, k2, v)))), td(numIn(() => K().off, S2((k2, v) => { k2.off = v; }), 1)), td(numIn(() => K().hx, S2((k2, v) => { k2.hx = v; }), 0.5)), td(numIn(() => K().hy, S2((k2, v) => { k2.hy = v; }), 0.5)), td(numIn(() => K().lean, S2((k2, v) => { k2.lean = v; }), 1)),
+      td(selIn([['', '-'], ...BODY_KEYS.map(b => [b, b])], () => K().body || '', S2((k2, v) => { k2.body = v === '' ? null : v; }))), td(boolIn(() => K().hide, S2((k2, v) => { k2.hide = v; }))),
+      h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey(tn, i); } }, '×')),
+      h('tr', null, td('weapon shift'), td(numIn(() => K().wx || 0, S2((k2, v) => { if (v) k2.wx = v; else delete k2.wx; }), 0.5)), td(numIn(() => K().wy || 0, S2((k2, v) => { if (v) k2.wy = v; else delete k2.wy; }), 0.5)), td(), td(), td(), td(), td())])); });
+}
+function buildHands(tn, el) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'blend', 'anchor', 'support', 'arc', ''].map(x => h('th', null, x)))));
+  TRACKS[tn](curDef()).forEach((k, i) => { const K = kget(tn, i), S2 = (fn) => kset(tn, i, fn); const pr = (a, j) => ({ get: () => K()[a][j], set: S2((k2, v) => { k2[a][j] = v; }) });
+    const arcOn = () => !!K().c;
+    el.append(keyBody(tn, i, [
+      h('tr', null, td(numIn(() => K().t, S2((k2, v) => retime(tn, k2, v)))), td(numIn(() => K().k === undefined ? 1 : K().k, S2((k2, v) => { k2.k = Math.max(0, Math.min(1, v)); }), 0.05)),
+        td(selIn([['own', 'own cell'], ['cell', 'other cell'], ['hand', 'other hand']], () => K().anchor, S2((k2, v) => { k2.anchor = v; }))), td(boolIn(() => K().sup, S2((k2, v) => { k2.sup = v; }))),
+        td(boolIn(arcOn, v => { const arr = TRACKS[tn](curDef()), b = arr[i], a = arr[i - 1]; if (!v) { delete b.c; delete b.cs; return; } if (!a) return; const same = a.anchor === b.anchor, mid = (p, q) => same ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 3] : [q[0], q[1] - 3]; b.c = mid(a.f, b.f).map(r2); b.cs = mid(a.s, b.s).map(r2); })),
+        h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey(tn, i); } }, '×')),
+      h('tr', null, td('fist'), td(numIn(pr('f', 0).get, pr('f', 0).set, 0.1)), td(numIn(pr('f', 1).get, pr('f', 1).set, 0.1)), td('support'), td(numIn(pr('s', 0).get, pr('s', 0).set, 0.1)), td(numIn(pr('s', 1).get, pr('s', 1).set, 0.1)))])); });
+}
+function buildFeet(el, tn) {
+  el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'along', 'side', ''].map(x => h('th', null, x)))));
+  TRACKS[tn](curDef()).forEach((k, i) => { const K = kget(tn, i);
+    el.append(keyBody(tn, i, [h('tr', null, td(numIn(() => K()[0], kset(tn, i, (k2, v) => retime(tn, k2, v)))), td(numIn(() => K()[1], kset(tn, i, (k2, v) => { k2[1] = v; }), 0.05)), td(numIn(() => K()[2], kset(tn, i, (k2, v) => { k2[2] = v; }), 0.05)),
+      h('td', { class: 'x', title: 'delete this key', onclick: ev => { ev.stopPropagation(); removeKey(tn, i); } }, '×'))])); });
+}
+function buildMeta() {
+  const m = $('meta'); m.innerHTML = ''; const d = () => curDef(), row = (l, ...c) => { m.append(h('label', null, l), h('div', null, ...c)); };
+  const wopts = Object.keys(IMG.weapons).map(k => [k, IMG.weapons[k].label || k]);
+  const txt = h('input', { type: 'text', class: 'wide' }); const ts = () => { if (document.activeElement !== txt) txt.value = d().label; }; syncs.push(ts); ts(); txt.onchange = () => edit(() => { d().label = txt.value; }, false);
+  row('name', txt);
+  row('executor holds', selIn(wopts, () => d().weapons.exec, v => { d().weapons.exec = v; }));
+  row('victim holds', selIn(wopts, () => d().weapons.victim, v => { d().weapons.victim = v; }));
+  row('contact (s, -1 = none)', numIn(() => d().timing.contact, v => { d().timing.contact = v; }));
+  row('cut / the blow (s)', numIn(() => d().timing.cut, v => { d().timing.cut = v; }));
+  row('death (s)', numIn(() => d().timing.death, v => { d().timing.death = v; }));
+  row('total (s)', numIn(() => d().timing.total, v => { d().timing.total = v; }));
+  row('blood gush (s)', numIn(() => d().gushLen, v => { d().gushLen = Math.max(0, v); }));
+  row('weapon stays in him', boolIn(() => d().embeds, v => { d().embeds = v; }));
+  row('victim turns to face him', boolIn(() => d().victimTurns !== false, v => { if (v) delete d().victimTurns; else d().victimTurns = false; }));
+  row('head comes off at death', boolIn(() => d().headOff, v => { if (v) d().headOff = true; else delete d().headOff; }));
+  row('adapt to other guns', boolIn(() => !!d().gunRef, v => { if (v) d().gunRef = { cat: IMG.weapons[d().weapons.exec].cat, key: d().weapons.exec, reachFrom: r3(st.t) }; else delete d().gunRef; }));
+  row('adapt from (s)', numIn(() => d().gunRef ? d().gunRef.reachFrom || 0 : 0, v => { if (d().gunRef) d().gunRef.reachFrom = Math.max(0, r3(v)); }));
+  m.append(h('div', { class: 'note', style: 'grid-column:1/-1' }, 'On: the poses were made with the gun picked above; another gun (longer / shorter) gets its support hand on its own fore-end and the executor stands closer or further so the muzzle reaches the same place, from the "adapt from" time on. Pick other guns in "executor holds" to see it.'));
+  row('executor may walk through him', boolIn(() => d().passThrough, v => { if (v) d().passThrough = true; else delete d().passThrough; }));
+  row('weapon moves with executor', boolIn(() => d().weaponMoves, v => { d().weaponMoves = v; }));
+}
+function buildEvents() {
+  const el = $('k_events'); if (!el) return; el.innerHTML = ''; el.append(h('thead', null, h('tr', null, ...['t', 'what', 'amount', ''].map(x => h('th', null, x)))));
+  (curDef().events || []).forEach((ev, i) => { const E0 = () => curDef().events[i];
+    el.append(h('tbody', { class: 'kb' }, h('tr', null, td(numIn(() => E0().t, v => { E0().t = Math.max(0, r3(v)); curDef().events.sort((a, b) => a.t - b.t); })), td(selIn([['shot', 'shot'], ['shake', 'screen shake'], ['hitstop', 'hit-stop'], ['gore', 'gore burst'], ['vshot', 'victim shot (miss)']], () => E0().kind, v => { E0().kind = v; })),
+      td(numIn(() => E0().amp || 0, v => { if (v) E0().amp = v; else delete E0().amp; }, 0.05)), h('td', { class: 'x', title: 'delete', onclick: () => edit(() => { curDef().events.splice(i, 1); if (!curDef().events.length) delete curDef().events; }, true) }, '×')))); });
+}
+const ROUTE_CLASSES = ['melee_blade', 'melee_blunt', 'sidearm', 'smg', 'shotgun', 'assault', 'sniper', 'heavy', 'unarmed'];
+function buildRoutes() {
+  const box = $('routebox'); if (!box) return; box.innerHTML = ''; const R = () => (DATA.routes = DATA.routes || {});
+  const kindOpts = () => [['generic', 'generic (old E execution)'], ...Object.keys(DATA.kinds).map(k => [k, DATA.kinds[k].label + ' (' + k + ')'])];
+  const get = (c, v) => (R()[c] && R()[c][v]) || '';
+  const setR = (c, v, val) => { const r = R(); r[c] = r[c] || {}; if (val) r[c][v] = val; else delete r[c][v]; if (!Object.keys(r[c]).length) delete r[c]; };
+  const t = h('table', null, h('thead', null, h('tr', null, h('th', null, 'you hold'), h('th', null, 'plays'))));
+  for (const c of ROUTE_CLASSES) { const sel = h('select', { style: 'max-width:230px' }); sel.append(h('option', { value: '' }, '(built-in default)')); kindOpts().forEach(([v, l]) => sel.append(h('option', { value: v }, l))); sel.value = get(c, '*');
+    sel.onchange = () => edit(() => setR(c, '*', sel.value), true); t.append(h('tbody', null, h('tr', null, h('td', null, c), h('td', null, sel)))); }
+  box.append(t);
+  const ov = []; for (const c of Object.keys(R())) for (const v of Object.keys(R()[c])) if (v !== '*') ov.push([c, v]);
+  if (ov.length) box.append(h('div', { class: 'note', style: 'margin:8px 0 2px' }, 'overrides (against an enemy holding...)'));
+  for (const [c, v] of ov) { const sel = h('select', { style: 'max-width:200px' }); kindOpts().forEach(([k, l]) => sel.append(h('option', { value: k }, l))); sel.value = R()[c][v];
+    sel.onchange = () => edit(() => setR(c, v, sel.value), true);
+    box.append(h('div', { class: 'row', style: 'margin:3px 0' }, h('span', { class: 'note' }, c + ' vs ' + v + ' ->'), sel, h('button', { class: 'small', onclick: () => edit(() => setR(c, v, ''), true) }, 'x'))); }
+  const cs = h('select'), vs = h('select'); ROUTE_CLASSES.forEach(c => { cs.append(h('option', { value: c }, c)); vs.append(h('option', { value: c }, c)); });
+  box.append(h('div', { class: 'row', style: 'margin-top:8px' }, h('span', { class: 'note' }, 'add: you hold'), cs, h('span', { class: 'note' }, 'vs'), vs, h('button', { class: 'small', onclick: () => edit(() => setR(cs.value, vs.value, st.kind), true) }, '+ override (this animation)')));
+}
+function buildPanels() { syncs.length = 0; buildMeta(); buildRoutes(); buildEvents(); buildPose('epose', $('k_epose')); buildHands('ehand', $('k_ehand')); buildPose('vpose', $('k_vpose')); buildHands('vhand', $('k_vhand')); buildFeet($('k_feet'), 'feet'); buildFeet($('k_vfeet'), 'vfeet'); buildLayers(); buildPoseTab(); buildLimbs(); markSel(); }
+function idxAt(arr, t, get) { let i = -1; arr.forEach((k, j) => { if (get(k) <= t) i = j; }); return i; }
+function updateActive(d, t) {
+  for (const tn of ROWS) { const arr = TRACKS[tn](d), a = idxAt(arr, t, k => tOf(tn, k)); document.querySelectorAll(`tbody.kb[data-track="${tn}"]`).forEach(tb => tb.classList.toggle('act', +tb.dataset.i === a)); }
+}
+function refresh(d, t) {
+  const gm = geo(d, t), al = gm.al, sd = gm.sd; $('label').textContent = d.label; $('tt').textContent = `${t.toFixed(3)} / ${d.timing.total} s`; $('t').value = t;
+  const be = E.sample(d, false, t, gm.relX, gm.relY), bv = E.sample(d, true, t, gm.relX, gm.relY);
+  $('read').textContent = `executor  off ${f2(be.Off)}  fist ${be.AbsK > 0 ? f2(be.FistX) + ',' + f2(be.FistY) : '-'}  body ${be.Body || '-'}${be.HideWeapon ? '  (weapon hidden)' : ''}\n          feet along ${f2(al)} side ${f2(sd)}  hands blend ${f2(be.AbsK)}  weapon shift ${f2(be.Wx)},${f2(be.Wy)}\nvictim    off ${f2(bv.Off)}  fist ${bv.AbsK > 0 ? f2(bv.FistX) + ',' + f2(bv.FistY) : '-'}  body ${bv.Body || '-'}${bv.HideWeapon ? '  (weapon dropped)' : ''}\n          lean ${f2(bv.Lean)}  hands blend ${f2(bv.AbsK)}  body path along ${f2(gm.va)} side ${f2(gm.vs)}  weapon shift ${f2(bv.Wx)},${f2(bv.Wy)}`;
+  updateActive(d, t); drawTimeline(d, t); poseSync(be, bv); limbSync(be, bv);
+}
+
+// ---------- timeline: click a key to select it, drag to retime, drag the red marks ----------
+const RH = 21, TLX0 = 70;
+const tlX = (v, w) => TLX0 + (w - TLX0 - 8) * v / domain(), tlT = (x, w) => (x - TLX0) * domain() / (w - TLX0 - 8);
+function events(d) { const T = d.timing, out = [['cut', T.cut, 'cut'], ['death', T.death, 'death'], ['total', T.total, 'end']]; if (T.contact >= 0) out.unshift(['contact', T.contact, 'contact']); (d.events || []).forEach((e, i) => out.push(['ev:' + i, e.t, e.kind])); return out; }
+function drawTimeline(d, t) {
+  const c = $('tl'), w = c.clientWidth || 600, hgt = (ROWS.length + 1) * RH + 10; c.width = w * 2; c.height = hgt * 2; c.style.height = hgt + 'px'; const g = c.getContext('2d'); g.scale(2, 2);
+  g.fillStyle = '#25282b'; g.fillRect(0, 0, w, hgt); g.font = '10px system-ui';
+  const col = { epose: '#6fa8dc', ehand: '#7bc47f', vpose: '#e69138', vhand: '#7bc47f', feet: '#999', vfeet: '#d8a7c4' };
+  ROWS.forEach((tn, r) => { const y = 5 + r * RH; g.fillStyle = '#2d3135'; g.fillRect(TLX0 - 4, y + RH - 2, w - TLX0 - 2, 1); g.fillStyle = '#7d848a'; g.fillText(ROWNAME[tn], 6, y + 13);
+    TRACKS[tn](d).forEach((k, i) => { const x = tlX(tOf(tn, k), w), s = sel && sel.track === tn && sel.i === i; g.fillStyle = col[tn]; g.fillRect(x - (s ? 3 : 2), y + (s ? 2 : 4), s ? 6 : 4, s ? 15 : 11); if (s) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(x - 3, y + 2, 6, 15); } }); });
+  const ey = 5 + ROWS.length * RH; g.fillStyle = '#7d848a'; g.fillText('events', 6, ey + 13);
+  events(d).forEach(([n, v, l]) => { const x = tlX(v, w); g.fillStyle = n.startsWith('ev:') ? '#e69138' : '#d9534f'; g.fillRect(x - 1, 0, 2, hgt); g.beginPath(); g.moveTo(x - 5, ey + 3); g.lineTo(x + 5, ey + 3); g.lineTo(x, ey + 13); g.closePath(); g.fill(); g.fillText(l, x + 6, ey + 14); });
+  g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.beginPath(); g.moveTo(tlX(t, w), 0); g.lineTo(tlX(t, w), hgt); g.stroke();
+}
+function tlHit(e) {
+  const r = $('tl').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, d = curDef(), row = Math.floor((y - 5) / RH); let best = null, bd = 7;
+  if (row >= 0 && row < ROWS.length) { const tn = ROWS[row]; TRACKS[tn](d).forEach((k, i) => { const dd = Math.abs(tlX(tOf(tn, k), w) - x); if (dd < bd) { bd = dd; best = { type: 'key', tn, i }; } }); }
+  else if (row === ROWS.length) events(d).forEach(([n, v]) => { const dd = Math.abs(tlX(v, w) - x); if (dd < bd) { bd = dd; best = { type: 'event', n }; } });
+  return best || { type: 'scrub' };
+}
+const snapT = (t, e) => e.shiftKey ? r3(t) : Math.round(t * 100) / 100;
+$('tl').addEventListener('pointerdown', e => {
+  const hit = tlHit(e), w = $('tl').getBoundingClientRect().width; st.playing = false; $('play').textContent = 'Play'; $('tl').setPointerCapture(e.pointerId);
+  tlGest = Object.assign({ moved: false, dom: domain() }, hit);
+  if (hit.type === 'key') { sel = { track: hit.tn, i: hit.i }; tlGest.key = TRACKS[hit.tn](curDef())[hit.i]; st.t = Math.min(domain(), tOf(hit.tn, tlGest.key)); markSel(); render(); }
+  else if (hit.type === 'scrub') { st.t = Math.min(domain(), Math.max(0, tlT(e.clientX - $('tl').getBoundingClientRect().left, w))); render(); }
+});
+$('tl').addEventListener('pointermove', e => {
+  if (!tlGest) { $('tl').style.cursor = tlHit(e).type === 'scrub' ? 'default' : 'ew-resize'; return; }
+  const r = $('tl').getBoundingClientRect(), w = r.width, d = curDef();
+  if (tlGest.type === 'scrub') { st.t = Math.min(domain(), Math.max(0, tlT(e.clientX - r.left, w))); render(); return; }
+  if (!tlGest.moved) { tlGest.moved = true; pushUndo(); if (tlGest.type === 'event') domOverride = tlGest.dom; }
+  const t = Math.max(0, Math.min(tlGest.dom, snapT(tlT(e.clientX - r.left, w), e)));
+  if (tlGest.type === 'key') { retime(tlGest.tn, tlGest.key, t); st.t = t; } else if (tlGest.type === 'event') { if (tlGest.n.startsWith('ev:')) d.events[+tlGest.n.slice(3)].t = t; else d.timing[tlGest.n] = t; }
+  syncAll(); render(); dirtyUpdate(); status(tlGest.type === 'key' ? `key at ${t} s` : `${tlGest.n} at ${t} s`);
+});
+const endTl = () => { if (!tlGest) return; const moved = tlGest.moved; tlGest = null; domOverride = null; fixSlider(); if (moved) buildPanels(); render(); };
+$('tl').addEventListener('pointerup', endTl); $('tl').addEventListener('pointercancel', endTl);
+
+// ---------- save / load / copy ----------
+function ser(v, ind) {
+  const pad = '  '.repeat(ind), prim = x => x === null || typeof x !== 'object';
+  if (prim(v)) return JSON.stringify(typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
+  const one = x => Array.isArray(x) ? '[' + x.map(one).join(',') + ']' : (prim(x) ? ser(x, 0) : '{' + Object.entries(x).map(([k, y]) => JSON.stringify(k) + ':' + one(y)).join(',') + '}');
+  const s1 = one(v); if (s1.length <= 120) return s1;   // anything short stays on one line
+  if (Array.isArray(v)) return '[\n' + v.map(x => pad + '  ' + ser(x, ind + 1)).join(',\n') + '\n' + pad + ']';
+  return '{\n' + Object.entries(v).map(([k, y]) => pad + '  ' + JSON.stringify(k) + ': ' + ser(y, ind + 1)).join(',\n') + '\n' + pad + '}';
+}
+const serialize = data => ser(data, 0) + '\n';
+function download(text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: 'executions.json' }); document.body.append(a); a.click(); a.remove(); }
+async function saveFile() {
+  const text = serialize(DATA); let how = '';
+  try {
+    if (window.showSaveFilePicker) {
+      try { if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: 'executions.json', types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] }); const w = await fileHandle.createWritable(); await w.write(text); await w.close(); how = 'Saved to ' + fileHandle.name + '.'; }
+      catch (e) { if (e && e.name === 'AbortError') return; fileHandle = null; download(text); how = 'Downloaded executions.json.'; }
+    } else { download(text); how = 'Downloaded executions.json.'; }
+  } catch (e) { status('Could not save: ' + e.message); return; }
+  SAVED = JSON.stringify(DATA); try { localStorage.removeItem(DRAFT); } catch (e) { } dirtyUpdate();
+  status(how + ' It belongs at Assets/Resources/Data/executions.json; Unity reads it on the next Play, then commit it.'); window.__lastSave = text;
+}
+function loadText(text) {
+  const o = JSON.parse(text); if (!o || !o.kinds || !Object.keys(o.kinds).length) throw new Error('no kinds in that file');
+  pushUndo(); DATA = o; if (!DATA.kinds[st.kind]) st.kind = Object.keys(DATA.kinds)[0]; sel = null; fillKinds(); setKind(st.kind); afterEdit(true);
+}
+$('save').onclick = saveFile;
+$('load').onclick = () => { const i = h('input', { type: 'file', accept: '.json,application/json' }); i.onchange = async () => { try { loadText(await i.files[0].text()); status('Loaded ' + i.files[0].name); } catch (e) { status('Could not load: ' + e.message); } }; i.click(); };
+$('copy').onclick = async () => { const text = serialize(DATA); try { await navigator.clipboard.writeText(text); status('Copied the JSON to the clipboard.'); } catch (e) { download(text); status('Clipboard blocked: downloaded instead.'); } };
+$('revert').onclick = () => { if (!ORIGDATA.kinds[st.kind]) return; edit(() => { DATA.kinds[st.kind] = JSON.parse(JSON.stringify(ORIGDATA.kinds[st.kind])); sel = null; }, true); status('This execution is back to the version this page was built with.'); };
+document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => edit(() => { const d = curDef(); d.events = d.events || []; const kind = b.dataset.ev; d.events.push({ t: r3(st.t), kind, ...(kind === 'shake' ? { amp: 0.35 } : kind === 'hitstop' ? { amp: 0.08 } : {}) }); d.events.sort((x, y) => x.t - y.t); }, true));
+$('simp').onclick = () => { let rep0; edit(() => { rep0 = ExecEval.simplify(curDef()); sel = null; }, true); status('Simplified: ' + Object.entries(rep0).map(([k, v]) => k + ' ' + v[0] + ' to ' + v[1]).join(', ') + '.'); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const tn = b.dataset.add, d = curDef(), sc = scene(d, st.t); pushUndo(); const k = ensureFor(tn, d, st.t, sc); sel = { track: tn, i: TRACKS[tn](d).indexOf(k) }; afterEdit(true); status('key at ' + r3(st.t) + ' s (a copy of what is playing there)'); });
+window.addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+
+// ---------- layout: picture size, side panel width, tabs (remembered in this browser) ----------
+const VIEWKEY = 'agora_exec_editor_view_v1', view = { zoom: 1, side: 430, hidden: false, tab: 'keys' };
+function saveView() { try { localStorage.setItem(VIEWKEY, JSON.stringify(view)); } catch (e) { } }
+function layout() {   // the picture is as big as the free space allows (x the zoom); a bigger zoom scrolls
+  const box = $('stagebox'), aw = box.clientWidth - 18, ah = box.clientHeight - 18; if (aw <= 0 || ah <= 0) return;
+  const sc = Math.min(aw / stage.width, ah / stage.height) * view.zoom;
+  stage.style.width = Math.round(stage.width * sc) + 'px'; stage.style.height = Math.round(stage.height * sc) + 'px'; $('zoomv').textContent = Math.round(view.zoom * 100) + '%';
+}
+function showTab(n) { view.tab = n; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === n)); document.querySelectorAll('.tab').forEach(tb => tb.classList.toggle('on', tb.id === 'tab_' + n)); }
+function applyView() { document.documentElement.style.setProperty('--side', view.side + 'px'); document.body.classList.toggle('noside', view.hidden); $('showside').checked = !view.hidden; $('zoom').value = Math.round(view.zoom * 100); showTab(view.tab); layout(); }
+function initView() {
+  try { Object.assign(view, JSON.parse(localStorage.getItem(VIEWKEY) || '{}')); } catch (e) { }
+  view.side = Math.max(240, Math.min(view.side || 430, Math.round(window.innerWidth * 0.7)));
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { showTab(b.dataset.tab); saveView(); });
+  $('zoom').oninput = e => { view.zoom = +e.target.value / 100; layout(); saveView(); };
+  $('fit').onclick = () => { view.zoom = 1; $('zoom').value = 100; layout(); saveView(); };
+  $('showside').onchange = e => { view.hidden = !e.target.checked; applyView(); saveView(); };
+  const sp = $('split'); let dragging = false;
+  sp.onpointerdown = e => { dragging = true; sp.classList.add('drag'); sp.setPointerCapture(e.pointerId); };
+  sp.onpointermove = e => { if (!dragging) return; view.side = Math.max(240, Math.min(window.innerWidth - e.clientX, Math.round(window.innerWidth * 0.7))); document.documentElement.style.setProperty('--side', view.side + 'px'); layout(); };
+  sp.onpointerup = () => { dragging = false; sp.classList.remove('drag'); saveView(); render(); };
+  if (window.ResizeObserver) new ResizeObserver(() => { layout(); render(); }).observe($('stagebox')); window.addEventListener('resize', () => { layout(); render(); });
+  applyView();
+}
+
+// ---------- layers: show / hide / lock the weapon, hands, head, body, legs of each unit (a view aid; the data is the same) ----------
+const LAYERS = [['weapon', 'Weapon', true], ['hands', 'Hands', true], ['body', 'Body (the rest of the sprite)', true]];
+let layRefresh = [];
+function buildLayers() {
+  const box = $('laybox'); box.innerHTML = ''; layRefresh = [];
+  for (const [uid, nm] of [['e', 'Executor'], ['v', 'Victim']]) {
+    box.append(h('h3', null, nm));
+    for (const [id, label, lockable] of [...LAYERS, ...limbsOf(curDef(), uid === 'v').map(l => ['l_' + l.id, 'Limb: ' + l.id, false])]) {
+      const eye = h('button', { title: 'show / hide (Alt+click: only this one)' }), lock = lockable ? h('button', { title: "locked: its handles can't be grabbed" }) : h('span', { class: 'dim' }, '');
+      const upd = () => { eye.textContent = LAY[uid][id] === false ? 'hidden' : 'shown'; eye.classList.toggle('on', LAY[uid][id] !== false); if (lockable) { lock.textContent = LOCK[uid][id] ? 'locked' : 'free'; lock.classList.toggle('on', !!LOCK[uid][id]); } };
+      layRefresh.push(upd);
+      eye.onclick = e => {
+        if (e.altKey) { const others = LAYERS.filter(l => l[0] !== id), solo = LAY[uid][id] !== false && others.every(l => LAY[uid][l[0]] === false); others.forEach(l => { LAY[uid][l[0]] = solo ? true : false; }); LAY[uid][id] = true; }
+        else LAY[uid][id] = LAY[uid][id] === false ? true : false;
+        layRefresh.forEach(f => f()); render();
+      };
+      if (lockable) lock.onclick = () => { LOCK[uid][id] = !LOCK[uid][id]; layRefresh.forEach(f => f()); render(); };
+      box.append(h('span', null, label), eye, lock); upd();
+    }
+  }
+}
+
+// ---------- the Pose tab: the real body-pose sprites to click, and sliders for the pose at the playhead ----------
+const SLIDERS = [['lean', 'Lean', 'Lean', -90, 90, 1], ['off', 'Weapon turn', 'Off', -180, 180, 1], ['hx', 'Hand x', 'Hx', -12, 12, 0.5], ['hy', 'Hand y', 'Hy', -16, 8, 0.5], ['wx', 'Weapon x', 'Wx', -12, 12, 0.5], ['wy', 'Weapon y', 'Wy', -12, 12, 0.5]];
+let poseCards = [], poseSliders = [], slUndo = false;
+function setBody(victim, key) { edit(() => { const d = curDef(), sc = scene(d, st.t), k = ensurePoseKey(d, victim, st.t, sc); k.body = key; }, true); status((victim ? 'victim' : 'executor') + ' body pose at ' + r3(st.t) + ' s: ' + (key || 'standing')); }
+function buildPoseTab() {
+  const box = $('posebox'); if (!box) return; box.innerHTML = ''; poseCards = []; poseSliders = [];
+  for (const victim of [false, true]) {
+    const armor = victim ? ARM.victim : ARM.exec; if (!armor) continue; const panel = h('div', { class: 'panel' }, h('h2', null, (victim ? 'Victim' : 'Executor') + ': body pose from the playhead on'));
+    const grid = h('div', { class: 'poses' });
+    for (const key of ['', ...BODY_KEYS]) {
+      const c = h('canvas', { width: 64, height: 64 }), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      const bi = bodyImage(armor, E.bodyKey(key || null, victim), victim); g.save(); if (bi.flip) { g.translate(64, 0); g.scale(-1, 1); } g.drawImage(bi.sheet, bi.sx, bi.sy, 16, 16, 0, 0, 64, 64); g.restore();
+      const card = h('div', { class: 'pose', title: key || 'standing (no pose sprite)' }, c, key || 'standing'); card.onclick = () => setBody(victim, key || null); grid.append(card); poseCards.push({ victim, key, card });
+    }
+    panel.append(grid); box.append(panel);
+    const sp = h('div', { class: 'panel' }, h('h2', null, (victim ? 'Victim' : 'Executor') + ': pose numbers at the playhead'), h('div', { class: 'note', style: 'margin-bottom:4px' }, 'Moving a slider edits the pose key at the playhead (or adds one there).'));
+    for (const [f, label, out, lo, hi, step] of SLIDERS) {
+      const sl = h('input', { type: 'range', min: lo, max: hi, step }), val = h('span', { class: 'note' }, '0');
+      sl.oninput = () => { if (!slUndo) { pushUndo(); slUndo = true; } const d = curDef(), k = ensurePoseKey(d, victim, st.t, scene(d, st.t)), v = +sl.value; if ((f === 'wx' || f === 'wy') && !v) delete k[f]; else k[f] = v; val.textContent = f2(v); render(); dirtyUpdate(); };
+      sl.onchange = () => { slUndo = false; buildPanels(); };
+      sp.append(h('div', { class: 'sl' }, h('span', null, label), sl, val)); poseSliders.push({ victim, out, sl, val });
+    }
+    box.append(sp);
+  }
+}
+function poseSync(be, bv) {
+  for (const c of poseCards) { const cur = (c.victim ? bv : be).Body || ''; c.card.classList.toggle('cur', cur === c.key); }
+  for (const s2 of poseSliders) { if (document.activeElement === s2.sl || slUndo) continue; const v = (s2.victim ? bv : be)[s2.out] || 0; s2.sl.value = v; s2.val.textContent = f2(v); }
+}
+
+// ---------- limbs: parts cut out of the body sprite; the Limbs tab, the cut dialog ----------
+let limbSliders = [];
+function removeLimbKeys(tr, id) { (tr.pose || []).forEach(k => { if (k.limbs) { delete k.limbs[id]; if (!Object.keys(k.limbs).length) delete k.limbs; } }); }
+function addLimb(victim, name, rect, pivot) {
+  edit(() => { const tr = victim ? curDef().victim : curDef().exec; tr.limbs = tr.limbs || []; let id = slug(name), n = 2; while (tr.limbs.some(l => l.id === id)) id = slug(name) + '_' + n++; tr.limbs.push({ id, rect, pivot, back: false }); }, true);
+}
+function buildLimbs() {
+  const box = $('limbbox'); if (!box) return; box.innerHTML = ''; limbSliders = [];
+  for (const victim of [false, true]) {
+    const d = curDef(), tr = victim ? d.victim : d.exec, ls = tr.limbs || [];
+    const panel = h('div', { class: 'panel' }, h('h2', null, (victim ? 'Victim' : 'Executor') + ': limbs cut from the body'));
+    panel.append(h('div', { class: 'addrow' }, h('button', { class: 'small', onclick: () => openCutter(victim) }, 'Cut sprite…'),
+      h('button', { class: 'small', title: 'rows 0-6 of the sprite, turning at the neck', onclick: () => addLimb(victim, 'head', [4, 0, 8, 7], [8, 7]) }, '+ Head'),
+      h('button', { class: 'small', title: 'rows 12-15, turning at the hip', onclick: () => addLimb(victim, 'legs', [3, 12, 10, 4], [8, 12]) }, '+ Legs')));
+    if (!ls.length) panel.append(h('div', { class: 'note', style: 'margin-top:6px' }, 'No limbs yet. "Cut sprite…" opens the pixel view: drag a rectangle over the part, set the joint, give it a name. The head and legs buttons add a first guess you can adjust here.'));
+    ls.forEach((l, i) => {
+      const L = () => (victim ? curDef().victim : curDef().exec).limbs[i];
+      const nm = h('input', { type: 'text', class: 'wide' }); const sync = () => { if (document.activeElement !== nm) nm.value = L().id; }; syncs.push(sync); sync();
+      nm.onchange = () => { const nid = slug(nm.value); if (!nid || nid === L().id) { sync(); return; } edit(() => { const tr2 = victim ? curDef().victim : curDef().exec, old = L().id; let id = nid, n = 2; while (tr2.limbs.some((q, j) => j !== i && q.id === id)) id = nid + '_' + n++; (tr2.pose || []).forEach(k => { if (k.limbs && k.limbs[old]) { k.limbs[id] = k.limbs[old]; delete k.limbs[old]; } }); tr2.limbs[i].id = id; }, true); };
+      const rect = (j, lo, hi) => numIn(() => L().rect[j], v => { const r = L().rect, nv = Math.max(lo, Math.min(hi, Math.round(v))); r[j] = nv; if (r[0] + r[2] > 16) r[j === 0 ? 0 : 2] = 16 - r[j === 0 ? 2 : 0]; if (r[1] + r[3] > 16) r[j === 1 ? 1 : 3] = 16 - r[j === 1 ? 3 : 1]; }, 1);
+      const piv = j => numIn(() => L().pivot[j], v => { L().pivot[j] = Math.max(0, Math.min(16, Math.round(v * 2) / 2)); }, 0.5);
+      const row = h('div', { style: 'border-top:1px solid var(--line);margin-top:8px;padding-top:6px' }, h('div', { class: 'row', style: 'margin:0 0 4px' }, nm,
+        h('label', null, h('span', null, 'behind'), boolIn(() => L().back, v => { if (v) L().back = true; else delete L().back; })),
+        h('button', { class: 'small', title: 'delete this limb', onclick: () => edit(() => { const tr2 = victim ? curDef().victim : curDef().exec, id = L().id; tr2.limbs.splice(i, 1); removeLimbKeys(tr2, id); if (!tr2.limbs.length) delete tr2.limbs; }, true) }, 'delete')),
+        h('div', { class: 'note' }, 'rectangle x y w h / joint x y (px of the 16 x 16 cell)'), h('div', { class: 'row', style: 'margin:2px 0 6px' }, rect(0, 0, 15), rect(1, 0, 15), rect(2, 1, 16), rect(3, 1, 16), piv(0), piv(1)));
+      for (const [c, label, lo, hi, step] of [[0, 'shift x', -12, 12, 0.5], [1, 'shift y', -12, 12, 0.5], [2, 'turn', -180, 180, 1]]) {
+        const sl = h('input', { type: 'range', min: lo, max: hi, step }), val = h('span', { class: 'note' }, '0');
+        sl.oninput = () => { if (!slUndo) { pushUndo(); slUndo = true; } const dd = curDef(), key = ensurePoseKey(dd, victim, st.t, scene(dd, st.t)); key.limbs = key.limbs || {}; const v = (key.limbs[L().id] || [0, 0, 0]).slice(); v[c] = +sl.value; key.limbs[L().id] = v; val.textContent = f2(+sl.value); render(); dirtyUpdate(); };
+        sl.onchange = () => { slUndo = false; buildPanels(); };
+        row.append(h('div', { class: 'sl' }, h('span', null, label), sl, val)); limbSliders.push({ victim, i, c, sl, val });
+      }
+      panel.append(row);
+    });
+    box.append(panel);
+  }
+}
+function limbSync(be, bv) { for (const q of limbSliders) { if (document.activeElement === q.sl || slUndo) continue; const m = (q.victim ? bv : be).Lm[q.i]; const v = m ? m[q.c] : 0; q.sl.value = v; q.val.textContent = f2(v); } }
+
+const cutS = { victim: false, rect: null, pivot: null, start: null }, CZ = 24;
+function openCutter(victim) { cutS.victim = victim; cutS.rect = null; cutS.pivot = null; $('cutmsg').textContent = ''; $('cutter').style.display = 'flex'; buildCutFields(); drawCutter(); }
+function cutFrame() { const d = curDef(), sc = scene(d, st.t), f = cutS.victim ? sc.fv : sc.fe, armor = cutS.victim ? ARM.victim : ARM.exec; return bodyImage(armor, f.Body, f.Left); }
+function drawCutter() {
+  const c = $('cutc'), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); const b = cutFrame();
+  g.drawImage(b.sheet, b.sx, b.sy, 16, 16, 0, 0, 16 * CZ, 16 * CZ);
+  g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; for (let i = 0; i <= 16; i++) { g.beginPath(); g.moveTo(i * CZ + .5, 0); g.lineTo(i * CZ + .5, 16 * CZ); g.moveTo(0, i * CZ + .5); g.lineTo(16 * CZ, i * CZ + .5); g.stroke(); }
+  g.font = '11px system-ui'; limbsOf(curDef(), cutS.victim).forEach((l, i) => { g.strokeStyle = '#40c0a0'; g.lineWidth = 2; g.strokeRect(l.rect[0] * CZ, l.rect[1] * CZ, l.rect[2] * CZ, l.rect[3] * CZ); g.fillStyle = '#40c0a0'; g.fillText(l.id, l.rect[0] * CZ + 3, l.rect[1] * CZ + 12); });
+  if (cutS.rect) { const r = cutS.rect; g.fillStyle = 'rgba(224,160,64,.28)'; g.fillRect(r[0] * CZ, r[1] * CZ, r[2] * CZ, r[3] * CZ); g.strokeStyle = '#e0a040'; g.lineWidth = 2; g.strokeRect(r[0] * CZ, r[1] * CZ, r[2] * CZ, r[3] * CZ); }
+  const pv = cutS.pivot || (cutS.rect ? [cutS.rect[0] + cutS.rect[2] / 2, cutS.rect[1] + cutS.rect[3] / 2] : null);
+  if (pv) { g.strokeStyle = '#ff6fb5'; g.lineWidth = 2; g.beginPath(); g.moveTo(pv[0] * CZ - 8, pv[1] * CZ); g.lineTo(pv[0] * CZ + 8, pv[1] * CZ); g.moveTo(pv[0] * CZ, pv[1] * CZ - 8); g.lineTo(pv[0] * CZ, pv[1] * CZ + 8); g.stroke(); }
+}
+let cutSync = [];
+function buildCutFields() {
+  const f = $('cutf'); f.innerHTML = ''; cutSync = [];
+  const nm = h('input', { type: 'text', class: 'wide', value: 'limb' }); nm.id = 'cutname'; f.append(h('label', null, 'name'), nm);
+  const num = (label, get, set, step) => { const i = h('input', { type: 'number', step: step || 1 }); const sync = () => { if (document.activeElement !== i) { const v = get(); i.value = v == null ? '' : f2(v); } }; cutSync.push(sync); sync(); i.onchange = () => { const v = parseFloat(i.value); if (!isNaN(v)) { set(v); } sync(); drawCutter(); }; f.append(h('label', null, label), i); };
+  const R = () => cutS.rect || (cutS.rect = [4, 0, 8, 7]);
+  num('x', () => cutS.rect && cutS.rect[0], v => { R()[0] = Math.max(0, Math.min(15, Math.round(v))); R()[2] = Math.min(R()[2], 16 - R()[0]); });
+  num('y', () => cutS.rect && cutS.rect[1], v => { R()[1] = Math.max(0, Math.min(15, Math.round(v))); R()[3] = Math.min(R()[3], 16 - R()[1]); });
+  num('width', () => cutS.rect && cutS.rect[2], v => { R()[2] = Math.max(1, Math.min(16 - R()[0], Math.round(v))); });
+  num('height', () => cutS.rect && cutS.rect[3], v => { R()[3] = Math.max(1, Math.min(16 - R()[1], Math.round(v))); });
+  num('joint x', () => { const q = cutS.pivot || (cutS.rect && [cutS.rect[0] + cutS.rect[2] / 2]); return q ? q[0] : null; }, v => { cutS.pivot = [Math.round(v * 2) / 2, cutS.pivot ? cutS.pivot[1] : R()[1] + R()[3] / 2]; }, 0.5);
+  num('joint y', () => { const q = cutS.pivot || (cutS.rect && [0, cutS.rect[1] + cutS.rect[3] / 2]); return q ? q[1] : null; }, v => { cutS.pivot = [cutS.pivot ? cutS.pivot[0] : R()[0] + R()[2] / 2, Math.round(v * 2) / 2]; }, 0.5);
+  f.append(h('label', null, 'presets'), h('div', { class: 'addrow', style: 'margin:0' }, h('button', { class: 'small', onclick: () => { cutS.rect = [4, 0, 8, 7]; cutS.pivot = [8, 7]; nm.value = 'head'; syncCut(); } }, 'Head'), h('button', { class: 'small', onclick: () => { cutS.rect = [3, 12, 10, 4]; cutS.pivot = [8, 12]; nm.value = 'legs'; syncCut(); } }, 'Legs')));
+}
+function syncCut() { cutSync.forEach(f => f()); drawCutter(); }
+(() => {
+  const c = $('cutc'), pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width / CZ, (e.clientY - r.top) * c.height / r.height / CZ]; };
+  c.addEventListener('pointerdown', e => { const p = pos(e); if (e.shiftKey) { cutS.pivot = [Math.max(0, Math.min(16, Math.round(p[0] * 2) / 2)), Math.max(0, Math.min(16, Math.round(p[1] * 2) / 2))]; syncCut(); return; } c.setPointerCapture(e.pointerId); cutS.start = [Math.max(0, Math.min(15, Math.floor(p[0]))), Math.max(0, Math.min(15, Math.floor(p[1])))]; cutS.rect = [cutS.start[0], cutS.start[1], 1, 1]; cutS.pivot = null; syncCut(); });
+  c.addEventListener('pointermove', e => { if (!cutS.start) return; const p = pos(e), x1 = Math.max(0, Math.min(15, Math.floor(p[0]))), y1 = Math.max(0, Math.min(15, Math.floor(p[1]))); cutS.rect = [Math.min(cutS.start[0], x1), Math.min(cutS.start[1], y1), Math.abs(x1 - cutS.start[0]) + 1, Math.abs(y1 - cutS.start[1]) + 1]; syncCut(); });
+  const end = () => { cutS.start = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  $('cutadd').onclick = () => { if (!cutS.rect) { $('cutmsg').textContent = 'Drag a rectangle over the sprite first.'; return; } const r = cutS.rect.slice(), pv = (cutS.pivot || [r[0] + r[2] / 2, r[1] + r[3] / 2]).slice(); addLimb(cutS.victim, $('cutname').value || 'limb', r, pv); $('cutmsg').textContent = 'Added. Move it with its handles on the picture or the sliders in the Limbs tab.'; cutS.rect = null; cutS.pivot = null; buildCutFields(); drawCutter(); };
+  $('cutclose').onclick = () => { $('cutter').style.display = 'none'; showTab('limbs'); };
+})();
+
+// ---------- animations: New (blank), Duplicate, Delete ----------
+function blankKind(label) {
+  const idle = t => ({ t, off: -5, hx: 0, hy: -2, lean: 0, body: null, hide: false });
+  return { label, timing: { cut: 0.6, death: 1.2, total: 1.8, contact: -1 }, weapons: { exec: 'HuntingKnife', victim: 'HuntingKnife' }, embeds: false, weaponMoves: false, gushLen: 0,
+    feet: { keys: [[0, 0, 0], [1.8, 0, 0]], shake: [] }, exec: { pose: [idle(0), idle(1.8)], hands: [], shake: [] }, victim: { pose: [idle(0), idle(1.8)], hands: [], shake: [] } };
+}
+function addKind(name, body) { let id = slug(name), n = 2; while (DATA.kinds[id]) id = slug(name) + '_' + n++; edit(() => { body.label = name; DATA.kinds[id] = body; st.kind = id; }, true); setKind(id); return id; }
+$('knew').onclick = () => { const name = prompt('Name of the new animation', 'My animation'); if (name) { addKind(name, blankKind(name)); status('A blank animation: two still poses. Add keys with the handles; the game plays it with F3 (editor / development build) on the nearest human.'); } };
+$('kdup').onclick = () => { const name = prompt('Name of the copy', curDef().label + ' copy'); if (name) addKind(name, JSON.parse(JSON.stringify(curDef()))); };
+$('kdel').onclick = () => { if (BUILTIN.has(st.kind)) { status('The five the game triggers itself cannot be deleted (Revert this one puts one back).'); return; } if (!confirm('Delete "' + curDef().label + '"?')) return; const gone = st.kind; edit(() => { delete DATA.kinds[gone]; st.kind = Object.keys(DATA.kinds)[0]; }, true); setKind(st.kind); };
+
+// ---------- controls ----------
+const ARM = { exec: null, victim: null };
+function fillKinds() { const ks = Object.keys(DATA.kinds); $('kind').innerHTML = ks.map(k => `<option value="${k}">${DATA.kinds[k].label}</option>`).join(''); $('kind').value = st.kind; }
+function setKind(k) { st.kind = k; $('kind').value = k; sel = null; st.t = 0; fixSlider(); buildPanels(); render(); dirtyUpdate(); }
+function seek(t) { st.t = Math.min(domain(), Math.max(0, t)); render(); }
+function tick(now) {
+  if (st.playing) { const dt = Math.min(0.1, (now - st.last) / 1000) * st.speed, max = domain();
+    let t = st.t + dt; if (t >= max) { if ($('loop').checked) t = 0; else { t = max; st.playing = false; $('play').textContent = 'Play'; } } st.t = t; render(); }
+  st.last = now; requestAnimationFrame(tick);
+}
+async function init() {
+  await loadAll();
+  const opts = ARMORS.map(a => `<option value="${a.i}">${a.name}</option>`).join(''); $('varmor').innerHTML = opts; $('earmor').innerHTML = opts;
+  const byName = n => ARMORS.find(a => a.name === n) || ARMORS[0]; ARM.exec = byName('Wanderer Trail Suit'); ARM.victim = byName('Lab Coat'); $('earmor').value = ARM.exec.i; $('varmor').value = ARM.victim.i;
+  const ks = Object.keys(DATA.kinds); st.kind = ks[0]; fillKinds();
+  $('kind').onchange = e => setKind(e.target.value); $('varmor').onchange = e => { ARM.victim = ARMORS[+e.target.value]; buildPoseTab(); render(); }; $('earmor').onchange = e => { ARM.exec = ARMORS[+e.target.value]; buildPoseTab(); render(); };
+  $('t').oninput = e => seek(+e.target.value); $('anch').onchange = render;
+  const play = () => { st.playing = !st.playing; $('play').textContent = st.playing ? 'Pause' : 'Play'; st.last = performance.now(); };
+  const stop = () => { st.playing = false; $('play').textContent = 'Play'; };
+  $('play').onclick = play; $('first').onclick = () => seek(0); $('last').onclick = () => seek(domain());
+  $('prev').onclick = () => { stop(); seek(st.t - 1 / FPS); }; $('next').onclick = () => { stop(); seek(st.t + 1 / FPS); };
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { st.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); saveFile(); return; }
+    if (typing) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); redo(); return; }
+    if (e.code === 'Space') { e.preventDefault(); play(); } else if (e.code === 'ArrowLeft') $('prev').click(); else if (e.code === 'ArrowRight') $('next').click(); else if (e.code === 'Home') $('first').click(); else if (e.code === 'End') $('last').click();
+    else if ((e.code === 'Delete' || e.code === 'Backspace') && sel) { e.preventDefault(); removeKey(sel.track, sel.i); } else if (e.code === 'Escape') { sel = null; markSel(); render(); }
+  });
+  window.addEventListener('resize', render);
+  try { const raw = localStorage.getItem(DRAFT); if (raw) { const dr = JSON.parse(raw); if (dr && dr.data && dr.data !== SAVED) {
+    $('bannertxt').textContent = 'Found unsaved edits from ' + new Date(dr.at).toLocaleString() + ' (this browser).'; $('banner').classList.add('show');
+    $('restore').onclick = () => { try { loadText(dr.data); } catch (e) { status('Could not restore: ' + e.message); } $('banner').classList.remove('show'); };
+    $('discard').onclick = () => { try { localStorage.removeItem(DRAFT); } catch (e) { } $('banner').classList.remove('show'); }; } } } catch (e) { }
+  initView(); setKind(st.kind); requestAnimationFrame(tick);
+  window.__exec = { setKind, setT: seek, seek, state: st, ARM, render, handles, undo, redo, serialize, saveFile, select, get data() { return DATA; }, get orig() { return ORIGDATA; }, get sel() { return sel; }, dirty };
+  window.__ready = true;
+}
+init();
+</script>
+</body></html>

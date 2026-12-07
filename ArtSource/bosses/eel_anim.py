@@ -31,7 +31,7 @@ def lerp(a, b, t): return a + (b - a) * t
 
 # ------------------------------------------------------------------ half out of the water (the Sump fight), anchored at the coil's centre
 REAR = dict(W=620, H=340, anchor=(450, 235))
-def rear_path(head=(0.0, 0.0), sway=0.0, breathe=0.0, follow=(0.75, 0.5, 0.25, 0.0)):
+def rear_path(head=(0.0, 0.0), sway=0.0, breathe=0.0, follow=(0.75, 0.5, 0.25, 0.0), tail=(0.0, 0.0, 0.0)):
     ax, ay = REAR["anchor"]; hx, hy = head
     h = (ax - 96 + hx + sway, ay - 134 + hy)
     ctrl = [(-22, -102), (-6, -58), (-32, -26), (13, -6)]
@@ -39,8 +39,8 @@ def rear_path(head=(0.0, 0.0), sway=0.0, breathe=0.0, follow=(0.75, 0.5, 0.25, 0
     neck = E.lead(h) + M.bez(*pts)[1:]
     k = 1.0 + breathe
     coil = [(ax + math.cos(t) * (76 - t * 5) * k, ay + math.sin(t) * (40 - t * 3) * k) for t in np.linspace(0, 2 * math.pi * 1.4, 130)]
-    tail = M.bez(coil[-1], (ax - 192, ay + 32), (ax - 320, ay + 38))
-    return M.resample(neck + coil + tail[1:])
+    tl = M.bez(coil[-1], (ax - 192 + tail[0] * 0.5, ay + 32 + tail[1] * 0.6 - tail[2]), (ax - 320 + tail[0], ay + 38 + tail[1] - tail[2] * 1.6))      # tail = (dx, dy, lift): the tip thrown about; lift raises the arc off the floor (up the screen)
+    return M.resample(neck + coil + tl[1:])
 
 def rear_layer(**kw): return E.eel_layer(REAR["W"], REAR["H"], rear_path(**kw), -1)
 
@@ -134,6 +134,51 @@ def anim_vomit(n=24):
 def anim_retreat(n=14):
     """done and beaten: the head dips and the whole body sinks under the surface (the pool is dark below: the clip hides it)"""
     return [shifted(tint(rear_layer(head=(-30 * ease(i / 6), 40 * ease(i / 6)), breathe=-0.1 * ease(i / 8), follow=(0.9, 0.8, 0.5, 0.1)), dark=0.25 * ease(i / n)), ease(i / (n - 1)) * 300, REAR["anchor"][1] + WATERLINE) for i in range(n)]
+
+
+# ------------------------------------------------------------------ the redo's clips (2026-11-30): bent from Yan's own pixels like the rest, 0 credits
+def anim_pinned(n=10):
+    """pinned at a pole: the head crushed sideways into it, jaw open, twitching, the body jerking; the shield's blue-white flashes (the game adds the sparks). Loops."""
+    f = []
+    for i in range(n):
+        j = (3 if i % 2 else -3); hd = (-120 + j, 52 + (2 if i % 3 == 0 else -2)); kw = dict(head=hd, follow=(0.9, 0.7, 0.45, 0.1), sway=4 * math.sin(2 * math.pi * i / n * 2), tail=(10 * j, 6 * j, 0))
+        rear_mouth("pinned", **kw); f.append(tint(rear_layer(**kw), white=(0.5 if i % 4 == 0 else 0.22 if i % 4 == 1 else 0.0)))
+    return f
+
+def anim_drag(n=18):
+    """the bite that drags: the head darts out, clamps (hold), then hauls back and down and the whole eel sinks under the surface with the victim in its jaws (mouth points in the json
+    carry the victim; the clip ends under the water, the game throws the victim back with tail_slam's tail)"""
+    f = []; MOUTHS["drag"] = []
+    for i in range(n):
+        if i < 3: e = ease((i + 1) / 3); hd = (lerp(0, 22, e), lerp(0, -14, e)); sink = 0
+        elif i < 5: e = ease((i - 2) / 2); hd = (lerp(22, -104, e), lerp(-14, 58, e)); sink = 0           # the strike
+        elif i < 8: hd = (-104 + (i % 2) * 3, 58); sink = 0                                                  # the clamp
+        else: e = ease((i - 7) / (n - 8)); hd = (lerp(-104, -40, e), lerp(58, 96, e)); sink = e * 300         # hauled back and down, it sinks
+        kw = dict(head=hd, follow=(0.8, 0.6, 0.35, 0.05)); rear_mouth("drag", **kw)
+        lay = rear_layer(**kw); f.append(shifted(lay, sink, REAR["anchor"][1] + WATERLINE) if sink > 0 else lay)
+    return f
+
+def anim_tail_slam(n=14):
+    """the tail whip: the body stays, the tail tip winds up (draws back and rears off the floor), thrashes over and crashes down far to the left, holds, recovers. Used for the tail slam and for throwing a dragged player back"""
+    f = []
+    for i in range(n):
+        if i < 5: e = ease((i + 1) / 5); tl = (60 * e, -130 * e, 120 * e)
+        elif i < 7: e = ease((i - 4) / 2); tl = (lerp(60, -150, e), lerp(-130, 70, e), lerp(120, 0, e))
+        elif i < 10: tl = (-150 + (i % 2) * 3, 70, 0)
+        else: e = ease((i - 9) / 4); tl = (-150 * (1 - e), 70 * (1 - e), 0)
+        f.append(rear_layer(follow=(0.8, 0.6, 0.35, 0.05), tail=tl, head=(14 * math.sin(i / 2.0), 0)))
+    return f
+
+def anim_pierced(n=22):
+    """its death at the last pole: the head jerks up and back, shudders white, then slumps and goes dark as the body sags (it stays on the deck, not under the water)"""
+    f = []
+    for i in range(n):
+        if i < 3: e = ease((i + 1) / 3); hd = (46 * e, -60 * e); w = 0.6
+        elif i < 9: hd = (46 + 4 * math.sin(i * 3), -60 + 3 * math.cos(i * 4)); w = 0.45 if i % 2 else 0.1
+        else: e = ease((i - 8) / (n - 9)); hd = (lerp(46, -40, e), lerp(-60, 110, e)); w = 0.0
+        d = 0.0 if i < 9 else 0.35 * ease((i - 8) / (n - 9))
+        f.append(tint(rear_layer(head=hd, follow=(0.9, 0.7, 0.45, 0.1), breathe=-0.1 * ease(max(0, i - 9) / n)), white=w, dark=d))
+    return f
 
 # the circular sweep: the head swings round the pool in an arc over its far side, the neck trailing behind it like a flail
 SW = dict(W=780, H=540, anchor=(390, 410))
@@ -236,8 +281,13 @@ if __name__ == "__main__":
         bg.alpha_composite(Image.fromarray(layer), (PX - ax_ - VX0, PY - ay_ - VY0)); return bg.convert("RGB")
     ax, ay = REAR["anchor"]
     SPECS = (("rear_idle", anim_rear_idle, True, REAR), ("lunge", anim_lunge, False, REAR), ("snap", anim_snap, False, REAR), ("slam", anim_slam, False, REAR), ("hurt", anim_hurt, False, REAR),
-             ("reveal", anim_reveal, False, REAR), ("vomit", anim_vomit, False, REAR), ("retreat", anim_retreat, False, REAR), ("sweep", anim_sweep, False, SW))
+             ("reveal", anim_reveal, False, REAR), ("vomit", anim_vomit, False, REAR), ("retreat", anim_retreat, False, REAR), ("sweep", anim_sweep, False, SW),
+             ("pinned", anim_pinned, True, REAR), ("drag", anim_drag, False, REAR), ("tail_slam", anim_tail_slam, False, REAR), ("pierced", anim_pierced, False, REAR))
+    ONLY = [x for x in os.environ.get("EEL_ONLY", "").split(",") if x]       # EEL_ONLY=pinned,drag,tail_slam,pierced: write just these (the json is merged), leave every other strip as it is
+    JSONP = os.path.join(FX, "boss_eel_anims.json")
+    if ONLY and os.path.exists(JSONP): anims = json.load(open(JSONP))
     for name, fn, loop, cv in SPECS:
+        if ONLY and name not in ONLY: continue
         E.set_stage(0); fr = fn(); a_ = cv["anchor"]
         anims[name] = write_strip(name, fr, dict(loop=loop, anchor=list(a_), faces="left" if cv is REAR else "right"))
         if name in MOUTHS: anims[name]["mouth"] = MOUTHS[name]
@@ -245,6 +295,10 @@ if __name__ == "__main__":
         if name in ("lunge", "snap", "sweep"): gif(os.path.join(OUT, f"anim_{name}.gif"), [on_sump(l, a_[0], a_[1]) for l in fr], None)
         print(name, len(fr), "frames")
     anims["reveal"]["swallow_frame"] = 13; anims["vomit"]["eject_frame"] = 13
+    if ONLY:
+        json.dump(anims, open(JSONP, "w"), indent=1); print("json merged", ONLY)
+        if os.environ.get("EEL_SHEET"): pass
+        raise SystemExit(0)
     # the wrap: back and front strips, cut at the anchor's row; the review puts them either side of a stand-in platform
     wf, seg = anim_wrap()
     for i in range(8, 14): wf[i] = zap_layer(wf[i], wrap_path()[40:420], 100 + i)

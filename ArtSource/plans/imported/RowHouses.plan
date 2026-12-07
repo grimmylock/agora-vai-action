@@ -1,0 +1,31 @@
+# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)
+plan RowHouses
+floor w
+floorrows
+.....................................
+.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.
+.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.
+.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.
+.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.kkkkk.
+.....................................
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.wwwww.wwwww.wwwww.wwwww.wwwww.wwwww.
+.....................................
+endfloor
+rows
+##nDn###nDn###nDn###nDn###nDn###nDn##
+#ks...#...sk#ks...#...sk#ks...#...sk#
+#.....#.....#.....#.....#.....#.....#
+#...T.#.T...#...T.#.T...#...T.#.T...#
+#.....#.....#.....#.....#.....#.....#
+###D#####D#####D#####D#####D#####D###
+#....+#+....#....+#+....#....+#+....#
+#A.*.+#+.*.I#A.*.+#+.*.I#A.*.+#+.*.I#
+#.....#.....#.....#.....#.....#.....#
+#hx..z#z..xh#hx..z#z..xh#hx..z#z..xh#
+#.....#.....#.....#.....#.....#.....#
+##nDn###nDn###nDn###nDn###nDn###nDn##
+end

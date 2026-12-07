@@ -9,20 +9,20 @@ namespace GameCore
         /// <summary>Ported from attemptInteract(unit).</summary>
         public static void AttemptInteract(ICombatant unit)
         {
-            if (unit is Player examiner && EelBoss.TryExamine(examiner)) return;          // Boss 3: E on the drowned crewman starts the eel's introduction
             if (unit is Player carder && Tier2Story.TryUseDoor(carder)) return;           // Tier 2 "Taken": E at the lab door
             if (unit is Player ringer && CathedralJob.TryInteract(ringer)) return;      // the cathedral job: E at the Bell Rope
             if (unit is Player finisher && Boss.TryFinish(finisher)) return;              // Boss 1: E next to a broken boss
+            if (unit is Player executor && Execution.TryStart(executor)) return;         // 2026-12-02: E next to an open human: execute him
             if (unit is Player breaker && Boss.TryBreakWall(breaker)) return;            // Boss 1: the Visor's cracked wall
             if (unit is Player tester && TestingGround.TryInteract(tester)) return;
-            if (unit is Player teller && (Tier1Story.TryInteract(teller) || Tier2Jobs.TryInteract(teller) || CrownJob.TryInteract(teller) || CrownJob.TryTruckStop(teller) || Tier3Story.TryInteract(teller) || Tier3Annex.TryInteract(teller) || Tier4Story.TryInteract(teller))) return;          // Story 4: a mission's conversation (before the bonfire's camp)
+            if (unit is Player speaker && TalkBox.Press(speaker)) return;                  // 2026-12-07: a person next to you: their talk box (story, services, jobs, chat all live in it)
+            if (unit is Player teller && TalkBox.StoryChain(teller)) return;          // Story 4: a mission's landmark or conversation with nobody in reach (before the bonfire's camp)
             if (unit is Player camper && Death.TryCamp(camper)) return;                  // E at a bonfire: make camp   // the testing ground's crate and terminal
             if (GameState.Current.CurrentTurn != Turn.Player)
             {
                 GameLog.Write("You can't interact right now.");
                 return;
             }
-            if (unit is Player storyPlayer && StorySystem.TryInteract(storyPlayer)) return;
             if (unit is Player raider && GarrisonRaid.TryInteract(raider)) return;   // Batch 87
             if (unit is Player synth && G7Lab.TryInteract(synth)) return;            // Batch 88
 
@@ -54,7 +54,8 @@ namespace GameCore
                         // container has good loot" flavor object in the game gave nothing actually
                         // good. Roll a real weapon or armor piece instead, scaled to the current
                         // zone's tier.
-                        if (obj.Reward.Loot.Id == "richStash" || obj.Reward.Loot.Id == "containerRolls") GrantStashLoot(p2);   // 2026-11-19: random stashes: 2-4 rolls, at most one weapon, a weapon in about 15% of stashes
+                        if (obj.Reward.Loot.Id.StartsWith("cont:")) ContainerLoot.Grant(p2, obj.Reward.Loot.Id);   // 2026-11-24: a furnished building's small containers
+                        else if (obj.Reward.Loot.Id == "richStash" || obj.Reward.Loot.Id == "containerRolls") GrantStashLoot(p2);   // 2026-11-19: random stashes: 2-4 rolls, at most one weapon, a weapon in about 15% of stashes
                         else if (obj.Reward.Loot.Id == "hoardStash") { GrantHighTierLoot(p2); GrantContainerLoot(p2); }   // hand-placed story hoards keep the old, richer roll (Batch 126)
                         else if (obj.Reward.Loot.Id == "highTierLoot")
                             GrantHighTierLoot(p2);
@@ -126,7 +127,7 @@ namespace GameCore
             for (int i = 0; i < rolls; i++) GrantRoll(p, Economy.Roll(tier, trader: false));
         }
 
-        private static void GrantRoll(Player p, LootRoll r)
+        internal static void GrantRoll(Player p, LootRoll r)
         {
             if (r.Type == "cash" || r.Type == "junk")
             {

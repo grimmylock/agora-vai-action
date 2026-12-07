@@ -14,17 +14,17 @@ namespace GameCore
         static void Add(Material m, params string[] looks) { foreach (var l in looks) ByLook[l] = m; }
         static Materials()
         {
-            Add(Material.Wood, "crate", "desk", "desk_n", "desk_s", "desk_e", "desk_w", "logs", "logs_v", "logs_c", "fence", "fence_torn",
-                "fence_v", "watchtower", "pole", "tree", "pine", "deadtree", "redtree", "plank");
-            Add(Material.Tin, "lockers", "rustbarrel", "scrap", "pipes", "dumpster", "cabinet", "labtable", "labbench", "jars", "vatsmall");
+            Add(Material.Wood, "crate", "barcounter", "barcounter_e", "barcounter_w", "barcounter_n", "bottleshelf", "bottleshelf_e", "bottleshelf_w", "bench", "bench_e", "bench_w", "stool", "desk", "desk_n", "desk_s", "desk_e", "desk_w", "logs", "logs_v", "logs_c", "fence", "fence_torn",
+                "fence_v", "watchtower", "pole", "tree", "pine", "deadtree", "redtree", "plank", "driftwood");
+            Add(Material.Tin, "lockers", "medcabinet", "rustbarrel", "scrap", "pipes", "dumpster", "cabinet", "labtable", "labbench", "jars", "vatsmall");
             Add(Material.Steel, "machine", "engine", "wreck", "apc", "van", "silo", "sunktruck", "bus", "tank", "flatcar", "container", "pipe", "pipepost",
                 "hatch", "barrel", "metal", "hull", "console");
             Add(Material.Concrete, "block", "block_v", "block_c", "jersey", "jersey_v", "jersey_c", "debris", "pillar", "culvert",
-                "fountain", "window", "concrete", "wall", "plaster");
+                "fountain", "window", "concrete", "wall", "plaster", "stucco", "slab");
             Add(Material.Stone, "rock", "stones", "rubble", "campfire");
             Add(Material.Earth, "sandbags", "sandbags_v", "sandbags_c", "tires");
             Add(Material.Plant, "bush", "redbush", "brush", "reeds", "roots");
-            Add(Material.Cloth, "armchair", "trash");
+            Add(Material.Cloth, "armchair", "cot", "cot_e", "cot_w", "trash");
         }
 
         public static Material Of(TerrainTile t)

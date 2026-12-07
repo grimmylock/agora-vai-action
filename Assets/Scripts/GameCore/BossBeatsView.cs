@@ -41,10 +41,13 @@ namespace GameCore
                     var head = marker.transform.position + new Vector3(0f, HeadHeight, 0f);
                     var notch = Mark(list, 0); notch.transform.position = head; notch.transform.localScale = new Vector3(0.05f, 0.2f, 1f); notch.color = new Color(1f, 1f, 1f, 0.55f); notch.gameObject.SetActive(true); shown = 1;   // the notch: where a blow is "now"
                     Layout(_beats, _layout);
+                    bool held = Time.time - f.FeintAt < 0.6f; int mi = 0;      // a feint: the held blow's mark (the first) pulses amber while it slides back
                     foreach (var (dx, red, alpha) in _layout)
                     {
                         var m = Mark(list, shown++); m.transform.position = head + new Vector3(dx, 0f, 0f); m.transform.localScale = new Vector3(MarkW, MarkH, 1f);
-                        m.color = red ? new Color(1f, 0.22f, 0.16f, alpha) : new Color(1f, 1f, 0.92f, alpha); m.gameObject.SetActive(true);
+                        m.color = red ? new Color(1f, 0.22f, 0.16f, alpha) : new Color(1f, 1f, 0.92f, alpha);
+                        if (held && mi == 0) { m.color = Color.Lerp(new Color(1f, 0.72f, 0.18f, alpha), new Color(1f, 1f, 0.92f, alpha), 0.5f + 0.5f * Mathf.Sin(Time.time * 22f)); m.transform.localScale = new Vector3(MarkW * 1.4f, MarkH * 1.6f, 1f); }
+                        mi++; m.gameObject.SetActive(true);
                     }
                 }
                 for (int i = shown; i < list.Count; i++) list[i].gameObject.SetActive(false);

@@ -95,8 +95,43 @@ def drip_squeeze():
     place(out, creak, 0); place(out, run, .2)
     return tail(out, .25, 1500, .3)
 
+# ---- the Mind Weaver (2026-12-07, boss audit: she was silent) ----
+def weaver_throw():          # a thread cast: a rising whistle with a thin whoosh, then the weight landing (a soft tick)
+    rs.seed(4201); out = np.zeros(int(SR * .8))
+    whoosh = bp(noise(.45), 1200, 5200) * env(.45, .35, .12) * .45
+    whistle = sweep(500, 2100, .4, .12) * .25 + sweep(760, 3100, .4, .12) * .12
+    place(out, whoosh, 0); place(out, whistle, 0); place(out, lp(noise(.08), 900) * env(.08, 0, .03) * .5, .42)
+    return tail(out, .3, 3500, .3)
+
+def weaver_taut():           # a cord pulled tight: a plucked string, a low pitch and its beating overtone, decaying
+    rs.seed(4202); sec = 1.0; x = t(sec); f0 = 196.0
+    string = sum(np.sin(2 * np.pi * f0 * k * x * (1 + .0007 * k)) * (.8 / k) * np.exp(-x / (.55 / (1 + .35 * k))) for k in (1, 2, 3, 4, 5, 7))
+    twang = bp(noise(.05), 1800, 6000) * env(.05, 0, .015) * .6
+    out = np.zeros(int(SR * sec)); place(out, string * .5, 0); place(out, twang, 0)
+    return tail(out, .35, 2600, .3)
+
+def weaver_snap():           # a thread cut: a crack, a short high ping and a frayed fizz
+    rs.seed(4203); out = np.zeros(int(SR * .6))
+    crack = hp(noise(.06), 2200) * env(.06, 0, .012) * .9
+    ping = fit(sweep(2600, 1500, .22, .1) * .35, metal(.4, [2300, 3700], .2) * .3)
+    place(out, crack, 0); place(out, ping, .005); place(out, bp(noise(.3), 3000, 7000) * env(.3, .05, .12) * .18, .04)
+    return tail(out, .2, 4000, .25)
+
+def weaver_hum():            # she gathers a cast: a low violet hum swelling, a shimmer over it
+    rs.seed(4204); sec = 1.1; x = t(sec); swell = np.sin(np.pi * np.clip(x / sec, 0, 1)) ** 1.3
+    hum = (np.sin(2 * np.pi * 82 * x) + .6 * np.sin(2 * np.pi * 123 * x + .5) + .35 * np.sin(2 * np.pi * 164.5 * x)) * (1 + .15 * np.sin(2 * np.pi * 6 * x))
+    shim = fit(sweep(1400, 2600, sec, .3) * .08)[:len(x)]; shim = np.pad(shim, (0, len(x) - len(shim))) * swell
+    return tail((hum * .3 + shim) * swell, .4, 1800, .3)
+
+def weaver_crack():          # a phase change: the whole web shudders, a deep pluck and a chord of strings
+    rs.seed(4205); out = np.zeros(int(SR * 1.6))
+    for k, f in enumerate((98, 147, 196, 247)): place(out, sum(np.sin(2 * np.pi * f * j * t(1.4)) * (.7 / j) * np.exp(-t(1.4) / (.8 / (1 + .3 * j))) for j in (1, 2, 3, 5)) * .35, .04 * k)
+    place(out, lp(noise(.5), 200) * env(.5, 0, .2) * .8, 0)
+    return tail(out, .6, 1500, .35)
+
 SOUNDS = {"mother_howl": (mother_howl, .85), "acid_spit": (acid_spit, .7), "singer_note": (singer_note, .9), "lantern_flare": (lantern_flare, .75), "drowned_hands": (drowned_hands, .8),
-          "bucket_slam": (bucket_slam, .95), "diesel": (diesel, .7), "saw_scrape": (saw_scrape, .6), "drip_squeeze": (drip_squeeze, .6)}
+          "bucket_slam": (bucket_slam, .95), "diesel": (diesel, .7), "saw_scrape": (saw_scrape, .6), "drip_squeeze": (drip_squeeze, .6),
+          "weaver_throw": (weaver_throw, .7), "weaver_taut": (weaver_taut, .75), "weaver_snap": (weaver_snap, .8), "weaver_hum": (weaver_hum, .65), "weaver_crack": (weaver_crack, .85)}
 
 def main(d):
     os.makedirs(d, exist_ok=True)

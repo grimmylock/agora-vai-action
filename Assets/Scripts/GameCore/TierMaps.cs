@@ -99,19 +99,33 @@ namespace GameCore
         static void Bridge(TerrainCanvas c, int x, int y, int w, int h)
         {
             for (int yy = y; yy < y + h; yy++)
-                for (int xx = x; xx < x + w; xx++) { c.Put(xx, yy, Empty, "boardwalk"); c.Paint(xx, yy, 1, 1, Floor); }
+                for (int xx = x; xx < x + w; xx++) { c.Put(xx, yy, Empty, "boardwalk"); c.Paint(xx, yy, 1, 1, Boards); }
             c.Keep(x, y, w, h);
         }
 
         /// <summary>A boardwalk along an axis-aligned polyline: 3 planks wide, walkable over the marsh.</summary>
         static void Boardwalk(TerrainCanvas c, params (int x, int y)[] pts)
         {
+            // 2026-11-26 (Yan: the Causeway is too straight and neat): the line itself and a 3x3 at every corner are always planked (the way north stays unbroken),
+            // but the flanking tiles come and go, so the deck narrows to one plank here and widens to three there
+            void Plank(int x, int y) { c.Put(x, y, Empty, "boardwalk"); c.Paint(x, y, 1, 1, Boards); }
             for (int i = 0; i + 1 < pts.Length; i++)
             {
                 var (x1, y1) = pts[i]; var (x2, y2) = pts[i + 1];
-                int x0 = Math.Min(x1, x2) - 1, y0 = Math.Min(y1, y2) - 1;
-                Bridge(c, x0, y0, Math.Abs(x2 - x1) + 3, Math.Abs(y2 - y1) + 3);
+                for (int x = Math.Min(x1, x2); x <= Math.Max(x1, x2); x++)
+                    for (int y = Math.Min(y1, y2); y <= Math.Max(y1, y2); y++)
+                    {
+                        Plank(x, y);
+                        bool horiz = y1 == y2;
+                        foreach (int d in new[] { -1, 1 })
+                        {
+                            int fx = horiz ? x : x + d, fy = horiz ? y + d : y;
+                            if (ZoneThemes.Hash01(fx, fy, 911) < 0.66f) Plank(fx, fy);
+                        }
+                    }
+                c.Keep(Math.Min(x1, x2) - 1, Math.Min(y1, y2) - 1, Math.Abs(x2 - x1) + 3, Math.Abs(y2 - y1) + 3);
             }
+            foreach (var (px, py) in pts) for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) Plank(px + dx, py + dy);
         }
 
         static void Graves(TerrainCanvas c, int x, int y, int cols, int rows)
@@ -225,9 +239,10 @@ namespace GameCore
             c.Fence(2, 193, 197, 193, "fence", 95, 11);
             for (int x = 30; x < 34; x++) c.Deco(x, 193, "fence_torn");
             for (int x = 98; x <= 102; x++) c.Deco(x, 193, "barrierpole");
-            c.Hut(105, 185, 8, 6, "wall", 2);
-            c.Put(108, 190, Solid, "window").Put(106, 186, ScatterCover, "lockers").Deco(110, 187, "desk");
-            c.Hut(90, 186, 5, 4, "concrete", 1, false);
+            // 2026-11-26 (place 1, BUILDING_REFERENCES.md): the guard booth (desk, stove, radio, bunk) and the sentry shelter are furnished plans
+            c.Clear(104, 184, 10, 8, null); Interiors.Stamp(c, 105, 185, Interiors.Booth, Interiors.BoothFloor, "wall", "barracks");
+            c.Clear(89, 185, 8, 6, null); Interiors.Stamp(c, 90, 186, Interiors.Sentry, Interiors.SentryFloor, "slab", "barracks");
+            c.Put(103, 187, ScatterCover, "lamp").Put(97, 187, ScatterCover, "lamp");
             c.Put(96, 191, HardCover, "jersey").Put(104, 194, HardCover, "jersey").Put(96, 195, HardCover, "jersey").Put(104, 191, HardCover, "jersey");
             Sandbags(c, 86, 194, 6, 4, 3);
             c.Put(114, 192, Barrel).Put(88, 191, ScatterCover, "rustbarrel");
@@ -255,23 +270,26 @@ namespace GameCore
             c.Rect(84, 160, 3, 2, Solid, 0, "container");
             c.Put(84, 162, ScatterCover, "crate").Put(86, 162, ScatterCover, "crate").Put(87, 160, Barrel);
             c.Landmark("Yefim's Footlocker", 85, 163);
-            // the bunkhouse (rest), the medic, the repair shed, the job board, and the villagers' huts
-            c.Block(62, 150, 14, 9, "plank", 1, Dirt);
+            Tower(c, 95, 179, 3);                                                          // a lookout over the road (stamped before the cabin: its clearing cut the cabin's east wall)
+            // 2026-11-24 (Yan: the buildings should be furnished for what they are; ArtSource/BUILDINGS_PLAN.md): the village's buildings are furnished plans (Interiors.cs), each with its own floors, furniture and small containers
+            c.Clear(61, 149, 16, 11, Dirt); Interiors.Stamp(c, 62, 150, Interiors.Bunkhouse, Interiors.BunkhouseFloor, "plank", "bunkhouse");        // the bunkhouse: bunks, footlockers, a stove
             c.Landmark("Bunkhouse", 69, 160);
-            c.Block(88, 150, 9, 8, "plaster", 1, Dirt);
+            c.Clear(87, 149, 11, 10, Dirt); Interiors.Stamp(c, 88, 150, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");               // the medic: tiled floor, medicine cabinets, cots
             c.Landmark("Medic's House", 92, 159);
-            c.Hut(62, 176, 8, 6, "metal", 3, false);
-            c.Put(63, 177, HardCover, "machine").Put(68, 177, ScatterCover, "desk").Put(63, 180, ScatterCover, "crate");
+            c.Clear(61, 175, 10, 8, Dirt); Interiors.Stamp(c, 62, 176, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");           // the repair shed
             c.Landmark("Repair Bench", 66, 175);
             c.Put(75, 162, ScatterCover, "pole");
             c.Landmark("Job Board", 75, 163);
-            c.Hut(72, 177, 6, 5, "plank", 3).Hut(86, 177, 7, 5, "plank", 3).Hut(90, 168, 6, 5, "plank", 2);
-            c.Hut(62, 161, 6, 4, "metal", 1, false).Hut(62, 166, 6, 4, "metal", 1, false);      // tents for the passing Wanderers
+            c.Clear(89, 167, 10, 8, Dirt); Interiors.Stamp(c, 90, 168, Interiors.Bar, Interiors.BarFloor, "plank", "bar");                         // the bar
+            c.Landmark("The Smoking Barrel", 95, 171);
+            c.Clear(71, 176, 8, 7, Dirt); Interiors.Stamp(c, 72, 177, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");                  // two villagers' cabins
+            c.Clear(85, 176, 9, 7, Dirt); Interiors.Stamp(c, 86, 177, Interiors.Cabin2, Interiors.Cabin2Floor, "plank", "house");
+            c.Clear(61, 160, 8, 6, Dirt); Interiors.Stamp(c, 62, 161, Interiors.Tent, Interiors.TentFloor, "metal", "bunkhouse");                  // tents for the passing Wanderers
+            c.Clear(61, 165, 8, 6, Dirt); Interiors.Stamp(c, 62, 166, Interiors.Tent, Interiors.TentFloor, "metal", "bunkhouse");
             for (int x = 79; x <= 85; x += 2) c.Put(x, 151, ScatterCover, x == 83 ? "desk" : "crate");   // the market stalls
             c.Put(80, 154, ScatterCover, "armchair").Put(86, 153, ScatterCover, "crate");
             Field(c, 79, 175, 6, 8);                                                       // a vegetable patch
             c.Put(94, 163, Solid, "stones").Deco(94, 164, "puddle");                       // the well
-            Tower(c, 95, 179, 3);                                                          // a lookout over the road
             for (int y = 150; y < 184; y += 8) c.Deco(78, y, "lamp");
             c.Put(70, 172, ScatterCover, "logs").Put(61, 182, ScatterCover, "tires").Put(97, 150, ScatterCover, "crate");
             c.Put(101, 162, HardCover, "sandbags").Put(101, 170, HardCover, "sandbags");      // the gate post on the road
@@ -297,12 +315,15 @@ namespace GameCore
             c.PaintNoise(Grass, 8f, 0.5f, 33, (x, y) => x >= 14 && x < 58 && y >= 110 && y < 150);
             c.Block(17, 113, 12, 9, "wall", 1);
             TierDungeons.StampHouse(c, 17, 113, "farmhouse_ground", "wall", "Farmhouse Stairs", "farmhouse_upper");   // Batch 120: an L, with an upstairs
-            c.Block(34, 113, 16, 10, "plank", 1);
-            c.Block(17, 138, 24, 7, "plaster", 1);
+            // the barn (stalls, a tack room, the tractor) and the cowshed (troughs along the wall) as furnished plans
+            c.Clear(33, 112, 18, 12, Dirt); Interiors.Stamp(c, 34, 113, Interiors.Barn, Interiors.BarnFloor, "plank", "workshop");
+            c.Put(38, 119, HardCover, "tractor");
+            c.Clear(16, 137, 26, 9, Dirt); Interiors.Stamp(c, 17, 138, Interiors.Cowshed, Interiors.CowshedFloor, "stucco", "house");
             c.Rect(52, 114, 2, 2, Solid, 0, "part").Put(52, 115, Solid, "tank");
             c.Rect(52, 118, 2, 2, Solid, 0, "part").Put(52, 119, Solid, "tank");
             c.Fence(14, 110, 57, 110).Fence(14, 149, 57, 149, "fence", 30, 4).Fence(57, 110, 57, 149, "fence", 18, 4).Fence(14, 110, 14, 149);
             c.Put(44, 130, HardCover, "wreck").Put(30, 128, ScatterCover, "logs").Put(31, 128, ScatterCover, "logs").Put(48, 140, ScatterCover, "brush");
+            c.Put(47, 126, ScatterCover, "haybale").Put(26, 134, ScatterCover, "trough").Put(36, 126, ScatterCover, "crate").Put(37, 126, ScatterCover, "crate").Put(33, 136, ScatterCover, "rustbarrel");   // the yard: hay by the barn, a trough, a woodpile and crates near the house, a water barrel
             c.Landmark("Old Farmstead", 36, 130);
             c.Road(3, Dirt, (78, 146), (66, 140), (57, 130));
             Bridge(c, 64, 139, 4, 5);
@@ -314,22 +335,28 @@ namespace GameCore
 
             // Roadside Station: pumps, a shop, wrecks, just short of the fork
             c.Clear(104, 122, 18, 14, Concrete);
-            c.Block(110, 124, 9, 7, "plaster", 1, Concrete);
-            c.Put(105, 128, HardCover, "pillar").Put(105, 132, HardCover, "pillar");
-            c.Put(107, 133, HardCover, "wreck").Put(119, 133, HardCover, "dumpster").Put(103, 124, ScatterCover, "tires");
+            Interiors.Stamp(c, 105, 122, Interiors.Station, Interiors.StationFloor, "stucco", "shop");       // 2026-11-26 (Yan: "it doesn't look like a gas station"): a stucco box with a glass shop front, the door facing the pumps
+            foreach (int px in new[] { 109, 112, 115 }) c.Put(px, 134, HardCover, "fuelpump");                 // three pumps in a row under the canopy
+            c.Deco(112, 133, "canopy");                                                                        // the flat canopy roof on its posts
+            c.Put(104, 131, HardCover, "stationsign").Put(109, 130, ScatterCover, "icechest").Put(117, 130, ScatterCover, "tires");
+            c.Put(119, 134, HardCover, "wreck").Put(122, 128, HardCover, "dumpster").Put(103, 124, ScatterCover, "tires");
+            c.Put(107, 131, ScatterCover, "trash").Put(114, 131, ScatterCover, "debris").Put(118, 131, ScatterCover, "rubble").Put(106, 135, ScatterCover, "debris").Put(110, 135, ScatterCover, "trash");   // abandoned: litter and rubble on the forecourt
             c.Landmark("Roadside Station", 108, 130);
 
             // Army Field Camp with Watchtower 3: sandbags, tents, an abandoned carrier, the leaning tower
             c.Clear(150, 150, 38, 36, Dirt, false);
             Sandbags(c, 152, 152, 32, 30, 2, 3);
-            c.Hut(156, 156, 7, 5, "metal", 0).Hut(166, 156, 7, 5, "metal", 0).Hut(156, 170, 7, 5, "metal", 3);
-            c.Rect(168, 171, 4, 2, Solid, 0, "container").Rect(174, 171, 4, 2, Solid, 0, "container");
+            // 2026-11-26 (place 1): two barracks huts, the command hut by the gate, the mess apart from the beds, a supply dump, the latrines at the far corner, a motor pool, a fire pit
+            c.Clear(155, 155, 11, 8, null); Interiors.Stamp(c, 156, 156, Interiors.FieldBarracks, Interiors.FieldBarracksFloor, "metal", "barracks");
+            c.Clear(165, 155, 11, 8, null); Interiors.Stamp(c, 166, 156, Interiors.FieldBarracks, Interiors.FieldBarracksFloor, "metal", "barracks");
+            c.Clear(155, 169, 11, 8, null); Interiors.Stamp(c, 156, 170, Interiors.CommandHut, Interiors.CommandHutFloor, "metal", "barracks");
+            c.Clear(165, 169, 10, 8, null); Interiors.Stamp(c, 166, 170, Interiors.MessHut, Interiors.MessHutFloor, "metal", "barracks");
+            c.Rect(177, 171, 4, 2, Solid, 0, "container").Rect(177, 174, 4, 2, Solid, 0, "container").Put(176, 173, ScatterCover, "crate").Put(181, 173, ScatterCover, "boxstack");   // the supply dump
             Tower(c, 178, 156, 4);
             c.Landmark("Watchtower 3", 178, 156);
-            c.Put(162, 178, HardCover, "wreck").Put(176, 178, HardCover, "jersey").Put(153, 166, Barrel).Put(180, 166, ScatterCover, "crate");
-            for (int x = 154; x < 182; x++) if (x < 165 || x > 171) c.Put(x, 166, HardCover, "trench");
-            c.Put(168, 175, ScatterCover, "crate").Put(169, 175, ScatterCover, "crate").Put(176, 175, HardCover, "sandbags").Put(177, 175, HardCover, "sandbags");
-            c.Put(160, 163, Barrel).Put(174, 161, ScatterCover, "crate").Put(167, 154, ScatterCover, "pole");
+            c.Put(162, 178, HardCover, "apc").Put(176, 178, HardCover, "jersey").Put(153, 166, Barrel).Put(160, 167, HardCover, "machine").Put(161, 168, Barrel).Put(159, 168, Barrel);   // the carrier in the motor pool corner, a generator with its fuel
+            c.Put(182, 181, HardCover, "outhouse").Put(184, 181, HardCover, "outhouse");                                                                                           // latrines: far corner, downhill from the mess
+            c.Put(170, 163, ScatterCover, "campfire").Put(168, 164, ScatterCover, "logs").Put(172, 164, ScatterCover, "logs").Put(167, 154, ScatterCover, "pole");
             c.Landmark("Army Field Camp", 168, 167);
             c.Keep(152, 152, 32, 30);
             c.Road(3, Dirt, (103, 178), (130, 176), (151, 167));
@@ -404,7 +431,7 @@ namespace GameCore
             c.Landmark("Derailed Wagon", 45, 16);
             c.Exit("industrial_basin", 46, 0);
             // the signal box at the cutting's mouth
-            c.Hut(64, 58, 5, 5, "wall", 2);
+            c.Clear(61, 54, 12, 13, null); Interiors.Stamp(c, 62, 55, Interiors.HutSignal, Interiors.HutSignalFloor, "brick", "workshop");   // 2026-11-27 (Gemini two-room hut): a switch room with panels and a radio table, a store behind
             c.Landmark("Signal Box", 63, 61);
 
             // the dead scavenger's camp in a west-forest clearing
@@ -422,13 +449,13 @@ namespace GameCore
             // Logging Camp (central woods): log piles, a sawmill, cabins
             c.Clear(98, 70, 22, 20, Dirt, false);
             c.Block(101, 72, 10, 7, "plank", 1, Dirt);
-            c.Hut(113, 72, 5, 5, "plank", 0).Hut(113, 81, 5, 5, "plank", 2);
+            c.Clear(112, 71, 9, 9, null); Interiors.Cabin(c, 113, 71, 4); c.Clear(112, 80, 9, 9, null); Interiors.Cabin(c, 113, 80, 2);
             for (int x = 100; x < 110; x += 2) { c.Put(x, 83, ScatterCover, "logs"); c.Put(x, 86, ScatterCover, "logs"); }
             c.Put(98, 88, HardCover, "wreck");
             c.Landmark("Logging Camp", 106, 81);
             c.Road(3, Dirt, (100, 119), (104, 100), (106, 88));
             // the hunter's hide in the woods east of the camp
-            c.Hut(122, 90, 5, 4, "plank", 2, false);
+            c.Clear(121, 88, 9, 10, null); Interiors.Cabin(c, 122, 89, 2);
             c.Stash("Hunter's Hide", 124, 91);
             c.Landmark("Hunter's Hide", 121, 92);
 
@@ -436,10 +463,10 @@ namespace GameCore
             c.HeightBlob(102, 32, 10, 2, 0.3f);
             c.Clear(94, 24, 17, 16, Gravel, false);
             c.Put(102, 30, Solid, "antenna").Put(103, 30, Solid, "part");
-            c.Hut(96, 34, 6, 5, "concrete", 1);
+            c.Clear(94, 31, 11, 13, Gravel); Interiors.Stamp(c, 96, 31, Interiors.HutB, Interiors.HutBFloor, "metal", "workshop");   // the equipment shed: office and store (Gemini two-room hut, mirrored)
             c.Fence(94, 24, 110, 24).Fence(94, 24, 94, 39).Fence(110, 24, 110, 39, "fence", 6, 3);
             c.Landmark("Radio Mast", 102, 33);
-            c.Road(3, Dirt, (106, 70), (104, 50), (103, 41));
+            c.Road(3, Dirt, (106, 70), (104, 50), (103, 43));   // ended at y41, inside the shed's new south wall
 
             // ================================================================ TOXIC MARSHES
             // The Causeway: the boardwalk north through the marsh to The Scrapyard
@@ -450,18 +477,25 @@ namespace GameCore
             // The Fishing Village (place C): stilt huts on a dry island, jetties, the boat shed, the headman's house
             c.Clear(150, 60, 36, 30, DarkGrass);
             c.PaintNoise(Dirt, 6f, 0.55f, 51, (x, y) => x >= 150 && x < 186 && y >= 60 && y < 90);
-            c.Block(154, 63, 10, 8, "plank", 1, Dirt);                          // boat shed
-            c.Hut(167, 63, 7, 6, "plank", 0).Hut(176, 63, 7, 6, "plank", 0).Hut(154, 77, 7, 6, "plank", 3).Hut(166, 79, 6, 5, "plank", 3);
-            c.Hut(175, 75, 9, 8, "plaster", 2, true);                           // the headman's house
+            Fire(c, 168, 76, false);   // first: its 7x7 clearing used to cut the corner off the house stamped after it
+            // 2026-11-26 (place 2, BUILDING_REFERENCES.md): grey driftwood houses along the shore: the boat shed on the water side with the rowboat on trestles and a jetty out, a smokehouse, four fishers' homes, the headman's hall;
+            // nets and fish racks drying between them, traps, fish crates and a cleaning table at the jetty root
+            c.Clear(149, 79, 14, 10, Dirt); Interiors.Stamp(c, 150, 80, Interiors.BoatShed, Interiors.BoatShedFloor, "driftwood", "workshop"); c.Put(156, 83, HardCover, "rowboat");
+            c.Clear(153, 62, 10, 9, Dirt); Interiors.Stamp(c, 154, 63, Interiors.Smokehouse, Interiors.SmokehouseFloor, "driftwood", "house");
+            c.Clear(166, 62, 9, 8, Dirt); Interiors.Stamp(c, 167, 63, Interiors.FisherHomeA, Interiors.FisherHomeAFloor, "driftwood", "house");
+            c.Clear(175, 62, 9, 8, Dirt); Interiors.Stamp(c, 176, 63, Interiors.FisherHomeB, Interiors.FisherHomeBFloor, "driftwood", "house");
+            c.Clear(155, 71, 9, 8, Dirt); Interiors.Stamp(c, 156, 72, Interiors.FisherHomeA, Interiors.FisherHomeAFloor, "driftwood", "house");
+            c.Clear(165, 78, 9, 8, Dirt); Interiors.Stamp(c, 166, 79, Interiors.FisherHomeB, Interiors.FisherHomeBFloor, "driftwood", "house");
+            c.Clear(174, 74, 11, 9, Dirt); Interiors.Stamp(c, 175, 75, Interiors.Headman, Interiors.HeadmanFloor, "driftwood", "house");                       // the headman's hall
             c.Stash("Headman's Strongbox", 182, 80);
             c.Landmark("Headman's House", 179, 79);
-            Bridge(c, 186, 70, 8, 3); Bridge(c, 160, 90, 3, 7);                  // jetties
-            c.Put(192, 70, HardCover, "sunktruck");
+            Bridge(c, 160, 90, 3, 7);                                                                                // jetties
+            c.Put(187, 91, HardCover, "sunktruck");                                                                                                                  // the sunk truck sits in the water off the east pier (it stood on a pier in the forest); Yan: only the one pier stays (the south jetty), the other platforms were too neat for the place
             for (int x = 170; x < 176; x += 2) c.Put(x, 72, ScatterCover, "logs");
-            c.Hut(150, 84, 6, 5, "plank", 1).Hut(173, 84, 6, 5, "plank", 3);
-            Bridge(c, 150, 89, 3, 6); Bridge(c, 182, 88, 3, 6); Bridge(c, 143, 66, 7, 3);
-            for (int y = 64; y < 70; y += 2) c.Put(186, y, ScatterCover, "logs");             // drying racks
-            Fire(c, 168, 76, false);
+            c.Put(185, 64, HardCover, "dryingrack").Put(185, 68, HardCover, "dryingrack");                                                                              // fish drying in the open, away from the smoke
+            c.Put(164, 70, ScatterCover, "netrack").Put(174, 70, ScatterCover, "netrack").Put(163, 86, ScatterCover, "netrack");
+            c.Put(158, 89, ScatterCover, "cleantable").Put(164, 89, ScatterCover, "fishcrates").Put(148, 82, ScatterCover, "crabpots").Put(165, 84, ScatterCover, "crabpots");
+            c.Put(179, 86, HardCover, "rowboat").Put(169, 87, ScatterCover, "rustbarrel").Put(163, 76, ScatterCover, "lamp").Put(172, 77, ScatterCover, "lamp").Put(177, 73, ScatterCover, "rustbarrel");
             c.Keep(150, 60, 36, 30);
             c.Landmark("Fishing Village", 168, 74);
             // the Sunken Tanker: the hull half under water, a dry deck to shoot from
@@ -747,10 +781,10 @@ namespace GameCore
             // the Scrap King's Nest: the tallest heap, a car-door shack on top - the Raiders' yard
             c.Blob(186, 108, 8, Solid, 3, 0.35f, "junk");
             c.Rect(184, 105, 5, 5, Empty, 5, "platform"); c.Ramp(186, 117, 0, -1, 8, 0, 5, 2);
-            c.Put(184, 105, ScatterCover, "crate").Put(188, 105, ScatterCover, "armchair");
-            c.Hut(190, 120, 6, 5, "metal", 2, true);
+            c.Put(186, 106, HardCover, "scrapthrone").Put(184, 105, ScatterCover, "crate").Put(188, 107, ScatterCover, "rustbarrel");   // the throne on top of the heap, in the open
+            Sandbags(c, 178, 120, 16, 5, 3);   // first: the hall is stamped over its east end
+            c.Clear(189, 119, 11, 9, Dirt); Interiors.Stamp(c, 190, 120, Interiors.KingHall, Interiors.KingHallFloor, "metal", "barracks");            // the Raiders' hall at the heap's foot
             c.Landmark("Scrap King's Nest", 186, 108);
-            Sandbags(c, 178, 120, 16, 5, 3);
             // Crusher Row: dead crushers in a line, wrecks queued between; the pit underneath is a dungeon
             c.Clear(108, 158, 86, 10, Concrete);
             for (int x = 112; x < 190; x += 8) { c.Rect(x, 160, 2, 2, Solid, 1, "machine"); c.Put(x + 3, 161, Solid, "wreck"); }
@@ -758,21 +792,23 @@ namespace GameCore
             c.Landmark("Crusher Row", 130, 163).Landmark("Crusher Pit", 150, 165).Exit("crusher_pit", 150, 166);
             // the truck stop on the old highway
             c.Clear(104, 176, 30, 20, Asphalt, false);
-            c.Block(106, 178, 22, 7, "plaster", 1, Asphalt);
-            c.Block(110, 188, 9, 7, "wall", 1, Asphalt);
-            c.Put(124, 190, HardCover, "pillar").Put(124, 193, HardCover, "pillar").Put(129, 191, HardCover, "wreck").Put(131, 186, HardCover, "wreck");
+            // 2026-11-26 (place 3): the diner (kitchen run, counter and stools, booths on the windows) and the repair garage (lift, forge, bench) as furnished plans, diesel pumps and the sign out front
+            c.Clear(105, 177, 24, 10, Asphalt); Interiors.Stamp(c, 106, 178, Interiors.Diner, Interiors.DinerFloor, "stucco", "house");
+            c.Clear(109, 187, 15, 11, Asphalt); Interiors.Stamp(c, 110, 188, Interiors.Garage, Interiors.GarageFloor, "metal", "workshop");
+            c.Put(126, 190, HardCover, "fuelpump").Put(129, 190, HardCover, "fuelpump").Put(132, 190, HardCover, "fuelpump").Put(130, 184, HardCover, "truckstopsign");
+            c.Put(129, 194, HardCover, "wreck").Put(131, 187, HardCover, "wreck").Put(126, 195, ScatterCover, "tires").Put(133, 193, ScatterCover, "rustbarrel").Put(107, 187, ScatterCover, "trash");
             c.Landmark("Truck Stop", 120, 187);
             // scrap small finds: the tire fort, the kennels, the rusted bus, the scrapper's shack
             for (int i = 0; i < 16; i++) { double a = i * 0.39; c.Put(126 + (int)(Math.Cos(a) * 5), 90 + (int)(Math.Sin(a) * 4), ScatterCover, "tires"); }
             c.Landmark("Tire Fort", 126, 92);
             c.Clear(176, 136, 14, 10, Dirt);
             c.Fence(176, 136, 189, 136).Fence(176, 145, 189, 145).Fence(176, 136, 176, 145, "fence", 4, 2).Fence(189, 136, 189, 145);
-            for (int x = 178; x < 188; x += 3) c.Put(x, 137, ScatterCover, "crate");
+            for (int x = 178; x < 189; x += 3) c.Put(x, 138, ScatterCover, "doghouse");
             c.Deco(182, 141, "bones").Deco(185, 142, "bones");
             c.Landmark("Dog Kennels", 182, 140);
             for (int i = -2; i <= 2; i++) c.Put(148 + i, 178, HardCover, i == 0 ? "bus" : "part");
             c.Landmark("Rusted Bus", 148, 180);
-            c.Hut(176, 182, 6, 5, "metal", 2);
+            c.Clear(175, 181, 11, 8, Dirt); Interiors.Stamp(c, 176, 182, Interiors.ScrapShack, Interiors.ScrapShackFloor, "metal", "workshop");
             c.Stash("Scrapper's Shack", 180, 183);
             c.Landmark("Scrapper's Shack", 175, 186);
             foreach (var (hx, hy, hr) in new[] { (108, 150, 3), (196, 96, 4), (138, 192, 3), (192, 176, 3), (106, 128, 3) })
@@ -834,31 +870,40 @@ namespace GameCore
                 if (Math.Abs(y - 168) > 2) { c.Put(66, y, Solid, "concrete"); c.Put(134, y, Solid, "concrete"); }
             }
             c.Paint(97, 143, 7, 51, Concrete);
+            // 2026-11-25 (Yan's drawing): the hub is a crossroads. The N-S road (x 97-103) and the E-W Bazaar road (y 165-171) cross in the middle;
+            // NW a big warehouse, SW a big warehouse with the Anchor bar in its corner, NE houses and a long bunkhouse, SE a truck, the campfire, the repair yard and the Sentinels' long barracks.
+            c.Paint(67, 165, 67, 7, Concrete);
             // Sentinel Checkpoint at the south gate
-            c.Hut(90, 186, 6, 5, "concrete", 1, false).Hut(105, 186, 6, 5, "concrete", 2, false);
+            c.Clear(89, 185, 8, 7, Concrete); Interiors.Stamp(c, 90, 186, Interiors.GuardE, Interiors.GuardEFloor, "slab", "barracks");
+            c.Clear(104, 185, 8, 7, Concrete); Interiors.Stamp(c, 105, 186, Interiors.GuardW, Interiors.GuardWFloor, "slab", "barracks");
             Sandbags(c, 94, 180, 13, 4, 0, 3);
             for (int x = 97; x <= 103; x++) c.Deco(x, 193, "barrierpole");
             c.Landmark("Sentinel Checkpoint", 100, 189);
-            // The Bazaar: container stalls down the main lane
-            for (int y = 150; y < 178; y += 6)
-            {
-                c.Rect(88, y, 4, 2, Solid, 0, "container").Put(90, y + 2, ScatterCover, "crate");
-                c.Rect(109, y, 4, 2, Solid, 0, "container").Put(110, y + 2, ScatterCover, "crate");
-            }
-            c.Landmark("The Bazaar", 100, 163);
-            Fire(c, 100, 168); c.Put(98, 170, ScatterCover, "armchair");
-            // The Rusty Anchor, the bunkhouse, the Sentinel barracks
-            c.Block(70, 146, 16, 11, "plaster", 1, Dirt);
-            c.Landmark("The Rusty Anchor", 78, 158);
-            c.Block(70, 172, 14, 10, "plank", 1, Dirt);
-            c.Landmark("Hub Bunkhouse", 77, 183);
-            c.Block(116, 146, 15, 10, "concrete", 1, Dirt);
-            c.Landmark("Sentinel Barracks", 123, 157);
-            // the Repair Yard
-            c.Clear(115, 170, 17, 21, Concrete);
-            c.Fence(114, 169, 132, 169, "fence", 2, 3).Fence(114, 169, 114, 191, "fence", 8, 3).Fence(114, 191, 132, 191);
-            c.Put(118, 174, Solid, "wreck").Put(124, 180, Solid, "wreck").Put(128, 174, HardCover, "machine").Put(120, 186, ScatterCover, "crate").Put(127, 186, ScatterCover, "desk");
-            c.Landmark("Repair Yard", 122, 182);
+            // NW: the big warehouse
+            c.Clear(67, 143, 24, 21, Dirt); Interiors.Stamp(c, 68, 144, Interiors.WarehouseN, Interiors.WarehouseNFloor, "concrete", "warehouse");
+            // The Bazaar (Yan, 2026-11-25): four stalls against the top wall of the NW warehouse, one vendor each (Bazaar.cs: armour, arms, medical, the black market); the bar fills the warehouse's south end
+            foreach (var st in Bazaar.Stalls) c.Put(st.X, st.Y, HardCover, st.Look);
+            c.Landmark("The Bazaar", 79, 149);
+            c.Landmark("The Rusty Anchor", 72, 156);   // the bartender's side of the counter
+            // SW: the big storage warehouse
+            c.Clear(67, 174, 22, 19, Dirt); Interiors.Stamp(c, 68, 174, Interiors.WarehouseS, Interiors.WarehouseSFloor, "concrete", "warehouse");
+            // NE: houses and the long bunkhouse on the east edge
+            c.Clear(104, 143, 24, 19, Dirt); Interiors.Stamp(c, 106, 145, Interiors.ClinicSmall, Interiors.ClinicSmallFloor, "stucco", "clinic");
+            c.Landmark("Hub Clinic", 109, 144);
+            Interiors.Stamp(c, 117, 145, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");
+            Interiors.Stamp(c, 106, 155, Interiors.Cabin2, Interiors.Cabin2Floor, "plank", "house");
+            Interiors.Stamp(c, 116, 155, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");
+            c.Clear(124, 143, 10, 20, Dirt); Interiors.Stamp(c, 126, 144, Interiors.BunkTall, Interiors.BunkTallFloor, "plank", "bunkhouse");
+            c.Landmark("Hub Bunkhouse", 125, 152);
+            // SE: a truck on the road, the campfire, the repair yard, the Sentinels' long barracks
+            c.Put(108, 175, Solid, "wreck").Put(109, 175, Solid, "wreck");
+            Fire(c, 112, 178); c.Put(110, 178, ScatterCover, "armchair").Put(114, 178, ScatterCover, "armchair").Put(112, 180, ScatterCover, "stool");
+            c.Clear(119, 174, 14, 10, Concrete);
+            c.Fence(118, 173, 133, 173, "fence", 2, 3).Fence(118, 173, 118, 183, "fence", 5, 3).Fence(118, 183, 133, 183);
+            c.Put(121, 176, Solid, "wreck").Put(126, 179, HardCover, "machine").Put(130, 176, HardCover, "machine").Put(122, 181, ScatterCover, "crate").Put(129, 181, ScatterCover, "desk");
+            c.Landmark("Repair Yard", 124, 178);
+            c.Clear(113, 183, 20, 10, Dirt); Interiors.Stamp(c, 114, 184, Interiors.BarracksLong, Interiors.BarracksLongFloor, "concrete", "barracks");
+            c.Landmark("Sentinel Barracks", 113, 188);
             c.Keep(66, 142, 69, 53);
             c.Landmark("arrive:scavengers_hub", 100, 172);
 
@@ -896,7 +941,7 @@ namespace GameCore
             c.Landmark("Stranded Ferry", 75, 44).Exit("stranded_ferry", 73, 44);
             // the lakeside holiday camp on the old west shore (place C)
             c.Clear(6, 100, 34, 40, Grass, false);
-            for (int i = 0; i < 8; i++) c.Hut(8 + (i % 4) * 8, 104 + (i / 4) * 12, 6, 5, "plank", i < 4 ? 0 : 3);
+            for (int i = 0; i < 8; i++) { c.Clear(7 + (i % 4) * 8, 103 + (i / 4) * 12, 9, 10, null); Interiors.Cabin(c, 8 + (i % 4) * 8, 104 + (i / 4) * 12, new[] { 0, 1, 3, 0, 1, 0, 3, 1 }[i]); }   // 2026-11-27: the holiday cabins are furnished one-room cabins (Gemini plan)
             c.Block(10, 128, 18, 9, "plaster", 1, Grass);
             c.Landmark("Lakeside Camp", 22, 116);
             Tower(c, 42, 104, 4);
@@ -1039,7 +1084,7 @@ namespace GameCore
             c.Landmark("Sinkhole Grove", 14, 82).Exit("deep_caverns", 14, 80);
             // the old summer camp (place C): cabins, the mess hall, the sports field, the pond, the bomb shelter
             c.Clear(118, 16, 66, 58, Grass, false);
-            for (int i = 0; i < 10; i++) c.Hut(122 + (i % 5) * 9, 20 + (i / 5) * 10, 7, 6, "plank", i < 5 ? 0 : 3);
+            for (int i = 0; i < 10; i++) { c.Clear(121 + (i % 5) * 9, 19 + (i / 5) * 10, 9, 10, null); Interiors.Cabin(c, 122 + (i % 5) * 9, 20 + (i / 5) * 10, new[] { 0, 1, 4, 0, 1, 1, 0, 4, 1, 0 }[i]); }   // the camp's cabins (Gemini cabin plan)
             c.Block(166, 20, 14, 10, "plaster", 1, Grass);
             c.Block(166, 36, 12, 8, "wall", 1, Grass);
             c.Clear(122, 44, 30, 18, Dirt);
@@ -1080,13 +1125,14 @@ namespace GameCore
             // Main Street (Mara's stall) and the Row Houses behind it
             c.Stamp("Main Street", 14, 102, 3, "plaster", Floor, 0, "debris");
             c.Landmark("Main Street", 48, 110);
-            c.Stamp("Row Houses", 14, 126, 3, "wall", Floor, 0, "debris");
-            c.Landmark("Row Houses", 42, 136);
+            // 2026-11-26 (Yan's Gemini plan): six narrow terrace houses sharing party walls: a kitchen with a back door to the yard, a living room, a collapsed staircase, a toilet, a front door on the street
+            c.Clear(12, 122, 41, 28, Dirt); Interiors.Stamp(c, 14, 128, Interiors.RowHouses, Interiors.RowHousesFloor, "brick", "house");
+            c.Landmark("Row Houses", 32, 141);
             // the Church on the square
-            c.Stamp("The Church", 78, 126, 4, "wall", Floor, 0, "logs");
-            c.Landmark("The Church", 88, 138);
+            c.Clear(77, 125, 24, 17, Asphalt, false); Interiors.Stamp(c, 78, 126, Interiors.Church, Interiors.ChurchFloor, "wall", "church");     // 2026-11-26 (place 5): pews, altar, candles, font, confessionals
+            c.Landmark("The Church", 88, 140);
             // the Town Hall and its basement stair (Secret Lab Beta below)
-            c.Block(12, 156, 18, 12, "plaster", 2);
+            c.Clear(10, 154, 22, 16, null); Interiors.Stamp(c, 12, 156, Interiors.CouncilHall, Interiors.CouncilHallFloor, "stucco", "office");     // the council hall: dais, benches, notice boards
             c.Hut(31, 158, 7, 6, "concrete", 1, false);
             c.Deco(34, 160, "hatch");
             c.Landmark("Town Hall Basement", 34, 162).Exit("secret_lab_beta", 34, 160);
@@ -1100,14 +1146,15 @@ namespace GameCore
             TierDungeons.StampHouse(c, 10, 178, "flats_ground", "plaster", "Stairwell", "flats_2");   // Batch 120: a T, three floors
             c.Landmark("Flats", 18, 194);
             c.Clear(62, 178, 26, 16, Asphalt, false);
-            c.Block(64, 180, 10, 8, "plaster", 1, Asphalt);
-            c.Put(78, 182, HardCover, "pillar").Put(78, 186, HardCover, "pillar").Put(83, 190, HardCover, "wreck");
+            Interiors.Stamp(c, 63, 180, Interiors.Station, Interiors.StationFloor, "stucco", "shop");        // the petrol station as at the roadside: stucco box, coolers, pumps under a canopy, the sign
+            foreach (int px in new[] { 66, 69, 72 }) c.Put(px, 190, HardCover, "fuelpump");
+            c.Deco(69, 189, "canopy"); c.Put(62, 188, HardCover, "stationsign").Put(83, 190, HardCover, "wreck").Put(80, 184, ScatterCover, "trash").Put(76, 191, ScatterCover, "tires");
             c.Landmark("Petrol Station", 76, 190);
             // town small finds
             c.Hut(86, 100, 8, 6, "plaster", 0);
             c.Stash("Laundromat", 88, 101);
             c.Landmark("Laundromat", 90, 108);
-            c.Hut(4 + 46, 180, 7, 5, "plaster", 0);
+            c.Clear(49, 179, 12, 8, null); Interiors.Stamp(c, 50, 180, Interiors.PharmacyShop, Interiors.PharmacyShopFloor, "stucco", "clinic");
             c.Landmark("Pharmacy", 53, 186);
             Tower(c, 30, 186, 4);
             c.Landmark("Balcony Perch", 30, 190);
@@ -1123,7 +1170,7 @@ namespace GameCore
             c.Clear(124, 120, 63, 61, Gravel);
             c.Fence(124, 120, 186, 120, "fence", 29, 5).Fence(124, 180, 186, 180, "fence", 34, 5).Fence(124, 120, 124, 180, "fence", 28, 5).Fence(186, 120, 186, 180);
             // the Command Post
-            c.Building(146, 123, 18, 8, "concrete", Concrete, (154, 130), (155, 130));
+            c.Clear(145, 122, 20, 10, Gravel); Interiors.Stamp(c, 146, 123, Interiors.CommandPost, Interiors.CommandPostFloor, "concrete", "barracks");   // 2026-11-26 (place 4): war table, radios, desks, lockers
             for (int x = 144; x < 166; x += 2) c.Put(x, 132, HardCover, "sandbags");
             c.Landmark("Command Post", 155, 126);
             // Story 8b: the Barrier (Barrier.cs): an arc of concrete bowing out to the north, the compound's firing step (a steel catwalk two tiles deep) just inside it
@@ -1149,14 +1196,21 @@ namespace GameCore
             c.Keep(124, 86, 66, 38);                                                    // no trees or clutter round the barrier (the dresser leaves it as authored)
             c.Landmark("The Barrier", Barrier.CX, Barrier.StepY(Barrier.CX) + 1);   // Story 8: the Liberators' line on the north side (open ground, the cover line at y 120 behind it)
             // Barracks Row
-            c.Stamp("Barracks Row", 127, 136, 3, "wall", Floor, 0, "lockers");
+            // Barracks Row: three long barracks facing each other across a lane, then the armoury, the mess hall and the aid post (furnished plans; the tents and lockers of the old block are gone)
+            c.Clear(126, 134, 60, 24, Gravel);
+            foreach (int bx in new[] { 128, 148, 168 }) Interiors.Stamp(c, bx, 136, Interiors.BarracksLong, Interiors.BarracksLongFloor, "concrete", "barracks");
+            Interiors.Stamp(c, 128, 147, Interiors.Armoury, Interiors.ArmouryFloor, "concrete", "barracks");
+            Interiors.Stamp(c, 148, 147, Interiors.MessHall, Interiors.MessHallFloor, "concrete", "barracks");
             c.Landmark("Barracks Row", 155, 146);
+            Interiors.Stamp(c, 168, 147, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");            // 2026-11-24: the aid post
+            c.Put(178, 152, ScatterCover, "lamp").Put(147, 146, ScatterCover, "lamp").Put(167, 146, ScatterCover, "lamp").Put(127, 146, ScatterCover, "lamp");
+            c.Landmark("Aid Post", 172, 156);
             // the Parade Ground and the Motor Pool
             c.Paint(130, 158, 52, 8, Concrete);
             c.Landmark("Parade Ground", 155, 162);
             c.Rect(130, 168, 50, 10, Solid, 0, "concrete"); c.Rect(131, 169, 48, 8, Empty); c.Paint(130, 168, 50, 10, Concrete);
             for (int x = 134; x < 178; x += 8) c.Rect(x, 168, 3, 1, Empty);
-            for (int x = 133; x < 178; x += 7) c.Put(x, 172, Solid, "wreck").Put(x + 1, 172, Solid, "wreck").Put(x + 3, 175, ScatterCover, "crate");
+            for (int x = 133; x < 178; x += 7) { c.Put(x, 172, Solid, x % 14 < 7 ? "apc" : "wreck").Put(x + 1, 172, Solid, "wreck").Put(x + 3, 175, ScatterCover, x % 14 < 7 ? "workbench" : "rustbarrel"); }   // bays: carriers and trucks, a bench or fuel barrels between
             c.Landmark("Motor Pool", 155, 174);
             Tower(c, 126, 122, 4); Tower(c, 183, 122, 4);
             c.Keep(124, 120, 63, 61);
@@ -1271,7 +1325,7 @@ namespace GameCore
             c.Ramp(29, 46, 0, -1, 5, 0, 2, 3);
             c.Landmark("The Hulks", 30, 24);
             // the cannery and the second wreck
-            c.Block(58, 10, 26, 14, "wall", 1, Concrete);
+            c.Clear(56, 8, 30, 18, Concrete); Interiors.Stamp(c, 64, 11, Interiors.Cannery, Interiors.CanneryFloor, "metal", "warehouse");   // Gemini layout
             c.Landmark("Fish Cannery", 70, 26);
             c.Rect(58, 30, 30, 8, Solid, 2, "hull");
             c.Landmark("Rust Flat", 64, 50);
@@ -1281,6 +1335,7 @@ namespace GameCore
             c.Put(62, 69, ScatterCover, "crate").Put(66, 70, ScatterCover, "crate").Put(70, 72, HardCover, "lockers");
             c.Landmark("Captain's Row", 66, 76);
             for (int i = 0; i < 6; i++) c.Hut(56 + (i % 3) * 12, 80 + (i / 3) * 9, 8, 6, "metal", i % 2 == 0 ? 0 : 3);
+            Interiors.Stamp(c, 55, 79, Interiors.CaptainCabin, Interiors.CaptainCabinFloor, "hull", "house"); Interiors.Stamp(c, 81, 79, Interiors.CaptainCabin, Interiors.CaptainCabinFloor, "hull", "house");   // two of the huts from Yan's Gemini layout
             Fire(c, 76, 76, true);
             // the dry dock: a pit with a hull still in it, the pump tunnels below
             c.RectHeight(10, 56, 38, 38, -3); c.Paint(10, 56, 38, 38, Concrete);
@@ -1338,6 +1393,7 @@ namespace GameCore
             // Batch 88: a rusted hatch on the old slipway, down to the Lattice Foundry (hidden: G7Lab)
             c.Deco(14, 63, "hatch");
             c.Landmark("Flooded Slipway", 14, 62).Exit("lattice_foundry", 14, 63);
+            c.Clear(10, 96, 36, 21, null); Interiors.Stamp(c, 12, 98, Interiors.Shipyard, Interiors.ShipyardFloor, "hull", "workshop");   // the shipyard hall beside the dry dock pit (Gemini layout)
             // antenna small finds: the mast perch, the bone circle, the radio van, the generator hut
             Tower(c, 112, 50, 6);
             c.Stash("Mast Perch", 113, 51);
@@ -1427,19 +1483,23 @@ namespace GameCore
             c.Stamp("Garrison Barricade", 150, 160, 4, "concrete", Concrete);
             Tower(c, 186, 160, 5);
             for (int x = 150; x < 186; x += 2) c.Put(x, 182, HardCover, "sandbags");
+            c.Clear(148, 173, 15, 9, Concrete); Interiors.Stamp(c, 150, 174, Interiors.GuardHut, Interiors.GuardHutFloor, "slab", "barracks");   // Gemini layout: two guard huts
+            c.Clear(172, 173, 15, 9, Concrete); Interiors.Stamp(c, 174, 174, Interiors.GuardHut, Interiors.GuardHutFloor, "slab", "barracks");
             c.Landmark("Garrison Barricade", 168, 170);
             // the big buildings round the plaza
-            c.Block(64, 120, 30, 22, "plaster", 2);
-            c.Landmark("Department Store", 79, 144);
+            c.Clear(62, 118, 34, 26, null); Interiors.Stamp(c, 66, 122, Interiors.DepartmentStore, Interiors.DepartmentStoreFloor, "brick", "shop");   // the department store ground floor (Gemini layout)
+            c.Landmark("Department Store", 79, 131);
+            c.Put(76, 122, Door, "dx_roller"); c.Put(86, 136, Door, "dx_curtain").Put(89, 136, Door, "dx_curtain");   // the fitting-room curtains (plan doors at 20,14 and 23,14)
+             c.Put(74, 120, ScatterCover, "crate").Put(75, 120, ScatterCover, "crate").Put(78, 120, ScatterCover, "tires"); c.Put(75, 141, HardCover, "storepost");   // dock door = roller (explicit look), pallets outside;
             c.Block(64, 150, 20, 14, "wall", 2);
             c.Landmark("Police Station", 74, 166);
-            c.Block(92, 160, 22, 16, "concrete", 2);
-            c.Landmark("Parking Garage", 103, 178);
-            c.Block(160, 120, 20, 14, "plaster", 2);
-            c.Landmark("Cinema", 170, 136);
-            c.Block(180, 88, 16, 22, "plaster", 2);
-            c.Block(140, 88, 16, 20, "plaster", 2);
-            c.Block(118, 182, 14, 12, "plaster", 2);
+            c.Clear(90, 158, 26, 20, null); Interiors.Stamp(c, 94, 161, Interiors.ParkingGarage, Interiors.ParkingGarageFloor, "slab", "warehouse");   // Gemini layout
+            c.Landmark("Parking Garage", 103, 177);
+            c.Clear(156, 116, 30, 22, null); Interiors.Stamp(c, 158, 119, Interiors.Cinema, Interiors.CinemaFloor, "brick", "shop");   // Gemini layout
+            c.Landmark("Cinema", 169, 137);
+            c.Clear(176, 86, 23, 22, null); Interiors.Stamp(c, 179, 90, Interiors.OfficeBlock, Interiors.OfficeBlockFloor, "brick", "office");   // Gemini layout
+            c.Clear(136, 86, 29, 21, null); Interiors.Stamp(c, 140, 90, Interiors.TenementBlock, Interiors.TenementBlockFloor, "brick", "house"); c.Landmark("Tenement House", 150, 98);   // four flats off a corridor (Gemini layout)
+            c.Clear(116, 180, 18, 16, null); Interiors.Stamp(c, 119, 183, Interiors.CornerShop, Interiors.CornerShopFloor, "brick", "shop");   // Gemini layout
             // the tram depot
             c.Clear(62, 176, 30, 20, Asphalt, false);
             for (int x = 62; x < 92; x++) { c.Deco(x, 182, "rail"); c.Deco(x, 190, "rail"); }
@@ -1481,25 +1541,24 @@ namespace GameCore
             c.Put(130, 64, HardCover, "machine");
             c.Landmark("Mortar Pit", 131, 66);
             // the hospital (place B) and its morgue stair
-            c.Block(68, 8, 46, 18, "plaster", 1, Asphalt);
-            TierDungeons.StampPlan(c, 68, 8, TierDungeons.LabPlans["hospital"], "plaster", Floor);   // Batch 92: a shelled hospital held as a fort
-            c.Keep(68, 8, 46, 18);
-            c.Landmark("Siege Ward Hospital", 91, 27);
+            c.Clear(62, 5, 76, 24, Asphalt);   // 2026-11-29: the three buildings of the Siege Ward from Yan's Gemini layouts (armoury compound, ward block, morgue)
+            Interiors.Stamp(c, 65, 8, Interiors.ArmouryCompound, Interiors.ArmouryCompoundFloor, "slab", "barracks");
+            Interiors.Stamp(c, 90, 8, Interiors.WardBlock, Interiors.WardBlockFloor, "stucco", "clinic");
+            Interiors.Stamp(c, 119, 8, Interiors.Morgue, Interiors.MorgueFloor, "slab", "clinic");
+            c.Landmark("Siege Ward Hospital", 104, 24);
             c.Landmark("Garrison Armory", 76, 14);   // Batch 87: GarrisonRaid
-            c.Hut(118, 10, 7, 6, "concrete", 0, false);
-            c.Deco(121, 12, "hatch");
-            c.Landmark("Morgue Stair", 121, 17).Exit("hospital_morgue", 121, 12);
+            c.Deco(122, 15, "hatch");
+            c.Landmark("Morgue Stair", 122, 19).Exit("hospital_morgue", 122, 15);
             // the Bell Tower: shattered church tower, stair to the top, the catacomb stair beneath
-            c.Building(160, 8, 12, 12, "plaster", Floor, (165, 19));
+            Interiors.Stamp(c, 160, 8, Interiors.BellTower, Interiors.BellTowerFloor, "slab", "church");   // Gemini layout (the platform and ramp below stay)
             c.Rect(163, 10, 4, 3, Empty, 6, "platform");
             c.Ramp(164, 17, 0, -1, 5, 0, 6, 2, "platform");
             c.Deco(169, 16, "hatch");
             c.Landmark("Bell Tower", 165, 11).Landmark("Catacomb Stair", 169, 16).Exit("siege_catacombs", 169, 16);
             // the Field Hospital Ruins
-            c.Building(164, 34, 24, 16, "plaster", LabTile, (175, 34), (164, 42));
-            c.Blob(181, 44, 3, Difficult, 0, 0.4f, "rubble");
-            c.Put(168, 37, ScatterCover, "lockers").Put(172, 46, ScatterCover, "crate").Deco(170, 46, "bones").Put(184, 37, HardCover, "lockers");
-            c.Landmark("Field Hospital Ruins", 172, 42);
+            c.Clear(160, 30, 36, 24, null); Interiors.Stamp(c, 162, 34, Interiors.FieldHospital, Interiors.FieldHospitalFloor, "stucco", "clinic");   // triage hall, ward, operating room, pharmacy... (Gemini layout)
+            c.Deco(190, 42, "bones");
+            c.Landmark("Field Hospital Ruins", 175, 42);
             for (int i = 0; i < 3; i++) c.Put(152 + i * 5, 64, HardCover, "wreck");
             c.Landmark("Ambulances", 157, 66);
             c.Exit("reactor_core", 130, 0);

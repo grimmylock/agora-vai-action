@@ -1,0 +1,16 @@
+plan Shack
+floor w
+floorrows
+......
+......
+......
+......
+......
+endfloor
+rows
+######
+#b.ks#
+n...^n
+#....#
+###D##
+end

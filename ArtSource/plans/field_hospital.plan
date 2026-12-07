@@ -1,0 +1,23 @@
+# Abandoned City Field Hospital Ruins, ground floor, 26x14 inside (Gemini layout, panel 1, 2026-11-29): triage hall with reception, a ward of 8 cots, operating room, pharmacy, nurses' station, toilets, store, generator
+plan FieldHospital
+floor k
+region c 1 11 4 14
+region c 17 1 26 3
+rows
+########DD##nn##############
+#l...#..........#r.#......r#
+#.dd.#.υΔυ.υΔυ.H#..D..m.m.r#
+#..S.D..........#..#.......#
+#....#..........##D#########
+#....#........+.#i...i#g...#
+######..........#..M.v#...6#
+#z#zv#.υ.υΔυ.υ..#.....#§§.6n
+n.#..D..........###D###...6n
+n....#.x........D.....D....#
+######..........#.....#....#
+#g.g.#######DD##############
+#....D.§§§S.....B.B..ω.ω.ω.#
+#X.c.#.....................#
+#....#.....................#
+#########nn#DD###nn#########
+end

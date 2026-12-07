@@ -35,10 +35,48 @@ static class RenderMain {
       var lay = c.ToMapLayout(); lay.FullSize = true;
       MapLayoutDatabase.All["prop_sheet"] = lay;
     }
+    if (Environment.GetEnvironmentVariable("EELMOAT") == "1") {   // 2026-11-30: the eel arena prototype B (a moat round a central platform, three bridges), see maps/renders/eel/
+      var c = new TerrainCanvas(40, 32, 7);
+      c.Paint(0, 0, 40, 32, GroundType.Concrete);
+      c.Rect(0, 0, 40, 32, TileType.Solid, 2, "concrete"); c.Rect(1, 1, 38, 30, TileType.Empty, 0, null); c.Paint(1, 1, 38, 30, GroundType.Concrete);
+      c.Paint(4, 4, 32, 24, GroundType.Water); c.Rect(4, 4, 32, 24, TileType.Difficult, 0, "deepwater");
+      c.Rect(12, 10, 16, 12, TileType.Empty, 0, null); c.Paint(12, 10, 16, 12, GroundType.Concrete);
+      foreach (var (bx, by, bw, bh) in new[] { (18, 4, 3, 6), (18, 22, 3, 6), (4, 14, 8, 3), (28, 14, 8, 3) }) { c.Rect(bx, by, bw, bh, TileType.Empty, 0, null); c.Paint(bx, by, bw, bh, GroundType.Boards); }
+      var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_moat"] = lay;
+    }
+    if (Environment.GetEnvironmentVariable("EELTANK") == "1") {   // 2026-11-30 v3 (layout A, Yan: a God-of-War-hydra-style fight): the player fights on a deck in the middle of the pit, deep water all round, the observation lab and its gantry to the north, the breach to the drain east
+      var c = new TerrainCanvas(50, 40, 13);
+      c.Paint(0, 0, 50, 40, GroundType.Concrete);
+      c.Rect(0, 0, 50, 40, TileType.Solid, 2, "concrete");
+      c.Rect(1, 1, 48, 38, TileType.Difficult, 0, null); c.Paint(1, 1, 48, 38, GroundType.Water);                       // the shallow rim of the pit
+      c.Rect(3, 9, 44, 28, TileType.Difficult, 0, "deepwater"); c.Paint(3, 9, 44, 28, GroundType.Water);                // the pit: deep, the eel's
+      c.Rect(46, 20, 3, 6, TileType.Difficult, 0, "deepwater"); c.Paint(46, 20, 3, 6, GroundType.Water);                // the breach to the drain in the east wall
+      void Dry(int x, int y, int w, int h) { c.Rect(x, y, w, h, TileType.Empty, 0, null); c.Paint(x, y, w, h, GroundType.Concrete); }
+      Dry(15, 1, 20, 8);                                                                                               // the observation lab floor
+      c.Rect(15, 1, 20, 3, TileType.Solid, 2, "concrete"); c.Rect(16, 2, 18, 1, TileType.Empty, 0, null); c.Paint(16, 2, 18, 1, GroundType.Concrete);   // its back wall; the window is the south edge of the lab
+      c.Put(25, 1, TileType.Door);
+      c.Rect(23, 9, 3, 5, TileType.Empty, 0, null); c.Paint(23, 9, 3, 5, GroundType.Grate);                              // the gantry down to the deck
+      Dry(12, 14, 25, 17);                                                                                             // the feeding deck: a 21 x 13 cement core (safe) inside a 2-tile grated ring (electrified once the fight starts)
+      c.Rect(12, 14, 25, 2, TileType.Empty, 0, null); c.Paint(12, 14, 25, 2, GroundType.Grate);
+      c.Rect(12, 29, 25, 2, TileType.Empty, 0, null); c.Paint(12, 29, 25, 2, GroundType.Grate);
+      c.Rect(12, 16, 2, 13, TileType.Empty, 0, null); c.Paint(12, 16, 2, 13, GroundType.Grate); c.Rect(35, 16, 2, 13, TileType.Empty, 0, null); c.Paint(35, 16, 2, 13, GroundType.Grate);
+      foreach (var (mx, my) in new[] { (16, 18), (32, 18), (16, 26), (32, 26) }) c.Put(mx, my, TileType.HardCover, "machine");   // the four poles (capacitor banks for now)
+      c.Put(23, 22, TileType.HardCover, "pipes"); c.Put(24, 22, TileType.HardCover, "pipes"); c.Put(25, 22, TileType.HardCover, "pipes");   // the middle: where the body lies
+      var lay = c.ToMapLayout(); lay.FullSize = true; MapLayoutDatabase.All["eel_tank"] = lay;
+    }
+    if (Environment.GetEnvironmentVariable("EELDEPTHS") == "1") {   // 2026-11-30: the three redone Depths levels (ArtSource/plans/depths_v2_*.txt) as maps depths_v2_1..3 (preview only, not wired into the game)
+      string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "ArtSource", "plans"));
+      foreach (var (n, floor) in new[] { (1, GroundType.Grate), (2, GroundType.Concrete), (3, GroundType.Concrete) }) {
+        var rows = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir, $"depths_v2_{n}.txt")); var cv = new TerrainCanvas(rows[0].Length, rows.Length, 100 + n);
+        var marks = new System.Collections.Generic.Dictionary<char, (string, string)> { ['U'] = ("Stairs Up", null), ['S'] = ("Stairs Down", null), ['G'] = ("The Bottom", null), ['Y'] = ("Service Lift", null), ['6'] = ("Pump", null), ['X'] = ("Husk Post", null), ['B'] = ("Dead Scientist", null) };
+        TierDungeons.StampPlan(cv, 0, 0, rows, "concrete", floor, marks, new System.Collections.Generic.Dictionary<char, string> { ['J'] = "Cache", ['K'] = "Cache", ['L'] = "Cache" });
+        var ml = (MapLayout)typeof(TierDungeons).GetMethod("Finish", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { cv, "concrete" }); MapLayoutDatabase.All[$"sub_station_depths_{n}"] = ml; } }   // under the LIVE ids (render only): the renderer only draws dungeon walls as buried rock for the known interior zone ids
+    MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
+      if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);
       var regAt = Environment.GetEnvironmentVariable("REGIONAT"); if (!string.IsNullOrEmpty(regAt)) foreach (var pt in regAt.Split(';')) { var xy = pt.Split(','); Console.WriteLine($"region {id} {pt} {TerrainMap.RegionAt(int.Parse(xy[0]), int.Parse(xy[1]))}"); }   // 2026-11-21: which region a tile is in (quest checks)   // 2026-11-21: the structural quality check (MapQa below)
       if (Environment.GetEnvironmentVariable("STASHES") == "1")   // Batch 124: where the stashes are
@@ -49,6 +87,8 @@ static class RenderMain {
         foreach (var o in TerrainMap.InteractiveObjects) annexLines.Add($"O\t{o.X}\t{o.Y}\t{(o.Lock == "doc" ? "doc" : "bag")}\t{o.Name}\t{TerrainMap.GetTile(o.X, o.Y).Look}");
         foreach (var m in EncounterState.Enemies.OfType<Mutant>()) annexLines.Add($"M\t{m.X}\t{m.Y}\t-\t{m.Name}");
       }
+      if (Environment.GetEnvironmentVariable("OPENDOORS") == "1")   // 2026-12-05: every closed door opened the way the game opens one (TacticalGridSystem.TryMoveUnit), to check the walls beside open doors
+        for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);

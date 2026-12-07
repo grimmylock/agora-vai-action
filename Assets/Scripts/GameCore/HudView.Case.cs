@@ -98,7 +98,7 @@ namespace GameCore
             var acts = new List<(string label, System.Action go)>();
             switch (it.Type)
             {
-                case "weapon": acts.Add(("EQUIP", () => p.EquipWeaponFromInventory(it.Id))); acts.Add(("SECOND", () => p.EquipSecondaryFromInventory(it.Id))); break;
+                case "weapon": acts.Add(("EQUIP", () => p.EquipWeaponFromInventory(it.Id))); acts.Add(("SECOND", () => p.EquipSecondaryFromInventory(it.Id))); if (it.Category == "melee") acts.Add(("MELEE SLOT", () => p.EquipMeleeFromInventory(it.Id))); break;
                 case "armor": acts.Add(("WEAR", () => p.EquipArmorFromInventory(it.Id))); break;
                 case "consumable": acts.Add(("USE", () => p.UseConsumable(it.Id))); break;
                 case "detector": acts.Add(("EQUIP", () => p.EquipDetectorFromInventory(it.Id))); break;

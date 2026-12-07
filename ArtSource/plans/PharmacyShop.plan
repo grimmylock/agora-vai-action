@@ -1,0 +1,19 @@
+plan PharmacyShop
+floor k
+floorrows
+.........
+.........
+.........
+.........
+.........
+.........
+endfloor
+rows
+###n##n##
+#HHg.g.f#
+n.......#
+#.CC..Þ.#
+#.......#
+##nnDnn##
+end
+# spacefix: PharmacyShop: deleted decor '*' at 7,3 (overlapped 'Þ' at 6,3)

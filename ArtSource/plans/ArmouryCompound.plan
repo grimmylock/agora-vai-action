@@ -1,0 +1,19 @@
+# Army armoury compound: ammunition store, weapons cage, guard room, briefing room, two barracks (Gemini layout, 2026-11-29)
+plan ArmouryCompound
+floor c
+region w 14 1 22 11
+rows
+###########DD###########
+#c.c.c.c..#..#.........#
+n.........D..D..S.M.S..n
+#X.X....g.#..#.........#
+#####D#####..####D######
+#.R.R.R.R.#..#K.K.K.K.h#
+n.........D..D........hn
+#.........#..#.........#
+#####D#####..####D######
+#R........#..#K.K.K.K.h#
+n..£.S..N.D..D........hn
+#.........#..#.........#
+####DD##################
+end

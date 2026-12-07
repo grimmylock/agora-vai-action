@@ -93,7 +93,7 @@ namespace GameCore
                 if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false;
                 if (m.Tiles[y][x] != "Empty" || looks[y][x] != null || keep[y, x]) return false;
                 var g = Gr(x, y);
-                return g != GroundType.Asphalt && g != GroundType.Floor && g != GroundType.LabTile && g != GroundType.Concrete && g != GroundType.Water;
+                return g != GroundType.Asphalt && g != GroundType.Floor && g != GroundType.LabTile && g != GroundType.Boards && g != GroundType.KitchenTile && g != GroundType.Concrete && g != GroundType.Water;
             }
             bool Clear8(int x, int y, int r = 1)
             {
@@ -263,7 +263,7 @@ namespace GameCore
                 }
         }
 
-        static readonly HashSet<string> Built = new HashSet<string> { "wall", "plaster", "concrete", "gothic", "plank", "metal", "window", "metaldoor" };
+        static readonly HashSet<string> Built = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "plank", "driftwood", "metal", "window", "metaldoor" };
 
         /// <summary>Batch 33, city concept: the authored city is one asphalt sheet with blocks on it. Rebuild the
         /// streets from the blocks outward - a 2-tile pavement round every building, roadway out to 11 tiles,

@@ -22,6 +22,7 @@ namespace GameCore
             void Add(int x, int y, string key, string label) { if (!list.Any(q => q.X == x && q.Y == y)) list.Add(new Prompt { X = x, Y = y, Key = key, Label = label }); }
 
             // E: containers, locks, stashes (InteractionEngine; they're within one tile), and the two special machines
+            { var open = Execution.Target(p); if (open != null) Add(open.X, open.Y, "E", "Execute"); else { var wd = Execution.DodgeTarget(p, null); if (wd != null) Add(wd.X, wd.Y, "SPACE", "Execute"); } }       // 2026-12-02: an open human in reach (Execution.cs)
             var friend = Rt.DownedNear(p);
             if (friend != null) Add(friend.X, friend.Y, "HOLD E", "Revive");                          // co-op: a downed (or, out of a fight, dead) friend
             if (Death.Coop) foreach (var (fx, fy) in TerrainMap.GetAdjacentCoords(p.X, p.Y).Append((p.X, p.Y)))
@@ -36,17 +37,17 @@ namespace GameCore
                 if (l.Name == "Job Board") Add(l.X, l.Y, "E", "Read the job board");
                 if (l.Name == G7Lab.Machine && MacroState.Current.CurrentZoneId == G7Lab.Zone) Add(l.X, l.Y, "E", "Feed the synthesizer");
             }
+            { var sv = Settlements.PromptAt(p); if (sv != null) { var sl = TerrainMap.Landmarks.First(l => (Settlements.Medics.Contains(l.Name) || Settlements.Bars.Contains(l.Name)) && D(p, l.X, l.Y) <= 3); Add(sl.X, sl.Y, "E", sv); } }
             var talker = Radiant.NearFriend(p);
-            if (talker != null && Radiant.Known(talker)) Add(talker.X, talker.Y, "E", "Talk to " + talker.Name);
+            if (talker != null) Add(talker.X, talker.Y, "E", "Talk to " + talker.Name);
             var em = Emplacement.Prompt(p); if (em.HasValue) Add(em.Value.x, em.Value.y, "E", em.Value.label);
             // F: an anomaly you can comb for an artifact
             var an = AnomalyEngine.SearchableNear(p);
             if (an != null) Add(an.X, an.Y, "F", "Search the " + an.DisplayName);
             // click: bodies with something on them, things on the ground
             if (Tier2Story.CanUseDoor(p) && Tier2Story.DoorTile is (int dx0, int dy0)) Add(dx0, dy0, "E", "Run the passcard through the lock");   // Tier 2 "Taken"
-            if (EelBoss.CanExamine(p, out var exx, out var exy)) Add(exx, exy, "E", "Examine the body");          // Boss 3: starts the eel's introduction
             foreach (var e in EncounterState.Enemies.OfType<HumanEnemy>())
-                if (!e.IsAlive() && !(EelBoss.Current != null && EelBoss.Current.Body == e && EelBoss.Current.Stage == "hidden") && D(p, e.X, e.Y) <= 2 && e.Inventory.Items.Count > 0) Add(e.X, e.Y, "CLICK", "Search the body");
+                if (!e.IsAlive() && D(p, e.X, e.Y) <= 2 && e.Inventory.Items.Count > 0) Add(e.X, e.Y, "CLICK", "Search the body");
             foreach (var l in Melee.InCover) if (D(p, l.X, l.Y) <= 1) Add(l.X, l.Y, "E", "Pull out the " + l.Item.Name);   // RT 7a
             foreach (var g in TerrainMap.GroundItems)
                 if (D(p, g.X, g.Y) <= 2) Add(g.X, g.Y, "CLICK", "Pick up " + (g.Item?.Name ?? "item"));

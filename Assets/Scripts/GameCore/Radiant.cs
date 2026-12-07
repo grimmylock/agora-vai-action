@@ -203,29 +203,23 @@ namespace GameCore
             return true;
         }
 
-        /// <summary>Walk-up conversation: E next to a friendly stalker, or at the board.</summary>
-        public static bool TryTalk(Player p)
+        /// <summary>The talk box's job topics (2026-12-07; this was Radiant.TryTalk, which grabbed E before the story and the medic): the board by the fire, and a friendly stalker's own job.</summary>
+        internal static void Offer(TalkBox.Session s, List<TalkBox.Topic> into)
         {
-            if (p == null || ChoiceUI.IsOpen) return false;
-            foreach (var l in TerrainMap.Landmarks)
-                if (l.Name == "Job Board" && Math.Abs(l.X - p.X) <= 2 && Math.Abs(l.Y - p.Y) <= 2)
-                {
-                    var board = Board(MacroState.Current.CurrentZoneId);
-                    if (board.Count == 0) { GameLog.Write("The board is bare."); return true; }
-                    var opts = board.Select(j => $"{j.Hook}: {j.Line} ({j.Ru} RU)").ToList(); opts.Add("Leave them");
-                    ChoiceUI.Show("JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i]); });
-                    return true;
-                }
-            var h = NearFriend(p);
-            if (h != null)
+            if (BoardNear(s.P)) into.Add(new TalkBox.Topic { Prio = 20, Label = "Read the job board", Run = x =>
             {
-                var j = StalkerJob(h);
-                if (j == null || j.Taken) { GameLog.Write($"{h.Name} has nothing for you."); return true; }
-                ChoiceUI.Show(h.Name.ToUpperInvariant(), Describe(j), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(j); }, h);
-                return true;
-            }
-            return false;
+                var board = Board(MacroState.Current.CurrentZoneId);
+                if (board.Count == 0) { x.Reply("The board is bare."); return; }
+                var opts = board.Select(j => $"{j.Hook}: {j.Line} ({j.Ru} RU)").ToList(); opts.Add("Leave them");
+                TalkBox.Show(x.P, "JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i]); });
+            } });
+            var h = s.Who.Unit;
+            if (h == null || s.Who.Fixed || !EnemyAI.FriendlyToPlayer(h) || Companion.Is(h)) return;
+            var job = StalkerJob(h);
+            if (job != null && !job.Taken) into.Add(new TalkBox.Topic { Prio = 20, Label = "Any work for me?", Run = x => TalkBox.Show(x.P, h.Name.ToUpperInvariant(), Describe(job), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(job); }, h) });
         }
+
+        internal static bool BoardNear(Player p) => TerrainMap.Landmarks.Any(l => l.Name == "Job Board" && Math.Abs(l.X - p.X) <= 2 && Math.Abs(l.Y - p.Y) <= 2);
 
         /// <summary>True if this stalker is known to have a job (rolled and not taken): the E prompt only shows for them.</summary>
         public static bool Known(HumanEnemy h) { var j = OfGiver(KeyOf(h)).FirstOrDefault(); return j == null ? true : !j.NoJob && !j.Taken; }

@@ -113,7 +113,7 @@ namespace GameCore
             // Ambient wander gets its own small top-up rather than relying on the combat Mp pool,
             // which only ever gets refreshed for enemies that reach the aggroed combat branch.
             if (enemy.PatrolTarget != null && CombatantUtil.Distance(enemy, enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y) > 0
-                && !enemy.MoveToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
+                && !enemy.WanderToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
             if (exitTo != null && CombatantUtil.Distance(enemy, exitTo.Value.x, exitTo.Value.y) <= 1) SquadManager.StepOut(enemy);
         }
 
@@ -130,6 +130,7 @@ namespace GameCore
             var player = Player.Current;
             var grid = GameServices.Grid;
             if (player == null || grid == null) return;
+            Mutant.SearchesLeft = 1;   // route searches the wanderers may start this tick
             Stashes.Tick();   // Batch 126
             Tier1Story.Tick(); Tier2Jobs.Tick(); Tier3Story.Tick(); Tier4Story.Tick(); StoryNpcs.Tick();   // Story 4: jobs that finish on their own, the distress loop
             Banter.Tick(player);   // Batch 129: squads you can see talk, friends say hi: stashes move every 7 days; a locked chest's key finds a carrier
@@ -141,6 +142,7 @@ namespace GameCore
             }
 
             Shakedown.Tick(player);                         // Batch 73
+            DepthsDressing.Tick();                          // 2026-11-30: the Depths' husks (only where the plan has Husk Posts)
             Death.TickPacks();                              // co-op: passers-by loot a dropped pack
             AnomalyEngine.DetectorSweep(player);
             ZoneTravel.SenseHiddenWays();                   // Batch 50
@@ -159,6 +161,7 @@ namespace GameCore
         }
 
         private static int _exploreTiles;
+        public static void ResetSession() { _exploreTiles = 0; Unaware.Clear(); }   // 2026-11-24: a new game does not inherit the old one's exploration count or the squads it was told about
         /// <summary>Exploring has no turns: this many tiles count as one round for upkeep (bleeding, healing over time, smoke) and the Surge.</summary>
         public const int ExploreRoundTiles = 25;   // 2026-11-19 (Yan: the 6-second effects "only in combat"): in real time a "tile" here is a game minute (1/4.2 s), so 4 made an exploring round ~0.95 s - bleeding, regeneration artifacts and the hunger tax ticked six times faster out of a fight than in one. 25 minutes = 6 s, the same round as Rt.RoundSeconds
 
@@ -181,7 +184,7 @@ namespace GameCore
                 return;
             }
             if (EncounterState.FightRounds < System.Math.Max(EncounterState.NextCall, 3 * System.Math.Max(1, EncounterState.FightStartCount))) return;
-            var side = es.OfType<HumanEnemy>().Where(h => !Husk.Is(h) && !EnemyAI.IsOut(h) && h.IsAggroed && h.Morale == "Steady").GroupBy(h => h.FactionName).OrderByDescending(g => g.Count()).FirstOrDefault();
+            var side = es.OfType<HumanEnemy>().Where(h => !Husk.Is(h) && !Boss.Is(h) && !EnemyAI.IsOut(h) && h.IsAggroed && h.Morale == "Steady").GroupBy(h => h.FactionName).OrderByDescending(g => g.Count()).FirstOrDefault();
             if (side == null) return;
             var lead = EnemyAI.Leader(side.First());
             EncounterState.Caller = lead != null && lead.Morale == "Steady" ? lead : side.First();

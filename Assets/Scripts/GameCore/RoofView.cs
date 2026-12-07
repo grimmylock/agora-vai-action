@@ -16,8 +16,8 @@ namespace GameCore
         public const int Lift = 28;                       // wall face height in px of one storey (walls.py STOREY; Batch 106, was 18)
         public const int LiftTall = 40;                   // Batch 119: brick, plaster and concrete buildings are two storeys (walls.py STOREY2)
         public static readonly System.Collections.Generic.HashSet<string> TwoStorey = new System.Collections.Generic.HashSet<string> { "wall", "plaster", "concrete", "gothic" };
-        static readonly HashSet<string> Built = new HashSet<string> { "wall", "plaster", "concrete", "gothic", "plank", "metal", "hull", "window", "metaldoor" };
-        static readonly HashSet<string> Tin = new HashSet<string> { "metal", "plank", "hull" };
+        static readonly HashSet<string> Built = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "plank", "driftwood", "metal", "hull", "window", "metaldoor" };
+        static readonly HashSet<string> Tin = new HashSet<string> { "metal", "plank", "driftwood", "hull" };
 
         public enum Roof { Tar, Tin, Slab, Gable, Hip, Saw }
         public enum Cover { Tile, Slate, TinGreen, TinRed, TinBare, Felt , Gothic }
@@ -57,7 +57,7 @@ namespace GameCore
             return b.Alpha > 0.5f && b.Cell[(y - b.Y0) * b.W + x - b.X0] && !b.Open[(y - b.Y0) * b.W + x - b.X0];
         }
 
-        static bool Floored(int x, int y) { var g = TerrainMap.GetTile(x, y).Ground; return g == GroundType.Floor || g == GroundType.LabTile; }
+        static bool Floored(int x, int y) { var g = TerrainMap.GetTile(x, y).Ground; return GroundKinds.Indoor(g); }
 
         static bool WallAt(int x, int y)
         {
@@ -205,23 +205,24 @@ namespace GameCore
             b.Style = b.TinRoof ? Roof.Tin : Roof.Tar;
             switch (b.WallMat)
             {
-                case "plank":
+                case "plank": case "driftwood":
                     if (span <= 10) { pitched = true; b.Mat = h < 0.45f ? Cover.Felt : h < 0.8f ? Cover.TinBare : Cover.TinRed; }
                     break;
                 case "metal": case "hull":
                     if (span <= 8 && h < 0.5f) { pitched = true; b.Mat = Cover.TinBare; }
                     else if (span > 12 && h < 0.6f) b.Style = Roof.Saw;              // a workshop hall
                     break;
-                case "wall":
+                case "brick": case "wall":
                     if (span <= 10) { pitched = true; b.Mat = h < 0.55f ? Cover.Tile : Cover.Slate; }
                     else if (span <= 16) { pitched = true; b.Mat = h < 0.4f ? Cover.Slate : h < 0.7f ? Cover.TinRed : Cover.TinBare; }
                     else b.Style = h < 0.55f ? Roof.Saw : Roof.Tar;
                     break;
+                case "stucco": b.Style = Roof.Slab; break;   // 2026-11-26: a flat roof (the gas station)
                 case "plaster":
                     if (span <= 10) { pitched = true; b.Mat = h < 0.35f ? Cover.TinGreen : h < 0.6f ? Cover.TinRed : Cover.Slate; }
                     break;
                 case "gothic": pitched = true; b.Mat = Cover.Gothic; if (span <= 8) { b.Style = Roof.Hip; b.RidgeNS = b.Front == 1 || b.Front == 2; return; } break;   // 2026-11-20: the cathedral: a slate gable over dark stone; a small square tower gets a hip (pyramid) roof
-                case "concrete":
+                case "concrete": case "slab":
                     if (span <= 8 && b.W * b.H <= 72) b.Style = Roof.Slab;
                     else if (span >= 10 && b.W * b.H >= 150 && h < 0.4f) b.Style = Roof.Saw;   // a factory hall
                     break;
@@ -251,10 +252,12 @@ namespace GameCore
         {
             switch (mat)
             {
-                case "plank": return wx % 4 == 0 ? C("3f3126") : Hash(wx, 0, 70) < 0.5f ? C("5f4a37") : C("6a523d");
+                case "plank": case "driftwood": return wx % 4 == 0 ? C("3f3126") : Hash(wx, 0, 70) < 0.5f ? C("5f4a37") : C("6a523d");
                 case "plaster": return Hash(wx, wy, 71) < 0.15f ? C("837c6c") : C("9a9282");
+                case "brick": return Hash(wx, wy, 73) < 0.5f ? C("7e4433") : C("8a4c38");
+                case "stucco": return Hash(wx, wy, 71) < 0.15f ? C("b9b19a") : C("d2cab4");
                 case "gothic": return Hash(wx, wy, 72) < 0.2f ? C("3a3e46") : C("4a4f58");
-                case "concrete": case "metal": case "hull": return Hash(wx, wy, 72) < 0.2f ? C("6a6c66") : C("7d7f78");
+                case "concrete": case "slab": case "metal": case "hull": return Hash(wx, wy, 72) < 0.2f ? C("6a6c66") : C("7d7f78");
                 default:
                     bool mortar = wy % 3 == 0 || (wx + (wy / 3 % 2) * 3) % 6 == 0;
                     return mortar ? C("6e5f52") : Hash(wx / 6, wy / 3, 73) < 0.5f ? C("7e4433") : C("8a4c38");

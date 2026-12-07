@@ -1,0 +1,30 @@
+plan HutA
+floor w
+floorrows
+........
+.cccccc.
+.cccccc.
+.cccccc.
+........
+........
+........
+........
+........
+........
+endfloor
+rows
+######D#
+#xggg..#
+n7....r#
+#......#
+#####D##
+#Nksf.h#
+#......#
+ndS....#
+#......#
+##nD#n##
+end
+# spacefix: HutA: REPORT '7' at 1,1 overlaps 'g' at 2,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap
+# spacefix: HutA: deleted decor 'x' at 1,1 (overlapped 'g' at 2,1)
+# autofix: HutA: REPORT unreachable floor [(1, 1)] (no decor to remove)

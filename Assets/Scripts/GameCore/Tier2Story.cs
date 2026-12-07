@@ -26,9 +26,9 @@ namespace GameCore
 
         static float _mapSince = -1f, _stageAt = -1f, _descentAt = -1f, _hordeAt = -1f, _gameOverAt = -1f;
         static int _stage;                              // the grab's stage while step 1; the horde's soldiers lost so far while step 4
-        static bool _warned0, _warned1, _warned2, _released1, _released2, _chaseMusic, _doorHint, _orderGiven;
+        static bool _warned0, _warned1, _warned2, _released1, _chaseMusic, _doorHint, _orderGiven;
         const float GauntAt = 4.4f;                       // seconds after the alarm: the sergeant has the camera until then, then the Gaunt
-        static float _doorAt = -1f; static int _doorStage; static readonly List<(int x, int y)> Posts = new List<(int, int)>();
+        static readonly List<(int x, int y)> Posts = new List<(int, int)>();
         static readonly List<HumanEnemy> Escorts = new List<HumanEnemy>();
         static readonly HashSet<int> _wavesOut = new HashSet<int>();
         static readonly List<(float at, List<Mutant> who)> Waves = new List<(float, List<Mutant>)>();   // the horde, released in waves (seconds after the alarm)
@@ -36,7 +36,7 @@ namespace GameCore
         static readonly Dictionary<HumanEnemy, float> NextStep = new Dictionary<HumanEnemy, float>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { _mapSince = _stageAt = _descentAt = _hordeAt = _gameOverAt = -1f; _stage = 0; _warned0 = _warned1 = _warned2 = _released1 = _released2 = false; Escorts.Clear(); Waves.Clear(); _wavesOut.Clear(); NextStep.Clear(); Supplied.Clear(); _gaunt = null; _screamAt = -1f; _gauntWalking = false; _chaseMusic = false; Sfx.StopMusic(0f); _doorAt = -1f; _doorStage = 0; _doorHint = false; _orderGiven = false; Posts.Clear(); Vision.SpotAt = null; }
+        public static void Reset() { Cine.Reset(); _mapSince = _stageAt = _descentAt = _hordeAt = _gameOverAt = -1f; _stage = 0; _warned0 = _warned1 = _warned2 = _released1 = false; Escorts.Clear(); Waves.Clear(); _wavesOut.Clear(); NextStep.Clear(); Supplied.Clear(); _gaunt = null; _screamAt = -1f; _gauntWalking = false; _chaseMusic = false; Sfx.StopMusic(0f); _doorHint = false; _orderGiven = false; Posts.Clear(); Vision.SpotAt = null; }
 
         public static int Step => Story.Step(Mission);
         static bool Active => Step >= 1 && !Story.IsDone(Mission);
@@ -208,7 +208,7 @@ namespace GameCore
             foreach (var pl in Everyone) { if (l != null) Put(pl, l.X - 1 + k++ % 3, l.Y - 1); Rt.Knockdown(pl, 0f); }
             SpawnEscorts(); Sfx.Preload(ChaseTrack); Shout("Show us the way. And don't take too long - my patience is running thin.", 2.2f);   // Yan: the sergeant's first words down here, as the black clears
                                                   // the song is read from disk now, not in the middle of the alarm
-            _descentAt = Time.time; _warned0 = _warned1 = _warned2 = false; _doorAt = -1f; _doorHint = false;
+            _descentAt = Time.time; _warned0 = _warned1 = _warned2 = false; _doorHint = false;
             Story.SetObjective(Mission, "Find the hidden lab's door - the soldiers are watching the clock", Door);
             Story.Journal("The Garrison dragged us down a hatch under the Loading Dock into a maze, to find a door nobody has ever opened. They are not patient.");
             SaveSystem.Save();                                                             // "Auto-save here": being shot means starting this walk again
@@ -242,7 +242,7 @@ namespace GameCore
             }
             KeepDocile(); FollowPlayers(now, Mark(Door), 3.5f);
             if (GameOver(now)) return;
-            if (_doorAt >= 0f) { DoorScene(now); return; }                                    // the scene stops the clock
+            if (Cine.Active) return;                                    // the scene stops the clock
             float t = now - _descentAt;
             if (!_warned0 && t > ShotAfter * 0.25f) { _warned0 = true; Shout("Don't stop. Don't look back at me. Walk."); }
             if (!_warned1 && t > ShotAfter * 0.55f) { _warned1 = true; Shout("Faster. Or I decide you don't know the way."); Shout($"Draught from the {Bearing()}. And the floor - old concrete. Someone kept this route up. Follow it."); }
@@ -254,20 +254,43 @@ namespace GameCore
         // ------------------------------------------------------------------ 3 -> 4: the door, the alarm, the horde
 
         public static (int x, int y)? DoorTile => Mark(Door) is LandmarkInstance l ? (l.X, l.Y) : ((int, int)?)null;
-        public static bool CanUseDoor(Player p) => Step == 3 && TerrainMap.ZoneId == Maze && _doorAt < 0f && _descentAt >= 0f && p != null && p.IsAlive() && DistTo(p, Door) <= 3.5f;
+        public static bool CanUseDoor(Player p) => Step == 3 && TerrainMap.ZoneId == Maze && !Cine.Active && _descentAt >= 0f && p != null && p.IsAlive() && DistTo(p, Door) <= 3.5f;
         /// <summary>E at the lab door (Yan, 2026-11-17: "a cutscene when we get to the door and interact with it before the gaunt scream"): the scene starts, with the second auto-save (dying later starts here, not at the ladder).</summary>
-        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; _doorAt = Time.time; _doorStage = 0; SaveSystem.Save(); return true; }
+        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; SaveSystem.Save(); _doorActor = p; Cine.Play(DoorScene, p); return true; }
 
-        /// <summary>The door scene: the camera on the lock, everyone stands still; the sergeant orders the card, you run it, the reader buzzes - then the alarm (StartAlarm) and the Gaunt's scene.</summary>
-        static void DoorScene(float now)
+        /// <summary>The door scene (Yan: cutscene only, no input; then "the character goes up to the door, back turned to the player, and swipes his hand at the reader a few times"): the player who pressed E (the actor)
+        /// walks to the reader beside the door and faces it, the others stand still; he swipes the card three times, the lamp blinks red after each, the sergeant orders and complains - then the alarm (StartAlarm) and the
+        /// Gaunt's scene. A Cine scene (Cine.cs): camera, sounds and the drawn reader and hand (DoorReader, TacticalGridView.CineProps) run on every machine, the walk, the lines and the alarm on the host. Skip: everyone holds ESC.</summary>
+        public static readonly Cine.Scene DoorScene = BuildDoorScene();
+        static Player _doorActor;
+        public static (float x, float y)? ReaderPoint => ReaderAt();
+        /// <summary>The door's own tile: the "Lab Door" landmark stands in front of it (the plan's D is two rows up), so look north for the Door tile.</summary>
+        static (int x, int y)? DoorWall() { var m = Mark(Door); if (m == null) return null; for (int y = m.Y; y >= m.Y - 5; y--) for (int dx = -1; dx <= 1; dx++) { var t = TerrainMap.GetTile(m.X + dx, y); if (t != null && (t.Type == TileType.Door || t.Type == TileType.DoorOpen)) return (m.X + dx, y); } return (m.X, m.Y); }
+        static (float x, float y)? ReaderAt() { var d = DoorWall(); return d.HasValue ? (d.Value.x + 1.5f, d.Value.y + 0.55f) : ((float, float)?)null; }          // the reader on the wall beside the door (its middle)
+        static (float x, float y)? ReaderSpot() { var r = ReaderAt(); return r.HasValue ? (r.Value.x - 0.3f, r.Value.y + 0.72f) : ((float, float)?)null; }          // where the actor stands: just south of the wall, left of the reader
+        static Rt.Input? DoorScript(Player p)
         {
-            float t = now - _doorAt; var d = Mark(Door); if (d == null) { _doorAt = -1f; return; }
-            Story.CamLock = (d.X + 0.5f, d.Y + 1.5f); Story.CamHalf = 5f; Story.CamRate = 3f; Story.Letterbox = true; Story.CutsceneUntil = Time.time + 0.4f; Story.LookAt = (d.X, d.Y);
-            if (_doorStage == 0 && t >= 0.4f) { _doorStage = 1; Shout("That's it. The lock. Card - now."); }
-            if (_doorStage == 1 && t >= 2.4f) { _doorStage = 2; Say("You run the passcard through the reader."); Hear("ui_click"); }
-            if (_doorStage == 2 && t >= 3.8f) { _doorStage = 3; Say("The reader blinks once. A flat buzz."); Hear("dryfire"); }
-            if (_doorStage == 3 && t >= 4.9f) { _doorStage = 4; Shout("Why isn't it opening? Again!"); }
-            if (_doorStage == 4 && t >= 6.2f) { _doorAt = -1f; StartAlarm(now); }                       // (the camera is not released: Alarm takes it on, the sergeant first)
+            var s = ReaderSpot(); if (!s.HasValue) return null;
+            var (px, py) = Ballistics.Pos(p); float dx = s.Value.x - px, dy = s.Value.y - py, dist = Mathf.Sqrt(dx * dx + dy * dy); var i = new Rt.Input { Mouse = (s.Value.x, s.Value.y - 4f) };    // facing north: his back to the camera
+            if (dist > 0.12f) { float k = Mathf.Min(1f, dist * 3f) / dist; i.X = dx * k; i.Y = dy * k; }
+            return i;
+        }
+        static (float x, float y)? DoorFace() { var s = ReaderSpot(); return s.HasValue ? (s.Value.x, s.Value.y - 4f) : ((float, float)?)null; }
+        static Cine.Scene BuildDoorScene()
+        {
+            void Lock() { var r = ReaderAt(); if (r.HasValue) Cine.Cam(r.Value.x - 0.3f, r.Value.y + 1.4f, 4.5f); }
+            void Snap() { var a = _doorActor; var s = ReaderSpot(); if (a == null || !s.HasValue) return; var (px, py) = Ballistics.Pos(a); if (Mathf.Abs(px - s.Value.x) + Mathf.Abs(py - s.Value.y) > 0.5f) { Put(a, (int)s.Value.x, (int)s.Value.y); Rt.SetOffset(a, s.Value.x - (int)s.Value.x - 0.5f, s.Value.y - (int)s.Value.y - 0.5f); } }   // (a slow walker, or a skip: he is there anyway)
+            var sc = new Cine.Scene { Id = "taken_door", Length = 7.0f, End = () => StartAlarm(Time.time), Script = DoorScript, Face = DoorFace }      // (the camera is not released: Alarm takes it on, the sergeant first)
+                .Add(0f, Lock)
+                .Add(0.4f, null, () => Shout("That's it. The lock. Card - now."))
+                .Add(DoorReader.Swipes[0] - 0.1f, null, Snap);
+            for (int k = 0; k < DoorReader.Swipes.Length; k++)
+            {
+                float at = DoorReader.Swipes[k]; int n = k;
+                sc.Add(at, () => Hear("ui_click"), n == 0 ? (System.Action)(() => Say("The passcard goes down the reader.")) : null)
+                  .Add(at + DoorReader.BuzzAfter, () => Hear("dryfire"), n == 0 ? (System.Action)(() => Say("The reader blinks once. A flat buzz.")) : n == 1 ? () => Shout("Why isn't it opening? Again!") : (System.Action)(() => Shout("Again!")));
+            }
+            return sc;
         }
 
         /// <summary>What a soldier says: over his head (Banter), not in the log in the corner (Yan, 2026-11-17).</summary>
@@ -292,6 +315,40 @@ namespace GameCore
         }
 
         /// <summary>Yan (2026-11-16): the corridor is white-lit; when the card fails the ceiling lights turn to red hazard lights (their tiles change look, the light map and the lighting bake follow) and the siren starts.</summary>
+        /// <summary>The corridor's ceiling lamps (still "light" or already "redlight"), every second one by position: where the spinning emergency beacons hang (Beacon.cs). Same answer on every machine.</summary>
+        internal static List<(int x, int y)> BeaconSpots()
+        {
+            // 2026-12-07 (Yan: "i'd like them on the walls, yes"): a beacon is mounted on the corridor's NORTH WALL: the cell is the floor right under it (the first walkable row of the column with a wall above), and the drawn lamp hangs on the wall face above that cell (TacticalGridView.BeaconProps).
+            var all = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return all;
+            for (int y = door.Y - 1; y <= door.Y + 4; y++) for (int x = 3; x <= 90; x++) { var l = TerrainMap.GetTile(x, y)?.Look; if (l == "light" || l == "redlight") all.Add((x, y)); }
+            var r = new List<(int x, int y)>();
+            for (int i = 0; i < all.Count; i += 2)
+            {
+                int x = all[i].x, wy = -1;
+                for (int y = door.Y - 1; y <= door.Y + 4 && wy < 0; y++) { var t = TerrainMap.GetTile(x, y); var n = TerrainMap.GetTile(x, y - 1); if (t != null && n != null && !TileRules.BlocksMovement(t.Type) && n.Type == TileType.Solid) wy = y; }
+                if (wy >= 0 && !r.Contains((x, wy))) r.Add((x, wy));
+            }
+            return r;
+        }
+
+        /// <summary>Where the tripod work lights stand: one every 11 tiles along the corridor, staggered over the rows (the first walkable row, then two and four rows down, again) so a run down the corridor has to weave round them (Yan, 2026-12-07: "they can be used as obstacles"). Same cells on every machine; Beacon blocks them for walking.</summary>
+        internal static List<(int x, int y)> LampSpots()
+        {
+            var r = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return r;
+            int k = 0;
+            for (int x = 8; x <= 88; x += 11, k++)
+            {
+                int open = 0; for (int y = door.Y - 1; y <= door.Y + 4; y++) { var o = TerrainMap.GetTile(x, y); if (o != null && !TileRules.BlocksMovement(o.Type)) open++; }
+                if (open < 5) continue;                      // never in a narrow stretch: the corridor must stay runnable
+                int first = -1;
+                for (int y = door.Y - 1; y <= door.Y + 4 && first < 0; y++) { var t = TerrainMap.GetTile(x, y); if (t != null && !TileRules.BlocksMovement(t.Type) && t.Type != TileType.Door && t.Type != TileType.DoorOpen) first = y; }
+                if (first < 0) continue;
+                int ty = Mathf.Min(first + (k % 3) * 2, door.Y + 4); var tt = TerrainMap.GetTile(x, ty);
+                if (tt != null && !TileRules.BlocksMovement(tt.Type) && tt.Type != TileType.Door && tt.Type != TileType.DoorOpen) r.Add((x, ty));
+            }
+            return r;
+        }
+
         internal static void RedLights()
         {
             int ly = Mark(Door)?.Y ?? 7;                                                  // (the corridor is the six rows from one above the door's landmark: it was y 6-11, it is now 16-21)

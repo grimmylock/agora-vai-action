@@ -16,6 +16,7 @@ namespace GameCore
     public class TerrainCanvas
     {
         public readonly int W, H;
+        public int SeedValue => _seed;   // 2026-11-27: lets the harness match a canvas to its map (TerrainCanvas.Seed(zoneId))
         private readonly TileType[,] _tile;   // [y, x]
         private readonly int[,] _height;      // [y, x]
         private readonly string[,] _look;     // [y, x] art key, null = theme default
@@ -182,7 +183,7 @@ namespace GameCore
         {
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
-                    if (_tile[y, x] == onlyOnBase && _look[y, x] == null && _rng.NextDouble() < density)
+                    if (_tile[y, x] == onlyOnBase && _look[y, x] == null && _rng.NextDouble() < density && !Kept(x, y))   // (Kept last: same random stream; stamped interiors stay as authored)
                         Set(x, y, t, _height[y, x] + height, look);
             return this;
         }

@@ -1,0 +1,39 @@
+# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)
+plan Barracks
+floor w
+floorrows
+..........................
+.wwwwwwwwwwww.ccccccccccc.
+.wwwwwwwwwwww.ccccccccccc.
+.wwwwwwwwwwww.ccccccccccc.
+.wwwwwwwwwwww.ccccccccccc.
+.wwwwwwwwwwww.ccccccccccc.
+.wwwwwwwwwwww.ccccccccccc.
+.......c.........c........
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+.cccccccccccccccccc.ccccc.
+..........................
+endfloor
+rows
+####n####n#######n####n###
+#h..........h#.R.N.......#
+#.KF..KF..KF.#........d..#
+n............#.....M.....n
+#.......y....#...........#
+#hKF..KF..KFh#.l.....y.FF#
+#............#...........#
+#######D#########D########
+#..................#.....#
+#N.............sqfq#R.R.R#
+#...T...T...T......#....h#
+n..................D.....n
+#.............B.kq.#.X..X#
+#.B...B...B........#F.F..D
+#..................#.....#
+######n###n##D##n#####n###
+end

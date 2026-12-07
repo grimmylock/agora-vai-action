@@ -149,11 +149,6 @@ namespace GameCore
                 EquippedWeapon.ApplyUpgrades();
                 if (!CombatRules.IsMelee(EquippedWeapon)) EquippedWeapon.CurrentMagazine = 0;   // a gun out of the pack isn't loaded - and swapping back and forth isn't a free reload
             }
-            if (!PairOk(EquippedWeaponCategory, SecondaryCategory))
-            {
-                GameLog.Write($"Your {SecondaryWeapon.Name} goes back in the pack: a sniper rifle only pairs with a pistol or a blade.");
-                StowSecondary();
-            }
         }
 
         // ---- Batch 80 (Yan: "add 2 weapon slots to the system, swapping from any gun to a pistol or melee costs 0 ap but
@@ -161,9 +156,9 @@ namespace GameCore
         public Weapon SecondaryWeapon;
         public string SecondaryCategory, SecondaryKey;
 
-        public static bool SmallWeapon(string category) => category == "sidearm" || category == "melee";
-        /// <summary>A sniper rifle only pairs with a pistol or a blade.</summary>
-        public static bool PairOk(string a, string b) => a == null || b == null || (a != "sniper" && b != "sniper") || SmallWeapon(a) || SmallWeapon(b);
+        // 2026-12-07 (Yan): the sniper pairing rule is gone - any two weapons - and a third, melee-only slot holds the blade F parries with.
+        public Weapon MeleeWeapon;
+        public string MeleeKey;
 
         /// <summary>AP to swap now: drawing a pistol or a blade is free, anything else 1 (only counts in a fight).</summary>
 
@@ -171,7 +166,6 @@ namespace GameCore
         {
             var item = Inventory.Items.FirstOrDefault(i => i.Id == itemId && i.Type == "weapon");
             if (item == null) return;
-            if (!PairOk(EquippedWeaponCategory, item.Category)) { GameLog.Write("With a sniper rifle, only a pistol or a blade fits as the second weapon."); return; }
             var w = MakeWeapon(item.Category, item.Key);
             if (w == null || !RemoveItem(itemId, 1)) return;
             StowSecondary();
@@ -181,6 +175,34 @@ namespace GameCore
             if (!CombatRules.IsMelee(w)) w.CurrentMagazine = 0;   // out of the pack it isn't loaded, like the main gun
             SecondaryWeapon = w; SecondaryCategory = item.Category; SecondaryKey = item.Key;
             GameLog.Write($"Second weapon: {w.Name}. Swap with Y.");
+            ApplyCarryEffects();
+        }
+
+        /// <summary>The melee slot: a blade, club or axe that never leaves its sheath - F parries with it (Parry.Press) while the gun stays in hand.</summary>
+        public void EquipMeleeFromInventory(string itemId)
+        {
+            var item = Inventory.Items.FirstOrDefault(i => i.Id == itemId && i.Type == "weapon");
+            if (item == null) return;
+            if (item.Category != "melee") { GameLog.Write("The melee slot takes a blade, a club or an axe."); return; }
+            var w = MakeWeapon(item.Category, item.Key);
+            if (w == null || !RemoveItem(itemId, 1)) return;
+            StowMelee();
+            w.Condition = string.IsNullOrEmpty(item.Condition) ? ItemCondition.Working : item.Condition;
+            w.Upgrades = Upgrades.Parse(item.Upgrades); Optics.Restore(w, item.Optic, item.Under);
+            w.ApplyUpgrades();
+            MeleeWeapon = w; MeleeKey = item.Key;
+            GameLog.Write($"Melee weapon: {w.Name}. F parries with it.");
+            ApplyCarryEffects();
+        }
+
+        public void StowMelee()
+        {
+            var w = MeleeWeapon;
+            if (w == null) return;
+            var d = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == "melee" && i.Key == MeleeKey);
+            if (d != null) AddItem(new InventoryItem { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = 1, Type = "weapon", Price = d.Price,
+                Category = "melee", Key = MeleeKey, Condition = w.Condition, Upgrades = GameCore.Upgrades.Join(w.Upgrades), Optic = w.Optic, Under = w.Under });
+            MeleeWeapon = null; MeleeKey = null;
             ApplyCarryEffects();
         }
 

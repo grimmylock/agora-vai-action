@@ -124,7 +124,7 @@ namespace GameCore
                 if (st.AdjSince < 0f) st.AdjSince = now;
                 if (EngageDelay.TryGetValue(m.Db.Name, out var react) && now - st.AdjSince < react) return false;   // it has only just got here
                 if (now < nextShot) return false;
-                nextShot = now + BiteCooldown(m, Random.value);
+                nextShot = Gunplay.Next(nextShot, BiteCooldown(m, Random.value));      // (2026-12-02: counted from the last bite's time, not from this frame, so the cadence does not depend on the frame rate)
                 if (rules.SlamCd > 0f && now >= st.NextSlam) { st.NextSlam = now + rules.SlamCd; st.DustStart = -99f; Begin(m, st, "slam", now); return true; }
                 if (m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null) { string sk = Random.value < 0.5f ? "stab" : "swipe"; Begin(m, st, sk, now); nextShot = now + Anim(m.Db.Name, sk).TotalMs / 1000f + 0.5f; return true; }   // the small Gaunt: a double stab or a claw swipe, then a breath
                 if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now); nextShot = now + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath

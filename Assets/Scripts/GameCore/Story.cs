@@ -54,7 +54,8 @@ namespace GameCore
 
         /// <summary>Someone within `r` tiles of a landmark on the loaded map.</summary>
         public static bool Near(ICombatant u, string landmark, int r = 2) =>
-            u != null && landmark != null && (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).Any(l => l.Name == landmark && System.Math.Max(System.Math.Abs(l.X - u.X), System.Math.Abs(l.Y - u.Y)) <= r);
+            u != null && landmark != null && (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).Any(l => l.Name == landmark && System.Math.Max(System.Math.Abs(l.X - u.X), System.Math.Abs(l.Y - u.Y)) <= r)
+            || u != null && landmark != null && StoryNpcs.PersonNear(landmark, u, r);   // 2026-11-24: a person who lives at the landmark counts from where he stands, not from the landmark's tile
 
         /// <summary>Any player within `r` tiles of a landmark (co-op: whoever gets there).</summary>
         public static bool AnyNear(string landmark, int r = 2) => Player.All.Any(p => p.IsAlive() && Near(p, landmark, r));
@@ -89,11 +90,13 @@ namespace GameCore
         public static void Talk(string who, string[] lines, string[] answers = null, Action<int> then = null, ICombatant unit = null)
         {
             unit = unit ?? StoryNpcs.Find(who);   // the person on the map, if the story put him there
+            lines = Backgrounds.Weave(who, lines);   // 2026-12-05: a line about your past, once per person (Backgrounds.cs)
+            var to = TalkBox.Running;   // 2026-12-07: whose talk box this belongs to (a joined friend's page rides the snapshot)
             void Line(int i)
             {
                 bool last = i == lines.Length - 1;
                 var opts = last && answers != null && answers.Length > 0 ? answers.ToList() : new List<string> { "..." };
-                ChoiceUI.Show(who, lines[i], opts, pick => { if (last) then?.Invoke(pick); else Line(i + 1); }, unit);
+                TalkBox.Show(to, who, lines[i], opts, pick => { if (last) then?.Invoke(pick); else Line(i + 1); }, unit);
             }
             if (lines == null || lines.Length == 0) { then?.Invoke(0); return; }
             Line(0);

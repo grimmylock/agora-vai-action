@@ -1,0 +1,562 @@
+{
+ "source": "ArtSource/pallid_elder/concepts/cand3_seed31.png",
+ "size": [
+  192,
+  112
+ ],
+ "parts": {
+  "far_hind_thigh": {
+   "file": "far_hind_thigh.png",
+   "origin": [
+    62,
+    40
+   ],
+   "size": [
+    15,
+    21
+   ],
+   "pixels": 196,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    70,
+    45
+   ],
+   "draw": 1
+  },
+  "far_hind_shin": {
+   "file": "far_hind_shin.png",
+   "origin": [
+    58,
+    55
+   ],
+   "size": [
+    14,
+    17
+   ],
+   "pixels": 90,
+   "pad": 16,
+   "parent": "far_hind_thigh",
+   "pivot": [
+    68,
+    58
+   ],
+   "draw": 2
+  },
+  "far_hind_metatarsal": {
+   "file": "far_hind_metatarsal.png",
+   "origin": [
+    58,
+    68
+   ],
+   "size": [
+    12,
+    19
+   ],
+   "pixels": 97,
+   "pad": 16,
+   "parent": "far_hind_shin",
+   "pivot": [
+    62,
+    71
+   ],
+   "draw": 3
+  },
+  "far_hind_paw": {
+   "file": "far_hind_paw.png",
+   "origin": [
+    64,
+    83
+   ],
+   "size": [
+    17,
+    10
+   ],
+   "pixels": 81,
+   "pad": 15,
+   "parent": "far_hind_metatarsal",
+   "pivot": [
+    67,
+    86
+   ],
+   "draw": 4
+  },
+  "far_fore_thigh": {
+   "file": "far_fore_thigh.png",
+   "origin": [
+    105,
+    46
+   ],
+   "size": [
+    11,
+    20
+   ],
+   "pixels": 156,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    112,
+    46
+   ],
+   "draw": 5
+  },
+  "far_fore_shin": {
+   "file": "far_fore_shin.png",
+   "origin": [
+    110,
+    59
+   ],
+   "size": [
+    16,
+    21
+   ],
+   "pixels": 119,
+   "pad": 17,
+   "parent": "far_fore_thigh",
+   "pivot": [
+    113,
+    62
+   ],
+   "draw": 6
+  },
+  "far_fore_metatarsal": {
+   "file": "far_fore_metatarsal.png",
+   "origin": [
+    121,
+    75
+   ],
+   "size": [
+    9,
+    15
+   ],
+   "pixels": 54,
+   "pad": 11,
+   "parent": "far_fore_shin",
+   "pivot": [
+    125,
+    78
+   ],
+   "draw": 7
+  },
+  "far_fore_paw": {
+   "file": "far_fore_paw.png",
+   "origin": [
+    124,
+    83
+   ],
+   "size": [
+    18,
+    10
+   ],
+   "pixels": 87,
+   "pad": 20,
+   "parent": "far_fore_metatarsal",
+   "pivot": [
+    127,
+    86
+   ],
+   "draw": 8
+  },
+  "tail": {
+   "file": "tail.png",
+   "origin": [
+    37,
+    38
+   ],
+   "size": [
+    12,
+    16
+   ],
+   "pixels": 93,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    44,
+    44
+   ],
+   "draw": 9
+  },
+  "torso": {
+   "file": "torso.png",
+   "origin": [
+    48,
+    12
+   ],
+   "size": [
+    69,
+    35
+   ],
+   "pixels": 1233,
+   "pad": 0,
+   "parent": null,
+   "pivot": [
+    88,
+    40
+   ],
+   "draw": 10
+  },
+  "neck": {
+   "file": "neck.png",
+   "origin": [
+    105,
+    22
+   ],
+   "size": [
+    22,
+    26
+   ],
+   "pixels": 409,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    112,
+    40
+   ],
+   "draw": 11
+  },
+  "head": {
+   "file": "head.png",
+   "origin": [
+    125,
+    28
+   ],
+   "size": [
+    28,
+    20
+   ],
+   "pixels": 321,
+   "pad": 4,
+   "parent": "neck",
+   "pivot": [
+    128,
+    38
+   ],
+   "draw": 12
+  },
+  "jaw": {
+   "file": "jaw.png",
+   "origin": [
+    131,
+    43
+   ],
+   "size": [
+    22,
+    22
+   ],
+   "pixels": 127,
+   "pad": 7,
+   "parent": "head",
+   "pivot": [
+    134,
+    46
+   ],
+   "draw": 14
+  },
+  "near_hind_thigh": {
+   "file": "near_hind_thigh.png",
+   "origin": [
+    46,
+    36
+   ],
+   "size": [
+    20,
+    27
+   ],
+   "pixels": 332,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    55,
+    43
+   ],
+   "draw": 15
+  },
+  "near_hind_shin": {
+   "file": "near_hind_shin.png",
+   "origin": [
+    30,
+    55
+   ],
+   "size": [
+    21,
+    17
+   ],
+   "pixels": 141,
+   "pad": 8,
+   "parent": "near_hind_thigh",
+   "pivot": [
+    46,
+    57
+   ],
+   "draw": 16
+  },
+  "near_hind_metatarsal": {
+   "file": "near_hind_metatarsal.png",
+   "origin": [
+    30,
+    68
+   ],
+   "size": [
+    9,
+    26
+   ],
+   "pixels": 111,
+   "pad": 18,
+   "parent": "near_hind_shin",
+   "pivot": [
+    34,
+    71
+   ],
+   "draw": 17
+  },
+  "near_hind_paw": {
+   "file": "near_hind_paw.png",
+   "origin": [
+    31,
+    84
+   ],
+   "size": [
+    16,
+    10
+   ],
+   "pixels": 79,
+   "pad": 19,
+   "parent": "near_hind_metatarsal",
+   "pivot": [
+    34,
+    87
+   ],
+   "draw": 18
+  },
+  "near_fore_thigh": {
+   "file": "near_fore_thigh.png",
+   "origin": [
+    90,
+    43
+   ],
+   "size": [
+    19,
+    19
+   ],
+   "pixels": 209,
+   "pad": 4,
+   "parent": "torso",
+   "pivot": [
+    103,
+    46
+   ],
+   "draw": 19
+  },
+  "near_fore_shin": {
+   "file": "near_fore_shin.png",
+   "origin": [
+    92,
+    57
+   ],
+   "size": [
+    13,
+    20
+   ],
+   "pixels": 125,
+   "pad": 18,
+   "parent": "near_fore_thigh",
+   "pivot": [
+    97,
+    60
+   ],
+   "draw": 20
+  },
+  "near_fore_metatarsal": {
+   "file": "near_fore_metatarsal.png",
+   "origin": [
+    100,
+    73
+   ],
+   "size": [
+    8,
+    20
+   ],
+   "pixels": 73,
+   "pad": 12,
+   "parent": "near_fore_shin",
+   "pivot": [
+    104,
+    76
+   ],
+   "draw": 21
+  },
+  "near_fore_paw": {
+   "file": "near_fore_paw.png",
+   "origin": [
+    103,
+    83
+   ],
+   "size": [
+    17,
+    13
+   ],
+   "pixels": 101,
+   "pad": 19,
+   "parent": "near_fore_metatarsal",
+   "pivot": [
+    106,
+    86
+   ],
+   "draw": 22
+  },
+  "belly_fill": {
+   "file": "belly_fill.png",
+   "origin": [
+    49,
+    37
+   ],
+   "size": [
+    61,
+    13
+   ],
+   "pixels": 0,
+   "pad": 199,
+   "parent": "torso",
+   "pivot": [
+    88,
+    40
+   ],
+   "draw": 0
+  },
+  "mouth": {
+   "file": "mouth.png",
+   "origin": [
+    131,
+    44
+   ],
+   "size": [
+    22,
+    21
+   ],
+   "pixels": 0,
+   "pad": 127,
+   "parent": "head",
+   "pivot": [
+    128,
+    38
+   ],
+   "draw": 13
+  }
+ },
+ "order": [
+  "belly_fill",
+  "far_hind_thigh",
+  "far_hind_shin",
+  "far_hind_metatarsal",
+  "far_hind_paw",
+  "far_fore_thigh",
+  "far_fore_shin",
+  "far_fore_metatarsal",
+  "far_fore_paw",
+  "tail",
+  "torso",
+  "neck",
+  "head",
+  "mouth",
+  "jaw",
+  "near_hind_thigh",
+  "near_hind_shin",
+  "near_hind_metatarsal",
+  "near_hind_paw",
+  "near_fore_thigh",
+  "near_fore_shin",
+  "near_fore_metatarsal",
+  "near_fore_paw"
+ ],
+ "legs": {
+  "near_hind": [
+   [
+    55,
+    43
+   ],
+   [
+    46,
+    57
+   ],
+   [
+    34,
+    71
+   ],
+   [
+    34,
+    87
+   ],
+   [
+    44,
+    92
+   ]
+  ],
+  "far_hind": [
+   [
+    70,
+    45
+   ],
+   [
+    68,
+    58
+   ],
+   [
+    62,
+    71
+   ],
+   [
+    67,
+    86
+   ],
+   [
+    78,
+    91
+   ]
+  ],
+  "near_fore": [
+   [
+    103,
+    46
+   ],
+   [
+    97,
+    60
+   ],
+   [
+    104,
+    76
+   ],
+   [
+    106,
+    86
+   ],
+   [
+    116,
+    92
+   ]
+  ],
+  "far_fore": [
+   [
+    112,
+    46
+   ],
+   [
+    113,
+    62
+   ],
+   [
+    125,
+    78
+   ],
+   [
+    127,
+    86
+   ],
+   [
+    138,
+    91
+   ]
+  ]
+ },
+ "ground": 93
+}

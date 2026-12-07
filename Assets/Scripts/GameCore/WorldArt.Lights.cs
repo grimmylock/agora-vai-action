@@ -113,7 +113,7 @@ namespace GameCore
         public static void AddLight(LightBake b, float time, float[] lr, float[] lg, float[] lb, int gx0, int gy0, int rw, int rh, int step = 1)
         {
             var lamp = b.L; int tw = rw / step;
-            float tell = EelLamps.Factor(lamp.X / Px, lamp.Y / Px, time);                                       // the eel's tell: the lamps near it flicker, then go dark (EelBoss.UpdateTell)
+            float tell = 1f;
             float pw = lamp.Power * tell * (1f + lamp.Flicker * (Mathf.Sin(time * 11f) * 0.5f + Mathf.Sin(time * 17.3f + 1f) * 0.5f));
             int x0 = System.Math.Max(gx0, b.Ox), x1 = System.Math.Min(gx0 + rw, b.Ox + b.Mw), y0 = System.Math.Max(gy0, b.Oy), y1 = System.Math.Min(gy0 + rh, b.Oy + b.Mw);
             for (int gy = y0 + (step - (y0 - gy0) % step) % step; gy < y1; gy += step)

@@ -7,9 +7,16 @@ namespace GameCore
     public static class CoopScale
     {
         public const float PerExtraPlayer = 0.25f;
-        /// <summary>1 for one player, 1.25 for two, 1.5 for three, 1.75 for four.</summary>
+        /// <summary>2026-12-02 (Yan: "nerf all bosses hp by 50% of what it is now, make it so extra players add 50% of hp each; during actual gameplay dps goes down a lot and bossfights become a slogfest"): a boss takes twice the damage (half the health on the bar's scale, whatever its HP number), and each extra player adds 50 % of that
+        /// health instead of the 25 % a mutant gets.</summary>
+        public const float BossPerExtraPlayer = 0.5f, BossHpShare = 0.5f;
+        public static float BossHpFactor => 1f / BossHpShare;                   // a lone player's boss takes this many times a blow
+        /// <summary>The boss fights: everything on Boss.cs, the brain in the vat, the Elder Gaunt while its fight is on, the eel, the Preacher.</summary>
+        public static bool IsBoss(ICombatant u) => u != null && (Boss.Of(u) != null || BrainBoss.Is(u) || WeaverBoss.Is(u) || (u is Mutant m && GauntBoss.Owns(m)) || EelArena.Is(u) || Preacher.Is(u));
+        /// <summary>1 for one player; for a mutant 1.25 for two, 1.5 for three, 1.75 for four; for a boss 1.5, 2, 2.5.</summary>
+        public static float HpMultFor(ICombatant u) => 1f + (IsBoss(u) ? BossPerExtraPlayer : PerExtraPlayer) * Math.Max(0, Player.All.Count - 1);
         public static float HpMult => 1f + PerExtraPlayer * Math.Max(0, Player.All.Count - 1);
-        /// <summary>The share of a blow a mutant or boss takes with the players on the map; 1 for everything else (humans, the range's dummies).</summary>
-        public static float DamageTakenMult(ICombatant u) => (u is Mutant m && !(m is HumanEnemy) && !TestingGround.IsDummy(m)) || (u != null && Boss.Of(u) != null) ? 1f / HpMult : 1f;
+        /// <summary>The share of a blow a mutant or boss takes with the players on the map (a boss also takes 1 / BossHpShare = twice the blow); 1 for everything else (humans, the range's dummies).</summary>
+        public static float DamageTakenMult(ICombatant u) => IsBoss(u) ? 1f / (BossHpShare * HpMultFor(u)) : (u is Mutant m && !(m is HumanEnemy) && !TestingGround.IsDummy(m)) ? 1f / HpMultFor(u) : 1f;
     }
 }

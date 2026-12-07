@@ -134,8 +134,9 @@ namespace GameCore
             return true;
         }
 
-        static void Finish(Boss.Fight f, float now, bool won)
+        internal static void Finish(Boss.Fight f, float now, bool won)
         {
+            f.ForceNext = "Whirlwind";      // 2026-12-02 (Yan): phase 2 always opens with the Whirlwind
             _done = true; Done = true; _glowFight = f; Story.CineEnd(); Boss.Release();
             f.Phase = 2; f.Doing = null; f.ChangeUntil = -1f; f.OpenUntil = -1f; f.NextMoveAt = now + 1.6f;
             if (won) { f.Clip = null; f.StaggerUntil = now + 2.6f; f.NextMoveAt = f.StaggerUntil + 0.3f; CombatFx.Push("stagger", f.Unit, null, null).Now = true; }          // thrown off his own slash: open for 2.6 s

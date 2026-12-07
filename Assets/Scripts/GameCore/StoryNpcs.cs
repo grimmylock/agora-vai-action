@@ -64,6 +64,9 @@ namespace GameCore
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() => Live.Clear();
 
+        /// <summary>The story person nearest to u within r tiles (the talk box's "who am I talking to").</summary>
+        public static HumanEnemy Near(ICombatant u, int r) => Live.Values.Where(h => h.IsAlive() && System.Math.Max(System.Math.Abs(h.X - u.X), System.Math.Abs(h.Y - u.Y)) <= r).OrderBy(h => CombatantUtil.Distance(u, h)).FirstOrDefault();
+
         public static bool Holds(ICombatant u) => u is HumanEnemy h && Live.ContainsValue(h);
 
         /// <summary>The unit for a speaker's name ("Yefim"), or null: radio voices ("Yefim (radio)") and unknown names have none.</summary>
@@ -74,8 +77,15 @@ namespace GameCore
             return null;
         }
 
+        /// <summary>2026-11-24 (Yan: Yefim "can only be talked to from a very specific angle"): he stands 2 tiles off his landmark, so E counted from the landmark missed his far side. True when the person placed at this landmark is within r - 1 tiles of u.</summary>
+        public static bool PersonNear(string landmark, ICombatant u, int r)
+        {
+            foreach (var kv in Live) if (kv.Key.Landmark == landmark && kv.Value.IsAlive() && System.Math.Max(System.Math.Abs(kv.Value.X - u.X), System.Math.Abs(kv.Value.Y - u.Y)) <= System.Math.Max(2, r - 1)) return true;
+            return false;
+        }
+
         /// <summary>A map loaded: the old units went with it.</summary>
-        public static void OnEnterZone() { Live.Clear(); Tick(); }
+        public static void OnEnterZone() { Live.Clear(); Tick(); Settlements.Populate(); }
 
         public static void Tick()
         {

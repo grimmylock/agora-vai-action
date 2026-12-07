@@ -79,6 +79,10 @@ namespace GameCore
         /// (rw / step) wide), colour-weighted; false when none reaches the view. Lights not baked yet join the field a frame at a time.</summary>
         public static bool Field(int gx0, int gy0, int rw, int rh, int step, float time, out float[] lr, out float[] lg, out float[] lb)
         {
+            using (Perf.Sec("Lighting.Field")) return FieldInner(gx0, gy0, rw, rh, step, time, out lr, out lg, out lb);
+        }
+        static bool FieldInner(int gx0, int gy0, int rw, int rh, int step, float time, out float[] lr, out float[] lg, out float[] lb)
+        {
             lr = lg = lb = null;
             if (!Enabled || Failed || !Ensure() || _lights.Count == 0) return false;
             int n = (rw / step) * (rh / step);

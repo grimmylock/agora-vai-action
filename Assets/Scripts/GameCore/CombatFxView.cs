@@ -20,6 +20,7 @@ namespace GameCore
             public bool Fade; public float FadeFrom;                  // Fade: alpha falls to 0 over the life, starting at FadeFrom (0..1) of it
             public float Friction;   // top-down slide that slows down (gibs)
             public bool Stick;       // stays on the ground as a decal when its life ends (blood, gibs)
+            public bool FaceVel;     // 2026-12-04 (Pallid Elder): the sprite turns to where it is going (the lobbed acid blob)
         }
 
         /// <summary>Batch 24: called when a killing blow lands visually (direction, gib?). The grid view
@@ -146,7 +147,7 @@ namespace GameCore
             if (item?.Key == null) return null;
             if (_meleeSprites.TryGetValue(item.Key, out var hit)) return hit;
             var s = WeaponArt.For(item.Category ?? "melee", item.Key).sprite;            // turned round its middle, not its grip
-            return _meleeSprites[item.Key] = s == null ? null : Sprite.Create(s.texture, s.rect, new Vector2(0.5f, 0.5f), WeaponArt.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return _meleeSprites[item.Key] = s == null ? null : Sprite.Create(s.texture, s.rect, new Vector2(0.5f, 0.5f), WeaponArt.PixelsPerUnit * WeaponArt.Density(item.Key) / WeaponArt.Scale(item.Key), 0, SpriteMeshType.FullRect);   // 2026-11-23: the weapon's own pixels per unit (the big inventory picture shrunk to in-hand size), not the small-sprite constant - a thrown knife lay on the floor 5x too big
         }
         private readonly Dictionary<string, Sprite> _stuckSprites = new Dictionary<string, Sprite>();
         private Sprite MeleeStuckSprite(InventoryItem item)
@@ -258,20 +259,14 @@ namespace GameCore
                         BoxLine(ux + bcx - half, feet + lo * Ballistics.BodyTiles, ux + bcx + half, feet + hi * Ballistics.BodyTiles, col);   // one filled band per 2 pixel rows: together, the silhouette the round sees
                     }
                 }
-                var f = EelBoss.Current; var s = f != null ? EelSump.SpineOf(f) : null;
-                if (s != null && f.Stage != "hidden")
-                    for (int i = 0; i < EelSump.N; i++)
-                    {
-                        if (s.Z[i] <= EelSump.HitZ) continue;
-                        float half = EelSump.HalfOf(i);
-                        BoxRect(s.X[i], -s.Y[i], half, -s.Y[i] + s.Z[i], i <= EelSump.HeadSamples ? new Color(1f, 0.2f, 1f, 0.35f) : new Color(0.2f, 0.9f, 1f, 0.3f));
-                    }
             }
+            if (FrameDebug.On) TickFrameDebug();
             for (int i = _boxUsed; i < _boxPool.Count; i++) if (_boxPool[i] != null && _boxPool[i].gameObject.activeSelf) _boxPool[i].gameObject.SetActive(false);
         }
 
         public void Tick()
         {
+            DrawBlood();
             TickMelee();
             TickAura();
             TickRounds();
@@ -327,11 +322,14 @@ namespace GameCore
                 p.Vel.y -= p.Gravity * dt;
                 if (p.Friction > 0f) p.Vel *= Mathf.Exp(-p.Friction * dt);
                 p.Sr.transform.position += p.Vel * dt;
+                if (p.FaceVel && p.Vel.x * p.Vel.x + p.Vel.y * p.Vel.y > 1e-4f) p.Sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(p.Vel.y, p.Vel.x) * Mathf.Rad2Deg);
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            DrawOrbs();
-            DrawEel();
+            DrawOrbs(); DrawThreads(); DrawHazards();
+            DrawRing();
+            DrawDeckFx();
+            DrawEelBody();
             DrawAcid();
 
             float st = now - _shakeAt;
@@ -386,7 +384,8 @@ namespace GameCore
             var (dx, dy) = Dir(from, to);
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
-            if (e.Kind == "px") { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }                       // RT fx 4: a ready-made strip at a tile
+            if (e.Kind == "camshake") { if (e.Actor == Player.Current) Shake(e.Seconds); return; }   // an execution's screen shake (Execution.FireEvents): only on the executor's own screen
+            if (e.Kind == "px") { PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {
                 if (e.Kind == "deflect" && e.Target != null && targetMarker != null) to = targetMarker.transform.position;
@@ -542,9 +541,10 @@ namespace GameCore
             if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
 
             if (!last) return;
-            if (e.CoverHit || e.Through) CoverImpact(e, nx, ny);
+            bool landSeen = e.EndX < 0f || Vision.Sees(Mathf.RoundToInt(e.EndX), Mathf.RoundToInt(e.EndY)) || e.Actor is Player;   // an impact in the dark is not drawn or heard
+            if ((e.CoverHit || e.Through) && (landSeen || Vision.Sees(e.CoverX, e.CoverY))) CoverImpact(e, nx, ny);
             if (e.Hit && e.Target != null) Wound(e, to, nx, ny, false);
-            else if ((e.Hit || e.NoLos) && !e.CoverHit) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
+            else if ((e.Hit || e.NoLos) && !e.CoverHit && landSeen) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
         }
 
         /// <summary>A blow lands on a unit: flash, knockback, blood puff, a splatter on the ground behind
@@ -552,10 +552,17 @@ namespace GameCore
         private void Wound(FxEvent e, Vector3 at, float dx, float dy, bool psi)
         {
             Hurt(e.Target, dx, dy, psi);
-            Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
-            Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
-            if (!psi && GameConstants.Gore) { Splat(at, dx, dy); if (e.Target != null) OnWound?.Invoke(e.Target); }
-            if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
+            bool seen = e.Target is Player || Vision.Shows(e.Target);   // 2026-12-07 (Yan: hit effects and hurt sounds "in the air" with nobody there): a hit on a unit you cannot see made its puff and cry anyway
+            if (seen) Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
+            // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
+            // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
+            int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed, e.Weapon, e.Part);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
+            if (!seen) { }
+            else if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
+            else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
+            if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
+            if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
+            if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.HeadOff ? 3 : e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
         }
         public const int GibOverkill = 150;
 
@@ -624,7 +631,7 @@ namespace GameCore
         /// brain to the eye (a sagging chain of flesh-coloured bits, slack once the eye is dead); returns how many beam sprites it used.</summary>
         int SpecimenBeams(string pn)
         {
-            var sf = SpecimenGrown.Current; if (sf == null) { HideFrom(_cord, 0); return 0; }
+            var sf = SpecimenGrown.Shown; if (sf == null) { HideFrom(_cord, 0); return 0; }
             int nb = 0; var beamF = Strip("Sprites/Fx/boss_brain_beam" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); var capF = Strip("Sprites/Fx/boss_brain_beamcap" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
             foreach (var b in SpecimenGrown.Beams)
             {
@@ -666,6 +673,13 @@ namespace GameCore
             int n = 0, anim = (int)(Time.time * 12f) % 4;
             foreach (var o in BrainBoss.Orbs)
             {
+                if (o.Kind == "shard")                           // 2026-12-02: a splinter of the burst cover, drawn in code (a small spinning chip in the material's colour)
+                {
+                    var sh = Pooled(_orbs, n++, "Shard", 9); if (sh == null) continue;
+                    sh.sprite = White(); sh.color = o.Look == "cabinet" ? new Color(0.62f, 0.66f, 0.7f) : o.Look == "crate" ? new Color(0.62f, 0.45f, 0.26f) : o.Look == "papers" ? new Color(0.92f, 0.9f, 0.82f) : new Color(0.5f, 0.56f, 0.62f);
+                    sh.transform.position = W(o.X, o.Y, 0.35f); sh.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 720f + n * 47f); sh.transform.localScale = new Vector3(0.3f, 0.16f, 1f);
+                    continue;
+                }
                 if (o.Kind == "bolt")
                 {
                     float deg = Mathf.Atan2(-o.Dy, o.Dx) * Mathf.Rad2Deg;
@@ -714,6 +728,33 @@ namespace GameCore
                     var cp = Pooled(_beams, nb++, "BeamCap", 10); if (cp != null && capF != null) { cp.sprite = capF[(int)(Time.time * 14f) % 4]; cp.color = Color.white; cp.transform.position = W(cx, cy, 0.35f); cp.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); cp.transform.localScale = Vector3.one * 1.6f; }
                 }
                 else Line(b.Angle, b.Length, 0.12f, new Color(1f, 0.95f, 1f, flick));                                           // (the old plain beam if the strips are missing)
+            }
+            // 2026-12-02: the eye scan's cone (a faint fan of rays with bright edges), a hairline where it will start, and the marked spots (a ring that fills in the second before it goes off, then a flash)
+            void Seg(float x, float y, float deg, float len, float width, Color col)
+            {
+                var sr = Pooled(_beams, nb++, "Beam", 9); if (sr == null) return;
+                sr.sprite = White(); sr.color = col; sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.Euler(0f, 0f, -deg); sr.transform.localScale = new Vector3(len, width, 1f);
+            }
+            foreach (var c in BrainBoss.Cones)
+            {
+                for (int j = 0; j <= 8; j++) { float e = (j / 8f * 2f - 1f) * BrainBoss.ScanHalf; Line(c.Angle + e, c.Length, 0.9f, new Color(0.85f, 0.7f, 1f, 0.07f)); }
+                Line(c.Angle - BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f)); Line(c.Angle + BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f));
+            }
+            foreach (var m in f.Moves) if (m.Kind == "scan" && Time.time < m.WindUntil) Line(m.A, 14f, 0.05f, new Color(0.9f, 0.7f, 1f, 0.45f + 0.35f * Mathf.Sin(Time.time * 18f)));
+            foreach (var bu in BrainBoss.Bursts)
+            {
+                float R = BrainBoss.BurstR;
+                if (bu.FiredAt < 0f)
+                {
+                    float k = Mathf.Clamp01(1f - (bu.At - Time.time) / BrainBoss.BurstDelay), pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * (10f + 14f * k));
+                    for (int j = 0; j < 20; j++) { float a = j * 18f; float rr = a * Mathf.Deg2Rad; Seg(bu.X + Mathf.Cos(rr) * R, bu.Y + Mathf.Sin(rr) * R, a + 90f, 0.62f, 0.09f, new Color(1f, 0.55f + 0.3f * pulse, 0.9f, 0.5f + 0.4f * k)); }
+                    for (int j = 0; j < 6; j++) Seg(bu.X, bu.Y, j * 30f, R * 2f - 0.2f, 0.5f, new Color(0.9f, 0.4f, 0.8f, 0.05f + 0.15f * k));
+                }
+                else
+                {
+                    float a = 1f - (Time.time - bu.FiredAt) / 0.3f;
+                    for (int j = 0; j < 8; j++) Seg(bu.X, bu.Y, j * 22.5f, R * 2f, 0.6f, new Color(1f, 0.95f, 1f, 0.8f * Mathf.Clamp01(a)));
+                }
             }
             if (f.Doing == "laser" && BrainBoss.Winding(f) && Player.Current != null)
             {
@@ -769,6 +810,35 @@ namespace GameCore
         { ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
         static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f };      // two more hit effects that play a little faster (the other, longer ones play as made)
+        // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:
+        //  - a stream strip ("elder_stream") turns to point at the aim, at full pixels (PxFull: its jet reaches about 6.5 tiles);
+        //  - a projectile ("elder_blob") flies there on an arc in PxFly seconds, with a ring on the ground where it will land (the splash itself is the game's own px event, at the landing).
+        static readonly Dictionary<string, (float secs, float arc)> PxFly = new Dictionary<string, (float, float)> { ["elder_blob"] = (MotherHollow.LobSeconds, 3f) };
+        static readonly HashSet<string> PxMouth = new HashSet<string> { "elder_stream", "elder_blob" };
+        static Sprite _ringSprite;
+        static Sprite RingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+            const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); bool ring = d >= 28f && d <= 31.5f, dash = ((int)(Mathf.Atan2(y - 31.5f, x - 31.5f) * 6f / Mathf.PI) & 1) == 0; px[y * S + x] = ring && dash ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0); }
+            tex.SetPixels32(px); tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+        }
+        void PxAimed(FxEvent e, Vector3 from)
+        {
+            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }
+            var to = new Vector3(e.EndX, -e.EndY, 0f);
+            if (PxMouth.Contains(e.Px)) from += new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth
+            if (PxFly.TryGetValue(e.Px, out var fly))
+            {
+                var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;
+                float T = fly.secs, g = 8f * fly.arc / (T * T); var sr = NewSprite("px_" + e.Px, frames[0], Color.white, _root, 9); sr.transform.position = new Vector3(from.x, from.y, 0f);
+                _live.Add(new Particle { Sr = sr, Born = Time.time, Life = T, Frames = frames, FaceVel = true, Gravity = g, Vel = new Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5f * g * T, 0f) });
+                // (the landing ring is a Hazard now: Hazards.cs / CombatFxView.Hazards.cs draws it, on the host and on a client)
+                return;
+            }
+            var (dx, dy) = Dir(from, to); PxFx(e.Px, from, dx, dy, PxFull);
+        }
+
         bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)
         {
             var frames = Strip("Sprites/Fx/px_" + name, 0, ppu, new Vector2(0.5f, 0.5f));
@@ -1029,6 +1099,82 @@ namespace GameCore
             sr.transform.position = at;
             sr.transform.localScale = new Vector3(w / (float)WeaponArt.PixelsPerUnit, h / (float)WeaponArt.PixelsPerUnit, 1f);
             _live.Add(new Particle { Sr = sr, Born = Time.time, Life = life, Vel = vel, Gravity = gravity, Fade = true });
+        }
+
+        // ---- 2026-12-02: physical blood (Blood.cs) ----
+        readonly List<SpriteRenderer> _bdrops = new List<SpriteRenderer>();
+        readonly Dictionary<Blood.Stain, (SpriteRenderer sr, SpriteRenderer run)> _stains = new Dictionary<Blood.Stain, (SpriteRenderer, SpriteRenderer)>();
+        readonly HashSet<Blood.Stain> _dried = new HashSet<Blood.Stain>();
+        readonly List<Blood.Stain> _running = new List<Blood.Stain>();
+        readonly Dictionary<Blood.BodyStain, SpriteRenderer> _bodyStains = new Dictionary<Blood.BodyStain, SpriteRenderer>();
+        static readonly Color BloodCol = new Color(0.3f, 0.03f, 0.045f, 1f);       // 2026-12-02 (Yan: "blood is a bit darker")
+
+        /// <summary>Steps the droplets and draws them: each a short streak along its flight (height drawn as a lift), and a splat for every stain that has just landed: on the floor flat, on a wall or cover face
+        /// where it hit, with a run that slides down it for a second and a half.</summary>
+        void DrawBlood()
+        {
+            Blood.Tick(Mathf.Min(Time.deltaTime, 0.05f));
+            int n = 0;
+            foreach (var d in Blood.Drops)
+            {
+                var sr = Pooled(_bdrops, n++, "BloodDrop", 8); if (sr == null) continue;
+                sr.sprite = White(); sr.color = BloodCol;
+                float vx = d.Vx, vy = -d.Vy + d.Vz, len = Mathf.Clamp(Mathf.Sqrt(vx * vx + vy * vy) * 0.022f, 0.035f, 0.17f), wd = Mathf.Max(0.045f, d.Size);      // a fine short streak along the flight
+                sr.transform.position = W(d.X, d.Y, d.Z); sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(vy, vx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, wd, 1f);
+            }
+            HideFrom(_bdrops, n);
+            var frames = Strip("Sprites/Fx/fx_blood_splat", 4, 16, new Vector2(0f, 0.5f));
+            foreach (var st in Blood.Stains)
+            {
+                if (!st.Fresh) continue;
+                st.Fresh = false;
+                var sr = NewSprite("BloodStain", frames?[Random.Range(0, 4)], new Color(0.34f, 0.04f, 0.06f, st.Wall ? 0.95f : 0.88f), _root, st.Wall ? 6 : 1);
+                float sc = Mathf.Clamp(st.Size * 2.2f, 0.12f, 0.6f); SpriteRenderer run = null;                                // (the splat strip is a tile across at scale 1: a stain is a fraction of one)
+                if (st.Wall)
+                {
+                    // on the wall: a south face is seen head on (a wide splat at the height it hit); an east or west face is seen edge on (a narrow sliver); both pressed INTO the wall by half their width so they sit on the
+                    // surface, with a few satellite drops round the main splat and a run below. Sorted with the wall's own row (WorldArt.SortBase + the foot row), just above it, under anyone standing in front.
+                    bool side = st.Nx != 0; float wdt = side ? sc * 0.4f : sc, push = wdt * 0.35f;
+                    float px = st.X - st.Nx * push, py = st.Y;
+                    int sort = TacticalGridView.SortAt(-(st.TileY + 1f)) + 3;
+                    sr.transform.position = W(px, py, st.Z); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-20f, 20f)); sr.transform.localScale = new Vector3(wdt, sc * (side ? 1f : 0.85f), 1f); sr.sortingOrder = sort;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var dot = NewSprite("BloodDot", White(), BloodCol, sr.transform, 6); dot.sortingOrder = sort;
+                        float along = Random.Range(-0.8f, 0.8f) * sc, up = Random.Range(-0.5f, 0.7f) * sc, ds = st.Size * Random.Range(0.12f, 0.3f);
+                        dot.transform.position = W(px + (side ? 0f : along), py + (side ? along * 0.4f : 0f), st.Z + up); dot.transform.localScale = new Vector3(ds * (side ? 0.5f : 1f), ds, 1f); dot.transform.SetParent(sr.transform, true);
+                    }
+                    if (st.Run) { run = NewSprite("BloodRun", White(), BloodCol, _root, 6); run.sortingOrder = sort; run.transform.position = W(px, py, st.Z); run.transform.localScale = new Vector3(0.04f, 0.01f, 1f); }
+                }
+                else { sr.transform.position = W(st.X, st.Y, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f); sr.transform.localScale = new Vector3(sc, sc, 1f); }
+                _stains[st] = (sr, run); if (run != null) _running.Add(st); Decal(sr);
+            }
+            // 2026-12-02: blood that landed on a body rides on that body (Blood.OnBody): small splats on his sprite at the height and side it hit, sorted just over him
+            foreach (var kv in Blood.OnBody)
+            {
+                var u = kv.Key; bool here = u != null && (u is Player up ? Player.All.Contains(up) : u is Mutant um && EncounterState.Enemies.Contains(um)); var (ux, uy) = here ? Ballistics.Pos(u) : (0f, 0f);
+                foreach (var bs in kv.Value)
+                {
+                    if (!_bodyStains.TryGetValue(bs, out var sr) || sr == null)
+                    {
+                        if (!here) continue;
+                        sr = NewSprite("BloodOnBody", frames?[Random.Range(0, 4)], new Color(0.3f, 0.03f, 0.05f, 0.92f), _root, 6); _bodyStains[bs] = sr; sr.transform.localRotation = Quaternion.Euler(0f, 0f, Random.value * 360f);
+                    }
+                    if (!here) { if (sr != null) sr.gameObject.SetActive(false); continue; }
+                    sr.gameObject.SetActive(true); float sc = Mathf.Clamp(bs.Size * 1.6f, 0.08f, 0.3f); sr.transform.localScale = new Vector3(sc, sc, 1f);
+                    sr.transform.position = W(ux + bs.Lat, uy, bs.Z); sr.sortingOrder = TacticalGridView.SortAt(-uy) + 2;
+                }
+            }
+            if (_bodyStains.Count > 600) foreach (var k in _bodyStains.Keys.Where(k => !Blood.OnBody.Values.Any(v => v.Contains(k))).ToList()) { if (_bodyStains[k] != null) Object.Destroy(_bodyStains[k].gameObject); _bodyStains.Remove(k); }
+            for (int ri = _running.Count - 1; ri >= 0; ri--)                                                       // only the runs still sliding (no per-frame copy of every stain)
+            {
+                var st = _running[ri]; if (!_stains.TryGetValue(st, out var pair)) { _running.RemoveAt(ri); continue; } var (sr, run) = pair;
+                if (sr == null) { if (run != null) Object.Destroy(run.gameObject); _stains.Remove(st); _dried.Remove(st); _running.RemoveAt(ri); continue; }       // the oldest decal went (Decal)
+                if (run == null || _dried.Contains(st)) { _running.RemoveAt(ri); continue; }
+                float age = Time.time - st.Born, grow = Mathf.Clamp01(age / 1.5f), length = grow * Mathf.Min(0.3f, st.Z + 0.1f) * st.RunScale;
+                run.transform.localScale = new Vector3(0.035f + st.Size * 0.1f, Mathf.Max(0.01f, length), 1f); run.transform.position = W(st.X - st.Nx * 0.03f, st.Y, st.Z - length * 0.5f);
+                if (grow >= 1f) { _dried.Add(st); _running.RemoveAt(ri); }                                         // the run has dried: it stays as it is, no longer updated
+            }
         }
 
         // ---- gore (Batch 24) ----

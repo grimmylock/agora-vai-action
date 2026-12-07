@@ -47,7 +47,7 @@ namespace GameCore
         /// scanned twice per node - seconds for an unreachable target on a big map), and an NPC's search stops after
         /// NpcNodeBudget nodes and walks toward the closest point it found instead of standing still.
         /// </summary>
-        public const int NpcNodeBudget = 6000;
+        public const int NpcNodeBudget = 3000;   // 2026-12-06: was 6000 (a search that long took hundreds of ms in the Editor)
         static float[] _g; static int[] _came, _stamp, _closed; static int _gen, _size;
         static int[] _heapIdx = new int[1024]; static float[] _heapF = new float[1024]; static int _heapN;
 
@@ -88,6 +88,7 @@ namespace GameCore
             float Edge(int cx, int cy, int nx, int ny)
             {
                 if (!TerrainMap.CanEnterTile(nx, ny)) return float.PositiveInfinity;
+                if (unit is Mutant bm && SquadManager.Barred(bm, cx, cy, nx, ny)) return float.PositiveInfinity;   // a Safe Zone that is not theirs
                 int n = ny * W + nx;
                 if (known != null && n != goal && known.Contains(n)) return float.PositiveInfinity;   // Batch 49: walk around anomalies you know about
                 if (exits != null && n != goal && exits.Contains(n)) return float.PositiveInfinity;

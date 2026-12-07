@@ -114,11 +114,12 @@ namespace GameCore
         }
 
         /// <summary>E at a bonfire: the squad comes back here if it wipes. True if there was a fire to camp at.</summary>
+        public static bool AtFire(Player p) => TerrainMap.GetTile(p.X, p.Y).Look == "campfire"
+                || TerrainMap.GetAdjacentCoords(p.X, p.Y).Any(a => TerrainMap.GetTile(a.x, a.y).Look == "campfire");
+
         public static bool TryCamp(Player p)
         {
-            bool fire = TerrainMap.GetTile(p.X, p.Y).Look == "campfire"
-                || TerrainMap.GetAdjacentCoords(p.X, p.Y).Any(a => TerrainMap.GetTile(a.x, a.y).Look == "campfire");
-            if (!fire) return false;
+            if (!AtFire(p)) return false;
             var m = MacroState.Current;
             m.CampZone = m.CurrentZoneId; m.CampX = p.X; m.CampY = p.Y;
             GameLog.Event("You make camp by the fire. If the whole squad falls, this is where you'll wake.");

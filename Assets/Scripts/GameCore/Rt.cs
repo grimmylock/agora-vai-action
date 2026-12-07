@@ -74,7 +74,8 @@ namespace GameCore
                 if (Mathf.Abs(w.x - bx) + Mathf.Abs(w.y - by) > 0.001f)
                 {
                     float jx = w.x - bx, jy = w.y - by;
-                    if (Mathf.Abs(jx) <= 2.5f && Mathf.Abs(jy) <= 2.5f) { sx += jx; sy += jy; } else { sx = 0f; sy = 0f; }   // a jump far off is a teleport
+                    float far = e is HumanEnemy && Boss.Of(e) != null ? 12f : 2.5f;                       // 2026-12-02 (Yan: Mother Hollow teleports on her leap, the Verger on his dash): a boss's rush is up to 9 tiles, the old 2.5 limit made every long lunge a snap
+                    if (Mathf.Abs(jx) <= far && Mathf.Abs(jy) <= far) { sx += jx; sy += jy; } else { sx = 0f; sy = 0f; }   // a jump far off is a teleport
                     Was[e] = (bx, by);
                 }
                 float len = Mathf.Sqrt(sx * sx + sy * sy), step = Mathf.Max(RtAi.Speed(e) * 1.15f, len > 1.2f ? len / (e is HumanEnemy && Boss.Of(e) != null ? RushTimeBoss : RushTime) : 0f) * dt;   // a lunge rushes (game time: bullet time slows it too)
@@ -97,6 +98,7 @@ namespace GameCore
         public class State
         {
             public bool Slow;                                         // RT 9: this player has bullet time on (its own key, drains Focus)
+            public float SlowUntil = -1f;                              // the Mind Weaver's residue: x0.55 walking speed until then
             public float Stamina = StaminaMax, StaminaRest, Focus, DiveUntil = -1f, ProneUntil = -1f, PinnedUntil = -1f, DiveX, DiveY;
             public float VaultFrom = -1f, VaultLen, VaultX, VaultY, VaultDist, UseDone, UseFrom;
             public float ScreenReach = Vision.MaxRadius;              // 2026-11-19 (Yan: "enemies are still shooting a lot at me from veeeeery far away, I had to zoom all the way out"): how far this player's SCREEN shows (half the view's width plus how far the camera looks ahead); nobody fair-shoots from past it
@@ -114,7 +116,7 @@ namespace GameCore
             public bool ReloadOffhand;                                // RT 7z-c: R was pressed while the right-hand gun reloaded: the left one is next
             public bool Dead;                                         // co-op: the dead penalty has been taken (Death.Tick)
             public float ThrowReadyAt;                                // a grenade can leave the hand again at this time
-            public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
+            public Weapon ParryWeapon; public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
             public float BleedSince = -1f, ToxicSince = -1f, SecondWindUntil = -99f;   // 2026-11-23: when the bleeding / toxic bleed began (they clot by themselves), and the perfect parry's pause on both
             public float FiredAt = -99f;                              // 2026-11-23: when the trigger last went down (the held weapon leaves its carry pose for a moment: HeldWeaponView.Carry)
             public float GrabAt = -99f;                               // Boss 3: when the parry key last went down, weapon or not (the eel's bite is parried bare-handed)
@@ -138,6 +140,8 @@ namespace GameCore
             public bool Fire2Down;                                    // RT 7z-c: right mouse pressed - a Gunslinger's left-hand gun
             public bool Parry;                                        // Boss 1: the parry key pressed (F by default, Keybinds)
             public bool Throw;                                        // 2026-11-18: the throw key pressed (T by default, Keybinds): take out a grenade / the next kind / put it away
+            public byte PickSeq, Pick1;                               // 2026-12-07: a joined friend's answer in a talk box (TalkBox): the page and option+1 (0 = none)
+            public bool Skip;                                         // 2026-12-07: ESC held (skips a cutscene when everyone holds, Cine.cs)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space
         }
@@ -193,21 +197,26 @@ namespace GameCore
 
         static readonly Dictionary<ICombatant, float> NextTurn = new Dictionary<ICombatant, float>();
 
-        public static void Reset() { RtAi.Reset(); Paused = false; States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); _round = 0f; }
+        /// <summary>2026-11-24 (static-state audit, STATICAUDIT=1): a New Game or a Load in the same session must start the real-time world from nothing - the minds of the old enemies, the round timer, the old players' states - but a joined friend's input stays (co-op joins before the world is built).</summary>
+        public static void ResetWorld() { var keep = new List<KeyValuePair<Player, Input>>(Remote); Reset(); foreach (var kv in keep) Remote[kv.Key] = kv.Value; }
+        public static void Reset() { Blood.Reset(); RtAi.Reset(); Execution.Reset(); Paused = false; Time.timeScale = 1f;   // (a restart from a screen that had stopped the clock, the perk pick over the death screen, must not leave it stopped)
+             States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); WeaverBoss.Reset(); ResetBossState(); _round = 0f; }
+        /// <summary>A New Game / Load / harness reset must not keep what a creature boss remembers from the last fight (2026-12-07, boss audit: only Boss, Brain and Weaver were cleared; the rest relied on entering a zone).</summary>
+        static void ResetBossState() { MotherHollow.OnEnterZone(null); SingerBoss.OnEnterZone(null); FerrymanBoss.OnEnterZone(null); ExcavatorBoss.OnEnterZone(null); OrderlyBoss.OnEnterZone(null); SpecimenGrown.OnEnterZone(null); ChoirBoss.Reset(); GauntBoss.Reset(); }
 
         /// <summary>Move a unit by (dx, dy) tiles, sliding along walls. Crossing into the next tile is a real step for the
         /// rules (Player.Move: doors, anomalies, exits), so the tile underneath always matches where the body is.</summary>
-        public static void MoveBy(Player p, float dx, float dy)
+        public static void MoveBy(Player p, float dx, float dy, ICombatant through = null)   // through (an execution's dodge that goes THROUGH the victim): walls and every other body still stop him, that one does not
         {
             var (ox, oy) = Offset(p);
             float x = p.X + 0.5f + ox, y = p.Y + 0.5f + oy;
-            if (dx != 0f && Clear(p, x + dx, y) && !Crowds(p, x, y, x + dx, y)) x += dx; else if (dx != 0f) LabLocks.Nag(Mathf.FloorToInt(x + dx + (dx > 0f ? Radius : -Radius)), Mathf.FloorToInt(y));   // Boss 2: bumping a locked door says why
-            if (dy != 0f && Clear(p, x, y + dy) && !Crowds(p, x, y, x, y + dy)) y += dy; else if (dy != 0f) LabLocks.Nag(Mathf.FloorToInt(x), Mathf.FloorToInt(y + dy + (dy > 0f ? Radius : -Radius)));
+            if (dx != 0f && Clear(p, x + dx, y) && !Crowds(p, x, y, x + dx, y, through)) x += dx; else if (dx != 0f) LabLocks.Nag(Mathf.FloorToInt(x + dx + (dx > 0f ? Radius : -Radius)), Mathf.FloorToInt(y));   // Boss 2: bumping a locked door says why
+            if (dy != 0f && Clear(p, x, y + dy) && !Crowds(p, x, y, x, y + dy, through)) y += dy; else if (dy != 0f) LabLocks.Nag(Mathf.FloorToInt(x), Mathf.FloorToInt(y + dy + (dy > 0f ? Radius : -Radius)));
             int tx = Mathf.FloorToInt(x), ty = Mathf.FloorToInt(y);
             if (tx != p.X || ty != p.Y)
             {
                 int bx = p.X, by = p.Y;
-                PlayerController.StepFree(p, tx - p.X, ty - p.Y);
+                TerrainMap.Through = through; PlayerController.StepFree(p, tx - p.X, ty - p.Y); TerrainMap.Through = null;
                 if (p.X == bx && p.Y == by) return;                       // refused: someone stands there
                 if (p.X != tx || p.Y != ty) { SetOffset(p, 0f, 0f); return; }   // thrown elsewhere (an anomaly) or a new map (an exit)
             }
@@ -222,10 +231,11 @@ namespace GameCore
         static IEnumerable<ICombatant> Bodies(Player p) =>
             EncounterState.Enemies.Cast<ICombatant>().Concat(Player.All).Where(u => u != p && u.IsAlive() && !Body.Down(u));
         /// <summary>Would moving from (x0, y0) to (x1, y1) take p closer to a body already inside the gap?</summary>
-        static bool Crowds(Player p, float x0, float y0, float x1, float y1)
+        static bool Crowds(Player p, float x0, float y0, float x1, float y1, ICombatant through = null)
         {
             foreach (var u in Bodies(p))
             {
+                if (u == through) continue;
                 var (ux, uy) = Ballistics.Pos(u);
                 float d1 = (x1 - ux) * (x1 - ux) + (y1 - uy) * (y1 - uy);
                 if (d1 < BodyGap * BodyGap && d1 < (x0 - ux) * (x0 - ux) + (y0 - uy) * (y0 - uy)) return true;
@@ -238,6 +248,7 @@ namespace GameCore
             var (px, py) = Ballistics.Pos(p);
             foreach (var u in Bodies(p))
             {
+                if (Execution.PassesThrough(p, u)) continue;                            // his dodge goes through the victim: do not push him back out
                 var (ux, uy) = Ballistics.Pos(u);
                 float dx = px - ux, dy = py - uy, d = Mathf.Sqrt(dx * dx + dy * dy);
                 if (d >= BodyGap) continue;
@@ -257,9 +268,17 @@ namespace GameCore
             {
                 int tx = Mathf.FloorToInt(x + (i % 2 == 0 ? -Radius : Radius)), ty = Mathf.FloorToInt(y + (i < 2 ? -Radius : Radius));
                 if (!TerrainMap.CanEnterTile(tx, ty)) return false;
-                if (!vaulting && Ledge(tx, ty) && (tx != p.X || ty != p.Y)) return false;
+                if (!vaulting && Ledge(tx, ty) && (tx != p.X || ty != p.Y) && !EasingOffLedge(p, x, y, tx, ty)) return false;
             }
             return true;
+        }
+
+        /// <summary>2026-11-26 (Yan: "when vaulting an obstacle the character gets stuck and can't move"): a hop can land with the body's edge still inside the cover tile's reach; then every small step, even straight away from it,
+        /// still overlapped the ledge and was refused for good. A step that does not take the body closer to that ledge tile's middle is allowed.</summary>
+        static bool EasingOffLedge(Player p, float x, float y, int tx, int ty)
+        {
+            var (ox, oy) = Offset(p); float cx = p.X + 0.5f + ox, cy = p.Y + 0.5f + oy, mx = tx + 0.5f, my = ty + 0.5f;
+            return (x - mx) * (x - mx) + (y - my) * (y - my) >= (cx - mx) * (cx - mx) + (cy - my) * (cy - my) - 1e-5f;
         }
 
         // ---- vaulting: Space at low cover hops you over it (no Focus, no landing on your face like a dive) ----
@@ -292,6 +311,7 @@ namespace GameCore
                     int fx = Mathf.FloorToInt(ex), fy = Mathf.FloorToInt(ey);
                     if (!TerrainMap.CanEnterTile(fx, fy)) return false;
                     if (Ledge(fx, fy) || TerrainMap.UnitAt(fx, fy, p) != null) continue;
+                    if (Ledge(Mathf.FloorToInt(ex - dx * Radius * 1.5f), Mathf.FloorToInt(ey - dy * Radius * 1.5f))) continue;   // land with the whole body clear of the cover
                     var s = Of(p);
                     s.VaultX = dx; s.VaultY = dy; s.VaultDist = e;
                     s.VaultLen = CombatantUtil.HasPerk(p, "Vault") ? VaultTime * 0.7f : VaultTime;
@@ -323,7 +343,10 @@ namespace GameCore
         public static void PlayerTick(Player p, Input i)
         {
             float dt = Time.deltaTime;
-            var s = Of(p); ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
+            var s = Of(p);
+            Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
+            if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = i.Reload = i.Throw = false; }   // locked in it (and untouchable: Rt.Untouchable)
+            ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
             if (i.Parry) Parry.Press(p);                                                       // Boss 1
             TickThrow(p, s, ref i);                                                            // grenades, flashbangs and smokes: T takes one out, left click throws it
 
@@ -356,6 +379,7 @@ namespace GameCore
             float speed = sprint ? Sprint : p.Sneaking ? Crouch : Walk;
             if (s.Aiming) speed *= AimSlow;
             if (s.Shielded) speed *= Shield.Slow;
+            if (Time.time < s.SlowUntil) speed *= 0.55f;               // sticky thread (WeaverBoss residue)
             speed *= p.MoveScale;                                       // heavy armor -10% (Yan); artifacts and armor mods nudge it
             if (Body.LegHurt(p)) speed *= 0.6f;                       // RT batch 2: a broken or fractured leg limps
             if (s.UsingId != null) speed *= 0.5f;                     // patching yourself up
@@ -366,7 +390,7 @@ namespace GameCore
             s.Moving = l > 0f && speed > 0f ? (sprint ? 2 : 1) : 0;
             if (i.BulletTime && !down) ToggleSlow(p);
             if (s.Slow && (s.Focus -= SlowDrain * Time.unscaledDeltaTime) <= 0f) { s.Focus = 0f; s.Slow = false; UpdateSlow(); }
-            if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse))
+            if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse) && !Execution.TryDodgeKill(p, i.Mouse))
                 TryDive(p, ix, iy, i.Mouse);                          // Space at low cover vaults it; anywhere else it dives
             if (s.Vaulting) { s.Moving = 0; TickVault(p, dt); }
             else if (s.Diving)
@@ -401,7 +425,10 @@ namespace GameCore
             TickReload(p, w, aim, Time.time);
             if (i.Reload && w != null && aim.ReloadUntil < 0f && s.UsingId == null && !CombatRules.IsMelee(w)
                 && (w.IsJammed || w.CurrentMagazine < w.MagCapacity))
-                StartReload(p, w, aim, Time.time);
+            {
+                if (!w.IsJammed && w.RoundsAvailable() <= 0) { if (Time.time >= _noAmmoMsgAt) { _noAmmoMsgAt = Time.time + 1.5f; GameLog.Write($"No {Ammo.Label(Ammo.Key(w.Db, w.CurrentAmmoType))} left to reload."); } }   // no animation without rounds
+                else StartReload(p, w, aim, Time.time);
+            }
             if (w != null && CombatRules.IsMelee(w))                                         // RT 7e: hold to charge a swing; right mouse to throw
             {
                 if (s.UsingId == null) Melee.PlayerInput(p, w, i.Fire, i.Aim, mw);
@@ -524,6 +551,7 @@ namespace GameCore
         }
 
         /// <summary>R: clear the jam, swap the magazine, or (RT 6h) start loading round by round.</summary>
+        static float _noAmmoMsgAt;
         public static void StartReload(Player p, Weapon w, Gunplay.Aim aim, float now)
         {
             float speed = (CombatantUtil.HasPerk(p, "QuickHands") ? 0.6f : 1f) * (Body.ArmsHurt(p) > 0 ? 1.5f : 1f);
@@ -566,7 +594,7 @@ namespace GameCore
 
         static void PlayerFire(Player p, Weapon w, Handling hd, Gunplay.Aim aim, (float x, float y) at)
         {
-            aim.NextShot = Time.time + 60f / (hd.Rpm * Gunplay.HipRate(w, Of(p).Aiming)) * (SlowMo ? SlowScale : 1f);   // RT 7z-g: bullet time never slows a player's trigger (enemies stay slowed)
+            aim.NextShot = Gunplay.Next(aim.NextShot, 60f / (hd.Rpm * Gunplay.HipRate(w, Of(p).Aiming)) * (SlowMo ? SlowScale : 1f));   // RT 7z-g: bullet time never slows a player's trigger (enemies stay slowed)
             if (CombatRules.IsMelee(w)) { Melee.PlayerAttack(p, w, at, Of(p).Aiming); return; }   // RT 7a: swing, or aim and throw
             if (w.CurrentMagazine <= 0) { Sfx.Play("dryfire", TacticalGridView.GridToWorld(p.X, p.Y)); return; }
             w.CurrentMagazine--;
@@ -575,17 +603,15 @@ namespace GameCore
             if (len < 0.05f) return;
             var over = UnitUnder(at.x, at.y); bool assisted = false;
             if (over == null) { over = UnitUnder(at.x, at.y, AssistFor(w)); assisted = over != null; }   // not on a sprite, but in his direction: that is him
-            bool atEel = EelSump.BodyUnder(at.x, at.y, out var eelU, out float eelX, out float eelY);   // Boss 3: the crosshair is over some part of the eel's body: aim at that part's spot on the ground
-            if (atEel) over = eelU;
-            float h = atEel ? 0.45f : assisted ? 0.55f : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
+            float h = assisted ? 0.55f : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
             int mx = Mathf.FloorToInt(at.x), my = Mathf.FloorToInt(at.y);
             if (over == null && TerrainMap.CoverAcAt(mx, my) > 0 && !TerrainMap.BlocksSight(mx, my)) h = 0.3f;   // a barrel, sandbags, a desk: shoot the thing itself
             // the crosshair is over a body: aim at that body's footprint, at the height of the pixel under it
-            if (over != null) { var (ux, uy) = atEel ? (eelX, eelY) : Ballistics.Pos(over); dx = (atEel ? ux : at.x) - px; dy = uy - py; len = Mathf.Sqrt(dx * dx + dy * dy); }   // 2026-11-23 (Yan: "did you fix the aim assist changing the player's aim by itself?"): the round keeps the crosshair's own side-to-side position (it used to be pulled to the middle of the body's footprint, which moved a shot at an arm or a head toward the centre); only the depth (the footprint's row) comes from the body
+            if (over != null) { var (ux, uy) = Ballistics.Pos(over); dx = at.x - px; dy = uy - py; len = Mathf.Sqrt(dx * dx + dy * dy); }   // 2026-11-23 (Yan: "did you fix the aim assist changing the player's aim by itself?"): the round keeps the crosshair's own side-to-side position (it used to be pulled to the middle of the body's footprint, which moved a shot at an arm or a head toward the centre); only the depth (the footprint's row) comes from the body
             if (len < 0.05f) return;
             // Yan, 2026-11-13 (eel fight): "the aim keeps snapping toward its base in the water". The round is aimed at the part's footing on the ground (that is what the hit test reads), but the part is drawn Z tiles
             // up, so the gun and the round went to the water. The round now RISES to the part's height over that distance (Up), and the gun stays on the crosshair (FxEvent.AtEel).
-            Gunplay.AimUp = atEel ? (EelSump.UnderZ - 0.45f * Ballistics.BodyTiles) / len : 0f;
+            Gunplay.AimUp = 0f;
             bool ambush = over is Mutant u && !u.IsAggroed;
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
             float spread = Gunplay.Spread(hd, aim, Of(p).Moving, p.Sneaking);
@@ -596,7 +622,7 @@ namespace GameCore
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
             bool tower = Emplacement.Elevated(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
-            Gunplay.AimAtEel = atEel; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; }
+            Gunplay.AimAtEel = false; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
             TurnLoop.CheckCombatEnd();
@@ -715,7 +741,7 @@ namespace GameCore
         }
 
         /// <summary>RT 9: nothing touches a diving player (rounds, blades, blasts); the prone landing is fair game.</summary>
-        public static bool Untouchable(ICombatant u) => On && u is Player p && Of(p).Diving;
+        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).Diving || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
 
         static void ToggleSlow(Player p)
         {
@@ -772,7 +798,7 @@ namespace GameCore
             ICombatant best = null; float bd = float.MaxValue;
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || EelBoss.Is(u) || !Vision.Shows(u)) continue;
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;
                 var (ux, uy) = Ballistics.Pos(u);
                 float tall = u is Mutant mm && !(u is HumanEnemy) ? Ballistics.MutantHeight(mm) : Ballistics.BodyTiles;
                 float cy = uy + Ballistics.FeetBelow - 0.5f * tall;                                   // the middle of the body, not its feet
@@ -787,7 +813,7 @@ namespace GameCore
             ICombatant best = null; float bd = 9f;
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || EelBoss.Is(u) || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
                 var (ux, uy) = Ballistics.Pos(u);
                 bool mut = u is Mutant mm && !(u is HumanEnemy);
                 // the crosshair is over the SPRITE's own pixels' reach (HitProfiles: the width of the row of the sprite at that height); a body without a silhouette (the bosses) keeps the old box
@@ -820,7 +846,6 @@ namespace GameCore
                 float d = System.Math.Abs(x - ux) + System.Math.Abs(y - uy);
                 if (d < bd) { bd = d; best = u; }
             }
-            if (best == null && EelSump.BodyUnder(x, y, out var eel, out _, out _)) best = eel;       // Boss 3: any part of the eel's body (the sprite is lifted by its height)
             return best;
         }
 
@@ -844,7 +869,9 @@ namespace GameCore
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out
             Boss.TickAll();                                                        // Boss 1: the hit-stop, a looted boss's smoke
             BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
-            EelBoss.Tick(Time.deltaTime);                                          // Boss 3: the eel
+            WeaverBoss.Tick(Time.deltaTime);                                       // Tier 5: the Mind Weaver's threads
+            Hazards.Tick(Time.deltaTime);                                          // 2026-12-07: the hazard kit (the Pallid Elder's lines, rings and lanes)
+            EelArena.Tick(Time.deltaTime);                                         // the redone eel (2026-11-30)
             Tier2Story.Tick(Time.deltaTime);                                       // Tier 2 beat 1 "Taken"
             CathedralJob.Tick(Time.deltaTime);                                     // the cathedral job: the bell, the waves, the Verger at the end
             SpoolBoss.Tick(Time.deltaTime);                                        // Boss 4: Spool in the Dog Kennels
@@ -871,7 +898,7 @@ namespace GameCore
             {
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
-                if (BrainBoss.Is(e) || EelBoss.Is(e) || SpecimenGrown.IsEye(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
+                if (BrainBoss.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || ExcavatorBoss.IsCrew(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e) && NpcFights.Real(e, grid)) { } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)

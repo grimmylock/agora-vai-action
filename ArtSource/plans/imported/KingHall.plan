@@ -1,0 +1,21 @@
+# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)
+plan KingHall
+floor w
+floorrows
+.........
+.ccccccc.
+.ccccccc.
+.ccccccc.
+.ccccccc.
+.ccccccc.
+.........
+endfloor
+rows
+##n###n##
+#RR.}..F#
+#.......#
+nc...*.Xn
+#.y...y.#
+#.......#
+####D####
+end

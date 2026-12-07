@@ -1,0 +1,3197 @@
+{
+ "name": "pallid_elder",
+ "source": "ArtSource/pallid_elder/concepts/cand3_seed31.png",
+ "size": [
+  192,
+  112
+ ],
+ "ground": 93,
+ "order": [
+  "belly_fill",
+  "far_hind_thigh",
+  "far_hind_shin",
+  "far_hind_metatarsal",
+  "far_hind_paw",
+  "far_fore_thigh",
+  "far_fore_shin",
+  "far_fore_metatarsal",
+  "far_fore_paw",
+  "tail",
+  "torso",
+  "neck",
+  "head",
+  "mouth",
+  "jaw",
+  "near_hind_thigh",
+  "near_hind_shin",
+  "near_hind_metatarsal",
+  "near_hind_paw",
+  "near_fore_thigh",
+  "near_fore_shin",
+  "near_fore_metatarsal",
+  "near_fore_paw"
+ ],
+ "parts": {
+  "far_hind_thigh": {
+   "file": "far_hind_thigh.png",
+   "origin": [
+    62,
+    40
+   ],
+   "size": [
+    15,
+    21
+   ],
+   "pixels": 196,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    70,
+    45
+   ],
+   "draw": 1
+  },
+  "far_hind_shin": {
+   "file": "far_hind_shin.png",
+   "origin": [
+    58,
+    55
+   ],
+   "size": [
+    14,
+    17
+   ],
+   "pixels": 90,
+   "pad": 16,
+   "parent": "far_hind_thigh",
+   "pivot": [
+    68,
+    58
+   ],
+   "draw": 2
+  },
+  "far_hind_metatarsal": {
+   "file": "far_hind_metatarsal.png",
+   "origin": [
+    58,
+    68
+   ],
+   "size": [
+    12,
+    19
+   ],
+   "pixels": 97,
+   "pad": 16,
+   "parent": "far_hind_shin",
+   "pivot": [
+    62,
+    71
+   ],
+   "draw": 3
+  },
+  "far_hind_paw": {
+   "file": "far_hind_paw.png",
+   "origin": [
+    64,
+    83
+   ],
+   "size": [
+    17,
+    10
+   ],
+   "pixels": 81,
+   "pad": 15,
+   "parent": "far_hind_metatarsal",
+   "pivot": [
+    67,
+    86
+   ],
+   "draw": 4
+  },
+  "far_fore_thigh": {
+   "file": "far_fore_thigh.png",
+   "origin": [
+    105,
+    46
+   ],
+   "size": [
+    11,
+    20
+   ],
+   "pixels": 156,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    112,
+    46
+   ],
+   "draw": 5
+  },
+  "far_fore_shin": {
+   "file": "far_fore_shin.png",
+   "origin": [
+    110,
+    59
+   ],
+   "size": [
+    16,
+    21
+   ],
+   "pixels": 119,
+   "pad": 17,
+   "parent": "far_fore_thigh",
+   "pivot": [
+    113,
+    62
+   ],
+   "draw": 6
+  },
+  "far_fore_metatarsal": {
+   "file": "far_fore_metatarsal.png",
+   "origin": [
+    121,
+    75
+   ],
+   "size": [
+    9,
+    15
+   ],
+   "pixels": 54,
+   "pad": 11,
+   "parent": "far_fore_shin",
+   "pivot": [
+    125,
+    78
+   ],
+   "draw": 7
+  },
+  "far_fore_paw": {
+   "file": "far_fore_paw.png",
+   "origin": [
+    124,
+    83
+   ],
+   "size": [
+    18,
+    10
+   ],
+   "pixels": 87,
+   "pad": 20,
+   "parent": "far_fore_metatarsal",
+   "pivot": [
+    127,
+    86
+   ],
+   "draw": 8
+  },
+  "tail": {
+   "file": "tail.png",
+   "origin": [
+    37,
+    38
+   ],
+   "size": [
+    12,
+    16
+   ],
+   "pixels": 93,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    44,
+    44
+   ],
+   "draw": 9
+  },
+  "torso": {
+   "file": "torso.png",
+   "origin": [
+    48,
+    12
+   ],
+   "size": [
+    69,
+    35
+   ],
+   "pixels": 1233,
+   "pad": 0,
+   "parent": null,
+   "pivot": [
+    88,
+    40
+   ],
+   "draw": 10
+  },
+  "neck": {
+   "file": "neck.png",
+   "origin": [
+    105,
+    22
+   ],
+   "size": [
+    22,
+    26
+   ],
+   "pixels": 409,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    112,
+    40
+   ],
+   "draw": 11
+  },
+  "head": {
+   "file": "head.png",
+   "origin": [
+    125,
+    28
+   ],
+   "size": [
+    28,
+    20
+   ],
+   "pixels": 321,
+   "pad": 4,
+   "parent": "neck",
+   "pivot": [
+    128,
+    38
+   ],
+   "draw": 12
+  },
+  "jaw": {
+   "file": "jaw.png",
+   "origin": [
+    131,
+    43
+   ],
+   "size": [
+    22,
+    22
+   ],
+   "pixels": 127,
+   "pad": 7,
+   "parent": "head",
+   "pivot": [
+    134,
+    46
+   ],
+   "draw": 14
+  },
+  "near_hind_thigh": {
+   "file": "near_hind_thigh.png",
+   "origin": [
+    46,
+    36
+   ],
+   "size": [
+    20,
+    27
+   ],
+   "pixels": 332,
+   "pad": 0,
+   "parent": "torso",
+   "pivot": [
+    55,
+    43
+   ],
+   "draw": 15
+  },
+  "near_hind_shin": {
+   "file": "near_hind_shin.png",
+   "origin": [
+    30,
+    55
+   ],
+   "size": [
+    21,
+    17
+   ],
+   "pixels": 141,
+   "pad": 8,
+   "parent": "near_hind_thigh",
+   "pivot": [
+    46,
+    57
+   ],
+   "draw": 16
+  },
+  "near_hind_metatarsal": {
+   "file": "near_hind_metatarsal.png",
+   "origin": [
+    30,
+    68
+   ],
+   "size": [
+    9,
+    26
+   ],
+   "pixels": 111,
+   "pad": 18,
+   "parent": "near_hind_shin",
+   "pivot": [
+    34,
+    71
+   ],
+   "draw": 17
+  },
+  "near_hind_paw": {
+   "file": "near_hind_paw.png",
+   "origin": [
+    31,
+    84
+   ],
+   "size": [
+    16,
+    10
+   ],
+   "pixels": 79,
+   "pad": 19,
+   "parent": "near_hind_metatarsal",
+   "pivot": [
+    34,
+    87
+   ],
+   "draw": 18
+  },
+  "near_fore_thigh": {
+   "file": "near_fore_thigh.png",
+   "origin": [
+    90,
+    43
+   ],
+   "size": [
+    19,
+    19
+   ],
+   "pixels": 209,
+   "pad": 4,
+   "parent": "torso",
+   "pivot": [
+    103,
+    46
+   ],
+   "draw": 19
+  },
+  "near_fore_shin": {
+   "file": "near_fore_shin.png",
+   "origin": [
+    92,
+    57
+   ],
+   "size": [
+    13,
+    20
+   ],
+   "pixels": 125,
+   "pad": 18,
+   "parent": "near_fore_thigh",
+   "pivot": [
+    97,
+    60
+   ],
+   "draw": 20
+  },
+  "near_fore_metatarsal": {
+   "file": "near_fore_metatarsal.png",
+   "origin": [
+    100,
+    73
+   ],
+   "size": [
+    8,
+    20
+   ],
+   "pixels": 73,
+   "pad": 12,
+   "parent": "near_fore_shin",
+   "pivot": [
+    104,
+    76
+   ],
+   "draw": 21
+  },
+  "near_fore_paw": {
+   "file": "near_fore_paw.png",
+   "origin": [
+    103,
+    83
+   ],
+   "size": [
+    17,
+    13
+   ],
+   "pixels": 101,
+   "pad": 19,
+   "parent": "near_fore_metatarsal",
+   "pivot": [
+    106,
+    86
+   ],
+   "draw": 22
+  },
+  "belly_fill": {
+   "file": "belly_fill.png",
+   "origin": [
+    49,
+    37
+   ],
+   "size": [
+    61,
+    13
+   ],
+   "pixels": 0,
+   "pad": 199,
+   "parent": "torso",
+   "pivot": [
+    88,
+    40
+   ],
+   "draw": 0
+  },
+  "mouth": {
+   "file": "mouth.png",
+   "origin": [
+    131,
+    44
+   ],
+   "size": [
+    22,
+    21
+   ],
+   "pixels": 0,
+   "pad": 127,
+   "parent": "head",
+   "pivot": [
+    128,
+    38
+   ],
+   "draw": 13
+  }
+ },
+ "legs": {
+  "near_hind": [
+   [
+    55,
+    43
+   ],
+   [
+    46,
+    57
+   ],
+   [
+    34,
+    71
+   ],
+   [
+    34,
+    87
+   ],
+   [
+    44,
+    92
+   ]
+  ],
+  "far_hind": [
+   [
+    70,
+    45
+   ],
+   [
+    68,
+    58
+   ],
+   [
+    62,
+    71
+   ],
+   [
+    67,
+    86
+   ],
+   [
+    78,
+    91
+   ]
+  ],
+  "near_fore": [
+   [
+    103,
+    46
+   ],
+   [
+    97,
+    60
+   ],
+   [
+    104,
+    76
+   ],
+   [
+    106,
+    86
+   ],
+   [
+    116,
+    92
+   ]
+  ],
+  "far_fore": [
+   [
+    112,
+    46
+   ],
+   [
+    113,
+    62
+   ],
+   [
+    125,
+    78
+   ],
+   [
+    127,
+    86
+   ],
+   [
+    138,
+    91
+   ]
+  ]
+ },
+ "clips": {
+  "walk": {
+   "duration": 0.5469,
+   "stride": 56.0,
+   "loop": true,
+   "keys": [
+    {
+     "t": 0.0,
+     "p": {
+      "torso": [
+       0.56,
+       0.0,
+       1.2
+      ],
+      "neck": [
+       -0.0,
+       0,
+       0
+      ],
+      "head": [
+       2.6,
+       0,
+       0
+      ],
+      "tail": [
+       5.05,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -7.16,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -18.87,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -24.06,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       49.53,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       2.1,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       9.85,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       1.17,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -13.68,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -8.72,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -1.36,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -4.86,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       14.37,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -6.88,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       41.64,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -76.32,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.0228,
+     "p": {
+      "torso": [
+       0.9,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       -0.4,
+       0,
+       0
+      ],
+      "head": [
+       2.39,
+       0,
+       0
+      ],
+      "tail": [
+       5.72,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -6.47,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -16.95,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -21.1,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       43.61,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       1.24,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       5.02,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       19.29,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -26.46,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -5.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -0.82,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -6.1,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       11.75,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -23.69,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       65.07,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -95.91,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.0456,
+     "p": {
+      "torso": [
+       1.0,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       -0.69,
+       0,
+       0
+      ],
+      "head": [
+       1.8,
+       0,
+       0
+      ],
+      "tail": [
+       5.99,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -6.31,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -15.57,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -14.51,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       35.39,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       3.01,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -2.32,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       34.64,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -36.33,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -6.3,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       3.25,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -0.86,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       2.91,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       27.76,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       -41.21,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -54.5,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.0684,
+     "p": {
+      "torso": [
+       0.83,
+       0.0,
+       -1.2
+      ],
+      "neck": [
+       -0.8,
+       0,
+       0
+      ],
+      "head": [
+       1.0,
+       0,
+       0
+      ],
+      "tail": [
+       5.86,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -5.53,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -13.54,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -11.22,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       29.47,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       5.9,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -3.91,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       37.15,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -38.92,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -5.17,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       6.07,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       1.39,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -3.11,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       21.15,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       -20.55,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       35.58,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.0911,
+     "p": {
+      "torso": [
+       0.43,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       -0.69,
+       0,
+       0
+      ],
+      "head": [
+       0.2,
+       0,
+       0
+      ],
+      "tail": [
+       5.33,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -3.45,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -9.69,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -15.51,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       28.22,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       6.99,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -0.08,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       36.17,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -37.68,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -0.31,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       2.27,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       6.59,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -8.98,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -8.49,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       -4.63,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -16.17,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       13.28,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.1139,
+     "p": {
+      "torso": [
+       -0.08,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       -0.4,
+       0,
+       0
+      ],
+      "head": [
+       -0.39,
+       0,
+       0
+      ],
+      "tail": [
+       4.44,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.97,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -4.67,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -22.73,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       28.44,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       6.12,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       6.19,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       37.22,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -38.1,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       1.91,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -3.47,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       28.21,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -26.57,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -30.77,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       20.68,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -18.01,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       19.17,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.1367,
+     "p": {
+      "torso": [
+       -0.56,
+       0.0,
+       1.2
+      ],
+      "neck": [
+       -0.0,
+       0,
+       0
+      ],
+      "head": [
+       -0.6,
+       0,
+       0
+      ],
+      "tail": [
+       3.24,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       0.68,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -0.44,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -25.3,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       25.62,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       8.18,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       7.83,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       38.29,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -39.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       1.47,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -0.65,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       38.94,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -39.19,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -35.46,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       28.04,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -20.76,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       28.74,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.1595,
+     "p": {
+      "torso": [
+       -0.9,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       0.4,
+       0,
+       0
+      ],
+      "head": [
+       -0.39,
+       0,
+       0
+      ],
+      "tail": [
+       1.82,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       1.04,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       1.27,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -19.58,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       18.17,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -3.52,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       15.71,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -64.92,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       1.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       7.09,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       32.47,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -40.38,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -32.19,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       27.24,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -20.46,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       26.31,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.1823,
+     "p": {
+      "torso": [
+       -1.0,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       0.69,
+       0,
+       0
+      ],
+      "head": [
+       0.2,
+       0,
+       0
+      ],
+      "tail": [
+       0.28,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       0.33,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       0.4,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -7.1,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       7.36,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -23.85,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       31.56,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -73.67,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       2.07,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       18.29,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       13.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -33.1,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -29.05,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       26.95,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -20.35,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       23.45,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.2051,
+     "p": {
+      "torso": [
+       -0.83,
+       0.0,
+       -1.2
+      ],
+      "neck": [
+       0.8,
+       0,
+       0
+      ],
+      "head": [
+       1.0,
+       0,
+       0
+      ],
+      "tail": [
+       -1.28,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.59,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -1.2,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       6.36,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -3.74,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       5.45,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       16.52,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -38.48,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -0.65,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       2.42,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       25.49,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       3.95,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -30.0,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -26.21,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       25.97,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -19.99,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       21.06,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.2279,
+     "p": {
+      "torso": [
+       -0.43,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       0.69,
+       0,
+       0
+      ],
+      "head": [
+       1.8,
+       0,
+       0
+      ],
+      "tail": [
+       -2.75,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.65,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -1.16,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       13.61,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -11.38,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -0.43,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -4.48,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -29.69,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       19.44,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       3.86,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       21.59,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       18.62,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -37.81,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -23.01,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       22.66,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -18.76,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       19.55,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.2507,
+     "p": {
+      "torso": [
+       0.08,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       0.4,
+       0,
+       0
+      ],
+      "head": [
+       2.39,
+       0,
+       0
+      ],
+      "tail": [
+       -4.04,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.24,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -0.14,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       17.52,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -17.22,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -10.27,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -20.69,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -2.29,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       24.17,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       4.07,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       17.72,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       39.54,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -50.05,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -18.06,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       15.56,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -16.18,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       18.61,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.2734,
+     "p": {
+      "torso": [
+       0.56,
+       0.0,
+       1.2
+      ],
+      "neck": [
+       0.0,
+       0,
+       0
+      ],
+      "head": [
+       2.6,
+       0,
+       0
+      ],
+      "tail": [
+       -5.05,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.57,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -1.84,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       28.41,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -26.57,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -22.22,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -29.41,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       37.71,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       13.36,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       4.66,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       19.69,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       43.39,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -54.3,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -11.81,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       7.3,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -13.61,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       17.55,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.2962,
+     "p": {
+      "torso": [
+       0.9,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       -0.4,
+       0,
+       0
+      ],
+      "head": [
+       2.39,
+       0,
+       0
+      ],
+      "tail": [
+       -5.72,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.37,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -4.49,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       37.55,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -33.6,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -19.58,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -27.71,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       34.89,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       11.51,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       8.14,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       8.32,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -70.99,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -7.37,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       4.27,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -13.25,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       15.45,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.319,
+     "p": {
+      "torso": [
+       1.0,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       -0.69,
+       0,
+       0
+      ],
+      "head": [
+       1.8,
+       0,
+       0
+      ],
+      "tail": [
+       -5.99,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       0.85,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -5.43,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       39.3,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -35.72,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -18.19,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -25.91,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       36.69,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       6.41,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       18.57,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -25.16,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       -61.37,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -5.14,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       5.83,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -12.98,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       11.29,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.3418,
+     "p": {
+      "torso": [
+       0.83,
+       0.0,
+       -1.2
+      ],
+      "neck": [
+       -0.8,
+       0,
+       0
+      ],
+      "head": [
+       1.0,
+       0,
+       0
+      ],
+      "tail": [
+       -5.86,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       2.62,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -5.45,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       39.45,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -36.41,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -15.61,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -23.8,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       34.65,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       3.94,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       17.67,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -6.64,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -55,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       25.14,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -2.21,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       5.71,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       -10.34,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       6.01,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.3646,
+     "p": {
+      "torso": [
+       0.43,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       -0.69,
+       0,
+       0
+      ],
+      "head": [
+       0.2,
+       0,
+       0
+      ],
+      "tail": [
+       -5.33,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       4.97,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -4.46,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       39.02,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -34.12,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -10.66,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -19.31,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       21.19,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       8.35,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -1.83,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -6.41,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -36.96,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       29.18,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       0.35,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       0.01,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       12.18,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -12.97,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.3874,
+     "p": {
+      "torso": [
+       -0.08,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       -0.4,
+       0,
+       0
+      ],
+      "head": [
+       -0.39,
+       0,
+       0
+      ],
+      "tail": [
+       -4.44,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       7.51,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -2.88,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       38.34,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -31.54,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -5.34,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -11.94,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       1.35,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       16.0,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -27.83,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       3.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       2.76,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       12.41,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       0.34,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       -1.53,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       36.31,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -35.04,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.4102,
+     "p": {
+      "torso": [
+       -0.56,
+       0.0,
+       1.2
+      ],
+      "neck": [
+       -0.0,
+       0,
+       0
+      ],
+      "head": [
+       -0.6,
+       0,
+       0
+      ],
+      "tail": [
+       -3.24,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       10.08,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -2.36,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       38.12,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -31.28,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -2.12,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -6.01,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -8.91,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       17.61,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -42.87,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       26.29,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -3.78,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       20.92,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       0.7,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       1.07,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       47.45,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -48.65,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.4329,
+     "p": {
+      "torso": [
+       -0.9,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       0.4,
+       0,
+       0
+      ],
+      "head": [
+       -0.39,
+       0,
+       0
+      ],
+      "tail": [
+       -1.82,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       8.69,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       1.89,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       36.58,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -44.88,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -0.93,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -2.98,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -7.41,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       12.21,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -38.42,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       24.32,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -3.03,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       18.03,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       1.65,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       6.26,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       45.88,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -52.89,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.4557,
+     "p": {
+      "torso": [
+       -1.0,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       0.69,
+       0,
+       0
+      ],
+      "head": [
+       0.2,
+       0,
+       0
+      ],
+      "tail": [
+       -0.28,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -0.54,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       12.68,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       25.95,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -49.05,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -1.05,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -2.76,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       2.24,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       2.57,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -35.28,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       24.88,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -3.26,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       14.66,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       2.92,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       12.11,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       37.28,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -51.31,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.4785,
+     "p": {
+      "torso": [
+       -0.83,
+       0.0,
+       -1.2
+      ],
+      "neck": [
+       0.8,
+       0,
+       0
+      ],
+      "head": [
+       1.0,
+       0,
+       0
+      ],
+      "tail": [
+       1.28,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       5.0,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       15.2,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -33.34,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       -4.04,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       -1.0,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       -2.6,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       10.1,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -5.67,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -31.67,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       23.45,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -2.73,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       11.78,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       3.85,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       15.85,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       35.39,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -53.22,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.5013,
+     "p": {
+      "torso": [
+       -0.43,
+       0.0,
+       -0.6
+      ],
+      "neck": [
+       0.69,
+       0,
+       0
+      ],
+      "head": [
+       1.8,
+       0,
+       0
+      ],
+      "tail": [
+       2.75,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       2.55,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       2.43,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -46.5,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       26.36,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       0.29,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       1.11,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       7.21,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -8.18,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -25.67,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       16.47,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -0.33,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       9.97,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       3.83,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       16.02,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       50.9,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -64.48,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.5241,
+     "p": {
+      "torso": [
+       0.08,
+       0.0,
+       0.6
+      ],
+      "neck": [
+       0.4,
+       0,
+       0
+      ],
+      "head": [
+       2.39,
+       0,
+       0
+      ],
+      "tail": [
+       4.04,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -2.31,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -11.46,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -40.82,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       45.51,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       1.79,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       6.87,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       -0.0,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -8.74,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -16.83,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       5.15,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       1.15,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       10.45,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       0.17,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       25.06,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -68.94,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    {
+     "t": 0.5469,
+     "p": {
+      "torso": [
+       0.56,
+       0.0,
+       1.2
+      ],
+      "neck": [
+       0.0,
+       0,
+       0
+      ],
+      "head": [
+       2.6,
+       0,
+       0
+      ],
+      "tail": [
+       5.05,
+       0,
+       0
+      ],
+      "near_hind_thigh": [
+       -7.16,
+       0.0,
+       0.0
+      ],
+      "near_hind_shin": [
+       -18.87,
+       0.0,
+       0.0
+      ],
+      "near_hind_metatarsal": [
+       -24.06,
+       0.0,
+       0.0
+      ],
+      "near_hind_paw": [
+       49.53,
+       0.0,
+       0.0
+      ],
+      "far_hind_thigh": [
+       2.1,
+       0.0,
+       0.0
+      ],
+      "far_hind_shin": [
+       9.85,
+       0.0,
+       0.0
+      ],
+      "far_hind_metatarsal": [
+       1.17,
+       0.0,
+       0.0
+      ],
+      "far_hind_paw": [
+       -13.68,
+       0.0,
+       0.0
+      ],
+      "near_fore_thigh": [
+       -8.72,
+       0.0,
+       0.0
+      ],
+      "near_fore_shin": [
+       -1.36,
+       0.0,
+       0.0
+      ],
+      "near_fore_metatarsal": [
+       -4.86,
+       0.0,
+       0.0
+      ],
+      "near_fore_paw": [
+       14.37,
+       0.0,
+       0.0
+      ],
+      "far_fore_thigh": [
+       -6.88,
+       0.0,
+       0.0
+      ],
+      "far_fore_shin": [
+       41.64,
+       0.0,
+       0.0
+      ],
+      "far_fore_metatarsal": [
+       55,
+       0.0,
+       0.0
+      ],
+      "far_fore_paw": [
+       -76.32,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,17 @@
+# Corner shop with a one-room flat behind (Gemini layout, 2026-11-29)
+plan CornerShop
+floor w
+region c 1 5 10 9
+rows
+############
+#c.c#.b.skw#
+#...#......n
+#X..#...T..#
+###D###D####
+#..........#
+n5........6#
+#...§§§.Þ..#
+#5........6#
+#..........#
+##D###nn####
+end

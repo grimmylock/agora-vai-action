@@ -1,0 +1,14 @@
+plan Tent
+floor d
+floorrows
+......
+......
+......
+......
+endfloor
+rows
+##n###
+#eF..#
+#....D
+######
+end

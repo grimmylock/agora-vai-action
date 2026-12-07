@@ -1,0 +1,27 @@
+plan BoatShed
+floor d
+floorrows
+............
+............
+............
+............
+............
+............
+............
+............
+endfloor
+rows
+###n####n###
+#7.X.ks..=x#
+#.........&#
+n^..¥.....!n
+#..........#
+#c........r#
+#..........#
+#####DD#####
+end
+# spacefix: BoatShed: moved 'X' 2,1 -> 3,1 (overlapped '7')
+# spacefix: BoatShed: REPORT '=' at 9,1 overlaps '&' at 10,1
+# hand-fixed 2026-11-29: props moved apart so their sprites do not overlap
+# spacefix: BoatShed: deleted decor 'x' at 10,1 (overlapped '=' at 9,1)
+# autofix: BoatShed: REPORT unreachable floor [(10, 1)] (no decor to remove)

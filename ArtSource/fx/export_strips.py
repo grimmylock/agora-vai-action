@@ -16,6 +16,8 @@ GUN = {"palette": FIRE, "light": 0.4}
 SMOKE = ["#121314", "#1f2122", "#2e3132", "#43474a", "#5c6164", "#7c8184", "#a2a6a8"]
 DUST = ["#1c1813", "#3a3229", "#5a4f40", "#7d7052", "#a0936f", "#cfc4a4", "#efe8d4"]
 GOLD = ["#2a1a08", "#5a3a12", "#8a6020", "#b88c3a", "#dcb862", "#efdca0", "#fbf4dc"]
+ACID = ["#0e1a08", "#1e3a0c", "#3a6a14", "#6aa020", "#a4d42e", "#d4f060", "#f0fba0"]
+VIOLET = ["#0f0a18", "#1f1433", "#38225a", "#5a3a8c", "#8660bd", "#b894e6", "#dcc4fa", "#f6ecff"]
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -36,9 +38,24 @@ RENDERS = {
     "splash": ("water/splash", {"palette": MURK, "stone": False}, 0),                                   # the eel bursting out (no trigger yet)
     "ripples": ("water/ripples", {"palette": MURK}, 0),                                                 # wading
     "whirlpool": ("water/whirlpool", {"palette": MURK}, 0),                                             # a pump draining a level
+    "elder_stream": ("fire/flamethrower", {"palette": ACID}, 0),                                       # Pallid Elder: the acid hose (sputters out by itself), faces right
+    "elder_blob": ("fire/fireball", {"palette": ACID}, 0),                                              # Pallid Elder: the lobbed acid blob in flight (loops, faces right; the game rotates it along its path)
+    # "elder_puddle" removed for now (Yan: different art style, does not fit): ("nature/toxic-puddle", {}, 0)
+    # "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
+    "elder_slam": ("impacts/ground-slam", {"palette": DUST, "stone": "#6b6a60"}, 0),                    # Pallid Elder: the stilt stab landing
+    # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
+    "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
+    "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping
+    "weaver_arc": ("lightning/spark-arc", {}, 0),
+    "weaver_hit": ("impacts/hit-spark", {"palette": VIOLET}, 20),                                       # a thread cuts across you, or snaps taut on a wall
+    "weaver_cut": ("impacts/crit-hit", {"palette": VIOLET}, 20),                                        # a melee swing parts a thread
+                                                       # a coil arcing (the pull's second hazard, phase 3)
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
+CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
+FADE = {}
+CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)], cwd=PFX, check=True, capture_output=True)
@@ -58,6 +75,35 @@ def export(name, fid, opts, lift):
         step += 1
     strip = Image.new("RGBA", (S * len(pick), S))
     for i, f in enumerate(pick): strip.alpha_composite(f, (i * S + half - ox, half - oy))
+    if name in CAPS:     # close the thin dark gap between the jet's flat end and the curl: morphological closing of the bright mask, new pixels take the nearest bright colour
+        import numpy as np
+        from scipy import ndimage as ndi
+        arr = np.array(strip); R = CAPS[name]
+        for i in range(len(pick)):
+            f = arr[:, i * S:(i + 1) * S]; reg = np.zeros((S, S), bool); reg[half - 30:half + 31, half + 84:half + 136] = True
+            bright = (f[..., 3] > 150) & (f[..., 1] > 120)
+            closed = ndi.binary_closing(bright, structure=np.ones((R, R)), border_value=0) & reg & ~bright
+            if closed.any():
+                idx = ndi.distance_transform_edt(~bright, return_distances=False, return_indices=True)
+                src = f[idx[0], idx[1]]
+                f[closed] = src[closed]; f[closed, 3] = 230
+        strip = Image.fromarray(arr)
+    if name in CLIP:
+        cx, cy = CLIP[name]; a = strip.split()[3]; px = a.load()
+        for i in range(len(pick)):
+            for x in range(S):
+                if x - half >= cx:
+                    for y in range(0, min(S, half + cy)): px[i * S + x, y] = 0
+        strip.putalpha(a)
+    if name in FADE:     # drop a part of the effect: alpha fades to nothing between FADE[name] = (x0, x1) px right of the origin
+        x0, x1 = FADE[name]; a = strip.split()[3]; px = a.load()
+        for i in range(len(pick)):
+            for x in range(S):
+                dx = x - half
+                k = 1.0 if dx < x0 else 0.0 if dx >= x1 else 1 - (dx - x0) / (x1 - x0)
+                if k < 1.0:
+                    for y in range(S): px[i * S + x, y] = int(px[i * S + x, y] * k)
+        strip.putalpha(a)
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

@@ -52,7 +52,7 @@ namespace GameCore
         {
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return false;
             var t = TerrainMap.Tiles[y, x];
-            return t.Type == TileType.Solid && (t.Look == "wall" || t.Look == "plaster" || t.Look == "concrete" || t.Look == "gothic" || t.Look == "metal" || t.Look == "plank" || t.Look == "hull");
+            return t.Type == TileType.Solid && (t.Look == "wall" || t.Look == "plaster" || t.Look == "stucco" || t.Look == "slab" || t.Look == "brick" || t.Look == "concrete" || t.Look == "gothic" || t.Look == "metal" || t.Look == "plank" || t.Look == "driftwood" || t.Look == "hull");
         }
         static bool Bare(int x, int y) => x > 0 && y > 0 && x < TerrainMap.Width - 1 && y < TerrainMap.Height - 1 && TerrainMap.Tiles[y, x].Type == TileType.Empty && TerrainMap.Tiles[y, x].Look == null;
         static bool Safe(int x, int y) => MacroMapDatabase.Find(TerrainMap.RegionAt(x, y) ?? TerrainMap.ZoneId)?.IsSafeZone == true;
@@ -66,7 +66,7 @@ namespace GameCore
                 {
                     if (!Bare(x, y)) continue;
                     var g = TerrainMap.Tiles[y, x].Ground;
-                    if (g != GroundType.Floor && g != GroundType.LabTile) continue;
+                    if (!GroundKinds.Indoor(g)) continue;
                     if (BuiltWall(x - 1, y) || BuiltWall(x + 1, y) || BuiltWall(x, y - 1)) list.Add((x, y));
                 }
             return list;
@@ -90,12 +90,12 @@ namespace GameCore
             var zone = MacroMapDatabase.Find(TerrainMap.ZoneId);
             int tier = zone?.Tier ?? 1;
             if (zone != null && zone.IsDungeon) { DungeonEnd(tier); return; }
-            int authored = TerrainMap.InteractiveObjects.Count(o => !o.Rolled);
+            int authored = TerrainMap.InteractiveObjects.Count(o => !o.Rolled && !ContainerLoot.Is(o));   // (a furnished building's small containers are not stashes)
             int want = System.Math.Max(MinRolled, PerMap - authored);
             var spots = WallSpots().Where(s => !Safe(s.x, s.y)).ToList();
             var posts = TerrainMap.Landmarks.Where(l => !Safe(l.X, l.Y) && !l.Name.StartsWith("stash:")).ToList();
             if (spots.Count == 0 || posts.Count == 0) return;
-            bool Free(int x, int y) => Bare(x, y) && !TerrainMap.InteractiveObjects.Any(o => D(o.X, o.Y, x, y) < 12);
+            bool Free(int x, int y) => Bare(x, y) && !TerrainMap.InteractiveObjects.Any(o => !ContainerLoot.Is(o) && D(o.X, o.Y, x, y) < 12);
             string[] kinds = { "key", "code", "post", "key", "code", "post", "key", "post" };   // mostly locked
             for (int i = 0, tries = 0; i < want && tries < want * 40; tries++)
             {
@@ -184,7 +184,7 @@ namespace GameCore
             var keys = MacroState.Current.Keys;
             if (o.Lock == "doc") { Docs.Read(o.Opens); return true; }
             if (o.Requires != null && !keys.Contains(o.Requires)) { GameLog.Write($"{o.Name}: {o.Description}"); return true; }   // Boss 2: the generator needs its fuse
-            if (EelBoss.BlocksPump(o.GrantsKey)) return true;                                                                   // Boss 3: the last pump, with the eel still in its pool
+            if (EelArena.BlocksPump(o.GrantsKey)) return true;                                                                   // Boss 3: the last pump, with the eel still in its pool
             if (o.Lock == "note")
             {
                 keys.Add(o.Opens);

@@ -67,7 +67,7 @@ namespace GameData
             {
                 // Was PhysDR 15%/Hp 60 - Hp bumped to compensate for the removed Phys-DR (see
                 // Tier 1 note above for why it's being removed at all).
-                ["VeilProwler"] = new MutantDef { Name = "Veil Prowler", Tier = 2, Hp = 6800, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 4, Mp = 5, Ac = 12, AttackDamage = 200, AgilityMod = 1, Behavior = "ambush", ActiveCamouflage = true, ThroatLacerationChance = 0.25f, PanicThreshold = 0.3f },
+                ["VeilProwler"] = new MutantDef { Name = "Veil Prowler", Tier = 2, Hp = 2267, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 4, Mp = 5, Ac = 12, AttackDamage = 200, AgilityMod = 1, Behavior = "ambush", ActiveCamouflage = true, ThroatLacerationChance = 0.25f, PanicThreshold = 0.3f },
             },
             ["tier3"] = new Dictionary<string, MutantDef>
             {
@@ -85,7 +85,7 @@ namespace GameData
                 // to 0f rather than leaving it unset, since Mutant's ctor fallback (?? 0.25f) would
                 // otherwise silently give Dread Prowler a 25% panic threshold it isn't supposed to have.
                 // Was PhysDR 30%/Hp 130 - Hp bumped to compensate.
-                ["DreadProwler"] = new MutantDef { Name = "Dread Prowler", Tier = 4, Hp = 12600, PhysDR = 0.0f, AnomDR = 0.3f, Ap = 6, Mp = 6, Ac = 14, AttackDamage = 450, AgilityMod = 2, Behavior = "berserk", Leap = true, PanicThreshold = 0f },
+                ["DreadProwler"] = new MutantDef { Name = "Dread Prowler", Tier = 4, Hp = 4200, PhysDR = 0.0f, AnomDR = 0.3f, Ap = 6, Mp = 6, Ac = 14, AttackDamage = 450, AgilityMod = 2, Behavior = "berserk", Leap = true, PanicThreshold = 0f },
             },
             ["tier5"] = new Dictionary<string, MutantDef>
             {

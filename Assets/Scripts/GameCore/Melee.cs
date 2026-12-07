@@ -57,6 +57,8 @@ namespace GameCore
             return s;
         }
         static readonly Dictionary<string, Stats> Cache = new Dictionary<string, Stats>();
+        /// <summary>A knife has a point; an axe, hatchet or machete is a blade with an edge and no point (a stab with it does not work: it is chopped in instead).</summary>
+        public static bool Pointed(Weapon w) => w?.Db != null && HeldPoseMath.StyleOf(KeyOf(w)) == HeldPoseMath.Style.Knife;
         static string KeyOf(Weapon w) => WeaponDatabase.Categories["melee"].FirstOrDefault(kv => kv.Value.Name == w.Db.Name).Key;
 
         // Melee 2c (Yan chose "option 1": each swing its own hit shape, each weapon its own reach). Reach in tiles from your middle,
@@ -71,7 +73,7 @@ namespace GameCore
             // the Visor (damage stays his Boss.Move.Mult: x1): backhand, rising, ice-pick, thrust (long), spin (all round him), execution
             new[] { (1f, 120f, false, 1f), (1f, 100f, false, 1f), (1f, 70f, false, 1f), (1.25f, 40f, false, 1f), (1f, 360f, true, 1f), (1.1f, 80f, false, 1f), (1.15f, 40f, false, 1f), (1f, 110f, false, 1f), (1f, 80f, false, 1f) },   // + jab (short, narrow), cross, feint
             // 2026-11-21 the Verger (damage stays his Boss.Move.Mult): reap (narrow), sweep (wide, all), rising, hook (long, narrow), danse (all round him), ankle reap (wide, all), backhand (wide, all), impale (long)
-            new[] { (1f, 60f, false, 1f), (1f, 160f, true, 1f), (1f, 90f, false, 1f), (1.15f, 40f, false, 1f), (0.95f, 360f, true, 1f), (1.05f, 170f, true, 1f), (1f, 160f, true, 1f), (1.1f, 50f, false, 1f) },
+            new[] { (1f, 60f, false, 1f), (1f, 160f, true, 1f), (1f, 90f, false, 1f), (1.15f, 40f, false, 1f), (0.95f, 360f, true, 1f), (1.05f, 170f, true, 1f), (1f, 160f, true, 1f), (1.1f, 50f, false, 1f), (1f, 360f, true, 1f), (0.1f, 10f, false, 0f), (0.1f, 10f, false, 0f), (1.3f, 30f, false, 1f), (0.9f, 110f, false, 1f), (1.05f, 150f, false, 1f) },      // + whirl (all round him), throw and catch (no blow of their own: the scythe flies and comes home), thrust (long, narrow), shoulder bash (short, wide), reverse slash (a rising arc)
         };
         public static (float reach, float arc, bool all, float dmg) Shape(Weapon w, int move, ICombatant by = null)
         {
@@ -85,7 +87,7 @@ namespace GameCore
         public const float PullAfter = 2.5f, PullTime = 2.5f, FallsOff = 3f;
         public const float ThrowHeight = 0.45f;                    // chest high unless the crosshair is on a body
 
-        public class Flying { public Weapon W; public InventoryItem Item; public ICombatant By; public float X, Y, Dx, Dy, Left, Speed, H, Deg, Spin; public bool Blade; }
+        public class Flying { public Weapon W; public InventoryItem Item; public ICombatant By; public float X, Y, Dx, Dy, Left, Speed, H, Deg, Spin; public bool Blade; public bool Owned; }   // Owned: moved by its owner (the Verger's boomerang scythe, VergerScythe.cs), not by Melee.Tick
         public class Lodged { public InventoryItem Item; public int X, Y; public float Wx, Wy, Deg; }          // in cover: E pulls it out
         public class Stuck { public InventoryItem Item; public ICombatant In; public float Since, Deg, Side; public bool Pulling; }   // Side: +1 = thrown from the left
         public class Lying { public GroundItem G; public float Wx, Wy, Deg; }                                // on the floor (a ground item)
@@ -105,8 +107,16 @@ namespace GameCore
             public float From = -1f;                            // how far into the last swing this one began (-1: from the stance)
             public bool Queued;                                 // clicked before the last swing let go: it starts the moment it can
             public float GuardAt = -99f, BrokenAt = -99f;
+            public float FeintAt = -99f;                        // 2026-12-02: when his last held blow (a feint) began: the arm flicks (HeldPoseMath.ApplyFeint)
             public float OpenFrom = -99f, OpenUntil = -99f;     // Visor 5: a boss's opening - his weapon sinks, he breathes
             public float OpenK(float now) => now < OpenFrom || now >= OpenUntil ? 0f : Mathf.Min(1f, Mathf.Min((now - OpenFrom) / 0.2f, (OpenUntil - now) / 0.15f));
+            public string ScriptKind; public bool ScriptVictim; public float ScriptAt = -99f, ScriptRelX = ExecPose.RelX, ScriptRelY;   // 2026-12-02: an execution is playing (ExecPose): its scripted pose replaces the swing until it ends
+            public ExecPose.Beat? Script(float now)
+            {
+                if (ScriptKind == null || now < ScriptAt) return null;
+                float t = now - ScriptAt; if (t > ExecPose.Timing(ScriptKind).Total + 0.3f) { ScriptKind = null; return null; }
+                return ExecPose.Sample(ScriptKind, ScriptVictim, t, out var b, ScriptRelX, ScriptRelY) ? b : (ExecPose.Beat?)null;
+            }
             public bool Red;                                    // Melee 4: this swing can't be parried (a boss's red move): its smear is red
             public string PoseKey;
             public float Pace = 1f;                             // Visor 4: how fast his swings play (0.5 = half speed: a strike you can see coming)
@@ -219,11 +229,11 @@ namespace GameCore
         {
             var sh = Shape(w, ChargeOf(by).Move, by);                                         // Melee 2c: this swing's shape
             var (px, py) = Ballistics.Pos(by);
+            if (by is Player) WeaverBoss.CutByMelee(by, px, py, dx, dy, sh.reach, sh.arc);       // Tier 5: a swing cuts the Mind Weaver's cuttable threads (melee only, Yan 2026-12-06)
             var inside = new List<(ICombatant u, float d)>();
             foreach (var u in Gunplay.Targets(by))
             {
                 if (u == null || u == by || !u.IsAlive() || Body.Down(u)) continue;
-                if (EelBoss.Is(u)) continue;                                                  // the eel is its whole body, below
                 var (ux, uy) = Ballistics.Pos(u);
                 float ex = ux - px, ey = uy - py, d = Mathf.Sqrt(ex * ex + ey * ey);
                 float slack = by is Player ? PlayerReachSlack : 0f;                           // 2026-11-19 (Yan: "melee ... attacks barely land"): YOUR swing counts the reach to the enemy's edge, not its middle, and forgives a little aim (the swing flies where you pointed when you started it; they keep moving)
@@ -233,12 +243,11 @@ namespace GameCore
                 if (!inArc && !(by is Player && fwd > 0f && Mathf.Abs(ex * dy - ey * dx) < PlayerBodyHalf)) continue;   // outside the arc (and not a body whose width crosses the swing's line)
                 inside.Add((u, d));
             }
-            ICombatant eelU = null; string eelPart = null;                                     // Eel: any part of the body that is out of the water can be cut (not only the base unit in the pool's centre)
-            if (!(by is HumanEnemy) && EelSump.MeleeBody(px, py, dx, dy, sh.reach, sh.arc, out eelU, out eelPart, out float eelD)) inside.Add((eelU, eelD));
+            //                                     // Eel: any part of the body that is out of the water can be cut (not only the base unit in the pool's centre)
             if (inside.Count == 0) return null;
             inside.Sort((a, b) => a.d.CompareTo(b.d));
-            for (int i = 1; sh.all && i < inside.Count; i++) Land(by, w, inside[i].u, px, py, h, sh.reach, mult * sh.dmg, ReferenceEquals(inside[i].u, eelU) ? eelPart : null);   // a sweep takes everyone in it
-            Land(by, w, inside[0].u, px, py, h, sh.reach, mult * sh.dmg, ReferenceEquals(inside[0].u, eelU) ? eelPart : null);
+            for (int i = 1; sh.all && i < inside.Count; i++) Land(by, w, inside[i].u, px, py, h, sh.reach, mult * sh.dmg, null);   // a sweep takes everyone in it
+            Land(by, w, inside[0].u, px, py, h, sh.reach, mult * sh.dmg, null);
             return inside[0].u;
         }
 
@@ -278,11 +287,11 @@ namespace GameCore
         public static void Strike(ICombatant by, Weapon w, ICombatant target, string part, float side, FxEvent fx = null, float mult = 1f)
         {
             if (Rt.Untouchable(target)) { if (fx != null) fx.Hit = false; return; }   // RT 9: dived clear
+            if (target is Player ip && Execution.TryIntercept(ip, by, w)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-02: no melee weapon in hand: he may catch the arm and use the weapon on its owner (Execution.cs)
             if (target is Player tp && Parry.Try(tp, by) != Parry.Result.None) { if (fx != null) fx.Hit = false; return; }   // Boss 1: parried or blocked
             var st = For(w);
             float raw = (w.BaseDamage + (w.Upgrades.Contains("Reinforced") ? 30 : 0)) * Ballistics.PartMult(part ?? "Torso") * mult;
             if (target is Mutant tm0 && !tm0.IsAggroed) raw *= 1.3f;                      // they never saw it coming
-            if (EelSump.IsEelHead(target, part)) raw *= EelSump.HeadBonus;                // the eel's head takes extra, as for guns
             if (ItemCondition.IsDamaged(w.Condition)) raw *= 0.75f;
             if (by is Player) raw *= CombatRules.PlayerDamage * PlayerMeleeScale;
             raw *= CombatRules.Lethality * Boss.DamageScale(target);                       // 2026-11-20: the Verger takes a tenth while he changes
@@ -321,7 +330,7 @@ namespace GameCore
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
         }
 
-        static InventoryItem ItemOf(Weapon w)
+        internal static InventoryItem ItemOf(Weapon w)
         {
             var (cat, key) = WeaponArt.Identify(w.Db);
             var def = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == cat && i.Key == key);
@@ -347,7 +356,7 @@ namespace GameCore
 
             for (int i = Air.Count - 1; i >= 0; i--)
             {
-                var f = Air[i];
+                var f = Air[i]; if (f.Owned) { f.Deg += f.Spin * dt; continue; }
                 float step = Mathf.Min(f.Speed * dt, f.Left);
                 var hit = Ballistics.Trace(f.By, f.X - f.Dx * 0.1f, f.Y - f.Dy * 0.1f, f.Dx, f.Dy, step + 0.1f, f.H, Gunplay.Targets(f.By).Where(u => u != f.By));   // from a bit back: Trace skips bodies under 0.05 from the start
                 f.Deg += f.Spin * dt;

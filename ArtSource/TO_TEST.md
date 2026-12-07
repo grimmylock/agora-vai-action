@@ -1,4 +1,158 @@
-# Built but not run in Unity (Yan tests when home)
+# Yet to test in Unity (Yan tests when home; Claude keeps adding)
+
+Everything below is built and passes the offline harness but has NOT been run in Unity. Tick it off, or send what looks wrong.
+
+## Mind Weaver (Tier 5, Coil Hall)
+- [ ] Real flow: reach the Coil Hall (Lattice Foundry lower floor, behind the bus-switch doors). Step through any of its three doors (north, west, south): camera holds on her ~2.4 s, then the name card and the fight.
+- [ ] She hangs over the Cell Synthesizer in the middle; whole sprite (about 8.4 tiles tall) fits the screen, no cut-off at the hall walls.
+- [ ] Leave and come back mid-fight: she is whole again. After she falls (weaver_done) she does not return.
+- [ ] Hitbox (size 8), her sounds (throw, taut, snap, hum, crack), wear sheets (darker at the cracks 70 % / 40 %).
+- [ ] Threads: thrown tip from her hand, braided taut rope, slack yarn, hand origins on the sprite.
+- [ ] Phase 3 web: touching a strand slows + hurts, melee cuts, cutting a heart strand opens her 3 s at x2 damage, strands re-string every 20 s. (Balance may be too harsh.)
+- [ ] Co-op snapshot of the Weaver (threads, pose) on a client.
+- [ ] Cell registration: the six cast frames do not jump on the skull between frames.
+- [ ] Testing Ground > Weaver still works.
+
+## Pallid Elder as a hazard fight (Testing Ground > BOSS Pallid Elder; real flow: Secret Cave, Mutant Den)
+- [ ] Console first: red errors from Hazards / CombatFxView.Hazards / MotherHollow?
+- [ ] Beam: a pale dashed line from his mouth that follows you, goes bright after ~1.2 s (with the stream), turns grey; the jet matches the line; walls shorten it; stepping off after it locks dodges it.
+- [ ] Mortar: rings appear with the blob in the air; fill grows to the ring; splash when it lands. Patterns: single, line of three, cross, ring (stand in the hole = safe).
+- [ ] Howl: a dashed lane from a niche, then Prowlers run down it (do they slide or jump tile to tile?). Cap 4 alive.
+- [ ] Phase 2 at 70 %: he stops backing away; Den Rush lane, he runs it and stands winded (x2 damage ~1.6 s; is the window readable?). Phase 3 at 40 %: splash, three beam lines + lane together.
+- [ ] Do guns hurt him all the time (no more glancing)? After a beam, is his open jaw window clear?
+- [ ] Death: the death clip, then it ends by itself (no E prompt), skull on the body, `mother_hollow_done`.
+- [ ] In the den, outside your light only his green maw glows.
+- [ ] Co-op: a client sees the rings, lines and lanes (hazard snapshot block).
+- [ ] Balance: damage per ring/line, telegraph times, how often he attacks.
+
+## Bosses and fights
+- [ ] Wind-up speed fit: creature clips sped up (never below x0.55) so the hit lands with the move; 17 attacks changed. Does the animation still look right?
+- [ ] Pallid Elder: strip alignment (feet on the line, no hop between idle/walk/beam/howl/hurt/death).
+- [ ] Scrap King HP 24000 (was 5000): too long, too short?
+- [ ] New Game / Load: no boss keeps its state from the last run (Rt.ResetBossState).
+- [ ] Walk/idle stutter fix (`BossArt.MoveHoldSeconds`), Verger rite, Grinder/Ferryman lunge (a double movement?).
+
+## Other
+- [ ] Execution poses: gun executions and the shotgun head-off (commit 35f6b59).
+- [ ] New lab floors: four code-drawn floors replace the green tile (commit a0d0717).
+- [ ] Earlier: stutter fixes (ground re-bake, LOS, NPC A*, tick burst cap); [PERF] lines in the Console if it persists.
+
+## Testing Ground boss entries now go to the real arenas (2026-12-07)
+Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which already did) now closes the panel, loads the boss's real map, lands you ~9 tiles from its lair on the side you would arrive from, and spawns the boss with its own intro. Harness: all entries land in the right map near a live boss (Respawn restarts it, BACK TO RANGE returns); nothing here was run in Unity.
+- [ ] Console first: red errors after pressing each BOSS button (map load from the range, then the fight).
+- [ ] Spool (Scrapyard, Dog Kennels), Scrap King (Scrapyard, his Nest): do you land on open ground, can you see the boss, does the intro camera look right?
+- [ ] Pallid Elder (Secret Cave, Mutant Den): niches, hazard lanes and brood work on the real map (they use the den's niche landmarks).
+- [ ] Gallery Choir (valley mine, Miners' Rest), Ferryman (Stranded Ferry car deck), Specimen grown (Lab Gamma, Signal Room), Grinder (Quarry Basin pit): land position, cover and walls as the fight expects.
+- [ ] Orderly: "Corridor" = the real flow (stalker loose, reach the Autopsy Theatre for the fight); "Theatre" = straight into the finale with the Orderly in the room.
+- [ ] Visor: Lab Beta's hidden wing, the wall already broken, E on the body in black armour pulls the hatchet and he gets up. (This needed a fix: "Cracked Wall" and "The Black Visor" were missing from LandmarkDatabase, so in the real game the body never lay down and the wall could not be broken. Check the real flow too: Lab Beta, find the cracked wall.)
+- [ ] Die in an arena: the death screen's Respawn restarts the same fight. Pause menu > BACK TO RANGE returns to the range with a healed character.
+- [ ] Tier maps (Scrapyard, Quarry Basin): does the map load leave other squads on the map near the arena? (The entry clears enemies after loading; squads still exist in the A-Life.)
+
+## Deck eel (The Drowner, Sub-Station Depths level 3) after the 2026-12-07 audit (Testing Ground > BOSS The Drowner)
+- [ ] Console first: red errors from EelArena / CombatFxView.EelDeck / EelBody / the hazard view.
+- [ ] Hit target: shoot the eel where you SEE it. At rest it lies in the water beside the deck (west or east), after a head slam it lies on the slam spot, after a tail slam at the tail's tip, pinned it is at the pole. (Before, the target stood on the north gantry, nowhere near the picture.) Does a blade reach it when it lies on the deck?
+- [ ] Damage feel: resting in the water a shot counts a quarter, lying on the deck full, shield up nothing, pinned double. Is the quarter too low or too high for gun builds? Is the 2 s window (EelFightSpec.Expose) long enough for a melee build to walk in, hit and leave before the next slam?
+- [ ] Phase 1 now has single head slams (it used to have none: a blade had nothing to reach).
+- [ ] Pole bait: with the blue shield up, stand within ~3 tiles of a pole; the next head slam shows its circle ON the pole. Step out of the circle: the head crashes into the pole, the eel is pinned 5 s (double damage, driven down to the next threshold at most), then it tears the pole off. No parry needed any more.
+- [ ] Telegraphs are now the hazard kit's timing with Yan's style B look (tint "ember": a faint red ground tint, no edges or dashes; he picked it 2026-12-07): faint = coming, stronger = hit, grey = over. Circle for the head slam, a lane for the tail, a chain of lane pieces for the serpentine that turn bright as the head reaches them. Are they readable? (Yan once asked for fainter ground tints; these are the kit's.) A co-op client should see them too.
+- [ ] Bitten: you are really carried to the grating's edge and held down 1.6 s, then thrown back on the deck (before only the numbers moved). The ring's short stun now knocks you down for 0.6 s.
+- [ ] Torn pole's cable burns out after 12 s; juveniles after 9 s. A downed player no longer takes ring damage.
+- [ ] The eel's body drawing: does the view's head sit where the hit target is (it rests beside the deck, the home position now follows the side of the last slam, eased faster)? Not synced to clients yet: a client sees the telegraphs but not the eel's body.
+- [ ] Co-op: a client sees the eel's body (slam, tail, serpentine run, pinned, juveniles, cables, death) on its own clock, not only the telegraphs.
+
+## Gallery Choir as a hazard fight (Testing Ground > BOSS The Gallery Choir, Valley Mine, Miners' Rest) 2026-12-07
+- [ ] Console first: red errors from SingerBoss / CombatFxView.Hazards.
+- [ ] Note: four pale amber rings stand at the mouths along its back during the wind-up, then roll outward (5.5 tiles/s, to 14 tiles). Timber/cover between a mouth and you stops the hurt; a dive goes under. Does the ring read? Are the mouth positions (MouthDX/MouthDY) on the sprite's mouths?
+- [ ] Lamps: three amber glows on the faces (no art yet, positions are guesses in SingerBoss.LampAt: do they sit on the three faces, on the side facing you?). Shoot or cut one: its glow goes grey, its mouths stop ringing 12 s, x2 window 3 s; all three out = 6 s window and a splash. They relight.
+- [ ] Grasp: an amber lane to you, steps off after it locks (0.3 s before bright) dodge it; a hit drags you in. Slam: a disc round it. Phase 2 (70 %): Scream = a cone (cover stops it), Chorus = two sets of rings 0.9 s apart.
+- [ ] Death: the death clip, then it ends by itself (no E), singer_done, trophy lamp.
+- [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art.
+
+## Grinder as a hazard fight (Testing Ground > BOSS The Grinder, Quarry Basin) 2026-12-07
+- [ ] Console first: red errors from ExcavatorBoss / Hazards.
+- [ ] Bite: amber lane from its head, tracks you until just before it goes bright; step out of it. Leaves its head open (x2 damage) ~1.6 s.
+- [ ] Dig-Slam: disc where you stood, then a rubble mound (real cover tile) stays 25 s. Do mounds look like tiles you can shoot behind? Do they ever trap you?
+- [ ] Burrow Rush: wide lane, it charges. Stand so a mound sits in the lane: it should stall into the rubble and open a ~4 s window.
+- [ ] Burrow: a dashed ripple to you, it surfaces under the disc. Scoop: three small discs.
+- [ ] Crew: three small targets between its rings (placeholder mutants: do they sit right?). Shoot one: 3 s window; all three: 8 s. Phase 2 (70 %): Double Bite.
+- [ ] Death: death scene only, no execution; crew and mounds vanish.
+- [ ] Not built: it does not vanish while burrowing, crew art.
+
+## Specimen grown on the hazard kit (Testing Ground > BOSS The Specimen, Lab Gamma) 2026-12-07
+- [ ] Console first: red errors from SpecimenGrown / Hazards.
+- [ ] The eye's beam: a faint lane while it charges (1 s), fixed where you stood, then bright 0.6 s. Is the lane drawn from the floating eye correctly (lift)? Phase 2: a sweep.
+- [ ] Pulse / Pull / Mind-Lash: a marker disc round the brain during the wind-up showing the reach.
+- [ ] Blink: a disc where it will come up; it hurts if you stand there; the brain is open 1.2 s after landing.
+- [ ] Shoot the eye off: beams stop, the brain takes x2 for 6 s.
+- [ ] Not built: reflectors, bounces, phase 3.
+
+## Ferryman as a hazard fight + the free art batch (Testing Ground > BOSS The Ferryman) 2026-12-07
+- [ ] Console first: red errors from FerrymanBoss / BossArt / TacticalGridView.
+- [ ] Bite and Claw: amber lanes from the body that follow you until just before they go bright; step out. Hands: a disc round it. Reel (phase 2, 70 %): a lane that hauls you in.
+- [ ] Lantern sweep (Lure): a cone turns from the lantern over ~1.7 s; its origin should ride the lantern as it rises. Looking at it dazzles, looking away only costs the damage. Does the cone start where the green lantern is drawn?
+- [ ] Stand-ins (Hands plays the claw, Reel plays the lure): readable enough, or do you want the two key poses?
+- [ ] Grinder Burrow Rush and Elder Den Rush: the walk plays fast while they run. A boss's x2 window tints it warm: noticeable, too strong?
+- [ ] Specimen: are the purple spheres baked into the orbs / mind strips acceptable? (BOSS_ART_AUDIT.md 4.3)
+
+## Co-op sync of the hazard bosses (2026-12-07, WORK_LOG RT 9mb) - needs two instances; never tried over a real connection
+- [ ] Choir: a client sees the three lamps (lit glow / grey ring when broken) and the Choir's x2 window glow on the body.
+- [ ] Grinder: a client sees the rubble mounds appear and crumble as low-cover tiles (can it walk over / shelter behind them?), the crew units, the window glow.
+- [ ] Specimen: a client sees the eye on its cord (charge frames), its beams and the storm orbs, and the cord going slack when the eye dies.
+- [ ] Any hazard boss: the x2 window glow shows on the client; the Orderly's roaming state shows (run loop while it stalks).
+- [ ] Known not synced: ChoirBoss (the Great Bell, Tier 6: bell, toll warning, husk waves are plain host state), the Weaver's hooks and puppet cord groups, the Brain's cones/bursts, the Eel's juvenile art beyond its block, per-boss intro/death scenes.
+
+
+## Cutscene toolkit + Taken door (2026-12-07, `Cine.cs`, `CUTSCENES_DESIGN.md`)
+- [ ] Taken: E at the lab door: bars come in, the player who pressed E WALKS to the reader on the wall beside the door (back to the camera, facing north) while the others stand still, swipes the card down it 3 times (hand + card + lamp drawn in code), sergeant lines, then the alarm. Check: he really walks there (not a snap), faces north, the reader sits on the wall beside the door at the right height, the hand reads as a swipe, timing feels right (7 s).
+- [ ] Hold ESC during it: "Hold ESC to skip" shows at the bottom; releasing resets; the alarm still starts after a skip. Does 1.2 s feel right?
+- [ ] Co-op: a joined player sees the bars and the camera on the door (not just the host). Skip needs ALL living players to hold ("1/2" label); the friend's hold reaches the host.
+- [ ] Co-op: the friend who pressed E is the one who walks (the host sees him walk, he sees himself walk); the host watching sees the same reader/hand.
+- [ ] Co-op: after the alarm the client's camera follows the sergeant, then the Gaunt (lit in the dark) as on the host; soldiers' shouts show over their heads on the client; the bars end when the host's do.
+- [ ] Known: the red corridor lights and the Gaunt's hordes are not part of this (tile changes / enemy mirrors are the older sync).
+
+## Taken corridor: spinning red emergency beacons (2026-12-07)
+- [ ] Console first (new code in `Beacon.cs`, `Light2DRig.Beacons`, `TacticalGridView.BeaconProps`).
+- [ ] At the lab door the alarm starts: a small lamp (dark base, red lens) hangs at every second ceiling light of the corridor, the lens pulsing as the beam swings. Without F6: a red beam quad sweeps round each lamp.
+- [ ] With F6 (2D lights): each beacon is a red spot light turning about once every 1.8 s, nearest three cast shadows behind walls/doors. Frame cost (`[PERF]` Light2DRig.Beacons).
+- [ ] The old steady red point lights are still there (dim ambient); say if they should go.
+- [ ] Co-op: a client sees the beacons from the moment the door scene reaches the alarm (6.1 s), and they stay until it leaves the map.
+
+## Taken corridor: tripod work lights (2026-12-07, from Yan's reference photo; first guess, may be replaced)
+- [ ] Along the corridor's north wall, one every ~11 tiles, a yellow tripod work lamp stands (code-drawn); grey panel while off. At the alarm the panels light up and (F6 on) each casts a wide warm cone, the nearest two with shadows; (F6 off) a soft warm glow quad. Say if you want them at all, elsewhere, or only the beacon.
+
+## Tripod work light: Yan's own sprite (2026-12-07)
+- [ ] Yan's Gemini sprite is IN (`Assets/Resources/Sprites/Props/worklight_off.png` / `worklight_on.png`, 96x115, drawn at 64 px per tile = 1.8 tiles tall; `WorkLightArt.Ppu` changes the size). Unity imports them with `Editor/WorkLightImport.cs` (point filter, readable). Check the size next to a player (too big? say a number), the pixel density next to the other props (it is twice as fine), and that after the alarm the panel is lit.
+- [ ] The lamps stand on the floor, y-sorted with the players, mirrored for the ones facing west; the lit PNG shows after the alarm; with F6 the real light starts at the lamp head (the centre of the pixels that differ between the two PNGs) and points the way the lamp faces. Check the cone starts at the panel, not above or below it.
+- [ ] Door scene v4: the player stands closer to the reader and uses his real walk frames (scripted input, same as walking); the corridor beacons are red domes on cream bases over black horn sirens (spinning highlight, pulsing glow; the real spot light with F6, the cheap beam without).
+- [ ] Door scene v5: the emergency lights hang on the corridor's north wall (not mid-floor); the glove + card stay at the player's side while he walks and only come up to the reader for each swipe, then go back with him (nothing sits at the reader or floats over his head).
+- [ ] Tripod lights as obstacles (Taken corridor): 7 lamps, staggered over the rows, you cannot walk through them and the horde's A* routes round them; run the corridor from the door to the hatch while the horde chases and say if they are too many / too few / in the way (spots: `Tier2Story.LampSpots`, never in a narrow stretch). Bullets still pass them (not cover).
+
+## Taken corridor: beacons on the walls (2026-12-07, Yan: "i'd like them on the walls, yes")
+- [ ] Each spinning beacon is mounted on the corridor's north wall face (not floating at the old ceiling-light cell): cells come from `Tier2Story.BeaconSpots` (the floor cell under a wall, every second ceiling light's column). With F6 the red spot starts at the wall and sweeps the room; the half turning into the wall is dark (shadow caster). Check none sits behind a tripod lamp, and that the beams reach across the corridor.
+
+## Village start bugs (2026-12-07, Yan: Yefim only a radiant quest, medic can't be talked to, five medics, phantom hit effects)
+- [ ] New Game: E next to Yefim gives his introduction and the courier job (not a radiant job offer); E at the Medic's House opens Nadia's menu; the village has exactly one Nadia and one other "Medic" (start a second New Game in the same session and after restarting Unity, and check again).
+- [ ] Fight something out of sight (behind a wall, in the dark): no blood puff, hurt/flesh sound or spark at the hidden target; gunshots are still heard. Hits on visible units and on you look and sound as before.
+- [ ] A friend with no story and no service (a passing Wanderer) still offers his radiant job on E.
+
+## Talk box, save/load, New Game clean-up (2026-12-07, Yan: "a stalker-style talk-box for every npc", "starting a new game should always clean everything up", "loading a save should keep everything as is")
+- [ ] E next to any friendly person (villager, guard, trader, a passer-by) opens one box: greeting, his service (medic: patch up; bar: drink and rumours), his topics, "Any work for me?" when he has a radiant job, Goodbye. Yefim and the other story people still run their story lines first at their landmarks and fall to this box when they have nothing to say. Lines to add live in `Settlements.Talks` (named people) and `Settlements.Folk` (by name).
+- [ ] Drop an item, kill someone and loot only half of him, save, quit Unity, load: the item lies where it was, the body is there with the rest of his loot, the squads are where they were. Load a different slot: its own world, not the other one.
+- [ ] New Game straight after a loaded game: no corpses, no dropped items, no old squads, no stray hit effects; one Nadia.
+- [ ] Not saved yet: doors opened, cover destroyed, containers already searched in the current zone, boss and story units' live state (story people re-appear from the story flags).
+
+## Unified talk box (2026-12-07, Yan: "a stalker-style talk-box for every npc ... prevent these story vs radiant quests vs random dialogue from bugging out")
+- [ ] `TalkBox.cs` is the ONE door to dialogue: E next to a person (story person, medic/bar, any friendly, the job board) opens their box. Topics come from providers (`TalkBox.Providers`): "What is going on?" (the story's own conversations, first), the service, "Any work for me?" / "Read the job board", chat lines, "Heard anything?", "Make camp by the fire" (a person beside the fire no longer blocks camping), Goodbye. Check: Yefim (intro runs from "What is going on?"), Nadia (patch up), Grisha (drink, news), a plain villager, the board. Story-person boxes whose story has nothing to say answer "Nothing new."
+- [ ] Co-op (never over a real connection): a joined friend's E opens a box on THEIR screen; the page rides the snapshot, the answer the input packet; story lines through `Story.Talk` follow the friend. NOT covered: story code that calls `ChoiceUI.Show` directly still opens on the host's screen; wire text is cut (140 chars, 36 per label).
+- [ ] Not STALKER-looking yet: the box is the existing dialogue panel (portrait, name, typed text, numbered answers). A restyle (topic list left, history) waits for Yan's picks.
+- [ ] Open a door, shoot cover to pieces, search a stash and an anomaly field, save, quit, load: all as you left them (`WorldSnapshot.cs`; the map is saved whole, so it is also the same map, not a regenerated one). Check a save file size and the time Save/Load take with several visited maps (each map is a run-length coded string, a few KB to a few hundred KB).
+- [ ] Not saved: a boss fight in progress (its moves, hazards and phase timers; a boss you have not beaten starts again from the arena entrance). Boss wins and story progress are saved as before (story flags).
+## Melee slot and F parry (2026-12-07, Yan: "remove the sniper restriction on secondary weapons, add a melee slot ... F always parries with the slotted melee weapon but doesn't equip it")
+- [ ] Pack (I): a third slot MELEE under SECOND. Drag a blade/club/axe onto it (or right-click > MELEE SLOT); a gun is refused. Drag out / right-click to unslot. Layout of the five slots and the info text below them fits.
+- [ ] Sniper in hand + rifle (or anything) as SECOND now works; no "goes back in the pack" message.
+- [ ] Gun in hand, knife slotted: F plays the guard on the knife, the gun is still equipped and back in your hand right after; parry/perfect parry/blocked work as before. No melee slotted: F is a bare-handed parry (no weapon drawn).
+- [ ] New Game: the starting blade sits in MELEE (not SECOND). Save, quit, Continue: the melee slot is still filled.
+- [ ] Co-op (never tried over a real connection): the friend's client shows your guard on the slotted blade.
 
 ## Riot shield (2026-12-07, Shield.cs, ShieldView.cs)
 - [ ] Console first: red errors from Shield / ShieldView / TacticalGridView.

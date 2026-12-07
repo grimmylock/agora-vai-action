@@ -1,0 +1,33 @@
+# imported from Interiors.cs for the plan editor (2026-11-28); save it into ArtSource/plans/ to make it the source (plan.py then removes the old hand-written array)
+plan Church
+floor w
+floorrows
+......................
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+.wwwwwwwwwwwwwwwwwwww.
+......................
+endfloor
+rows
+####n###n####n###n####
+#.-.....-.::.-.....-.#
+#....................#
+#........p...........#
+n.>???~........>???~.n
+#....................#
+#.>???~........>???~.#
+#....................#
+n.>???~........>???~.n
+#....................#
+#.,................__#
+#....................#
+####n#####DD#####n####
+end
