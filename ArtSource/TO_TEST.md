@@ -129,3 +129,8 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 
 ## Taken corridor: beacons on the walls (2026-12-07, Yan: "i'd like them on the walls, yes")
 - [ ] Each spinning beacon is mounted on the corridor's north wall face (not floating at the old ceiling-light cell): cells come from `Tier2Story.BeaconSpots` (the floor cell under a wall, every second ceiling light's column). With F6 the red spot starts at the wall and sweeps the room; the half turning into the wall is dark (shadow caster). Check none sits behind a tripod lamp, and that the beams reach across the corridor.
+
+## Village start bugs (2026-12-07, Yan: Yefim only a radiant quest, medic can't be talked to, five medics, phantom hit effects)
+- [ ] New Game: E next to Yefim gives his introduction and the courier job (not a radiant job offer); E at the Medic's House opens Nadia's menu; the village has exactly one Nadia and one other "Medic" (start a second New Game in the same session and after restarting Unity, and check again).
+- [ ] Fight something out of sight (behind a wall, in the dark): no blood puff, hurt/flesh sound or spark at the hidden target; gunshots are still heard. Hits on visible units and on you look and sound as before.
+- [ ] A friend with no story and no service (a passing Wanderer) still offers his radiant job on E.

@@ -204,7 +204,7 @@ namespace GameCore
         }
 
         /// <summary>Walk-up conversation: E next to a friendly stalker, or at the board.</summary>
-        public static bool TryTalk(Player p)
+        public static bool TryTalk(Player p, bool late = false)   // late: after the story and the settlements had their turn (they used to lose it: any friend within 2 tiles, Yefim and the medic included, answered with a radiant job or "nothing for you")
         {
             if (p == null || ChoiceUI.IsOpen) return false;
             foreach (var l in TerrainMap.Landmarks)
@@ -217,6 +217,7 @@ namespace GameCore
                     return true;
                 }
             var h = NearFriend(p);
+            if (h != null && !late && (StoryNpcs.Holds(h) || Settlements.PromptAt(p) != null)) return false;
             if (h != null)
             {
                 var j = StalkerJob(h);

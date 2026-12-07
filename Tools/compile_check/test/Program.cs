@@ -4185,6 +4185,16 @@ static class Program {
       Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 13 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 13 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
       Check(TerrainMap.Landmarks.Any(l => l.Name == "The Smoking Barrel") && TerrainMap.Landmarks.Any(l => l.Name == "Medic's House"), "the village has a bar and a medic's house");
       Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 6, "...made once");
+      { // 2026-12-07 (Yan: five medics): a squad file left by the last game must not be loaded on top of a new game's crews
+        SquadManager.SaveOfflineSquadsToDisk(); MacroState.Current = new MacroState(); Story.Reset();
+        typeof(SquadManager).GetField("_initialized", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, false);
+        SquadManager.StartFresh(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
+        int crews = MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")), nad = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Count(e => e.Name == "Nadia");
+        Check(crews == 6 && nad == 1, "New Game after a saved one: still 6 village crews and one Nadia (" + crews + " crews, " + nad + " Nadias)"); }
+      { var pl = Player.Current; var ml = TerrainMap.Landmarks.First(l => l.Name == "Medic's House"); pl.X = ml.X; pl.Y = ml.Y + 1; StoryNpcs.Tick();
+        var nadia = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Nadia"); if (!EncounterState.Enemies.Contains(nadia)) EncounterState.Enemies.Add(nadia); nadia.X = pl.X + 1; nadia.Y = pl.Y;
+        Check(Settlements.PromptAt(pl) != null && !Radiant.TryTalk(pl), "E by the medic: the radiant talk leaves it to the medic's menu");
+        Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)"); }
       var hum = new HumanEnemy("T", 5, 5, "Raiders", "Rookie", null, null) { Hp = 1 }; Check(!hum.IsFleeing() && !EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 0, 0).IsFleeing() && true, "nothing flees at a share of health");
       foreach (var q in folk) { MacroState.Current.OfflineSquads.Remove(q); EncounterState.Enemies.RemoveAll(e => q.Members.Contains(e)); } }
     var bad = new List<string>(); foreach (var z in MacroMapDatabase.Zones) if (z.IsDungeon && z.AllowedFactions.Count == 0) foreach (var f in new[] { "Garrison", "Raiders", "Mutant", "Obelisk", "Wanderers" }) if (SquadManager.CanEnter(z.Id, f)) bad.Add(z.Id + "/" + f);
@@ -5303,6 +5313,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int Alive(string mission) => MacroState.Current.OfflineSquads.Where(q => q.QuestId == "story:" + mission).SelectMany(q => q.Members).Count(m => m.IsAlive());
     Tier1Story.Tick();
     Check(Story.Objectives.Any(o => o.mission == "intro" && o.landmark == Tier1Story.Yefim), "Story 4: a new game points you at Yefim");
+    StoryNpcs.Tick(); Check(StoryNpcs.Find("Yefim") != null, "Story 4: Yefim stands at the fire as a unit");   // 2026-12-07: with him there, a friend within 2 tiles used to answer the E with a radiant job (no introduction)
     At(Tier1Story.Yefim); InteractionEngine.AttemptInteract(p);
     string courier = Story.Spot("courier");
     Check(Story.IsDone("intro") && Story.Step("courier") == 1 && courier != null && Alive("courier") == 3, $"Story 4: E by the fire - Yefim's first job, 3 Maws at the courier's spot ({courier})");

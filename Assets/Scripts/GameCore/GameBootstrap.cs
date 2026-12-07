@@ -130,7 +130,7 @@ namespace GameCore
             SaveSystem.CharacterId = SaveSystem.WorldId = null;   // RT 7x: a new slot is made at the end (none for the Testing Ground)
             GameState.Current = new GameState();
             MacroState.Current = new MacroState();
-            FactionDeck.Reset(); GarrisonRaid.Reset();
+            FactionDeck.Reset(); GarrisonRaid.Reset(); SquadManager.StartFresh();
             ResetSession();
             Companion.Current = null;
             StorySystem.ResetWorld();

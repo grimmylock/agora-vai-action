@@ -1156,6 +1156,9 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public List<PersistedSquad> Squads = new List<PersistedSquad>();
         }
 
+        /// <summary>New Game: the squad file on disk belongs to the last game. Without this the first squad made in a session loaded it (EnsureInitialized) on top of the new world's, doubling the village crews.</summary>
+        public static void StartFresh() => _initialized = true;
+
         private static void EnsureInitialized()
         {
             if (_initialized) return;

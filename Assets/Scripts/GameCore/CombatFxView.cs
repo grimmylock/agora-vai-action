@@ -541,9 +541,10 @@ namespace GameCore
             if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
 
             if (!last) return;
-            if (e.CoverHit || e.Through) CoverImpact(e, nx, ny);
+            bool landSeen = e.EndX < 0f || Vision.Sees(Mathf.RoundToInt(e.EndX), Mathf.RoundToInt(e.EndY)) || e.Actor is Player;   // an impact in the dark is not drawn or heard
+            if ((e.CoverHit || e.Through) && (landSeen || Vision.Sees(e.CoverX, e.CoverY))) CoverImpact(e, nx, ny);
             if (e.Hit && e.Target != null) Wound(e, to, nx, ny, false);
-            else if ((e.Hit || e.NoLos) && !e.CoverHit) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
+            else if ((e.Hit || e.NoLos) && !e.CoverHit && landSeen) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
         }
 
         /// <summary>A blow lands on a unit: flash, knockback, blood puff, a splatter on the ground behind
@@ -551,11 +552,13 @@ namespace GameCore
         private void Wound(FxEvent e, Vector3 at, float dx, float dy, bool psi)
         {
             Hurt(e.Target, dx, dy, psi);
-            Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
+            bool seen = e.Target is Player || Vision.Shows(e.Target);   // 2026-12-07 (Yan: hit effects and hurt sounds "in the air" with nobody there): a hit on a unit you cannot see made its puff and cry anyway
+            if (seen) Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
             // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
             // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
             int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed, e.Weapon, e.Part);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
-            if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
+            if (!seen) { }
+            else if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
             if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
             if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
