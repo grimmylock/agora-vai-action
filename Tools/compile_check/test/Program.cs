@@ -2692,8 +2692,8 @@ static class Program {
     GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
     MacroState.Current.CurrentZoneId = "lattice_foundry_lower"; TerrainMap.BuildTerrainForZone("lattice_foundry_lower");
     var p = Player.Current; Rt.On = true; Rt.Reset(); UnityEngine.Time.deltaTime = 0.02f; UnityEngine.Time.time = 30000f; EncounterState.Enemies.Clear();
-    p.X = 29; p.Y = 22; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); UnityEngine.Random.InitState(7);
-    var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); WeaverBoss.Tick(0.02f); f.Started = true; f.Unit.IsAggroed = true; f.Next = UnityEngine.Time.time + 1.5f;
+    p.X = 27; p.Y = 23; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); UnityEngine.Random.InitState(7);
+    var f = WeaverBoss.Spawn(36, 23); Rt.SetOffset(f.Unit, 0f, 0f); WeaverBoss.Tick(0.02f); f.Started = true; f.Unit.IsAggroed = true; f.Next = UnityEngine.Time.time + 1.5f;
     var sb = new System.Text.StringBuilder("{\"frames\":["); bool first = true; float t0 = UnityEngine.Time.time, swingAt = -9f; int lastHp = p.Hp; float px = p.X + 0.5f, py = p.Y + 0.5f;
     bool crack1 = false, crack2 = false; float swingDir = 0f;
     for (int i = 0; i < 3300; i++) {                                  // 66 s at 50 ticks a second
@@ -2704,7 +2704,7 @@ static class Program {
       var (bx, by) = Ballistics.Pos(p); (float x, float y) best = (bx, by); float bestC = float.MaxValue;
       for (float ox = -4f; ox <= 4f; ox += 0.5f) for (float oy = -4f; oy <= 4f; oy += 0.5f) {
         float cx = bx + ox, cy = by + oy; var tl = TerrainMap.GetTile(UnityEngine.Mathf.FloorToInt(cx), UnityEngine.Mathf.FloorToInt(cy)); if (tl == null || tl.Type != TileType.Empty) continue;
-        float c = 0.6f * UnityEngine.Mathf.Sqrt(ox * ox + oy * oy) + 0.08f * Math.Abs(UnityEngine.Mathf.Sqrt((cx - 46f) * (cx - 46f) + (cy - 24f) * (cy - 24f)) - 12f);
+        float c = 0.6f * UnityEngine.Mathf.Sqrt(ox * ox + oy * oy) + 0.08f * Math.Abs(UnityEngine.Mathf.Sqrt((cx - 36f) * (cx - 36f) + (cy - 23f) * (cy - 23f)) - 12f);
         foreach (var th in WeaverBoss.Threads) { if (th.Kind == "ghost") continue; string st = th.StateAt(now); if (st == "slack") continue; float d = WeaverBoss.SegDist(cx, cy, th.Ax, th.Ay, th.Bx, th.By), w = st == "residue" ? 0.25f : 1f; if (d < 1.3f) c += (1.3f - d) * 40f * w; }
         if (c < bestC) { bestC = c; best = (cx, cy); } }
       { float dx = best.x - bx, dy = best.y - by, d = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); if (d > 0.05f) { float st = Math.Min(d, 3.4f * 0.02f); Rt.MoveBy(p, dx / d * st, dy / d * st); } }
@@ -2740,7 +2740,7 @@ static class Program {
     bool first = true;
     foreach (var (kind, phase) in kinds) {
       EncounterState.Enemies.Clear(); p.HealPermanent(100000); p.X = 30; p.Y = 22; Rt.SetOffset(p, 0f, 0f);
-      var f = WeaverBoss.Spawn(46, 24); Rt.SetOffset(f.Unit, 0f, 0f); f.Phase = 0; f.Started = true; f.Unit.IsAggroed = true; UnityEngine.Time.time = 20000f;
+      var f = WeaverBoss.Spawn(36, 23); Rt.SetOffset(f.Unit, 0f, 0f); f.Phase = 0; f.Started = true; f.Unit.IsAggroed = true; UnityEngine.Time.time = 20000f;
       WeaverBoss.Tick(0.02f); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Tick(0.02f); f.Phase = phase;   // (one move, even in phase 2+: the clip shows that move alone)
       var fr = new List<string>(); float t0 = UnityEngine.Time.time; int hp0 = p.Hp, last = p.Hp;
       for (int i = 0; i < 360; i++) {

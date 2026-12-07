@@ -185,7 +185,7 @@ namespace GameCore
         /// the brain needs its own room - the lab's breakable cover, the walls that stop its orbs and beams, the pulse's reach - so this
         /// takes you to Secret Lab Alpha with your range kit: the vat fresh (even if it escaped before), the lab's other occupants
         /// gone, you at the room's south side. Back to the range: the main menu's Testing Ground.</summary>
-        /// <summary>Tier 5: the Mind Weaver in the Lattice Foundry's Coil Hall (WeaverBoss.cs; threads). You stand at the hall's west side; the Weaver is at the east wall.</summary>
+        /// <summary>Tier 5: the Mind Weaver in the Lattice Foundry's Coil Hall (WeaverBoss.cs; threads). You stand at the hall's west side; the Weaver is in the middle.</summary>
         public static void WeaverFight(Player p)
         {
             MacroState.Current.StoryFlags.Remove("f:" + WeaverBoss.DoneFlag);
@@ -194,9 +194,9 @@ namespace GameCore
             EncounterState.Enemies.RemoveAll(e => !WeaverBoss.Is(e));
             EncounterState.InCombat = false;
             WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY);
-            var (x, y) = TerrainMap.FindNearestEnterable(28, 24);
+            var (x, y) = TerrainMap.FindNearestEnterable(27, 23);
             p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
-            GameLog.Write("[TESTING GROUND] The Coil Hall. The Mind Weaver stands at the east wall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.");
+            GameLog.Write("[TESTING GROUND] The Coil Hall. The Mind Weaver hangs in the middle of the hall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.");
         }
 
         public static void BrainFight(Player p)

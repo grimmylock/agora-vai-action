@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eel_common as E
 R, T = E.R, 32
-X0, Y0, X1, Y1 = 24, 12, 52, 34
+X0, Y0, X1, Y1 = 23, 12, 50, 34
 d = json.load(open(sys.argv[1]))['frames']; out = sys.argv[2]
 a0, a1 = (float(sys.argv[3]), float(sys.argv[4])) if len(sys.argv) > 4 else (0, 999)
 base = E.render('lattice_foundry_lower')
@@ -25,24 +25,32 @@ VI, HI = (176, 110, 255), (235, 215, 255)
 tmp = tempfile.mkdtemp(); n = 0; live = []; swing_t = 0
 def line(ov, a, b, w, col):
     ImageDraw.Draw(ov).line([a, b], fill=col, width=w)
+def strand(ov, A, B, amp, wave, ph, w, col):
+    """a polyline bowed sideways by a travelling wave, pinned at both ends (the Unity view's Strand())"""
+    L = math.hypot(B[0] - A[0], B[1] - A[1])
+    if L < 1: return
+    st = max(2, min(26, int(L / T / 0.7 + 1))); nx, ny = -(B[1] - A[1]) / L, (B[0] - A[0]) / L; pts = []
+    for i in range(st + 1):
+        u = i / st; off = amp * T * math.sin(u * math.pi) * math.sin(u * L / T / wave * 6.2832 + ph)
+        pts.append((A[0] + (B[0] - A[0]) * u + nx * off, A[1] + (B[1] - A[1]) * u + ny * off))
+    ImageDraw.Draw(ov).line(pts, fill=col, width=w, joint='curve')
 for f in d:
     if f['t'] < a0 or f['t'] > a1: continue
     c = base.copy(); ov = Image.new('RGBA', c.size, (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
-    c.alpha_composite(cell(f['art']), (int(46.5 * T - 120), int(25.0 * T - 312)))
+    c.alpha_composite(cell(f['art']), (int(36.5 * T - 120), int(24.0 * T - 312)))
     S = lambda x, y: (x * T, y * T)
     for kind, st, ax, ay, bx, by in f['th']:
         A, B = S(ax, ay), S(bx, by)
         if kind == 'ghost' or kind == 'residue':
-            if kind == 'residue': line(ov, A, B, 3, (150, 90, 230, 130)); line(ov, A, B, 1, (230, 200, 255, 150))
+            if kind == 'residue': strand(ov, A, B, 0.12, 0.8, f['t'] * 1.5 + ax, 2, (150, 100, 230, 170))
             continue
+        tm = f['t']
         if st == 'te':
-            L = math.hypot(B[0] - A[0], B[1] - A[1]) or 1; k = 0
-            while k < L:
-                p, q = k / L, min(L, k + 8) / L; dr.line([(A[0] + (B[0] - A[0]) * p, A[1] + (B[1] - A[1]) * p), (A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q)], fill=VI + (170,), width=2); k += 16
+            strand(ov, A, B, 0.16, 1.3, tm * 5 + ax, 2, (205, 180, 255, 130)); strand(ov, A, B, 0.12, 1.7, -tm * 4 + ay, 1, (165, 125, 245, 100))
         elif st == 'ta':
-            line(ov, A, B, 9, VI + (90,)); line(ov, A, B, 5, VI + (200,)); line(ov, A, B, 2, HI + (255,))
+            line(ov, A, B, 7, (190, 115, 255, 40)); strand(ov, A, B, 0.13, 0.9, tm * 14, 3, (255, 220, 242, 255)); strand(ov, A, B, 0.13, 0.9, tm * 14 + math.pi, 3, (210, 158, 255, 255))
         else:
-            mx, my = (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 10; dr.line([A, (mx, my), B], fill=(120, 80, 180, 110), width=2)
+            strand(ov, (A[0], A[1] + 6), (B[0], B[1] + 12), 0.1, 1.1, tm * 2 + ax, 1, (140, 128, 166, 120))
     c.alpha_composite(ov)
     for x, y, st in f['pu']:
         h = husk.copy()

@@ -15,7 +15,7 @@ namespace GameCore
     public static class WeaverBoss
     {
         public const string Zone = "lattice_foundry_lower", Name = "Mind Weaver", Title = "THE MIND WEAVER", DoneFlag = "weaver_done";
-        public const int HomeX = 46, HomeY = 24, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
+        public const int HomeX = 36, HomeY = 23, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
         public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
         public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, StunFor = 3f, StunBoth = 8f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, CordDamage = 60, SpindleDamage = 220;
         public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
