@@ -7210,15 +7210,15 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     p.AddItem(new InventoryItem { Id = "riot_shield", Name = "Riot Shield", WeightKg = 6f, Qty = 1, Type = "shield" });
     var s = Rt.Of(p); Rt.SetOffset(p, 0f, 0f); s.Aiming = true; s.AimAt = (px + 8.5f, py + 0.5f); Shield.Tick(p, s, false);
     float bx = px + 0.5f, by = py + 0.5f; var none = System.Array.Empty<ICombatant>();
-    var front = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, true);
-    var back = Ballistics.Trace(null, bx - 5f, by, 1f, 0f, 10f, 0.5f, none, false, -1f, true);
-    var flank = Ballistics.Trace(null, bx + 0.3f, by - 5f, 0f, 1f, 10f, 0.5f, none, false, -1f, true);
-    var high = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.95f, none, false, -1f, true);
+    var front = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, 0.05f, true);
+    var back = Ballistics.Trace(null, bx - 5f, by, 1f, 0f, 10f, 0.5f, none, false, -1f, 0.05f, true);
+    var flank = Ballistics.Trace(null, bx + 0.3f, by - 5f, 0f, 1f, 10f, 0.5f, none, false, -1f, 0.05f, true);
+    var high = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.95f, none, false, -1f, 0.05f, true);
     var melee = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none);
     Check(s.Shielded && front.Part == "Shield" && front.Unit == p && back.Part == "Shield" && flank.Part != "Shield" && high.Part != "Shield" && melee.Part != "Shield",
       $"shield: raised ({s.Shielded}); blocks from the front ({front.Part}) and from behind ({back.Part}), not the flank ({flank.Part}) or a high round ({high.Part}) or melee ({melee.Part})");
     Shield.Absorb(p, Shield.MaxHp - 1f); Check(!Shield.Broken(p) && s.Shielded, "shield: one hit point left still holds");
-    Shield.Absorb(p, 5f); Shield.Tick(p, s, false); var gone = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, true);
+    Shield.Absorb(p, 5f); Shield.Tick(p, s, false); var gone = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, 0.05f, true);
     Check(Shield.Broken(p) && !s.Shielded && gone.Part != "Shield", "shield: worn out it stops blocking");
     s.ShieldHp = Shield.MaxHp * 0.5f; p.EquipWeapon("assault", WeaponDatabase.Categories["assault"].Keys.First()); Shield.Tick(p, s, false);
     Check(!s.Shielded, "shield: a rifle without the Shield Wall perk keeps right mouse for aiming");
