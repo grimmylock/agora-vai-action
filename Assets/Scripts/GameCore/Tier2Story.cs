@@ -256,23 +256,41 @@ namespace GameCore
         public static (int x, int y)? DoorTile => Mark(Door) is LandmarkInstance l ? (l.X, l.Y) : ((int, int)?)null;
         public static bool CanUseDoor(Player p) => Step == 3 && TerrainMap.ZoneId == Maze && !Cine.Active && _descentAt >= 0f && p != null && p.IsAlive() && DistTo(p, Door) <= 3.5f;
         /// <summary>E at the lab door (Yan, 2026-11-17: "a cutscene when we get to the door and interact with it before the gaunt scream"): the scene starts, with the second auto-save (dying later starts here, not at the ladder).</summary>
-        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; SaveSystem.Save(); Cine.Play(DoorScene); return true; }
+        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; SaveSystem.Save(); _doorActor = p; Cine.Play(DoorScene, p); return true; }
 
-        /// <summary>The door scene (Yan: cutscene only, no input; the player who pressed E does the swipe, the others watch the soldiers): the camera on the lock, everyone stands still; the sergeant orders the card, you run it,
-        /// the reader buzzes - then the alarm (StartAlarm) and the Gaunt's scene. A Cine scene (Cine.cs): the camera and sounds run on every machine, the lines and the alarm on the host. Skip: everyone holds ESC, the alarm still starts.
-        /// The card and the reader are drawn in code as an inset close-up (HudView.Cine.cs: two swipes, the lamp blinks red), the same on every machine.</summary>
+        /// <summary>The door scene (Yan: cutscene only, no input; then "the character goes up to the door, back turned to the player, and swipes his hand at the reader a few times"): the player who pressed E (the actor)
+        /// walks to the reader beside the door and faces it, the others stand still; he swipes the card three times, the lamp blinks red after each, the sergeant orders and complains - then the alarm (StartAlarm) and the
+        /// Gaunt's scene. A Cine scene (Cine.cs): camera, sounds and the drawn reader and hand (DoorReader, TacticalGridView.CineProps) run on every machine, the walk, the lines and the alarm on the host. Skip: everyone holds ESC.</summary>
         public static readonly Cine.Scene DoorScene = BuildDoorScene();
+        static Player _doorActor;
+        public static (float x, float y)? ReaderPoint => ReaderAt();
+        /// <summary>The door's own tile: the "Lab Door" landmark stands in front of it (the plan's D is two rows up), so look north for the Door tile.</summary>
+        static (int x, int y)? DoorWall() { var m = Mark(Door); if (m == null) return null; for (int y = m.Y; y >= m.Y - 5; y--) for (int dx = -1; dx <= 1; dx++) { var t = TerrainMap.GetTile(m.X + dx, y); if (t != null && (t.Type == TileType.Door || t.Type == TileType.DoorOpen)) return (m.X + dx, y); } return (m.X, m.Y); }
+        static (float x, float y)? ReaderAt() { var d = DoorWall(); return d.HasValue ? (d.Value.x + 1.5f, d.Value.y + 0.55f) : ((float, float)?)null; }          // the reader on the wall beside the door (its middle)
+        static (float x, float y)? ReaderSpot() { var r = ReaderAt(); return r.HasValue ? (r.Value.x - 0.55f, r.Value.y + 0.9f) : ((float, float)?)null; }          // where the actor stands: just south of the wall, left of the reader
+        static Rt.Input? DoorScript(Player p)
+        {
+            var s = ReaderSpot(); if (!s.HasValue) return null;
+            var (px, py) = Ballistics.Pos(p); float dx = s.Value.x - px, dy = s.Value.y - py, dist = Mathf.Sqrt(dx * dx + dy * dy); var i = new Rt.Input { Mouse = (s.Value.x, s.Value.y - 4f) };    // facing north: his back to the camera
+            if (dist > 0.12f) { float k = Mathf.Min(1f, dist * 3f) / dist; i.X = dx * k; i.Y = dy * k; }
+            return i;
+        }
+        static (float x, float y)? DoorFace() { var s = ReaderSpot(); return s.HasValue ? (s.Value.x, s.Value.y - 4f) : ((float, float)?)null; }
         static Cine.Scene BuildDoorScene()
         {
-            void Lock() { var d = Mark(Door); if (d != null) Cine.Cam(d.X + 0.5f, d.Y + 1.5f, 5f); }
-            return new Cine.Scene { Id = "taken_door", Length = 6.2f, End = () => StartAlarm(Time.time) }      // (the camera is not released: Alarm takes it on, the sergeant first)
+            void Lock() { var r = ReaderAt(); if (r.HasValue) Cine.Cam(r.Value.x - 0.3f, r.Value.y + 1.4f, 4.5f); }
+            void Snap() { var a = _doorActor; var s = ReaderSpot(); if (a == null || !s.HasValue) return; var (px, py) = Ballistics.Pos(a); if (Mathf.Abs(px - s.Value.x) + Mathf.Abs(py - s.Value.y) > 0.5f) { Put(a, (int)s.Value.x, (int)s.Value.y); Rt.SetOffset(a, s.Value.x - (int)s.Value.x - 0.5f, s.Value.y - (int)s.Value.y - 0.5f); } }   // (a slow walker, or a skip: he is there anyway)
+            var sc = new Cine.Scene { Id = "taken_door", Length = 7.0f, End = () => StartAlarm(Time.time), Script = DoorScript, Face = DoorFace }      // (the camera is not released: Alarm takes it on, the sergeant first)
                 .Add(0f, Lock)
                 .Add(0.4f, null, () => Shout("That's it. The lock. Card - now."))
-                .Add(2.4f, () => Hear("ui_click"), () => Say("You run the passcard through the reader."))
-                .Add(3.8f, () => Hear("dryfire"), () => Say("The reader blinks once. A flat buzz."))
-                .Add(4.9f, null, () => Shout("Why isn't it opening? Again!"))
-                .Add(5.3f, () => Hear("ui_click"))
-                .Add(6.0f, () => Hear("dryfire"));
+                .Add(DoorReader.Swipes[0] - 0.1f, null, Snap);
+            for (int k = 0; k < DoorReader.Swipes.Length; k++)
+            {
+                float at = DoorReader.Swipes[k]; int n = k;
+                sc.Add(at, () => Hear("ui_click"), n == 0 ? (System.Action)(() => Say("The passcard goes down the reader.")) : null)
+                  .Add(at + DoorReader.BuzzAfter, () => Hear("dryfire"), n == 0 ? (System.Action)(() => Say("The reader blinks once. A flat buzz.")) : n == 1 ? () => Shout("Why isn't it opening? Again!") : (System.Action)(() => Shout("Again!")));
+            }
+            return sc;
         }
 
         /// <summary>What a soldier says: over his head (Banter), not in the log in the corner (Yan, 2026-11-17).</summary>

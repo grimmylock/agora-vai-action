@@ -5816,7 +5816,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(Banter.Active.Count(b => b.Who == m) == 1, "Co-op scene: a resent snapshot does not repeat the line");
     UnityEngine.Time.time = 9800.2f; Net.OnSnapshot(snap2);
     Check(!Story.CamLock.HasValue && !Story.Letterbox && Vision.Spotlight == null, "Co-op scene: when the host lets the camera go, the client's bars, lock and spotlight end");
-    Check(HudView.CardAt(0f).x > 100f && HudView.CardAt(2.9f).y < 190f && HudView.CardAt(2.9f).y > -20f && Math.Abs(HudView.CardAt(3.3f).y + 20f) < 0.1f && HudView.CardAt(5.6f).y < 190f && HudView.LampAt(7f).r > 0.9f && HudView.LampAt(2f).g > 0.4f, "Cine prop: the card waits, is drawn through the slot twice and the lamp goes red for the alarm");
+    { var h0 = DoorReader.Hand(0f); var hd = DoorReader.Hand(DoorReader.Swipes[1] + 0.17f); var hz = DoorReader.Hand(DoorReader.Swipes[1] + DoorReader.Down);
+      Check(h0.x < -0.4f && hd.y > -0.5f && hd.y < 0.15f && Math.Abs(hz.y - 0.15f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
     Story.CineEnd(); Banter.Active.Clear();
   }
   class FakeLink : INetLink {

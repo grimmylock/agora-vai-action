@@ -17,7 +17,7 @@ namespace GameCore
         public class Beat { public float At; public Action Do, HostDo; }
         public class Scene
         {
-            public string Id; public float Length; public Action Begin, End; public List<Beat> Beats = new List<Beat>();     // Begin / End: host only
+            public string Id; public float Length; public Action Begin, End; public Func<Player, Rt.Input?> Script; public Func<(float x, float y)?> Face; public List<Beat> Beats = new List<Beat>();     // Begin / End: host only
             public Scene Add(float at, Action everywhere, Action hostOnly = null) { Beats.Add(new Beat { At = at, Do = everywhere, HostDo = hostOnly }); Beats.Sort((a, b) => a.At.CompareTo(b.At)); return this; }
         }
 
@@ -33,7 +33,12 @@ namespace GameCore
         public static void Reset() { _cur = null; _hold = 0f; }
 
         /// <summary>Host (or solo): play a scene now.</summary>
-        public static void Play(Scene s) { Open(s, 0f); s.Begin?.Invoke(); }
+        public static Player Actor;                                                // who the scene is about (the player who pressed E): the one who walks to the reader; the others stand still
+        public static void Play(Scene s, Player actor = null) { Actor = actor; Open(s, 0f); s.Begin?.Invoke(); }
+        /// <summary>Host: the scene's own controls for a player (walk to a spot, face a point); null = stands still as in any cutscene.</summary>
+        public static Rt.Input? ScriptFor(Player p) => _cur != null && p != null && p == Actor && !Net.Client ? _cur.Script?.Invoke(p) : null;
+        /// <summary>Every machine: where the actor looks while the scene runs (the view uses it in place of the mouse).</summary>
+        public static (float x, float y)? FaceOf(ICombatant u) => _cur != null && u != null && u == Actor ? _cur.Face?.Invoke() : null;
 
         // catchUp (a client joining the scene late): the visual beats already past still run, so the camera and bars are right.
         // shortcut: past sounds replay too, only for a client that connects mid-scene; mark sound beats "late-safe" if that ever matters.
@@ -66,7 +71,7 @@ namespace GameCore
         }
         public static bool LocalSkip;                                                  // set by PlayerController from the keyboard each frame
 
-        // ---------------- the snapshot: 3 bytes (scene id, 0 = none; elapsed in 10 ms) ----------------
+        // ---------------- the snapshot: 3 bytes (scene id, 0 = none; elapsed in 10 ms); the actor travels in NetWorld.WriteScene ----------------
 
         public static void Write(BinaryWriter w) { w.Write((byte)(_cur == null ? 0 : Known.IndexOf(_cur) + 1)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((Time.time - _t0) * 100f), 0, 65535)); }
         public class NetIn { public int Id; public float T; }

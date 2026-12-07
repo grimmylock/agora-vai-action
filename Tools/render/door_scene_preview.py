@@ -1,51 +1,57 @@
 #!/usr/bin/env python3
-"""Preview of the Taken door scene (Cine, Tier2Story.BuildDoorScene), 2026-12-07. NOT a Unity capture: the world is the real map render (render.sh taken_tunnels) with the game's own armour/weapon sprites,
-the bars, the reader inset and the timing follow the code (HudView.Cine.cs CardAt/LampAt are ported 1:1 here), no lighting or shadows. Usage: python3 Tools/render/door_scene_preview.py out.gif"""
-import sys, os
+"""Preview of the Taken door scene (Cine, Tier2Story.BuildDoorScene), 2026-12-07 (Yan: the character walks up to the door, back to the camera, and swipes his hand at the reader a few times).
+NOT a Unity capture: the world is the real map render (render.sh taken_tunnels) with the game's own armour/weapon sprites (the player from the BACK atlas), no lighting/shadows/camera glide. The reader, lamp, hand, bars,
+timing and positions are ported 1:1 from DoorReader.cs, TacticalGridView.CineProps and Tier2Story.BuildDoorScene. Usage: python3 Tools/render/door_scene_preview.py out.gif"""
+import sys, os, math
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import taken_stills as T
 S = T.S
 def smooth(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 def lerp(a, b, k): return (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)
-def card_at(t):
-    win = [(2.4, 3.3), (5.2, 6.0)]; rest = (140, 190); top = (0, 190); end = (0, -20)
-    if t < win[0][0] - 0.5: return rest
-    for i, (s, e) in enumerate(win):
-        if t < s: return lerp(rest, top, smooth((t - (s - 0.5)) / 0.5))
-        if t < e: return lerp(top, end, smooth((t - s) / (e - s)))
-        if i + 1 < len(win):
-            if t < e + 0.4: return lerp(end, rest, smooth((t - e) / 0.4))
-            if t < win[i + 1][0] - 0.5: return rest
-    return end
-def lamp_at(t):
-    import math
-    return (255, 38, 25) if t >= 6.0 or (3.8 <= t < 4.6 and math.sin(t * 40) > 0) else (217, 140, 25)
-tw, th, cx, cy = 18, 10, 40.5, 18.5
-base = T.mapcrop('taken_tunnels', cx, cy, tw, th)
-T.person(base, T.tile(base, tw, th, cx, cy, 40, 18), 45)
-for (x, y, a, w, c, ang) in [(37, 18, 63, 'BR86Bulldog', 'assault', 0), (35, 19, 64, 'Corvan57', 'assault', 10), (34, 17, 63, 'BayouPump', 'shotgun', 0), (33, 20, 63, 'BlackHarrier', 'smg', 10), (31, 18, 63, 'BR86Bulldog', 'assault', 0)]:
-    T.person(base, T.tile(base, tw, th, cx, cy, x, y), a, w, c, ang)
-base = base.resize((base.width * 2, base.height * 2), Image.NEAREST); W, H = base.size; K = W / 1920.0
-f = T.font; sarge = (T.tile(base, tw, th, cx, cy, 37, 18)); sarge = (sarge[0] * 2, sarge[1] * 2 - 80)
-LINES = [(0.4, 2.4, 'bark', "That's it. The lock. Card - now."), (2.4, 3.8, 'log', 'You run the passcard through the reader.'), (3.8, 4.9, 'log', 'The reader blinks once. A flat buzz.'), (4.9, 6.2, 'bark', "Why isn't it opening? Again!")]
+SW = [3.2, 4.4, 5.6]; DOWN, BACK, BUZZ, RED = 0.35, 0.3, 0.5, 6.1
+REST, TOP, BOT = (-0.55, 0.2), (-0.05, -0.5), (-0.05, 0.15)
+def hand(t):
+    for i, s in enumerate(SW):
+        if t < s - 0.3: return REST
+        if t < s: return lerp(REST, TOP, smooth((t - (s - 0.3)) / 0.3))
+        if t < s + DOWN: return lerp(TOP, BOT, (t - s) / DOWN)
+        if t < s + DOWN + BACK:
+            if i + 1 < len(SW) and SW[i + 1] - 0.3 < s + DOWN + BACK: continue
+            return lerp(BOT, REST, smooth((t - s - DOWN) / BACK))
+    return REST
+def lamp(t):
+    red = t >= RED or any(s + BUZZ <= t < s + BUZZ + 0.6 and math.sin(t * 40) > 0 for s in SW)
+    return (255, 38, 25) if red else (217, 140, 25)
+D = (40, 15); RX, RY = D[0] + 1.5, D[1] + 0.55; SPOT = (RX - 0.55, RY + 0.9); START = (39.2, 19.2)   # the Door tile is (40,15); the 'Lab Door' landmark (40,17) stands in front of it
+CAMX, CAMY = RX - 0.3, RY + 1.4; tw, th = 16, 9; X0, Y0 = CAMX - tw / 2, CAMY - th / 2
+base = T.mapcrop('taken_tunnels', CAMX, CAMY, tw, th)
+for (x, y, a, w, c, ang) in [(38, 19, 63, 'BR86Bulldog', 'assault', 0), (37, 21, 64, 'Corvan57', 'assault', 10), (41, 21, 63, 'BayouPump', 'shotgun', 0), (44, 19, 63, 'BlackHarrier', 'smg', 10), (35, 18, 63, 'BR86Bulldog', 'assault', 0)]:
+    T.person(base, T.tile(base, tw, th, CAMX, CAMY, x, y), a, w, c, ang)
+base = base.resize((base.width * 2, base.height * 2), Image.NEAREST); W, H = base.size; PX = 64.0
+back = S.img('armor_back_atlas_x2.png').crop((45 % 16 * 32, 45 // 16 * 32, 45 % 16 * 32 + 32, 45 // 16 * 32 + 32)).resize((64, 64), Image.NEAREST)
+def scr(x, y): return ((x - X0) * PX, (y - Y0) * PX)
+f = T.font; sg = scr(38.5, 19.5); sg = (sg[0], sg[1] - 100)
+LINES = [(0.4, 3.2, 'bark', "That's it. The lock. Card - now."), (3.2, 3.7, 'log', 'The passcard goes down the reader.'), (3.7, 4.4, 'log', 'The reader blinks once. A flat buzz.'), (4.9, 5.6, 'bark', "Why isn't it opening? Again!"), (6.1, 7.0, 'bark', 'Again!')]
 frames = []
-for i in range(0, 69):
+for i in range(0, 76):
     t = i / 10.0; im = base.copy().convert('RGBA'); d = ImageDraw.Draw(im, 'RGBA')
+    k = smooth((t - 0.3) / 1.9); pos = lerp(START, SPOT, k)                         # he walks up to the reader (the game walks him by input at about this pace, then snaps if slow)
+    foot = scr(pos[0], pos[1] + 0.5); bob = 2 * abs(math.sin(t * 9)) if 0 < k < 1 else 0
+    d.ellipse((foot[0] - 18, foot[1] - 6, foot[0] + 18, foot[1] + 6), fill=(0, 0, 0, 90)); im.alpha_composite(back, (int(foot[0] - 32), int(foot[1] - 60 - bob)))
+    d = ImageDraw.Draw(im, 'RGBA')
+    def R(cx, cy, w, h, col): a = scr(RX + cx, RY + cy); d.rectangle((a[0] - w * PX / 2, a[1] - h * PX / 2, a[0] + w * PX / 2, a[1] + h * PX / 2), fill=col)
+    R(0, 0, 0.7, 0.95, (107, 110, 102, 255)); R(0, 0, 0.58, 0.82, (43, 46, 46, 255)); R(0, -0.2, 0.42, 1 / 16, (0, 0, 0, 255)); R(0, 0.3, 2 / 16, 2 / 16, lamp(t) + (255,))
+    h = hand(t); R(h[0], h[1] + 0.05, 6 / 16, 4 / 16, (219, 212, 184, 255)); R(h[0] - 0.08, h[1] + 0.2, 5 / 16, 5 / 16, (51, 59, 46, 255)); R(h[0] + 0.04, h[1] + 0.12, 3 / 16, 3 / 16, (66, 77, 56, 255))
     for (a, b, kind, text) in LINES:
         if a <= t < b:
             if kind == 'bark':
-                tx = d.textlength(text, font=f(22)); d.rectangle((sarge[0] - tx / 2 - 8, sarge[1] - 8, sarge[0] + tx / 2 + 8, sarge[1] + 30), fill=(0, 0, 0, 170)); d.text((sarge[0] - tx / 2, sarge[1]), text, fill=(255, 235, 150, 255), font=f(22))
+                tx = d.textlength(text, font=f(22)); d.rectangle((sg[0] - tx / 2 - 8, sg[1] - 8, sg[0] + tx / 2 + 8, sg[1] + 30), fill=(0, 0, 0, 170)); d.text((sg[0] - tx / 2, sg[1]), text, fill=(255, 235, 150, 255), font=f(22))
             else: d.text((18, H - 125), text, fill=(235, 225, 200, 255), font=f(20))
-    if t >= 1.4:                                                  # the reader inset (HudView.Cine.cs): body 216x316 at (+380, 0) from the centre in 1920x1080 units
-        cxp, cyp = W / 2 + 380 * K, H / 2
-        def box(w, h, dx, dy, col): d.rectangle((cxp + (dx - w / 2) * K, cyp - (dy + h / 2) * K, cxp + (dx + w / 2) * K, cyp - (dy - h / 2) * K), fill=col)
-        box(216, 316, 0, 0, (107, 110, 102, 255)); box(204, 304, 0, 0, (43, 46, 46, 255)); box(156, 14, 0, 80, (0, 0, 0, 255)); box(34, 34, 0, -100, lamp_at(t) + (255,))
-        x, y = card_at(t); box(120, 76, x, y, (219, 212, 184, 255)); box(120, 14, x, y + 24, (38, 33, 31, 255))
-    if t >= 6.2: d.rectangle((0, 0, W, H), fill=(190, 20, 14, int(90 * smooth((t - 6.2) / 0.4))))
+    if t >= 7.0 - 0.0: pass
+    if t >= 6.4: d.rectangle((0, 0, W, H), fill=(190, 20, 14, int(90 * smooth((t - 6.4) / 0.6))))
     e = smooth(t / 0.45); bh = int(H * 0.115 * e); d.rectangle((0, 0, W, bh), fill=(0, 0, 0, 255)); d.rectangle((0, H - bh, W, H), fill=(0, 0, 0, 255))
-    d.text((14, 8), 'Hold ESC to skip   1/2', fill=(240, 230, 210, 255), font=f(18)) if False else None
-    d.text((W // 2 - 180, H - bh + 6), 'Hold ESC to skip', fill=(240, 230, 210, 255), font=f(18))
+    d.text((W // 2 - 70, H - bh + 6), 'Hold ESC to skip', fill=(240, 230, 210, 255), font=f(18))
     d.text((12, 6), 'PREVIEW (map render + game sprites; not a Unity capture)  t=%.1fs' % t, fill=(200, 200, 200, 255), font=f(14))
     frames.append(im.convert('P', palette=Image.ADAPTIVE, colors=128))
 frames[0].save(sys.argv[1], save_all=True, append_images=frames[1:], duration=100, loop=0)

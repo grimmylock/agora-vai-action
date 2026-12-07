@@ -96,7 +96,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 24 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 36 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -128,7 +128,8 @@ namespace GameCore
         // Barks: seq, who, kind, delay (10 ms), text (<= 70); at most 2 per snapshot, none when the packet is nearly full. Camera: flags (1 lock, 2 bars, 4 spot), x y (x10), half and rate (x10), the spot's x y and unit.
         static void WriteScene(BinaryWriter w)
         {
-            float now = Time.time; w.Flush(); int room = Packet - (int)w.BaseStream.Length - 24;
+            float now = Time.time; w.Flush(); int room = Packet - (int)w.BaseStream.Length - 34;
+            WriteRef(w, Cine.Active ? Cine.Actor : null);                                                // the scene's actor (a player), 9 bytes
             var bs = room > 220 ? Barks.Where(b => now - b.At < 2.5f && Ids.ContainsKey(b.V.who)).Reverse().Take(2).Reverse().ToList() : new List<Tapped<(Mutant who, string text, int kind, float delay)>>();
             w.Write((byte)bs.Count); foreach (var b in bs) { w.Write(b.Seq); WriteRef(w, b.V.who); w.Write((byte)b.V.kind); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(b.V.delay * 10f), 0, 255)); w.Write(b.V.text); }
             var lk = Story.CamLock; var sp = Vision.Spotlight != null && Vision.SpotAt.HasValue && Ids.ContainsKey(Vision.Spotlight) ? Vision.SpotAt : null;
@@ -136,10 +137,10 @@ namespace GameCore
             if (lk.HasValue) { w.Write((short)Mathf.RoundToInt(lk.Value.x * 10f)); w.Write((short)Mathf.RoundToInt(lk.Value.y * 10f)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Story.CamHalf * 10f), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Story.CamRate * 10f), 0, 255)); }
             if (sp.HasValue) { w.Write((short)Mathf.RoundToInt(sp.Value.x * 10f)); w.Write((short)Mathf.RoundToInt(sp.Value.y * 10f)); WriteRef(w, Vision.Spotlight); }
         }
-        public class SceneIn { public List<(int seq, byte t, ulong who, int kind, float delay, string text)> Barks = new List<(int, byte, ulong, int, float, string)>(); public bool Lock, Bars, Spot; public float X, Y, Half, Rate, SX, SY; public byte SpotT; public ulong SpotWho; }
+        public class SceneIn { public byte ActorT; public ulong ActorWho; public List<(int seq, byte t, ulong who, int kind, float delay, string text)> Barks = new List<(int, byte, ulong, int, float, string)>(); public bool Lock, Bars, Spot; public float X, Y, Half, Rate, SX, SY; public byte SpotT; public ulong SpotWho; }
         static SceneIn ReadScene(BinaryReader r)
         {
-            var o = new SceneIn(); int n = r.ReadByte();
+            var o = new SceneIn { ActorT = r.ReadByte(), ActorWho = r.ReadUInt64() }; int n = r.ReadByte();
             for (int i = 0; i < n; i++) { int seq = r.ReadInt32(); byte t = r.ReadByte(); ulong who = r.ReadUInt64(); int kind = r.ReadByte(); float d = r.ReadByte() / 10f; o.Barks.Add((seq, t, who, kind, d, r.ReadString())); }
             int f = r.ReadByte(); o.Lock = (f & 1) != 0; o.Bars = (f & 2) != 0; o.Spot = (f & 4) != 0;
             if (o.Lock) { o.X = r.ReadInt16() / 10f; o.Y = r.ReadInt16() / 10f; o.Half = r.ReadByte() / 10f; o.Rate = r.ReadByte() / 10f; }
@@ -150,6 +151,7 @@ namespace GameCore
         static void ApplyScene(SceneIn o)
         {
             if (o == null) return;
+            if (GameCore.Cine.Active) GameCore.Cine.Actor = Resolve(o.ActorT, o.ActorWho) as Player;
             foreach (var b in o.Barks) if (b.seq > _seenBark) { _seenBark = b.seq; if (Resolve(b.t, b.who) is Mutant m) Banter.Say(m, b.text, b.kind, b.delay); }
             if (GameCore.Cine.Active) return;
             if (o.Lock) { _hostCam = true; Story.CamLock = (o.X, o.Y); Story.CamHalf = o.Half; Story.CamRate = o.Rate; Story.Letterbox = o.Bars; Story.CutsceneUntil = Time.time + 0.5f; }
