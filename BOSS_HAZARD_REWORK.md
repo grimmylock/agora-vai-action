@@ -29,7 +29,7 @@ What exists and is reusable as-is (cite: `BrainBoss.cs`, `WeaverBoss.cs`):
 | Cuttable groups (Hp, melee arc test) | `WeaverBoss.Group`, `CutByMelee` | cords, hoses, knots |
 | Hook / drag / mash | `WeaverBoss.Hook`, `VergerHook.cs`, Choir Grasp, Ferryman Hook | one drag mechanic instead of four |
 | Weak point as its own unit | `SpecimenGrown.EyeDef` (a separate `Mutant`) | lamps, hoses, crystals, sacs: targets placed by code, not read off the sprite |
-| Damage window x2 | `WeaverBoss.DamageMult`, heart strands | "exposed" state, no nerf (rule 6) |
+| Damage window x2 | `WeaverBoss.DamageMult`, heart strands | "exposed" state, a bonus window instead of a nerf |
 | Phase cracks, hit-stop, splash card, boss bar | `Boss.HitStop`, `Boss.Splash`, `HudView.Boss.cs` | plumbing |
 | Co-op snapshot block | `NetWorld.WriteWeaver/WriteBrain` | mirror pattern (clients never tick) |
 | Fairness harness | `EelDodge.Run` (a simulated player on every safe tile must be able to escape every attack), `bossprobe` bot | generalise, see below |
