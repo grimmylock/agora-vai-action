@@ -431,7 +431,7 @@ namespace GameCore
             f.Doing = m; f.HitsLeft = m.Hits; f.MoveSpeed = speed; f.StrikeAt = now + m.Wind * speed;
             { Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } } if (t != null) { f.AimX = t.X; f.AimY = t.Y; } }
             f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
-            if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
+            if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == SpecimenGrown.Def) SpecimenGrown.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
             else if (m.Clip != null && !BossArt.Start(f, m.Clip, f.StrikeAt, speed)) VergerBoss.StartClip(f, m.Clip, f.StrikeAt, speed);                 // the beast's animation, timed so its hit frame lands on the strike

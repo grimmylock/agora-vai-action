@@ -23,11 +23,12 @@ namespace GameCore
         public const string Lair = "Signal Room", Zone = "secret_lab_gamma", Done = "specimen_grown_done", Trophy = "Specimen Tissue", EyeName = "The Specimen's Eye";
         public const float WakeRange = 12f, MindRange = 11f, BeamReach = 14f, BeamHalfWidth = 0.55f, BeamFor = 0.6f, SweepFor = 1.2f, SweepArc = 60f;
         public const float CordLength = 3.2f, EyeOrbit = 45f, EyeLift = 1.1f, EyeCharge = 1.0f, EyeEvery = 5f, EyeEvery2 = 3.4f, PulseRadius = 6f, PullReach = 10f, PullTiles = 3f, BrainLift = 1.0f;
+        public const float EyeWindow = 6f;
         public const int LaserDamage = 150, PulseDamage = 120, PullDamage = 60, EyeHp = 55100;
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Specimen", Title = "IT REMEMBERS YOU", Weapon = "SpecimenLegs", Armor = null, Hp = 183800, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false,
+            Name = "The Specimen", Title = "IT REMEMBERS YOU", Weapon = "SpecimenLegs", Armor = null, Hp = 183800, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false, Hazard = true, Phase2At = 0.7f,
             Art = "specimen_v2", Creature = true, KeepAt = 5, StepSeconds = 0.3f, Recover = 1.0f, Phase2Line = "The eye on its cord opens all the way. Every eye on the brain opens with it.",
             Moves = new[]
             {
@@ -60,7 +61,7 @@ namespace GameCore
         public static (float x, float y) EyeAt() { if (Eye == null) return (0f, 0f); var (x, y) = Ballistics.Pos(Eye); return (x, y - EyeLift); }
 
         static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Beams.Clear(); Eye = null; _eyeFireAt = -1f; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Beams.Clear(); Eye = null; _eyeFireAt = -1f; Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
@@ -101,7 +102,7 @@ namespace GameCore
         static void TickEye(Boss.Fight f, List<Player> players, float dt)
         {
             if (Eye == null) return;
-            if (!EyeAlive) { if (EyeDiedAt < 0f) { EyeDiedAt = Time.time; Beams.Clear(); _eyeFireAt = -1f; GameLog.Event("The eye bursts on its cord. The cord goes slack, and the brain shrieks without a sound."); EncounterState.Enemies.Remove(Eye); } return; }
+            if (!EyeAlive) { if (EyeDiedAt < 0f) { EyeDiedAt = Time.time; Beams.Clear(); _eyeFireAt = -1f; Hazards.ClearOwner(Eye); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + EyeWindow; GameLog.Event("The eye bursts on its cord. The cord goes slack, and the brain shrieks without a sound."); EncounterState.Enemies.Remove(Eye); } return; }
             float now = Time.time; var (bx, by) = Ballistics.Pos(f.Unit);
             if (_eyeFireAt < 0f) _eyeAngle += EyeOrbit * (f.Phase == 2 ? 1.5f : 1f) * dt;                  // it holds still while it charges
             float r = _eyeAngle * Mathf.Deg2Rad, tx = bx + Mathf.Cos(r) * CordLength, ty = by + Mathf.Sin(r) * CordLength * 0.8f;
@@ -111,6 +112,7 @@ namespace GameCore
             if (_eyeFireAt < 0f && now >= _eyeNext && CombatantUtil.Distance(Eye, target) <= BeamReach)
             {
                 _eyeFireAt = now + EyeCharge; var (px, py) = Ballistics.Pos(target); _eyeAimX = px; _eyeAimY = py;      // where you stood when it began: move
+                EyeBeamHazard(f, now, EyeCharge);
                 Sfx.Play("psi", TacticalGridView.GridToWorld(Eye.X, Eye.Y), 0.7f, 0.04f, 1.4f);
             }
             if (_eyeFireAt >= 0f && now >= _eyeFireAt)
@@ -118,9 +120,52 @@ namespace GameCore
                 _eyeFireAt = -1f; _eyeNext = now + (f.Phase == 2 ? EyeEvery2 : EyeEvery) * Random.Range(0.85f, 1.15f);
                 var (ex, ey) = Ballistics.Pos(Eye); float deg = Mathf.Atan2(_eyeAimY - ey, _eyeAimX - ex) * Mathf.Rad2Deg; _hitAt.Clear();
                 Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(Eye.X, Eye.Y), 0.8f, 0.03f, 0.8f);
-                if (f.Phase == 2 && Random.value < 0.5f) { _sweep = true; _sweepT0 = now; _sweepFrom = deg - SweepArc / 2f; _sweepTo = deg + SweepArc / 2f; Beams.Add(new EyeBeam { X = ex, Y = ey, Angle = _sweepFrom, Length = BeamLength(ex, ey, _sweepFrom), Until = now + SweepFor, Lift = EyeLift }); }
-                else Beams.Add(new EyeBeam { X = ex, Y = ey, Angle = deg, Length = BeamLength(ex, ey, deg), Until = now + BeamFor, Lift = EyeLift });
+                _ = ex; _ = ey; _ = deg;      // the beam is a kit hazard (EyeBeamHazard), made when the charge began
             }
+        }
+
+        /// <summary>The eye's beam as a kit hazard: a lane from the eye toward where its target stood (fixed from the moment the charge begins; a sweep turns across SweepArc while it burns).</summary>
+        static void EyeBeamHazard(Boss.Fight f, float now, float tele)
+        {
+            if (Eye == null) return; bool sweep = f.Phase == 2 && Random.value < 0.5f; _sweep = false; float danger = sweep ? SweepFor : BeamFor; var eye = Eye; float aimX = _eyeAimX, aimY = _eyeAimY;
+            var z = Hazards.Add(HazardShape.Line, "beam", "volt", now, tele, danger, 0, eye); z.Width = BeamHalfWidth * 2f; z.Say = "The eye's beam burns you";
+            z.Hit = (th, q) => { if (f.Finished || f.Broken) return; BrainBoss.Hurt(q, LaserDamage, "The eye's beam burns you"); };
+            z.Upd = (th, n) =>
+            {
+                if (!EyeAlive) return; var (ex, ey) = Ballistics.Pos(eye); float deg = Mathf.Atan2(aimY - ey, aimX - ex) * Mathf.Rad2Deg;
+                if (sweep) deg += Mathf.Lerp(-SweepArc / 2f, SweepArc / 2f, Mathf.Clamp01((n - th.TautAt) / SweepFor)) ;
+                float len = BeamLength(ex, ey, deg), r = deg * Mathf.Deg2Rad; th.Ax = ex; th.Ay = ey; th.Bx = ex + Mathf.Cos(r) * len; th.By = ey + Mathf.Sin(r) * len;
+            };
+            z.Upd(z, now);
+        }
+
+        /// <summary>Boss.Begin: the wind-up's markers. The Pulse, the Pull and the Mind-Lash show their reach; the Blink shows where it will come up (and hurts there).</summary>
+        public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
+        {
+            if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var (bx, by) = Ballistics.Pos(f.Unit);
+            if (fx == "pulse" || fx == "pull" || fx == "mind")
+            {
+                var z = Hazards.Add(HazardShape.Disc, "disc", fx == "pulse" ? "volt" : "pale", now, tele, 0.3f, 0, f); z.Ax = bx; z.Ay = by; z.R = fx == "pulse" ? PulseRadius : fx == "pull" ? PullReach : MindRange;       // a marker: the blow itself is Pulse/Pull/Mind
+                z.Upd = (th, n) => { var (qx, qy) = Ballistics.Pos(f.Unit); th.Ax = qx; th.Ay = qy; };
+            }
+            else if (fx == "blink")
+            {
+                var p = Player.All.Where(q => q.IsAlive()).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).FirstOrDefault(); var to = PickBlink(f, p); _blinkTo = to;
+                if (to.x >= 0) { var z = Hazards.Add(HazardShape.Disc, "disc", "volt", now, tele, 0.3f, 0, f); z.Ax = to.x + 0.5f; z.Ay = to.y + 0.5f; z.R = BlinkRadius; z.Once = true; z.Hit = (th, q) => { BrainBoss.Hurt(q, PullDamage, "The void closes on you"); Rt.Knockdown(q, 0.4f); }; }
+            }
+        }
+        public const float BlinkRadius = 1.8f; static (int x, int y) _blinkTo = (-1, -1);
+        static (int x, int y) PickBlink(Boss.Fight f, Player p)
+        {
+            var h = f.Unit;
+            for (int tries = 0; tries < 40; tries++)
+            {
+                int x = _home.x + Random.Range(-12, 13), y = _home.y + Random.Range(-8, 9);
+                if (!TerrainMap.CanEnterTile(x, y) || TerrainMap.UnitAt(x, y, h) != null) continue;
+                int d = p == null ? 6 : System.Math.Max(System.Math.Abs(p.X - x), System.Math.Abs(p.Y - y)); if (d < 5 || d > 9) continue;
+                return (x, y);
+            }
+            return (-1, -1);
         }
 
         /// <summary>How far a beam from (x, y) at `deg` runs before a wall stops it (tiles, at most BeamReach). It runs over the ground (the eye's height is only the drawing).</summary>
@@ -197,13 +242,8 @@ namespace GameCore
         public static void Blink(Boss.Fight f, Player p)
         {
             var h = f.Unit; CombatFx.PxAt("smoke_bomb", h.X, h.Y);
-            for (int tries = 0; tries < 40; tries++)
-            {
-                int x = _home.x + Random.Range(-12, 13), y = _home.y + Random.Range(-8, 9);
-                if (!TerrainMap.CanEnterTile(x, y) || TerrainMap.UnitAt(x, y, h) != null) continue;
-                int d = p == null ? 6 : System.Math.Max(System.Math.Abs(p.X - x), System.Math.Abs(p.Y - y)); if (d < 5 || d > 9) continue;
-                h.X = x; h.Y = y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("smoke_bomb", x, y); Sfx.Play("psi", TacticalGridView.GridToWorld(x, y), 0.8f, 0.04f, 1.6f); return;
-            }
+            var to = _blinkTo.x >= 0 ? _blinkTo : PickBlink(f, p); _blinkTo = (-1, -1); if (to.x < 0 || TerrainMap.UnitAt(to.x, to.y, h) != null) return;
+            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("smoke_bomb", to.x, to.y); Sfx.Play("psi", TacticalGridView.GridToWorld(to.x, to.y), 0.8f, 0.04f, 1.6f); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + 1.2f;
         }
 
         /// <summary>The Mind-Lash's blow: every player within MindRange it can see has their aim torn away and is dazed for 1.5 s. Breaking its line of sight is the only cover.</summary>
@@ -230,7 +270,7 @@ namespace GameCore
 
         static void Defeated(Player p, HumanEnemy h)
         {
-            Beams.Clear(); BrainBoss.Orbs.Clear(); if (Eye != null) { Eye.Hp = 0; EncounterState.Enemies.Remove(Eye); }
+            Beams.Clear(); BrainBoss.Orbs.Clear(); Hazards.ClearOwner(Eye); if (Eye != null) { Eye.Hp = 0; EncounterState.Enemies.Remove(Eye); }
             h.Inventory.Items.Add(new InventoryItem { Id = "specimen_tissue", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 1.5f, Price = 3200 });
             Story.Journal("The Specimen: the brain that fled Secret Lab Alpha turned up again in Secret Lab Gamma, with its eye on a cord. It is dead. A piece of it is worth a great deal to a lab.");
             GameLog.Event("Its eyes go dark one by one. The cord falls, the eye with it, and the brain drops onto the floor of the Signal Room and lies still.");

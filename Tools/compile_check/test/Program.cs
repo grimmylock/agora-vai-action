@@ -4859,18 +4859,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       f = SpecimenGrown.Spawn(px + 5, py, false); h = f.Unit; var eye = SpecimenGrown.Eye;
       Check(SpecimenGrown.Zone == "secret_lab_gamma" && eye != null && EncounterState.Enemies.Contains(eye) && SpecimenGrown.IsEye(eye), "Specimen grown: it lives in Lab Gamma now, and its eye is a target of its own");
       var mind = SpecimenGrown.Def.Moves.First(m => m.Name == "Mind-Lash");
-      Reset(6); Run(mind, null, () => SpecimenGrown.Tick(1f / 60f)); Check(Body.Concussed(p), "Specimen grown: the Mind-Lash dazes you in its sight");
+      Reset(6); Run(mind, null, () => { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }); Check(Body.Concussed(p), "Specimen grown: the Mind-Lash dazes you in its sight");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 2, y, TileType.Solid);
-      Reset(6); Run(mind, null, () => SpecimenGrown.Tick(1f / 60f)); Check(!Body.Concussed(p), "Specimen grown: out of its sight the Mind-Lash misses");
+      Reset(6); Run(mind, null, () => { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }); Check(!Body.Concussed(p), "Specimen grown: out of its sight the Mind-Lash misses");
       for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px + 2, y, TileType.Empty);
       {
         // the eye circles the brain on its cord
-        var (e0x, e0y) = Ballistics.Pos(eye); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); }
+        var (e0x, e0y) = Ballistics.Pos(eye); for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; }
         var (e1x, e1y) = Ballistics.Pos(eye); var (hbx, hby) = Ballistics.Pos(h); float cord = (float)System.Math.Sqrt((e1x - hbx) * (e1x - hbx) + (e1y - hby) * (e1y - hby));
         Check((System.Math.Abs(e1x - e0x) + System.Math.Abs(e1y - e0y)) > 0.3f && cord <= SpecimenGrown.CordLength + 1f, $"Specimen grown: the eye moves round the brain on its cord ({cord:0.0} tiles from it)");
         // the eye fires on its own: charge, then a beam
         Reset(6); p.Hp = p.MaxHp; int hp0 = p.Hp; bool charged = false;
-        for (int i = 0; i < 60 * 8 && p.Hp == hp0; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); charged |= SpecimenGrown.EyeCharging; Rt.SetOffset(p, 0f, 0f); }
+        for (int i = 0; i < 60 * 8 && p.Hp == hp0; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; charged |= SpecimenGrown.EyeCharging; Rt.SetOffset(p, 0f, 0f); }
         Check(charged && p.Hp < hp0, $"Specimen grown: the eye charges and its beam burns you ({p.Hp}/{hp0})");
         // the pulse throws you back, a dive goes through it
         var pulse = SpecimenGrown.Def.Moves.First(m => m.Name == "Pulse");
@@ -4889,9 +4889,12 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         Check(BrainBoss.Orbs.Count >= 9 && BrainBoss.Orbs.Any(o => o.Kind == "bolt"), $"Specimen grown: the Orbs throw a ring of the vat's orbs and a bolt ({BrainBoss.Orbs.Count})");
         BrainBoss.Orbs.Clear();
         // shoot the eye off: its beams stop
-        eye.Hp = 0; SpecimenGrown.Tick(1f / 60f); Reset(6); hp0 = p.Hp;
-        for (int i = 0; i < 60 * 8; i++) { UnityEngine.Time.time += 1f / 60f; SpecimenGrown.Tick(1f / 60f); }
+        eye.Hp = 0; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; Reset(6); hp0 = p.Hp;
+        for (int i = 0; i < 60 * 8; i++) { UnityEngine.Time.time += 1f / 60f; { SpecimenGrown.Tick(1f / 60f); Hazards.Tick(1f / 60f); }; }
         Check(!SpecimenGrown.EyeAlive && !EncounterState.Enemies.Contains(eye) && p.Hp == hp0, "Specimen grown: with its eye shot off, no more beams");
+        Check(f.ExposedUntil > f.ExposedFrom && Hazards.All.All(z => z.Owner != (object)eye), "Specimen grown: the burst eye opens a window on the brain and its beams are gone");
+        { Hazards.Reset(); f.Doing = null; var bl = SpecimenGrown.Def.Moves.First(m => m.Name == "Blink"); Reset(6); Boss.Begin(f, bl, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Owner == f && z.Kind == "disc"), "Specimen grown: the Blink marks where it will come up");
+          f.Doing = null; Hazards.Reset(); var pm = SpecimenGrown.Def.Moves.First(m => m.Name == "Pulse"); Reset(6); Boss.Begin(f, pm, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Owner == f && z.R >= SpecimenGrown.PulseRadius - 0.01f), "Specimen grown: the Pulse shows its reach before it goes"); f.Doing = null; Hazards.Reset(); }
         // keeps its distance
         f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time + 99f; h.X = px + 5; h.Y = py; p.X = px + 4; p.Y = py; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f);
         for (int i = 0; i < 240; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); }

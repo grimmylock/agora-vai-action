@@ -77,3 +77,11 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Crew: three small targets between its rings (placeholder mutants: do they sit right?). Shoot one: 3 s window; all three: 8 s. Phase 2 (70 %): Double Bite.
 - [ ] Death: death scene only, no execution; crew and mounds vanish.
 - [ ] Not built: it does not vanish while burrowing, crew/mound state on co-op clients, crew art.
+
+## Specimen grown on the hazard kit (Testing Ground > BOSS The Specimen, Lab Gamma) 2026-12-07
+- [ ] Console first: red errors from SpecimenGrown / Hazards.
+- [ ] The eye's beam: a faint lane while it charges (1 s), fixed where you stood, then bright 0.6 s. Is the lane drawn from the floating eye correctly (lift)? Phase 2: a sweep.
+- [ ] Pulse / Pull / Mind-Lash: a marker disc round the brain during the wind-up showing the reach.
+- [ ] Blink: a disc where it will come up; it hurts if you stand there; the brain is open 1.2 s after landing.
+- [ ] Shoot the eye off: beams stop, the brain takes x2 for 6 s.
+- [ ] Not built: reflectors, bounces, phase 3.

@@ -8232,3 +8232,8 @@ Yan: do the co-op sync with the other fixes; show him the telegraph looks before
 - Death scene only; crew, mounds and hazards cleared when it ends.
 - Harness: old Excavator checks replaced by `GrinderChecks` (bite, miss, window, slam, scoop, mound tile + expiry, rush, stall, burrow, crew windows, cleanup). Full run ALL CHECKS PASSED. **Not run in Unity.**
 - Not built: the worm does not vanish during Burrow; crew/mound state is not synced to co-op clients (hazards are); crew art (a placeholder mutant); numbers are guesses; pt-BR for the new log lines.
+
+### RT 9lz-e (2026-12-07): the Specimen, grown, on the hazard kit
+- `SpecimenGrown.cs` (plan 3.4): `Def.Hazard`, phase 2 at 70 %, Boss.cs dispatches Telegraph. The eye's beam is now a kit Line hazard ("volt", owner = the eye): made when the charge begins, tracks nothing after that (fixed at where you stood), starts at the eye as it circles, a P2 sweep turns across 60 degrees while it burns. Pulse / Pull / Mind-Lash show their reach as a marker disc during the wind-up (the blow itself is unchanged); the Blink chooses its landing spot in the wind-up and marks it with a disc that hurts there. The eye bursting opens a 6 s x2 window on the brain; a blink landing opens 1.2 s.
+- Harness: existing checks now also tick the kit; new checks for the burst-eye window, the blink marker, the pulse marker. Full run ALL CHECKS PASSED. **Not run in Unity.**
+- NOT built (plan's verb "reflect"): reflectors bouncing the beam into the brain, bounces, a P3 with two beams. Needs reflector props authored in the Signal Room plan; asking Yan. Old `Beams` list is empty now (the kit view draws the beam).
