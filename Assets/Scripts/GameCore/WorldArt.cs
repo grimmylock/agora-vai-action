@@ -602,6 +602,18 @@ namespace GameCore
         /// <summary>Clear daylight shear for unit shadows (see CastShadows); false when there is no sun.</summary>
         public static bool Sun(out float kx, out float ky) { kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
 
+        /// <summary>Which of the four lab floors (ArtSource/world/lab_floors.py) a map's LabTile ground shows: concrete slabs, steel tread plate, pale linoleum, dark grating. Unlisted maps (a clinic or lab room inside a town) get the linoleum.</summary>
+        public static string LabFloorFor(string zone)
+        {
+            switch (zone)
+            {
+                case "lattice_foundry_lower": case "secret_lab_beta": return "labconcrete";   // the Coil Hall, the Beta lab
+                case "lattice_foundry": case "secret_lab_gamma": return "labsteel";           // the Foundry works, the Gamma vault
+                case "loading_annex": return "labgrate";                                      // utility / machinery
+                default: return "lablino";                                                    // Alpha, the morgue, clinics
+            }
+        }
+
         /// <summary>Repaints cells x0..x1, y0..y1 (inclusive) of the ground layer.</summary>
         public static void PaintGround(Color32[] px, int x0, int y0, int x1, int y1) { lock (Gate) PaintGroundLocked(px, x0, y0, x1, y1); }
         private static void PaintGroundLocked(Color32[] px, int x0, int y0, int x1, int y1)
@@ -612,6 +624,7 @@ namespace GameCore
             var rockTex = Get("g_rocktop_pl");
             var texFirst = new bool[GroundName.Length];   // 2026-11-21 (Yan: "try the 16px pixel lab tilesets"): a Pixel Lab ground texture (g_<name>_pl, ArtSource/world/tiles_pl) replaces the procedural look of that ground
             for (int i = 0; i < tex.Length; i++) { var pl = Get("g_" + GroundName[i] + "_pl"); if (pl != null) { tex[i] = pl; texFirst[i] = true; } else tex[i] = Get("g_" + GroundName[i]); }
+            { var lf = Get("g_" + LabFloorFor(TerrainMap.ZoneId)); if (lf != null) { tex[(int)GroundType.LabTile] = lf; texFirst[(int)GroundType.LabTile] = true; } }   // 2026-12-07 (Yan: the green lab tile "does not fit a lab"): four lab floors, one per kind of place
             if (TerrainMap.ZoneId == "abandoned_cathedral") { var fl = Get("g_flagstone"); if (fl != null) tex[(int)GroundType.LabTile] = fl; }   // 2026-11-20: the cathedral's floor is a checker of flagstones (indoor logic stays LabTile's)
             int gx0 = x0 * Px, gy0 = y0 * Px, gx1 = (x1 + 1) * Px, gy1 = (y1 + 1) * Px;
 
