@@ -123,7 +123,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 ## 4. Melee and gun builds both get a route (rule for every boss)
 
 1. **Body**: always hittable, full damage, a generous hurtbox (one big ellipse per boss; no per-frame tuning, which is the part that failed). No "invulnerable unless" gating: damage is never switched off, only boosted in windows.
-2. **Windows**: each boss has an "exposed" state (x2 damage, 3-6 s; the Weaver's heart-strand pattern) opened by a **mechanic with two routes**: ranged (shoot the lamp / hose / crystal / hook) and melee (cut the cord / strike the crystal / stand in the dead zone). Cost to the player is symmetrical: ranged is safer and slower (more hits), melee is faster but inside the hazards.
+2. **Windows**: each boss has an "exposed" state (x2 damage, 3-6 s; the Weaver's heart-strand pattern) opened by a **mechanic with two routes**: ranged (shoot the lamp / hose / crystal / hook) and melee (cut the cord / strike the crystal / stand in the dead zone). Cost to the player is symmetrical: ranged is safer and slower (more hits), melee is faster but inside the hazards. (Not every boss needs a hazard that stays until cut: the persistent-until-cut idea is the Weaver's alone; elsewhere the target only opens a window, and every hazard expires on its own.)
 3. **Safe pockets**: every arena has a close pocket (dead zone under the boom, an alcove, a dry car) so melee can fight next to him, and a far pocket so guns can stand off.
 4. **Check the numbers**: boss HP was solved with the best *gun* (`tierttk`, `WORK_LOG` 9bi). The same harness should be run with the best melee weapon per tier before tuning, because hazard fights punish melee harder; adjust windows first, HP second (rule 6 was removed 2026-12-02, so HP may move, but windows keep the "tool, not nerf" feel).
 
@@ -178,7 +178,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 ## 9. Open questions for Yan
 
 1. **Scope (answered by Yan, 2026-12-07):** Ferryman and Orderly are mutants and in; the Elder Gaunt stays as is, the Preacher stays as a human wave fight, the Verger beast is scrapped and the Blight Brute is no longer a boss.
-2. **Bullets and cuts:** the Weaver's cords are melee-only. Should every hazard boss let guns do it too, at a higher cost (more hits, small target), so gun builds are not locked out?
+2. **Cuts (answered by Yan, 2026-12-07: not every boss needs a permanent-unless-cut hazard):** cutting stays the Weaver's own verb. Other bosses use only timed hazards that expire by themselves; where a boss has a small interactive target (lamp, hose, crystal, Ferryman's rope, Choir hands), it is a window opener, not a hazard you must clear, and guns and melee can both hit it. Weaver cords stay melee-only until Yan says otherwise.
 3. **Finishers:** should hazard bosses keep a finish prompt / execution at 0 HP, or just their death scene?
 4. **Order:** build the shared kit and the Pallid Elder first and wait for your Weaver playtest before the rest, or go worst-first with the Orderly?
 5. **The deck eel:** rebuild it as a hazard boss on the kit (needs art first) once two other bosses are proven. Where should it sit in the order?
