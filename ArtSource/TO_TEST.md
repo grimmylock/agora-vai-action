@@ -67,3 +67,13 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Grasp: an amber lane to you, steps off after it locks (0.3 s before bright) dodge it; a hit drags you in. Slam: a disc round it. Phase 2 (70 %): Scream = a cone (cover stops it), Chorus = two sets of rings 0.9 s apart.
 - [ ] Death: the death clip, then it ends by itself (no E), singer_done, trophy lamp.
 - [ ] Not built: metronome pip, phase 3 at 40 %, shared drag-and-mash, lamp art, lamp state on co-op clients (rings and lanes sync).
+
+## Grinder as a hazard fight (Testing Ground > BOSS The Grinder, Quarry Basin) 2026-12-07
+- [ ] Console first: red errors from ExcavatorBoss / Hazards.
+- [ ] Bite: amber lane from its head, tracks you until just before it goes bright; step out of it. Leaves its head open (x2 damage) ~1.6 s.
+- [ ] Dig-Slam: disc where you stood, then a rubble mound (real cover tile) stays 25 s. Do mounds look like tiles you can shoot behind? Do they ever trap you?
+- [ ] Burrow Rush: wide lane, it charges. Stand so a mound sits in the lane: it should stall into the rubble and open a ~4 s window.
+- [ ] Burrow: a dashed ripple to you, it surfaces under the disc. Scoop: three small discs.
+- [ ] Crew: three small targets between its rings (placeholder mutants: do they sit right?). Shoot one: 3 s window; all three: 8 s. Phase 2 (70 %): Double Bite.
+- [ ] Death: death scene only, no execution; crew and mounds vanish.
+- [ ] Not built: it does not vanish while burrowing, crew/mound state on co-op clients, crew art.

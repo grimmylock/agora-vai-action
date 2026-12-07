@@ -6,7 +6,11 @@
 //  - the Scoop (red): it spits gravel that lands on three spots round where you stood: each RockRadius wide;
 //  - phase 2 (it goes berserk): the Double Bite.
 // It finds you when a player comes near the Pit Floor (a landmark of the Tier 5 map), once. Co-op: the nearest player; the slam and the gravel catch everyone in them. Host-side only.
-// NOT built from the brief yet: the weak points (the exposed crew), burrowing under the ground.
+// 2026-12-07: a HAZARD fight now (BOSS_HAZARD_REWORK.md 3.6; the kit is Hazards.cs). BITE = a lane from the head; DIG-SLAM = a disc where you stood, and it leaves a RUBBLE MOUND (a real low-cover tile for ~25 s: it
+// shelters you, and a rush that runs into it STALLS); SCOOP = gravel discs on 3-4 marked spots; BURROW RUSH = a wide lane it runs down (a mound or the wall stalls it: x2 window 4 s); BURROW = a dashed ripple
+// line to a marked disc, then it erupts there; DOUBLE BITE (phase 2) = two lanes. The three crew hanging between its rings are small targets of their own (guns or blades): each one that is shot out opens a window (3 crew
+// = a long one) and screams in the harness log. Death scene only. NOT built: the worm really vanishing under the ground (it stays drawn; it jumps at the eruption), the mound and crew state on co-op clients (lanes and discs sync), crew art (a glow), phase 3.
+using System.Collections.Generic;
 using System.Linq;
 using GameData;
 using UnityEngine;
@@ -21,23 +25,25 @@ namespace GameCore
         public static readonly Boss.Def Def = new Boss.Def
         {
             Name = "The Grinder", Title = "THE SHIFT NEVER ENDED", Weapon = "ExcavatorBucket", Armor = null, Hp = 214600, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false,
-            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Phase2Line = "The rings split along their seams. What is left of the crew starts to scream.",
+            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Hazard = true, Phase2At = 0.7f, Phase2Line = "The rings split along their seams. What is left of the crew starts to scream.",
             Moves = new[]
             {
-                new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 3f, Mult = 1.3f, Weight = 3, Poses = new[] { 1 }, Open = 1.6f, Clip = "bite" },
-                new Boss.Move { Name = "Dig-Slam", Wind = 1.2f, Danger = true, MaxDist = 6f, Mult = 1.6f, Effects = new[] { "digslam" }, Weight = 2, Open = 1.8f, Clip = "slam" },
-                new Boss.Move { Name = "Scoop", Wind = 1.3f, Danger = true, MaxDist = 10f, Mult = 0.9f, Effects = new[] { "rocks" }, Weight = 2, Open = 1.8f, Clip = "spit" },
-                new Boss.Move { Name = "Burrow Rush", Wind = 1.0f, Danger = true, Lunge = 8f, Mult = 1.5f, Weight = 2, Open = 2.2f, Clip = "walk" },
-                new Boss.Move { Name = "Double Bite", Wind = 0.9f, Hits = 2, Gap = 0.9f, MaxDist = 3f, Mult = 1.1f, RedHits = new[] { true, true }, Weight = 3, Poses = new[] { 1, 1 }, Open = 2.0f, Phase2Only = true, Clip = "bite" },
+                new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 5f, Mult = 1.3f, Effects = new[] { "grbite" }, Weight = 3, Open = 1.6f, Clip = "bite" },
+                new Boss.Move { Name = "Dig-Slam", Wind = 1.2f, Danger = true, MaxDist = 8f, Mult = 1.6f, Effects = new[] { "grslam" }, Weight = 2, Open = 1.8f, Clip = "slam" },
+                new Boss.Move { Name = "Scoop", Wind = 1.3f, Danger = true, MaxDist = 12f, Mult = 0.9f, Effects = new[] { "grrocks" }, Weight = 2, Open = 1.8f, Clip = "spit" },
+                new Boss.Move { Name = "Burrow Rush", Wind = 1.0f, Danger = true, MaxDist = 12f, Mult = 1.5f, Effects = new[] { "grrush" }, Weight = 2, Cooldown = 8f, Open = 2.2f, Clip = "walk" },
+                new Boss.Move { Name = "Burrow", Wind = 1.5f, Danger = true, MinDist = 3f, MaxDist = 14f, Mult = 1.4f, Effects = new[] { "grburrow" }, Weight = 2, Cooldown = 14f, Open = 2.0f, Clip = "slam" },
+                new Boss.Move { Name = "Double Bite", Wind = 0.9f, Danger = true, MaxDist = 5f, Mult = 1.1f, Effects = new[] { "grbite" }, Weight = 3, Open = 2.0f, Phase2Only = true, Clip = "bite" },
             },
         };
         static ExcavatorBoss() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere; static string _map;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Mounds.Clear(); Crew.Clear(); _rush = null; Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
+            if (Net.Mode != Net.Role.Client) { var cur = Boss.Fights.FirstOrDefault(q => q.Def == Def && !q.Gone && !q.Mirror); FightTick(cur); }
             if (Net.Mode == Net.Role.Client || Story.Has(Done) || Player.Current == null) return;
             if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; _spawnedHere = false; }
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); if (l == null) return;
@@ -89,6 +95,152 @@ namespace GameCore
                 CombatFx.PxAt("blunt_hit", (int)cx, (int)cy); HitAround(f, m, hi, cx, cy, RockRadius, 0f);
             }
             Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f);
+        }
+
+        // ======================= 2026-12-07: the Grinder as a HAZARD fight =======================
+        public const float BiteReach = 4.5f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 8f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, CrewWindow = 3f, AllCrewWindow = 8f, BiteWindow = 1.6f;
+        public const int MaxMounds = 6, CrewHp = 3000;
+        public static readonly MutantDef CrewDef = new MutantDef { Name = "Grinder Crew", Tier = 5, Hp = CrewHp, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
+        public sealed class Mound { public int X, Y; public float Until; public TileType PrevType; public string PrevLook; }
+        public static readonly List<Mound> Mounds = new List<Mound>();
+        public static readonly List<Mutant> Crew = new List<Mutant>(); static readonly bool[] _crewDown = new bool[3];
+        public static bool IsCrew(ICombatant u) => u is Mutant m && Crew.Contains(m);
+        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
+        public static (float x, float y) Head(Boss.Fight f) { var (hx, hy) = Ballistics.Pos(f.Unit); return (hx + Dir(f) * 1.5f, hy - 0.5f); }
+        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock) => (z, q) =>
+        {
+            var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
+            Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
+            if (knock > 0f) Rt.Knockdown(q, knock);
+        };
+        public static bool IsMound(int x, int y) => Mounds.Any(m => m.X == x && m.Y == y);
+
+        /// <summary>A lane from (x0,y0) toward `aim` (tracks until 0.3 s before it goes bright), stopped by walls and mounds.</summary>
+        public static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float x0, float y0, System.Func<(float x, float y)> aim, float len, float width, string kind, System.Action<Hazard, Player> hit)
+        {
+            var z = Hazards.Add(HazardShape.Line, kind, "amber", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
+            z.Upd = (th, n) =>
+            {
+                if (n < th.TautAt - 0.3f) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
+                float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
+                for (; l < len; l += 0.25f) { int tx = Mathf.FloorToInt(x0 + dx * l), ty = Mathf.FloorToInt(y0 + dy * l); var t = TerrainMap.GetTile(tx, ty); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door || IsMound(tx, ty)) break; }
+                th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
+            };
+            z.Upd(z, now); return z;
+        }
+
+        public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
+        {
+            if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var ts = Targets(f); if (ts.Count == 0) return;
+            var t0 = ts[0]; var (hx, hy) = Head(f); float mult = Boss.MultOf(m, 0); System.Func<(float x, float y)> aim = () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]);
+            if (fx == "grbite") Lane(f, now, tele, 0.3f, hx, hy, aim, BiteReach, BiteWidth, "lane", Blow(f, mult, 0.5f));
+            else if (fx == "grslam") { var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f; z.Ay = f.AimY + 0.5f; z.R = SlamRadius; z.Once = true; z.Hit = Blow(f, mult, 0.8f); }
+            else if (fx == "grrocks")
+            {
+                float dx = f.AimX - f.Unit.X, dy = f.AimY - f.Unit.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), sx = -dy / l * 2f, sy = dx / l * 2f; var spots = new List<(float, float)> { (0f, 0f), (sx, sy), (-sx, -sy) }; if (f.Phase >= 2) spots.Add((dx / l * 3f, dy / l * 3f));
+                foreach (var (ox, oy) in spots) { var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f + ox; z.Ay = f.AimY + 0.5f + oy; z.R = RockRadius; z.Once = true; z.Hit = Blow(f, mult, 0f); }
+            }
+            else if (fx == "grrush") Lane(f, now, tele, RushSeconds, hx, hy, aim, RushMax, RushWidth, "rush", Blow(f, mult, 0.6f));
+            else if (fx == "grburrow")
+            {
+                var (px, py) = aim(); var rip = Hazards.Add(HazardShape.Line, "lane", "amber", now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
+                var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
+            }
+        }
+
+        public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
+        {
+            if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit;
+            if (fx == "grbite")
+            {
+                Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
+                if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + m.Gap + BiteWindow; } }
+            }
+            else if (fx == "grslam") { CombatFx.PxAt("small_explosion", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
+            else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }
+            else if (fx == "grrush") StartRush(f, now);
+            else if (fx == "grburrow")
+            {
+                var z = Hazards.All.Where(q => q.Owner == f && q.Kind == "disc").OrderBy(q => Mathf.Abs(q.TautAt - now)).FirstOrDefault(); if (z == null) return;
+                int x = h.X, y = h.Y; { float bd = 1e9f; for (int ox = -2; ox <= 2; ox++) for (int oy = -2; oy <= 2; oy++) { int cx = Mathf.FloorToInt(z.Ax) + ox, cy = Mathf.FloorToInt(z.Ay) + oy; if (!TerrainMap.CanEnterTile(cx, cy) || TerrainMap.UnitAt(cx, cy, h) != null) continue; float d = ox * ox + oy * oy + (ox == 0 && oy == 0 ? 0f : 0.5f); if (d < bd) { bd = d; x = cx; y = cy; } } } h.X = x; h.Y = y; Rt.SetOffset(h, 0f, 0f);
+                CombatFx.PxAt("small_explosion", x, y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(x, y), 1f, 0.03f); Boss.HitStopPublic(0.08f); f.ExposedFrom = now; f.ExposedUntil = now + 2f;
+            }
+        }
+
+        // ---- rubble mounds: a real low-cover tile where a slam lands (it shelters you and it stalls a rush), gone after MoundSeconds ----
+        public static void AddMound(float fx, float fy, float now)
+        {
+            int x = Mathf.FloorToInt(fx), y = Mathf.FloorToInt(fy); var t = TerrainMap.GetTile(x, y);
+            if (t == null || t.Type != TileType.Empty || TerrainMap.UnitAt(x, y, null) != null) return;
+            if (Mounds.Count >= MaxMounds) RemoveMound(Mounds[0]);
+            Mounds.Add(new Mound { X = x, Y = y, Until = now + MoundSeconds, PrevType = t.Type, PrevLook = t.Look }); TerrainMap.SetTileType(x, y, TileType.ScatterCover, "stones");
+        }
+        static void RemoveMound(Mound m) { Mounds.Remove(m); TerrainMap.SetTileType(m.X, m.Y, m.PrevType, m.PrevLook); }
+
+        // ---- the Burrow Rush: it runs the lane; a mound (or a wall) in the way stalls it ----
+        sealed class Rush { public Boss.Fight F; public List<(int x, int y)> Path; public int I; public float Next, Step; public bool Stall; public Mound Hit; }
+        static Rush _rush;
+        static void StartRush(Boss.Fight f, float now)
+        {
+            var z = Hazards.All.FirstOrDefault(q => q.Owner == f && q.Kind == "rush"); if (z == null) return;
+            float dx = z.Bx - z.Ax, dy = z.By - z.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.5f) return; dx /= len; dy /= len;
+            Mound hit = null; var path = new List<(int x, int y)>();
+            for (float l = 0.5f; l <= RushMax; l += 0.5f)
+            {
+                int tx = Mathf.FloorToInt(z.Ax + dx * l), ty = Mathf.FloorToInt(z.Ay + dy * l); if (path.Count > 0 && path[path.Count - 1] == (tx, ty)) continue; if (tx == f.Unit.X && ty == f.Unit.Y) continue;
+                if (IsMound(tx, ty)) { hit = Mounds.First(m => m.X == tx && m.Y == ty); break; }
+                if (!TerrainMap.CanEnterTile(tx, ty) || TerrainMap.UnitAt(tx, ty, f.Unit) != null) break; path.Add((tx, ty));
+            }
+            if (path.Count == 0 && hit == null) return;
+            _rush = new Rush { F = f, Path = path, Step = RushSeconds / Mathf.Max(1, path.Count), Next = now, Stall = hit != null, Hit = hit };
+            f.ExposedFrom = now + RushSeconds; f.ExposedUntil = now + RushSeconds + (hit != null ? StallWindow : 1.2f);
+            Sfx.Play("diesel", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
+        }
+
+        static void SpawnCrew(Boss.Fight f)
+        {
+            foreach (var c in Crew) EncounterState.Enemies.Remove(c); Crew.Clear();
+            for (int i = 0; i < 3; i++) { var u = new Mutant("Grinder Crew", f.Unit.X, f.Unit.Y, CrewDef) { Hp = CrewHp, MaxHp = CrewHp, IsAggroed = true }; EncounterState.Enemies.Add(u); Crew.Add(u); _crewDown[i] = false; }
+        }
+        /// <summary>The crew hang between its rings, behind the head (away from the nearest player): three small targets.</summary>
+        public static (float x, float y) CrewAt(Boss.Fight f, int i) { var (hx, hy) = Ballistics.Pos(f.Unit); return (hx - Dir(f) * (1.6f + 1.4f * i), hy - 0.6f); }
+
+        static void FightTick(Boss.Fight f)
+        {
+            float now = Time.time;
+            if (f == null || f.Broken || f.Finished)
+            {
+                foreach (var c in Crew) { c.Hp = 0; EncounterState.Enemies.Remove(c); } Crew.Clear(); _rush = null; if (f != null) Hazards.ClearOwner(f);
+                foreach (var m in Mounds.ToList()) RemoveMound(m); return;
+            }
+            foreach (var m in Mounds.Where(m => now >= m.Until).ToList()) RemoveMound(m);
+            if (Crew.Count != 3) SpawnCrew(f);
+            for (int i = 0; i < Crew.Count; i++)
+            {
+                var c = Crew[i]; var (cx, cy) = CrewAt(f, i); int tx = Mathf.FloorToInt(cx), ty = Mathf.FloorToInt(cy); c.X = tx; c.Y = ty; Rt.SetOffset(c, cx - tx - 0.5f, cy - ty - 0.5f);
+                if (!_crewDown[i] && c.Hp <= 0)
+                {
+                    _crewDown[i] = true; EncounterState.Enemies.Remove(c); bool all = _crewDown.All(d => d);
+                    f.ExposedFrom = now; f.ExposedUntil = Mathf.Max(f.ExposedUntil, now + (all ? AllCrewWindow : CrewWindow));
+                    GameLog.Event(all ? "The last of the crew stops moving. The worm's rings gape." : "A boot and a hand between its rings go still. It shudders."); if (all) Boss.Splash("EXPOSED", "The crew is gone.");
+                }
+            }
+            if (_rush != null)
+            {
+                var d = _rush;
+                if (d.F != f) _rush = null;
+                else if (now >= d.Next)
+                {
+                    d.Next = now + d.Step;
+                    if (d.I < d.Path.Count) { var t = d.Path[d.I++]; f.Unit.X = t.x; f.Unit.Y = t.y; Rt.SetOffset(f.Unit, 0f, 0f); }
+                    if (d.I >= d.Path.Count)
+                    {
+                        _rush = null; CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.1f);
+                        if (d.Stall) { if (d.Hit != null && Mounds.Contains(d.Hit)) RemoveMound(d.Hit); GameLog.Event("It drives into the rubble and stalls, jaws full of stone. The crew between its rings hang open."); }
+                    }
+                }
+            }
         }
 
         static void Defeated(Player p, HumanEnemy h)

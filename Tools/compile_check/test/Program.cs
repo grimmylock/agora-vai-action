@@ -190,7 +190,7 @@ static class Program {
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
-    SingerChecks();
+    SingerChecks(); GrinderChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
     EelDeckChecks(); EelArenaChecks(); EelNetChecks();
@@ -4537,6 +4537,40 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
+  static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
+    GameServices.Grid = new TacticalGridSystem();
+    try {
+      var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, px + 6, py); var h = f.Unit;
+      Check(D.Hazard && !Boss.Deflects(h) && D.Moves.All(m => m.Effects != null), "Grinder: a hazard boss, every blow is a hazard effect");
+      var bite = D.Moves.First(m => m.Name == "Bite"); var slam = D.Moves.First(m => m.Name == "Dig-Slam"); var rocks = D.Moves.First(m => m.Name == "Scoop"); var rush = D.Moves.First(m => m.Name == "Burrow Rush"); var burrow = D.Moves.First(m => m.Name == "Burrow");
+      void Reset(int dx, int dy) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.X = px + 6; h.Y = py; Rt.SetOffset(h, 0f, 0f); h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Body.Reset(); }
+      void Step() { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); ExcavatorBoss.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+      void Run(Boss.Move mv, System.Action mid = null, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 600 && f.Doing != null; i++) { Boss.Tick(f, p); Step(); }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) Step(); }
+      ExcavatorBoss.Tick(1f / 60f);
+      Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => EncounterState.Enemies.Contains(c)) && ExcavatorBoss.IsCrew(ExcavatorBoss.Crew[0]), "Grinder: three of the crew hang between its rings as targets of their own");
+      Reset(3, 0); Run(bite); Check(p.Hp < p.MaxHp, "Grinder: the Bite hurts what stands in its lane");
+      Reset(3, 6); Run(bite); Check(p.Hp == p.MaxHp, "Grinder: step out of the lane and the Bite misses");
+      Reset(3, 0); Run(bite, null, 0.1f); Check(f.ExposedUntil > f.ExposedFrom, "Grinder: a bite leaves its head open for a moment");
+      Reset(3, 0); Run(slam, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Dig-Slam hurts where you stood");
+      Reset(3, 0); Run(slam, () => { p.X = px - 6; Rt.SetOffset(p, 0f, 0f); }, 0.1f); Check(p.Hp == p.MaxHp, "Grinder: step off the marked spot and the slam misses");
+      Reset(3, 0); Run(rocks, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Scoop's rubble lands where you stood");
+      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time); var mt = TerrainMap.GetTile(px + 2, py + 3);
+      Check(ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.ScatterCover, "Grinder: rubble piles up as a real tile of low cover");
+      UnityEngine.Time.time += ExcavatorBoss.MoundSeconds + 1f; ExcavatorBoss.Tick(1f / 60f); mt = TerrainMap.GetTile(px + 2, py + 3);
+      Check(!ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.Empty, "Grinder: a mound crumbles away on its own");
+      Reset(-1, 0); Run(rush, null, 1.5f); Check(h.X < px + 6, $"Grinder: the Burrow Rush carries it across the floor ({h.X})");
+      Reset(-1, 0); ExcavatorBoss.AddMound(px + 3.5f, py + 0.5f, UnityEngine.Time.time);
+      Run(rush, null, 1.5f); Check(ExcavatorBoss.Mounds.Count == 0 && f.ExposedUntil - f.ExposedFrom >= ExcavatorBoss.StallWindow - 0.01f, $"Grinder: a mound stalls the rush into the rubble and opens a window ({f.ExposedUntil - f.ExposedFrom:0.0} s)");
+      Reset(-3, 0); int bx0 = h.X; Run(burrow, null, 0.1f); Check(p.Hp < p.MaxHp && System.Math.Abs(h.X - p.X) < 4, "Grinder: the Burrow erupts where you were");
+      Reset(3, 0); ExcavatorBoss.Tick(1f / 60f); ExcavatorBoss.Crew[0].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
+      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.CrewWindow - 0.1f, "Grinder: a crewman going still opens a window on the worm");
+      ExcavatorBoss.Crew[1].Hp = 0; ExcavatorBoss.Crew[2].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
+      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.AllCrewWindow - 0.1f, "Grinder: with the whole crew gone the window is long");
+      f.Finished = true; ExcavatorBoss.Tick(1f / 60f); Check(ExcavatorBoss.Crew.Count == 0 && ExcavatorBoss.Mounds.Count == 0, "Grinder: when it ends the crew and mounds are cleared");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
+  }
   static void SingerChecks() {   // 2026-12-07: the Gallery Choir as a hazard fight (SingerBoss.cs, BOSS_HAZARD_REWORK.md 3.2): ring notes from the mouths, the arm lane, the slam disc, the scream cone, the three lamps
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 94000f; UnityEngine.Time.unscaledTime = 94000f;
     GameServices.Grid = new TacticalGridSystem();
@@ -4864,12 +4898,6 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         Check(CombatantUtil.Distance(h, p) >= SpecimenGrown.Def.KeepAt - 1, $"Specimen grown: it backs off to keep its distance ({CombatantUtil.Distance(h, p)} tiles)");
       }
       Boss.Reset(); EncounterState.Enemies.Clear();
-      // the Excavator
-      f = Boss.Spawn(ExcavatorBoss.Def, px + 5, py); h = f.Unit; var slam = ExcavatorBoss.Def.Moves.First(m => m.Name == "Dig-Slam");
-      Check(Melee.For(h.EquippedWeapon).Reach >= 3f && ExcavatorBoss.Def.Hp >= 10000, "Excavator: a boom arm's reach and a machine's health");
-      Reset(4); Run(slam); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1.5f, "Excavator: the Dig-Slam lands on where you stood and knocks you down");
-      Reset(4); Run(slam, () => { p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); }); Check(p.Hp == p.MaxHp, "Excavator: step off the marked spot and the slam misses");
-      var rocks = ExcavatorBoss.Def.Moves.First(m => m.Name == "Scoop"); Reset(6); Run(rocks); Check(p.Hp < p.MaxHp, "Excavator: the Scoop's rubble lands on you where you stood");
       Boss.Reset(); EncounterState.Enemies.Clear();
       // the Orderly: the drip
       f = Boss.Spawn(OrderlyBoss.Def, px + 5, py); h = f.Unit; var drip = OrderlyBoss.Def.Moves.First(m => m.Name == "Drip");
