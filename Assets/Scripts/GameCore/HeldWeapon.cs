@@ -1372,7 +1372,7 @@ namespace GameCore
                     float dlt = Mathf.DeltaAngle(_restAng, restTarget); if (Mathf.Abs(dlt) > 150f) dlt = sy >= 0f ? Mathf.Abs(dlt) : -Mathf.Abs(dlt);       // a half turn goes the way he is looking: over the top when he looks up, under when he looks down
                     _restAng += Mathf.Clamp(dlt, -RestTurnSpeed * rdt, RestTurnSpeed * rdt); _sideF = Mathf.MoveTowards(_sideF, sideTarget, RestSideSpeed * rdt);
                 }
-                _angle += Mathf.DeltaAngle(_angle, _restAng) * ease;                                                                                           // between the aim and the resting stance
+                _angle = _carryK >= 0.999f ? _restAng : _angle + Mathf.DeltaAngle(_angle, _restAng) * ease;   // 2026-12-07 (hands jitter, assault rifle idle): fully carried = EXACTLY the rest angle; the mouse's float noise left it 1e-5 off, and a level rifle (0 deg) has hand pixels on .5 rounding edges, so they flipped rows (not run in Unity)                                                                                           // between the aim and the resting stance
             }
             var (cat, key) = WeaponArt.Identify(weapon.Db);
             _ejectKey = key;

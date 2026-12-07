@@ -16,6 +16,7 @@ namespace GameCore
         {
             // Bonfire Village (Safe Zone, Tier 1)
             D("village_guards", "The Bonfire Camp", "Wanderers", "Village Guard", "Experienced", 3),
+            D("village_gate", "Checkpoint Gate", "Wanderers", "Gate Guard", "Experienced", 3),   // 2026-12-07 (Yan: no guards at the entrances): the road in
             D("village_medic", "Medic's House", "Wanderers", "Medic", "Rookie", 1, "Nadia"),
             D("village_bench", "Repair Bench", "Wanderers", "Villager", "Rookie", 2),
             D("village_bunk", "Bunkhouse", "Wanderers", "Villager", "Rookie", 2),
@@ -44,6 +45,9 @@ namespace GameCore
             D("base_armory", "Garrison Armory", "Garrison", "Garrison Soldier", "Veteran", 3),
             D("base_shrine", "Obelisk Shrine", "Obelisk", "Obelisk Acolyte", "Expert", 3),
         };
+
+        /// <summary>2026-12-07: a squad id of a settled crew ("story:village_guards"): the people of a village or base. They fight hostile squads on your map like any A-Life squad (NpcFights.InSquad); other quest crews still wait for you.</summary>
+        public static bool IsCrew(string questId) => questId != null && questId.StartsWith("story:") && Defs.Any(d => questId == "story:" + d.Tag);
 
         public static readonly string[] Medics = { "Medic's House", "Hub Clinic", "Aid Post" };
         public static readonly string[] Bars = { "The Smoking Barrel", "The Rusty Anchor" };

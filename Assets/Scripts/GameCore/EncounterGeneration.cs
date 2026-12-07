@@ -106,6 +106,8 @@ namespace GameCore
         public static WeaponDef PickFactionWeapon(string faction, int minTier, int maxTier)
         {
             string category = FactionArmorDatabase.PickWeaponCategory(faction);
+            for (int i = 0; i < 8 && category == "heavy" && maxTier < 3; i++) category = FactionArmorDatabase.PickWeaponCategory(faction);   // 2026-12-07 (Yan: a village rookie carried a machine gun): Rookie/Experienced bands (max tier 2) never roll the heavy class
+            if (category == "heavy" && maxTier < 3) category = "assault";
             if (category == null || !WeaponDatabase.Categories.TryGetValue(category, out var weapons)) return null;
             var pool = weapons.Values.Where(w => w.Tier >= minTier && w.Tier <= maxTier && !Unique.Contains(w.Name)).ToList();
             if (pool.Count == 0)

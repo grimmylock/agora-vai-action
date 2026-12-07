@@ -168,7 +168,7 @@ namespace GameCore
         }
 
         /// <summary>2026-11-24 (Yan: Maws and Raiders rushed him inside Bonfire Village): a hostile unit does not walk INTO a Safe Zone that is not its faction's. Pathing refuses the step from outside the region to inside it
-        /// (Pathfinding.FindPath Edge). Husks (the night defence), quest and story crews, and anyone friendly to you are exempt; the player's own guns are untouched.</summary>
+        /// (Pathfinding.FindPath Edge). Husks (the night defence), Folk and anyone friendly to you are exempt (quest and job squads are NOT, 2026-12-07); the player's own guns are untouched.</summary>
         public static bool Barred(Mutant m, int fromX, int fromY, int toX, int toY)
         {
             var to = MacroMapDatabase.Find(TerrainMap.RegionAt(toX, toY));
@@ -177,8 +177,7 @@ namespace GameCore
             string f = m is HumanEnemy h ? h.FactionName : "Mutant";
             if (f == Husk.Faction || f == "Folk" || to.AllowedFactions.Contains(f)) return false;
             if (m is HumanEnemy fh && EnemyAI.FriendlyToPlayer(fh)) return false;
-            var q = MacroState.Current.OfflineSquads.FirstOrDefault(s => s.Members.Contains(m));
-            return q == null || (q.QuestId == null && q.Job == null);
+            return true;   // 2026-12-07 (Yan: raiders keep wandering into the village): quest and job squads (retreat, backup, goal, hold, story raiders) used to be exempt and walked in; only Husks, Folk, friends and the faction's own are let through above
         }
 
         // ------------------------------------------------------------------ Batch 76: squads live where their leader belongs

@@ -3791,7 +3791,7 @@ static class Program {
       Check(Parry.Drawn(p)?.Db?.Name == "Tactical Hatchet" && Execution.ShownWeapon(p, p.EquippedWeapon)?.Db?.Name == "Tactical Hatchet", "Melee slot: the guard is drawn on the slotted hatchet");
       UnityEngine.Time.time += 0.05f; Hit();
       Check(p.Hp == hp && CombatRules.Category(p.EquippedWeapon.Db) == "sidearm", "Melee slot: F parries with the slotted hatchet and the gun stays in hand");
-      UnityEngine.Time.time += 1f; Check(Parry.Drawn(p) == null && Execution.ShownWeapon(p, p.EquippedWeapon) == p.EquippedWeapon, "Melee slot: afterwards the gun is the one shown again");
+      UnityEngine.Time.time += 1f; Execution.Reset(); Check(Parry.Drawn(p) == null && Execution.ShownWeapon(p, p.EquippedWeapon) == p.EquippedWeapon, "Melee slot: afterwards the gun is the one shown again");
       p.StowMelee(); UnityEngine.Time.time += 1f; Body.Forget(p); hp = p.Hp; Parry.Press(p); UnityEngine.Time.time += 0.05f; Hit();
       Check(p.Hp == hp && Parry.Drawn(p) == null, "Melee slot: nothing slotted - a bare-handed parry still takes the hit");
       p.EquipMeleeFromInventory(p.Inventory.Items.First(i => i.Key == "TacticalHatchet").Id);
@@ -4184,21 +4184,27 @@ static class Program {
       Check(TerrainMap.RegionAt(79, 145) != "bonfire_village" && TerrainMap.RegionAt(79, 150) == "bonfire_village", "the village gate: (79,145) outside, (79,150) inside (" + TerrainMap.RegionAt(79, 145) + " / " + TerrainMap.RegionAt(79, 150) + ")");
       Check(SquadManager.Barred(raider, 79, 145, 79, 148) && SquadManager.Barred(mut, 79, 145, 79, 148) && !SquadManager.Barred(wand, 79, 145, 79, 148) && !SquadManager.Barred(raider, 79, 150, 79, 151),
         "Safe Zone: Raiders and mutants may not step in from outside, Wanderers may, and nobody is stopped inside");
+      { var qs = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3); qs.Job = "hold"; var qm = qs.Members[0];
+        Check(SquadManager.Barred(qm, 79, 145, 79, 148), "2026-12-07: a Raider squad on a job/quest is barred from the village too (it used to be exempt and walked in)");
+        qs.Job = null; qs.QuestId = "story:x"; Check(SquadManager.Barred(qm, 79, 145, 79, 148), "...and on a story quest"); MacroState.Current.OfflineSquads.Remove(qs); }
+      Check(Settlements.IsCrew("story:village_guards") && Settlements.IsCrew("story:village_gate") && !Settlements.IsCrew("story:defense_wave1") && !Settlements.IsCrew(null), "settled crews are told apart from other story crews");
+      { int heavy = 0; for (int i = 0; i < 4000; i++) { var l = EncounterGeneration.PickFactionLoadout(i % 2 == 0 ? "Wanderers" : "Garrison", i % 4 < 2 ? "Rookie" : "Experienced", 1, false); if (CombatRules.Category(l.Item1) == "heavy") heavy++; }
+        Check(heavy == 0, "2026-12-07: Rookie and Experienced never carry a machine gun (" + heavy + " of 4000)"); }
       var sq = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3); foreach (var hm in sq.Members.OfType<HumanEnemy>()) hm.Rank = "Veteran";
       var sq1 = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3); foreach (var hm in sq1.Members.OfType<HumanEnemy>()) hm.Rank = "Experienced";
       Check(!SquadManager.InBand(sq, "perimeter") && SquadManager.InBand(sq1, "perimeter") && SquadManager.InBand(sq, "marshes") == false, "Tier 1 takes Tier 1 leaders only (a Veteran-led gang is out of band there)");
       MacroState.Current.OfflineSquads.Remove(sq); MacroState.Current.OfflineSquads.Remove(sq1); }
     { Story.Reset(); Settlements.Populate();
       var folk = MacroState.Current.OfflineSquads.Where(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")).ToList();
-      Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 10 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 10 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
+      Check(folk.Count == 7 && folk.Sum(q => q.Members.Count) == 13 && folk.Where(q => q.QuestId != "story:village_gate").All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")) && folk.Single(q => q.QuestId == "story:village_gate").Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) != "bonfire_village"), "Bonfire Village has its people: 6 crews inside the walls and 3 gate guards on the road in (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
       Check(TerrainMap.Landmarks.Any(l => l.Name == "The Smoking Barrel") && TerrainMap.Landmarks.Any(l => l.Name == "Medic's House"), "the village has a bar and a medic's house");
-      Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 6, "...made once");
+      Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 7, "...made once");
       { // 2026-12-07 (Yan: five medics): a squad file left in the working folder by an older build is never read, so a New Game's crews are not doubled
         File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json"), "{\"Squads\":[{\"ZoneId\":\"bonfire_village\",\"Faction\":\"Wanderers\",\"QuestId\":\"story:village_medic\",\"Count\":2}]}");
         MacroState.Current = new MacroState(); Story.Reset(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
         int crews = MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")), nad = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Count(e => e.Name == "Nadia");
         try { File.Delete(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
-        Check(crews == 6 && nad == 1, "New Game after a saved one: still 6 village crews and one Nadia (" + crews + " crews, " + nad + " Nadias)"); }
+        Check(crews == 7 && nad == 1, "New Game after a saved one: still 7 village crews and one Nadia (" + crews + " crews, " + nad + " Nadias)"); }
       { var pl = Player.Current; var ml = TerrainMap.Landmarks.First(l => l.Name == "Medic's House"); pl.X = ml.X; pl.Y = ml.Y + 1; StoryNpcs.Tick();
         var nadia = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Nadia"); if (!EncounterState.Enemies.Contains(nadia)) EncounterState.Enemies.Add(nadia); nadia.X = pl.X + 1; nadia.Y = pl.Y;
         { var who = TalkBox.PersonNear(pl); var tp = who == null ? new List<TalkBox.Topic>() : TalkBox.Topics(new TalkBox.Session { P = pl, Who = who });

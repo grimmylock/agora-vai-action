@@ -65,6 +65,6 @@ namespace GameCore
 
         static bool Hostile(Mutant a, Mutant b) => FactionDatabase.AreHostile(a.Faction, b.Faction) || FactionDatabase.AreHostile(b.Faction, a.Faction);
         static bool Out(Mutant u) => u.Named || (u is HumanEnemy h && (h.IsFleeing() || h.Morale == "Surrendered"));
-        static bool InSquad(Mutant u) => MacroState.Current.OfflineSquads.Any(s => s.QuestId == null && s.Members.Contains(u));   // Batch 44: quest squads wait for you
+        static bool InSquad(Mutant u) => MacroState.Current.OfflineSquads.Any(s => (s.QuestId == null || Settlements.IsCrew(s.QuestId)) && s.Members.Contains(u));   // Batch 44: quest squads wait for you
     }
 }

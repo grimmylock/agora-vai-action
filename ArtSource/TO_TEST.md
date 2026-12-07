@@ -201,3 +201,8 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 ## Substation husks (2026-12-07, fix after Yan's test report)
 - [ ] Sub-Station Depths: walk up to a husk and press E: no talk prompt, it fights you like any enemy (it was "friendly": Husks sit at Neutral rep and `EnemyAI.FriendlyToPlayer` counted that as friendly; now never).
 - [ ] Depths 1-3 and the Sump: can you walk between every section once the key chain is done (badge -> fuse -> breaker -> pumps)? The harness says every level is fully connected with its keys (`DungeonReach`, all lab-plan dungeons), so if a section still blocks you, tell me where (tile or screenshot): it is then a lock not opening, a body in a 1-wide corridor, or a water tile before its pump.
+## Village combat and AI (2026-12-07, from Yan's test report; harness passes, NOT run in Unity)
+- No machine gun on Rookie/Experienced anyone (village medic, barman, villagers, raiders).
+- A Wanderer/villager hit by a Raider no longer turns on YOU (IsAggroed only when the player or your companion shot it). Watch a raider-vs-village fight from a distance: villagers stay neutral to you.
+- Village crews (guards, medic, barman, villagers) and the new 3 gate guards (Checkpoint Gate, road in) fight Raiders/mutants on sight now (NpcFights.InSquad accepts settled crews). Raiders on quest/job squads (backup, retreat, hold) are barred from the village too. Raiders already INSIDE are not pushed out, the guards shoot them.
+- Hands: idle carried assault rifle should no longer flicker (carry angle snapped to the exact rest angle). If it still jitters, say whether it is while standing or walking.
