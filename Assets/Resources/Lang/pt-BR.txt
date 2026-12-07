@@ -1465,3 +1465,66 @@ The den answers: {} pale shapes come down the lane.	O covil responde: {1} vultos
 {} is dead.	{1} está morto.
 Light and Lane	Luz e Corredor
 Den Rush	Investida do Covil
+You are caught	Você foi pego
+The grating shocks you	A grade te eletrocuta
+A thrown eel shocks you	A enguia arremessada te eletrocuta
+The eel's bite	A mordida da enguia
+The head slams down	A cabeça despenca sobre você
+The tail sweeps you	A cauda te varre
+The eel drags you toward the water.	A enguia te arrasta em direção à água.
+The tail throws you back on the deck.	A cauda te joga de volta no convés.
+The eel's skin crawls with a blue shield. Shots do nothing. Stand close to a power pole: its next head slam goes for the pole, so step out of the ring in time and it grounds itself.	A pele da enguia se cobre de um escudo azul. Tiros não fazem nada. Fique perto de um poste de força: a próxima cabeçada vai no poste, então saia do anel a tempo e ela se aterra sozinha.
+The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades.	A cabeça bate no poste e o escudo descarrega. A enguia se contorce: agora ela leva dano em dobro, de armas e de lâminas.
+The pole tears loose. Cables spit sparks across the deck.	O poste se solta. Cabos cospem faíscas pelo convés.
+Drowner's Shock Gland	Glândula de Choque do Afogador
+Drowner's Spine Plate	Placa Espinhal do Afogador
+Drowner's Blind Eye	Olho Cego do Afogador
+A helmet lamp bursts. The mouths it lit go quiet for a while.	Uma lanterna de capacete estoura. As bocas que ela iluminava se calam por um tempo.
+All three lamps are out.	As três lanternas se apagaram.
+A helmet lamp flares up again.	Uma lanterna de capacete volta a acender.
+The last of the crew stops moving. The worm's rings gape.	O último da equipe para de se mexer. Os anéis do verme se abrem.
+A boot and a hand between its rings go still. It shudders.	Uma bota e uma mão entre os anéis ficam imóveis. Ele estremece.
+The crew is gone.	A equipe sumiu.
+It drives into the rubble and stalls, jaws full of stone. The crew between its rings hang open.	Ele se enterra nos escombros e emperra, a boca cheia de pedra. A equipe entre os anéis fica pendurada.
+Burrow Rush	Investida Subterrânea
+Double Bite	Mordida Dupla
+Double Claw	Garra Dupla
+Saw Rush	Investida da Serra
+Tube Lash	Chicotada de Tubo
+The eye on its cord opens all the way. Every eye on the brain opens with it.	O olho no cabo se abre por completo. Todos os olhos do cérebro se abrem com ele.
+The eye's beam burns you	O raio do olho te queima
+The void closes on you	O vazio se fecha sobre você
+The pulse throws you back	O pulso te arremessa para trás
+The void pulls at you	O vazio te puxa
+Its eyes find you, and for a moment you forget which way your gun points.	Os olhos dele te encontram, e por um instante você esquece para onde sua arma aponta.
+Its eyes search for you through the walls.	Os olhos dele te procuram através das paredes.
+The Specimen: the brain that fled Secret Lab Alpha turned up again in Secret Lab Gamma, with its eye on a cord. It is dead. A piece of it is worth a great deal to a lab.	O Espécime: o cérebro que fugiu do Laboratório Secreto Alpha reapareceu no Laboratório Secreto Gamma, com o olho num cabo. Está morto. Um pedaço dele vale muito para um laboratório.
+The green light hauls you toward its open chest.	A luz verde te arrasta em direção ao peito aberto dele.
+The threads shiver and shrink back into her hands. She spins a finer net.	Os fios estremecem e recuam para as mãos dela. Ela tece uma rede mais fina.
+She pulls the whole hall tight. The threads sing.	Ela estica o salão inteiro. Os fios cantam.
+Cut what holds you	Corte o que te prende
+Copper coils hum in the dark, and something hangs among them, wrapped in its own thread. Every strand in the hall is pulled toward its hands.	Bobinas de cobre zumbem no escuro, e algo pende entre elas, envolto no próprio fio. Cada fio do salão é puxado em direção às suas mãos.
+A strand to her hands parts. She sags, open.	Um fio até as mãos dela se rompe. Ela cede, exposta.
+A sticky thread clings to you	Um fio pegajoso gruda em você
+You are caught in her spindle	Você está preso no fuso dela
+She reaches for husks, but none come.	Ela chama os Husks, mas nenhum vem.
+Both cords part. The husk folds to the floor.	Os dois cordões se rompem. O Husk desaba no chão.
+A cord parts. The husk jerks and stops.	Um cordão se rompe. O Husk se sacode e para.
+She pulls the whole hall tight. A web hangs in the air, floor to ceiling. Cut a way through, and cut the three bright strands that run to her hands.	Ela estica o salão inteiro. Uma teia pende no ar, do chão ao teto. Abra caminho cortando, e corte os três fios brilhantes que correm até as mãos dela.
+Strands creep back across the hall.	Os fios voltam a rastejar pelo salão.
+You are caught in the web	Você está preso na teia
+The loop closes on you	O laço se fecha sobre você
+A taut thread cuts across you	Um fio esticado te corta
+The glass gives. The brain sags out of the liquid, every eye shut tight.	O vidro cede. O cérebro pende para fora do líquido, todos os olhos bem fechados.
+The glass cracks. Its eyes squeeze shut.	O vidro racha. Os olhos dele se fecham com força.
+Break the vat	Quebre o tanque
+The spot the eye marked bursts under you	O ponto marcado pelo olho explode sob você
+The vat's glass slams into you	O vidro do tanque te atinge
+Your cover tears loose from the floor and hangs in the air.	Sua cobertura se desprende do chão e fica suspensa no ar.
+Nothing near you to tear loose - it glares.	Não há nada perto de você para arrancar - ele encara.
+The beam sears across you	O raio te queima de lado a lado
+The wave of force throws you back	A onda de força te arremessa para trás
+A shard of flying debris hits you	Um estilhaço de destroços voando te atinge
+A psychic orb hits you	Uma esfera psíquica te atinge
+A flying {} smashes into you	Um objeto voador ({1}) te atinge
+{} for {}.	{1}: {2} de dano.
