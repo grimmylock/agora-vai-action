@@ -260,7 +260,7 @@ namespace GameCore
 
         /// <summary>The door scene (Yan: cutscene only, no input; the player who pressed E does the swipe, the others watch the soldiers): the camera on the lock, everyone stands still; the sergeant orders the card, you run it,
         /// the reader buzzes - then the alarm (StartAlarm) and the Gaunt's scene. A Cine scene (Cine.cs): the camera and sounds run on every machine, the lines and the alarm on the host. Skip: everyone holds ESC, the alarm still starts.
-        /// shortcut: sounds and lines only - the card and reader as a drawn close-up (a prop sprite) wait for art, the camera and timing are final.</summary>
+        /// The card and the reader are drawn in code as an inset close-up (HudView.Cine.cs: two swipes, the lamp blinks red), the same on every machine.</summary>
         public static readonly Cine.Scene DoorScene = BuildDoorScene();
         static Cine.Scene BuildDoorScene()
         {
@@ -270,7 +270,9 @@ namespace GameCore
                 .Add(0.4f, null, () => Shout("That's it. The lock. Card - now."))
                 .Add(2.4f, () => Hear("ui_click"), () => Say("You run the passcard through the reader."))
                 .Add(3.8f, () => Hear("dryfire"), () => Say("The reader blinks once. A flat buzz."))
-                .Add(4.9f, null, () => Shout("Why isn't it opening? Again!"));
+                .Add(4.9f, null, () => Shout("Why isn't it opening? Again!"))
+                .Add(5.3f, () => Hear("ui_click"))
+                .Add(6.0f, () => Hear("dryfire"));
         }
 
         /// <summary>What a soldier says: over his head (Banter), not in the log in the corner (Yan, 2026-11-17).</summary>

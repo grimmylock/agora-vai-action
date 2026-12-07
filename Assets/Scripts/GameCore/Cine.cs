@@ -26,6 +26,7 @@ namespace GameCore
         public static List<Scene> Known => _known ?? (_known = new List<Scene> { Tier2Story.DoorScene });   // the wire id of a scene is its place in this list + 1: add new scenes at the END (same order on every machine)
         static Scene _cur; static float _t0, _hold; static int _next;
         public static bool Active => _cur != null;
+        public static string CurId => _cur?.Id; public static float Elapsed => _cur == null ? 0f : Time.time - _t0;     // for views that draw a scene's props
         public static float SkipShare => Mathf.Clamp01(_hold / HoldSeconds);
         public static int Held, Needed;                                            // for the "SKIP 1/3" label
 

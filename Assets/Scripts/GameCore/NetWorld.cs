@@ -40,7 +40,7 @@ namespace GameCore
         // ------------------------------------------------------------------ host: ids and taps
         static readonly Dictionary<ICombatant, int> Ids = new Dictionary<ICombatant, int>(); static int _nextId = 1;
         static int IdOf(ICombatant u) { if (!Ids.TryGetValue(u, out var i)) Ids[u] = i = _nextId++ & 0xFFFF; return i; }
-        public static void ResetHost() { Ids.Clear(); _nextId = 1; Logs.Clear(); Nums.Clear(); Fx.Clear(); _seq = 0; }
+        public static void ResetHost() { Ids.Clear(); _nextId = 1; Logs.Clear(); Nums.Clear(); Barks.Clear(); Fx.Clear(); _seq = 0; }
 
         static int _seq;
         class Tapped<T> { public int Seq; public float At; public T V; }
@@ -52,6 +52,9 @@ namespace GameCore
         public static void TapLog(string line) { if (!Hosting || string.IsNullOrEmpty(line)) return; Logs.Add(new Tapped<string> { Seq = ++_seq, At = Time.time, V = line.Length > 90 ? line.Substring(0, 90) : line }); if (Logs.Count > 20) Logs.RemoveAt(0); }
         /// <summary>TestingGround's damage numbers.</summary>
         public static void TapNumber(ICombatant who, string text, int kind) { if (!Hosting) return; Nums.Add(new Tapped<(ICombatant, string, int)> { Seq = ++_seq, At = Time.time, V = (who, text, kind) }); if (Nums.Count > 20) Nums.RemoveAt(0); }
+        static readonly List<Tapped<(Mutant who, string text, int kind, float delay)>> Barks = new List<Tapped<(Mutant, string, int, float)>>();
+        /// <summary>Banter.Say: a line over a head (the story's soldiers shouting, the banter) goes to the friends as a bark of their own.</summary>
+        public static void TapBark(Mutant who, string text, int kind, float delay) { if (!Hosting || who == null) return; Barks.Add(new Tapped<(Mutant, string, int, float)> { Seq = ++_seq, At = Time.time, V = (who, text.Length > 70 ? text.Substring(0, 70) : text, kind, delay) }); if (Barks.Count > 10) Barks.RemoveAt(0); }
         /// <summary>CombatFx.Push / Add: the event itself (its fields are filled in after it is pushed, so it is only read when the snapshot is made).</summary>
         public static void TapFx(FxEvent e) { if (!Hosting || e == null) return; Fx.Add(new Tapped<FxEvent> { Seq = ++_seq, At = Time.time, V = e }); if (Fx.Count > 40) Fx.RemoveAt(0); }
 
@@ -93,7 +96,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 8 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 24 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -115,11 +118,46 @@ namespace GameCore
             WriteEel(w);
             WriteExecs(w, execs);
             Cine.Write(w);                                                                      // 2026-12-07: which cutscene plays and how far in (3 bytes)
+            WriteScene(w);
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
         }
         // ------------------------------------------------------------------ 2026-11-21: the duel bosses (Boss.cs) among the enemies just sent: which boss, the clip it plays (a creature boss's drawing, BossArt) and how far into it, its state.
         // So a client draws Mother Hollow as Mother Hollow (not a plain body) and its boss bar works. The fight itself stays the host's.
+        // ------------------------------------------------------------------ 2026-12-07: the story's barks (a line over a head) and the host's locked camera (Story.CamLock: the Gaunt's scene, the Annex, any later scene that is not a Cine one) with the spotlight on a unit.
+        // Barks: seq, who, kind, delay (10 ms), text (<= 70); at most 2 per snapshot, none when the packet is nearly full. Camera: flags (1 lock, 2 bars, 4 spot), x y (x10), half and rate (x10), the spot's x y and unit.
+        static void WriteScene(BinaryWriter w)
+        {
+            float now = Time.time; w.Flush(); int room = Packet - (int)w.BaseStream.Length - 24;
+            var bs = room > 220 ? Barks.Where(b => now - b.At < 2.5f && Ids.ContainsKey(b.V.who)).Reverse().Take(2).Reverse().ToList() : new List<Tapped<(Mutant who, string text, int kind, float delay)>>();
+            w.Write((byte)bs.Count); foreach (var b in bs) { w.Write(b.Seq); WriteRef(w, b.V.who); w.Write((byte)b.V.kind); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(b.V.delay * 10f), 0, 255)); w.Write(b.V.text); }
+            var lk = Story.CamLock; var sp = Vision.Spotlight != null && Vision.SpotAt.HasValue && Ids.ContainsKey(Vision.Spotlight) ? Vision.SpotAt : null;
+            w.Write((byte)((lk.HasValue ? 1 : 0) | (Story.Letterbox ? 2 : 0) | (sp.HasValue ? 4 : 0)));
+            if (lk.HasValue) { w.Write((short)Mathf.RoundToInt(lk.Value.x * 10f)); w.Write((short)Mathf.RoundToInt(lk.Value.y * 10f)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Story.CamHalf * 10f), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Story.CamRate * 10f), 0, 255)); }
+            if (sp.HasValue) { w.Write((short)Mathf.RoundToInt(sp.Value.x * 10f)); w.Write((short)Mathf.RoundToInt(sp.Value.y * 10f)); WriteRef(w, Vision.Spotlight); }
+        }
+        public class SceneIn { public List<(int seq, byte t, ulong who, int kind, float delay, string text)> Barks = new List<(int, byte, ulong, int, float, string)>(); public bool Lock, Bars, Spot; public float X, Y, Half, Rate, SX, SY; public byte SpotT; public ulong SpotWho; }
+        static SceneIn ReadScene(BinaryReader r)
+        {
+            var o = new SceneIn(); int n = r.ReadByte();
+            for (int i = 0; i < n; i++) { int seq = r.ReadInt32(); byte t = r.ReadByte(); ulong who = r.ReadUInt64(); int kind = r.ReadByte(); float d = r.ReadByte() / 10f; o.Barks.Add((seq, t, who, kind, d, r.ReadString())); }
+            int f = r.ReadByte(); o.Lock = (f & 1) != 0; o.Bars = (f & 2) != 0; o.Spot = (f & 4) != 0;
+            if (o.Lock) { o.X = r.ReadInt16() / 10f; o.Y = r.ReadInt16() / 10f; o.Half = r.ReadByte() / 10f; o.Rate = r.ReadByte() / 10f; }
+            if (o.Spot) { o.SX = r.ReadInt16() / 10f; o.SY = r.ReadInt16() / 10f; o.SpotT = r.ReadByte(); o.SpotWho = r.ReadUInt64(); }
+            return o;
+        }
+        /// <summary>Client: the barks play over the mirrored units; the host's camera lock and spotlight are followed unless a Cine scene (which runs its own) is playing.</summary>
+        static void ApplyScene(SceneIn o)
+        {
+            if (o == null) return;
+            foreach (var b in o.Barks) if (b.seq > _seenBark) { _seenBark = b.seq; if (Resolve(b.t, b.who) is Mutant m) Banter.Say(m, b.text, b.kind, b.delay); }
+            if (GameCore.Cine.Active) return;
+            if (o.Lock) { _hostCam = true; Story.CamLock = (o.X, o.Y); Story.CamHalf = o.Half; Story.CamRate = o.Rate; Story.Letterbox = o.Bars; Story.CutsceneUntil = Time.time + 0.5f; }
+            else if (_hostCam) { _hostCam = false; Story.CineEnd(); }
+            if (o.Spot && Resolve(o.SpotT, o.SpotWho) is Mutant sm) { Vision.Spotlight = sm; Vision.SpotAt = (o.SX, o.SY); } else if (_hostSpot) { Vision.Spotlight = null; }
+            _hostSpot = o.Spot;
+        }
+        static bool _hostSpot;
         // ------------------------------------------------------------------ 2026-12-03: the scripted executions (Execution.NetList): kind index, executor, victim, age in ms, the facing of the victim (sbyte x 127). 30 bytes each at most.
         static void WriteExecs(BinaryWriter w, List<(Player p, HumanEnemy v, string kind, float age, float fx, float fy)> l)
         {
@@ -385,7 +423,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public Cine.NetIn Cine; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public Cine.NetIn Cine; public SceneIn Scene; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -410,12 +448,12 @@ namespace GameCore
             o.Props = ReadProps(r);
             o.Hazards = ReadHazards(r);
             o.Eel = ReadEel(r);
-            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r);
+            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r);
             return o;
         }
 
-        static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = 0; Execution.Reset(); }
+        static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx, _seenBark; static bool _hostCam;
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; Execution.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -444,7 +482,7 @@ namespace GameCore
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
-            GameCore.Cine.Mirror(o.Cine);
+            GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
             ApplyWeaver(o.Weaver); ApplyProps(o.Props); ApplyHazards(o.Hazards); ApplyEel(o.Eel);

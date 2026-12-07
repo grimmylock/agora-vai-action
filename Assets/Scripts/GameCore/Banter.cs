@@ -42,6 +42,7 @@ namespace GameCore
             Active.RemoveAll(b => b.Who == who && b.Start <= T + delay);
             float start = T + delay;
             Active.Add(new Bark { Who = who, Text = text, Start = start, Until = start + LineSeconds + text.Length * 0.03f, Kind = kind });
+            NetWorld.TapBark(who, text, kind, delay);      // 2026-12-07: joined players see the line over his head too
         }
 
         /// <summary>An enemy's alert started filling (Contact.Notice): a muttered "huh?". Humans only.</summary>

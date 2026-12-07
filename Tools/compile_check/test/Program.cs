@@ -5798,6 +5798,27 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(inp.Skip && !Cine.Active && ended && b == 11, $"Co-op cine: everyone holding (the friend's hold comes in the input packet) skips, and the host beats still to come run (ended {ended}, b {b})");
     } finally { Cine.Known.Remove(sc); Cine.Reset(); Cine.LocalSkip = false; foreach (var q in Player.All) Rt.Remote.Remove(q); Story.CineEnd(); }
   }
+  // 2026-12-07 (rule 9): a soldier's line over his head reaches a joined player as a bark of its own, and the host's locked camera and spotlight (the Gaunt's scene) are followed by the client
+  static void NetWorldScene(FakeLink link, WeaponDef rw, ArmorDef ra) {
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Cine.Reset(); Story.CineEnd(); Banter.Active.Clear(); Vision.Spotlight = null; var p = Player.Current;
+    var sol = new HumanEnemy("Garrison Sergeant", p.X + 2, p.Y, "Garrison", "Professional", rw, ra) { IsAggroed = false }; EncounterState.Enemies.Add(sol);
+    UnityEngine.Time.time = 9800f; UnityEngine.Time.unscaledTime = 9800f; Banter.Say(sol, "WHAT'S THAT?! ASSUME DEFENSIVE POSITIONS!", 2);
+    Story.CamLock = (p.X + 4.5f, p.Y + 0.5f); Story.CamHalf = 4.5f; Story.CamRate = 3f; Story.Letterbox = true; Vision.Spotlight = sol; Vision.SpotAt = (p.X + 3f, p.Y + 1f);
+    var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap).World.Scene;
+    Story.CineEnd(); Vision.Spotlight = null; var snap2 = Net.EncodeSnapshot();
+    Check(snap.Length < NetWorld.Packet && d.Barks.Count == 1 && d.Barks[0].text.StartsWith("WHAT'S THAT") && d.Barks[0].kind == 2 && d.Lock && d.Bars && d.Spot && Math.Abs(d.X - (p.X + 4.5f)) < 0.06f && Math.Abs(d.Half - 4.5f) < 0.06f, $"Co-op scene: the snapshot carries the bark, the camera lock and the spotlight ({d?.Barks.Count} barks, lock {d?.Lock}, spot {d?.Spot}, {snap.Length} bytes)");
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); Banter.Active.Clear(); Cine.Reset(); Story.CineEnd(); Vision.Spotlight = null; UnityEngine.Time.time = 9800.1f; UnityEngine.Time.unscaledTime = 9800.1f;
+    Net.OnSnapshot(snap);
+    var m = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault();
+    Check(m != null && Banter.Active.Count(b => b.Who == m && b.Kind == 2 && b.Text.StartsWith("WHAT'S THAT")) == 1, "Co-op scene: the client shows the soldier's line over the mirrored soldier's head");
+    Check(Story.CamLock.HasValue && Math.Abs(Story.CamLock.Value.x - (p.X + 4.5f)) < 0.06f && Story.Letterbox && Vision.Spotlight == m, "Co-op scene: the client's camera follows the host's lock and the unit is lit");
+    Net.OnSnapshot(snap);
+    Check(Banter.Active.Count(b => b.Who == m) == 1, "Co-op scene: a resent snapshot does not repeat the line");
+    UnityEngine.Time.time = 9800.2f; Net.OnSnapshot(snap2);
+    Check(!Story.CamLock.HasValue && !Story.Letterbox && Vision.Spotlight == null, "Co-op scene: when the host lets the camera go, the client's bars, lock and spotlight end");
+    Check(HudView.CardAt(0f).x > 100f && HudView.CardAt(2.9f).y < 190f && HudView.CardAt(2.9f).y > -20f && Math.Abs(HudView.CardAt(3.3f).y + 20f) < 0.1f && HudView.CardAt(5.6f).y < 190f && HudView.LampAt(7f).r > 0.9f && HudView.LampAt(2f).g > 0.4f, "Cine prop: the card waits, is drawn through the slot twice and the lamp goes red for the alarm");
+    Story.CineEnd(); Banter.Active.Clear();
+  }
   class FakeLink : INetLink {
     public ulong Id; public int ToHost, ToClients; public byte[] Last;
     public void Host(Action<string> onCode, Action<string> onError) => onCode("ABC123");
@@ -5877,6 +5898,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       NetWorldBoss(link);
       NetWorldExec(link, rw, ra);
       NetWorldCine(link);
+      NetWorldScene(link, rw, ra);
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
