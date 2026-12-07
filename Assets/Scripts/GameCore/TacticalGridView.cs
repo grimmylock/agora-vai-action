@@ -1325,13 +1325,15 @@ namespace GameCore
             bool show = on && at.HasValue; foreach (var r in _reader) r.gameObject.SetActive(show); _glove.gameObject.SetActive(show); if (!show) return;
             float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; float px = 1f / 16f;
             void Put(int i, float cx, float cy, float w, float h, Color c, float bx = 0f, float by = 0f) { var r = _reader[i]; r.gameObject.SetActive(true); r.transform.position = new Vector3(rx + bx + cx * px, -(ry + by + cy * px), 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
-            var hand = DoorReader.Hand(t); float W = DoorReader.W, H = DoorReader.H;
+            var (hand, reach) = DoorReader.HandReach(t); var who = Cine.Actor ?? Player.Current; var (apx, apy) = who != null ? Ballistics.Pos(who) : (rx - 0.3f, ry + 0.72f);
+            float hx = Mathf.Lerp(apx + 0.28f, rx + hand.x, reach), hy = Mathf.Lerp(apy + 0.05f, ry + hand.y, reach); bool held = reach > 0.02f;    // from his own side to the reader and back: the hand goes with him
+            float W = DoorReader.W, H = DoorReader.H;
             Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
             Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
             Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
             Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
-            Put(5, hand.x / px, hand.y / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f));               // the card, held between the fingers
-            var who = Cine.Actor ?? Player.Current; _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(rx + hand.x, -(ry + hand.y + 0.17f), 0f);   // the player's own glove
+            Put(5, (hx - rx) / px, (hy - ry) / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f)); _reader[5].gameObject.SetActive(held);               // the card, held between the fingers
+            _glove.gameObject.SetActive(held); _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(hx, -(hy + 0.17f), 0f);   // the player's own glove
         }
 
         // 2026-12-07: the Taken corridor's emergency beacons: a small code-drawn lamp (dark base, red lens) at each Beacon.Spots cell while the alarm runs, and, when the 2D lights are off (F6 off), a cheap
@@ -1351,7 +1353,7 @@ namespace GameCore
             float t = Time.time; float tw = TileWorldSize, px = tw / 16f;
             for (int i = 0; i < n; i++)
             {
-                var p = GridToWorld(spots[i].x, spots[i].y); float a = Beacon.Angle(t, i); int b = i * BcnParts;
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
                 float lens = 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f);                                                                                                     // brightest as the beam swings past the camera
                 void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
                 var dome = Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens);

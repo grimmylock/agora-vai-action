@@ -5819,7 +5819,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     UnityEngine.Time.time = 9800.2f; Net.OnSnapshot(snap2);
     Check(!Story.CamLock.HasValue && !Story.Letterbox && Vision.Spotlight == null, "Co-op scene: when the host lets the camera go, the client's bars, lock and spotlight end");
     { var h0 = DoorReader.Hand(0f); var hd = DoorReader.Hand(DoorReader.Swipes[1] + 0.17f); var hz = DoorReader.Hand(DoorReader.Swipes[1] + DoorReader.Down);
-      Check(h0.x < -0.25f && hd.y > -0.3f && hd.y < 0.11f && Math.Abs(hz.y - 0.1f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
+      Check(DoorReader.HandReach(0f).reach == 0f && DoorReader.HandReach(DoorReader.Swipes[1] + 0.1f).reach == 1f && DoorReader.HandReach(DoorReader.Swipes[1] + 0.8f).reach == 0f && hd.y > -0.3f && hd.y < 0.11f && Math.Abs(hz.y - 0.1f) < 0.02f && DoorReader.Lamp(2f).g > 0.4f && DoorReader.Lamp(7f).r > 0.9f && DoorReader.Swipes.Length == 3, "Cine prop: the hand rests, goes down the reader three times and the lamp goes red for the alarm"); }
     Story.CineEnd(); Banter.Active.Clear();
   }
   class FakeLink : INetLink {
