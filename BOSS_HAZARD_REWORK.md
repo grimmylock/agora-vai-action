@@ -118,7 +118,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 - **Preacher (T4):** already waves with a dive; only a ring-with-gaps tweak if the kit makes it free. He is not creature-art driven.
 - **Blight Brute / Verger beast (parked):** unchanged; brawlers/duels are the "physical" counterpoint.
 - **The Mind (T7, final boss):** the natural last piece. A living arena that uses every verb (walls, husks, threads, the pulse). Build last, with the ending, **L**.
-- **The scrapped eel:** see section 6.
+- **The eel (deck version, parked):** see section 6; a strong later candidate for the kit.
 
 ## 4. Melee and gun builds both get a route (rule for every boss)
 
@@ -140,10 +140,9 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 - **Boss.cs parry duel stays** (humans use it: Visor, Spool, King, Verger). Creature `Def`s are removed from `Boss.Registry` one at a time, only when their replacement runs, so harness checks and the Testing Ground entries keep working until then. No big deletion up front.
 - **Break + execution finisher on creatures:** open question. Executions are a big investment; a drained stage (like the Weaver's "hangs for 3 s", the Brain's still stage) can offer a finish prompt if Yan wants it.
 - **Drag/grab:** four copies (`VergerHook`, Choir Grasp, Ferryman Hook, Weaver Hook) collapse into one shared drag + mash; the Verger keeps his own (human duel).
-- **The eel (scrapped 2026-12-01; surviving: `EelArena.cs`, `EelDeck.cs`, `EelFightSpec.cs`, `CombatFxView.Eel*.cs`, `LakeEel.cs`, ~960 lines, the `EelDodge` harness, the v2 Depths plans `ArtSource/plans/depths_v2_*.txt`, `EEL_FIGHT_SPEC.md`):**
-  - Keep and generalise the **fairness test** (the best piece).
-  - Archive the rest in `ArtSource/_scrapped/eel_2026-12/` (the pattern used for the Elder's part rig) with the view files, except what the kit reuses (the deck electrified-ring crackle VFX may suit the Weaver's coils).
-  - **Option for Yan:** the eel's deck design (a platform, heads and tails slamming from the water, electrified ring, four poles) *is* a hazard fight already, God of War hydra style. If he ever wants the eel back, it is a hazard boss on the kit, no longer a parry-hold fight. Not in this plan's order.
+- **The eel (Yan, 2026-12-07 correction: the deck version was never scrapped, it just did not work as a parry duel; the scrapped one was the older five-deep-pool Sump fight, already deleted 2026-12-01). Today: `EelArena.cs`, `EelDeck.cs`, `EelFightSpec.cs`, `CombatFxView.Eel*.cs`, `LakeEel.cs` (~960 lines), the `EelDodge` harness, the v2 Depths plans `ArtSource/plans/depths_v2_*.txt`, `EEL_FIGHT_SPEC.md`):**
+  - The deck design (a platform, heads and tails slamming from the water, electrified ring, four poles) is already a hazard fight, God of War hydra style. It is the natural candidate to be rebuilt on the kit as a hazard boss, with its parry-hold beats replaced by pole pins and windows. Nothing is archived or deleted in this plan.
+  - Generalise its fairness test (`EelDodge`) into the kit's `FairnessProbe`; keep everything else as is until Yan decides where the eel goes in the order (it has no sprite or animation yet, so it needs art before it can ship).
 
 ## 7. Build order (recommended)
 
@@ -158,7 +157,7 @@ Verb: **cut what holds you** (threads, puppets, the web). Built: thread core, ph
 | 6 | **Ferryman** | needs a tide/water look and a lantern cone | M-L |
 | 7 | **Orderly** | hardest (darkness, gurneys, vents); best done when the kit is mature | L |
 | 8 | **The Mind (T7)** with the ending | uses every verb | L |
-| later | Gaunt tweak, Preacher ring gaps, migrate Brain/Weaver to the kit, eel decision | optional | S each |
+| later | Gaunt tweak, Preacher ring gaps, migrate Brain/Weaver to the kit, eel (deck version) rebuilt on the kit | optional | S each |
 
 Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alternative:** worst-first, move the Orderly to step 3 (it is the one that is broken today). I recommend not doing it before the kit has two bosses proven, because it is also the hardest.
 
@@ -182,7 +181,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 2. **Bullets and cuts:** the Weaver's cords are melee-only. Should every hazard boss let guns do it too, at a higher cost (more hits, small target), so gun builds are not locked out?
 3. **Finishers:** should hazard bosses keep a finish prompt / execution at 0 HP, or just their death scene?
 4. **Order:** build the shared kit and the Pallid Elder first and wait for your Weaver playtest before the rest, or go worst-first with the Orderly?
-5. **The scrapped eel:** keep only the fairness test and archive the rest, or hold the deck design as a possible later hazard boss?
+5. **The deck eel:** rebuild it as a hazard boss on the kit (needs art first) once two other bosses are proven. Where should it sit in the order?
 6. **Colour per fight:** is a distinct telegraph colour per boss fine (acid green, amber, lantern teal, ...) or do you want one colour for all hazards?
 
 ## 10. What I did not check
