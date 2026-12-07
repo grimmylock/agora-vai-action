@@ -28,7 +28,7 @@ namespace GameCore
         public class Thread
         {
             public string Kind; public float Ax, Ay, Bx, By, Born, TautAt, SlackAt, GoneAt, Width = 0.22f; public int Damage; public bool Once; public Group Cuttable;
-            public System.Action<Thread, float> Upd; public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
+            public System.Action<Thread, float> Upd; public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>(); public bool Snapped;   // Snapped: the snap spark at its end has played
             public bool Residue;                                      // a loom/cradle thread that turns into a slow, sticky line when it goes slack (phase 2+)
             public string StateAt(float now) => Kind == "residue" ? "residue" : now < TautAt ? "telegraph" : now < SlackAt ? "taut" : "slack";
         }
@@ -139,7 +139,7 @@ namespace GameCore
                 if (now >= t.GoneAt) Threads.RemoveAt(i--);
             }
             TickPuppets(f, now); TickHooks(f, players, now);
-            HitPlayers(players, now);
+            Snaps(now); HitPlayers(players, now);
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
             if (players.Count == 0) return;
             var target = players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)).First();
@@ -390,6 +390,19 @@ namespace GameCore
             float cx = ax + t * dx - px, cy = ay + t * dy - py; return Mathf.Sqrt(cx * cx + cy * cy);
         }
 
+        /// <summary>The frame a thread goes taut it cracks a violet spark where it ends (a lash or sweep where it meets the wall, a loom row at both ends, a net at its anchors, the pull cord at its hook).</summary>
+        static void Snaps(float now)
+        {
+            int sparks = 0;
+            foreach (var t in Threads)
+            {
+                if (t.Snapped || t.Kind == "residue" || t.Kind == "ghost" || t.StateAt(now) != "taut") continue;
+                t.Snapped = true; if (t.Kind == "cord" || sparks >= 8) continue; sparks++;
+                CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By));
+                if (t.Kind == "loom" || t.Kind == "cradle") CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay));
+            }
+        }
+
         static void HitPlayers(List<Player> players, float now)
         {
             foreach (var t in Threads)
@@ -404,7 +417,7 @@ namespace GameCore
                     if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
                     if (Threads.Any(o => o != t && o.HitAt.TryGetValue(p, out var oa) && now - oa < 0.15f && o.Kind == t.Kind)) { t.HitAt[p] = now; continue; }   // two lines of one net cross you at once: one hit
                     t.HitAt[p] = now;
-                    BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you");
+                    BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you"); CombatFx.PxAt("weaver_hit", p.X, p.Y);
                 }
             }
         }
@@ -426,8 +439,8 @@ namespace GameCore
                 }
                 if (!hit) continue;
                 done.Add(t.Cuttable); any = true;
-                if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); CombatFx.PxAt("blunt_hit", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
-                else CombatFx.PxAt("blunt_hit", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
+                if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); CombatFx.PxAt("weaver_cut", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
+                else CombatFx.PxAt("weaver_hit", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
             }
             return any;
         }

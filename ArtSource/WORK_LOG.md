@@ -8149,3 +8149,10 @@ Yan: "actual sprite and animation for the real one", then "i gave the animation 
 - `ArtSource/make_weaver_sheet.py` -> `Assets/Resources/Sprites/Mutants/boss_weaver.png` (+ .meta): the six grid frames UNCHANGED in 6 cells of 240x320 (never resampled). `UnitSprites.WeaverFrame` (pivot 8 px above the bottom, 32 px a tile) is used for the Mind Weaver while `WeaverBoss.Current` exists; other Mind Weavers keep the old atlas cell.
 - `WeaverBoss.ArtFrame` picks the cell: idle = frame 6 (blinks to frame 1 now and then), a wind-up eases 1 -> 2 -> 3, the release plays 4 then 5 then back to 6, a phase crack flinches on 2, hanging at 0 HP = frame 1. Harness check `Weaver art`. ALL CHECKS PASSED. NOT run in Unity.
 - Not done: Ballistics.MutantSize is still 4.5 (her sprite is about 9-10 tiles tall: the hitbox does not match the art yet, tune in Unity with the F6 overlay), the threads still start at her base (floor plane), no unique poses for pull/puppets/snare (frames reused), no damage tint at 70/40 %, no mirror for co-op clients.
+
+## 9lr - Mind Weaver: attack visual effects (2026-12-07)
+Yan: "no other frames for now, we need to create the visual effects for the attacks". Free only (code + the in-repo pixelfx).
+- pixelfx strips (violet ramp, `export_strips.py`): `weaver_hit` (impacts/hit-spark), `weaver_cut` (impacts/crit-hit). `weaver_snare` (magic-circle-cast) was exported and dropped: it draws a light pillar. Wired: a spark where a thread snaps taut (lash/sweep at its wall end, loom rows at both ends, net anchors; at most 8 a frame), a spark on you when a thread hits, a burst where a melee swing parts a thread (`WeaverBoss.Snaps`, `HitPlayers`, `CutByMelee`). Earlier: weaver_charge, weaver_rune, weaver_arc.
+- `CombatFxView.Weaver.cs`: a faint fan of rays under the sweep's warning (the danger wedge), brass floor plates where loom rows are tied, a turning hook on the pull cord.
+- Preview page updated (wedge, plates, hook, a violet burst on a hit). Harness ALL CHECKS PASSED. NOT run in Unity.
+- Not done: sounds for the threads (twang/snap/hum: `ArtSource/audio/sfx_bosses.py` is the place), a cord-wrap on the puppets, damage tint.

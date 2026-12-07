@@ -46,7 +46,10 @@ RENDERS = {
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
     "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
     "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping
-    "weaver_arc": ("lightning/spark-arc", {}, 0),                                                       # a coil arcing (the pull's second hazard, phase 3)
+    "weaver_arc": ("lightning/spark-arc", {}, 0),
+    "weaver_hit": ("impacts/hit-spark", {"palette": VIOLET}, 20),                                       # a thread cuts across you, or snaps taut on a wall
+    "weaver_cut": ("impacts/crit-hit", {"palette": VIOLET}, 20),                                        # a melee swing parts a thread
+                                                       # a coil arcing (the pull's second hazard, phase 3)
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
