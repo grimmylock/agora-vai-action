@@ -8143,3 +8143,9 @@ Yan: "ok, lets continue" (after the preview). `WeaverBoss.cs`:
 - View: residue drawn as a dull line with a bead of light crawling along it. Preview page updated (pull, puppets, residue; one move per clip).
 - Harness: new checks for residue, the hook and reel, the cut and the window, puppets, stun, and the no-resummon rule; the Weaver checks used random second moves and were flaky, now deterministic (6 runs green). ALL CHECKS PASSED. NOT run in Unity.
 - Still not built: the phase 3 web and heart-strand windows, net mirror (co-op clients), her art, sounds, pt-BR, the real story entry; the puppets' hooks into the husks' own walking were not exercised (the harness does not run RtAi for them).
+
+## 9lq - Mind Weaver: her art in the game (2026-12-07)
+Yan: "actual sprite and animation for the real one", then "i gave the animation for her, what else do you need" (his six cast frames, already in `ArtSource/mutants_anim/mind_weaver_cast/grid`). No credits spent.
+- `ArtSource/make_weaver_sheet.py` -> `Assets/Resources/Sprites/Mutants/boss_weaver.png` (+ .meta): the six grid frames UNCHANGED in 6 cells of 240x320 (never resampled). `UnitSprites.WeaverFrame` (pivot 8 px above the bottom, 32 px a tile) is used for the Mind Weaver while `WeaverBoss.Current` exists; other Mind Weavers keep the old atlas cell.
+- `WeaverBoss.ArtFrame` picks the cell: idle = frame 6 (blinks to frame 1 now and then), a wind-up eases 1 -> 2 -> 3, the release plays 4 then 5 then back to 6, a phase crack flinches on 2, hanging at 0 HP = frame 1. Harness check `Weaver art`. ALL CHECKS PASSED. NOT run in Unity.
+- Not done: Ballistics.MutantSize is still 4.5 (her sprite is about 9-10 tiles tall: the hitbox does not match the art yet, tune in Unity with the F6 overlay), the threads still start at her base (floor plane), no unique poses for pull/puppets/snare (frames reused), no damage tint at 70/40 %, no mirror for co-op clients.

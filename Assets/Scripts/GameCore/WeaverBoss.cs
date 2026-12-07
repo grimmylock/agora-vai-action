@@ -36,7 +36,7 @@ namespace GameCore
         public class Fight
         {
             public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public int Phase; public float Next, StageAt, CrackAt = -1f;
-            public float OpenUntil = -1f, NextPuppets = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
+            public float OpenUntil = -1f, NextPuppets = -1f, ActAt = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
         public static Fight Current;
@@ -52,6 +52,22 @@ namespace GameCore
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
         public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); }
         public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x - 0.5f, y - 1f); }
+        // ---------------- her art: Yan's six cast frames (UnitSprites.WeaverFrame) ----------------
+        /// <summary>The cell of the sheet to draw: 0..5 = cast frames 1..6. Idle: frame 6 (arms open), breathing into frame 1 now and then; a wind-up eases 1 -> 2 -> 3 over the wind-up;
+        /// the release is the lash (4, then 5) and comes back through 6; a crack flinches on frame 2 (the head tilt); hanging at 0 HP: frame 1 (arms up, limp on her own threads).</summary>
+        public static int ArtFrame
+        {
+            get
+            {
+                var f = Current; if (f == null) return 5; float now = Time.time;
+                if (f.Drained) return 0;
+                if (f.CrackAt >= 0f && now - f.CrackAt < 0.6f) return 1;
+                if (f.Moves.Count > 0 && now < f.Moves.Max(m => m.WindUntil)) { var m = f.Moves[0]; float len = 0.8f, u = Mathf.Clamp01(1f - (m.WindUntil - now) / len); return u < 0.34f ? 0 : u < 0.67f ? 1 : 2; }
+                float since = now - f.ActAt;
+                if (f.ActAt >= 0f && since < 0.9f) return since < 0.15f ? 3 : since < 0.45f ? 4 : 5;
+                return f.Started && (int)(now / 1.6f) % 4 == 3 ? 0 : 5;
+            }
+        }
         public static bool Winding(Fight f) => f != null && !f.Drained && f.Moves.Any(m => Time.time < m.WindUntil);
         static int PhaseOf(int hp) => hp > MaxHp * 7 / 10 ? 0 : hp > MaxHp * 4 / 10 ? 1 : 2;     // 70 % and 40 %
 
@@ -162,6 +178,7 @@ namespace GameCore
         {
             var (hx, hy) = Hand(f);
             if (mv.Count == 0) CombatFx.Push("release", f.Unit, target, null).Now = true;
+            if (mv.Count == 0) f.ActAt = now;
             switch (mv.Kind)
             {
                 case "lash": Lash(f, hx, hy, target, 0f, LashDamage, now); Done(f, mv, now); break;

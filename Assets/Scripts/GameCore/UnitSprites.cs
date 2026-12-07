@@ -73,6 +73,19 @@ namespace GameCore
             return _vat;
         }
 
+        static Sprite[] _weaver;
+        /// <summary>The Mind Weaver (ArtSource/make_weaver_sheet.py: Yan's six cast frames, 6 cells of 240x320 in a row, double resolution, the tail end on the tile); WeaverBoss.ArtFrame picks the cell.</summary>
+        static Sprite WeaverFrame()
+        {
+            if (_weaver == null)
+            {
+                var tex = Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver");
+                if (tex == null) _weaver = new Sprite[0];
+                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 2 * Cell, 0, SpriteMeshType.FullRect); }
+            }
+            return _weaver.Length > 0 ? _weaver[Mathf.Clamp(WeaverBoss.ArtFrame, 0, _weaver.Length - 1)] : null;
+        }
+
         public static Sprite For(ICombatant unit)
         {
             Load();
@@ -114,6 +127,7 @@ namespace GameCore
         public static bool DrawnLeft(string name) => name != null && name.StartsWith("Ward ");
         public static Sprite HD(string name)
         {
+            if (name == WeaverBoss.Name && WeaverBoss.Current != null) return WeaverFrame();   // Tier 5: the Mind Weaver, by what she is doing
             if (name == BrainBoss.Name) { var v = VatFrames(); return v == null ? null : v[BrainBoss.ArtRow * 8 + BrainBoss.ArtCol]; }   // Boss 2: the vat, by phase and moment
             if (_hd == null)
             {

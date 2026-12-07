@@ -2775,6 +2775,13 @@ static class Program {
       float until = UnityEngine.Time.time; pu.Cords[1].Cut = true; Tick(2); UnityEngine.Time.time += 4f; Check(WeaverBoss.Stunned(pu.H), "Weaver: with both cords cut it stays down longer (8 s)"); UnityEngine.Time.time += 5f; Check(!WeaverBoss.Stunned(pu.H), "Weaver: then it gets up"); }
     f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear();
     Check(WeaverBoss.Puppets.Count == 2, "Weaver: she does not call more puppets while some live (and not within 40 s)"); f.Phase = 0; f.Next = UnityEngine.Time.time + 999f;
+    // her art: the cell follows what she does (0..5 = Yan's cast frames 1..6)
+    { WeaverBoss.Threads.Clear(); f.Moves.Clear(); f.Phase = 0; f.Started = true; f.CrackAt = -1f; f.ActAt = -1f; float n0 = UnityEngine.Time.time;
+      Check(WeaverBoss.ArtFrame == 5 || WeaverBoss.ArtFrame == 0, "Weaver art: idle is the open-arms frame");
+      f.Moves.Add(new WeaverBoss.Move { Kind = "lash", WindUntil = n0 + 0.8f, DoneAt = n0 + 0.8f }); int a0 = WeaverBoss.ArtFrame; UnityEngine.Time.time = n0 + 0.4f; int a1 = WeaverBoss.ArtFrame; UnityEngine.Time.time = n0 + 0.7f; int a2 = WeaverBoss.ArtFrame;
+      Check(a0 == 0 && a1 == 1 && a2 == 2, $"Weaver art: a wind-up eases frames 1, 2, 3 ({a0},{a1},{a2})"); f.Moves.Clear(); f.ActAt = UnityEngine.Time.time = n0 + 1f; Check(WeaverBoss.ArtFrame == 3, "Weaver art: the release starts on the lash frame");
+      UnityEngine.Time.time += 0.3f; Check(WeaverBoss.ArtFrame == 4, "Weaver art: then the full lash"); UnityEngine.Time.time += 0.5f; Check(WeaverBoss.ArtFrame == 5, "Weaver art: then back to open arms");
+      f.CrackAt = UnityEngine.Time.time; Check(WeaverBoss.ArtFrame == 1, "Weaver art: a crack flinches on the head-tilt frame"); f.CrackAt = -1f; f.ActAt = -1f; }
     // phases and the end
     WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
