@@ -2860,6 +2860,22 @@ static class Program {
     }
     UnityEngine.Time.time += 3.2f; Tick(2); Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then her strands snap, the flag is set, she is gone");
     WeaverBoss.Reset(); Rt.Reset();
+    // the real game flow: the Coil Hall's map, a player outside then inside the hall; she appears once, with the camera hold, wakes after it, never again after weaver_done
+    {
+      MacroState.Current.StoryFlags.Remove("f:" + WeaverBoss.DoneFlag); MacroState.Current.CurrentZoneId = WeaverBoss.Zone; TerrainMap.BuildTerrainForZone(WeaverBoss.Zone); EncounterState.Enemies.Clear();
+      var q = Player.Current; Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 40000f; Rt.SetOffset(q, 0f, 0f); q.HealPermanent(100000);
+      WeaverBoss.OnEnterZone(WeaverBoss.Zone); q.X = 36; q.Y = 6; WeaverBoss.Tick(0.02f);
+      Check(WeaverBoss.Current == null, "Weaver flow: nothing in the hall while you are still in the corridors");
+      q.X = 36; q.Y = 13; WeaverBoss.Tick(0.02f); var wf = WeaverBoss.Current;
+      Check(wf != null && wf.Unit.X == WeaverBoss.HomeX && wf.Unit.Y == WeaverBoss.HomeY && !wf.Started && Story.CutsceneUntil > UnityEngine.Time.time, "Weaver flow: through the north door she is there, over the synthesizer, asleep, camera on her");
+      WeaverBoss.Tick(0.02f); Check(WeaverBoss.Current == wf && EncounterState.Enemies.Count(e => WeaverBoss.Is(e)) == 1, "Weaver flow: only one of her");
+      UnityEngine.Time.time += 3f; WeaverBoss.Tick(0.02f); Check(wf.Started, "Weaver flow: she wakes when the camera hold ends");
+      WeaverBoss.OnEnterZone(WeaverBoss.Zone); Check(WeaverBoss.Current == null, "Weaver flow: leaving and coming back resets the fight");
+      q.X = 22; q.Y = 24; WeaverBoss.Tick(0.02f); Check(WeaverBoss.Current != null && WeaverBoss.Current.Unit.Hp == WeaverBoss.MaxHp, "Weaver flow: back through the west door she is whole again");
+      Story.Set(WeaverBoss.DoneFlag); WeaverBoss.OnEnterZone(WeaverBoss.Zone); EncounterState.Enemies.Clear(); WeaverBoss.Tick(0.02f);
+      Check(WeaverBoss.Current == null, "Weaver flow: once weaver_done is set she does not come back");
+      MacroState.Current.StoryFlags.Remove("f:" + WeaverBoss.DoneFlag); WeaverBoss.Reset(); Rt.Reset();
+    }
   }
   static void BrainChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9000f; UnityEngine.Time.deltaTime = 0.02f;

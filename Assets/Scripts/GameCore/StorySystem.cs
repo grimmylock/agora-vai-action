@@ -308,6 +308,7 @@ namespace GameCore
             SpecimenGrown.OnEnterZone(zone?.Id);
             ExcavatorBoss.OnEnterZone(zone?.Id);
             OrderlyBoss.OnEnterZone(zone?.Id);
+            WeaverBoss.OnEnterZone(zone?.Id);   // Tier 5: the Mind Weaver in the Coil Hall
             Tier3Story.OnEnterZone(zone?.Id);
             StoryNpcs.OnEnterZone();   // the story's people as units   // Story 7: the pills crate on the Stranded Ferry   // Story 5: the Brute in the Rust Culvert
             if (zone == null || zone.IsSafeZone) return;

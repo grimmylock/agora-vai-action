@@ -36,7 +36,7 @@ namespace GameCore
         public class Move { public string Kind; public float WindUntil, DoneAt; public int Count; public bool Finished; }
         public class Fight
         {
-            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float Side = 1f, NextWeb = -1f, HeartCool = -1f; public readonly List<(float ax, float ay, float bx, float by, bool heart)> WebDefs = new List<(float, float, float, float, bool)>(); public readonly List<Thread> WebThreads = new List<Thread>(); public int Phase; public float Next, StageAt, CrackAt = -1f;
+            public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float IntroUntil = -1f; public float Side = 1f, NextWeb = -1f, HeartCool = -1f; public readonly List<(float ax, float ay, float bx, float by, bool heart)> WebDefs = new List<(float, float, float, float, bool)>(); public readonly List<Thread> WebThreads = new List<Thread>(); public int Phase; public float Next, StageAt, CrackAt = -1f;
             public float OpenUntil = -1f, NextPuppets = -1f, ActAt = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
@@ -125,15 +125,37 @@ namespace GameCore
 
         // ---------------- the loop ----------------
 
+        /// <summary>ZoneTravel / StorySystem, on arrival anywhere: a fight left half-done starts over (full HP) the next time the hall is entered.</summary>
+        public static void OnEnterZone(string zoneId) { Reset(); }
+
+        /// <summary>Is this floor point inside the Coil Hall (its three doorways included)?</summary>
+        public static bool InHall(float x, float y) => x >= Hall0X - 3f && x <= Hall1X + 2f && y >= Hall0Y - 2f && y <= Hall1Y + 3f;
+
+        /// <summary>The real game flow (2026-12-07): she hangs over the Cell Synthesizer in the middle of the Coil Hall (lattice_foundry_lower). The first player through any of its three doors
+        /// wakes the scene: a short camera hold on her, the name card when the fight starts. The key chain (badge, fuse, bus switch) already guards the doors; once weaver_done is set she stays gone.</summary>
+        static void WakeInHall()
+        {
+            if (Net.Client || TerrainMap.ZoneId != Zone || Story.Has(DoneFlag) || Player.Current == null) return;
+            if (Current != null && !Current.Gone) return;
+            if (!Player.All.Any(p => p.IsAlive() && InHall(p.X, p.Y))) return;
+            var f = Spawn(HomeX, HomeY); Rt.SetOffset(f.Unit, 0f, 0f);
+            f.IntroUntil = Time.time + 2.6f;
+            GameLog.Event("Copper coils hum in the dark, and something hangs among them, wrapped in its own thread. Every strand in the hall is pulled toward its hands.");
+            Story.Cutscene(HomeX + 0.5f, HomeY - 1.5f, 2.4f);
+        }
+
         public static void Tick(float dt)
         {
             var f = Current; if (Net.Client) return;                                       // a joined friend only draws what the host sent (NetWorld.ApplyWeaver)
+            if (f == null || f.Gone) WakeInHall();
+            f = Current;
             if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { Threads.Clear(); return; }
             float now = Time.time;
             var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
             if (!f.Started)
             {
-                if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= Wake)) Start(f); else return;
+                if (Time.time < f.IntroUntil) return;                                      // the camera is still on her
+                if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= Wake || InHall(p.X, p.Y))) Start(f); else return;
             }
             if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }
             for (int i = 0; i < Threads.Count; i++)
