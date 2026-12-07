@@ -190,6 +190,8 @@ GROUNDS = {
     "grass": grass, "darkgrass": darkgrass, "dirt": dirt, "mud": mud, "asphalt": asphalt, "concrete": concrete,
     "floor": floor, "labtile": lab, "sand": sand, "gravel": gravel, "water": water, "cavefloor": cave, "grate": grate, "flagstone": flagstone, "kitchentile": kitchen, "boards": boards,
 }
+import lab_floors as _lf
+GROUNDS.update({"lab" + k: (lambda fn=fn, b=b: (lambda seed=3: _lf.mk(b, 5, fn)))() for k, (fn, b) in {"concrete": _lf.V["A_cold_concrete"], "steel": _lf.V["B_steel_plate"], "lino": _lf.V["C_linoleum"], "grate": _lf.V["D_grated_metal"]}.items()})   # 2026-12-07: four lab floors (labconcrete / labsteel / lablino / labgrate), picked per zone in WorldArt.LabFloorFor
 try:
     import sys as _sys, os as _os; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tiles_pl")); import pl_ground; (None if _os.environ.get("NO_PL") else pl_ground.register(GROUNDS))   # 2026-11-21: Pixel Lab ground textures (tiles_pl), used in place of the procedural ones
 except ImportError:
