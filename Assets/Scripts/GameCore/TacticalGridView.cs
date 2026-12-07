@@ -165,7 +165,7 @@ namespace GameCore
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
-            CineProps(); BeaconProps();
+            CineProps(); BeaconProps(); LampProps();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
@@ -1355,6 +1355,32 @@ namespace GameCore
                 var ls = _bcn[i * 3 + 1]; ls.transform.position = p; ls.transform.localScale = new Vector3(0.2f * tw, 0.2f * tw, 1f); ls.color = Color.Lerp(new Color(0.45f, 0.04f, 0.03f), new Color(1f, 0.25f, 0.18f), lens);
                 var bm = _bcn[i * 3 + 2]; bool beam = !Lighting2D.On; bm.gameObject.SetActive(beam);
                 if (beam) { float len = 5f * tw; bm.transform.position = p + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
+            }
+        }
+
+        // 2026-12-07: the tripod work lights of the Taken corridor (Beacon.LampSpots): code-drawn from flat rectangles - yellow pole and two legs, a dark housing with a panel (grey while off, bright after the alarm) -
+        // and, with the 2D lights off, a soft warm glow quad in place of Light2DRig's cone. 7 renderers a lamp; every machine draws them.
+        SpriteRenderer[] _lampR; int _lampN;
+        private void LampProps()
+        {
+            var spots = _root != null && Beacon.LampSpots.Count > 0 && TerrainMap.ZoneId != null ? Beacon.LampSpots : null; int n = spots?.Count ?? 0; bool on = n > 0 && Beacon.Active;
+            if (_lampR == null || _lampN != n)
+            {
+                if (_lampR != null) foreach (var r in _lampR) if (r != null) Destroy(r.gameObject);
+                _lampN = n; _lampR = new SpriteRenderer[n * 7];
+                for (int i = 0; i < n * 7; i++) _lampR[i] = CreateMarker("Lamp" + i, Color.white, 1f, WorldArt.SortTop - 30 + i % 7, _root.transform, GetWhiteSprite());
+            }
+            var yellow = new Color(0.93f, 0.76f, 0.08f); var dark = new Color(0.15f, 0.15f, 0.16f); var panel = on ? new Color(1f, 0.97f, 0.8f) : new Color(0.42f, 0.45f, 0.48f);
+            for (int i = 0; i < n; i++)
+            {
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
+                void Put(int k, float cx, float cy, float w, float h, Color c, float rot = 0f) { var r = _lampR[b + k]; r.transform.position = p + new Vector3(cx * f, cy, 0f); r.transform.rotation = Quaternion.Euler(0f, 0f, rot * f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
+                Put(0, -0.16f, -0.28f, 0.05f, 0.34f, yellow, 24f); Put(1, 0.16f, -0.28f, 0.05f, 0.34f, yellow, -24f);      // the legs
+                Put(2, 0f, 0.02f, 0.06f, 0.7f, yellow);                                                                     // the pole
+                Put(3, 0.04f * f, 0.4f, 0.4f, 0.3f, dark); Put(4, 0.1f * f, 0.4f, 0.28f, 0.2f, panel);                      // the housing and its panel, turned to the front
+                Put(5, 0.04f * f, 0.58f, 0.3f, 0.05f, yellow);                                                              // the handle
+                var gl = _lampR[b + 6]; bool glow = on && !Lighting2D.On; gl.gameObject.SetActive(glow);
+                if (glow) { gl.transform.position = p + new Vector3(2.6f * f, 0.35f, 0f); gl.transform.rotation = Quaternion.identity; gl.transform.localScale = new Vector3(5.5f, 3.2f, 1f); gl.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
             }
         }
 

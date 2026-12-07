@@ -116,3 +116,6 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] With F6 (2D lights): each beacon is a red spot light turning about once every 1.8 s, nearest three cast shadows behind walls/doors. Frame cost (`[PERF]` Light2DRig.Beacons).
 - [ ] The old steady red point lights are still there (dim ambient); say if they should go.
 - [ ] Co-op: a client sees the beacons from the moment the door scene reaches the alarm (6.1 s), and they stay until it leaves the map.
+
+## Taken corridor: tripod work lights (2026-12-07, from Yan's reference photo; first guess, may be replaced)
+- [ ] Along the corridor's north wall, one every ~11 tiles, a yellow tripod work lamp stands (code-drawn); grey panel while off. At the alarm the panels light up and (F6 on) each casts a wide warm cone, the nearest two with shadows; (F6 off) a soft warm glow quad. Say if you want them at all, elsewhere, or only the beacon.

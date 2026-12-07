@@ -323,6 +323,19 @@ namespace GameCore
             var r = new List<(int x, int y)>(); for (int i = 0; i < all.Count; i += 2) r.Add(all[i]); return r;
         }
 
+        /// <summary>Where the tripod work lights stand: along the corridor's north wall, one every 11 tiles (first walkable cell with a wall to its north). Same cells on every machine.</summary>
+        internal static List<(int x, int y)> LampSpots()
+        {
+            var r = new List<(int x, int y)>(); var door = Mark(Door); if (door == null) return r;
+            for (int x = 8; x <= 88; x += 11)
+                for (int y = door.Y - 1; y <= door.Y + 4; y++)
+                {
+                    var t = TerrainMap.GetTile(x, y); var n = TerrainMap.GetTile(x, y - 1);
+                    if (t != null && n != null && !TileRules.BlocksMovement(t.Type) && t.Type != TileType.Door && n.Type == TileType.Solid) { r.Add((x, y)); break; }
+                }
+            return r;
+        }
+
         internal static void RedLights()
         {
             int ly = Mark(Door)?.Y ?? 7;                                                  // (the corridor is the six rows from one above the door's landmark: it was y 6-11, it is now 16-21)

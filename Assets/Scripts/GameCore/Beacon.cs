@@ -30,6 +30,13 @@ namespace GameCore
         {
             get { if (!ReferenceEquals(_tiles, TerrainMap.Tiles)) { _tiles = TerrainMap.Tiles; _spots = Tier2Story.BeaconSpots(); } return _spots; }
         }
-        public static void Reset() { _tiles = null; ClientZone = null; }
+        // The tripod work lights (Yan's reference photo, 2026-12-07: a yellow portable LED lamp on a telescoping tripod): they stand along the corridor's north wall, dark until the alarm, then they come on (white-yellow cones, alternate ones facing east and west).
+        static object _ltiles; static List<(int x, int y)> _lamps = new List<(int, int)>();
+        public static IReadOnlyList<(int x, int y)> LampSpots
+        {
+            get { if (!ReferenceEquals(_ltiles, TerrainMap.Tiles)) { _ltiles = TerrainMap.Tiles; _lamps = Tier2Story.LampSpots(); } return _lamps; }
+        }
+        public static float LampFacing(int i) => i % 2 == 0 ? 0f : 3.14159265f;      // radians, world angle (y up): east, west, east...
+        public static void Reset() { _tiles = null; _ltiles = null; ClientZone = null; }
     }
 }

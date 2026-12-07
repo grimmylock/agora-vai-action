@@ -6049,6 +6049,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int horde = EncounterState.Enemies.Count(e => !(e is HumanEnemy) && e.IsAlive()); int rats = EncounterState.Enemies.Count(e => e is Mutant m && m.Db?.Name == "Swarm");
       Check(Tier2Story.Step == 4 && horde <= 1 && rats == 0 && EncounterState.Enemies.Count(e => e is Mutant gm && gm.Db?.Name == Gaunt.Name) == 0, $"taken: the passcard fails - the alarm; the horde is NOT in the world yet ({horde} mutants: just the Elder Gaunt in the dark; step {Tier2Story.Step})");
       { var bs = Beacon.Spots; bool host = Beacon.Active; float a0 = Beacon.Angle(1f, 0), a1 = Beacon.Angle(1.1f, 0); var sp2 = Tier2Story.BeaconSpots();
+        { var ls = Beacon.LampSpots; var ws = ls.Select(q => TerrainMap.GetTile(q.x, q.y)).ToList();
+          Check(ls.Count >= 3 && ws.All(t => t != null && !TileRules.BlocksMovement(t.Type)) && ls.All(q => TerrainMap.GetTile(q.x, q.y - 1).Type == TileType.Solid) && Beacon.LampFacing(0) != Beacon.LampFacing(1), $"taken: the tripod work lights stand on walkable cells against the corridor's north wall, alternate ones facing the other way ({ls.Count} lamps)"); }
         Check(host && bs.Count >= 3 && bs.Count == sp2.Count && bs.Select(q => q.y).Distinct().Count() >= 1 && a1 > a0 && Beacon.Angle(1f, 1) != a0, $"taken: the alarm hangs spinning emergency beacons in the corridor ({bs.Count} spots, active {host}), each turning and starting at its own angle");
       }
       Run(2.4f); Check(EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m.IsAlive()).All(m => !m.IsAggroed), "taken: the alarm goes and nothing charges yet - the Gaunt comes first");
