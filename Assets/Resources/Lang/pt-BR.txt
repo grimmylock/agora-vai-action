@@ -1528,3 +1528,11 @@ A shard of flying debris hits you	Um estilhaço de destroços voando te atinge
 A psychic orb hits you	Uma esfera psíquica te atinge
 A flying {} smashes into you	Um objeto voador ({1}) te atinge
 {} for {}.	{1}: {2} de dano.
+What is going on?	O que está acontecendo?
+Goodbye	Até mais
+Any work for me?	Tem trabalho para mim?
+Heard anything?	Ouviu alguma coisa?
+Make camp by the fire	Acampar junto ao fogo
+Job Board	Quadro de trabalhos
+"Nothing new. Come back when you have something."	"Nada de novo. Volte quando tiver algo."
+"Keep your ears open. That is all anyone can do here."	"Fique de ouvidos abertos. É tudo o que se pode fazer aqui."

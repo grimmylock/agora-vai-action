@@ -54,7 +54,7 @@ namespace GameCore
             var st = StoryNpcs.Near(p, 3);
             if (st != null) return new Person { Name = st.Name, Greeting = "\"Yes?\"", Unit = st, Fixed = true };
             var f = Radiant.NearFriend(p);
-            if (f != null) return new Person { Name = f.Name, Greeting = "\"Yes?\"", Unit = f };
+            if (f != null) return new Person { Name = f.Name, Greeting = Settlements.Greeting(f.Name), Unit = f };
             if (Radiant.BoardNear(p)) return new Person { Name = "Job Board", Greeting = "Notes pinned up by the fire." };
             return null;
         }

@@ -120,6 +120,8 @@ namespace GameCore
         /// <summary>2026-11-24 (static-state audit): the statics of the running game that a New Game / Load must put back (with domain reload off they survive Play, and with it on they still survive a second New Game in one session).</summary>
         public static void ResetSession()
         {
+            EncounterState.Enemies.Clear(); EncounterState.Anomalies.Clear(); EncounterState.InCombat = false; EncounterState.ResetFight();   // 2026-12-07 (Yan: a New Game cleans everything up): no unit, effect or dropped item of the last game
+            CombatFx.Pending.Clear(); CombatFx.Steps.Clear(); TerrainMap.GroundItems = new System.Collections.Generic.List<GroundItem>(); StoryNpcs.Reset();
             Rt.ResetWorld(); LakeEel.Reset(); MutantAttack.Reset(); StoryBarks.Reset(); Banter.Reset(); TurnLoop.ResetSession(); WorldEvents.ResetSession();
         }
         public static void StartNewGame(CharacterSpec spec = null, string startZone = null, bool save = true)
@@ -130,7 +132,7 @@ namespace GameCore
             SaveSystem.CharacterId = SaveSystem.WorldId = null;   // RT 7x: a new slot is made at the end (none for the Testing Ground)
             GameState.Current = new GameState();
             MacroState.Current = new MacroState();
-            FactionDeck.Reset(); GarrisonRaid.Reset(); SquadManager.StartFresh();
+            FactionDeck.Reset(); GarrisonRaid.Reset();
             ResetSession();
             Companion.Current = null;
             StorySystem.ResetWorld();

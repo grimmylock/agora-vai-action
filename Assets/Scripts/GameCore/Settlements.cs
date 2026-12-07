@@ -103,12 +103,27 @@ namespace GameCore
                 ("Anything about the lake?", new[] { "\"Nobody fishes there now. A man came in last week, drank four, and left a note on the counter. It said 'do not'. Just that.\"" }) } },
         };
 
+        // Everyone else (2026-12-07, village-bugs thread): a friendly person with no lines of his own greets with one of these by his name.
+        static readonly Dictionary<string, string[]> Folk = new Dictionary<string, string[]>
+        {
+            ["Village Guard"] = new[] { "\"Move along, or stay and be useful. Both are fine.\"", "\"The fence holds because we count it every night. Do not touch the wire.\"" },
+            ["Villager"] = new[] { "\"Mind the bench, it bites.\"", "\"It is quiet. I do not trust quiet, but I take it.\"" },
+            ["Barman"] = new[] { "\"Ask Grisha, he pours. I carry.\"" },
+            ["Medic"] = new[] { "\"Nadia is the one with the steady hands. I hold the lamp.\"" },
+            ["Trader"] = new[] { "\"Everything has a price. Even the weather.\"" },
+            ["Lodger"] = new[] { "\"I paid for the bed. The snoring came free.\"" },
+            ["Mechanic"] = new[] { "\"If it clicks, it is fine. If it grinds, bring RU.\"" },
+            ["Sentinel"] = new[] { "\"Keep your weapon down inside the line.\"" },
+            ["Liberator"] = new[] { "\"Eyes up, soldier. The Barrier does not blink.\"" },
+        };
+        internal static string Greeting(string name) => Folk.TryGetValue(name, out var l) ? l[UnityEngine.Random.Range(0, l.Length)] : "\"Yes?\"";
+
         static string TalkKey(IEnumerable<string> names, Player p) { var l = Near(p, names); return l?.Name; }
 
         /// <summary>The medic or barman next to you (null: nobody, or a fight within 12 tiles: they take cover, as before).</summary>
         internal static (string name, string greeting, HumanEnemy unit)? PersonAt(Player p)
         {
-            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && CombatantUtil.Distance(p, e) <= 12)) return null;
+            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return null;
             string key = TalkKey(Medics, p) ?? TalkKey(Bars, p);
             if (key == null || !Talks.TryGetValue(key, out var t)) return null;
             return (t.Name, t.Greeting, EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name));

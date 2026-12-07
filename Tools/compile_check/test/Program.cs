@@ -4185,16 +4185,19 @@ static class Program {
       Check(folk.Count == 6 && folk.Sum(q => q.Members.Count) == 13 && folk.All(q => q.Members.All(mm => TerrainMap.RegionAt(mm.X, mm.Y) == "bonfire_village")), "Bonfire Village has its people: 6 crews, 13 Wanderers, all inside the walls (" + folk.Count + " crews, " + folk.Sum(q => q.Members.Count) + " people)");
       Check(TerrainMap.Landmarks.Any(l => l.Name == "The Smoking Barrel") && TerrainMap.Landmarks.Any(l => l.Name == "Medic's House"), "the village has a bar and a medic's house");
       Settlements.Populate(); Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")) == 6, "...made once");
-      { // 2026-12-07 (Yan: five medics): a squad file left by the last game must not be loaded on top of a new game's crews
-        SquadManager.SaveOfflineSquadsToDisk(); MacroState.Current = new MacroState(); Story.Reset();
-        typeof(SquadManager).GetField("_initialized", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).SetValue(null, false);
-        SquadManager.StartFresh(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
+      { // 2026-12-07 (Yan: five medics): a squad file left in the working folder by an older build is never read, so a New Game's crews are not doubled
+        File.WriteAllText(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json"), "{\"Squads\":[{\"ZoneId\":\"bonfire_village\",\"Faction\":\"Wanderers\",\"QuestId\":\"story:village_medic\",\"Count\":2}]}");
+        MacroState.Current = new MacroState(); Story.Reset(); MacroState.Current.CurrentZoneId = "bonfire_village"; Settlements.Populate();
         int crews = MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:village_")), nad = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Count(e => e.Name == "Nadia");
+        try { File.Delete(Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
         Check(crews == 6 && nad == 1, "New Game after a saved one: still 6 village crews and one Nadia (" + crews + " crews, " + nad + " Nadias)"); }
       { var pl = Player.Current; var ml = TerrainMap.Landmarks.First(l => l.Name == "Medic's House"); pl.X = ml.X; pl.Y = ml.Y + 1; StoryNpcs.Tick();
         var nadia = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Nadia"); if (!EncounterState.Enemies.Contains(nadia)) EncounterState.Enemies.Add(nadia); nadia.X = pl.X + 1; nadia.Y = pl.Y;
-        Check(Settlements.PromptAt(pl) != null && !Radiant.TryTalk(pl), "E by the medic: the radiant talk leaves it to the medic's menu");
-        Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)"); }
+        { var who = TalkBox.PersonNear(pl); var tp = who == null ? new List<TalkBox.Topic>() : TalkBox.Topics(new TalkBox.Session { P = pl, Who = who });
+          Check(Settlements.PromptAt(pl) != null && who != null && who.Name == "Nadia" && tp.Count > 1 && tp[0].Label == "What is going on?" && tp.Any(t => t.Label.StartsWith("Patch me up") || t.Label.StartsWith("I am fine")) && !tp.Any(t => t.Label == "Any work for me?"), "Talk box: E by the medic opens HER box - story first, then the service, no rolled radiant job (" + string.Join("|", tp.Select(t => t.Label)) + ")"); }
+        Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)");
+        var vl = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Villager"); if (!EncounterState.Enemies.Contains(vl)) EncounterState.Enemies.Add(vl);
+        pl.X = ml.X + 8; pl.Y = ml.Y; vl.X = pl.X + 1; vl.Y = pl.Y; Check(TalkBox.Press(pl), "E next to any friendly villager opens his talk box"); }
       var hum = new HumanEnemy("T", 5, 5, "Raiders", "Rookie", null, null) { Hp = 1 }; Check(!hum.IsFleeing() && !EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 0, 0).IsFleeing() && true, "nothing flees at a share of health");
       foreach (var q in folk) { MacroState.Current.OfflineSquads.Remove(q); EncounterState.Enemies.RemoveAll(e => q.Members.Contains(e)); } }
     var bad = new List<string>(); foreach (var z in MacroMapDatabase.Zones) if (z.IsDungeon && z.AllowedFactions.Count == 0) foreach (var f in new[] { "Garrison", "Raiders", "Mutant", "Obelisk", "Wanderers" }) if (SquadManager.CanEnter(z.Id, f)) bad.Add(z.Id + "/" + f);
@@ -5811,6 +5814,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(inp.Skip && !Cine.Active && ended && b == 11, $"Co-op cine: everyone holding (the friend's hold comes in the input packet) skips, and the host beats still to come run (ended {ended}, b {b})");
     } finally { Cine.Known.Remove(sc); Cine.Reset(); Cine.LocalSkip = false; foreach (var q in Player.All) Rt.Remote.Remove(q); Story.CineEnd(); }
   }
+  // 2026-12-07 (talk box, co-op): a joined friend's E opens a box for THEM on the host; the page rides the snapshot, their answer rides the input packet, the host runs it (stale answers do nothing)
+  static void TalkBoxNet(FakeLink link, WeaponDef rw, ArmorDef ra) {
+    Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = Player.Current;
+    var sol = new HumanEnemy("Sasha", q.X + 1, q.Y, "Wanderers", "Experienced", rw, ra) { IsAggroed = false }; EncounterState.Enemies.Add(sol);
+    Check(Radiant.NearFriend(q) == sol, "Talk box co-op: a friendly person stands by the joined friend");
+    bool opened = TalkBox.Press(q); var pg = TalkBox.Pages.TryGetValue(q, out var pp) ? pp : null;
+    Check(opened && pg != null && !ChoiceUI.IsOpen && pg.Opts.Last() == "Goodbye", "Talk box co-op: the friend's E opens a page for them on the host (the host's own screen stays free)");
+    var snap = Net.EncodeSnapshot(); var talk = Net.DecodeSnapshot(snap).World.Talk;
+    Check(snap.Length <= NetWorld.Packet && talk.Count == 1 && talk[0].Owner == 7 && talk[0].Seq == pg.Seq && talk[0].Title == "SASHA" && talk[0].Opts.Count == pg.Opts.Count, $"Talk box co-op: the snapshot carries the page ({snap.Length} bytes)");
+    int old = pg.Seq; link.Id = 7; UnityEngine.Time.unscaledTime = 9900f; TalkBox.Apply(talk);      // the client's box auto-picks option 0 (no canvas), as a tap would
+    var wire = Net.DecodeInput(Net.EncodeInput(new Rt.Input { PickSeq = (byte)TalkBox.PickSeq, Pick1 = (byte)TalkBox.Pick1 }));
+    Check(wire.Pick1 == 1 && wire.PickSeq == (byte)(old & 255), "Talk box co-op: the answer survives the input packet");
+    TalkBox.Pick(q, 0, 1); Check(TalkBox.Pages[q].Seq == old, "Talk box co-op: a stale answer does nothing");
+    Net.OnInput(7, Net.EncodeInput(new Rt.Input { PickSeq = wire.PickSeq, Pick1 = wire.Pick1 })); var ji = Net.TakeInput(q); var again = Net.TakeInput(q);
+    TalkBox.Pick(q, ji.PickSeq, ji.Pick1 - 1);
+    Check(ji.Pick1 == 1 && again.Pick1 == 0 && TalkBox.Pages.TryGetValue(q, out var next) && next.Seq != old, "Talk box co-op: the host takes the answer once, runs the topic for the friend, and shows the next page");
+    Net.Reset(); Net.Link = null; link.Id = 0; EncounterState.Enemies.Clear();
+  }
   // 2026-12-07 (rule 9): a soldier's line over his head reaches a joined player as a bark of its own, and the host's locked camera and spotlight (the Gaunt's scene) are followed by the client
   static void NetWorldScene(FakeLink link, WeaponDef rw, ArmorDef ra) {
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Cine.Reset(); Story.CineEnd(); Banter.Active.Clear(); Vision.Spotlight = null; var p = Player.Current;
@@ -5913,6 +5934,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       NetWorldExec(link, rw, ra);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
+      TalkBoxNet(link, rw, ra);
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
@@ -6236,11 +6258,21 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       GameBootstrap.StartNewGame(new CharacterSpec { Name = "  Vasya  " });
       var vasya = SaveSystem.CharacterId;
       Check(vasya != null && SaveSystem.Slots().Count == 1 && SaveSystem.Slots()[0].Name == "Vasya", "RT 7x: New Game saves a named slot at once");
-      Player.Current.Ru = 4321; Check(SaveSystem.Save(), "RT 7x: saving the slot in play");
+      Player.Current.Ru = 4321;
+      // 2026-12-07 (Yan: "loading a save should keep everything as is", "a new game should always clean everything up"): a dropped item, a dead enemy and the squads survive Save + Load; a New Game in between leaves nothing behind
+      var drop = new InventoryItem { Id = "marker_drop", Name = "Marker", Qty = 1, Type = "loot" }; TerrainMap.GroundItems.Add(new GroundItem { X = Player.Current.X + 1, Y = Player.Current.Y, Item = drop });
+      var victim = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().FirstOrDefault(h => EncounterState.Enemies.Contains(h));
+      Check(victim != null, "save/load: the new world has people to kill");
+      string victimName = victim.Name; victim.Hp = 0; victim.Inventory.Items.Add(new InventoryItem { Id = "marker_loot", Name = "Marker loot", Qty = 1, Type = "loot" });
+      int squadsBefore = MacroState.Current.OfflineSquads.Count;
+      Check(SaveSystem.Save(), "RT 7x: saving the slot in play");
       GameBootstrap.StartNewGame(new CharacterSpec { Name = "" });
       var kolya = SaveSystem.CharacterId;
+      Check(!TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && !EncounterState.Enemies.Any(e => !e.IsAlive()) && !MacroState.Current.OfflineSquads.SelectMany(q => q.Members).Any(m => !m.IsAlive()), "New Game after another game: no dropped item, no corpse, no dead member of the last world");
       Check(SaveSystem.Slots().Count == 2 && Player.Current.CharacterName == "Scavenger" && kolya != vasya, "RT 7x: a second character gets its own slot (no name -> Scavenger)");
       Check(SaveSystem.Load(vasya) && Player.Current.Ru == 4321 && Player.Current.CharacterName == "Vasya" && SaveSystem.CharacterId == vasya, "RT 7x: loading a slot brings that character back");
+      { var body = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => !h.IsAlive() && h.Name == victimName && h.Inventory.Items.Any(i => i.Id == "marker_loot"));
+        Check(TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") && body != null && MacroState.Current.OfflineSquads.Count == squadsBefore, "Load keeps everything: the dropped item (" + TerrainMap.GroundItems.Any(g => g.Item.Id == "marker_drop") + "), the dead enemy with his loot (" + (body != null) + ") and every squad are back (" + squadsBefore + " squads before, " + MacroState.Current.OfflineSquads.Count + " after)"); }
       var kolyaWorld = SaveSystem.Slots().First(x => x.CharacterId == kolya).WorldId;
       Check(SaveSystem.Delete(kolya) && SaveSystem.Slots().Count == 1 && !File.Exists(Path.Combine(SaveSystem.Root, "worlds", kolyaWorld + ".json")), "RT 7x: deleting a character takes its world along");
       GameBootstrap.StartNewGame(new CharacterSpec(), TestingGround.Zone);
