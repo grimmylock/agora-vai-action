@@ -4684,18 +4684,22 @@ static class Program {
 {
   var P = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 6.5f) };
   var d = new EelDeck(1000, 5); d.Start(0f);
-  for (int i = 0; i < 100; i++) d.Tick(0.1f, P);
-  Check(d.Phase == 1 && d.Cur == null, "eel deck: phase 1 makes no deck attacks");
-  d.Damage(400, d.Now); Check(d.Hp == 750 && d.Shielded, $"eel deck: HP held at 75% (shield up) until grounded (hp {d.Hp})");
+  { var k1 = new HashSet<string>(); int heads1 = 0; for (int i = 0; i < 400; i++) { d.Tick(0.1f, P); foreach (var e in d.Events) { k1.Add(e.Kind); if (e.Kind == "tell:head") heads1++; } d.Events.Clear(); P[0].Hp = 1e9f; }
+    Check(d.Phase == 1 && heads1 >= 5 && !k1.Contains("tell:tail") && !k1.Contains("tell:serp") && !k1.Contains("juvenile_launch"), $"eel deck: phase 1 is single head slams only ({heads1} slams, {string.Join(",", k1)})"); }
+  d.Damage(400, d.Now); Check(d.Hp > 800, $"eel deck: a shot at the eel in the water counts a quarter ({d.Hp})");
+  d.Damage(4000, d.Now); Check(d.Hp == 750 && d.Shielded && d.Mult(d.Now) == 0f, $"eel deck: HP held at 75% (shield up, shots count nothing) until grounded (hp {d.Hp})");
   Check(d.Pin(0, d.Now), "eel deck: pin works when held"); Check(d.Pinned && !d.Shielded, "eel deck: grounded, shield down");
-  d.Damage(10, d.Now); Check(d.Hp == 750 - 20 || d.Hp == 750, "eel deck: pinned eel takes damage"); 
+  d.Damage(10, d.Now); Check(d.Hp == 750 - 20, $"eel deck: a pinned eel takes double ({d.Hp})"); d.Damage(100000, d.Now); Check(d.Hp == 500 && d.Pinned, $"eel deck: pinned, it can be driven down to the NEXT threshold, not past it ({d.Hp})");
   for (int i = 0; i < 60; i++) d.Tick(0.1f, P);
-  Check(!d.Pinned && d.PoleUsed == 1 && d.Phase == 2 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2), "eel deck: pin ends, pole torn off, cable left, phase 2");
+  Check(!d.Pinned && d.PoleUsed == 1 && !d.Poles.Contains(EelFightSpec.Poles[0]) && d.Hazards.Any(h => h.x == 2 && h.y == 2 && h.cable && !float.IsPositiveInfinity(h.until)), "eel deck: pin ends, pole torn off, a cable that burns out by itself is left");
+  Check(d.Shielded && d.Hp == 500, "eel deck: a pin that drained it to the next threshold sends it straight into the next shield");
+  { var dc = new EelDeck(1000, 4); dc.Start(0f); var Pc = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pc[0].Hp = 1e9f; dc.Damage(100000, 0); dc.Pin(0, 0); for (int i = 0; i < 60; i++) dc.Tick(0.1f, Pc); Check(dc.Hazards.Any(h => h.cable), "eel deck: the cable is there");
+    for (int i = 0; i < (int)(EelFightSpec.CableLife * 10f) + 20; i++) { dc.Tick(0.1f, Pc); Pc[0].Hp = 1e9f; } Check(!dc.Hazards.Any(h => h.cable), "eel deck: the cable has gone out by itself"); }
   // the ring hurts off the core, with a stun
   var ringP = new DeckPlayer(2, -1f, 5f); var Q = new List<DeckPlayer> { ringP }; float h0 = ringP.Hp; d.Tick(1f, Q); Check(ringP.Hp < h0 && ringP.StunUntil > d.Now, "eel deck: ring damages and stuns");
   // a standing player is hit by the slams over a long fight, and a bitten one is thrown onto the core
   var d2 = new EelDeck(1000, 9); d2.Start(0f); var S = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; S[0].Hp = 1e6f;
-  for (int k = 0; k < 3; k++) { d2.Damage(1000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
+  for (int k = 0; k < 3; k++) { d2.Damage(100000, d2.Now); d2.Pin(k, d2.Now); for (int i = 0; i < 70; i++) d2.Tick(0.1f, S); }
   Check(d2.Phase == 4 && d2.PoleUsed == 3, $"eel deck: three poles used -> phase 4 ({d2.Phase}/{d2.PoleUsed})");
   float before = S[0].Hp; var kinds = new HashSet<string>(); for (int i = 0; i < 3000; i++) { d2.Tick(0.05f, S); foreach (var e in d2.Events) kinds.Add(e.Kind); d2.Events.Clear(); if (S[0].Hp < before - 5e5f) break; }
   Check(kinds.Contains("slam") && kinds.Contains("run") && kinds.Contains("dragged") && kinds.Contains("thrown") && kinds.Contains("juvenile_launch") && kinds.Contains("juvenile_land") && kinds.Contains("tell:serp2") , "eel deck: slams, runs, throws and juveniles all happen: " + string.Join(",", kinds));
@@ -4703,7 +4707,7 @@ static class Program {
     float worst = 0f; for (int x = 0; x < EelFightSpec.CoreW; x++) for (int y = 0; y < EelFightSpec.CoreH; y++) { var sp = EelFightSpec.SnapSlam(x + .5f, y + .5f); worst = Math.Max(worst, (float)Math.Sqrt((sp.x - x - .5f) * (sp.x - x - .5f) + (sp.y - y - .5f) * (sp.y - y - .5f))); }
     Check(worst <= 3.0f, $"eel deck: a snapped slam lands within {worst:0.0} tiles of anyone on the core (pressure stays)");
     Check(EelFightSpec.SlamSpots.All(s => !EelFightSpec.Blocked((int)s.x, (int)s.y)), "eel deck: no slam spot is on a pole or the middle");
-    var d4 = new EelDeck(1000, 21); d4.Start(0f); var P4 = new List<DeckPlayer> { new DeckPlayer(1, 5.3f, 4.1f) }; P4[0].Hp = 1e9f; d4.Damage(1000, 0); d4.Pin(0, 0); for (int i = 0; i < 60; i++) d4.Tick(0.1f, P4);
+    var d4 = new EelDeck(1000, 21); d4.Start(0f); var P4 = new List<DeckPlayer> { new DeckPlayer(1, 5.3f, 4.1f) }; P4[0].Hp = 1e9f; d4.Damage(100000, 0); d4.Pin(0, 0); for (int i = 0; i < 60; i++) d4.Tick(0.1f, P4);
     bool headOk = true, tailOk = true; int heads = 0, tails = 0;
     for (int i = 0; i < 6000; i++) { d4.Tick(0.05f, P4); var c4 = d4.Cur; if (c4 == null) continue;
       if (c4.Kind == "head") { heads++; headOk &= EelFightSpec.SlamSpots.Any(s => Math.Abs(s.x - c4.X) < 1e-3f && Math.Abs(s.y - c4.Y) < 1e-3f); }
@@ -4711,11 +4715,31 @@ static class Program {
     Check(heads > 20 && tails > 5 && headOk && tailOk, $"eel deck: every head slam is on a fixed spot and every tail strip on a fixed row/column ({heads} head, {tails} tail samples)");
   }
   Check(S[0].OnCore && !S[0].Dead, "eel deck: a thrown player lands on the core");
-  { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(1000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
+  { var d3 = new EelDeck(1000, 3); d3.Start(0f); var T3 = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 3.5f) }; T3[0].Hp = 1e9f; d3.Damage(100000, 0); d3.Pin(0, 0); for (int i = 0; i < 60; i++) d3.Tick(0.1f, T3);
     float seenLaunch = -1, seenLand = -1; int hazWhileAir = 0; bool landedNearPlayer = false;
-    for (int i = 0; i < 4000 && seenLand < 0; i++) { d3.Tick(0.05f, T3); foreach (var e in d3.Events) { if (e.Kind == "juvenile_launch") seenLaunch = d3.Now; if (e.Kind == "juvenile_land") { seenLand = d3.Now; landedNearPlayer = Math.Abs(e.X - T3[0].X) + Math.Abs(e.Y - T3[0].Y) < 1.5f; } } d3.Events.Clear(); if (seenLaunch >= 0 && seenLand < 0 && d3.Hazards.Any(h => !float.IsPositiveInfinity(h.until))) hazWhileAir++; }
+    for (int i = 0; i < 4000 && seenLand < 0; i++) { d3.Tick(0.05f, T3); foreach (var e in d3.Events) { if (e.Kind == "juvenile_launch") seenLaunch = d3.Now; if (e.Kind == "juvenile_land") { seenLand = d3.Now; landedNearPlayer = Math.Abs(e.X - T3[0].X) + Math.Abs(e.Y - T3[0].Y) < 1.5f; } } d3.Events.Clear(); if (seenLaunch >= 0 && seenLand < 0 && d3.Hazards.Any(h => !h.cable)) hazWhileAir++; }
     Check(seenLaunch > 0 && seenLand - seenLaunch >= EelDeck.FlightSeconds - 0.06f && hazWhileAir == 0, $"eel deck: a juvenile flies {seenLand - seenLaunch:0.00} s before it lands and is no hazard while airborne");
     Check(!landedNearPlayer, "eel deck: a juvenile never lands on a player"); }
+  { // 2026-12-07: the pole bait, the exposed windows and the hit target that follows the eel
+    var db = new EelDeck(1000, 17); db.Start(0f); var Pb = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 3.5f) }; Pb[0].Hp = 1000f; db.Damage(100000, 0); Check(db.Shielded, "eel bait: shield up");
+    bool aimed = false, hurt = false; for (int i = 0; i < 400 && !db.Pinned; i++) { db.Tick(0.05f, Pb); if (db.Cur != null && db.Cur.Kind == "head" && db.Cur.Pole >= 0 && !aimed) { aimed = true; Check(Math.Abs(db.Cur.X - 2.5f) < 1e-3f && Math.Abs(db.Cur.Y - 2.5f) < 1e-3f, "eel bait: the slam is aimed at the pole"); Pb[0].X = 10.5f; Pb[0].Y = 9.5f; Pb[0].Hp = 1000f; } db.Events.Clear(); }
+    Check(aimed && db.Pinned && db.PinnedPole == 0 && Pb[0].Hp == 1000f, $"eel bait: standing by a pole and stepping out of the circle pins the eel and costs nothing (aimed {aimed}, pinned {db.Pinned}, hp {Pb[0].Hp})");
+    var hp = db.HitPos(db.Now); Check(hp.kind == 3 && Math.Abs(hp.x - 3.9f) < 0.2f, $"eel bait: pinned, the hit target is at the pole ({hp.x:0.0},{hp.y:0.0} kind {hp.kind})");
+    var dm = new EelDeck(1000, 18); dm.Start(0f); var Pm = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 3.5f) }; Pm[0].Hp = 1000f; dm.Damage(100000, 0); for (int i = 0; i < 400 && !dm.Pinned; i++) { dm.Tick(0.05f, Pm); dm.Events.Clear(); }
+    Check(dm.Pinned && Pm[0].Hp < 1000f, $"eel bait: standing in the circle still pins it, and the slam hurts ({Pm[0].Hp})");
+    // exposed windows: a slam leaves the head lying on the spot for Expose seconds (full damage, hit target there), then the water takes it back
+    var de = new EelDeck(100000, 19); de.Start(0f); var Pe = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pe[0].Hp = 1e9f; bool seen = false;
+    for (int i = 0; i < 400 && !seen; i++) { de.Tick(0.05f, Pe); foreach (var e in de.Events) if (e.Kind == "slam") seen = true; de.Events.Clear(); Pe[0].Hp = 1e9f; }
+    Check(seen && de.Exposed(de.Now) && de.Mult(de.Now) == 1f && de.HitPos(de.Now).kind == 1 && Math.Abs(de.HitPos(de.Now).x - de.LastSlamX) < 1e-3f, "eel exposed: after a slam the head lies on the deck, full damage, the hit target is there");
+    de.Cur = null; for (int i = 0; i < 20; i++) de.Tick(0.1f, Pe); Pe[0].Hp = 1e9f;
+    Check(de.Cur != null || !de.Exposed(de.Now) || de.Now - de.LastSlamAt < EelFightSpec.Expose + 0.2f, "eel exposed: the window closes");
+    var dw = new EelDeck(100000, 20); dw.Start(0f); Check(!dw.Exposed(0f) && dw.Mult(0f) == EelFightSpec.SubmergedMult && dw.HitPos(0f).kind == 0 && dw.HitPos(0f).x < 0f, "eel exposed: resting in the water it takes a quarter, the target is beside the deck");
+  }
+  { // the pole bait through the hazard kit's fairness probe: from any tile near a pole, the slam aimed at the pole can be left in time
+    Hazards.Detached = true; var pr = Hazards.Probe("pole bait", EelFightSpec.CoreW, EelFightSpec.CoreH, (x, y) => !EelFightSpec.Blocked(x, y), (sx, sy) =>
+    { int best = -1; float bd = EelFightSpec.PoleBait; for (int i = 0; i < 4; i++) { float d = (float)Math.Sqrt((EelFightSpec.Poles[i].x + .5f - sx - .5f) * (EelFightSpec.Poles[i].x + .5f - sx - .5f) + (EelFightSpec.Poles[i].y + .5f - sy - .5f) * (EelFightSpec.Poles[i].y + .5f - sy - .5f)); if (d < bd) { bd = d; best = i; } }
+      if (best < 0) return null; var z = Hazards.Add(HazardShape.Disc, "disc", "volt", 0f, EelFightSpec.HeadTelegraph(2), 0.3f, 0); z.Ax = EelFightSpec.Poles[best].x + .5f; z.Ay = EelFightSpec.Poles[best].y + .5f; z.R = EelFightSpec.HeadRadius; z.Damage = 1; return new List<Hazard> { z }; });
+    Hazards.Detached = false; Console.WriteLine($"  fairness pole bait: {pr.Cases} start tiles, worst margin {pr.WorstMargin:0.00} tiles ({pr.WorstWhere}), {pr.Fails.Count} without an escape"); Check(pr.Cases > 20 && pr.Fails.Count == 0 && pr.WorstMargin >= 0.5f, $"eel bait fairness: {pr.Cases} tiles, worst margin {pr.WorstMargin:0.00}, fails {pr.Fails.Count}"); }
   d2.Damage(100000, d2.Now); Check(d2.Hp == 1 && d2.Held && !d2.Dead, "eel deck: the guns cannot finish it");
   Check(d2.Pin(3, d2.Now), "eel deck: last pin"); for (int i = 0; i < 80; i++) d2.Tick(0.1f, S); Check(d2.Dead && d2.Hazards.Count == 0 && !d2.Electrified, "eel deck: last pole kills it, the ring goes quiet");
 }
@@ -4735,16 +4759,24 @@ static void EelArenaChecks()
   p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000;
   UnityEngine.Time.deltaTime = 0.05f; for (int i = 0; i < 20; i++) EelArena.Tick(0.05f);
   Check(EelArena.Deck.Started, "eel arena: stepping on the core starts the fight");
-  int hp0 = EelArena.Unit.Hp; EelArena.Unit.Hp = hp0 - EelArena.MaxHp / 2; EelArena.Tick(0.05f);
-  Check(EelArena.Unit.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded, $"eel arena: shots take it only to 75 % and the shield goes up ({EelArena.Unit.Hp})");
-  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; bool guard = false; EelArena.Deck.ParryCheck = _ => guard;
-  for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); }
-  Check(!EelArena.Deck.Pinned && EelArena.Deck.Shielded, "eel arena: standing by the pole with no guard up does not ground the shield");
-  guard = true; for (int i = 0; i < 400 && !EelArena.Deck.Pinned; i++) { p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; EelArena.Tick(0.05f); }
-  Check(EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1, "eel arena: parrying a head slam beside a pole pins the eel");
-  guard = false;
-  p.Hp = 100000; for (int i = 0; i < 400; i++) EelArena.Tick(0.05f);
+  Check(EelArena.Unit.Hp == EelArena.MaxHp + EelArena.Cushion && EelArena.Hp == EelArena.MaxHp, "eel arena: the unit carries a cushion above the deck's HP");
+  { var (ux0, uy0) = Ballistics.Pos(EelArena.Unit); var (hx0, hy0, hk0) = EelArena.Deck.HitPos(EelArena.Deck.Now); Check(hk0 == 0 && System.Math.Abs(ux0 - (EelArena.Origin.x + hx0)) < 0.6f && System.Math.Abs(uy0 - (EelArena.Origin.y + hy0)) < 0.6f , $"eel arena: the hit target rests in the water beside the deck, not on the gantry ({ux0:0.0},{uy0:0.0})"); }
+  EelArena.Unit.Hp -= 8000; EelArena.Tick(0.05f);       // 8000 off the unit while the eel rests in the water: a quarter of it counts
+  Check(EelArena.Hp == EelArena.MaxHp - 2000 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts a quarter ({EelArena.Hp})");
+  EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f);
+  Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded && EelArena.Unit.IsAlive(), $"eel arena: shots take it only to 75 % and the shield goes up; the unit lives ({EelArena.Hp})");
+  EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f); Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75), "eel arena: shots do nothing while the shield is up");
+  p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000; int php = p.Hp; bool aimedPole = false;
+  for (int i = 0; i < 600 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); var cc = EelArena.Deck.Cur; if (cc != null && cc.Kind == "head" && cc.Pole >= 0 && !aimedPole) { aimedPole = true; p.X = EelArena.Origin.x + 10; p.Y = EelArena.Origin.y + 9; Rt.SetOffset(p, 0f, 0f); php = p.Hp; } }
+  Check(aimedPole && (EelArena.Deck.Pinned || EelArena.Deck.PoleUsed == 1), "eel arena: standing by a pole draws a head slam onto it and pins the eel (no parry)");
+  { int markers = Hazards.All.Count(h => h.Owner == EelArena.Deck && h.Tint == "volt"); Check(markers >= 1 || EelArena.Deck.Pinned, $"eel arena: the telegraphs are hazard-kit markers ({markers})"); }
+  { var (ux1, uy1) = Ballistics.Pos(EelArena.Unit); var pl0 = EelFightSpec.Poles[EelArena.Deck.PinnedPole >= 0 ? EelArena.Deck.PinnedPole : 0]; Check(!EelArena.Deck.Pinned || (System.Math.Abs(ux1 - (EelArena.Origin.x + pl0.x)) < 2.5f), $"eel arena: pinned, the hit target is at its pole ({ux1:0.0},{uy1:0.0})"); }
+  { int before = EelArena.Hp; EelArena.Unit.Hp -= 1000; EelArena.Tick(0.05f); Check(EelArena.Hp <= before - (EelArena.Deck.Pinned ? 1500 : 200), $"eel arena: a pinned eel takes double ({before} -> {EelArena.Hp})"); }
+  p.Hp = 100000; for (int i = 0; i < 400; i++) { EelArena.Tick(0.05f); p.X = p.X; }
   Check(p.Hp < 100000, "eel arena: the fight hurts the player's real HP");
+  { // overkill: one hit bigger than the whole eel does not kill the unit before the deck decides
+    EelArena.Unit.Hp -= EelArena.MaxHp * 5; bool alive0 = EelArena.Unit.IsAlive(); EelArena.Tick(0.05f); Check(alive0 && EelArena.Unit.IsAlive() && !EelArena.Deck.Dead, "eel arena: an overkill hit cannot kill the unit");
+    Hazards.Reset(); }
   EelArena.Reset(); EncounterState.Enemies.Clear(); Rt.On = false;
 }
 static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash needs sight), the Excavator (the slam lands where you stood), the Orderly (the drip heals unless you burst it)

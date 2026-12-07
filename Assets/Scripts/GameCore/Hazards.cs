@@ -35,7 +35,7 @@ namespace GameCore
         public const float MinTele = 0.6f, DefaultTele = 0.9f, Recovery = 0.8f, Lockout = 0.6f, HalfFoot = 0.3f;
         public const int NetCap = 30;
         /// <summary>Per boss colour keys, in wire order (append, never reorder). Placeholders: Yan decides the real colours later.</summary>
-        public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale" };
+        public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale", "volt" };
         public static readonly List<Hazard> All = new List<Hazard>();
         static float _lastSnap = -9f;
 

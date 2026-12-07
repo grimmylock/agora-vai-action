@@ -39,32 +39,7 @@ namespace GameCore
             var dk = EelArena.Deck; var pl = Player.Current;
             if (dk == null || !dk.Electrified || pl == null) { HideFrom(_deckQuads, 0); HideFrom(_deckJuv, 0); return; }
             float now = dk.Now, t = Time.time; int n = 0; int top = TacticalGridView.SortAt(-(EelArena.Origin.y - 6f));
-            // ---- telegraphs: a faint red outline from the moment the attack is chosen, filling in until it lands (Cur.Hit); the serpentine's band stays until its head has run
-            var c = dk.Cur;
-            if (c != null)
-            {
-                float k = Mathf.Clamp01((now - c.Start) / Mathf.Max(0.05f, c.Hit - c.Start)); var col = new Color(1f, 0.25f, 0.2f, 0.05f + 0.11f * k);      // Yan: 'a faint outline on the ground without the contouring': a soft ground tint, no edge lines
-                if (c.Kind == "head")
-                {
-                    float r = EelFightSpec.HeadRadius; n = Quad(n, DW(c.X, c.Y), r, r, 0f, top, new Color(col.r, col.g, col.b, 0.045f), DeckDisc()); n = Quad(n, DW(c.X, c.Y), r * k, r * k, 0f, top + 1, col, DeckDisc());
-                }
-                else if (c.Kind == "tail")
-                {
-                    bool horiz = c.Side < 2; float L = EelFightSpec.TailLength, hw = EelFightSpec.TailHalfWidth; float cx, cy, w, h;
-                    if (horiz) { w = L; h = hw * 2f; cy = c.Y; cx = c.Side == 0 ? L * 0.5f : EelFightSpec.CoreW - L * 0.5f; } else { w = hw * 2f; h = L; cx = c.X; cy = c.Side == 2 ? L * 0.5f : EelFightSpec.CoreH - L * 0.5f; }
-                    var m = DW(cx, cy); n = Quad(n, m, w, h, 0f, top, new Color(col.r, col.g, col.b, 0.045f)); float fillW = horiz ? w * k : w, fillH = horiz ? h : h * k;
-                    float fx = horiz ? (c.Side == 0 ? 0f : EelFightSpec.CoreW - L * k) + fillW * 0.5f : cx, fy = horiz ? cy : (c.Side == 2 ? 0f : EelFightSpec.CoreH - L * k) + fillH * 0.5f;
-                    n = Quad(n, DW(fx, fy), fillW, fillH, 0f, top + 1, col);
-                }
-                else if (c.Kind == "serp" || c.Kind == "serp2")
-                {
-                    for (float x = -3f; x < EelFightSpec.CoreW + 3f; x += 0.5f)
-                    {
-                        float y0 = EelFightSpec.SerpY(x, c.Centre, c.SerpPhase), y1 = EelFightSpec.SerpY(x + 0.5f, c.Centre, c.SerpPhase); float hw = EelFightSpec.BandHalf;
-                        n = Seg(n, DW(x, y0), DW(x + 0.5f, y1), hw * 2f, top, new Color(col.r, col.g, col.b, 0.05f + 0.07f * k));
-                    }
-                }
-            }
+            // ---- the telegraphs (head circle, tail strip, serpentine band) are hazard-kit markers now (EelArena.Mark*, drawn by DrawHazards, synced to clients)
             // ---- the shield: while the HP is held, a blue crawl round the deck's rim, pulsing; the poles it can be grounded at glow
             if (dk.Shielded)
             {
@@ -82,7 +57,7 @@ namespace GameCore
             // ---- sparking cable where a pole was torn off: short crackles round the stump
             foreach (var hz in dk.Hazards)
             {
-                if (!float.IsPositiveInfinity(hz.until)) continue; var rnd = new System.Random(hz.x * 31 + hz.y * 7 + Mathf.FloorToInt(t * 12f));
+                if (!hz.cable || hz.until <= now) continue; var rnd = new System.Random(hz.x * 31 + hz.y * 7 + Mathf.FloorToInt(t * 12f));
                 if (rnd.NextDouble() < 0.35) continue; var p0 = DW(hz.x + 0.5f, hz.y + 0.5f, 0.1f); float ang = (float)rnd.NextDouble() * 6.28f;
                 for (int s = 0; s < 3; s++) { ang += ((float)rnd.NextDouble() - 0.5f) * 2f; var q = p0 + new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * (0.2f + 0.2f * (float)rnd.NextDouble()); n = Seg(n, p0, q, 0.045f, top + 3, new Color(0.9f, 0.97f, 1f, 0.95f)); p0 = q; }
             }
@@ -98,7 +73,7 @@ namespace GameCore
             }
             foreach (var hz in dk.Hazards)
             {
-                if (float.IsPositiveInfinity(hz.until)) continue; float left = hz.until - now; if (left <= 0f) continue;
+                if (hz.cable) continue; float left = hz.until - now; if (left <= 0f) continue;
                 var sr = Pooled(_deckJuv, j++, "DeckJuv", 2); if (sr == null) continue; var fr = _juvFlail[(Mathf.FloorToInt(t * 14f) + hz.x * 3 + hz.y) % 10]; if (fr == null) continue;
                 float fade = left < 1.2f ? left / 1.2f : 1f;                                                    // it dies away in the last second
                 sr.sprite = fr; sr.sortingOrder = TacticalGridView.SortAt(-(EelArena.Origin.y + hz.y + 0.9f)) - 1; sr.color = new Color(1f, 1f, 1f, fade); sr.transform.position = DW(hz.x + 0.5f, hz.y + 0.6f); sr.transform.localScale = Vector3.one; sr.transform.rotation = Quaternion.identity;

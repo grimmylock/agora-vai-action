@@ -47,3 +47,14 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Visor: Lab Beta's hidden wing, the wall already broken, E on the body in black armour pulls the hatchet and he gets up. (This needed a fix: "Cracked Wall" and "The Black Visor" were missing from LandmarkDatabase, so in the real game the body never lay down and the wall could not be broken. Check the real flow too: Lab Beta, find the cracked wall.)
 - [ ] Die in an arena: the death screen's Respawn restarts the same fight. Pause menu > BACK TO RANGE returns to the range with a healed character.
 - [ ] Tier maps (Scrapyard, Quarry Basin): does the map load leave other squads on the map near the arena? (The entry clears enemies after loading; squads still exist in the A-Life.)
+
+## Deck eel (The Drowner, Sub-Station Depths level 3) after the 2026-12-07 audit (Testing Ground > BOSS The Drowner)
+- [ ] Console first: red errors from EelArena / CombatFxView.EelDeck / EelBody / the hazard view.
+- [ ] Hit target: shoot the eel where you SEE it. At rest it lies in the water beside the deck (west or east), after a head slam it lies on the slam spot, after a tail slam at the tail's tip, pinned it is at the pole. (Before, the target stood on the north gantry, nowhere near the picture.) Does a blade reach it when it lies on the deck?
+- [ ] Damage feel: resting in the water a shot counts a quarter, lying on the deck full, shield up nothing, pinned double. Is the quarter too low or too high for gun builds? Is the 2 s window (EelFightSpec.Expose) long enough for a melee build to walk in, hit and leave before the next slam?
+- [ ] Phase 1 now has single head slams (it used to have none: a blade had nothing to reach).
+- [ ] Pole bait: with the blue shield up, stand within ~3 tiles of a pole; the next head slam shows its circle ON the pole. Step out of the circle: the head crashes into the pole, the eel is pinned 5 s (double damage, driven down to the next threshold at most), then it tears the pole off. No parry needed any more.
+- [ ] Telegraphs are now the hazard kit's (volt blue placeholder tint): pale dashed = coming, bright = hit, grey = over. Circle for the head slam, a lane for the tail, a chain of lane pieces for the serpentine that turn bright as the head reaches them. Are they readable? (Yan once asked for fainter ground tints; these are the kit's.) A co-op client should see them too.
+- [ ] Bitten: you are really carried to the grating's edge and held down 1.6 s, then thrown back on the deck (before only the numbers moved). The ring's short stun now knocks you down for 0.6 s.
+- [ ] Torn pole's cable burns out after 12 s; juveniles after 9 s. A downed player no longer takes ring damage.
+- [ ] The eel's body drawing: does the view's head sit where the hit target is (it rests beside the deck, the home position now follows the side of the last slam, eased faster)? Not synced to clients yet: a client sees the telegraphs but not the eel's body.

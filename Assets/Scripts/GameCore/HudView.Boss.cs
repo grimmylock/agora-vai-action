@@ -77,7 +77,7 @@ namespace GameCore
             }
             else if (on && f == null)
             {
-                float hp = Mathf.Clamp01(EelArena.Unit.Hp / (float)EelArena.MaxHp); var dk = EelArena.Deck; bool late = dk.Phase >= 3;
+                float hp = Mathf.Clamp01(EelArena.Hp / (float)EelArena.MaxHp); var dk = EelArena.Deck; bool late = dk.Phase >= 3;
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = dk.Shielded ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : late ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");

@@ -19,7 +19,7 @@ namespace GameCore
         }
         static Color HazardTint(string tint)
         {
-            switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); default: return new Color(0.55f, 0.95f, 0.2f); }
+            switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
         void DrawHazards()
