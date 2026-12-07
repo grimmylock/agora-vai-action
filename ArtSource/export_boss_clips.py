@@ -2,6 +2,7 @@
 # Source: ArtSource/mutants_anim/bosses_v3/<boss>/<clip>/f_*.png (animate-pixminimax runs from bosses_v3/<boss>/stand.png, the pick from BOSS_CONCEPTS_V3.md; plan.json has the prompts, gens.log every call).
 # Writes Assets/Resources/Sprites/Mutants/anim/boss_<boss>_<clip>.bytes (a PNG strip, hard alpha) and rewrites the table between "// clips begin" / "// clips end" in Assets/Scripts/GameCore/BossArt.cs.
 # The stand sits at the bottom centre of each canvas with its lowest pixel 6 px above the bottom (pixellab_anim.py), so the feet pivot is 6/H.
+# AFTER an export run: python3 ArtSource/align_boss_strips.py pallid_elder (its idle/walk sources are drawn higher in the canvas than the Pixel Lab attacks; 2026-12-07).
 # Loops (idle, walk) drop the last frame (it repeats the first). The hit frame of an attack is found, not guessed: the frame whose silhouette reaches furthest toward where the boss faces (or, for a boss facing the camera, the frame that differs most from the first).
 import os, glob, json, re
 import numpy as np

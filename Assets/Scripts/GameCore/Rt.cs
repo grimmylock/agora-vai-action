@@ -197,7 +197,9 @@ namespace GameCore
         /// <summary>2026-11-24 (static-state audit, STATICAUDIT=1): a New Game or a Load in the same session must start the real-time world from nothing - the minds of the old enemies, the round timer, the old players' states - but a joined friend's input stays (co-op joins before the world is built).</summary>
         public static void ResetWorld() { var keep = new List<KeyValuePair<Player, Input>>(Remote); Reset(); foreach (var kv in keep) Remote[kv.Key] = kv.Value; }
         public static void Reset() { Blood.Reset(); RtAi.Reset(); Execution.Reset(); Paused = false; Time.timeScale = 1f;   // (a restart from a screen that had stopped the clock, the perk pick over the death screen, must not leave it stopped)
-             States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); WeaverBoss.Reset(); _round = 0f; }
+             States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); WeaverBoss.Reset(); ResetBossState(); _round = 0f; }
+        /// <summary>A New Game / Load / harness reset must not keep what a creature boss remembers from the last fight (2026-12-07, boss audit: only Boss, Brain and Weaver were cleared; the rest relied on entering a zone).</summary>
+        static void ResetBossState() { MotherHollow.OnEnterZone(null); SingerBoss.OnEnterZone(null); FerrymanBoss.OnEnterZone(null); ExcavatorBoss.OnEnterZone(null); OrderlyBoss.OnEnterZone(null); SpecimenGrown.OnEnterZone(null); ChoirBoss.Reset(); GauntBoss.Reset(); }
 
         /// <summary>Move a unit by (dx, dy) tiles, sliding along walls. Crossing into the next tile is a real step for the
         /// rules (Player.Move: doors, anomalies, exits), so the tile underneath always matches where the body is.</summary>

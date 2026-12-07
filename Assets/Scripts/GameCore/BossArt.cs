@@ -128,7 +128,12 @@ namespace GameCore
         public static bool Start(Boss.Fight f, string clip, float hitAt, float scale)
         {
             var a = Of(f.Def.Art); if (a == null || clip == null || !a.Clips.TryGetValue(clip, out var c)) return false;
-            f.Clip = clip; f.ClipScale = scale; f.ClipT0 = hitAt - c.PreHitSeconds * scale; return true;
+            // 2026-12-07 (boss audit part 2): 17 of 33 moves had a clip whose lead-up to the hit was LONGER than the move's wind-up (Ferryman bite 1.24 s in a 0.80 s wind-up, Orderly catch 1.24 in 0.70...),
+            // so the clip had to start in the past and joined mid-swing, skipping its first frames (a pop at the telegraph). Now the whole clip is played faster, just enough for its lead-up to fit the wind-up
+            // (never below x0.55), so it always starts at its first frame.
+            float wind = hitAt - Time.time, pre = c.PreHitSeconds;
+            if (wind > 0.05f && pre > 0.05f && pre * scale > wind + 0.02f) scale = Mathf.Max(0.55f, wind / pre);
+            f.Clip = clip; f.ClipScale = scale; f.ClipT0 = hitAt - pre * scale; return true;
         }
         /// <summary>2026-11-22 (Yan: "do the same for the bosses' attacks"): the attack clip this boss is drawing right now (not a loop, not hurt or death), or null: his hit outline gains that clip's (HitProfiles.AttackRuns).</summary>
         public static string AttackNow(Boss.Fight f)

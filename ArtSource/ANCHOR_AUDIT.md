@@ -11,7 +11,7 @@ Hit feet = 0.5 tile under the tile position (`Ballistics.FeetBelow`). Drawn feet
 | grinder | 1.7 | 6 | -0.50 | 8 | 20 |
 | mother_hollow | 0.75 | 6 | -0.50 | 22 | 20 |
 | orderly | 0.85 | 6 | -0.50 | 4 | 34 |
-| pallid_elder | 0.8 | 57 | -1.78 | 11 | 16 |
+| pallid_elder | 0.8 | 6 | -0.50 | 1 | 16 |
 | specimen_eye | 1.0 | 6 | -0.50 | 7 | 2 |
 | specimen_v2 | 0.75 | 6 | -0.50 | 25 | 20 |
 
@@ -33,6 +33,7 @@ Fix when chosen: set the boss pivot to `lowest_px + 16/scale` instead of 6 (one 
 | ward_hulk stand | 1 | 0 | +0.00 | - | - |
 | ward_wretch stand | 1 | 0 | +0.00 | - | - |
 | blight_brute_death | 8? | 0..4 | - | 4 | 14 |
+| blight_brute_fall | 4? | 0..3 | - | 3 | 4 |
 | blight_brute_slam | 8? | 0..1 | - | 1 | 7 |
 | blight_brute_swipe | 8? | 0..0 | - | 0 | 4 |
 | blight_brute_throw | 8? | 0..1 | - | 1 | 11 |
