@@ -18,6 +18,8 @@ namespace GameCore
         Light2D _global, _flash; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
         readonly Dictionary<SpriteRenderer, UnityEngine.Material> _orig = new Dictionary<SpriteRenderer, UnityEngine.Material>();
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
+        // wall shadow casters
+        Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); float _casterAt; int _casterHash; int _casterCount;
 
         void Update()
         {
@@ -37,6 +39,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
             if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
+            if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
@@ -58,6 +61,7 @@ namespace GameCore
             _flash.transform.position = PlayerWorld(p); _flash.transform.rotation = Quaternion.Euler(0f, 0f, Vision.Aim * Mathf.Rad2Deg - 90f);
             _flash.pointLightOuterRadius = look.Cone * u; _flash.pointLightInnerRadius = 0.5f * u;
             _flash.pointLightOuterAngle = 52f; _flash.pointLightInnerAngle = 16f;
+            _flash.shadowsEnabled = Lighting2D.Shadows; _flash.shadowIntensity = 0.85f;
             _flash.falloffIntensity = 0.55f; _flash.intensity = 1.35f; _flash.color = new Color(1f, 0.96f, 0.85f);
         }
 
@@ -74,9 +78,50 @@ namespace GameCore
                 var l = near[i].l; L.gameObject.SetActive(true);
                 L.transform.position = TacticalGridView.GridToWorld(Mathf.RoundToInt(l.X / WorldArt.Px), Mathf.RoundToInt(l.Y / WorldArt.Px));
                 L.pointLightOuterRadius = l.R / WorldArt.Px * u; L.pointLightInnerRadius = 0.12f * L.pointLightOuterRadius; L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f;
+                L.shadowsEnabled = Lighting2D.Shadows && i < Lighting2D.ShadowedLamps; L.shadowIntensity = 0.8f;   // near[] is sorted by distance: only the closest lamps pay for shadows
                 L.falloffIntensity = 0.6f; L.color = new Color(l.Cr, l.Cg, l.Cb); _base[i] = 0.9f * l.Power; L.intensity = _base[i]; _flicker[i] = l.Flicker;
             }
         }
+
+        // Walls and closed doors within CasterReach tiles of you become shadow casters: horizontal runs merged into one rectangle each (a unit square sprite, scaled), all under one composite caster.
+        // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
+        const int CasterReach = 34;
+        void Casters(Player p)
+        {
+            if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
+            int w = TerrainMap.Width, h = TerrainMap.Height, x0 = Mathf.Max(0, p.X - CasterReach), x1 = Mathf.Min(w - 1, p.X + CasterReach), y0 = Mathf.Max(0, p.Y - CasterReach), y1 = Mathf.Min(h - 1, p.Y + CasterReach);
+            int hash = 17; hash = hash * 31 + x0; hash = hash * 31 + y0;
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && TileRules.BlocksSight(t.Type)) hash = hash * 31 + (y * w + x); }
+            if (hash == _casterHash && _casters.Count > 0) return;
+            _casterHash = hash;
+            if (_casterRoot == null)
+            {
+                var go = new GameObject("WallCasters"); go.transform.SetParent(transform, false); _casterRoot = go.transform; go.AddComponent<CompositeShadowCaster2D>();
+                var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false); tex.SetPixel(0, 0, Color.white); tex.Apply();
+                _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);   // 1 x 1 unit, so a transform scale is the size in world units
+            }
+            ClearCasters();
+            float u = TileUnits(); int n = 0;
+            for (int y = y0; y <= y1; y++)
+            {
+                int x = x0;
+                while (x <= x1)
+                {
+                    var t = TerrainMap.Tiles[y, x];
+                    if (t == null || !TileRules.BlocksSight(t.Type)) { x++; continue; }
+                    int xs = x; while (x <= x1 && TerrainMap.Tiles[y, x] != null && TileRules.BlocksSight(TerrainMap.Tiles[y, x].Type)) x++;
+                    var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
+                    var c = new GameObject("c"); c.transform.SetParent(_casterRoot, false);
+                    c.transform.position = new Vector3((a.x + b.x) * 0.5f, a.y, 0f); c.transform.localScale = new Vector3((x - xs) * u, u, 1f);
+                    var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
+                    var sc = c.AddComponent<ShadowCaster2D>(); sc.selfShadows = false; sc.castsShadows = true;
+                    _casters.Add(c); n++;
+                }
+            }
+            _casterCount = n; Lighting2D.Status = n + " wall casters";
+        }
+
+        void ClearCasters() { foreach (var c in _casters) if (c != null) Destroy(c); _casters.Clear(); }
 
         void Flicker()
         {
@@ -98,6 +143,7 @@ namespace GameCore
             if (_orig.Count > 0) { foreach (var kv in _orig) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value; _orig.Clear(); }
             if (_global != null) _global.gameObject.SetActive(false);
             if (_flash != null) _flash.gameObject.SetActive(false);
+            ClearCasters(); _casterHash = 0;
             foreach (var l in _points) if (l != null) l.gameObject.SetActive(false);
         }
     }
