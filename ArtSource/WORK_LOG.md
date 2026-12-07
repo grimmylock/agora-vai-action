@@ -8245,3 +8245,8 @@ Yan: do the co-op sync with the other fixes; show him the telegraph looks before
 - **Rushes** play the walk strip 2.2x faster (`BossArt.Rushing`: effects `grrush`, `dash`); the Elder's Den Rush now names the walk clip instead of the howl. A hazard boss's x2 window warms the marker (`BossArt.WindowGlow`, `TacticalGridView.ApplyUnitArt`).
 - Deleted the stale `boss_orderly_drag/overhead` strips (not in the table, cut off).
 - NOT done from the audit's list: hold frames, glow overlays on lamps/crew/mouths, the Elder's mouth anchor (works by colour, nothing reads it), squash/shake. Harness: ALL CHECKS PASSED (full run). **Not run in Unity.**
+
+### Cleanup (2026-12-07): junk armour files, CLAUDE.md boss entries, pt-BR for the boss/hazard fights
+- Deleted the 36 tracked `armor_unique_black_visor_suit_*_x2_poses...` files (nothing loads them: `UnitSprites` reads only `_poses` and `_poses_x2`). Cause: `ArtSource/double_armor.py` skipped only names ending `_x2.png`; it now skips any name containing `_x2`.
+- CLAUDE.md: the eel entries described the deleted Sump version; now the deck eel (`EelArena/EelDeck`). Boss names updated (Pallid Elder, Gallery Choir, Grinder).
+- pt-BR: about 60 lines for the eel, Choir lamps, Grinder, Specimen, Ferryman, Weaver and Brain hit/log text. `EelArena.Hurt` and `BrainBoss.Hurt` now pass the cause through `Loc.T` before the generic `{} for {}.` pattern (captured pieces are not translated again). Not translated: Testing Ground dev lines, place and item names. Harness: ALL CHECKS PASSED. Not run in Unity.
