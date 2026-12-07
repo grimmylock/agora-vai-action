@@ -65,6 +65,7 @@ static class Program {
     Batch72Checks();
     RaidChecks();
     RtChecks();
+    ShieldChecks();
     RtBalanceChecks();
     if (float.TryParse(Environment.GetEnvironmentVariable("HUMANMULT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hmult)) Gunplay.HumanDamageMult = hmult;   // what if every gun did this much more to humans?
     if (Environment.GetEnvironmentVariable("RTBAL") == "1") WeaponBalanceReport();
@@ -5731,6 +5732,29 @@ static class Program {
     foreach (var kv in Tier2Poi.DocTexts) { bool ok = Loc.Text(kv.Value.title) != kv.Value.title && Loc.Text(kv.Value.journal) != kv.Value.journal && kv.Value.pages.All(pg => Loc.Text(pg) != pg); Check(ok, "pt-BR: Tier 2 paper " + kv.Key + " is translated"); }
     Loc.Lang = Loc.English; Loc.LoadTable(null);
   }
+  // Riot shield (Shield.cs): a plate in front of the bearer that eats rounds from either side, flanks open, boss/high rounds pass, one wire byte in the co-op snapshot
+  static void ShieldChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); p.EquipWeapon("sidearm", "PSh18Pchela");
+    p.AddItem(new InventoryItem { Id = "riot_shield", Name = "Riot Shield", WeightKg = 6f, Qty = 1, Type = "shield" });
+    var s = Rt.Of(p); Rt.SetOffset(p, 0f, 0f); s.Aiming = true; s.AimAt = (px + 8.5f, py + 0.5f); Shield.Tick(p, s, false);
+    float bx = px + 0.5f, by = py + 0.5f; var none = System.Array.Empty<ICombatant>();
+    var front = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, true);
+    var back = Ballistics.Trace(null, bx - 5f, by, 1f, 0f, 10f, 0.5f, none, false, -1f, true);
+    var flank = Ballistics.Trace(null, bx + 0.3f, by - 5f, 0f, 1f, 10f, 0.5f, none, false, -1f, true);
+    var high = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.95f, none, false, -1f, true);
+    var melee = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none);
+    Check(s.Shielded && front.Part == "Shield" && front.Unit == p && back.Part == "Shield" && flank.Part != "Shield" && high.Part != "Shield" && melee.Part != "Shield",
+      $"shield: raised ({s.Shielded}); blocks from the front ({front.Part}) and from behind ({back.Part}), not the flank ({flank.Part}) or a high round ({high.Part}) or melee ({melee.Part})");
+    Shield.Absorb(p, Shield.MaxHp - 1f); Check(!Shield.Broken(p) && s.Shielded, "shield: one hit point left still holds");
+    Shield.Absorb(p, 5f); Shield.Tick(p, s, false); var gone = Ballistics.Trace(null, bx + 5f, by, -1f, 0f, 10f, 0.5f, none, false, -1f, true);
+    Check(Shield.Broken(p) && !s.Shielded && gone.Part != "Shield", "shield: worn out it stops blocking");
+    s.ShieldHp = Shield.MaxHp * 0.5f; p.EquipWeapon("assault", WeaponDatabase.Categories["assault"].Keys.First()); Shield.Tick(p, s, false);
+    Check(!s.Shielded, "shield: a rifle without the Shield Wall perk keeps right mouse for aiming");
+    p.EquipWeapon("sidearm", "PSh18Pchela"); Shield.Tick(p, s, false);
+    var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(); var q = new Rt.State(); Shield.FromWire(q, e.Shield);
+    Check(s.Shielded && q.Shielded && q.ShieldCarry && Math.Abs(q.ShieldHp - Shield.MaxHp * 0.5f) < 5f, $"shield co-op: raised state and durability survive the snapshot (byte {e.Shield}, hp {q.ShieldHp:0})");
+    Rt.On = false;
+  }
   static void RtChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset();
     // Yan's first real-time playtest: sprinting made enemies zoom - each tile you crossed also ticked the world
@@ -6531,7 +6555,7 @@ static class Program {
     var ak = new InventoryItem { Type = "weapon", Category = "assault", Key = "VK74", Name = "VK-74" };
     Check(Economy.ValueOf(ak) == 1150, "VK-74 value " + Economy.ValueOf(ak));
     Check(Economy.RepairCost(new InventoryItem { Type = "weapon", Category = "assault", Key = "VK74", Condition = "Damaged" }) == 230, "repair cost");
-    Check(ShopDatabase.Items.Count(i => i.Baseline) == 12, "baseline count (16 less the four generic ammo boxes: ammo is sold per caliber now) " + ShopDatabase.Items.Count(i => i.Baseline));
+    Check(ShopDatabase.Items.Count(i => i.Baseline) == 13, "baseline count (16 less the four generic ammo boxes: ammo is sold per caliber now, plus the riot shield) " + ShopDatabase.Items.Count(i => i.Baseline));
     foreach (var b in ShopDatabase.Items.Where(i => i.Baseline && i.Type == "consumable")) Check(ConsumableDatabase.All.ContainsKey(b.Id), "baseline consumable missing def " + b.Id);
   }
 
@@ -6608,7 +6632,7 @@ static class Program {
     int before = ShopSystem.GetBuyPrice(item); pl.TakePerk("Haggler"); int after = ShopSystem.GetBuyPrice(item);
     Check(after < before, $"haggler {before}->{after}");
     pl.EquipWeapon("heavy", WeaponDatabase.Categories["heavy"].Keys.First());
-    Check(PerkDatabase.All.Count == 23, "perk count (37 less the 15 perks that only worked with turns, AP, MP or the 2d10 roll, plus the story's Crown of Scrap) " + PerkDatabase.All.Count);
+    Check(PerkDatabase.All.Count == 24, "perk count (37 less the 15 perks that only worked with turns, AP, MP or the 2d10 roll, plus the story's Crown of Scrap and Shield Wall) " + PerkDatabase.All.Count);
     // Gunslinger: two PMms, one action fires both
     GameBootstrap.StartNewGame(new CharacterSpec { Perk = "Gunslinger" });
     Check(!CombatantUtil.HasPerk(Player.Current, "Gunslinger"), "gunslinger needs point-blank first");   // Batch 80

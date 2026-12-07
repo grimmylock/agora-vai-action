@@ -62,6 +62,7 @@ namespace GameData
                 new ShopItemDef { Id = "smokeGrenade", Name = "Smoke Grenade", Price = 150, WeightKg = 0.5f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "flashbang", Name = "Flashbang", Price = 200, WeightKg = 0.5f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "fieldRepairKit", Name = "Field Repair Kit", Price = 300, WeightKg = 1.0f, Type = "consumable", Baseline = true },
+                new ShopItemDef { Id = "riot_shield", Name = "Riot Shield", Price = 900, WeightKg = 6f, Type = "shield", Baseline = true },
                 new ShopItemDef { Id = "backpack_small", Name = "Small Canvas Sack (+10kg)", Price = 80, WeightKg = 0.5f, Type = "backpack", CapacityBonus = 10, Baseline = true },
                 new ShopItemDef { Id = "backpack_tourist", Name = "Tourist Frame (+50kg)", Price = 400, WeightKg = 5.0f, Type = "backpack", CapacityBonus = 50 },
             };

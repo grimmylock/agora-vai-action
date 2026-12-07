@@ -206,7 +206,7 @@ namespace GameCore
 
         /// <summary>Trace one round from (x0, y0) along the unit direction (dx, dy) for up to `range` tiles at height h.
         /// The first body, wall or blocking cover on the way ends it.</summary>
-        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f)
+        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f, bool shields = false)
         {
             var hit = new Hit();
             // the nearest body the line passes close enough to, at this height
@@ -239,6 +239,7 @@ namespace GameCore
                 best = u; bestT = t; bestPart = part; bestSide = side;
             }
             if ((shooter == null || shooter is Player) && EelSump.TraceBody(x0, y0, dx, dy, range, bestT, atEel, out float eT, out var eU, out string ePart, out float eSide)) { best = eU; bestT = eT; bestPart = ePart; bestSide = eSide; }   // Boss 3: the eel's whole body
+            if (shields && Shield.Cross(shooter, x0, y0, dx, dy, range, h, out float shT, out var shP) && shT < bestT) { best = shP; bestT = shT; bestPart = "Shield"; bestSide = 0f; }   // riot shield: the round stops on the plate
             float stop = best != null ? bestT : range;
             // walk the tiles the line crosses up to the body (or the end of its reach)
             int lastX = (int)System.Math.Floor(x0), lastY = (int)System.Math.Floor(y0);

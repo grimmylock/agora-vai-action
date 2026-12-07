@@ -26,6 +26,7 @@ namespace GameData
             ["Breacher"] = P("Shotgun", "Breacher", "+25% shotgun damage within 4 tiles."),
             ["StaggeringBlast"] = P("Shotgun", "Staggering Blast", "Shotgun hits within 4 tiles stagger the target for a second."),
             ["Gunslinger"] = new PerkDef { Group = "Sidearm", Name = "Gunslinger", Requires = "PointBlankExecution", Description = "Needs Point-Blank Execution. Two sidearms (Off-hand button in the pack): one trigger per hand (left and right mouse button), each gun with its own aim, kick and reload." },   // Batch 80 (Yan)
+            ["ShieldWall"] = P("Sidearm", "Shield Wall", "Any gun can go with a riot shield (otherwise only pistols and SMGs)."),
             ["PointBlankExecution"] = P("Sidearm", "Point-Blank Execution", "Sidearms fired from the hip spread 25% less."),
             ["CombatMedic"] = P("Survival", "Combat Medic", "Medkits and stims heal +100 HP."),
             ["QuickHands"] = P("Survival", "Quick Hands", "Reload 40% faster."),

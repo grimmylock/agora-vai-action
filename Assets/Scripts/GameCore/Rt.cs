@@ -103,6 +103,7 @@ namespace GameCore
             public float LookReach = Vision.MaxRadius;                // how far this player sees where they look (Vision, for fair shots)
             public int FireMode, BurstLeft;                           // 0 auto, 1 3-round burst, 2 semi (Gunplay.HasModes guns only); the rounds of the burst still to fire
             public bool Aiming;
+            public bool ShieldCarry, Shielded; public float ShieldHp = -1f;   // riot shield (Shield.cs): carried / raised now / durability (-1 = full)
             public float ShoveX, ShoveY, ShoveFrom = -1f, ShoveLen;   // a knock-back in progress: the total offset, when it began, how long it takes (Rt.Shove)
             public int Moving;                                        // 0 still, 1 walking, 2 sprinting
             public Vector3 Look;                                      // camera look-ahead (world), eased by TacticalGridView
@@ -347,12 +348,14 @@ namespace GameCore
             if (i.Mouse.HasValue) s.AimAt = i.Mouse;
             p.Sneaking = down || i.Sneak;
             s.Aiming = !down && i.Aim && !p.Gunslinging;              // RT 7z-c: with two pistols the right button is the left gun
+            Shield.Tick(p, s, down);
             bool wantSprint = i.Sprint && !p.Sneaking && !s.Aiming && !Body.LegHurt(p) && s.UsingId == null && (ix != 0 || iy != 0);
             bool sprint = wantSprint && s.Stamina > 1f;
             if (sprint) { s.Stamina = Mathf.Max(0f, s.Stamina - SprintDrain * dt); s.StaminaRest = 0.8f; }
             else if ((s.StaminaRest -= dt) <= 0f) s.Stamina = Mathf.Min(StaminaMax, s.Stamina + StaminaRegen * dt);
             float speed = sprint ? Sprint : p.Sneaking ? Crouch : Walk;
             if (s.Aiming) speed *= AimSlow;
+            if (s.Shielded) speed *= Shield.Slow;
             speed *= p.MoveScale;                                       // heavy armor -10% (Yan); artifacts and armor mods nudge it
             if (Body.LegHurt(p)) speed *= 0.6f;                       // RT batch 2: a broken or fractured leg limps
             if (s.UsingId != null) speed *= 0.5f;                     // patching yourself up
@@ -410,7 +413,7 @@ namespace GameCore
             else { s.BurstLeft = 0; trigger = fmode == 2 ? i.FireDown : hd.Auto ? i.Fire : i.FireDown; }
             if (trigger && aim.Loading > 0) StopLoading(p, w, aim);   // RT 6h: a tube or lever fires what's in; a revolver closes first
             if (trigger && s.UsingId != null) { s.UsingId = null; GameLog.Write("You stop to shoot."); }
-            if (trigger && w != null && mw.HasValue && aim.ReloadUntil < 0f && Time.time >= aim.NextShot)
+            if (trigger && !s.Shielded && w != null && mw.HasValue && aim.ReloadUntil < 0f && Time.time >= aim.NextShot)
             {
                 PlayerFire(p, w, hd, aim, mw.Value);
                 if (fmode == 1 && s.BurstLeft > 0 && --s.BurstLeft == 0) aim.NextShot += Gunplay.BurstGap * (SlowMo ? SlowScale : 1f);   // the pause between bursts

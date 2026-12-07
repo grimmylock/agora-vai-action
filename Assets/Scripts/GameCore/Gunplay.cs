@@ -425,13 +425,13 @@ namespace GameCore
                 if (r.Wait > 0f) { r.Wait -= dt; continue; }
                 float step = System.Math.Min(r.Speed * dt, r.Range - r.Gone);
                 float h = r.H + r.Up * (r.Gone + step * 0.5f) / Ballistics.BodyTiles;
-                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? 0f : -1f);   // (buckshot pellets get no padding: the spread of the load is its own accuracy)
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? 0f : -1f, true);   // (buckshot pellets get no padding: the spread of the load is its own accuracy)
                 r.Through *= hit.Through;
                 if (hit.CoverX >= 0) { r.CoverX = hit.CoverX; r.CoverY = hit.CoverY; }
                 r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;
                 if (hit.Unit == null && !hit.Wall && !hit.Cover && r.Gone < r.Range - 0.001f) continue;
                 hit.Through = r.Through; hit.CoverX = r.CoverX; hit.CoverY = r.CoverY; hit.Dist = r.Gone;
-                if (hit.Unit != null && r.Pierce > 0 && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
+                if (hit.Unit != null && r.Pierce > 0 && hit.Part != "Shield" && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
                 {
                     Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
                     (r.Hurt ?? (r.Hurt = new HashSet<ICombatant>())).Add(hit.Unit); r.Pierce--; r.Through *= r.PierceMul; r.First = false;
@@ -490,6 +490,11 @@ namespace GameCore
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
             }
             var target = hit.Unit;
+            if (target is Player shp && hit.Part == "Shield")                              // riot shield: the round is spent on the plate
+            {
+                Shield.Absorb(shp, RoundDamage(w, "Torso", hit.Dist, pellets) * hit.Through * (CombatRules.IsShotgun(w) ? Shield.ShotgunMul : 1f));
+                fx.Kind = "deflect"; fx.Target = shp; fx.Landed = false; CombatFx.Add(fx); return;
+            }
             if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || Preacher.Shielded(target)))   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
             {
                 fx.Kind = "deflect"; fx.Target = target; fx.Landed = false;
