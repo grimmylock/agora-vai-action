@@ -126,6 +126,7 @@ static class Program {
     RaidChecks();
     RtChecks();
     ThreadChecks();
+    DungeonReach(Environment.GetEnvironmentVariable("REACH") != null);
     ShieldChecks();
     RtBalanceChecks();
     if (float.TryParse(Environment.GetEnvironmentVariable("HUMANMULT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hmult)) Gunplay.HumanDamageMult = hmult;   // what if every gun did this much more to humans?
@@ -7268,6 +7269,39 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(anyGear < 120, $"gear is rare in stashes ({anyGear} of 400)");
   }
 
+  // 2026-12-07 (Yan: "some sections of the substation are not accessible"): every landmark and every real room of a lab-plan dungeon must be walkable from the others,
+  // locks ignored (doors, deep water and key gates open later, so they count as passable). Tiny pockets (<= 8 tiles) are ignored.
+  static void DungeonReach(bool verbose) {
+    var zones = TierDungeons.LabPlans.Keys.Where(z => MapLayoutDatabase.All.ContainsKey(z) && LabLocks.KeysOf(z).Any()).ToList();
+    { var hk = Husk.Make(3); hk.X = 5; hk.Y = 5; EncounterState.Enemies.Add(hk); Check(!EnemyAI.FriendlyToPlayer(hk) && Radiant.NearFriend(Player.Current) != hk, "a husk must never be friendly (talk prompt, 'Heard anything?')"); EncounterState.Enemies.Remove(hk); }
+    zones.Remove("secret_lab_beta");   // the Black Visor's cell is behind the Cracked Wall (blown open in play), not a lock
+    foreach (var z in zones) {
+      MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); int W = TerrainMap.Width, H = TerrainMap.Height; var keys = MacroState.Current.Keys; keys.Clear();
+      if (z.StartsWith("sub_station_depths_")) { int n = z[z.Length - 1] - '0'; keys.Add("depths_staff"); keys.Add("depths_fuse"); keys.Add("depths_power"); for (int i = 1; i < n; i++) keys.Add("depths_drain" + i); }   // the earlier levels' work is done
+      if (z == "taken_tunnels" || z == "loading_annex") { keys.Add("annex_staff"); keys.Add("annex_code"); }
+      if (z == "sub_station_depths") keys.Add("depths_drain3");   // the basin drains when the eel is dead
+      var anch = MapLayoutDatabase.All[z].Anchors; LandmarkInstance start0 = null;
+      if (anch != null && anch.TryGetValue("Stairs Up", out var su)) start0 = new LandmarkInstance { Name = "Stairs Up", X = su.x, Y = su.y };
+      var start = start0 ?? TerrainMap.Landmarks.FirstOrDefault(l => l.Name.Contains("Up") || l.Name.Contains("Entry") || l.Name.Contains("Entrance") || l.Name.Contains("Exit")) ?? TerrainMap.Landmarks.FirstOrDefault();
+      if (start == null) { if (verbose) Console.WriteLine("REACH " + z + ": no landmarks"); continue; }
+      bool[,] seen = null; var objs = TerrainMap.InteractiveObjects.Where(o => o.GrantsKey != null).ToList();
+      for (bool grew = true; grew; ) {
+        grew = false; seen = new bool[W, H]; var q = new Queue<(int, int)>();
+        // the start tile itself may be a stair marker: start from the nearest open tile
+        for (int r = 0; r < 4 && q.Count == 0; r++) for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (q.Count == 0 && TerrainMap.CanEnterTile(start.X + dx, start.Y + dy)) { q.Enqueue((start.X + dx, start.Y + dy)); seen[start.X + dx, start.Y + dy] = true; }
+        while (q.Count > 0) { var (cx, cy) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = cx + dx, ny = cy + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H && !seen[nx, ny] && TerrainMap.CanEnterTile(nx, ny)) { seen[nx, ny] = true; q.Enqueue((nx, ny)); } } }
+        foreach (var o in objs) if (!keys.Contains(o.GrantsKey) && (o.Requires == null || keys.Contains(o.Requires)) && new[] { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) }.Any(d => o.X + d.Item1 >= 0 && o.Y + d.Item2 >= 0 && o.X + d.Item1 < W && o.Y + d.Item2 < H && seen[o.X + d.Item1, o.Y + d.Item2])) { keys.Add(o.GrantsKey); grew = true; }
+      }
+      // walkable ignoring locks but cut off even with every key the level can give: count tiles
+      int cutTiles = 0; var firstCut = ""; var comp = new bool[W, H];
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (!seen[x, y] && !TileRules.BlocksMovement(TerrainMap.GetTile(x, y).Type)) { cutTiles++; if (firstCut == "") firstCut = x + "," + y; }
+      var lost = TerrainMap.Landmarks.Concat((anch ?? new Dictionary<string, (int x, int y)>()).Select(a => new LandmarkInstance { Name = a.Key, X = a.Value.x, Y = a.Value.y })).Where(l => !seen[l.X, l.Y] && !TileRules.BlocksMovement(TerrainMap.GetTile(l.X, l.Y).Type)).Select(l => $"{l.Name} {l.X},{l.Y}").ToList();
+      var missing = new[] { "staff", "fuse", "power" }.Select(k => LabLocks.Key(k)).Where(k => k != null && LabLocks.KeysOf(z).Contains(k) && !keys.Contains(k)).ToList();
+      if (verbose) Console.WriteLine($"REACH {z} from {start.Name}: {cutTiles} tiles never reachable (first {firstCut}); landmarks cut: {string.Join("; ", lost)}; keys unobtained: {string.Join(",", missing)}; held: {string.Join(",", keys)}");
+      Check(lost.Count == 0 && cutTiles <= 8, $"dungeon {z}: with every key it can give, {cutTiles} tiles (first {firstCut}) and landmarks [{string.Join("; ", lost)}] stay out of reach");
+      keys.Clear();
+    }
+  }
   static void RtChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset();
     // Yan's first real-time playtest: sprinting made enemies zoom - each tile you crossed also ticked the world

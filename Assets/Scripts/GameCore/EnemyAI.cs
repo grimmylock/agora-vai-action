@@ -94,7 +94,7 @@ namespace GameCore
 
         /// <summary>File 00 §12: a Friendly faction gives safe passage - its people don't attack on sight.</summary>
         public static bool FriendlyToPlayer(Mutant e) =>
-            e is HumanEnemy h && Player.Current != null
+            e is HumanEnemy h && !Husk.Is(h) && Player.Current != null
             && (Player.Current.GetRepLevel(h.FactionName) == "Friendly"
                 || (!GameConstants.NeutralAttackOnSight && Player.Current.GetRepLevel(h.FactionName) == "Neutral")
                 || Shakedown.InTruce(h));   // Batch 72: a gang you paid off

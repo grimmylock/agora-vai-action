@@ -198,3 +198,6 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Pick up more than the bag holds: after about half a second the surplus falls at your feet ("No room in your pack"). With the case open the strip still stages items.
 - [ ] Random stashes: never two weapons/armor in one; gear in about 15%.
 - [ ] Flashlight: U toggles even while downed; the log says it only shines in the dark. NOT in the net snapshot (Light2DRig uses Player.Current only).
+## Substation husks (2026-12-07, fix after Yan's test report)
+- [ ] Sub-Station Depths: walk up to a husk and press E: no talk prompt, it fights you like any enemy (it was "friendly": Husks sit at Neutral rep and `EnemyAI.FriendlyToPlayer` counted that as friendly; now never).
+- [ ] Depths 1-3 and the Sump: can you walk between every section once the key chain is done (badge -> fuse -> breaker -> pumps)? The harness says every level is fully connected with its keys (`DungeonReach`, all lab-plan dungeons), so if a section still blocks you, tell me where (tile or screenshot): it is then a lock not opening, a body in a 1-wide corridor, or a water tile before its pump.
