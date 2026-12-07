@@ -93,7 +93,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 5 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 8 - 30 * execs.Count; int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -114,6 +114,7 @@ namespace GameCore
             WriteHazards(w);
             WriteEel(w);
             WriteExecs(w, execs);
+            Cine.Write(w);                                                                      // 2026-12-07: which cutscene plays and how far in (3 bytes)
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
         }
@@ -384,7 +385,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public Cine.NetIn Cine; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -409,7 +410,7 @@ namespace GameCore
             o.Props = ReadProps(r);
             o.Hazards = ReadHazards(r);
             o.Eel = ReadEel(r);
-            o.Execs = ReadExecs(r);
+            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r);
             return o;
         }
 
@@ -443,6 +444,7 @@ namespace GameCore
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
+            GameCore.Cine.Mirror(o.Cine);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
             ApplyWeaver(o.Weaver); ApplyProps(o.Props); ApplyHazards(o.Hazards); ApplyEel(o.Eel);

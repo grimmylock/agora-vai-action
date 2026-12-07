@@ -5778,6 +5778,26 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
   // RT 7y: the networking test's game side through a fake link - the input packet survives the wire, a joining friend gets a body
   // the host drives from their packets (a press is used once), the snapshot carries everyone, and a client puts players where it says
+  // 2026-12-07 (rule 9): the scene runner (Cine.cs): the host's scene id and elapsed time ride the snapshot; a client starts the same scene, camera and bars run there; skip needs EVERY player's hold; the hold travels in the input packet
+  static void NetWorldCine(FakeLink link) {
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); Cine.Reset(); Story.CineEnd();
+    int a = 0, b = 0, c = 0; bool ended = false; var friend = Player.All.Last();
+    var sc = new Cine.Scene { Id = "t", Length = 3f, End = () => ended = true }.Add(0f, () => a++).Add(0.5f, () => c++, () => b++).Add(1f, null, () => b += 10); Cine.Known.Add(sc);
+    try {
+      UnityEngine.Time.time = 9600f; UnityEngine.Time.deltaTime = 0.1f; Cine.LocalSkip = false; Cine.Play(sc); UnityEngine.Time.time = 9600.6f; Cine.Tick(UnityEngine.Time.time, true);
+      var d = Net.DecodeSnapshot(Net.EncodeSnapshot());
+      Check(a == 1 && b == 1 && c == 1 && d.World.Cine != null && d.World.Cine.Id == Cine.Known.IndexOf(sc) + 1 && Math.Abs(d.World.Cine.T - 0.6f) < 0.02f && Story.InCutscene && Story.Letterbox, $"Co-op cine: the host plays beats in time and the snapshot names the scene and its elapsed time (a{a} b{b} c{c}, id {d.World.Cine?.Id}, t {d.World.Cine?.T})");
+      var cl = d.World.Cine; Cine.Reset(); Story.CineEnd(); UnityEngine.Time.time = 9700f; Cine.Mirror(cl); Cine.Tick(UnityEngine.Time.time, false);
+      Check(Cine.Active && a == 2 && c == 2 && b == 1 && Story.Letterbox, $"Co-op cine: a client starts the same scene late - the visual beats already past run, the host's do not (a{a} b{b} c{c})");
+      Cine.Mirror(new Cine.NetIn { Id = 0 }); Check(!Cine.Active && !Story.Letterbox, "Co-op cine: when the host says no scene, the client's scene and bars end");
+      Cine.Reset(); Cine.Play(sc); a = b = c = 0; Cine.LocalSkip = true; foreach (var q in Player.All) Rt.Remote.Remove(q);
+      for (int i = 0; i < 20; i++) { UnityEngine.Time.time += 0.1f; Cine.Tick(UnityEngine.Time.time, true); }
+      Check(Cine.Active && !ended && Cine.Held == 1 && Cine.Needed == Player.All.Count(x => x.IsAlive()) && Cine.Needed > 1, $"Co-op cine: the host holding ESC alone does not skip ({Cine.Held}/{Cine.Needed})");
+      var inp = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Skip = true })); foreach (var q in Player.All) if (q != Player.Current) Rt.Remote[q] = inp;
+      for (int i = 0; i < 20 && Cine.Active; i++) { UnityEngine.Time.time += 0.1f; Cine.Tick(UnityEngine.Time.time, true); }
+      Check(inp.Skip && !Cine.Active && ended && b == 11, $"Co-op cine: everyone holding (the friend's hold comes in the input packet) skips, and the host beats still to come run (ended {ended}, b {b})");
+    } finally { Cine.Known.Remove(sc); Cine.Reset(); Cine.LocalSkip = false; foreach (var q in Player.All) Rt.Remote.Remove(q); Story.CineEnd(); }
+  }
   class FakeLink : INetLink {
     public ulong Id; public int ToHost, ToClients; public byte[] Last;
     public void Host(Action<string> onCode, Action<string> onError) => onCode("ABC123");
@@ -5856,6 +5876,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
       NetWorldExec(link, rw, ra);
+      NetWorldCine(link);
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
@@ -5962,7 +5983,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       p.EquipWeapon("sidearm", "PSh18Pchela"); var rd = ShopDatabase.Items.First(d => d.Type == "weapon" && d.Key == "RangerP8"); p.AddItem(new InventoryItem { Id = rd.Id, Name = rd.Name, WeightKg = rd.WeightKg, Qty = 1, Type = "weapon", Category = rd.Category, Key = rd.Key });
       var gate = TerrainMap.Landmarks.First(l => l.Name == "Gatehouse"); p.X = gate.X; p.Y = gate.Y + 1; Rt.SetOffset(p, 0f, 0f);
       const float dt = 1f / 30f;
-      void Run(float seconds) { for (float t = 0f; t < seconds; t += dt) { UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.deltaTime = dt; Tier2Story.Tick(dt); } }
+      void Run(float seconds) { for (float t = 0f; t < seconds; t += dt) { UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.deltaTime = dt; Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); } }
       UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
       Run(0.2f);
       Check(Tier2Story.Step == 1 && Story.FadeAlpha > 0.3f, $"taken: near the Gatehouse the grab begins - flash ({Tier2Story.Step}, white {Story.FadeAlpha:0.00})");

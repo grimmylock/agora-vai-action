@@ -1,6 +1,6 @@
 # Story cutscenes: from dialogue to short animated, interactive beats (DESIGN, 2026-12-07)
 
-**Status: design only. Nothing here is built.** Yan's idea: instead of plain dialogue, a story scene is a short animated beat in which the player sometimes does something with their hands (the 'Taken' door: swipe the card through the reader). Pavel's Tier 3-5 arc is still with Yan, so the scenes it touches are marked **PLACEHOLDER** and are not designed here.
+**Status (2026-12-07): toolkit core (`Cine.cs`: runner, camera, skip, co-op sync) and the Taken door scene are built (not run in Unity). Yan decided: the Taken door is cutscene only (no input; the player who pressed E does the swipe), order toolkit > Taken > Tier 1 > Tier 3, skip = everyone holds. Prompts and the other scenes wait for his re-check of the scene list.** Yan's idea: instead of plain dialogue, a story scene is a short animated beat in which the player sometimes does something with their hands (the 'Taken' door: swipe the card through the reader). Pavel's Tier 3-5 arc is still with Yan, so the scenes it touches are marked **PLACEHOLDER** and are not designed here.
 Sources read: `STORY_DIALOGUE.md` (every `[CUT]`), `STORY_STATUS.md`, `Story.cs`, `Tier2Story.cs`, `Tier1Story.Pavel.cs`, `VergerPhase2.cs`, `HudView.Boss.cs`, `Net.cs`/`NetWorld.cs`, `STORY_PAVEL_ARC.md` (project files).
 
 ## 1. What exists today (verified in code)

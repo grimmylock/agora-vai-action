@@ -101,3 +101,9 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Any hazard boss: the x2 window glow shows on the client; the Orderly's roaming state shows (run loop while it stalks).
 - [ ] Known not synced: ChoirBoss (the Great Bell, Tier 6: bell, toll warning, husk waves are plain host state), the Weaver's hooks and puppet cord groups, the Brain's cones/bursts, the Eel's juvenile art beyond its block, per-boss intro/death scenes.
 
+
+## Cutscene toolkit + Taken door (2026-12-07, `Cine.cs`, `CUTSCENES_DESIGN.md`)
+- [ ] Taken: E at the lab door: bars come in, camera on the lock, sergeant's line, click, buzz, "Again!", then the alarm as before. Nothing to press; you stand still.
+- [ ] Hold ESC during it: "Hold ESC to skip" shows at the bottom; releasing resets; the alarm still starts after a skip. Does 1.2 s feel right?
+- [ ] Co-op: a joined player sees the bars and the camera on the door (not just the host). Skip needs ALL living players to hold ("1/2" label); the friend's hold reaches the host.
+- [ ] Known gaps: the alarm's own camera (Gaunt scene) is not synced to clients, the soldiers' lines show on clients only through the log (no heads-up bark), the card and reader are sound and text only (no drawn prop yet).

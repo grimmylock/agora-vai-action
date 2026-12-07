@@ -28,7 +28,7 @@ namespace GameCore
         static int _stage;                              // the grab's stage while step 1; the horde's soldiers lost so far while step 4
         static bool _warned0, _warned1, _warned2, _released1, _chaseMusic, _doorHint, _orderGiven;
         const float GauntAt = 4.4f;                       // seconds after the alarm: the sergeant has the camera until then, then the Gaunt
-        static float _doorAt = -1f; static int _doorStage; static readonly List<(int x, int y)> Posts = new List<(int, int)>();
+        static readonly List<(int x, int y)> Posts = new List<(int, int)>();
         static readonly List<HumanEnemy> Escorts = new List<HumanEnemy>();
         static readonly HashSet<int> _wavesOut = new HashSet<int>();
         static readonly List<(float at, List<Mutant> who)> Waves = new List<(float, List<Mutant>)>();   // the horde, released in waves (seconds after the alarm)
@@ -36,7 +36,7 @@ namespace GameCore
         static readonly Dictionary<HumanEnemy, float> NextStep = new Dictionary<HumanEnemy, float>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { _mapSince = _stageAt = _descentAt = _hordeAt = _gameOverAt = -1f; _stage = 0; _warned0 = _warned1 = _warned2 = _released1 = false; Escorts.Clear(); Waves.Clear(); _wavesOut.Clear(); NextStep.Clear(); Supplied.Clear(); _gaunt = null; _screamAt = -1f; _gauntWalking = false; _chaseMusic = false; Sfx.StopMusic(0f); _doorAt = -1f; _doorStage = 0; _doorHint = false; _orderGiven = false; Posts.Clear(); Vision.SpotAt = null; }
+        public static void Reset() { Cine.Reset(); _mapSince = _stageAt = _descentAt = _hordeAt = _gameOverAt = -1f; _stage = 0; _warned0 = _warned1 = _warned2 = _released1 = false; Escorts.Clear(); Waves.Clear(); _wavesOut.Clear(); NextStep.Clear(); Supplied.Clear(); _gaunt = null; _screamAt = -1f; _gauntWalking = false; _chaseMusic = false; Sfx.StopMusic(0f); _doorHint = false; _orderGiven = false; Posts.Clear(); Vision.SpotAt = null; }
 
         public static int Step => Story.Step(Mission);
         static bool Active => Step >= 1 && !Story.IsDone(Mission);
@@ -208,7 +208,7 @@ namespace GameCore
             foreach (var pl in Everyone) { if (l != null) Put(pl, l.X - 1 + k++ % 3, l.Y - 1); Rt.Knockdown(pl, 0f); }
             SpawnEscorts(); Sfx.Preload(ChaseTrack); Shout("Show us the way. And don't take too long - my patience is running thin.", 2.2f);   // Yan: the sergeant's first words down here, as the black clears
                                                   // the song is read from disk now, not in the middle of the alarm
-            _descentAt = Time.time; _warned0 = _warned1 = _warned2 = false; _doorAt = -1f; _doorHint = false;
+            _descentAt = Time.time; _warned0 = _warned1 = _warned2 = false; _doorHint = false;
             Story.SetObjective(Mission, "Find the hidden lab's door - the soldiers are watching the clock", Door);
             Story.Journal("The Garrison dragged us down a hatch under the Loading Dock into a maze, to find a door nobody has ever opened. They are not patient.");
             SaveSystem.Save();                                                             // "Auto-save here": being shot means starting this walk again
@@ -242,7 +242,7 @@ namespace GameCore
             }
             KeepDocile(); FollowPlayers(now, Mark(Door), 3.5f);
             if (GameOver(now)) return;
-            if (_doorAt >= 0f) { DoorScene(now); return; }                                    // the scene stops the clock
+            if (Cine.Active) return;                                    // the scene stops the clock
             float t = now - _descentAt;
             if (!_warned0 && t > ShotAfter * 0.25f) { _warned0 = true; Shout("Don't stop. Don't look back at me. Walk."); }
             if (!_warned1 && t > ShotAfter * 0.55f) { _warned1 = true; Shout("Faster. Or I decide you don't know the way."); Shout($"Draught from the {Bearing()}. And the floor - old concrete. Someone kept this route up. Follow it."); }
@@ -254,20 +254,23 @@ namespace GameCore
         // ------------------------------------------------------------------ 3 -> 4: the door, the alarm, the horde
 
         public static (int x, int y)? DoorTile => Mark(Door) is LandmarkInstance l ? (l.X, l.Y) : ((int, int)?)null;
-        public static bool CanUseDoor(Player p) => Step == 3 && TerrainMap.ZoneId == Maze && _doorAt < 0f && _descentAt >= 0f && p != null && p.IsAlive() && DistTo(p, Door) <= 3.5f;
+        public static bool CanUseDoor(Player p) => Step == 3 && TerrainMap.ZoneId == Maze && !Cine.Active && _descentAt >= 0f && p != null && p.IsAlive() && DistTo(p, Door) <= 3.5f;
         /// <summary>E at the lab door (Yan, 2026-11-17: "a cutscene when we get to the door and interact with it before the gaunt scream"): the scene starts, with the second auto-save (dying later starts here, not at the ladder).</summary>
-        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; _doorAt = Time.time; _doorStage = 0; SaveSystem.Save(); return true; }
+        public static bool TryUseDoor(Player p) { if (!CanUseDoor(p)) return false; SaveSystem.Save(); Cine.Play(DoorScene); return true; }
 
-        /// <summary>The door scene: the camera on the lock, everyone stands still; the sergeant orders the card, you run it, the reader buzzes - then the alarm (StartAlarm) and the Gaunt's scene.</summary>
-        static void DoorScene(float now)
+        /// <summary>The door scene (Yan: cutscene only, no input; the player who pressed E does the swipe, the others watch the soldiers): the camera on the lock, everyone stands still; the sergeant orders the card, you run it,
+        /// the reader buzzes - then the alarm (StartAlarm) and the Gaunt's scene. A Cine scene (Cine.cs): the camera and sounds run on every machine, the lines and the alarm on the host. Skip: everyone holds ESC, the alarm still starts.
+        /// shortcut: sounds and lines only - the card and reader as a drawn close-up (a prop sprite) wait for art, the camera and timing are final.</summary>
+        public static readonly Cine.Scene DoorScene = BuildDoorScene();
+        static Cine.Scene BuildDoorScene()
         {
-            float t = now - _doorAt; var d = Mark(Door); if (d == null) { _doorAt = -1f; return; }
-            Story.CamLock = (d.X + 0.5f, d.Y + 1.5f); Story.CamHalf = 5f; Story.CamRate = 3f; Story.Letterbox = true; Story.CutsceneUntil = Time.time + 0.4f; Story.LookAt = (d.X, d.Y);
-            if (_doorStage == 0 && t >= 0.4f) { _doorStage = 1; Shout("That's it. The lock. Card - now."); }
-            if (_doorStage == 1 && t >= 2.4f) { _doorStage = 2; Say("You run the passcard through the reader."); Hear("ui_click"); }
-            if (_doorStage == 2 && t >= 3.8f) { _doorStage = 3; Say("The reader blinks once. A flat buzz."); Hear("dryfire"); }
-            if (_doorStage == 3 && t >= 4.9f) { _doorStage = 4; Shout("Why isn't it opening? Again!"); }
-            if (_doorStage == 4 && t >= 6.2f) { _doorAt = -1f; StartAlarm(now); }                       // (the camera is not released: Alarm takes it on, the sergeant first)
+            void Lock() { var d = Mark(Door); if (d != null) Cine.Cam(d.X + 0.5f, d.Y + 1.5f, 5f); }
+            return new Cine.Scene { Id = "taken_door", Length = 6.2f, End = () => StartAlarm(Time.time) }      // (the camera is not released: Alarm takes it on, the sergeant first)
+                .Add(0f, Lock)
+                .Add(0.4f, null, () => Shout("That's it. The lock. Card - now."))
+                .Add(2.4f, () => Hear("ui_click"), () => Say("You run the passcard through the reader."))
+                .Add(3.8f, () => Hear("dryfire"), () => Say("The reader blinks once. A flat buzz."))
+                .Add(4.9f, null, () => Shout("Why isn't it opening? Again!"));
         }
 
         /// <summary>What a soldier says: over his head (Banter), not in the log in the corner (Yan, 2026-11-17).</summary>
