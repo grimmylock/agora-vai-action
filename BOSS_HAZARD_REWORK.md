@@ -185,7 +185,7 @@ Total about 14-20 batches; roughly 5 batches get three bosses and the kit. **Alt
 3. **Finishers (answered by Yan, 2026-12-07):** hazard bosses get a death scene only; finishers and executions are for human bosses. A drained stage like the Weaver's hang or the Brain's still stage is fine as the death scene.
 4. **Order (answered by Yan, 2026-12-07):** finish the Weaver and the Pallid Elder first (kit built under the Elder); the Orderly waits, it will take a lot of work. The rest follows the table in section 7.
 5. **The deck eel (answered by Yan, 2026-12-07):** it already has the base; the job is to make the fight work (it bugs a lot today), not to rebuild it. Planned right after the Weaver and the Pallid Elder: first a bug audit of `EelArena/EelDeck` and the Testing Ground entry (I have not read its bugs yet), then the fixes, using the kit's fairness probe where it helps.
-6. **Colour per fight:** is a distinct telegraph colour per boss fine (acid green, amber, lantern teal, ...) or do you want one colour for all hazards?
+6. **Colour per fight (answered by Yan, 2026-12-07):** colour-coded per boss is fine; the exact colours are to be decided later (the ones named in this doc are placeholders).
 
 ## 10. What I did not check
 
