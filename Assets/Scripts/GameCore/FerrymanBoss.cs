@@ -7,6 +7,7 @@
 //  - phase 2: the Reel (red: the lantern swings and the light hauls you toward the mouth, then the bite), the Double Claw.
 // Co-op: it fights the nearest player; the lure and the hands catch everyone. Host-side only.
 // NOT built from the brief yet: the phantom lake (water slow zones), the deck tilting and rolling cars, the dive and ambush from the water (the dive / emerge clips exist), the lantern as a breakable weak point.
+using System.Collections.Generic;
 using System.Linq;
 using GameData;
 using UnityEngine;
@@ -20,22 +21,22 @@ namespace GameCore
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Ferryman", Title = "THE LAKE THAT IS NOT THERE", Weapon = "FerrymanHook", Armor = null, Hp = 97000, Faction = "Mutants", Rank = "Expert", DoneFlag = Done, Vanishes = false,
+            Name = "The Ferryman", Title = "THE LAKE THAT IS NOT THERE", Weapon = "FerrymanHook", Armor = null, Hp = 97000, Faction = "Mutants", Rank = "Expert", DoneFlag = Done, Vanishes = false, Hazard = true, Phase2At = 0.7f,
             Art = "ferryman", Creature = true, StepSeconds = 0.42f, Recover = 1.0f, Phase2Line = "The lantern burns green-white. Water runs up the rails that should run down.",
             Moves = new[]
             {
-                new Boss.Move { Name = "Bite", Wind = 0.8f, Lunge = 3f, Mult = 1.1f, Weight = 3, Open = 1.3f, Clip = "bite" },
-                new Boss.Move { Name = "Claw", Wind = 0.7f, MaxDist = 2.5f, Mult = 0.8f, Weight = 3, Open = 1.1f, Clip = "claw" },
+                new Boss.Move { Name = "Bite", Wind = 0.9f, Danger = true, MaxDist = 6f, Mult = 1.1f, Effects = new[] { "fbite" }, Weight = 3, Open = 1.3f, Clip = "bite" },
+                new Boss.Move { Name = "Claw", Wind = 0.8f, Danger = true, MaxDist = 4.5f, Mult = 0.8f, Effects = new[] { "fclaw" }, Weight = 3, Open = 1.1f, Clip = "claw" },
                 new Boss.Move { Name = "Lure", Wind = 1.2f, Danger = true, MaxDist = FlareRange, Effects = new[] { "flare" }, Weight = 2, Open = 1.5f, Clip = "lure" },
                 new Boss.Move { Name = "Hands", Wind = 1.0f, Danger = true, MaxDist = HandsRange, Mult = 0.4f, Effects = new[] { "hands" }, Weight = 2, Open = 1.6f, Clip = "claw" },
-                new Boss.Move { Name = "Reel", Wind = 1.1f, Danger = true, Drag = 4.5f, Mult = 1.0f, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "lure" },
-                new Boss.Move { Name = "Double Claw", Wind = 0.6f, Hits = 2, Gap = 0.5f, MaxDist = 2.5f, Mult = 0.8f, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "claw" },
+                new Boss.Move { Name = "Reel", Wind = 1.1f, Danger = true, MaxDist = 10f, Mult = 1.0f, Effects = new[] { "freel" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "lure" },
+                new Boss.Move { Name = "Double Claw", Wind = 0.7f, Danger = true, MaxDist = 4.5f, Mult = 0.8f, Effects = new[] { "fclaw" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "claw" },
             },
         };
         static FerrymanBoss() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
@@ -70,36 +71,87 @@ namespace GameCore
             return (ax * bx + ay * by) / (la * lb) >= Mathf.Cos(FlareCone * Mathf.Deg2Rad);
         }
 
-        /// <summary>The Flare's blow: everyone within FlareRange looking at him is dazzled (aim gone, dazed 2 s).</summary>
-        public static void Flare(Boss.Fight f)
+        public const float BiteReach = 6f, BiteWidth = 1.8f, ClawReach = 4.5f, ClawWidth = 1.3f, ReelReach = 10f, ReelWidth = 1.4f, LampLift = 0.9f, ConeSpan = 100f, SweepDeg = 60f, FlareSeconds = 1.7f, ReelHaul = 4.5f;
+        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        /// <summary>Where the lantern is (tile space, the drawing height taken off).</summary>
+        public static (float x, float y) Lamp(Boss.Fight f)
         {
-            var h = f.Unit; CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); int n = 0;
-            foreach (var q in Player.All.Where(q => q.IsAlive()))
+            var (x, y) = Ballistics.Pos(f.Unit);
+            // 2026-12-07: the lantern follows the drawing (BossArt.Anchor reads it per frame off the strip: it rises with the Lure, swings off in the hurt clip). The cone and window lie on the ground, so only
+            // part of the lantern's height is taken off (LampLift is that part at the idle pose, about 2 tiles up).
+            if (BossArt.Anchor(f, "lantern", out float dx, out float up)) return (x + dx, y - up * (LampLift / 2.0f));
+            return (x, y - LampLift);
+        }
+        static bool Clear(float x0, float y0, Player q) { var (qx, qy) = Ballistics.Pos(q); return GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(x0), Mathf.FloorToInt(y0), Mathf.FloorToInt(qx), Mathf.FloorToInt(qy)); }
+        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, System.Action<Player> extra = null) => (z, q) =>
+        {
+            var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
+            Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
+            if (knock > 0f) Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? knock * 0.5f : knock); extra?.Invoke(q);
+        };
+        /// <summary>A lane from the body toward the target (tracks until 0.3 s before it goes bright), stopped by walls.</summary>
+        public static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit)
+        {
+            var z = Hazards.Add(HazardShape.Line, kind, "lantern", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
+            z.Upd = (th, n) =>
             {
-                if (CombatantUtil.Distance(h, q) > FlareRange || !LooksAt(q, h)) continue;
-                var aim = Gunplay.AimOf(q); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom; Body.Concuss(q, 2f); n++;
-            }
-            GameLog.Write(n > 0 ? "You looked at the lantern. The face in the glass looked back, and the green light burns into your eyes." : "The lantern blazes. You kept your eyes off it.");
+                var (x0, y0) = Ballistics.Pos(f.Unit); if (n < th.TautAt - 0.3f && t0 != null) { var (tx, ty) = Ballistics.Pos(t0); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
+                float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
+                for (; l < len; l += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x0 + dx * l), Mathf.FloorToInt(y0 + dy * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
+            };
+            z.Upd(z, now); return z;
         }
 
-        /// <summary>The Hands' blow: drowned hands come up through the deck round him: everyone within HandsRange not diving is pulled down.</summary>
-        public static void Hands(Boss.Fight f, Boss.Move m, int hi)
+        /// <summary>Boss.Begin: the blow's hazards appear now and the wind-up is their telegraph.</summary>
+        public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
         {
-            var h = f.Unit; Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); if (h.EquippedWeapon == null) return; int n = 0;
-            foreach (var q in Player.All.Where(q => q.IsAlive()))
+            if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var ts = Targets(f); if (ts.Count == 0) return; var t0 = ts[0]; float mult = Boss.MultOf(m, 0);
+            if (fx == "fbite") Lane(f, now, tele, 0.3f, BiteReach, BiteWidth, "lane", t0, Blow(f, mult, 0.5f));
+            else if (fx == "fclaw") Lane(f, now, tele, 0.25f, ClawReach, ClawWidth, "lane", t0, Blow(f, mult, 0f));
+            else if (fx == "freel") Lane(f, now, tele, 0.35f, ReelReach, ReelWidth, "rush", t0, Blow(f, mult, 0f, q => { Boss.DragTo(f.Unit, q, ReelHaul); GameLog.Write("The green light hauls you toward its open chest."); }));
+            else if (fx == "hands")
             {
-                if (CombatantUtil.Distance(h, q) > HandsRange) continue;
-                CombatFx.PxAt("splash", q.X, q.Y);
-                if (Rt.Of(q).Diving || Rt.Untouchable(q)) { CombatFx.Push("dodge", q, h, null).Now = true; continue; }
-                Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
-                Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? 0.5f : 1.0f); n++;
+                var (hx, hy) = Ballistics.Pos(f.Unit); var z = Hazards.Add(HazardShape.Disc, "disc", "lantern", now, tele, 0.4f, 0, f); z.Ax = hx; z.Ay = hy; z.R = HandsRange; z.Once = true;
+                z.Hit = Blow(f, mult, 1.0f, q => GameLog.Write("Cold hands come up out of water that is not there and pull your legs out from under you."));
+                z.Upd = (th, n) => { var (qx, qy) = Ballistics.Pos(f.Unit); th.Ax = qx; th.Ay = qy; };
             }
-            if (n > 0) GameLog.Write("Cold hands come up out of water that is not there and pull your legs out from under you.");
+            else if (fx == "flare")
+            {
+                // the lantern sweep: a cone that turns across SweepDeg; only light that reaches you (no cover between) and that you are looking at dazzles
+                var (lx, ly) = Lamp(f); float dir = Random.value < 0.5f ? 1f : -1f, a0 = 0f, danger = FlareSeconds;
+                var z = Hazards.Add(HazardShape.Cone, "cone", "lantern", now, tele, danger, 0, f); z.Span = ConeSpan; z.R = FlareRange; z.Hit = (zz, q) => { if (f.Finished || f.Broken || !Clear(zz.Ax, zz.Ay, q)) return; Dazzle(f, q); };
+                z.Upd = (th, n) =>
+                {
+                    var (ax, ay) = Lamp(f); th.Ax = ax; th.Ay = ay;
+                    if (n < th.TautAt - 0.3f) { var (qx, qy) = Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]); a0 = Mathf.Atan2(qy - ay, qx - ax) * Mathf.Rad2Deg - dir * SweepDeg / 2f; }
+                    float k = Mathf.Clamp01((n - th.TautAt) / danger); th.Angle = a0 + dir * SweepDeg * k;
+                };
+                z.Upd(z, now); _ = lx; _ = ly;
+            }
+        }
+
+        /// <summary>The cone's touch: damage and, if your crosshair is on the light, aim gone and dazed 2 s. Looking away only costs the damage.</summary>
+        static void Dazzle(Boss.Fight f, Player q)
+        {
+            var h = f.Unit; if (h.EquippedWeapon != null) { Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, 0.5f); } finally { Parry.Unparryable = false; } }
+            if (!LooksAt(q, h)) return; var aim = Gunplay.AimOf(q); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom; Body.Concuss(q, 2f);
+            GameLog.Write("You looked at the lantern. The face in the glass looked back, and the green light burns into your eyes.");
+        }
+
+        public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
+        {
+            if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit;
+            if (fx == "fbite") Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.7f, 0.04f);
+            else if (fx == "hands") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
+            else if (fx == "flare") { CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); }
+            if (fx == "fclaw" && m.Name == "Double Claw" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) Lane(f, now, Hazards.MinTele, 0.25f, ClawReach, ClawWidth, "lane", ts[0], Blow(f, Boss.MultOf(m, 0), 0f)); }
+            f.ExposedFrom = now; f.ExposedUntil = now + (fx == "flare" ? FlareSeconds + 0.5f : m.Open);
         }
 
         static void Defeated(Player p, HumanEnemy h)
         {
-            h.Inventory.Items.Add(new InventoryItem { Id = "ferry_lantern", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2f, Price = 2600 });
+            Hazards.ClearOwner(Boss.Fights.FirstOrDefault(q => q.Def == Def)); h.Inventory.Items.Add(new InventoryItem { Id = "ferry_lantern", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2f, Price = 2600 });
             Story.Journal("The Ferryman: on the Stranded Ferry's car deck something drowned and split open crawled through a lake that is not there, and lured with a lantern. The water is gone. The lantern is cold, and yours.");
             GameLog.Event("It folds flat onto the deck. The green light in the lantern gutters and goes out, and the water goes with it.");
         }

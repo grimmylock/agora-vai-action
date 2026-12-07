@@ -144,6 +144,10 @@ namespace GameCore
         }
         /// <summary>A clip that is not a blow (hurt, death, a call): from now, at its own pace.</summary>
         public static void Play(Boss.Fight f, string clip) { var a = Of(f.Def.Art); if (a != null && a.Clips.ContainsKey(clip)) { f.Clip = clip; f.ClipScale = 1f; f.ClipT0 = Time.time; } }
+        /// <summary>0..1: how strongly the marker is warmed while this boss's x2 damage window (Boss.Fight.ExposedFrom/Until) is open; 0 otherwise. A slow pulse so a long window does not read as a flat tint.</summary>
+        public static float WindowGlow(ICombatant u) { if (!(Boss.Of(u) is Boss.Fight f) || !f.Def.Hazard || f.Finished || f.Broken || Time.time < f.ExposedFrom || Time.time >= f.ExposedUntil) return 0f; return 0.7f + 0.3f * Mathf.Sin(Time.time * 6f); }
+        /// <summary>Moves that are a run: the walk strip plays faster during them (2026-12-07; the stalker's "run" did this already, now the Grinder's Burrow Rush and the Elder's Den Rush too).</summary>
+        static bool Rushing(Boss.Fight f) => f.Doing?.Effects != null && (System.Array.IndexOf(f.Doing.Effects, "grrush") >= 0 || System.Array.IndexOf(f.Doing.Effects, "dash") >= 0);
         /// <summary>A hit landed on it: the hurt clip, unless a move's clip is playing (a blow is not interrupted by the drawing).</summary>
         public static void Hurt(Boss.Fight f) { if (f.Def.Art != null && f.Doing == null && (f.Clip == null || f.Clip == "idle" || f.Clip == "walk" || f.Clip == "drive")) Play(f, "hurt"); }
 
@@ -171,19 +175,37 @@ namespace GameCore
             if ((f.Broken || f.Finished) && a.Clips.TryGetValue("death", out var dc))
             {
                 if (f.Clip != "death") Play(f, "death");
-                int di = dc.IndexAt(now - f.ClipT0); var ds = Frames(a, V(f, a, "death")); if (ds != null) return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
+                int di = dc.IndexAt(now - f.ClipT0); var ds = Frames(a, V(f, a, "death")); if (ds != null) { int dj = di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1); _pose[h] = ("death", dj); return ds[dj]; }
             }
             if (f.Clip != null && a.Clips.TryGetValue(f.Clip, out var c) && !c.Loop)
             {
                 int i = c.IndexAt((now - f.ClipT0) / f.ClipScale);
-                if (i >= 0) { var cs = Frames(a, V(f, a, f.Clip)); if (cs != null && i < cs.Length) return cs[i]; }
-                else if (i == -2) { var idle0 = Frames(a, V(f, a, "idle")); if (idle0 != null) return idle0[0]; }     // a long wind-up: the stand until the clip begins
+                if (i >= 0) { var cs = Frames(a, V(f, a, f.Clip)); if (cs != null && i < cs.Length) { _pose[h] = (f.Clip, i); return cs[i]; } }
+                else if (i == -2) { var idle0 = Frames(a, V(f, a, "idle")); if (idle0 != null) { _pose[h] = ("idle", 0); return idle0[0]; } }     // a long wind-up: the stand until the clip begins
                 else f.Clip = null;
             }
             string loop = moving ? (a.Clips.ContainsKey("walk") ? "walk" : a.Clips.ContainsKey("drive") ? "drive" : "idle") : "idle";
             if (moving && f.Stalking && h.IsAggroed && a.Clips.ContainsKey("run")) loop = "run";                          // 2026-11-22: a hunting stalker runs (the walk strip played faster)
             var ls = Frames(a, V(f, a, loop)); if (ls == null) return null;
-            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(loop == "walk" || loop == "run" ? now - gait.walkStart : now + (h.GetHashCode() & 7) * 0.13f); return ls[Mathf.Clamp(li, 0, ls.Length - 1)];
+            var lc = a.Clips[loop]; int li = loop == "walk" && Strides.TryGetValue(a.Key, out var stride) ? WalkIndex(_walked.TryGetValue(h, out var ww) ? ww : 0f, stride * ScaleOf(a.Key), ls.Length) : lc.IndexAt(loop == "walk" || loop == "run" ? (now - gait.walkStart) * (Rushing(f) ? 2.2f : 1f) : now + (h.GetHashCode() & 7) * 0.13f); li = Mathf.Clamp(li, 0, ls.Length - 1); _pose[h] = (loop, li); return ls[li];
         }
+
+        // 2026-12-07 (boss art audit, free batch): where a part of the drawing is, per frame. ArtSource/make_boss_anchors.py reads Data/boss_anchors.json off the strips by colour (the Ferryman's lantern, the Pallid Elder's mouth):
+        // a cone, a blob or a window target then follows the drawing instead of a fixed offset. The clip and frame `Frame` last chose for a boss are kept here.
+        static readonly Dictionary<HumanEnemy, (string clip, int idx)> _pose = new Dictionary<HumanEnemy, (string, int)>();
+        static Dictionary<string, object> _anchors; static bool _anchorsTried;
+        internal static void TestPose(HumanEnemy h, string clip, int idx) => _pose[h] = (clip, idx);
+        public static void SetAnchors(string json) { _anchorsTried = true; _anchors = MiniJson.Parse(json) as Dictionary<string, object>; }
+        /// <summary>The anchor `name` of this boss's drawing now, as a tile offset from its feet: (dx to the right, up above the feet), already scaled and mirrored like the sprite. False when the boss has no such anchor (or no frame yet): use the old fixed offset.</summary>
+        public static bool Anchor(Boss.Fight f, string name, out float dx, out float up)
+        {
+            dx = up = 0f; var a = f?.Def.Art != null ? Of(f.Def.Art) : null; if (a == null || !(f.Unit is HumanEnemy h) || !_pose.TryGetValue(h, out var ps)) return false;
+            if (!_anchorsTried) { _anchorsTried = true; var ta = Resources.Load<TextAsset>("Data/boss_anchors"); if (ta != null) SetAnchors(ta.text); }
+            if (_anchors == null || !_anchors.TryGetValue(a.Key, out var bo) || !(bo is Dictionary<string, object> bd) || !bd.TryGetValue(name, out var an) || !(an is Dictionary<string, object> cd)) return false;
+            string clip = ps.clip; if (!cd.ContainsKey(clip)) { if (!cd.ContainsKey("idle")) return false; clip = "idle"; }
+            if (!(cd[clip] is List<object> row) || ps.idx < 0 || ps.idx >= row.Count || !(row[ps.idx] is List<object> pt) || pt.Count < 2) return false;
+            float sc = ScaleOf(a.Key); dx = ((float)(double)pt[0] - a.W / 2f) / 32f * sc; up = ((a.H - (float)(double)pt[1]) - 6f) / 32f * sc; if (Flip(h)) dx = -dx; return true;
+        }
+
     }
 }

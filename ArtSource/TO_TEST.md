@@ -85,3 +85,11 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Blink: a disc where it will come up; it hurts if you stand there; the brain is open 1.2 s after landing.
 - [ ] Shoot the eye off: beams stop, the brain takes x2 for 6 s.
 - [ ] Not built: reflectors, bounces, phase 3.
+
+## Ferryman as a hazard fight + the free art batch (Testing Ground > BOSS The Ferryman) 2026-12-07
+- [ ] Console first: red errors from FerrymanBoss / BossArt / TacticalGridView.
+- [ ] Bite and Claw: amber lanes from the body that follow you until just before they go bright; step out. Hands: a disc round it. Reel (phase 2, 70 %): a lane that hauls you in.
+- [ ] Lantern sweep (Lure): a cone turns from the lantern over ~1.7 s; its origin should ride the lantern as it rises. Looking at it dazzles, looking away only costs the damage. Does the cone start where the green lantern is drawn?
+- [ ] Stand-ins (Hands plays the claw, Reel plays the lure): readable enough, or do you want the two key poses?
+- [ ] Grinder Burrow Rush and Elder Den Rush: the walk plays fast while they run. A boss's x2 window tints it warm: noticeable, too strong?
+- [ ] Specimen: are the purple spheres baked into the orbs / mind strips acceptable? (BOSS_ART_AUDIT.md 4.3)

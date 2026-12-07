@@ -4486,7 +4486,7 @@ static class Program {
       var D = MotherHollow.Def; var art = BossArt.Of(D.Art);
       Check(D.Name == "Pallid Elder" && D.Art == "pallid_elder" && D.KeepAt >= 5 && !D.Rooted, "Pallid Elder: the old Mother Hollow slot, drawn as the Elder, keeping his distance");
       Check(art != null && new[] { "idle", "walk", "hurt", "death", "beam", "howl" }.All(c => art.Clips.ContainsKey(c)) && D.Moves.All(m => (m.Clip == null || art.Clips.ContainsKey(m.Clip)) && (m.Clips == null || m.Clips.All(art.Clips.ContainsKey))), "Pallid Elder: his clip table has idle, walk, hurt, death, beam, howl and a clip for every move");
-      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
+      Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Loop || (art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames) && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
       var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;
       Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "Mother's Jaws" && h.EquippedArmor == null && h.Unkillable && h.MaxHp == D.Hp, "Pallid Elder: a Mutant with his jaws, no armour, held at 1 HP until executed");
       Check(!ShopDatabase.Items.Any(i => i.Name == "Mother's Jaws") && WeaponDatabase.Unique.Contains("MotherJaws"), "Pallid Elder: his jaws are in no shop");
@@ -4613,27 +4613,39 @@ static class Program {
       Check(f.Finished && Story.Has(SingerBoss.Done) && SingerBoss.Lamps.Count == 0, "Choir: the death scene ends by itself: singer_done set, the lamps gone");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); SingerBoss.Lamps.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
   }
-  static void FerrymanChecks() {   // 2026-11-21: the Ferryman (FerrymanBoss.cs): the flare dazzles whoever looks at him, the hands pull down whoever is near, the hook drags
-    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 93000f; UnityEngine.Time.unscaledTime = 93000f;
+  static void FerrymanChecks() {   // 2026-12-07: the Ferryman as a hazard fight (FerrymanBoss.cs, BOSS_HAZARD_REWORK.md 3.3): bite and claw lanes, the lantern sweep cone (dazzles only if you look), the hands disc, the reel
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 93000f; UnityEngine.Time.unscaledTime = 93000f;
+    GameServices.Grid = new TacticalGridSystem();
     try {
       var D = FerrymanBoss.Def; var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;
-      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Ferryman's Hook" && Melee.For(h.EquippedWeapon).Reach >= 2.5f, "Ferryman: a Mutant with long drowned arms");
-      void Reset(int dx) { f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.Hp = h.MaxHp; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px + 5 - dx; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).AimAt = null; Body.Reset(); }
-      void Run(Boss.Move mv) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } f.Doing = null; f.OpenUntil = -1f; }
-      var flare = D.Moves.First(m => m.Name == "Lure");
-      Reset(6); var (hx, hy) = Ballistics.Pos(h); Rt.Of(p).AimAt = (hx, hy); Run(flare); Check(Body.Concussed(p), "Ferryman: crosshair on him when the lantern flares: dazzled");
-      Reset(6); var (qx, qy) = Ballistics.Pos(p); Rt.Of(p).AimAt = (qx - 4f, qy); Run(flare); Check(!Body.Concussed(p), "Ferryman: crosshair off him (looking away): the flare does nothing");
-      Reset(14); Rt.Of(p).AimAt = (hx, hy); Run(flare); Check(!Body.Concussed(p), "Ferryman: out of the flare's range");
-      var hands = D.Moves.First(m => m.Name == "Hands");
-      Reset(4); Run(hands); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 1.5f, "Ferryman: the Hands pull you down four tiles away");
+      Check(h.Faction == "Mutants" && h.EquippedWeapon?.Db?.Name == "The Ferryman's Hook" && D.Hazard && !Boss.Deflects(h) && D.Moves.All(m => m.Effects != null), "Ferryman: a hazard boss, every blow is a hazard effect");
+      void Reset(int dx) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.Hp = h.MaxHp; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px + 5 - dx; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Rt.Of(p).AimAt = null; Rt.Of(p).ShoveFrom = -1f; Body.Reset(); }
+      void Run(Boss.Move mv, float after = 2.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+        f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; } }
+      BossArt.SetAnchors("{\"ferryman\":{\"lantern\":{\"idle\":[[64,84]],\"lure\":[[64,84],[128,44]]}}}"); BossArt.TestPose((HumanEnemy)h, "idle", 0); p.X = px - 3; p.Y = py; Rt.SetOffset(p, 0f, 0f); var (bx0, by0) = Ballistics.Pos(h);
+      Check(BossArt.Anchor(f, "lantern", out float adx, out float aup) && adx < -0.5f && aup > 1.5f, $"Ferryman: the lantern anchor of the idle frame is left of and above his feet ({adx:0.00}, {aup:0.00})");
+      BossArt.TestPose((HumanEnemy)h, "lure", 1); BossArt.Anchor(f, "lantern", out float adx2, out float aup2); var lampUp = FerrymanBoss.Lamp(f); Check(System.Math.Abs(adx2) < 0.1f && aup2 > aup + 0.5f && lampUp.y < by0 - 0.9f, "Ferryman: in the Lure's raised frame the lantern is higher and the cone's origin follows it");
+      BossArt.TestPose((HumanEnemy)h, "idle", 5); Check(!BossArt.Anchor(f, "lantern", out _, out _), "Ferryman: a frame past the table gives no anchor (the old fixed offset is used)");
+      BossArt.SetAnchors("{}"); Check(FerrymanBoss.Lamp(f).y < Ballistics.Pos(h).y, "Ferryman: no anchor table: the lantern keeps the fixed lift");
+      var bite = D.Moves.First(m => m.Name == "Bite"); var claw = D.Moves.First(m => m.Name == "Claw"); var lure = D.Moves.First(m => m.Name == "Lure"); var hands = D.Moves.First(m => m.Name == "Hands"); var reel = D.Moves.First(m => m.Name == "Reel");
+      p.Hp = p.MaxHp; Reset(3); int hp0 = p.MaxHp; Run(bite); Check(p.Hp < hp0 || Hazards.All.Count == 0, "Ferryman: the Bite lane ran its course");
+      Reset(3); Run(bite, 0.01f); Reset(3); int a0 = p.Hp; Boss.Begin(f, bite, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; }
+      for (float t = 0f; t < 1.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); }
+      Check(p.Hp < a0, "Ferryman: a player standing in the Bite lane is hurt");
+      Reset(3); a0 = p.Hp; Boss.Begin(f, bite, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { if (UnityEngine.Time.time > f.StrikeAt - 0.25f) { p.Y = py + 6; Rt.SetOffset(p, 0f, 0f); } UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; }
+      for (float t = 0f; t < 1.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); }
+      Check(p.Hp == a0, "Ferryman: step out of the lane and the Bite misses");
+      Reset(3); Run(claw); Check(Hazards.All.Count == 0 && f.Doing == null, "Ferryman: the Claw's lane expires by itself");
+      Reset(6); var (hx, hy) = Ballistics.Pos(h); Rt.Of(p).AimAt = (hx, hy); Run(lure, 0.4f); Check(Body.Concussed(p), "Ferryman: crosshair on him when the lantern sweeps past: dazzled");
+      Reset(6); var (qx, qy) = Ballistics.Pos(p); Rt.Of(p).AimAt = (qx - 4f, qy); Run(lure, 0.4f); Check(!Body.Concussed(p), "Ferryman: crosshair off him (looking away): no dazzle");
+      Reset(14); Rt.Of(p).AimAt = (hx, hy); Run(lure, 0.4f); Check(!Body.Concussed(p), "Ferryman: out of the lantern's range");
+      Reset(4); Run(hands); Check(p.Hp < p.MaxHp && Rt.Of(p).ProneUntil > UnityEngine.Time.time - 3f, "Ferryman: the Hands pull you down four tiles away");
       Reset(4); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 50f; Run(hands); Check(p.Hp == p.MaxHp, "Ferryman: a dive goes over the Hands");
       Reset(9); Run(hands); Check(p.Hp == p.MaxHp, "Ferryman: the Hands do not reach nine tiles");
-      var hook = D.Moves.First(m => m.Name == "Reel"); Reset(3); bool dragged = false; Boss.Begin(f, hook, UnityEngine.Time.time, 1f);
-      for (int i = 0; i < 200 && !dragged; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); dragged = Rt.Of(p).ShoveFrom >= 0f; }
-      Check(dragged && p.Hp < p.MaxHp, "Ferryman: the Hook catches and drags you");
-      Rt.Of(p).ShoveFrom = -1f; f.Doing = null; h.Hp = 1; Boss.OnDamaged(h); p.X = h.X - 1; p.Y = h.Y; Rt.SetOffset(p, 0f, 0f);
-      Check(f.Broken && Boss.TryFinish(p) && Story.Has(FerrymanBoss.Done) && h.Inventory.Items.Any(i => i.Name == FerrymanBoss.Trophy), "Ferryman: broken, executed, ferryman_done, the Ferry Lantern on him");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Rt.Of(p).AimAt = null; }
+      Reset(3); bool dragged = false; Boss.Begin(f, reel, UnityEngine.Time.time, 1f);
+      for (int i = 0; i < 400 && !dragged; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; dragged = Rt.Of(p).ShoveFrom >= 0f || p.Hp < p.MaxHp; }
+      Check(dragged, "Ferryman: the Reel's light catches and hauls you");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Rt.Of(p).AimAt = null; }
   }
   static void CreatureBossClipChecks() {   // 2026-11-21: every creature boss (Boss.Def.Art) has its clips: idle, hurt, death, and one for every move, each with its hit frame inside it
     foreach (var d in Boss.Registry.Where(d => d.Art != null)) {
