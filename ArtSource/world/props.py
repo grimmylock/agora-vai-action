@@ -704,7 +704,7 @@ def barrierpole(seed):
     for x in range(3, 18): px(im, x, 4, hx("#c8c0a8") if (x // 3) % 2 else hx("#a52c22")); px(im, x, 5, P["steel"][1])
     return finish(im, (9, 11), shadow=(16, 3, 2, -1))
 
-def fence(seed, torn=False):
+def fence(seed, torn=False, end=False):
     """chain-link / plank fence segment for a horizontal run (one tile): post on the left, mesh to the right"""
     s = P["steel"]; im = blank(16, 15); r = rng(seed)
     for y in range(15): px(im, 0, y, s[3]); px(im, 1, y, s[1])                 # post
@@ -713,6 +713,8 @@ def fence(seed, torn=False):
             if torn and (y > 9 - (x % 5) and x > 8): continue
             if (x + y) % 3 == 0 or (x - y) % 3 == 0: px(im, x, y, (110, 116, 118, 220))
     for x in range(2, 16): px(im, x, 1, s[3])                                   # top rail
+    if end:                                                                     # the run's last tile (and a lone one): a post on the right too (Yan, 2026-12-07: some sections had no right support beam)
+        for y in range(15): px(im, 14, y, s[1]); px(im, 15, y, s[3])
     return finish(im, (8, 14))
 
 def fence_v(seed):
@@ -1133,7 +1135,7 @@ STASHES = {"footlocker": footlocker, "chest": chest, "duffel": duffel, "toolbox"
 
 PROPS = {
     # Batch 117: big trees in several shapes, the last two variants of each kept small (saplings) for a mix of sizes
-    "tree": lambda s: _zone().big_birch(s) if (s - 1000) // 77 < 8 else _zone().birch(s),
+    "tree": lambda s: _zone().big_birch(s),   # 2026-12-07: variants 8-9 used the sparse small birch, whose canopy has holes in the middle (Yan); every variant is a big birch now
     "pine": lambda s: _zone().big_spruce(s) if (s - 1000) // 77 < 6 else _zone().spruce(s),
     "deadtree": lambda s: _zone().big_snag(s) if (s - 1000) // 77 < 4 else _zone().snag(s),
     "redtree": lambda s: _zone().big_birch(s, _zone().AUTUMN) if (s - 1000) // 77 < 4 else _zone().birch(s, _zone().AUTUMN), "bush": lambda s: _zone().scrub(s), "redbush": lambda s: _zone().scrub(s, _zone().AUTUMN),
@@ -1146,7 +1148,7 @@ PROPS = {
     "pipes": pipes, "pillar": pillar, "desk": desk, "armchair": armchair_worn,
     "desk_n": lambda s: desk_flip("n"), "desk_s": lambda s: desk_flip("s"), "desk_e": lambda s: desk_flip("e"), "desk_w": lambda s: desk_flip("w"), "wreck": lambda s: _zone().rustcar(s), "container": lambda s: container(s),
     "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
-    "barrierpole": barrierpole, "fence": lambda s: fence(s), "fence_torn": lambda s: fence(s, True), "fence_v": fence_v,
+    "barrierpole": barrierpole, "fence": lambda s: fence(s), "fence_torn": lambda s: fence(s, True), "fence_end": lambda s: fence(s, end=True), "fence_v": fence_v,
     "rubble": rubble, "pole": pole, "watchtower": watchtower,
     "lamp": lamp_concrete, "busstop": busstop_soviet, "bus": lambda s: _zone().bus(s),
     "dumpster": dumpster_steel, "trash": trash,

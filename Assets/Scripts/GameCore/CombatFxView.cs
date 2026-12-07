@@ -333,7 +333,7 @@ namespace GameCore
             DrawAcid();
 
             float st = now - _shakeAt;
-            float amp = st < ShakeTime ? _shakeAmp * (1f - st / ShakeTime) : 0f;
+            float amp = st < ShakeTime && !Execution.Active(Player.Current) ? _shakeAmp * (1f - st / ShakeTime) : 0f;
             ShakeOffset = amp > 0f ? new Vector3(Random.Range(-amp, amp), Random.Range(-amp, amp), 0f) : Vector3.zero;
         }
 
@@ -846,7 +846,7 @@ namespace GameCore
             float fps = PxFps * (PxSpeed.TryGetValue(name, out var spd) ? spd : 1f); bool shorten = PxShort.TryGetValue(name, out var cut);
             if (shorten && frames.Length > cut.keep) { string key = name + ppu; if (!_pxCut.TryGetValue(key, out var kept)) _pxCut[key] = kept = frames.Take(cut.keep).ToArray(); frames = kept; }
             if (shorten) fps = cut.fps;
-            var sr = NewSprite("px_" + name, frames[0], Color.white, _root, 9);
+            var sr = NewSprite("px_" + name, frames[0], Color.white, _root, name == "ripples" || name == "whirlpool" ? 3 : 9);   // Yan 2026-12-07: water effects lie on the ground, under people (order < 8 stays in the y-sorted world)
             sr.transform.position = new Vector3(at.x, at.y, 0f);
             if (dx != 0f || dy != 0f) { sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.flipY = dx < 0f; }
             _live.Add(new Particle { Sr = sr, Born = Time.time, Life = frames.Length / fps, Frames = frames, Fade = shorten, FadeFrom = 0.5f, Alpha = 1f });

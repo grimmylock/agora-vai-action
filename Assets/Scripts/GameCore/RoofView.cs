@@ -562,7 +562,7 @@ namespace GameCore
         public static bool Cut(Building b)
         {
             int P = TerrainArt.Px; bool changed = false;
-            // a room seen into (any of its floor in line of sight) comes off whole: a clean cutaway, not a staircase
+            // a room is a candidate when any of its floor is in line of sight; only the cells actually in sight open below (the room check just skips unseen rooms cheaply)
             var seen = new bool[b.Rooms];
             for (int i = 0; i < b.Room.Length; i++)
                 if (b.Room[i] >= 0 && !seen[b.Room[i]] && Vision.InSight(b.X0 + i % b.W, b.Y0 + i / b.W)) seen[b.Room[i]] = true;
@@ -571,7 +571,7 @@ namespace GameCore
                 {
                     int i = (y - b.Y0) * b.W + x - b.X0;
                     if (!b.Cell[i]) continue;
-                    bool open = b.Room[i] >= 0 && seen[b.Room[i]];
+                    bool open = b.Room[i] >= 0 && seen[b.Room[i]] && Vision.InSight(x, y);   // 2026-12-07 (Yan: interiors showed whole): only the floor in line of sight comes off, not the whole room
                     if (open == b.Open[i]) continue;
                     b.Open[i] = open; changed = true;
                     int pw = b.TW, ph = b.TH;

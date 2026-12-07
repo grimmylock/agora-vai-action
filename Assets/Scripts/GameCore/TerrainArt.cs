@@ -27,7 +27,7 @@ namespace GameCore
         // Tall things cast a drop shadow down-right.
         private static readonly HashSet<string> NoShadow = new HashSet<string>
         {
-            "bush", "fence", "fence_v", "fence_torn", "debris", "reeds", "rubble", "brush", "door_open", "door_broken",
+            "bush", "fence", "fence_v", "fence_end", "fence_torn", "debris", "reeds", "rubble", "brush", "door_open", "door_broken",
             "campfire", "stones", "barrierpole", "platform", "culvert", "hatch", "bones", "rail", "rail_v", "roadline", "logs", "trench",
         };
 

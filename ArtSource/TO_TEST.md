@@ -166,4 +166,13 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Art: drop riot_shield_down/up/side.png into Assets/Resources/Sprites/ (brief: ArtSource/riot_shield/GEMINI_PROMPT.md); the stand-in is code-drawn.
 - Not built: repairing a broken shield, shield-bash, loot drops, pack icon, pt-BR lines (missing lines stay English), a joined friend's own pack contents on the host.
 
+## Rendering fixes (2026-12-07, from Yan's test report)
+- [ ] Execution: no camera shake at all while an execution plays (gun shots, deathblow, "shake" events); normal shake returns after it ends.
+- [ ] Wading ripples / whirlpools now lie on the ground, under the player and units, no longer over everything.
+- [ ] Buildings from outside: only the floor you actually see through a door/window/gap loses its roof (a cone), not the whole room. Walk in: roof fades as before.
+- [ ] Fences: the last tile of a horizontal run (and a lone tile) has a post on the right too (new sprite p_fence_end_0; atlas repacked).
+- [ ] Trees: variants 8-9 were the sparse small birch with holes; every tree is a big birch now. Check no gaps in any canopy.
+- [ ] Dead mutants as an overlay over everything: root cause NOT found by reading code (corpse markers sort like the living). If it still happens, note which mutant and whether its corpse is huge or a flat sheet.
+- [ ] Campfire shadows: not changed here; the URP 2D lights branch (claude/project-thread-wgy2hd, F6) already makes placed lights incl. campfires into Point lights with shadow casters, needs Yan's F6 test first.
+
 > Condensed ordered list for a testing pass: `ArtSource/UNITY_TEST_PASS.md`.

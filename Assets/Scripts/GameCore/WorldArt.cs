@@ -355,6 +355,7 @@ namespace GameCore
             bool Same(int ax, int ay) => ax >= 0 && ay >= 0 && ax < _w && ay < _h && RunFamily(_look[ay * _w + ax]) == f;
             bool north = Same(x, y - 1), vert = north || Same(x, y + 1), horiz = Same(x - 1, y) || Same(x + 1, y);
             if (vert && !horiz) return f == "fence" ? "fence_v" : l + "_v";
+            if (l == "fence" && !Same(x + 1, y)) return "fence_end";                  // 2026-12-07: the run's last tile gets its right-hand post
             return north && horiz && f != "fence" ? l + "_c" : l;   // Batch 96: a run from the north joins an east-west one (a south arm draws over it anyway)
         }
 
