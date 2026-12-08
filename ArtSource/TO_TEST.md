@@ -303,3 +303,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Floor is Concrete everywhere; Grate in the steering gear, shaft tunnel and engine room. Asphalt (car deck), wood (lounge, cabins) not authored.
 - Lairs: Chain Locker, Purser's Cabin, Steering Gear (T3 niches); Cold Store (T4 den, behind the galley's wooden door).
 - Co-op: the key mask round-trip (gate, drain, code) is harness-checked (FerryKeyChecks); a joined friend's pickup of the bosun's body and the pump, and the three floods changing on a client, are not checked over a real connection.
+
+## Seeded stashes (co-op, 2026-12-08, not run in Unity)
+- `Stashes.cs` rolls now draw from their own generator seeded by map, week and tier (was the global Random, which differed between machines). Check in Unity: a dungeon's junk footlockers and locked chests look the same after a restart, and the same map in a joined game matches the host's.
+- Harness: `StashSeedChecks` (valley_mine, secret_cave, stranded_ferry, hospital_morgue) and the map-identity check in `MineChecks` now compare stash tiles too.
+- The real-time balance checks (`RtBalanceChecks`) now run 48 trials instead of 12, with the win bands scaled to match (the global random stream moved, so 12 trials flipped a band).
