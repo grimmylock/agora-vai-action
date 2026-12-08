@@ -8337,3 +8337,7 @@ Harness check (all six gun classes, both sides, angle +2e-5 deg) found the cause
 
 ### Fix pass 2026-12-08, item 2: corpse over the player
 Yan's screenshot: a dead mutant drawn over the player. Corpses used the same y-sort as living units (`TacticalGridView.DrawUnit`), so a big corpse whose feet row was lower won. Dead units (not death-pending) now sort 24 below. Visual only, no harness check possible; not run in Unity.
+
+### Fix pass 2026-12-08, medic prompt and gradual roof cut
+- `Settlements.PromptAt` now needs `PersonAt` (the named person alive within 8 tiles); before it fired by landmark proximity alone. pt-BR lines for the two prompts. Harness check (Nadia far away: no prompt, no box; back: prompt).
+- `RoofView.Cut` only sets the per-cell targets; new `RoofView.Animate` eases `Building.Fade` per cell at 4/s and rewrites just those cells' pixels, while `Building.Moving`. Harness check on the fade maths. Roof view is per-player local, no co-op sync. Not run in Unity.

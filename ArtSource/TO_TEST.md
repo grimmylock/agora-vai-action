@@ -217,3 +217,6 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] Assault rifle carried without aiming: hands no longer flicker a row (hand pose angle now rounded to 3 decimals). Harness-checked at all gun classes, not run in Unity.
 
 - [2026-12-08] Dead mutant under a living player: stand on/next to a fresh mutant corpse; the corpse must draw UNDER you (not over), and still over the ground. Not run in Unity.
+
+- [2026-12-08] Roof line-of-sight cut now fades per cell (~0.25 s) instead of popping tile by tile: walk past a window/door and watch the roof open and close smoothly; check no stutter with several buildings in view. Local view only (co-op needs no sync). Harness-checked fade maths, not run in Unity.
+- [2026-12-08] "Talk to the medic/barman" prompt only appears when Nadia / the barman is within 8 tiles (empty clinic: no prompt). Now translated "Falar com o médico/barman".

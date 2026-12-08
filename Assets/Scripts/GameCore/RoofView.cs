@@ -34,7 +34,8 @@ namespace GameCore
             public Color32[] Px, Base;                   // roof pixels (texture covers the bounds + 1 cell margin), Unity row order
             public int TW => (W + 2) * TerrainArt.Px;
             public int TH => (H + 2) * TerrainArt.Px;
-            public bool[] Open;                          // cells currently cut away
+            public bool[] Open;                          // cells being cut away (the target; Fade follows it)
+            public float[] Fade; public bool Moving;     // 2026-12-08 (Yan: the cut went tile by tile): per cell 0 = roof, 1 = gone, eased over ~0.25 s by Animate
             public int[] Room;                           // room index per cell (-1: a wall under the roof)
             public int Rooms;
             public SpriteRenderer Sr; public Texture2D Tex;
@@ -122,7 +123,7 @@ namespace GameCore
                         }
                     }
                     var b = new Building { Id = id, X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 };
-                    b.Cell = new bool[b.W * b.H]; b.Open = new bool[b.W * b.H];
+                    b.Cell = new bool[b.W * b.H]; b.Open = new bool[b.W * b.H]; b.Fade = new float[b.W * b.H];
                     foreach (int i in cells) b.Cell[(i / W - y0) * b.W + i % W - x0] = true;
                     // rooms: the indoor cells split by walls and doors
                     b.Room = new int[b.W * b.H]; for (int k = 0; k < b.Room.Length; k++) b.Room[k] = -1;
@@ -549,13 +550,35 @@ namespace GameCore
             int inside = p.X >= 0 && p.Y >= 0 && p.X < _w && p.Y < _h ? IdMap[p.Y * _w + p.X] : -1;
             foreach (var b in Buildings)
             {
+                if (b.Moving && Animate(b, Time.deltaTime)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
                 float target = b.Id == inside ? 0f : Behind(b) ? 0.55f : 1f;   // 2026-11-18 (Yan: "these walls block vision completely ... when you're behind a building"): a roof drawn over a player standing behind its building goes see-through
                 if (b.Alpha != target) { b.Alpha = Mathf.MoveTowards(b.Alpha, target, Time.deltaTime * 4f); b.Sr.color = new Color(1f, 1f, 1f, b.Alpha); }
             }
             if (Vision.Version == _seenVersion && inside == _lastInside) return;
             _seenVersion = Vision.Version; _lastInside = inside;
             foreach (var b in Buildings)
-                if (b.Id != inside && Cut(b)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
+                if (b.Id != inside && Cut(b)) b.Moving = true;
+        }
+
+        /// <summary>Eases the cut cells toward their target (the roof pixels of a cell fade out or back in); true if any pixel changed.</summary>
+        public static bool Animate(Building b, float dt)
+        {
+            int P = TerrainArt.Px, pw = b.TW, ph = b.TH; bool any = false, left = false; float step = dt * 4f;
+            for (int y = b.Y0; y <= b.Y1; y++)
+                for (int x = b.X0; x <= b.X1; x++)
+                {
+                    int i = (y - b.Y0) * b.W + x - b.X0; float t = b.Open[i] ? 1f : 0f, f = b.Fade[i];
+                    if (f == t) continue;
+                    f = Mathf.MoveTowards(f, t, step); b.Fade[i] = f; any = true; if (f != t) left = true;
+                    float keep = 1f - f;
+                    for (int py = 0; py < P; py++)
+                        for (int pxl = 0; pxl < P; pxl++)
+                        {
+                            int k = (ph - 1 - ((y - b.Y0 + 1) * P + py)) * pw + (x - b.X0 + 1) * P + pxl;
+                            var c = b.Base[k]; c.a = (byte)(c.a * keep); b.Px[k] = c;
+                        }
+                }
+            b.Moving = left; return any;
         }
 
         /// <summary>Opens the roof cells over floor the player can see (and closes the rest); true if anything changed.</summary>
@@ -573,14 +596,7 @@ namespace GameCore
                     if (!b.Cell[i]) continue;
                     bool open = b.Room[i] >= 0 && seen[b.Room[i]] && Vision.InSight(x, y);   // 2026-12-07 (Yan: interiors showed whole): only the floor in line of sight comes off, not the whole room
                     if (open == b.Open[i]) continue;
-                    b.Open[i] = open; changed = true;
-                    int pw = b.TW, ph = b.TH;
-                    for (int py = 0; py < P; py++)
-                        for (int pxl = 0; pxl < P; pxl++)
-                        {
-                            int k = (ph - 1 - ((y - b.Y0 + 1) * P + py)) * pw + (x - b.X0 + 1) * P + pxl;
-                            var c = b.Base[k]; if (open) c.a = 0; b.Px[k] = c;
-                        }
+                    b.Open[i] = open; changed = true;   // the pixels follow in Animate
                 }
             return changed;
         }
