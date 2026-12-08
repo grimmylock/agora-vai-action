@@ -42,8 +42,8 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
             if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
-            Report();
-            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+            using (Perf.Sec("Light2DRig.Report")) Report();
+            using (Perf.Sec("Light2DRig.Lit scan")) Lit();
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
@@ -106,11 +106,11 @@ namespace GameCore
 
         // Walls and closed doors within CasterReach tiles of you become shadow casters: horizontal runs merged into one rectangle each (a unit square sprite, scaled), all under one composite caster.
         // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
-        const int CasterReach = 34;
+        const int CasterReach = 40, CasterCell = 16;   // 2026-12-08 perf: the window moves in 16-tile steps (it used to follow every tile you took: ~400 ms of GameObject churn each time, in Yan's [PERF])
         void Casters(Player p)
         {
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
-            int w = TerrainMap.Width, h = TerrainMap.Height, x0 = Mathf.Max(0, p.X - CasterReach), x1 = Mathf.Min(w - 1, p.X + CasterReach), y0 = Mathf.Max(0, p.Y - CasterReach), y1 = Mathf.Min(h - 1, p.Y + CasterReach);
+            int w = TerrainMap.Width, h = TerrainMap.Height, qx = p.X / CasterCell * CasterCell + CasterCell / 2, qy = p.Y / CasterCell * CasterCell + CasterCell / 2, x0 = Mathf.Max(0, qx - CasterReach), x1 = Mathf.Min(w - 1, qx + CasterReach), y0 = Mathf.Max(0, qy - CasterReach), y1 = Mathf.Min(h - 1, qy + CasterReach);
             int hash = 17; hash = hash * 31 + x0; hash = hash * 31 + y0;
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && TileRules.BlocksSight(t.Type)) hash = hash * 31 + (y * w + x); }
             if (hash == _casterHash && _casters.Count > 0) return;
@@ -157,7 +157,7 @@ namespace GameCore
         float _reportAt;
         void Report()
         {
-            if (Time.unscaledTime < _reportAt) return; _reportAt = Time.unscaledTime + 3f;
+            if (Time.unscaledTime < _reportAt) return; _reportAt = Time.unscaledTime + 20f;   // (a diagnostic that walks every sprite: 3 s was a 10k-sprite scan with a string per sprite)
             var cam = Camera.main; string rp = GraphicsSettingsName(), rend = "no camera";
             if (cam != null) { var ad = cam.GetUniversalAdditionalCameraData(); rend = ad == null ? "no URP camera data" : (ad.scriptableRenderer == null ? "no renderer" : ad.scriptableRenderer.GetType().Name); }
             int spr = 0, lit = 0; var unlit = new Dictionary<string, int>();
@@ -219,10 +219,21 @@ namespace GameCore
                 if (_flicker[i] > 0f && _points[i].gameObject.activeSelf) _points[i].intensity = _base[i] * (1f + _flicker[i] * (Mathf.PerlinNoise(Time.time * 7f, i * 3.1f) - 0.5f) * 2.4f);
         }
 
+        // 2026-12-08 perf (Yan's [LIGHTS]: 9962 sprites): switching 10k sprites to the lit material in one frame was a multi-second hitch (each sharedMaterial set is ~0.1 ms in the Editor). One scan a second finds the new ones, and
+        // they are switched LitPerFrame a frame. Destroyed sprites are dropped from _orig now and then.
+        const int LitPerFrame = 300; SpriteRenderer[] _litList; int _litAt, _scans;
         void Lit()
         {
-            foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            if (_litList == null || _litAt >= _litList.Length)
             {
+                if (Time.unscaledTime < _scanAt) return; _scanAt = Time.unscaledTime + 1f;
+                _litList = FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None); _litAt = 0;
+                if (++_scans % 10 == 0) { var dead = new List<SpriteRenderer>(); foreach (var k in _orig.Keys) if (k == null) dead.Add(k); foreach (var k in dead) _orig.Remove(k); }
+            }
+            int end = Mathf.Min(_litList.Length, _litAt + LitPerFrame);
+            for (; _litAt < end; _litAt++)
+            {
+                var sr = _litList[_litAt];
                 if (sr == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40) continue;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
                 _orig[sr] = sr.sharedMaterial; sr.sharedMaterial = _lit;
             }

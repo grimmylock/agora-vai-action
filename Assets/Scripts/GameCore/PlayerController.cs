@@ -63,7 +63,7 @@ namespace GameCore
         private static void RealTime(Player player, Keyboard k, Mouse m)
         {
             bool panel = GameState.Current.ModalOpen || Story.InCutscene;   // a panel (or a cutscene) is up: you stand still, everything else runs
-            Cine.LocalSkip = k != null && k.escapeKey.isPressed; Cine.Tick(Time.time, !Net.Client);      // 2026-12-07: the scene runner, on every machine
+            Cine.LocalSkip = k != null && k.escapeKey.isPressed; using (Perf.Sec("Cine.Tick")) Cine.Tick(Time.time, !Net.Client);      // 2026-12-07: the scene runner, on every machine
             if (k == null && !panel) return;
             if (k != null && k.eKey.wasPressedThisFrame && (panel || Rt.Paused || !player.IsAlive() || Body.Down(player)))   // 2026-11-29 (Yan: E did nothing): say why, once per press
             { string why = panel ? "a panel or cutscene is open (ModalOpen=" + GameState.Current.ModalOpen + ", cutscene=" + Story.InCutscene + ")" : Rt.Paused ? "the game is paused" : !player.IsAlive() ? "you are dead" : "you are down"; Debug.Log("[INPUT] E ignored: " + why); }
@@ -71,10 +71,10 @@ namespace GameCore
             if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
             var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
-            Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
+            using (Perf.Sec("Net.Tick")) Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
             if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
             if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)
-            if (player.IsAlive()) Rt.PlayerTick(player, mine);       // co-op: the local player's devices become one Input packet
+            if (player.IsAlive()) { using (Perf.Sec("Rt.PlayerTick")) Rt.PlayerTick(player, mine); }       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
             {
                 var ji = Net.TakeInput(j); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);

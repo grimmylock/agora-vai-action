@@ -173,7 +173,9 @@ namespace GameCore
             if (tactical && (!_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
                 || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
-                Rebuild();
+                long heap0 = System.GC.GetTotalMemory(false);
+                using (Perf.Sec("TacticalGridView.Rebuild")) Rebuild();
+                UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
                 _built = true;
                 _builtZoneId = zoneId;
             }

@@ -20,12 +20,27 @@ namespace GameCore
         public static System.Func<long> AllocProbe; static readonly Dictionary<string, long> Allocs = new Dictionary<string, long>();
         public static void AddAlloc(string name, long bytes) { Allocs.TryGetValue(name, out var b); Allocs[name] = b + bytes; }
         public static string DumpAlloc() { var sb = new System.Text.StringBuilder(); var l = new List<KeyValuePair<string, long>>(Allocs); l.Sort((a, b) => b.Value.CompareTo(a.Value)); foreach (var kv in l) sb.Append(kv.Key).Append(' ').Append(kv.Value / 1024).Append(" KB; "); Allocs.Clear(); return sb.ToString(); }
+        /// <summary>2026-12-08 (Yan: "unbearable stutter", [PERF] windows with 3-4 s frames and nothing in the per-section list to blame): every section's time within ONE frame is kept, and when a frame comes in over HitchMs the next Frame() call
+        /// prints it as ONE line: the frame's time, its sections biggest first, how much of the frame ran in NO section (rendering, URP lights/shadows, the engine, a GC pause), the GC counts and the heap. Read that line first.</summary>
+        public const double HitchMs = 100.0;
+        static readonly Dictionary<string, double> FrameSecs = new Dictionary<string, double>(); static int _hGc0, _hGc1, _hGc2;
+        static void HitchLine(double frameMs)
+        {
+            var l = new List<KeyValuePair<string, double>>(FrameSecs); l.Sort((x, y) => y.Value.CompareTo(x.Value));
+            var sb = new System.Text.StringBuilder("[PERF] HITCH " + frameMs.ToString("F0") + " ms frame. In sections: ");
+            for (int i = 0; i < l.Count && i < 8; i++) sb.Append(l[i].Key).Append(' ').Append(l[i].Value.ToString("F1")).Append(" ms; ");
+            double top = l.Count > 0 ? l[0].Value : 0;   // (sections nest - the biggest one is the whole Update - so "outside" is the frame minus the biggest top-level one, an estimate)
+            int g0 = System.GC.CollectionCount(0), g1 = System.GC.CollectionCount(1), g2 = System.GC.CollectionCount(2);
+            sb.Append("| about ").Append(System.Math.Max(0.0, frameMs - top).ToString("F0")).Append(" ms ran outside any section (rendering / lights / shadows / the engine / GC) | GC +").Append(g0 - _hGc0).Append("/").Append(g1 - _hGc1).Append("/").Append(g2 - _hGc2).Append(", heap ").Append(System.GC.GetTotalMemory(false) / 1048576).Append(" MB");
+            _hGc0 = g0; _hGc1 = g1; _hGc2 = g2;
+            UnityEngine.Debug.LogWarning(sb.ToString());
+        }
         static void Add(string name, double ms) { Stats.TryGetValue(name, out var st); st.Sum += ms; st.N++; if (ms > st.Max) st.Max = ms; Stats[name] = st; }
         /// <summary>Call once per frame with the real (unscaled) frame time.</summary>
         public static void Frame(float dt)
         {
             if (!On || !Summary) return;
-            double ms = dt * 1000.0; _frames++; _fSum += ms; if (ms > _fMax) _fMax = ms; if (ms > 33.4) _over33++; if (ms > 50) _over50++; if (ms > 100) _over100++;
+            double ms = dt * 1000.0; if (ms > HitchMs) HitchLine(ms); FrameSecs.Clear(); _frames++; _fSum += ms; if (ms > _fMax) _fMax = ms; if (ms > 33.4) _over33++; if (ms > 50) _over50++; if (ms > 100) _over100++;
             double now = Clock.Elapsed.TotalMilliseconds; if (now < _nextReport || _frames < 30) return;
             _nextReport = now + 5000.0;
             var parts = new List<KeyValuePair<string, Stat>>(Stats); parts.Sort((a, b) => b.Value.Sum.CompareTo(a.Value.Sum));
@@ -50,7 +65,7 @@ namespace GameCore
                 if (!On) return;
                 if (AllocProbe != null) AddAlloc(_name, AllocProbe() - _a0);
                 double now = Clock.Elapsed.TotalMilliseconds, ms = now - _t0;
-                if (Summary) Add(_name, ms);
+                if (Summary) { Add(_name, ms); FrameSecs.TryGetValue(_name, out var fs); FrameSecs[_name] = fs + ms; }
                 if (ms < SlowMs || now < _quietUntil) return;
                 _quietUntil = now + 250.0;                                   // a few lines a second at most
                 UnityEngine.Debug.Log("[PERF] " + _name + " " + ms.ToString("F1") + " ms");
