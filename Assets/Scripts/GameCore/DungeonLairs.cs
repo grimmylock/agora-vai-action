@@ -21,6 +21,9 @@ namespace GameCore
             new Lair { Zone = "secret_cave", Landmark = "Maw Hollow", TierPlus = 0 },      // 2026-12-08 (brief): the Squeeze
             new Lair { Zone = "secret_cave", Landmark = "Seep Hollow", TierPlus = 0 },     // the flooded Seep crawl
             new Lair { Zone = "secret_cave", Landmark = "Survey Post", TierPlus = 0 },     // the Garrison post guarding the gate key (an ambusher)
+            new Lair { Zone = "valley_mine", Landmark = "Ore Chute", TierPlus = 0 },       // 2026-12-08 (the brief valley_mine.md): the T2 niches
+            new Lair { Zone = "valley_mine", Landmark = "Old Stope", TierPlus = 0 },
+            new Lair { Zone = "valley_mine", Landmark = "Winding House", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Flooded Drift", TierPlus = 1 },   // 2026-11-19 (Yan: "a random one tier higher mutant ... 'wow what was that'"): what swims in the drift
             new Lair { Zone = "crusher_pit", Landmark = "Oil Sump", TierPlus = 1 },
             new Lair { Zone = "abandoned_cathedral", Landmark = "Crypt Niche", TierPlus = 0 },   // 2026-11-20: blood-lured (Noise.Smell) mutants of the Choir mission

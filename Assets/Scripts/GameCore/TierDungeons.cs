@@ -129,15 +129,17 @@ namespace GameCore
             return FloorPlan("crusher_pit", LabPlans["crusher_pit"], "concrete", Concrete, marks, stashes);
         }
 
-        // The Valley Mine: the adit off Black Valley's north rim, timbered galleries with the ore rails, a flooded
-        // drift, a collapse, and the miners' rest room at the far end.
-        /// <summary>2026-11-10: the lock-and-key redo (ArtSource/plans/dungeon_plans.py valley_mine, graph dungeons/valley_mine.mmd): 'E' the adit, '4' the tool shed's rack (the pry bar),
-        /// '@' the collapse across the gallery (and one fall in the ventilation crawl), '|' the rails, '+' timber props, 'G' the miners' rest, 'N' the main gallery, 'L' the flooded drift.</summary>
+        // The Valley Mine (2026-12-08, the brief valley_mine.md, ArtSource/plans/valley_mine_v2.py): a 76 x 72 comb of timbered mine workings. The adit lands mid-spine in the Lamp
+        // Room; the Main Gallery runs south to the Shaft Bottom (the pry bar); four rockfalls open to the two back drifts; the Magazine (keypad) and the Winding House (breaker);
+        // the Choir Gallery's power door leads to Miners' Rest, the Singer's 30 x 16 arena.
+        /// <summary>'E' the adit (start, exit to Black Valley), 'G' Miners' Rest, 'N' the Main Gallery, 'B' the Shaft Bottom, 'C' Ore Chute, 'S' Old Stope, 'T' Tool Drift, 'L' Flooded Drift (T3 den),
+        /// 'M' the Powder Magazine, 'V' the Winding House; '@' rockfall (pry), '{' keypad (code), '2' power doors, '|' rails, '+' timber, 'w' knee-deep water; stashes 'J' 'K' 'O' 'Q' 'R'.</summary>
         public static MapLayout ValleyMine()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Adit", "black_valley"), ['G'] = ("Miners' Rest", null), ['N'] = ("Main Gallery", null), ['L'] = ("Flooded Drift", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("valley_mine")) { ['K'] = "Miners' Strongbox", ['J'] = "Drowned Cache" };
-            return FloorPlan("valley_mine", LabPlans["valley_mine"], "cliff", CaveFloor, marks, stashes);
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Adit", "black_valley"), ['G'] = ("Miners' Rest", null), ['N'] = ("Main Gallery", null), ['B'] = ("Shaft Bottom", null),
+                ['C'] = ("Ore Chute", null), ['S'] = ("Old Stope", null), ['T'] = ("Tool Drift", null), ['L'] = ("Flooded Drift", null), ['M'] = ("Powder Magazine", null), ['V'] = ("Winding House", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("valley_mine")) { ['K'] = "Miners' Strongbox", ['J'] = "Drowned Cache", ['O'] = "Old Stope Box", ['Q'] = "Ore Chute Hopper", ['R'] = "Tool Rack" };
+            return FloorPlan("valley_mine", LabPlans["valley_mine"], "cliff", Gravel, marks, stashes);
         }
 
         // ------------------------------------------------------------------ Tier 3

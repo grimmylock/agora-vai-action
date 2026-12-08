@@ -282,3 +282,12 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [2026-12-08] Secret Cave v2 (110 x 80, Haiku trial; never run in Unity). Check: the start at the culvert breach and the Rust Culvert entrance from the Perimeter (300x300 map); the two rockfalls share the pry bar (crate in the camp); the iron gate (the Garrison corpse at the Survey Post); the Weir wheel in the Spring Gallery drains the Black Reach; the seven lairs (Maw Hollow, Seep Hollow, Survey Post, three niches, den); the Brood Run ring feels like a ring; the den arena (30 x 19) and its three burrows; the lamps and the red beacon are readable from the Pool and the Drip Gallery; the Seep and the Ledge feel different. Co-op: a friend picks up the corpse's key and the host sees the gate open.
 
 - [2026-12-08] Tier 2 at 300x300 (Tier2Spread.cs; renders reviewed first, never run in Unity). Check: load time and ground memory of the 300x300 map, arrival from the Tier 1 causeway/cutting (exits now at (246,299) and (108,299)), the walk from the south gate to the Hub exit, the Hatch Tunnels (Taken) and Secret Lab Alpha entrances in the Loading Dock, Crusher Pit, Valley Mine adit, the Crown mission (Spool at the Dog Kennels, the King at the Nest), the radiant job spots (Tier2Poi.Radiate), the cluster seams, the 11 new camps being claimed by squads, whether the valley feels empty. Co-op: the map is built deterministically from code (hash check in the harness); nothing new is synced.
+
+## Valley Mine v2 (2026-12-08, not run in Unity)
+- Walk the new 76x72 map from the Adit: the Lamp Room start, the Main Gallery lamp line, the pry bar in the Shaft Bottom's cage (Cage Wreck).
+- One pry bar opens all four rockfalls (Ore Chute, Old Stope, Tool Drift, Flooded Drift). Check that the falls look like rubble once opened.
+- Shift Board (Winding House) gives the keypad code; the keypad at the West Back Drift's north end opens the Powder Magazine; the Magazine crate holds the fuse; the Breaker needs the fuse.
+- Power opens the Choir Gallery's south blast door and the Back Door (arena east wall). Miners' Rest is the Singer's arena; check the wake feels right at 12 tiles.
+- Flooded Drift has knee-deep water (`w`), a T3 den and the Drowned Cache; Old Stope and Ore Chute and Winding House each hold a T2 lair.
+- Floor is Gravel everywhere (the brief wanted Boards in the Rest and Winding House; not done).
+- Co-op: a joined friend's pickup of the Cage Wreck and the Breaker's throw are harness-checked only, not over a real connection.

@@ -96,11 +96,20 @@ namespace GameCore
                 ['4'] = new Thing { Name = "Priest's Strongbox", Look = "stash_footlocker", Kind = "gate", Desc = "A small iron strongbox under the priest's cot, its hasp snapped.",
                                     Says = "[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate across the passage." },
             },
-            // Valley Mine (Tier 2, off Black Valley's rim; dungeons/valley_mine.mmd): timbers fell across the main gallery; a pry bar from the tool shed levers them aside.
+            // Valley Mine (Tier 2, off Black Valley's rim; ArtSource/plans/valley_mine_v2.py, the brief valley_mine.md, 2026-12-08): four rockfalls, one pry bar in the
+            // Shaft Bottom's man-cage (the rockfalls are the 'pry' kind, all of them one key); the shift board in the Winding House is the code for the Magazine's keypad; the
+            // Magazine's crate has the fuse for the Winding House breaker, which throws the power for the Choir's blast door and the Back Door.
             ["valley_mine"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Tool Shed Rack", Look = "stash_toolbox", Kind = "pry", Desc = "A rack of mining tools on the shed wall, most of them rusted solid.",
-                                    Says = "[MINE] A long steel pry bar, the end worn to a chisel edge. It would shift fallen timbers." },
+                ['4'] = new Thing { Name = "Cage Wreck", Look = "stash_toolbox", Kind = "pry", Desc = "A man-cage crashed on its roof, the gate sprung. A steel pry bar is wedged under the floor plate.",
+                                    Says = "[MINE] A long steel pry bar, the end worn to a chisel edge. It would lever any fallen timber set." },
+                ['3'] = new Thing { Name = "Shift Board", Look = "stash_pda", Kind = "code", Desc = "A chalk shift board on the engine house wall, the day's shifts in a column and one number boxed twice.",
+                                    Says = "[MINE] A chalk number boxed twice under the last shift, and a line through it: 'the Garrison's, not ours'. A keypad would take those digits." },
+                ['6'] = new Thing { Name = "Magazine Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of blasting spares, its lid pried off and the straw pulled out.",
+                                    Says = "[MINE] A cartridge fuse in a greased sleeve, BLAST 3 on the tag. It would fit a breaker." },
+                ['5'] = new Thing { Name = "Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "The engine house breaker. One fuse holder is empty and scorched.",
+                                    Says = "[MINE] The breaker slams home. Under the floor the engine coughs, and far off a blast door's lamp comes on." },
             },
             // Crusher Pit (Tier 2, under Crusher Row; dungeons/crusher_pit.mmd): the Alpha locks. The foreman's locker in the oil sump holds the staff badge (the service tunnel's blue door), the spares crate in the cage the
             // fuse, the ram breaker in the control booth needs it; power wakes the dead blast door onto the pay vault.

@@ -426,6 +426,13 @@ namespace GameData
                 L("Main Gallery", "The timbered main gallery, the ore rails running its length."),
                 L("Flooded Drift", "A side drift the water took. Something swims in it."),
                 L("Miners' Rest", "The miners' break room at the head of the gallery, lockers and a strongbox."),
+                // 2026-12-08 (the brief valley_mine.md): the rest of the comb
+                L("Shaft Bottom", "The bottom of the man-shaft. A cage lies crashed on its roof, its gate sprung."),
+                L("Ore Chute", "A hopper gallery where the ore came down. The fall across its west end is shut."),
+                L("Old Stope", "A timbered room cut into the rock. Props hold up a roof that is still sound."),
+                L("Tool Drift", "An empty tool store, the racks stripped. A note is pinned to the door."),
+                L("Powder Magazine", "A blasting store behind a keypad door at the north end of the west back drift."),
+                L("Winding House", "The engine house at the north end of the east back drift. A breaker board hangs on the wall."),
             },
             ["stranded_ferry"] = new List<LandmarkDef>
             {

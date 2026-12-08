@@ -432,7 +432,7 @@ static class Program {
     }
     // every dungeon: a small map of its own, pinned exit back up, interior (no sky), and its entrance is on the surface
     foreach (var d in MacroMapDatabase.Zones.Where(z => z.IsDungeon)) {
-      Check(MapLayoutDatabase.All.TryGetValue(d.Id, out var dl) && dl.FullSize && dl.Tiles.Length <= (d.Id == "secret_cave" ? 80 : 70), $"{d.Id} is a small full-size map");   // (secret_cave: 110 x 80, the 2026-12-08 redo)   // (70: the Hatch Tunnels got ten rows for the Annex corridor and bay, 2026-11-19)
+      Check(MapLayoutDatabase.All.TryGetValue(d.Id, out var dl) && dl.FullSize && dl.Tiles.Length <= (d.Id == "secret_cave" || d.Id == "valley_mine" ? 80 : 70), $"{d.Id} is a small full-size map");   // (secret_cave: 110 x 80, the 2026-12-08 redo)   // (70: the Hatch Tunnels got ten rows for the Annex corridor and bay, 2026-11-19)
       Check(ZoneLayoutRecipes.IsInterior(d.Id), $"{d.Id} is underground");
       foreach (var up in d.ConnectedZones) Check(MapLayoutDatabase.All[d.Id].Anchors.ContainsKey("exit:" + up), $"{d.Id}: the way back up to {up} is pinned");
     }
@@ -3272,7 +3272,8 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
-  // Valley Mine, redone with a collapse (2026-11-10, dungeons/valley_mine.mmd): on the real built map.
+  // Valley Mine v2 (2026-12-08, the brief valley_mine.md, ArtSource/plans/valley_mine_v2.py): on the real built map. Four rockfalls (one pry bar), the keypad (the shift board's code),
+  // the power doors (the breaker needs the fuse). Flooded from the adit at each stage; a fresh build is identical (the host and a client build the same map).
   static void MineChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3285,15 +3286,45 @@ static class Program {
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
       return seen;
     }
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Adit"); var rest = TerrainMap.Landmarks.First(l => l.Name == "Miners' Rest");
-    var rack = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "mine_pry");
-    Check(Count(TileType.Difficult, "rockfall") == 6 && rack != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "black_valley") == 1, $"Mine: the collapse across the gallery (5 tiles) and one fall in the ventilation crawl, the tool shed's rack, the adit ({Count(TileType.Difficult, "rockfall")})");
-    var s0 = Flood(start.X, start.Y);
-    Check(!TerrainMap.CanEnterTile(22, 22) && LabLocks.Locked(TerrainMap.GetTile(22, 22)) && LabLocks.Nag(22, 22) && s0.Contains((rest.X, rest.Y)),
-      "Mine: the collapse is a wall that says what it wants, yet the miners' rest is reachable with no key (the crawl from the flooded drift)");
+    bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
+    LandmarkInstance LM(string n) { var l = TerrainMap.Landmarks.FirstOrDefault(q => q.Name == n); if (l == null) throw new Exception("no landmark " + n); return l; }
+    var start = LM("Adit"); var rest = LM("Miners' Rest"); var magazine = LM("Powder Magazine"); var winding = LM("Winding House");
+    var cage = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "mine_pry");
+    var board = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "mine_code");
+    var fuse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "mine_fuse");
+    var breaker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "mine_power");
+    Check(Count(TileType.Difficult, "rockfall") == 12 && Count(TileType.Door, "door_keypad") == 5 && Count(TileType.Door, "door_power") == 10 && cage != null && board != null && fuse != null && breaker != null
+      && TerrainMap.Exits.Count(e => e.TargetZoneId == "black_valley") == 1 && TerrainMap.Width == 76 && TerrainMap.Height == 72,
+      $"Mine v2: 76 x 72, four rockfalls (12 tiles), the keypad (5), the power doors (10), the cage bar, the shift board, the fuse, the breaker, the way to the valley (rock {Count(TileType.Difficult, "rockfall")})");
+    var f0 = Flood(start.X, start.Y);
+    Check(!f0.Contains((rest.X, rest.Y)) && In(f0, cage.X, cage.Y) && !In(f0, board.X, board.Y) && !f0.Contains((magazine.X, magazine.Y)),
+      "Mine v2, no key: the cage bar is reachable from the adit; the Winding House, the Magazine and Miners' Rest are shut");
     keys.Add("mine_pry"); LabLocks.Granted("mine_pry");
-    Check(Count(TileType.Difficult, "rockfall") == 0 && Count(TileType.Difficult, "rockfall_on") == 6 && TerrainMap.CanEnterTile(22, 22), "Mine: the pry bar lifts every fall (their look turns to cleared rubble) and the gallery is open");
-    keys.Clear(); Rt.On = false;
+    Check(Count(TileType.Difficult, "rockfall") == 0 && Count(TileType.Difficult, "rockfall_on") == 12, "Mine v2: the pry bar lifts all four falls at once (12 tiles)");
+    var f1 = Flood(start.X, start.Y);
+    Check(In(f1, board.X, board.Y) && In(f1, winding.X, winding.Y) && !f1.Contains((magazine.X, magazine.Y)) && !f1.Contains((rest.X, rest.Y)),
+      "Mine v2, pry bar: the back drifts open; the Winding House (the shift board) opens; the Magazine's keypad and Miners' Rest stay shut");
+    keys.Add("mine_code"); LabLocks.Granted("mine_code");
+    var f2 = Flood(start.X, start.Y);
+    Check(f2.Contains((magazine.X, magazine.Y)) && In(f2, fuse.X, fuse.Y) && !f2.Contains((rest.X, rest.Y)),
+      "Mine v2, code: the keypad opens and the Magazine's fuse is reachable; the power doors stay shut");
+    keys.Add("mine_fuse"); LabLocks.Granted("mine_fuse");
+    keys.Add("mine_power"); LabLocks.Granted("mine_power");
+    var f3 = Flood(start.X, start.Y);
+    Check(Count(TileType.Door, "door_power") == 0 && f3.Contains((rest.X, rest.Y)) && f3.Count >= f2.Count && f2.Count >= f1.Count && f1.Count >= f0.Count,
+      "Mine v2, power: the Choir door and the Back Door open and Miners' Rest is reachable; each key only adds ground");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);
+    var again = Flood(start.X, start.Y);
+    var tilesA = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); tilesA.Add(t.Type + "/" + t.Look); }
+    Check(Count(TileType.Difficult, "rockfall") == 12 && !again.Contains((rest.X, rest.Y)), "Mine v2: a fresh map starts with every lock shut (and the same map for every player)");
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);
+    var tilesB = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); tilesB.Add(t.Type + "/" + t.Look); }
+    Check(tilesA.SequenceEqual(tilesB), "Mine v2: two builds of the map are tile for tile the same (what a client builds matches the host's)");
+    // the Singer's wake: no back drift, the Magazine or the Winding House within 12 of Miners' Rest (the wake check ignores walls)
+    double Dist(LandmarkInstance l, int x, int y) => Math.Sqrt((x - l.X) * (x - l.X) + (y - l.Y) * (y - l.Y));
+    bool wakeOk = true; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == TileType.Solid) continue; bool back = x >= 8 && x <= 12 && y >= 15 && y <= 62 || x >= 62 && x <= 66 && y >= 13 && y <= 62 || x >= 8 && x <= 18 && y >= 6 && y <= 15 || x >= 62 && x <= 71 && y >= 4 && y <= 13; if (back && Dist(rest, x, y) < 12) wakeOk = false; }
+    Check(wakeOk, "Mine v2: no back drift, the Magazine or the Winding House is within the Singer's 12-tile wake of Miners' Rest");
+    Rt.On = false;
   }
 
   // Crusher Pit, redone with the Alpha locks (2026-11-10, dungeons/crusher_pit.mmd): on the real built map.
@@ -6071,7 +6102,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     try {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       int Looks(string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Look == look) n++; return n; }
-      foreach (var (zone, obj, door, pre) in new[] { (BrainBoss.Lab, LabLocks.Locker, "door_badge", new string[0]), ("underground_labyrinth", "Red Lever", "portcullis_a", new[] { "maze_gate", "maze_pry" }), ("secret_cave", "Garrison Corpse", "irongate", new[] { "cave_pry" }) }) {
+      foreach (var (zone, obj, door, pre) in new[] { (BrainBoss.Lab, LabLocks.Locker, "door_badge", new string[0]), ("underground_labyrinth", "Red Lever", "portcullis_a", new[] { "maze_gate", "maze_pry" }), ("secret_cave", "Garrison Corpse", "irongate", new[] { "cave_pry" }), ("valley_mine", "Cage Wreck", "rockfall", new string[0]), ("valley_mine", "Shift Board", "door_keypad", new string[0]), ("valley_mine", "Breaker", "door_power", new[] { "mine_fuse" }) }) {
         Net.Reset(); Net.Link = link; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear();
         Net.Host(); var q = Net.OnJoin(7); foreach (var k in pre) MacroState.Current.Keys.Add(k);
         var o = TerrainMap.InteractiveObjects.FirstOrDefault(x => x.Name == obj); string key = o?.GrantsKey;
@@ -6262,7 +6293,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
   static void ArenaSizeChecks() {
     Console.WriteLine("-- arena sizes --");
-    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", null, 440), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
+    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", null, 440), ("valley_mine", "Miners' Rest", null, 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
       var seenBy = new List<string>();
       foreach (var role in new[] { Net.Role.Host, Net.Role.Client }) {
         Net.Mode = role; MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);
