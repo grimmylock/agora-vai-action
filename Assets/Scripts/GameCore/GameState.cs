@@ -60,6 +60,8 @@ namespace GameCore
         public string Heading;
         // Batch 44: a quest's targets or its rival crew - they hold their ground (no wandering, no off-screen fights) until the job is done
         public string QuestId;
+        // Dec 2026: a radiant elimination job's target - an ordinary squad (it keeps roaming) whose best-ranked man is the mark (job id)
+        public string Mark;
         // Batch 45: "caravan" (traders bound for a hub) or "migration:<nest>" (a mutant pack crossing the Zone); these roam
         // anywhere that isn't a Safe Zone (a caravan may also enter its hub), not just where their faction usually goes
         public string Job;

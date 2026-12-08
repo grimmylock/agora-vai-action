@@ -412,7 +412,28 @@ namespace GameCore
         /// <summary>Batch 44: a quest's targets as a real squad in the quest zone. If you're standing in that zone they
         /// walk in through the exit farthest from you instead of appearing out of thin air.</summary>
         /// <summary>The job (QuestId) whose target squad this unit belongs to, else null.</summary>
-        public static string QuestIdOf(Mutant m) => MacroState.Current.OfflineSquads.FirstOrDefault(q => q.QuestId != null && q.Members.Contains(m))?.QuestId;
+        public static string QuestIdOf(Mutant m) => MacroState.Current.OfflineSquads.FirstOrDefault(q => (q.QuestId != null || q.Mark != null) && q.Members.Contains(m)) is OfflineSquad s
+            ? s.QuestId ?? (Boss(s) == m ? s.Mark : null) : null;   // a marked squad: only its boss counts
+
+        static Mutant Boss(OfflineSquad s) => s.Members.OrderByDescending(x => CombatRules.RankIndex((x as HumanEnemy)?.Rank)).First();
+
+        /// <summary>Radiant elimination job: pick an existing hostile human squad on the job's map or one next to it (best fit: the job's own region, then its map, then the neighbours;
+        /// boss at or above rank bucket `minBucket`) and mark it. It keeps living its life. Null when none fits - the caller then puts a crew down.</summary>
+        public static OfflineSquad MarkTarget(string zoneId, string questId, int minBucket)
+        {
+            EnsureInitialized();
+            string map = MacroMapDatabase.MapOf(zoneId);
+            var near = new HashSet<string>(MacroMapDatabase.RegionsOf(map).SelectMany(r => r.ConnectedZones ?? new List<string>()).Select(MacroMapDatabase.MapOf));
+            int Score(OfflineSquad s) => s.ZoneId == zoneId ? 0 : MacroMapDatabase.MapOf(s.ZoneId) == map ? 1 : near.Contains(MacroMapDatabase.MapOf(s.ZoneId)) ? 2 : 9;
+            var pick = MacroState.Current.OfflineSquads
+                .Where(s => s.QuestId == null && s.Mark == null && s.Job == null && s.Heading == null && s.LeavingFor == null && s.Faction != "Mutant" && s.Faction != "Zombie" && s.Faction != Husk.Faction
+                    && FactionDatabase.AreHostile(s.Faction, "Player") && !(MacroMapDatabase.Find(s.ZoneId)?.IsSafeZone ?? true) && s.Members.Count(m => m.IsAlive()) > 0
+                    && QuestSystem.NpcRankBucket((Boss(s) as HumanEnemy)?.Rank) >= minBucket && Score(s) < 9)
+                .OrderBy(Score).ThenBy(_ => Random.value).FirstOrDefault();
+            if (pick == null) return null;
+            pick.Mark = questId; pick.PersistFullState = true;
+            return pick;
+        }
 
         public static OfflineSquad PlaceQuestSquad(string zoneId, string faction, List<Mutant> members, string questId)
         {
@@ -460,7 +481,7 @@ namespace GameCore
         /// <summary>The job is over: its squads go back to being ordinary squads.</summary>
         public static void ReleaseQuestSquads(string questId)
         {
-            foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.QuestId == questId || s.QuestId == "rival:" + questId)) { s.QuestId = null; s.PersistFullState = false; }
+            foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.QuestId == questId || s.QuestId == "rival:" + questId || s.Mark == questId)) { s.QuestId = null; s.Mark = null; s.PersistFullState = false; }
         }
 
         static string NextHop(OfflineSquad s) => s.Heading == null ? null : Route(s.ZoneId, s.Heading, s.Faction, true)?.FirstOrDefault();   // Batch 52: from its one outpost, through anywhere but a Safe Zone
@@ -891,7 +912,7 @@ namespace GameCore
                         var a = squads[i];
                         var b = squads[j];
                         if (!FactionDatabase.AreHostile(a.Faction, b.Faction) && !FactionDatabase.AreHostile(b.Faction, a.Faction)) continue;
-                        if (a.QuestId != null || b.QuestId != null) continue;
+                        if (a.QuestId != null || b.QuestId != null || a.Mark != null || b.Mark != null) continue;
                         if (a.Job == "retreat" || b.Job == "retreat" || !a.Members.Any(x => x.IsAlive()) || !b.Members.Any(x => x.IsAlive())) continue;   // Batch 53: they're already pulling out   // ponytail: quest squads sit out off-screen fights (a quest only counts your kills); upgrade = "someone got there first" outcomes   // Batch 40: either side, as on the live map (NpcFights)
 
                         GameLog.Event($"[OFFSCREEN WAR] {a.Faction} and {b.Faction} clash in {group.Key}.");
@@ -917,7 +938,7 @@ namespace GameCore
             MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && (s.Members == null || s.Members.All(m => !m.IsAlive())));
 
             // Buckets by zone: trim oldest beyond max per zone
-            var groups = MacroState.Current.OfflineSquads.Where(s => !OnMap(s.ZoneId, skipZone) && s.Heading == null && s.QuestId == null && (s.Job == null || s.Job == "hold")).GroupBy(s => s.ZoneId);   // the live zone is left alone, and so are squads passing through (Batch 43)
+            var groups = MacroState.Current.OfflineSquads.Where(s => !OnMap(s.ZoneId, skipZone) && s.Heading == null && s.QuestId == null && s.Mark == null && (s.Job == null || s.Job == "hold")).GroupBy(s => s.ZoneId);   // the live zone is left alone, and so are squads passing through (Batch 43)
             foreach (var g in groups)
             {
                 var list = g.OrderByDescending(s => s.Job == "hold").ThenByDescending(s => s.LastUpdatedTick).ToList();   // Batch 46: squads holding a goal zone push the others out
@@ -927,7 +948,7 @@ namespace GameCore
             }
 
             // Finally, remove very old squads
-MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.QuestId == null && s.Job != "hold" && (MacroState.Current.WorldTickCounter - s.LastUpdatedTick) > maxAgeTicks);
+MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.QuestId == null && s.Mark == null && s.Job != "hold" && (MacroState.Current.WorldTickCounter - s.LastUpdatedTick) > maxAgeTicks);
             SaveOfflineSquadsToDisk();
         }
 
@@ -1108,7 +1129,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public string Heading, QuestId, Job;
             public bool IsActiveCombat;
             public bool PersistFullState;
-            public bool ShakedownDone, BossRolled;
+            public bool ShakedownDone, BossRolled; public string Mark;
             public int TruceUntil;
             public List<PersistedMember> Members;
         }
@@ -1165,7 +1186,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         WorldY = s.WorldY,
                         Count = s.Members?.Count ?? 0,
                         LastUpdatedTick = s.LastUpdatedTick,
-                        Heading = s.Heading, QuestId = s.QuestId, Job = s.Job,
+                        Heading = s.Heading, QuestId = s.QuestId, Mark = s.Mark, Job = s.Job,
                         IsActiveCombat = s.IsActiveCombat,
                         PersistFullState = s.PersistFullState,
                         ShakedownDone = s.ShakedownDone, TruceUntil = s.TruceUntil, BossRolled = s.BossRolled,
@@ -1239,7 +1260,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         WorldX = ps.WorldX,
                         WorldY = ps.WorldY,
                         IsActiveCombat = ps.IsActiveCombat,
-                        LastUpdatedTick = ps.LastUpdatedTick, Heading = ps.Heading, QuestId = ps.QuestId, Job = ps.Job,
+                        LastUpdatedTick = ps.LastUpdatedTick, Heading = ps.Heading, QuestId = ps.QuestId, Mark = ps.Mark, Job = ps.Job,
                         PersistFullState = ps.PersistFullState,
                         ShakedownDone = ps.ShakedownDone, TruceUntil = ps.TruceUntil, BossRolled = ps.BossRolled,
                         Members = new List<Mutant>(),
@@ -1298,7 +1319,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         created.WorldX = ps.WorldX;
                         created.WorldY = ps.WorldY;
                         created.IsActiveCombat = ps.IsActiveCombat;
-                        created.LastUpdatedTick = ps.LastUpdatedTick; created.Heading = ps.Heading; created.QuestId = ps.QuestId; created.Job = ps.Job;
+                        created.LastUpdatedTick = ps.LastUpdatedTick; created.Heading = ps.Heading; created.QuestId = ps.QuestId; created.Mark = ps.Mark; created.Job = ps.Job;
                         created.ShakedownDone = ps.ShakedownDone; created.TruceUntil = ps.TruceUntil; created.BossRolled = ps.BossRolled;
                     }
                 }

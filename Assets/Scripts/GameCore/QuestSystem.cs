@@ -171,7 +171,7 @@ namespace GameCore
             var completed = new List<ActiveQuest>();
             foreach (var aq in player.ActiveQuests)
             {
-                if (!MacroMapDatabase.SameMap(aq.ZoneId, zoneId)) continue;   // the map overhaul: anywhere on the quest's map
+                if (!MacroMapDatabase.SameMap(aq.ZoneId, zoneId) && killedQuestId != aq.QuestId) continue;   // the map overhaul: anywhere on the quest's map (a marked target may be killed on a neighbouring map)
                 bool zoneCleared = MacroMapDatabase.SameMap(zoneId, MacroState.Current.CurrentZoneId) && ZoneClear(aq.ZoneId);
                 foreach (var obj in aq.Objectives.Where(o => !o.Done))
                 {
@@ -325,8 +325,16 @@ namespace GameCore
             string faction = (zone.AllowedFactions ?? new List<string>()).Where(f => f != "Mutant" && f != "Zombie" && Player.Current.GetRepLevel(f) != "Friendly")
                 .OrderBy(f => Player.Current.Reputation.TryGetValue(f, out var r) ? r : 0).FirstOrDefault() ?? "Raiders";   // Batch 54: the local faction you get on worst with (bandits before loners)
             var humans = new List<Mutant>(); var mutants = new List<Mutant>();
+            bool radiant = QuestDatabase.Find(aq.QuestId)?.Radiant == true;
             foreach (var o in aq.Objectives.Where(o => !o.Done))
             {
+                if (radiant && o.Kind == "Kill" && o.TargetKind != "Mutant" && SquadManager.MarkTarget(zone.Id, aq.QuestId, o.TargetTier) is OfflineSquad mk)
+                {
+                    string at = MacroMapDatabase.Find(mk.ZoneId)?.Name ?? mk.ZoneId;
+                    aq.DisplayText = new[] { $"Find and kill the boss of a {mk.Faction} crew, last seen in {at}." };
+                    GameLog.Event($"[QUEST] Your target leads a {mk.Faction} crew, last seen in {at}. They go about their business; find them.");
+                    continue;
+                }
                 int count = o.Kind == "ClearZone" ? 3 : System.Math.Max(0, o.NeededCount - o.CurrentCount);
                 for (int i = 0; i < count; i++)
                 {

@@ -6272,6 +6272,25 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     m.Day += 5; Radiant.Expire();
     Check(m.Radiant.All(x => x.ExpiresDay >= m.Day), "radiant: old notes expire");
     m.Radiant.Clear();
+    // 2026-12-08 (Yan): an elimination job targets an EXISTING squad on the map or a neighbour, not a fresh lone raider
+    m.OfflineSquads.Clear(); EncounterState.Enemies.Clear();
+    var gang = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3); gang.Members[0].Hp = gang.Members[0].MaxHp;
+    var other = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3);
+    var ej = new RadiantJob { Id = "rad:900", Source = "board", GiverKey = "board:x", GiverName = "n", Faction = "Wanderers", ZoneId = "perimeter", HomeZone = "bonfire_village", Tier = 1, Elimination = true, TargetTier = 0, KillCount = 1, Hook = "h", Line = "l", Ru = 50, ExpiresDay = m.Day + 3 };
+    m.Radiant.Add(ej); int n0 = m.OfflineSquads.Count;
+    Check(Radiant.Take(ej), "radiant mark: the elimination job is taken");
+    var marked = m.OfflineSquads.Where(x => x.Mark == ej.Id).ToList();
+    Check(marked.Count == 1 && m.OfflineSquads.Count == n0 && marked[0].QuestId == null && (marked[0] == gang || marked[0] == other), $"radiant mark: one existing squad is marked, none is spawned ({marked.Count}, {m.OfflineSquads.Count} vs {n0})");
+    var mk = marked[0]; var boss = mk.Members.OrderByDescending(x => CombatRules.RankIndex((x as HumanEnemy)?.Rank)).First(); var grunt = mk.Members.First(x => x != boss);
+    Check(SquadManager.QuestIdOf(boss) == ej.Id && SquadManager.QuestIdOf(grunt) == null, "radiant mark: only the marked squad's boss counts for the job");
+    SquadManager.ImportSquads(SquadManager.ExportSquads());   // the save round trip (co-op joiners get quests from the host's world file)
+    Check(m.OfflineSquads.Count(x => x.Mark == ej.Id) == 1, "radiant mark: the mark survives a save");
+    var wasZone = MacroState.Current.CurrentZoneId; MacroState.Current.CurrentZoneId = "scrapyard";   // killed on another map
+    QuestSystem.OnKill("NPC", 3, "scrapyard", ej.Id);
+    MacroState.Current.CurrentZoneId = wasZone;
+    Check(!p.ActiveQuests.Any(a => a.QuestId == ej.Id), "radiant mark: killing the boss on a neighbouring map finishes the job");
+    Check(m.OfflineSquads.All(x => x.Mark == null), "radiant mark: the mark is released when the job ends");
+    m.Radiant.Clear(); m.OfflineSquads.Clear();
   }
 
   static void TakenTestingGroundChecks() {   // 2026-11-16: the Testing Ground's "Tier 2: Taken" button (Yan: "a button that takes us directly to the cutscene where we're kidnapped and the mission starts")
