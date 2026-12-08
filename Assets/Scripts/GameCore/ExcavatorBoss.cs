@@ -1,4 +1,4 @@
-// Boss: the Grinder (Tier 5, Quarry Basin: the Pit Floor; the class keeps its old name, ExcavatorBoss, and the flag "excavator_done", for saves). REDONE 2026-11-21 from Yan's own ChatGPT drawing (boss_concepts/gpt/grinder_native.png):
+// Boss: the Grinder (Tier 5, since 2026-12-08 in the Underground Labyrinth's last room, the Grinder's Gallery, under the Quarry Basin's Blast Shack - it was the Pit Floor in the open basin; the class keeps its old name, ExcavatorBoss, and the flag "excavator_done", for saves). REDONE 2026-11-21 from Yan's own ChatGPT drawing (boss_concepts/gpt/grinder_native.png):
 // the Excavator (art style rejected) is replaced by a huge blind segmented worm that ate a quarry crew and their digger: a toothed round mouth, rusted spikes, boots and hands between its rings. Side on. Pixel Lab clips (BossArt key "grinder").
 // The fight is Boss.cs with effects of its own:
 //  - the Bite (red: a long lunge of the head; dive or get outside its reach), the Burrow Rush (red: it drives straight at you, 8 tiles);
@@ -19,21 +19,21 @@ namespace GameCore
 {
     public static class ExcavatorBoss
     {
-        public const string Lair = "Pit Floor", Done = "excavator_done", Trophy = "Grinder Tooth";
-        public const float WakeRange = 14f, SlamRadius = 2.0f, RockRadius = 1.2f;
+        public const string Lair = "Grinder's Gallery", Done = "excavator_done", Trophy = "Grinder Tooth";
+        public const float WakeRange = 18f, SlamRadius = 2.0f, RockRadius = 1.2f;
 
         public static readonly Boss.Def Def = new Boss.Def
         {
             Name = "The Grinder", Title = "THE SHIFT NEVER ENDED", Weapon = "ExcavatorBucket", Armor = null, Hp = 214600, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false,
-            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Hazard = true, Phase2At = 0.7f, Phase2Line = "The rings split along their seams. What is left of the crew starts to scream.",
+            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Hazard = true, Rooted = true, Phase2At = 0.7f, Phase2Line = "The rings split along their seams. What is left of the crew starts to scream.",
             Moves = new[]
             {
-                new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 5f, Mult = 1.3f, Effects = new[] { "grbite" }, Weight = 3, Open = 1.6f, Clip = "bite" },
-                new Boss.Move { Name = "Dig-Slam", Wind = 1.2f, Danger = true, MaxDist = 8f, Mult = 1.6f, Effects = new[] { "grslam" }, Weight = 2, Open = 1.8f, Clip = "slam" },
-                new Boss.Move { Name = "Scoop", Wind = 1.3f, Danger = true, MaxDist = 12f, Mult = 0.9f, Effects = new[] { "grrocks" }, Weight = 2, Open = 1.8f, Clip = "spit" },
-                new Boss.Move { Name = "Burrow Rush", Wind = 1.0f, Danger = true, MaxDist = 12f, Mult = 1.5f, Effects = new[] { "grrush" }, Weight = 2, Cooldown = 8f, Open = 2.2f, Clip = "walk" },
-                new Boss.Move { Name = "Burrow", Wind = 1.5f, Danger = true, MinDist = 3f, MaxDist = 14f, Mult = 1.4f, Effects = new[] { "grburrow" }, Weight = 2, Cooldown = 14f, Open = 2.0f, Clip = "slam" },
-                new Boss.Move { Name = "Double Bite", Wind = 0.9f, Danger = true, MaxDist = 5f, Mult = 1.1f, Effects = new[] { "grbite" }, Weight = 3, Open = 2.0f, Phase2Only = true, Clip = "bite" },
+                new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 40f, Mult = 1.3f, Effects = new[] { "grbite" }, Weight = 3, Open = 1.6f, Clip = "bite" },
+                new Boss.Move { Name = "Dig-Slam", Wind = 1.2f, Danger = true, MaxDist = 40f, Mult = 1.6f, Effects = new[] { "grslam" }, Weight = 2, Open = 1.8f, Clip = "slam" },
+                new Boss.Move { Name = "Scoop", Wind = 1.3f, Danger = true, MaxDist = 40f, Mult = 0.9f, Effects = new[] { "grrocks" }, Weight = 2, Open = 1.8f, Clip = "spit" },
+                new Boss.Move { Name = "Burrow Rush", Wind = 1.0f, Danger = true, MaxDist = 40f, Mult = 1.5f, Effects = new[] { "grrush" }, Weight = 2, Cooldown = 8f, Open = 2.2f, Clip = "walk" },
+                new Boss.Move { Name = "Burrow", Wind = 1.5f, Danger = true, MinDist = 3f, MaxDist = 40f, Mult = 1.4f, Effects = new[] { "grburrow" }, Weight = 2, Cooldown = 14f, Open = 2.0f, Clip = "slam" },
+                new Boss.Move { Name = "Double Bite", Wind = 0.9f, Danger = true, MaxDist = 40f, Mult = 1.1f, Effects = new[] { "grbite" }, Weight = 3, Open = 2.0f, Phase2Only = true, Clip = "bite" },
             },
         };
         static ExcavatorBoss() { Def.Defeated = Defeated; }
@@ -56,11 +56,11 @@ namespace GameCore
 
         public static Boss.Fight Spawn(int x, int y, bool intro)
         {
-            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f);
+            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f); Travel(f, true);
             f.NextMoveAt = Time.time + (intro ? 3.0f : 1.8f);
             if (intro)
             {
-                GameLog.Event("Down on the pit floor the gravel starts to slide. Something the width of a truck rises out of it, ringed with rusted teeth, and there are boots and hands between its rings that are still moving.");
+                GameLog.Event("The floor of the Gallery starts to shake. Something the width of a truck pushes up out of a burrow in the far wall, ringed with rusted teeth, and there are boots and hands between its rings that are still moving.");
                 Story.Cutscene(x + 0.5f, y + 0.5f, 2.4f); Sfx.Play("diesel", TacticalGridView.GridToWorld(x, y), 1f, 0f);
             }
             return f;
@@ -98,7 +98,7 @@ namespace GameCore
         }
 
         // ======================= 2026-12-07: the Grinder as a HAZARD fight =======================
-        public const float BiteReach = 4.5f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 8f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, CrewWindow = 3f, AllCrewWindow = 8f, BiteWindow = 1.6f;
+        public const float BiteReach = 10f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 16f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, CrewWindow = 3f, AllCrewWindow = 8f, BiteWindow = 1.6f;
         public const int MaxMounds = 6, CrewHp = 3000;
         public static readonly MutantDef CrewDef = new MutantDef { Name = "Grinder Crew", Tier = 5, Hp = CrewHp, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
         public sealed class Mound { public int X, Y; public float Until; public TileType PrevType; public string PrevLook; }
@@ -106,9 +106,31 @@ namespace GameCore
         public static readonly List<Mutant> Crew = new List<Mutant>(); static readonly bool[] _crewDown = new bool[3];
         public static bool CrewDown(int i) => i >= 0 && i < _crewDown.Length && _crewDown[i];
         public static bool IsCrew(ICombatant u) => u is Mutant m && Crew.Contains(m);
+        // ---- 2026-12-08: the Gallery. The worm lives in eight burrow holes round a rectangular arena (plan mark 'H' in the Labyrinth's plan); between moves it goes to another hole 5-14 tiles from the nearest player and strikes from there.
+        // With no holes on the map (the harness arena) it stays where it is. NOT built: the travel along the wall as a slide (it jumps hole to hole with a puff).
+        public static List<(int x, int y)> Holes()      // the 'H' cells of the Labyrinth's plan (landmarks of one name collapse into one, so the plan is the list)
+        {
+            var l = new List<(int, int)>(); if (TerrainMap.ZoneId != "underground_labyrinth") return l; var rows = TierDungeons.LabPlans["underground_labyrinth"];
+            for (int y = 0; y < rows.Length; y++) for (int x = 0; x < rows[y].Length; x++) if (rows[y][x] == 'H') l.Add((x, y)); return l;
+        }
+        public static bool Travel(Boss.Fight f, bool far = false)
+        {
+            var hs = Holes(); var ts = Targets(f); if (hs.Count == 0 || ts.Count == 0 || Net.Client) return false; var h = f.Unit; var (px, py) = Ballistics.Pos(ts[0]);
+            float D((int x, int y) q) => Mathf.Sqrt((q.x + 0.5f - px) * (q.x + 0.5f - px) + (q.y + 0.5f - py) * (q.y + 0.5f - py));
+            var pool = hs.Where(q => q != (h.X, h.Y)).ToList(); var near = pool.Where(q => D(q) >= 5f && D(q) <= 14f).ToList(); if (near.Count == 0) near = pool.Where(q => D(q) >= 5f).ToList(); if (near.Count > 0) pool = near;
+            var to = far ? pool.OrderByDescending(D).First() : pool[Random.Range(0, pool.Count)];
+            if (!far) CombatFx.PxAt("small_explosion", h.X, h.Y);
+            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("small_explosion", to.x, to.y); Sfx.Play("diesel", TacticalGridView.GridToWorld(to.x, to.y), 0.7f, 0.03f); return true;
+        }
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
-        public static (float x, float y) Head(Boss.Fight f) { var (hx, hy) = Ballistics.Pos(f.Unit); return (hx + Dir(f) * 1.5f, hy - 0.5f); }
+        public static (float x, float y) Head(Boss.Fight f)
+        {
+            var (hx, hy) = Ballistics.Pos(f.Unit); var g = TerrainMap.Landmarks?.FirstOrDefault(l => l.Name == Lair);
+            if (g != null && Holes().Contains((f.Unit.X, f.Unit.Y)))      // in a burrow hole: strike from the arena's mouth of the hole, along the axis that points into the room
+            { float dx = g.X - hx, dy = g.Y - hy; return Mathf.Abs(dy) > Mathf.Abs(dx) ? (hx, hy + Mathf.Sign(dy) * 2.5f) : (hx + Mathf.Sign(dx) * 2.5f, hy); }
+            return (hx + Dir(f) * 1.5f, hy - 0.5f);
+        }
         static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
@@ -258,7 +280,7 @@ namespace GameCore
         static void Defeated(Player p, HumanEnemy h)
         {
             h.Inventory.Items.Add(new InventoryItem { Id = "grinder_tooth", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2f, Price = 3600 });
-            Story.Journal("The Grinder: a worm the width of a truck ate a quarry crew and their digger, and wore them. It is down on the Quarry Basin's pit floor. You kept one of its rusted teeth.");
+            Story.Journal("The Grinder: a worm the width of a truck ate a quarry crew and their digger, and wore them. It is down in the workings under the Quarry Basin. You kept one of its rusted teeth.");
             GameLog.Event("Its rings go slack one by one. The hands between them open, and close, and stop. The gravel settles over what is left.");
         }
     }

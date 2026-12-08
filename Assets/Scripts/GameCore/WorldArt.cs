@@ -102,7 +102,7 @@ namespace GameCore
 
         // ------------------------------------------------------------------ classification
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
-        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "foliage", "redfoliage", "junk" };
+        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
         private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter" };
@@ -248,6 +248,7 @@ namespace GameCore
             return true;
         }
 
+        private static readonly Style SandTop = new Style { Ramp = Ramp("4a3926", "57442d", "654f34", "745c3b"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 20, Mid = 6, SpeckA = Hex("9a7b4b"), SpeckB = Hex("2e2218"), DensA = .04f, DensB = .04f };   // 2026-12-08: the sand cave's rock mass (the Labyrinth)
         private static readonly Style RockTop = new Style { Ramp = Ramp("3d3e3f", "4a4b4b", "525353", "5c5d5c"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 20, Mid = 6, SpeckA = Hex("6a6a68"), SpeckB = Hex("2c2d2e"), DensA = .04f, DensB = .04f };
         private static readonly Style ForestFloor = new Style { Ramp = Ramp("1E2A1C", "232f20", "283524", "2E3D26"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 18, Mid = 6, SpeckA = Hex("3d3229"), SpeckB = Hex("18231d"), DensA = .05f, DensB = .04f };
         private static readonly Style RedFloor = new Style { Ramp = Ramp("2a1416", "321a19", "3a1f1c", "4a1e1e"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 18, Mid = 6, SpeckA = Hex("524436"), SpeckB = Hex("1e1012"), DensA = .05f, DensB = .04f };
@@ -449,7 +450,7 @@ namespace GameCore
         // ------------------------------------------------------------------ ground layer
         private static bool Crisp(GroundType g) => GroundKinds.Indoor(g) || g == GroundType.Grate || g == GroundType.Boards;
         private static bool Paved(GroundType g) => g == GroundType.Concrete || g == GroundType.Asphalt;
-        private static bool Soft(GroundType g) => g == GroundType.Grass || g == GroundType.DarkGrass || g == GroundType.Dirt || g == GroundType.Mud || g == GroundType.Sand || g == GroundType.Gravel || g == GroundType.CaveFloor;   // loose ground: its borders fray into each other
+        private static bool Soft(GroundType g) => g == GroundType.Grass || g == GroundType.DarkGrass || g == GroundType.Dirt || g == GroundType.Mud || g == GroundType.Sand || g == GroundType.Gravel || g == GroundType.CaveFloor || g == GroundType.SandCave || g == GroundType.DampCave;   // loose ground: its borders fray into each other
         private const float Warp = 11f;
 
         // Value noise on a hashed lattice. The lattices are cached per zone (Begin clears them): composing a
@@ -527,6 +528,8 @@ namespace GameCore
             /* Grate     */ null,                                   // a texture (g_grate), like Floor and LabTile
             /* KitchenTile */ null,                                 // a texture (g_kitchentile)
             /* Boards    */ null,                                   // a texture (g_boards)
+            /* SandCave  */ new Style { Ramp = Ramp("7a6240", "836a45", "8c714a", "967a50"), Cuts = Cuts3, Big = 40, Mid = 12, SpeckA = Hex("b08d57"), SpeckB = Hex("3f2f1f"), DensA = .03f, DensB = .015f },
+            /* DampCave  */ new Style { Ramp = Ramp("1c2321", "222b28", "28322f", "2e3835"), Cuts = Cuts3, Big = 20, Mid = 6, SpeckA = Hex("4f6a60"), SpeckB = Hex("141917"), DensA = .035f, DensB = .02f },
         };
 
         private static void Prime(Style st, int gi)
@@ -563,7 +566,7 @@ namespace GameCore
             return c;
         }
 
-        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate", "kitchentile", "boards" };
+        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate", "kitchentile", "boards", "sandcave", "dampcave" };
         private static readonly Color32 KerbLight = new Color32(0x8f, 0x8c, 0x83, 255), KerbDark = new Color32(0x4a, 0x48, 0x44, 255);
         private static readonly Color32 ShadowCol = new Color32(0x32, 0x21, 0x25, 255);
         private static readonly Color32 Black = new Color32(0, 0, 0, 255), White = new Color32(255, 255, 255, 255);
@@ -636,7 +639,7 @@ namespace GameCore
             // every lattice the loop can touch is made up front, so the rows can be painted in parallel
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
-            foreach (var cs in new[] { RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
+            foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -645,7 +648,7 @@ namespace GameCore
                     bool buried = _buried[ci], core = _core[ci], uni = _uniform[ci];
                     var own = _ground[ci];
                     string ml = _look[ci];
-                    var coreStyle = !core ? null : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
+                    var coreStyle = !core ? null : ml == "sandstone" ? SandTop : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
                     int hgt = TileAt(cx, cy).Height;
                     bool deep = TileAt(cx, cy).Look == "deepwater";
                     // a kerb where pavement meets the road (N, E, S, W)
@@ -975,6 +978,8 @@ namespace GameCore
                 case GroundType.Floor: case GroundType.LabTile: case GroundType.KitchenTile: return r < 0.6f ? "d_litter" : "d_crack";
                 case GroundType.Sand: case GroundType.Gravel: return r < 0.6f ? "d_pebbles" : "d_tallgrass_dry";
                 case GroundType.CaveFloor: return r < 0.85f ? "d_pebbles" : "d_bones";
+                case GroundType.SandCave: return r < 0.8f ? "d_pebbles" : "d_bones";
+                case GroundType.DampCave: return r < 0.9f ? "d_pebbles" : "d_litter";
                 case GroundType.Water: return r < 0.45f ? "d_lily" : null;          // pads on still water
                 default: return null;
             }

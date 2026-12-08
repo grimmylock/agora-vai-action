@@ -51,8 +51,9 @@ namespace GameCore
             var list = new List<(string, (string, System.Action)[])>();
             if (_tab <= 2)
             {
-                var items = ShopDatabase.Items.Where(d => _tab == 0 ? d.Type == "weapon" : _tab == 1 ? d.Type == "armor" : d.Type != "weapon" && d.Type != "armor")
-                    .OrderBy(d => d.Category).ThenBy(d => d.Tier ?? 0).ThenBy(d => d.Name);
+                IEnumerable<ShopItemDef> items = ShopDatabase.Items.Where(d => _tab == 0 ? d.Type == "weapon" : _tab == 1 ? d.Type == "armor" : d.Type != "weapon" && d.Type != "armor")
+                    .OrderBy(d => d.Category).ThenBy(d => d.Tier ?? 0).ThenBy(d => d.Name).ToList();
+                if (_tab < 2) items = items.Concat(TestingGround.BossItems(_tab == 0)).ToList();   // + the bosses' own (Verger's scythe, boss suits)
                 foreach (var d in items)
                 {
                     string label = _tab == 2 ? d.Name : $"{d.Name}   <color=#8a8f94>{d.Category} - tier {d.Tier}</color>";

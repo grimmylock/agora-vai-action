@@ -77,6 +77,15 @@ namespace GameCore
         public static InventoryItem ItemOf(ShopItemDef d, int qty = 1) => new InventoryItem
         { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = qty, Type = d.Type, Price = d.Price, Category = d.Category, Key = d.Key };
 
+        /// <summary>The bosses' own weapons or suits (kept out of every shop and loot table, so ShopDatabase.Items lacks them): the armory lists them too, after the shop items.</summary>
+        public static System.Collections.Generic.List<ShopItemDef> BossItems(bool weapons)
+        {
+            var l = new System.Collections.Generic.List<ShopItemDef>();
+            if (weapons) { foreach (var c in GameData.WeaponDatabase.Categories) foreach (var w in c.Value) if (GameData.WeaponDatabase.Unique.Contains(w.Key)) l.Add(new ShopItemDef { Id = $"weapon_{c.Key}_{w.Key}", Name = w.Value.Name, Price = 0, WeightKg = w.Value.WeightKg ?? 3f, Type = "weapon", Category = c.Key, Key = w.Key, Tier = w.Value.Tier }); }
+            else foreach (var t in GameData.ArmorDatabase.Tiers) foreach (var a in t.Value) if (GameData.ArmorDatabase.Unique.Contains(a.Key)) l.Add(new ShopItemDef { Id = $"armor_{t.Key}_{a.Key}", Name = a.Value.Name, Price = 0, WeightKg = a.Value.WeightKg ?? 4f, Type = "armor", Category = t.Key, Key = a.Key, Tier = int.Parse(t.Key.Replace("tier", "")) });
+            return l;
+        }
+
         public static void Take(Player p, ShopItemDef d, bool equip)
         {
             p.AddItem(ItemOf(d, d.Type == "weapon" || d.Type == "armor" ? 1 : 5));
@@ -222,13 +231,13 @@ namespace GameCore
             ArenaLog("Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (parry the lashes, dive the skitter, break its sight for the mind-lash).");
         }
 
-        /// <summary>Boss: the Grinder at the Pit Floor of the Quarry Basin (dive the bite and the rush, step out of the slam and the gravel).</summary>
+        /// <summary>Boss: the Grinder in its Gallery (the Underground Labyrinth's last room, from the tunnel mouth) (dive the bite and the rush, step out of the slam and the gravel).</summary>
         public static void ExcavatorFight(Player p)
         {
-            var l = EnterArena("quarry_basin", ExcavatorBoss.Lair, 11, null, () => ExcavatorFight(Player.Current), ExcavatorBoss.Done);
+            var l = EnterArena("underground_labyrinth", ExcavatorBoss.Lair, 15, "Gallery Tunnel", () => ExcavatorFight(Player.Current), ExcavatorBoss.Done);
             if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 9, p.Y); ExcavatorBoss.Spawn(fx, fy, false); return; }
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); ExcavatorBoss.Spawn(x, y, true);
-            ArenaLog("The Quarry Basin's pit floor: the Grinder rises out of the gravel.");
+            ArenaLog("The Grinder's Gallery: the worm rises out of one of its burrows.");
         }
 
         /// <summary>Boss: the Orderly in the Hospital Morgue. `toTheatre` false: the real flow, the west end of the patrol corridor with the stalker loose (it cannot be hurt; reach the big room and the fight starts).

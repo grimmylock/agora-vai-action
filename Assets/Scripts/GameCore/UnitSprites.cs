@@ -238,6 +238,8 @@ namespace GameCore
             return armor != null && _armor.TryGetValue(armor.Name, out var s) ? s : null;
         }
 
+        public static Sprite ForArmorName(string name) { Load(); return name != null && _armor.TryGetValue(name, out var s) ? s : null; }
+
         /// <summary>Batch 24: walking frame (0 = left foot up, 1 = right) for humans, null for mutants
         /// or when the walk atlases (ArtSource/make_walk_atlas.py) aren't in the project.</summary>
         public static Sprite Walk(ICombatant unit, int frame, bool away = false)
