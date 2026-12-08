@@ -161,6 +161,7 @@ namespace GameCore
             }
             var far = new List<long>(); foreach (var kv in _chunks) { int cx = (int)(kv.Key >> 32), cy = (int)(kv.Key & 0xffffffff); if (cx < cx0 - 1 || cx > cx1 + 1 || cy < cy0 - 1 || cy > cy1 + 1) far.Add(kv.Key); }
             foreach (var k in far) { var c = _chunks[k]; if (c.root != null) Destroy(c.root); _chunks.Remove(k); _dirty.Remove(k); }
+            if (_job != null) { using (Perf.Sec("Light2DRig.Casters.build")) StepJob(); return; }   // a chunk in the making: a few casters a frame
             if (_dirty.Count == 0) return;
             long key = _dirty[_dirty.Count - 1]; _dirty.RemoveAt(_dirty.Count - 1);   // one chunk per frame
             if (_chunks.TryGetValue(key, out var ch)) using (Perf.Sec("Light2DRig.Casters.build")) BuildChunk((int)(key >> 32), (int)(key & 0xffffffff), ch);
@@ -176,7 +177,7 @@ namespace GameCore
             ch.hash = hash; if (ch.root != null) { Destroy(ch.root); ch.root = null; }
             if (hash == 17 && props.Count == 0) return;
             var root = new GameObject("chunk" + cx + "_" + cy); root.SetActive(false); root.transform.SetParent(_casterRoot, false); root.AddComponent<CompositeShadowCaster2D>(); ch.root = root;
-            float u = TileUnits();
+            float u = TileUnits(); _specs.Clear();
             for (int y = y0; y <= y1; y++)
             {
                 int x = x0;
@@ -186,16 +187,28 @@ namespace GameCore
                     if (t == null || !TileRules.BlocksSight(t.Type)) { x++; continue; }
                     int xs = x; while (x <= x1 && TerrainMap.Tiles[y, x] != null && TileRules.BlocksSight(TerrainMap.Tiles[y, x].Type)) x++;
                     var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
-                    MakeCaster(root.transform, new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f));
+                    _specs.Add((new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f)));
                 }
             }
             for (int i = 0; i < props.Count; i++)
             {
                 var st = props[i];
                 float wpx = Mathf.Clamp(st.Spr.MW, 6, Px16), pw = wpx / 16f * u;   // the footprint: the sprite's width (a tree's trunk is not its crown), a third of a tile deep
-                MakeCaster(root.transform, new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f));
+                _specs.Add((new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f)));
             }
-            root.SetActive(true);
+            _job = new Job { ch = ch, root = root, key = CKey(cx, cy) };
+            StepJob();
+        }
+
+        // 2026-12-08 (Yan's [PERF]: Casters.build 40-120 ms a chunk, 656 casters): a ShadowCaster2D costs ~0.5 ms to make in the Editor, so a chunk is made 8 casters a frame under its inactive root and switched on at the end.
+        sealed class Job { public CChunk ch; public GameObject root; public long key; public int n; }
+        Job _job; readonly List<(Vector3 pos, Vector3 scale)> _specs = new List<(Vector3, Vector3)>(); const int CastersPerFrame = 8;
+        void StepJob()
+        {
+            var j = _job;
+            if (j.root == null || !_chunks.TryGetValue(j.key, out var cur) || cur != j.ch) { if (j.root != null) Destroy(j.root); _job = null; return; }   // the chunk left the window meanwhile
+            for (int i = 0; i < CastersPerFrame && j.n < _specs.Count; i++, j.n++) MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale);
+            if (j.n >= _specs.Count) { j.root.SetActive(true); _job = null; }
         }
         const int Px16 = 16;
 
@@ -254,7 +267,7 @@ namespace GameCore
         }
         static string GraphicsSettingsName() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; return a == null ? "NONE (built-in renderer!)" : a.name; }
 
-        void ClearCasters() { foreach (var kv in _chunks) if (kv.Value.root != null) Destroy(kv.Value.root); _chunks.Clear(); _dirty.Clear(); foreach (var g in _unitCasters) if (g != null) Destroy(g); _unitCasters.Clear(); _tilesRef = null; _stamp = -1; _bucket.Clear(); }
+        void ClearCasters() { foreach (var kv in _chunks) if (kv.Value.root != null) Destroy(kv.Value.root); _chunks.Clear(); _dirty.Clear(); foreach (var g in _unitCasters) if (g != null) Destroy(g); _unitCasters.Clear(); _tilesRef = null; _stamp = -1; _bucket.Clear(); _job = null; }
 
         // The Taken corridor's emergency beacons (Beacon.cs): a red spot per beacon near you, turning at Beacon.Turn; the nearest three cast shadows. TacticalGridView.BeaconProps draws the lamp itself.
         void Beacons(Player p)

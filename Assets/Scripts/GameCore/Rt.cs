@@ -901,7 +901,7 @@ namespace GameCore
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
                 if (BrainBoss.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || ExcavatorBoss.IsCrew(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
-                if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e) && NpcFights.Real(e, grid)) { } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
+                if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e)) { using (Perf.Sec("rt.foe")) NpcFights.Real(e, grid); } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)
                 if (e is HumanEnemy rh && !Companion.Is(e)) { using (Perf.Sec("rt.ai.human")) RtAi.Tick(rh, p); }   // RT batch 4: walks and shoots every frame; thinks below
                 else if (!(e is HumanEnemy)) { using (Perf.Sec("rt.ai.mutant")) RtAi.TickMutant(e, p); }              // RT batch 5: mutants too

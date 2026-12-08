@@ -21,7 +21,7 @@ namespace GameCore
             float now = UnityEngine.Time.time;
             if (Cache.TryGetValue(u, out var c) && now < c.until && (c.foe == null || c.foe.IsAlive())) return c.foe;
             var f = !InSquad(u) || Out(u) ? null : Foe(u, grid);
-            Cache[u] = (f, now + 0.4f); return f;
+            Cache[u] = (f, now + 0.4f + UnityEngine.Random.value * 0.4f); return f;   // jittered: every unit used to expire in the same frame (a 45 ms rt.enemies spike every 0.4 s in Yan's [PERF])
         }
         /// <summary>Rt.WorldTick: one frame of a unit that is not fighting you. True if it is fighting another squad (so the caller skips it).</summary>
         public static bool Real(Mutant u, IGridService grid)
@@ -57,8 +57,7 @@ namespace GameCore
         /// <summary>The nearest hostile squad member this unit can see (either side's hostility counts).</summary>
         public static Mutant Foe(Mutant u, IGridService grid) =>
             EncounterState.Enemies
-                .Where(o => o != u && o.IsAlive() && !Out(o) && InSquad(o) && Hostile(u, o)
-                    && CombatantUtil.Distance(u, o) <= u.VisionRange * Atmosphere.SightFactor()
+                .Where(o => o != u && o.IsAlive() && CombatantUtil.Distance(u, o) <= u.VisionRange * Atmosphere.SightFactor() && Hostile(u, o) && !Out(o) && InSquad(o)   // cheap tests first (InSquad scans every squad)
                     && grid.CheckLineOfSight(u.X, u.Y, o.X, o.Y))
                 .OrderBy(o => CombatantUtil.Distance(u, o))
                 .FirstOrDefault();
