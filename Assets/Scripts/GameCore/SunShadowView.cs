@@ -28,7 +28,7 @@ namespace GameCore
             _mr.enabled = want && _a > 0.01f;
             if (!_mr.enabled) { _stamp = -1; return; }
             _mat.color = new Color(26f / 255f, 24f / 255f, 40f / 255f, _a);
-            var cp = cam.transform.position; int minute = (int)(MacroState.Current.Hour * 60f);
+            var cp = cam.transform.position; int minute = (int)(MacroState.Current.Hour * 20f);   // the sun re-aims every 3 game minutes (~12 s): the shear change in between is under a pixel
             bool moved = Mathf.Abs(cp.x - _cx) > 6f || Mathf.Abs(cp.y - _cy) > 6f;
             if (!moved && _stamp == TacticalGridView.StandingStamp && minute == _minute && ReferenceEquals(_map, TerrainMap.Tiles)) return;
             _cx = cp.x; _cy = cp.y; _stamp = TacticalGridView.StandingStamp; _minute = minute; _map = TerrainMap.Tiles;

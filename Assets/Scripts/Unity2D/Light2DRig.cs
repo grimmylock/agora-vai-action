@@ -19,7 +19,9 @@ namespace GameCore
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
         readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>();
         // wall shadow casters
-        Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); float _casterAt; int _casterHash; int _casterCount;
+        Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); object _tilesRef; int _stamp = -1;
+        sealed class CChunk { public GameObject root; public int hash; }
+        readonly Dictionary<long, CChunk> _chunks = new Dictionary<long, CChunk>(); readonly List<long> _dirty = new List<long>(); readonly List<GameObject> _unitCasters = new List<GameObject>();
 
         void Update()
         {
@@ -36,14 +38,14 @@ namespace GameCore
             if (!_muteDone) Mute();
             float dark = Mathf.Clamp01(look.Night / 0.85f);
             _global.intensity = Mathf.Lerp(1f, 0.10f, dark); _global.color = Color.Lerp(Color.white, new Color(0.62f, 0.70f, 1f), dark);
-            _global.gameObject.SetActive(true);
+            _global.gameObject.SetActive(true); Lighting2D.OnSprite = ApplyLit;
             using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
             if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
-            if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
+            using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
             Report();
-            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
@@ -106,23 +108,56 @@ namespace GameCore
 
         // Walls and closed doors within CasterReach tiles of you become shadow casters: horizontal runs merged into one rectangle each (a unit square sprite, scaled), all under one composite caster.
         // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
-        const int CasterReach = 34;
+        // 2026-12-08 (Yan: a pillar cast a shadow but rubble and mutants did not; 400 ms hitch): casters are built per 16x16 chunk, one chunk per frame, and only rebuilt when that chunk's walls/props changed
+        // (the old window followed you and rebuilt every ~200 casters whenever you walked). Walls = sight-blocking cells (runs merged); props = the footprint of every standing prop with a ground shadow (rubble, crates, trees...).
+        // Units get a small caster each (UnitCasters). A light inside a caster lights nothing, so players never get one.
+        const int CasterReach = 34, Chunk = 16;
+        static long CKey(int cx, int cy) => ((long)cx << 32) | (uint)cy;
+        void EnsureRoot()
+        {
+            if (_casterRoot != null) return;
+            var go = new GameObject("Casters"); go.transform.SetParent(transform, false); _casterRoot = go.transform;
+            var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false); tex.SetPixel(0, 0, Color.white); tex.Apply();
+            _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);   // 1 x 1 unit, so a transform scale is the size in world units
+        }
         void Casters(Player p)
         {
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
-            int w = TerrainMap.Width, h = TerrainMap.Height, x0 = Mathf.Max(0, p.X - CasterReach), x1 = Mathf.Min(w - 1, p.X + CasterReach), y0 = Mathf.Max(0, p.Y - CasterReach), y1 = Mathf.Min(h - 1, p.Y + CasterReach);
-            int hash = 17; hash = hash * 31 + x0; hash = hash * 31 + y0;
-            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && TileRules.BlocksSight(t.Type)) hash = hash * 31 + (y * w + x); }
-            if (hash == _casterHash && _casters.Count > 0) return;
-            _casterHash = hash;
-            if (_casterRoot == null)
+            EnsureRoot();
+            if (!ReferenceEquals(_tilesRef, TerrainMap.Tiles)) { ClearCasters(); EnsureRoot(); _tilesRef = TerrainMap.Tiles; }
+            int cx0 = Mathf.Max(0, (p.X - CasterReach) / Chunk), cx1 = Mathf.Min((TerrainMap.Width - 1) / Chunk, (p.X + CasterReach) / Chunk);
+            int cy0 = Mathf.Max(0, (p.Y - CasterReach) / Chunk), cy1 = Mathf.Min((TerrainMap.Height - 1) / Chunk, (p.Y + CasterReach) / Chunk);
+            if (_stamp != TacticalGridView.StandingStamp) { _stamp = TacticalGridView.StandingStamp; foreach (var k in _chunks.Keys) if (!_dirty.Contains(k)) _dirty.Add(k); }
+            for (int cy = cy0; cy <= cy1; cy++) for (int cx = cx0; cx <= cx1; cx++) { long k = CKey(cx, cy); if (!_chunks.ContainsKey(k)) { _chunks[k] = new CChunk { hash = int.MinValue }; _dirty.Add(k); } }
+            var far = new List<long>(); foreach (var kv in _chunks) { int cx = (int)(kv.Key >> 32), cy = (int)(kv.Key & 0xffffffff); if (cx < cx0 - 1 || cx > cx1 + 1 || cy < cy0 - 1 || cy > cy1 + 1) far.Add(kv.Key); }
+            foreach (var k in far) { var c = _chunks[k]; if (c.root != null) Destroy(c.root); _chunks.Remove(k); _dirty.Remove(k); }
+            if (_dirty.Count == 0) return;
+            long key = _dirty[_dirty.Count - 1]; _dirty.RemoveAt(_dirty.Count - 1);   // one chunk per frame
+            if (_chunks.TryGetValue(key, out var ch)) BuildChunk((int)(key >> 32), (int)(key & 0xffffffff), ch);
+            Lighting2D.Status = _chunks.Count + " caster chunks";
+        }
+
+        void BuildChunk(int cx, int cy, CChunk ch)
+        {
+            int w = TerrainMap.Width, x0 = cx * Chunk, y0 = cy * Chunk, x1 = Mathf.Min(w - 1, x0 + Chunk - 1), y1 = Mathf.Min(TerrainMap.Height - 1, y0 + Chunk - 1);
+            var props = new List<WorldArt.Standing>(); var lamps = new HashSet<int>();
+            foreach (var l in Lighting.Placed()) lamps.Add(Mathf.FloorToInt(l.Y / WorldArt.Px) * w + Mathf.FloorToInt(l.X / WorldArt.Px));   // a light inside a caster lights nothing: lamps, fires and ceiling lights stay out
+            foreach (var st in TacticalGridView.Standing)
             {
-                var go = new GameObject("WallCasters"); go.transform.SetParent(transform, false); _casterRoot = go.transform; go.AddComponent<CompositeShadowCaster2D>();
-                var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false); tex.SetPixel(0, 0, Color.white); tex.Apply();
-                _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);   // 1 x 1 unit, so a transform scale is the size in world units
+                if (lamps.Contains(st.CellY * w + st.CellX)) continue;
+                if (st.CellX < x0 || st.CellX > x1 || st.CellY < y0 || st.CellY > y1) continue;
+                var sp = st.Spr; if (sp == null || sp.Name.StartsWith("w_") || !(sp.ShW > 0 || sp.Tall)) continue;
+                var t = TerrainMap.Tiles[st.CellY, st.CellX]; if (t != null && TileRules.BlocksSight(t.Type)) continue;   // a wall cell already casts
+                props.Add(st);
             }
-            ClearCasters();
-            float u = TileUnits(); int n = 0;
+            int hash = 17;
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && TileRules.BlocksSight(t.Type)) hash = hash * 31 + (y * w + x); }
+            foreach (var st in props) hash = hash * 31 + st.X * 7 + st.Y * 13 + st.Spr.Name.GetHashCode();
+            if (hash == ch.hash) return;
+            ch.hash = hash; if (ch.root != null) { Destroy(ch.root); ch.root = null; }
+            if (hash == 17 && props.Count == 0) return;
+            var root = new GameObject("chunk" + cx + "_" + cy); root.transform.SetParent(_casterRoot, false); root.AddComponent<CompositeShadowCaster2D>(); ch.root = root;
+            float u = TileUnits();
             for (int y = y0; y <= y1; y++)
             {
                 int x = x0;
@@ -132,16 +167,40 @@ namespace GameCore
                     if (t == null || !TileRules.BlocksSight(t.Type)) { x++; continue; }
                     int xs = x; while (x <= x1 && TerrainMap.Tiles[y, x] != null && TileRules.BlocksSight(TerrainMap.Tiles[y, x].Type)) x++;
                     var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
-                    var c = new GameObject("c"); c.transform.SetParent(_casterRoot, false);
-                    c.transform.position = new Vector3((a.x + b.x) * 0.5f, a.y, 0f); c.transform.localScale = new Vector3((x - xs) * u, u, 1f);
-                    // Two possible shape sources on purpose (the caster picks the one it supports): a disabled sprite quad and a trigger box collider, both 1 x 1 under the scale. c is on layer 2 (Ignore Raycast).
-                    c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
-                    var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true;
-                    var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true;
-                    _casters.Add(c); n++;
+                    MakeCaster(root.transform, new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f));
                 }
             }
-            _casterCount = n; Lighting2D.Status = n + " wall casters";
+            foreach (var st in props)
+            {
+                float wpx = Mathf.Clamp(st.Spr.MW, 6, Px16), pw = wpx / 16f * u;   // the footprint: the sprite's width (a tree's trunk is not its crown), a third of a tile deep
+                MakeCaster(root.transform, new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f));
+            }
+        }
+        const int Px16 = 16;
+
+        // Two possible shape sources on purpose (the caster picks the one it supports): a disabled sprite quad and a trigger box collider, both 1 x 1 under the scale. Layer 2 (Ignore Raycast).
+        void MakeCaster(Transform parent, Vector3 pos, Vector3 scale)
+        {
+            var c = new GameObject("c"); c.transform.SetParent(parent, false); c.transform.position = pos; c.transform.localScale = scale;
+            c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
+            var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true;
+            var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true;
+        }
+
+        // Every living enemy within 22 tiles (the nearest 14) is a small moving caster, so mutants and raiders throw shadows too.
+        void UnitCasters(Player p)
+        {
+            var en = EncounterState.Enemies; float u = TileUnits(); int n = 0;
+            if (Lighting2D.Shadows && _casterRoot != null)
+                for (int i = 0; i < en.Count && n < 14; i++)
+                {
+                    var m = en[i]; if (m == null || !m.IsAlive()) continue;
+                    var pos = TacticalGridView.UnitPos(m); if (!pos.HasValue) continue;
+                    var q = pos.Value; var pw = PlayerWorld(p); if ((q.x - pw.x) * (q.x - pw.x) + (q.y - pw.y) * (q.y - pw.y) > 22f * 22f * u * u) continue;
+                    while (_unitCasters.Count <= n) { var g = new GameObject("unit"); g.transform.SetParent(_casterRoot, false); g.layer = 2; var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false; var bc = g.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; var sc = g.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; _unitCasters.Add(g); }
+                    var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
+                }
+            for (int i = n; i < _unitCasters.Count; i++) if (_unitCasters[i] != null) _unitCasters[i].SetActive(false);
         }
 
         // A ShadowCaster2D made from script never ran its Reset (it picks the shape source and the sorting layers it shadows there), so it casts nothing: run it by hand.
@@ -157,24 +216,24 @@ namespace GameCore
         float _reportAt;
         void Report()
         {
-            if (Time.unscaledTime < _reportAt) return; _reportAt = Time.unscaledTime + 3f;
+            if (Time.unscaledTime < _reportAt) return; _reportAt = Time.unscaledTime + 10f;   // it scans every sprite: rarely
             var cam = Camera.main; string rp = GraphicsSettingsName(), rend = "no camera";
             if (cam != null) { var ad = cam.GetUniversalAdditionalCameraData(); rend = ad == null ? "no URP camera data" : (ad.scriptableRenderer == null ? "no renderer" : ad.scriptableRenderer.GetType().Name); }
             int spr = 0, lit = 0; var unlit = new Dictionary<string, int>();
             foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)) { if (!sr.enabled || !sr.gameObject.activeInHierarchy) continue; spr++; var m = sr.sharedMaterial; string sn = m != null && m.shader != null ? m.shader.name : "none"; if (sn.Contains("Lit")) lit++; else { unlit.TryGetValue(sn, out int c); unlit[sn] = c + 1; } }
             int g = 0, pt = 0, sh = 0, badLayers = 0; float gi = -1f;
             foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None)) { if (!l.enabled || !l.gameObject.activeInHierarchy) continue; if (l.lightType == Light2D.LightType.Global) { g++; gi = l.intensity; } else { pt++; if (l.shadowsEnabled) sh++; } var tl = l.targetSortingLayers; if (tl == null || tl.Length == 0) badLayers++; }
-            int cs = 0, withShape = 0; foreach (var c in _casters) { if (c == null) continue; cs++; var sc = c.GetComponent<ShadowCaster2D>(); if (sc != null && sc.mesh != null && sc.mesh.vertexCount > 0) withShape++; }
+            int cs = 0, withShape = 0; if (_casterRoot != null) foreach (var sc in _casterRoot.GetComponentsInChildren<ShadowCaster2D>()) { cs++; if (sc.mesh != null && sc.mesh.vertexCount > 0) withShape++; }
             string un = ""; foreach (var kv in unlit) un += " " + kv.Key + "=" + kv.Value;
             string line = $"[LIGHTS] pipeline={rp} renderer={rend} | sprites {spr}, lit {lit}, unlit by shader:{(un == "" ? " none" : un)} | global lights {g} (intensity {gi:0.00}), other lights {pt} (shadowed {sh}), lights with no target layer {badLayers} | wall casters {cs}, with a shape {withShape} ({_resetNote}) | caster layer mask ok";
-            bool bad = rend != "Renderer2D" || lit == 0 || g != 1 || (cs > 0 && withShape == 0);
-            if (bad) Debug.LogWarning(line + "  <-- PROBLEM: " + (rend != "Renderer2D" ? "the 2D renderer is not the active one. " : "") + (lit == 0 ? "no sprite uses a Lit shader. " : "") + (g != 1 ? "need exactly one global light. " : "") + (cs > 0 && withShape == 0 ? "no shadow caster has a shape. " : ""));
+            bool bad = rend != "Renderer2D" || (spr > 0 && lit == 0) || g != 1 || (cs > 0 && withShape == 0);
+            if (bad) Debug.LogWarning(line + "  <-- PROBLEM: " + (rend != "Renderer2D" ? "the 2D renderer is not the active one. " : "") + (spr > 0 && lit == 0 ? "no sprite uses a Lit shader. " : "") + (g != 1 ? "need exactly one global light. " : "") + (cs > 0 && withShape == 0 ? "no shadow caster has a shape. " : ""));
             else Debug.Log(line);
             Lighting2D.Status = $"{lit}/{spr} sprites lit, {pt} lights, {withShape}/{cs} casters with a shape";
         }
         static string GraphicsSettingsName() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; return a == null ? "NONE (built-in renderer!)" : a.name; }
 
-        void ClearCasters() { foreach (var c in _casters) if (c != null) Destroy(c); _casters.Clear(); }
+        void ClearCasters() { foreach (var kv in _chunks) if (kv.Value.root != null) Destroy(kv.Value.root); _chunks.Clear(); _dirty.Clear(); foreach (var g in _unitCasters) if (g != null) Destroy(g); _unitCasters.Clear(); _tilesRef = null; _stamp = -1; }
 
         // The Taken corridor's emergency beacons (Beacon.cs): a red spot per beacon near you, turning at Beacon.Turn; the nearest three cast shadows. TacticalGridView.BeaconProps draws the lamp itself.
         void Beacons(Player p)
@@ -219,17 +278,22 @@ namespace GameCore
                 if (_flicker[i] > 0f && _points[i].gameObject.activeSelf) _points[i].intensity = _base[i] * (1f + _flicker[i] * (Mathf.PerlinNoise(Time.time * 7f, i * 3.1f) - 0.5f) * 2.4f);
         }
 
+        // New world sprites are lit the moment they are made (Lighting2D.OnSprite, called by TacticalGridView.PlaceStanding); this scan is only the safety net for everything else, every 3 s.
+        void ApplyLit(SpriteRenderer sr)
+        {
+            if (sr == null || _lit == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40) return;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
+            _orig[sr] = sr.sharedMaterial; sr.sharedMaterial = _lit;
+        }
         void Lit()
         {
-            foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
-            {
-                if (sr == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40) continue;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
-                _orig[sr] = sr.sharedMaterial; sr.sharedMaterial = _lit;
-            }
+            var dead = new List<SpriteRenderer>(); foreach (var k in _orig.Keys) if (k == null) dead.Add(k); foreach (var k in dead) _orig.Remove(k);   // destroyed sprites (a map change) must not stay in the table
+            try { foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)) ApplyLit(sr); }
+            catch (MissingReferenceException) { }   // a sprite destroyed while we looked: the next scan gets the rest
         }
 
         void Release()
         {
+            Lighting2D.OnSprite = null;
             if (_orig.Count > 0) { foreach (var kv in _orig) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value; _orig.Clear(); }
             if (_global != null) _global.gameObject.SetActive(false);
             foreach (var l in _muted) if (l != null) l.enabled = true;
@@ -237,7 +301,7 @@ namespace GameCore
             foreach (var l in _flashes) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _lamps) if (l != null) l.gameObject.SetActive(false);
-            ClearCasters(); _casterHash = 0;
+            ClearCasters();
             foreach (var l in _points) if (l != null) l.gameObject.SetActive(false);
         }
     }
