@@ -59,7 +59,7 @@ namespace GameCore
         public const float MinSide = 2.5f;   // px the gripping hand stays out from the body's centre line, even aiming straight up or down
         public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY)
         {
-            float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Round(Mathf.Cos(a) * 1000f) / 1000f, s = Mathf.Round(Mathf.Sin(a) * 1000f) / 1000f;   // 2026-12-08 (rifle jitter without aiming): a level rifle puts the hand on a .5 pixel edge, so 1e-7 of float noise in the angle flipped its row; 3 decimals are far finer than a pixel and make the noise vanish
             bool left = c < -0.0001f;
             float reach = Reach(category);
             var p = new HeldPose { AimLeft = left };

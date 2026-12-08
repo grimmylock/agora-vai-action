@@ -213,3 +213,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [ ] Deck eel slides (Yan: "doesn't slide around, stretches then goes back"): Testing Ground > BOSS The Drowner. Its resting point now glides at 5.5 tiles/s toward the side and row of the next slam; to change sides it goes round the SOUTH water (never across the deck). The hit target is the same point. Check: the whole body (not just the neck) travels along the deck's edge between slams, the tail trails behind it, no stretch-and-snap, no body over the deck, the head still rises from where the body is. [2P] a client sees the same slide (two new shorts in the eel block). Speed (SlideSpeed 5.5) and the south lane (CoreH + 4.5) are my numbers.
 
 - [2026-12-08] Nadia: with a hostile awake within 12 tiles, E next to her still opens HER box first (was the generic villager box). Harness-checked, not run in Unity.
+
+- [2026-12-08] Assault rifle carried without aiming: hands no longer flicker a row (hand pose angle now rounded to 3 decimals). Harness-checked at all gun classes, not run in Unity.

@@ -8331,3 +8331,6 @@ Yan's report: village rookie with a heavy MG, a Wanderer aggroing out of nowhere
 
 ### Fix pass 2026-12-08, item 5: Nadia's generic box first
 `Settlements.PersonAt` returned null whenever an aggroed hostile was within 12 tiles, so `TalkBox.PersonNear` fell through to `Radiant.NearFriend` and built the generic villager box (Fixed=false). Now the gate applies only to the landmark lookup; a named person (medic/barman) standing within 2 tiles still gets their own box. Harness: new check in the Nadia block fails without the fix. Not run in Unity; if Yan still sees it with no fight nearby, the cause is elsewhere.
+
+### Fix pass 2026-12-08, item 6: rifle hand jitter without aiming
+Harness check (all six gun classes, both sides, angle +2e-5 deg) found the cause: for the assault rifle at rest angle 0, `HeldPose.Compute` put GripY on a .5 pixel edge (`Round(ChestY - reach*sin)`), so float noise flipped the row (grip y 11.5 vs 10.5, support 9.5 vs 8.5). `Compute` now rounds sin/cos to 3 decimals. This is on top of the 2026-12-07 exact-rest-angle pin. Not run in Unity.
