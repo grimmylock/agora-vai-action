@@ -835,8 +835,22 @@ namespace GameCore
         /// <summary>Is map pixel (gx, gy) (y down) inside a baked cast shadow?</summary>
         public static bool InShade(int gx, int gy)
         {
+            if (GpuSun) return ShadeRay(gx, gy);   // the GPU path bakes nothing: ask the tile map
             var s = _shade; int W = _w * Px;
             return s != null && gx >= 0 && gy >= 0 && gx < W && gy < _h * Px && s[gy * W + gx] != 0;
+        }
+
+        /// <summary>Is map pixel (gx, gy) in a wall's sun shadow? Walks toward the sun: a wall (32 px of face) at distance t shades it when t <= its height. Trees and props do not shade (units only dim behind walls).</summary>
+        static bool ShadeRay(int gx, int gy)
+        {
+            if (!SunNow(out float kx, out float ky, out float a) || a < 0.2f) return false;
+            for (int t = 4; t <= 32; t += 4)
+            {
+                int cx = Mathf.FloorToInt((gx - kx * t) / Px), cy = Mathf.FloorToInt((gy - ky * t) / Px);
+                if (cx < 0 || cy < 0 || cx >= _w || cy >= _h) return false;
+                if (TileAt(cx, cy).Type == TileType.Solid) return true;
+            }
+            return false;
         }
 
         private static void CastShadows(Color32[] px, int x0, int y0, int x1, int y1, int gx0, int gy0, int gx1, int gy1)

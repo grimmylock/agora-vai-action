@@ -7520,6 +7520,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     p.EquipWeapon("sidearm", "PSh18Pchela"); Shield.Tick(p, s, false);
     var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(); var q = new Rt.State(); Shield.FromWire(q, e.Shield);
     Check(s.Shielded && q.Shielded && q.ShieldCarry && Math.Abs(q.ShieldHp - Shield.MaxHp * 0.5f) < 5f, $"shield co-op: raised state and durability survive the snapshot (byte {e.Shield}, hp {q.ShieldHp:0})");
+    p.FlashlightOn = false; Check(!Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Flash, "flashlight co-op: off survives the snapshot");
+    p.FlashlightOn = true; Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Flash, "flashlight co-op: on survives the snapshot");
     Rt.On = false;
   }
   // 2026-12-07 (Yan's Unity report): Y cycles main -> second -> melee, nothing is carried outside the bag, a stash holds at most one piece of gear

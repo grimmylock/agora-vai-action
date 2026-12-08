@@ -14,7 +14,7 @@ namespace GameCore
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { var go = new GameObject("Light2DRig"); DontDestroyOnLoad(go); go.AddComponent<Light2DRig>(); }
 
-        Light2D _global, _flash; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
+        Light2D _global; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
         readonly Dictionary<SpriteRenderer, UnityEngine.Material> _orig = new Dictionary<SpriteRenderer, UnityEngine.Material>();
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
         readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>();
@@ -65,18 +65,26 @@ namespace GameCore
         static Vector3 PlayerWorld(Player p) { var w = TacticalGridView.GridToWorld(p.X, p.Y); var o = Rt.Offset(p); return new Vector3(w.x + o.x, w.y - o.y, 0f); }
         static float TileUnits() => (TacticalGridView.GridToWorld(1, 0) - TacticalGridView.GridToWorld(0, 0)).magnitude;
 
-        void Flashlight(Player p, AtmosphereLook look)
+        // One spot per player (co-op: friends' flashlight state and aim arrive in the host snapshot, Net.cs); the first is the local player and takes the shadow cost.
+        readonly List<Light2D> _flashes = new List<Light2D>();
+        void Flashlight(Player me, AtmosphereLook look)
         {
-            if (_flash == null) _flash = Make("Flashlight", Light2D.LightType.Point);
-            bool on = p.FlashlightOn && look.Cone > 0f;
-            _flash.gameObject.SetActive(on); if (!on) return;
-            float u = TileUnits();
-            _flash.transform.position = PlayerWorld(p); _flash.transform.rotation = Quaternion.Euler(0f, 0f, Vision.Aim * Mathf.Rad2Deg - 90f);
-            _flash.pointLightOuterRadius = look.Cone * u; _flash.pointLightInnerRadius = 0.5f * u;
-            _flash.pointLightOuterAngle = 52f; _flash.pointLightInnerAngle = 16f;
-            _flash.shadowsEnabled = Lighting2D.Shadows; _flash.shadowIntensity = 0.85f;
-            _flash.falloffIntensity = 0.55f; _flash.intensity = 1.35f; _flash.color = new Color(1f, 0.96f, 0.85f);
+            float u = TileUnits(); int n = Player.All.Count;
+            while (_flashes.Count < n) _flashes.Add(Make("Flashlight" + _flashes.Count, Light2D.LightType.Point));
+            for (int i = 0; i < _flashes.Count; i++)
+            {
+                var L = _flashes[i]; var p = i < n ? Player.All[i] : null;
+                bool on = p != null && p.FlashlightOn && look.Cone > 0f && p.Hp > 0;
+                L.gameObject.SetActive(on); if (!on) continue;
+                float aim = p == me ? Vision.Aim : FriendAim(p);
+                L.transform.position = PlayerWorld(p); L.transform.rotation = Quaternion.Euler(0f, 0f, aim * Mathf.Rad2Deg - 90f);
+                L.pointLightOuterRadius = look.Cone * u; L.pointLightInnerRadius = 0.5f * u;
+                L.pointLightOuterAngle = 52f; L.pointLightInnerAngle = 16f;
+                L.shadowsEnabled = Lighting2D.Shadows && (p == me || i < 3); L.shadowIntensity = 0.85f;
+                L.falloffIntensity = 0.55f; L.intensity = 1.35f; L.color = new Color(1f, 0.96f, 0.85f);
+            }
         }
+        static float FriendAim(Player p) { var a = Rt.Of(p).AimAt; return a.HasValue ? Mathf.Atan2(-(a.Value.y - p.Y), a.Value.x - p.X) : 0f; }   // AimAt is tile space, y down
 
         void Points(Player p)
         {
@@ -226,7 +234,7 @@ namespace GameCore
             if (_global != null) _global.gameObject.SetActive(false);
             foreach (var l in _muted) if (l != null) l.enabled = true;
             _muted.Clear(); _muteDone = false;
-            if (_flash != null) _flash.gameObject.SetActive(false);
+            foreach (var l in _flashes) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _lamps) if (l != null) l.gameObject.SetActive(false);
             ClearCasters(); _casterHash = 0;
