@@ -293,3 +293,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Co-op: a joined friend's pickup of the Cage Wreck and the Breaker's throw are harness-checked only, not over a real connection.
 
 - [2026-12-08] Tier 3 at 300x300 (Tier3Spread.cs; renders only, never run in Unity). Check: load time and ground memory, arrival from Tier 2 at the Hub's south gate (150,299), the Bazaar vendors (stalls moved to (121..137,246..247)), the Hub's north walk to the Sentinel Outpost and the fork, Ghost Town and Vanguard exits (60,0) / (240,0), Stranded Ferry, Drainage Sump (Depths), Rail Culvert (Maintenance Tunnels), Lev/lake/Sub-Station/leak story steps (landmark-based), the 11 new camps being claimed, whether the Dried Lake feels empty. Co-op: deterministic build (harness hash check); nothing new synced.
+
+## Seeded stashes (co-op, 2026-12-08, not run in Unity)
+- `Stashes.cs` rolls now draw from their own generator seeded by map, week and tier (was the global Random, which differed between machines). Check in Unity: a dungeon's junk footlockers and locked chests look the same after a restart, and the same map in a joined game matches the host's.
+- Harness: `StashSeedChecks` (valley_mine, secret_cave, stranded_ferry, hospital_morgue) and the map-identity check in `MineChecks` now compare stash tiles too.
+- The real-time balance checks (`RtBalanceChecks`) now run 48 trials instead of 12, with the win bands scaled to match (the global random stream moved, so 12 trials flipped a band).

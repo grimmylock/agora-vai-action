@@ -3320,7 +3320,7 @@ static class Program {
     Check(Count(TileType.Difficult, "rockfall") == 12 && !again.Contains((rest.X, rest.Y)), "Mine v2: a fresh map starts with every lock shut (and the same map for every player)");
     MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);
     var tilesB = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); tilesB.Add(t.Type + "/" + t.Look); }
-    int diffAt = -1; for (int i = 0; i < tilesA.Count && diffAt < 0; i++) if (tilesA[i] != tilesB[i] && !tilesA[i].Contains("stash_") && !tilesB[i].Contains("stash_")) diffAt = i;   // known: Stashes.cs:110 places junk footlockers with an unseeded Random, so stash looks differ between builds (not checked here)
+    int diffAt = -1; for (int i = 0; i < tilesA.Count && diffAt < 0; i++) if (tilesA[i] != tilesB[i]) diffAt = i;
     Check(diffAt < 0, $"Mine v2: two builds of the map are tile for tile the same (what a client builds matches the host's); first difference at {(diffAt < 0 ? "-" : (diffAt % TerrainMap.Width) + "," + (diffAt / TerrainMap.Width) + " " + tilesA[diffAt] + " vs " + tilesB[diffAt])}");
     // the Singer's wake: no back drift, the Magazine or the Winding House within 12 of Miners' Rest (the wake check ignores walls)
     double Dist(LandmarkInstance l, int x, int y) => Math.Sqrt((x - l.X) * (x - l.X) + (y - l.Y) * (y - l.Y));
@@ -3434,8 +3434,20 @@ static class Program {
     Check(WorldArtMissing(Z) == "", $"{Z}: every look on the map has art ({WorldArtMissing(Z)})");
     keys.Clear(); Rt.On = false;
   }
+  // 2026-12-08 (co-op): two builds of a map roll the same stashes (Stashes.Rnd is seeded by map and week), so a host and a client see the same footlockers.
+  static void StashSeedChecks() {
+    foreach (var z in new[] { "valley_mine", "secret_cave", "stranded_ferry", "hospital_morgue" }) {
+      var sigs = new List<string>();
+      for (int k = 0; k < 2; k++) {
+        MacroState.Current.PersistedZoneTerrain.Remove(z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z);
+        var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append(t.Type).Append('/').Append(t.Look).Append(';'); }
+        sigs.Add(sb.ToString());
+      }
+      Check(sigs[0] == sigs[1], $"Stash seed: two builds of {z} roll the same stashes and locks (host and client agree)");
+    }
+  }
   static void DungeonRedoChecks() {
-    PumpingChecks(); CaveChecks(); SmugglersChecks(); CryptChecks(); MineChecks(); PitChecks(); BunkerChecks();
+    PumpingChecks(); CaveChecks(); SmugglersChecks(); CryptChecks(); MineChecks(); StashSeedChecks(); PitChecks(); BunkerChecks();
     BadgePowerChecks("stranded_ferry", "ferry", "Ferry Ramp", "Captain's Bridge", "dried_lake", 2, 2);
     BadgePowerChecks("camp_shelter", "shelter", "Shelter Stair", "Shelter Command", "crimson_woods", 2, 2);
     MorgueLayoutChecks();
@@ -7006,10 +7018,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // wide bands (wins out of 12, average HP lost over all 12 trials): a tripwire, not a target. Rookies are beatable, four trained rifles are a real
     // threat ("overwhelmed and still coming out on top": a good player wins, this bot - which never moves or dives - mostly does not), a lone mutant is a quick kill
     var bands = new Dictionary<string, (int minWins, int maxWins, int minLost, int maxLost)> {
-      ["1 Rookie pistol"] = (9, 12, 0, 400), ["3 Rookies pistol"] = (5, 12, 20, 900), ["4 Experienced rifles"] = (0, 8, 300, 1000),
-      ["4 Pallid Prowlers"] = (6, 12, 0, 700), ["1 Pallid Prowler"] = (9, 12, 0, 300) };
+      ["1 Rookie pistol"] = (36, 48, 0, 400), ["3 Rookies pistol"] = (20, 48, 20, 900), ["4 Experienced rifles"] = (0, 32, 300, 1000),
+      ["4 Pallid Prowlers"] = (24, 48, 0, 700), ["1 Pallid Prowler"] = (36, 48, 0, 300) };   // the win bands scaled from 12 trials to 48 (same proportions)
     foreach (var (name, mk) in scen) {
-      int wins = 0; float tk = 0f; int lost = 0; const int N = 12;
+      int wins = 0; float tk = 0f; int lost = 0; const int N = 48;   // 2026-12-08: 48 trials (was 12) so a shifted random stream cannot flip a band on one trial
       for (int i = 0; i < N; i++) { UnityEngine.Random.InitState(1000 + i); var r = RtDuel("assault", gun, mk); lost += 1000 - Math.Min(1000, r.hpLeft); if (r.won) { wins++; tk += r.secs; } }
       lost /= N; var bd = bands[name]; Console.WriteLine($"  rt balance: {name}: {wins}/{N} won, {(wins > 0 ? tk / wins : 0):0.0} s, {lost} HP lost");
       Check(wins >= bd.minWins && wins <= bd.maxWins && lost >= bd.minLost && lost <= bd.maxLost,
