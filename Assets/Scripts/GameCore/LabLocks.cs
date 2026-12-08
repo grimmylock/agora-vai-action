@@ -328,10 +328,10 @@ namespace GameCore
         }
 
         /// <summary>What picking a key up says and does: the badge and the power relight their doors green, the drain empties the deep water.</summary>
-        public static void Granted(string key)
+        public static void Granted(string key, bool say = true)   // say = false: a client already got the host's log line
         {
             var thing = Things.SelectMany(z => z.Value.Values.Select(v => (z.Key, v))).FirstOrDefault(p => KeyIn(p.Key, p.v.Kind) == key);
-            if (thing.v != null) GameLog.Write(thing.v.Says);
+            if (say && thing.v != null) GameLog.Write(thing.v.Says);
 bool any = false;
             foreach (var kv in LockKinds) if (key == Key(kv.Value)) { Relight(kv.Key); any = true; }
             if (any && key != Key("staff")) Sfx.Play("explosion", null, 0.4f, 0.05f, 0.25f);
@@ -406,6 +406,22 @@ foreach (var kv in LockKinds) if (Has(Key(kv.Value))) { Relight(kv.Key); Thrown(
             : (Things.TryGetValue(zone, out var d) ? d.Values.Select(v => KeyIn(zone, v.Kind)) : Enumerable.Empty<string>())
               .Concat(new[] { KeyIn(zone, "power"), KeyIn(zone, WaterKind(zone)) })
               .Concat(zone == "taken_tunnels" || zone == "loading_annex" ? new[] { KeyIn(zone, "staff"), KeyIn(zone, "code") } : new string[0]).Distinct();   // keys found on another level count too; the Annex's card (the Elder drops it) and the vault code
+
+        /// <summary>Co-op: the keys this map's dungeon asks for that the world holds, one bit each in KeysOf order (the same build lists the same order on both sides).
+        /// shortcut: 16 keys a dungeon, the harness checks every dungeon fits; a key taken away (the Annex card) is not un-set on a client until the next map.</summary>
+        public static ushort Mask() { int m = 0, i = 0; foreach (var k in KeysOf(Zone).Take(16)) { if (Has(k)) m |= 1 << i; i++; } return (ushort)m; }
+
+        /// <summary>Client: what the host holds. A new key does what picking it up does (doors light green, water drains, levers show thrown), and its object is gone from the map.</summary>
+        public static void ApplyMask(ushort mask)
+        {
+            int i = 0;
+            foreach (var k in KeysOf(Zone).Take(16))
+            {
+                if ((mask & (1 << i++)) == 0 || !MacroState.Current.Keys.Add(k)) continue;
+                Granted(k, false);
+                TerrainMap.InteractiveObjects.RemoveAll(o => o.GrantsKey == k);
+            }
+        }
 
         /// <summary>The plan letters of a dungeon's key objects, as stash names for FloorPlan (null if it has none).</summary>
         public static Dictionary<char, string> StashesOf(string zone) =>

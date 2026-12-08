@@ -171,6 +171,7 @@ static class Program {
     NetChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
+    NetLocksChecks();
     SoloDeathChecks();
     FireModeChecks();
     NetBrainChecks();
@@ -6040,6 +6041,30 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   // Levels 1-2: the platform form is spawned on entering the flooded level while its water is deep, drawn through the proxy spine, gone when the pump runs, its wounds carry down, and the last pump waits for the eel
   // Levels 1-2: the lamps' tell - a false alarm flickers and the lamps come back; a real strike flickers, goes dark (the silence) and bursts
   // Co-op: the rest of the world reaches a friend - enemies, shots and other effects, damage numbers, log lines, bullet time (NetWorld.cs)
+  // 2026-12-08 (rule 9): dungeon keys and locks in co-op. A joined friend's E at a key object grants the world's key, and every client sees the doors / levers / water / object change.
+  static void NetLocksChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+      int Looks(string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Look == look) n++; return n; }
+      foreach (var (zone, obj, door, pre) in new[] { (BrainBoss.Lab, LabLocks.Locker, "door_badge", new string[0]), ("underground_labyrinth", "Red Lever", "portcullis_a", new[] { "maze_gate", "maze_pry" }) }) {
+        Net.Reset(); Net.Link = link; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear();
+        Net.Host(); var q = Net.OnJoin(7); foreach (var k in pre) MacroState.Current.Keys.Add(k);
+        var o = TerrainMap.InteractiveObjects.FirstOrDefault(x => x.Name == obj); string key = o?.GrantsKey;
+        int before = Looks(door); var spot = TerrainMap.FindNearestEnterable(o.X, o.Y); q.X = spot.x; q.Y = spot.y; GameState.Current.CurrentTurn = Turn.Player;
+        for (int n = 0; n < 6 && !MacroState.Current.Keys.Contains(key); n++) InteractionEngine.AttemptInteract(q);   // the friend's E (the skill check may need a go or two)
+        Check(o != null && key != null && MacroState.Current.Keys.Contains(key) && Looks(door + "_on") > 0, $"Co-op locks ({zone}): a joined friend's E at the {obj} gives the world its key and throws it on the host");
+        var snap = Net.EncodeSnapshot(); Check(snap.Length <= NetWorld.Packet && Net.DecodeSnapshot(snap).World.Keys != 0, $"Co-op locks ({zone}): the snapshot carries the key ({snap.Length} bytes)");
+        Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear(); Net.BecomeClient();
+        Check(!MacroState.Current.Keys.Contains(key) && Looks(door) == before && Looks(door + "_on") == 0, $"Co-op locks ({zone}): the client starts with the lock shut");
+        Net.OnSnapshot(snap);
+        Check(MacroState.Current.Keys.Contains(key) && Looks(door) == 0 && Looks(door + "_on") > 0 && !TerrainMap.InteractiveObjects.Any(x => x.GrantsKey == key), $"Co-op locks ({zone}): the client's lock opens and the key object is gone from its map");
+      }
+      var all = MacroMapDatabase.Zones.Where(z => LabLocks.KeysOf(z.Id).Count() > 16).Select(z => z.Id).ToList();
+      Check(all.Count == 0, "Co-op locks: every dungeon's keys fit the 16-bit mask" + (all.Count > 0 ? " (too many: " + string.Join(",", all) + ")" : ""));
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; MacroState.Current.Keys.Clear(); }
+  }
+
   static void NetWorldChecks() {
     var link = new FakeLink(); Net.Link = link; var log = new ConsoleLog();
     try {
