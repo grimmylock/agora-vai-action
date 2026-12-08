@@ -195,10 +195,12 @@ namespace GameCore
         {
             foreach (var pl in Everyone) Strip(pl, Player.All.IndexOf(pl));
             Story.Fade(Color.black, 1f, 0.8f);
-            _descentAt = -2f;                                                              // the black is coming up; the real descent starts when it is solid (Descent)
+            _descentAt = -2f; _descentFrom = Time.unscaledTime; _descentTries = 0;          // the black is coming up; the real descent starts when it is solid (Descent)
             Story.SetStep(Mission, 3);
             Say("They take everything that shoots and drop it in a steel box. Then the rifle barrels point you down.");
         }
+
+        static float _descentFrom; static int _descentTries;
 
         static void EnterMaze()
         {
@@ -233,7 +235,17 @@ namespace GameCore
 
         static void Descent(float now)
         {
-            if (_descentAt == -2f) { if (Story.FadeAlpha > 0.98f) EnterMaze(); return; }
+            if (_descentAt == -2f)
+            {
+                if (Story.FadeAlpha <= 0.98f && Time.unscaledTime - _descentFrom < 2.5f) return;   // (the timeout: a fade that never turns solid must not freeze the scene)
+                try { EnterMaze(); }
+                catch (System.Exception e)   // 2026-12-08 (Yan: "the Taken scene freezes when going down the ladder"): an exception here used to leave the screen black and retry every frame; now it shows in the Console, the black lifts and one retry follows
+                {
+                    Debug.LogError("Tier2Story.EnterMaze failed: " + e); Story.Fade(Color.black, 0f, 0.5f);
+                    if (++_descentTries >= 2) _descentAt = -1f; else _descentFrom = Time.unscaledTime - 3f;
+                }
+                return;
+            }
             if (TerrainMap.ZoneId != Maze) { _descentAt = -1f; return; }
             if (_descentAt < 0f)                                                            // a load into the maze (the auto-save): the soldiers and the clock start again
             {

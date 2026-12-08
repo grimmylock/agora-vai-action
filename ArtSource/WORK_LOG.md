@@ -8323,3 +8323,6 @@ Yan's report: village rookie with a heavy MG, a Wanderer aggroing out of nowhere
 - `HeldWeapon`: fully carried gun uses exactly the rest angle (level rifle had .5 pixel rounding edges that flipped with mouse float noise). Guess from reading the code, not reproduced.
 - Harness: village crews 7/16, barred job/quest raiders, `IsCrew`, no heavy for Rookie/Experienced; the "Melee slot" check resets Execution state (it broke when the random order shifted).
 - Not done: the hand jitter is unverified; no check for the aggro line in Gunplay (needs a shot harness); entrances beyond Checkpoint Gate have no landmark to hang a crew on.
+
+## RT fix pass 2026-12-08 (Yan's Unity run, UNITY_TEST_RESULTS_2026-12-07.md)
+1. Taken ladder freeze: not reproducible offline (harness `TakenDescentSaveChecks` runs the descent with a real save slot and passes). Hardened `Tier2Story.Descent`: the black-fade wait times out after 2.5 s, `EnterMaze` exceptions are logged and retried once instead of leaving a black screen retried every frame. Cause unconfirmed; needs Yan's Console if it still freezes. Co-op: the story runs on the host only (Tick returns on clients), unchanged.

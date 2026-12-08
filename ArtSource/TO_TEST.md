@@ -206,3 +206,6 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - A Wanderer/villager hit by a Raider no longer turns on YOU (IsAggroed only when the player or your companion shot it). Watch a raider-vs-village fight from a distance: villagers stay neutral to you.
 - Village crews (guards, medic, barman, villagers) and the new 3 gate guards (Checkpoint Gate, road in) fight Raiders/mutants on sight now (NpcFights.InSquad accepts settled crews). Raiders on quest/job squads (backup, retreat, hold) are barred from the village too. Raiders already INSIDE are not pushed out, the guards shoot them.
 - Hands: idle carried assault rifle should no longer flicker (carry angle snapped to the exact rest angle). If it still jitters, say whether it is while standing or walking.
+
+## Fix pass 2026-12-08 (Yan's Unity findings)
+- [ ] Taken ladder freeze: I could not reproduce it in the harness (it passes with a real save slot). The descent now has a 2.5 s timeout on the black fade and an exception guard that logs `Tier2Story.EnterMaze failed:` in the Console and retries once. Run Taken (Testing Ground > Tier 2: Taken or the real flow), answer the sergeant, go down the hatch. PASS: the maze appears, the black lifts. FAIL: still frozen: send the Console (red `EnterMaze failed`?) and say whether the screen is black or a still picture.

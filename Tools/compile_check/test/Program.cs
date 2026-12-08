@@ -169,6 +169,7 @@ static class Program {
     FireModeChecks();
     NetBrainChecks();
     TakenChecks();
+    TakenDescentSaveChecks();
     TakenTestingGroundChecks();
     RadiantChecks();
     GauntChecks();
@@ -6068,6 +6069,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); int y0 = TileRules.BlocksMovement(TerrainMap.GetTile(sx, sy).Type) ? sy + 1 : sy; seen.Add((sx, y0)); q.Enqueue((sx, y0)); int mx = sx;
     while (q.Count > 0) { var (cx, cy) = q.Dequeue(); mx = Math.Max(mx, cx); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = cx + dx, ny = cy + dy; if (ny < sy - 1 || ny > sy + 4 || nx < 3 || nx > 90 || seen.Contains((nx, ny))) continue; var t = TerrainMap.GetTile(nx, ny); if (t == null || TileRules.BlocksMovement(t.Type)) continue; seen.Add((nx, ny)); q.Enqueue((nx, ny)); } }
     return mx;
+  }
+  // 2026-12-08 (Yan: "the Taken scene freezes when going down the ladder"): the harness had no save slot, so EnterMaze's auto-save never ran; here it does (a real slot in a temp folder)
+  static void TakenDescentSaveChecks() {
+    Console.WriteLine("-- taken descent with a save slot --");
+    var dir = Path.Combine(Path.GetTempPath(), "av_saves_" + Guid.NewGuid().ToString("N")); SaveSystem.Root = Path.Combine(dir, "saves");
+    try {
+      GameBootstrap.StartNewGame(new CharacterSpec { Name = "Descender" }); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); Tier2Story.Reset(); Story.Reset();
+      MacroState.Current.StoryFlags.Clear(); var p = Player.Current; Body.Reset();
+      MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); EncounterState.Enemies.Clear();
+      var gate = TerrainMap.Landmarks.First(l => l.Name == "Gatehouse"); p.X = gate.X; p.Y = gate.Y + 1; Rt.SetOffset(p, 0f, 0f);
+      const float dt = 1f / 30f; string err = null;
+      void Run(float seconds) { for (float t = 0f; t < seconds && err == null; t += dt) { UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.deltaTime = dt; try { Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); } catch (Exception e) { err = e.ToString(); } } }
+      UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
+      Run(10.2f); Check(Tier2Story.Step == 3, $"taken descent: the grab and the questions get to step 3 ({Tier2Story.Step})");
+      for (float t = 0f; t < 4f && err == null; t += dt) { Story.Fade(UnityEngine.Color.black, 0f, 0.01f); Run(dt); }   // a fade that never turns solid: the timeout must still take the descent
+      Check(err == null, "taken descent: no exception while going down the hatch with a real save slot: " + (err ?? "").Split('\n')[0]);
+      Check(TerrainMap.ZoneId == "taken_tunnels" && Story.FadeAlpha < 0.5f, $"taken descent: in the maze and the black has cleared ({TerrainMap.ZoneId}, fade {Story.FadeAlpha:0.00})");
+    } finally { SaveSystem.Root = null; SaveSystem.CharacterId = SaveSystem.WorldId = null; try { Directory.Delete(dir, true); } catch { } }
   }
   static void TakenChecks() {   // 2026-11-16: Tier 2 beat 1 "Taken" (Tier2Story)
     Console.WriteLine("-- taken --");
