@@ -231,13 +231,13 @@ namespace GameCore
             ArenaLog("Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (parry the lashes, dive the skitter, break its sight for the mind-lash).");
         }
 
-        /// <summary>Boss: the Grinder at the Pit Floor of the Quarry Basin (dive the bite and the rush, step out of the slam and the gravel).</summary>
+        /// <summary>Boss: the Grinder in its Gallery (the Underground Labyrinth's last room, from the tunnel mouth) (dive the bite and the rush, step out of the slam and the gravel).</summary>
         public static void ExcavatorFight(Player p)
         {
-            var l = EnterArena("quarry_basin", ExcavatorBoss.Lair, 11, null, () => ExcavatorFight(Player.Current), ExcavatorBoss.Done);
+            var l = EnterArena("underground_labyrinth", ExcavatorBoss.Lair, 15, "Gallery Tunnel", () => ExcavatorFight(Player.Current), ExcavatorBoss.Done);
             if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 9, p.Y); ExcavatorBoss.Spawn(fx, fy, false); return; }
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); ExcavatorBoss.Spawn(x, y, true);
-            ArenaLog("The Quarry Basin's pit floor: the Grinder rises out of the gravel.");
+            ArenaLog("The Grinder's Gallery: the worm rises out of one of its burrows.");
         }
 
         /// <summary>Boss: the Orderly in the Hospital Morgue. `toTheatre` false: the real flow, the west end of the patrol corridor with the stalker loose (it cannot be hurt; reach the big room and the fight starts).

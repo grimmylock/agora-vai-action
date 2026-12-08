@@ -8387,3 +8387,6 @@ Kill-boss jobs target existing squads (2026-12-08, Yan: "initial drafts had ques
 - Fix: icon falls back to the suit's worn sprite (`UnitSprites.ForArmorName`); both suits added to `ArmorDatabase` (+`Unique`, head type "bandit" = no head protection, as before); `Boss.cs` uses the table instances.
 - Testing Ground armory pages now also list the bosses' own weapons/suits (`TestingGround.BossItems`). Boss buttons were already there for all human bosses.
 - Harness: armor count 184, boss-suit and scythe checks; ALL CHECKS PASSED. Not run in Unity.
+
+## RT 9 Grinder's Gallery (2026-12-08)
+Yan: the Grinder is too random in the open basin; wants it in a dungeon and the fight reworked to his sketch (rectangular arena, tunnel at the lower-left, burrow holes round the edge). Built: the Underground Labyrinth's Minotaur's Hall replaced by the Gallery (map 72x78); `ExcavatorBoss.Holes()` reads the plan's 'H' cells (landmarks of one name collapse, so the plan is the list); `Travel` before each move; Head/lanes start at the hole's mouth; moves have range 40; Rooted. Overworld Pit Floor stays as scenery. Saves: `excavator_done`, "Grinder Tooth" unchanged. Harness: `GalleryChecks`, `NetWorldGallery`, Testing Ground and balance tables point at the labyrinth; ALL CHECKS PASSED. `render.sh` now skips `Unity2D/`. Not checked: Unity.

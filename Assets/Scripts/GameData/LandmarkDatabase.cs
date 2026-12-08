@@ -476,7 +476,8 @@ namespace GameData
             {
                 L("The Fork", "The labyrinth's main branching point - three routes diverging."),
                 L("Cave-In Chamber", "A partially collapsed hall - unstable footing. A rockfall fills the passage south."),
-                L("Minotaur's Hall", "The labyrinth's heart: a pillared hall, the floor thick with bones."),
+                L("Gallery Tunnel", "A rough tunnel, wide enough to drive a digger down, that ends at a squared-off pit. The walls are scored with teeth marks."),
+                L("Grinder's Gallery", "The workings end in a vast squared-off pit, ringed with burrows too wide for a man. The floor is thick with bones and hard hats."),
             },
             ["lattice_foundry"] = new List<LandmarkDef>   // Batch 88; Batch 91: the test level
             {

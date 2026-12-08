@@ -353,6 +353,7 @@ namespace GameCore
                     h.MoveToward(p.X, p.Y);
                 }
                 if (now < f.NextMoveAt) return;
+                if (f.Def == ExcavatorBoss.Def && ExcavatorBoss.Travel(f)) dist = CombatantUtil.Distance(h, p);       // 2026-12-08: the Grinder strikes from a different burrow hole each time
                 if (f.Def.HuskWaves != null && VergerHusks.Tick(f)) return;                                  // 2026-12-02: he calls the husks over (a wave at each share of health)
                 var options = f.Def.Moves.Where(m => (!m.Phase2Only || f.Phase == 2) && (!m.Phase1Only || f.Phase == 1) && (m.BelowHp <= 0f || h.Hp <= f.Def.Hp * m.BelowHp) && (m.Cooldown <= 0f || now - (f.UsedAt.TryGetValue(m.Name, out var usedAt) ? usedAt : -999f) >= m.Cooldown) && (m.Lunge > 0f ? dist >= 2 && dist <= m.Lunge : dist >= m.MinDist && dist <= m.MaxDist)).ToList();
                 if (options.Count == 0) return;

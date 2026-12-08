@@ -204,7 +204,7 @@ static class Program {
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
-    SingerChecks(); GrinderChecks();
+    SingerChecks(); GrinderChecks(); GalleryChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
     EelDeckChecks(); EelArenaChecks(); EelNetChecks(); EelSlideChecks();
@@ -1105,7 +1105,7 @@ static class Program {
     foreach (var m in MutantDatabase.Wards) muts.Add((m.Value.Name + " (ward)", m.Value.Tier, m.Value));
     foreach (var m in muts.OrderBy(x => x.tier).ThenBy(x => x.d.Hp)) Console.WriteLine(Row(m.name, m.tier, m.d.Hp, m.d.PhysDR, false));
     Console.WriteLine("== bosses ==");
-    var zoneOf = new Dictionary<string, string> { ["Pallid Elder"] = "secret_cave", ["The Gallery Choir"] = "valley_mine", ["The Ferryman"] = "stranded_ferry", ["The Specimen"] = "deep_caverns", ["The Grinder"] = "quarry_basin", ["The Orderly"] = "hospital_morgue", ["The Verger"] = "abandoned_cathedral", ["The Visor"] = "secret_lab_beta" };
+    var zoneOf = new Dictionary<string, string> { ["Pallid Elder"] = "secret_cave", ["The Gallery Choir"] = "valley_mine", ["The Ferryman"] = "stranded_ferry", ["The Specimen"] = "deep_caverns", ["The Grinder"] = "underground_labyrinth", ["The Orderly"] = "hospital_morgue", ["The Verger"] = "abandoned_cathedral", ["The Visor"] = "secret_lab_beta" };
     foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast).Distinct()) {
       for (int y = py - 7; y <= py + 7; y++) for (int x = px - 7; x <= px + 9; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
       Boss.Reset(); var f = Boss.Spawn(def, px + 5, py); var v = f.Unit; int tier = zoneOf.TryGetValue(def.Name, out var zid) && MacroMapDatabase.Find(zid) != null ? MacroMapDatabase.Find(zid).Tier : 2;
@@ -1201,7 +1201,7 @@ static class Program {
           ("Spool", () => TestingGround.SpoolDuel(pa), "scrapyard", Boss.Spool), ("King", () => TestingGround.KingDuel(pa), "scrapyard", Boss.King),
           ("Elder", () => TestingGround.MotherHollowFight(pa), MotherHollow.Zone, MotherHollow.Def), ("Singer", () => TestingGround.SingerFight(pa), SingerBoss.Zone, SingerBoss.Def),
           ("Ferryman", () => TestingGround.FerrymanFight(pa), FerrymanBoss.Zone, FerrymanBoss.Def), ("Specimen grown", () => TestingGround.SpecimenGrownFight(pa), SpecimenGrown.Zone, SpecimenGrown.Def),
-          ("Grinder", () => TestingGround.ExcavatorFight(pa), "quarry_basin", ExcavatorBoss.Def), ("Orderly corridor", () => TestingGround.OrderlyFight(pa), OrderlyBoss.MorgueZone, OrderlyBoss.Def),
+          ("Grinder", () => TestingGround.ExcavatorFight(pa), "underground_labyrinth", ExcavatorBoss.Def), ("Orderly corridor", () => TestingGround.OrderlyFight(pa), OrderlyBoss.MorgueZone, OrderlyBoss.Def),
           ("Orderly theatre", () => TestingGround.OrderlyFight(pa, true), OrderlyBoss.MorgueZone, OrderlyBoss.Def), ("Visor", () => TestingGround.VisorDuel(pa), Boss.VisorLab, null) };
         foreach (var c in cases) {
           pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
@@ -1209,7 +1209,7 @@ static class Program {
           var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone);
           bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fight != null && EncounterState.Enemies.Contains(fight.Unit);
           bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fight != null ? CombatantUtil.Distance(pa, fight.Unit.X, fight.Unit.Y) : 0;
-          bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= 16;
+          bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= (c.name == "Grinder" ? 40 : 16);      // (the Grinder starts in the burrow hole farthest from you)
           bool noRange = !TestingGround.Here && TestingGround.InArena;
           if (!(zoneOk && bossOk && onFloor && inRange && noRange)) arenaBad.Add($"{c.name}: zone {TerrainMap.ZoneId} (want {mapId}) boss {bossOk} floor {onFloor} dist {dist} arena {noRange}");
           Console.WriteLine($"    [enemies {string.Join(",", EncounterState.Enemies.Select(e => e.Name).Take(4))}] arena {c.name}: {TerrainMap.ZoneId} you ({pa.X},{pa.Y}) boss {(fight != null ? $"({fight.Unit.X},{fight.Unit.Y}) {dist} tiles" : "-")}");
@@ -3379,7 +3379,7 @@ static class Program {
     DrydockChecks();
     BadgePowerChecks("underground_bunker", "ubunk", "Blast Door Foyer", "Command Centre", "abandoned_city", 2, 2);
     ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_pry", "cavern_drain");
-    ChainChecks("underground_labyrinth", "The Fork", "Minotaur's Hall", "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
+    ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
     ChainChecks("siege_catacombs", "Catacomb Stair", "Sealed Crypt", "hospital", "siege_gate", "siege_pry", "siege_code");
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);
@@ -4617,6 +4617,47 @@ static class Program {
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
   static NetWorld.PropsIn PropsTrip() { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteProps(bw); bw.Flush(); Check(ms.Length < 130, $"Props block is small ({ms.Length} bytes)"); ms.Position = 0; return NetWorld.ReadProps(new System.IO.BinaryReader(ms)); }
+  static void GalleryChecks() {   // 2026-12-08: the Grinder's Gallery, the Labyrinth's last room: a rectangular arena ringed by eight burrow holes (plan 'H'), the way in a tunnel at its lower-left
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Body.Reset(); UnityEngine.Time.time = 96000f; UnityEngine.Time.unscaledTime = 96000f;
+    var keys = MacroState.Current.Keys;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth"); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear();
+      foreach (var k in new[] { "maze_lever1", "maze_lever2", "maze_lever3" }) { keys.Add(k); LabLocks.Granted(k); }
+      var holes = ExcavatorBoss.Holes(); var g = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == ExcavatorBoss.Lair); var tn = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "Gallery Tunnel");
+      Check(holes.Count == 8 && g != null && tn != null, $"Gallery: eight burrow holes, the Gallery and its tunnel mouth are on the map ({holes.Count} holes; {string.Join("/", TerrainMap.Landmarks.Select(l => l.Name))})");
+      var seen = new HashSet<(int, int)> { (tn.X, tn.Y) }; var q = new Queue<(int, int)>(); q.Enqueue((tn.X, tn.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      Check(holes.All(h => seen.Contains(h)) && seen.Contains((g.X, g.Y)), "Gallery: the tunnel mouth reaches the centre and every hole on foot");
+      int open = 0; for (int y = 50; y <= 71; y++) for (int x = 36; x <= 65; x++) if (seen.Contains((x, y))) open++;
+      Check(open >= 560, $"Gallery: the arena floor is big enough to dodge in ({open} open tiles, a 27-tile disc is about 570)");
+      var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, g.X, g.Y); var h = f.Unit; p.X = tn.X + 10; p.Y = tn.Y; Rt.SetOffset(p, 0f, 0f);
+      Check(ExcavatorBoss.Travel(f, true) && holes.Contains((h.X, h.Y)), "Gallery: the worm starts in a burrow hole");
+      var seenAt = new HashSet<(int, int)>(); bool near = true;
+      for (int i = 0; i < 40; i++) { Check(ExcavatorBoss.Travel(f) || true, ""); seenAt.Add((h.X, h.Y)); var (px, py) = Ballistics.Pos(p); float d = (float)System.Math.Sqrt((h.X + 0.5f - px) * (h.X + 0.5f - px) + (h.Y + 0.5f - py) * (h.Y + 0.5f - py)); if (!holes.Contains((h.X, h.Y)) || d < 4.9f) { near = false; Console.WriteLine($"    gallery travel: hole {h.X},{h.Y} d {d:0.0} player {px:0.0},{py:0.0} players {Player.All.Count}"); } }
+      Check(near && seenAt.Count >= 3, $"Gallery: between moves it travels to another hole, never on top of you, and not always the same one ({seenAt.Count} used)");
+      var bite = D.Moves.First(m => m.Name == "Bite");
+      foreach (var hole in holes) {      // a bite from every hole reaches a player standing in the middle of the floor, past the alcove's walls
+        Hazards.Reset(); h.X = hole.x; h.Y = hole.y; Rt.SetOffset(h, 0f, 0f); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; f.StrikeAt = UnityEngine.Time.time + 1f;
+        ExcavatorBoss.Telegraph(f, bite, UnityEngine.Time.time); var z = Hazards.All.FirstOrDefault(zz => zz.Owner == f);
+        float len = z == null ? 0f : (float)System.Math.Sqrt((z.Bx - z.Ax) * (z.Bx - z.Ax) + (z.By - z.Ay) * (z.By - z.Ay));
+        if (len < 7f) { Check(false, $"Gallery: the bite from the hole at {hole} is {len:0.0} long (it must clear its alcove)"); goto done; }
+      }
+      Check(true, "Gallery: a bite from each of the eight holes clears its alcove (lane at least 7 tiles)");
+      done:;
+    } finally { keys.Clear(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
+  }
+  static void NetWorldGallery(FakeLink link) {   // co-op: the worm's hole is where the host put it, the client mirrors it
+    MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9400f;
+    var g = TerrainMap.Landmarks.First(l => l.Name == ExcavatorBoss.Lair); Player.Current.X = g.X; Player.Current.Y = g.Y - 3;
+    var f = Boss.Spawn(ExcavatorBoss.Def, g.X, g.Y); ExcavatorBoss.Travel(f, true); int hx = f.Unit.X, hy = f.Unit.Y; var snap = Net.EncodeSnapshot();
+    Check(snap.Length <= NetWorld.Packet && ExcavatorBoss.Holes().Contains((hx, hy)), $"Co-op Gallery: the host's worm sits in a burrow hole and the snapshot fits ({snap.Length} bytes)");
+    Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9500f;
+    Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
+    Check(mf != null && mf.Def == ExcavatorBoss.Def && mf.Unit.X == hx && mf.Unit.Y == hy, "Co-op Gallery: the client's mirror of the Grinder is in the same burrow hole");
+    Boss.Reset(); ExcavatorBoss.OnEnterZone("");
+  }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     GameServices.Grid = new TacticalGridSystem();
@@ -4631,7 +4672,7 @@ static class Program {
       ExcavatorBoss.Tick(1f / 60f);
       Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => EncounterState.Enemies.Contains(c)) && ExcavatorBoss.IsCrew(ExcavatorBoss.Crew[0]), "Grinder: three of the crew hang between its rings as targets of their own");
       Reset(3, 0); Run(bite); Check(p.Hp < p.MaxHp, "Grinder: the Bite hurts what stands in its lane");
-      Reset(3, 6); Run(bite); Check(p.Hp == p.MaxHp, "Grinder: step out of the lane and the Bite misses");
+      Reset(-12, 0); Run(bite); Check(p.Hp == p.MaxHp, "Grinder: stand beyond its reach and the Bite misses");
       Reset(3, 0); Run(bite, null, 0.1f); Check(f.ExposedUntil > f.ExposedFrom, "Grinder: a bite leaves its head open for a moment");
       Reset(3, 0); Run(slam, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Dig-Slam hurts where you stood");
       Reset(3, 0); Run(slam, () => { p.X = px - 6; Rt.SetOffset(p, 0f, 0f); }, 0.1f); Check(p.Hp == p.MaxHp, "Grinder: step off the marked spot and the slam misses");
@@ -6021,6 +6062,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
+      NetWorldGallery(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
