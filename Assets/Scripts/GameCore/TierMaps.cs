@@ -835,7 +835,8 @@ namespace GameCore
         // the lakeside holiday camp, the stranded ferry, the water works) and The Rail-Yards (east: container stacks,
         // the Roundhouse, the signal tower, the loco depot). Exits north to Ghost Town (x 40) and Vanguard Barracks (x 160).
         // Dungeons: Sub-Station Depths and the Maintenance Tunnels (hidden), the stranded ferry.
-        public static MapLayout Tier3()
+        /// <summary>The original 200x200 authoring. Tier3Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 4b).</summary>
+        static TerrainCanvas Tier3Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier3"));
             c.FillAll(Empty, 0);
@@ -884,7 +885,7 @@ namespace GameCore
             // NW: the big warehouse
             c.Clear(67, 143, 24, 21, Dirt); Interiors.Stamp(c, 68, 144, Interiors.WarehouseN, Interiors.WarehouseNFloor, "concrete", "warehouse");
             // The Bazaar (Yan, 2026-11-25): four stalls against the top wall of the NW warehouse, one vendor each (Bazaar.cs: armour, arms, medical, the black market); the bar fills the warehouse's south end
-            foreach (var st in Bazaar.Stalls) c.Put(st.X, st.Y, HardCover, st.Look);
+            foreach (var st in Bazaar.Stalls) c.Put(st.X - Bazaar.MoveX, st.Y - Bazaar.MoveY, HardCover, st.Look);   // the stalls' tiles are on the 300x300 map; this is the 200x200 authoring
             c.Landmark("The Bazaar", 79, 149);
             c.Landmark("The Rusty Anchor", 72, 156);   // the bartender's side of the counter
             // SW: the big storage warehouse
@@ -1019,7 +1020,7 @@ namespace GameCore
             c.Grove(134, 128, 62, 70, 0.012f, "tree");
             Poles(c, 104, 36, 196, 36, 10);
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
 

@@ -291,3 +291,5 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Flooded Drift has knee-deep water (`w`), a T3 den and the Drowned Cache; Old Stope and Ore Chute and Winding House each hold a T2 lair.
 - Floor is Gravel everywhere (the brief wanted Boards in the Rest and Winding House; not done).
 - Co-op: a joined friend's pickup of the Cage Wreck and the Breaker's throw are harness-checked only, not over a real connection.
+
+- [2026-12-08] Tier 3 at 300x300 (Tier3Spread.cs; renders only, never run in Unity). Check: load time and ground memory, arrival from Tier 2 at the Hub's south gate (150,299), the Bazaar vendors (stalls moved to (121..137,246..247)), the Hub's north walk to the Sentinel Outpost and the fork, Ghost Town and Vanguard exits (60,0) / (240,0), Stranded Ferry, Drainage Sump (Depths), Rail Culvert (Maintenance Tunnels), Lev/lake/Sub-Station/leak story steps (landmark-based), the 11 new camps being claimed, whether the Dried Lake feels empty. Co-op: deterministic build (harness hash check); nothing new synced.
