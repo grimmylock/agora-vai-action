@@ -2,7 +2,6 @@
 // What it makes while on: one Global light (the ambient: bright by day, ~10% at night and underground), a Spot light for the flashlight (follows the aim, only when the flashlight is on),
 // a Point light for each of the map's placed lights near you (WorldArt.PlacedLights through Lighting.Placed: colour, radius, flicker), and every world SpriteRenderer switched to the lit
 // sprite material (the overlays and effects drawn over everything keep theirs). No shadow casters yet: underground the sight mask hides what a light would leak into; outdoors it is a first look.
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -235,4 +234,3 @@ namespace GameCore
         }
     }
 }
-#endif

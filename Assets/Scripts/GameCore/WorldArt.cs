@@ -601,7 +601,7 @@ namespace GameCore
         }
 
         /// <summary>Clear daylight shear for unit shadows (see CastShadows); false when there is no sun.</summary>
-        public static bool Sun(out float kx, out float ky) { kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
+        public static bool Sun(out float kx, out float ky) { if (GpuSun) return SunNow(out kx, out ky, out float a) && a > 0f; kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
 
         /// <summary>Which of the four lab floors (ArtSource/world/lab_floors.py) a map's LabTile ground shows: concrete slabs, steel tread plate, pale linoleum, dark grating. Unlisted maps (a clinic or lab room inside a town) get the linoleum.</summary>
         public static string LabFloorFor(string zone)
@@ -742,7 +742,7 @@ namespace GameCore
 
             // 3. shadows from walls and standing things near the region
             bool sun = _sunA > 0f;
-            if (sun) CastShadows(px, x0, y0, x1, y1, gx0, gy0, gx1, gy1);
+            if (sun && !GpuSun) CastShadows(px, x0, y0, x1, y1, gx0, gy0, gx1, gy1);
             for (int y = y0 - 3; y <= y1 + 1; y++)
                 for (int x = x0 - 3; x <= x1 + 3; x++)
                 {
