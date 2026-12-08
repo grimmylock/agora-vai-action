@@ -431,7 +431,7 @@ static class Program {
     }
     // every dungeon: a small map of its own, pinned exit back up, interior (no sky), and its entrance is on the surface
     foreach (var d in MacroMapDatabase.Zones.Where(z => z.IsDungeon)) {
-      Check(MapLayoutDatabase.All.TryGetValue(d.Id, out var dl) && dl.FullSize && dl.Tiles.Length <= 70, $"{d.Id} is a small full-size map");   // (70: the Hatch Tunnels got ten rows for the Annex corridor and bay, 2026-11-19)
+      Check(MapLayoutDatabase.All.TryGetValue(d.Id, out var dl) && dl.FullSize && dl.Tiles.Length <= (d.Id == "secret_cave" ? 80 : 70), $"{d.Id} is a small full-size map");   // (secret_cave: 110 x 80, the 2026-12-08 redo)   // (70: the Hatch Tunnels got ten rows for the Annex corridor and bay, 2026-11-19)
       Check(ZoneLayoutRecipes.IsInterior(d.Id), $"{d.Id} is underground");
       foreach (var up in d.ConnectedZones) Check(MapLayoutDatabase.All[d.Id].Anchors.ContainsKey("exit:" + up), $"{d.Id}: the way back up to {up} is pinned");
     }
@@ -3159,7 +3159,8 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
-  // Secret Cave, redone with a rockfall lock (2026-11-10, dungeons/secret_cave.mmd): flooded from the culvert pipe with and without the pry bar, on the real built map.
+  // Secret Cave v2 (2026-12-08, ArtSource/plans/secret_cave_v2.py, the brief results/secret_cave.md): 110 x 80, two rockfalls (one pry bar), an iron gate (the Garrison corpse's key),
+  // the Black Reach (deep water, the Weir's drain behind the gate). Flooded from the culvert breach at each stage on the real built map.
   static void CaveChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3173,24 +3174,46 @@ static class Program {
       return seen;
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Cave Mouth"); var nook = TerrainMap.Landmarks.First(l => l.Name == "Stash Nook");
+    LandmarkInstance LM(string n) { var l = TerrainMap.Landmarks.FirstOrDefault(q => q.Name == n); if (l == null) throw new Exception("no landmark " + n + " in: " + string.Join("|", TerrainMap.Landmarks.Select(q => q.Name))); return l; }
+    var start = LM("Cave Mouth"); var nook = LM("Stash Nook");
+    var den = LM("Mutant Den"); var post = LM("Survey Post");
     var crate = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "cave_pry");
-    Check(Count(TileType.Difficult, "rockfall") == 3 && crate != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "perimeter") == 1, $"Cave: three rockfall tiles, the smugglers' crate with the pry bar, the way out ({Count(TileType.Difficult, "rockfall")})");
-    var s0 = Flood(start.X, start.Y);
-    Check(In(s0, crate.X, crate.Y) && s0.Contains((nook.X, nook.Y)) && !TerrainMap.CanEnterTile(30, 13), "Cave: with no key the camp and (by the crawl) the nook are reachable, but the rockfall itself is a wall");
-    Check(LabLocks.Locked(TerrainMap.GetTile(30, 13)) && LabLocks.Nag(30, 13), "Cave: the rockfall is a lock, and bumping it says what it wants");
+    var corpse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "cave_gate");
+    var weir = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "cave_drain");
+    Check(Count(TileType.Difficult, "rockfall") == 6 && Count(TileType.Difficult, "irongate") == 3 && Count(TileType.Difficult, "deepwater") > 40
+      && crate != null && corpse != null && weir != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "perimeter") == 1,
+      $"Cave v2: two rockfalls (six tiles), the iron gate (three), the Black Reach (deep), the pry crate, the gate-key corpse, the Weir, the way out (rock {Count(TileType.Difficult, "rockfall")}, gate {Count(TileType.Difficult, "irongate")}, deep {Count(TileType.Difficult, "deepwater")})");
+    var f0 = Flood(start.X, start.Y);
+    Check(In(f0, crate.X, crate.Y) && !In(f0, corpse.X, corpse.Y) && !In(f0, weir.X, weir.Y) && !f0.Contains((nook.X, nook.Y)) && !f0.Contains((den.X, den.Y)),
+      "Cave v2, no key: the camp and the crate are reachable; the Survey Post, the Weir, the nook and the den are not");
+    Check(LabLocks.Locked(TerrainMap.GetTile(62, 53)) && LabLocks.Nag(62, 53), "Cave v2: the Pool's rockfall is a lock, and bumping it says what it wants");
     keys.Add("cave_pry"); LabLocks.Granted("cave_pry");
-    Check(Count(TileType.Difficult, "rockfall") == 0 && Count(TileType.Difficult, "rockfall_on") == 3 && TerrainMap.CanEnterTile(30, 13) && In(Flood(start.X, start.Y), 30, 13), "Cave: the pry bar lifts the rockfall (its look turns to cleared rubble) and the tunnel is open");
-    // the scare corners and the den (DungeonLairs): one unaware mutant at each, the den one tier above the zone
+    Check(Count(TileType.Difficult, "rockfall") == 0 && Count(TileType.Difficult, "rockfall_on") == 6, "Cave v2: the pry bar lifts both rockfalls (one key, two slabs)");
+    var f1 = Flood(start.X, start.Y);
+    Check(In(f1, corpse.X, corpse.Y) && In(f1, post.X, post.Y) && !f1.Contains((nook.X, nook.Y)) && !f1.Contains((den.X, den.Y)) && !In(f1, weir.X, weir.Y),
+      "Cave v2, pry bar only: the Survey Post (gate key) opens; the gate, the Weir and the north stay shut");
+    keys.Add("cave_gate"); LabLocks.Granted("cave_gate");
+    var f2 = Flood(start.X, start.Y);
+    Check(Count(TileType.Difficult, "irongate") == 0 && In(f2, weir.X, weir.Y) && f2.Contains((nook.X, nook.Y)) && f2.Contains((den.X, den.Y)) && Count(TileType.Difficult, "deepwater") > 40,
+      "Cave v2, gate key: the north opens (Weir, nook, den); the Black Reach is still deep water, so no shortcut yet");
+    keys.Add("cave_drain"); LabLocks.Granted("cave_drain");
+    var f3 = Flood(start.X, start.Y);
+    Check(Count(TileType.Difficult, "deepwater") == 0 && f3.Contains((start.X, start.Y)) && f3.Count >= f2.Count, "Cave v2, drain: the Black Reach drains to knee water (the short way home from the den)");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);   // a fresh build of the map: the looks come back shut
+    Check(Count(TileType.Difficult, "rockfall") == 6 && Count(TileType.Difficult, "irongate") == 3 && !In(Flood(start.X, start.Y), corpse.X, corpse.Y),
+      "Cave v2: with the keys cleared the locks are shut again (a new world starts closed)");
+    keys.Clear(); LabLocks.Refresh();
+    // the lairs (DungeonLairs): the three niches, the Squeeze, the Seep and the Survey Post at the zone's tier, the den one above
     MacroState.Current.StoryFlags.Clear(); EncounterState.Enemies.Clear();
     var zone = MacroMapDatabase.Find(Z);
     DungeonLairs.OnEnterZone(zone);
     var ms = EncounterState.Enemies.OfType<Mutant>().ToList();
-    bool At(string lm, int plus) { var l = TerrainMap.Landmarks.First(q => q.Name == lm); return ms.Any(m => m.X == l.X && m.Y == l.Y && m.Db != null && m.Db.Tier == zone.Tier + plus && !m.IsAggroed); }
-    Check(ms.Count == 4 && DungeonLairs.LandmarksOf(Z).Count() == 4 && At("Dark Niche West", 0) && At("Dark Niche South", 0) && At("Dark Niche East", 0) && At("Mutant Den", 1),
-      $"Cave: four lairs, each with one unaware mutant on its landmark - the niches at the zone's tier ({zone.Tier}), the den one above ({ms.Count} mutants)");
+    bool At(string lm, int plus) { var l = LM(lm); return ms.Any(m => m.X == l.X && m.Y == l.Y && m.Db != null && m.Db.Tier == zone.Tier + plus && !m.IsAggroed); }
+    Check(ms.Count == 7 && DungeonLairs.LandmarksOf(Z).Count() == 7 && At("Dark Niche West", 0) && At("Dark Niche South", 0) && At("Dark Niche East", 0) && At("Mutant Den", 1)
+      && At("Maw Hollow", 0) && At("Seep Hollow", 0) && At("Survey Post", 0),
+      $"Cave v2: seven lairs, each with one unaware mutant on its landmark - the niches at the zone's tier ({zone.Tier}), the den one above ({ms.Count} mutants)");
     DungeonLairs.OnEnterZone(zone);
-    Check(EncounterState.Enemies.OfType<Mutant>().Count() == 4, "Cave: entering again places nobody twice (a story flag per lair)");
+    Check(EncounterState.Enemies.OfType<Mutant>().Count() == 7, "Cave v2: entering again places nobody twice (a story flag per lair)");
     MacroState.Current.StoryFlags.Clear(); EncounterState.Enemies.Clear();
     keys.Clear(); Rt.On = false;
   }
@@ -6047,7 +6070,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     try {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       int Looks(string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Look == look) n++; return n; }
-      foreach (var (zone, obj, door, pre) in new[] { (BrainBoss.Lab, LabLocks.Locker, "door_badge", new string[0]), ("underground_labyrinth", "Red Lever", "portcullis_a", new[] { "maze_gate", "maze_pry" }) }) {
+      foreach (var (zone, obj, door, pre) in new[] { (BrainBoss.Lab, LabLocks.Locker, "door_badge", new string[0]), ("underground_labyrinth", "Red Lever", "portcullis_a", new[] { "maze_gate", "maze_pry" }), ("secret_cave", "Garrison Corpse", "irongate", new[] { "cave_pry" }) }) {
         Net.Reset(); Net.Link = link; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear();
         Net.Host(); var q = Net.OnJoin(7); foreach (var k in pre) MacroState.Current.Keys.Add(k);
         var o = TerrainMap.InteractiveObjects.FirstOrDefault(x => x.Name == obj); string key = o?.GrantsKey;
@@ -6238,7 +6261,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
   static void ArenaSizeChecks() {
     Console.WriteLine("-- arena sizes --");
-    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", "Cave Mouth", 440), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
+    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", null, 440), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
       var seenBy = new List<string>();
       foreach (var role in new[] { Net.Role.Host, Net.Role.Client }) {
         Net.Mode = role; MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);

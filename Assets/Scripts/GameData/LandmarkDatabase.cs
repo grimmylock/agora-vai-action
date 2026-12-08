@@ -320,6 +320,15 @@ namespace GameData
                 L("Dark Niche East", "A narrow pocket off the gallery tunnel. It smells wrong."),
                 L("Mutant Den", "A trampled chamber north of the gallery, bones in the dust. Something big sleeps light here."),
                 L("Cave Mouth", "The entrance chamber, still lit by daylight from outside."),
+                // 2026-12-08 (the redo, ArtSource/plans/secret_cave_v2.py): the rest of the cave's named places
+                L("Pool Chamber", "A wide pool of black runoff, knee-deep at its edges. The stream runs out of it toward the culvert."),
+                L("Smugglers' Camp", "A lamplit camp with cots, crates and a rusted stove. Whoever kept it left in a hurry."),
+                L("Maw Hollow", "A wet slot between the pool and the camp. Something has been dragging bones through it."),
+                L("Drip Gallery", "Rock columns and drip pools. A red light glows across it from the far side."),
+                L("Seep Hollow", "A flooded crawl, black water to the waist. Nothing can be seen under the surface."),
+                L("Survey Post", "A Garrison camp with a red beacon, survey gear and a body with a key. It was the last place anyone wrote anything down."),
+                L("Spring", "The source pool at the top of the cave, cold and still. Something has been feeding here."),
+                L("Spring Gallery", "The head of the stream. An iron wheel stands on the weir, rusted to its spindle."),
             },
             // the map overhaul: Tier 1 dungeons (TierDungeons.cs)
             ["testing_ground"] = new List<LandmarkDef>   // the menu's dev range (TestingGround.cs; the names are its constants)

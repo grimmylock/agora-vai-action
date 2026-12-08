@@ -61,9 +61,12 @@ namespace GameCore
         /// '4' the smugglers' crate with the pry bar, 'R' the rockfall (three tiles across the east tunnel), 'K' / 'J' stashes.</summary>
         public static MapLayout SecretCave()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Cave Mouth", "perimeter"), ['G'] = ("Stash Nook", null),
+            // 2026-12-08: the redo (ArtSource/plans/secret_cave_v2.py, the brief handoff/dungeon_briefs/results/secret_cave.md): 110 x 80, three regions, the Brood Run ring round the den.
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Cave Mouth", "perimeter"), ['P'] = ("Pool Chamber", null), ['C'] = ("Smugglers' Camp", null),
+                ['M'] = ("Maw Hollow", null), ['A'] = ("Drip Gallery", null), ['L'] = ("Seep Hollow", null), ['B'] = ("Survey Post", null), ['Y'] = ("Spring", null),
+                ['R'] = ("Spring Gallery", null), ['G'] = ("Stash Nook", null),
                 ['N'] = ("Dark Niche West", null), ['S'] = ("Dark Niche South", null), ['T'] = ("Dark Niche East", null), ['Q'] = ("Mutant Den", null) };   // the lairs (DungeonLairs.cs)
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_cave")) { ['K'] = "Stash Nook", ['J'] = "Wet Cache" };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_cave")) { ['K'] = "Stash Nook", ['J'] = "Wet Cache", ['V'] = "Spring Cache", ['X'] = "Silt Bank Box", ['O'] = "Survey Kit" };
             return FloorPlan("secret_cave", LabPlans["secret_cave"], "cliff", CaveFloor, marks, stashes);
         }
 

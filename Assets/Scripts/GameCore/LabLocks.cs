@@ -70,11 +70,16 @@ namespace GameCore
                                     Desc = "The pump panel for the drainage culvert, its lamps dark: no power reaches it.",
                                     Says = "[PUMPS] The pump shudders, then thumps. Down the culvert the black water starts to slide away." },
             },
-            // Secret Cave (Tier 1, under the perimeter fields; dungeons/secret_cave.mmd): the smugglers dropped a slab across the tunnel behind them; a pry bar from their camp lifts it.
+            // Secret Cave (Tier 1; the 2026-12-08 redo, ArtSource/plans/secret_cave_v2.py): two slabs dropped across the tunnels (one pry bar lifts both); an iron gate north of the
+            // smugglers' camp (the key is on the Garrison corpse at the Survey Post); the Black Reach, deep water, drains from a valve wheel behind the gate.
             ["secret_cave"] = new Dictionary<char, Thing>
             {
                 ['4'] = new Thing { Name = "Smugglers' Crate", Look = "stash_toolbox", Kind = "pry", Desc = "A split wooden crate in the corner of the old camp, a bent tool sticking out of the straw.",
                                     Says = "[CAVE] A steel pry bar, bent and rust-red, still sharp at one end. It would lever a fallen slab." },
+                ['3'] = new Thing { Name = "Garrison Corpse", Look = "stash_footlocker", Kind = "gate", Desc = "A surveyor in a grey Garrison coat, face down by his case. A ring of keys is still clipped to his belt.",
+                                    Says = "[CAVE] A heavy iron key on a ring of survey tags, the bow stamped with a GATE mark. It would fit the iron gate in the north passage." },
+                ['6'] = new Thing { Name = "Weir Wheel", Look = "labswitch", Kind = "drain", Desc = "A cast-iron valve wheel on the spring's weir, rusted to its spindle.",
+                                    Says = "[CAVE] The wheel turns, grinding, and somewhere under the cave the black water starts to slide away down the channel." },
             },
             // Smugglers' Tunnel (Tier 1, from the depot's loading office; dungeons/smugglers_tunnel.mmd): an iron gate across the tunnel, padlocked; the key is in the guard post's footlocker.
             ["smugglers_tunnel"] = new Dictionary<char, Thing>
