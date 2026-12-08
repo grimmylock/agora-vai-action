@@ -814,6 +814,8 @@ Find and kill the gang boss in {}.	Ache e mate o chefe do bando em {1}.
 Kill {} mutants in {}.	Mate {1} mutantes em {2}.
 {} has nothing for you.	{1} não tem nada para você.
 Talk to {}	Falar com {1}
+Talk to the medic	Falar com o médico
+Talk to the barman	Falar com o barman
 
 # ---- Tier 3 beat 4, "The Door Under the Dock" (Osei, the Elder Gaunt boss, the Loading Annex and its papers) ----
 The Door Under the Dock	A Porta Sob a Doca

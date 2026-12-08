@@ -80,7 +80,7 @@ namespace GameCore
         static LandmarkInstance Near(Player p, IEnumerable<string> names) =>
             TerrainMap.Landmarks.FirstOrDefault(l => names.Contains(l.Name) && System.Math.Max(System.Math.Abs(l.X - p.X), System.Math.Abs(l.Y - p.Y)) <= 3);
 
-        public static string PromptAt(Player p) => Near(p, Medics) != null ? "Talk to the medic" : Near(p, Bars) != null ? "Talk to the barman" : null;
+        public static string PromptAt(Player p) => PersonAt(p) == null ? null : Near(p, Medics) != null ? "Talk to the medic" : Near(p, Bars) != null ? "Talk to the barman" : null;
 
         // ---- talk (Yan: "npc's should have dialogue, not just a press E to get healed"): each place has a named person, a greeting, topics to ask about, and then the service ----
         class Talk { public string Name, Greeting, Role; public (string ask, string[] reply)[] Topics; }
@@ -139,7 +139,9 @@ namespace GameCore
             var f = Radiant.NearFriend(p); bool byUnit = f != null && Talks.Values.Any(t => t.Name == f.Name);
             if (!byUnit && EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return null;
             if (key == null || !Talks.TryGetValue(key, out var t)) return null;
-            return (t.Name, t.Greeting, EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name));
+            var unit = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name);
+            if (unit == null || CombatantUtil.Distance(p, unit) > 8) return null;   // 2026-12-08 (Yan: "Talk to the medic shows at the clinic with no one there"): the person must actually be about
+            return (t.Name, t.Greeting, unit);
         }
 
         /// <summary>The talk box's topics for a medic or a bar (2026-12-07: the old menu, moved into TalkBox): the service, what they say about themselves, the news.</summary>
