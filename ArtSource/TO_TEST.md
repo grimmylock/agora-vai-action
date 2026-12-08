@@ -314,3 +314,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - NOT in the game yet: the picture itself is not drawn. Needs a Unity overlay (ground level, under units). Unity-only, untested.
 - Walk the ramp and the deck in Unity; check the mask against the picture (walls where cars and cabins are).
 - Lake render with the picture composited on top: `dungeon_renders/ferry_gemini/lake_with_gemini_ship.png` (a composite, not the game).
+
+## Stutter pass 2026-12-08 (cloud, nothing run in Unity)
+- Night/sight overlay (`AtmosphereView.DrawLight`): `UnseenK()` (3 culture-aware StartsWith + a lookup) ran per texel = the 260-310 ms "Atmosphere view" frames while downed; hoisted out of the loops. With F6 (2D lights) the per-texel `Vision.Light` is skipped. Old overlay textures/sprites are destroyed when the view size changes (zoom easing leaked one per draw, heap 2 GB). Look for `[PERF] Atmo.seen / Atmo.upload / Atmosphere view` in the Console: "Atmosphere view" should drop from ~270 ms to a few ms; heap should stop climbing ~60 MB per 5 s.
+- `Light2DRig.Casters`: one pass sorts standing sprites into chunks (max 4 a second, was a full scan per dirty chunk each stamp change), chunks rebuilt only when their hash differs, children built under an inactive root. Look for `Light2DRig.Casters.scan` / `.build` in `[PERF]`; walk through the village and check wall/prop/unit shadows still appear and update.
+- Hourly offscreen war: removed the per-strike `[OFFSCREEN WAR] ... simulated strike(s)` Debug.Log line (clash/destroyed lines stay). Look for `hour.resolve` in the hitch lines.

@@ -1108,7 +1108,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                 winner.GainXp(HumanEnemy.Worth(target));
                 if (target is HumanEnemy loser) winner.LootFrom(loser);
             }
-            GameLog.Event($"[OFFSCREEN WAR] {attacker.Name} performs {attackCount} simulated strike(s) for {applied} total damage on {target.Name}. {target.Name} HP now {target.Hp}.");
+            // 2026-12-08: the per-strike Console line is gone (hundreds an hour, each one a string, a network tap, a translation lookup and a Debug.Log: 300 ms in the Editor); the clash and the outcome are still logged
         }
 
         // -------------------- Persistence --------------------

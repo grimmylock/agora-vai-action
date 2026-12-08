@@ -159,7 +159,7 @@ namespace GameCore
         /// view, eight, with the lamps' own light and shadows merged in (DrawLightFine).</summary>
         void DrawLight(Vector3 c, float vw, float vh, AtmosphereLook l)
         {
-            GatherReveal();
+            using (Perf.Sec("Atmo.reveal")) GatherReveal();
             if (!Lighting2D.On && Lighting.Enabled && !Lighting.Failed && (l.Night > 0.02f || _fineHold > 0))
             {
                 try { var swo = System.Diagnostics.Stopwatch.StartNew(); long k0 = _fineKey; bool done = DrawLightFine(c, vw, vh, l); if (done && _fineKey != k0) { Lighting.OverlayMs += swo.Elapsed.TotalMilliseconds; Lighting.OverlayN++; } Lighting.Report(); if (done) return; }
@@ -172,6 +172,7 @@ namespace GameCore
             _coarseKey = ckey; _fineKey = long.MinValue; _lastDraw = Time.time;
             if (_lightTex == null || tw != _tw || th != _th || _ppu != TexelsPerTile)
             {
+                if (_lightTex != null) { if (_light.sprite != null) UnityEngine.Object.Destroy(_light.sprite); UnityEngine.Object.Destroy(_lightTex); }   // the view size changes while the camera zooms: the old texture and sprite were never freed
                 _tw = tw; _th = th; _ppu = TexelsPerTile;
                 _lightTex = new Texture2D(tw, th, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
                 _px = new Color32[tw * th];
@@ -181,10 +182,11 @@ namespace GameCore
             float left = Mathf.Floor((c.x - vw / 2f) * TexelsPerTile) / TexelsPerTile - 1.5f;
             float top = Mathf.Ceil((c.y + vh / 2f) * TexelsPerTile) / TexelsPerTile + 1.5f;
             _light.transform.position = new Vector3(left, top, 0f);
-            UpdateSeen(left, top, tw, th, TexelsPerTile);
+            using (Perf.Sec("Atmo.seen")) UpdateSeen(left, top, tw, th, TexelsPerTile);
             // in daytime fog what you can't see fades into grey mist, not into darkness
             float mist = Mathf.Clamp01(l.Fog * (1f - l.Night * 2f));
             var night = new Color32((byte)(5 + 145 * mist), (byte)(7 + 149 * mist), (byte)(13 + 137 * mist), 255);
+            float unseenK = UnseenK(), nightK = Lighting2D.On ? 0f : l.Night; bool l2d = Lighting2D.On;   // 2026-12-08: UnseenK() (culture-aware StartsWith x3 + a lookup) ran for every texel: ~270 ms a draw in the Editor
             for (int j = 0; j < th; j++)
                 for (int i = 0; i < tw; i++)
                 {
@@ -195,14 +197,13 @@ namespace GameCore
                     float gx = wx - 0.5f, gy = -wy - 0.5f;
                     int cx = Mathf.FloorToInt(wx), cy = Mathf.FloorToInt(-wy);
                     float sight = _backdrop ? 1f : SeenAt(gx, gy);                       // 0..1, eased and bilinear (a roof is seen from outside, a shown unit reveals its cells)
-                    float lit = _backdrop ? LightMap.At(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy)) : Mathf.Max(sight > 0.001f ? sight * Vision.Light(gx, gy, true, true) : 0f, Vision.GlowAt(gx, gy));   // a glow (the eel) shows even where your line of sight does not reach
-                    if (Lighting2D.On && !_backdrop) lit = sight;               // the 2D lights test (F6): Unity's lights darken and light the world; this overlay is only the sight mask
-                    float unseen = _backdrop ? 0f : UnseenK() * (1f - lit);               // unseen is dimmed in the open, hidden underground (Yan, 2026-11-17)
-                    float dark = (Lighting2D.On ? 0f : l.Night) * (1f - lit);              // night: unlit is black
+                    float lit = _backdrop ? LightMap.At(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy)) : l2d ? sight : Mathf.Max(sight > 0.001f ? sight * Vision.Light(gx, gy, true, true) : 0f, Vision.GlowAt(gx, gy));   // a glow (the eel) shows even where your line of sight does not reach; with the 2D lights (F6) Unity does the lighting and this is only the sight mask               // the 2D lights test (F6): Unity's lights darken and light the world; this overlay is only the sight mask
+                    float unseen = _backdrop ? 0f : unseenK * (1f - lit);               // unseen is dimmed in the open, hidden underground (Yan, 2026-11-17)
+                    float dark = nightK * (1f - lit);              // night: unlit is black
                     float a = 1f - (1f - unseen) * (1f - dark);
                     var col = night;
                     // Batch 92: a lamp's pool is tinted (warm work light, red emergency light) where the dark would be
-                    float lamp = !Lighting2D.On && sight > 0.5f && l.Night > 0.3f ? LightMap.At(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy)) : 0f;
+                    float lamp = !l2d && sight > 0.5f && l.Night > 0.3f ? LightMap.At(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy)) : 0f;
                     if (lamp > 0.02f)
                     {
                         var t = LightMap.Tint(Mathf.RoundToInt(gx), Mathf.RoundToInt(gy));
@@ -212,8 +213,7 @@ namespace GameCore
                     }
                     _px[(th - 1 - j) * tw + i] = new Color32(col.r, col.g, col.b, (byte)(Mathf.Clamp01(a) * 255f));
                 }
-            _lightTex.SetPixels32(_px);
-            _lightTex.Apply();
+            using (Perf.Sec("Atmo.upload")) { _lightTex.SetPixels32(_px); _lightTex.Apply(); }
         }
 
         // ------------------------------------------------------------------ Lighting v2
@@ -240,6 +240,7 @@ namespace GameCore
             int fw = tw * Ratio, fh = th * Ratio;
             if (_lightTex == null || fw != _tw || fh != _th || _ppu != FineT)
             {
+                if (_lightTex != null) { if (_light.sprite != null) UnityEngine.Object.Destroy(_light.sprite); UnityEngine.Object.Destroy(_lightTex); }   // the view size changes while the camera zooms: the old texture and sprite were never freed
                 _tw = fw; _th = fh; _ppu = FineT;
                 _lightTex = new Texture2D(fw, fh, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
                 _fpx = new Color32[fw * fh];
@@ -261,6 +262,7 @@ namespace GameCore
                     _cLit[j * tw + i] = _backdrop ? 0f : Mathf.Max(sight > 0.001f ? sight * Vision.Light(gx, gy, false, true) : 0f, Vision.GlowAt(gx, gy));   // a glow (the eel) shows even where your line of sight does not reach
                 }
             // 2. the fine part: each texel looks its coarse neighbours up (bilinear) and adds the lamp field
+            float unseenK = UnseenK();
             for (int j = 0; j < fh; j++)
             {
                 float cj = (j + 0.5f) / Ratio - 0.5f; int j0 = Mathf.Clamp(Mathf.FloorToInt(cj), 0, th - 1), j1 = Mathf.Min(j0 + 1, th - 1); float fy = Mathf.Clamp01(cj - j0);
@@ -271,7 +273,7 @@ namespace GameCore
                     float sight = (_cSight[a] * (1 - fx) + _cSight[b] * fx) * (1 - fy) + (_cSight[d] * (1 - fx) + _cSight[e] * fx) * fy;
                     float litV = (_cLit[a] * (1 - fx) + _cLit[b] * fx) * (1 - fy) + (_cLit[d] * (1 - fx) + _cLit[e] * fx) * fy;
                     int k = j * fw + i;
-                    _fpx[(fh - 1 - j) * fw + i] = FineTexel(sight, litV, lamps, lamps ? lr[k] : 0f, lamps ? lg[k] : 0f, lamps ? lb[k] : 0f, _backdrop, l.Night, night, UnseenK());
+                    _fpx[(fh - 1 - j) * fw + i] = FineTexel(sight, litV, lamps, lamps ? lr[k] : 0f, lamps ? lg[k] : 0f, lamps ? lb[k] : 0f, _backdrop, l.Night, night, unseenK);
                 }
             }
             _lightTex.SetPixels32(_fpx);
