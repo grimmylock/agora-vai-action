@@ -230,3 +230,13 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] Taken corridor beacons hang on the wall from the start (dark dome, no glow/beam); the alarm only makes them glow and sweep. Tripod lamps were already there, dark until the alarm. Draw-only, every machine derives it from the map (no co-op wire). Not run in Unity.
 
 - [2026-12-08] Dungeons: with no sky, the look cone no longer reveals the whole line of sight; you see the small radius plus the flashlight beam (U or pause menu FLASHLIGHT). Toggle it off: only the radius. Not run in Unity.
+
+## F6 lights: what to read in the Console (2026-12-08, Yan: the lights are not reactive and cast no shadows)
+Press F6 (Console shows `[DEV] 2D lights on`), wait 3 seconds, and send me the `[LIGHTS]` line (it repeats every 3 s; a yellow warning with `<-- PROBLEM` means something is wrong and says what). Read it like this:
+- `pipeline=` must be the URP asset (UniversalRP), `renderer=` must be `Renderer2D`. `NONE (built-in renderer!)` or another renderer = the project is not rendering with the 2D renderer.
+- `sprites N, lit M`: M should be nearly all of N (the unlit ones listed by shader are the overlays: fog, rain, the sight mask). `lit 0` = the sprites still use the unlit shader, so no light can touch them.
+- `global lights` must be exactly 1 (a second one breaks the lighting, as in the earlier Console error).
+- `other lights N (shadowed S)`: the campfire, beacons, tripod lamps and the flashlight; S counts those that cast shadows. `lights with no target layer` must be 0.
+- `wall casters C, with a shape W (Reset ok)`: W should equal C. If W is 0 the walls cannot cast shadows yet: send me that line, it says which part failed (`Reset threw ...` or `Reset not found` or no shape).
+- Also look for any red error in the Console at the moment you press F6, and tell me what hour it is in the game and whether you are indoors (daytime outdoors the world is fully lit, so lamps barely show: the test is underground or at night).
+Fixed this round, untested: lights made from script now target every sorting layer; wall casters get the `Reset` a script-made ShadowCaster2D never ran (the shape source and the layers it shadows), with a sprite quad and a box collider as shape sources; sprites are switched to the lit material every 0.25 s instead of once a second.

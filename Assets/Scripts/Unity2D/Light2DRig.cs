@@ -43,7 +43,8 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
             if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
-            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+            Report();
+            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 0.25f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
@@ -58,8 +59,9 @@ namespace GameCore
         Light2D Make(string name, Light2D.LightType type)
         {
             var go = new GameObject(name); go.transform.SetParent(transform, false);
-            var l = go.AddComponent<Light2D>(); l.lightType = type; return l;
+            var l = go.AddComponent<Light2D>(); l.lightType = type; l.targetSortingLayers = AllLayers(); return l;   // a light made from script targets only the layers it was given: all of them (a sprite on any layer is lit)
         }
+        static int[] AllLayers() { var ls = SortingLayer.layers; var r = new int[ls.Length]; for (int i = 0; i < ls.Length; i++) r[i] = ls[i].id; return r; }
 
         static Vector3 PlayerWorld(Player p) { var w = TacticalGridView.GridToWorld(p.X, p.Y); var o = Rt.Offset(p); return new Vector3(w.x + o.x, w.y - o.y, 0f); }
         static float TileUnits() => (TacticalGridView.GridToWorld(1, 0) - TacticalGridView.GridToWorld(0, 0)).magnitude;
@@ -125,13 +127,45 @@ namespace GameCore
                     var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
                     var c = new GameObject("c"); c.transform.SetParent(_casterRoot, false);
                     c.transform.position = new Vector3((a.x + b.x) * 0.5f, a.y, 0f); c.transform.localScale = new Vector3((x - xs) * u, u, 1f);
-                    var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
-                    var sc = c.AddComponent<ShadowCaster2D>(); sc.selfShadows = false; sc.castsShadows = true;
+                    // Two possible shape sources on purpose (the caster picks the one it supports): a disabled sprite quad and a trigger box collider, both 1 x 1 under the scale. c is on layer 2 (Ignore Raycast).
+                    c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
+                    var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true;
+                    var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true;
                     _casters.Add(c); n++;
                 }
             }
             _casterCount = n; Lighting2D.Status = n + " wall casters";
         }
+
+        // A ShadowCaster2D made from script never ran its Reset (it picks the shape source and the sorting layers it shadows there), so it casts nothing: run it by hand.
+        static readonly System.Reflection.MethodInfo _reset = typeof(ShadowCaster2D).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        static string _resetNote;
+        static void ResetCaster(ShadowCaster2D sc)
+        {
+            if (_reset == null) { _resetNote = "ShadowCaster2D.Reset not found"; return; }
+            try { _reset.Invoke(sc, null); _resetNote = "Reset ok"; } catch (System.Exception e) { _resetNote = "Reset threw " + (e.InnerException ?? e).Message; }
+        }
+
+        // ---- the self-check: one [LIGHTS] line every 3 s while F6 is on (Perf-style, Console only). It says whether the 2D renderer is on, how many sprites are really lit, which lights exist, whether the casters have a shape.
+        float _reportAt;
+        void Report()
+        {
+            if (Time.unscaledTime < _reportAt) return; _reportAt = Time.unscaledTime + 3f;
+            var cam = Camera.main; string rp = GraphicsSettingsName(), rend = "no camera";
+            if (cam != null) { var ad = cam.GetUniversalAdditionalCameraData(); rend = ad == null ? "no URP camera data" : (ad.scriptableRenderer == null ? "no renderer" : ad.scriptableRenderer.GetType().Name); }
+            int spr = 0, lit = 0; var unlit = new Dictionary<string, int>();
+            foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)) { if (!sr.enabled || !sr.gameObject.activeInHierarchy) continue; spr++; var m = sr.sharedMaterial; string sn = m != null && m.shader != null ? m.shader.name : "none"; if (sn.Contains("Lit")) lit++; else { unlit.TryGetValue(sn, out int c); unlit[sn] = c + 1; } }
+            int g = 0, pt = 0, sh = 0, badLayers = 0; float gi = -1f;
+            foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None)) { if (!l.enabled || !l.gameObject.activeInHierarchy) continue; if (l.lightType == Light2D.LightType.Global) { g++; gi = l.intensity; } else { pt++; if (l.shadowsEnabled) sh++; } var tl = l.targetSortingLayers; if (tl == null || tl.Length == 0) badLayers++; }
+            int cs = 0, withShape = 0; foreach (var c in _casters) { if (c == null) continue; cs++; var sc = c.GetComponent<ShadowCaster2D>(); if (sc != null && sc.mesh != null && sc.mesh.vertexCount > 0) withShape++; }
+            string un = ""; foreach (var kv in unlit) un += " " + kv.Key + "=" + kv.Value;
+            string line = $"[LIGHTS] pipeline={rp} renderer={rend} | sprites {spr}, lit {lit}, unlit by shader:{(un == "" ? " none" : un)} | global lights {g} (intensity {gi:0.00}), other lights {pt} (shadowed {sh}), lights with no target layer {badLayers} | wall casters {cs}, with a shape {withShape} ({_resetNote}) | caster layer mask ok";
+            bool bad = rend != "Renderer2D" || lit == 0 || g != 1 || (cs > 0 && withShape == 0);
+            if (bad) Debug.LogWarning(line + "  <-- PROBLEM: " + (rend != "Renderer2D" ? "the 2D renderer is not the active one. " : "") + (lit == 0 ? "no sprite uses a Lit shader. " : "") + (g != 1 ? "need exactly one global light. " : "") + (cs > 0 && withShape == 0 ? "no shadow caster has a shape. " : ""));
+            else Debug.Log(line);
+            Lighting2D.Status = $"{lit}/{spr} sprites lit, {pt} lights, {withShape}/{cs} casters with a shape";
+        }
+        static string GraphicsSettingsName() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; return a == null ? "NONE (built-in renderer!)" : a.name; }
 
         void ClearCasters() { foreach (var c in _casters) if (c != null) Destroy(c); _casters.Clear(); }
 
