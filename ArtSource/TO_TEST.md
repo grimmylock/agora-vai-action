@@ -222,3 +222,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] "Talk to the medic/barman" prompt only appears when Nadia / the barman is within 8 tiles (empty clinic: no prompt). Now translated "Falar com o médico/barman".
 
 - [2026-12-08] Frozen picture in the Hatch Tunnels / after the Taken descent: travelling to a map now releases any leftover scene camera lock, letterbox and spotlight (`ZoneTravel.EnterZone`). Go Testing Ground > Elder Gaunt / Tier 3 story scene, then into the tunnels, and descend the Taken ladder: the camera must follow you. Harness-checked the release, not run in Unity.
+
+- [2026-12-08] Console must show no red at Play start (the "Asymmetric link error: taken_tunnels / industrial_basin" is gone) and none after entering the Hatch Tunnels (no MissingReferenceException from the beacon/lamp renderers). Not run in Unity.

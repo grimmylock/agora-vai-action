@@ -8344,3 +8344,7 @@ Yan's screenshot: a dead mutant drawn over the player. Corpses used the same y-s
 
 ### Fix pass 2026-12-08: frozen picture after travel (Taken descent, Hatch Tunnels)
 Yan: no red errors, logic runs, the picture never changes; also reached from Testing Ground scenes. Cause (from the code, not seen in Unity): `Story.CamLock` is only cleared by `CineEnd`; scenes that set it (Gaunt scene `Tier2Story.cs:455/459`, Annex, Verger) and are left by travelling kept the lock, and `TacticalGridView.FollowCamera` kept gliding to the locked point. `ZoneTravel.EnterZone` now calls `Story.CineEnd()` and clears `Vision.Spotlight/SpotAt`. Harness check added (`CamLockTravelCheck`).
+
+### Fix pass 2026-12-08: the reds from Yan's Hatch Tunnels run
+- `MissingReferenceException` (destroyed SpriteRenderer) in `TacticalGridView.Update`: the beacon and tripod-lamp renderers (`_bcn`, `_lampR`) are children of `_root`, which is destroyed and rebuilt on a map change; the arrays survived with dead entries and `BeaconProps/LampProps` touched them every frame, so the view stopped updating. They are now reset with the root and rebuilt if their first entry is dead. Likely the real cause of the frozen picture (the camera-lock release stays as a second guard).
+- `FATAL: Asymmetric link error: taken_tunnels connects to industrial_basin`: the Basin lists the tunnels only as a hidden connection; the validation now accepts a hidden connection as the back link.

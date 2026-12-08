@@ -594,6 +594,7 @@ namespace GameCore
             SetupCamera(); // grid size is per-zone now (TerrainMap.Width/Height), reframe each time
 
             if (_root != null) Destroy(_root);
+            _bcn = null; _lampR = null;
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
@@ -1345,7 +1346,7 @@ namespace GameCore
         private void BeaconProps()
         {
             bool on = _root != null && Beacon.Active; var spots = on ? Beacon.Spots : null; int n = on ? spots.Count : 0;
-            if (_bcn == null || _bcnN != n)
+            if (_bcn == null || _bcnN != n || (n > 0 && _bcn[0] == null))   // (2026-12-08: the root was rebuilt on a map change and took the old lamps with it: MissingReferenceException every frame, the view froze)
             {
                 if (_bcn != null) foreach (var r in _bcn) if (r != null) Destroy(r.gameObject);
                 _bcnN = n; _bcn = new SpriteRenderer[n * BcnParts];
@@ -1375,7 +1376,7 @@ namespace GameCore
         private void LampProps()
         {
             var spots = _root != null && Beacon.LampSpots.Count > 0 && TerrainMap.ZoneId != null ? Beacon.LampSpots : null; int n = spots?.Count ?? 0; bool on = n > 0 && Beacon.Active;
-            if (_lampR == null || _lampN != n)
+            if (_lampR == null || _lampN != n || (n > 0 && _lampR[0] == null))   // (same: rebuilt with the root)
             {
                 if (_lampR != null) foreach (var r in _lampR) if (r != null) Destroy(r.gameObject);
                 _lampN = n; _lampR = new SpriteRenderer[n * 7];

@@ -226,7 +226,7 @@ namespace GameData
                     {
                         if (zoneMap.TryGetValue(targetId, out var targetZone) && targetZone.AccessCondition == null)
                         {
-                            if (targetZone.ConnectedZones == null || !targetZone.ConnectedZones.Contains(zone.Id))
+                            if ((targetZone.ConnectedZones == null || !targetZone.ConnectedZones.Contains(zone.Id)) && (targetZone.HiddenConnections == null || !targetZone.HiddenConnections.Contains(zone.Id)))   // 2026-12-08: a story-only link (the Basin's hidden hatch to the tunnels) is a back link too
                             {
                                 Debug.LogError($"FATAL: Asymmetric link error: {zone.Id} connects to {targetId}, but {targetId} does not link back.");
                                 isValid = false;
