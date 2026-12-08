@@ -11,13 +11,14 @@ namespace GameCore
         public const string Zone = "scavengers_hub";
         public const float BlackMarkup = 2f;             // the black market charges 100% more
         public const int ReachTiles = 3;
+        public const int MoveX = 50, MoveY = 100;   // 2026-12-08 (Tier 3 at 300x300): the hub moved by this much; the stalls below are map tiles on the new map
         public class Stall { public string Kind, Name, Look; public int X, Y; }
         public static readonly Stall[] Stalls =
         {
-            new Stall { Kind = "armor",   Name = "Armour Stall",  Look = "stall_blue",  X = 71, Y = 146 },
-            new Stall { Kind = "weapons", Name = "Arms Stall",    Look = "stall_red",   X = 75, Y = 146 },
-            new Stall { Kind = "medical", Name = "Medic Stall",   Look = "stall_green", X = 81, Y = 147 },
-            new Stall { Kind = "black",   Name = "Black Market",  Look = "stall_ochre", X = 87, Y = 147 },
+            new Stall { Kind = "armor",   Name = "Armour Stall",  Look = "stall_blue",  X = 121, Y = 246 },
+            new Stall { Kind = "weapons", Name = "Arms Stall",    Look = "stall_red",   X = 125, Y = 246 },
+            new Stall { Kind = "medical", Name = "Medic Stall",   Look = "stall_green", X = 131, Y = 247 },
+            new Stall { Kind = "black",   Name = "Black Market",  Look = "stall_ochre", X = 137, Y = 247 },
         };
         static readonly HashSet<string> MedicalIds = new HashSet<string> { "basicMedkit", "basicStim", "splint", "bandage", "radBlockPill" };
 

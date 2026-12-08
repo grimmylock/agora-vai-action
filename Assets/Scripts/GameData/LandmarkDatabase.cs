@@ -168,6 +168,12 @@ namespace GameData
                 L("Yard Water Tower", "A water tower for the engines - a long view over the depot."),
                 L("Track Workers' Hut", "A gangers' hut by the far rails, their locker still padlocked."),
                 L("Billboard Perch", "A rickety platform behind a billboard frame. A sniper's nest, by the shell casings."),
+                L("Switchmen's Fire", "A tent and a fire by the north tracks, where the switchmen waited for trains that stopped coming."),
+                L("Brakemen's Camp", "A tent and a fire at the yard's east wall. The brakemen's lantern hooks are still on the posts."),
+                L("Shunters' Fire", "A fire between the container lanes and the roundhouse. The ashes are never cold for long."),
+                L("Coalers' Camp", "A tent and a fire east of the roundhouse, black dust ground into the earth."),
+                L("Yardmaster's Fire", "A fire in the lee of the depot's wall, a yardmaster's chair pulled up to it."),
+                L("Tie Pile Fire", "A cold fire among stacked sleepers in the south-east corner. Bones and a snapped rail spike."),
             },
             ["dried_lake"] = new List<LandmarkDef>
             {
@@ -186,6 +192,11 @@ namespace GameData
                 L("Sub-Station House", "The main transformer building, partially caved in; Surveyors sometimes camp here to study residual anomalous activity."),
                 L("Tower Line", "The row of transmission towers crossing the lakebed - climbable for overwatch."),
                 L("Drainage Sump", "A sunken concrete basin at the lake's lowest point.", hiddenNode: "sub_station_depths"),
+                L("Salt Pan Fire", "A tent and a fire on a salt crust in the north of the lakebed. The crust crunches like snow."),
+                L("Gauge Keepers' Camp", "A tent and a fire on the west shore, a water gauge still planted in the mud with no water to read."),
+                L("Cracked Bed Camp", "A tent and a fire on the lakebed's middle ground, in sight of the ferry."),
+                L("Causeway Fire", "A cold fire beside the road north. Whoever lit it left with the light."),
+                L("Boatmen's Fire", "A fire on the south shore where the boatmen used to wait, an oar propped against a post."),
             },
             ["vanguard_barracks"] = new List<LandmarkDef>
             {
