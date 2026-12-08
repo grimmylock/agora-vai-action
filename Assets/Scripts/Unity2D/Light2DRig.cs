@@ -44,7 +44,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
             if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
             Report();
-            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 0.25f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+            if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP

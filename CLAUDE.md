@@ -103,6 +103,16 @@ targeting panel, `TurnLoop.PlayerEndTurn`. The A-Life, squads, maps and economy 
   player-character split are planned (Yan's co-op rules in ACTION_DESIGN).
 - **Dev keys** (editor only): F8 colour grade, F10 +1 hour, F11 next weather. ESC pauses (real time).
 
+## Performance rules (2026-12-08, the perf pass; enforced by `PerfBudgetChecks` in the harness)
+
+The Unity Editor is ~10x slower than the harness and its GC stops the game, so budgets are in harness terms: **a frame over 10 ms is a hitch; garbage per frame is what causes the 50-100 ms ones.**
+1. **Budgets** (every harness run asserts them on a 60-unit corridor horde, a 100-unit open-map crowd and the world upkeep): frame mean <= 3 ms, p99 <= 10 ms, <= 48 KB allocated per frame (or per world tick), A* <= 2 x `Pathfinding.FrameNodePool` nodes per frame. New scene with a crowd? Add one `Gate(...)` line in `PerfBudgetChecks`. `PERFALLOC=1` shows allocation per `Perf.Sec` section, `PERFSPIKES=1` the slow frames, `TAKENBENCH/FRAMEBENCH/TICKBENCH/VISBENCH` the older benches.
+2. **Pathfinding is shared and budgeted centrally.** Never call `grid.FindPath` in a loop to take one step; use `Mutant.ChaseToward` / `MoveToward` (kept route) and let `Pathfinding.FindPath`'s per-frame node pool decide. An empty pool returns no route: callers must handle that by stepping straight, never by searching again. Don't add per-scene search caps.
+3. **No allocation in per-frame code**: no LINQ or lambdas (closures allocate even when the list is empty), no `new List/array/string`, no `$"..."` in a loop that runs per unit per frame. Use `for` loops, reused buffers, `Perf.Sec` to find it. `CheckLineOfSight`, `FirstStep`, `MacroMapDatabase.Find` are allocation-free on purpose.
+4. **No linear scans of a database in a hot path** (`Find` by id is a dictionary now); anything called per A* neighbour or per unit per frame must be O(1).
+5. Per-scene things that need the player's attention (spawners, waves, boss tells) run on a timer or the frame's budget, never "for every enemy every frame"; a spawner that adds 50+ units must still pass the corridor gate.
+6. Unity-side (`Unity2D/`, views): no `FindObjectsByType`/`GameObject.Find` per frame (a few times a second at most, with a comment); put a `Perf.Sec` around anything new in `Update`/`LateUpdate`. These cannot be gated in the harness, so list them in `ArtSource/TO_TEST.md` and read the Console `[PERF]` line.
+
 ## Workflow
 
 1. Edit scripts in `Assets/Scripts`. Unity recompiles when its window gets focus.
