@@ -1274,20 +1274,20 @@ namespace GameCore
             c.Road(5, Gravel, (100, 199), (100, 189));
             c.Ring(qx, qy, 34, 40, Empty, 0);
             c.Ring(qx, qy, 25, 33, Empty, -2);
-            c.Ring(qx, qy, 16, 24, Empty, -4);
-            c.Ring(qx, qy, 8, 15, Empty, -6);
-            c.Ring(qx, qy, 0, 7, Difficult, -8);
-            c.PaintBlob(qx, qy, 7, Water, 0.1f);
+            c.Ring(qx, qy, 18, 24, Empty, -4);   // 2026-12-08 (round 2, Yan: the Grinder's pit is too small): the floor is 27 tiles across (radius 13, was 7), the two inner terraces are narrower
+            c.Ring(qx, qy, 14, 17, Empty, -6);
+            c.Ring(qx, qy, 0, 13, Difficult, -8);
+            c.PaintBlob(qx, qy, 5, Water, 0.1f);
             c.Ring(qx, qy, 33, 34, Solid, 0, "cliff");
             c.Ring(qx, qy, 24, 25, Solid, -2, "cliff");
-            c.Ring(qx, qy, 15, 16, Solid, -4, "cliff");
-            c.Ring(qx, qy, 7, 8, Solid, -6, "cliff");
+            c.Ring(qx, qy, 17, 18, Solid, -4, "cliff");
+            c.Ring(qx, qy, 13, 14, Solid, -6, "cliff");
             // ramps through every wall, alternating sides so the way down winds round the pit
             TerraceRamp(c, qx, qy - 36, 0, 1, 4, 0, -2);  TerraceRamp(c, qx, qy + 36, 0, -1, 4, 0, -2);
             TerraceRamp(c, qx + 27, qy, -1, 0, 4, -2, -4); TerraceRamp(c, qx - 27, qy, 1, 0, 4, -2, -4);
-            TerraceRamp(c, qx, qy + 18, 0, -1, 4, -4, -6); TerraceRamp(c, qx, qy - 18, 0, 1, 4, -4, -6);
-            TerraceRamp(c, qx - 10, qy, 1, 0, 4, -6, -8);
-            c.Landmark("The Terraces", qx, qy - 30).Landmark("Pit Floor", qx + 4, qy);
+            TerraceRamp(c, qx, qy + 20, 0, -1, 4, -4, -6); TerraceRamp(c, qx, qy - 20, 0, 1, 4, -4, -6);
+            TerraceRamp(c, qx - 16, qy, 1, 0, 4, -6, -8);
+            c.Landmark("The Terraces", qx, qy - 30).Landmark("Pit Floor", qx, qy);
             // the Crane Rig: a dead excavator arm reaching out over the second terrace
             c.Line(qx + 30, qy + 16, qx + 22, qy + 10, 1, Solid, -2, true, "machine");
             c.Landmark("Crane Rig", qx + 30, qy + 18);
