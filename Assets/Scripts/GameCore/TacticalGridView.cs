@@ -1345,7 +1345,7 @@ namespace GameCore
         SpriteRenderer[] _bcn; int _bcnN; const int BcnParts = 9;
         private void BeaconProps()
         {
-            bool on = _root != null && Beacon.Active; var spots = on ? Beacon.Spots : null; int n = on ? spots.Count : 0;
+            bool alarm = Beacon.Active, here = _root != null && TerrainMap.ZoneId == Tier2Story.Maze; var spots = here ? Beacon.Spots : null; int n = here ? spots.Count : 0;   // 2026-12-08 (Yan: they popped into existence with the siren): the lamps hang there always, dark until the alarm
             if (_bcn == null || _bcnN != n || (n > 0 && _bcn[0] == null))   // (2026-12-08: the root was rebuilt on a map change and took the old lamps with it: MissingReferenceException every frame, the view froze)
             {
                 if (_bcn != null) foreach (var r in _bcn) if (r != null) Destroy(r.gameObject);
@@ -1356,15 +1356,15 @@ namespace GameCore
             for (int i = 0; i < n; i++)
             {
                 var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
-                float lens = 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f);                                                                                                     // brightest as the beam swings past the camera
+                float lens = alarm ? 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f) : 0f;                                                                                                     // brightest as the beam swings past the camera
                 void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
-                var dome = Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens);
-                Part(1, 0f, 2.5f, 11f, 11f, new Color(1f, 0.1f, 0.05f, 0.08f + 0.14f * lens));                                                                               // the glow round the dome
+                var dome = alarm ? Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens) : new Color(0.32f, 0.07f, 0.07f);
+                Part(1, 0f, 2.5f, 11f, 11f, alarm ? new Color(1f, 0.1f, 0.05f, 0.08f + 0.14f * lens) : new Color(1f, 0.1f, 0.05f, 0f));                                                                               // the glow round the dome
                 Part(2, 0f, -3f, 8f, 4f, new Color(0.07f, 0.07f, 0.08f)); Part(3, 0f, -3f, 2f, 2f, new Color(0.27f, 0.30f, 0.34f));                                          // the horn and its lens
                 Part(4, 0f, 0f, 5f, 2f, new Color(0.86f, 0.84f, 0.78f)); Part(5, 0f, 0f, 3f, 1f, new Color(0.7f, 0.1f, 0.1f));                                               // the cream base and its red label
                 Part(6, 0f, 2.5f, 4f, 3f, dome); Part(7, 0f, 4.5f, 2f, 1f, dome);                                                                                            // the dome
-                Part(8, Mathf.Round(Mathf.Cos(a)), 3f, 1f, 1f, new Color(1f, 0.8f, 0.7f));                                                                                    // the highlight sweeping round it
-                var bm = _bcn[b]; bool beam = !Lighting2D.On; bm.gameObject.SetActive(beam);
+                Part(8, alarm ? Mathf.Round(Mathf.Cos(a)) : 0f, 3f, 1f, 1f, alarm ? new Color(1f, 0.8f, 0.7f) : new Color(0.45f, 0.2f, 0.2f));                                                                                    // the highlight sweeping round it
+                var bm = _bcn[b]; bool beam = alarm && !Lighting2D.On; bm.gameObject.SetActive(beam);
                 var pc = p + new Vector3(0f, 2.5f * px, 0f);
                 if (beam) { float len = 5f * tw; bm.transform.position = pc + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
             }
