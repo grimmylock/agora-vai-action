@@ -237,7 +237,10 @@ static class Program {
       }
     var allNames = ArmorDatabase.Tiers.Values.SelectMany(d => d.Values).Select(a => a.Name).ToHashSet();
     foreach (var n in SpriteAtlasIndex.Armor) Check(allNames.Contains(n), $"atlas name not an armor: {n}");
-    Check(ArmorDatabase.Tiers.Values.Sum(d => d.Count) == 182, "armor count (180 + Spool's Barbwire Coat + the Verger Coat) " + ArmorDatabase.Tiers.Values.Sum(d => d.Count));
+    Check(ArmorDatabase.Tiers.Values.Sum(d => d.Count) == 184, "armor count (180 + Spool's Barbwire Coat + the Verger Coat + the Visor's suit + the Scrap King's) " + ArmorDatabase.Tiers.Values.Sum(d => d.Count));
+    foreach (var bs in new[] { Boss.BlackVisorSuit, ArmorDatabase.Get("tier2", "ScrapKingSuit"), ArmorDatabase.Get("tier2", "BarbwireCoat"), ArmorDatabase.Get("tier2", "VergerCoat") })   // a boss's drop needs a tier+key (else no icon/equip) and an index the co-op mirror can send
+      Check(bs != null && HumanLootSystem.FindArmorCategoryKey(bs).key != null && ArmorDatabase.Unique.Contains(HumanLootSystem.FindArmorCategoryKey(bs).key) && TestingGround.BossItems(false).Any(d => d.Name == bs.Name), "boss suit " + bs?.Name + " is in the tables, unique and listed in the Testing Ground armory");
+    Check(TestingGround.BossItems(true).Any(d => d.Name == "Verger's Scythe"), "Testing Ground armory lists the Verger's scythe");
     foreach (var t in MutantDatabase.Tiers.Values) foreach (var m in t.Values) Check(SpriteAtlasIndex.Mutants.Contains(m.Name), "no mutant sprite " + m.Name);
     Check(ShopDatabase.Items.Count(i => i.FactionIssue) == 143, "faction issue in shop list " + ShopDatabase.Items.Count(i => i.FactionIssue));
     // loadouts: every human faction, rank and zone tier gets weapon + armor; categories vary

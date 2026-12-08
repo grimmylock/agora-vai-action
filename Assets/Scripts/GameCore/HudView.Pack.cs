@@ -213,6 +213,7 @@ namespace GameCore
             else if (it.Type == "armor")
             {
                 int i = System.Array.IndexOf(SpriteAtlasIndex.Armor, it.Name);
+                if (i < 0 && UnitSprites.ForArmorName(it.Name) is Sprite us) return Icons[key] = us;   // a boss's own suit has no icon cell: show its worn front sprite, not a white square
                 tex = i >= 0 ? Resources.Load<Texture2D>("Sprites/armor_icon_atlas") : null;
                 if (tex != null) r = new Rect((i % 16) * 48, tex.height - (i / 16 + 1) * 48, 48, 48);
             }

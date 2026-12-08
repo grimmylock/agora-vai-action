@@ -149,8 +149,8 @@ namespace GameCore
         // Yan's hatchet fight (ACTION_DESIGN "Melee"): a corpse in black armour with a red visor, the Tactical Hatchet buried in
         // it; take the hatchet and he gets up - a nod to a certain unkillable courier, no names from that game. He draws a knife.
         /// <summary>Yan: "a black suit with a red visor and a gas mask" (ArtSource/make_unique_armor.py) - his alone, not in any loot table.</summary>
-        public static readonly ArmorDef BlackVisorSuit = new ArmorDef { Name = "Black Visor Suit", PhysDR = 0.6f, AnomDR = 0.3f, BeltSlots = 2, ModSlots = 2, Mp = 4, WeightKg = 14f };
-        static ArmorDef SuitOf(Def def) { if (def.Armor == null) return null; if (def.Armor == BlackVisorSuit.Name) return BlackVisorSuit; if (def.Armor == "The Scrap King") return StoryNpcs.SuitOf("The Scrap King", 0.4f); foreach (var t in new[] { "tier5", "tier4", "tier3", "tier2", "tier1" }) { var a = ArmorDatabase.Get(t, def.Armor); if (a != null) return a; } return null; }
+        public static readonly ArmorDef BlackVisorSuit = ArmorDatabase.Get("tier4", "BlackVisorSuit");
+        static ArmorDef SuitOf(Def def) { if (def.Armor == null) return null; if (def.Armor == BlackVisorSuit.Name) return BlackVisorSuit; if (def.Armor == "The Scrap King") return ArmorDatabase.Get("tier2", "ScrapKingSuit"); foreach (var t in new[] { "tier5", "tier4", "tier3", "tier2", "tier1" }) { var a = ArmorDatabase.Get(t, def.Armor); if (a != null) return a; } return null; }
 
         // 2026-11-23 (Yan: "try to keep [his damage] in line with the Verger: X amount of hits based on the max tier armor available in the area he is in (tier 4)"): `dotnet /tmp/test.dll bossdmg` prints the hits to kill a 1000 HP
         // player in the best armour of each tier. The Verger (Tier 6 area, best armour Tier 5) takes ~6 standard blows and ~3.4 of his hardest; the Visor in the best Tier 4 suit took 7.9 and 4.4, so his blows are x1.3 (6.1 and 3.4).

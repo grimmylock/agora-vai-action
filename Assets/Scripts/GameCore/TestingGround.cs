@@ -77,6 +77,15 @@ namespace GameCore
         public static InventoryItem ItemOf(ShopItemDef d, int qty = 1) => new InventoryItem
         { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = qty, Type = d.Type, Price = d.Price, Category = d.Category, Key = d.Key };
 
+        /// <summary>The bosses' own weapons or suits (kept out of every shop and loot table, so ShopDatabase.Items lacks them): the armory lists them too, after the shop items.</summary>
+        public static System.Collections.Generic.List<ShopItemDef> BossItems(bool weapons)
+        {
+            var l = new System.Collections.Generic.List<ShopItemDef>();
+            if (weapons) { foreach (var c in GameData.WeaponDatabase.Categories) foreach (var w in c.Value) if (GameData.WeaponDatabase.Unique.Contains(w.Key)) l.Add(new ShopItemDef { Id = $"weapon_{c.Key}_{w.Key}", Name = w.Value.Name, Price = 0, WeightKg = w.Value.WeightKg ?? 3f, Type = "weapon", Category = c.Key, Key = w.Key, Tier = w.Value.Tier }); }
+            else foreach (var t in GameData.ArmorDatabase.Tiers) foreach (var a in t.Value) if (GameData.ArmorDatabase.Unique.Contains(a.Key)) l.Add(new ShopItemDef { Id = $"armor_{t.Key}_{a.Key}", Name = a.Value.Name, Price = 0, WeightKg = a.Value.WeightKg ?? 4f, Type = "armor", Category = t.Key, Key = a.Key, Tier = int.Parse(t.Key.Replace("tier", "")) });
+            return l;
+        }
+
         public static void Take(Player p, ShopItemDef d, bool equip)
         {
             p.AddItem(ItemOf(d, d.Type == "weapon" || d.Type == "armor" ? 1 : 5));
