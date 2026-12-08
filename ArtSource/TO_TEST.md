@@ -224,3 +224,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] Frozen picture in the Hatch Tunnels / after the Taken descent: travelling to a map now releases any leftover scene camera lock, letterbox and spotlight (`ZoneTravel.EnterZone`). Go Testing Ground > Elder Gaunt / Tier 3 story scene, then into the tunnels, and descend the Taken ladder: the camera must follow you. Harness-checked the release, not run in Unity.
 
 - [2026-12-08] Console must show no red at Play start (the "Asymmetric link error: taken_tunnels / industrial_basin" is gone) and none after entering the Hatch Tunnels (no MissingReferenceException from the beacon/lamp renderers). Not run in Unity.
+
+- [2026-12-08] F6 lights: Console must not show "More than one global light on layer Default"; with F6 on the Taken corridor is dark with lit pools (flashlight, work lights, beacons), off = old overlay. The scene's own Global Light 2D is muted while ours runs. Unity-only code, never compiled here.

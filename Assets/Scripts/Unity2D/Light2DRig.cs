@@ -34,6 +34,7 @@ namespace GameCore
             }
             var look = Atmosphere.Look(); var p = Player.Current;
             if (_global == null) { _global = Make("GlobalLight", Light2D.LightType.Global); }
+            if (!_muteDone) Mute();
             float dark = Mathf.Clamp01(look.Night / 0.85f);
             _global.intensity = Mathf.Lerp(1f, 0.10f, dark); _global.color = Color.Lerp(Color.white, new Color(0.62f, 0.70f, 1f), dark);
             _global.gameObject.SetActive(true);
@@ -43,6 +44,15 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
             if (Time.unscaledTime >= _casterAt) { _casterAt = Time.unscaledTime + 0.5f; using (Perf.Sec("Light2DRig.Casters")) Casters(p); }
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 1f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+        }
+
+        // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
+        // pick one at random / drop the lit pass. While ours runs the scene's are switched off; F6 off gives them back.
+        readonly List<Light2D> _muted = new List<Light2D>(); bool _muteDone;
+        void Mute()
+        {
+            _muteDone = true;
+            foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None)) if (l != _global && l.lightType == Light2D.LightType.Global && l.enabled) { l.enabled = false; _muted.Add(l); }
         }
 
         Light2D Make(string name, Light2D.LightType type)
@@ -181,6 +191,8 @@ namespace GameCore
         {
             if (_orig.Count > 0) { foreach (var kv in _orig) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value; _orig.Clear(); }
             if (_global != null) _global.gameObject.SetActive(false);
+            foreach (var l in _muted) if (l != null) l.enabled = true;
+            _muted.Clear(); _muteDone = false;
             if (_flash != null) _flash.gameObject.SetActive(false);
             foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _lamps) if (l != null) l.gameObject.SetActive(false);
