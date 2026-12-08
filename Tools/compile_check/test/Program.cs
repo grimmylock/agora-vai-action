@@ -170,6 +170,7 @@ static class Program {
     NetBrainChecks();
     TakenChecks();
     TakenDescentSaveChecks();
+    CamLockTravelCheck();
     ArenaSizeChecks();
     TakenTestingGroundChecks();
     RadiantChecks();
@@ -6130,6 +6131,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
   // 2026-12-08 (Yan: "the arenas are too small"): the four dungeon boss rooms were opened up (dungeon_plans.py: Pallid Elder's den, the Choir's rest, the Ferryman's car deck, the Specimen's Signal Room).
   // Each lair landmark must stand in open ground: enough connected floor round it, reachable from the way in, the same map for a host and a joined client (the plan is shared data, nothing to sync).
+  static void CamLockTravelCheck() {   // 2026-12-08: a scene's camera lock must not survive a map change (the Hatch Tunnels froze)
+    Story.CamLock = (5f, 5f); Story.Letterbox = true; Vision.SpotAt = (1f, 1f);
+    ZoneTravel.EnterZone("taken_tunnels", "industrial_basin");
+    Check(Story.CamLock == null && !Story.Letterbox && Vision.SpotAt == null, "Travelling to another map releases a scene's camera lock, letterbox and spotlight");
+  }
   static void ArenaSizeChecks() {
     Console.WriteLine("-- arena sizes --");
     foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", "Cave Mouth", 400), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 300) }) {

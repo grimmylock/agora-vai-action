@@ -126,6 +126,7 @@ namespace GameCore
             if (zone == null) return;
 
             GameState.Current.SelectedEnemy = null;
+            Story.CineEnd(); Vision.Spotlight = null; Vision.SpotAt = null;   // 2026-12-08 (Yan: the picture froze in the Hatch Tunnels): a scene left by travelling (Testing Ground, the descent) kept its camera lock and the view never followed the player again
             EncounterState.InCombat = false; EncounterState.ResetFight();
             TerrainMap.BuildTerrainForZone(zoneId); // also recomputes/carves TerrainMap.Exits
             string mapId = TerrainMap.ZoneId;        // the map overhaul: a region loads its tier's whole map

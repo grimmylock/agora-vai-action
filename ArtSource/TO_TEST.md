@@ -220,3 +220,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 
 - [2026-12-08] Roof line-of-sight cut now fades per cell (~0.25 s) instead of popping tile by tile: walk past a window/door and watch the roof open and close smoothly; check no stutter with several buildings in view. Local view only (co-op needs no sync). Harness-checked fade maths, not run in Unity.
 - [2026-12-08] "Talk to the medic/barman" prompt only appears when Nadia / the barman is within 8 tiles (empty clinic: no prompt). Now translated "Falar com o médico/barman".
+
+- [2026-12-08] Frozen picture in the Hatch Tunnels / after the Taken descent: travelling to a map now releases any leftover scene camera lock, letterbox and spotlight (`ZoneTravel.EnterZone`). Go Testing Ground > Elder Gaunt / Tier 3 story scene, then into the tunnels, and descend the Taken ladder: the camera must follow you. Harness-checked the release, not run in Unity.

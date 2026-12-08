@@ -8341,3 +8341,6 @@ Yan's screenshot: a dead mutant drawn over the player. Corpses used the same y-s
 ### Fix pass 2026-12-08, medic prompt and gradual roof cut
 - `Settlements.PromptAt` now needs `PersonAt` (the named person alive within 8 tiles); before it fired by landmark proximity alone. pt-BR lines for the two prompts. Harness check (Nadia far away: no prompt, no box; back: prompt).
 - `RoofView.Cut` only sets the per-cell targets; new `RoofView.Animate` eases `Building.Fade` per cell at 4/s and rewrites just those cells' pixels, while `Building.Moving`. Harness check on the fade maths. Roof view is per-player local, no co-op sync. Not run in Unity.
+
+### Fix pass 2026-12-08: frozen picture after travel (Taken descent, Hatch Tunnels)
+Yan: no red errors, logic runs, the picture never changes; also reached from Testing Ground scenes. Cause (from the code, not seen in Unity): `Story.CamLock` is only cleared by `CineEnd`; scenes that set it (Gaunt scene `Tier2Story.cs:455/459`, Annex, Verger) and are left by travelling kept the lock, and `TacticalGridView.FollowCamera` kept gliding to the locked point. `ZoneTravel.EnterZone` now calls `Story.CineEnd()` and clears `Vision.Spotlight/SpotAt`. Harness check added (`CamLockTravelCheck`).
