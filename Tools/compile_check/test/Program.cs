@@ -8922,7 +8922,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(sent == null || !m.OfflineSquads.Contains(sent) || diverted || sent.ZoneId == target.Id && path.All(z => z == target.Id || SquadManager.Route(z, target.Id, sent.Faction) != null), $"it walks there zone by zone ({string.Join(" > ", path)})");
     // Batch 45: a caravan really travels from the Perimeter to the hub; the stock comes only if it gets there
     var hubId = "scavengers_hub";
-    m.CaravanZoneId = null;
+    m.CaravanZoneId = null; UnityEngine.Random.InitState(9);   // 2026-12-08: seeded here, so what the earlier checks burnt (A-life dice) can't decide the trip
     var van = SquadManager.SendCaravan(hubId);
     Check(van != null && van.ZoneId == "perimeter" && van.Heading == hubId && m.CaravanZoneId == null, "a caravan sets out from the Perimeter, no stock yet");
     bool came = false; var vanPath = new System.Collections.Generic.List<string>();
@@ -9078,7 +9078,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var spoilZone = elsewhere; var spoilKey = MacroMapDatabase.MapOf(spoilZone);   // the map overhaul: things lie on the region's map
     m.OfflineSquads.RemoveAll(q => q != theirs && (MacroMapDatabase.SameMap(q.ZoneId, spoilZone) || q.Heading != null));   // nobody else gets there first (anyone on that map could)
     m.PersistedZoneInteractiveObjects[spoilKey] = new System.Collections.Generic.List<InteractiveObjectInstance> { new InteractiveObjectInstance { Name = "War Spoils", Reward = new InteractiveReward { Ru = 50 } } };
-    var scav = (HumanEnemy)theirs.Members.First(); int ru0 = scav.Ru, items0 = theirs.Members.OfType<HumanEnemy>().Sum(x => x.Inventory.Items.Count);
+    UnityEngine.Random.InitState(9); var scav = (HumanEnemy)theirs.Members.First(); int ru0 = scav.Ru, items0 = theirs.Members.OfType<HumanEnemy>().Sum(x => x.Inventory.Items.Count);
     int hrs = 0;
     while (m.PersistedZoneInteractiveObjects[spoilKey].Count > 0 && hrs < 72 && m.OfflineSquads.Contains(theirs)) { theirs.ZoneId = spoilZone; m.OfflineSquads.RemoveAll(q => q != theirs && MacroMapDatabase.SameMap(q.ZoneId, spoilZone)); Atmosphere.Advance(60f); hrs++; }   // Batch 52: new squads muster at outposts, maybe this zone
     Check(!m.OfflineSquads.Contains(theirs) || m.PersistedZoneInteractiveObjects[spoilKey].Count == 0 && m.OfflineSquads.Where(q => MacroMapDatabase.SameMap(q.ZoneId, spoilZone)).SelectMany(q => q.Members.OfType<HumanEnemy>()).Sum(x => x.Ru) >= ru0 + 50, $"a squad on that map strips the War Spoils (Batch 91: a fresh squad mustering at an outpost there may get to them first) ({hrs} h, left {m.PersistedZoneInteractiveObjects[spoilKey].Count}, ru {theirs.Members.OfType<HumanEnemy>().Sum(x => x.Ru)} vs {ru0}, alive {theirs.Members.Count(x => x.IsAlive())}, zone {theirs.ZoneId}, job {theirs.Job}, news {m.WorldNews.FirstOrDefault()})");
