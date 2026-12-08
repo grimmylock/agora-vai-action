@@ -102,7 +102,7 @@ namespace GameCore
 
         // ------------------------------------------------------------------ classification
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
-        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "foliage", "redfoliage", "junk" };
+        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
         private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter" };
@@ -648,7 +648,7 @@ namespace GameCore
                     bool buried = _buried[ci], core = _core[ci], uni = _uniform[ci];
                     var own = _ground[ci];
                     string ml = _look[ci];
-                    var coreStyle = !core ? null : ml == "cliff" ? (TerrainMap.ZoneId == "underground_labyrinth" ? SandTop : RockTop) : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
+                    var coreStyle = !core ? null : ml == "sandstone" ? SandTop : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
                     int hgt = TileAt(cx, cy).Height;
                     bool deep = TileAt(cx, cy).Look == "deepwater";
                     // a kerb where pavement meets the road (N, E, S, W)

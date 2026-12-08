@@ -4629,7 +4629,7 @@ static class Program {
       var seen = new HashSet<(int, int)> { (tn.X, tn.Y) }; var q = new Queue<(int, int)>(); q.Enqueue((tn.X, tn.Y));
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
       Check(holes.All(h => seen.Contains(h)) && seen.Contains((g.X, g.Y)), "Gallery: the tunnel mouth reaches the centre and every hole on foot");
-      int open = 0; for (int y = 50; y <= 71; y++) for (int x = 36; x <= 65; x++) if (seen.Contains((x, y))) open++;
+      int open = 0; for (int y = g.Y - 10; y <= g.Y + 11; y++) for (int x = g.X - 14; x <= g.X + 15; x++) if (seen.Contains((x, y))) open++;
       Check(open >= 560, $"Gallery: the arena floor is big enough to dodge in ({open} open tiles, a 27-tile disc is about 570)");
       var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, g.X, g.Y); var h = f.Unit; p.X = tn.X + 10; p.Y = tn.Y; Rt.SetOffset(p, 0f, 0f);
       Check(ExcavatorBoss.Travel(f, true) && holes.Contains((h.X, h.Y)), "Gallery: the worm starts in a burrow hole");

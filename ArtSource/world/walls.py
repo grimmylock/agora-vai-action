@@ -138,6 +138,19 @@ def rock_face(pal):
         return v
     return f
 
+SAND = ramp("#46341f", "#6b5336", "#8c6f46", "#b08d57", "#d0ad72")
+def strata_face(pal):
+    """Sandstone: horizontal beds of slightly different tone, wind-smoothed (no joints), a dark undercut line at the foot, a pale lit lip."""
+    def f(x, k, H, r):
+        bed = (k // 3 + (x // 7) % 2) % 3                       # beds shift a little across the wall, like a real cut face
+        v = (pal[2], pal[1], pal[3])[bed]
+        if k == 0: return pal[4]
+        if k % 6 == 5 and (x * 3 + k) % 5 > 1: v = pal[0]       # a crack along a bed
+        if k > H - 3: v = pal[0] if k == H - 1 else pal[1]
+        if r.random() < .06: v = pal[3] if r.random() < .5 else pal[1]
+        return v
+    return f
+
 def leaf_face(pal, seed=11):
     """Batch 127: the canopy's front - the same leaf clusters as the top, lit at the rim and darker down into the shade,
     with trunks showing under it (was flat speckle, which read as a clipped box)."""
@@ -273,6 +286,7 @@ MATERIALS = {
     "metal":      (STOREY, 10, False, plain_cap([P["tin"][2]], P["rust"][2]), corrugated_face(P["tin"]), P["tin"][3]),
     "plank":      (STOREY, 10, False, plain_cap([P["wood"][3]], P["wood"][2]), weather(plank_face(P["wood"])), P["wood"][4]),
     "cliff":      (16, 16, True, rock_cap(P["rock"]), rock_face(P["rock"]), P["rock"][4]),
+    "sandstone":  (16, 16, True, rock_cap(SAND), strata_face(SAND), SAND[4]),   # 2026-12-08 (Yan, "like the Dune movie"): the sand cave's wall: wind-cut sandstone, bedded in strata
     "foliage":    (20, 16, True, leaf_cap(P["foliage"]), leaf_face(P["foliage"]), None),
     "redfoliage": (20, 16, True, leaf_cap(P["redleaf"]), leaf_face(P["redleaf"]), None),
     "junk":       (12, 16, True, tex_cap(junk_tex(9)), junk_face(None), None),

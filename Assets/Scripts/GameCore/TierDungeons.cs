@@ -265,8 +265,8 @@ namespace GameCore
         public static MapLayout UndergroundLabyrinth()
         {
             var marks = new Dictionary<char, (string, string)> { ['E'] = ("The Fork", "quarry_basin"), ['C'] = ("Cave-In Chamber", null), ['G'] = (ExcavatorBoss.Lair, null), ['T'] = ("Gallery Tunnel", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("underground_labyrinth")) { ['K'] = "Crew's Hoard", ['J'] = "Dead-End Cache", ['L'] = "Lost Pack" };
-            return FloorPlan("underground_labyrinth", LabPlans["underground_labyrinth"], "cliff", SandCave, marks, stashes);   // 2026-12-08 (Yan): the Grinder's sand cave
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("underground_labyrinth")) { ['K'] = "Surveyors' Chest", ['J'] = "Dead-End Cache", ['L'] = "Lost Pack", ['M'] = "Buried Strongbox", ['Q'] = "Digger's Satchel", ['R'] = "Crew's Hoard" };
+            return FloorPlan("underground_labyrinth", LabPlans["underground_labyrinth"], "sandstone", SandCave, marks, stashes);   // 2026-12-08 (Yan): the Grinder's sand cave
         }
 
         /// <summary>Siege Catacombs (dungeon_plans.py siege_catacombs, graph dungeons/siege_catacombs.mmd): 'E' the stair, 'O' the Ossuary (hub), '3' the sexton's box (gate key), '$' the iron gate,
