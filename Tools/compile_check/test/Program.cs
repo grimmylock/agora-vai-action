@@ -124,7 +124,7 @@ static class Program {
     SoakTest();
     Batch72Checks();
     RaidChecks();
-    RtChecks();
+    RtChecks(); SunMeshChecks();
     ThreadChecks();
     DungeonReach(Environment.GetEnvironmentVariable("REACH") != null);
     ShieldChecks();
@@ -369,6 +369,22 @@ static class Program {
 
   // the map overhaul: one map per tier. Its regions, exits, dungeons, arrival spots and stashes have to agree with the
   // zone graph, or you'd walk out of a hatch into the wrong region, or a squad would route through a wall.
+  // GPU sun shadows (WorldArt.BuildSunMesh): a wall's face shears by height, its cap rows only move back; a far sprite is skipped.
+  static void SunMeshChecks() {
+    var wall = new WorldArt.Spr { Name = "w_brick_0", W = 16, H = 48, PvX = 8, PvY = 47, S = 1 };   // 32 px face + 16 px cap
+    var pos = new List<UnityEngine.Vector3>(); var uv = new List<UnityEngine.Vector2>(); var fall = new List<float>(); var tri = new List<int>();
+    var st = new WorldArt.Standing { Spr = wall, X = 100, Y = 100 };
+    WorldArt.BuildSunMesh(new[] { st }, 1f, 0.5f, 0, 0, 400, 400, pos, uv, fall, tri);
+    Check(pos.Count == 6 && tri.Count == 12, "sun mesh: a wall is 3 rows x 2 columns, 2 bands (got " + pos.Count + " verts)");
+    if (pos.Count == 6) {
+      Check(System.Math.Abs((pos[2].x - pos[0].x) - 2f) < 1e-3f, "sun mesh: face top is sheared kx*32/16 = 2 world units");
+      Check(System.Math.Abs((pos[2].y - pos[0].y) + 1f) < 1e-3f, "sun mesh: face top lands ky*32/16 = 1 unit down");
+      Check(System.Math.Abs((pos[4].x - pos[2].x)) < 1e-3f && System.Math.Abs((pos[4].y - pos[2].y) - 1f) < 1e-3f, "sun mesh: the cap's rows only move back (+1 unit), no more shear");
+      Check(fall[0] > fall[2] && fall[2] >= fall[4], "sun mesh: shadow fades with height");
+    }
+    WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = wall, X = 5000, Y = 5000 } }, 1f, 0.5f, 0, 0, 400, 400, pos, uv, fall, tri);
+    Check(pos.Count == 0, "sun mesh: sprites far outside the window are skipped");
+  }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();
     Check(maps.Count == 6, $"six tier maps ({maps.Count}: {string.Join(",", maps.Select(z => z.Id))})");

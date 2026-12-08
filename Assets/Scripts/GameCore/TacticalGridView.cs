@@ -539,7 +539,7 @@ namespace GameCore
         /// <summary>The sun moved (or the weather cleared / clouded over): re-bake the ground off the main thread.</summary>
         private void BakeTick()
         {
-            if (_world && _bake == null && WorldArt.SunKey() != _sunKey) { _sunKey = WorldArt.SunKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
+            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
             if (_bake != null && _bake.IsCompleted)
             {
                 if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; MarkMapDirty(); }
@@ -614,7 +614,7 @@ namespace GameCore
             _world = WorldArt.Ready;
             _bake = null;                                         // an unfinished re-bake belongs to the old map
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
-            if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.SunKey(); }
+            if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }
             else _mapPx = TerrainArt.Compose(mapId);
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
@@ -949,8 +949,12 @@ namespace GameCore
             }
         }
 
+        /// <summary>Every standing sprite placed (walls, trees, props) for SunShadowView; StandingStamp changes whenever one is added, moved or removed.</summary>
+        public static IEnumerable<WorldArt.Standing> Standing { get { if (_self == null) yield break; foreach (var kv in _self._standing) yield return kv.Value.st; } }
+        public static int StandingStamp;
         private void PlaceStanding(int x, int y)
         {
+            StandingStamp++;
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || _standingRoot == null) return;
             int key = y * TerrainMap.Width + x;
             bool has = WorldArt.StandingAt(x, y, out var st);
