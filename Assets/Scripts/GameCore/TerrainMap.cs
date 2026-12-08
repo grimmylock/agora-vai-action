@@ -427,6 +427,7 @@ namespace GameCore
             Smoke.Clear();
             Posts.Clear();   // Batch 110: squads' plans belong to the old map
             RecomputeExits(zoneId);
+            _ = Pois.All;   // 2026-12-08: the map's places, found now (a flood fill) rather than in the middle of a frame
         }
 
         public static void PersistZoneTerrain(string zoneId)

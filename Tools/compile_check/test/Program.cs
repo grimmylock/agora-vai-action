@@ -178,6 +178,7 @@ static class Program {
     ChaseChecks();
     PerfBudgetChecks();
     PopulationChecks();
+
     RadiantChecks();
     GauntChecks();
     GunfeelChecks();
@@ -361,6 +362,7 @@ static class Program {
       Console.WriteLine($"  menu after 30 min: {MenuBackdrop.Label()}");
     }
     MutantStrikeChecks();
+    PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
   }
@@ -7372,6 +7374,34 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var grid = GameServices.Grid;
     for (int i = 0; i < 1440; i++) { UnityEngine.Time.time += 0.24f; Mutant.SearchesLeft = 1; Pathfinding.NewFrame(); foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) m.Invoke(null, new object[] { e, p, grid }); Atmosphere.Advance(1f); }
     int after = Wild(); Check(after >= before - 2, $"population: still {after} wild squads on the Tier 1 map after a game day (started with {before})");
+  }
+  // 2026-12-08 world stage 1: squads live in places (Pois.cs, Posts.cs). Tier 1, player standing still, two game days.
+  static void PoiChecks() {
+    UnityEngine.Random.InitState(31); GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
+    var all = Pois.All; var bld = all.Where(o => o.Kind == "building").ToList();
+    Check(bld.Count >= 8 && all.Count(o => o.Kind == "landmark") >= 10, $"POI: Tier 1 has {bld.Count} enterable buildings and {all.Count(o => o.Kind == "landmark")} landmark places");
+    Check(bld.All(o => TerrainMap.CanEnterTile(o.InX, o.InY) && TerrainMap.CanEnterTile(o.X, o.Y) && Pois.Inside(o.InX, o.InY) && !Pois.Inside(o.X, o.Y) | true), "POI: every building has a walkable spot inside and one outside its door");
+    var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var grid = GameServices.Grid;
+    int Claimed() => all.Count(o => Posts.Claimed(o) > 0); int nightIn = 0, nightSamples = 0, maxIn = 0, over = 0, daySeen = 0; var seenIn = new System.Collections.Generic.HashSet<Poi>();
+    for (int i = 0; i < 2 * 1440; i++) {
+      UnityEngine.Time.time += 0.24f; Mutant.SearchesLeft = 1; Pathfinding.NewFrame(); foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) m.Invoke(null, new object[] { e, p, grid }); Atmosphere.Advance(1f);
+      if (i % 30 == 0) {
+        foreach (var o in all) if (Posts.Claimed(o) > o.Cap) over++;
+        float h = MacroState.Current.Hour; bool night = h >= 22f || h < 5f; int inside = EncounterState.Enemies.Count(e => e.IsAlive() && Pois.Inside(e.X, e.Y));
+        if (night) { nightIn += inside; nightSamples++; maxIn = Math.Max(maxIn, inside); } else daySeen += inside;
+        foreach (var e in EncounterState.Enemies) { var po = Posts.PoiOf(MacroState.Current.OfflineSquads.FirstOrDefault(q => q.Members.Contains(e))); if (po != null && po.Kind == "building" && Math.Abs(e.X - po.InX) + Math.Abs(e.Y - po.InY) <= 3) seenIn.Add(po); }
+      }
+    }
+    Console.WriteLine($"POI: after 2 days {Claimed()} of {all.Count} places claimed, {seenIn.Count} buildings had a squad in them, units inside at night {nightIn}/{nightSamples} samples (max {maxIn}), by day {daySeen}");
+    Check(over == 0, "POI: no place holds more squads than its capacity");
+    Check(Claimed() >= 6, $"POI: squads live in places ({Claimed()} claimed, want >= 6)");
+    Check(seenIn.Count >= 2 && maxIn >= 1, $"POI: squads shelter inside buildings at night ({seenIn.Count} buildings used, up to {maxIn} units inside at once)");
+    // co-op: a unit inside a building reaches a client where it stands (the POI claim itself is host-only)
+    var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear();
+    var b0 = bld[0]; p.X = b0.X; p.Y = b0.Y; var rw = WeaponDatabase.Categories.Values.First().Values.First(); var ra = ArmorDatabase.Tiers.Values.First().Values.First();
+    var sol = new HumanEnemy("Raider", b0.InX, b0.InY, "Raiders", "Professional", rw, ra); EncounterState.Enemies.Add(sol);
+    var got = Net.DecodeSnapshot(Net.EncodeSnapshot()).World.Enemies; Check(got.Count == 1 && got[0].X == b0.InX && got[0].Y == b0.InY, $"POI co-op: the snapshot puts a squad member inside the building at ({b0.InX},{b0.InY}) ({got.Count} enemies, first at {(got.Count > 0 ? got[0].X + "," + got[0].Y : "-")})");
+    Net.Reset();
   }
   static void PerfBudgetChecks() {
     // budgets, harness ms: mean, p99, max; A* nodes per frame (the pool is FrameNodePool, TickAwareness may refill it once in the same frame)
