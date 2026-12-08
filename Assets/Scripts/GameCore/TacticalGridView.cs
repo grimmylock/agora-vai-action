@@ -972,7 +972,7 @@ namespace GameCore
             {
                 var go = new GameObject("S");
                 go.transform.SetParent(_standingRoot, false);
-                sr = go.AddComponent<SpriteRenderer>();
+                sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr);
             }
             sr.sprite = WorldArt.SpriteOf(st.Spr);
             sr.sortingOrder = st.Sort;

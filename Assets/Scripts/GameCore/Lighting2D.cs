@@ -12,6 +12,8 @@ namespace GameCore
         /// <summary>Walls cast shadows (Stage 1); ShadowedLamps = how many of the nearest lamps cast them (the flashlight always does).</summary>
         public static bool Shadows = true; public static int ShadowedLamps = Quality >= 2 ? 6 : 3;
         public static string Status = "";
+        /// <summary>Set by the Unity rig while the lights run: called for every world sprite when it is made, so it is lit at once.</summary>
+        public static System.Action<UnityEngine.SpriteRenderer> OnSprite;
         static int LoadQ() { try { return UnityEngine.PlayerPrefs.GetInt("lighting_quality", 2); } catch { return 2; } }
         public static void SetQuality(int q)
         {

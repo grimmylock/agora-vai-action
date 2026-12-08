@@ -27,7 +27,7 @@ namespace GameCore
         }
 
         /// <summary>Shadow quads (world units, y up) for the standing sprites in a map-pixel window. uv from the atlas; fall = 1 at the foot, lower higher up (the CPU path's 35 % fade over 64 px), the view multiplies it by the sun's strength.</summary>
-        static readonly float[] _ys = new float[3];
+        static readonly float[] _ys = new float[3];   // no allocation per sprite
         public static void BuildSunMesh(IEnumerable<Standing> all, float kx, float ky, int px0, int py0, int px1, int py1, List<Vector3> pos, List<Vector2> uv, List<float> fall, List<int> tri)
         {
             pos.Clear(); uv.Clear(); fall.Clear(); tri.Clear();
@@ -41,12 +41,12 @@ namespace GameCore
                 float left = -(s.PvX + 0.5f) / S, right = left + W / S;   // sprite-local, map px, y up from the foot
                 float bottom = -(H - s.PvY - 1f) / S, top = bottom + H / S;
                 if (top <= 0f) continue;
-                float hw = s.Name.StartsWith("w_", System.StringComparison.Ordinal) ? s.MH - Px : float.MaxValue;   // a wall's cap (its top 16 rows) is depth, not height
+                float hw = s.Name.StartsWith("w_") ? s.MH - Px : float.MaxValue;   // a wall's cap (its top 16 rows) is depth, not height
                 float fx = st.X + 0.5f, fy = st.Y + 1f;                            // the foot, map px y down (as TacticalGridView.PlaceStanding)
                 // the rows to cut at: the foot, the wall's face top, the sprite's top
-                float y0 = Mathf.Max(bottom, 0f); int yn = 0; _ys[yn++] = y0; if (hw > y0 && hw < top) _ys[yn++] = hw; _ys[yn++] = top;   // (a reused 3-float buffer: a list per standing sprite was thousands of allocations per rebuild)
+                float y0 = Mathf.Max(bottom, 0f); int ny = 0; _ys[ny++] = y0; if (hw > y0 && hw < top) _ys[ny++] = hw; _ys[ny++] = top;
                 int baseV = pos.Count;
-                for (int yi = 0; yi < yn; yi++)
+                for (int yi = 0; yi < ny; yi++)
                 {
                     float y = _ys[yi];
                     float h = Mathf.Min(y, hw), extra = y - h, f = 1f - 0.35f * Mathf.Min(1f, h / 64f);
@@ -61,7 +61,7 @@ namespace GameCore
                         fall.Add(f);
                     }
                 }
-                for (int r = 0; r + 1 < yn; r++)
+                for (int r = 0; r + 1 < ny; r++)
                 {
                     int a = baseV + r * 2;
                     tri.Add(a); tri.Add(a + 2); tri.Add(a + 1); tri.Add(a + 1); tri.Add(a + 2); tri.Add(a + 3);
