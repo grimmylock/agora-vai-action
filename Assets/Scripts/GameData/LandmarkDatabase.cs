@@ -44,6 +44,16 @@ namespace GameData
                 L("Collapsed Footbridge", "The old plank bridge over the drainage stream, broken in the middle. You can still wade across."),
                 L("Sniper Nest", "A hunting stand rebuilt as a firing post over the fork. Somebody left a bag up there."),
                 L("Burnt-Out Carrier", "An armoured carrier burnt out on the depot road, from the first months after the cordon went up."),
+                // 2026-12-08 (world stage 2): small camps between the places on the 300x300 Tier 1 map
+                L("Drovers' Rest", "A tent and a fire where the farm track meets the road. Travellers stop here and leave the ashes warm."),
+                L("Milestone Fire", "A fire pit beside a cracked milestone in the old fields. Someone keeps it going."),
+                L("Trappers' Camp", "A tent and a fire in the west woods, skins stretched on a frame. The trappers keep to themselves."),
+                L("Marsh Edge Fire", "A fire on the last dry ground before the marsh. Wanderers wait here for the light to change."),
+                L("Pylon Camp", "A cold fire under the pole line. Whoever sat here left in a hurry."),
+                L("Hunters' Lodge", "A tent and a fire in the central woods, a long way from anywhere. Boot prints lead in from every side."),
+                L("Linesmen's Fire", "A fire by the rail embankment where the line crews used to eat. The rails still hum in wet weather."),
+                L("Reed Fire", "A fire pit on the dry edge of the reeds, south of the pumping station."),
+                L("Smoke Camp", "Ashes, a chair and a pile of bones between the transformer yard and the army camp."),
             },
             ["bonfire_village"] = new List<LandmarkDef>
             {

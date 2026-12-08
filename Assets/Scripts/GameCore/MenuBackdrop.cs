@@ -11,7 +11,7 @@ namespace GameCore
     public static class MenuBackdrop
     {
         public const string Region = "bonfire_village";
-        public const int FireX = 79, FireY = 166;          // the camp's bonfire (TierMaps, Bonfire Village)
+        public const int FireX = 129, FireY = 266;          // the camp's bonfire (TierMaps, Bonfire Village)
         public const float GameMinutesPerSecond = 8f;      // 24 h in 3 real minutes
         public const float StartHour = 16.5f;              // late afternoon: dusk, then night, come round soon
 

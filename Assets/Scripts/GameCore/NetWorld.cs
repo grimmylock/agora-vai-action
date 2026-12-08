@@ -321,7 +321,7 @@ namespace GameCore
 
 
         // ------------------------------------------------------------------ 2026-12-07: what the hazard bosses carry besides hazards (every one a Mutant the host ticks, so a client had nothing): the Choir's three lamps, the Grinder's three crew and its rubble mounds,
-        // the Specimen's eye, its cord charge and its eye beams. Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y, tenths of a second left.
+        // the Specimen's eye, its cord charge and its eye beams. Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y (16 bit: maps pass 255 tiles), tenths of a second left.
         // Beams: start, angle, length (1/16), lift (/50), seconds left (1/100). The client builds real Mutants for the units (so the unit view and the lists the views read work as on the host); at most ~100 bytes.
         public class PropsIn { public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float a, float l, float lift, float left)> Beams = new List<(float, float, float, float, float, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
         public static void WriteProps(BinaryWriter w)
@@ -331,7 +331,7 @@ namespace GameCore
             for (int i = 0; i < ExcavatorBoss.Crew.Count; i++) { var (x, y) = Ballistics.Pos(ExcavatorBoss.Crew[i]); us.Add((2, i, !ExcavatorBoss.CrewDown(i), x, y, 0)); }
             if (SpecimenGrown.Eye != null) { var (x, y) = Ballistics.Pos(SpecimenGrown.Eye); us.Add((3, 0, SpecimenGrown.EyeAlive, x, y, Mathf.RoundToInt(SpecimenGrown.EyeChargeT * 255f))); }
             w.Write((byte)us.Count); foreach (var u in us) { w.Write((byte)u.kind); w.Write((byte)u.idx); w.Write(u.up); w.Write(Q16(u.x)); w.Write(Q16(u.y)); if (u.kind == 3) w.Write((byte)u.charge); }
-            var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((byte)m.X); w.Write((byte)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
+            var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((ushort)m.X); w.Write((ushort)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
             var bs = SpecimenGrown.Beams.Take(4).ToList(); w.Write((byte)bs.Count); foreach (var b in bs) { w.Write(Q16(b.X)); w.Write(Q16(b.Y)); w.Write(Q16(b.Angle)); w.Write(Q16(b.Length)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(b.Lift * 50f), 0, 255)); w.Write(Cs(b.Until - now)); }
             // the Specimen's storm orbs (the vat's own ride in the brain block)
             var os = BrainBoss.Current == null ? BrainBoss.Orbs.Take(20).ToList() : new List<BrainBoss.Orb>(); w.Write((byte)os.Count);
@@ -341,7 +341,7 @@ namespace GameCore
         {
             var o = new PropsIn(); int n = r.ReadByte();
             for (int i = 0; i < n; i++) { int k = r.ReadByte(), ix = r.ReadByte(); bool up = r.ReadBoolean(); float x = r.ReadInt16() / 16f, y = r.ReadInt16() / 16f; o.Units.Add((k, ix, up, x, y, k == 3 ? r.ReadByte() : 0)); }
-            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Mounds.Add((r.ReadByte(), r.ReadByte(), r.ReadByte() / 10f));
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Mounds.Add((r.ReadUInt16(), r.ReadUInt16(), r.ReadByte() / 10f));
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Beams.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadByte() / 50f, r.ReadUInt16() / 100f));
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Orbs.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadSByte() / 100f, r.ReadSByte() / 100f, r.ReadByte(), r.ReadByte() / 50f));
             return o;

@@ -189,7 +189,8 @@ namespace GameCore
         // pumping station, the flooded bunker), Smuggler's Run (north-west: the rail depot and the cutting
         // north to the Industrial Basin). Dungeons: Rust Culvert cave, chapel crypt, pumping station
         // basement, flooded bunker (key in the fishing village), smugglers' tunnel under the depot.
-        public static MapLayout Tier1()
+        /// <summary>The original 200x200 authoring. Tier1Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 2).</summary>
+        static TerrainCanvas Tier1Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier1"));
             c.FillAll(Empty, 0);
@@ -544,7 +545,7 @@ namespace GameCore
             Field(c, 108, 158, 14, 9); Field(c, 116, 180, 11, 8); Field(c, 64, 104, 10, 9);
 
             c.Scatter(ScatterCover, 0.01f);
-            return Finish(c);
+            return c;
         }
 
 

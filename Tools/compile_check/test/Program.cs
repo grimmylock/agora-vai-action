@@ -6,6 +6,9 @@ static class Program {
     // RT 7z-d: the real JsonUtility stub (RT 7x) made SquadManager's offline_squads.json persist between runs, so every run started
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
+    if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
+      foreach (var nm in args.Skip(1)) typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+      return 0; }
     if (args.Length > 0 && args[0] == "beaconspots") {   // where the Taken corridor's beacons and tripod lamps hang (for Tools/render/door_scene_preview.py)
       MacroState.Current.CurrentZoneId = "taken_tunnels"; TerrainMap.BuildTerrainForZone("taken_tunnels"); Console.WriteLine("BEACONS " + string.Join(" ", Tier2Story.BeaconSpots().Select(b => b.x + "," + b.y))); return 0; }
     if (args.Length > 0 && args[0] == "doorscan") {   // doors that are not embedded in a wall run (free-standing), and doors in vertical walls, per tier map
@@ -334,11 +337,11 @@ static class Program {
       var safe = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.Lock == "code");
       if (safe != null) {
         var note = TerrainMap.InteractiveObjects.First(o => o.Lock == "note" && o.Opens == Stashes.KeyId(safe));
-        pl.X = safe.X; pl.Y = safe.Y + 1; InteractionEngine.AttemptInteract(pl);
+        Use(pl, safe);
         bool shut = TerrainMap.InteractiveObjects.Contains(safe);
-        pl.X = note.X; pl.Y = note.Y + 1; InteractionEngine.AttemptInteract(pl);
-        pl.X = safe.X; pl.Y = safe.Y + 1; InteractionEngine.AttemptInteract(pl);
-        Check(shut && !TerrainMap.InteractiveObjects.Contains(safe), "a keypad safe opens only with the code from its note");
+        Use(pl, note);
+        Use(pl, safe);
+        Check(shut && !TerrainMap.InteractiveObjects.Contains(safe), $"a keypad safe opens only with the code from its note (shut {shut}, still there {TerrainMap.InteractiveObjects.Contains(safe)}, safe {safe.X},{safe.Y} note {note.X},{note.Y}, player {pl.X},{pl.Y}, tile {TerrainMap.GetTile(pl.X, pl.Y).Type}, hp {pl.Hp})");
       } else Check(false, "a code safe on the Tier 6 map");
       // the key: the toughest mutant on the map carries it; killing it hands it over
       var chest = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.Lock == "key");
@@ -366,6 +369,7 @@ static class Program {
       Console.WriteLine($"  menu after 30 min: {MenuBackdrop.Label()}");
     }
     MutantStrikeChecks();
+    Tier1SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -461,7 +465,7 @@ static class Program {
         && Math.Max(Math.Abs(p.X - bunkerExit.X), Math.Abs(p.Y - bunkerExit.Y)) <= 3, $"climbing out you're back at the bunker door ({p.X},{p.Y} vs {bunkerExit.X},{bunkerExit.Y})");
       { // Batch 120: upper floors are maps of their own - up the farmhouse stairs and back down
         var stair = TerrainMap.Exits.FirstOrDefault(e => e.TargetZoneId == "farmhouse_upper");
-        Check(stair != null && stair.X == 20 && stair.Y == 119, $"the farmhouse has a stair up ({stair?.X},{stair?.Y})");
+        Check(stair != null && stair.X == 52 && stair.Y == 179, $"the farmhouse has a stair up ({stair?.X},{stair?.Y})");
         { // Batch 123: prompts over what you can use: the stair (walk on it), a container (E)
           int sx0 = p.X, sy0 = p.Y;
           p.X = stair.X + 1; p.Y = stair.Y;
@@ -538,7 +542,7 @@ static class Program {
     Check(TerrainMap.GetTile(cx, cy).Type == TileType.Difficult && TerrainMap.CoverAcAt(cx, cy) == 0, "cover -> rubble");
     Check(GameServices.Grid.GetMoveCost(new HumanEnemy("t", cx - 1, cy, "Raiders", "Rookie", null, null), cx, cy) == 2, "rubble costs 2 MP");
     { // Batch 102: diagonals cost 1.5, never cut a wall corner, and an open-ground route is a straight line
-      var g = GameServices.Grid; int bx = 60, by = 60;
+      var g = GameServices.Grid; int bx = 180, by = 200;
       for (int y = by - 1; y <= by + 6; y++) for (int x = bx - 1; x <= bx + 12; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
       var d = new HumanEnemy("d", bx, by, "Raiders", "Rookie", null, null);
       Check(Math.Abs(g.GetMoveCost(d, bx + 1, by + 1) - 1.5f) < 0.01f, "a diagonal step costs 1.5 MP");
@@ -852,7 +856,7 @@ static class Program {
   // Batch 72: Hunker Down, Overwatch on movement, the Raider shakedown, and the action bar's entries
   static void LakeEelDump() {   // 2026-11-26: the eel's real geometry for Tools/render previews: lakeeel -> lines "t x y ang sx sy a" per segment
     MacroState.Current = new MacroState(); MacroState.Current.CurrentZoneId = "marshes"; TerrainMap.BuildTerrainForZone("marshes");
-    LakeEel.Plan(161, 96, new Random(3), out var ax, out var ay, out var bx, out var by); LakeEel.Begin(ax, ay, bx, by, 0f);
+    LakeEel.Plan(251, 136, new Random(3), out var ax, out var ay, out var bx, out var by); LakeEel.Begin(ax, ay, bx, by, 0f);
     Console.WriteLine($"PATH {ax} {ay} {bx} {by}"); var buf = new LakeEel.Seg[26];
     foreach (float tt in new[] { 2.5f, 5f, 7.5f, 10f }) { if (!LakeEel.Compute(tt, buf)) continue; foreach (var s in buf) if (s.On) Console.WriteLine($"SEG {tt} {s.X} {s.Y} {s.Ang} {s.Sx} {s.Sy} {s.A}"); }
   }
@@ -2996,7 +3000,7 @@ static class Program {
     Check(BrainBoss.Throws.Count == 0 && p.Hp < hp, $"Boss 2: and hurls it at you ({hp} -> {p.Hp})");
     Check(f.Phase >= 2, "Boss 2: (that volley done; a new one may already have started, which one depends on the random order)");
     // from 50% two moves at once (Yan: "make it so he can use 2 attacks at the same time after 50%"), never laser with the pull
-    { BrainBoss.Beams.Clear(); f.PullUntil = -1f; f.Moves.Clear(); f.Bag.Clear(); f.Next = 0f; Tick(1); var ks = f.Moves.Select(m => m.Kind).ToList();
+    { BrainBoss.Beams.Clear(); BrainBoss.Cones.Clear(); f.PullUntil = -1f; f.Moves.Clear(); f.Bag.Clear(); f.Next = 0f; Tick(1); var ks = f.Moves.Select(m => m.Kind).ToList();
       Check(ks.Count == 2 && ks[0] != ks[1] && !(ks.Contains("laser") && ks.Contains("pull")), $"Boss 2: past 50% a volley is two moves at once ({string.Join("+", ks)})");
       BrainBoss.Orbs.Clear(); BrainBoss.Throws.Clear(); BrainBoss.Beams.Clear(); f.PullUntil = -1f; f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; }
     // a vat never walks: moves are refused, and anything that shifts it puts it back
@@ -3894,6 +3898,7 @@ static class Program {
   // Story 4: Tier 1's first missions, played start to finish with the harness's default answers (the first one)
   static void BarrierChecks() {   // Story 8b: the Barrier - an arc of high cover with hit points, breached by the horde
     var p = Arena(out int px, out int py); Barrier.Reset(); Barrier.ZoneOverride = MacroMapDatabase.MapOf("vanguard_barracks");
+    for (int y = Barrier.ApexY - 12; y <= Barrier.EndY + 10; y++) for (int x = Barrier.X0 - 4; x <= Barrier.X1 + 4; x++) TerrainMap.SetTileType(x, y, TileType.Empty);   // the arc is drawn over whatever map is loaded (Tier 1 is 300x300 now: woods there)
     var saved = new System.Collections.Generic.List<(int x, int y, TerrainTile t)>();
     try {
       foreach (var (x, y) in Barrier.Cells) { saved.Add((x, y, TerrainMap.GetTile(x, y).Clone())); var t = TerrainMap.GetTile(x, y); t.Type = TileType.Solid; t.Look = "concrete"; t.Damage = 0; }
@@ -4175,10 +4180,10 @@ static class Program {
       Check(!pl.Inventory.Items.Any(it => it.Type == "weapon" || it.Type == "armor"), "a house's containers, opened 200 times over, never gave a weapon or armor"); }
     { // 2026-11-26: the lake easter egg: five seconds still at the water's edge and the eel's shadow starts across the lake; away from the lake nothing happens
       MacroState.Current.CurrentZoneId = "marshes"; TerrainMap.BuildTerrainForZone("marshes");
-      Check(LakeEel.AtEdge(161, 96) && !LakeEel.AtEdge(155, 80) && !LakeEel.AtEdge(161, 99), $"lake eel: the pier's end is the water's edge, the village and open water are not");
-      bool planned = LakeEel.Plan(161, 96, new Random(3), out var eax, out var eay, out var ebx, out var eby);
+      Check(LakeEel.AtEdge(251, 136) && !LakeEel.AtEdge(245, 120) && !LakeEel.AtEdge(251, 139), $"lake eel: the pier's end is the water's edge, the village and open water are not");
+      bool planned = LakeEel.Plan(251, 136, new Random(3), out var eax, out var eay, out var ebx, out var eby);
       Check(planned && Math.Sqrt((ebx - eax) * (ebx - eax) + (eby - eay) * (eby - eay)) >= 14.0 && LakeEel.IsWater((int)eax, (int)eay) && LakeEel.IsWater((int)ebx, (int)eby), "lake eel: the run starts and ends in the water and is at least 14 tiles long");
-      var lp = Player.Current; lp.X = 161; lp.Y = 96; Rt.SetOffset(lp, 0f, 0f); LakeEel.Reset(); float lnow = 1000f; bool early = false;
+      var lp = Player.Current; lp.X = 251; lp.Y = 136; Rt.SetOffset(lp, 0f, 0f); LakeEel.Reset(); float lnow = 1000f; bool early = false;
       int firstOn = -1; for (int i = 0; i < 14; i++) { LakeEel.Watch(lp, 0.5f, lnow); lnow += 0.5f; if (firstOn < 0 && LakeEel.Active) firstOn = i; }
       Check(firstOn >= 10 && LakeEel.Active, $"lake eel: nothing before 5 s, the shadow after (it started at step {firstOn}, each 0.5 s, the first only places you)");
       LakeEel.Reset(); lp.X = 155; lp.Y = 80; for (int i = 0; i < 20; i++) { LakeEel.Watch(lp, 0.5f, lnow); lnow += 0.5f; }
@@ -4218,15 +4223,15 @@ static class Program {
       var miss = lms.Where(n => { var l = TerrainMap.Landmarks.FirstOrDefault(x => x.Name == n); return l == null || !TerrainMap.CanEnterTile(l.X, l.Y); }).ToList();
       Check(miss.Count == 0, zone + ": every settled landmark exists on a walkable tile (" + string.Join(", ", miss) + ")"); }
     { MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone("bonfire_village");
-      var rw = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); var raider = new HumanEnemy("Raider", 79, 145, "Raiders", "Rookie", rw.Item1, rw.Item2);
-      var mut = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 79, 145);
-      var ww = EncounterGeneration.PickFactionLoadout("Wanderers", "Rookie", 1, false); var wand = new HumanEnemy("Wanderer", 79, 145, "Wanderers", "Rookie", ww.Item1, ww.Item2);
-      Check(TerrainMap.RegionAt(79, 145) != "bonfire_village" && TerrainMap.RegionAt(79, 150) == "bonfire_village", "the village gate: (79,145) outside, (79,150) inside (" + TerrainMap.RegionAt(79, 145) + " / " + TerrainMap.RegionAt(79, 150) + ")");
-      Check(SquadManager.Barred(raider, 79, 145, 79, 148) && SquadManager.Barred(mut, 79, 145, 79, 148) && !SquadManager.Barred(wand, 79, 145, 79, 148) && !SquadManager.Barred(raider, 79, 150, 79, 151),
+      var rw = EncounterGeneration.PickFactionLoadout("Raiders", "Rookie", 1, false); var raider = new HumanEnemy("Raider", 129, 245, "Raiders", "Rookie", rw.Item1, rw.Item2);
+      var mut = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["BlindMaw"], 129, 245);
+      var ww = EncounterGeneration.PickFactionLoadout("Wanderers", "Rookie", 1, false); var wand = new HumanEnemy("Wanderer", 129, 245, "Wanderers", "Rookie", ww.Item1, ww.Item2);
+      Check(TerrainMap.RegionAt(129, 245) != "bonfire_village" && TerrainMap.RegionAt(129, 250) == "bonfire_village", "the village gate: (129,245) outside, (129,250) inside (" + TerrainMap.RegionAt(129, 245) + " / " + TerrainMap.RegionAt(129, 250) + ")");
+      Check(SquadManager.Barred(raider, 129, 245, 129, 248) && SquadManager.Barred(mut, 129, 245, 129, 248) && !SquadManager.Barred(wand, 129, 245, 129, 248) && !SquadManager.Barred(raider, 129, 250, 129, 251),
         "Safe Zone: Raiders and mutants may not step in from outside, Wanderers may, and nobody is stopped inside");
       { var qs = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 3); qs.Job = "hold"; var qm = qs.Members[0];
-        Check(SquadManager.Barred(qm, 79, 145, 79, 148), "2026-12-07: a Raider squad on a job/quest is barred from the village too (it used to be exempt and walked in)");
-        qs.Job = null; qs.QuestId = "story:x"; Check(SquadManager.Barred(qm, 79, 145, 79, 148), "...and on a story quest"); MacroState.Current.OfflineSquads.Remove(qs); }
+        Check(SquadManager.Barred(qm, 129, 245, 129, 248), "2026-12-07: a Raider squad on a job/quest is barred from the village too (it used to be exempt and walked in)");
+        qs.Job = null; qs.QuestId = "story:x"; Check(SquadManager.Barred(qm, 129, 245, 129, 248), "...and on a story quest"); MacroState.Current.OfflineSquads.Remove(qs); }
       Check(Settlements.IsCrew("story:village_guards") && Settlements.IsCrew("story:village_gate") && !Settlements.IsCrew("story:defense_wave1") && !Settlements.IsCrew(null), "settled crews are told apart from other story crews");
       { int heavy = 0; for (int i = 0; i < 4000; i++) { var l = EncounterGeneration.PickFactionLoadout(i % 2 == 0 ? "Wanderers" : "Garrison", i % 4 < 2 ? "Rookie" : "Experienced", 1, false); if (CombatRules.Category(l.Item1) == "heavy") heavy++; }
         Check(heavy == 0, "2026-12-07: Rookie and Experienced never carry a machine gun (" + heavy + " of 4000)"); }
@@ -4617,6 +4622,7 @@ static class Program {
       Check(h.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy) && !h.Inventory.Items.Any(i => i.Type == "weapon") && h.EquippedWeapon == null, "Pallid Elder: his skull is on the body, no weapon to loot");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MotherHollow.Brood.Clear(); CombatFx.Pending.Clear(); }
   }
+  static void Use(Player pl, InteractiveObjectInstance o) { foreach (var (dx, dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) }) { if (!TerrainMap.InteractiveObjects.Contains(o)) return; if (!TerrainMap.CanEnterTile(o.X + dx, o.Y + dy)) continue; pl.X = o.X + dx; pl.Y = o.Y + dy; InteractionEngine.AttemptInteract(pl); } }   // from each free side in turn: the random placement may put something else next to it (a locked safe stays shut whatever the side)
   static NetWorld.PropsIn PropsTrip() { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteProps(bw); bw.Flush(); Check(ms.Length < 130, $"Props block is small ({ms.Length} bytes)"); ms.Position = 0; return NetWorld.ReadProps(new System.IO.BinaryReader(ms)); }
   static void GalleryChecks() {   // 2026-12-08: the Grinder's Gallery, the Labyrinth's last room: a rectangular arena ringed by eight burrow holes (plan 'H'), the way in a tunnel at its lower-left
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
@@ -7438,6 +7444,27 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int after = Wild(); Check(after >= before - 2, $"population: still {after} wild squads on the Tier 1 map after a game day (started with {before})");
   }
   // 2026-12-08 world stage 1: squads live in places (Pois.cs, Posts.cs). Tier 1, player standing still, two game days.
+  static void Tier1SpreadChecks() {   // 2026-12-08 world stage 2: Tier 1 at 300x300, built by pasting the authored clusters apart
+    var lay = MapLayoutDatabase.All["perimeter"]; Check(lay.Tiles.Length == 300 && lay.Tiles[0].Length == 300, "Tier 1 spread: the map is 300x300");
+    var old = (TerrainCanvas)typeof(TierMaps).GetMethod("Tier1Old", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+    var gone = old.Anchors.Keys.Where(k => !lay.Anchors.ContainsKey(k) && k != "exit:scrapyard").ToList();
+    Check(gone.Count == 0, "Tier 1 spread: every landmark, exit, stash and container of the old map moved with its cluster (lost: " + string.Join(", ", gone.Take(8)) + ")");
+    Check(lay.Anchors.ContainsKey("exit:scrapyard") && lay.Anchors["exit:scrapyard"].y == 0, "Tier 1 spread: the Tier 2 exit sits on the north edge");
+    // deterministic, so every co-op client builds the same map as the host
+    int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
+    Check(Hash(TierMaps.Tier1()) == Hash(TierMaps.Tier1()), "Tier 1 spread (co-op): two builds of the map are identical");
+    MacroState.Current.CurrentZoneId = "perimeter"; TerrainMap.BuildTerrainForZone("perimeter");
+    var start = lay.Anchors["arrive:bonfire_village"]; var seen = new bool[300 * 300]; var q = new Queue<(int, int)>(); q.Enqueue(start); seen[start.y * 300 + start.x] = true;
+    while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= 300 || ny >= 300 || seen[ny * 300 + nx] || !TerrainMap.CanEnterTile(nx, ny)) continue; seen[ny * 300 + nx] = true; q.Enqueue((nx, ny)); } }
+    var cut = lay.Anchors.Where(kv => (kv.Key.StartsWith("exit:") || TierMaps.Tier1Camps.Any(c => c.Name == kv.Key) || TierMaps.Tier1Pieces.Any(pc => pc.Name.StartsWith(kv.Key))) && !seen[Math.Min(299, kv.Value.y) * 300 + kv.Value.x] && !kv.Key.StartsWith("Sunken")).Select(kv => kv.Key + kv.Value).ToList();
+    Check(cut.Count == 0, "Tier 1 spread: the village reaches every exit and camp on foot (cut off: " + string.Join(", ", cut) + ")");
+    var pts = lay.Anchors.Where(kv => !kv.Key.StartsWith("cont:") && !kv.Key.StartsWith("arrive:")).Select(kv => kv.Value).ToList(); var dist = new List<int>();
+    for (int y = 0; y < 300; y += 5) for (int x = 0; x < 300; x += 5) if (seen[y * 300 + x]) dist.Add(pts.Min(a => Math.Max(Math.Abs(a.x - x), Math.Abs(a.y - y))));
+    dist.Sort(); Console.WriteLine($"Tier 1 spread: distance to the nearest place, median {dist[dist.Count / 2]}, p90 {dist[dist.Count * 9 / 10]}, max {dist[^1]} (the 200x200 map: 8 / 15 / 38)");
+    // co-op: a player at the far corner of the bigger map round-trips through the snapshot
+    var p = Player.Current ?? new Player(); var far = lay.Anchors["exit:scrapyard"]; int ox = p.X, oy = p.Y; p.X = 289; p.Y = 280;
+    Net.Reset(); Net.Link = new FakeLink(); Net.Host(); var sn = Net.DecodeSnapshot(Net.EncodeSnapshot()); Check(sn.Players.Count > 0 && sn.Players[0].X == 289 && sn.Players[0].Y == 280, "Tier 1 spread (co-op): a player at (289,280) round-trips through the snapshot"); Net.Reset(); p.X = ox; p.Y = oy;
+  }
   static void PoiChecks() {
     UnityEngine.Random.InitState(31); GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
     var all = Pois.All; var bld = all.Where(o => o.Kind == "building").ToList();

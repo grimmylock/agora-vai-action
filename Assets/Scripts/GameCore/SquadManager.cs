@@ -139,7 +139,7 @@ namespace GameCore
 
         /// <summary>How many squads a zone holds when full: base hazard/2 + 1, plus one per ~12k tiles (Batch 30: the maps
         /// are 3x bigger). Batch 43: the zone's fixed base hazard, so events and goals don't conjure squads by changing a number.</summary>
-        public const int MaxSquadsPerZone = 8;
+        public const int MaxSquadsPerZone = 12;   // 2026-12-08: was 8; Tier 1 is 300x300 now and its regions hold more squads
         static int Quota(ZoneDef zone)
         {
             int n = Mathf.Max(1, zone.BaseHazardModifier / 2 + 1);
