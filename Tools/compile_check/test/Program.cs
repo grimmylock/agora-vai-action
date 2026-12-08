@@ -4212,6 +4212,8 @@ static class Program {
         { var who = TalkBox.PersonNear(pl); var tp = who == null ? new List<TalkBox.Topic>() : TalkBox.Topics(new TalkBox.Session { P = pl, Who = who });
           Check(Settlements.PromptAt(pl) != null && who != null && who.Name == "Nadia" && tp.Count > 1 && tp[0].Label == "What is going on?" && tp.Any(t => t.Label.StartsWith("Patch me up") || t.Label.StartsWith("I am fine")) && !tp.Any(t => t.Label == "Any work for me?"), "Talk box: E by the medic opens HER box - story first, then the service, no rolled radiant job (" + string.Join("|", tp.Select(t => t.Label)) + ")"); }
         Check(Radiant.NearFriend(pl) != null, "...though a friend is in reach (so the check means something)");
+        { var def = MutantDatabase.Get("tier2", "VeilProwler"); var hm = new Mutant(def.Name, pl.X + 6, pl.Y, def); hm.IsAggroed = true; EncounterState.Enemies.Add(hm);
+          var w2 = TalkBox.PersonNear(pl); Check(w2 != null && w2.Name == "Nadia" && w2.Fixed, "Talk box: a hostile aggroed within 12 tiles does not turn Nadia's box into the generic villager one (" + (w2 == null ? "null" : w2.Name) + ")"); EncounterState.Enemies.Remove(hm); }
         var vl = MacroState.Current.OfflineSquads.SelectMany(q => q.Members).OfType<HumanEnemy>().First(h => h.Name == "Villager"); if (!EncounterState.Enemies.Contains(vl)) EncounterState.Enemies.Add(vl);
         pl.X = ml.X + 8; pl.Y = ml.Y; vl.X = pl.X + 1; vl.Y = pl.Y; Check(TalkBox.Press(pl), "E next to any friendly villager opens his talk box"); }
       { // 2026-12-07 (Yan): UpdateRegion calls StoryNpcs.OnEnterZone on every region border; people must not be made again. Yefim trades; Petro chats; an elimination job counts only its own target.

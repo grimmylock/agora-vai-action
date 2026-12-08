@@ -133,8 +133,11 @@ namespace GameCore
         /// <summary>The medic or barman next to you (null: nobody, or a fight within 12 tiles: they take cover, as before).</summary>
         internal static (string name, string greeting, HumanEnemy unit)? PersonAt(Player p)
         {
-            if (p == null || EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return null;
+            if (p == null) return null;
             string key = TalkKey(p);
+            // a fight near by only stops the landmark lookup; Nadia herself standing next to you still talks (else the generic villager box opened first)
+            var f = Radiant.NearFriend(p); bool byUnit = f != null && Talks.Values.Any(t => t.Name == f.Name);
+            if (!byUnit && EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed && !EnemyAI.FriendlyToPlayer(e) && CombatantUtil.Distance(p, e) <= 12)) return null;
             if (key == null || !Talks.TryGetValue(key, out var t)) return null;
             return (t.Name, t.Greeting, EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(h => h.IsAlive() && h.Name == t.Name));
         }
