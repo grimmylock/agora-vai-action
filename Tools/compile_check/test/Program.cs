@@ -175,6 +175,7 @@ static class Program {
     ArenaSizeChecks();
     TakenTestingGroundChecks();
     ChaseChecks();
+    PerfBudgetChecks();
     RadiantChecks();
     GauntChecks();
     GunfeelChecks();
@@ -7303,11 +7304,70 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     Gunplay.NoPierceForReport = false;
   }
+
+  // 2026-12-08 PERF PASS - frame-time budgets so a new scene cannot silently regress. Every scene runs the real frame logic (clock, player, WorldTick, Glide, Vision) for 20 s at 60 fps with a crowd and
+  // records ms per frame (harness ms; the Unity Editor is ~10x slower, so a harness frame over 10 ms is a visible hitch) and the A* work per frame (machine independent: Pathfinding.Searches / NodesUsed).
+  // The budgets (documented in CLAUDE.md "Performance rules") are generous for slow CI machines: they catch a 5-10x regression, not noise. Add a scene = add one line to the list in PerfBudgetChecks.
+  static int LastAllocKb;
+  static (double mean, double p99, double max, int worstNodes, int worstSearches) PerfRun(string name, Player p, int seconds, Action<int> perFrame = null) {
+    Rt.On = true; const float dt = 1f / 60f; UnityEngine.Time.time = 120000f; UnityEngine.Time.unscaledTime = 120000f; GameLog.Quiet = true;
+    var times = new List<double>(); int worstNodes = 0, worstSearches = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); p.HealPermanent(100000); Perf.AllocProbe = GC.GetAllocatedBytesForCurrentThread; long alloc0 = 0; int g2 = 0;
+    for (int f = 0; f < 60 * seconds; f++) {
+      p.Hp = p.MaxHp; Body.Reset(); UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++;
+      perFrame?.Invoke(f); int n0 = Pathfinding.NodesUsed, s0 = Pathfinding.Searches;
+      double a = sw.Elapsed.TotalMilliseconds; PlayerController_TickClock(p); Rt.PlayerTick(p, default); Rt.WorldTick(p); Rt.Glide(dt); Vision.Update(p, 0, 12f, 0f, 0f, 30f); double b = sw.Elapsed.TotalMilliseconds;
+      if (f >= 120 && b - a > 12 && Environment.GetEnvironmentVariable("PERFSPIKES") == "1") Console.WriteLine($"  spike {name} frame {f}: {b - a:F1} ms gc {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} | {Perf.Dump()}");
+      if (f == 120) { alloc0 = GC.GetAllocatedBytesForCurrentThread(); g2 = GC.CollectionCount(2); Perf.DumpAlloc(); }
+      if (f >= 120) { times.Add(b - a); worstNodes = Math.Max(worstNodes, Pathfinding.NodesUsed - n0); worstSearches = Math.Max(worstSearches, Pathfinding.Searches - s0); }   // the first 2 s are JIT warm-up
+    }
+    long kbFrame = (GC.GetAllocatedBytesForCurrentThread() - alloc0) / 1024 / Math.Max(1, 60 * seconds - 120); LastAllocKb = (int)kbFrame;
+    if (Environment.GetEnvironmentVariable("PERFALLOC") == "1") Console.WriteLine("  alloc by section over the run: " + Perf.DumpAlloc()); Perf.AllocProbe = null;
+    times.Sort(); var r = (times.Average(), times[(int)(times.Count * 0.99)], times.Last(), worstNodes, worstSearches);
+    Console.WriteLine($"PERFBUDGET {name}: live {EncounterState.Enemies.Count(e => e.IsAlive())} | frame mean {r.Item1:F2} p99 {r.Item2:F2} max {r.Item3:F1} ms | A* per frame worst {worstNodes} nodes, {worstSearches} searches | allocated {kbFrame} KB/frame, gen2 GCs {GC.CollectionCount(2) - g2}");
+    return r;
+  }
+  static void PerfBudgetChecks() {
+    // budgets, harness ms: mean, p99, max; A* nodes per frame (the pool is FrameNodePool, TickAwareness may refill it once in the same frame)
+    const double MeanMs = 3.0, P99Ms = 10.0, MaxMs = 150.0; const int AllocKbCap = 48; int nodeCap = 2 * Pathfinding.FrameNodePool;   // MaxMs is loose on purpose: a lone 50-100 ms frame in the harness is a GC pause (heap size, not logic); allocation per frame is the machine-independent gate for those
+    void Gate(string name, (double mean, double p99, double max, int nodes, int searches) r) {
+      Check(r.nodes <= nodeCap, $"perf {name}: A* nodes in one frame {r.nodes} <= {nodeCap}");
+      Check(LastAllocKb <= AllocKbCap, $"perf {name}: allocated {LastAllocKb} KB per frame <= {AllocKbCap} (garbage is what makes the Unity GC hitch; look for LINQ lambdas, new List/array and string building in per-frame code, PERFALLOC=1 lists the sections)");
+      Check(r.mean <= MeanMs && r.p99 <= P99Ms && r.max <= MaxMs, $"perf {name}: frame mean {r.mean:F2} / p99 {r.p99:F2} / max {r.max:F1} ms within {MeanMs} / {P99Ms} / {MaxMs}");
+    }
+    // 1. a corridor horde: the Taken scene (~60 chasers and soldiers in a corridor), the case that started this
+    UnityEngine.Random.InitState(97);
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); Tier2Story.Reset(); Story.Reset(); MacroState.Current.StoryFlags.Clear(); var p = Player.Current; Body.Reset();
+    MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); EncounterState.Enemies.Clear();
+    p.EquipWeapon("sidearm", "PSh18Pchela"); var gate = TerrainMap.Landmarks.First(l => l.Name == "Gatehouse"); p.X = gate.X; p.Y = gate.Y + 1; Rt.SetOffset(p, 0f, 0f);
+    UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f; const float dt = 1f / 60f;
+    void Run(float sec) { for (float t = 0f; t < sec; t += dt) { UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++; Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); } }
+    Run(0.2f); Run(6.9f); p.Reputation["Garrison"] = -3 * Player.RepPoint; Run(3f); Run(3f); Run(1f);
+    var door = TerrainMap.Landmarks.First(l => l.Name == "Lab Door"); p.X = door.X; p.Y = door.Y; Rt.SetOffset(p, 0f, 0f);
+    Run(0.2f); if (!Tier2Story.TryUseDoor(p)) Check(false, "perf corridor: the Taken door did not start"); else Gate("corridor horde (Taken)", PerfRun("corridor horde", p, 30, f => { Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); }));
+    // 2. a crowd on the open map: 60 mutants + 40 raiders all aware of you in the open, you walking back and forth
+    UnityEngine.Random.InitState(5); GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); p = Player.Current; Body.Reset(); EncounterState.Enemies.Clear();
+    MacroState.Current.CurrentZoneId = "perimeter"; TerrainMap.BuildTerrainForZone("perimeter"); EncounterState.Enemies.Clear(); p.X = 100; p.Y = 100; p.X = TerrainMap.FindNearestEnterable(100, 100).x; p.Y = TerrainMap.FindNearestEnterable(100, 100).y;
+    var def = MutantDatabase.Get("tier1", "PallidProwler"); var rng = new Random(11);
+    for (int i = 0; i < 60; i++) { var sp = TerrainMap.FindNearestEnterable(p.X + rng.Next(-30, 31), p.Y + rng.Next(-30, 31)); var m = new Mutant(def.Name, sp.x, sp.y, def) { IsAggroed = true }; EncounterState.Enemies.Add(m); }
+    for (int i = 0; i < 40; i++) { var sp = TerrainMap.FindNearestEnterable(p.X + rng.Next(-30, 31), p.Y + rng.Next(-30, 31)); var (w, a) = EncounterGeneration.PickFactionLoadout("Garrison", "Veteran", 2, false); EncounterState.Enemies.Add(new HumanEnemy("Garrison Veteran", sp.x, sp.y, "Garrison", "Veteran", w, a) { IsAggroed = true }); }
+    EncounterState.InCombat = true;
+    Gate("open-map crowd (60 mutants + 40 humans)", PerfRun("open crowd", p, 30, f => { var inp = default(Rt.Input); inp.X = (f / 180 % 2 == 0) ? 1f : -1f; Rt.PlayerTick(p, inp); }));
+    // 3. the world's own upkeep: a new game's starting map, the whole of a game day of squads, wanderers and stashes (no fight): the worst single world tick
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); p = Player.Current; EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
+    var tick = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    int n0 = Pathfinding.NodesUsed; long al0 = GC.GetAllocatedBytesForCurrentThread(); Perf.AllocProbe = GC.GetAllocatedBytesForCurrentThread; double worst = 0; double sum = 0; int ticks = 6000; var sw2 = System.Diagnostics.Stopwatch.StartNew();
+    for (int i = 0; i < ticks; i++) { double a = sw2.Elapsed.TotalMilliseconds; TurnLoop.TickAwareness(); MacroState.Current.Hour = (MacroState.Current.Hour + (i % 250 == 249 ? 1 : 0)) % 24; double b = sw2.Elapsed.TotalMilliseconds - a; if (i >= 100) { worst = Math.Max(worst, b); sum += b; } }
+    long alKb = (GC.GetAllocatedBytesForCurrentThread() - al0) / 1024 / ticks; if (Environment.GetEnvironmentVariable("PERFALLOC") == "1") Console.WriteLine("  alloc by section: " + Perf.DumpAlloc()); Perf.AllocProbe = null;
+    Console.WriteLine($"PERFBUDGET world upkeep: allocated {alKb} KB/tick, {ticks} ticks, mean {sum / (ticks - 100):F3} ms, worst {worst:F1} ms, A* nodes per tick {(Pathfinding.NodesUsed - n0) / (double)ticks:F0}" + (Environment.GetEnvironmentVariable("PERFSPIKES") == "1" ? " | " + Perf.Dump() : ""));
+    Check(sum / (ticks - 100) <= 1.0 && worst <= MaxMs && alKb <= AllocKbCap, $"perf world upkeep: mean {sum / (ticks - 100):F3} <= 1 ms, worst {worst:F1} <= {MaxMs} ms, {alKb} <= {AllocKbCap} KB per TickAwareness");
+    if (Environment.GetEnvironmentVariable("PERFSPIKES") == "1") { Perf.Dump(); double hw = 0; for (int h = 0; h < 72; h++) { var t0 = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); hw = Math.Max(hw, t0.Elapsed.TotalMilliseconds); } Console.WriteLine($"PERFBUDGET TickHour x72: worst {hw:F1} ms | {Perf.Dump()}"); }
+    EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false; Rt.Reset(); GameLog.Quiet = false;
+  }
   // 2026-12-08: Mutant.ChaseToward (the horde's chase: straight steps, a kept route, capped searches, pack mates ignored) reaches its target and never spends more than the frame's search budget.
   static void ChaseChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
     var def = MutantDatabase.Get("tier1", "PallidProwler"); var m = new Mutant(def.Name, px + 12, py, def); m.IsAggroed = true; EncounterState.Enemies.Add(m);
-    int steps = 0; for (; steps < 60 && Math.Max(Math.Abs(m.X - px), Math.Abs(m.Y - py)) > 1; steps++) { Mutant.ChaseSearches = 2; m.ChaseToward(px, py); }
+    int steps = 0; for (; steps < 60 && Math.Max(Math.Abs(m.X - px), Math.Abs(m.Y - py)) > 1; steps++) { Mutant.ChaseSearches = 2; Pathfinding.NewFrame(); m.ChaseToward(px, py); }
     Check(Math.Max(Math.Abs(m.X - px), Math.Abs(m.Y - py)) <= 1 && steps <= 14, $"chase: a mutant walks 12 tiles up to its target in about as many steps ({steps})");
     int ss = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); Mutant.ChaseSearches = 0; var far = new Mutant(def.Name, px + 3, py + 3, def); EncounterState.Enemies.Add(far); far.ChaseToward(px, py); ss = Mutant.ChaseSearches;
     Check(ss == 0 && sw.ElapsedMilliseconds < 50, "chase: with no search budget left a mutant in the open still steps (no A*) and the budget is never negative");

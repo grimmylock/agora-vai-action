@@ -100,7 +100,7 @@ namespace GameCore
         public sealed class Lamp { public Mutant U; public float DownUntil = -1f; public bool Down => DownUntil >= 0f; }
         public static readonly List<Lamp> Lamps = new List<Lamp>();
         static readonly Dictionary<Player, float> _ringHit = new Dictionary<Player, float>();
-        public static bool IsLamp(ICombatant u) => u is Mutant m && Lamps.Any(l => l.U == m);
+        public static bool IsLamp(ICombatant u) { if (Lamps.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Lamps.Count; i++) if (Lamps[i].U == m) return true; return false; }
         public static bool LampDown(int i) => i >= 0 && i < Lamps.Count && Lamps[i].Down;
         static (float x, float y) Mouth(Boss.Fight f, int i, float tx) { var (hx, hy) = Ballistics.Pos(f.Unit); float dir = tx >= hx ? 1f : -1f; return (hx + MouthDX[i] * dir, hy - MouthDY); }
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();

@@ -894,7 +894,7 @@ namespace GameCore
             Gaunt.Tick();                                                          // the Gaunt: its call, and the ones it drove when it falls
             Gunplay.Fly(Time.deltaTime);                                           // RT 8: bullets fly
             Explosions.Tick();                                                     // thrown grenades: in the air, then the fuse
-            Mutant.ChaseSearches = 2;
+            Mutant.ChaseSearches = 2; Pathfinding.NewFrame();
             using (Perf.Sec("rt.enemies")) foreach (var e in EncounterState.Enemies.ToList())
             {
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
@@ -903,8 +903,8 @@ namespace GameCore
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e) && NpcFights.Real(e, grid)) { } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)
-                if (e is HumanEnemy rh && !Companion.Is(e)) RtAi.Tick(rh, p);   // RT batch 4: walks and shoots every frame; thinks below
-                else if (!(e is HumanEnemy)) RtAi.TickMutant(e, p);              // RT batch 5: mutants too
+                if (e is HumanEnemy rh && !Companion.Is(e)) { using (Perf.Sec("rt.ai.human")) RtAi.Tick(rh, p); }   // RT batch 4: walks and shoots every frame; thinks below
+                else if (!(e is HumanEnemy)) { using (Perf.Sec("rt.ai.mutant")) RtAi.TickMutant(e, p); }              // RT batch 5: mutants too
                 if (!NextTurn.TryGetValue(e, out var at)) { NextTurn[e] = now + Random.Range(0.5f, 1.3f); continue; }   // reaction time
                 if (now < at) continue;
                 NextTurn[e] = now + (e is HumanEnemy ? NpcTurnSeconds : 2f) * Random.Range(0.85f, 1.15f);   // mutants re-decide faster

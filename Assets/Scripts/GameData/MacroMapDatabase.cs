@@ -126,7 +126,14 @@ namespace GameData
             new ZoneDef { Id = "siege_catacombs", Name = "Siege Catacombs", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "hospital" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
         };
 
-        public static ZoneDef Find(string id) => id == null ? null : Zones.FirstOrDefault(z => z.Id == id);   // the list can change (an ending removes zones): no cache
+        // 2026-12-08 perf pass: Find was a linear scan with a lambda, called twice per A* neighbour (SquadManager.Barred) and all over the per-frame code: a dictionary, rebuilt whenever the list's size changes (an ending removes zones).
+        static readonly Dictionary<string, ZoneDef> _byId = new Dictionary<string, ZoneDef>(); static int _byIdCount = -1;
+        public static ZoneDef Find(string id)
+        {
+            if (id == null) return null;
+            if (_byIdCount != Zones.Count) { _byId.Clear(); foreach (var z in Zones) if (!_byId.ContainsKey(z.Id)) _byId[z.Id] = z; _byIdCount = Zones.Count; }   // (the first zone with an id wins, as FirstOrDefault did)
+            return _byId.TryGetValue(id, out var f) ? f : null;
+        }
 
         /// <summary>The zone whose map this zone is drawn on: itself, or the tier map's owner for a region.</summary>
         public static string MapOf(string id) => id == null ? null : Find(id)?.MapId ?? id;

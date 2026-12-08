@@ -84,21 +84,25 @@ namespace GameCore
         /// interpolated sightline blocks the shot, same as a solid obstacle would.</summary>
         public bool CheckLineOfSight(int startX, int startY, int targetX, int targetY)
         {
-            var path = Pathfinding.GetStraightLinePath(startX, startY, targetX, targetY);
+            // 2026-12-08 perf pass: the same Bresenham line as Pathfinding.GetStraightLinePath, walked in place - the list it built here was the biggest allocator of a fight frame (every enemy, every frame, several times)
             int startHeight = TerrainMap.GetHeight(startX, startY);
             int endHeight = TerrainMap.GetHeight(targetX, targetY);
-            int steps = path.Count - 1;
+            int dx = System.Math.Abs(targetX - startX), dy = System.Math.Abs(targetY - startY), sx = startX < targetX ? 1 : -1, sy = startY < targetY ? 1 : -1, err = dx - dy;
+            int steps = System.Math.Max(dx, dy), x = startX, y = startY;
 
-            for (int i = 1; i < steps; i++)
+            for (int i = 0; i < steps; i++)
             {
-                var p = path[i];
-                if (TerrainMap.BlocksSight(p.x, p.y))
+                int e2 = err * 2;
+                if (e2 > -dy) { err -= dy; x += sx; }
+                if (e2 < dx) { err += dx; y += sy; }
+                if (i == steps - 1) break;   // the last point is the target itself
+                if (TerrainMap.BlocksSight(x, y))
                     return false;
 
-                float t = steps > 0 ? (float)i / steps : 0f;
+                float t = (float)(i + 1) / steps;
                 float sightlineHeight = startHeight + (endHeight - startHeight) * t;
                 // +0.5 so a tile level with the sightline doesn't self-block on rounding.
-                if (TerrainMap.GetHeight(p.x, p.y) > sightlineHeight + 0.5f)
+                if (TerrainMap.GetHeight(x, y) > sightlineHeight + 0.5f)
                     return false;
             }
             return true;

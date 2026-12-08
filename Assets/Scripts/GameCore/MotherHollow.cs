@@ -141,7 +141,7 @@ namespace GameCore
         static readonly List<Charge> Charges = new List<Charge>();
         static readonly List<(float at, System.Action run)> Later = new List<(float, System.Action)>();
         static DashRun _dash; static Boss.Fight _stageFor; static int _stage;
-        public static bool Charging(ICombatant u) => u is Mutant m && Charges.Any(c => c.M == m);
+        public static bool Charging(ICombatant u) { if (Charges.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Charges.Count; i++) if (Charges[i].M == m) return true; return false; }
 
         /// <summary>Boss.Begin: a move starts. The hazards of a beam, a lane or a rush appear now (the telegraph runs to the strike); rings come with the blow.</summary>
         public static void Telegraph(Boss.Fight f, Boss.Move m, float now)

@@ -133,7 +133,7 @@ namespace GameCore
         /// <summary>2026-11-21: every duel boss, in a fixed order (the snapshot names a boss by its index here: append, never reorder).</summary>
         public static Def[] Registry => _registry ??= new[] { Visor, Spool, King, Verger, VergerBeast, MotherHollow.Def, SingerBoss.Def, FerrymanBoss.Def, SpecimenGrown.Def, ExcavatorBoss.Def, OrderlyBoss.Def };
         static Def[] _registry;
-        public static Fight Of(ICombatant u) => u == null ? null : Fights.FirstOrDefault(f => f.Unit == u && !f.Gone);
+        public static Fight Of(ICombatant u) { if (u == null) return null; for (int i = 0; i < Fights.Count; i++) if (Fights[i].Unit == u && !Fights[i].Gone) return Fights[i]; return null; }   // (a loop: this runs for every enemy every frame, a lambda here allocated each time)
         public static bool Is(ICombatant u) => Of(u) != null;
         public static Fight Current => Fights.FirstOrDefault(f => !f.Gone && !f.Finished && !f.Stalking) ?? Fights.LastOrDefault(f => !f.Gone && !f.Stalking && Time.time - (f.LootedAt < 0 ? Time.time : f.LootedAt) < 4f);
 

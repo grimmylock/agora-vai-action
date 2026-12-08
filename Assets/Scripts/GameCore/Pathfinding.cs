@@ -50,6 +50,13 @@ namespace GameCore
         /// <summary>Set by Mutant.ChaseToward: a fight's chaser routes through its pack mates (they move on) instead of round them.</summary>
         public static bool IgnoreMutants;
         public const int NpcNodeBudget = 3000;   // 2026-12-06: was 6000 (a search that long took hundreds of ms in the Editor)
+        /// <summary>2026-12-08 (perf pass): ONE pool for every NPC search in a frame, whoever asks (chase, wander, think, boss, companion). A search spends the nodes it expands; when the pool is empty an NPC search returns "no route"
+        /// (callers already step straight then), so a crowd can never cost more than FrameNodePool nodes (~6 ms Editor) a frame, however many walkers a new scene adds. Rt.WorldTick and TurnLoop.TickAwareness refill it;
+        /// it only bites while Rt.On (the turn-based checks call FindPath without frames). Searches/NodesUsed are counters for the harness's PERFBUDGET checks.</summary>
+        public const int FrameNodePool = 6000;
+        public static int PoolLeft = FrameNodePool, Searches, NodesUsed;
+        public static void NewFrame() { PoolLeft = FrameNodePool; }
+        static readonly Dictionary<int, ICombatant> _units = new Dictionary<int, ICombatant>();
         static float[] _g; static int[] _came, _stamp, _closed; static int _gen, _size;
         static int[] _heapIdx = new int[1024]; static float[] _heapF = new float[1024]; static int _heapN;
 
@@ -57,11 +64,14 @@ namespace GameCore
         public static bool SquadLeader(Mutant m) =>
             MacroState.Current.OfflineSquads.FirstOrDefault(q => q.Members.Contains(m))?.Members.FirstOrDefault(x => x.IsAlive() && EncounterState.Enemies.Contains(x)) == m;
 
-        public static List<(int x, int y)> FindPath(int startX, int startY, int endX, int endY, ICombatant unit)
+        public static List<(int x, int y)> FindPath(int startX, int startY, int endX, int endY, ICombatant unit) { using (Perf.Sec("astar")) return FindPathCore(startX, startY, endX, endY, unit); }
+
+        static List<(int x, int y)> FindPathCore(int startX, int startY, int endX, int endY, ICombatant unit)
         {
             bool explore = unit is Player && !EncounterState.InCombat;
             int W = TerrainMap.Width, H = TerrainMap.Height;
             var empty = new List<(int x, int y)>();
+            if (!(unit is Player) && Rt.On && PoolLeft <= 0) return empty;   // the frame's NPC pool is spent: wait a frame (callers step straight)
             if (startX < 0 || startY < 0 || startX >= W || startY >= H) return empty;
             if (_size != W * H) { _size = W * H; _g = new float[_size]; _came = new int[_size]; _stamp = new int[_size]; _closed = new int[_size]; _gen = 0; }
             if (++_gen == int.MaxValue) { System.Array.Clear(_stamp, 0, _size); System.Array.Clear(_closed, 0, _size); _gen = 1; }
@@ -69,7 +79,7 @@ namespace GameCore
 
             // who stands where (route around other units; the destination itself may be someone's tile), and the
             // anomalies the player knows about
-            var units = new Dictionary<int, ICombatant>();
+            var units = _units; units.Clear();
             var pl = Player.Current;
             if (pl != null && pl != unit && pl.IsAlive()) units[pl.Y * W + pl.X] = pl;
             foreach (var e in EncounterState.Enemies)
@@ -79,7 +89,8 @@ namespace GameCore
             var mates = unit is Mutant um && !EncounterState.InCombat && SquadLeader(um) ? MacroState.Current.OfflineSquads.FirstOrDefault(q => q.Members.Contains(um))?.Members : null;   // only the leader: two members trading places would never get anywhere
             HashSet<int> known = null;
             if (unit is Player) { known = new HashSet<int>(); foreach (var a in EncounterState.Anomalies) if (a.Revealed) known.Add(a.Y * W + a.X); }
-            int budget = unit is Player ? int.MaxValue : NpcNodeBudget;
+            int budget = unit is Player ? int.MaxValue : Rt.On ? System.Math.Min(NpcNodeBudget, PoolLeft) : NpcNodeBudget;
+            Searches++;
             // Batch 125: stepping on an exit travels, so the player's routes only end on one, never cross one (a walk past the
             // farmhouse stair took you upstairs)
             HashSet<int> exits = null;
@@ -114,7 +125,7 @@ namespace GameCore
                 if (_closed[cur] == gen) continue;
                 _closed[cur] = gen;
                 int cx = cur % W, cy = cur / W;
-                if (cur == goal) return Smooth(Build(cur, W), W, Edge);
+                if (cur == goal) { Spend(expanded, unit); return Smooth(Build(cur, W), W, Edge); }
                 float h0 = Cheb(cx, cy, endX, endY);
                 if (h0 < bestH) { bestH = h0; best = cur; }
                 if (++expanded > budget) break;
@@ -131,9 +142,20 @@ namespace GameCore
                     Push(n, tg + Cheb(nx, ny, endX, endY));
                 }
             }
+            Spend(expanded, unit);
             // no way there (or an NPC's search ran out): an NPC heads for the closest place it found
             return !(unit is Player) && best != s0 && expanded > budget ? Build(best, W) : empty;
         }
+
+        /// <summary>The first tile after (x0,y0) on the Bresenham line to (x1,y1): GetStraightLinePath(...)[1] without building the list.</summary>
+        public static (int x, int y) FirstStep(int x0, int y0, int x1, int y1)
+        {
+            int dx = System.Math.Abs(x1 - x0), dy = System.Math.Abs(y1 - y0), e2 = (dx - dy) * 2, x = x0, y = y0;
+            if (e2 > -dy) x += x0 < x1 ? 1 : -1;
+            if (e2 < dx) y += y0 < y1 ? 1 : -1;
+            return (x, y);
+        }
+        static void Spend(int nodes, ICombatant unit) { NodesUsed += nodes; if (!(unit is Player)) PoolLeft -= nodes; }
 
         /// <summary>Batch 102 (Yan: free movement): pull the A* route taut. Between two of its points, a straight line (Bresenham,
         /// diagonal steps included) replaces the route when every step on it can be taken and it costs no more - on open ground
@@ -146,17 +168,24 @@ namespace GameCore
             int a = 0;
             while (a < path.Count - 1)
             {
-                int far = a + 1; List<(int x, int y)> farLine = null;
+                int far = a + 1; bool farLine = false;
                 for (int j = a + 2; j < path.Count && j <= a + LookAhead; j++)
                 {
-                    var line = GetStraightLinePath(path[a].x, path[a].y, path[j].x, path[j].y);
-                    float cost = 0f;
-                    for (int i = 1; i < line.Count && !float.IsInfinity(cost); i++) cost += edge(line[i - 1].x, line[i - 1].y, line[i].x, line[i].y);
-                    if (cost > _g[path[j].y * W + path[j].x] - _g[path[a].y * W + path[a].x] + 0.01f) continue;
-                    far = j; farLine = line;
+                    // the line's cost, walked in place (a list per look-ahead point was the allocator of every search)
+                    int lx = path[a].x, ly = path[a].y, ex = path[j].x, ey = path[j].y, dx = System.Math.Abs(ex - lx), dy = System.Math.Abs(ey - ly), sx = lx < ex ? 1 : -1, sy = ly < ey ? 1 : -1, err = dx - dy;
+                    float cost = 0f; float limit = _g[ey * W + ex] - _g[path[a].y * W + path[a].x] + 0.01f;
+                    while ((lx != ex || ly != ey) && cost <= limit)
+                    {
+                        int e2 = err * 2, nx = lx, ny = ly;
+                        if (e2 > -dy) { err -= dy; nx += sx; }
+                        if (e2 < dx) { err += dx; ny += sy; }
+                        cost += edge(lx, ly, nx, ny); lx = nx; ly = ny;
+                    }
+                    if (cost > limit) continue;
+                    far = j; farLine = true;
                 }
-                if (farLine == null) outp.Add(path[far]);
-                else for (int i = 1; i < farLine.Count; i++) outp.Add(farLine[i]);
+                if (!farLine) outp.Add(path[far]);
+                else { var line = GetStraightLinePath(path[a].x, path[a].y, path[far].x, path[far].y); for (int i = 1; i < line.Count; i++) outp.Add(line[i]); }   // (built once per accepted shortcut, not per candidate)
                 a = far;
             }
             return outp;

@@ -273,10 +273,11 @@ namespace GameCore
         public static bool FlankGoal(Mutant m, ICombatant t, out int gx, out int gy)
         {
             var r = RuleSet[m.Db.Name]; int dist = r.ChargeMax > 0 ? r.ChargeMin + 1 : System.Math.Min(r.PounceMax, 4); int side = m.X >= t.X ? 1 : -1; gx = gy = 0;
-            foreach (int k in new[] { dist, dist - 1, dist + 1 })
-                foreach (int dy in new[] { 0, 1, -1 })
-                    foreach (int sd in new[] { side, -side })
+            for (int ki = 0; ki < 3; ki++)   // (index loops: no arrays, this runs per canine per step)
+                for (int di = 0; di < 3; di++)
+                    for (int si = 0; si < 2; si++)
                     {
+                        int k = ki == 0 ? dist : ki == 1 ? dist - 1 : dist + 1, dy = di == 0 ? 0 : di == 1 ? 1 : -1, sd = si == 0 ? side : -side;
                         int x = t.X + sd * k, y = t.Y + dy;
                         if (TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, m) == null) { gx = x; gy = y; return true; }
                     }

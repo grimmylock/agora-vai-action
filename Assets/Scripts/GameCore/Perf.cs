@@ -16,6 +16,10 @@ namespace GameCore
         static readonly Dictionary<string, Stat> Stats = new Dictionary<string, Stat>();
         struct Stat { public double Sum, Max; public int N; }
         static double _nextReport = 5000.0, _fSum, _fMax; static int _frames, _over33, _over50, _over100; static int _gc0, _gc1, _gc2; static long _alloc;
+        /// <summary>Harness only: set to GC.GetAllocatedBytesForCurrentThread; every section then also logs the bytes it allocated (see PERFALLOC=1), the number that decides GC pauses.</summary>
+        public static System.Func<long> AllocProbe; static readonly Dictionary<string, long> Allocs = new Dictionary<string, long>();
+        public static void AddAlloc(string name, long bytes) { Allocs.TryGetValue(name, out var b); Allocs[name] = b + bytes; }
+        public static string DumpAlloc() { var sb = new System.Text.StringBuilder(); var l = new List<KeyValuePair<string, long>>(Allocs); l.Sort((a, b) => b.Value.CompareTo(a.Value)); foreach (var kv in l) sb.Append(kv.Key).Append(' ').Append(kv.Value / 1024).Append(" KB; "); Allocs.Clear(); return sb.ToString(); }
         static void Add(string name, double ms) { Stats.TryGetValue(name, out var st); st.Sum += ms; st.N++; if (ms > st.Max) st.Max = ms; Stats[name] = st; }
         /// <summary>Call once per frame with the real (unscaled) frame time.</summary>
         public static void Frame(float dt)
@@ -39,11 +43,12 @@ namespace GameCore
 
         public readonly struct Scope : System.IDisposable
         {
-            readonly string _name; readonly double _t0;
-            public Scope(string name) { _name = name; _t0 = Clock.Elapsed.TotalMilliseconds; }
+            readonly string _name; readonly double _t0; readonly long _a0;
+            public Scope(string name) { _name = name; _t0 = Clock.Elapsed.TotalMilliseconds; _a0 = AllocProbe != null ? AllocProbe() : 0; }
             public void Dispose()
             {
                 if (!On) return;
+                if (AllocProbe != null) AddAlloc(_name, AllocProbe() - _a0);
                 double now = Clock.Elapsed.TotalMilliseconds, ms = now - _t0;
                 if (Summary) Add(_name, ms);
                 if (ms < SlowMs || now < _quietUntil) return;

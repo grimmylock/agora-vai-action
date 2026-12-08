@@ -678,11 +678,11 @@ namespace GameCore
             GameLog.Quiet = true;     // ponytail: hourly news goes to the Console until it reaches the player as radio chatter and rumors
             try
             {
-                TickSquadMigration(here); Refill(here); ResolveOffscreenSquadConflicts(here); FactionDeck.Tick(); Husk.Roam(here);
-                Checkpoints.Garrison();   // Batch 126: a wiped-out checkpoint is taken up again after a while
-                if (here != null) { DepartLive(here); UpdateLiveRegions(here); }
+                using (Perf.Sec("hour.migr")) TickSquadMigration(here); using (Perf.Sec("hour.refill")) Refill(here); using (Perf.Sec("hour.resolve")) ResolveOffscreenSquadConflicts(here); using (Perf.Sec("hour.deck")) FactionDeck.Tick(); using (Perf.Sec("hour.husk")) Husk.Roam(here);
+                using (Perf.Sec("hour.chk")) Checkpoints.Garrison();   // Batch 126: a wiped-out checkpoint is taken up again after a while
+                if (here != null) { using (Perf.Sec("hour.depart")) DepartLive(here); using (Perf.Sec("hour.regions")) UpdateLiveRegions(here); }
                 foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.LeavingFor != null && !OnMap(s.ZoneId, here)).ToList()) Leave(s);   // you left before they did
-                PruneOldSquads(here);   // the map overhaul: squads that walked off your map this hour don't overfill where they went
+                using (Perf.Sec("hour.prune")) PruneOldSquads(here);   // the map overhaul: squads that walked off your map this hour don't overfill where they went
             }
             finally { GameLog.Quiet = false; }
         }

@@ -209,16 +209,17 @@ namespace GameCore
             if (dx == 0 && dy == 0) return false;
             if (System.Math.Max(System.Math.Abs(tx - X), System.Math.Abs(ty - Y)) <= 40 && grid.CheckLineOfSight(X, Y, tx, ty))
             {
-                var line = Pathfinding.GetStraightLinePath(X, Y, tx, ty);
-                var c = line[1];
+                var c = Pathfinding.FirstStep(X, Y, tx, ty);
                 if (StepTo(grid, c.x, c.y)) { _walk = null; return true; }
                 int ax = System.Math.Abs(tx - X), ay = System.Math.Abs(ty - Y);   // blocked (a pack mate, a corner): one of the two neighbours that still close in
-                var alt = ax >= ay ? new[] { (X + dx, Y), (X + dx, Y + (dy != 0 ? dy : 1)), (X + dx, Y - (dy != 0 ? dy : 1)) } : new[] { (X, Y + dy), (X + (dx != 0 ? dx : 1), Y + dy), (X - (dx != 0 ? dx : 1), Y + dy) };
-                foreach (var a in alt) if (a != c && StepTo(grid, a.Item1, a.Item2)) { _walk = null; return true; }
+                int sx = dx != 0 ? dx : 1, sy = dy != 0 ? dy : 1;
+                for (int k = 0; k < 3; k++)   // (no array: this runs per chaser per step)
+                {
+                    int ax2 = ax >= ay ? X + dx : k == 0 ? X : k == 1 ? X + sx : X - sx, ay2 = ax >= ay ? (k == 0 ? Y : k == 1 ? Y + sy : Y - sy) : Y + dy;
+                    if ((ax2, ay2) != c && StepTo(grid, ax2, ay2)) { _walk = null; return true; }
+                }
             }
-            if (_walk != null && _walkAt >= 1 && _walkAt < _walk.Count && _walk[_walkAt - 1] == (X, Y)
-                && System.Math.Max(System.Math.Abs(_walkX - tx), System.Math.Abs(_walkY - ty)) <= 2)
-            { var n = _walk[_walkAt]; if (StepTo(grid, n.x, n.y)) { _walkAt++; return true; } }
+            if (FollowKept(grid, tx, ty)) return true;
             if (ChaseSearches <= 0) return false;
             ChaseSearches--;
             Pathfinding.IgnoreMutants = true;
@@ -227,18 +228,28 @@ namespace GameCore
             if (_walk.Count > 1 && StepTo(grid, _walk[1].x, _walk[1].y)) { _walkAt = 2; return true; }
             _walk = null; return false;
         }
+        /// <summary>Takes the next step of the route found earlier when this unit is still on it and the target has not moved more than 2 tiles (shared by ChaseToward and MoveToward: one search serves many steps).</summary>
+        bool FollowKept(IGridService grid, int tx, int ty)
+        {
+            if (_walk == null || _walkAt < 1 || _walkAt >= _walk.Count || _walk[_walkAt - 1] != (X, Y) || System.Math.Max(System.Math.Abs(_walkX - tx), System.Math.Abs(_walkY - ty)) > 2) return false;
+            var n = _walk[_walkAt]; if (!StepTo(grid, n.x, n.y)) return false; _walkAt++; return true;
+        }
         bool StepTo(IGridService grid, int x, int y) => grid.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, this) == null && grid.AttemptMove(this, x, y);
 
         public virtual bool MoveToward(int targetX, int targetY)
         {
             var grid = GameServices.RequireGrid();
+            if (Rt.On && FollowKept(grid, targetX, targetY)) return true;   // 2026-12-08 perf pass: a walker keeps its route instead of a fresh A* every step
             var path = grid.FindPath(X, Y, targetX, targetY, this);
 
             if (path.Count > 1)
             {
                 var nextStep = path[1];
                 if (grid.AttemptMove(this, nextStep.x, nextStep.y))
+                {
+                    if (Rt.On) { _walk = path; _walkX = targetX; _walkY = targetY; _walkAt = 2; }
                     return true;
+                }
                 // Batch 126: a squadmate in the way (out of a fight): trade places with it
                 if (!EncounterState.InCombat && Pathfinding.SquadLeader(this) && TerrainMap.UnitAt(nextStep.x, nextStep.y, this) is Mutant mate
                     && MacroState.Current.OfflineSquads.Any(q => q.Members.Contains(this) && q.Members.Contains(mate)))
