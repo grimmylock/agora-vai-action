@@ -281,7 +281,7 @@ namespace GameCore
             var d = EelArena.Deck; bool has = d != null && d.Started && !Net.Client; w.Write(has); if (!has) return; float now = d.Now;
             w.Write((byte)((d.Dead ? 1 : 0) | (d.Held ? 2 : 0) | (d.Pinned ? 4 : 0) | (d.IsRunning ? 8 : 0))); w.Write((byte)d.Phase);
             int mask = 0; for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (d.Poles.Contains(EelFightSpec.Poles[i])) mask |= 1 << i; w.Write((byte)mask);
-            w.Write((sbyte)d.PinnedPole); w.Write((sbyte)d.HomeSide); w.Write((byte)Mathf.Clamp(EelArena.LastPole, 0, 3)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(d.Hp * 65535f / EelArena.MaxHp), 0, 65535));
+            w.Write((sbyte)d.PinnedPole); w.Write((sbyte)d.HomeSide); w.Write(Q16(d.HomeX)); w.Write(Q16(d.HomeYNow)); w.Write((byte)Mathf.Clamp(EelArena.LastPole, 0, 3)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(d.Hp * 65535f / EelArena.MaxHp), 0, 65535));
             w.Write(Cs(now - d.LastSlamAt)); w.Write((byte)d.LastSlamKind); w.Write(Q16(d.LastSlamX)); w.Write(Q16(d.LastSlamY)); w.Write(Cs(now - d.DeadAt));
             var c = d.Cur; w.Write((byte)(c == null ? 0 : c.Kind == "head" ? 1 : c.Kind == "tail" ? 2 : c.Kind == "serp" ? 3 : 4));
             if (c != null) { w.Write(Q16(c.X)); w.Write(Q16(c.Y)); w.Write((byte)c.Side); w.Write(Q16(c.Centre)); w.Write(Q16(c.SerpPhase)); w.Write(Cs(now - c.Start)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((c.Hit - now) * 100f), -32000, 32000)); }
@@ -291,13 +291,13 @@ namespace GameCore
         }
         public class EelIn
         {
-            public bool Has, Dead, Held, Pinned, Run; public int Phase, Mask, PinnedPole, Side, LastPole, SlamKind, CurKind, CurSide; public float Hp, SlamAgo, SlamX, SlamY, DeadAgo, CurX, CurY, CurCentre, CurPhase, CurAge, CurToHit, RunX;
+            public bool Has, Dead, Held, Pinned, Run; public int Phase, Mask, PinnedPole, Side, LastPole, SlamKind, CurKind, CurSide; public float HomeX, HomeY, Hp, SlamAgo, SlamX, SlamY, DeadAgo, CurX, CurY, CurCentre, CurPhase, CurAge, CurToHit, RunX;
             public List<(float x0, float y0, float x1, float y1, float age)> Air = new List<(float, float, float, float, float)>(); public List<(int x, int y, float left, bool cable)> Haz = new List<(int, int, float, bool)>();
         }
         public static EelIn ReadEel(BinaryReader r)
         {
             var o = new EelIn { Has = r.ReadBoolean() }; if (!o.Has) return o;
-            int fl = r.ReadByte(); o.Dead = (fl & 1) != 0; o.Held = (fl & 2) != 0; o.Pinned = (fl & 4) != 0; o.Run = (fl & 8) != 0; o.Phase = r.ReadByte(); o.Mask = r.ReadByte(); o.PinnedPole = r.ReadSByte(); o.Side = r.ReadSByte(); o.LastPole = r.ReadByte(); o.Hp = r.ReadUInt16() / 65535f;
+            int fl = r.ReadByte(); o.Dead = (fl & 1) != 0; o.Held = (fl & 2) != 0; o.Pinned = (fl & 4) != 0; o.Run = (fl & 8) != 0; o.Phase = r.ReadByte(); o.Mask = r.ReadByte(); o.PinnedPole = r.ReadSByte(); o.Side = r.ReadSByte(); o.HomeX = r.ReadInt16() / 16f; o.HomeY = r.ReadInt16() / 16f; o.LastPole = r.ReadByte(); o.Hp = r.ReadUInt16() / 65535f;
             o.SlamAgo = r.ReadUInt16() / 100f; o.SlamKind = r.ReadByte(); o.SlamX = r.ReadInt16() / 16f; o.SlamY = r.ReadInt16() / 16f; o.DeadAgo = r.ReadUInt16() / 100f;
             o.CurKind = r.ReadByte(); if (o.CurKind != 0) { o.CurX = r.ReadInt16() / 16f; o.CurY = r.ReadInt16() / 16f; o.CurSide = r.ReadByte(); o.CurCentre = r.ReadInt16() / 16f; o.CurPhase = r.ReadInt16() / 16f; o.CurAge = r.ReadUInt16() / 100f; o.CurToHit = r.ReadInt16() / 100f; }
             if (o.Run) o.RunX = r.ReadInt16() / 16f;
@@ -310,7 +310,7 @@ namespace GameCore
         {
             if (o == null || !o.Has) return;
             if (EelArena.Deck == null && TerrainMap.ZoneId == LabLocks.Depths3) EelArena.OnEnterZone(LabLocks.Depths3); var d = EelArena.Deck; if (d == null) return;
-            float now = Time.time; d.Now = now; d.Started = true; d.Dead = o.Dead; d.Held = o.Held; d.Pinned = o.Pinned; d.Phase = o.Phase; d.PinnedPole = o.PinnedPole; d.HomeSide = o.Side; EelArena.LastPole = o.LastPole; d.Hp = Mathf.RoundToInt(o.Hp * EelArena.MaxHp);
+            float now = Time.time; d.Now = now; d.Started = true; d.Dead = o.Dead; d.Held = o.Held; d.Pinned = o.Pinned; d.Phase = o.Phase; d.PinnedPole = o.PinnedPole; d.HomeSide = o.Side; d.HomeX = o.HomeX; d.HomeYNow = o.HomeY; EelArena.LastPole = o.LastPole; d.Hp = Mathf.RoundToInt(o.Hp * EelArena.MaxHp);
             d.Poles.Clear(); for (int i = 0; i < EelFightSpec.Poles.Length; i++) if ((o.Mask & (1 << i)) != 0) d.Poles.Add(EelFightSpec.Poles[i]);
             d.LastSlamAt = now - o.SlamAgo; d.LastSlamKind = o.SlamKind; d.LastSlamX = o.SlamX; d.LastSlamY = o.SlamY; d.DeadAt = o.Dead ? now - o.DeadAgo : -99f;
             d.Cur = o.CurKind == 0 ? null : new EelDeck.Tell { Kind = o.CurKind == 1 ? "head" : o.CurKind == 2 ? "tail" : o.CurKind == 3 ? "serp" : "serp2", X = o.CurX, Y = o.CurY, Side = o.CurSide, Centre = o.CurCentre, SerpPhase = o.CurPhase, Start = now - o.CurAge, Hit = now + o.CurToHit };

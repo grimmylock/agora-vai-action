@@ -200,7 +200,7 @@ static class Program {
     SingerChecks(); GrinderChecks();
     FerrymanChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
-    EelDeckChecks(); EelArenaChecks(); EelNetChecks();
+    EelDeckChecks(); EelArenaChecks(); EelNetChecks(); EelSlideChecks();
     StalkerChecks();
     MorgueStalkChecks();
     WardChecks();
@@ -4867,6 +4867,32 @@ static void EelNetChecks()
   Check((h.Cur == null) == (c.Cur == null) && (h.Cur == null || (c.Cur.Kind == h.Cur.Kind && System.Math.Abs(c.Cur.X - h.Cur.X) < 0.1f && System.Math.Abs(c.Cur.Hit - c.Now - (h.Cur.Hit - h.Now)) < 0.02f)), "eel net: the attack in progress arrives with its time left");
   Check(c.LastSlamKind == h.LastSlamKind && System.Math.Abs((c.Now - c.LastSlamAt) - (h.Now - h.LastSlamAt)) < 0.02f && c.Hazards.Count == h.Hazards.Count && c.Air.Count == h.Air.Count, "eel net: the last slam, juveniles and cables arrive");
   var d0 = h.HitPos(h.Now); var d1 = c.HitPos(c.Now); Check(System.Math.Abs(d0.x - d1.x) < 0.1f && d0.kind == d1.kind, "eel net: the mirror puts the eel where the host does");
+  EelArena.Reset(); Net.Mode = Net.Role.Off;
+}
+// 2026-12-08 (Yan: "the eel doesn't slide around, it stretches then goes back to the original point"): the eel's resting point glides at a fixed speed, changes sides round the SOUTH water (never across the deck),
+// and the hit target (HitPos) is that same point; a joined client gets it (two shorts in the eel block).
+static void EelSlideChecks()
+{
+  UnityEngine.Time.time = 98000f; Net.Mode = Net.Role.Host; EelArena.Reset();
+  var d = new EelDeck(1000000, 21); d.Start(0f); var p = new DeckPlayer(1, 18.5f, 3.5f); p.Hp = 1e12f; var P = new List<DeckPlayer> { p };
+  float dt = 0.05f, maxStep = 0f, worstAcross = 0f, maxX = d.HomeX, minX = d.HomeX; bool slidSouth = false, eastSeen = false, westSeen = false; float lx = d.HomeX, ly = d.HomeYNow; float mid = EelFightSpec.CoreW / 2f;
+  for (int i = 0; i < 4800; i++)
+  {
+    p.X = (i / 400) % 2 == 0 ? 18.5f : 2.5f; p.Y = 3.5f + (i / 100) % 5; p.Hp = 1e12f;      // east for 20 s, west for 20 s, again; the row changes too
+    d.Tick(dt, P); d.Events.Clear(); d.Damage(0, d.Now);
+    float st = (float)System.Math.Sqrt((d.HomeX - lx) * (d.HomeX - lx) + (d.HomeYNow - ly) * (d.HomeYNow - ly)); maxStep = System.Math.Max(maxStep, st); lx = d.HomeX; ly = d.HomeYNow;
+    if (System.Math.Abs(d.HomeX - mid) < mid + 1.5f) { worstAcross = System.Math.Max(worstAcross, EelDeck.SouthLane - 0.3f - d.HomeYNow); slidSouth = true; }
+    maxX = System.Math.Max(maxX, d.HomeX); minX = System.Math.Min(minX, d.HomeX); eastSeen |= d.HomeX > EelFightSpec.CoreW + 3f; westSeen |= d.HomeX < -3f;
+  }
+  Check(maxStep <= EelDeck.SlideSpeed * dt + 1e-3f, $"eel slide: it never jumps, at most {maxStep:0.000} tiles a tick (limit {EelDeck.SlideSpeed * dt:0.000})");
+  Check(eastSeen && westSeen && maxX - minX > 25f, $"eel slide: it really travels from the west water to the east water and back ({minX:0.0}..{maxX:0.0})");
+  Check(slidSouth && worstAcross <= 0f, $"eel slide: when it is level with the deck it is in the south lane, never across the deck (worst {worstAcross:0.00} tiles short)");
+  p.X = 2.5f; for (int i = 0; i < 600 && !(d.Cur == null && d.HitPos(d.Now).kind == 0 && !d.IsRunning); i++) { d.Tick(dt, P); d.Events.Clear(); }
+  var hp = d.HitPos(d.Now); Check(d.Cur != null || hp.kind != 0 || (System.Math.Abs(hp.x - d.HomeX) < 1e-3f && System.Math.Abs(hp.y - d.HomeYNow) < 1e-3f), $"eel slide: at rest the hit target is the sliding point ({hp.x:0.0},{hp.y:0.0} vs {d.HomeX:0.0},{d.HomeYNow:0.0})");
+  // the wire: a client's mirror gets the same point
+  EelArena.Deck = d; var ms = new System.IO.MemoryStream(); var w = new System.IO.BinaryWriter(ms); NetWorld.WriteEel(w); w.Flush(); var o = NetWorld.ReadEel(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
+  var c = new EelDeck(1000000, 1); EelArena.Deck = c; NetWorld.ApplyEel(o);
+  Check(System.Math.Abs(c.HomeX - d.HomeX) < 0.07f && System.Math.Abs(c.HomeYNow - d.HomeYNow) < 0.07f && ms.Length < 200, $"eel slide (co-op): the resting point rides the snapshot ({c.HomeX:0.0},{c.HomeYNow:0.0} vs {d.HomeX:0.0},{d.HomeYNow:0.0}; {ms.Length} bytes)");
   EelArena.Reset(); Net.Mode = Net.Role.Off;
 }
 static void EelArenaChecks()

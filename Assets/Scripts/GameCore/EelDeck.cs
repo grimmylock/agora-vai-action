@@ -35,6 +35,18 @@ namespace GameCore
         public Func<DeckPlayer, bool> InGrid;          // the game: is this player on the electrified grating or the gantry? (default: anywhere off the core)
         public const float PoleRange = 2.0f;
         public int HomeSide = -1;       // which side of the deck it rests on (-1 west, +1 east): the side nearer to what it last went for
+        // 2026-12-08 (Yan: "the eel doesn't slide around, it stretches then goes back to the original point"): the resting point SLIDES. It moves at SlideSpeed toward (the side's water, the row of the next slam); to change sides it goes round the south, never across the deck.
+        public float HomeX = -EelFightSpec.HomeOut, HomeYNow = EelFightSpec.HomeY, HomeGoalY = EelFightSpec.HomeY; public const float SlideSpeed = 5.5f;
+        public static float SouthLane => EelFightSpec.CoreH + 4.5f;
+        public void Homing(int side, float y) { HomeSide = side; HomeGoalY = Math.Max(2f, Math.Min(EelFightSpec.CoreH - 2f, y)); }
+        void Slide(float dt)
+        {
+            float gx = HomeSide > 0 ? EelFightSpec.CoreW + EelFightSpec.HomeOut : -EelFightSpec.HomeOut, tx = gx, ty = HomeGoalY;
+            bool onSide = HomeSide > 0 ? HomeX > EelFightSpec.CoreW + 1.5f : HomeX < -1.5f;
+            if (!onSide) { ty = SouthLane; tx = HomeYNow >= SouthLane - 0.2f ? gx : HomeX; }       // on the other side of the deck: down to the south lane first, then along it, then up the new side
+            float dx = tx - HomeX, dy = ty - HomeYNow, d = (float)Math.Sqrt(dx * dx + dy * dy), step = SlideSpeed * dt;
+            if (d <= step || d < 1e-4f) { HomeX = tx; HomeYNow = ty; } else { HomeX += dx / d * step; HomeYNow += dy / d * step; }
+        }
         public float LastSlamAt = -99f, LastSlamX, LastSlamY, DeadAt = -99f; public int LastSlamKind;      // for the view: when and where the last head (1) or tail (2) slam landed, when it died
         /// <summary>A client's mirror (NetWorld.ApplyEel): the serpentine run state the host sent.</summary>
         public void NetRun(bool on, float x, float centre, float phase) { running = on; runX = x; runCentre = centre; runPhase = phase; }
@@ -66,7 +78,7 @@ namespace GameCore
             if (running) return (runX, EelFightSpec.SerpY(runX, runCentre, runPhase), 4);
             if (HeadUp(now)) return (LastSlamX, LastSlamY, 1);
             if (TailUp(now)) return (LastSlamX, LastSlamY, 2);
-            float hx = HomeSide > 0 ? EelFightSpec.CoreW + EelFightSpec.HomeOut : -EelFightSpec.HomeOut, hy = EelFightSpec.HomeY;
+            float hx = HomeX, hy = HomeYNow;
             if (Cur != null && Cur.Kind == "head")
             {   // the head rising toward the outline (the view's curve: it leaves the water, arcs over and crashes down at the end); in the air it is not a target yet
                 float k = Math.Min(1f, Math.Max(0f, (now - Cur.Start) / Math.Max(0.05f, Cur.Hit - Cur.Start))), u = Math.Min(1f, k / 0.8f); u = u * u * (3f - 2f * u);
@@ -167,7 +179,7 @@ namespace GameCore
         /// <summary>One step of the fight. Players' positions are read from the DeckPlayers; hits and ring damage go onto them and into Events.</summary>
         public void Tick(float dt, IList<DeckPlayer> ps)
         {
-            if (!Started || Dead) return; Now += dt; float now = Now;
+            if (!Started || Dead) return; Now += dt; float now = Now; Slide(dt);
             // the ring and the gantry: damage a second plus a short stun; hazards: damage a second
             Land(now); Hazards.RemoveAll(h => h.until <= now);      // juveniles and cables go out by themselves
             foreach (var p in ps)
@@ -225,8 +237,8 @@ namespace GameCore
                 case "head":
                     Cur.Hits = Phase < 2 ? 1 : EelFightSpec.HeadHits(R); Cur.Hit = now + EelFightSpec.HeadTelegraph(Phase);
                     if (Shielded) { int pi = BaitPole(t); if (pi >= 0) { Cur.Pole = pi; Cur.X = EelFightSpec.Poles[pi].x + 0.5f; Cur.Y = EelFightSpec.Poles[pi].y + 0.5f; Cur.Hits = 1; } }      // the POLE BAIT: someone is standing by a pole while the shield is up: the head goes for the pole
-                    HomeSide = Cur.X > EelFightSpec.CoreW / 2f ? 1 : -1; break;
-                case "tail": Cur.Side = R.Next(4); Snap(Cur, "tail"); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); HomeSide = Cur.Side == 1 ? 1 : -1; break;
+                    Homing(Cur.X > EelFightSpec.CoreW / 2f ? 1 : -1, Cur.Y); break;
+                case "tail": Cur.Side = R.Next(4); Snap(Cur, "tail"); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); Homing(Cur.Side == 1 ? 1 : -1, Cur.Y); break;
                 default:
                     Cur.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; Cur.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
                     Cur.Hit = now + EelFightSpec.SerpTelegraph(Phase); serpRunsLeft = k == "serp2" ? 2 : 1; break;
@@ -250,7 +262,7 @@ namespace GameCore
                     if (Pin(c.Pole, now)) return;
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); HomeSide = c.X > EelFightSpec.CoreW / 2f ? 1 : -1; } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); Events.Add(new Ev("tell:head") { X = c.X, Y = c.Y }); return; }      // the next slam is aimed where the player is when ITS telegraph starts
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); Homing(c.X > EelFightSpec.CoreW / 2f ? 1 : -1, c.Y); } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); Events.Add(new Ev("tell:head") { X = c.X, Y = c.Y }); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }
             else if (c.Kind == "tail")
             {
@@ -262,7 +274,7 @@ namespace GameCore
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now); LastSlamAt = now; LastSlamKind = 2; LastSlamX = c.Side == 0 ? EelFightSpec.TailLength * 0.85f : c.Side == 1 ? EelFightSpec.CoreW - EelFightSpec.TailLength * 0.85f : c.X; LastSlamY = c.Side == 2 ? EelFightSpec.TailLength * 0.85f : c.Side == 3 ? EelFightSpec.CoreH - EelFightSpec.TailLength * 0.85f : c.Y;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); Snap(c, "tail"); HomeSide = c.Side == 1 ? 1 : -1; c.Hit = now + EelFightSpec.TailTelegraph(Phase); Events.Add(new Ev("tell:tail") { X = c.X, Y = c.Y }); return; }
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); Snap(c, "tail"); Homing(c.Side == 1 ? 1 : -1, c.Y); c.Hit = now + EelFightSpec.TailTelegraph(Phase); Events.Add(new Ev("tell:tail") { X = c.X, Y = c.Y }); return; }
             }
             else
             {   // serpentine (or the double): the telegraph is over, the head runs the band west to east

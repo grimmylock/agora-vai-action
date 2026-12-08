@@ -14,7 +14,7 @@ namespace GameCore
         const float EelPpu = 32f; const int EelBodyW = 1120, EelBodyH = 80, EelSliceW = 6, EelSub = 2, EelN = 140, EelHeadW = 117, EelHeadH = 92;
         static readonly Sprite[][] EelSlices = new Sprite[4][]; static readonly Sprite[] EelHeads = new Sprite[4]; static Sprite[] _eelPinned, _eelPierced;
         readonly List<SpriteRenderer> _eelBody = new List<SpriteRenderer>(); SpriteRenderer _eelHeadSr, _eelClipSr;
-        Vector2 _eelHeadSm; bool _eelHeadInit; Vector2 _eelTailSm; float _eelSide = -1f, _eelHomeX = -6.5f;      // _eelSide: which side of the deck it rests on (-1 west, +1 east)
+        Vector2 _eelHeadSm; bool _eelHeadInit; Vector2 _eelTailSm; float _eelSide = -1f, _eelHomeX = -6.5f, _eelHomeY = 6.5f;      // _eelSide: which side of the deck it rests on (-1 west, +1 east)
 
         static Sprite[] EelBodySlices(int stage)
         {
@@ -105,9 +105,9 @@ namespace GameCore
             if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false);
             var c = dk.Cur;
             // it rests in the open water BESIDE the deck (never over the gantry that runs north from it), on the side nearer to what it is about to hit
-            _eelSide = dk.HomeSide;      // the logic's side: the hit target rests there too (EelDeck.HitPos)
-            float homeX = _eelSide > 0f ? EelFightSpec.CoreW + 6.5f : -6.5f; _eelHomeX = Mathf.Lerp(_eelHomeX, homeX, 1f - Mathf.Exp(-Time.deltaTime * 6f));
-            Vector2 home = new Vector2(_eelHomeX, 6.5f); float sway = Mathf.Sin(t * 1.3f);
+            float ease = 1f - Mathf.Exp(-Time.deltaTime * 14f); _eelHomeX = Mathf.Lerp(_eelHomeX, dk.HomeX, ease); _eelHomeY = Mathf.Lerp(_eelHomeY, dk.HomeYNow, ease);      // the logic's resting point (EelDeck.Slide: it glides, the hit target is the same point)
+            _eelSide = _eelHomeX > EelFightSpec.CoreW / 2f ? 1f : -1f;
+            Vector2 home = new Vector2(_eelHomeX, _eelHomeY); float sway = Mathf.Sin(t * 1.3f);
             Vector2 head = home + new Vector2(sway * 0.8f, 0.9f * Mathf.Sin(t * 2.1f)); float headZ = 0.5f; Vector2 tail = home + new Vector2(_eelSide * 12f + 2f * Mathf.Sin(t * 0.9f), -1f);      // trailing away from the deck
             float tailZ = 0.25f;
             float sinceSlam = now - dk.LastSlamAt; float amp = 0.3f; Color tint = Color.white;
