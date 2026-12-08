@@ -110,10 +110,10 @@ def secret_cave():
         x, y = r.randrange(2, 46), r.randrange(2, 40)
         if p.g[y][x] == '.': p.g[y][x] = r.choice("kkv&")          # boulders, roots, bones
     # 2026-12-08 (Yan: "the arenas are too small"): the den is a big cave east of the old chamber - a disc 23 tiles across with boulders to shelter behind, the lair mark at its middle
-    grow(p, right=26)
-    p.disc(58, 13, 11); p.hline(42, 52, 7, 3)
-    p.g[13][58] = 'Q'
-    cover(p, ((51, 8, 'k'), (65, 8, 'k'), (51, 18, 'k'), (65, 18, 'k'), (58, 6, 'k'), (58, 20, 'k'), (54, 13, '&'), (62, 13, '&'), (60, 10, '&'), (56, 16, '&'), (48, 12, 'k'), (68, 13, 'k')))
+    grow(p, right=36)   # 2026-12-08 (round 2, Yan: the Pallid Elder's arena still small): the den is a disc 27 tiles across (r 13, was 11), a second tunnel from the gallery joins it from the west
+    p.disc(61, 16, 13); p.hline(42, 52, 7, 3); p.hline(43, 48, 16, 2)
+    p.g[16][61] = 'Q'
+    cover(p, ((51, 10, 'k'), (71, 10, 'k'), (51, 22, 'k'), (71, 22, 'k'), (61, 6, 'k'), (61, 26, 'k'), (56, 16, '&'), (66, 16, '&'), (64, 12, '&'), (58, 20, '&'), (50, 16, 'k'), (74, 16, 'k'), (56, 11, 'k'), (66, 21, 'k'), (56, 21, 'k'), (66, 11, 'k')))
     return p
 
 CAVE_GIVES = {'4': ('pry', None)}
@@ -941,9 +941,9 @@ def secret_lab_gamma():
     p.g[4][31] = 'E'; p.g[15][31] = 'A'; p.g[29][46] = 'T'; p.g[41][46] = 'G'
     scatter(p, 22)
     # 2026-12-08 (Yan: "the arenas are too small"): the Signal Room doubles - it takes the rock to its east and north (36 x 12, was 20 x 9), the lair mark at its middle, consoles standing in it as cover
-    grow(p, right=10); p.room(40, 22, 32, 12); p.room(36, 25, 36, 9)    # (the corridor and its power door at x 37-38 stay as they were, walled off from the new part by the column x = 39)
+    grow(p, right=16); p.room(40, 21, 38, 13); p.room(36, 25, 36, 9); p.room(60, 34, 18, 8)    # round 2 (Yan: the Specimen's arena still small): the Signal Room is 38 x 14 with a bay to the south-east (the corridor and its power door at x 37-38 stay as they were, walled off from the new part by the column x = 39)
     p.g[29][46] = '.'; p.g[28][54] = 'T'
-    cover(p, ((42, 22, 'o'), (48, 22, 'o'), (60, 22, 'o'), (66, 22, 'o'), (44, 25, 'h'), (56, 25, 'h'), (64, 25, 'h'), (62, 30, 'h'), (44, 31, 'h'), (50, 30, 'd'), (58, 31, 'd'), (68, 28, 'f'), (70, 32, 'd'), (40, 24, 'o')))
+    cover(p, ((42, 21, "o"), (50, 21, "o"), (62, 21, "o"), (70, 21, "o"), (44, 25, 'h'), (56, 25, 'h'), (66, 25, 'h'), (74, 25, 'h'), (62, 30, 'h'), (46, 31, 'h'), (52, 29, 'd'), (60, 31, 'd'), (70, 30, 'f'), (68, 36, 'd'), (74, 38, 'h'), (64, 39, 'h'), (40, 22, 'o'), (76, 22, 'd'), (56, 32, 'd')))
     return p
 def gamma_check(p): return badge_power_check(p, loop=[(22, y) for y in range(34, 38)], loop_name="the cable duct")
 

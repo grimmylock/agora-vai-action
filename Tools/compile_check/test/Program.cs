@@ -6141,7 +6141,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
   static void ArenaSizeChecks() {
     Console.WriteLine("-- arena sizes --");
-    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", "Cave Mouth", 400), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 300) }) {
+    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", "Cave Mouth", 440), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
       var seenBy = new List<string>();
       foreach (var role in new[] { Net.Role.Host, Net.Role.Client }) {
         Net.Mode = role; MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);
