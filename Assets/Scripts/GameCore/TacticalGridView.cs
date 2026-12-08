@@ -871,6 +871,7 @@ namespace GameCore
             bool carried = false;
             if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y) + (BossArt.Drawn(u) ? 3 * TerrainArt.Px : 0);   // a giant boss draws over rocks and clutter up to 3 tiles in front of its feet (Yan: small rocks hid the big ones)
             bool up = u.IsAlive() || _fx.DeathPending(u);
+            if (!up && group != null) group.sortingOrder -= 24;   // 2026-12-08 (Yan's screenshot: a dead mutant drew over the player standing on it): a corpse lies under the living, whatever its row
             ApplyUnitArt(marker, u, up, fallback);
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him
             if (held) marker.transform.rotation = Quaternion.Euler(0f, 0f, 80f);   // lying in the jaws, held between the teeth (not standing up over the head)   // Boss 3: pulled under the water in the tail's grip

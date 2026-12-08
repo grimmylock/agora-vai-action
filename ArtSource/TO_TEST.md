@@ -215,3 +215,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] Nadia: with a hostile awake within 12 tiles, E next to her still opens HER box first (was the generic villager box). Harness-checked, not run in Unity.
 
 - [2026-12-08] Assault rifle carried without aiming: hands no longer flicker a row (hand pose angle now rounded to 3 decimals). Harness-checked at all gun classes, not run in Unity.
+
+- [2026-12-08] Dead mutant under a living player: stand on/next to a fresh mutant corpse; the corpse must draw UNDER you (not over), and still over the ground. Not run in Unity.

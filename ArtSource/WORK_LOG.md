@@ -8334,3 +8334,6 @@ Yan's report: village rookie with a heavy MG, a Wanderer aggroing out of nowhere
 
 ### Fix pass 2026-12-08, item 6: rifle hand jitter without aiming
 Harness check (all six gun classes, both sides, angle +2e-5 deg) found the cause: for the assault rifle at rest angle 0, `HeldPose.Compute` put GripY on a .5 pixel edge (`Round(ChestY - reach*sin)`), so float noise flipped the row (grip y 11.5 vs 10.5, support 9.5 vs 8.5). `Compute` now rounds sin/cos to 3 decimals. This is on top of the 2026-12-07 exact-rest-angle pin. Not run in Unity.
+
+### Fix pass 2026-12-08, item 2: corpse over the player
+Yan's screenshot: a dead mutant drawn over the player. Corpses used the same y-sort as living units (`TacticalGridView.DrawUnit`), so a big corpse whose feet row was lower won. Dead units (not death-pending) now sort 24 below. Visual only, no harness check possible; not run in Unity.
