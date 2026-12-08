@@ -51,6 +51,17 @@ def pumping_basement():
         if p.g[y][x] == '.': p.g[y][x] = r.choice("*~%\";'xxbtie")
     return p
 
+def grow(p, right=0, up=0):
+    """2026-12-08 (Yan: the boss arenas are too small): more rock on the right and/or above the finished plan; everything drawn so far keeps its shape and moves down by `up`
+    (p.dy, so a check with a hard-coded row can follow). New space is opened afterwards with the usual room/disc/hline."""
+    if up: p.g = [['#'] * p.w for _ in range(up)] + p.g; p.h += up; p.dy = getattr(p, 'dy', 0) + up
+    if right: p.g = [row + ['#'] * right for row in p.g]; p.w += right
+
+def cover(p, items):
+    """Boulders, crates and timber standing in a boss arena (hard cover for the fight): only on open floor."""
+    for (x, y, ch) in items:
+        if p.g[y][x] in '.,': p.g[y][x] = ch
+
 def secret_cave():
     """Secret Cave (T1, under the perimeter fields). Graph dungeons/secret_cave.mmd: M (the culvert pipe, concrete) -> P (the pool chamber: the hub, the rockfall in sight) / the Squeeze -> C (the smugglers'
     camp: the pry bar in a crate) ; P -> R (rockfall: a slab dropped on purpose; '@' tiles need the pry bar) -> D (deep gallery) -> N (the stash nook, the goal). Loops: a dug tunnel C -> M, a crawl
@@ -73,7 +84,7 @@ def secret_cave():
     p.disc(7, 16, 1); p.hline(7, 9, 16, 1)                         # N: a niche off the dug tunnel (west side)
     p.disc(24, 35, 1); p.vline(24, 32, 34, 1)                      # S: a niche under the crawl
     p.disc(43, 24, 1); p.hline(41, 43, 24, 1)                      # T: a niche off the gallery's south tunnel (east side)
-    p.disc(40, 6, 3); p.vline(40, 8, 12, 2)                        # Q: the den, north of the deep gallery
+    p.disc(40, 6, 3); p.vline(40, 8, 12, 2)                        # Q: the antechamber of the den, north of the deep gallery (the den itself is opened east of it at the end)
     for _ in range(2):                                             # roughen: walls with open space round them crumble (cave_plans.erode also closes cells, which cut the tunnels: only opening here)
         g = [row[:] for row in p.g]
         for y in range(2, p.h - 2):
@@ -93,11 +104,16 @@ def secret_cave():
     p.g[30][14] = '&'; p.g[27][11] = 'x'; p.g[28][15] = 'b'        # bones, debris, a barrel in the camp
     p.g[36][37] = 'K'; p.g[22][30] = 'J'                           # stashes: the nook, the wet dead end
     p.g[36][39] = 'c'; p.g[37][38] = 'c'
-    p.g[16][7] = 'N'; p.g[35][24] = 'S'; p.g[24][43] = 'T'; p.g[6][40] = 'Q'   # landmarks of the scare corners and the den
+    p.g[16][7] = 'N'; p.g[35][24] = 'S'; p.g[24][43] = 'T'   # landmarks of the scare corners
     for (x, y) in ((39, 5), (41, 7), (40, 4), (38, 7)): p.g[y][x] = '&'   # bones in the den
     for _ in range(14):
         x, y = r.randrange(2, 46), r.randrange(2, 40)
         if p.g[y][x] == '.': p.g[y][x] = r.choice("kkv&")          # boulders, roots, bones
+    # 2026-12-08 (Yan: "the arenas are too small"): the den is a big cave east of the old chamber - a disc 23 tiles across with boulders to shelter behind, the lair mark at its middle
+    grow(p, right=26)
+    p.disc(58, 13, 11); p.hline(42, 52, 7, 3)
+    p.g[13][58] = 'Q'
+    cover(p, ((51, 8, 'k'), (65, 8, 'k'), (51, 18, 'k'), (65, 18, 'k'), (58, 6, 'k'), (58, 20, 'k'), (54, 13, '&'), (62, 13, '&'), (60, 10, '&'), (56, 16, '&'), (48, 12, 'k'), (68, 13, 'k')))
     return p
 
 CAVE_GIVES = {'4': ('pry', None)}
@@ -232,7 +248,7 @@ def valley_mine():
     p.room(8, 30, 8, 8); p.hline(16, 19, 33, 2)                    # Ts: the tool shed, west
     p.room(28, 28, 13, 11); p.hline(25, 27, 33, 2)                 # Fd: the flooded drift, east
     p.vline(38, 18, 27, 1); p.hline(25, 38, 17, 1)                 # the crawl from the drift into the gallery's north half (loop)
-    p.room(14, 3, 17, 7); p.vline(20, 10, 11, 5)                   # Mr: the miners' rest (goal), at the head of the gallery
+    p.room(14, 3, 28, 12); p.vline(20, 14, 15, 5)                  # Mr: the miners' rest (goal), at the head of the gallery (2026-12-08, Yan: the arenas are too small: 28 x 12, was 17 x 7)
     p.hline(5, 13, 5, 1); p.vline(5, 5, 42, 1); p.hline(5, 17, 42, 1)   # the ventilation crawl: miners' rest -> back down to the adit (loop)
     for x in range(20, 25): p.g[22][x] = '@'                       # the collapse, across the whole gallery
     p.g[40][5] = '@'                                               # a second fall in the ventilation crawl, near the adit: the long way back is only open to someone with the pry bar (else it would walk you round the collapse from the adit)
@@ -248,8 +264,10 @@ def valley_mine():
         if p.g[y][x] == '.': p.g[y][x] = ch
     p.g[34][10] = '4'                                              # the pry bar on the tool shed's rack
     p.g[29][39] = 'J'; p.g[5][28] = 'K'                            # stashes: the drift's far ledge, the miners' strongbox
-    p.g[42][21] = 'E'; p.g[6][21] = 'G'; p.g[20][21] = 'N'; p.g[34][34] = 'L'   # the way in, the miners' rest, the main gallery, the flooded drift
+    p.g[42][21] = 'E'; p.g[8][27] = 'G'; p.g[20][21] = 'N'; p.g[34][34] = 'L'   # the way in, the miners' rest, the main gallery, the flooded drift
     for (x, y) in ((24, 18), (20, 26), (22, 33), (23, 11), (13, 33)): p.g[y][x] = '&'
+    for y in (13, 14): p.g[y][22] = '.'                            # (the ore rails stop at the miners' rest)
+    cover(p, ((19, 7, 'k'), (33, 5, 'c'), (36, 8, '+'), (34, 12, 'k'), (24, 12, 'c'), (30, 13, '+'), (39, 5, 'k'), (40, 12, 'c'), (31, 9, 'k'), (22, 8, '+'), (38, 10, 'x'), (17, 12, 'c')))
     for _ in range(16):
         x, y = r.randrange(2, 42), r.randrange(2, 44)
         if p.g[y][x] == '.': p.g[y][x] = r.choice("*~%\";'xk")
@@ -415,7 +433,7 @@ def stranded_ferry():
     (the switch '5' needs the fuse = power) ; the power door ('2' x2, on the companionway up) -> the captain's bridge (goal, the Captain's Safe). The loop: a rusted-through deck plate from the car deck's west
     end down to the cabin corridor (both before any lock, so it is no way round one)."""
     p = Plan(60, 40, 9811)
-    p.room(3, 3, 38, 10, ',')                                      # Cd: the car deck
+    p.room(3, 3, 38, 10, ',')                                      # Cd: the car deck (2026-12-08: opened 10 rows further north at the end)
     p.room(45, 3, 11, 8)                                           # Br: the captain's bridge
     p.room(24, 16, 16, 10); p.vline(30, 13, 15, 2)                 # Pl: the passenger lounge, down a stair from the car deck
     p.hline(3, 23, 20, 2)                                          # Cb: the cabin corridor, west of the lounge
@@ -448,6 +466,10 @@ def stranded_ferry():
     p.g[25][11] = 'J'; p.g[7][54] = 'K'; p.g[34][33] = 'L'         # stashes: a cabin locker, the captain's safe (the goal), the engine room
     p.g[8][38] = 'E'; p.g[21][32] = 'P'; p.g[33][30] = 'R'; p.g[6][50] = 'G'
     scatter(p, 22)
+    # 2026-12-08 (Yan: "the arenas are too small"): the car deck gets ten more rows to the north (38 x 20 with the chained cars standing in it) and its lair mark 'C' in the middle; the ramp 'E' stays the way in
+    grow(p, up=10); p.room(3, 3, 38, 10, ',')
+    p.g[12][21] = 'C'
+    cover(p, ((10, 5, '?'), (18, 8, '?'), (30, 7, '?'), (36, 11, '?'), (6, 11, 'c'), (14, 6, 'b'), (24, 4, 't'), (32, 10, 'x'), (10, 9, 'x'), (22, 9, 'c'), (28, 12, 'c'), (36, 5, 'b')))
     return p
 
 BP_GIVES = {'3': ('badge', None), '4': ('fuse', None), '5': ('power', 'fuse')}
@@ -472,7 +494,7 @@ def badge_power_check(p, loop=None, loop_name="the loop", goal='G', badge_rooms=
     ok(out, all(GOAL not in seen for keys, seen in st if 'power' not in keys), "without the power the goal is unreachable by any route")
     return out
 
-def ferry_check(p): return badge_power_check(p, loop=[(3, y) for y in range(13, 20)], loop_name="the rusted deck plate")
+def ferry_check(p): return badge_power_check(p, loop=[(3, y + getattr(p, 'dy', 0)) for y in range(13, 20)], loop_name="the rusted deck plate")
 
 def camp_shelter():
     """Camp Shelter (T4, under the summer camp). Graph dungeons/camp_shelter.mmd: the stair and the blast door -> the decontamination lock -> the central hall (the hub: the dead command door is straight ahead)
@@ -918,6 +940,10 @@ def secret_lab_gamma():
     p.g[17][55] = 'J'; p.g[43][46] = 'K'
     p.g[4][31] = 'E'; p.g[15][31] = 'A'; p.g[29][46] = 'T'; p.g[41][46] = 'G'
     scatter(p, 22)
+    # 2026-12-08 (Yan: "the arenas are too small"): the Signal Room doubles - it takes the rock to its east and north (36 x 12, was 20 x 9), the lair mark at its middle, consoles standing in it as cover
+    grow(p, right=10); p.room(40, 22, 32, 12); p.room(36, 25, 36, 9)    # (the corridor and its power door at x 37-38 stay as they were, walled off from the new part by the column x = 39)
+    p.g[29][46] = '.'; p.g[28][54] = 'T'
+    cover(p, ((42, 22, 'o'), (48, 22, 'o'), (60, 22, 'o'), (66, 22, 'o'), (44, 25, 'h'), (56, 25, 'h'), (64, 25, 'h'), (62, 30, 'h'), (44, 31, 'h'), (50, 30, 'd'), (58, 31, 'd'), (68, 28, 'f'), (70, 32, 'd'), (40, 24, 'o')))
     return p
 def gamma_check(p): return badge_power_check(p, loop=[(22, y) for y in range(34, 38)], loop_name="the cable duct")
 

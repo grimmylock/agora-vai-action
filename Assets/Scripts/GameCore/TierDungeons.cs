@@ -145,7 +145,7 @@ namespace GameCore
         /// '1' the engine room's badge door, '4' the spares locker's fuse, '5' the generator switch (power), '2' the dead bridge door, 'G' the bridge (goal), 'P' the lounge, 'R' the engine room, 'J' 'K' 'L' stashes.</summary>
         public static MapLayout StrandedFerry()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Car Deck", "dried_lake"), ['P'] = ("Passenger Lounge", null), ['R'] = ("Engine Room", null), ['G'] = ("Captain's Bridge", null) };
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Ferry Ramp", "dried_lake"), ['C'] = ("Car Deck", null), ['P'] = ("Passenger Lounge", null), ['R'] = ("Engine Room", null), ['G'] = ("Captain's Bridge", null) };
             var stashes = new Dictionary<char, string>(LabLocks.StashesOf("stranded_ferry")) { ['J'] = "Cabin Locker", ['K'] = "Captain's Safe", ['L'] = "Engine Room Cache" };
             return FloorPlan("stranded_ferry", LabPlans["stranded_ferry"], "hull", Concrete, marks, stashes);
         }

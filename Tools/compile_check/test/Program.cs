@@ -170,6 +170,7 @@ static class Program {
     NetBrainChecks();
     TakenChecks();
     TakenDescentSaveChecks();
+    ArenaSizeChecks();
     TakenTestingGroundChecks();
     RadiantChecks();
     GauntChecks();
@@ -3335,7 +3336,7 @@ static class Program {
   }
   static void DungeonRedoChecks() {
     PumpingChecks(); CaveChecks(); SmugglersChecks(); CryptChecks(); MineChecks(); PitChecks(); BunkerChecks();
-    BadgePowerChecks("stranded_ferry", "ferry", "Car Deck", "Captain's Bridge", "dried_lake", 2, 2);
+    BadgePowerChecks("stranded_ferry", "ferry", "Ferry Ramp", "Captain's Bridge", "dried_lake", 2, 2);
     BadgePowerChecks("camp_shelter", "shelter", "Shelter Stair", "Shelter Command", "crimson_woods", 2, 2);
     MorgueLayoutChecks();
     DrydockChecks();
@@ -6087,6 +6088,30 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(err == null, "taken descent: no exception while going down the hatch with a real save slot: " + (err ?? "").Split('\n')[0]);
       Check(TerrainMap.ZoneId == "taken_tunnels" && Story.FadeAlpha < 0.5f, $"taken descent: in the maze and the black has cleared ({TerrainMap.ZoneId}, fade {Story.FadeAlpha:0.00})");
     } finally { SaveSystem.Root = null; SaveSystem.CharacterId = SaveSystem.WorldId = null; try { Directory.Delete(dir, true); } catch { } }
+  }
+  // 2026-12-08 (Yan: "the arenas are too small"): the four dungeon boss rooms were opened up (dungeon_plans.py: Pallid Elder's den, the Choir's rest, the Ferryman's car deck, the Specimen's Signal Room).
+  // Each lair landmark must stand in open ground: enough connected floor round it, reachable from the way in, the same map for a host and a joined client (the plan is shared data, nothing to sync).
+  static void ArenaSizeChecks() {
+    Console.WriteLine("-- arena sizes --");
+    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", "Cave Mouth", 400), ("valley_mine", "Miners' Rest", "Adit", 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 300) }) {
+      var seenBy = new List<string>();
+      foreach (var role in new[] { Net.Role.Host, Net.Role.Client }) {
+        Net.Mode = role; MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);
+        var l = TerrainMap.Landmarks.FirstOrDefault(m => m.Name == lair); var e = entry == null ? null : TerrainMap.Landmarks.FirstOrDefault(m => m.Name == entry);
+        int open = 0; bool reach = false;
+        if (l != null) {
+          var seen = new HashSet<(int, int)> { (l.X, l.Y) }; var q = new Queue<(int, int)>(); q.Enqueue((l.X, l.Y));
+          while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+          open = seen.Count(c => Math.Abs(c.Item1 - l.X) <= 12 && Math.Abs(c.Item2 - l.Y) <= 12);
+          reach = entry == null || e != null && (seen.Contains((e.X, e.Y)) || seen.Contains((e.X + 1, e.Y)) || seen.Contains((e.X, e.Y + 1)) || seen.Contains((e.X - 1, e.Y)) || seen.Contains((e.X, e.Y - 1)));
+        }
+        seenBy.Add($"{role}:{l?.X},{l?.Y}:{open}");
+        if (role == Net.Role.Host) Check(l != null && open >= minOpen && reach, $"arena {zone}: the lair '{lair}' has {open} connected floor tiles within 12 (need {minOpen}) and the way in '{entry ?? "(behind the power door: not tested)"}' reaches it ({reach})");
+      }
+      Net.Mode = Net.Role.Host;
+      Check(seenBy[0].Substring(seenBy[0].IndexOf(':') + 1) == seenBy[1].Substring(seenBy[1].IndexOf(':') + 1), $"arena {zone} (co-op): a host and a joined client build the same arena from the shared plan ({string.Join(" | ", seenBy)})");
+    }
+    MacroState.Current.PersistedZoneTerrain.Clear(); Net.Reset();
   }
   static void TakenChecks() {   // 2026-11-16: Tier 2 beat 1 "Taken" (Tier2Story)
     Console.WriteLine("-- taken --");
