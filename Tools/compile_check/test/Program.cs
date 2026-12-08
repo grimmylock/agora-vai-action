@@ -7630,7 +7630,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var campClash = TierMaps.Tier3Camps.Where(cp => cp.X >= fx - 2 && cp.X < fx + fw + 2 && cp.Y >= fy - 2 && cp.Y < fy + fh + 2).Select(cp => cp.Name).ToList();
       Check(clash.Count == 0 && campClash.Count == 0, "Tier 3 spread: the big ferry (" + fx + "," + fy + " " + fw + "x" + fh + ") clears the lake pieces and camps (clash: " + string.Join(", ", clash.Concat(campClash)) + ")");
       var ex = lay.Anchors["exit:stranded_ferry"];
-      Check(ex.x == fx + 111 && ex.y == fy + 31 && lay.Looks?[ex.y]?[ex.x] == "metal", "Tier 3 spread: the ferry's bow door (metal) is the exit to the ferry, on the interior's ramp row");
+      Check(ex.x == fx + TierMaps.ExitX && ex.y == fy + TierMaps.ExitY && lay.Looks?[ex.y]?[ex.x] == "metal", "Tier 3 spread: the ferry's bow door (metal) is the exit to the ferry, on the open deck at the bow ramp");
+      Check(TierFerryMask.Rows.Length == fh && TierFerryMask.Rows.All(r => r.Length == fw), "Tier 3 spread: the ferry footprint mask is 112 x 38 (TierFerryMask.Rows)");
+      Check(TierFerryMask.Rows[TierMaps.ExitY][TierMaps.ExitX - 1] == '.', "Tier 3 spread: the tile in front of the bow door is open deck");
     }
     int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
     Check(Hash(TierMaps.Tier3()) == Hash(TierMaps.Tier3()), "Tier 3 spread (co-op): two builds of the map are identical");

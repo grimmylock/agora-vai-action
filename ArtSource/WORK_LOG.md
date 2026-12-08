@@ -8435,3 +8435,8 @@ Yan: "tier 2 looks ok, move onto tier 3". Same method as Tier 2: `Tier3Old()` is
 - Render problem (not fixed): from the air the overworld ship reads as one rusted grey slab; bridge, funnel and door do not stand out (same hull look). Renders: dungeon_renders/tier3_big_ferry_close.png, tier3_lake_big_ferry.png, stranded_ferry_v3_interior.png.
 - Not checked: Unity; co-op over a real connection.
 - 2026-12-08 (Yan: "isn't it a boat?", "a giant warehouse"): the overworld hull is now a boat outline: rounded stern, bow tapering to a point (8 tiles tall at the bow ramp). Renders v2/v3 (dungeon_renders/tier3_big_ferry_close_v3.png). Still open: the bridge and funnel do not show in the overworld render (same hull look), so from above it still reads as a block. Harness ALL CHECKS PASSED.
+
+### Stranded Ferry: Gemini ship footprint (2026-12-08)
+- Yan picked the Gemini ship picture. Footprint changed to 112 x 38 (the picture's aspect), walls and deck from `TierFerryMask.cs`, bow door moved to the ramp (110, 22).
+- Harness: ALL CHECKS PASSED (new checks: mask size, exit tile on the deck).
+- Not checked: the picture is not in the game yet, Unity not run, co-op hash check for the sprite not added (the sprite is not in Unity yet).

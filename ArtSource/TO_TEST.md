@@ -308,3 +308,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - `Stashes.cs` rolls now draw from their own generator seeded by map, week and tier (was the global Random, which differed between machines). Check in Unity: a dungeon's junk footlockers and locked chests look the same after a restart, and the same map in a joined game matches the host's.
 - Harness: `StashSeedChecks` (valley_mine, secret_cave, stranded_ferry, hospital_morgue) and the map-identity check in `MineChecks` now compare stash tiles too.
 - The real-time balance checks (`RtBalanceChecks`) now run 48 trials instead of 12, with the win bands scaled to match (the global random stream moved, so 12 trials flipped a band).
+
+## Stranded Ferry: Gemini ship footprint (2026-12-08)
+- Overworld ferry is now 112 x 38 tiles, walls and deck from `TierFerryMask.cs` (read off `dungeon_renders/ferry_gemini/ferry_sprite_112x38.png`). Bow door at (FerryX+110, FerryY+22).
+- NOT in the game yet: the picture itself is not drawn. Needs a Unity overlay (ground level, under units). Unity-only, untested.
+- Walk the ramp and the deck in Unity; check the mask against the picture (walls where cars and cabins are).
+- Lake render with the picture composited on top: `dungeon_renders/ferry_gemini/lake_with_gemini_ship.png` (a composite, not the game).

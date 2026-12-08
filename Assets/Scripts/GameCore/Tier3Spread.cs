@@ -14,32 +14,29 @@ namespace GameCore
         public const int Tier3Size = 300;
 
         /// <summary>Where every Tier 3 cluster went. Rect on the old 200x200 canvas -> top-left on the new one.</summary>
-        /// <summary>2026-12-08 (Yan: "the big ship"): the Stranded Ferry on the dried lake is the interior ship at its own size (112 x 58, bow east; ArtSource/plans/stranded_ferry_v2.py).
+        /// <summary>2026-12-08 (Yan: "the big ship"): the Stranded Ferry on the dried lake is the interior ship at its own size (112 x 38, bow east, from the Gemini picture; ArtSource/plans/stranded_ferry_v2.py).
         /// Its bow door is the way in, on the interior's Ferry Ramp row. The lake pieces must keep clear of this rectangle (Program.cs checks it).</summary>
-        public const int FerryX = 8, FerryY = 32, FerryW = 112, FerryH = 58;
+        public const int FerryX = 8, FerryY = 32, FerryW = 112, FerryH = 38;
+        /// <summary>The bow ramp door, local to the footprint (on the open deck at the bow, TierFerryMask row 22).</summary>
+        public const int ExitX = 110, ExitY = 22;
 
-        /// <summary>Local ferry coordinates (0..FerryW-1, 0..FerryH-1): a boat's outline inside the box. The stern is rounded, the bow tapers to a blunt nose
-        /// (8 tiles tall at the bow ramp, so the bow door sits on the hull), the middle is the full width.</summary>
-        static bool InFerryHull(int x, int y)
-        {
-            const double cy = (FerryH - 1) / 2.0, hw = FerryH / 2.0;
-            double half = hw;
-            if (x < 14) { double t = (14 - x) / 14.0; half = Math.Max(12, hw * Math.Sqrt(Math.Max(0, 1 - t * t))); }   // the stern: rounded
-            else if (x > 80) half = 8 + (hw - 8) * (111 - x) / 31.0;     // the bow: a pointed nose, 8 tiles tall at the bow ramp
-            return Math.Abs(y - cy) <= half;
-        }
-
+        /// <summary>The ship's walkable deck and hull come from TierFerryMask (read off the Gemini picture; ' ' lake, '#' hull/cabins/cars, '.' open deck).
+        /// The picture itself is drawn by the Unity side later; until then the tiles alone are the ship.</summary>
         static void BigFerry(TerrainCanvas c)
         {
             for (int y = 0; y < FerryH; y++)
+            {
+                string row = TierFerryMask.Rows[y];
                 for (int x = 0; x < FerryW; x++)
-                    if (InFerryHull(x, y)) c.Put(FerryX + x, FerryY + y, Solid, "hull");     // the hull: a boat's outline, rounded stern, tapering bow (Yan's annotation, 2026-12-08)
-            c.Rect(FerryX + 96, FerryY + 21, 10, 15, Solid, 3, "window");                   // the bridge at the bow, inside the bow's taper
-            c.Rect(FerryX + 60, FerryY + 22, 8, 12, Solid, 2, "concrete");                  // the funnel, amidships
-            c.Paint(FerryX + 112, FerryY + 27, 4, 9, Grate);                                // the car ramp on the lakebed, in front of the bow door
-            c.Put(FerryX + 111, FerryY + 31, Door, "metal");                                 // the bow door: the way in
-            c.Paint(FerryX + 111, FerryY + 31, 1, 1, Grate);
-            c.Landmark("Stranded Ferry", FerryX + 113, FerryY + 31).Exit("stranded_ferry", FerryX + 111, FerryY + 31);
+                {
+                    char ch = row[x];
+                    if (ch == '#') c.Put(FerryX + x, FerryY + y, Solid, "hull");
+                    else if (ch == '.') c.Paint(FerryX + x, FerryY + y, 1, 1, Concrete);
+                }
+            }
+            c.Put(FerryX + ExitX, FerryY + ExitY, Door, "metal");                                    // the bow ramp: the way in
+            c.Paint(FerryX + ExitX, FerryY + ExitY, 1, 1, Concrete);
+            c.Landmark("Stranded Ferry", FerryX + ExitX + 3, FerryY + ExitY).Exit("stranded_ferry", FerryX + ExitX, FerryY + ExitY);
         }
 
         public static readonly Piece[] Tier3Pieces =
