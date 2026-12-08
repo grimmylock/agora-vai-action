@@ -135,17 +135,17 @@ namespace GameCore
                                     Desc = "The generator's main switch. The fuse slot is empty and scorched.",
                                     Says = "[BUNKER] The generator coughs, catches. Somewhere above the flooded level a lot of locks let go at once." },
             },
-            // The Stranded Ferry (Tier 3, the dried lake; dungeons/stranded_ferry.mmd): the Alpha locks. The purser's locker in the cabin row holds the crew badge (the engine room's card reader), the spares
-            // locker the fuse, the generator switch needs it; power wakes the dead door onto the captain's bridge.
+            // The Stranded Ferry (Tier 3, the dried lake; ArtSource/plans/stranded_ferry_v2.py, the brief stranded_ferry.md, 2026-12-08): three locks, one pump. The bosun's body in the
+            // Crew Quarters holds the gate key (the Crew Grille, the stern); the bilge pump panel in the Steering Gear is the drain (one pump clears three floods); the chief's log in the
+            // Engine Room is the code for the bridge's keypad.
             ["stranded_ferry"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Purser's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 110, Desc = "A grey steel locker in the purser's cabin, a ticket punch still hanging off the handle.",
-                                    Says = "[FERRY] A crew badge in a cracked plastic sleeve. The card reader on the engine room stair should still take it." },
-                ['4'] = new Thing { Name = "Spares Locker Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of engine spares, packed in grease that has gone hard.",
-                                    Says = "[FERRY] A marine fuse the size of a fist, AUX GEN on the tag." },
-                ['5'] = new Thing { Name = "Auxiliary Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The auxiliary generator's switchboard. One fuse clip hangs open.",
-                                    Says = "[FERRY] The generator turns over, the deck plates hum. Up top, the bridge door's lamp comes on." },
+                ['4'] = new Thing { Name = "Bosun's Body", Look = "stash_footlocker", Kind = "gate", Desc = "The bosun, face down across his bunk. A ring of keys is still clipped to his belt.",
+                                    Says = "[FERRY] A ring of iron keys off the bosun's belt. The longest one would fit the grille at the stern." },
+                ['6'] = new Thing { Name = "Bilge Pump Panel", Look = "labswitch", Kind = "drain", Desc = "A pump panel on the steering gear's bulkhead, its handle taped over in red.",
+                                    Says = "[FERRY] The pump coughs, catches and roars. Somewhere forward the black water drops away from the Shaft Well, the Bilge Walk and the Stern Ramp." },
+                ['3'] = new Thing { Name = "Chief's Log", Look = "stash_pda", Kind = "code", Desc = "A wet logbook under the engine room's chart table, the last page written in pencil.",
+                                    Says = "[FERRY] 'Bridge door: the code is the crossing time, four digits, do not write it down.' The last entry is a crossing: he is still rowing." },
             },
             // Camp Shelter (Tier 4; dungeons/camp_shelter.mmd): the Alpha locks. Warden's locker (dormitory) = badge -> the filter room's door; the fuse there; the generator switch; power wakes the command door.
             ["camp_shelter"] = new Dictionary<char, Thing>

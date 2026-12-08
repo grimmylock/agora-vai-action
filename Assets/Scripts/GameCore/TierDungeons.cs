@@ -144,14 +144,23 @@ namespace GameCore
 
         // ------------------------------------------------------------------ Tier 3
 
-        // The Stranded Ferry: the lake ferry beached when the water went - the car deck with its wrecks, the passenger
-        // lounge, a row of cabins, the engine room with water in the bilge, and the captain's bridge.
-/// <summary>2026-11-11: the lock-and-key redo (ArtSource/plans/dungeon_plans.py stranded_ferry, graph dungeons/stranded_ferry.mmd): 'E' the car deck's ramp, '3' the purser's locker (badge),
-        /// '1' the engine room's badge door, '4' the spares locker's fuse, '5' the generator switch (power), '2' the dead bridge door, 'G' the bridge (goal), 'P' the lounge, 'R' the engine room, 'J' 'K' 'L' stashes.</summary>
+        // The Stranded Ferry (2026-12-08, the brief stranded_ferry.md, ArtSource/plans/stranded_ferry_v2.py): a 112 x 58 ship laid flat, three decks (the upper deck and the bridge,
+        // the car deck arena with the drained Stern Ramp, the lower deck and the engine room), joined only at the stern stair, the bow block and the engine trunk.
+        /// <summary>'E' the Ferry Ramp (start, the exit to the dried lake), 'C' the Car Deck (the Ferryman's lair), 'G' the Captain's Bridge (goal), 'F' Forward Lobby, 'A' Aft Lobby, 'P' Passenger
+        /// Lounge, 'H' Galley, 'Y' Cold Store (T4 den), 'U' Purser's Cabin, 'O' Chain Locker, 'S' Steering Gear, 'R' Engine Room, 'M' Crew Mess, 'X' Crew Quarters; stashes 'J' 'I' 'T' 'Q' 'K' 'L' 'V';
+        /// '$' the Crew Grille (gate), 'W' deep water (drain), '{' the bridge keypad (code), 'n' windows, '=' grate.</summary>
         public static MapLayout StrandedFerry()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Ferry Ramp", "dried_lake"), ['C'] = ("Car Deck", null), ['P'] = ("Passenger Lounge", null), ['R'] = ("Engine Room", null), ['G'] = ("Captain's Bridge", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("stranded_ferry")) { ['J'] = "Cabin Locker", ['K'] = "Captain's Safe", ['L'] = "Engine Room Cache" };
+            var marks = new Dictionary<char, (string, string)>
+            {
+                ['E'] = ("Ferry Ramp", "dried_lake"), ['C'] = ("Car Deck", null), ['G'] = ("Captain's Bridge", null), ['F'] = ("Forward Lobby", null), ['A'] = ("Aft Lobby", null),
+                ['P'] = ("Passenger Lounge", null), ['H'] = ("Galley", null), ['Y'] = ("Cold Store", null), ['U'] = ("Purser's Cabin", null), ['O'] = ("Chain Locker", null),
+                ['S'] = ("Steering Gear", null), ['R'] = ("Engine Room", null), ['M'] = ("Crew Mess", null), ['X'] = ("Crew Quarters", null),
+            };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("stranded_ferry"))
+            {
+                ['J'] = "Cabin Locker", ['I'] = "Lounge Bar", ['T'] = "Cold Store Crate", ['Q'] = "Chain Locker Box", ['K'] = "Captain's Safe", ['L'] = "Engine Room Cache", ['V'] = "Davit Locker",
+            };
             return FloorPlan("stranded_ferry", LabPlans["stranded_ferry"], "hull", Concrete, marks, stashes);
         }
 

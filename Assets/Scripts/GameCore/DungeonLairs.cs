@@ -21,6 +21,10 @@ namespace GameCore
             new Lair { Zone = "secret_cave", Landmark = "Maw Hollow", TierPlus = 0 },      // 2026-12-08 (brief): the Squeeze
             new Lair { Zone = "secret_cave", Landmark = "Seep Hollow", TierPlus = 0 },     // the flooded Seep crawl
             new Lair { Zone = "secret_cave", Landmark = "Survey Post", TierPlus = 0 },     // the Garrison post guarding the gate key (an ambusher)
+            new Lair { Zone = "stranded_ferry", Landmark = "Chain Locker", TierPlus = 0 },   // 2026-12-08 (the brief stranded_ferry.md): the T3 niches and the Cold Store den (T4)
+            new Lair { Zone = "stranded_ferry", Landmark = "Purser's Cabin", TierPlus = 0 },
+            new Lair { Zone = "stranded_ferry", Landmark = "Steering Gear", TierPlus = 0 },
+            new Lair { Zone = "stranded_ferry", Landmark = "Cold Store", TierPlus = 1 },
             new Lair { Zone = "valley_mine", Landmark = "Ore Chute", TierPlus = 0 },       // 2026-12-08 (the brief valley_mine.md): the T2 niches
             new Lair { Zone = "valley_mine", Landmark = "Old Stope", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Winding House", TierPlus = 0 },

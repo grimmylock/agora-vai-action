@@ -3436,7 +3436,7 @@ static class Program {
   }
   static void DungeonRedoChecks() {
     PumpingChecks(); CaveChecks(); SmugglersChecks(); CryptChecks(); MineChecks(); PitChecks(); BunkerChecks();
-    BadgePowerChecks("stranded_ferry", "ferry", "Ferry Ramp", "Captain's Bridge", "dried_lake", 2, 2);
+    FerryKeyChecks();   // 2026-12-08: the ferry has gate, drain and code (not badge and power)
     BadgePowerChecks("camp_shelter", "shelter", "Shelter Stair", "Shelter Command", "crimson_woods", 2, 2);
     MorgueLayoutChecks();
     DrydockChecks();
@@ -6293,9 +6293,45 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     ZoneTravel.EnterZone("taken_tunnels", "industrial_basin");
     Check(Story.CamLock == null && !Story.Letterbox && Vision.SpotAt == null, "Travelling to another map releases a scene's camera lock, letterbox and spotlight");
   }
+  // 2026-12-08: the Stranded Ferry's key chain (gate -> drain -> code) as the game's own TerrainMap sees it, and the co-op key mask round trip.
+  static void FerryKeyChecks() {
+    Console.WriteLine("-- stranded ferry: gate, drain, code --");
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    const string Z = "stranded_ferry";
+    var keys = MacroState.Current.Keys; keys.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    HashSet<(int, int)> Reach() {
+      var start = TerrainMap.Landmarks.First(m => m.Name == "Ferry Ramp");
+      var seen = new HashSet<(int, int)> { (start.X, start.Y) }; var q = new Queue<(int, int)>(); q.Enqueue((start.X, start.Y));
+      while (q.Count > 0) {
+        var (x, y) = q.Dequeue();
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) {
+          var n = (x + dx, y + dy);
+          if (!seen.Contains(n) && n.Item1 >= 0 && n.Item2 >= 0 && n.Item1 < TerrainMap.Width && n.Item2 < TerrainMap.Height && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); }
+        }
+      }
+      return seen;
+    }
+    bool At(HashSet<(int, int)> seen, string name) {
+      var m = TerrainMap.Landmarks.First(l => l.Name == name);
+      return seen.Contains((m.X, m.Y)) || seen.Contains((m.X + 1, m.Y)) || seen.Contains((m.X - 1, m.Y)) || seen.Contains((m.X, m.Y + 1)) || seen.Contains((m.X, m.Y - 1));
+    }
+    var s0 = Reach();
+    Check(At(s0, "Crew Quarters") && At(s0, "Passenger Lounge") && At(s0, "Aft Lobby") && At(s0, "Forward Lobby") && !At(s0, "Steering Gear") && !At(s0, "Car Deck") && !At(s0, "Captain's Bridge"), "ferry, no key: the bow, the lounge and the crew quarters are open; the stern, the car deck and the bridge are shut");
+    keys.Add("ferry_gate"); var s1 = Reach();
+    Check(At(s1, "Steering Gear") && !At(s1, "Engine Room") && !At(s1, "Car Deck") && !At(s1, "Captain's Bridge"), "ferry, gate: the Crew Grille opens the stern stair and the steering gear; the engine room, car deck and bridge stay shut");
+    keys.Add("ferry_drain"); var s2 = Reach();
+    Check(At(s2, "Engine Room") && At(s2, "Car Deck") && !At(s2, "Captain's Bridge"), "ferry, drain: one pump clears the ramp, the shaft well and the bilge walk; the engine room and the car deck open, the bridge stays shut");
+    keys.Add("ferry_code"); var s3 = Reach();
+    Check(At(s3, "Captain's Bridge"), "ferry, code: the bridge door opens");
+    var before = keys.ToList(); ushort mask = LabLocks.Mask(); keys.Clear(); LabLocks.ApplyMask(mask);
+    Check(keys.Count == before.Count && before.All(keys.Contains), "ferry co-op: the host's key mask (gate, drain, code) round-trips to a client");
+  }
+
   static void ArenaSizeChecks() {
     Console.WriteLine("-- arena sizes --");
-    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", null, 440), ("valley_mine", "Miners' Rest", null, 300), ("stranded_ferry", "Car Deck", "Ferry Ramp", 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
+    foreach (var (zone, lair, entry, minOpen) in new[] { ("secret_cave", "Mutant Den", null, 440), ("valley_mine", "Miners' Rest", null, 300), ("stranded_ferry", "Car Deck", (string)null, 450), ("secret_lab_gamma", "Signal Room", null, 350), ("quarry_basin", "Pit Floor", null, 380) }) {
       var seenBy = new List<string>();
       foreach (var role in new[] { Net.Role.Host, Net.Role.Client }) {
         Net.Mode = role; MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);

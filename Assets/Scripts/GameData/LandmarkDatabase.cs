@@ -452,6 +452,16 @@ namespace GameData
                 L("Passenger Lounge", "Rows of seats and a bar, dust on everything."),
                 L("Engine Room", "The ferry's engines in a bilge of black lake water."),
                 L("Captain's Bridge", "The bridge, its windows looking out over a lake that isn't there."),
+                // 2026-12-08 (the brief stranded_ferry.md): the rest of the three decks
+                L("Forward Lobby", "The upper deck's bow landing. A keypad door in the north wall shows the bridge."),
+                L("Aft Lobby", "A stair landing at the stern end of the upper deck. An iron gate shuts the way aft."),
+                L("Galley", "A galley, the ovens cold. Through a wooden door to the west, the cold store."),
+                L("Cold Store", "A cold room behind the galley, the frost gone off the racks long ago. Something has been sleeping here."),
+                L("Purser's Cabin", "The purser's cabin off the cabin row. A ticket punch hangs off the locker."),
+                L("Chain Locker", "A rusted hole in the bow block, a chain pooled in it, down to the crew deck."),
+                L("Steering Gear", "The rudder machinery at the stern, the drain panel on the bulkhead."),
+                L("Crew Mess", "Long tables under the red lamps, the water line on the walls above them."),
+                L("Crew Quarters", "Bunks and lockers. The bosun's bunk has blood on it."),
             },
             ["camp_shelter"] = new List<LandmarkDef>
             {

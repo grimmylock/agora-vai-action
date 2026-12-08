@@ -293,3 +293,13 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Co-op: a joined friend's pickup of the Cage Wreck and the Breaker's throw are harness-checked only, not over a real connection.
 
 - [2026-12-08] Tier 3 at 300x300 (Tier3Spread.cs; renders only, never run in Unity). Check: load time and ground memory, arrival from Tier 2 at the Hub's south gate (150,299), the Bazaar vendors (stalls moved to (121..137,246..247)), the Hub's north walk to the Sentinel Outpost and the fork, Ghost Town and Vanguard exits (60,0) / (240,0), Stranded Ferry, Drainage Sump (Depths), Rail Culvert (Maintenance Tunnels), Lev/lake/Sub-Station/leak story steps (landmark-based), the 11 new camps being claimed, whether the Dried Lake feels empty. Co-op: deterministic build (harness hash check); nothing new synced.
+
+## Stranded Ferry v2 (2026-12-08, not run in Unity)
+- Walk the new 112x58 ferry from the Ferry Ramp (bow door, Bow Bay): upper deck dark, car deck and lower deck lit red. Check the three decks read as one ship from the Bow Bay.
+- Gate (Crew Grille, Aft Lobby side) opens from the bosun's body in the Crew Quarters; the bilge pump panel in the Steering Gear drains all three floods (Stern Ramp, Shaft Well, Bilge Walk) at once; the chief's log in the Engine Room gives the bridge keypad code.
+- Stern Ramp: the stair's dry leg runs past the water; after the pump, the ramp joins the car deck (the long walk to the Ferryman).
+- Engine trunk (x 47..49) arrives 9 tiles from the Car Deck landmark, not 2 (see WORK_LOG): check the Ferryman's wake feels right from the trunk.
+- Windows: the bow jam is a 14-tile hull band with a 2-row window slot through it (see-through); Lounge south windows over the bow end of the car deck. Windows render black in the harness render (no window art).
+- Floor is Concrete everywhere; Grate in the steering gear, shaft tunnel and engine room. Asphalt (car deck), wood (lounge, cabins) not authored.
+- Lairs: Chain Locker, Purser's Cabin, Steering Gear (T3 niches); Cold Store (T4 den, behind the galley's wooden door).
+- Co-op: the key mask round-trip (gate, drain, code) is harness-checked (FerryKeyChecks); a joined friend's pickup of the bosun's body and the pump, and the three floods changing on a client, are not checked over a real connection.
