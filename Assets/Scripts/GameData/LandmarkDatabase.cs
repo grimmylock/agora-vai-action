@@ -105,6 +105,9 @@ namespace GameData
                 L("Dog Kennels", "The yard's old guard-dog pens. The gnawed bones aren't all from dogs."),
                 L("Rusted Bus", "A bus rusted onto its rims among the wrecks, good cover from three sides."),
                 L("Scrapper's Shack", "A tin shack where a scrapper sorted copper. His locker is still bolted to the wall."),
+                L("Salvagers' Fire", "A tent and a fire at the edge of the scrap, where crews sort a day's haul before dark."),
+                L("Hook Gang Fire", "A cold fire ringed with bones and chains. The hook gang moved on, or didn't leave."),
+                L("Breakers' Camp", "A tent and a fire beside the crusher line, where the breakers waited for the next hulk."),
             },
             ["industrial_basin"] = new List<LandmarkDef>
             {
@@ -117,6 +120,9 @@ namespace GameData
                 L("Crane Cab", "A gantry crane over the yard. From the cab you can see half the basin."),
                 L("Chemical Dump", "Rusted drums leaking into the ground. Detectors go mad here."),
                 L("Substation", "The plant's fenced substation, the transformers long dead."),
+                L("Night Shift Fire", "A tent and a fire east of the main road. The night shift never went home, and somebody keeps the embers alive."),
+                L("Pipe Yard Camp", "A tent and a fire between stacks of pipe and rusted frames. The pipes hum when the wind is up."),
+                L("Gantry Camp", "A tent and a fire under a collapsed gantry on the west edge of the basin."),
             },
             ["black_valley"] = new List<LandmarkDef>
             {
@@ -133,6 +139,11 @@ namespace GameData
                 L("The Wreck Line", "Burned-out trucks strung along the valley floor - this zone's main cover."),
                 L("Sniper's Lip", "The north ridge overlooking the valley - exposed, but commands the whole route."),
                 L("Chokepoint Bridge", "A half-collapsed footbridge, the only crossing over the valley's central gulley."),
+                L("Pine Hollow Fire", "A tent and a fire in a hollow of pines north of the Hub road. The ashes are warm more often than not."),
+                L("Charcoal Burners' Camp", "A tent and a fire in the east pines, black ground all round where the burners worked."),
+                L("Drifters' Fire", "A tent and a fire on the way to the west pass, where drifters wait out the weather."),
+                L("Ridge Picket", "A cold picket fire under the south ridge. Spent cases face the pass."),
+                L("Sentry Hollow", "A tent and a fire in a hollow below the ridge, close enough to the east pass to run for it."),
             },
             ["scavengers_hub"] = new List<LandmarkDef>
             {

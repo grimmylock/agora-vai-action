@@ -616,7 +616,8 @@ namespace GameCore
         // Secret Lab Alpha, the workers' flats) and The Scrapyard (south-east: The Maze, the Scrap King's Nest, Crusher
         // Row, the truck stop). Exits south line up with Tier 1's: the cutting (x 46) and the causeway (x 166).
         // Dungeons: Secret Lab Alpha (hidden), the crusher pit, the valley mine.
-        public static MapLayout Tier2()
+        /// <summary>The original 200x200 authoring. Tier2Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 4).</summary>
+        static TerrainCanvas Tier2Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier2"));
             c.FillAll(Empty, 0);
@@ -823,7 +824,7 @@ namespace GameCore
             Ruin(c, 96, 112, 6, 6, "concrete");
             Poles(c, 10, 90, 196, 90, 10);
             c.Scatter(ScatterCover, 0.008f);
-            return Finish(c);
+            return c;
         }
 
 

@@ -182,7 +182,9 @@ namespace GameCore
             if (members == null || members.Count == 0 || MacroMapDatabase.MapOf(zoneId) != MacroMapDatabase.MapOf("scrapyard")) return null;
             var spots = Radiant.Where(s => s.region == zoneId).ToList(); if (spots.Count == 0) return null;
             var s2 = spots[Random.Range(0, spots.Count)];
-            Around(members, s2.x, s2.y);
+            string nm = s2.name.StartsWith("the ") ? s2.name.Substring(4) : s2.name;   // 2026-12-08: the spot is the landmark's tile (the map moved with the spread), not a literal
+            var lm = TerrainMap.Landmarks.Find(l => l.Name == nm || l.Name == s2.name);
+            Around(members, lm != null ? lm.X : s2.x, lm != null ? lm.Y : s2.y);
             return s2.name;
         }
     }

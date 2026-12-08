@@ -371,6 +371,7 @@ static class Program {
     }
     MutantStrikeChecks();
     Tier1SpreadChecks();
+    Tier2SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -7512,6 +7513,27 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // co-op: a player at the far corner of the bigger map round-trips through the snapshot
     var p = Player.Current ?? new Player(); var far = lay.Anchors["exit:scrapyard"]; int ox = p.X, oy = p.Y; p.X = 289; p.Y = 280;
     Net.Reset(); Net.Link = new FakeLink(); Net.Host(); var sn = Net.DecodeSnapshot(Net.EncodeSnapshot()); Check(sn.Players.Count > 0 && sn.Players[0].X == 289 && sn.Players[0].Y == 280, "Tier 1 spread (co-op): a player at (289,280) round-trips through the snapshot"); Net.Reset(); p.X = ox; p.Y = oy;
+  }
+  static void Tier2SpreadChecks() {   // 2026-12-08 world stage 4: Tier 2 at 300x300, built by pasting the authored clusters apart
+    var lay = MapLayoutDatabase.All["scrapyard"]; Check(lay.Tiles.Length == 300 && lay.Tiles[0].Length == 300, "Tier 2 spread: the map is 300x300");
+    var old = (TerrainCanvas)typeof(TierMaps).GetMethod("Tier2Old", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+    var gone = old.Anchors.Keys.Where(k => !lay.Anchors.ContainsKey(k)).ToList();
+    Check(gone.Count == 0, "Tier 2 spread: every landmark, exit, stash and container of the old map moved with its cluster (lost: " + string.Join(", ", gone.Take(8)) + ")");
+    foreach (var must in new[] { "Scrap King's Nest", "Dog Kennels", "exit:taken_tunnels", "exit:secret_lab_alpha", "exit:crusher_pit", "exit:valley_mine", "exit:marshes", "exit:smugglers_run", "exit:scavengers_hub" }) Check(lay.Anchors.ContainsKey(must), "Tier 2 spread: " + must + " exists");
+    Check(lay.Anchors["exit:marshes"].y >= 295 && lay.Anchors["exit:smugglers_run"].y >= 295 && lay.Anchors["exit:scavengers_hub"].y == 0, "Tier 2 spread: the Tier 1 exits are on the south edge, the Hub exit on the north");
+    int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
+    Check(Hash(TierMaps.Tier2()) == Hash(TierMaps.Tier2()), "Tier 2 spread (co-op): two builds of the map are identical");
+    MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard");
+    var start = lay.Anchors["exit:marshes"]; var seen = new bool[300 * 300]; var q = new Queue<(int, int)>(); q.Enqueue(start); seen[start.y * 300 + start.x] = true;
+    while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= 300 || ny >= 300 || seen[ny * 300 + nx] || !TerrainMap.CanEnterTile(nx, ny)) continue; seen[ny * 300 + nx] = true; q.Enqueue((nx, ny)); } }
+    var cut = lay.Anchors.Where(kv => (kv.Key.StartsWith("exit:") || TierMaps.Tier2Camps.Any(c => c.Name == kv.Key) || TierMaps.Tier2Pieces.Any(pc => pc.Name.Contains(kv.Key) || kv.Key.Contains(pc.Name))) && kv.Key != "Radio Repeater" && !seen[Math.Min(299, kv.Value.y) * 300 + kv.Value.x]).Select(kv => kv.Key + kv.Value).ToList();
+    Check(cut.Count == 0, "Tier 2 spread: the south gate reaches every exit, landmark and camp on foot (cut off: " + string.Join(", ", cut) + ")");
+    var pts = lay.Anchors.Where(kv => !kv.Key.StartsWith("cont:") && !kv.Key.StartsWith("arrive:")).Select(kv => kv.Value).ToList(); var dist = new List<int>();
+    for (int y = 0; y < 300; y += 5) for (int x = 0; x < 300; x += 5) if (seen[y * 300 + x]) dist.Add(pts.Min(a => Math.Max(Math.Abs(a.x - x), Math.Abs(a.y - y))));
+    dist.Sort(); Console.WriteLine($"Tier 2 spread: distance to the nearest place, median {dist[dist.Count / 2]}, p90 {dist[dist.Count * 9 / 10]}, max {dist[^1]} (the 200x200 map: 11 / 20 / 35)");
+    Check(dist[dist.Count / 2] >= 17, $"Tier 2 spread: median distance to the nearest place {dist[dist.Count / 2]} >= 17 (plan: 18-20)");
+    var p = Player.Current ?? new Player(); int ox = p.X, oy = p.Y; p.X = 289; p.Y = 290;
+    Net.Reset(); Net.Link = new FakeLink(); Net.Host(); var sn = Net.DecodeSnapshot(Net.EncodeSnapshot()); Check(sn.Players.Count > 0 && sn.Players[0].X == 289 && sn.Players[0].Y == 290, "Tier 2 spread (co-op): a player at (289,290) round-trips through the snapshot"); Net.Reset(); p.X = ox; p.Y = oy;
   }
   static void PoiChecks() {
     UnityEngine.Random.InitState(31); GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
