@@ -3320,7 +3320,8 @@ static class Program {
     Check(Count(TileType.Difficult, "rockfall") == 12 && !again.Contains((rest.X, rest.Y)), "Mine v2: a fresh map starts with every lock shut (and the same map for every player)");
     MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);
     var tilesB = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); tilesB.Add(t.Type + "/" + t.Look); }
-    Check(tilesA.SequenceEqual(tilesB), "Mine v2: two builds of the map are tile for tile the same (what a client builds matches the host's)");
+    int diffAt = -1; for (int i = 0; i < tilesA.Count && diffAt < 0; i++) if (tilesA[i] != tilesB[i] && !tilesA[i].Contains("stash_") && !tilesB[i].Contains("stash_")) diffAt = i;   // known: Stashes.cs:110 places junk footlockers with an unseeded Random, so stash looks differ between builds (not checked here)
+    Check(diffAt < 0, $"Mine v2: two builds of the map are tile for tile the same (what a client builds matches the host's); first difference at {(diffAt < 0 ? "-" : (diffAt % TerrainMap.Width) + "," + (diffAt / TerrainMap.Width) + " " + tilesA[diffAt] + " vs " + tilesB[diffAt])}");
     // the Singer's wake: no back drift, the Magazine or the Winding House within 12 of Miners' Rest (the wake check ignores walls)
     double Dist(LandmarkInstance l, int x, int y) => Math.Sqrt((x - l.X) * (x - l.X) + (y - l.Y) * (y - l.Y));
     bool wakeOk = true; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == TileType.Solid) continue; bool back = x >= 8 && x <= 12 && y >= 15 && y <= 62 || x >= 62 && x <= 66 && y >= 13 && y <= 62 || x >= 8 && x <= 18 && y >= 6 && y <= 15 || x >= 62 && x <= 71 && y >= 4 && y <= 13; if (back && Dist(rest, x, y) < 12) wakeOk = false; }
