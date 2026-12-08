@@ -198,6 +198,37 @@ namespace GameCore
             return grid.CanEnterTile(fx, fy) && grid.AttemptMove(this, fx, fy);
         }
 
+        /// <summary>2026-12-08 (Yan: the Taken horde scene "destroys the fps"): ~55 chasers each ran a full A* (5 ms in the harness, 50+ in the Editor, because the pack in the corridor blocked every route) on every step.
+        /// A fight's chase now (1) steps along the straight line when it is clear (the common case: no search at all), (2) else follows a kept route toward a target that has not moved far, (3) else searches, ignoring
+        /// pack mates (they move) and at most ChaseSearches times a frame (Rt.WorldTick resets it); the rest wait a step. Same result for co-op: the target is whichever player the caller passes.</summary>
+        public static int ChaseSearches = 2;
+        public bool ChaseToward(int tx, int ty)
+        {
+            var grid = GameServices.RequireGrid();
+            int dx = System.Math.Sign(tx - X), dy = System.Math.Sign(ty - Y);
+            if (dx == 0 && dy == 0) return false;
+            if (System.Math.Max(System.Math.Abs(tx - X), System.Math.Abs(ty - Y)) <= 40 && grid.CheckLineOfSight(X, Y, tx, ty))
+            {
+                var line = Pathfinding.GetStraightLinePath(X, Y, tx, ty);
+                var c = line[1];
+                if (StepTo(grid, c.x, c.y)) { _walk = null; return true; }
+                int ax = System.Math.Abs(tx - X), ay = System.Math.Abs(ty - Y);   // blocked (a pack mate, a corner): one of the two neighbours that still close in
+                var alt = ax >= ay ? new[] { (X + dx, Y), (X + dx, Y + (dy != 0 ? dy : 1)), (X + dx, Y - (dy != 0 ? dy : 1)) } : new[] { (X, Y + dy), (X + (dx != 0 ? dx : 1), Y + dy), (X - (dx != 0 ? dx : 1), Y + dy) };
+                foreach (var a in alt) if (a != c && StepTo(grid, a.Item1, a.Item2)) { _walk = null; return true; }
+            }
+            if (_walk != null && _walkAt >= 1 && _walkAt < _walk.Count && _walk[_walkAt - 1] == (X, Y)
+                && System.Math.Max(System.Math.Abs(_walkX - tx), System.Math.Abs(_walkY - ty)) <= 2)
+            { var n = _walk[_walkAt]; if (StepTo(grid, n.x, n.y)) { _walkAt++; return true; } }
+            if (ChaseSearches <= 0) return false;
+            ChaseSearches--;
+            Pathfinding.IgnoreMutants = true;
+            try { _walk = grid.FindPath(X, Y, tx, ty, this); } finally { Pathfinding.IgnoreMutants = false; }
+            _walkX = tx; _walkY = ty; _walkAt = 1;
+            if (_walk.Count > 1 && StepTo(grid, _walk[1].x, _walk[1].y)) { _walkAt = 2; return true; }
+            _walk = null; return false;
+        }
+        bool StepTo(IGridService grid, int x, int y) => grid.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, this) == null && grid.AttemptMove(this, x, y);
+
         public virtual bool MoveToward(int targetX, int targetY)
         {
             var grid = GameServices.RequireGrid();

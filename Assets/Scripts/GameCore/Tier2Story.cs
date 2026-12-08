@@ -60,8 +60,8 @@ namespace GameCore
             if (step == 0) { TryStart(now); return; }
             if (step == 1) { Grab(now); return; }
             if (step == 2) { AtBase(now); return; }                                           // the interrogation is a ChoiceUI; its answer goes on from there (BeginDescent)
-            if (step == 3) { Descent(now); return; }
-            if (step == 4) { Alarm(now); }
+            if (step == 3) { using (Perf.Sec("taken.descent")) Descent(now); return; }
+            if (step == 4) { using (Perf.Sec("taken.alarm")) Alarm(now); }
         }
 
         // ------------------------------------------------------------------ 0 -> 1: the grab
@@ -317,12 +317,12 @@ namespace GameCore
             _orderGiven = false;
             Say("The lights go red. Sirens start up all down the corridor.");
             Hear("explosion", 0.8f);
-            RedLights();
+            using (Perf.Sec("taken.red")) RedLights();
             Posts.Clear(); var dm = Mark(Door); int dx = dm?.X ?? 40;
             int dy0 = dm?.Y ?? 7;                                                       // 2026-11-21: the Annex rework moved the lab door (it was y 7, now 17): the line is laid out from the door, not from fixed rows
             foreach (var oy in new[] { -1, 0, 1, 2, 3 }) Posts.Add(TerrainMap.FindNearestEnterable(dx + 10, dy0 + oy));   // 2026-11-18 (Yan: "form a line instead of posting up by the walls"): one firing line across the corridor east of you, shoulder to shoulder; the bottom row stays open for you to run west
             Say("At the far end of the corridor the wall bursts outward. Something answers from the dark behind it. Many somethings.");
-            SpawnHorde();
+            using (Perf.Sec("taken.spawn")) SpawnHorde();
             Story.SetObjective(Mission, "RUN - back to the hatch ladder", Ladder);
         }
 
@@ -459,14 +459,14 @@ namespace GameCore
             { Vision.SpotAt = (sx, sy); Vision.Spotlight = _gaunt; Story.CamLock = (_gaunt.X + 0.5f, _gaunt.Y + 0.5f); Story.CamHalf = 7f; Story.CamRate = 3f; Story.Letterbox = true; Story.CutsceneUntil = Time.time + 0.4f; Story.LookAt = (_gaunt.X, _gaunt.Y); }
             else if (Vision.Spotlight != null && Vision.Spotlight == _gaunt) { Vision.Spotlight = null; Story.CineEnd(); }
             foreach (var e in Escorts) if (e.IsAlive()) e.IsAggroed = false;
-            { int i = 0; foreach (var h in Escorts) { if (t >= 1.4f && i < Posts.Count && h.IsAlive() && (h.X, h.Y) != Posts[i] && now >= (NextStep.TryGetValue(h, out var at0) ? at0 : 0f)) { NextStep[h] = now + 0.25f; h.MoveToward(Posts[i].x, Posts[i].y); } i++; } }
+            { int i = 0; foreach (var h in Escorts) { if (t >= 1.4f && i < Posts.Count && h.IsAlive() && (h.X, h.Y) != Posts[i] && now >= (NextStep.TryGetValue(h, out var at0) ? at0 : 0f)) { NextStep[h] = now + 0.25f; h.ChaseToward(Posts[i].x, Posts[i].y); } i++; } }
             if (_gaunt != null && _gaunt.IsAlive() && _screamAt < 0f && t >= GauntAt)
             {
                 if (!_gauntWalking) { _gauntWalking = true; Say("Something tall is walking out of the dark."); }
                 if (now >= _gauntStep)
                 {
                     _gauntStep = now + 0.25f;
-                    if (System.Math.Abs(_gaunt.X - sx) > 1 || System.Math.Abs(_gaunt.Y - sy) > 1) { _gaunt.FaceToward(sx, sy); _gaunt.PatrolTarget = (sx, sy); _gaunt.MoveToward(sx, sy); }   // (it moonwalked: an unaggroed mutant is drawn turned toward its PatrolTarget, not its Facing)
+                    if (System.Math.Abs(_gaunt.X - sx) > 1 || System.Math.Abs(_gaunt.Y - sy) > 1) { _gaunt.FaceToward(sx, sy); _gaunt.PatrolTarget = (sx, sy); _gaunt.ChaseToward(sx, sy); }   // (it moonwalked: an unaggroed mutant is drawn turned toward its PatrolTarget, not its Facing)
                 }
                 bool arrived = System.Math.Abs(_gaunt.X - sx) <= 1 && System.Math.Abs(_gaunt.Y - sy) <= 2;
                 if (arrived || t >= 20f)
@@ -482,9 +482,9 @@ namespace GameCore
             if (!_chaseMusic && ts >= Gaunt.CallTotal) { _chaseMusic = true; Sfx.Music(ChaseTrack, 1.5f); }   // the scream and the point are over: the horde is let go and the chase song starts (it ends at the ladder, or when you go down)
             // Yan (2026-11-17): "the soldiers didn't shoot the mutants or hold their ground, they just kinda died without being touched": they hold the corridor and fight for real (real bullets at the nearest
             // mutant they can see; whatever reaches them is pinned on them and mauls them), so the horde has to chew through five rifles before it gets to you.
-            SoldiersFight(now, ts);
+            using (Perf.Sec("taken.soldiers")) SoldiersFight(now, ts);
             // 2026-11-21: the horde's two small Gaunts climb out of the ground when they are let go (Gaunt.Rise, like the Elder's summons) instead of popping in
-            for (int wi = 0; wi < Waves.Count; wi++) { var w = Waves[wi]; if (ts < w.at || !_wavesOut.Add(wi)) continue; foreach (var m in w.who) { if (!EncounterState.Enemies.Contains(m)) EncounterState.Enemies.Add(m); m.IsAggroed = true; if (Gaunt.Is(m) && !Gaunt.IsElder(m)) Gaunt.Rise(m); } if (wi == 0) Say("Everything that was feeding turns its head toward the corridor and comes."); else if (wi == 1) Say("More. Dozens more, coming up out of the dark tunnel."); }   // the call lands: they appear out of the dark already running
+            using (Perf.Sec("taken.waves")) for (int wi = 0; wi < Waves.Count; wi++) { var w = Waves[wi]; if (ts < w.at || !_wavesOut.Add(wi)) continue; foreach (var m in w.who) { if (!EncounterState.Enemies.Contains(m)) EncounterState.Enemies.Add(m); m.IsAggroed = true; if (Gaunt.Is(m) && !Gaunt.IsElder(m)) Gaunt.Rise(m); } if (wi == 0) Say("Everything that was feeding turns its head toward the corridor and comes."); else if (wi == 1) Say("More. Dozens more, coming up out of the dark tunnel."); }   // the call lands: they appear out of the dark already running
             if (_gaunt != null && _gaunt.IsAlive() && ts >= 4f) _gaunt.IsAggroed = true;      // it joins the hunt: from here the game's Gaunt (its call, its drive) takes over
             if (GameOver(now)) return;
             if (t > 6f && Everyone.Any(p => p.IsAlive() && DistTo(p, Ladder) <= 3f)) Out();
@@ -499,7 +499,7 @@ namespace GameCore
             var targets = foes.Where(m => !Gaunt.IsElder(m)).ToList();                                 // the Elder is the scene's: the soldiers' fire goes to the rest
             foreach (var h in Escorts.Where(e => e.IsAlive()))
             {
-                var foe = targets.Where(m => CombatantUtil.Distance(h, m) <= 18 && grid.CheckLineOfSight(h.X, h.Y, m.X, m.Y)).OrderBy(m => CombatantUtil.Distance(h, m)).FirstOrDefault();
+                var foe = targets.Where(m => CombatantUtil.Distance(h, m) <= 18).OrderBy(m => CombatantUtil.Distance(h, m)).FirstOrDefault(m => grid.CheckLineOfSight(h.X, h.Y, m.X, m.Y));   // 2026-12-08: nearest first, line of sight only until one is found (it was one LOS per mutant per soldier per frame)
                 if (foe == null) continue;
                 h.FaceToward(foe.X, foe.Y);
                 var w = h.EquippedWeapon;

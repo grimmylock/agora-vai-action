@@ -894,7 +894,8 @@ namespace GameCore
             Gaunt.Tick();                                                          // the Gaunt: its call, and the ones it drove when it falls
             Gunplay.Fly(Time.deltaTime);                                           // RT 8: bullets fly
             Explosions.Tick();                                                     // thrown grenades: in the air, then the fuse
-            foreach (var e in EncounterState.Enemies.ToList())
+            Mutant.ChaseSearches = 2;
+            using (Perf.Sec("rt.enemies")) foreach (var e in EncounterState.Enemies.ToList())
             {
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
@@ -911,7 +912,7 @@ namespace GameCore
                 {
                     if (Companion.Is(e)) { Companion.Act(p, grid, true); continue; }
                     if (Companion.TakesFire(e, p, grid)) continue;
-                    EnemyAI.TakeTurn(e, p);
+                    using (Perf.Sec("rt.think")) EnemyAI.TakeTurn(e, p);
                 }
                 catch (System.Exception ex) { Debug.LogException(ex); }
                 if (!p.IsAlive()) TurnLoop.CheckCombatEnd();

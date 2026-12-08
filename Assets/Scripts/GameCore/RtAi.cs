@@ -78,11 +78,11 @@ namespace GameCore
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 int stance = s.Chasing && !s.Flee ? MutantAttack.Stance(m, p, now) : 2;      // a canine in a pack keeps its own distance (MutantAttack.Stance)
                 if (s.Flee) m.MoveAwayFrom(p);
-                else if (stance == 1) m.MoveToward(p.X, p.Y);
+                else if (stance == 1) m.ChaseToward(p.X, p.Y);
                 else if (stance == -1) m.MoveAwayFrom(p);
                 else if (stance == 0) { }
-                else if (stance == 3) { if (MutantAttack.FlankGoal(m, p, out int fgx, out int fgy)) m.MoveToward(fgx, fgy); }      // level with the target before a lunge (profile sprites)
-                else if (s.Chasing && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)) m.MoveToward(p.X, p.Y);
+                else if (stance == 3) { if (MutantAttack.FlankGoal(m, p, out int fgx, out int fgy)) m.ChaseToward(fgx, fgy); }      // level with the target before a lunge (profile sprites)
+                else if (s.Chasing && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)) { using (Perf.Sec("m.move")) m.ChaseToward(p.X, p.Y); }
                 else if (s.Goal.HasValue && (m.X, m.Y) != s.Goal.Value && !m.MoveToward(s.Goal.Value.x, s.Goal.Value.y)) s.Goal = null;
             }
             if (s.Flee || now < s.NextShot || Body.Down(p) || !p.IsAlive() || !m.IsInEngageRange(p)) return;

@@ -47,6 +47,8 @@ namespace GameCore
         /// scanned twice per node - seconds for an unreachable target on a big map), and an NPC's search stops after
         /// NpcNodeBudget nodes and walks toward the closest point it found instead of standing still.
         /// </summary>
+        /// <summary>Set by Mutant.ChaseToward: a fight's chaser routes through its pack mates (they move on) instead of round them.</summary>
+        public static bool IgnoreMutants;
         public const int NpcNodeBudget = 3000;   // 2026-12-06: was 6000 (a search that long took hundreds of ms in the Editor)
         static float[] _g; static int[] _came, _stamp, _closed; static int _gen, _size;
         static int[] _heapIdx = new int[1024]; static float[] _heapF = new float[1024]; static int _heapN;
@@ -71,7 +73,7 @@ namespace GameCore
             var pl = Player.Current;
             if (pl != null && pl != unit && pl.IsAlive()) units[pl.Y * W + pl.X] = pl;
             foreach (var e in EncounterState.Enemies)
-                if (e != unit && e.IsAlive() && e.X >= 0 && e.Y >= 0 && e.X < W && e.Y < H) units[e.Y * W + e.X] = e;
+                if (e != unit && e.IsAlive() && !(IgnoreMutants && e is Mutant && !(e is HumanEnemy)) && e.X >= 0 && e.Y >= 0 && e.X < W && e.Y < H) units[e.Y * W + e.X] = e;
             // Batch 126: a squad doesn't block itself - its members step past each other (Mutant.MoveToward swaps them). A squad that
             // came in through a narrow gate used to stand in its own leader's way for days.
             var mates = unit is Mutant um && !EncounterState.InCombat && SquadLeader(um) ? MacroState.Current.OfflineSquads.FirstOrDefault(q => q.Members.Contains(um))?.Members : null;   // only the leader: two members trading places would never get anywhere

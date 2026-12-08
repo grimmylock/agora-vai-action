@@ -34,6 +34,9 @@ namespace GameCore
             Stats.Clear(); _frames = _over33 = _over50 = _over100 = 0; _fSum = _fMax = 0;
         }
 
+        /// <summary>Harness: every section's total ms / worst ms / calls since the last call, then cleared.</summary>
+        public static string Dump() { var sb = new System.Text.StringBuilder(); foreach (var kv in Stats) sb.Append(kv.Key).Append(" ").Append(kv.Value.Sum.ToString("F0")).Append("/").Append(kv.Value.Max.ToString("F1")).Append("/").Append(kv.Value.N).Append("  "); Stats.Clear(); return sb.ToString(); }
+
         public readonly struct Scope : System.IDisposable
         {
             readonly string _name; readonly double _t0;

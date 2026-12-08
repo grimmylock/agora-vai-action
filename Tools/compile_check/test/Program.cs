@@ -147,6 +147,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("RTBAL") == "7") FightRangeReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "8") MutantBehaviorReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "9") TakenSim();
+    if (Environment.GetEnvironmentVariable("TAKENBENCH") == "1") TakenBench();
     if (Environment.GetEnvironmentVariable("RTBAL") == "10") DpsVsSameTierReport();
     if (Environment.GetEnvironmentVariable("RTBAL") == "11") StarterKillProbe();
     if (Environment.GetEnvironmentVariable("RTBAL") == "12") LoadedBuildsReport();
@@ -173,6 +174,7 @@ static class Program {
     CamLockTravelCheck();
     ArenaSizeChecks();
     TakenTestingGroundChecks();
+    ChaseChecks();
     RadiantChecks();
     GauntChecks();
     GunfeelChecks();
@@ -7248,6 +7250,30 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(!Pack.MoveIn(Pack.BodyCols, rows, items, suit, 7, rows - 1, false) && suit.GridX == sx && suit.GridY == sy, "body grid: a drag onto an occupied or out-of-grid spot is refused and the thing stays");
     Check(Pack.BodyRows(new List<InventoryItem>()) >= 4 && Pack.BodyRows(Enumerable.Range(0, 40).Select(i => new InventoryItem { Id = "x" + i, Type = "armor", Name = "x", Qty = 1 })) <= 12, "body grid: an empty body has room to put something on, a huge one stops at 12 rows");
   }
+  // TAKENBENCH=1: the logic cost of every frame of the Taken horde scene (alarm -> 60 s of the horde and soldiers fighting), ms per frame by part and by 10 s window. Harness ms x ~10 = Unity editor.
+  static void TakenBench() {
+    UnityEngine.Random.InitState(97);
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); Tier2Story.Reset(); Story.Reset(); MacroState.Current.StoryFlags.Clear(); var p = Player.Current; Body.Reset();
+    MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); EncounterState.Enemies.Clear();
+    p.EquipWeapon("sidearm", "PSh18Pchela"); var gate = TerrainMap.Landmarks.First(l => l.Name == "Gatehouse"); p.X = gate.X; p.Y = gate.Y + 1; Rt.SetOffset(p, 0f, 0f);
+    const float dt = 1f / 60f; UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
+    void Frame() { UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++; Cine.Tick(UnityEngine.Time.time, true); Tier2Story.Tick(dt); }
+    void Run(float sec) { for (float t = 0f; t < sec; t += dt) Frame(); }
+    Run(0.2f); Run(6.9f); p.Reputation["Garrison"] = -3 * Player.RepPoint; Run(3f); Run(3f); Run(1f);
+    var door = TerrainMap.Landmarks.First(l => l.Name == "Lab Door"); p.X = door.X; p.Y = door.Y; Rt.SetOffset(p, 0f, 0f); Run(0.2f);
+    if (!Tier2Story.TryUseDoor(p)) { Console.WriteLine("TAKENBENCH: the door did not start"); return; }
+    p.HealPermanent(100000); var sw = System.Diagnostics.Stopwatch.StartNew();
+    int win = 600; var tt = new double[6]; var frames = new List<double>(); var worstPart = new double[6]; int wi = 0; string[] names = { "story", "clock", "player", "world", "glide", "vision" };
+    for (int f = 0; f < 60 * 110; f++) {
+      p.Hp = p.MaxHp; Body.Reset(); UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledDeltaTime = dt; UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.frameCount++;
+      double a = sw.Elapsed.TotalMilliseconds; Cine.Tick(UnityEngine.Time.time, true); double b = sw.Elapsed.TotalMilliseconds; PlayerController_TickClock(p); double c = sw.Elapsed.TotalMilliseconds; Rt.PlayerTick(p, default); double d = sw.Elapsed.TotalMilliseconds; Rt.WorldTick(p); double e = sw.Elapsed.TotalMilliseconds; Rt.Glide(dt); double g = sw.Elapsed.TotalMilliseconds; Vision.Update(p, 0, 12f, 0f, 0f, 30f); double h = sw.Elapsed.TotalMilliseconds;
+      var parts = new[] { b - a, c - b, d - c, e - d, g - e, h - g }; for (int i = 0; i < 6; i++) { tt[i] += parts[i]; worstPart[i] = Math.Max(worstPart[i], parts[i]); } frames.Add(h - a);
+      if ((f + 1) % win == 0) { var w = frames.Skip(wi * win).Take(win).OrderBy(x => x).ToList(); int live = EncounterState.Enemies.Count(x => x.IsAlive());
+        Console.WriteLine($"TAKENBENCH step {Tier2Story.Step} {wi * 10}-{wi * 10 + 10}s live {live}: frame mean {w.Average():F2} p99 {w[(int)(w.Count * 0.99)]:F2} max {w.Last():F1} ms | " + string.Join(" ", Enumerable.Range(0, 6).Select(i => $"{names[i]} {tt[i] / win:F2}/{worstPart[i]:F0}")) + " (mean/worst ms)");
+        Console.WriteLine("   perf total ms/worst/calls per 10 s: " + Perf.Dump()); tt = new double[6]; worstPart = new double[6]; wi++; }
+    }
+    EncounterState.Enemies.Clear(); Rt.On = false; Rt.Reset();
+  }
   // RTBAL=9: the horde scene of "Taken" (Tier2Story) with the real AI: five Garrison soldiers hold the corridor against ~45 mutants and the Elder Gaunt, you stand at the door and do nothing. Per seed (loadouts and dice differ):
   // soldiers alive, horde alive and the Elder's HP every 10 s, plus how many soldiers' rounds hit through a body (penetration).
   static void TakenSim() {
@@ -7276,6 +7302,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       EncounterState.Enemies.Clear(); Rt.On = false; Rt.Reset();
     }
     Gunplay.NoPierceForReport = false;
+  }
+  // 2026-12-08: Mutant.ChaseToward (the horde's chase: straight steps, a kept route, capped searches, pack mates ignored) reaches its target and never spends more than the frame's search budget.
+  static void ChaseChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
+    var def = MutantDatabase.Get("tier1", "PallidProwler"); var m = new Mutant(def.Name, px + 12, py, def); m.IsAggroed = true; EncounterState.Enemies.Add(m);
+    int steps = 0; for (; steps < 60 && Math.Max(Math.Abs(m.X - px), Math.Abs(m.Y - py)) > 1; steps++) { Mutant.ChaseSearches = 2; m.ChaseToward(px, py); }
+    Check(Math.Max(Math.Abs(m.X - px), Math.Abs(m.Y - py)) <= 1 && steps <= 14, $"chase: a mutant walks 12 tiles up to its target in about as many steps ({steps})");
+    int ss = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); Mutant.ChaseSearches = 0; var far = new Mutant(def.Name, px + 3, py + 3, def); EncounterState.Enemies.Add(far); far.ChaseToward(px, py); ss = Mutant.ChaseSearches;
+    Check(ss == 0 && sw.ElapsedMilliseconds < 50, "chase: with no search budget left a mutant in the open still steps (no A*) and the budget is never negative");
+    EncounterState.Enemies.Clear(); Rt.On = false; Mutant.ChaseSearches = 2;
   }
   // 2026-11-18: the pt-BR translation (Loc.cs, Assets/Resources/Lang/pt-BR.txt)
   static void LocChecks() {
