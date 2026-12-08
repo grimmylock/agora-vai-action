@@ -8426,3 +8426,11 @@ Yan: "tier 2 looks ok, move onto tier 3". Same method as Tier 2: `Tier3Old()` is
 - Not checked: Unity (never run); co-op over a real connection; the windows' look (black in the render).
 
 - 2026-12-08 (Yan: "is the ferry a ship? the textures do not fit"): yes, it is a ship. The floor was Concrete everywhere; now LabTile (steel deck plates) for the whole ferry. Grate (the engine, tunnel and steering gear) still reads as a green-orange overgrowth in the render: Yan to decide plate or keep. Car deck is steel, not the brief's asphalt; Lounge and cabins are steel too (no wood floor). Render: dungeon_renders/stranded_ferry_v2b.png.
+
+## 2026-12-08 Big ferry (Yan: "the big ship"; the ferry is the interior ship at 112x58 on the Dried Lake, not yet readable from the air)
+- Overworld: the old 30x14 ferry piece is gone; `Tier3Spread.cs` BigFerry paints a 112x58 hull at (8,32): bridge windows at the bow, a funnel amidships (height 2), a grate car ramp on the lakebed, the bow door (metal) on the interior ramp row (y 31), landmark "Stranded Ferry" at (121,63), exit to the ferry from the door.
+- Moved to keep clear: Dead Surveyor (134,66), Salt Pan Fire (30,22), Gauge Keepers (12,98), Cracked Bed Camp (84,98), Tower Line landmark (70,26); the Hub road now runs round the bow (132,60)-(124,31)-(100,28) and the track ends at the ramp (122,62); huts under the ship are dropped.
+- Harness: Tier3SpreadChecks adds the clearance and door-as-exit checks. Full runtest.sh: ALL CHECKS PASSED.
+- Interior: car lanes (two rows of 16 cars at y 24 and 38, none within 3 of the Car Deck landmark), steel plate instead of grate in the steering gear, shaft tunnel and engine room. Bow jam still closed (opening it would bypass the drain).
+- Render problem (not fixed): from the air the overworld ship reads as one rusted grey slab; bridge, funnel and door do not stand out (same hull look). Renders: dungeon_renders/tier3_big_ferry_close.png, tier3_lake_big_ferry.png, stranded_ferry_v3_interior.png.
+- Not checked: Unity; co-op over a real connection.

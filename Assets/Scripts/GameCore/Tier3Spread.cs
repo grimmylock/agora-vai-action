@@ -14,13 +14,27 @@ namespace GameCore
         public const int Tier3Size = 300;
 
         /// <summary>Where every Tier 3 cluster went. Rect on the old 200x200 canvas -> top-left on the new one.</summary>
+        /// <summary>2026-12-08 (Yan: "the big ship"): the Stranded Ferry on the dried lake is the interior ship at its own size (112 x 58, bow east; ArtSource/plans/stranded_ferry_v2.py).
+        /// Its bow door is the way in, on the interior's Ferry Ramp row. The lake pieces must keep clear of this rectangle (Program.cs checks it).</summary>
+        public const int FerryX = 8, FerryY = 32, FerryW = 112, FerryH = 58;
+
+        static void BigFerry(TerrainCanvas c)
+        {
+            c.Rect(FerryX, FerryY, FerryW, FerryH, Solid, 0, "hull");                       // the hull: the outline of the interior's walls
+            c.Rect(FerryX + 104, FerryY + 2, 8, 13, Solid, 2, "window");                    // the bridge at the bow, the interior's bridge is at the same end
+            c.Rect(FerryX + 60, FerryY + 22, 8, 12, Solid, 2, "concrete");                  // the funnel, amidships
+            c.Paint(FerryX + 112, FerryY + 27, 4, 9, Grate);                                // the car ramp on the lakebed, in front of the bow door
+            c.Put(FerryX + 111, FerryY + 31, Door, "metal");                                 // the bow door: the way in
+            c.Paint(FerryX + 111, FerryY + 31, 1, 1, Grate);
+            c.Landmark("Stranded Ferry", FerryX + 113, FerryY + 31).Exit("stranded_ferry", FerryX + 111, FerryY + 31);
+        }
+
         public static readonly Piece[] Tier3Pieces =
         {
             new Piece("Scavenger's Hub", 64, 140, 72, 60, 114, 240),
             new Piece("Sentinel Outpost", 90, 116, 22, 16, 140, 186),
             new Piece("Weather Station", 74, 8, 16, 14, 104, 14),
-            new Piece("Stranded Ferry", 48, 38, 30, 14, 46, 60),
-            new Piece("Dead Surveyor", 78, 55, 8, 8, 118, 62),
+            new Piece("Dead Surveyor", 78, 55, 8, 8, 134, 66),   // 2026-12-08: moved east, off the big ferry's bow
             new Piece("Sub-Station House", 36, 66, 40, 29, 28, 108),
             new Piece("Downed Helicopter", 75, 72, 8, 6, 100, 100),
             new Piece("Drainage Sump", 56, 96, 12, 12, 84, 132),
@@ -42,7 +56,7 @@ namespace GameCore
         /// <summary>Camps added between the places (name, fire x, y, lit, has a tent). Names are LandmarkDatabase entries.</summary>
         public static readonly (string Name, int X, int Y, bool Lit, bool Tent)[] Tier3Camps =
         {
-            ("Salt Pan Fire", 30, 30, true, true), ("Gauge Keepers' Camp", 12, 88, true, true), ("Cracked Bed Camp", 96, 80, true, true), ("Causeway Fire", 136, 118, false, false),
+            ("Salt Pan Fire", 30, 22, true, true), ("Gauge Keepers' Camp", 12, 98, true, true), ("Cracked Bed Camp", 84, 98, true, true)   /* 2026-12-08: moved off the big ferry (FerryX/Y) */, ("Causeway Fire", 136, 118, false, false),
             ("Boatmen's Fire", 84, 196, true, false), ("Switchmen's Fire", 172, 36, true, true), ("Brakemen's Camp", 280, 96, true, true), ("Shunters' Fire", 232, 160, true, false),
             ("Coalers' Camp", 276, 200, true, true), ("Yardmaster's Fire", 196, 232, true, false), ("Tie Pile Fire", 280, 284, false, false),
         };
@@ -80,7 +94,7 @@ namespace GameCore
             c.Grove(4, 200, 12, 90, 0.05f, "pine", "tree");
             // Tower Line: dead masts marching across the lakebed (the old one had a gap where its landmark stands)
             for (int i = 0; i < 10; i++) if (i != 4) c.Put(14 + i * 14, 40 + (i % 2), Solid, "antenna");
-            c.Landmark("Tower Line", 70, 43);
+            c.Landmark("Tower Line", 70, 26);   // 2026-12-08: moved north of the big ferry
             c.Landmark("The Flats", 24, 112);
 
             // ---- the clusters
@@ -91,14 +105,20 @@ namespace GameCore
             var oldStamps = Interiors.Stamped.GetRange(stamped0, Interiors.Stamped.Count - stamped0); Interiors.Stamped.RemoveRange(stamped0, oldStamps.Count);
             foreach (var st in oldStamps)
                 foreach (var p in Tier3Pieces)
-                    if (st.x0 >= p.Sx && st.x0 < p.Sx + p.W && st.y0 >= p.Sy && st.y0 < p.Sy + p.H) { Interiors.Stamped.Add((st.seed, st.rows, st.x0 - p.Sx + p.Nx, st.y0 - p.Sy + p.Ny)); break; }
+                    if (st.x0 >= p.Sx && st.x0 < p.Sx + p.W && st.y0 >= p.Sy && st.y0 < p.Sy + p.H)
+                {
+                    int nx = st.x0 - p.Sx + p.Nx, ny = st.y0 - p.Sy + p.Ny;
+                    bool onFerry = nx >= FerryX - 8 && nx < FerryX + FerryW && ny >= FerryY - 8 && ny < FerryY + FerryH;   // 2026-12-08: a hut under the big ferry is dropped with it
+                    if (!onFerry) Interiors.Stamped.Add((st.seed, st.rows, nx, ny));
+                    break;
+                }
 
             // ---- roads: the Hub road north, forking to Ghost Town (north-west) and Vanguard Barracks (north-east); tracks to the places
             c.Road(5, Asphalt, (150, 239), (150, 202));
             c.Road(5, Asphalt, (150, 185), (150, 170));
-            c.Road(4, Asphalt, (150, 170), (142, 150), (138, 100), (132, 60), (106, 34), (60, 14), (60, 0));
+            c.Road(4, Asphalt, (150, 170), (142, 150), (138, 100), (132, 60), (124, 31), (100, 28), (60, 14), (60, 0));   // 2026-12-08: round the big ferry's bow, north of the Weather Station
             c.Road(4, Asphalt, (150, 170), (160, 152), (160, 50), (200, 38), (240, 30), (240, 0));
-            c.Road(3, Dirt, (136, 77), (61, 77), (61, 74));
+            c.Road(3, Dirt, (136, 77), (122, 62));   // 2026-12-08: the track ends at the ferry's bow ramp
             c.Road(3, Dirt, (138, 118), (68, 118));
             c.Road(3, Dirt, (138, 102), (108, 102));
             c.Road(3, Dirt, (138, 138), (96, 138));
@@ -151,6 +171,7 @@ namespace GameCore
             }
 
             c.Scatter(ScatterCover, 0.006f);
+            BigFerry(c);   // last: the ship is the largest thing on the lake and overwrites what the pieces and roads left in its footprint
             return Finish(c);
         }
     }

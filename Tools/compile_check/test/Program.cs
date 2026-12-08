@@ -7623,6 +7623,15 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(gone.Count == 0, "Tier 3 spread: every landmark, exit, stash and container of the old map exists on the new one (lost: " + string.Join(", ", gone.Take(8)) + ")");
     foreach (var must in new[] { "Stranded Ferry", "exit:stranded_ferry", "exit:sub_station_depths", "exit:maintenance_tunnels", "exit:black_valley", "exit:ghost_town", "exit:vanguard_barracks", "arrive:scavengers_hub", "The Bazaar" }) Check(lay.Anchors.ContainsKey(must), "Tier 3 spread: " + must + " exists");
     Check(lay.Anchors["exit:black_valley"].y >= 295 && lay.Anchors["exit:ghost_town"].y == 0 && lay.Anchors["exit:vanguard_barracks"].y == 0, "Tier 3 spread: the Tier 2 exit is on the south edge, the two Tier 4 exits on the north");
+    {   // 2026-12-08 (Yan: "the big ship"): the ferry on the lake is the interior's size, clears the lake pieces and camps, and its bow door is the exit
+      int fx = TierMaps.FerryX, fy = TierMaps.FerryY, fw = TierMaps.FerryW, fh = TierMaps.FerryH;
+      bool Hits(int x, int y, int w, int h) => x < fx + fw && fx < x + w && y < fy + fh && fy < y + h;
+      var clash = TierMaps.Tier3Pieces.Where(pc => Hits(pc.Nx, pc.Ny, pc.W, pc.H)).Select(pc => pc.Name).ToList();
+      var campClash = TierMaps.Tier3Camps.Where(cp => cp.X >= fx - 2 && cp.X < fx + fw + 2 && cp.Y >= fy - 2 && cp.Y < fy + fh + 2).Select(cp => cp.Name).ToList();
+      Check(clash.Count == 0 && campClash.Count == 0, "Tier 3 spread: the big ferry (" + fx + "," + fy + " " + fw + "x" + fh + ") clears the lake pieces and camps (clash: " + string.Join(", ", clash.Concat(campClash)) + ")");
+      var ex = lay.Anchors["exit:stranded_ferry"];
+      Check(ex.x == fx + 111 && ex.y == fy + 31 && lay.Looks?[ex.y]?[ex.x] == "metal", "Tier 3 spread: the ferry's bow door (metal) is the exit to the ferry, on the interior's ramp row");
+    }
     int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
     Check(Hash(TierMaps.Tier3()) == Hash(TierMaps.Tier3()), "Tier 3 spread (co-op): two builds of the map are identical");
     MacroState.Current.CurrentZoneId = "scavengers_hub"; TerrainMap.BuildTerrainForZone("scavengers_hub");

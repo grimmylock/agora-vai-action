@@ -85,9 +85,8 @@ fill(13, 22, 76, 40, '.')                     # the arena: 64 x 19 dry, 74 x 19 
 fill(77, 22, 90, 40, '#')                     # the bow jam: solid hull, dressed with wrecks on both faces
 fill(77, 29, 90, 30, 'n')                     # one window slot through the jam (see-through, not walkable)
 put(48, 31, 'C')                              # landmark: Car Deck (the Ferryman's lair)
-for (x, y) in [(18, 25), (28, 25), (38, 25), (58, 25), (68, 25),
-               (23, 37), (33, 37), (43, 37), (53, 37), (63, 37)]:
-    put(x, y, '?')                            # ten wrecks in two loose lanes; none within 3 tiles of the landmark
+for x in range(15, 77, 4):                    # the car lanes (2026-12-08, Yan: "it doesn't look like a ferry"): two rows of parked cars down the deck,
+    put(x, 24, '?'); put(x, 38, '?')          # the centre stays clear for the fight; no car within 3 tiles of the landmark
 for (x, y) in [(16, 31), (30, 28), (40, 34), (62, 28), (72, 34)]:
     put(x, y, 'i')                            # the dead overhead lamps every ~12 tiles, the half that still hum
 for x in range(14, 77, 5):
@@ -113,14 +112,14 @@ put(102, 43, 'O')                             # landmark: Chain Locker (a T3 nic
 put(102, 45, 'Q')                             # Chain Locker Box (stash)
 
 # ---------------------------------------------------------------- lower deck (y 47..54)
-fill(3, 47, 12, 54, '=')                      # Steering Gear: grate
+fill(3, 47, 12, 54, '.')                      # Steering Gear: steel plate (2026-12-08: was grate, which reads as overgrowth)
 put(8, 51, 'S')                               # landmark: Steering Gear (a T3 niche beside the pump)
 put(5, 52, '6')                               # the bilge pump panel: the drain key (ferry_drain)
 put(10, 49, 'm'); put(11, 53, 'b')
-fill(13, 47, 30, 54, '=')                     # Shaft Tunnel: grate, long
+fill(13, 47, 30, 54, '.')                     # Shaft Tunnel: steel plate, long
 put(16, 49, 'b'); put(22, 53, 'b')
 fill(31, 47, 34, 54, 'W')                     # Shaft Well: deep water until the pump runs
-fill(35, 47, 60, 54, '=')                     # Engine Room
+fill(35, 47, 60, 54, '.')                     # Engine Room: steel plate
 put(45, 50, 'R')                              # landmark: Engine Room
 put(38, 53, '3')                              # the chief's log: the bridge code (ferry_code)
 put(58, 52, 'L')                              # Engine Room Cache (stash)
@@ -252,7 +251,7 @@ check(all(g[y][x] != '#' for (x, y) in ARENA | RAMP if (x, y) != (0, 0)), 'arena
 check(abs(dist(ramp_top) - 36) < 1.5, 'the ramp top is %.0f tiles from the landmark (brief: about 37)' % dist(ramp_top))
 wrecks = pts('?')
 check(all(max(abs(x - C[0]), abs(y - C[1])) > 3 for x, y in wrecks), 'no wreck within 3 tiles of the Car Deck landmark')
-check(len(wrecks) == 10, 'ten wrecks in the arena (%d)' % len(wrecks))
+check(len(wrecks) == 32, 'two car lanes of sixteen cars in the arena (%d)' % len(wrecks))
 
 # the holes and corridors keep their brief widths
 check(all(g[y][x] != '#' for y in range(15, 22) for x in (95, 96, 97)) and all(g[y][x] != '#' for y in range(15, 22) for x in (101, 102, 103)), 'the bow stair and the plate hole are 3 wide')
