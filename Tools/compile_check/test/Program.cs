@@ -140,6 +140,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("TICKBENCH") == "1") TickBench();
     if (Environment.GetEnvironmentVariable("FRAMEBENCH") == "1") FrameBench();
     if (Environment.GetEnvironmentVariable("TICKBENCH") == "2") TickBench2();
+    if (Environment.GetEnvironmentVariable("POPBENCH") != null) PopBench();
     if (Environment.GetEnvironmentVariable("STATICAUDIT") == "1") StaticAudit();
     if (Environment.GetEnvironmentVariable("BUILDINGCENSUS") == "1") BuildingCensus();
     if (Environment.GetEnvironmentVariable("BUILDINGLIST") != null) BuildingList(Environment.GetEnvironmentVariable("BUILDINGLIST"));
@@ -176,6 +177,7 @@ static class Program {
     TakenTestingGroundChecks();
     ChaseChecks();
     PerfBudgetChecks();
+    PopulationChecks();
     RadiantChecks();
     GauntChecks();
     GunfeelChecks();
@@ -7047,6 +7049,23 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     foreach (var kv in parts.OrderByDescending(k => k.Value.tot).Take(8)) Console.WriteLine($"TICKBENCH2 {kv.Key}: total {kv.Value.tot:F0} ms, worst {kv.Value.max:F1} ms, {kv.Value.n} calls, {kv.Value.tot / kv.Value.n:F3} ms each");
     Console.WriteLine($"TICKBENCH2 worst whole tick {worst:F0} ms; enemies now {EncounterState.Enemies.Count}");
   }
+  // POPBENCH=<days>: a new game, the player standing still, the world ticking: how many squads / live enemies the loaded map holds each quarter day (do areas stay populated?).
+  static void PopBench() {
+    int days = int.Parse(Environment.GetEnvironmentVariable("POPBENCH")); if (days < 1) days = 3;
+    GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
+    var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var grid = GameServices.Grid;
+    { var qm = typeof(SquadManager).GetMethod("Quota", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+      foreach (var r in MacroMapDatabase.RegionsOf(TerrainMap.ZoneId)) Console.WriteLine($"POPREGION {r.Id} safe={r.IsSafeZone} tier={r.Tier} hazard={r.BaseHazardModifier} area={TerrainMap.RegionArea(r.Id)} quota={(r.IsSafeZone ? 0 : (int)qm.Invoke(null, new object[] { r }))} squads={MacroState.Current.OfflineSquads.Count(q => q.ZoneId == r.Id)} factions={string.Join("/", r.AllowedFactions)}"); }
+    var start = EncounterState.Enemies.Where(e => e.IsAlive()).ToDictionary(e => e, e => (e.X, e.Y)); int moved = 0;
+    for (int i = 0; i <= days * 1440; i++) {
+      if (i == 1440) { moved = start.Count(kv => kv.Key.IsAlive() && EncounterState.Enemies.Contains(kv.Key) && (kv.Key.X, kv.Key.Y) != kv.Value); Console.WriteLine($"POPBENCH after 1 day, {moved} of {start.Count} original enemies stand elsewhere; with HumanEnemy aggro {start.Keys.Count(e => e.IsAggroed)}"); foreach (var kv in start.Take(40)) Console.WriteLine($"POPBENCH   {kv.Key.Name} {kv.Value} -> ({kv.Key.X},{kv.Key.Y}) {kv.Key.GetType().Name} {Posts.TaskOf(MacroState.Current.OfflineSquads.FirstOrDefault(q => q.Members.Contains(kv.Key)))}"); }
+      if (i % (days > 6 ? 1440 : 360) == 0) { var on = MacroState.Current.OfflineSquads.Where(q => SquadManager.OnMap(q.ZoneId, TerrainMap.ZoneId)).ToList();
+        Console.WriteLine($"POPBENCH {TerrainMap.ZoneId} day {i / 1440.0:F2}: squads on map {on.Count} (heading in {MacroState.Current.OfflineSquads.Count(q => q.Heading != null && !on.Contains(q) && SquadManager.OnMap(q.Heading, TerrainMap.ZoneId))}), enemies {EncounterState.Enemies.Count(e => e.IsAlive())}, within 30/60/90 of player {EncounterState.Enemies.Count(e => e.IsAlive() && Math.Max(Math.Abs(e.X - p.X), Math.Abs(e.Y - p.Y)) <= 30)}/{EncounterState.Enemies.Count(e => e.IsAlive() && Math.Max(Math.Abs(e.X - p.X), Math.Abs(e.Y - p.Y)) <= 60)}/{EncounterState.Enemies.Count(e => e.IsAlive() && Math.Max(Math.Abs(e.X - p.X), Math.Abs(e.Y - p.Y)) <= 90)}"); }
+      UnityEngine.Time.time += 0.24f; Mutant.SearchesLeft = 1; Pathfinding.NewFrame();   // as TurnLoop.TickAwareness
+      foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) m.Invoke(null, new object[] { e, p, grid });
+      Atmosphere.Advance(1f);
+    }
+  }
   // TICKBENCH=1: the slowest single call of the world's own upkeep while walking the overworld (ms): TickAwareness (4.2 a second) and TickHour (every 14 s of play).
   static void TickBench() {
     foreach (var zid in new[] { "abandoned_city", "perimeter", "marshes" }) {
@@ -7325,6 +7344,15 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     times.Sort(); var r = (times.Average(), times[(int)(times.Count * 0.99)], times.Last(), worstNodes, worstSearches);
     Console.WriteLine($"PERFBUDGET {name}: live {EncounterState.Enemies.Count(e => e.IsAlive())} | frame mean {r.Item1:F2} p99 {r.Item2:F2} max {r.Item3:F1} ms | A* per frame worst {worstNodes} nodes, {worstSearches} searches | allocated {kbFrame} KB/frame, gen2 GCs {GC.CollectionCount(2) - g2}");
     return r;
+  }
+  // 2026-12-08 (Yan: "npcs don't populate areas very well"): the Tier 1 map holds a squad per ~5k tiles of wild ground, and still does after a game day with the player standing still (refill + slower leaving). Co-op: nothing new is synced, the snapshot already sends the nearest enemies first.
+  static void PopulationChecks() {
+    GameBootstrap.StartNewGame(); var p = Player.Current; GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); GameLog.Quiet = true;
+    int Wild() => MacroState.Current.OfflineSquads.Count(q => SquadManager.OnMap(q.ZoneId, TerrainMap.ZoneId) && q.Faction != "Wanderers" | q.ZoneId != "bonfire_village" && q.Members.Any(m => m.IsAlive()));
+    int before = Wild(); Check(before >= 9, $"population: Tier 1 starts with {before} wild squads (>= 9)");
+    var m = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var grid = GameServices.Grid;
+    for (int i = 0; i < 1440; i++) { UnityEngine.Time.time += 0.24f; Mutant.SearchesLeft = 1; Pathfinding.NewFrame(); foreach (var e in EncounterState.Enemies.ToList()) if (e.IsAlive()) m.Invoke(null, new object[] { e, p, grid }); Atmosphere.Advance(1f); }
+    int after = Wild(); Check(after >= before - 2, $"population: still {after} wild squads on the Tier 1 map after a game day (started with {before})");
   }
   static void PerfBudgetChecks() {
     // budgets, harness ms: mean, p99, max; A* nodes per frame (the pool is FrameNodePool, TickAwareness may refill it once in the same frame)
@@ -8812,7 +8840,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int most = 0;
     string crowd = "";
     for (int i = 0; i < 24 * 20; i++) { Atmosphere.Advance(60f); var g7 = m.OfflineSquads.Where(q => q.Heading == null && !(q.Job ?? "").StartsWith("migration:")).GroupBy(q => q.ZoneId).OrderByDescending(g => g.Count()).First(); if (g7.Count() > most) { most = g7.Count(); crowd = g7.Key + ":" + string.Join(",", g7.Select(q => q.Faction + (q.QuestId ?? "") + (q.Job != null ? "/" + q.Job : ""))); } }
-    Check(most <= 6, $"no zone gets crowded (max {most} squads staying, not counting those passing through) {crowd}");
+    Check(most <= SquadManager.MaxSquadsPerZone, $"no zone gets crowded (max {most} squads staying, not counting those passing through) {crowd}");
     // Batch 43: reinforcements muster at a home zone and walk to where they're needed; nobody spawns already hunting you
     Check(m.OfflineSquads.All(q => q.Members.All(x => !x.IsAggroed || x.IsAlive() == false) || q.ZoneId == m.CurrentZoneId), "no squad starts out aggroed");
     var unreachable = wild.SelectMany(z => z.AllowedFactions.Select(f => (z, f: f == "Zombie" ? "Mutant" : f)))

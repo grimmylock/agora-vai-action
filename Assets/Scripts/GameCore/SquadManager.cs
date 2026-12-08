@@ -139,11 +139,11 @@ namespace GameCore
 
         /// <summary>How many squads a zone holds when full: base hazard/2 + 1, plus one per ~12k tiles (Batch 30: the maps
         /// are 3x bigger). Batch 43: the zone's fixed base hazard, so events and goals don't conjure squads by changing a number.</summary>
-        public const int MaxSquadsPerZone = 6;
+        public const int MaxSquadsPerZone = 8;
         static int Quota(ZoneDef zone)
         {
             int n = Mathf.Max(1, zone.BaseHazardModifier / 2 + 1);
-            n += TerrainMap.RegionArea(zone.Id) / 12000;   // the map overhaul: a region's share of its tier map
+            n += Mathf.RoundToInt(TerrainMap.RegionArea(zone.Id) / 5000f);   // 2026-12-08 (Yan: "npcs don't populate areas very well"): one squad per ~5k tiles (was 12k: Tier 1's three wild regions held 5 squads on 38k tiles)
             return System.Math.Min(n, MaxSquadsPerZone);   // Batch 44: never more than the prune keeps
         }
 
@@ -337,7 +337,7 @@ namespace GameCore
         // your first visit, and a zone below its quota gets a new squad about once a day (1/24 an hour), walking
         // in from a neighbour. Your own zone fills only through squads migrating in (Batch 37), so nothing pops in
         // out of thin air on your map.
-        public const float RefillChancePerHour = 1f / 24f;
+        public const float RefillChancePerHour = 1f / 24f, LiveRefillChancePerHour = 1f / 8f, LiveMigrateChancePerHour = 0.02f;   // a squad on your map moves on about every 2 days (was 19 hours)
 
         static IEnumerable<ZoneDef> Wild => MacroMapDatabase.Zones.Where(z => !z.IsSafeZone && z.AllowedFactions.Count > 0 && !ZoneLayoutRecipes.IsInterior(z.Id));
 
@@ -601,9 +601,10 @@ namespace GameCore
         static void Refill(string skipZone)
         {
             var all = MacroState.Current.OfflineSquads;
-            foreach (var z in Wild.Where(z => !OnMap(z.Id, skipZone) && MacroState.Current.PopulatedZones.Contains(z.Id)).ToList())
+            foreach (var z in Wild.Where(z => MacroState.Current.PopulatedZones.Contains(z.Id)).ToList())
             {
-                if (Random.value > RefillChancePerHour || all.Count(s => s.ZoneId == z.Id && s.Heading == null || s.Heading == z.Id) >= Quota(z)) continue;
+                // 2026-12-08: the loaded map is refilled too (it was skipped, so killed or departed squads were never replaced while you stayed): the new squad musters off the map and walks in through an exit
+                if (Random.value > (OnMap(z.Id, skipZone) ? LiveRefillChancePerHour : RefillChancePerHour) || all.Count(s => s.ZoneId == z.Id && s.Heading == null || s.Heading == z.Id) >= Quota(z)) continue;
                 var factions = WorldEvents.Factions(z).Select(f => f == "Zombie" ? "Mutant" : f).Distinct().ToList();
                 if (factions.Count == 0) continue;
                 factions = factions.Where(f => f == "Mutant" || FactionDeck.Any(f, z.Tier >= 4)).ToList();   // Batch 52: nobody left to send
@@ -786,7 +787,7 @@ namespace GameCore
                 }
                 var alive = squad.Members.Where(m => m.IsAlive()).ToList();
                 bool crowded = squad.Heading == null && squad.QuestId == null && squad.Job == null && Staying(squad.ZoneId) > MaxSquadsPerZone;   // the map overhaul: too many here, someone moves on
-                if (alive.Count == 0 || alive.Any(m => m.IsAggroed) || (squad.QuestId != null || squad.Job == "hold") && squad.Heading == null || !crowded && Random.value > (squad.Heading != null ? TravelChancePerHour : MigrateChancePerHour)) continue;
+                if (alive.Count == 0 || alive.Any(m => m.IsAggroed) || (squad.QuestId != null || squad.Job == "hold") && squad.Heading == null || !crowded && Random.value > (squad.Heading != null ? TravelChancePerHour : LiveMigrateChancePerHour)) continue;
                 var hop = NextHop(squad);                                       // Batch 43: passing through on its way somewhere
                 if (squad.Heading != null && hop == null) squad.Heading = null;
                 // the map overhaul: the squad's own region's ways on - another region of this map (walked to), or an exit off it
