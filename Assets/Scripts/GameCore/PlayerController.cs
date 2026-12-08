@@ -80,6 +80,7 @@ namespace GameCore
                 var ji = Net.TakeInput(j); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
                 if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
                 if (edge && (Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
+                if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) != null) { InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
                 Rt.PlayerTick(j, Cine.ScriptFor(j) ?? (Story.InCutscene ? default : ji));                                // and in a cutscene they stand still, like the host
             }
             foreach (var dead in Player.All) if (!dead.IsAlive()) Execution.Abort(dead);          // 2026-12-02: an executor who died mid-way lets his victim go
