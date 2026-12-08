@@ -263,3 +263,4 @@ Not built yet (later stages): offline simulation far from players, mutant lairs 
 - Testing Ground > BOSS Grinder lands you in the tunnel mouth's end of the arena; worm starts in the farthest hole. Respawn / BACK TO RANGE still work.
 - Co-op: worm position, hazards, crew, mounds sync as before (new harness checks `GalleryChecks`, `NetWorldGallery`). Unseen: hole art (just dark floor in wall alcoves), real two-player run.
 - Not built: hole sprites/rubble rim, worm sliding along the wall between holes, a Contractors reason-to-go quest.
+- Sand cave (2026-12-08): new ground types `SandCave` (the Labyrinth's floor now) and `DampCave` (defined, used nowhere yet), `SandTop` rock-mass top in the Labyrinth. Wall FACES are still the grey cliff sprites: a `sandstone` wall look is not made (needs walls.py + atlas pack + Yan's OK). Harness green; Unity unseen.

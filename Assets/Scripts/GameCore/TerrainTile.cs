@@ -42,6 +42,8 @@ namespace GameCore
         Grate,      // a steel catwalk deck (the Depths' flooded levels)
         KitchenTile, // 2026-11-24: white tiles for kitchens and bathrooms (appended, so saved maps and the arrays indexed by this enum keep their order)
         Boards,      // 2026-11-26: grey weathered planks for jetties and boardwalks over water (not indoor)
+        SandCave,    // 2026-12-08 (Yan: "a sand cave, like the Dune movie"): warm ochre cave sand, wind-rippled (appended: the arrays indexed by this enum keep their order)
+        DampCave,    // 2026-12-08 (Yan: "damp caves"): dark wet stone, green-grey, glinting
     }
 
     public static class GroundKinds
