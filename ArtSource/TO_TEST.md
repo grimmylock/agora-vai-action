@@ -228,3 +228,5 @@ Every BOSS button (except the Elder Gaunt, Eel, Brain, Weaver, Verger, which alr
 - [2026-12-08] F6 lights: Console must not show "More than one global light on layer Default"; with F6 on the Taken corridor is dark with lit pools (flashlight, work lights, beacons), off = old overlay. The scene's own Global Light 2D is muted while ours runs. Unity-only code, never compiled here.
 
 - [2026-12-08] Taken corridor beacons hang on the wall from the start (dark dome, no glow/beam); the alarm only makes them glow and sweep. Tripod lamps were already there, dark until the alarm. Draw-only, every machine derives it from the map (no co-op wire). Not run in Unity.
+
+- [2026-12-08] Dungeons: with no sky, the look cone no longer reveals the whole line of sight; you see the small radius plus the flashlight beam (U or pause menu FLASHLIGHT). Toggle it off: only the radius. Not run in Unity.

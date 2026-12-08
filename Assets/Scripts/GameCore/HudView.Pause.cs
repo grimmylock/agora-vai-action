@@ -48,6 +48,7 @@ namespace GameCore
             if (SaveSystem.HasSave()) _pauseItems.Add(("LOAD", () => { Unpause(); SaveSystem.Load(); }));
             _pauseItems.Add(("OPTIONS", () => MainMenuUI.OpenOptions()));
             _pauseItems.Add(("HUD STYLE", () => ToggleRe4()));
+            _pauseItems.Add(("FLASHLIGHT (U)", () => Player.Current?.ToggleFlashlight()));   // 2026-12-08 (Yan: "add a button to turn it on and off")
             if (TestingGround.InArena) _pauseItems.Add(("BACK TO RANGE", () => { Unpause(); TestingGround.BackToRange(Player.Current); }));
             _pauseItems.Add(("MAIN MENU", () => { SaveSystem.Save(); Unpause(); MainMenuUI.Show(); }));
 

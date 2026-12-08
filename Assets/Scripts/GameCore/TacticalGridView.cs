@@ -232,6 +232,7 @@ namespace GameCore
             var aimAt = MouseWorld();
             if (aimAt.HasValue) _aim = Mathf.Atan2(aimAt.Value.y - _playerMarker.transform.position.y, aimAt.Value.x - _playerMarker.transform.position.x);
             float lookReach = Rt.On ? look.Vision * (1f + 0.5f * (1f - Mathf.Clamp01(look.Night / 0.8f))) : 0f;
+            if (look.Vision < 4f && look.Cone > 0f) lookReach = 0f;   // 2026-12-08 (Yan: dungeons revealed the whole area whatever the flashlight did): no sky down there, so no look cone of daylight; only the radius and the flashlight beam
             if (Rt.On) lookReach *= Optics.LookMul(player.EquippedWeapon, Rt.Me.Aiming);   // 2026-11-16: aiming through a scope gives some of dusk/rain/fog back (Vision caps it at MaxRadius)   // real time: the look cone (Vision.LookReach)
             using (Perf.Sec("Vision.Update")) Vision.Update(player, _worldStamp * 131 + TerrainMap.Smoke.Count, look.Vision, player.FlashlightOn ? look.Cone : 0f, _aim, lookReach);
             Rt.Me.LookReach = Vision.LookReach;                                  // co-op: fair shots read each player's own reach

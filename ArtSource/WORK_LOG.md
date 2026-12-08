@@ -8351,3 +8351,6 @@ Yan: no red errors, logic runs, the picture never changes; also reached from Tes
 
 ### Fix pass 2026-12-08: F6 lights ("do not work")
 Console: "More than one global light on layer Default for light blend style index 0". `SampleScene.unity` has its own "Global Light 2D" and `Light2DRig` adds a second. `Light2DRig.Mute` now switches off every other Global Light2D while the rig runs and `Release` gives them back. Unity-only file (not in the harness), unverified. The blotchy lit squares in Yan's screenshot may be the same conflict; if they remain, the next suspect is the lit material on world sprites (`Lit()`).
+
+### Fix pass 2026-12-08: dungeon sight and the flashlight button
+`TacticalGridView` passed the daylight look cone (`lookReach`, which Vision stretches to the whole line of sight) in dungeons too, and it ignored the flashlight switch. Underground (`look.Vision < 4`, `Cone > 0`) it is now 0. Pause menu got "FLASHLIGHT (U)". F6 lights "not reactive / no shadows" is not fixed beyond the global-light conflict; waiting on whether that was the cause.
