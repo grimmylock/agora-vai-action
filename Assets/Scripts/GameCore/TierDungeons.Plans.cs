@@ -47,6 +47,7 @@ namespace GameCore
             {
                 case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
                 case "lattice_foundry_lower": return (Foundry_Dress, Foundry_Floor, Foundry_Rooms);
+                case "siege_catacombs": return (Siege_Dress, Siege_Floor, Siege_Rooms);
                 case "crusher_pit": return (Crusher_Dress, Crusher_Floor, Crusher_Rooms);
                 case "deep_caverns": return (Caverns_Dress, Caverns_Floor, Caverns_Rooms);
                 default: return (null, null, null);

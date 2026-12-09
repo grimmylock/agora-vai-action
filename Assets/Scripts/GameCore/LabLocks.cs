@@ -226,12 +226,13 @@ namespace GameCore
             // Siege Catacombs (hidden, Tier 6; dungeons/siege_catacombs.mmd): the sexton's key (iron gate), the sappers' pry bar (rockfalls), the burial roll (the Sealed Crypt's slab).
             ["siege_catacombs"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Sexton's Box", Look = "stash_chest", Kind = "gate", Ru = 220, Desc = "A small iron-bound box on a ledge among the bones.",
-                                    Says = "[CATACOMBS] A long iron key, cold as the stone. The gate to the north chamber has a lock that size." },
+                // 2026-12-09 rebuild: the sappers' pry bar (East tip) lifts both rockfalls -> the North and its burial roll (the code) -> the sealed slab -> the Bone Gallery and the Tomb, where the sexton's key on the effigy opens the South gate from behind
                 ['4'] = new Thing { Name = "Sappers' Crate", Look = "stash_toolbox", Kind = "pry", Desc = "A crate stencilled with an engineers' badge: fuse wire, a lamp, digging bars.",
                                     Says = "[CATACOMBS] A sapper's digging bar. Enough to lever a fallen block aside." },
-                ['6'] = new Thing { Name = "Burial Roll", Look = "stash_pda", Kind = "code", Desc = "A ledger of the dead, chained to a lectern. The last page lists the crypt and four numbers.",
-                                    Says = "[CATACOMBS] The crypt's entry: a name scratched out, and the four numbers of its seal." },
+                ['6'] = new Thing { Name = "Burial Roll", Look = "stash_pda", Kind = "code", Desc = "A ledger of the dead, chained to a lectern. The last page lists the commander's tomb and four numbers.",
+                                    Says = "[CATACOMBS] The tomb's entry: a name scratched out, and the four numbers of its seal." },
+                ['3'] = new Thing { Name = "Commander's Effigy", Look = "stash_chest", Kind = "gate", Ru = 220, Desc = "A stone commander laid out on his slab, one hand closed over something.",
+                                    Says = "[CATACOMBS] A long iron key in the stone fist, cold as the bones. The gate at the south arm's mouth has a lock that size." },
             },
             // The Lattice Foundry's synthesis level (Tier 5; dungeons/lattice_foundry_lower.mmd, built without the coolant lock): the Foreman's locker = badge -> the plant room (fuse) -> the bus switch
             // in the cable tunnel -> power wakes the Coil Hall's doors (the Cell Synthesizer).

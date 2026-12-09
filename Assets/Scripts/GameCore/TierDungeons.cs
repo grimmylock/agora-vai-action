@@ -290,9 +290,12 @@ namespace GameCore
         /// '6' the burial roll (the code), '4' the sappers' crate (pry bar), '@' the rockfall and the tunnel's fall, '^' the sealed slab, 'G' the Sealed Crypt (goal; the story's guardian curls round it).</summary>
         public static MapLayout SiegeCatacombs()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Catacomb Stair", "hospital"), ['O'] = ("Ossuary", null), ['G'] = ("Sealed Crypt", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("siege_catacombs")) { ['K'] = "Crypt Reliquary", ['J'] = "North Chamber Urn" };
-            return FloorPlan("siege_catacombs", LabPlans["siege_catacombs"], "wall", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/siege_catacombs_v2.py, brief siege_catacombs.md): an 80 x 80 + cross round the lit Ossuary; '3' the sexton's key on the Commander's effigy (iron gate, opens from behind),
+            // '4' the Sappers' Crate (pry bar, two rockfalls), '6' the burial roll (the slab's code), 'G' the Sealed Crypt (story: lucifer), 'A' West Chamber, 'S' Sappers' Camp, 'B' Bishop's Niche, 'C' Charnel Turn, 'X' 'Y' the Tomb's guards, 'T' the Tomb, 'R' North Chamber
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Catacomb Stair", "hospital"), ['O'] = ("Ossuary", null), ['G'] = ("Sealed Crypt", null), ['A'] = ("West Chamber", null), ['S'] = ("Sappers' Camp", null), ['B'] = ("Bishop's Niche", null),
+                ['C'] = ("Charnel Turn", null), ['X'] = ("Commander's Guard East", null), ['Y'] = ("Commander's Guard West", null), ['T'] = ("Tomb of the Commander", null), ['R'] = ("North Chamber", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("siege_catacombs")) { ['K'] = "Crypt Reliquary", ['J'] = "North Chamber Urn", ['L'] = "Seal Door Offering", ['M'] = "Sappers' Kit", ['Q'] = "Bone Gallery Cache" };
+            return FloorPlan("siege_catacombs", LabPlans["siege_catacombs"], "wall", Concrete, marks, stashes, null, Siege_Dress, Siege_Floor);
         }
 
         /// <summary>Secret Lab Gamma (dungeon_plans.py secret_lab_gamma, graph dungeons/secret_lab_gamma.mmd): 'E' the lift, 'A' the atrium, '3' the security locker (badge), '1' the labs' door, '4' fuse,

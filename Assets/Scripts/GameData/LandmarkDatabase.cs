@@ -589,8 +589,16 @@ namespace GameData
             ["siege_catacombs"] = new List<LandmarkDef>
             {
                 L("Catacomb Stair", "The stair down from the bell tower's crypt."),
-                L("Ossuary", "Shelves of old bones lining the walls - deeply atmospheric. An iron gate north, a rockfall south."),
-                L("Sealed Crypt", "The deepest chamber, locked - worth a stat check to open."),
+                L("Ossuary", "The lit crossing of four long galleries, skull walls and pillared aisles. The one place in the catacombs with light."),
+                L("Sealed Crypt", "The deepest chamber, off the commander's office - worth a stat check to open the lid."),
+                L("West Chamber", "A family chapel off the west gallery, pews and a plaque."),
+                L("Sappers' Camp", "The sappers' last post at the east tip: cots, sandbags, a tool crate."),
+                L("Bishop's Niche", "The longest burial niche in the north gallery."),
+                L("Charnel Turn", "Where the dug Bone Gallery turns east, bones packed to the ceiling."),
+                L("North Chamber", "The sexton's records room and the commander's office: a lectern, a map table, the burial roll."),
+                L("Tomb of the Commander", "A long hall with the commander's effigy on its slab and two guard alcoves."),
+                L("Commander's Guard East", "The east guard alcove of the tomb."),
+                L("Commander's Guard West", "The west guard alcove of the tomb."),
             },
         };
 

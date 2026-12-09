@@ -41,6 +41,12 @@ namespace GameCore
             new Lair { Zone = "valley_mine", Landmark = "Winding House", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Flooded Drift", TierPlus = 1 },   // 2026-11-19 (Yan: "a random one tier higher mutant ... 'wow what was that'"): what swims in the drift
             new Lair { Zone = "crusher_pit", Landmark = "Oil Sump", TierPlus = 1 },
+            new Lair { Zone = "siege_catacombs", Landmark = "West Chamber", TierPlus = 0 },
+            new Lair { Zone = "siege_catacombs", Landmark = "Sappers' Camp", TierPlus = 0 },
+            new Lair { Zone = "siege_catacombs", Landmark = "Bishop's Niche", TierPlus = 0 },
+            new Lair { Zone = "siege_catacombs", Landmark = "Charnel Turn", TierPlus = 0 },
+            new Lair { Zone = "siege_catacombs", Landmark = "Commander's Guard East", TierPlus = 0 },
+            new Lair { Zone = "siege_catacombs", Landmark = "Commander's Guard West", TierPlus = 0 },
             new Lair { Zone = "crusher_pit", Landmark = "Foreman's Cage", TierPlus = 0 },   // 2026-12-09 (brief crusher_pit.md)
             new Lair { Zone = "crusher_pit", Landmark = "Weigh Station", TierPlus = 0 },
             new Lair { Zone = "crusher_pit", Landmark = "Spillway", TierPlus = 0 },

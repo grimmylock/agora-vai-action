@@ -3278,7 +3278,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3410,6 +3410,37 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
+  // Siege Catacombs v2 (2026-12-09, siege_catacombs.md): pry bar (East tip) -> both rockfalls -> North, Sealed Crypt, burial roll -> slab -> Bone Gallery + Tomb -> gate key opens the South gate from behind.
+  static void SiegeChecks() {
+    const string Z = "siege_catacombs";
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var keys = MacroState.Current.Keys; keys.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    int Count(TileType type, string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == type && t.Look == look) n++; } return n; }
+    HashSet<(int, int)> Flood(int sx, int sy) {
+      var seen = new HashSet<(int, int)> { (sx, sy) }; var q = new Queue<(int, int)>(); q.Enqueue((sx, sy));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      return seen;
+    }
+    bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Catacomb Stair"); var crypt = TerrainMap.Landmarks.First(l => l.Name == "Sealed Crypt"); var tomb = TerrainMap.Landmarks.First(l => l.Name == "Tomb of the Commander");
+    var pry = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "siege_pry"); var roll = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "siege_code"); var key = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "siege_gate");
+    Check(TerrainMap.Width == 80 && TerrainMap.Height == 80 && pry != null && roll != null && key != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "hospital") == 1 && Count(TileType.Difficult, "rockfall") == 8 && Count(TileType.Difficult, "sealslab") == 3 && Count(TileType.Difficult, "irongate") == 5,
+      $"Siege v2: 80 x 80, the pry bar, the roll, the gate key, rockfall x8, slab x3, gate x5, one way out ({Count(TileType.Difficult, "rockfall")}, {Count(TileType.Difficult, "sealslab")}, {Count(TileType.Difficult, "irongate")})");
+    var s0 = Flood(start.X, start.Y);
+    Check(In(s0, pry.X, pry.Y) && !In(s0, roll.X, roll.Y) && !In(s0, key.X, key.Y) && !s0.Contains((crypt.X, crypt.Y)) && !s0.Contains((tomb.X, tomb.Y)), "Siege v2: at the start the pry bar; not the roll, the Sealed Crypt, the Tomb or the key");
+    keys.Add("siege_pry"); LabLocks.Granted("siege_pry");
+    var s1 = Flood(start.X, start.Y);
+    Check(In(s1, roll.X, roll.Y) && s1.Contains((crypt.X, crypt.Y)) && !In(s1, key.X, key.Y) && !s1.Contains((tomb.X, tomb.Y)), "Siege v2: the pry bar opens the North: the roll and the Sealed Crypt; the slab still bars the Tomb");
+    keys.Add("siege_code"); LabLocks.Granted("siege_code");
+    var s2 = Flood(start.X, start.Y);
+    Check(s2.Contains((tomb.X, tomb.Y)) && In(s2, key.X, key.Y) && !s2.Contains((39, 49)), "Siege v2: the code opens the slab: the Tomb and the effigy's key; the South gate is still shut from the hall");
+    keys.Add("siege_gate"); LabLocks.Granted("siege_gate");
+    Check(Flood(start.X, start.Y).Contains((39, 49)), "Siege v2: the key opens the gate (shortcut home)");
+    keys.Clear(); Rt.On = false;
+  }
+
   // Flooded Bunker, redone with the Alpha locks (2026-11-10, dungeons/flooded_bunker.mmd): on the real built map.
   static void BunkerChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
@@ -3509,7 +3540,7 @@ static class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    ChainChecks("siege_catacombs", "Catacomb Stair", "Sealed Crypt", "hospital", "siege_gate", "siege_pry", "siege_code");
+    SiegeChecks(); DressedRoomChecks("siege_catacombs");
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);

@@ -359,3 +359,5 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [ ] Decon block: three single-toilet stalls with dividers. Co-op: both key chains split between players; client sees doors change.
 
 - 2026-12-09 Crusher Pit v2 (72x60 spiral round the Ram Hall, furnished rooms, red/amber levers + fuse/breaker/vault chain, raider lairs): never run in Unity. Check the hall crossing gate, that both levers read right, the stalls, and the Adit dead end. Plan B: rams are dead props (no timed rams), no Pitman body.
+
+- 2026-12-09 Siege Catacombs v2 (80x80 + cross round the lit Ossuary, pry/code/gate chain, Stair Chapel, North Chamber, Sappers' Camp, Tomb with two guard lairs): never run in Unity. Check the arms read as killing lanes from the hall, the gate opens from the Tomb side, the named guardian still curls round the Sealed Crypt. Not built: bone-fall trap (brief: later).
