@@ -3278,7 +3278,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3376,7 +3376,7 @@ static class Program {
     Rt.On = false;
   }
 
-  // Crusher Pit, redone with the Alpha locks (2026-11-10, dungeons/crusher_pit.mmd): on the real built map.
+  // Crusher Pit v2 (2026-12-09, crusher_pit.md): red lever -> hall crossing, Ring A west, sump and cage; amber lever -> Ring B east and the Scrap Bins; fuse (cage) + breaker (Spillway) -> the vault's power door.
   static void PitChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3391,17 +3391,22 @@ static class Program {
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
     var start = TerrainMap.Landmarks.First(l => l.Name == "Pit Ladder"); var vault = TerrainMap.Landmarks.First(l => l.Name == "Pay Vault");
-    var locker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_staff"); var crate = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_fuse"); var breaker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_power");
-    Check(Count(TileType.Door, "door_badge") == 2 && Count(TileType.Door, "door_power") == 2 && locker != null && crate != null && breaker != null && breaker.Requires == "crusher_fuse" && TerrainMap.Exits.Count(e => e.TargetZoneId == "scrapyard") == 1,
-      $"Pit: the badge door and the dead blast door (2 tiles each), the foreman's locker, the spares crate and the breaker (needs the fuse) ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")})");
+    var red = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_lever1"); var amber = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_lever2");
+    var crate = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_fuse"); var breaker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crusher_power");
+    Check(TerrainMap.Width == 72 && TerrainMap.Height == 60 && red != null && amber != null && crate != null && breaker != null && breaker.Requires == "crusher_fuse" && TerrainMap.Exits.Count(e => e.TargetZoneId == "scrapyard") == 1,
+      "Pit v2: 72 x 60, the two levers, the spares crate, the breaker (needs the fuse), one exit (the ladder)");
+    Check(Count(TileType.Difficult, "portcullis_a") == 6 && Count(TileType.Difficult, "portcullis_b") == 6 && Count(TileType.Door, "door_power") == 3, $"Pit v2: red x6, amber x6, power x3 [{TerrainMap.GetTile(3,27).Type}/{TerrainMap.GetTile(3,27).Look} {TerrainMap.GetTile(4,27).Type}/{TerrainMap.GetTile(4,27).Look} {TerrainMap.GetTile(5,27).Type}/{TerrainMap.GetTile(5,27).Look}] ({Count(TileType.Difficult, "portcullis_a")}, {Count(TileType.Difficult, "portcullis_b")}, {Count(TileType.Door, "door_power")})");
     var s0 = Flood(start.X, start.Y);
-    Check(In(s0, locker.X, locker.Y) && !In(s0, crate.X, crate.Y) && !In(s0, breaker.X, breaker.Y) && !s0.Contains((vault.X, vault.Y)), "Pit: at the start the foreman's locker; not the cage, the breaker or the pay vault");
-    keys.Add("crusher_staff"); LabLocks.Granted("crusher_staff");
+    Check(In(s0, red.X, red.Y) && !In(s0, amber.X, amber.Y) && !In(s0, crate.X, crate.Y) && !In(s0, breaker.X, breaker.Y) && !s0.Contains((vault.X, vault.Y)), "Pit v2: at the start the red lever; not the amber lever, the cage, the breaker or the vault");
+    keys.Add("crusher_lever1"); LabLocks.Granted("crusher_lever1");
     var s1 = Flood(start.X, start.Y);
-    Check(In(s1, crate.X, crate.Y) && In(s1, breaker.X, breaker.Y) && !s1.Contains((vault.X, vault.Y)) && Stashes.Blocked(breaker), "Pit: the badge opens the cage and the booth; the breaker waits for its fuse and the vault for the power");
-    keys.Add("crusher_fuse"); LabLocks.Granted("crusher_fuse"); Check(!Stashes.Blocked(breaker), "Pit: with the fuse the breaker throws");
+    Check(In(s1, amber.X, amber.Y) && In(s1, crate.X, crate.Y) && !In(s1, breaker.X, breaker.Y) && !s1.Contains((vault.X, vault.Y)), "Pit v2: red opens the sump and the cage; the Spillway breaker is still out of reach");
+    keys.Add("crusher_lever2"); LabLocks.Granted("crusher_lever2");
+    var s2 = Flood(start.X, start.Y);
+    Check(In(s2, breaker.X, breaker.Y) && Stashes.Blocked(breaker) && !s2.Contains((vault.X, vault.Y)), "Pit v2: amber opens Ring B east and the Spillway; the breaker waits for its fuse");
+    keys.Add("crusher_fuse"); LabLocks.Granted("crusher_fuse"); Check(!Stashes.Blocked(breaker), "Pit v2: with the fuse the breaker throws");
     keys.Add("crusher_power"); LabLocks.Granted("crusher_power");
-    Check(Count(TileType.Door, "door_power") == 0 && Flood(start.X, start.Y).Contains((vault.X, vault.Y)), "Pit: power on - the blast door unlocks and the pay vault is reachable");
+    Check(Count(TileType.Door, "door_power") == 0 && Flood(start.X, start.Y).Contains((vault.X, vault.Y)), "Pit v2: power on - the vault's blast door unlocks and the pay vault is reachable");
     keys.Clear(); Rt.On = false;
   }
 
@@ -3501,6 +3506,7 @@ static class Program {
     DrydockChecks();
     BadgePowerChecks("underground_bunker", "ubunk", "Blast Door Foyer", "Command Centre", "abandoned_city", 2, 2);
     ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_lever3", "cavern_pry");
+    DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
     ChainChecks("siege_catacombs", "Catacomb Stair", "Sealed Crypt", "hospital", "siege_gate", "siege_pry", "siege_code");

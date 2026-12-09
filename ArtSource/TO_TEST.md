@@ -357,3 +357,5 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [ ] Walk the lit inner ring vs the dark outer rim; four 3-wide power doors; stepping into a vestibule wakes the Weaver (hall x25..47 y15..32 unchanged, west half clear for puppets).
 - [ ] Badge (Foreman's Office) opens 3 doors to the east sector; valve in the Plant Room clears the 2 steam doors; fuse in the Crew Quarters + bus switch in the Bus Room power the hall.
 - [ ] Decon block: three single-toilet stalls with dividers. Co-op: both key chains split between players; client sees doors change.
+
+- 2026-12-09 Crusher Pit v2 (72x60 spiral round the Ram Hall, furnished rooms, red/amber levers + fuse/breaker/vault chain, raider lairs): never run in Unity. Check the hall crossing gate, that both levers read right, the stalls, and the Adit dead end. Plan B: rams are dead props (no timed rams), no Pitman body.

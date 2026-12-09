@@ -433,6 +433,10 @@ namespace GameData
                 L("Oil Sump", "The pit's sump: oil, water and whatever fell in."),
                 L("Foreman's Cage", "A mesh cage where the foreman kept the logbooks and his locker."),
                 L("Pay Vault", "The strongroom where the crews' wages were kept, behind a blast door that lost its power years ago."),
+                L("Adit", "A drift cut out through the rock, daylight at the far end. A way out, not a way in."),
+                L("Weigh Station", "A booth where loads were weighed and paid, ledgers and a cash drawer left behind."),
+                L("Control Booth", "The ram controls behind a window wall: levers, gauges, a chair on its side."),
+                L("Spillway", "The pit's outflow, a machine room with the breaker panel on its wall."),
             },
             ["valley_mine"] = new List<LandmarkDef>
             {

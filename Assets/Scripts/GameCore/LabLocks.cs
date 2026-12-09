@@ -117,13 +117,16 @@ namespace GameCore
             // fuse, the ram breaker in the control booth needs it; power wakes the dead blast door onto the pay vault.
             ["crusher_pit"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Foreman's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 70, Desc = "A dented steel locker at the sump's far end, FOREMAN stencilled on the door in oil.",
-                                    Says = "[PIT] A staff badge on a greasy lanyard, the photo gone to black. The card readers down here would still know it." },
+                // 2026-12-09 rebuild: red lever (Control Booth) -> hall crossing + Ring A west; amber lever (Oil Sump) -> Ring B east + the Scrap Bins gate; fuse in the cage, breaker in the Spillway -> the vault's power door
+                ['3'] = new Thing { Name = "Red Lever", Look = "lever_a", Kind = "lever1", Desc = "A floor lever with a red knob in the control booth, its housing split by a dropped chain.",
+                                    Says = "[PIT] The red lever goes over. Below the booth a portcullis grinds up out of its slot." },
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "An amber-knobbed lever on the sump's pump rack, slick with oil.",
+                                    Says = "[PIT] The amber lever drops. Far out on the outer ring a second set of bars rattles up." },
                 ['4'] = new Thing { Name = "Ram Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of hydraulic spares under the foreman's desk.",
                                     Says = "[PIT] A heavy cartridge fuse in a greased sleeve, RAM FEED 3 on the tag." },
                 ['5'] = new Thing { Name = "Ram Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The rams' breaker panel. One fuse holder is empty and scorched.",
-                                    Says = "[PIT] The breaker slams home. Far off, the rams shudder once, and the blast door's lamp turns amber." },
+                                    Desc = "The rams' breaker panel in the spillway. One fuse holder is empty and scorched.",
+                                    Says = "[PIT] The breaker slams home. Far off, the pay vault's blast door lamp turns amber." },
             },
             // Flooded Bunker (Tier 1, behind the marsh blast door; dungeons/flooded_bunker.mmd): the Alpha locks. The duty locker in the barracks holds the staff badge (the armory's blue door), the armory the
             // fuse, the generator room's switch needs it; power wakes the dead door onto the flooded command level (and the hatch ladder's). The way INTO the bunker is the zone key "flooded_bunker" (Tier1Story).

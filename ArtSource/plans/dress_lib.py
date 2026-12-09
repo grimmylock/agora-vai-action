@@ -15,6 +15,10 @@ BLOCK = set('#nhmlk[]+fsojux?ΞΠ')                                             
 LOCKCH = {'$': 'gate', '{': 'code', '@': 'pry', '^': 'code', '1': 'staff', '2': 'power', 'W': 'drain', '<': 'lever1', '-': 'lever2', '/': 'lever3', '}': 'coolant'}
 
 
+GLYPH = {}
+for _c, _l in LOOK.items(): GLYPH.setdefault(_l, _c)
+
+
 class Dun:
     def __init__(s, zone, W, H, csname):
         s.zone, s.W, s.H, s.cs = zone, W, H, csname
@@ -43,6 +47,8 @@ class Dun:
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 if s.g[y][x] not in '#n': s.FL[y][x] = f
+
+    def D(s, look, y, xs): s.dall(y, xs if hasattr(xs, '__iter__') else (xs,), GLYPH[look])
 
     def room(s, name, x0, y0, x1, y1, must, hall=''): s.rooms.append((name, x0, y0, x1, y1, must, hall))
 
@@ -93,7 +99,7 @@ class Dun:
         for y in range(1, s.H - 1):
             for x in range(1, s.W - 1):
                 lk = LOOK.get(s.DR[y][x]) or SLOOK.get(s.g[y][x])
-                if lk in WB and not (s.g[y - 1][x] == '#' or lk in SV and (s.g[y][x - 1] == '#' or s.g[y][x + 1] == '#')):
+                if lk in WB and not (s.g[y - 1][x] in '#+' or lk in SV and (s.g[y][x - 1] in '#+' or s.g[y][x + 1] in '#+')):
                     s.check(False, '%s at (%d,%d) is not against a wall (Furnish would move it)' % (lk, x, y))
         # every toilet sits in its own walled stall or room: no second toilet within 4 tiles in the same open space
         wcs = [(x, y) for y in range(s.H) for x in range(s.W) if LOOK.get(s.DR[y][x], '').startswith('wc_')]

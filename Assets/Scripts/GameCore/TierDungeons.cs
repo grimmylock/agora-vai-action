@@ -124,9 +124,10 @@ namespace GameCore
         /// '1' the service tunnel's badge door, '4' the spares crate (fuse), '5' the ram breaker (power), '2' the dead blast door, 'G' the pay vault, 'H' 'O' 'C' landmarks, 'J' 'L' 'K' stashes.</summary>
         public static MapLayout CrusherPit()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Pit Ladder", "scrapyard"), ['G'] = ("Pay Vault", null), ['H'] = ("Ram Hall", null), ['O'] = ("Oil Sump", null), ['C'] = ("Foreman's Cage", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("crusher_pit")) { ['J'] = "Sump Cache", ['L'] = "Booth Strongbox", ['K'] = "Pay Vault" };
-            return FloorPlan("crusher_pit", LabPlans["crusher_pit"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/crusher_pit_v2.py, brief crusher_pit.md): 72 x 60 spiral round the Ram Hall; 'E' the Pit Ladder (catwalk), 'A' the Adit (a daylit dead end behind the vault; no exit, so the vault cannot be entered from outside), 'H' hall, 'C' cage, 'O' sump, 'G' vault, 'X' weigh station, 'B' booth, 'P' spillway
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Pit Ladder", "scrapyard"), ['A'] = ("Adit", null), ['G'] = ("Pay Vault", null), ['H'] = ("Ram Hall", null), ['O'] = ("Oil Sump", null), ['C'] = ("Foreman's Cage", null), ['X'] = ("Weigh Station", null), ['B'] = ("Control Booth", null), ['P'] = ("Spillway", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("crusher_pit")) { ['J'] = "Sump Cache", ['L'] = "Booth Strongbox", ['K'] = "Pay Vault", ['T'] = "Scrap Bin Stash", ['U'] = "Weigh Station Locker", ['V'] = "Spillway Cache" };
+            return FloorPlan("crusher_pit", LabPlans["crusher_pit"], "concrete", Concrete, marks, stashes, null, Crusher_Dress, Crusher_Floor);
         }
 
         // The Valley Mine (2026-12-08, the brief valley_mine.md, ArtSource/plans/valley_mine_v2.py): a 76 x 72 comb of timbered mine workings. The adit lands mid-spine in the Lamp

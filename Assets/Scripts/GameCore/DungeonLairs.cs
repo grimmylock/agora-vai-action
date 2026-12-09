@@ -41,6 +41,9 @@ namespace GameCore
             new Lair { Zone = "valley_mine", Landmark = "Winding House", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Flooded Drift", TierPlus = 1 },   // 2026-11-19 (Yan: "a random one tier higher mutant ... 'wow what was that'"): what swims in the drift
             new Lair { Zone = "crusher_pit", Landmark = "Oil Sump", TierPlus = 1 },
+            new Lair { Zone = "crusher_pit", Landmark = "Foreman's Cage", TierPlus = 0 },   // 2026-12-09 (brief crusher_pit.md)
+            new Lair { Zone = "crusher_pit", Landmark = "Weigh Station", TierPlus = 0 },
+            new Lair { Zone = "crusher_pit", Landmark = "Spillway", TierPlus = 0 },
             new Lair { Zone = "abandoned_cathedral", Landmark = "Crypt Niche", TierPlus = 0 },   // 2026-11-20: blood-lured (Noise.Smell) mutants of the Choir mission
             new Lair { Zone = "abandoned_cathedral", Landmark = "Roost", TierPlus = 1 },        // and what nests in the sump
             // 2026-11-21 (the Orderly stalks the morgue's long corridor; the rooms off it are where you hide from it, and what waits in them is taken out with melee or it hears the shot): two in the Anteroom, three in Cold Storage, three in the Dissection Hall, one in the washroom
