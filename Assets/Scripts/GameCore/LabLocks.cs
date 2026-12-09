@@ -281,7 +281,7 @@ namespace GameCore
                 ['4'] = new Thing { Name = "Archive Strongbox", Look = "stash_toolbox", Kind = "fuse", Desc = "A strongbox on the archive's bottom shelf, among boxes of punched tape.",
                                     Says = "[BETA] Somebody locked a generator fuse away with the files. WARD CIRCUIT, the tag says." },
                 ['6'] = new Thing { Name = "Lab Notebook", Look = "stash_pda", Kind = "code", Desc = "A researcher's notebook left open on a bench, a door code written inside the cover and underlined twice.",
-                                    Says = "[BETA] Four digits, underlined: the generator room's keypad." },
+                                    Says = "[BETA] Four digits, underlined: the archive's keypad." },
                 ['5'] = new Thing { Name = "Beta Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The generator's switch, tagged DO NOT ENERGISE - WARD. The fuse is gone.",
                                     Says = "[BETA] The generator catches. Across the reception, the Isolation Ward's door unlocks itself." },
@@ -370,6 +370,7 @@ bool any = false;
             foreach (var kv in LockKinds) if (key == Key(kv.Value)) { Relight(kv.Key); any = true; }
             if (any && key != Key("staff")) Sfx.Play("explosion", null, 0.4f, 0.05f, 0.25f);
             Thrown(key);
+            if (key != null && key == KeyIn(Boss.VisorLab, "wall")) Boss.OpenWall();   // Beta's Cracked Wall: a world key, so a client's copy of the map opens it too
             if (key == Key(WaterKind(Zone))) { Sfx.Play("explosion", null, 0.35f, 0.05f, 0.2f); Whirlpools(key); Drain(); }
         }
 
@@ -432,6 +433,7 @@ static void Relight(string look)
         {
 foreach (var kv in LockKinds) if (Has(Key(kv.Value))) { Relight(kv.Key); Thrown(Key(kv.Value)); }
             if (Has(Key(WaterKind(Zone)))) Drain();
+            if (Zone == Boss.VisorLab && Has(Key("wall"))) Boss.OpenWall();
         }
 
         /// <summary>Every key a dungeon's locks ask for (tests: walk the whole map as someone who found them all).</summary>
@@ -439,6 +441,7 @@ foreach (var kv in LockKinds) if (Has(Key(kv.Value))) { Relight(kv.Key); Thrown(
             !Prefix.ContainsKey(zone ?? "") ? Enumerable.Empty<string>()
             : (Things.TryGetValue(zone, out var d) ? d.Values.Select(v => KeyIn(zone, v.Kind)) : Enumerable.Empty<string>())
               .Concat(new[] { KeyIn(zone, "power"), KeyIn(zone, WaterKind(zone)) })
+              .Concat(zone == Boss.VisorLab ? new[] { KeyIn(zone, "wall") } : new string[0])   // the Cracked Wall, broken: a synced world flag
               .Concat(zone == "taken_tunnels" || zone == "loading_annex" ? new[] { KeyIn(zone, "staff"), KeyIn(zone, "code") } : new string[0]).Distinct();   // keys found on another level count too; the Annex's card (the Elder drops it) and the vault code
 
         /// <summary>Co-op: the keys this map's dungeon asks for that the world holds, one bit each in KeysOf order (the same build lists the same order on both sides).

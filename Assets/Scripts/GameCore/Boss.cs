@@ -689,13 +689,28 @@ namespace GameCore
         /// <summary>E at the cracked wall: it gives - behind it, a corridor nobody was meant to find.</summary>
         public static bool TryBreakWall(Player p)
         {
-            var l = TerrainMap.Landmarks?.FirstOrDefault(x => x.Name == CrackedWall && CombatantUtil.Distance(p, x.X, x.Y) <= 1);
-            if (l == null || TerrainMap.GetTile(l.X, l.Y).Type != TileType.Solid) return false;
-            TerrainMap.SetTileType(l.X, l.Y, TileType.Difficult, "rubble");
-            Sfx.Play("door_break", TacticalGridView.GridToWorld(l.X, l.Y));
-            Noise.Make(l.X, l.Y, 10, p);
+            if (!WallTile(out var wx, out var wy) || CombatantUtil.Distance(p, wx, wy) > 1 || TerrainMap.GetTile(wx, wy).Type != TileType.Solid) return false;
+            Sfx.Play("door_break", TacticalGridView.GridToWorld(wx, wy));
+            Noise.Make(wx, wy, 10, p);
             GameLog.Event("The plaster was hollow. It caves in - behind it, a long dark corridor that isn't on any plan.");
+            var k = LabLocks.Key("wall");
+            if (k == null) OpenWall();
+            else { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }   // a world key: it rides the key mask, so clients see the hole
             return true;
+        }
+
+        /// <summary>The wall is rubble (a break, a save, a client told by the host's key mask).</summary>
+        public static void OpenWall()
+        {
+            if (WallTile(out var x, out var y) && TerrainMap.GetTile(x, y).Type == TileType.Solid) TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble");
+        }
+
+        /// <summary>The wall's own tile: the plan's 'Z' (the landmark instance is snapped to open floor beside it, so it is not the wall).</summary>
+        static bool WallTile(out int x, out int y)
+        {
+            x = y = 0;
+            if (TerrainMap.ZoneId != VisorLab || MapLayoutDatabase.All == null || !MapLayoutDatabase.All.TryGetValue(VisorLab, out var m) || m.Anchors == null || !m.Anchors.TryGetValue(CrackedWall, out var a)) return false;
+            x = a.x; y = a.y; return true;
         }
 
         /// <summary>E on the body (before it's looted like any other): you pull the hatchet out, and he gets up.</summary>

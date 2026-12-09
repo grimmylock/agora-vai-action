@@ -308,10 +308,11 @@ namespace GameCore
         /// Archive Room (the story's drive; '4' the fuse), '5' the generator switch (power), '2' the ward's dead door, 'G' the Isolation Ward (goal), 'Z' the cracked wall and 'V' the body in black armour (Boss 1).</summary>
         public static MapLayout SecretLabBeta()
         {
+            // 2026-12-09 rebuild (ArtSource/plans/secret_lab_beta_v2.py, brief secret_lab_beta.md): 84 x 60; '3' guard locker (badge), '4' archive fuse, '6' lab notebook (the Archive keypad code), '5' generator switch (power); 'Z' the Cracked Wall (a world key, LabLocks)
             var marks = new Dictionary<char, (string, string)> { ['E'] = ("Entry Lift", "ghost_town"), ['R'] = ("Reception", null), ['A'] = ("Archive Room", null), ['G'] = ("Isolation Ward", null),
-                ['Z'] = (Boss.CrackedWall, null), ['V'] = (Boss.VisorMark, null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_lab_beta")) { ['K'] = "Sample Cooler", ['J'] = "Reception Desk" };
-            return FloorPlan("secret_lab_beta", LabPlans["secret_lab_beta"], "plaster", LabTile, marks, stashes);
+                ['Z'] = (Boss.CrackedWall, null), ['V'] = (Boss.VisorMark, null), ['U'] = ("Guard Room", null), ['C'] = ("Clean Room", null), ['L'] = ("Cold Lab", null), ['Y'] = ("Isolation Cell 3", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_lab_beta")) { ['J'] = "Reception Desk", ['K'] = "Sample Cooler", ['Q'] = "Canteen Locker", ['S'] = "Director's Safe", ['T'] = "Clean Room Cabinet", ['P'] = "Archive Shelf" };
+            return FloorPlan("secret_lab_beta", LabPlans["secret_lab_beta"], "plaster", LabTile, marks, stashes, null, Beta_Dress, Beta_Floor);
         }
     }
 }

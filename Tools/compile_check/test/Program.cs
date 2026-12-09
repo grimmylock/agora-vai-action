@@ -3254,7 +3254,7 @@ static class Program {
   // 2026-12-09: the furnished-dungeon queue. Every room of a generated manifest (TierDungeons.DressOf) has what a real one has, is reachable round its furniture with all keys, no hall over 140 tiles unless declared; the
   // dress and floor layers match the map. Static map data built from the plan on every machine (a client builds the same: NetWorldDressedRooms).
   // Furnish.Apply re-skins lab furniture by a hash (machine -> centrifuge, lockers -> fridge_lab, desk -> terminal, labbench -> microscope): any skin of the piece counts
-  static bool LookIn(HashSet<string> looks, string m) => looks.Contains(m) || (m == "machine" && looks.Contains("centrifuge")) || (m == "lockers" && looks.Contains("fridge_lab")) || (m == "desk" && looks.Contains("terminal")) || (m == "labbench" && looks.Contains("microscope"));
+  static bool LookIn(HashSet<string> looks, string m) => looks.Contains(m) || (m == "pipes" && looks.Contains("floorpipe")) || (m == "machine" && looks.Contains("centrifuge")) || (m == "lockers" && looks.Contains("fridge_lab")) || (m == "desk" && looks.Contains("terminal")) || (m == "labbench" && looks.Contains("microscope"));
   static void DressedRoomChecks(string Z) {
     var keys = MacroState.Current.Keys; keys.Clear();
     MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3472,6 +3472,24 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
+  // Secret Lab Beta's Cracked Wall (2026-12-09): breaking it sets the world key beta_wall, which rides the key mask, so a client's copy of the map opens it too
+  static void BetaWallChecks() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    const string Z = "secret_lab_beta"; var keys = MacroState.Current.Keys; keys.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    var w = MapLayoutDatabase.All[Z].Anchors[Boss.CrackedWall]; var wX = w.x; var wY = w.y;
+    Check(TerrainMap.GetTile(wX, wY).Type == TileType.Solid && !keys.Contains("beta_wall"), $"beta wall: starts solid, no wall key");
+    p.X = wX; p.Y = wY - 1;
+    Check(Boss.TryBreakWall(p), "beta wall: a player next to it breaks it");
+    Check(TerrainMap.GetTile(wX, wY).Type != TileType.Solid && keys.Contains("beta_wall"), "beta wall: broken, and the world holds the wall key");
+    ushort mask = LabLocks.Mask();
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);   // a client's fresh copy of the map
+    Check(TerrainMap.GetTile(wX, wY).Type == TileType.Solid, "beta wall: a client's fresh map has it solid");
+    LabLocks.ApplyMask(mask);
+    Check(TerrainMap.GetTile(wX, wY).Type != TileType.Solid && keys.Contains("beta_wall"), "beta wall: the host's key mask opens it on the client");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z);
+  }
   static void UbunkChecks() {   // 2026-12-09 (brief underground_bunker.md): badge -> east side (fuse, coolant wheel) -> steam door -> Blast Lobby -> power (switch + fuse) -> the core
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3621,6 +3639,8 @@ static class Program {
     DressedRoomChecks("lattice_foundry_lower");
     BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);
     ChainChecks("secret_lab_beta", "Entry Lift", "Isolation Ward", "ghost_town", "beta_staff", "beta_code", "beta_fuse", "beta_power");
+    DressedRoomChecks("secret_lab_beta");
+    BetaWallChecks();
     ChainChecks("maintenance_tunnels", "Access Hatch", "Surface Depot", "rail_yards", "mtun_staff", "mtun_lever2", "mtun_fuse", "mtun_power");
   }
   // Dry Dock Tunnels (2026-11-11, dungeons/drydock_tunnels.mmd): fuse -> pump (drain) -> the sluice handle (gate), on the real built map.
@@ -8073,7 +8093,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void LockGateChecks() {
     var goals = new (string z, string room)[] { ("secret_cave", "Mutant Den"), ("valley_mine", "Miners' Rest"), ("stranded_ferry", "Car Deck"), ("underground_labyrinth", "Grinder's Gallery"), ("hospital_morgue", "Autopsy Theatre"),
       ("lattice_foundry_lower", "Coil Hall"), ("taken_tunnels", "Gaunt Arena"), ("sub_station_depths_3", "The Bottom"), ("secret_lab_gamma", "Signal Room"), ("chapel_crypt", "Sealed Vault"), ("pumping_basement", "Outfall"),
-      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("maintenance_tunnels", "Surface Depot"), ("underground_bunker", "Command Centre"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
+      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("maintenance_tunnels", "Surface Depot"), ("underground_bunker", "Command Centre"), ("secret_lab_beta", "Isolation Ward"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
       ("smugglers_tunnel", "Cache Room"), ("abandoned_cathedral", "Altar") };
     var exempt = new Dictionary<string, string> {
       ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)" };

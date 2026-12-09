@@ -390,3 +390,5 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Zone now flagged IsDungeon + AllowedFactions Mutant (like the others): lairs, squads and clear XP now apply; check the Perception DC 19 entry from the Abandoned City still works.
 - 96 x 64 horseshoe round a sealed core. Walk: Barracks badge -> east side (Air Handling fuse, Reactor B coolant wheel) -> steam door -> Blast Lobby; fuse into the Reactor A switch -> power door -> Command Centre.
 - Check: the BLAST door's twin lamps are the only light (plain lamps; the light-per-reactor option is a later small code); four single stalls in the Washroom, two in the Officers' Washroom; both badge doors, the steam and the power door change for a client after the host's action; the core cannot be reached any other way.
+
+- 2026-12-09 secret_lab_beta rebuilt (84x60, ArtSource/plans/secret_lab_beta_v2.py): badge -> fuse + notebook (Archive keypad) -> power -> Isolation Ward; break the Cracked Wall in the ward's south wall (E) and check the Visor's Cell opens, also on a co-op client (world key beta_wall). Never run in Unity.
