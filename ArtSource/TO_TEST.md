@@ -372,3 +372,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - 64 x 40, two floors side by side (dry upper west, half-flooded lower east, `w` is look only). Walk: Blast Door -> Barracks duty locker (badge) and Infirmary notebook (code) -> badge doors (officers' wing at y20, Armory) -> keypad between Officers' Quarters and Command Room -> amber lever in Comms lifts the Hatch Passage bars (shortcut up to the Upper Hatch).
 - Check: the lower floor reads dark, the three washroom stalls each have one toilet, Pavel still stands at the Command Room (story), the badge/keypad/amber doors open for a client after the host's action.
 - The perf world-upkeep gate got +4 KB slack (49 vs 48 KB after adding lairs; random-number shift, no new per-tick code).
+
+## Camp Shelter v2 (2026-12-09, never run in Unity)
+- 70 x 50 tree with three branches. Decon at the centre starts with three locked doors (Staff Corridor badge door E, Trunk blue shutter N, Dorm Link badge door S). Walk: Mess/Galley -> Warden's Office drawer (badge) -> Dorm Link opens home; east branch -> Filter Room crank (coolant) -> Air Duct steam door -> command wing; Radio Room lever lifts the Trunk shutter.
+- Check: night-lights are the only light and the dorm wing has no blood or scorch; three washroom stalls and two command stalls each hold one toilet; both badge doors, the steam door and the shutter open for a client after the host's action.

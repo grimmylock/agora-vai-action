@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3442,6 +3442,36 @@ static class Program {
   }
 
   // Flooded Bunker, redone with the Alpha locks (2026-11-10, dungeons/flooded_bunker.mmd): on the real built map.
+  static void ShelterChecks() {   // 2026-12-09 (brief camp_shelter.md): badge (warden's drawer) -> east branch; hand crank = coolant -> the Air Duct's steam door -> command wing; blue lever (radio room) -> the Trunk's shutter
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var keys = MacroState.Current.Keys; keys.Clear();
+    const string Z = "camp_shelter";
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    int Count(TileType type, string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == type && t.Look == look) n++; } return n; }
+    HashSet<(int, int)> Flood(int sx, int sy) {
+      var seen = new HashSet<(int, int)> { (sx, sy) }; var q = new Queue<(int, int)>(); q.Enqueue((sx, sy));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      return seen;
+    }
+    bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Shelter Stair"); var cmd = TerrainMap.Landmarks.First(l => l.Name == "Shelter Command"); var radio = TerrainMap.Landmarks.First(l => l.Name == "Radio Room"); var filter = TerrainMap.Landmarks.First(l => l.Name == "Filter Room");
+    var drawer = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "shelter_staff"); var crank = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "shelter_coolant"); var lever = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "shelter_lever3");
+    Check(TerrainMap.Width == 70 && TerrainMap.Height == 50 && Count(TileType.Door, "door_badge") == 6 && Count(TileType.Door, "door_steam") == 3 && Count(TileType.Difficult, "portcullis_c") == 3 && drawer != null && crank != null && lever != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "crimson_woods") == 1,
+      $"Shelter v2: 70 x 50, badge doors x6, steam door x3, blue shutter x3, the drawer, the crank, the lever ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_steam")}, {Count(TileType.Difficult, "portcullis_c")})");
+    var s0 = Flood(start.X, start.Y);
+    Check(In(s0, drawer.X, drawer.Y) && !In(s0, crank.X, crank.Y) && !s0.Contains((filter.X, filter.Y)) && !s0.Contains((radio.X, radio.Y)) && !s0.Contains((cmd.X, cmd.Y)), "Shelter v2: at the start the warden's drawer (west branch); not the east branch or the command wing");
+    keys.Add("shelter_staff"); LabLocks.Granted("shelter_staff");
+    var s1 = Flood(start.X, start.Y);
+    Check(In(s1, crank.X, crank.Y) && s1.Contains((filter.X, filter.Y)) && !s1.Contains((cmd.X, cmd.Y)) && !s1.Contains((radio.X, radio.Y)) && Count(TileType.Door, "door_badge") == 0, "Shelter v2: the badge opens both badge doors and the east branch (the crank); the steam door still shuts the command wing");
+    keys.Add("shelter_coolant"); LabLocks.Granted("shelter_coolant");
+    var s2 = Flood(start.X, start.Y);
+    Check(s2.Contains((cmd.X, cmd.Y)) && In(s2, lever.X, lever.Y) && Count(TileType.Door, "door_steam") == 0 && Count(TileType.Difficult, "portcullis_c") == 3, "Shelter v2: the crank clears the steam door: Shelter Command and the Radio Room lever, the blue shutter still down");
+    keys.Add("shelter_lever3"); LabLocks.Granted("shelter_lever3");
+    Check(Count(TileType.Difficult, "portcullis_c") == 0, "Shelter v2: the blue lever lifts the Trunk's shutter");
+    keys.Clear(); Rt.On = false;
+  }
+
   static void BunkerChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3548,7 +3578,7 @@ static class Program {
   static void DungeonRedoChecks() {
     PumpingChecks(); CaveChecks(); SmugglersChecks(); CryptChecks(); MineChecks(); StashSeedChecks(); PitChecks(); BunkerChecks();
     FerryKeyChecks();   // 2026-12-08: the ferry has gate, drain and code (not badge and power)
-    BadgePowerChecks("camp_shelter", "shelter", "Shelter Stair", "Shelter Command", "crimson_woods", 2, 2);
+    ShelterChecks();
     MorgueLayoutChecks();
     DrydockChecks();
     BadgePowerChecks("underground_bunker", "ubunk", "Blast Door Foyer", "Command Centre", "abandoned_city", 2, 2);

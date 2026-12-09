@@ -181,12 +181,14 @@ namespace GameCore
         /// badge door, '4' the fuse, '5' the generator switch (power), '2' the dead command door, 'G' the shelter command (goal), 'B' dormitory, 'M' mess, 'F' filter room, 'Q' generator room, 'J' 'K' 'L' stashes.</summary>
         public static MapLayout CampShelter()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Shelter Stair", "crimson_woods"), ['B'] = ("Dormitory", null), ['M'] = ("Mess", null), ['F'] = ("Filter Room", null),
-                ['Q'] = ("Generator Room", null), ['G'] = ("Shelter Command", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("camp_shelter")) { ['J'] = "Shelter Stores", ['K'] = "Shelter Safe", ['L'] = "Mess Cache" };
-            return FloorPlan("camp_shelter", LabPlans["camp_shelter"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/camp_shelter_v2.py, brief camp_shelter.md): 70 x 50, a tree whose branches close from behind. 'E' the Shelter Stair (the Decon at the centre), '3' the warden's drawer (badge), '4' the filter room's hand crank (coolant),
+            // '6' the radio room's blue lever, '1' badge doors, '}' the Air Duct's steam door, '/' the blue shutter on the Trunk; 'G' Shelter Command is the goal
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Shelter Stair", "crimson_woods"), ['B'] = ("Dormitory", null), ['T'] = ("Mess", null), ['F'] = ("Filter Room", null),
+                ['Q'] = ("Generator Room", null), ['G'] = ("Shelter Command", null), ['S'] = ("Ration Store", null), ['R'] = ("Radio Room", null), ['P'] = ("Map Room", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("camp_shelter")) { ['J'] = "Shelter Stores", ['K'] = "Shelter Safe", ['L'] = "Mess Cache", ['U'] = "Warden's Drawer", ['V'] = "Filter Room Toolbox", ['Y'] = "Officers' Locker" };
+            return FloorPlan("camp_shelter", LabPlans["camp_shelter"], "concrete", Concrete, marks, stashes, null, Shelter_Dress, Shelter_Floor);
         }
-    
+
         // ------------------------------------------------------------------ Tier 5
 
         // The Dry Dock Tunnels: under the dock's pump house, the culverts that drained the dock - a pump gallery, the

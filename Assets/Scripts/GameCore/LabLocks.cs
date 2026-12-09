@@ -153,16 +153,16 @@ namespace GameCore
                 ['3'] = new Thing { Name = "Chief's Log", Look = "stash_pda", Kind = "code", Desc = "A wet logbook under the engine room's chart table, the last page written in pencil.",
                                     Says = "[FERRY] 'Bridge door: the code is the crossing time, four digits, do not write it down.' The last entry is a crossing: he is still rowing." },
             },
-            // Camp Shelter (Tier 4; dungeons/camp_shelter.mmd): the Alpha locks. Warden's locker (dormitory) = badge -> the filter room's door; the fuse there; the generator switch; power wakes the command door.
+            // Camp Shelter (Tier 4; ArtSource/plans/camp_shelter_v2.py, the brief camp_shelter.md, 2026-12-09): sealed doors that open from the far side. The warden's drawer (dorm wing) holds the staff badge (the Dorm Link and the Staff Corridor);
+            // the Filter Room's hand crank is the coolant that clears the Air Duct's steam door; the Radio Room's blue lever lifts the Trunk's shutter (a shortcut home).
             ["camp_shelter"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Warden's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 140, Desc = "A tall locker at the end of the bunks, CAMP WARDEN on a brass plate.",
-                                    Says = "[SHELTER] A warden's pass card on a whistle cord. The reader by the filter room would know it." },
-                ['4'] = new Thing { Name = "Filter Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of filter spares: gaskets, a hand crank, something heavy wrapped in wax paper.",
-                                    Says = "[SHELTER] A big cartridge fuse, DIESEL SET A stamped on the cap." },
-                ['5'] = new Thing { Name = "Shelter Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator's switch panel. A fuse is missing from the middle of the row.",
-                                    Says = "[SHELTER] The diesels catch one after the other. The lamps come up yellow, and the command door's lock drops." },
+                ['3'] = new Thing { Name = "Warden's Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 140, Desc = "The bottom drawer of the warden's desk, a child's drawing of a sun taped inside it.",
+                                    Says = "[SHELTER] A warden's pass card on a whistle cord. The readers on the Dorm Link and the staff corridor would know it." },
+                ['4'] = new Thing { Name = "Filter Hand Crank", Look = "labswitch", Kind = "coolant", Desc = "The filter drums' hand crank, a stencil beside it: CRANK BY HAND IF THE POWER FAILS.",
+                                    Says = "[SHELTER] The crank turns, stiff, then easier. Somewhere above, the steam in the air duct thins and a valve wheel spins free." },
+                ['6'] = new Thing { Name = "Blue Shutter Lever", Look = "lever_c", Kind = "lever3", Desc = "A lever with a blue knob under the radio set, a headset hanging beside it.",
+                                    Says = "[SHELTER] The blue lever drops. Far down the trunk the main shutter grinds up, and the lamps of the Decon show through." },
             },
             // Dry Dock Tunnels (Tier 5; dungeons/drydock_tunnels.mmd): fuse -> the pump panel (drains the main culvert) -> the sluice wheel's handle (the "gate" key: the sluice gate and the ladder hatch).
             ["drydock_tunnels"] = new Dictionary<char, Thing>

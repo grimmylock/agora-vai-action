@@ -487,11 +487,14 @@ namespace GameData
             ["camp_shelter"] = new List<LandmarkDef>
             {
                 L("Shelter Stair", "The stairs down from the camp, to a blast door that didn't quite close."),
-                L("Dormitory", "Bunks for a hundred children, stacked three high."),
-                L("Generator Room", "The shelter's diesel generators, a switch panel with one fuse missing."),
-                L("Mess", "Long tables, tin plates still set out. A vent grille hangs loose in the north wall."),
+                L("Dormitory", "Bunks for the children, beds made, shoes paired underneath, drawings taped above every one."),
+                L("Generator Room", "The shelter's diesel set, run dry. A sign says CRANK BY HAND."),
+                L("Mess", "Long tables, a hundred cups in rows, paper chains still on the wall."),
                 L("Filter Room", "The air filters: three drums as tall as a man, a hand crank for when the power fails."),
-                L("Shelter Command", "The command post at the back of the shelter, maps of the camp still pinned up."),
+                L("Ration Store", "Ration racks, half empty, tins stamped with the shelter's number."),
+                L("Radio Room", "A dead set, a headset on a hook, a last message pinned up and a lever with a blue knob."),
+                L("Map Room", "The camp map with the evacuation routes in bright ink."),
+                L("Shelter Command", "The command post at the back of the shelter. On the wall, the evacuation list, every name ticked."),
             },
             ["drydock_tunnels"] = new List<LandmarkDef>
             {
