@@ -385,3 +385,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - The zone is now flagged IsDungeon (AllowedFactions Mutant): lairs, squads and DungeonsCleared XP now apply here; check a clear still behaves, and the Perception DC 15 entry from the Rail-Yards still works.
 - 90 x 50 railway wye. Walk: amber lever (Signal Box, far west) lifts both West Leg gates -> Pump House fuse; badge (Foreman's Locker) -> Substation breaker; breaker with the fuse -> the depot's roller door -> Surface Depot.
 - Check: one lamp (Signal Box) visible down the line; Washroom has two single stalls; both points gates, the badge door and the roller door change for a client after the host's action; Collapsed Section is the T4 den (TierPlus 1).
+
+## Underground Bunker v2 (2026-12-09, never run in Unity)
+- Zone now flagged IsDungeon + AllowedFactions Mutant (like the others): lairs, squads and clear XP now apply; check the Perception DC 19 entry from the Abandoned City still works.
+- 96 x 64 horseshoe round a sealed core. Walk: Barracks badge -> east side (Air Handling fuse, Reactor B coolant wheel) -> steam door -> Blast Lobby; fuse into the Reactor A switch -> power door -> Command Centre.
+- Check: the BLAST door's twin lamps are the only light (plain lamps; the light-per-reactor option is a later small code); four single stalls in the Washroom, two in the Officers' Washroom; both badge doors, the steam and the power door change for a client after the host's action; the core cannot be reached any other way.

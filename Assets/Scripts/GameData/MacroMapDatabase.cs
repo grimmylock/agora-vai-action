@@ -122,7 +122,7 @@ namespace GameData
             new ZoneDef { Id = "secret_lab_gamma", Name = "Secret Lab Gamma", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "antenna_grid" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },
             new ZoneDef { Id = "lattice_foundry", Name = "The Lattice Foundry", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "ship_graveyard", "lattice_foundry_lower" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },   // Batch 88: the G-7's lab (G7Lab)
             new ZoneDef { Id = "lattice_foundry_lower", Name = "The Lattice Foundry - Synthesis Level", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "lattice_foundry" }, IsDungeon = true },   // Batch 91: its second floor
-            new ZoneDef { Id = "underground_bunker", Name = "Underground Bunker", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "abandoned_city" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
+            new ZoneDef { Id = "underground_bunker", Name = "Underground Bunker", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "abandoned_city" }, AllowedFactions = { "Mutant" }, IsDungeon = true, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
             new ZoneDef { Id = "siege_catacombs", Name = "Siege Catacombs", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "hospital" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
         };
 

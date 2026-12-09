@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3472,6 +3472,36 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
+  static void UbunkChecks() {   // 2026-12-09 (brief underground_bunker.md): badge -> east side (fuse, coolant wheel) -> steam door -> Blast Lobby -> power (switch + fuse) -> the core
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var keys = MacroState.Current.Keys; keys.Clear();
+    const string Z = "underground_bunker";
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    int Count(TileType type, string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == type && t.Look == look) n++; } return n; }
+    HashSet<(int, int)> Flood(int sx, int sy) {
+      var seen = new HashSet<(int, int)> { (sx, sy) }; var q = new Queue<(int, int)>(); q.Enqueue((sx, sy));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      return seen;
+    }
+    bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Blast Door Foyer"); var goal = TerrainMap.Landmarks.First(l => l.Name == "Command Centre"); var lobby = TerrainMap.Landmarks.First(l => l.Name == "Blast Lobby");
+    var badge = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "ubunk_staff"); var fuse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "ubunk_fuse"); var sw = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "ubunk_power"); var wheel = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "ubunk_coolant");
+    Check(TerrainMap.Width == 96 && TerrainMap.Height == 64 && badge != null && fuse != null && sw != null && wheel != null && sw.Requires == "ubunk_fuse" && Count(TileType.Door, "door_badge") == 6 && Count(TileType.Door, "door_steam") == 3 && Count(TileType.Door, "door_power") == 3 && TerrainMap.Exits.Count(e => e.TargetZoneId == "abandoned_city") == 1,
+      $"Ubunk v2: 96 x 64, badge doors x6, steam door x3, power door x3, the locker, the fuse, the switch (needs the fuse), the wheel ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_steam")}, {Count(TileType.Door, "door_power")})");
+    var s0 = Flood(start.X, start.Y);
+    Check(In(s0, badge.X, badge.Y) && In(s0, sw.X, sw.Y) && !In(s0, fuse.X, fuse.Y) && !In(s0, wheel.X, wheel.Y) && !s0.Contains((lobby.X, lobby.Y)) && !s0.Contains((goal.X, goal.Y)), "Ubunk v2: at the start the locker and the switch (west side); not the fuse, the wheel, the lobby or the core");
+    keys.Add("ubunk_staff"); LabLocks.Granted("ubunk_staff");
+    var s1 = Flood(start.X, start.Y);
+    Check(Count(TileType.Door, "door_badge") == 0 && In(s1, fuse.X, fuse.Y) && In(s1, wheel.X, wheel.Y) && !s1.Contains((lobby.X, lobby.Y)), "Ubunk v2: the badge opens the east side (the fuse, the coolant wheel); the lobby's steam door still shuts");
+    keys.Add("ubunk_coolant"); LabLocks.Granted("ubunk_coolant");
+    var s2 = Flood(start.X, start.Y);
+    Check(Count(TileType.Door, "door_steam") == 0 && s2.Contains((lobby.X, lobby.Y)) && !s2.Contains((goal.X, goal.Y)), "Ubunk v2: the coolant clears the steam door into the Blast Lobby; the power door still bars the core");
+    keys.Add("ubunk_fuse"); LabLocks.Granted("ubunk_fuse"); keys.Add("ubunk_power"); LabLocks.Granted("ubunk_power");
+    Check(Count(TileType.Door, "door_power") == 0 && Flood(start.X, start.Y).Contains((goal.X, goal.Y)), "Ubunk v2: power on - the inner door opens and the Command Centre is reachable");
+    keys.Clear(); Rt.On = false;
+  }
+
   static void BunkerChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3581,7 +3611,7 @@ static class Program {
     ShelterChecks();
     MorgueLayoutChecks();
     DrydockChecks();
-    BadgePowerChecks("underground_bunker", "ubunk", "Blast Door Foyer", "Command Centre", "abandoned_city", 2, 2);
+    UbunkChecks();
     ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_lever3", "cavern_pry");
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
@@ -8043,7 +8073,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void LockGateChecks() {
     var goals = new (string z, string room)[] { ("secret_cave", "Mutant Den"), ("valley_mine", "Miners' Rest"), ("stranded_ferry", "Car Deck"), ("underground_labyrinth", "Grinder's Gallery"), ("hospital_morgue", "Autopsy Theatre"),
       ("lattice_foundry_lower", "Coil Hall"), ("taken_tunnels", "Gaunt Arena"), ("sub_station_depths_3", "The Bottom"), ("secret_lab_gamma", "Signal Room"), ("chapel_crypt", "Sealed Vault"), ("pumping_basement", "Outfall"),
-      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("maintenance_tunnels", "Surface Depot"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
+      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("maintenance_tunnels", "Surface Depot"), ("underground_bunker", "Command Centre"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
       ("smugglers_tunnel", "Cache Room"), ("abandoned_cathedral", "Altar") };
     var exempt = new Dictionary<string, string> {
       ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)" };

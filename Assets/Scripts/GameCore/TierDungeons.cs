@@ -255,10 +255,12 @@ namespace GameCore
         /// '4' fuse, '5' the generator switch (power), '2' the armory's dead door, 'G' the command centre (goal), 'R' the ration stores, 'B' 'A' 'Q' 'M' landmarks, 'J' 'K' 'L' stashes.</summary>
         public static MapLayout UndergroundBunker()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Blast Door Foyer", "abandoned_city"), ['B'] = ("Bunker Barracks", null), ['R'] = ("Ration Stores", null), ['A'] = ("Air Handling", null),
-                ['Q'] = ("Generator Hall", null), ['M'] = ("Bunker Armory", null), ['G'] = ("Command Centre", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("underground_bunker")) { ['K'] = "Command Safe", ['J'] = "Ration Crate", ['L'] = "Armory Rack" };
-            return FloorPlan("underground_bunker", LabPlans["underground_bunker"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/underground_bunker_v2.py, brief underground_bunker.md): 96 x 64, a horseshoe round a sealed core. 'E' the Blast Door Foyer (below the Base), '3' the barracks duty locker (badge, two badge doors),
+            // '4' the Air Handling fuse, '5' the Reactor A switch (power, needs the fuse), '6' the Reactor B valve wheel (coolant); the BLAST door = the Lobby's steam door then its power door; 'G' the Command Centre (goal)
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Blast Door Foyer", "abandoned_city"), ['Q'] = ("Bunker Barracks", null), ['H'] = ("Air Handling", null), ['A'] = ("Reactor A", null), ['B'] = ("Reactor B", null),
+                ['R'] = ("Bunker Armory", null), ['I'] = ("Infirmary", null), ['L'] = ("Blast Lobby", null), ['G'] = ("Command Centre", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("underground_bunker")) { ['X'] = "Command Safe", ['J'] = "Ration Crate", ['F'] = "Barracks Footlocker", ['K'] = "Armory Rack", ['Y'] = "Officers' Locker", ['V'] = "Cipher Box" };
+            return FloorPlan("underground_bunker", LabPlans["underground_bunker"], "concrete", Concrete, marks, stashes, null, Ubunk_Dress, Ubunk_Floor);
         }
 
         /// <summary>2026-12-09 rebuild (brief deep_caverns.md): 90 x 64, the palm is an open wadeable lake (no lock), 'I' Crystal Island, 'U' Winch Grotto, 'C' Echo Gallery, 'H' Shore Shelf, '6' the blue lever, '/' the dam's blue

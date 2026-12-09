@@ -52,6 +52,7 @@ namespace GameCore
                 case "camp_shelter": return (Shelter_Dress, Shelter_Floor, Shelter_Rooms);
                 case "drydock_tunnels": return (Drydock_Dress, Drydock_Floor, Drydock_Rooms);
                 case "maintenance_tunnels": return (Mtun_Dress, Mtun_Floor, Mtun_Rooms);
+                case "underground_bunker": return (Ubunk_Dress, Ubunk_Floor, Ubunk_Rooms);
                 case "chapel_crypt": return (Crypt_Dress, Crypt_Floor, Crypt_Rooms);
                 case "hospital_morgue": return (Morgue_Dress, Morgue_Floor, Morgue_Rooms);
                 case "siege_catacombs": return (Siege_Dress, Siege_Floor, Siege_Rooms);

@@ -205,16 +205,19 @@ namespace GameCore
                 ['6'] = new Thing { Name = "Signal Box Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob in the signal frame, tagged WEST POINTS.",
                                     Says = "[TUNNELS] The amber lever drops. Down the line two sets of points gates grind up together." },
             },
-            // Underground Bunker (hidden, Tier 6; dungeons/underground_bunker.mmd): the Alpha locks.
+            // Underground Bunker (hidden, Tier 6; ArtSource/plans/underground_bunker_v2.py, the brief underground_bunker.md, 2026-12-09): "the BLAST door". The barracks duty locker's badge opens the east side (two badge doors); Reactor B's valve wheel is the coolant
+            // for the Blast Lobby's steam door; the Air Handling fuse in Reactor A's switch throws the power for its inner door into the core.
             ["underground_bunker"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Watch Officer's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 200, Desc = "A locker at the end of the bunks, WATCH OFFICER on a card in the slot.",
-                                    Says = "[BUNKER] A watch officer's pass. The reader on the air handling door will know it." },
-                ['4'] = new Thing { Name = "Air Handling Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares box bolted under the fan housings.",
-                                    Says = "[BUNKER] A sealed fuse, GENERATOR HALL - BUS B printed on the tube." },
-                ['5'] = new Thing { Name = "Generator Hall Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator hall's bus switch, one fuse short.",
-                                    Says = "[BUNKER] The generators run up. Down the corridor the armory's dead door unlocks with a bang." },
+                ['3'] = new Thing { Name = "Watch Officer's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 200, Desc = "A locker at the end of the bunks, WATCH OFFICER stencilled on it, the bed beside it still made.",
+                                    Says = "[BUNKER] A watch officer's pass. The readers on the bunker's east side will know it." },
+                ['4'] = new Thing { Name = "Air Handling Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares box bolted under the fan housings, the fans still turning.",
+                                    Says = "[BUNKER] A sealed fuse, REACTOR A - BUS B printed on the tube." },
+                ['5'] = new Thing { Name = "Reactor A Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "Reactor A's output switch, one fuse short.",
+                                    Says = "[BUNKER] Reactor A runs up. At the blast lobby one of the two ready lamps turns green and a motor starts to whine." },
+                ['6'] = new Thing { Name = "Reactor B Valve Wheel", Look = "labswitch", Kind = "coolant", Desc = "Reactor B's coolant valve wheel, frost on its rim.",
+                                    Says = "[BUNKER] The wheel turns, stiff. Pipes knock, and in the blast lobby the steam door's lock lets go." },
             },
             // Deep Caverns (hidden, Tier 4; rebuilt 2026-12-09): the winch lever (blue portcullis, the dam's sluice gate), the pry bar (the chimney foot and the grotto).
             ["deep_caverns"] = new Dictionary<char, Thing>

@@ -602,13 +602,15 @@ namespace GameData
             },
             ["underground_bunker"] = new List<LandmarkDef>
             {
-                L("Blast Door Foyer", "The entry chamber - heavy sealed door already forced."),
-                L("Ration Stores", "Old emergency supplies, mostly spoiled, some salvageable. A duct cover hangs open in the west wall."),
+                L("Blast Door Foyer", "The entry chamber below the caved-in metro stair. Ahead, the BLAST door's twin lamps."),
                 L("Bunker Barracks", "Bunks and lockers for the watch. The beds are still made."),
-                L("Air Handling", "Fan housings and filter drums, the air stale and still."),
-                L("Generator Hall", "Two generator sets side by side, a bus switch one fuse short."),
-                L("Bunker Armory", "Racks behind a door that needs power. Not everything was taken."),
-                L("Command Centre", "Consoles, a wall map of the city, a safe under the duty officer's desk."),
+                L("Air Handling", "Fan housings and filter drums, the fans still turning, a spares box bolted under them."),
+                L("Reactor A", "Reactor A, one fuse short on its output switch."),
+                L("Reactor B", "Reactor B, the coolant wheel white with frost."),
+                L("Bunker Armory", "Racks signed out the night the city fell. Not everything was taken."),
+                L("Infirmary", "Six beds. A shape lies strapped to the last one."),
+                L("Blast Lobby", "A wide lobby under two lamps, scorch marks round the doors where someone tried to cut in."),
+                L("Command Centre", "A situation room round the wall map of the city, a safe under the duty officer's desk."),
             },
             ["siege_catacombs"] = new List<LandmarkDef>
             {
