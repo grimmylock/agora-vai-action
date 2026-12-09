@@ -189,7 +189,7 @@ dall(2, (22, 23), '%'); dall(8, (18, 19), 'B'); dput(24, 9, 'p'); dall(3, (18, 1
 room("Aft Lobby", 17, 2, 25, 14, "shopcounter officedesk noticeboard bench")
 dput(28, 6, 'ν'); dput(31, 6, 'κ'); dput(31, 8, 'd'); dput(29, 6, 'i'); dfloor(28, 6, 31, 8, 'w')          # the purser's cabin (U stays his lair)
 room("Purser's Cabin", 28, 6, 31, 8, "bed2_s wardrobe2_s desk")
-dall(6, (34, 35), 'δ'); dall(6, (38, 39), 'α'); dfloor(34, 6, 39, 8, 'k')                                 # the passenger restroom off Cabin Row (stash J = the maintenance cupboard)
+dput(35, 6, 'δ'); dput(38, 6, 'α'); dfloor(34, 6, 39, 8, 'k')                                 # the passenger restroom off Cabin Row (stash J = the maintenance cupboard)
 room("Cabin Row Restroom", 34, 6, 39, 8, "wc_s basin_s")
 fill(41, 6, 43, 8, '.'); put(42, 5, 'D')                                                                   # NEW: the officers' cabin, in the dead block of wall
 dput(41, 6, 'ν'); dput(43, 6, 'κ'); dput(43, 8, 'd'); dfloor(41, 6, 43, 8, 'w')
@@ -202,14 +202,17 @@ dput(49, 6, 'Ñ'); dput(50, 6, 'È'); dput(51, 6, '×'); dput(52, 6, 'ρ'); dflo
 room("Galley", 49, 6, 52, 8, "kstove_s ksink_s kfridge_s kcounter_s")
 # the passenger lounge (was one 37 x 13 hall): cafeteria, two restrooms, first aid, bar, and the saloon along the south side
 put(62, 8, '.'); put(60, 4, '.')                                                                            # the old P and I marks move
-fill(67, 2, 67, 9, '#'); fill(71, 2, 71, 8, '#'); fill(75, 2, 75, 8, '#'); fill(81, 2, 81, 8, '#'); fill(53, 9, 89, 9, '#')
+fill(67, 2, 67, 9, '#'); fill(71, 6, 71, 8, '#'); fill(68, 5, 74, 5, '#'); fill(75, 2, 75, 8, '#'); fill(81, 2, 81, 8, '#'); fill(53, 9, 89, 9, '#')
 for dx in (59, 60, 69, 73, 78, 85, 86): put(dx, 9, 'D')
+put(67, 3, 'D')                                                              # the closet's door, from the cafeteria
 put(85, 3, 'I'); put(70, 12, 'P'); clear(53, 2, 89, 14)
 dall(4, (56, 60, 64), 'T'); dall(7, (57, 63), 'T'); dput(60, 2, 'N'); dput(53, 6, 'σ'); dput(53, 8, 'σ'); dfloor(53, 2, 66, 8, 'k')
 room("Cafeteria", 53, 2, 66, 8, "diningset noticeboard kcounter_e")
-for x0 in (68, 72):
-    dput(x0, 2, 'α'); dput(x0 + 2, 2, 'α'); dall(4, (x0,), 'ε'); dall(6, (x0,), 'ε'); dall(4, (x0 + 2,), 'ζ'); dall(6, (x0 + 2,), 'ζ'); dfloor(x0, 2, x0 + 2, 8, 'k')
-    room("Passenger Restroom " + ("A" if x0 == 68 else "B"), x0, 2, x0 + 2, 8, "wc_e wc_w basin_s")
+for x0 in (68, 72):                                                                                         # two single-toilet bathrooms (one wc, one basin, walls all round), Yan 2026-12-09
+    dput(x0 + 2, 6, 'δ'); dput(x0, 7, 'β'); dfloor(x0, 6, x0 + 2, 8, 'k')
+    room("Passenger Restroom " + ("A" if x0 == 68 else "B"), x0, 6, x0 + 2, 8, "wc_s basin_e")
+dput(68, 2, 'g'); dput(69, 2, 'g'); dput(73, 2, 'g'); dput(74, 2, 'g'); dput(71, 2, 'α'); dput(74, 3, 'r'); dfloor(68, 2, 74, 4, 'c')   # the cleaner's closet: shelves, a mop sink, a barrel
+room("Cleaner's Closet", 68, 2, 74, 4, "goodsshelf basin_s rustbarrel")
 dput(76, 2, 'υ'); dput(78, 2, 'υ'); dput(80, 2, 'H'); dput(80, 6, 'Δ'); dput(80, 4, 'γ'); dput(76, 7, 'B'); dfloor(76, 2, 80, 8, 't')
 room("First Aid", 76, 2, 80, 8, "hospbed_s medcabinet ivstand")
 dall(2, (83, 84, 86, 87), 'P'); dput(89, 3, 'G'); dall(5, (83, 84, 85, 86, 87), 'V'); dall(6, (83, 85, 87), 'S'); dput(83, 7, 'T'); dput(88, 8, 'U'); dput(89, 6, 'O'); dfloor(82, 2, 89, 8, 'w')
@@ -234,8 +237,8 @@ dall(51, (91, 94), '1' if False else 'K'); dall(53, (91, 94), 'K'); dall(54, (93
 room("Bunk Room", 91, 50, 94, 54, "bunkbed footlocker")
 dput(100, 50, 'κ'); dput(99, 53, 'ν'); dput(98, 53, 'i'); dfloor(96, 50, 100, 54, 'w')
 room("Bosun's Cabin", 96, 50, 100, 54, "bed2_s wardrobe2_s")
-dput(102, 50, 'α'); dput(104, 50, 'η'); dall(52, (102,), 'ε'); dall(54, (102,), 'ε'); dall(52, (104,), 'ζ'); dall(54, (104,), 'ζ'); dfloor(102, 50, 104, 54, 'k')
-room("Crew Head", 102, 50, 104, 54, "wc_e wc_w basin_s bathtub2_s")
+dput(102, 50, 'α'); dput(104, 50, 'η'); dall(52, (102,), 'ε'); dfloor(102, 50, 104, 54, 'k')
+room("Crew Head", 102, 50, 104, 54, "wc_e basin_s bathtub2_s")
 dput(37, 53, '£'); dall(50, (59,), '7'); dall(52, (59,), '7'); dall(47, (36, 57), 'r')
 room("Engine Room", 35, 47, 60, 54, "engine tank workbench officedesk", hall="the engine hall: three engine blocks, a tank, the chief's desk and a workbench")
 dput(4, 49, '7'); room("Steering Gear", 3, 47, 12, 54, "workbench machine") if False else None
@@ -397,6 +400,9 @@ for y in range(H):
                 nx, ny = x + dx, y + dy
                 if g[ny][nx] not in '#n' and DR[ny][nx] != '.':
                     check(False, 'door at (%d,%d): the tile in front (%d,%d) holds furniture' % (x, y, nx, ny))
+for (name, x0, y0, x1, y1, must, hall) in ROOMS:
+    n = sum(1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if LOOK.get(DR[y][x], '').startswith('wc_'))
+    check(n <= 1, 'room %s: at most one toilet (%d)' % (name, n))
 print('  dress skipped (not open floor):', skipped)
 print('  distances from the landmark: ramp top %.0f, trunk exit %.0f, Bow Bay start %.0f' % (dist(ramp_top), dist((48, 40)), dist(E)))
 print('  reachable ground: no key %d, gate %d, gate+drain %d, all keys %d' % (len(F0), len(F1), len(F2), len(F3)))
