@@ -69,6 +69,10 @@ namespace GameCore
             new Lair { Zone = "hospital_morgue", Landmark = "Dissection Middle", Kind = "Ward Hulk", TierPlus = 0 },
             new Lair { Zone = "hospital_morgue", Landmark = "Dissection East", Kind = "Ward Crawler", TierPlus = 0 },
             new Lair { Zone = "hospital_morgue", Landmark = "Washroom", Kind = "Ward Hulk", TierPlus = 0 },
+            new Lair { Zone = "flooded_bunker", Landmark = "Barracks", TierPlus = 0 },
+            new Lair { Zone = "flooded_bunker", Landmark = "Armory", TierPlus = 0 },
+            new Lair { Zone = "flooded_bunker", Landmark = "Generator Room", TierPlus = 0 },
+            new Lair { Zone = "flooded_bunker", Landmark = "Officers' Quarters", TierPlus = 0 },
         };
 
         /// <summary>2026-11-23: the Testing Ground boss duels in a dungeon: its lairs count as cleared, so no stray mutant joins the fight.</summary>

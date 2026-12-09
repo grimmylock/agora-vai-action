@@ -129,17 +129,17 @@ namespace GameCore
                                     Desc = "The rams' breaker panel in the spillway. One fuse holder is empty and scorched.",
                                     Says = "[PIT] The breaker slams home. Far off, the pay vault's blast door lamp turns amber." },
             },
-            // Flooded Bunker (Tier 1, behind the marsh blast door; dungeons/flooded_bunker.mmd): the Alpha locks. The duty locker in the barracks holds the staff badge (the armory's blue door), the armory the
-            // fuse, the generator room's switch needs it; power wakes the dead door onto the flooded command level (and the hatch ladder's). The way INTO the bunker is the zone key "flooded_bunker" (Tier1Story).
+            // Flooded Bunker (Tier 1, behind the marsh blast door; ArtSource/plans/flooded_bunker_v2.py, the brief flooded_bunker.md, 2026-12-09): the duty locker in the Barracks holds the staff badge (two badge doors: the
+            // officers' wing and the Armory), the CO's notebook in the Infirmary the keypad's code (the Command Room), the amber lever in the Comms Room lifts the Hatch Passage's portcullis (a from-behind shortcut).
+            // The way INTO the bunker is the zone key "flooded_bunker" (Tier1Story).
             ["flooded_bunker"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Duty Locker", Look = "stash_footlocker", Kind = "staff", Ru = 50, Desc = "A dented steel locker at the head of a bunk, DUTY OFFICER stencilled on it.",
                                     Says = "[BUNKER] A staff badge on a faded lanyard, a face scratched out of the photo. The card readers still know it." },
-                ['4'] = new Thing { Name = "Armory Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of electrical spares in the armory's back corner.",
-                                    Says = "[BUNKER] A heavy fuse in a greased sleeve, GEN 1 on the tag. It would fit the generator's switch." },
-                ['5'] = new Thing { Name = "Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator's main switch. The fuse slot is empty and scorched.",
-                                    Says = "[BUNKER] The generator coughs, catches. Somewhere above the flooded level a lot of locks let go at once." },
+                ['4'] = new Thing { Name = "CO's Notebook", Look = "stash_pda", Kind = "code", Desc = "A damp notebook on the last infirmary bed, the corner of the page folded down.",
+                                    Says = "[BUNKER] The last page: four figures underlined twice and 'COMMAND POST, IF I DON'T MAKE IT'. They would fit the keypad on the lower floor." },
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob under a hanging headset, bolted to the Comms Room wall.",
+                                    Says = "[BUNKER] The amber lever drops. Far to the south a set of bars grinds up out of the water and the hatch passage opens." },
             },
             // The Stranded Ferry (Tier 3, the dried lake; ArtSource/plans/stranded_ferry_v2.py, the brief stranded_ferry.md, 2026-12-08): three locks, one pump. The bosun's body in the
             // Crew Quarters holds the gate key (the Crew Grille, the stern); the bilge pump panel in the Steering Gear is the drain (one pump clears three floods); the chief's log in the

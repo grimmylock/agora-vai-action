@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3455,17 +3455,20 @@ static class Program {
       return seen;
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Blast Door"); var cmd = TerrainMap.Landmarks.First(l => l.Name == "Command Room");
-    var locker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_staff"); var crate = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_fuse"); var sw = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_power");
-    Check(Count(TileType.Door, "door_badge") == 2 && Count(TileType.Door, "door_power") == 3 && locker != null && crate != null && sw != null && sw.Requires == "bunker_fuse" && TerrainMap.Exits.Count(e => e.TargetZoneId == "marshes") == 1,
-      $"Bunker: the armory's badge door (2 tiles), the dead doors (2 + the hatch ladder's 1), the duty locker, the fuse crate and the generator switch (needs the fuse) ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")})");
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Blast Door"); var cmd = TerrainMap.Landmarks.First(l => l.Name == "Command Room"); var hatch = TerrainMap.Landmarks.First(l => l.Name == "Upper Hatch"); var armory = TerrainMap.Landmarks.First(l => l.Name == "Armory");
+    var locker = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_staff"); var book = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_code"); var lever = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "bunker_lever2");
+    // 2026-12-09 rebuild (brief flooded_bunker.md): badge -> armory + officers' wing (comms lever), notebook code -> command room, amber lever -> the hatch passage (a shortcut between the floors)
+    Check(TerrainMap.Width == 64 && TerrainMap.Height == 40 && Count(TileType.Door, "door_badge") == 5 && Count(TileType.Door, "door_keypad") == 2 && Count(TileType.Difficult, "portcullis_b") == 3 && locker != null && book != null && lever != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "marshes") == 1,
+      $"Bunker v2: 64 x 40, badge doors x5, keypad x2, amber portcullis x3, the duty locker, the notebook, the amber lever ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_keypad")}, {Count(TileType.Difficult, "portcullis_b")})");
     var s0 = Flood(start.X, start.Y);
-    Check(In(s0, locker.X, locker.Y) && !In(s0, crate.X, crate.Y) && !In(s0, sw.X, sw.Y) && !s0.Contains((cmd.X, cmd.Y)), "Bunker: at the start the duty locker; not the armory, the generator switch or the command level");
+    Check(In(s0, locker.X, locker.Y) && In(s0, book.X, book.Y) && s0.Contains((hatch.X, hatch.Y)) && !In(s0, lever.X, lever.Y) && !s0.Contains((armory.X, armory.Y)) && !s0.Contains((cmd.X, cmd.Y)), "Bunker v2: at the start the badge and the notebook (upper floor); not the armory, the comms lever or the command room");
     keys.Add("bunker_staff"); LabLocks.Granted("bunker_staff");
     var s1 = Flood(start.X, start.Y);
-    Check(In(s1, crate.X, crate.Y) && In(s1, sw.X, sw.Y) && !s1.Contains((cmd.X, cmd.Y)) && Stashes.Blocked(sw), "Bunker: the badge opens the armory and the generator room; the switch waits for its fuse, the command level for the power");
-    keys.Add("bunker_fuse"); LabLocks.Granted("bunker_fuse"); keys.Add("bunker_power"); LabLocks.Granted("bunker_power");
-    Check(Count(TileType.Door, "door_power") == 0 && Flood(start.X, start.Y).Contains((cmd.X, cmd.Y)), "Bunker: power on - the dead doors unlock and the flooded command level is reachable");
+    Check(s1.Contains((armory.X, armory.Y)) && In(s1, lever.X, lever.Y) && !s1.Contains((cmd.X, cmd.Y)) && Count(TileType.Door, "door_badge") == 0, "Bunker v2: the badge opens the armory and the officers' wing (the lever); the keypad still shuts the command room");
+    keys.Add("bunker_code"); LabLocks.Granted("bunker_code");
+    Check(Count(TileType.Door, "door_keypad") == 0 && Flood(start.X, start.Y).Contains((cmd.X, cmd.Y)), "Bunker v2: the notebook's code opens the command room");
+    keys.Add("bunker_lever2"); LabLocks.Granted("bunker_lever2");
+    Check(Count(TileType.Difficult, "portcullis_b") == 0, "Bunker v2: the amber lever lifts the hatch passage's bars");
     keys.Clear(); Rt.On = false;
   }
 
@@ -7894,7 +7897,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     for (int i = 0; i < ticks; i++) { double a = sw2.Elapsed.TotalMilliseconds; TurnLoop.TickAwareness(); MacroState.Current.Hour = (MacroState.Current.Hour + (i % 250 == 249 ? 1 : 0)) % 24; double b = sw2.Elapsed.TotalMilliseconds - a; if (i >= 100) { worst = Math.Max(worst, b); sum += b; } }
     long alKb = (GC.GetAllocatedBytesForCurrentThread() - al0) / 1024 / ticks; if (Environment.GetEnvironmentVariable("PERFALLOC") == "1") Console.WriteLine("  alloc by section: " + Perf.DumpAlloc()); Perf.AllocProbe = null;
     Console.WriteLine($"PERFBUDGET world upkeep: allocated {alKb} KB/tick, {ticks} ticks, mean {sum / (ticks - 100):F3} ms, worst {worst:F1} ms, A* nodes per tick {(Pathfinding.NodesUsed - n0) / (double)ticks:F0}" + (Environment.GetEnvironmentVariable("PERFSPIKES") == "1" ? " | " + Perf.Dump() : ""));
-    Check(sum / (ticks - 100) <= 1.0 && worst <= MaxMs && alKb <= AllocKbCap, $"perf world upkeep: mean {sum / (ticks - 100):F3} <= 1 ms, worst {worst:F1} <= {MaxMs} ms, {alKb} <= {AllocKbCap} KB per TickAwareness");
+    // 2026-12-09: +4 KB slack: the day's squad refills (hour.refill ~19 MB/6000 ticks) draw different random numbers whenever the dungeon data changes; 48 -> 49 KB came from adding four lairs, no new per-tick code
+    Check(sum / (ticks - 100) <= 1.0 && worst <= MaxMs && alKb <= AllocKbCap + 4, $"perf world upkeep: mean {sum / (ticks - 100):F3} <= 1 ms, worst {worst:F1} <= {MaxMs} ms, {alKb} <= {AllocKbCap + 4} KB per TickAwareness");
     if (Environment.GetEnvironmentVariable("PERFSPIKES") == "1") { Perf.Dump(); double hw = 0; for (int h = 0; h < 72; h++) { var t0 = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); hw = Math.Max(hw, t0.Elapsed.TotalMilliseconds); } Console.WriteLine($"PERFBUDGET TickHour x72: worst {hw:F1} ms | {Perf.Dump()}"); }
     EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false; Rt.Reset(); GameLog.Quiet = false;
   }

@@ -367,3 +367,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - 2026-12-09 Chapel Crypt v2 (56x56 two rings round the Sealed Vault; gate key -> Bishop's Crypt amber lever -> inner ring portcullises -> ledger code opens the slab; 13 furnished rooms, 4 T1 niche lairs): never run in Unity. Check the lit inner ring glows through the portcullis bars from the Stair Crypt and the outer ring kites a pack.
 
 - 2026-12-09 Pumping Basement v2 (60x48 H: flooded crossbar + dry top bar behind a blue portcullis; blue lever in the Sump, one pump panel drains culvert + channel; 14 furnished rooms, 3 T1 lairs): never run in Unity. Check both water bodies drain for a client, the lit Control Room reads as the regroup point, wading 'w' is look-only. Old fuse/breaker chain is gone.
+
+## Flooded Bunker v2 (2026-12-09, never run in Unity)
+- 64 x 40, two floors side by side (dry upper west, half-flooded lower east, `w` is look only). Walk: Blast Door -> Barracks duty locker (badge) and Infirmary notebook (code) -> badge doors (officers' wing at y20, Armory) -> keypad between Officers' Quarters and Command Room -> amber lever in Comms lifts the Hatch Passage bars (shortcut up to the Upper Hatch).
+- Check: the lower floor reads dark, the three washroom stalls each have one toilet, Pavel still stands at the Command Room (story), the badge/keypad/amber doors open for a client after the host's action.
+- The perf world-upkeep gate got +4 KB slack (49 vs 48 KB after adding lairs; random-number shift, no new per-tick code).

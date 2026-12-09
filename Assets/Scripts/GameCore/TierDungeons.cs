@@ -105,10 +105,12 @@ namespace GameCore
         /// armory's badge door, '4' the fuse crate, '5' the generator switch (power), '2' the dead doors (the command level and the hatch ladder), 'L' the Command Safe (goal), 'K' the armory's loot, 'J' the mess.</summary>
         public static MapLayout FloodedBunker()
         {
+            // 2026-12-09 rebuild (ArtSource/plans/flooded_bunker_v2.py, brief flooded_bunker.md): 64 x 40, the upper (dry) floor west and the lower (half-flooded) floor east of a solid divider; the Main Stair and the Hatch Passage cross it.
+            // 'E' the Blast Door (way in = the story key), '3' the duty locker (badge), '4' the CO's notebook (code), '6' the amber lever, '1' badge doors, '{' keypad, '-' amber hatch; 'C' the Command Room is the goal.
             var marks = new Dictionary<char, (string, string)> { ['E'] = ("Blast Door", "marshes"), ['B'] = ("Barracks", null), ['A'] = ("Armory", null), ['C'] = ("Command Room", null),
-                ['Q'] = ("Generator Room", null), ['H'] = ("Hatch Ladder", null) };   // not 'N': StampPlan reads N as deep water
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("flooded_bunker")) { ['K'] = "Armory", ['L'] = "Command Safe", ['J'] = "Mess Cache" };
-            return FloorPlan("flooded_bunker", LabPlans["flooded_bunker"], "concrete", Concrete, marks, stashes);
+                ['Q'] = ("Generator Room", null), ['H'] = ("Upper Hatch", null), ['O'] = ("Officers' Quarters", null), ['I'] = ("Infirmary", null), ['S'] = ("Main Stair", null), ['X'] = ("Comms Room", null) };   // not 'N': StampPlan reads N as deep water
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("flooded_bunker")) { ['K'] = "Armory", ['L'] = "Command Safe", ['J'] = "Mess Cache", ['F'] = "Barracks Footlocker", ['R'] = "Ration Shelf", ['Y'] = "Duty Room Drawer", ['U'] = "Records Box" };
+            return FloorPlan("flooded_bunker", LabPlans["flooded_bunker"], "concrete", Concrete, marks, stashes, null, Bunker_Dress, Bunker_Floor);
         }
 
         // The Smugglers' Tunnel: a dug tunnel from the depot's loading office, shored with planks, with side caches,
