@@ -6337,6 +6337,17 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(At(s2, "Engine Room") && At(s2, "Car Deck") && !At(s2, "Captain's Bridge"), "ferry, drain: one pump clears the ramp, the shaft well and the bilge walk; the engine room and the car deck open, the bridge stays shut");
     keys.Add("ferry_code"); var s3 = Reach();
     Check(At(s3, "Captain's Bridge"), "ferry, code: the bridge door opens");
+    // 2026-12-09 (Yan: a ferry with no kitchen or bathroom): every room of the manifest has what a real one has, is reachable round its furniture, and no room is an empty hall. The dress layer is static map data built from the same plan
+    // on every machine (two builds are compared by StashSeedChecks, which includes the ferry), and it adds no containers or other dynamic state, so a client sees the same rooms without a snapshot.
+    Check(TierDungeons.FerryDress.Length == TerrainMap.Height && TierDungeons.FerryDress[0].Length == TerrainMap.Width && TierDungeons.FerryFloor.Length == TerrainMap.Height, "ferry rooms: the dress and floor layers are the size of the map");
+    foreach (var r in TierDungeons.FerryRooms) {
+      var looks = new HashSet<string>(); bool reach = true;
+      for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) { var t = TerrainMap.GetTile(x, y); if (t.Look != null) looks.Add(t.Look); if (TerrainMap.CanEnterTile(x, y) && !s3.Contains((x, y))) reach = false; }
+      var miss = r.must.Split(' ').Where(m => !looks.Contains(m)).ToList();
+      Check(miss.Count == 0, $"ferry room {r.name}: has {r.must}" + (miss.Count > 0 ? " (missing " + string.Join(",", miss) + ")" : ""));
+      Check(reach, $"ferry room {r.name}: every walkable tile is reachable with all keys");
+      Check((r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1) <= 140 || r.hall, $"ferry room {r.name}: no empty hall over 140 tiles unless declared");
+    }
     var before = keys.ToList(); ushort mask = LabLocks.Mask(); keys.Clear(); LabLocks.ApplyMask(mask);
     Check(keys.Count == before.Count && before.All(keys.Contains), "ferry co-op: the host's key mask (gate, drain, code) round-trips to a client");
   }

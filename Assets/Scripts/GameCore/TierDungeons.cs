@@ -159,9 +159,9 @@ namespace GameCore
             };
             var stashes = new Dictionary<char, string>(LabLocks.StashesOf("stranded_ferry"))
             {
-                ['J'] = "Cabin Locker", ['I'] = "Lounge Bar", ['T'] = "Cold Store Crate", ['Q'] = "Chain Locker Box", ['K'] = "Captain's Safe", ['L'] = "Engine Room Cache", ['V'] = "Davit Locker",
+                ['J'] = "Restroom Cupboard", ['I'] = "Lounge Bar", ['T'] = "Cold Store Crate", ['Q'] = "Chain Locker Box", ['K'] = "Captain's Safe", ['L'] = "Engine Room Cache", ['V'] = "Davit Locker",
             };
-            return FloorPlan("stranded_ferry", LabPlans["stranded_ferry"], "hull", LabTile, marks, stashes);   // 2026-12-08 (Yan: "is it a ship? the textures do not fit"): steel deck plates, not concrete
+            return FloorPlan("stranded_ferry", LabPlans["stranded_ferry"], "hull", LabTile, marks, stashes, null, FerryDress, FerryFloor);   // 2026-12-08 (Yan: "is it a ship? the textures do not fit"): steel deck plates, not concrete
         }
 
         // ------------------------------------------------------------------ Tier 4

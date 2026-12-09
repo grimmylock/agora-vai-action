@@ -1609,3 +1609,4 @@ What is the news? (rumours)	Quais as novidades? (boatos)
 {} cleans you up and binds you (-{} RU).	{1} limpa e enfaixa você (-{2} RU).
 You drink with {} (-{} RU).	Você bebe com {1} (-{2} RU).
 {} nods and goes back to what they were doing.	{1} acena com a cabeça e volta ao que fazia.
+Restroom Cupboard	Armário do banheiro

@@ -29,12 +29,26 @@ namespace GameCore
         /// 'i' a ceiling light and 'e' a red emergency light (LightMap), and floor decals: '*' blood, '\'' splat, '~' blood trail, '%' grime, '`' scorch,
         /// '"' papers, ':' glass, ';' oil, '&' bones.</summary>
         static MapLayout FloorPlan(string id, string[] rows, string wallLook, GroundType floor,
-            Dictionary<char, (string name, string exit)> marks, Dictionary<char, string> stashes = null, GroundType? under = null)
+            Dictionary<char, (string name, string exit)> marks, Dictionary<char, string> stashes = null, GroundType? under = null, string[] dress = null, string[] floors = null)
         {
             var c = new TerrainCanvas(rows[0].Length, rows.Length, TerrainCanvas.Seed(id));
             if (under != null) c.Paint(0, 0, rows[0].Length, rows.Length, under.Value);   // Batch 120: what shows round an upper floor's walls
             StampPlan(c, 0, 0, rows, wallLook, floor, marks, stashes);
+            if (dress != null) Dress(c, rows, dress, floors);
             return Finish(c, wallLook);
+        }
+
+        /// <summary>2026-12-09 (Yan: a ferry with no kitchen, bathroom or crew rooms): the DRESS layer (Interiors.Pieces glyphs, facings) and the FLOOR layer (Interiors floor letters) over a plan. Furniture only goes
+        /// on a tile the plan left as plain floor ('.'), so walls, doors, locks, marks, stashes and decals are never touched; a floor letter paints any tile that is not a wall or window.</summary>
+        static void Dress(TerrainCanvas c, string[] rows, string[] dress, string[] floors)
+        {
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                {
+                    char st = rows[y][x]; if (st == '#' || st == 'n') continue;
+                    if (floors != null && floors[y][x] != '.') c.Paint(x, y, 1, 1, Interiors.FloorOf(floors[y][x]));
+                    if (dress[y][x] != '.' && st == '.' && Interiors.Pieces.TryGetValue(dress[y][x], out var pc)) c.Put(x, y, pc.hard ? HardCover : ScatterCover, pc.look);
+                }
         }
 
         /// <summary>Batch 92: draws a plan onto a canvas at (x0, y0) - a whole dungeon, or a building on a tier map
