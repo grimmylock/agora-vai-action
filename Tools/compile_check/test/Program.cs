@@ -130,6 +130,7 @@ static class Program {
     RtChecks(); SunMeshChecks();
     ThreadChecks();
     DungeonReach(Environment.GetEnvironmentVariable("REACH") != null);
+    LockGateChecks();
     ShieldChecks();
     RtBalanceChecks();
     if (float.TryParse(Environment.GetEnvironmentVariable("HUMANMULT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hmult)) Gunplay.HumanDamageMult = hmult;   // what if every gun did this much more to humans?
@@ -7838,6 +7839,33 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
   // 2026-12-07 (Yan: "some sections of the substation are not accessible"): every landmark and every real room of a lab-plan dungeon must be walkable from the others,
   // locks ignored (doors, deep water and key gates open later, so they count as passable). Tiny pockets (<= 8 tiles) are ignored.
+  // 2026-12-09 (Yan: a dungeon's goal room must sit behind a lock, or far from the start): walk the real tiles with NO keys (and again vaulting low cover).
+  // A goal reachable that way must be >= 150 tiles (~58 s at 2.6 t/s) from the start. Windows/holes are not modelled (windows are see-through only).
+  static void LockGateChecks() {
+    var goals = new (string z, string room)[] { ("secret_cave", "Mutant Den"), ("valley_mine", "Miners' Rest"), ("stranded_ferry", "Car Deck"), ("underground_labyrinth", "Grinder's Gallery"), ("hospital_morgue", "Autopsy Theatre"),
+      ("lattice_foundry_lower", "Coil Hall"), ("taken_tunnels", "Gaunt Arena"), ("sub_station_depths_3", "The Bottom"), ("secret_lab_gamma", "Signal Room"), ("chapel_crypt", "Sealed Vault"), ("pumping_basement", "Outfall"),
+      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
+      ("smugglers_tunnel", "Cache Room"), ("abandoned_cathedral", "Altar") };
+    var exempt = new Dictionary<string, string> {
+      ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)",
+      ["smugglers_tunnel"] = "TODO remove when the rebuild from the new brief lands: the gate can be walked around (45 tiles vs 25)" };
+    foreach (var (z, room) in goals) {
+      MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); MacroState.Current.Keys.Clear(); int W = TerrainMap.Width, H = TerrainMap.Height;
+      var anch = MapLayoutDatabase.All[z].Anchors; var lm = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == room); var ex = TerrainMap.Exits.FirstOrDefault();
+      Check(lm != null && ex != null, $"lock gate {z}: goal landmark '{room}' and an exit exist"); if (lm == null || ex == null) continue;
+      Check(LabLocks.KeysOf(z).Count() <= 16, $"lock gate {z}: its keys fit the co-op key mask (16 bits)");
+      int Walk(bool vault) { var dist = new int[W, H]; for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) dist[i, j] = -1; var q = new Queue<(int, int)>(); int sx = -1, sy = -1;
+        for (int r = 0; r < 4 && sx < 0; r++) for (int dy = -r; dy <= r && sx < 0; dy++) for (int dx = -r; dx <= r; dx++) if (sx < 0 && TerrainMap.CanEnterTile(ex.X + dx, ex.Y + dy)) { sx = ex.X + dx; sy = ex.Y + dy; break; }
+        dist[sx, sy] = 0; q.Enqueue((sx, sy));
+        while (q.Count > 0) { var (cx, cy) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = cx + dx, ny = cy + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[nx, ny] < 0 && (TerrainMap.CanEnterTile(nx, ny) || vault && Rt.Ledge(nx, ny))) { dist[nx, ny] = dist[cx, cy] + 1; q.Enqueue((nx, ny)); } } }
+        int best = -1; for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { int nx = lm.X + dx, ny = lm.Y + dy; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[nx, ny] >= 0 && (best < 0 || dist[nx, ny] < best)) best = dist[nx, ny]; }
+        return best; }
+      int a = Walk(false), b = Walk(true); int open = a < 0 ? -1 : b < 0 ? a : Math.Min(a, b);
+      if (exempt.ContainsKey(z)) { Console.WriteLine($"lock gate {z}: exempt ({exempt[z]}); {room} {(open < 0 ? "locked" : open + " tiles")}"); continue; }
+      Check(open < 0 || open >= 150, $"lock gate {z}: '{room}' is reachable with no keys, {open} tiles from the start (needs a lock, or >= 150 tiles)");
+    }
+    MacroState.Current.Keys.Clear();
+  }
   static void DungeonReach(bool verbose) {
     var zones = TierDungeons.LabPlans.Keys.Where(z => MapLayoutDatabase.All.ContainsKey(z) && LabLocks.KeysOf(z).Any()).ToList();
     { var hk = Husk.Make(3); hk.X = 5; hk.Y = 5; EncounterState.Enemies.Add(hk); Check(!EnemyAI.FriendlyToPlayer(hk) && Radiant.NearFriend(Player.Current) != hk, "a husk must never be friendly (talk prompt, 'Heard anything?')"); EncounterState.Enemies.Remove(hk); }
