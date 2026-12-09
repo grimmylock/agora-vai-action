@@ -495,7 +495,9 @@ namespace GameData
                 L("Anteroom West", "A desk and a bench, a bag on the floor."), L("Anteroom East", "A cabinet, a bag on the floor."),
                 L("Cold Storage West", "Steel drawers along the wall."), L("Cold Storage Middle", "A gurney with a sheet over it."), L("Cold Storage East", "A bag hangs from the ceiling rail."),
                 L("Dissection West", "A table with straps."), L("Dissection Middle", "A table with a lamp over it."), L("Dissection East", "A cabinet of instruments."),
-                L("Washroom", "Tiles, a drain, and something against the far wall."),
+                L("Washroom", "Four stalls, a row of basins and a bath, tiles and a drain."),
+                L("Records Cage", "The register room, behind a red shutter: desks, files, and a safe."),
+                L("Boiler Wing", "The plant at the corridor's west end: tanks, an engine, a boiler switch and a red lever."),
             },
             ["secret_lab_alpha"] = new List<LandmarkDef>
             {

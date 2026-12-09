@@ -83,8 +83,11 @@ namespace GameCore
             ['Ξ'] = ("pole", false),
             ['Π'] = ("valve", false),
             ['Θ'] = ("juvenile_eel", false),
+            // 2026-12-09 (hospital_morgue room program): the morgue's own props (ArtSource/world/props_morgue.py, props_office_pl.py), the same hardness the old morgue plan gave them
+            ['Σ'] = ("fridge_lab", true), ['Φ'] = ("bodybag", false), ['Ψ'] = ("gurney", false), ['Ω'] = ("wheelchair", false), ['Λ'] = ("ochair_fn", false), ['Υ'] = ("ofile", true), ['Χ'] = ("oshelf", true),
+            ['Ζ'] = ("opc", false), ['ä'] = ("osofa", false), ['ö'] = ("oplant", false), ['ü'] = ("ocooler", true),
         };
-        internal static GroundType FloorOf(char f) => f == 'k' ? GroundType.KitchenTile : f == 't' ? GroundType.LabTile : f == 'c' ? GroundType.Concrete : f == 'd' ? GroundType.Dirt : f == 'm' ? GroundType.Mud : f == 'v' ? GroundType.Water : f == 'g' ? GroundType.Gravel : f == 's' ? GroundType.Sand : GroundType.Floor;
+        internal static GroundType FloorOf(char f) => f == 'k' ? GroundType.KitchenTile : f == 't' ? GroundType.LabTile : f == 'c' ? GroundType.Concrete : f == 'd' ? GroundType.Dirt : f == 'm' ? GroundType.Mud : f == 'v' ? GroundType.Water : f == 'g' ? GroundType.Gravel : f == 's' ? GroundType.Sand : f == 'e' ? GroundType.Grate : GroundType.Floor;
 
         /// <summary>Stamps a plan with its floor layer at (x0, y0). `wallLook` is the outer wall; inner walls use it too.</summary>
         public static void Stamp(TerrainCanvas c, int x0, int y0, string[] rows, string[] floors, string wallLook, string archetype = null)

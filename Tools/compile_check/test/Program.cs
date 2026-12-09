@@ -3278,7 +3278,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3497,22 +3497,35 @@ static class Program {
     Check(WorldArtMissing(Z) == "", $"{Z}: every look on the map has art ({WorldArtMissing(Z)})");
     keys.Clear(); Rt.On = false;
   }
-  static void MorgueLayoutChecks() {   // 2026-11-21: the redone Hospital Morgue (Yan's sketch): a long corridor with rooms, one locked door (the office key), the chase corridor, the big room
+  static void MorgueLayoutChecks() {   // 2026-12-09: the ladder (brief hospital_morgue.md v2): badge -> Boiler Wing (red lever = the Records Cage shutter, boiler switch needs the Washroom fuse) -> power door -> chase -> Theatre
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); var keys = MacroState.Current.Keys; keys.Clear();
     string Z = "hospital_morgue"; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
     int Count(TileType type, string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == type && t.Look == look) n++; } return n; }
     HashSet<(int, int)> Flood(int sx, int sy) { var seen = new HashSet<(int, int)> { (sx, sy) }; var q = new Queue<(int, int)>(); q.Enqueue((sx, sy)); while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } } return seen; }
-    var start = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "Morgue Landing"); var theatre = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "Autopsy Theatre"); var chase = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == "Chase Corridor");
-    var desk = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_staff");
-    Check(start != null && theatre != null && chase != null && desk != null && Count(TileType.Door, "door_badge") == 3 && TerrainMap.Exits.Count(e => e.TargetZoneId == "hospital") == 1, "Morgue: the landing, the theatre, the chase corridor, the officer's desk with the key, the 3-tile locked door, one way out to the hospital");
-    if (start == null || theatre == null || chase == null || desk == null) { keys.Clear(); Rt.On = false; return; }
-    var s0 = Flood(start.X, start.Y); var names = new[] { "Anteroom West", "Anteroom East", "Cold Storage West", "Cold Storage Middle", "Cold Storage East", "Dissection West", "Dissection Middle", "Dissection East", "Washroom" };
     bool Near(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
-    Check(Near(s0, desk.X, desk.Y) && names.All(n => { var l = TerrainMap.Landmarks.FirstOrDefault(m => m.Name == n); return l != null && Near(s0, l.X, l.Y); }) && !s0.Contains((chase.X, chase.Y)) && !s0.Contains((theatre.X, theatre.Y)), "Morgue: at the start every room and the key are reachable; the chase corridor and the big room are not");
+    LandmarkInstance Lm(string n) => TerrainMap.Landmarks.FirstOrDefault(l => l.Name == n);
+    var start = Lm("Morgue Landing"); var theatre = Lm("Autopsy Theatre"); var chase = Lm("Chase Corridor"); var cage = Lm("Records Cage"); var boiler = Lm("Boiler Wing");
+    var badge = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_staff"); var fuse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_fuse");
+    var sw = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_power"); var lever = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_lever1");
+    Check(start != null && theatre != null && chase != null && cage != null && boiler != null && badge != null && fuse != null && sw != null && lever != null && sw.Requires == "morgue_fuse" && TerrainMap.Width == 175 && TerrainMap.Height == 36
+      && Count(TileType.Door, "door_badge") == 4 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "portcullis_a") == 2 && TerrainMap.Exits.Count(e => e.TargetZoneId == "hospital") == 1,
+      $"Morgue v2: 175 x 36, the landing, the Boiler Wing, the Records Cage, the chase and the theatre; badge x4, power x2, shutter x2; the duty drawer, the fuse box, the boiler switch (needs the fuse), the red lever ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "portcullis_a")})");
+    if (start == null || theatre == null || chase == null || cage == null || boiler == null || badge == null || fuse == null || sw == null || lever == null) { keys.Clear(); Rt.On = false; return; }
+    var names = new[] { "Anteroom West", "Anteroom East", "Cold Storage West", "Cold Storage Middle", "Cold Storage East", "Dissection West", "Dissection Middle", "Dissection East", "Washroom" };
+    var west = names.Where(n => !n.EndsWith("East")).ToArray();
+    var s0 = Flood(start.X, start.Y);
+    Check(Near(s0, badge.X, badge.Y) && Near(s0, fuse.X, fuse.Y) && west.All(n => { var l = Lm(n); return l != null && Near(s0, l.X, l.Y); }) && !s0.Contains((boiler.X, boiler.Y)) && !s0.Contains((cage.X, cage.Y)) && !s0.Contains((chase.X, chase.Y)) && !s0.Contains((theatre.X, theatre.Y)),
+      "Morgue v2: at the start the whole ladder with the badge and the fuse; not the Boiler Wing, the Records Cage, the chase or the theatre");
     keys.Add("morgue_staff"); LabLocks.Granted("morgue_staff");
     var s1 = Flood(start.X, start.Y);
-    Check(Count(TileType.Door, "door_badge") == 0 && s1.Contains((chase.X, chase.Y)) && s1.Contains((theatre.X, theatre.Y)), "Morgue: with the key the locked door opens onto the chase corridor and the big room");
+    Check(s1.Contains((boiler.X, boiler.Y)) && Near(s1, lever.X, lever.Y) && Near(s1, sw.X, sw.Y) && !s1.Contains((cage.X, cage.Y)) && !s1.Contains((chase.X, chase.Y)), "Morgue v2: the badge opens the Boiler Wing (lever and switch); the Records Cage and the chase stay shut");
+    keys.Add("morgue_lever1"); LabLocks.Granted("morgue_lever1");
+    Check(Flood(start.X, start.Y).Contains((cage.X, cage.Y)) && !Flood(start.X, start.Y).Contains((chase.X, chase.Y)), "Morgue v2: the red lever lifts the shutter onto the Records Cage; the chase stays shut");
+    keys.Add("morgue_fuse"); LabLocks.Granted("morgue_fuse"); Check(!Stashes.Blocked(sw), "Morgue v2: with the fuse the boiler switch throws");
+    keys.Add("morgue_power"); LabLocks.Granted("morgue_power");
+    var s3 = Flood(start.X, start.Y);
+    Check(Count(TileType.Door, "door_power") == 0 && s3.Contains((chase.X, chase.Y)) && s3.Contains((theatre.X, theatre.Y)), "Morgue v2: power on - the door opens onto the chase corridor and the theatre");
     Check(DungeonLairs.LandmarksOf(Z).Count(n => names.Contains(n)) == 9, "Morgue: nine room mutants (2 + 3 + 3 + 1)");
     Check(WorldArtMissing(Z) == "", $"{Z}: every look on the map has art ({WorldArtMissing(Z)})");
     keys.Clear(); Rt.On = false;
@@ -5066,10 +5079,10 @@ static class Program {
     var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); MacroState.Current.Keys.Clear(); Body.Reset(); UnityEngine.Time.time = 98000f; UnityEngine.Time.unscaledTime = 98000f; UnityEngine.Time.deltaTime = 1f / 60f;
     try {
       MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset(); Boss.Reset();
-      OrderlyBoss.OnEnterZone("hospital_morgue"); p.X = 22; p.Y = 7; Rt.SetOffset(p, 0f, 0f);   // you hide in the Anteroom
+      OrderlyBoss.OnEnterZone("hospital_morgue"); p.X = 16; p.Y = 9; Rt.SetOffset(p, 0f, 0f);   // you hide in the Anteroom
       OrderlyBoss.Tick(1f / 60f); var f = Boss.Fights.FirstOrDefault(x => x.Def == OrderlyBoss.Def); Check(f != null && f.Stalking, "Morgue stalker: it spawns as a stalker when you enter the morgue");
       if (f == null) return; var h = f.Unit; var seenCells = new HashSet<(int, int)>(); int inCorr = 0, total = 0; float maxAlert = 0f; bool hunted = false; var trace = new System.Collections.Generic.List<string>();
-      bool Corr(int x, int y) => y >= 12 && y <= 20 && x >= 3 && x <= 95;
+      bool Corr(int x, int y) => y >= 14 && y <= 18 && x >= 3 && x <= 95;
       for (int i = 0; i < 60 * 300; i++) {
         UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); OrderlyBoss.Tick(1f / 60f);
         if (i % 30 == 0) { trace.Add(h.X + "\t" + h.Y); total++; if (Corr(h.X, h.Y)) inCorr++; seenCells.Add((h.X / 4, h.Y / 4)); maxAlert = System.Math.Max(maxAlert, h.Alert); if (h.IsAggroed) hunted = true; }
@@ -5082,7 +5095,7 @@ static class Program {
       for (int i = 0; i < 60 * 40 && !arrived; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); if (CombatantUtil.Distance(h, p) <= 3) arrived = true; }
       Check(arrived, $"Morgue stalker: a shot in the Anteroom brings it there ({d0} tiles, {UnityEngine.Time.time - t0:0} s)");
       // the key, the chase corridor, the big room
-      MacroState.Current.Keys.Add("morgue_staff"); LabLocks.Granted("morgue_staff"); h.X = 70; h.Y = 16; Rt.SetOffset(h, 0f, 0f); p.X = 100; p.Y = 17; Rt.SetOffset(p, 0f, 0f);
+      MacroState.Current.Keys.Add("morgue_staff"); LabLocks.Granted("morgue_staff"); h.X = 70; h.Y = 16; Rt.SetOffset(h, 0f, 0f); p.X = 113; p.Y = 16; Rt.SetOffset(p, 0f, 0f);
       for (int i = 0; i < 60 * 2; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); OrderlyBoss.Tick(1f / 60f); }
       Check(f.Stalking && h.IsAggroed && CombatantUtil.Distance(h, p) >= 10, $"Morgue stalker: you step into the chase corridor: it hunts you, with a lead ({CombatantUtil.Distance(h, p)} tiles)");
       p.X = 156; p.Y = 16; Rt.SetOffset(p, 0f, 0f); OrderlyBoss.Tick(1f / 60f);

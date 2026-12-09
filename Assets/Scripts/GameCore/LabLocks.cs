@@ -177,8 +177,16 @@ namespace GameCore
             // Hospital Morgue (Tier 6), REDONE 2026-11-21 (Yan's sketch): one lock. The duty officer's desk in the office off the long corridor holds the key to the locked door at the corridor's east end; beyond it the chase corridor and the big room.
             ["hospital_morgue"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Duty Officer's Desk", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel desk, the bottom drawer jammed half open, a ring of keys on a nail above it.",
-                                    Says = "[MORGUE] A heavy key on a brass tag: THEATRE. The locked door at the end of the corridor will take it. Whatever walks these halls will hear you using it." },
+                // 2026-12-09 rebuild: the duty drawer's badge opens the Boiler Wing (red lever = the Records Cage shutter, boiler switch = the power door onto the chase); the porters' spares box in the Washroom holds the fuse the switch needs
+                ['3'] = new Thing { Name = "Duty Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.",
+                                    Says = "[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it." },
+                ['4'] = new Thing { Name = "Porters' Spares Box", Look = "stash_toolbox", Kind = "fuse", Desc = "A tin box of porters' spares on the washroom shelf, a fuse rattling loose in it.",
+                                    Says = "[MORGUE] A cartridge fuse in a paper sleeve, BOILER 2 pencilled on it. It would fit the boiler switch." },
+                ['5'] = new Thing { Name = "Boiler Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "The boiler's main switch. The fuse holder is empty and scorched.",
+                                    Says = "[MORGUE] The switch bangs home and the boilers cough awake. Far down the hall, a dead door's lamp turns amber." },
+                ['6'] = new Thing { Name = "Red Lever", Look = "lever_a", Kind = "lever1", Desc = "A floor lever with a red knob beside the boiler, its tag reading RECORDS.",
+                                    Says = "[MORGUE] The red lever goes over. Along the corridor an iron shutter rattles up from the records cage." },
             },
             // Maintenance Tunnels (hidden, Tier 3; dungeons/maintenance_tunnels.mmd): badge -> fuse -> power -> the pump (drain).
             ["maintenance_tunnels"] = new Dictionary<char, Thing>
