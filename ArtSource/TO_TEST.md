@@ -392,3 +392,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Check: the BLAST door's twin lamps are the only light (plain lamps; the light-per-reactor option is a later small code); four single stalls in the Washroom, two in the Officers' Washroom; both badge doors, the steam and the power door change for a client after the host's action; the core cannot be reached any other way.
 
 - 2026-12-09 secret_lab_beta rebuilt (84x60, ArtSource/plans/secret_lab_beta_v2.py): badge -> fuse + notebook (Archive keypad) -> power -> Isolation Ward; break the Cracked Wall in the ward's south wall (E) and check the Visor's Cell opens, also on a co-op client (world key beta_wall). Never run in Unity.
+
+## pt-BR append + whole lines (2026-12-09, never run in Unity; harness: ALL CHECKS PASSED)
+- 766 new lines appended to `Assets/Resources/Lang/pt-BR.txt` (from `returns/part1/pt-BR_ALL_append.txt`; the three keys already in the table, Night Shift Roster / Ford Crossing Gauge / Orders, 6th Armoured Picket, keep their old lines).
+- Four messages turned into whole lines per case (same text as before): Radiant `Pay` "Job done: ..." (4 variants), Radiant `Describe` pay line (4 variants, "Pays: ..."), Shakedown toll speech (with or without a gun), Tier2Jobs "They keep ..." (1 thing / N things). The CrownJob line already had a table line and needed no change.
+- Check in Unity (pt-BR): a Radiant job paid with reputation and gear; a road toll with a gun in hand; a Liberator bridge search with one and with several blinking-light items. Look for English left over on these lines (the job's hook name and faction names stay English on purpose).
+- The harness assertion for "Dr. Priya Osei" now expects "Dra. Priya Osei" (the append's translation: Osei is a woman, as in batch B). Yan to confirm.

@@ -190,8 +190,13 @@ namespace GameCore
 
         public static string Describe(RadiantJob j)
         {
+            // one whole line per case, so each can be translated (Loc matches the finished text)
+            string gearName = j.GearKey == null ? null : (ShopDatabase.Items.FirstOrDefault(i => i.Id == j.GearKey)?.Name ?? "gear");
             string pay = j.Source == "stalker" ? $"{j.Ru} RU"
-                : $"{j.Ru} RU" + (j.Rep > 0 ? $", +{j.Rep} rep {j.Faction}" : "") + (j.GearKey != null ? $", and {ShopDatabase.Items.FirstOrDefault(i => i.Id == j.GearKey)?.Name ?? "gear"}" : "");
+                : j.Rep > 0 && gearName != null ? $"{j.Ru} RU, +{j.Rep} rep {j.Faction}, and {gearName}"
+                : j.Rep > 0 ? $"{j.Ru} RU, +{j.Rep} rep {j.Faction}"
+                : gearName != null ? $"{j.Ru} RU, and {gearName}"
+                : $"{j.Ru} RU";
             return $"{j.Hook}\n{j.Line}\nPays: {pay}";
         }
 
@@ -233,11 +238,16 @@ namespace GameCore
         public static void Pay(Player p, QuestDef q)
         {
             p.Ru += q.RewardRu;
-            string text = $"Job done: {q.Hook} (+{q.RewardRu} RU";
-            if (q.RepReward > 0 && q.Faction != null) { p.AdjustReputation(q.Faction, q.RepReward * Player.RepPoint); text += $", +{q.RepReward} reputation with the {q.Faction}"; }
+            bool rep = q.RepReward > 0 && q.Faction != null;
+            if (rep) p.AdjustReputation(q.Faction, q.RepReward * Player.RepPoint);
             var gear = q.GearKey == null ? null : ShopDatabase.Items.FirstOrDefault(i => i.Id == q.GearKey);
-            if (gear != null) { p.AddItem(TestingGround.ItemOf(gear)); text += $", {gear.Name}"; }
-            GameLog.Event(text + ")");
+            if (gear != null) p.AddItem(TestingGround.ItemOf(gear));
+            // one whole line per case, so each can be translated (Loc matches the finished text)
+            string text = rep && gear != null ? $"Job done: {q.Hook} (+{q.RewardRu} RU, +{q.RepReward} reputation with the {q.Faction}, {gear.Name})"
+                : rep ? $"Job done: {q.Hook} (+{q.RewardRu} RU, +{q.RepReward} reputation with the {q.Faction})"
+                : gear != null ? $"Job done: {q.Hook} (+{q.RewardRu} RU, {gear.Name})"
+                : $"Job done: {q.Hook} (+{q.RewardRu} RU)";
+            GameLog.Event(text);
             var j = Find(q.Id);
             if (j != null) { Jobs.Remove(j); if (j.Source != "board") Jobs.Add(new RadiantJob { Id = NextId(), Source = j.Source, GiverKey = j.GiverKey, NoJob = true, ExpiresDay = MacroState.Current.Day + TraderCooldown }); }
         }

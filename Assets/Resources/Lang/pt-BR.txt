@@ -1610,3 +1610,783 @@ What is the news? (rumours)	Quais as novidades? (boatos)
 You drink with {} (-{} RU).	Você bebe com {1} (-{2} RU).
 {} nods and goes back to what they were doing.	{1} acena com a cabeça e volta ao que fazia.
 Restroom Cupboard	Armário do banheiro
+# ---- batch A-D append (task #10, 2026-12-09): 766 lines; the 3 keys already in the table above kept as they were ----
+Saw them again by the marsh road. Robes. Grey.	Vi eles de novo na estrada do pântano. Mantos. Cinzentos.
+Didn't say a word?	Não disseram uma palavra?
+Those ones were standing in the reeds an hour, just... looking at the ground.	Aqueles ficaram uma hora parados no junco, só... olhando pro chão.
+Don't wave at them.	Não acena pra eles.
+Last guy who waved at them came back wrong.	O último cara que acenou pra eles voltou esquisito.
+Somebody cut the fence at Watchtower 3.	Alguém cortou a cerca na Watchtower 3.
+Somebody in grey, I heard.	Alguém de cinza, ouvi dizer.
+Saw one of the fishermen on the road. Walking. Bleeding.	Vi um dos pescadores na estrada. Andando. Sangrando.
+Did he stop when you called?	Ele parou quando você chamou?
+Don't trust anything that moves slow out there.	Não confia em nada que anda devagar lá fora.
+I don't trust anything that moves at all.	Eu não confio em nada que se mexe.
+They drag their feet. You hear them before you see them.	Eles arrastam os pés. Você ouve antes de ver.
+That's the idea.	É essa a ideia.
+A whole pack of them, pale as candles.	Uma matilha inteira, pálidos feito vela.
+Then I'm not going near the marsh.	Então eu não chego perto do pântano.
+The Sub-Station says the ground pulses at night.	A Sub-Station diz que o chão pulsa à noite.
+Everything in the Zone pulses.	Tudo na Zona pulsa.
+My counter ticks in time with something under the lake.	Meu contador estala no ritmo de alguma coisa debaixo do lago.
+Then stop listening to your counter.	Então para de escutar o seu contador.
+Prices are going up again. Don't ask me why.	Os preços tão subindo de novo. Não me pergunta por quê.
+I listen. Mostly I listen.	Eu escuto. Quase sempre eu só escuto.
+Walk slow. Shoot fast.	Anda devagar. Atira rápido.
+Quiet work. I like quiet.	Trabalho silencioso. Gosto de silêncio.
+Drink's real. Mostly.	A bebida é de verdade. Quase toda.
+The nets are ours again. Barely.	As redes são nossas de novo. Por pouco.
+My father's key. Gone.	A chave do meu pai. Sumiu.
+Every road I find, someone owns.	Toda estrada que eu acho já tem dono.
+I want my own routes.	Eu quero as minhas próprias rotas.
+The Scrap King	O Rei da Sucata
+Whoever sits on the Dock eats.	Quem senta na Doca come.
+I like people who don't make me explain things twice.	Gosto de gente que não me faz explicar duas vezes.
+(muttering) ...part numbers, batch sizes...	(resmungando) ...números de peça, tamanhos de lote...
+I built things for people I shouldn't have.	Eu construí coisas pra gente pra quem eu não devia.
+Walls. I like walls.	Muros. Eu gosto de muros.
+Every gun counts.	Toda arma conta.
+Since when are fanatics organised?	Desde quando fanático é organizado?
+Say hello, Gertrude.	Diz oi, Gertrude.
+I'll stand in the middle and be very large.	Eu fico no meio e sou muito grande.
+The north road holds. It always holds.	A estrada do norte aguenta. Sempre aguenta.
+We find boots. Only boots.	A gente acha botas. Só botas.
+Look up when you're in the red woods.	Olha pra cima quando estiver na mata vermelha.
+Nine years. Nine years, and still the noise.	Nove anos. Nove anos, e ainda esse barulho.
+Sit or leave.	Senta ou vai embora.
+Dr. Priya Osei	Dra. Priya Osei
+Spikes again. Regular. Too regular.	Picos de novo. Regulares. Regulares demais.
+Bedrock doesn't spike.	Rocha firme não dá pico.
+Coffee? It's terrible, but it's hot.	Café? É horrível, mas tá quente.
+Everyone's so tense.	Tá todo mundo tão tenso.
+Supplies. It's always supplies.	Suprimentos. É sempre suprimentos.
+Tomorrow. No, not tonight.	Amanhã. Não, hoje à noite não.
+I used to drive this road. In a car. With heating.	Eu dirigia nessa estrada. De carro. Com aquecedor.
+Is that... is that one of them on the ridge?	Aquilo... aquilo é um deles na crista?
+Keep an eye on the reeds. Please.	Fica de olho no junco. Por favor.
+How much further?	Falta muito?
+That's them. Don't let them see me. Please.	São eles. Não deixa eles me verem. Por favor.
+Down, down, down...	Abaixa, abaixa, abaixa...
+Leg's... fine. It's fine. Keep going.	A perna tá... boa. Tá tudo bem. Continua.
+Wanderer Canvas Jacket	Jaqueta de Lona de Andarilho
+Wanderer Padded Coat	Casaco Acolchoado de Andarilho
+Liberator Guard Suit II	Traje de Guarda Libertador II
+Sentinel Armored Suit	Traje Blindado de Sentinela
+Wanderer Field Armor	Armadura de Campo de Andarilho
+Yefim... Yefim! The marsh is moving!	Yefim... Yefim! O pântano tá se mexendo!
+Yefim: Everyone with a gun, to the fence! Pavel, the Medic's House - lock the door and don't open it for anyone you can't name!	Yefim: Todo mundo com arma, pra cerca! Pavel, pra Medic's House - tranca a porta e não abre pra ninguém que você não saiba o nome!
+Yefim: (to you) You brought him here. Now help us keep him.	Yefim: (pra você) Você trouxe ele até aqui. Agora ajuda a gente a mantê-lo vivo.
+Defend Bonfire Village. Keep the Medic's House door shut	Defendam a Bonfire Village. Mantenham a porta da Medic's House fechada
+The Husk horde is coming out of the marsh at night. Hold Bonfire Village.	A horda de Husks tá saindo do pântano à noite. Segurem a Bonfire Village.
+Something's at the door. Scratching. Please hurry.	Tem alguma coisa na porta. Arranhando. Por favor, depressa.
+The wood is splitting. HURRY.	A madeira tá rachando. DEPRESSA.
+It's - the hinges - please!	São - as dobradiças - por favor!
+Husks on the road! They're not stopping!	Husks na estrada! Eles não param!
+More of them. Some carry rifles. Some carry nothing but their hands.	Mais deles. Alguns trazem fuzis. Alguns não trazem nada além das mãos.
+Wave {}: the marsh gives up more of them.	Onda {1}: o pântano solta mais deles.
+[ALERT] The door gives. Pavel is dead. Back to the dusk before it.	[ALERTA] A porta cede. Pavel morreu. De volta ao anoitecer antes disso.
+Still here. All of us that matter. ...Most of us.	Ainda aqui. Todos que importam. ...Quase todos.
+They'll come again. Not tonight. But Pavel can't stay. North is where the answers are, and north is where you're going.	Eles vão voltar. Hoje não. Mas o Pavel não pode ficar. As respostas tão no norte, e é pro norte que você vai.
+Pavel: There's a scientist. Osei. At the Dried Lake, past the Scavenger's Hub. If anyone can read this drive, she can. But I can't walk through two more regions of that. Not yet. Find the road first. Then come for me.	Pavel: Tem uma cientista. Osei. No Dried Lake, depois do Scavenger's Hub. Se alguém consegue ler esse disco, é ela. Mas eu não aguento atravessar mais duas regiões daquilo. Ainda não. Acha a estrada primeiro. Depois volta pra me buscar.
+the night the village held	a noite em que a vila resistiu
+The Road North: find a route north for Pavel. Tier 2 lies past the Causeway and the Cutting.	A Estrada do Norte: encontre uma rota pro norte para o Pavel. O Nível 2 fica depois da Causeway e da Cutting.
+[ALERT] Pavel is dead. {}	[ALERTA] Pavel morreu. {1}
+Stop! I have a - I have a gun. I'll use it. Are you... are you with them?	Para! Eu tenho uma - eu tenho uma arma. Eu vou usar. Você... você tá com eles?
+Yefim sent us.	O Yefim mandou a gente.
+The grey ones. If you don't know who I mean, you're not with them. ...God. Okay. Okay.	Os cinzentos. Se você não sabe de quem eu tô falando, não tá com eles. ...Meu Deus. Tá. Tá bom.
+I don't know any Yefim. But you're not wearing robes, so I'll take the chance.	Não conheço nenhum Yefim. Mas você não tá de manto, então eu arrisco.
+(The barricade scrapes aside. A thin man, pale, a soaked bandage on his thigh, sitting on a steel crate.)	(A barricada é arrastada pro lado. Um homem magro, pálido, uma atadura encharcada na coxa, sentado numa caixa de aço.)
+Pavel. I was an engineer. Before. I built things for people I shouldn't have.	Pavel. Eu era engenheiro. Antes. Eu construí coisas pra gente pra quem eu não devia.
+This crate - I can't explain now. If they get it, a lot of people stop being people. Can you get me out?	Essa caixa - não dá pra explicar agora. Se eles pegarem, muita gente deixa de ser gente. Você consegue me tirar daqui?
+Can you walk?	Você consegue andar?
+What's in it?	O que tem dentro?
+Badly. I'll keep up. I'll have to.	Mal. Mas eu acompanho. Vou ter que acompanhar.
+Later. Please. When there are walls between us and the marsh, I'll tell you everything. Some of it.	Depois. Por favor. Quando tiver muros entre a gente e o pântano, eu te conto tudo. Uma parte.
+Get Pavel back to Bonfire Village alive	Levem o Pavel vivo de volta pra Bonfire Village
+The Engineer: Pavel, a wounded defector, hid in the Flooded Bunker with a crate. Get him to Bonfire Village.	O Engenheiro: Pavel, um desertor ferido, se escondeu no Flooded Bunker com uma caixa. Leve-o até a Bonfire Village.
+Pavel is walking with you. Keep him alive.	O Pavel tá andando com você. Mantenha ele vivo.
+When I ran, I had two things. The crate, and a canister. I couldn't carry both through the marsh, so I hid the canister in the Rust Culvert - the drainage cave by the road.	Quando eu fugi, tinha duas coisas. A caixa e um cilindro. Não dava pra levar os dois pelo pântano, então escondi o cilindro no Rust Culvert - a caverna de drenagem perto da estrada.
+Take this radio. I'll talk you through it. It's sealed, grey, about this big. Don't open it. Please don't open it.	Pega esse rádio. Eu te guio. É lacrado, cinza, mais ou menos desse tamanho. Não abre. Por favor, não abre.
+Fetch Pavel's canister from the Rust Culvert	Busquem o cilindro do Pavel no Rust Culvert
+The Culvert: Pavel hid a sealed canister deep in the Rust Culvert.	O Bueiro: o Pavel escondeu um cilindro lacrado no fundo do Rust Culvert.
+(Pavel opens the canister on the medic's table. Inside: a hard drive in foam, and a sheaf of printed logs.)	(O Pavel abre o cilindro na mesa da médica. Dentro: um disco rígido na espuma e um maço de registros impressos.)
+Field test logs. They've been testing it here. In this marsh.	Registros de teste de campo. Eles andaram testando aqui. Neste pântano.
+It's a transmitter. It doesn't kill you. It switches you off. What's left still walks, still holds a gun, still remembers how to pull a trigger - badly. Nothing else.	É um transmissor. Ele não te mata. Ele te desliga. O que sobra ainda anda, ainda segura uma arma, ainda lembra como puxar um gatilho - mal. Mais nada.
+Yefim: The fishermen who didn't come home. The courier.	Yefim: Os pescadores que não voltaram pra casa. O mensageiro.
+I'm sorry. I'm so sorry. I helped build the first one.	Me desculpa. Me desculpa mesmo. Eu ajudei a construir o primeiro.
+Who are they? The ones in grey?	Quem são eles? Os de cinza?
+How do we stop it?	Como a gente para isso?
+I never learned their name. I'm not sure they have one. People who decided the Zone should be... quieter. Obedient.	Nunca soube o nome deles. Não sei se eles têm um. Gente que decidiu que a Zona devia ser... mais quieta. Obediente.
+I don't know yet. The drive has more. I need time, and somewhere safer than a village with a fence.	Ainda não sei. O disco tem mais coisa. Eu preciso de tempo, e de um lugar mais seguro que uma vila com uma cerca.
+The Husks: "those" are testing a mind-switching transmitter in the marsh. The missing people are Husks now.	Os Husks: "aqueles" estão testando no pântano um transmissor que desliga a mente. Os desaparecidos agora são Husks.
+The Brute's Hoard	O Tesouro do Brute
+Scraps and gear dragged back here by something big. Worth the trip.	Sucata e equipamento arrastados até aqui por algo grande. Vale a viagem.
+You're in? Good. It's further than you think. I was... I was panicking.	Entrou? Bom. É mais longe do que você pensa. Eu tava... eu tava em pânico.
+There's a pool, and past it a shelf of rock. I wedged it behind the rocks. You should see it.	Tem um poço, e depois dele uma laje de pedra. Eu enfiei atrás das pedras. Você deve ver.
+Grey, sealed, cold. Behind it the rock is scored with long scrapes.	Cinza, lacrado, frio. Atrás dele a pedra tá riscada com arranhões compridos.
+Get out of the cave	Saiam da caverna
+The dark at the far end of the cave moves. Something enormous stands up. Rock dust falls from its back.	O escuro no fundo da caverna se mexe. Algo enorme se levanta. Pó de pedra cai das costas dele.
+What was - what's that noise? Is that - that's not - get out. GET OUT. RUN!	O que foi - que barulho é esse? Isso é - isso não é - sai daí. SAI DAÍ. CORRE!
+the Blight Brute	o Blight Brute
+The Blight Brute of the Rust Culvert is dead. Yefim's hunters can use the road again.	O Blight Brute do Rust Culvert está morto. Os caçadores do Yefim podem usar a estrada de novo.
+The road's open again. My hunters are already out. I owe you.	A estrada tá aberta de novo. Meus caçadores já saíram. Te devo uma.
+The bunker's barricade is shut again.	A barricada do bunker está fechada de novo.
+Pavel is down. Go back to the Flooded Bunker for him	O Pavel caiu. Voltem ao Flooded Bunker pra buscá-lo
+The robed figures stop and watch. They don't come closer.	As figuras de manto param e observam. Não chegam mais perto.
+Who is this? ...Never mind. Inside. Medic! Now!	Quem é esse? ...Deixa pra lá. Pra dentro. Médica! Agora!
+(Pavel, to you:) Thank you. I mean it. They'll know where I am now. But at least there's a fence.	(Pavel, pra você:) Obrigado. De verdade. Agora eles vão saber onde eu tô. Mas pelo menos tem uma cerca.
+The robed figures stop at the edge of the guards' lamps. They stand there a long time. Then they're gone.	As figuras de manto param na borda da luz dos lampiões dos guardas. Ficam ali muito tempo. Depois somem.
+Talk to Pavel at the Medic's House	Falem com o Pavel na Medic's House
+Pavel is safe in Bonfire Village, at the Medic's House.	O Pavel está seguro na Bonfire Village, na Medic's House.
+The thing slams into the pipe mouth behind you. Concrete cracks. It can't fit. It screams.	A coisa se choca contra a boca do cano atrás de você. O concreto racha. Ela não cabe. Ela grita.
+Are you alive? Say something. ...Oh, thank God. That thing doesn't belong here. Nothing that big lives this far south. Something is pushing them.	Você tá vivo? Fala alguma coisa. ...Ah, graças a Deus. Aquela coisa não é daqui. Nada desse tamanho vive tão ao sul. Alguma coisa tá empurrando eles.
+A Blight Brute lives in the Rust Culvert. Something is pushing the deep-Zone mutants south.	Um Blight Brute vive no Rust Culvert. Algo está empurrando os mutantes do fundo da Zona para o sul.
+Bring the canister to Pavel	Levem o cilindro ao Pavel
++{} Ru ({}).	+{1} Ru ({2}).
+The pack is still on him. Something has been chewing the straps.	A mochila ainda tá com ele. Alguma coisa andou roendo as alças.
+Bring the courier's pack to Yefim	Levem a mochila do mensageiro ao Yefim
+The wire isn't torn. It's cut - clean, square ends. Bolt cutters.	O arame não foi arrebentado. Foi cortado - pontas limpas, retas. Alicate corta-vergalhão.
+A scrap of dark grey cloth is caught on a barb.	Um retalho de pano cinza-escuro ficou preso numa farpa.
+The fence at Watchtower 3 was cut with bolt cutters. A scrap of grey cloth was caught on the wire.	A cerca na Watchtower 3 foi cortada com alicate. Um retalho de pano cinza ficou preso no arame.
+Note signed "P."	Bilhete assinado "P."
+A battered radio wired to a car battery, still looping. Under it, a note.	Um rádio surrado ligado numa bateria de carro, ainda repetindo. Embaixo dele, um bilhete.
+"Bunker under the marsh. Key with the fishermen - the Headman knows. Grey ones are looking for me. If you read this and you're not one of them, come. - P."	"Bunker debaixo do pântano. A chave tá com os pescadores - o Headman sabe. Os cinzentos tão me procurando. Se você leu isso e não é um deles, vem. - P."
+A note from "P.": a bunker under the marsh, the key with the fishing village's Headman, grey ones hunting him.	Um bilhete de "P.": um bunker debaixo do pântano, a chave com o Headman da vila de pescadores, cinzentos caçando ele.
+Ask the Headman in the fishing village for the bunker's key	Peçam ao Headman da vila de pescadores a chave do bunker
+Awake? Good. The Zone doesn't wait for anyone to finish their dreams.	Acordou? Bom. A Zona não espera ninguém terminar de sonhar.
+I'm Yefim. I sell, I buy, I listen. Mostly I listen.	Eu sou o Yefim. Eu vendo, eu compro, eu escuto. Quase sempre eu só escuto.
+A courier was bringing me batteries and medicine. He was due two days ago.	Um mensageiro tava me trazendo baterias e remédio. Era pra ter chegado faz dois dias.
+His last call came from {}. If he's dead, his pack isn't. Bring it to me and I'll pay - better than the crows.	O último chamado dele veio de {1}. Se ele morreu, a mochila dele não. Traz ela pra mim que eu pago - melhor que os corvos.
+I'll get it.	Eu busco.
+What killed him?	O que matou ele?
+Maws, if I had to bet. Blind things, all teeth. They hear you before you see them. Walk slow. Shoot fast.	Maws, se eu tivesse que apostar. Coisas cegas, só dente. Elas te ouvem antes de você ver elas. Anda devagar. Atira rápido.
+Medicine, batteries... and blood on all of it. Here. You earned this. Now go eat something - you look like the courier.	Remédio, baterias... e sangue em tudo. Toma. Você mereceu. Agora vai comer alguma coisa - você tá com a cara do mensageiro.
+the courier's pack	a mochila do mensageiro
+Something went through the fence at Watchtower 3 last night. Guards found the wire torn open.	Alguma coisa atravessou a cerca na Watchtower 3 ontem à noite. Os guardas acharam o arame aberto.
+Probably a beast. Probably. Go and see what we're dealing with before it comes back hungry.	Provavelmente um bicho. Provavelmente. Vai ver com o que a gente tá lidando antes que ele volte com fome.
+Find what broke through the fence	Descubram o que atravessou a cerca
+Bolt cutters... A Prowler doesn't carry bolt cutters. And this cloth - nobody here wears grey.	Alicate... Prowler não anda com alicate. E esse pano - ninguém aqui usa cinza.
+Someone came into my village and walked out again, and the guards saw a beast. I don't like that at all.	Alguém entrou na minha vila e saiu de novo, e os guardas viram um bicho. Não gosto nada disso.
+Take this. Extra. For keeping your eyes open when everyone else closed theirs.	Toma isso. Um extra. Por manter os olhos abertos quando todo mundo fechou os seus.
+the cut fence, and the closer look	a cerca cortada, e o olhar mais atento
+A Prowler. Of course. They test the fence every spring. Good work - here.	Um Prowler. Claro. Eles testam a cerca toda primavera. Bom trabalho - toma.
+Three hours it's been saying that. Same words, same place. A loop.	Faz três horas que tá dizendo isso. Mesmas palavras, mesmo lugar. Em repetição.
+Whoever set it running might be dead. Might not.	Quem deixou isso rodando pode estar morto. Pode não estar.
+It's coming from {}. If it's a trap, come back. If it's a man, bring him back.	Tá vindo de {1}. Se for armadilha, volta. Se for um homem, traz ele.
+Find where the distress loop comes from	Descubram de onde vem o pedido de socorro
+Find Yefim's courier and his pack	Encontrem o mensageiro do Yefim e a mochila dele
+Yefim's courier went quiet near {}. Find his pack.	O mensageiro do Yefim sumiu do rádio perto de {1}. Encontrem a mochila dele.
+You. Yes, you, with the face.	Você. É, você, com essa cara.
+Three Raiders set up camp at {}. They've been stopping our people on the road, taking "tolls".	Três Saqueadores acamparam em {1}. Eles andam parando o nosso pessoal na estrada, cobrando "pedágio".
+The guards won't leave the fence. I'm not asking you to start a war. I'm asking you to end a small one.	Os guardas não saem da cerca. Não tô pedindo pra você começar uma guerra. Tô pedindo pra acabar com uma pequena.
+Don't fight three. Fight one, then another, then another. They sleep in shifts. Stay low, stay behind them. A knife is quieter than a rifle.	Não briga com três. Briga com um, depois outro, depois outro. Eles dormem em turnos. Fica abaixado, fica atrás deles. Faca faz menos barulho que fuzil.
+Three of them. Fine.	Três. Beleza.
+What's in it for me?	E o que eu ganho com isso?
+Their stash, my gratitude, and a drink that isn't made from radiator fluid. Mostly the stash.	O esconderijo deles, a minha gratidão e uma bebida que não é feita de fluido de radiador. Principalmente o esconderijo.
+Clear the Raider camp	Limpem o acampamento dos Saqueadores
+Quiet work. I like quiet. Here - and the drink's real. Mostly.	Trabalho silencioso. Gosto de silêncio. Toma - e a bebida é de verdade. Quase toda.
+the Raider camp	o acampamento dos Saqueadores
+The bunker? Nobody goes in the bunker. The water came up and took half of it, and what lives in the other half doesn't like visitors.	O bunker? Ninguém entra no bunker. A água subiu e levou metade dele, e o que mora na outra metade não gosta de visita.
+I have the key. My father had it before me. Why would I give it to you?	A chave tá comigo. Era do meu pai antes de mim. Por que eu daria pra você?
+A man's dying in there.	Tem um homem morrendo lá dentro.
+I'll pay. (1500 Ru)	Eu pago. (1500 Ru)
+I'm taking it.	Eu vou pegar.
+Men die everywhere. ...But. Prowlers nest by the Fisherman's Shack and take our nets, and our boys. Clear them, and the key is yours.	Homem morre em todo lugar. ...Mas. Os Prowlers fizeram ninho perto da Fisherman's Shack e levam nossas redes, e nossos meninos. Limpa eles, e a chave é sua.
+Clear the Prowlers at the Fisherman's Shack	Limpem os Prowlers da Fisherman's Shack
+Then pay well. The key doesn't care who holds it. I do, a little.	Então paga bem. A chave não liga pra quem segura ela. Eu ligo, um pouco.
+That isn't 1500. Come back when it is.	Isso não dá 1500. Volta quando der.
+Then take it, and take my curse with it. The village will remember your face.	Então leva, e leva a minha maldição junto. A vila vai lembrar da sua cara.
+The nets are ours again. Here. My father's key. Whatever's down there - don't let it follow you back.	As redes são nossas de novo. Toma. A chave do meu pai. Seja lá o que tiver lá embaixo - não deixa ele te seguir de volta.
+You have the Flooded Bunker's key.	Vocês têm a chave do Flooded Bunker.
+Find "P." in the Flooded Bunker	Encontrem "P." no Flooded Bunker
+Talk to Yefim by the fire	Falem com o Yefim perto da fogueira
+Tell Yefim what you found (or look closer at the fence first)	Contem ao Yefim o que acharam (ou olhem a cerca com mais atenção antes)
+Tell Stas the camp is clear	Avisem o Stas que o acampamento tá limpo
+Back to the Headman	De volta ao Headman
+...anyone... this is... I have the... I can't carry it any... please...	...alguém... aqui é... eu tô com o... não consigo mais carregar... por favor...
+Ask Yefim about the voice on his radio	Perguntem ao Yefim sobre a voz no rádio dele
+Barbed Wire Bat	Taco com Arame Farpado
+Hand over your {}	Entregar sua {1}
+Shoot first (they lose their first turn)	Atirar primeiro (eles perdem o primeiro turno)
+A dish bolted to the rock, a generator, and a loop of tone on a frequency that makes your fillings ache.	Uma antena parafusada na rocha, um gerador e um tom em repetição numa frequência que faz suas obturações doerem.
+Pavel (radio): That's it. That's the same signal as the canister. It isn't aimed at anyone yet. It's... listening for an answer.	Pavel (rádio): É isso. É o mesmo sinal do cilindro. Ainda não tá apontado pra ninguém. Tá... esperando uma resposta.
+Robed figures on the valley road, more of them this time. They don't come closer.	Figuras de manto na estrada do vale, mais delas desta vez. Não chegam mais perto.
+The Radio Repeater on the north rim broadcasts the same signal as Pavel's canister. Robed figures are on the valley road.	A Radio Repeater na borda norte transmite o mesmo sinal do cilindro do Pavel. Há figuras de manto na estrada do vale.
+the Radio Repeater	a Radio Repeater
+I've read more of the drive. They came down through Black Valley - the ones in grey. They are broadcasting from somewhere on the north rim.	Li mais do disco. Eles desceram pelo Black Valley - os de cinza. Tão transmitindo de algum lugar na borda norte.
+Only Dr. Osei, at the Dried Lake, past the Scavenger's Hub, can be trusted with this. Find out what the broadcast is, and find me a road I can survive.	Só dá pra confiar isso à Dra. Osei, no Dried Lake, depois do Scavenger's Hub. Descobre o que é essa transmissão e me acha uma estrada que eu consiga sobreviver.
+Find the broadcast on the north rim: the Radio Repeater	Encontrem a transmissão na borda norte: a Radio Repeater
+The Trail North: a broadcast comes from the Radio Repeater on Black Valley's north rim.	A Trilha do Norte: uma transmissão vem da Radio Repeater, na borda norte do Black Valley.
+You found a road. I can see it in your face. You don't look sure, but you found one.	Você achou uma estrada. Dá pra ver na sua cara. Não parece ter certeza, mas achou.
+I'll be slow. Don't wait for me if - no. Wait for me. Please wait for me.	Eu vou devagar. Não me espera se - não. Me espera. Por favor, me espera.
+Take Pavel north to the Scavenger's Hub, alive	Levem o Pavel vivo pro norte, até o Scavenger's Hub
+The Escort: Pavel walks with you now, north to the Scavenger's Hub.	A Escolta: o Pavel agora anda com vocês, rumo ao norte, até o Scavenger's Hub.
+Toll. ...Wait, you're the King's friend. Go on.	Pedágio. ...Pera, você é amigo do Rei. Pode passar.
+Toll. And the skinny one stays.	Pedágio. E o magrelo fica.
+(Pay 400 Ru)	(Pagar 400 Ru)
+(Pay - you can't afford it)	(Pagar - você não tem o suficiente)
+Heh. Smart skinny one. Go on.	Heh. Magrelo esperto. Pode passar.
+Weapons lowered inside the walls. Trade, drink, sleep. Start a fight and you leave in a bag.	Arma abaixada dentro dos muros. Negocia, bebe, dorme. Começa uma briga e você sai num saco.
+(Pavel:) Walls. Real walls. I could kiss them.	(Pavel:) Muros. Muros de verdade. Dá vontade de beijar.
+Made it to the Hub? Good. Listen - that thing in the Culvert. It's still there. Scaring my hunters off the road.	Chegou no Hub? Bom. Escuta - aquela coisa no Culvert. Ainda tá lá. Espantando meus caçadores da estrada.
+When you're stronger, come home and finish it.	Quando estiver mais forte, volta pra casa e acaba com ela.
+Pavel, safe at the Hub	Pavel, seguro no Hub
+Pavel is safe at the Scavenger's Hub. Tier 3 lies ahead. Yefim wants the Blight Brute dead.	O Pavel está seguro no Scavenger's Hub. O Nível 3 vem pela frente. O Yefim quer o Blight Brute morto.
+Kill the Blight Brute in the Rust Culvert (Yefim's request, any time)	Matem o Blight Brute no Rust Culvert (pedido do Yefim, a qualquer hora)
+Examine the Radio Repeater	Examinem a Radio Repeater
+Pavel is waiting at the Medic's House: take him north	O Pavel está esperando na Medic's House: levem ele pro norte
+The road north was too much for him.	A estrada pro norte foi demais pra ele.
+A glint on the rim. Then another.	Um brilho na borda. Depois outro.
+Snipers! Who would pay snipers to kill me? ...Oh. Them. Of course them.	Atiradores! Quem pagaria atirador pra me matar? ...Ah. Eles. Claro que eles.
+In the crew boss's coat: a pay note, creased from folding. Sealed with a Garrison stamp.	No casaco do chefe do bando: um recibo de pagamento, vincado de tanto dobrar. Lacrado com um selo da Garrison.
+Show the Scrap King the note	Mostrem o recibo ao Rei da Sucata
+The Dock is mine again. You're the first thing that came out of the Basin useful.	A Doca é minha de novo. Você é a primeira coisa útil que saiu da Bacia.
+Here. Don't spend it all in one place. It's the only place there is.	Toma. Não gasta tudo num lugar só. É o único lugar que existe.
+the Loading Dock	a Loading Dock
+The Scrap King: the Loading Dock is his again; he'll want more.	O Rei da Sucata: a Loading Dock é dele de novo; ele vai querer mais.
+A note sealed with a Garrison stamp. Pay for a crew to bleed my yard. The Garrison. Of course.	Um recibo com selo da Garrison. Pagamento pra um bando sangrar o meu pátio. A Garrison. Claro.
+They don't want the Dock. They want the Basin quiet and everyone in it hungry. Someone is feeding them money - and orders.	Eles não querem a Doca. Querem a Bacia quieta e todo mundo nela com fome. Alguém tá dando dinheiro pra eles - e ordens.
+Crusher Row: the rival crew was paid by the Garrison. Someone above them gives the orders.	Crusher Row: o bando rival foi pago pela Garrison. Alguém acima deles dá as ordens.
+A rival crew moved into Crusher Row. Scavengers, they say. Scavengers don't pay for good rifles. Find out who does.	Um bando rival se mudou pra Crusher Row. Catadores, dizem. Catador não paga por fuzil bom. Descobre quem paga.
+Find out who backs the crew in Crusher Row	Descubram quem banca o bando da Crusher Row
+Crusher Row: someone is backing a rival crew on the Scrap King's yard.	Crusher Row: alguém está bancando um bando rival no pátio do Rei da Sucata.
+Rooke's dead? Good. A yard has room for one king.	O Rooke morreu? Bom. Num pátio só cabe um rei.
+...You took Rooke's money. I won't forget it. Don't come to my Nest again.	...Você pegou o dinheiro do Rooke. Não vou esquecer. Não aparece mais no meu Ninho.
+The Maze: Rooke is dead. The Scrap King holds the yard.	O Labirinto: o Rooke está morto. O Rei da Sucata controla o pátio.
+The Maze: you sided with Rooke. The King is hostile now.	O Labirinto: você ficou do lado do Rooke. O Rei agora é hostil.
+Well? Go on.	E aí? Vai logo.
+Rooke. He runs the Maze with six guns and a grudge. I want him gone. Kill him, or I'll find someone who will.	Rooke. Ele manda no Labirinto com seis armas e um rancor. Quero ele fora. Mata ele, ou eu acho quem mate.
+Deal with Rooke and his enforcers at the Maze	Deem um jeito no Rooke e nos capangas dele no Labirinto
+The Maze: the Scrap King wants Rooke and his enforcers dead.	O Labirinto: o Rei da Sucata quer o Rooke e os capangas dele mortos.
+The King's dog. Sit. Whatever he's paying you, I'll double it. He's old, he's slow, and he's been wrong about the Basin since the day he climbed his heap.	O cachorro do Rei. Senta. Seja quanto ele tá te pagando, eu pago o dobro. Ele tá velho, tá lento, e tá errado sobre a Bacia desde o dia em que subiu no monte de lixo dele.
+...Double? Let's talk.	...O dobro? Vamos conversar.
+Smart. Here - half now. Tell him the Maze took you in.	Esperto. Toma - metade agora. Fala pra ele que o Labirinto te engoliu.
+Take the news to the Scrap King	Levem a notícia ao Rei da Sucata
+Yefim sent you? Ha. The old man still counts his dead. Tell him I count mine too.	O Yefim te mandou? Ha. O velho ainda conta os mortos dele. Fala pra ele que eu também conto os meus.
+He wants you to know he remembers.	Ele quer que você saiba que ele lembra.
+...Tell him I remember too. Tell him it was a bad year, and I was a bad man, and I'm still a bad man, but I'm tired.	...Fala pra ele que eu também lembro. Fala que foi um ano ruim, e eu era um homem ruim, e ainda sou um homem ruim, mas tô cansado.
+(He tosses over a dog tag.) His brother's. I kept it. Don't know why.	(Ele joga uma plaqueta de identificação.) Do irmão dele. Eu guardei. Não sei por quê.
+Take the dog tag back to Yefim	Levem a plaqueta de volta ao Yefim
+...A dog tag. His. My brother's.	...Uma plaqueta. Dele. Do meu irmão.
+Thank you. For bringing this back instead of him.	Obrigado. Por trazer isso de volta em vez dele.
+Bogdan, and the tag	Bogdan, e a plaqueta
+Yefim's brother's dog tag is home. Bogdan lives, and is tired.	A plaqueta do irmão do Yefim voltou pra casa. Bogdan vive, e está cansado.
+He's dead, then. I thought I'd feel something.	Então ele morreu. Achei que eu ia sentir alguma coisa.
+...Never mind. Here.	...Deixa pra lá. Toma.
+Bogdan is dead. Yefim feels nothing, or says so.	Bogdan está morto. O Yefim não sente nada, ou diz que não.
+You know who I really work for? The Scrap King. Every crate I move, he takes half. Every road I find, he owns.	Sabe pra quem eu trabalho de verdade? Pro Rei da Sucata. Cada caixa que eu levo, ele fica com metade. Cada estrada que eu acho, é dele.
+I want out. I want my own routes, my own name. But the King doesn't let people out.	Eu quero sair. Quero minhas próprias rotas, meu próprio nome. Mas o Rei não deixa ninguém sair.
+I'll help you get free.	Eu te ajudo a se livrar.
+I work for the King.	Eu trabalho pro Rei.
+Then watch your back. The King's men will come. Thank you.	Então se cuida. Os homens do Rei vão vir. Obrigado.
+the Runner's freedom	a liberdade do Corredor
+The Runner is free of the Scrap King. The King's men will be looking for you.	O Corredor está livre do Rei da Sucata. Os homens do Rei vão procurar por vocês.
+...I thought so. Fine. My routes are his. The tunnel stays open for you, at least.	...Imaginei. Tá bom. Minhas rotas são dele. Pelo menos o túnel fica aberto pra você.
+the King's routes	as rotas do Rei
+The Runner's routes now belong to the Scrap King. The tunnel stays open for you.	As rotas do Corredor agora pertencem ao Rei da Sucata. O túnel continua aberto pra vocês.
+We're just passing.	A gente só tá de passagem.
+We'll take another crossing.	A gente vai por outra travessia.
+(Pay 300 Ru)	(Pagar 300 Ru)
+We kept your convoy alive.	A gente manteve o seu comboio vivo.
+Halt. Bags open, all of you. We're free people here - free to search you, too.	Alto. Mochilas abertas, todo mundo. Aqui somos gente livre - livre pra revistar vocês também.
+Anything with a blinking light, we keep. Anything that looks like it came from a lab, we really keep.	Tudo que tiver luzinha piscando, fica com a gente. Tudo que parecer ter saído de laboratório, fica com a gente com certeza.
+They go through your bags and find nothing they want.	Eles reviram suas mochilas e não acham nada que queiram.
+The Ford's slow and the Rail Bridge is a scramble. Your funeral. Go.	O Ford é lento e a Rail Bridge é uma escalada. O enterro é seu. Vai.
+Freedom has a price. Today it's this one.	Liberdade tem preço. Hoje é esse.
+...You did. Go on through. Don't make me regret it.	...Manteve mesmo. Pode passar. Não me faz me arrepender.
+Search Crusher Row for who is paying them	Vasculhem a Crusher Row atrás de quem tá pagando eles
+Tell the Scrap King Rooke is dead	Avisem o Rei da Sucata que o Rooke morreu
+Tell the Scrap King the Dock is clear	Avisem o Rei da Sucata que a Doca tá limpa
+Tell Yefim about Bogdan	Contem ao Yefim sobre o Bogdan
+The Liberators will remember this.	Os Libertadores vão lembrar disso.
+The Runner wants a word. Find him at the Cutting	O Corredor quer falar com vocês. Encontrem ele na Cutting
+The Runner's Patron: the Runner wants to talk about who he really works for.	O Patrão do Corredor: o Corredor quer falar sobre pra quem ele trabalha de verdade.
+Liberator Guard Suit	Traje de Guarda Libertador
+The Scrap King (radio)	O Rei da Sucata (rádio)
+You're the one who came up out of the Dock with all your fingers. Word travels.	Você é quem saiu da Doca com todos os dedos. A notícia corre.
+The soldiers are gone, and some fools from a rival crew have moved into my Dock. My Dock. Clear them out and you'll find the Scrap King generous. Fail and you'll find him... less generous.	Os soldados foram embora, e uns idiotas de um bando rival se instalaram na minha Doca. Minha Doca. Tira eles de lá e você vai ver como o Rei da Sucata é generoso. Falha e você vai ver ele... menos generoso.
+What's the Dock to you?	O que a Doca significa pra você?
+Everything that comes in or out of the Basin comes past it. Whoever sits on the Dock eats. I like to eat.	Tudo que entra ou sai da Bacia passa por ela. Quem senta na Doca come. E eu gosto de comer.
+Clear the rival crew from the Loading Dock	Tirem o bando rival da Loading Dock
+The Scrap King wants the rival crew gone from the Loading Dock.	O Rei da Sucata quer o bando rival fora da Loading Dock.
+The keepsake you brought back. There was a name on the back I didn't want to see. Bogdan.	A lembrança que você trouxe. Tinha um nome atrás que eu não queria ver. Bogdan.
+We rode together. Years ago. He sold three of us to the Garrison for a crate of rifles. One of them was my brother.	A gente andava junto. Anos atrás. Ele vendeu três de nós pra Garrison por uma caixa de fuzis. Um deles era o meu irmão.
+He holds the Tire Fort now. I'm too old to go. You're not. I'm not asking you to kill him. I'm asking you to look him in the eye and decide.	Ele controla o Tire Fort agora. Eu tô velho demais pra ir. Você não. Não tô pedindo pra você matar ele. Tô pedindo pra olhar no olho dele e decidir.
+Find Bogdan at the Tire Fort	Encontrem o Bogdan no Tire Fort
+Yefim's Last Request: Bogdan holds the Tire Fort. Look him in the eye and decide.	O Último Pedido do Yefim: o Bogdan controla o Tire Fort. Olhem no olho dele e decidam.
+Search the glovebox	Revistar o porta-luvas
+Survey Field Log	Diário de Campo de Levantamento
+A waterproof folder wedged under the driver's seat.	Uma pasta impermeável enfiada debaixo do banco do motorista.
+Search the cab	Revistar a cabine
+A tally book beside a rifle, pages held down with a bolt.	Um caderno de contagem ao lado de um fuzil, as páginas presas com um parafuso.
+Search the site hut	Revistar o barracão da obra
+A clipboard hung inside a site hut, one line underlined twice.	Uma prancheta pendurada dentro de um barracão de obra, uma linha sublinhada duas vezes.
+Search the control desk	Revistar a mesa de controle
+A greasy log pushed under the keyboard.	Um registro engordurado enfiado debaixo do teclado.
+Search the foreman's desk	Revistar a mesa do capataz
+A roster pinned under a glass paperweight.	Uma escala presa debaixo de um peso de papel de vidro.
+Search the caretaker's desk	Revistar a mesa do zelador
+A stack of identical notices under a cold cup of tea.	Uma pilha de avisos idênticos debaixo de uma xícara de chá frio.
+Search the gauge hut	Revistar a cabine do medidor
+A gauge sheet nailed inside the hut door.	Uma folha de medição pregada por dentro da porta da cabine.
+Search the hatch bin	Revistar o compartimento da escotilha
+Two sheets in a scorched map case.	Duas folhas num porta-mapas chamuscado.
+Read the board	Ler a placa
+A board nailed to the trunk, scratched over.	Uma placa pregada no tronco, toda riscada.
+A waybill stuck to the dashboard with something dark.	Uma guia de carga grudada no painel com alguma coisa escura.
+Search the table	Revistar a mesa
+A small notebook under a rifle cleaning kit.	Um caderninho debaixo de um kit de limpeza de fuzil.
+Search the guard's desk	Revistar a mesa do guarda
+A log book held open with a stapler.	Um livro de registro aberto, segurado por um grampeador.
+Read the shift board	Ler o quadro de turnos
+A slate shift board by the mouth, chalk dust still on the ledge.	Um quadro de turnos de ardósia na entrada, ainda com pó de giz na borda.
+Search the sniper's nest	Revistar o ninho do atirador
+A notebook in an ammo tin, the pages numbered by night.	Um caderno numa lata de munição, as páginas numeradas por noite.
+Search the toll box	Revistar a cabine do pedágio
+A ledger in the toll box under the till.	Um livro-caixa na cabine do pedágio, debaixo da gaveta do dinheiro.
+Search the lookout	Revistar o posto de vigia
+A page torn from a notebook, weighted with a spent case.	Uma página arrancada de um caderno, presa com um cartucho vazio.
+Search the sorting bench	Revistar a bancada de triagem
+A tally on the back of a wage slip.	Uma contagem no verso de um holerite.
+Search the shift hut	Revistar o barracão do turno
+A diary in a tin, left where the shift lamps hang.	Um diário numa lata, deixado onde ficam penduradas as lanternas do turno.
+A postcard tucked in a locker door, stamped and never posted.	Um cartão-postal enfiado na porta de um armário, selado e nunca enviado.
+Search the foreman's locker	Revistar o armário do capataz
+A logbook in the locker, the last page torn half out.	Um diário de bordo no armário, a última página meio arrancada.
+Garrison Field Uniform	Uniforme de Campo da Garrison
+The passcard goes down the reader.	O cartão de acesso desce pelo leitor.
+The violet sphere is cracked, flickering, half dead.	A esfera violeta está rachada, piscando, meio morta.
+The violet sphere is warm, humming, intact.	A esfera violeta está quente, zumbindo, intacta.
+Be still. Be quiet. Be one.	Fiquem parados. Fiquem quietos. Sejam um só.
+That's it - the core on his back! That's what we need! Don't hit the sphere! Whatever you do, don't break it!	É isso - o núcleo nas costas dele! É disso que a gente precisa! Não acerta a esfera! Faça o que fizer, não quebra ela!
+Open Sample Storage's sealed terminal in Secret Lab Alpha.	Abram o terminal lacrado do Sample Storage no Secret Lab Alpha.
+Find Secret Lab Alpha (under the Industrial Basin's Loading Dock) and get the access keycard.	Encontrem o Secret Lab Alpha (debaixo da Loading Dock da Industrial Basin) e peguem o cartão de acesso.
+Have the Lab Beta drive decoded: Dr. Osei at the Sub-Station House (Dried Lake), or crack it yourself at a lab terminal (Intelligence DC 18).	Decodifiquem o disco do Lab Beta: com a Dra. Osei na Sub-Station House (Dried Lake), ou vocês mesmos num terminal de laboratório (Inteligência CD 18).
+Recover the Research Drive from Secret Lab Beta's Archive Room (under Ghost Town's Town Hall).	Recuperem o Disco de Pesquisa do Archive Room do Secret Lab Beta (debaixo da Town Hall da Ghost Town).
+Get into Secret Lab Gamma (under the Antenna Grid) and open the Sealed Vault. Its lock wants a key the Sub-Station Depths crew carried.	Entrem no Secret Lab Gamma (debaixo do Antenna Grid) e abram o Sealed Vault. A fechadura pede uma chave que a equipe do Sub-Station Depths carregava.
+Choose who backs you at the Garrison Barricade in the Abandoned City - or go alone.	Escolham quem apoia vocês na Garrison Barricade, na Abandoned City - ou vão sozinhos.
+Open The Last Gate in the Reactor Core.	Abram The Last Gate no Reactor Core.
+Fight through the Reactor Core's Containment Hall and Control Room.	Abram caminho pelo Containment Hall e pela Control Room do Reactor Core.
+Alpha Access Keycard	Cartão de Acesso Alpha
+[STORY] A dead guard by the airlock still has his keycard clipped on: ALPHA ACCESS - PROJECT HEARTH.	[HISTÓRIA] Um guarda morto perto da câmara de vácuo ainda tem o cartão preso na roupa: ACESSO ALPHA - PROJETO HEARTH.
+[STORY] A sealed terminal blinks: ACCESS CARD REQUIRED.	[HISTÓRIA] Um terminal lacrado pisca: CARTÃO DE ACESSO NECESSÁRIO.
+Fragment Alpha (Origin Log)	Fragmento Alpha (Registro de Origem)
+[STORY] Act 1 - Origin. The terminal spits out a data core: the Origin Log.	[HISTÓRIA] Ato 1 - Origem. O terminal cospe um núcleo de dados: o Registro de Origem.
+  'Project Hearth, day 412. The Source responds to the lattice. Director approves full-power test.'	  'Projeto Hearth, dia 412. A Fonte responde à malha. Diretor aprova teste em potência máxima.'
+  The accident wasn't an accident. Somebody was studying something under the reactor before the Zone existed.	  O acidente não foi um acidente. Alguém estava estudando alguma coisa debaixo do reator antes de a Zona existir.
+Lab Beta Research Drive (encrypted)	Disco de Pesquisa do Lab Beta (criptografado)
+[STORY] Act 2 - Guardians. Behind the archive's fire door, a hardened drive with the Hearth logo. Encrypted.	[HISTÓRIA] Ato 2 - Guardiões. Atrás da porta corta-fogo do arquivo, um disco blindado com o logo da Hearth. Criptografado.
+  Dr. Osei at the Dried Lake could crack it. So could you, at a working lab terminal, with a lot of patience.	  A Dra. Osei, no Dried Lake, conseguiria quebrar. Você também, num terminal de laboratório funcionando, com muita paciência.
+Dr. Osei plugs the drive into a battered laptop and goes very quiet.	A Dra. Osei liga o disco num notebook surrado e fica muito quieta.
+You work the lab terminal on the drive: {} vs DC 18.	Você trabalha no disco pelo terminal do laboratório: {1} contra CD 18.
+The encryption gives way.	A criptografia cede.
+Gibberish. You'll have to try again (or find Dr. Osei).	Lixo ilegível. Vai ter que tentar de novo (ou procurar a Dra. Osei).
+[STORY] The Sealed Vault's door has a brass lock plate stamped SUB-STATION DEPTHS. The crew who sealed it never came back up. You need their key.	[HISTÓRIA] A porta do Sealed Vault tem uma placa de latão gravada SUB-STATION DEPTHS. A equipe que lacrou nunca voltou lá pra cima. Vocês precisam da chave deles.
+[STORY] Not with them still on you. Clear the room first.	[HISTÓRIA] Não com eles ainda em cima de vocês. Limpem a sala primeiro.
+[STORY] Act 3 - The Signal. The vault opens on a hum you feel in your teeth.	[HISTÓRIA] Ato 3 - O Sinal. O cofre se abre num zumbido que você sente nos dentes.
+  The array isn't broadcasting to anyone. It's relaying the Source's voice - and Obelisk answers it like a god.	  A antena não transmite pra ninguém. Ela retransmite a voz da Fonte - e o Obelisco responde a ela como a um deus.
+  You take Fragment Gamma, and a legendary artifact from its cradle: The Lodestone.	  Você pega o Fragmento Gamma, e um artefato lendário do seu berço: The Lodestone.
+[LEGEND] At the very edge of The Wound, where the air folds over itself, something pulses like a heartbeat: the Heart of the Wound.	[LENDA] Bem na borda de The Wound, onde o ar se dobra sobre si mesmo, algo pulsa como um coração: o Heart of the Wound.
+[LEGEND] Not with its guardian still breathing down your neck.	[LENDA] Não com o guardião ainda respirando no seu cangote.
+You put your shoulder to the crypt's stone lid: {} vs DC 18.	Você força o ombro contra a tampa de pedra da cripta: {1} contra CD 18.
+It doesn't budge. Yet.	Não se mexe. Ainda.
+[LEGEND] The lid grinds aside. In the dust of a very old grave: Lucifer, warm to the touch.	[LENDA] A tampa range pro lado. Na poeira de um túmulo muito antigo: Lucifer, morno ao toque.
+[STORY] Obelisk still holds the Control Room. You won't get the Gate open under their guns.	[HISTÓRIA] O Obelisco ainda controla a Control Room. Vocês não vão abrir o Portão debaixo da mira deles.
+[STORY] Three sockets in the Gate. You don't have all three Fragments.	[HISTÓRIA] Três encaixes no Portão. Vocês não têm os três Fragmentos.
+Fragment Beta (decoded drive)	Fragmento Beta (disco decodificado)
+  The labs bred the mutants on purpose - Dread Prowlers and worse, guardians for the Source.	  Os laboratórios criaram os mutantes de propósito - Dread Prowlers e coisa pior, guardiões da Fonte.
+  And the drive names a relay: the Antenna Grid. Secret Lab Gamma is under it.	  E o disco cita um retransmissor: o Antenna Grid. O Secret Lab Gamma fica debaixo dele.
+[STORY] The Control Room falls silent. Nothing stands between you and The Last Gate.	[HISTÓRIA] A Control Room fica em silêncio. Nada mais separa vocês de The Last Gate.
+Go alone: no help, no debts	Ir sozinho: sem ajuda, sem dívidas
+ACT 4 - ALLEGIANCE	ATO 4 - LEALDADE
+Everyone wants the Source. The Surveyors would contain it, the Contractors sell it, the soldiers destroy it, Obelisk wake it.\n	Todo mundo quer a Fonte. Os Agrimensores querem contê-la, os Contratados vendê-la, os soldados destruí-la, o Obelisco despertá-la.\n
+Only factions that trust you (Friendly) will back you. Whoever you pick escorts you through the Siege Ward - and decides what happens at the Gate.	Só facções que confiam em você (Amigável) vão te apoiar. Quem você escolher te escolta pelo Siege Ward - e decide o que acontece no Portão.
+[STORY] Act 4 - you go alone. Nobody will help you through the Siege Ward, and nobody will own you after.	[HISTÓRIA] Ato 4 - você vai sozinho. Ninguém vai te ajudar no Siege Ward, e ninguém vai ser seu dono depois.
+[STORY] Act 4 - the {} back you. Their people will hold the Siege Ward open for you.	[HISTÓRIA] Ato 4 - os {1} apoiam vocês. O pessoal deles vai segurar o Siege Ward aberto pra vocês.
+The Source is studied and sealed under watch. Surges only on a 20; Surveyor outposts trade at Friendly prices everywhere.	A Fonte é estudada e lacrada sob vigilância. Surtos só num 20; postos dos Agrimensores negociam a preço de Amigável em todo lugar.
+The Source is shipped out to the highest bidder. You get 20,000 Ru; the Contractors run every outpost and prices rise 20%.	A Fonte é despachada pra quem pagar mais. Você recebe 20.000 Ru; os Contratados passam a mandar em todos os postos e os preços sobem 20%.
+You become the Source's voice. The Zone grows; every other faction turns Hostile. You are Obelisk's prophet.	Você vira a voz da Fonte. A Zona cresce; todas as outras facções ficam Hostis. Você é o profeta do Obelisco.
+You carry part of the Source out yourself. Every faction is wary of you, but you keep The Black Star and gain +10 Max HP for good.	Você mesmo leva parte da Fonte pra fora. Todas as facções desconfiam de você, mas você fica com The Black Star e ganha +10 de HP Máximo pra sempre.
+The Source is detonated. The Zone starts to shrink: the deepest zones fall to Tier 5, and artifact searches get 2 harder.	A Fonte é detonada. A Zona começa a encolher: as áreas mais profundas caem pro Nível 5, e as buscas por artefato ficam 2 pontos mais difíceis.
+[STORY] Act 5 - The Last Gate. Three Fragments, three sockets. The Gate opens on the Source.	[HISTÓRIA] Ato 5 - The Last Gate. Três Fragmentos, três encaixes. O Portão se abre para a Fonte.
+[ENDING] {}. {}	[FINAL] {1}. {2}
+  Behind the Gate you find The Black Star. The Zone goes on - and now everyone knows your name.	  Atrás do Portão você encontra The Black Star. A Zona continua - e agora todo mundo sabe o seu nome.
+ENDING - {}	FINAL - {1}
+\n\nThe campaign doesn't stop here. Keep playing: the factions keep fighting over what's left.	\n\nA campanha não para aqui. Continue jogando: as facções continuam brigando pelo que sobrou.
+the Long Quiet	o Longo Silêncio
+[LEGEND] Something old is curled around the Sealed Crypt: {}.	[LENDA] Algo antigo está enrolado em volta da Sealed Crypt: {1}.
+[LEGEND] scavengers whisper about this place now. {} hunts here.	[LENDA] os catadores cochicham sobre este lugar agora. {1} caça aqui.
+dead - you killed it	morto - você matou
+[LEGEND] {} is dead. People will talk about this.	[LENDA] {1} está morto. O povo vai falar disso.
+[STORY] Sample Storage's back room holds a Hearth supply crate:	[HISTÓRIA] O fundo do Sample Storage guarda uma caixa de suprimentos da Hearth:
+  - {} Ru in old Hearth scrip, still good with the Contractors.	  - {1} Ru em vales antigos da Hearth, ainda aceitos pelos Contratados.
+...Thank you. The noise is... quieter. Sit. I'll tell you something I haven't told anyone.	...Obrigado. O barulho tá... mais baixo. Senta. Vou te contar uma coisa que nunca contei pra ninguém.
+I was one of them.	Eu era um deles.
+Not born to it. Recruited. They find people who are good and angry and lonely, and they give them a reason. Order. A Zone that stops killing everyone. It sounds beautiful when you're tired.	Não nasci assim. Fui recrutado. Eles acham gente boa, com raiva e sozinha, e dão um motivo pra ela. Ordem. Uma Zona que para de matar todo mundo. Parece lindo quando você tá cansado.
+Then I saw what "order" meant. The first field test. A village. They switched it off like a lamp.	Aí eu vi o que "ordem" queria dizer. O primeiro teste de campo. Uma vila. Desligaram ela feito uma lâmpada.
+I walked out. Took what I knew and made a name with it. Every legend you heard about me - I used their maps, their routes, their tricks. And I never once went back to stop them. Because I knew it wasn't enough. One man isn't enough.	Eu fui embora. Peguei o que eu sabia e fiz um nome com isso. Toda lenda que você ouviu sobre mim - eu usei os mapas deles, as rotas deles, os truques deles. E nunca voltei pra deter eles. Porque eu sabia que não bastava. Um homem só não basta.
+It's not one man now.	Agora não é um homem só.
+Why tell us?	Por que contar pra gente?
+...No. It isn't, is it.	...Não. Não é, né.
+Because your engineer built their machine, and you saved him anyway. Either you're fools or you're the first good news I've had in nine years.	Porque o seu engenheiro construiu a máquina deles, e vocês salvaram ele mesmo assim. Ou vocês são uns tolos ou são a primeira notícia boa que eu tenho em nove anos.
+The Confession: Lev Marchuk was one of "those". He walked out after the first field test.	A Confissão: Lev Marchuk era um "daqueles". Ele foi embora depois do primeiro teste de campo.
+The pills. The crate on the ferry in the lake, if the things living in it haven't eaten the boxes.	Os comprimidos. A caixa na balsa do lago, se as coisas que moram nela não comeram as caixinhas.
+You actually got him to the lake. Hm. Maybe you're luckier than I was.	Você conseguiu mesmo levar ele até o lago. Hm. Talvez você tenha mais sorte do que eu tive.
+My hands. Look at them. Shaking like a rookie's. There's a pill for it - for the noise in the head. I ran out a week ago.	Minhas mãos. Olha só. Tremendo feito as de um novato. Tem um comprimido pra isso - pro barulho na cabeça. Acabou faz uma semana.
+The Bazaar won't have it. Nobody sells it. Osei had some once. Or there was a medical crate on that ferry in the lake - if the things living in it haven't eaten the boxes.	O Bazaar não vai ter. Ninguém vende. A Osei tinha, uma vez. Ou tinha uma caixa médica naquela balsa do lago - se as coisas que moram nela não comeram as caixinhas.
+I'll find it.	Eu acho.
+Don't do it for me. Do it so I'm useful. Useful is better than sorry.	Não faz por mim. Faz pra eu ser útil. Útil é melhor que arrependido.
+Find Lev's medical crate on the Stranded Ferry	Encontrem a caixa médica do Lev na Stranded Ferry
+The Pills: Lev needs medicine from a crate on the Stranded Ferry in the lake.	Os Comprimidos: o Lev precisa do remédio de uma caixa na Stranded Ferry, no lago.
+That's Marchuk. Yes, that Marchuk. Don't ask him for stories. He doesn't tell them any more.	Aquele é o Marchuk. É, aquele Marchuk. Não pede história pra ele. Ele não conta mais.
+You're staring. Everyone stares. Sit or leave.	Você tá encarando. Todo mundo encara. Senta ou vai embora.
+They say you've been everywhere.	Dizem que você já esteve em todo lugar.
+We brought someone from the south. An engineer. Running from people in grey robes.	A gente trouxe alguém do sul. Um engenheiro. Fugindo de gente de manto cinza.
+They say a lot. I've been to enough places to know which ones you don't come back from. Same thing, mostly.	Dizem muita coisa. Já estive em lugar suficiente pra saber de quais a gente não volta. Dá quase no mesmo.
+...Say that again.	...Fala isso de novo.
+Grey. No marks. No faction. They don't talk on the road. They stand and look at the ground like it owes them money.	Cinza. Sem marcas. Sem facção. Eles não falam na estrada. Ficam parados olhando pro chão como se ele devesse dinheiro pra eles.
+Your engineer is a dead man. So are you, if you stand next to him long enough.	O seu engenheiro é um homem morto. Vocês também, se ficarem do lado dele tempo demais.
+Lev Marchuk: a legend of the Zone, drinking himself quiet in the Rusty Anchor. He knows "those".	Lev Marchuk: uma lenda da Zona, bebendo até se calar no Rusty Anchor. Ele conhece "aqueles".
+A lake with no water. Osei is on the far side of it, in the Sub-Station. If anyone can read this drive, she can.	Um lago sem água. A Osei tá do outro lado, na Sub-Station. Se alguém consegue ler esse disco, é ela.
+I'll try to keep up.	Vou tentar acompanhar.
+Take Pavel across the lakebed to the Sub-Station	Levem o Pavel pelo leito do lago até a Sub-Station
+To the Sub-Station: Dr. Priya Osei, across the dry lakebed, is the one who can read Pavel's drive.	Até a Sub-Station: a Dra. Priya Osei, do outro lado do leito seco, é quem consegue ler o disco do Pavel.
+The turrets spin down. The door grinds open. Everyone inside. Now.	As torretas desaceleram. A porta range e abre. Todo mundo pra dentro. Agora.
+Get inside the Sub-Station	Entrem na Sub-Station
+(in person) Pavel. From the institute. I read your papers. I hated your papers.	(pessoalmente) Pavel. Do instituto. Li seus artigos. Odiei seus artigos.
+Pavel: Everyone did. They were right to.	Pavel: Todo mundo odiou. Com razão.
+Osei: Show me what you brought.	Osei: Me mostra o que você trouxe.
+These aren't prototypes. These are production drawings. Tooling, part numbers, batch sizes.	Isso não são protótipos. São desenhos de produção. Ferramental, números de peça, tamanhos de lote.
+Pavel: They're not testing any more. They're manufacturing.	Pavel: Eles não tão mais testando. Tão fabricando.
+A counter-signal is possible. Cancel their frequency - a wide band, a big antenna. But the processing... nothing out here can do it. Except - (she taps the map) - the old array in the north. If it still has power.	Um contrassinal é possível. Cancelar a frequência deles - banda larga, antena grande. Mas o processamento... nada aqui fora dá conta. A não ser - (ela bate no mapa) - a antena velha no norte. Se ainda tiver energia.
+Emil Rask: That's suicide, Priya. The north is crawling with Obelisk.	Emil Rask: Isso é suicídio, Priya. O norte tá infestado de Obelisco.
+Then we'll need someone suicidal. (looks at you) No offence.	Então a gente vai precisar de alguém suicida. (olha pra você) Sem ofensa.
+There's one more thing the counter-signal needs - a core, tuned to their frequency. We don't have one. They do.	Tem mais uma coisa que o contrassinal precisa - um núcleo, sintonizado na frequência deles. A gente não tem. Eles têm.
+The Reveal: "those" are making the device in numbers. A counter-signal needs the old array's power - and one of their own tuned cores.	A Revelação: "aqueles" estão fabricando o aparelho em série. Um contrassinal precisa da energia da antena velha - e de um dos núcleos sintonizados deles.
+Pavel, delivered to Dr. Osei	Pavel, entregue à Dra. Osei
+Ask Osei about the lake	Perguntem à Osei sobre o lago
+Ask Osei about Lev's pills	Perguntem à Osei sobre os comprimidos do Lev
+Osei, Rask and Hale are at their stations.	Osei, Rask e Hale estão nos seus postos.
+Lev's tremor. I had a box, once. One left. You brought me an engineer I can finally use; take it, and tell him it's from me.	O tremor do Lev. Eu tinha uma caixa, uma vez. Sobrou uma. Você me trouxe um engenheiro que eu finalmente posso usar; leva, e fala pra ele que é meu.
+(She gives you a small box.)	(Ela te entrega uma caixinha.)
+The researcher who died in the Depths - his station was measuring spikes from deeper underground. Bedrock doesn't spike.	O pesquisador que morreu no Depths - a estação dele media picos vindos de mais fundo. Rocha firme não dá pico.
+Something under the lake is drawing power. A lot of it. I want to know what.	Alguma coisa debaixo do lago tá puxando energia. Muita. Quero saber o quê.
+They come at regular intervals. Almost like a pulse. I've been calling it interference.	Vêm em intervalos regulares. Quase como um pulso. Eu ando chamando de interferência.
+Osei's spikes: something deep under the lake draws power, on a regular pulse. She calls it interference.	Os picos da Osei: algo no fundo do lago puxa energia, num pulso regular. Ela chama de interferência.
+Supplies. People always think it's something else. It's always supplies.	Suprimentos. O povo sempre acha que é outra coisa. É sempre suprimentos.
+(He lowers a small radio into a drawer when he sees you. He doesn't lock it. It holds crate manifests and a price list: a supply racket, nothing worse.)	(Ele guarda um radinho numa gaveta quando te vê. Não tranca. Lá dentro: manifestos de carga e uma lista de preços. Um esquema com suprimentos, nada pior.)
+Konrad Hale's hidden radio is only a supply racket.	O rádio escondido do Konrad Hale é só um esquema com suprimentos.
+Konrad? He's a good man. Bit nervous. Who wouldn't be, out here?	O Konrad? É um bom homem. Meio nervoso. Quem não seria, aqui fora?
+Can I get you anything? Coffee? It's terrible, but it's hot.	Quer alguma coisa? Café? É horrível, mas tá quente.
+A ledger. Payments, dates, a drop at the Signal Tower - and a name for the payer I can't pronounce, because it isn't a name.	Um livro-caixa. Pagamentos, datas, um ponto de entrega na Signal Tower - e um nome pro pagador que eu não consigo pronunciar, porque não é um nome.
+You let him walk? ...Fine. A man who talks gets to leave. That's the one rule I respect.	Você deixou ele ir? ...Tá. Quem fala tem direito de ir embora. É a única regra que eu respeito.
+You brought him in alive. He'll sing for me too. Good.	Você trouxe ele vivo. Ele vai cantar pra mim também. Ótimo.
+Whoever paid my snipers wanted a skinny engineer dead. That's not a contract. That's a hunt. The Contractors don't work for people like that. Not any more.	Quem pagou meus atiradores queria um engenheiro magrelo morto. Isso não é contrato. É caçada. Os Contratados não trabalham pra gente assim. Não mais.
+The Leak: "those" paid the Contractor snipers who hunted Pavel. Voss has the ledger.	O Vazamento: "aqueles" pagaram os atiradores Contratados que caçaram o Pavel. O Voss está com o livro-caixa.
+Contractors don't ask who pays. Mostly. Lately someone's paying my people to look the other way - and to shoot where they're told.	Contratado não pergunta quem paga. Quase nunca. Ultimamente alguém tá pagando meu pessoal pra olhar pro outro lado - e pra atirar onde mandam.
+A sniper team on the north rim was paid by somebody who isn't on my books. One of mine sold the patrol schedule. I want to know who bought it.	Uma equipe de atiradores na borda norte foi paga por alguém que não tá nos meus livros. Um dos meus vendeu a escala de patrulha. Quero saber quem comprou.
+I'll find out.	Eu descubro.
+Not my fight.	Não é briga minha.
+Find who paid the snipers: the Signal Tower	Descubram quem pagou os atiradores: a Signal Tower
+The Leak: Voss wants to know who bought his patrol schedule. A trail leads to the Signal Tower.	O Vazamento: o Voss quer saber quem comprou a escala de patrulha dele. Uma pista leva à Signal Tower.
+The Signal Tower. Quiet, high, nobody looks at it. Go and look at it.	A Signal Tower. Quieta, alta, ninguém olha pra ela. Vai lá e olha.
+Don't. I'm - I'm just a man with a radio. They told me they'd leave me alone.	Não. Eu sou - eu sou só um homem com um rádio. Eles disseram que iam me deixar em paz.
+A grey one comes, always at dusk. Pays in clean notes. Tells me where your people will be. Never says why.	Um cinzento vem, sempre no fim da tarde. Paga em nota limpa. Me diz onde o seu pessoal vai estar. Nunca diz por quê.
+They said the skinny engineer was a thief. That the Zone would be quieter without him. I didn't ask more. I didn't want to know.	Disseram que o engenheiro magrelo era ladrão. Que a Zona ficaria mais quieta sem ele. Não perguntei mais nada. Não queria saber.
+Give me the ledger. You can go.	Me dá o livro-caixa. Pode ir.
+Give me the ledger. You're coming with me.	Me dá o livro-caixa. Você vem comigo.
+Take the ledger to Voss at the Roundhouse	Levem o livro-caixa ao Voss na Roundhouse
+A robed figure stands at the foot of the Signal Tower, talking to a man in Contractor colours. It turns away as you come.	Uma figura de manto está ao pé da Signal Tower, falando com um homem com as cores dos Contratados. Ela se vira e vai embora quando vocês chegam.
+Question the Contractor at the Signal Tower	Interroguem o Contratado na Signal Tower
+Take the medical crate to Lev	Levem a caixa médica ao Lev
+The lakebed was too much for him.	O leito do lago foi demais pra ele.
+Dr. Priya Osei (radio)	Dra. Priya Osei (rádio)
+This is the Sub-Station. If you're coming across the flats after dark, you're either brave or stupid, and I need people who are both. Who's with you?	Aqui é a Sub-Station. Se vocês tão atravessando a planície depois de escurecer, ou são corajosos ou são burros, e eu preciso de gente que seja as duas coisas. Quem tá com você?
+The turrets went into full lockdown when the Prowlers hit us. I can't override from in here. The breaker room is outside, east wall. Cut the turrets, and I can open the door - and then everything outside can come in too. So be quick.	As torretas entraram em bloqueio total quando os Prowlers atacaram. Não consigo liberar daqui de dentro. A sala de disjuntores fica lá fora, muro leste. Desliga as torretas e eu abro a porta - e aí tudo que tá lá fora pode entrar também. Então sejam rápidos.
+Cut the turrets at the Breaker Room (the east wall)	Desliguem as torretas no Breaker Room (muro leste)
+They're coming out of the reeds. Hurry!	Eles tão saindo do junco. Depressa!
+The Obelisk are massing in the Crimson Woods. More than I've ever seen. And they're organised - since when are fanatics organised?	O Obelisco tá se juntando no Crimson Woods. Mais do que eu já vi. E tão organizados - desde quando fanático é organizado?
+They'll hit our barrier at dawn. I need every gun. Even yours.	Eles vão atacar a nossa barreira ao amanhecer. Preciso de todas as armas. Até da sua.
+Join Tolik at the Barrier and hold until dawn	Juntem-se ao Tolik na Barreira e segurem até o amanhecer
+The Barrier: the Obelisk are massing, organised, and will hit the Liberators' barrier at dawn.	A Barreira: o Obelisco está se juntando, organizado, e vai atacar a barreira dos Libertadores ao amanhecer.
+The Sentinels hold the north road. If their line breaks, so does mine. Dovbush won't sit with me - he thinks I'm an anarchist. Bring him to the Command Post. He salutes his own boots, but he listens to people who bleed.	As Sentinelas seguram a estrada do norte. Se a linha deles quebra, a minha também. O Dovbush não senta comigo - acha que eu sou anarquista. Traz ele pro Command Post. Ele bate continência pras próprias botas, mas escuta quem sangra.
+Bring Commander Dovbush from the Sentinel Firebase	Tragam o Comandante Dovbush da Sentinel Firebase
+The Summit: Miro wants the Sentinels and Liberators at one table.	A Cúpula: o Miro quer Sentinelas e Libertadores na mesma mesa.
+Hey! New faces. I'm Tolik. This is Gertrude. (slaps his exoskeleton) Say hello, Gertrude.	Ei! Caras novas. Eu sou o Tolik. Essa é a Gertrude. (dá um tapa no exoesqueleto) Diz oi, Gertrude.
+You hold the left, I'll stand in the middle and be very large. That's my whole plan. It usually works.	Vocês seguram a esquerda, eu fico no meio e sou muito grande. Esse é o meu plano inteiro. Costuma funcionar.
+Dawn's a few hours off. Ready, or want to wait for it?	Faltam umas horas pro amanhecer. Prontos, ou querem esperar?
+Wait for dawn.	Esperar o amanhecer.
+Hold the Barrier	Segurem a Barreira
+Dawn. The Obelisk are coming out of the Crimson Woods. Hold the wall.	Amanhecer. O Obelisco está saindo do Crimson Woods. Segurem o muro.
+Here they come! Everyone to the wall!	Lá vêm eles! Todo mundo pro muro!
+They're on the right - grenades!	Tão na direita - granadas!
+A machine-gun squad is moving up through the trees!	Um esquadrão de metralhadora tá avançando pelas árvores!
+Through the smoke: a tall figure in Obelisk white, a glowing violet sphere strapped to his back, arms raised.	Através da fumaça: uma figura alta no branco do Obelisco, uma esfera violeta brilhando presa nas costas, braços erguidos.
+[ALERT] The wall is down and the line is overrun.	[ALERTA] O muro caiu e a linha foi rompida.
+Behind the fallen line the waiting mutants turn together and go - not scattering in panic: leaving, the way a crowd leaves when a song stops. They will regroup farther in.	Atrás da linha caída, os mutantes que esperavam se viram juntos e vão embora - não se espalham em pânico: saem, do jeito que uma multidão sai quando a música para. Vão se reagrupar mais pra dentro.
+Every mutant on that ridge facing the same way. For hours. Listening. I want to know to what.	Todos os mutantes naquela crista virados pro mesmo lado. Por horas. Escutando. Quero saber o quê.
+We held. We actually held.	A gente segurou. A gente segurou mesmo.
+...Whatever you just pulled off his back - take it far away from my men. Keep it, break it, or sell it. I don't want to know which.	...Seja lá o que você arrancou das costas dele - leva pra bem longe dos meus homens. Guarda, quebra ou vende. Não quero saber qual.
+I'll keep it safe.	Eu guardo em segurança.
+A Garrison buyer pays well for things like this. (+1200 Ru)	Um comprador da Garrison paga bem por coisas assim. (+1200 Ru)
+The core is destroyed. Whatever it could do, nobody will do it now.	O núcleo foi destruído. Seja lá o que ele pudesse fazer, ninguém vai fazer agora.
+the core, sold to the Garrison	o núcleo, vendido à Garrison
+The core went to a Garrison buyer. The Garrison work for "those" without knowing it.	O núcleo foi para um comprador da Garrison. A Garrison trabalha para "aqueles" sem saber.
+The Barrier: the Preacher's core is the countermeasure's missing piece.	A Barreira: o núcleo do Pregador é a peça que falta na contramedida.
+The mutants gathered behind the Obelisk and did not attack them. They left when the Preacher fell.	Os mutantes se juntaram atrás do Obelisco e não atacaram eles. Foram embora quando o Pregador caiu.
+That's... that's it. That's really it. Take the trophy to the scientists - they pay for anything with that many teeth. Here's my share.	É... é ele. É ele mesmo. Leva o troféu pros cientistas - eles pagam por qualquer coisa com tanto dente assim. Aqui tá a minha parte.
+Whatever it was, it's quiet now.	Seja lá o que era, agora tá quieto.
+The Apex: Old Crimson is dead.	O Predador: o Old Crimson está morto.
+Something's taking whole patrols in the red woods. Not killing - taking. We find boots.	Alguma coisa tá levando patrulhas inteiras na mata vermelha. Não matando - levando. A gente acha botas.
+My grandfather called it Old Crimson. I thought it was a story to keep kids out of the trees.	Meu avô chamava de Old Crimson. Eu achava que era história pra manter criança longe das árvores.
+Find what takes patrols at the Deadfall Clearing	Descubram o que leva as patrulhas na Deadfall Clearing
+The Apex: something takes whole patrols in the Crimson Woods.	O Predador: algo leva patrulhas inteiras no Crimson Woods.
+The Deadfall Clearing. Look up when you get there.	A Deadfall Clearing. Olha pra cima quando chegar lá.
+Miro wants a table? I didn't come here to drink with anarchists.	O Miro quer uma mesa? Não vim aqui pra beber com anarquista.
+...But the road north is mine to hold, and the Obelisk come in numbers I don't like. Fine. I will stand in the same room as him. Once.	...Mas a estrada do norte é minha pra segurar, e o Obelisco vem num número que eu não gosto. Tá. Eu fico na mesma sala que ele. Uma vez.
+Meet Miro and Dovbush at the Command Post	Encontrem o Miro e o Dovbush no Command Post
+Dovbush: I didn't come here to drink with anarchists.	Dovbush: Não vim aqui pra beber com anarquista.
+Miro: And I didn't come to be lectured by a man who salutes his own boots.	Miro: E eu não vim levar sermão de um homem que bate continência pras próprias botas.
+The Obelisk are being driven. By the same people who make Husks. You both bleed for this or neither of you does.	O Obelisco está sendo conduzido. Pela mesma gente que faz os Husks. Ou vocês dois sangram por isso, ou nenhum sangra.
+You did it once before, I hear. A truce, the last time someone tried to put a leash on the Zone.	Ouvi dizer que vocês já fizeram isso uma vez. Uma trégua, da última vez que alguém tentou pôr coleira na Zona.
+Dovbush: ...We did. It cost us both. Fine.	Dovbush: ...Fizemos. Custou caro pros dois. Tá.
+Miro: Driven... by the ones who make Husks? Then we have the same enemy.	Miro: Conduzido... por quem faz os Husks? Então a gente tem o mesmo inimigo.
+Dovbush: We hold the north road. Your people hold the woods.	Dovbush: A gente segura a estrada do norte. O seu pessoal segura a mata.
+Miro: Until it's done. Not a day longer.	Miro: Até acabar. Nem um dia a mais.
+Dovbush: Not a day longer.	Dovbush: Nem um dia a mais.
+The Summit: the Sentinels and Liberators agree a truce. Not a day longer than the Obelisk threat.	A Cúpula: Sentinelas e Libertadores fazem uma trégua. Nem um dia além da ameaça do Obelisco.
+Claw marks on a tree, higher than a man can reach.	Marcas de garra numa árvore, mais alto do que um homem alcança.
+Take the trophy to the Hunter at the Motor Pool	Levem o troféu ao Caçador no Motor Pool
+Old Crimson's Trophy	Troféu do Old Crimson
+HE ALWAYS GETS UP	ELE SEMPRE LEVANTA
+Black Visor Suit	Traje do Black Visor
+The red visor flares. He stops holding back.	O visor vermelho acende. Ele para de se conter.
+Verger Coat (bare)	Casaco do Verger (simples)
+E - next to him	E - perto dele
+The Black Visor	O Black Visor
+Body in black armour	Corpo em armadura preta
+Sandbags across the road, and somebody behind them.	Sacos de areia atravessando a estrada, e alguém atrás deles.
+Sealed Vault key (Depths crew)	Chave do Sealed Vault (equipe do Depths)
+Gun on the ground	Arma no chão
+Phys-DR {}   Anom-DR {}	RD-Fís {1}   RD-Anom {2}
+Carries a grenade (aim for the pouch)	Carrega uma granada (mire na bolsa)
+hunts in packs	caça em bando
+In the open from where you stand	A céu aberto de onde você está
+THE SHIFT NEVER ENDED	O TURNO NUNCA ACABOU
+The floor of the Gallery starts to shake. Something the width of a truck pushes up out of a burrow in the far wall, ringed with rusted teeth, and there are boots and hands between its rings that are still moving.	O chão da Gallery começa a tremer. Algo da largura de um caminhão sai de uma toca na parede do fundo, cercado de dentes enferrujados, e entre os anéis dele há botas e mãos que ainda se mexem.
+The Grinder: a worm the width of a truck ate a quarry crew and their digger, and wore them. It is down in the workings under the Quarry Basin. You kept one of its rusted teeth.	The Grinder: um verme da largura de um caminhão comeu uma equipe da pedreira e a escavadeira deles, e passou a vestir os dois. Ele fica nas galerias debaixo da Quarry Basin. Você guardou um dos dentes enferrujados dele.
+Cold hands come up through the black water and pull your legs out from under you.	Mãos frias sobem pela água preta e puxam suas pernas.
+The water that is not there washes over you. It is cold, and it drags.	A água que não está lá passa por cima de você. É fria, e arrasta.
+A grey cloud bursts where they stood. When it clears, they're gone.	Uma nuvem cinza explode onde eles estavam. Quando ela some, eles sumiram.
+They turn away. They don't hurry. They just leave.	Eles se viram. Sem pressa. Só vão embora.
+Robed figures, far off. One is holding something up to the ground, like a detector.	Figuras de manto, ao longe. Uma segura alguma coisa perto do chão, feito um detector.
+Something is walking the roads of {}: pale people in a pack, dragging their feet.	Algo anda pelas estradas de {1}: gente pálida em bando, arrastando os pés.
+A dented steel locker, SECURITY stencilled on the door.	Um armário de aço amassado, SEGURANÇA pintado em estêncil na porta.
+[LAB] A staff badge on a blue lanyard, still warm from nobody's neck. The card readers will know it.	[LAB] Um crachá de funcionário num cordão azul, ainda morno do pescoço de ninguém. Os leitores de cartão vão reconhecer.
+A crate of electrical spares.	Uma caixa de peças elétricas.
+[LAB] A heavy fuse in a greased sleeve, stamped GEN-2. It would fit a generator.	[LAB] Um fusível pesado numa capa engraxada, gravado GEN-2. Serviria num gerador.
+The generator's main switch. The fuse slot is empty: you'd need a fuse from somewhere in the labs.	A chave geral do gerador. O encaixe do fusível está vazio: você precisaria de um fusível de algum lugar dos laboratórios.
+[LAB] The generator coughs, catches. Somewhere deep in the walls a lot of locks let go at once.	[LAB] O gerador tosse e pega. Em algum lugar fundo nas paredes, um monte de trancas solta de uma vez.
+A grey locker, the shift roster still taped to it.	Um armário cinza, a escala de turnos ainda colada nele.
+[DEPTHS] A staff badge clipped inside the door, the photo bleached to nothing. The card readers down here still take it.	[DEPTHS] Um crachá de funcionário preso por dentro da porta, a foto desbotada até sumir. Os leitores aqui embaixo ainda aceitam.
+A crate of electrical spares under a bunk.	Uma caixa de peças elétricas debaixo de um beliche.
+[DEPTHS] A cartridge fuse as long as your forearm, BATTERY BANK B on the tag.	[DEPTHS] Um fusível de cartucho do tamanho do seu antebraço, BANCO DE BATERIAS B na etiqueta.
+The battery bank's breaker. One fuse holder is empty and scorched.	O disjuntor do banco de baterias. Um porta-fusível está vazio e chamuscado.
+[DEPTHS] The breaker slams home. The batteries hum, and down the halls the blast doors' lights wake up.	[DEPTHS] O disjuntor bate no lugar. As baterias zumbem, e pelos corredores as luzes das portas blindadas acordam.
+A blue-knobbed lever on the wet well's wall, slick with spray.	Uma alavanca de manopla azul na parede do poço úmido, escorregadia de respingo.
+[PUMPS] The penstock lever goes over. Far up the west gallery a blue portcullis grinds up out of its slot.	[BOMBAS] A alavanca da comporta vira. Lá no alto da galeria oeste, uma grade azul sobe rangendo do encaixe.
+Outfall Pump Panel	Painel da Bomba de Descarga
+The outfall pump's panel, its lamps dark, a shift note taped over the switch: DO NOT START.	O painel da bomba de descarga, lâmpadas apagadas, um bilhete de turno colado sobre a chave: NÃO LIGAR.
+[PUMPS] The pump shudders, then thumps. Down the culvert and the outfall channel the black water starts to slide away.	[BOMBAS] A bomba estremece, depois bate. Pelo bueiro e pelo canal de descarga, a água preta começa a escoar.
+A split wooden crate in the corner of the old camp, a bent tool sticking out of the straw.	Uma caixa de madeira rachada no canto do acampamento velho, uma ferramenta torta saindo da palha.
+[CAVE] A steel pry bar, bent and rust-red, still sharp at one end. It would lever a fallen slab.	[CAVERNA] Um pé de cabra de aço, torto e vermelho de ferrugem, ainda afiado numa ponta. Daria pra alavancar uma laje caída.
+A surveyor in a grey Garrison coat, face down by his case. A ring of keys is still clipped to his belt.	Um agrimensor num casaco cinza da Garrison, de bruços ao lado da maleta. Um molho de chaves ainda preso no cinto.
+[CAVE] A heavy iron key on a ring of survey tags, the bow stamped with a GATE mark. It would fit the iron gate in the north passage.	[CAVERNA] Uma chave de ferro pesada num aro de etiquetas de levantamento, a cabeça gravada com a marca PORTÃO. Serviria no portão de ferro da passagem norte.
+A cast-iron valve wheel on the spring's weir, rusted to its spindle.	Um volante de válvula de ferro fundido na represinha da nascente, enferrujado no eixo.
+[CAVE] The wheel turns, grinding, and somewhere under the cave the black water starts to slide away down the channel.	[CAVERNA] O volante gira, rangendo, e em algum lugar debaixo da caverna a água preta começa a escoar pelo canal.
+The post's guard, slumped against the sandbags beside a cold brew pot, a loop of wire still round his wrist.	O guarda do posto, caído contra os sacos de areia ao lado de uma chaleira fria, uma volta de arame ainda no pulso.
+[TUNNEL] A heavy iron key on a loop of wire, a smeared GATE scratched in the bow. It would fit the padlocked gates at the bend and in the crawl.	[TÚNEL] Uma chave de ferro pesada numa volta de arame, um PORTÃO borrado riscado na cabeça. Serviria nos portões com cadeado da curva e da passagem baixa.
+Rows of scratches in the clay, grouped in fives, and four numbers cut deeper at the end of the last row.	Fileiras de riscos no barro, agrupados de cinco em cinco, e quatro números cavados mais fundo no fim da última fileira.
+[TUNNEL] The smugglers' count, and under it four digits dug in twice. A keypad stolen from a Garrison store would take them.	[TÚNEL] A contagem dos contrabandistas, e embaixo quatro dígitos cavados duas vezes. Um teclado roubado de um depósito da Garrison aceitaria eles.
+A water-stained ledger chained to the ossuary wall, open to its last page.	Um livro manchado de água acorrentado à parede do ossuário, aberto na última página.
+[CRYPT] The last page is a column of dates, three of them ringed in the priest's hand, the same figures scratched among the skulls. Dial them on the vault's slab and it would turn.	[CRIPTA] A última página é uma coluna de datas, três delas circuladas pela mão do padre, os mesmos números riscados entre os crânios. Gire eles na laje do jazigo e ela abriria.
+A small iron strongbox under the priest's cot, its hasp snapped.	Um cofrinho de ferro debaixo da cama do padre, o ferrolho quebrado.
+[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate on the bishop's crypt.	[CRIPTA] Uma chave de ferro do tamanho de uma mão, a cabeça lisa de tanto polegar. Serviria no portão da cripta do bispo.
+A lever with an amber knob behind the bishop's slab, its stem green with damp.	Uma alavanca de manopla âmbar atrás da laje do bispo, a haste verde de umidade.
+[CRYPT] The amber lever drops. Inside the crypt, two sets of bars grind up out of the stone and a row of votive lamps shows through.	[CRIPTA] A alavanca âmbar desce. Dentro da cripta, duas grades sobem rangendo da pedra e uma fileira de lamparinas votivas aparece.
+A man-cage crashed on its roof, the gate sprung. A steel pry bar is wedged under the floor plate.	Uma gaiola de elevador caída de ponta-cabeça, a porta arrebentada. Um pé de cabra de aço está enfiado debaixo da chapa do piso.
+[MINE] A long steel pry bar, the end worn to a chisel edge. It would lever any fallen timber set.	[MINA] Um pé de cabra comprido de aço, a ponta gasta feito talhadeira. Daria pra alavancar qualquer escoramento caído.
+A chalk shift board on the engine house wall, the day's shifts in a column and one number boxed twice.	Um quadro de giz de turnos na parede da casa de máquinas, os turnos do dia numa coluna e um número com dois quadrados em volta.
+[MINE] A chalk number boxed twice under the last shift, and a line through it: 'the Garrison's, not ours'. A keypad would take those digits.	[MINA] Um número de giz com dois quadrados embaixo do último turno, e um risco em cima: 'da Garrison, não nosso'. Um teclado aceitaria esses dígitos.
+A crate of blasting spares, its lid pried off and the straw pulled out.	Uma caixa de material de detonação, a tampa arrancada e a palha puxada pra fora.
+[MINE] A cartridge fuse in a greased sleeve, BLAST 3 on the tag. It would fit a breaker.	[MINA] Um fusível de cartucho numa capa engraxada, DETONAÇÃO 3 na etiqueta. Serviria num disjuntor.
+The engine house breaker. One fuse holder is empty and scorched.	O disjuntor da casa de máquinas. Um porta-fusível está vazio e chamuscado.
+[MINE] The breaker slams home. Under the floor the engine coughs, and far off a blast door's lamp comes on.	[MINA] O disjuntor bate no lugar. Debaixo do piso o motor tosse, e lá longe a lâmpada de uma porta blindada acende.
+A floor lever with a red knob in the control booth, its housing split by a dropped chain.	Uma alavanca de piso de manopla vermelha na cabine de controle, a carcaça rachada por uma corrente que caiu.
+[PIT] The red lever goes over. Below the booth a portcullis grinds up out of its slot.	[POÇO] A alavanca vermelha vira. Debaixo da cabine, uma grade sobe rangendo do encaixe.
+An amber-knobbed lever on the sump's pump rack, slick with oil.	Uma alavanca de manopla âmbar no suporte da bomba do poço de drenagem, escorregadia de óleo.
+[PIT] The amber lever drops. Far out on the outer ring a second set of bars rattles up.	[POÇO] A alavanca âmbar desce. Lá longe, no anel externo, uma segunda grade sobe chacoalhando.
+Ram Spares Crate	Caixa de Peças dos Pistões
+A crate of hydraulic spares under the foreman's desk.	Uma caixa de peças hidráulicas debaixo da mesa do capataz.
+[PIT] A heavy cartridge fuse in a greased sleeve, RAM FEED 3 on the tag.	[POÇO] Um fusível de cartucho pesado numa capa engraxada, ALIMENTAÇÃO PISTÃO 3 na etiqueta.
+The rams' breaker panel in the spillway. One fuse holder is empty and scorched.	O quadro de disjuntores dos pistões no vertedouro. Um porta-fusível está vazio e chamuscado.
+[PIT] The breaker slams home. Far off, the pay vault's blast door lamp turns amber.	[POÇO] O disjuntor bate no lugar. Lá longe, a lâmpada da porta blindada do cofre de pagamento fica âmbar.
+A dented steel locker at the head of a bunk, DUTY OFFICER stencilled on it.	Um armário de aço amassado na cabeceira de um beliche, OFICIAL DE SERVIÇO pintado em estêncil.
+[BUNKER] A staff badge on a faded lanyard, a face scratched out of the photo. The card readers still know it.	[BUNKER] Um crachá de funcionário num cordão desbotado, o rosto riscado da foto. Os leitores de cartão ainda reconhecem.
+Armory Spares Crate	Caixa de Peças do Arsenal
+A crate of electrical spares in the armory's back corner.	Uma caixa de peças elétricas no canto do fundo do arsenal.
+[BUNKER] A heavy fuse in a greased sleeve, GEN 1 on the tag. It would fit the generator's switch.	[BUNKER] Um fusível pesado numa capa engraxada, GEN 1 na etiqueta. Serviria na chave do gerador.
+The generator's main switch. The fuse slot is empty and scorched.	A chave geral do gerador. O encaixe do fusível está vazio e chamuscado.
+[BUNKER] The generator coughs, catches. Somewhere above the flooded level a lot of locks let go at once.	[BUNKER] O gerador tosse e pega. Em algum lugar acima do nível alagado, um monte de trancas solta de uma vez.
+The bosun, face down across his bunk. A ring of keys is still clipped to his belt.	O contramestre, de bruços no beliche. Um molho de chaves ainda preso no cinto.
+[FERRY] A ring of iron keys off the bosun's belt. The longest one would fit the grille at the stern.	[BALSA] Um molho de chaves de ferro do cinto do contramestre. A mais comprida serviria na grade da popa.
+Bilge Pump Panel	Painel da Bomba de Porão
+A pump panel on the steering gear's bulkhead, its handle taped over in red.	Um painel de bomba na antepara do leme, a alavanca coberta com fita vermelha.
+[FERRY] The pump coughs, catches and roars. Somewhere forward the black water drops away from the Shaft Well, the Bilge Walk and the Stern Ramp.	[BALSA] A bomba tosse, pega e ruge. Em algum lugar à frente, a água preta baixa no Shaft Well, no Bilge Walk e na Stern Ramp.
+A wet logbook under the engine room's chart table, the last page written in pencil.	Um diário de bordo molhado debaixo da mesa de cartas da casa de máquinas, a última página escrita a lápis.
+[FERRY] 'Bridge door: the code is the crossing time, four digits, do not write it down.' The last entry is a crossing: he is still rowing.	[BALSA] 'Porta da ponte: o código é o horário da travessia, quatro dígitos, não anote.' O último registro é uma travessia: ele ainda está remando.
+A tall locker at the end of the bunks, CAMP WARDEN on a brass plate.	Um armário alto no fim dos beliches, GUARDA DO ACAMPAMENTO numa placa de latão.
+[SHELTER] A warden's pass card on a whistle cord. The reader by the filter room would know it.	[ABRIGO] Um cartão de passe do guarda num cordão de apito. O leitor perto da sala de filtros reconheceria.
+Filter Spares Crate	Caixa de Peças dos Filtros
+A crate of filter spares: gaskets, a hand crank, something heavy wrapped in wax paper.	Uma caixa de peças de filtro: juntas, uma manivela, algo pesado embrulhado em papel encerado.
+[SHELTER] A big cartridge fuse, DIESEL SET A stamped on the cap.	[ABRIGO] Um fusível de cartucho grande, GRUPO DIESEL A gravado na tampa.
+Shelter Generator Switch	Chave do Gerador do Abrigo
+The generator's switch panel. A fuse is missing from the middle of the row.	O painel de chaves do gerador. Falta um fusível no meio da fileira.
+[SHELTER] The diesels catch one after the other. The lamps come up yellow, and the command door's lock drops.	[ABRIGO] Os motores a diesel pegam um depois do outro. As lâmpadas acendem amarelas, e a trava da porta do comando cai.
+A dockers' toolbox left in the niche, a thermos still on top of it.	Uma caixa de ferramentas de estivador deixada no nicho, uma garrafa térmica ainda em cima.
+[DOCK] A pump fuse in an oilcloth, CULVERT 1 chalked on it.	[DOCA] Um fusível de bomba num pano encerado, BUEIRO 1 escrito a giz.
+Culvert Pump Controls	Controles da Bomba do Bueiro
+The main culvert's pump controls. The fuse carrier is pulled out and empty.	Os controles da bomba do bueiro principal. O porta-fusível foi puxado e está vazio.
+[DOCK] The pump groans and takes hold. In the culvert the black water starts to drop, a hand's width at a time.	[DOCA] A bomba geme e pega. No bueiro, a água preta começa a baixar, um palmo de cada vez.
+Sluice Wheel Handle	Manivela da Comporta
+A cast-iron crank handle hung on a hook beside the sluice gears.	Uma manivela de ferro fundido pendurada num gancho ao lado das engrenagens da comporta.
+[DOCK] The sluice wheel's handle, heavy as a sledge. It fits the gate by the fitters' store, and the ladder hatch.	[DOCA] A manivela do volante da comporta, pesada feito marreta. Serve na comporta perto do depósito dos mecânicos, e no alçapão da escada.
+A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.	Uma gaveta de aço na mesa de plantão da câmara fria, emperrada meio aberta, um aro de cartões dentro.
+[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it.	[NECROTÉRIO] Um crachá de funcionário numa placa de latão: USINA. Os leitores da ala das caldeiras vão aceitar. Seja lá o que anda por esses corredores, vai ouvir você usando.
+Porters' Spares Box	Caixa de Peças dos Maqueiros
+A tin box of porters' spares on the washroom shelf, a fuse rattling loose in it.	Uma caixa de lata com peças dos maqueiros na prateleira do lavatório, um fusível chacoalhando solto dentro.
+[MORGUE] A cartridge fuse in a paper sleeve, BOILER 2 pencilled on it. It would fit the boiler switch.	[NECROTÉRIO] Um fusível de cartucho numa capa de papel, CALDEIRA 2 escrito a lápis. Serviria na chave da caldeira.
+The boiler's main switch. The fuse holder is empty and scorched.	A chave geral da caldeira. O porta-fusível está vazio e chamuscado.
+[MORGUE] The switch bangs home and the boilers cough awake. Far down the hall, a dead door's lamp turns amber.	[NECROTÉRIO] A chave bate no lugar e as caldeiras acordam tossindo. Lá no fim do corredor, a lâmpada de uma porta morta fica âmbar.
+A floor lever with a red knob beside the boiler, its tag reading RECORDS.	Uma alavanca de piso de manopla vermelha ao lado da caldeira, a etiqueta dizendo ARQUIVO.
+[MORGUE] The red lever goes over. Along the corridor an iron shutter rattles up from the records cage.	[NECROTÉRIO] A alavanca vermelha vira. Pelo corredor, uma persiana de ferro sobe chacoalhando da gaiola do arquivo.
+Track Foreman's Locker	Armário do Capataz da Via
+A locker with a rail company crest, the padlock long since cut.	Um armário com o brasão da companhia ferroviária, o cadeado cortado faz tempo.
+[TUNNELS] A maintenance pass on a chain. The tool crib's reader will take it.	[TÚNEIS] Um passe de manutenção numa corrente. O leitor do almoxarifado de ferramentas vai aceitar.
+Tool Crib Bin	Gaveteiro do Almoxarifado
+A parts bin in the crib, every drawer labelled in a neat hand.	Um gaveteiro de peças no almoxarifado, cada gaveta etiquetada com letra caprichada.
+[TUNNELS] A traction fuse, long as a forearm, SUB 2 on the label.	[TÚNEIS] Um fusível de tração, do tamanho de um antebraço, SUB 2 na etiqueta.
+The substation's main breaker. One fuse clip gapes empty.	O disjuntor geral da subestação. Um clipe de fusível está escancarado e vazio.
+[TUNNELS] The breaker bangs shut and the transformers start to sing. Two dead doors come alive.	[TÚNEIS] O disjuntor bate e fecha e os transformadores começam a cantar. Duas portas mortas voltam à vida.
+Gallery Pump Starter	Partida da Bomba da Galeria
+The starter for the gallery's drainage pump, dark without power.	A partida da bomba de drenagem da galeria, apagada sem energia.
+[TUNNELS] The pump takes hold. Along the gallery the black water starts to fall.	[TÚNEIS] A bomba pega. Pela galeria, a água preta começa a baixar.
+Watch Officer's Locker	Armário do Oficial de Vigia
+A locker at the end of the bunks, WATCH OFFICER on a card in the slot.	Um armário no fim dos beliches, OFICIAL DE VIGIA num cartão na fenda.
+[BUNKER] A watch officer's pass. The reader on the air handling door will know it.	[BUNKER] O passe de um oficial de vigia. O leitor na porta da ventilação vai reconhecer.
+Air Handling Spares	Peças da Ventilação
+A spares box bolted under the fan housings.	Uma caixa de peças parafusada debaixo das carcaças dos ventiladores.
+[BUNKER] A sealed fuse, GENERATOR HALL - BUS B printed on the tube.	[BUNKER] Um fusível lacrado, SALA DOS GERADORES - BARRAMENTO B impresso no tubo.
+Generator Hall Switch	Chave da Sala dos Geradores
+The generator hall's bus switch, one fuse short.	A chave do barramento da sala dos geradores, faltando um fusível.
+[BUNKER] The generators run up. Down the corridor the armory's dead door unlocks with a bang.	[BUNKER] Os geradores sobem de giro. No fim do corredor, a porta morta do arsenal destranca com um estalo.
+A crate of climbing gear at a camp nobody came back to: rope, pitons, a long steel bar.	Uma caixa de equipamento de escalada num acampamento pro qual ninguém voltou: corda, grampos, uma barra comprida de aço.
+[CAVERNS] A pry bar as long as your arm. It would shift a fallen slab.	[CAVERNAS] Um pé de cabra do tamanho do seu braço. Daria pra mover uma laje caída.
+A blue-knobbed lever on the dam's cable winch, the cable running off along the ceiling.	Uma alavanca de manopla azul no guincho de cabo da represa, o cabo correndo pelo teto.
+[CAVERNS] The winch grinds. Far to the north, along the cable's line, the dam's sluice gate lifts.	[CAVERNAS] O guincho range. Lá longe ao norte, na linha do cabo, a comporta da represa sobe.
+A heavy floor lever with a red knob, chained in the up position. The chain has rusted through.	Uma alavanca de piso pesada de manopla vermelha, acorrentada pra cima. A corrente enferrujou até romper.
+[LABYRINTH] The red lever goes over. Far off, iron grinds on stone: a gate with a red plate has lifted.	[LABIRINTO] A alavanca vermelha vira. Lá longe, ferro range na pedra: um portão de placa vermelha subiu.
+A floor lever with an amber knob, set in a steel box bolted to the rock.	Uma alavanca de piso de manopla âmbar, numa caixa de aço parafusada na rocha.
+[LABYRINTH] The amber lever drops. Somewhere behind you a second portcullis rattles up.	[LABIRINTO] A alavanca âmbar desce. Em algum lugar atrás de você, uma segunda grade sobe chacoalhando.
+A floor lever with a blue knob. Bones lie round its base.	Uma alavanca de piso de manopla azul. Ossos espalhados em volta da base.
+[LABYRINTH] The blue lever. The last gate rises, and a breath of cold air comes up the passage from the hall.	[LABIRINTO] A alavanca azul. O último portão sobe, e um sopro de ar frio vem do salão pela passagem.
+A crate stencilled with an engineers' badge: fuse wire, a lamp, digging bars.	Uma caixa com o emblema dos engenheiros em estêncil: fio de fusível, uma lanterna, barras de escavar.
+[CATACOMBS] A sapper's digging bar. Enough to lever a fallen block aside.	[CATACUMBAS] Uma barra de escavar de sapador. Basta pra alavancar um bloco caído pro lado.
+A ledger of the dead, chained to a lectern. The last page lists the commander's tomb and four numbers.	Um livro dos mortos, acorrentado num atril. A última página lista o túmulo do comandante e quatro números.
+[CATACOMBS] The tomb's entry: a name scratched out, and the four numbers of its seal.	[CATACUMBAS] O registro do túmulo: um nome riscado, e os quatro números do lacre.
+A stone commander laid out on his slab, one hand closed over something.	Um comandante de pedra deitado na laje, uma mão fechada sobre alguma coisa.
+[CATACOMBS] A long iron key in the stone fist, cold as the bones. The gate at the south arm's mouth has a lock that size.	[CATACUMBAS] Uma chave de ferro comprida no punho de pedra, fria feito os ossos. O portão na boca do braço sul tem uma fechadura desse tamanho.
+A locker beside the Foreman's cot, schematics taped inside the door.	Um armário ao lado da cama do Capataz, esquemas colados por dentro da porta.
+[FOUNDRY] A plant pass, the photo burned away at one corner. The plant room's readers will take it.	[FUNDIÇÃO] Um passe da usina, a foto queimada num canto. Os leitores da sala de máquinas vão aceitar.
+Crew Quarters Spares	Peças do Alojamento
+A spares case under a bunk in the crew quarters.	Uma maleta de peças debaixo de um beliche do alojamento.
+[FOUNDRY] A bus fuse in a ceramic sleeve, COIL HALL FEED on the band.	[FUNDIÇÃO] Um fusível de barramento numa capa de cerâmica, ALIMENTAÇÃO COIL HALL na cinta.
+Coolant Valve Wheel	Volante da Válvula de Arrefecimento
+The plant room's coolant main: a wheel valve as wide as your arms, wired shut with a tag.	A tubulação principal de arrefecimento da sala de máquinas: uma válvula de volante da largura dos seus braços, amarrada fechada com arame e etiqueta.
+[FOUNDRY] The wheel turns, the pipes knock, and cold runs through the level. The steam at the crew quarters' doors thins and stops.	[FUNDIÇÃO] O volante gira, os canos batem, e o frio corre pelo nível. O vapor nas portas do alojamento afina e para.
+Coil Hall Bus Switch	Chave do Barramento do Coil Hall
+The bus switch for the Coil Hall, at the end of the cable tunnel. A fuse is missing.	A chave do barramento do Coil Hall, no fim do túnel de cabos. Falta um fusível.
+[FOUNDRY] The cables in the tunnel start to hum, and round the ring four dead doors come alive.	[FUNDIÇÃO] Os cabos no túnel começam a zumbir, e ao redor do anel quatro portas mortas voltam à vida.
+Gamma Security Locker	Armário da Segurança Gamma
+A grey locker in the security office, a duty roster curling on the door.	Um armário cinza na sala da segurança, uma escala de plantão enrolando na porta.
+[GAMMA] A security badge, the stripe still bright. The labs' reader will take it.	[GAMMA] Um crachá da segurança, a faixa ainda viva. O leitor dos laboratórios vai aceitar.
+Gamma Lab Spares	Peças do Laboratório Gamma
+A spares case under a lab bench, marked with the station's antenna sign.	Uma maleta de peças debaixo de uma bancada, marcada com o símbolo de antena da estação.
+[GAMMA] A long glass fuse, GEN HALL on the cap.	[GAMMA] Um fusível de vidro comprido, SALA GER na tampa.
+Gamma Generator Switch	Chave do Gerador Gamma
+The generator hall's switch. A fuse holder stands empty.	A chave da sala dos geradores. Um porta-fusível está vazio.
+[GAMMA] The generators wind up. In the atrium a dead door wakes, and something in the Signal Room starts to hum.	[GAMMA] Os geradores sobem de giro. No átrio uma porta morta acorda, e algo na Signal Room começa a zumbir.
+Guard Room Locker	Armário da Sala da Guarda
+A guard's locker, a uniform jacket still on its hanger.	O armário de um guarda, uma jaqueta de uniforme ainda no cabide.
+[BETA] A guard's badge clipped to the jacket. The lab wing's reader will take it.	[BETA] O crachá de um guarda preso na jaqueta. O leitor da ala do laboratório vai aceitar.
+A strongbox on the archive's bottom shelf, among boxes of punched tape.	Um cofre na prateleira de baixo do arquivo, entre caixas de fita perfurada.
+[BETA] Somebody locked a generator fuse away with the files. WARD CIRCUIT, the tag says.	[BETA] Alguém trancou um fusível de gerador junto com os arquivos. CIRCUITO DA ALA, diz a etiqueta.
+A researcher's notebook left open on a bench, a door code written inside the cover and underlined twice.	O caderno de um pesquisador deixado aberto numa bancada, um código de porta escrito por dentro da capa e sublinhado duas vezes.
+[BETA] Four digits, underlined: the generator room's keypad.	[BETA] Quatro dígitos, sublinhados: o teclado da sala do gerador.
+Beta Generator Switch	Chave do Gerador Beta
+The generator's switch, tagged DO NOT ENERGISE - WARD. The fuse is gone.	A chave do gerador, com a etiqueta NÃO ENERGIZAR - ALA. O fusível sumiu.
+[BETA] The generator catches. Across the reception, the Isolation Ward's door unlocks itself.	[BETA] O gerador pega. Do outro lado da recepção, a porta do Isolation Ward destranca sozinha.
+A sump pump's panel, its lamps dark: no power reaches this level.	O painel de uma bomba de drenagem, lâmpadas apagadas: não chega energia neste nível.
+[DEPTHS] The pump bangs into life. The black water slides off the stairs going down.	[DEPTHS] A bomba liga com um estrondo. A água preta escorre da escada que desce.
+The lower pump's panel.	O painel da bomba de baixo.
+[DEPTHS] Somewhere below, a second pump answers. The water drops again.	[DEPTHS] Em algum lugar lá embaixo, uma segunda bomba responde. A água baixa de novo.
+Main Sump Pump	Bomba de Drenagem Principal
+The last pump, at the very bottom of the station.	A última bomba, bem no fundo da estação.
+[DEPTHS] The last pump screams, then settles. The whole station drains, all the way up to the basin.	[DEPTHS] A última bomba grita, depois se acalma. A estação inteira escoa, até lá em cima na bacia.
+An iron gate, older than the war. The sexton will have kept its key close to the bones he tended.	Um portão de ferro, mais velho que a guerra. O coveiro deve ter guardado a chave perto dos ossos de que cuidava.
+The crypt's slab, a dial of four rings sunk in it. The burial roll would have the numbers.	A laje da cripta, um disco de quatro anéis afundado nela. O registro de sepultamentos deve ter os números.
+A sluice gate, wound shut. The wheel's handle is gone from its square; whoever worked the sluices will have hung it up in their chamber.	Uma comporta, fechada na manivela. A manivela do volante sumiu do encaixe; quem operava as comportas deve ter pendurado ela na sua sala.
+Steam hisses from the door's seams, too hot to go near. A coolant valve somewhere would have to be opened.	Vapor chia pelas frestas da porta, quente demais pra chegar perto. Alguma válvula de arrefecimento teria que ser aberta.
+A portcullis is down across the passage, a coloured plate on its beam. Somewhere a lever with the same colour lifts it.	Uma grade desceu atravessando a passagem, uma placa colorida na viga. Em algum lugar, uma alavanca da mesma cor levanta ela.
+A great stone slab seals the way, a carved dial in its face. Somewhere in the crypt the numbers must be written down.	Uma grande laje de pedra fecha o caminho, um disco entalhado na face. Em algum lugar da cripta os números devem estar anotados.
+An iron gate across the tunnel, padlocked. Whoever kept the guard post will have had the key.	Um portão de ferro atravessando o túnel, com cadeado. Quem cuidava do posto de guarda devia ter a chave.
+A slab of fallen rock fills the tunnel, too heavy to shift by hand. Something to lever it with, maybe.	Uma laje de rocha caída fecha o túnel, pesada demais pra mover na mão. Talvez algo pra alavancar.
+The blast door is dead. A hazard light: NO POWER ON THIS LEVEL.	A porta blindada está morta. Uma luz de alerta: SEM ENERGIA NESTE NÍVEL.
+The water is black and over your head. Somewhere a pump would have to run to clear it.	A água é preta e passa da sua cabeça. Em algum lugar uma bomba teria que funcionar pra esvaziar.
+THE SHIFT THAT SINGS	O TURNO QUE CANTA
+The Specimen's Eye	O Olho do Espécime
+[RADIO] {}: {}	[RÁDIO] {1}: {2}
+Pattern Shop Bench	Bancada da Modelaria
+Cell Store Racks	Prateleiras do Depósito de Células
+Silt Bank Box	Caixa do Banco de Lodo
+Bone Cellar Sack	Saco do Porão dos Ossos
+Coffin Store Box	Caixa do Depósito de Caixões
+Motor Room Box	Caixa da Sala do Motor
+Scrap Bin Stash	Esconderijo da Caçamba de Sucata
+Weigh Station Locker	Armário da Balança
+Old Stope Box	Caixa do Realce Velho
+Ore Chute Hopper	Funil da Calha de Minério
+Cold Store Crate	Caixa da Câmara Fria
+Chain Locker Box	Caixa do Paiol da Amarra
+Engine Room Cache	Esconderijo da Casa de Máquinas
+Side Drain Cache	Esconderijo do Dreno Lateral
+Locker Room Cache	Esconderijo do Vestiário
+Cold Room Drawers	Gavetas da Câmara Fria
+Shore Shelf Nook	Recanto da Plataforma da Margem
+North Chamber Urn	Urna da Câmara Norte
+Seal Door Offering	Oferenda da Porta do Lacre
+Bone Gallery Cache	Esconderijo da Galeria dos Ossos
+THE MIND WEAVER	A TECELÃ DE MENTES
+# ---- session 2026-12-09: whole lines for the split C# messages (Radiant.Pay, Radiant.Describe, Tier2Jobs, Shakedown). Order matters: the longer variant first ----
+Job done: {} (+{} RU, +{} reputation with the {}, {})	Trabalho concluído: {1} (+{2} RU, +{3} de reputação com {4}, {5})
+Job done: {} (+{} RU, +{} reputation with the {})	Trabalho concluído: {1} (+{2} RU, +{3} de reputação com {4})
+Job done: {} (+{} RU, {})	Trabalho concluído: {1} (+{2} RU, {3})
+Job done: {} (+{} RU)	Trabalho concluído: {1} (+{2} RU)
+Pays: {} RU, +{} rep {}, and {}	Paga: {1} RU, +{2} de reputação com {3}, e {4}
+Pays: {} RU, +{} rep {}	Paga: {1} RU, +{2} de reputação com {3}
+Pays: {} RU, and {}	Paga: {1} RU, e {2}
+Pays: {} RU	Paga: {1} RU
+"Easy, walker. This road has a toll. {} Ru, or that {} in your hands, and you walk on breathing."	"Calma, andarilho. Esta estrada tem pedágio. {1} Ru, ou {2} na sua mão, e você segue respirando."
+"Easy, walker. This road has a toll. {} Ru, and you walk on breathing."	"Calma, andarilho. Esta estrada tem pedágio. {1} Ru, e você segue respirando."
+They keep 1 thing with a blinking light. The Sergeant has them now.	Eles ficam com 1 coisa com luz piscando. O Sargento já está com ela.
+They keep {} things with a blinking light. The Sergeant has them now.	Eles ficam com {1} coisas com luz piscando. O Sargento já está com elas.
