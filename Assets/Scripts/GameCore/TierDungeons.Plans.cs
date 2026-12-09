@@ -46,6 +46,7 @@ namespace GameCore
             switch (zone)
             {
                 case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
+                case "lattice_foundry_lower": return (Foundry_Dress, Foundry_Floor, Foundry_Rooms);
                 case "deep_caverns": return (Caverns_Dress, Caverns_Floor, Caverns_Rooms);
                 default: return (null, null, null);
             }
@@ -226,8 +227,9 @@ namespace GameCore
             new Dictionary<char, (string, string)>
             {
                 ['S'] = ("Service Stair", "lattice_foundry"), ['Y'] = ("Cell Synthesizer", null), ['H'] = ("Coil Hall", null),
-                ['Q'] = ("Crew Quarters", null), ['F'] = ("Foreman's Office", null), ['P'] = ("Plant Room", null),
-            }, LabLocks.StashesOf("lattice_foundry_lower"));
+                ['Q'] = ("Crew Quarters", null), ['F'] = ("Foreman's Office", null), ['P'] = ("Plant Room", null), ['U'] = ("Pattern Shop", null), ['B'] = ("Bus Room", null), ['R'] = ("Reject Pit", null),
+            }, new Dictionary<char, string>(LabLocks.StashesOf("lattice_foundry_lower")) { ['K'] = "Pattern Shop Bench", ['J'] = "Shower Lockers", ['L'] = "Crew Lockers", ['M'] = "Cell Store Racks", ['V'] = "Reject Bin" },
+            null, Foundry_Dress, Foundry_Floor);   // 2026-12-09 rebuild: the wheel (ArtSource/plans/lattice_foundry_lower_v2.py)
 
         static readonly string[] FoundryUpperPlan =
         {

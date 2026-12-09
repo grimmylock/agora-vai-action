@@ -24,6 +24,10 @@ namespace GameCore
             new Lair { Zone = "smugglers_tunnel", Landmark = "Guard Post", Faction = "Raiders" },   // 2026-12-09 (brief smugglers_tunnel.md): a raider holds the post that faces Bend 2
             new Lair { Zone = "smugglers_tunnel", Landmark = "Tally Wall", TierPlus = 0 },
             new Lair { Zone = "smugglers_tunnel", Landmark = "Den Doorway", TierPlus = 0 },
+            new Lair { Zone = "lattice_foundry_lower", Landmark = "Foreman's Office", TierPlus = 0 },   // 2026-12-09 (brief lattice_foundry_lower.md): three T5 niches and the Reject Pit's T6 den
+            new Lair { Zone = "lattice_foundry_lower", Landmark = "Pattern Shop", TierPlus = 0 },
+            new Lair { Zone = "lattice_foundry_lower", Landmark = "Bus Room", TierPlus = 0 },
+            new Lair { Zone = "lattice_foundry_lower", Landmark = "Reject Pit", TierPlus = 1 },
             new Lair { Zone = "deep_caverns", Landmark = "Winch Grotto", TierPlus = 0 },    // 2026-12-09 (brief deep_caverns.md): the lever's guard, two niches, the T5 den in the sealed grotto
             new Lair { Zone = "deep_caverns", Landmark = "Echo Gallery", TierPlus = 0 },
             new Lair { Zone = "deep_caverns", Landmark = "Root Hall", TierPlus = 0 },

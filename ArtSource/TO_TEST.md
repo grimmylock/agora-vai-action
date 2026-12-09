@@ -352,3 +352,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [ ] Open palm: wade the lake from the ledge to the lit island; do outcrops read as cover, does the water look/feel right (no slowdown yet), is the island light the only light?
 - [ ] Winch Grotto blue lever lifts the dam's blue portcullis; pry bar in the camp crate opens the chimney foot and the grotto seal; T5 den inside the grotto.
 - [ ] Co-op: lever/pry pickups reach the host, clients see both falls and the gate open, same rooms on a joining client.
+
+## Dungeon queue 2026-12-09: Lattice Foundry lower v2 (74 x 48 wheel)
+- [ ] Walk the lit inner ring vs the dark outer rim; four 3-wide power doors; stepping into a vestibule wakes the Weaver (hall x25..47 y15..32 unchanged, west half clear for puppets).
+- [ ] Badge (Foreman's Office) opens 3 doors to the east sector; valve in the Plant Room clears the 2 steam doors; fuse in the Crew Quarters + bus switch in the Bus Room power the hall.
+- [ ] Decon block: three single-toilet stalls with dividers. Co-op: both key chains split between players; client sees doors change.

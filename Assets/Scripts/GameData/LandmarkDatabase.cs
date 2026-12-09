@@ -561,6 +561,9 @@ namespace GameData
                 L("Crew Quarters", "Bunks and lockers; someone still lives down here."),
                 L("Foreman's Office", "A desk, a cot, and a wall of schematics for a rifle that fires light."),
                 L("Plant Room", "Pumps and pipes that keep the hall cold."),
+                L("Pattern Shop", "Patterns for a coil nobody ordered, stacked to the rafters."),
+                L("Bus Room", "The bus switch for the hall, one fuse slot empty."),
+                L("Reject Pit", "Failed synthesis, still warm."),
             },
             ["secret_lab_gamma"] = new List<LandmarkDef>
             {

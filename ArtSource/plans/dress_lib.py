@@ -88,6 +88,13 @@ class Dun:
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         nx, ny = x + dx, y + dy
                         if s.g[ny][nx] not in '#n' and s.DR[ny][nx] != '.': s.check(False, 'door at (%d,%d): the tile in front holds furniture' % (x, y))
+        # Furnish.Apply moves wall-bound pieces onto a wall: they must stand under a north wall (tile above is '#'), side-view ones may stand beside a west/east wall
+        WB = {'desk', 'lockers', 'cabinet', 'armchair', 'terminal', 'fridge_lab', 'console', 'machine'}; SV = {'desk', 'lockers', 'cabinet'}
+        for y in range(1, s.H - 1):
+            for x in range(1, s.W - 1):
+                lk = LOOK.get(s.DR[y][x]) or SLOOK.get(s.g[y][x])
+                if lk in WB and not (s.g[y - 1][x] == '#' or lk in SV and (s.g[y][x - 1] == '#' or s.g[y][x + 1] == '#')):
+                    s.check(False, '%s at (%d,%d) is not against a wall (Furnish would move it)' % (lk, x, y))
         # every toilet sits in its own walled stall or room: no second toilet within 4 tiles in the same open space
         wcs = [(x, y) for y in range(s.H) for x in range(s.W) if LOOK.get(s.DR[y][x], '').startswith('wc_')]
         for i, a in enumerate(wcs):

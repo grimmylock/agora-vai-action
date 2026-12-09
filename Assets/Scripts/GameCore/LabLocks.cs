@@ -242,7 +242,7 @@ namespace GameCore
                                     Says = "[FOUNDRY] The wheel turns, the pipes knock, and cold runs through the level. The steam at the crew quarters' doors thins and stops." },
                 ['5'] = new Thing { Name = "Coil Hall Bus Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The bus switch for the Coil Hall, at the end of the cable tunnel. A fuse is missing.",
-                                    Says = "[FOUNDRY] The cables in the tunnel start to hum, and round the ring three dead doors come alive." },
+                                    Says = "[FOUNDRY] The cables in the tunnel start to hum, and round the ring four dead doors come alive." },
             },
             // Secret Lab Gamma (hidden, Tier 5; dungeons/secret_lab_gamma.mmd): the Alpha locks; the Sealed Vault itself opens with the story key (StorySystem, EelBoss.VaultKeyId).
             ["secret_lab_gamma"] = new Dictionary<char, Thing>

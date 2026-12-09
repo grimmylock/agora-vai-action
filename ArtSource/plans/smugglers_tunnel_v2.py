@@ -52,7 +52,7 @@ dput(59, 30, 'd'); dput(60, 30, 'd'); dput(62, 30, 'N'); dput(59, 32, 'S'); dput
 d.room('Tally Wall', 58, 30, 65, 35, 'desk stool noticeboard')
 dput(35, 12, 'c'); dput(37, 12, 'c')
 d.room('Side Cache', 34, 11, 37, 14, 'crate')
-dput(13, 2, 's'); dall(2, (15, 16), 'P'); dput(19, 2, 'N'); dput(20, 2, 'G'); dput(22, 2, 'r'); dput(23, 2, 'J'); dall(8, (13, 14), 'U'); dput(12, 4, 'a'); dput(12, 8, 'a')   # stove, bottle shelf, tally board, kegs, barrel, jukebox, card table, armchairs
+dput(13, 2, 's'); dall(2, (15, 16), 'P'); dput(19, 2, 'N'); dput(20, 2, 'G'); dput(22, 2, 'r'); dput(23, 2, 'J'); dall(8, (13, 14), 'U'); dput(18, 2, 'a'); dput(21, 2, 'a')   # stove, bottle shelf, tally board, kegs, barrel, jukebox, card table, armchairs
 d.room('Smugglers Den', 12, 2, 23, 9, 'cardtable armchair stove rustbarrel noticeboard')
 dall(13, (12, 14, 16), 'e'); dall(12, (12, 16, 17), 'F')
 d.room('Den Bunks', 12, 11, 17, 14, 'cot footlocker')

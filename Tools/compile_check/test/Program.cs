@@ -3257,6 +3257,8 @@ static class Program {
 
   // 2026-12-09: the furnished-dungeon queue. Every room of a generated manifest (TierDungeons.DressOf) has what a real one has, is reachable round its furniture with all keys, no hall over 140 tiles unless declared; the
   // dress and floor layers match the map. Static map data built from the plan on every machine (a client builds the same: NetWorldDressedRooms).
+  // Furnish.Apply re-skins lab furniture by a hash (machine -> centrifuge, lockers -> fridge_lab, desk -> terminal, labbench -> microscope): any skin of the piece counts
+  static bool LookIn(HashSet<string> looks, string m) => looks.Contains(m) || (m == "machine" && looks.Contains("centrifuge")) || (m == "lockers" && looks.Contains("fridge_lab")) || (m == "desk" && looks.Contains("terminal")) || (m == "labbench" && looks.Contains("microscope"));
   static void DressedRoomChecks(string Z) {
     var keys = MacroState.Current.Keys; keys.Clear();
     MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
@@ -3268,15 +3270,15 @@ static class Program {
     foreach (var r in rooms) {
       var looks = new HashSet<string>(); bool reach = true; int wc = 0;
       for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) { var t = TerrainMap.GetTile(x, y); if (t.Look != null) { looks.Add(t.Look); if (t.Look.StartsWith("wc_") || t.Look == "toilet") wc++; } if (TerrainMap.CanEnterTile(x, y) && !seen.Contains((x, y))) reach = false; }
-      var miss = r.must.Split(' ').Where(m => !looks.Contains(m)).ToList();
-      Check(miss.Count == 0, $"{Z} room {r.name}: has {r.must}" + (miss.Count > 0 ? " (missing " + string.Join(",", miss) + ")" : ""));
+      var miss = r.must.Split(' ').Where(m => !LookIn(looks, m)).ToList();
+      Check(miss.Count == 0, $"{Z} room {r.name}: has {r.must}" + (miss.Count > 0 ? " (missing " + string.Join(",", miss) + "; found " + string.Join(",", looks) + ")" : ""));
       Check(reach, $"{Z} room {r.name}: every walkable tile is reachable with all keys");
       Check((r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1) <= 140 || r.hall, $"{Z} room {r.name}: no empty hall over 140 tiles unless declared");
       Check(wc <= 1, $"{Z} room {r.name}: at most one toilet ({wc})");
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3503,6 +3505,7 @@ static class Program {
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
     ChainChecks("siege_catacombs", "Catacomb Stair", "Sealed Crypt", "hospital", "siege_gate", "siege_pry", "siege_code");
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
+    DressedRoomChecks("lattice_foundry_lower");
     BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);
     ChainChecks("secret_lab_beta", "Entry Lift", "Isolation Ward", "ghost_town", "beta_staff", "beta_code", "beta_fuse", "beta_power");
     ChainChecks("maintenance_tunnels", "Access Hatch", "Surface Depot", "rail_yards", "mtun_staff", "mtun_fuse", "mtun_power", "mtun_drain");
@@ -6464,7 +6467,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     foreach (var r in TierDungeons.FerryRooms) {
       var looks = new HashSet<string>(); bool reach = true;
       for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) { var t = TerrainMap.GetTile(x, y); if (t.Look != null) looks.Add(t.Look); if (TerrainMap.CanEnterTile(x, y) && !s3.Contains((x, y))) reach = false; }
-      var miss = r.must.Split(' ').Where(m => !looks.Contains(m)).ToList();
+      var miss = r.must.Split(' ').Where(m => !LookIn(looks, m)).ToList();
       Check(miss.Count == 0, $"ferry room {r.name}: has {r.must}" + (miss.Count > 0 ? " (missing " + string.Join(",", miss) + ")" : ""));
       Check(reach, $"ferry room {r.name}: every walkable tile is reachable with all keys");
       Check((r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1) <= 140 || r.hall, $"ferry room {r.name}: no empty hall over 140 tiles unless declared");
