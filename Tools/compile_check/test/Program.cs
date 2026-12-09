@@ -4724,6 +4724,19 @@ static class Program {
       done:;
     } finally { keys.Clear(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
   }
+  static string MapSig(string Z) { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append(t.Type).Append('/').Append(t.Look).Append('/').Append(t.Ground).Append(';'); } return sb.ToString(); }
+  static void NetWorldFerryRooms(FakeLink link) {   // 2026-12-09 co-op: the host's snapshot carries the map id; a client that was elsewhere enters it and builds the SAME furniture and floors (type, look, ground of every tile)
+    const string Z = "stranded_ferry";
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = MapSig(Z); var snap = Net.EncodeSnapshot();
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "secret_cave"; TerrainMap.BuildTerrainForZone("secret_cave");
+    Net.OnSnapshot(snap);
+    Check(TerrainMap.ZoneId == Z && MapSig(Z) == host, "Co-op ferry rooms: a client that was in another zone enters the host's map from the snapshot and gets the same furniture, rooms and floors (type, look, ground of every tile)");
+    int kitchen = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Ground == GroundType.KitchenTile) kitchen++;
+    Check(kitchen > 100, $"Co-op ferry rooms: the client has the kitchen-tile floors of the galley, restrooms and mess ({kitchen} tiles)");
+    Net.Reset();
+  }
   static void NetWorldGallery(FakeLink link) {   // co-op: the worm's hole is where the host put it, the client mirrors it
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9400f;
@@ -6163,7 +6176,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link);
+      NetWorldGallery(link); NetWorldFerryRooms(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
