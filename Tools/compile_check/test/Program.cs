@@ -3276,7 +3276,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3498,7 +3498,8 @@ static class Program {
     MorgueLayoutChecks();
     DrydockChecks();
     BadgePowerChecks("underground_bunker", "ubunk", "Blast Door Foyer", "Command Centre", "abandoned_city", 2, 2);
-    ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_pry", "cavern_drain");
+    ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_lever3", "cavern_pry");
+    DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
     ChainChecks("siege_catacombs", "Catacomb Stair", "Sealed Crypt", "hospital", "siege_gate", "siege_pry", "siege_code");
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");

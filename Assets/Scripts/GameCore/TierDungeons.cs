@@ -265,13 +265,15 @@ namespace GameCore
             return FloorPlan("underground_bunker", LabPlans["underground_bunker"], "concrete", Concrete, marks, stashes);
         }
 
-        /// <summary>Deep Caverns (dungeon_plans.py deep_caverns, graph dungeons/deep_caverns.mmd): 'E' the surface shaft, 'R' the Root Hall (hub), '4' the climbers' crate (pry bar), '@' the rockfall and the
+        /// <summary>2026-12-09 rebuild (brief deep_caverns.md): 90 x 64, the palm is an open wadeable lake (no lock), 'I' Crystal Island, 'U' Winch Grotto, 'C' Echo Gallery, 'H' Shore Shelf, '6' the blue lever, '/' the dam's blue
+        /// portcullis, '@' rockfall (grotto and chimney foot). Older: Deep Caverns (dungeon_plans.py deep_caverns, graph dungeons/deep_caverns.mmd): 'E' the surface shaft, 'R' the Root Hall (hub), '4' the climbers' crate (pry bar), '@' the rockfall and the
         /// chimney's fall, '6' the dam's lever (drain), 'W' the lower lake, 'G' the Crystal Pool on its island (goal), 'B' the camp, 'M' the dam, 'J' 'K' stashes.</summary>
         public static MapLayout DeepCaverns()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Surface Shaft", "crimson_woods"), ['R'] = ("Root Hall", null), ['B'] = ("Climbers' Camp", null), ['M'] = ("Old Dam", null), ['G'] = ("Crystal Pool", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("deep_caverns")) { ['K'] = "Crystal Cache", ['J'] = "Grotto Cache" };
-            return FloorPlan("deep_caverns", LabPlans["deep_caverns"], "cliff", CaveFloor, marks, stashes);
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Surface Shaft", "crimson_woods"), ['R'] = ("Root Hall", null), ['B'] = ("Climbers' Camp", null), ['M'] = ("Old Dam", null), ['G'] = ("Crystal Pool", null),
+                ['I'] = ("Crystal Island", null), ['U'] = ("Winch Grotto", null), ['C'] = ("Echo Gallery", null), ['H'] = ("Shore Shelf", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("deep_caverns")) { ['K'] = "Crystal Cache", ['J'] = "Grotto Cache", ['V'] = "Winch Box", ['Y'] = "Climbers' Cache", ['F'] = "Shore Shelf Nook", ['T'] = "Ledge Pack" };
+            return FloorPlan("deep_caverns", LabPlans["deep_caverns"], "cliff", CaveFloor, marks, stashes, null, Caverns_Dress, Caverns_Floor);   // 2026-12-09: 90 x 64 open hand, wadeable lake (ArtSource/plans/deep_caverns_v2.py)
         }
 
         /// <summary>Underground Labyrinth (dungeon_plans.py underground_labyrinth, graph dungeons/underground_labyrinth.mmd): 'E' The Fork, '4' the gate key, '$' the iron gate, '3' the pry bar, '@' the rockfall,

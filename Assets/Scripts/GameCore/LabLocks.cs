@@ -202,13 +202,13 @@ namespace GameCore
                                     Desc = "The generator hall's bus switch, one fuse short.",
                                     Says = "[BUNKER] The generators run up. Down the corridor the armory's dead door unlocks with a bang." },
             },
-            // Deep Caverns (hidden, Tier 4; dungeons/deep_caverns.mmd): the pry bar (rockfalls), the dam's lever (drains the lower lake).
+            // Deep Caverns (hidden, Tier 4; rebuilt 2026-12-09): the winch lever (blue portcullis, the dam's sluice gate), the pry bar (the chimney foot and the grotto).
             ["deep_caverns"] = new Dictionary<char, Thing>
             {
                 ['4'] = new Thing { Name = "Climbers' Crate", Look = "stash_toolbox", Kind = "pry", Ru = 120, Desc = "A crate of climbing gear at a camp nobody came back to: rope, pitons, a long steel bar.",
                                     Says = "[CAVERNS] A pry bar as long as your arm. It would shift a fallen slab." },
-                ['6'] = new Thing { Name = "Dam Sluice Lever", Look = "labswitch", Kind = "drain", Desc = "A rusted lever on the old dam's sluice, as tall as a man.",
-                                    Says = "[CAVERNS] The lever gives all at once. Below, the lake starts to pour away through the sluice." },
+                ['6'] = new Thing { Name = "Winch Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever on the dam's cable winch, the cable running off along the ceiling.",
+                                    Says = "[CAVERNS] The winch grinds. Far to the north, along the cable's line, the dam's sluice gate lifts." },
             },
             // Underground Labyrinth (hidden, Tier 5; dungeons/underground_labyrinth.mmd): gate key -> pry bar -> the slab's code.
 ["underground_labyrinth"] = new Dictionary<char, Thing>

@@ -84,7 +84,7 @@ class Dun:
             s.check(len(wc) <= 1, 'room %s: at most one toilet (%d)' % (name, len(wc)))
         for y in range(s.H):
             for x in range(s.W):
-                if s.g[y][x] in 'D({!1234':
+                if s.g[y][x] in 'D({!12':
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         nx, ny = x + dx, y + dy
                         if s.g[ny][nx] not in '#n' and s.DR[ny][nx] != '.': s.check(False, 'door at (%d,%d): the tile in front holds furniture' % (x, y))

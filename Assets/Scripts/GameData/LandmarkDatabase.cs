@@ -528,10 +528,14 @@ namespace GameData
             ["deep_caverns"] = new List<LandmarkDef>
             {
                 L("Surface Shaft", "The sinkhole's shaft, daylight a coin overhead."),
-                L("Root Hall", "A wide chamber choked with hanging roots - poor sightlines. A fall blocks the east tunnel; black water lies to the south."),
+                L("Root Hall", "A wide chamber choked with hanging roots - poor sightlines."),
                 L("Climbers' Camp", "A tent gone to rags, a cold stove, a crate of gear."),
-                L("Old Dam", "A wall of mortared stone across the cave stream, a lever on its sluice."),
-                L("Crystal Pool", "An island in the lake bed, a pool on it with a faint anomalous glow."),
+                L("Old Dam", "A wall of mortared stone across the cave stream, its sluice gate shut."),
+                L("Crystal Pool", "The sealed grotto in the island's heart, a pool with a faint anomalous glow."),
+                L("Crystal Island", "The one light in the cave: an island of crystal in the middle of the lake."),
+                L("Winch Grotto", "The dam's cable winch, a blue-knobbed lever, bones round its base."),
+                L("Echo Gallery", "A long hall between two fingers where every step comes back twice."),
+                L("Shore Shelf", "A dead-end shelf on the east shore."),
             },
             ["underground_labyrinth"] = new List<LandmarkDef>
             {

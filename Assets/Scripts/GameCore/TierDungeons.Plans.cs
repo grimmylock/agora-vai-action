@@ -46,6 +46,7 @@ namespace GameCore
             switch (zone)
             {
                 case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
+                case "deep_caverns": return (Caverns_Dress, Caverns_Floor, Caverns_Rooms);
                 default: return (null, null, null);
             }
         }

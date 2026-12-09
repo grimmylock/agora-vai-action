@@ -347,3 +347,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [ ] Both iron gates (Bend 1, Crawl A) open with the dead guard's key; keypad on the Cache Room takes the tally's code (Tally Wall, far east). No way round either.
 - [ ] Den: one warm lamp, 8x6 centre clear; bunk alcove; Cache Room shelves. Niche mutants at Tally Wall and Den Doorway.
 - [ ] Co-op: a client joining from another zone sees the same rooms and the opened gates.
+
+## Dungeon queue 2026-12-09: Deep Caverns v2 (90 x 64)
+- [ ] Open palm: wade the lake from the ledge to the lit island; do outcrops read as cover, does the water look/feel right (no slowdown yet), is the island light the only light?
+- [ ] Winch Grotto blue lever lifts the dam's blue portcullis; pry bar in the camp crate opens the chimney foot and the grotto seal; T5 den inside the grotto.
+- [ ] Co-op: lever/pry pickups reach the host, clients see both falls and the gate open, same rooms on a joining client.
