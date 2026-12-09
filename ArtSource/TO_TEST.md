@@ -380,3 +380,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## Dry Dock Tunnels v2 (2026-12-09, never run in Unity)
 - 80 x 64 grid of nine chambers. Walk: amber lever (West Valve Chamber) -> east side -> pump panel (the one drain: both drowned culverts) and blue lever (Tide Gauge Room) -> Sluice Chamber and Fitters' Store (handle) -> handle opens the iron gate under the start (25-tile shortcut).
 - Check: the Sluice Chamber lamps are visible from the Pump Gallery through the iron gate; the washroom has three single stalls; the amber, blue, iron gate and both water culverts change for a client after the host's action; Silt Trap is the T6 den (TierPlus 1).
+
+## Maintenance Tunnels v2 (2026-12-09, never run in Unity)
+- The zone is now flagged IsDungeon (AllowedFactions Mutant): lairs, squads and DungeonsCleared XP now apply here; check a clear still behaves, and the Perception DC 15 entry from the Rail-Yards still works.
+- 90 x 50 railway wye. Walk: amber lever (Signal Box, far west) lifts both West Leg gates -> Pump House fuse; badge (Foreman's Locker) -> Substation breaker; breaker with the fuse -> the depot's roller door -> Surface Depot.
+- Check: one lamp (Signal Box) visible down the line; Washroom has two single stalls; both points gates, the badge door and the roller door change for a client after the host's action; Collapsed Section is the T4 den (TierPlus 1).

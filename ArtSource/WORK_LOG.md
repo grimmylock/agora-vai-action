@@ -8485,3 +8485,6 @@ Brief camp_shelter.md + .rooms. `ArtSource/plans/camp_shelter_v2.py`: 70 x 50, D
 
 ### 2026-12-09 Dry Dock Tunnels rebuilt (dungeon 11 of the queue)
 Brief drydock_tunnels.md + .rooms (coordinates from the .rooms header). `ArtSource/plans/drydock_tunnels_v2.py`: 80 x 64, 3 x 3 junction chambers, culverts open / amber / blue / iron gate / deep water. Old fuse+pump chain replaced by amber lever -> one drain -> handle (gate). Landmark "Main Culvert" dropped. Lairs: West/East Valve, Tide Gauge (T5), Silt Trap (T6 den). Harness green (DrydockChecks rewritten, DressedZones). Not run in Unity.
+
+### 2026-12-09 Maintenance Tunnels rebuilt (dungeon 12 of the queue)
+Brief maintenance_tunnels.md + .rooms. `ArtSource/plans/maintenance_tunnels_v2.py`: 90 x 50, Main Line y10-14, wye (West Leg with two amber gates, East Leg, Base), Branch Line to the Surface Depot (20 x 9 hall). Chain: amber lever -> fuse (Pump House); badge -> Substation breaker; power -> roller door. Zone flagged IsDungeon + AllowedFactions Mutant (prefix 'mtun' already existed); "Surface Depot" added to the LockGate goals; chain test key order now staff, lever2, fuse, power. Lairs: Signal Box, Pump House (T3), Collapsed Section (T4 den). Old drain/pump removed. Harness green. Not run in Unity.

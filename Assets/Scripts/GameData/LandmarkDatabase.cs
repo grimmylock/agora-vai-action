@@ -536,11 +536,13 @@ namespace GameData
             ["maintenance_tunnels"] = new List<LandmarkDef>
             {
                 L("Access Hatch", "The hatch down from the rail culvert, rungs slick with rust."),
-                L("Tunnel Junction", "A four-way branch point: a card door south, a dead door north, black water to the east."),
-                L("Pump House", "The drainage pumps for the east gallery, dark and silent."),
+                L("Signal Box", "A lever frame with one lamp still lit. A lever with an amber knob."),
+                L("Foreman's Locker", "A locker room at the line's west end, the foreman's locker at the back."),
+                L("Pump House", "The drainage pumps inside the railway triangle, a spares cabinet on the wall."),
                 L("Substation", "Transformers behind mesh, a breaker panel with one fuse clip empty."),
-                L("Collapsed Section", "A partial cave-in beyond the flooded gallery, rubble to the knees."),
-                L("Surface Depot", "The track gangs' depot under the yard: crates, lockers and a strongbox."),
+                L("Collapsed Section", "A cave-in off the line, rubble to the knees. Something is buried under it."),
+                L("Tool Crib", "Track tools hung by outline, three outlines empty."),
+                L("Surface Depot", "The engine shed at the line's end: a rail trolley on the inspection pit, a strongbox."),
             },
             ["secret_lab_beta"] = new List<LandmarkDef>
             {

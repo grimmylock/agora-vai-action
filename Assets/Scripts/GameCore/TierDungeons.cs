@@ -243,10 +243,12 @@ namespace GameCore
         /// '4' fuse, '5' the substation breaker (power), '2' the pump house door and the shortcut's, '6' the pump (drain), 'W' the flooded gallery, 'C' the collapsed section, 'G' the surface depot (goal).</summary>
         public static MapLayout MaintenanceTunnels()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Access Hatch", "rail_yards"), ['T'] = ("Tunnel Junction", null), ['P'] = ("Pump House", null), ['B'] = ("Substation", null),
-                ['C'] = ("Collapsed Section", null), ['G'] = ("Surface Depot", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("maintenance_tunnels")) { ['K'] = "Depot Strongbox", ['J'] = "Buried Kit" };
-            return FloorPlan("maintenance_tunnels", LabPlans["maintenance_tunnels"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/maintenance_tunnels_v2.py, brief maintenance_tunnels.md): 90 x 50, a railway wye off a long straight. 'E' the Access Hatch, '6' the Signal Box's amber lever (the points gates), '3' the foreman's locker (badge, the Substation door),
+            // '4' the Pump House fuse, '5' the Substation breaker (power, the depot's roller door), 'G' the Surface Depot (goal)
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Access Hatch", "rail_yards"), ['X'] = ("Signal Box", null), ['F'] = ("Foreman's Locker", null), ['P'] = ("Pump House", null), ['B'] = ("Substation", null),
+                ['C'] = ("Collapsed Section", null), ['G'] = ("Surface Depot", null), ['Y'] = ("Tool Crib", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("maintenance_tunnels")) { ['K'] = "Depot Strongbox", ['J'] = "Buried Kit", ['R'] = "Hut Locker", ['Q'] = "Lamp Room Shelf", ['T'] = "Tool Crib Rack", ['S'] = "Substation Box" };
+            return FloorPlan("maintenance_tunnels", LabPlans["maintenance_tunnels"], "concrete", Concrete, marks, stashes, null, Mtun_Dress, Mtun_Floor);
         }
 
         /// <summary>Underground Bunker (dungeon_plans.py underground_bunker, graph dungeons/underground_bunker.mmd): 'E' the foyer, '(' the blast door, '3' the barracks locker (badge), '1' air handling's door,

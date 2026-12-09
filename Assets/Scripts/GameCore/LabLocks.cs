@@ -191,19 +191,19 @@ namespace GameCore
                 ['6'] = new Thing { Name = "Red Lever", Look = "lever_a", Kind = "lever1", Desc = "A floor lever with a red knob beside the boiler, its tag reading RECORDS.",
                                     Says = "[MORGUE] The red lever goes over. Along the corridor an iron shutter rattles up from the records cage." },
             },
-            // Maintenance Tunnels (hidden, Tier 3; dungeons/maintenance_tunnels.mmd): badge -> fuse -> power -> the pump (drain).
+            // Maintenance Tunnels (hidden, Tier 3; ArtSource/plans/maintenance_tunnels_v2.py, the brief maintenance_tunnels.md, 2026-12-09): "set the points". The Signal Box's amber lever lifts both gates of the West Leg (the Pump House fuse inside);
+            // the foreman's locker badge opens the Substation (the breaker); the fuse in the breaker throws the power for the depot's roller door.
             ["maintenance_tunnels"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Track Foreman's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 100, Desc = "A locker with a rail company crest, the padlock long since cut.",
-                                    Says = "[TUNNELS] A maintenance pass on a chain. The tool crib's reader will take it." },
-                ['4'] = new Thing { Name = "Tool Crib Bin", Look = "stash_toolbox", Kind = "fuse", Desc = "A parts bin in the crib, every drawer labelled in a neat hand.",
+                                    Says = "[TUNNELS] A maintenance pass on a chain. The substation's reader will take it." },
+                ['4'] = new Thing { Name = "Pump House Spares Cabinet", Look = "stash_toolbox", Kind = "fuse", Desc = "A cabinet of pump spares, every drawer labelled in a neat hand.",
                                     Says = "[TUNNELS] A traction fuse, long as a forearm, SUB 2 on the label." },
                 ['5'] = new Thing { Name = "Substation Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The substation's main breaker. One fuse clip gapes empty.",
-                                    Says = "[TUNNELS] The breaker bangs shut and the transformers start to sing. Two dead doors come alive." },
-                ['6'] = new Thing { Name = "Gallery Pump Starter", Look = "labswitch", Kind = "drain", Needs = "power",
-                                    Desc = "The starter for the gallery's drainage pump, dark without power.",
-                                    Says = "[TUNNELS] The pump takes hold. Along the gallery the black water starts to fall." },
+                                    Says = "[TUNNELS] The breaker bangs shut and the transformers start to sing. Far down the branch a roller door rattles up." },
+                ['6'] = new Thing { Name = "Signal Box Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob in the signal frame, tagged WEST POINTS.",
+                                    Says = "[TUNNELS] The amber lever drops. Down the line two sets of points gates grind up together." },
             },
             // Underground Bunker (hidden, Tier 6; dungeons/underground_bunker.mmd): the Alpha locks.
             ["underground_bunker"] = new Dictionary<char, Thing>

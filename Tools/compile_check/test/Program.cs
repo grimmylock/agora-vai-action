@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3591,7 +3591,7 @@ static class Program {
     DressedRoomChecks("lattice_foundry_lower");
     BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);
     ChainChecks("secret_lab_beta", "Entry Lift", "Isolation Ward", "ghost_town", "beta_staff", "beta_code", "beta_fuse", "beta_power");
-    ChainChecks("maintenance_tunnels", "Access Hatch", "Surface Depot", "rail_yards", "mtun_staff", "mtun_fuse", "mtun_power", "mtun_drain");
+    ChainChecks("maintenance_tunnels", "Access Hatch", "Surface Depot", "rail_yards", "mtun_staff", "mtun_lever2", "mtun_fuse", "mtun_power");
   }
   // Dry Dock Tunnels (2026-11-11, dungeons/drydock_tunnels.mmd): fuse -> pump (drain) -> the sluice handle (gate), on the real built map.
   static void DrydockChecks() {
@@ -8043,7 +8043,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void LockGateChecks() {
     var goals = new (string z, string room)[] { ("secret_cave", "Mutant Den"), ("valley_mine", "Miners' Rest"), ("stranded_ferry", "Car Deck"), ("underground_labyrinth", "Grinder's Gallery"), ("hospital_morgue", "Autopsy Theatre"),
       ("lattice_foundry_lower", "Coil Hall"), ("taken_tunnels", "Gaunt Arena"), ("sub_station_depths_3", "The Bottom"), ("secret_lab_gamma", "Signal Room"), ("chapel_crypt", "Sealed Vault"), ("pumping_basement", "Outfall"),
-      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
+      ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("maintenance_tunnels", "Surface Depot"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
       ("smugglers_tunnel", "Cache Room"), ("abandoned_cathedral", "Altar") };
     var exempt = new Dictionary<string, string> {
       ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)" };
