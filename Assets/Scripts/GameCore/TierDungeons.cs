@@ -76,9 +76,12 @@ namespace GameCore
         /// '4' the priest's strongbox (the gate key), '$' the iron gate, '^' the sealed slab, 'G' the vault, 'O' the ossuary, 'J' 'K' stashes.</summary>
         public static MapLayout ChapelCrypt()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Crypt Stair", "perimeter"), ['G'] = ("Sealed Vault", null), ['O'] = ("Ossuary", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("chapel_crypt")) { ['K'] = "Sealed Vault", ['J'] = "Collapsed Crypt" };
-            return FloorPlan("chapel_crypt", LabPlans["chapel_crypt"], "wall", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/chapel_crypt_v2.py, brief chapel_crypt.md): a 56 x 56 crypt of two rings round the Sealed Vault. '3' the burial ledger (code, Ossuary), '4' the priest's strongbox (gate key, Priest's Cell),
+            // '6' the amber lever (Bishop's Crypt), '$' the Bishop's gate, '-' the inner ring's amber portcullises, '^' the vault's slab, 'G' the vault, 'O' Ossuary, 'C' Charnel Room, 'S' Coffin Store, 'B' Bishop's Crypt, 'F' Founders' Tomb, 'Y' Priest's Cell, 'R' Sacristy
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Crypt Stair", "perimeter"), ['G'] = ("Sealed Vault", null), ['O'] = ("Ossuary", null), ['C'] = ("Charnel Room", null), ['S'] = ("Coffin Store", null),
+                ['B'] = ("Bishop's Crypt", null), ['F'] = ("Founders' Tomb", null), ['Y'] = ("Priest's Cell", null), ['R'] = ("Sacristy", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("chapel_crypt")) { ['K'] = "Sealed Vault", ['J'] = "Collapsed Crypt", ['L'] = "Bone Cellar Sack", ['M'] = "Mason's Kit", ['P'] = "Coffin Store Box", ['Q'] = "Sacristy Shelf", ['T'] = "Weeping Niche", ['U'] = "Founders' Tomb" };
+            return FloorPlan("chapel_crypt", LabPlans["chapel_crypt"], "wall", Concrete, marks, stashes, null, Crypt_Dress, Crypt_Floor);
         }
 
         // Pumping Station Basement: the stair down from the pump room, a flooded pump hall with the dead pumps,

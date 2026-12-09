@@ -363,7 +363,13 @@ namespace GameData
             {
                 L("Crypt Stair", "Stone steps down from the chapel. The air smells of wet earth and something worse."),
                 L("Ossuary", "Niches stacked with old bones. Some of them were moved recently."),
-                L("Sealed Vault", "The family vault at the far end of the crypt, its slab pushed aside from the inside."),
+                L("Sealed Vault", "The founders' vault at the heart of the crypt, behind a slab with a carved dial."),
+                L("Charnel Room", "Bones sorted by size into bays along the walls."),
+                L("Coffin Store", "Plain coffins stacked to the roof. One lid has been nailed from the inside."),
+                L("Bishop's Crypt", "A side crypt behind an iron gate, the bishop's slab in the middle."),
+                L("Founders' Tomb", "Two founders laid out side by side behind the vault."),
+                L("Priest's Cell", "A cot, a desk and a footlocker. The priest never left."),
+                L("Sacristy", "Vestments folded on shelves, a burial register with pages missing."),
             },
             ["pumping_basement"] = new List<LandmarkDef>
             {

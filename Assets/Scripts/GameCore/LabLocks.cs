@@ -94,9 +94,12 @@ namespace GameCore
             ["chapel_crypt"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Burial Ledger", Look = "stash_pda", Kind = "code", Desc = "A water-stained ledger chained to the ossuary wall, open to its last page.",
-                                    Says = "[CRYPT] The last page is a column of dates, three of them ringed in the priest's hand. Dial them on the vault's slab and it would turn." },
+                                    Says = "[CRYPT] The last page is a column of dates, three of them ringed in the priest's hand, the same figures scratched among the skulls. Dial them on the vault's slab and it would turn." },
                 ['4'] = new Thing { Name = "Priest's Strongbox", Look = "stash_footlocker", Kind = "gate", Desc = "A small iron strongbox under the priest's cot, its hasp snapped.",
-                                    Says = "[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate across the passage." },
+                                    Says = "[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate on the bishop's crypt." },
+                // 2026-12-09 rebuild: gate key -> the Bishop's Crypt -> the amber lever lifts the inner ring's two portcullises -> the ledger's dates open the vault's slab
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob behind the bishop's slab, its stem green with damp.",
+                                    Says = "[CRYPT] The amber lever drops. Inside the crypt, two sets of bars grind up out of the stone and a row of votive lamps shows through." },
             },
             // Valley Mine (Tier 2, off Black Valley's rim; ArtSource/plans/valley_mine_v2.py, the brief valley_mine.md, 2026-12-08): four rockfalls, one pry bar in the
             // Shaft Bottom's man-cage (the rockfalls are the 'pry' kind, all of them one key); the shift board in the Winding House is the code for the Magazine's keypad; the

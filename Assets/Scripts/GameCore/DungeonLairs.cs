@@ -40,6 +40,10 @@ namespace GameCore
             new Lair { Zone = "valley_mine", Landmark = "Old Stope", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Winding House", TierPlus = 0 },
             new Lair { Zone = "valley_mine", Landmark = "Flooded Drift", TierPlus = 1 },   // 2026-11-19 (Yan: "a random one tier higher mutant ... 'wow what was that'"): what swims in the drift
+            new Lair { Zone = "chapel_crypt", Landmark = "Charnel Room", TierPlus = 0 },
+            new Lair { Zone = "chapel_crypt", Landmark = "Coffin Store", TierPlus = 0 },
+            new Lair { Zone = "chapel_crypt", Landmark = "Bishop's Crypt", TierPlus = 0 },
+            new Lair { Zone = "chapel_crypt", Landmark = "Founders' Tomb", TierPlus = 0 },   // 2026-12-09 (brief chapel_crypt.md): the four T1 niches
             new Lair { Zone = "crusher_pit", Landmark = "Oil Sump", TierPlus = 1 },
             new Lair { Zone = "siege_catacombs", Landmark = "West Chamber", TierPlus = 0 },
             new Lair { Zone = "siege_catacombs", Landmark = "Sappers' Camp", TierPlus = 0 },

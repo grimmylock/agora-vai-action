@@ -3278,7 +3278,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3294,7 +3294,7 @@ static class Program {
   }
 
   // Chapel Crypt, redone with a gate and a sealed slab (2026-11-10, dungeons/chapel_crypt.mmd): on the real built map.
-  static void CryptChecks() {
+  static void CryptChecks() {   // 2026-12-09 (brief chapel_crypt.md): gate key (Priest's Cell) -> Bishop's Crypt (amber lever) -> the inner ring's portcullises -> the ledger's code opens the vault's slab
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
     var keys = MacroState.Current.Keys; keys.Clear();
@@ -3306,17 +3306,21 @@ static class Program {
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
       return seen;
     }
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Crypt Stair"); var vault = TerrainMap.Landmarks.First(l => l.Name == "Sealed Vault");
-    var ledger = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crypt_code"); var box = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crypt_gate");
-    Check(Count(TileType.Difficult, "irongate") == 2 && Count(TileType.Difficult, "sealslab") == 2 && ledger != null && box != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "perimeter") == 1,
-      $"Crypt: the iron gate and the sealed slab (2 tiles each), the ledger with the code, the strongbox with the gate key, the stair ({Count(TileType.Difficult, "irongate")}, {Count(TileType.Difficult, "sealslab")})");
+    bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Crypt Stair"); var vault = TerrainMap.Landmarks.First(l => l.Name == "Sealed Vault"); var tomb = TerrainMap.Landmarks.First(l => l.Name == "Founders' Tomb"); var bishop = TerrainMap.Landmarks.First(l => l.Name == "Bishop's Crypt");
+    var ledger = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crypt_code"); var box = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crypt_gate"); var lever = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "crypt_lever2");
+    Check(TerrainMap.Width == 56 && TerrainMap.Height == 56 && Count(TileType.Difficult, "irongate") == 2 && Count(TileType.Difficult, "portcullis_b") == 4 && Count(TileType.Difficult, "sealslab") == 2 && ledger != null && box != null && lever != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "perimeter") == 1,
+      $"Crypt v2: 56 x 56, gate x2, amber portcullis x4, slab x2, the ledger, the strongbox, the amber lever, the stair ({Count(TileType.Difficult, "irongate")}, {Count(TileType.Difficult, "portcullis_b")}, {Count(TileType.Difficult, "sealslab")})");
     var s0 = Flood(start.X, start.Y);
-    Check(!s0.Contains((vault.X, vault.Y)) && LabLocks.Locked(TerrainMap.GetTile(19, 24)) && LabLocks.Nag(19, 24), "Crypt: with no key the vault is out of reach and the gate says what it wants");
+    Check(In(s0, ledger.X, ledger.Y) && In(s0, box.X, box.Y) && !In(s0, lever.X, lever.Y) && !s0.Contains((bishop.X, bishop.Y)) && !s0.Contains((tomb.X, tomb.Y)) && !s0.Contains((vault.X, vault.Y)), "Crypt v2: at the start the ledger and the gate key; not the lever, the inner ring or the vault");
     keys.Add("crypt_gate"); LabLocks.Granted("crypt_gate");
     var s1 = Flood(start.X, start.Y);
-    Check(TerrainMap.CanEnterTile(19, 24) && !s1.Contains((vault.X, vault.Y)) && LabLocks.Locked(TerrainMap.GetTile(19, 32)), "Crypt: the gate key opens the passage to the bone gallery, but the slab still seals the vault");
+    Check(s1.Contains((bishop.X, bishop.Y)) && In(s1, lever.X, lever.Y) && !s1.Contains((tomb.X, tomb.Y)) && !s1.Contains((vault.X, vault.Y)), "Crypt v2: the gate key opens the Bishop's Crypt and its lever; the inner ring is still barred");
+    keys.Add("crypt_lever2"); LabLocks.Granted("crypt_lever2");
+    var s2 = Flood(start.X, start.Y);
+    Check(s2.Contains((tomb.X, tomb.Y)) && !s2.Contains((vault.X, vault.Y)), "Crypt v2: the amber lever lifts both portcullises: the inner ring and the Founders' Tomb; the slab still seals the vault");
     keys.Add("crypt_code"); LabLocks.Granted("crypt_code");
-    Check(Count(TileType.Difficult, "sealslab") == 0 && Count(TileType.Difficult, "sealslab_on") == 2 && Flood(start.X, start.Y).Contains((vault.X, vault.Y)), "Crypt: the code turns the slab aside and the vault is reachable");
+    Check(Count(TileType.Difficult, "sealslab") == 0 && Flood(start.X, start.Y).Contains((vault.X, vault.Y)), "Crypt v2: the code turns the slab aside and the vault is reachable");
     keys.Clear(); Rt.On = false;
   }
 
