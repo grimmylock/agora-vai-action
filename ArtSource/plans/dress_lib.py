@@ -11,6 +11,7 @@ _a = _src.index('Pieces = new'); _b = _src.index('static GroundType FloorOf')
 LOOK = {c: l for c, l in re.findall(r"\['(.)'\] = \(\"(\w+)\"", _src[_a:_b])}
 _pl = open(os.path.join(GC, 'TierDungeons.Plans.cs'), encoding='utf-8').read()
 SLOOK = dict(re.findall(r"case '(.)': c\.Put\(x, y, \w+, \"(\w+)\"\)", _pl))     # plan letters that are props (c crate, d desk, s sandbags ...)
+SLOOK['p'] = 'pipes'                                                              # floor pipes: a walkable decal (Plans.cs 'p'), counts as the 'pipes' a room program asks for
 BLOCK = set('#nhmlk[]+fsojux?ΞΠ')                                                 # plan letters nobody walks through (solids and hard cover)
 LOCKCH = {'$': 'gate', '{': 'code', '@': 'pry', '^': 'code', '1': 'staff', '2': 'power', 'W': 'drain', '<': 'lever1', '-': 'lever2', '/': 'lever3', '}': 'coolant'}
 

@@ -90,11 +90,14 @@ namespace GameCore
         /// 'G' the outfall (the goal room, daylight through a grating), '4' the fuse cabinet, '5' the breaker, '6' the culvert pump, 'W' the culvert's deep water, '2' the pump panel's power door.</summary>
         public static MapLayout PumpingBasement()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Basement Stair", "marshes"), ['G'] = ("Outfall", null),
-                ['H'] = ("Pump Hall", null), ['C'] = ("Control Room", null), ['V'] = ("Valve Gallery", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("pumping_basement")) { ['J'] = "Maintenance Box", ['K'] = "Control Room", ['L'] = "Outfall Cache" };
-            return FloorPlan("pumping_basement", LabPlans["pumping_basement"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/pumping_basement_v2.py, brief pumping_basement.md): a 60 x 48 H, a flooded crossbar and a dry top bar behind a blue penstock portcullis. '3' the blue lever (Sump), '6' the outfall pump panel (drain: culvert + channel),
+            // 'W' deep water, '/' the portcullis, 'G' the Outfall, 'H' Pump Hall, 'C' Control Room, 'V' Valve Gallery, 'S' Sump, 'M' Motor Room, 'T' Settling Tanks, 'X' Screen House
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Basement Stair", "marshes"), ['G'] = ("Outfall", null), ['H'] = ("Pump Hall", null), ['C'] = ("Control Room", null), ['V'] = ("Valve Gallery", null),
+                ['S'] = ("Sump", null), ['M'] = ("Motor Room", null), ['T'] = ("Settling Tanks", null), ['X'] = ("Screen House", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("pumping_basement")) { ['J'] = "Maintenance Box", ['K'] = "Control Room", ['L'] = "Outfall Cache", ['Q'] = "Staff Locker", ['P'] = "Motor Room Box", ['R'] = "Spares Crate", ['U'] = "Workshop Bench" };
+            return FloorPlan("pumping_basement", LabPlans["pumping_basement"], "concrete", Concrete, marks, stashes, null, Pumping_Dress, Pumping_Floor);
         }
+
 
         // The Flooded Bunker: behind the locked blast door, a decontamination lock, barracks, the armory, and the
         // command level half under water. The best loot in Tier 1.

@@ -3130,7 +3130,7 @@ static class Program {
   }
 
   // Pumping Station Basement, redone with locks (2026-11-10, dungeons/pumping_basement.mmd): flooded from the stair with each key set, on the real built map.
-  static void PumpingChecks() {
+  static void PumpingChecks() {   // 2026-12-09 (brief pumping_basement.md): blue lever (Sump) -> the portcullis -> the east leg -> the outfall pump panel drains the culvert and the channel
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
     var keys = MacroState.Current.Keys; keys.Clear();
@@ -3144,21 +3144,17 @@ static class Program {
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
     InteractiveObjectInstance Obj(string key) => TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == key);
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Basement Stair"); var outfall = TerrainMap.Landmarks.First(l => l.Name == "Outfall");
-    Check(Count(TileType.Door, "door_power") == 2 && Count(TileType.Door, "door_badge") == 0 && Count(TileType.Difficult, "deepwater") > 60 && TerrainMap.Exits.Count(e => e.TargetZoneId == "marshes") == 1,
-      $"Pumping: the pump panel power door (2 tiles), the culvert deep water and the stair out (power doors {Count(TileType.Door, "door_power")}, badge {Count(TileType.Door, "door_badge")}, deep {Count(TileType.Difficult, "deepwater")}, exits {TerrainMap.Exits.Count(e => e.TargetZoneId == "marshes")} of {TerrainMap.Exits.Count})");
-    var cab = Obj("pump_fuse"); var breaker = Obj("pump_power"); var pump = Obj("pump_drain");
-    Check(cab != null && breaker != null && pump != null && breaker.Requires == "pump_fuse" && pump.Requires == "pump_power", "Pumping: the spares cabinet, the breaker (needs the fuse) and the culvert pump (needs power)");
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Basement Stair"); var outfall = TerrainMap.Landmarks.First(l => l.Name == "Outfall"); var screen = TerrainMap.Landmarks.First(l => l.Name == "Screen House");
+    var lever = Obj("pump_lever3"); var panel = Obj("pump_drain");
+    Check(TerrainMap.Width == 60 && TerrainMap.Height == 48 && lever != null && panel != null && Count(TileType.Difficult, "portcullis_c") == 3 && Count(TileType.Difficult, "deepwater") == 159 && TerrainMap.Exits.Count(e => e.TargetZoneId == "marshes") == 1,
+      $"Pumping v2: 60 x 48, the blue lever, the pump panel, portcullis x3, deep water 159 ({Count(TileType.Difficult, "portcullis_c")}, {Count(TileType.Difficult, "deepwater")})");
     var s0 = Flood(start.X, start.Y);
-    Check(In(s0, cab.X, cab.Y) && In(s0, breaker.X, breaker.Y) && !In(s0, pump.X, pump.Y) && !s0.Contains((outfall.X, outfall.Y)), "Pumping: at the start the cabinet and the breaker; not the pump panel, not the outfall");
-    Check(Stashes.Blocked(breaker) && Stashes.Blocked(pump), "Pumping: the breaker needs its fuse and the pump needs the power");
-    keys.Add("pump_fuse"); LabLocks.Granted("pump_fuse");
-    Check(!Stashes.Blocked(breaker) && Stashes.Blocked(pump), "Pumping: with the fuse the breaker throws; the pump still waits");
-    keys.Add("pump_power"); LabLocks.Granted("pump_power");
+    Check(In(s0, lever.X, lever.Y) && !In(s0, panel.X, panel.Y) && !s0.Contains((screen.X, screen.Y)) && !s0.Contains((outfall.X, outfall.Y)), "Pumping v2: at the start the blue lever; not the east leg, the panel or the Outfall");
+    keys.Add("pump_lever3"); LabLocks.Granted("pump_lever3");
     var s1 = Flood(start.X, start.Y);
-    Check(Count(TileType.Door, "door_power") == 0 && In(s1, pump.X, pump.Y) && !s1.Contains((outfall.X, outfall.Y)) && !Stashes.Blocked(pump), "Pumping: power on - the panel's door unlocks, the pump is reachable, the outfall is not (deep water)");
+    Check(s1.Contains((screen.X, screen.Y)) && In(s1, panel.X, panel.Y) && !s1.Contains((outfall.X, outfall.Y)) && Count(TileType.Difficult, "deepwater") == 159, "Pumping v2: the lever lifts the portcullis: the east leg and the panel; the water still bars the Outfall");
     keys.Add("pump_drain"); LabLocks.Granted("pump_drain");
-    Check(Count(TileType.Difficult, "deepwater") == 0 && Flood(start.X, start.Y).Contains((outfall.X, outfall.Y)), "Pumping: the pump runs - the culvert drains and the outfall is reachable");
+    Check(Count(TileType.Difficult, "deepwater") == 0 && Flood(start.X, start.Y).Contains((outfall.X, outfall.Y)), "Pumping v2: the pump runs - the culvert and the channel drain together and the Outfall is reachable");
     keys.Clear(); Rt.On = false;
   }
 
@@ -3278,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();

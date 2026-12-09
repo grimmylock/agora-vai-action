@@ -377,7 +377,11 @@ namespace GameData
                 L("Pump Hall", "The great pumps stand in a flooded hall. Pipes groan when the marsh water rises."),
                 L("Control Room", "The station's control room, desks and lockers above the waterline."),
                 L("Valve Gallery", "A long gallery of valve wheels and dead gauges, a cabinet of spares at the far end."),
-                L("Outfall", "The drainage outfall at the end of the culvert, daylight in the grating."),
+                L("Outfall", "The drainage outfall at the end of the channel, grey daylight in the grating."),
+                L("Sump", "The wet well at the bottom of the west leg, a blue lever on its wall."),
+                L("Motor Room", "Stripped motors on a grate floor, windings cut out for copper."),
+                L("Settling Tanks", "Black water in the tanks. Something is circling."),
+                L("Screen House", "Bar screens choked with reeds, and the outfall pump panel."),
             },
             ["flooded_bunker"] = new List<LandmarkDef>
             {

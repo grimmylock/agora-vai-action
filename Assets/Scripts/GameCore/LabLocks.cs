@@ -61,14 +61,12 @@ namespace GameCore
             // gallery -> the breaker in the control room -> power opens the pump panel's door -> the pump -> the culvert's black water drains -> the outfall.
             ["pumping_basement"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Valve Spares Cabinet", Look = "stash_toolbox", Kind = "fuse", Desc = "A steel cabinet of spare valves and fittings, one drawer hanging open.",
-                                    Says = "[PUMPS] A cartridge fuse in a rag, PUMP STN 2 on the tag. It would fit the control room's breaker." },
-                ['5'] = new Thing { Name = "Pump Station Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The station's breaker panel. One fuse holder is empty and scorched.",
-                                    Says = "[PUMPS] The breaker slams home. Somewhere below the floor a relay clicks and the blast door's light turns amber." },
-                ['6'] = new Thing { Name = "Culvert Pump Panel", Look = "labswitch", Kind = "drain", Needs = "power",
-                                    Desc = "The pump panel for the drainage culvert, its lamps dark: no power reaches it.",
-                                    Says = "[PUMPS] The pump shudders, then thumps. Down the culvert the black water starts to slide away." },
+                // 2026-12-09 rebuild: the blue penstock lever (Sump, west leg) lifts the portcullis onto the top bar and the east leg; the outfall pump panel (Screen House) drains the culvert and the channel together
+                ['3'] = new Thing { Name = "Penstock Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever on the wet well's wall, slick with spray.",
+                                    Says = "[PUMPS] The penstock lever goes over. Far up the west gallery a blue portcullis grinds up out of its slot." },
+                ['6'] = new Thing { Name = "Outfall Pump Panel", Look = "labswitch", Kind = "drain",
+                                    Desc = "The outfall pump's panel, its lamps dark, a shift note taped over the switch: DO NOT START.",
+                                    Says = "[PUMPS] The pump shudders, then thumps. Down the culvert and the outfall channel the black water starts to slide away." },
             },
             // Secret Cave (Tier 1; the 2026-12-08 redo, ArtSource/plans/secret_cave_v2.py): two slabs dropped across the tunnels (one pry bar lifts both); an iron gate north of the
             // smugglers' camp (the key is on the Garrison corpse at the Survey Post); the Black Reach, deep water, drains from a valve wheel behind the gate.

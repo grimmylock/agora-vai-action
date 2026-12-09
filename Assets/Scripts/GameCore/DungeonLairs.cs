@@ -44,6 +44,9 @@ namespace GameCore
             new Lair { Zone = "chapel_crypt", Landmark = "Coffin Store", TierPlus = 0 },
             new Lair { Zone = "chapel_crypt", Landmark = "Bishop's Crypt", TierPlus = 0 },
             new Lair { Zone = "chapel_crypt", Landmark = "Founders' Tomb", TierPlus = 0 },   // 2026-12-09 (brief chapel_crypt.md): the four T1 niches
+            new Lair { Zone = "pumping_basement", Landmark = "Sump", TierPlus = 0 },
+            new Lair { Zone = "pumping_basement", Landmark = "Motor Room", TierPlus = 0 },
+            new Lair { Zone = "pumping_basement", Landmark = "Settling Tanks", TierPlus = 0 },
             new Lair { Zone = "crusher_pit", Landmark = "Oil Sump", TierPlus = 1 },
             new Lair { Zone = "siege_catacombs", Landmark = "West Chamber", TierPlus = 0 },
             new Lair { Zone = "siege_catacombs", Landmark = "Sappers' Camp", TierPlus = 0 },
