@@ -46,6 +46,7 @@ namespace GameCore
         public bool AttemptMove(ICombatant unit, int newX, int newY)
         {
             if (BrainBoss.Is(unit) || WeaverBoss.Is(unit) || EelArena.Is(unit)) return false;               // Boss 2: a vat doesn't walk (Yan: "the boss dissapeared, started walking around")
+            if (FerrymanBoss.Barred(unit, newX, newY)) return false;                                         // 2026-12-09: the Ferryman keeps to the car deck
             bool isPlayer = unit is Player;
             string unitLabel = isPlayer ? "Player" : unit.Name;
 

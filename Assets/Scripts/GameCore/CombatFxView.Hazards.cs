@@ -19,7 +19,7 @@ namespace GameCore
         }
         static Color HazardTint(string tint)
         {
-            switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); default: return new Color(0.55f, 0.95f, 0.2f); }
+            switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
         void DrawHazards()
@@ -69,6 +69,9 @@ namespace GameCore
                         break;
                 }
             }
+            // the Ferryman's tide: the dry lee of every wreck (the water goes round a car), shown while a band runs
+            bool tide = false; foreach (var th in Hazards.All) if (th.Tint == "tide" && th.StateAt(now) != "recovery") { tide = true; break; }      // (a client's mirror has no damage, so it cannot tell a band from its marker: both show the lee)
+            if (tide) { var wr = FerrymanBoss.Wrecks(); for (int i = 0; i < wr.Count; i++) Round(DiscSprite(), wr[i].x + 0.5f, wr[i].y + 0.5f, FerrymanBoss.DryRadius, new Color(0.75f, 0.7f, 0.6f, 0.3f), 5); }
             // the Gallery Choir's helmet lamps: a burning glow on each face (a lit lamp is a target; a broken one is a dark ring that relights); first pass, no sprite
             for (int i = 0; i < SingerBoss.Lamps.Count; i++)
             {

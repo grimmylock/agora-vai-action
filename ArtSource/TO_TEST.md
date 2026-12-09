@@ -334,3 +334,10 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 
 ## Lock gate harness check 2026-12-09 (cloud, harness only)
 - `LockGateChecks` (Tools/compile_check/test/Program.cs): each dungeon's goal room must be unreachable with no keys (also vaulting cover) or >= 150 tiles from the start. Exempt, in the check: Abandoned Cathedral (Husk mission + Verger), Smugglers' Tunnel (TODO, until its rebuild). Windows and holes are not modelled; nothing to test in Unity. Co-op: the check reads static map data; the host-to-client key snapshot is covered by `NetLocksChecks`, and the check adds that each dungeon's keys fit the 16-bit mask.
+
+## Ferryman on the new Car Deck (2026-12-09, harness only; Testing Ground > BOSS Ferryman)
+- [ ] Trunk: stand in the Engine Trunk; he must stay on the deck, and only the lantern (and the tide, which cannot reach the trunk) hurts you.
+- [ ] Pounce: a long lane across the deck; sidestep in the last 0.3 s, then he lands beside you. Does the slide look right (no teleport)?
+- [ ] Tide: the dashed path 1.5 s before, then a blue band; does it read as water? are the pale discs round each wreck readable as "dry"? slow and the hand under you; phase 2 (70 %) two bands + out-and-back sweep; phase 3 (40 %) 3 s open after each sweep. All numbers are guesses (speed 3.5, width 3, slow x0.55 for 3 s).
+- [ ] Co-op (2-4): everyone is caught once per band; a client sees the bands, paths and lee discs.
+- [ ] Half-lit deck: can you see him and the lantern from the Stern Ramp?

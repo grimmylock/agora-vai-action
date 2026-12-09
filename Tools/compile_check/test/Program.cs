@@ -211,7 +211,7 @@ static class Program {
     BackgroundChecks();
     PallidElderChecks();
     SingerChecks(); GrinderChecks(); GalleryChecks();
-    FerrymanChecks();
+    FerrymanChecks(); FerryDeckChecks();
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
     EelDeckChecks(); EelArenaChecks(); EelNetChecks(); EelSlideChecks();
     StalkerChecks();
@@ -4864,7 +4864,69 @@ static class Program {
       Check(dragged, "Ferryman: the Reel's light catches and hauls you");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Rt.Of(p).AimAt = null; }
   }
-  static void CreatureBossClipChecks() {   // 2026-11-21: every creature boss (Boss.Def.Art) has its clips: idle, hurt, death, and one for every move, each with its hit frame inside it
+
+  // 2026-12-09 (Yan: "how does the Ferryman work in the new arena"): the Ferryman on the REAL Stranded Ferry car deck (the plan's wrecks, walls and trunk), 1-4 simulated players: he keeps to the deck, ignores the trunk with
+  // lane attacks, pounces across the deck, and the tide washes the deck (slow, hands, dry lee of a wreck, two bands in phase 2) and mirrors to a client.
+  static void FerryDeckChecks() {
+    Console.WriteLine("-- ferry deck: the Ferryman on the real map --");
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset();
+    UnityEngine.Time.time = 99000f; UnityEngine.Time.unscaledTime = 99000f; UnityEngine.Time.deltaTime = 1f / 60f;
+    const string Z = "stranded_ferry"; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); FerrymanBoss.OnEnterZone(Z);
+    var extra = new List<Player>();
+    try {
+      var lm = TerrainMap.Landmarks.First(m => m.Name == FerrymanBoss.Lair);
+      Check(TerrainMap.ZoneId == Z && FerrymanBoss.OnDeckTile(lm.X, lm.Y) && !FerrymanBoss.OnDeckTile(48, 41) && !FerrymanBoss.OnDeckTile(5, 31) && FerrymanBoss.Wrecks().Count >= 20, $"ferry deck: the lair is on the deck, the trunk and the stern stair are not, and the plan's wrecks are found ({FerrymanBoss.Wrecks().Count})");
+      var D = FerrymanBoss.Def; var f = Boss.Spawn(D, lm.X, lm.Y); var h = f.Unit; Rt.SetOffset(h, 0f, 0f);
+      void Place(Player q, int x, int y) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); q.HealPermanent(5000); q.Hp = q.MaxHp; Rt.Of(q).DiveUntil = -1f; Rt.Of(q).ProneUntil = -1f; Rt.Of(q).SlowUntil = -1f; Rt.Of(q).AimAt = null; }
+      Player Near() => Player.All.Where(q => q.IsAlive()).OrderBy(q => CombatantUtil.Distance(q, h)).First();
+      int hurt = 0, maxHaz = 0; bool offDeck = false;
+      bool quiet = false;
+      void Sim(float secs, System.Action<float> each = null) {
+        for (int i = 0; i < (int)(secs * 60); i++) {
+          UnityEngine.Time.time += 1f / 60f; if (quiet && f.Doing == null) f.NextMoveAt = UnityEngine.Time.time + 99f; each?.Invoke(i / 60f); Hazards.Tick(1f / 60f); foreach (var q in Player.All) Rt.Of(q).AimAt = null; var t = Near(); Boss.Tick(f, t);
+          foreach (var q in Player.All) { if (q.Hp < q.MaxHp) hurt += q.MaxHp - q.Hp; q.Hp = q.MaxHp; }
+          h.Hp = h.MaxHp; maxHaz = System.Math.Max(maxHaz, Hazards.All.Count); if (!FerrymanBoss.OnDeckTile(h.X, h.Y)) offDeck = true;
+        }
+      }
+      void Fresh(int bx, int by) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; f.Phase = 1; f.UsedAt.Clear(); h.X = bx; h.Y = by; Rt.SetOffset(h, 0f, 0f); f.NextMoveAt = UnityEngine.Time.time + 0.5f; hurt = 0; offDeck = false; maxHaz = 0; }
+
+      // 1. a player in the trunk: he stays on the deck, and the lane blows whiff
+      Fresh(lm.X, lm.Y); Place(p, 48, 44); Sim(40f);
+      Check(!offDeck && h.Y <= FerrymanBoss.DeckY1, $"ferry deck: with you in the trunk he never leaves the deck (he is at {h.X},{h.Y})");
+      // 2. a player coming in from the stern ramp: he walks to her, stays on the deck, and the hazard count stays inside the packet
+      Fresh(lm.X, lm.Y); Place(p, 14, 31); Sim(60f);
+      Check(!offDeck && maxHaz <= Hazards.NetCap && hurt > 0 && CombatantUtil.Distance(p, h) < 40, $"ferry deck: one player from the ramp is fought (hurt {hurt}, most hazards {maxHaz}, he is {CombatantUtil.Distance(p, h)} tiles off)");
+      quiet = true;      // from here the only blow is the one begun by hand
+      // 3. the pounce: a player 12 tiles off standing still is hit and he arrives beside her; a step aside at the last moment dodges it
+      var pounce = D.Moves.First(m => m.Name == "Pounce");
+      Fresh(40, 31); Place(p, 52, 31); Boss.Begin(f, pounce, UnityEngine.Time.time, 1f); Sim(2.5f);
+      Check(hurt > 0 && CombatantUtil.Distance(p, h) <= 3, $"ferry deck: a pounce across 12 tiles hits who stands in its lane and lands him beside them (hurt {hurt}, {CombatantUtil.Distance(p, h)} tiles)");
+      Fresh(40, 31); Place(p, 52, 31); Boss.Begin(f, pounce, UnityEngine.Time.time, 1f); Sim(2.5f, t => { if (UnityEngine.Time.time > f.StrikeAt - 0.22f && p.Y == 31) { p.Y = 35; Rt.SetOffset(p, 0f, 0f); } });
+      Check(hurt == 0, "ferry deck: stepping out of the pounce lane in time avoids it");
+      // 4. the tide: a player in the open is caught (hurt, slowed, a hand under her), one in the lee of a wreck is not, a dive goes through
+      var tide = D.Moves.First(m => m.Name == "Tide"); var (wx, wy) = FerrymanBoss.Wrecks().First(w => w.x > 30 && w.x < 60 && w.y < 30);
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); bool slowed = false, hand = false; Boss.Begin(f, tide, UnityEngine.Time.time, 1f);
+      Sim(14f, t => { if (Rt.Of(p).SlowUntil > UnityEngine.Time.time) slowed = true; if (Hazards.All.Any(z => z.Kind == "disc" && z.Tint == "tide")) hand = true; });
+      Check(hurt > 0 && slowed && hand, $"ferry deck: the tide hurts, slows and raises a hand under a player in the open (hurt {hurt}, slowed {slowed}, hand {hand})");
+      Fresh(lm.X, lm.Y); Place(p, wx, wy + 1); Check(FerrymanBoss.Dry(p), "ferry deck: the tile beside a wreck is dry"); Boss.Begin(f, tide, UnityEngine.Time.time, 1f); Sim(14f);
+      Check(hurt == 0, $"ferry deck: in the lee of a wreck the tide passes (hurt {hurt})");
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, tide, UnityEngine.Time.time, 1f); Sim(14f, t => { Rt.Of(p).DiveUntil = UnityEngine.Time.time + 0.2f; });
+      Check(hurt == 0, "ferry deck: a dive goes through the tide");
+      // 5. phase 2 sends two bands; four players on the deck are all caught once each and the hazards stay inside the packet
+      Fresh(lm.X, lm.Y); f.Phase = 2; Place(p, 40, 31); for (int k = 0; k < 3; k++) { var q = Player.Join(); extra.Add(q); Place(q, 30 + k * 12, 28 + k * 2); }
+      Boss.Begin(f, tide, UnityEngine.Time.time, 1f); int bands = Hazards.All.Count(z => z.Kind == "lane" && z.Tint == "tide" && !z.Harmless);
+      var wire = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(wire); NetWorld.WriteHazards(bw); bw.Flush();
+      var snap = Hazards.All.Where(z => z.Tint == "tide").Select(z => (z.Shape, z.Kind, z.Harmless, z.Ax, z.Bx, z.Width)).ToList(); int hostN = System.Math.Min(Hazards.All.Count(z => UnityEngine.Time.time < z.GoneAt), Hazards.NetCap);
+      wire.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(wire)); Net.Mode = Net.Role.Client; var keep = Hazards.All.ToList(); Hazards.Reset(); NetWorld.ApplyHazards(rd);
+      bool mirror = Hazards.All.Count == hostN && Hazards.All.Count(z => z.Tint == "tide" && z.Kind == "lane") == snap.Count && Hazards.All.Count(z => System.Math.Abs(z.Width - 3f) < 0.06f) == 2 && Hazards.All.Count(z => System.Math.Abs(z.Width - 9.5f) < 0.06f) == 4 && snap.All(t => Hazards.All.Any(z => System.Math.Abs(z.Ax - t.Ax) < 0.1f && System.Math.Abs(z.Bx - t.Bx) < 0.1f));
+      Check(bands == 2 && mirror, $"ferry deck co-op: phase 2 sends two bands and a client mirrors the bands, their dashed paths and tint from the host's snapshot (bands {bands}, host {hostN}, client {Hazards.All.Count})");
+      Net.Mode = Net.Role.Host; Hazards.Reset(); foreach (var z in keep) Hazards.All.Add(z);
+      Sim(16f, t => { foreach (var q in Player.All) if (q != p) Rt.Of(q).AimAt = null; });
+      Check(!offDeck && maxHaz <= Hazards.NetCap && hurt >= 3, $"ferry deck co-op: four players, phase 2: the tide catches the open ones and the hazards fit the packet (hurt {hurt}, most {maxHaz})");
+    } finally { foreach (var q in extra) Player.All.Remove(q); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Net.Mode = Net.Role.Off; MacroState.Current.PersistedZoneTerrain.Remove(Z); }
+  }
+    static void CreatureBossClipChecks() {   // 2026-11-21: every creature boss (Boss.Def.Art) has its clips: idle, hurt, death, and one for every move, each with its hit frame inside it
     foreach (var d in Boss.Registry.Where(d => d.Art != null)) {
       var a = BossArt.Of(d.Art);
       Check(a != null && new[] { "idle", "hurt", "death" }.All(c => a.Clips.ContainsKey(c)) && d.Moves.All(m => m.Clip == null || a.Clips.ContainsKey(m.Clip)), $"{d.Name}: idle, hurt, death and a clip for every move");
