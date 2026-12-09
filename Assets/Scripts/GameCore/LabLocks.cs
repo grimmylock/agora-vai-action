@@ -84,8 +84,10 @@ namespace GameCore
             // Smugglers' Tunnel (Tier 1, from the depot's loading office; dungeons/smugglers_tunnel.mmd): an iron gate across the tunnel, padlocked; the key is in the guard post's footlocker.
             ["smugglers_tunnel"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Guard Post Footlocker", Look = "stash_footlocker", Kind = "gate", Desc = "A dented footlocker under the guard's bunk, the lid wired shut with a loop that has long since rusted through.",
-                                    Says = "[TUNNEL] A heavy iron key on a loop of wire, a smeared GATE scratched in the bow. It would fit the padlock down the tunnel." },
+                ['4'] = new Thing { Name = "Dead Guard", Look = "stash_footlocker", Kind = "gate", Desc = "The post's guard, slumped against the sandbags beside a cold brew pot, a loop of wire still round his wrist.",
+                                    Says = "[TUNNEL] A heavy iron key on a loop of wire, a smeared GATE scratched in the bow. It would fit the padlocked gates at the bend and in the crawl." },
+                ['3'] = new Thing { Name = "Tally Scratches", Look = "stash_pda", Kind = "code", Desc = "Rows of scratches in the clay, grouped in fives, and four numbers cut deeper at the end of the last row.",
+                                    Says = "[TUNNEL] The smugglers' count, and under it four digits dug in twice. A keypad stolen from a Garrison store would take them." },
             },
             // Chapel Crypt (Tier 1, under the chapel; dungeons/chapel_crypt.mmd): an iron gate across the burial passage (the key is in the priest's cell) and, beyond it, a sealed slab over the family
             // vault whose combination the ossuary's ledger gives.

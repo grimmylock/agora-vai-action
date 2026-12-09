@@ -111,9 +111,9 @@ namespace GameCore
         /// footlocker with the gate key, 'F' the iron gate (two tiles across the tunnel), 'M' the den, 'G' the cache room, 'K' 'J' 'L' stashes.</summary>
         public static MapLayout SmugglersTunnel()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Hatch Ladder", "smugglers_run"), ['G'] = ("Cache Room", null), ['M'] = ("Smugglers' Den", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("smugglers_tunnel")) { ['K'] = "Smugglers' Cache", ['J'] = "Side Cache", ['L'] = "Dug-out Cache" };
-            return FloorPlan("smugglers_tunnel", LabPlans["smugglers_tunnel"], "cliff", CaveFloor, marks, stashes);
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Hatch Ladder", "smugglers_run"), ['G'] = ("Cache Room", null), ['M'] = ("Smugglers' Den", null), ['P'] = ("Guard Post", null), ['Y'] = ("Tally Wall", null), ['X'] = ("Den Doorway", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("smugglers_tunnel")) { ['K'] = "Smugglers' Cache", ['J'] = "Side Cache", ['L'] = "Dug-out Cache", ['T'] = "Tally Box", ['Q'] = "Den Stores" };
+            return FloorPlan("smugglers_tunnel", LabPlans["smugglers_tunnel"], "cliff", CaveFloor, marks, stashes, null, Smugglers_Dress, Smugglers_Floor);   // 2026-12-09: 70 x 46 switchback S with furnished rooms (ArtSource/plans/smugglers_tunnel_v2.py)
         }
 
         // ------------------------------------------------------------------ Tier 2

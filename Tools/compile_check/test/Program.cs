@@ -3221,7 +3221,7 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
-  // Smugglers' Tunnel, redone with an iron gate (2026-11-10, dungeons/smugglers_tunnel.mmd): flooded from the hatch with and without the gate key, on the real built map.
+  // Smugglers' Tunnel rebuilt (2026-12-09, brief smugglers_tunnel.md, ArtSource/plans/smugglers_tunnel_v2.py): two iron gates on one key (the dead guard), a keypad (the tally), flooded from the hatch on the real built map.
   static void SmugglersChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3236,15 +3236,59 @@ static class Program {
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
     var start = TerrainMap.Landmarks.First(l => l.Name == "Hatch Ladder"); var den = TerrainMap.Landmarks.First(l => l.Name == "Smugglers' Den"); var cache = TerrainMap.Landmarks.First(l => l.Name == "Cache Room");
-    var foot = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "smug_gate");
-    Check(Count(TileType.Difficult, "irongate") == 2 && foot != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "smugglers_run") == 1, $"Tunnel: two iron-gate tiles across the tunnel, the guard post's footlocker with the key, the hatch ({Count(TileType.Difficult, "irongate")})");
+    var foot = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "smug_gate"); var tally = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "smug_code");
+    Check(TerrainMap.Width == 70 && TerrainMap.Height == 46 && Count(TileType.Difficult, "irongate") == 7 && Count(TileType.Door, "door_keypad") == 3 && foot != null && tally != null && TerrainMap.Exits.Count(e => e.TargetZoneId == "smugglers_run") == 1,
+      $"Tunnel: 70 x 46, seven iron-gate tiles (Bend 1 and Crawl A), a three-tile keypad, the dead guard's key, the tally's code, the hatch ({Count(TileType.Difficult, "irongate")})");
     var s0 = Flood(start.X, start.Y);
-    Check(In(s0, foot.X, foot.Y) && !TerrainMap.CanEnterTile(20, 21) && !TerrainMap.CanEnterTile(21, 21) && LabLocks.Locked(TerrainMap.GetTile(20, 21)) && LabLocks.Nag(20, 21),
-      "Tunnel: the footlocker is reachable; the gate is a wall to everyone and bumping it says what it wants");
-    Check(s0.Contains((den.X, den.Y)) && s0.Contains((cache.X, cache.Y)), "Tunnel: the den and the cache room are reachable with no key (through the crews' bypass: the loop round the gate)");
+    Check(In(s0, foot.X, foot.Y) && In(s0, tally.X, tally.Y), "Tunnel: the guard (gate key) and the tally (code) are both reachable from the hatch with no key");
+    Check(!In(s0, den.X, den.Y) && !In(s0, cache.X, cache.Y), "Tunnel: with no key the Den and the Cache Room are shut: no way round either gate (the old bypass is gone)");
+    var gate = TerrainMap.GetTile(63, 12); Check(!TerrainMap.CanEnterTile(63, 12) && LabLocks.Locked(gate) && LabLocks.Nag(63, 12), "Tunnel: the gate is a wall to everyone and bumping it says what it wants");
     keys.Add("smug_gate"); LabLocks.Granted("smug_gate");
-    Check(Count(TileType.Difficult, "irongate") == 0 && Count(TileType.Difficult, "irongate_on") == 2 && TerrainMap.CanEnterTile(20, 21) && TerrainMap.CanEnterTile(21, 21), "Tunnel: the key opens the gate (its look turns to the open gate) and the tunnel is clear");
-    keys.Clear(); Rt.On = false;
+    Check(Count(TileType.Difficult, "irongate") == 0 && Count(TileType.Difficult, "irongate_on") == 7, "Tunnel: the key opens both gates (their look turns to the open gate)");
+    var s1 = Flood(start.X, start.Y); Check(In(s1, den.X, den.Y) && !In(s1, cache.X, cache.Y), "Tunnel: with the gate key the Den opens and the Cache Room stays shut behind the keypad");
+    keys.Add("smug_code"); LabLocks.Granted("smug_code"); var s2 = Flood(start.X, start.Y);
+    Check(In(s2, cache.X, cache.Y), "Tunnel: the code opens the Cache Room");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    DungeonLairs.OnEnterZone(MacroMapDatabase.Find(Z)); var post = TerrainMap.Landmarks.First(l => l.Name == "Guard Post");
+    Check(EncounterState.Enemies.Any(e => e is HumanEnemy h && h.Faction == "Raiders" && Math.Abs(h.X - post.X) <= 1 && Math.Abs(h.Y - post.Y) <= 1) && EncounterState.Enemies.Count == 3, $"Tunnel: a raider holds the Guard Post and a niche mutant waits at the Tally Wall and the Den Doorway ({EncounterState.Enemies.Count} placed)");
+    keys.Clear(); EncounterState.Enemies.Clear(); Rt.On = false;
+    DressedRoomChecks(Z);
+  }
+
+  // 2026-12-09: the furnished-dungeon queue. Every room of a generated manifest (TierDungeons.DressOf) has what a real one has, is reachable round its furniture with all keys, no hall over 140 tiles unless declared; the
+  // dress and floor layers match the map. Static map data built from the plan on every machine (a client builds the same: NetWorldDressedRooms).
+  static void DressedRoomChecks(string Z) {
+    var keys = MacroState.Current.Keys; keys.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    foreach (var k in LabLocks.KeysOf(Z)) { keys.Add(k); LabLocks.Granted(k, false); }
+    var (dress, floor, rooms) = TierDungeons.DressOf(Z); var ex = TerrainMap.Exits.First();
+    Check(dress != null && dress.Length == TerrainMap.Height && dress[0].Length == TerrainMap.Width && floor.Length == TerrainMap.Height && floor[0].Length == TerrainMap.Width, $"{Z} rooms: the dress and floor layers are the size of the map");
+    var seen = new HashSet<(int, int)> { (ex.X, ex.Y) }; var q = new Queue<(int, int)>(); q.Enqueue((ex.X, ex.Y));
+    while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && n.Item1 >= 0 && n.Item2 >= 0 && n.Item1 < TerrainMap.Width && n.Item2 < TerrainMap.Height && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+    foreach (var r in rooms) {
+      var looks = new HashSet<string>(); bool reach = true; int wc = 0;
+      for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) { var t = TerrainMap.GetTile(x, y); if (t.Look != null) { looks.Add(t.Look); if (t.Look.StartsWith("wc_") || t.Look == "toilet") wc++; } if (TerrainMap.CanEnterTile(x, y) && !seen.Contains((x, y))) reach = false; }
+      var miss = r.must.Split(' ').Where(m => !looks.Contains(m)).ToList();
+      Check(miss.Count == 0, $"{Z} room {r.name}: has {r.must}" + (miss.Count > 0 ? " (missing " + string.Join(",", miss) + ")" : ""));
+      Check(reach, $"{Z} room {r.name}: every walkable tile is reachable with all keys");
+      Check((r.x1 - r.x0 + 1) * (r.y1 - r.y0 + 1) <= 140 || r.hall, $"{Z} room {r.name}: no empty hall over 140 tiles unless declared");
+      Check(wc <= 1, $"{Z} room {r.name}: at most one toilet ({wc})");
+    }
+    keys.Clear();
+  }
+  static readonly string[] DressedZones = { "smugglers_tunnel" };
+  static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
+    foreach (var Z in DressedZones) {
+      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
+      Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = MapSig(Z); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
+      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "secret_cave"; TerrainMap.BuildTerrainForZone("secret_cave");
+      Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && MapSig(Z) == host, $"Co-op {Z}: a client that was in another zone enters the host's map from the snapshot and gets the same furniture, rooms and floors (type, look, ground of every tile)");
+      var keys = MacroState.Current.Keys; keys.Clear(); foreach (var k in LabLocks.KeysOf(Z)) keys.Add(k); ushort mask = LabLocks.Mask(); var before = keys.ToList(); keys.Clear(); LabLocks.ApplyMask(mask);
+      Check(keys.Count == before.Count && before.Count > 0 && before.All(keys.Contains), $"Co-op {Z}: the host's key mask round-trips to a client ({before.Count} keys)");
+      keys.Clear(); Net.Reset();
+    }
   }
 
   // Chapel Crypt, redone with a gate and a sealed slab (2026-11-10, dungeons/chapel_crypt.mmd): on the real built map.
@@ -6239,7 +6283,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldFerryRooms(link);
+      NetWorldGallery(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
@@ -7909,8 +7953,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       ("crusher_pit", "Pay Vault"), ("flooded_bunker", "Command Room"), ("camp_shelter", "Shelter Command"), ("drydock_tunnels", "Sluice Chamber"), ("deep_caverns", "Crystal Pool"), ("siege_catacombs", "Sealed Crypt"),
       ("smugglers_tunnel", "Cache Room"), ("abandoned_cathedral", "Altar") };
     var exempt = new Dictionary<string, string> {
-      ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)",
-      ["smugglers_tunnel"] = "TODO remove when the rebuild from the new brief lands: the gate can be walked around (45 tiles vs 25)" };
+      ["abandoned_cathedral"] = "the Husk extermination mission ending with the Verger: not a key dungeon (Yan, 2026-12-09)" };
     foreach (var (z, room) in goals) {
       MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); MacroState.Current.Keys.Clear(); int W = TerrainMap.Width, H = TerrainMap.Height;
       var anch = MapLayoutDatabase.All[z].Anchors; var lm = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == room); var ex = TerrainMap.Exits.FirstOrDefault();

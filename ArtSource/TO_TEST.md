@@ -341,3 +341,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - [ ] Tide: the dashed path 1.5 s before, then a blue band; does it read as water? are the pale discs round each wreck readable as "dry"? slow and the hand under you; phase 2 (70 %) two bands + out-and-back sweep; phase 3 (40 %) 3 s open after each sweep. All numbers are guesses (speed 3.5, width 3, slow x0.55 for 3 s).
 - [ ] Co-op (2-4): everyone is caught once per band; a client sees the bands, paths and lee discs.
 - [ ] Half-lit deck: can you see him and the lantern from the Stern Ramp?
+
+## Dungeon queue 2026-12-09: Smugglers' Tunnel v2 (70 x 46)
+- [ ] Hatch to Guard Post: a raider holds the post (sandbags face Bend 2). Does the outflank via Crawl B read? Are the dug-earth walls, boards and mud floors OK?
+- [ ] Both iron gates (Bend 1, Crawl A) open with the dead guard's key; keypad on the Cache Room takes the tally's code (Tally Wall, far east). No way round either.
+- [ ] Den: one warm lamp, 8x6 centre clear; bunk alcove; Cache Room shelves. Niche mutants at Tally Wall and Den Doorway.
+- [ ] Co-op: a client joining from another zone sees the same rooms and the opened gates.

@@ -40,6 +40,16 @@ namespace GameCore
 
         /// <summary>2026-12-09 (Yan: a ferry with no kitchen, bathroom or crew rooms): the DRESS layer (Interiors.Pieces glyphs, facings) and the FLOOR layer (Interiors floor letters) over a plan. Furniture only goes
         /// on a tile the plan left as plain floor ('.'), so walls, doors, locks, marks, stashes and decals are never touched; a floor letter paints any tile that is not a wall or window.</summary>
+        /// <summary>2026-12-09: the generated dress layer, floor layer and room manifest of a furnished dungeon (ArtSource/plans/dress_lib.py), for the harness; null dress = none. Ferry keeps its own FerryDress.</summary>
+        internal static (string[] dress, string[] floor, (string name, int x0, int y0, int x1, int y1, string must, bool hall)[] rooms) DressOf(string zone)
+        {
+            switch (zone)
+            {
+                case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
+                default: return (null, null, null);
+            }
+        }
+
         static void Dress(TerrainCanvas c, string[] rows, string[] dress, string[] floors)
         {
             for (int y = 0; y < rows.Length; y++)

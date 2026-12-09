@@ -387,6 +387,9 @@ namespace GameData
                 L("Hatch Ladder", "The ladder down from the depot's loading office."),
                 L("Smugglers' Den", "A dug-out room shored with planks, where the crews sit out the patrols."),
                 L("Cache Room", "The smugglers' store at the end of the tunnel. They don't like visitors in here."),
+                L("Guard Post", "A sandbagged post at the bend, built to meet whoever came down the tunnel the wrong way."),
+                L("Tally Wall", "The tunnel's dead end, a desk and a wall of scratches: whoever counts the goods counts them here."),
+                L("Den Doorway", "The planked leg opens here on the Den's warm light."),
             },
             ["taken_tunnels"] = new List<LandmarkDef>
             {

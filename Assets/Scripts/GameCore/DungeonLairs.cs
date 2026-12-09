@@ -11,7 +11,7 @@ namespace GameCore
 {
     public static class DungeonLairs
     {
-        class Lair { public string Zone, Landmark, Kind; public int TierPlus; }   // Kind: a placed mutant by name (MutantDatabase.Wards); null = a random one of the zone's tier
+        class Lair { public string Zone, Landmark, Kind, Faction; public int TierPlus; }   // Faction "Raiders" = one raider holds the post (2026-12-09, Smugglers' Tunnel)   // Kind: a placed mutant by name (MutantDatabase.Wards); null = a random one of the zone's tier
         static readonly Lair[] All =
         {
             new Lair { Zone = "secret_cave", Landmark = "Dark Niche West", TierPlus = 0 },
@@ -21,6 +21,9 @@ namespace GameCore
             new Lair { Zone = "secret_cave", Landmark = "Maw Hollow", TierPlus = 0 },      // 2026-12-08 (brief): the Squeeze
             new Lair { Zone = "secret_cave", Landmark = "Seep Hollow", TierPlus = 0 },     // the flooded Seep crawl
             new Lair { Zone = "secret_cave", Landmark = "Survey Post", TierPlus = 0 },     // the Garrison post guarding the gate key (an ambusher)
+            new Lair { Zone = "smugglers_tunnel", Landmark = "Guard Post", Faction = "Raiders" },   // 2026-12-09 (brief smugglers_tunnel.md): a raider holds the post that faces Bend 2
+            new Lair { Zone = "smugglers_tunnel", Landmark = "Tally Wall", TierPlus = 0 },
+            new Lair { Zone = "smugglers_tunnel", Landmark = "Den Doorway", TierPlus = 0 },
             new Lair { Zone = "stranded_ferry", Landmark = "Chain Locker", TierPlus = 0 },   // 2026-12-08 (the brief stranded_ferry.md): the T3 niches and the Cold Store den (T4)
             new Lair { Zone = "stranded_ferry", Landmark = "Purser's Cabin", TierPlus = 0 },
             new Lair { Zone = "stranded_ferry", Landmark = "Steering Gear", TierPlus = 0 },
@@ -65,6 +68,14 @@ namespace GameCore
                 var lm = TerrainMap.Landmarks?.FirstOrDefault(q => q.Name == l.Landmark);
                 if (lm == null) continue;
                 flags.Add(Flag(l));
+                if (l.Faction == "Raiders")
+                {
+                    var rs = SquadManager.CreateOfflineSquad(zone.Id, "Raiders", 1);
+                    if (rs == null || rs.Members.Count == 0) continue;
+                    var r = rs.Members[0]; r.X = lm.X; r.Y = lm.Y; r.IsAggroed = false; rs.Job = "hold";
+                    if (!EncounterState.Enemies.Contains(r)) EncounterState.Enemies.Add(r);
+                    any = true; continue;
+                }
                 int t = Mathf.Clamp(zone.Tier + l.TierPlus, 1, MutantDatabase.MaxTier);
                 var db = l.Kind != null && MutantDatabase.Wards.TryGetValue(l.Kind, out var wd) ? wd : (EncounterGeneration.PickRandomMutantByTier(t, t) ?? EncounterGeneration.PickRandomMutantByTier(1, t));
                 var sq = SquadManager.CreateOfflineSquad(zone.Id, "Mutant", 1);
