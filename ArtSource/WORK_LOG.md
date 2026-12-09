@@ -8482,3 +8482,6 @@ Brief flooded_bunker.md + .rooms, approved by Yan. `ArtSource/plans/flooded_bunk
 
 ### 2026-12-09 Camp Shelter rebuilt (dungeon 10 of the queue)
 Brief camp_shelter.md + .rooms. `ArtSource/plans/camp_shelter_v2.py`: 70 x 50, Decon at the centre, west dorm wing (Mess, Galley, Warden, Washroom with 3 stalls, two dormitories), east plant (Generator, Ration Store, Filter Room), north command wing (Map, Command, Radio, Officers' Bunks, Command Washroom with 2 stalls). Chain: warden's drawer badge -> 2 badge doors; filter crank coolant -> steam door; radio lever -> blue Trunk shutter. Old fuse/power chain dropped. Lairs (T4): Generator Room, Ration Store, Radio Room, Map Room, none in the dorm wing. Harness green (ShelterChecks replaces BadgePowerChecks for this zone). Not run in Unity.
+
+### 2026-12-09 Dry Dock Tunnels rebuilt (dungeon 11 of the queue)
+Brief drydock_tunnels.md + .rooms (coordinates from the .rooms header). `ArtSource/plans/drydock_tunnels_v2.py`: 80 x 64, 3 x 3 junction chambers, culverts open / amber / blue / iron gate / deep water. Old fuse+pump chain replaced by amber lever -> one drain -> handle (gate). Landmark "Main Culvert" dropped. Lairs: West/East Valve, Tide Gauge (T5), Silt Trap (T6 den). Harness green (DrydockChecks rewritten, DressedZones). Not run in Unity.

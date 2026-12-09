@@ -499,10 +499,13 @@ namespace GameData
             ["drydock_tunnels"] = new List<LandmarkDef>
             {
                 L("Pump House Stair", "Steel stairs down from the dock wall, slick with old seawater."),
-                L("Pump Gallery", "The dock's pumps in a long gallery, pipes running into the dark."),
-                L("Main Culvert", "The culvert that drained the dock, still half full."),
-                L("Sluice Chamber", "The sluice gates' chamber, the gears rusted solid."),
-                L("Fitters' Store", "The ship-fitters' store, lockers of tools and parts."),
+                L("Pump Gallery", "The dock's pumps in a long gallery. South, through an iron gate, lamps still burn."),
+                L("Sluice Chamber", "The heart of the grid: four sluice wheels, a control desk, lamps on the dock's battery."),
+                L("Fitters' Store", "The ship-fitters' store, tools and parts, a hook above the bench."),
+                L("West Valve Chamber", "A junction of valves and pipes, tide marks to the ceiling. A lever with an amber knob."),
+                L("East Valve Chamber", "A junction with a wheel snapped off its spindle."),
+                L("Tide Gauge Room", "The gauge is stuck at FLOOD. A lever with a blue knob."),
+                L("Silt Trap", "Silt to the knee at the end of the bottom culvert. Something big sleeps in it."),
             },
             ["hospital_morgue"] = new List<LandmarkDef>
             {

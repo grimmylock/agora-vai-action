@@ -3274,7 +3274,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels" };
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -3607,17 +3607,22 @@ static class Program {
       return seen;
     }
     bool In(HashSet<(int, int)> s, int x, int y) => s.Contains((x, y)) || s.Contains((x + 1, y)) || s.Contains((x - 1, y)) || s.Contains((x, y + 1)) || s.Contains((x, y - 1));
-    var start = TerrainMap.Landmarks.First(l => l.Name == "Pump House Stair"); var store = TerrainMap.Landmarks.First(l => l.Name == "Fitters' Store");
-    var fuse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_fuse"); var pump = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_drain"); var handle = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_gate");
-    Check(fuse != null && pump != null && handle != null && pump.Requires == "dock_fuse" && Count(TileType.Difficult, "irongate") == 3 && Count(TileType.Difficult, "deepwater") > 100 && TerrainMap.Exits.Count(e => e.TargetZoneId == "ship_graveyard") == 1,
-      $"Drydock: the fuse, the pump controls (need the fuse), the sluice handle, the sluice gate + the ladder hatch ({Count(TileType.Difficult, "irongate")} tiles), the flooded culvert ({Count(TileType.Difficult, "deepwater")} tiles)");
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Pump House Stair"); var store = TerrainMap.Landmarks.First(l => l.Name == "Fitters' Store"); var goal = TerrainMap.Landmarks.First(l => l.Name == "Sluice Chamber");
+    var amber = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_lever2"); var pump = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_drain"); var blue = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_lever3"); var handle = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "dock_gate");
+    // 2026-12-09 rebuild (brief drydock_tunnels.md): amber lever (west) -> east side (pump panel, blue lever) -> the one drain opens the Sluice Chamber and the store (handle) -> the handle opens the iron gate under the start
+    Check(TerrainMap.Width == 80 && TerrainMap.Height == 64 && amber != null && pump != null && blue != null && handle != null && Count(TileType.Difficult, "irongate") == 3 && Count(TileType.Difficult, "portcullis_b") == 3 && Count(TileType.Difficult, "portcullis_c") == 3 && Count(TileType.Difficult, "deepwater") == 102 && TerrainMap.Exits.Count(e => e.TargetZoneId == "ship_graveyard") == 1,
+      $"Drydock v2: 80 x 64, iron gate x3, amber x3, blue x3, deep water x102, four key things ({Count(TileType.Difficult, "irongate")}, {Count(TileType.Difficult, "portcullis_b")}, {Count(TileType.Difficult, "portcullis_c")}, {Count(TileType.Difficult, "deepwater")})");
     var s0 = Flood(start.X, start.Y);
-    Check(In(s0, fuse.X, fuse.Y) && In(s0, pump.X, pump.Y) && !In(s0, handle.X, handle.Y) && !s0.Contains((store.X, store.Y)), "Drydock: at the start the fuse and the pump controls; not the sluice chamber or the store");
-    keys.Add("dock_fuse"); LabLocks.Granted("dock_fuse"); keys.Add("dock_drain"); LabLocks.Granted("dock_drain");
+    Check(In(s0, amber.X, amber.Y) && !In(s0, pump.X, pump.Y) && !In(s0, blue.X, blue.Y) && !In(s0, handle.X, handle.Y) && !s0.Contains((goal.X, goal.Y)) && !s0.Contains((store.X, store.Y)), "Drydock v2: at the start the amber lever; not the pump panel, the blue lever, the handle or the Sluice Chamber");
+    keys.Add("dock_lever2"); LabLocks.Granted("dock_lever2");
     var s1 = Flood(start.X, start.Y);
-    Check(Count(TileType.Difficult, "deepwater") == 0 && In(s1, handle.X, handle.Y) && !s1.Contains((store.X, store.Y)), "Drydock: the pump drains the culvert - the sluice chamber opens, the store's gate does not");
+    Check(Count(TileType.Difficult, "portcullis_b") == 0 && In(s1, pump.X, pump.Y) && In(s1, blue.X, blue.Y) && !s1.Contains((goal.X, goal.Y)) && !s1.Contains((store.X, store.Y)), "Drydock v2: the amber lever opens the east side (pump panel, blue lever); the water still bars the Sluice Chamber and the store");
+    keys.Add("dock_drain"); LabLocks.Granted("dock_drain");
+    var s2 = Flood(start.X, start.Y);
+    Check(Count(TileType.Difficult, "deepwater") == 0 && s2.Contains((goal.X, goal.Y)) && In(s2, handle.X, handle.Y) && s2.Contains((store.X, store.Y)), "Drydock v2: the one drain clears both culverts: the Sluice Chamber and the Fitters' Store (the handle)");
     keys.Add("dock_gate"); LabLocks.Granted("dock_gate");
-    Check(Count(TileType.Difficult, "irongate") == 0 && Flood(start.X, start.Y).Contains((store.X, store.Y)), "Drydock: the handle winds the sluice gate (and the ladder hatch) open - the fitters' store is reachable");
+    keys.Add("dock_lever3"); LabLocks.Granted("dock_lever3");
+    Check(Count(TileType.Difficult, "irongate") == 0 && Count(TileType.Difficult, "portcullis_c") == 0, "Drydock v2: the handle opens the iron gate under the start, the blue lever the bottom-left sluice");
     keys.Clear(); Rt.On = false;
   }
   // Mutant walk animation (2026-11-11): the picture follows the clock from the moment the walk began, loops after 8, and a walk only counts while the body is sliding (plus a short hold).

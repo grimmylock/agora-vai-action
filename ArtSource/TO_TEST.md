@@ -376,3 +376,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## Camp Shelter v2 (2026-12-09, never run in Unity)
 - 70 x 50 tree with three branches. Decon at the centre starts with three locked doors (Staff Corridor badge door E, Trunk blue shutter N, Dorm Link badge door S). Walk: Mess/Galley -> Warden's Office drawer (badge) -> Dorm Link opens home; east branch -> Filter Room crank (coolant) -> Air Duct steam door -> command wing; Radio Room lever lifts the Trunk shutter.
 - Check: night-lights are the only light and the dorm wing has no blood or scorch; three washroom stalls and two command stalls each hold one toilet; both badge doors, the steam door and the shutter open for a client after the host's action.
+
+## Dry Dock Tunnels v2 (2026-12-09, never run in Unity)
+- 80 x 64 grid of nine chambers. Walk: amber lever (West Valve Chamber) -> east side -> pump panel (the one drain: both drowned culverts) and blue lever (Tide Gauge Room) -> Sluice Chamber and Fitters' Store (handle) -> handle opens the iron gate under the start (25-tile shortcut).
+- Check: the Sluice Chamber lamps are visible from the Pump Gallery through the iron gate; the washroom has three single stalls; the amber, blue, iron gate and both water culverts change for a client after the host's action; Silt Trap is the T6 den (TierPlus 1).

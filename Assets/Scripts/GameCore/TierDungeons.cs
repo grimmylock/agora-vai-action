@@ -197,12 +197,14 @@ namespace GameCore
         /// fuse, drains the culvert 'W'), '3' the sluice wheel's handle, '$' the sluice gate and the service ladder's hatch, 'G' the fitters' store (goal), 'P' 'C' 'U' landmarks, 'J' 'K' stashes.</summary>
         public static MapLayout DrydockTunnels()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Pump House Stair", "ship_graveyard"), ['P'] = ("Pump Gallery", null), ['C'] = ("Main Culvert", null), ['U'] = ("Sluice Chamber", null),
-                ['G'] = ("Fitters' Store", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("drydock_tunnels")) { ['J'] = "Side Drain Cache", ['K'] = "Fitters' Store" };
-            return FloorPlan("drydock_tunnels", LabPlans["drydock_tunnels"], "concrete", Concrete, marks, stashes);
+            // 2026-12-09 rebuild (ArtSource/plans/drydock_tunnels_v2.py, brief drydock_tunnels.md): 80 x 64, a 3 x 3 grid of junction chambers joined by culverts. 'E' the Pump House Stair (top centre), '4' the amber lever (West Valve Chamber), '5' the pump panel (the one drain),
+            // '6' the blue lever (Tide Gauge Room), '3' the sluice wheel handle (Fitters' Store, the gate key), '$' the iron gate under the start, 'G' the Sluice Chamber (goal, lit through the gate)
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Pump House Stair", "ship_graveyard"), ['P'] = ("Pump Gallery", null), ['G'] = ("Sluice Chamber", null), ['F'] = ("Fitters' Store", null),
+                ['V'] = ("West Valve Chamber", null), ['A'] = ("East Valve Chamber", null), ['T'] = ("Tide Gauge Room", null), ['S'] = ("Silt Trap", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("drydock_tunnels")) { ['J'] = "Side Drain Cache", ['K'] = "Fitters' Store", ['L'] = "Sluice Master's Strongbox", ['Q'] = "Mess Locker", ['R'] = "Dockmaster's Drawer", ['U'] = "Silt Trap Hoard" };
+            return FloorPlan("drydock_tunnels", LabPlans["drydock_tunnels"], "concrete", Concrete, marks, stashes, null, Drydock_Dress, Drydock_Floor);
         }
-    
+
         // ------------------------------------------------------------------ Tier 6
 
         // The Hospital Morgue: under the Siege Ward hospital - the cold room, the autopsy theatre, the records, and the

@@ -164,16 +164,18 @@ namespace GameCore
                 ['6'] = new Thing { Name = "Blue Shutter Lever", Look = "lever_c", Kind = "lever3", Desc = "A lever with a blue knob under the radio set, a headset hanging beside it.",
                                     Says = "[SHELTER] The blue lever drops. Far down the trunk the main shutter grinds up, and the lamps of the Decon show through." },
             },
-            // Dry Dock Tunnels (Tier 5; dungeons/drydock_tunnels.mmd): fuse -> the pump panel (drains the main culvert) -> the sluice wheel's handle (the "gate" key: the sluice gate and the ladder hatch).
+            // Dry Dock Tunnels (Tier 5; ArtSource/plans/drydock_tunnels_v2.py, the brief drydock_tunnels.md, 2026-12-09): the sluice maze. The amber lever (West Valve Chamber) lifts the east sluice; the pump panel (Pump Panel Room) is the one drain
+            // for both drowned culverts; the blue lever (Tide Gauge Room) lifts the bottom-left sluice; the sluice wheel handle (Fitters' Store) is the gate key for the iron gate under the start.
             ["drydock_tunnels"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Workmen's Toolbox", Look = "stash_toolbox", Kind = "fuse", Ru = 90, Desc = "A dockers' toolbox left in the niche, a thermos still on top of it.",
-                                    Says = "[DOCK] A pump fuse in an oilcloth, CULVERT 1 chalked on it." },
-                ['6'] = new Thing { Name = "Culvert Pump Controls", Look = "labswitch", Kind = "drain", Needs = "fuse",
-                                    Desc = "The main culvert's pump controls. The fuse carrier is pulled out and empty.",
-                                    Says = "[DOCK] The pump groans and takes hold. In the culvert the black water starts to drop, a hand's width at a time." },
-                ['3'] = new Thing { Name = "Sluice Wheel Handle", Look = "stash_toolbox", Kind = "gate", Desc = "A cast-iron crank handle hung on a hook beside the sluice gears.",
-                                    Says = "[DOCK] The sluice wheel's handle, heavy as a sledge. It fits the gate by the fitters' store, and the ladder hatch." },
+                ['4'] = new Thing { Name = "Amber Sluice Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob on the valve chamber's wall, a tag: EAST CULVERT.",
+                                    Says = "[DOCK] The amber lever drops. Far across the grid, a sluice grinds up out of its slot." },
+                ['5'] = new Thing { Name = "Culvert Pump Panel", Look = "labswitch", Kind = "drain", Desc = "The drainage pump panel, every dial stuck at FLOOD.",
+                                    Says = "[DOCK] The pumps groan and take hold. In both drowned culverts the black water starts to drop, a hand's width at a time." },
+                ['6'] = new Thing { Name = "Blue Sluice Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever beside the tide gauge, the gauge stuck at FLOOD.",
+                                    Says = "[DOCK] The blue lever drops. Westward a sluice rattles up, and a cold draught comes along the bottom culvert." },
+                ['3'] = new Thing { Name = "Sluice Wheel Handle", Look = "stash_toolbox", Kind = "gate", Desc = "A cast-iron crank handle hung on a hook above the store's bench.",
+                                    Says = "[DOCK] The sluice wheel's handle, heavy as a sledge. It fits the iron gate on the centre culvert." },
             },
             // Hospital Morgue (Tier 6), REDONE 2026-11-21 (Yan's sketch): one lock. The duty officer's desk in the office off the long corridor holds the key to the locked door at the corridor's east end; beyond it the chase corridor and the big room.
             ["hospital_morgue"] = new Dictionary<char, Thing>
