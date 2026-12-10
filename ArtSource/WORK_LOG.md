@@ -8548,3 +8548,9 @@ Waiting on Yan's pick of the order.
 ## 2026-12-10 item icons: the full set
 - Yan picked the third pilot variant: 48 px detail with a 2 px black outline. Drawn in code (no credits): 18 artifacts (`ArtSource/items/artifacts.py`), 20 key/story items by Id (`keys.py`), 12 mutant parts, one per creature (`parts.py`, colours sampled from `mutant_hd_*.png`). Output in `Assets/Resources/Sprites/Items/icon_artifact_*/icon_key_*/icon_part_*.png`; the pack already looks these up first (a43c766). Medical crate uses a green plus, not a red cross.
 - Not checked in Unity (import settings may blur them). Lab-lock keys are map flags, not items, so they have no icon.
+
+## 2026-12-10 boss brief task 4: boss trophy icons
+- `HudView.Pack.Icon`: `misc` items now try `icon_misc_<id>` before the family icon (same fallback chain).
+- `ArtSource/items/trophies.py` (same kit and style): mother_hollow_skull, choir_lamp, ferry_lantern, specimen_tissue, grinder_tooth, orderly_tag. Sheet `pilot/trophies_x3.png`.
+- The Gallery Choir is live (`SingerBoss`, `Rt.cs:879`); the retired one is the Great Bell (`ChoirBoss.cs`). The Weaver, Verger, Brute, Preacher, Brain and the deck eel drop no trophy item (the Preacher gives the Psi-Core key, which already has an icon).
+- Harness compile only (not the full run: one-line lookup change). Not seen in Unity.

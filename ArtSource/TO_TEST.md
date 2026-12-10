@@ -453,3 +453,6 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 item icons, full set (never seen in Unity)
 - Open the pack with artifacts, story items and mutant parts (Testing Ground armory, or a save). Each should show its own 48 px icon with a thick black outline instead of the old family icon. Wrong: a blurry icon (Unity compressed it: set the PNG's import to Point / no compression), the old icon (file name and item Id differ), or a magenta/blank square.
 - Mutant parts picked up before this build have no creature key and keep the old icon; new kills get the creature's part.
+
+## 2026-12-10 boss trophy icons (boss brief task 4, never seen in Unity)
+- Kill (or spawn on the Testing Ground) the Pallid Elder, Gallery Choir, Ferryman, Specimen, Grinder and Orderly and open the pack: each trophy (skull, lamp, lantern, tissue jar, tooth, name tag) should show its own icon, not the generic loot one. Wrong: the old icon (the `icon_misc_<id>` file name or the lookup in `HudView.Pack.Icon` is off), or a blurry icon (import as Point, no compression).

@@ -251,7 +251,7 @@ namespace GameCore
                     : it.Type == "backpack" ? "icon_backpack_" + id
                     : it.Type == "artifact" ? "icon_artifact_" + (ArtifactDatabase.All.TryGetValue(id, out var ad) ? ad.Type : "Gravitational")
                     : "icon_" + it.Type;
-                string own = it.Type == "artifact" ? "icon_artifact_" + id : it.Type == "key" ? "icon_key_" + id : it.Type == "mutantPart" && it.Key != null ? "icon_part_" + it.Key : null;   // 2026-12-10: the item's own icon when one exists (ArtSource/items), else its family's
+                string own = it.Type == "artifact" ? "icon_artifact_" + id : it.Type == "key" ? "icon_key_" + id : it.Type == "mutantPart" && it.Key != null ? "icon_part_" + it.Key : it.Type == "misc" ? "icon_misc_" + id : null;   // 2026-12-10: the item's own icon when one exists (ArtSource/items), else its family's
                 tex = (own != null ? Resources.Load<Texture2D>("Sprites/Items/" + own) : null) ?? Resources.Load<Texture2D>("Sprites/Items/" + name) ?? Resources.Load<Texture2D>("Sprites/Items/icon_loot");
             }
             if (tex == null) return null;
