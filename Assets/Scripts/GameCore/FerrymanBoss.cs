@@ -223,7 +223,7 @@ namespace GameCore
             else if (fx == "tide") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
             else if (fx == "fbite") Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.7f, 0.04f);
             else if (fx == "hands") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
-            else if (fx == "flare") { CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); }
+            else if (fx == "flare") { Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); }
             if (fx == "fclaw" && m.Name == "Double Claw" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) Lane(f, now, Hazards.MinTele, 0.25f, ClawReach, ClawWidth, "lane", ts[0], Blow(f, Boss.MultOf(m, 0), 0f)); }
             f.ExposedFrom = now; f.ExposedUntil = now + (fx == "flare" ? FlareSeconds * (f.Phase == 2 ? 1.5f : 1f) + (h.Hp <= h.MaxHp * 0.4f ? 3f : 0.5f) : m.Open * f.MoveSpeed);      // (review C4: x speed, like his idle) phase 3 (40 %): the glass is cracked, a sweep leaves him open for 3 s (the lantern as its own target is not built)
         }

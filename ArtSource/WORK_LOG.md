@@ -8615,3 +8615,12 @@ Waiting on Yan's pick of the order.
 ## 2026-12-10 boss fx pass: deck eel
 - Yan: "do it" (my picks from `ArtSource/visual_polish/fx/eel_candidates.png`, all existing strips). `EelArena.Apply`: `electrify` -> thunderclap at the core's middle, `shield` -> spec_pulse at the eel's resting point, `grounded` -> thunderclap at the pole, `torn` -> anomaly_livewire at the pole, `juvenile_land` -> zap_hit; helper `Px` (deck coords to map). Slams unchanged.
 - Harness: the shield bubble fires; thunderclap and anomaly_livewire added to the co-op round trip. Full harness ALL CHECKS PASSED. No wire change. Not run in Unity.
+
+## RT 9mf - boss fx: no reuse, purple Specimen, Orderly blood/slash (2026-12-10)
+Yan: "we need to leave the lightning burst only to the eel, doesn't matter if the others get nothing in its place for a while. I'd like the least ammount of effects reused as possible ... Change the specimen (brain in vat) visual effects to purple"; "the orderly needs some blood/slash like effects".
+- `thunderclap` removed from Ferryman, Singer, Preacher, Gaunt/GauntBoss, VergerPhase2, Boss.cs, CathedralJob, ChoirBoss: eel only.
+- New pixelfx strips (`export_strips.py`, PSY/BLOOD/VOLT palettes, `noActor`): spec_pulse, spec_pull, spec_spark, weaver_snap2, weaver_hit2, grind_slam, grind_rocks, eel_shield, eel_torn, ord_saw, ord_chop, ord_slash, ord_lash, ord_lamp. Old weaver_snap/weaver_hit removed. Specimen smoke_bomb and Orderly acid_splash calls removed; `OrderlyBoss.StrikeFx` from `Boss.Land`.
+- Hazard tint `psy` (purple) appended to `Hazards.Tints` (own byte since review B5, no wire change); the Specimen's beam/discs use it. Harness: the hazard net check now round-trips a `psy` lane.
+- Still shared on purpose: `parry` (the parry signal), `zap_hit` (eel juveniles + generic view), `acid_splash` (Elder + world anomaly), `void_pull` (Preacher + world anomaly). Nothing yet: Gaunt, Preacher, Verger, Choir where the burst was; Orderly bag burst; Specimen blink (fade-in only).
+- Rejected candidates (human silhouettes, shields, mushrooms, looping orbs, look-alikes): see the sheets `ArtSource/visual_polish/fx/batch2_unshare.png`, `batch3.png`, `orderly_candidates.png`.
+- Full harness: ALL CHECKS PASSED. Not run in Unity.

@@ -145,11 +145,11 @@ namespace GameCore
                 case "thrown": if (p != null) { Place(p, e.X, e.Y); GameLog.Write("The tail throws you back on the deck."); } break;
                 case "grounded": Px("thunderclap", e.X + 0.5f, e.Y + 0.5f); LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
                 case "electrify": Px("thunderclap", EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); break;   // (boss fx pass: the deck comes alive)
-                case "shield": Px("spec_pulse", Deck.HomeX, Deck.HomeYNow); break;                                 // the electric shield goes up round it
+                case "shield": Px("eel_shield", Deck.HomeX, Deck.HomeYNow); break;                                 // the electric shield goes up round it
                 case "juvenile_land": Px("zap_hit", e.X, e.Y); break;
                 case "parry": if (p != null) { GameLog.Event("You catch its jaws! Mash the parry key to shut them."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
-                case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); break;
-                case "torn": Px("anomaly_livewire", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
+                case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); break;
+                case "torn": Px("eel_torn", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
             }
         }
 

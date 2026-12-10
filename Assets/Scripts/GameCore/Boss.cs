@@ -456,7 +456,7 @@ namespace GameCore
         /// <summary>The hit lands now: a lunge rushes in first; the swing takes whoever is in its arc (parry, block or blood).</summary>
         static void Land(Fight f, Player p)
         {
-            var h = f.Unit; var m = f.Doing; int hi0 = m.Hits - f.HitsLeft;
+            var h = f.Unit; var m = f.Doing; int hi0 = m.Hits - f.HitsLeft; OrderlyBoss.StrikeFx(f, p);
             string fx = m.Effects != null && m.Effects.Length > 0 ? m.Effects[System.Math.Min(hi0, m.Effects.Length - 1)] : null;
             if (fx == "howl") { Howl(f, p, Red(m, hi0)); return; }                                  // 2026-11-21: a sound, not a swing: it reaches across the room
             if (fx == "quake") { Quake(f, p, m, hi0); return; }                                      // a ring round him
@@ -500,7 +500,7 @@ namespace GameCore
         /// <summary>2026-11-21 (the Verger's phase 2): he strikes the blade on the flagstones and it rings like the cathedral bell: every player within TollRange who is not under it (a dive) is deafened for 1.5 s and has their aim blown. No damage: the setup for the Hook.</summary>
         static void Toll(Fight f)
         {
-            var h = f.Unit; f.StruckAt = Time.time; CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.02f, 1.6f); CombatFx.Push("stagger", h, null, null).Now = true;
+            var h = f.Unit; f.StruckAt = Time.time; Sfx.Play("boss_sting", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.02f, 1.6f); CombatFx.Push("stagger", h, null, null).Now = true;
             int n = 0;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
@@ -514,7 +514,7 @@ namespace GameCore
         /// <summary>2026-11-21 (the Verger's beast, "he needs more moves"): the Howl: in a wide cone in front of him everyone not under it (a dive) has their aim blown, is deafened for two seconds and knocked down for a second (a Tumbler gets half): the setup for what follows. Like the Gaunt's scream.</summary>
         static void Howl(Fight f, Player target, bool red)
         {
-            var h = f.Unit; CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.55f); CombatFx.Push("howlwave", h, target, null).Now = true;
+            var h = f.Unit; Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.55f); CombatFx.Push("howlwave", h, target, null).Now = true;
             float dx = target.X - h.X, dy = target.Y - h.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= l; dy /= l; int n = 0;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
@@ -529,7 +529,7 @@ namespace GameCore
         /// <summary>2026-11-21: the Quake: the slam shakes the floor in a ring (QuakeRadius tiles) round him: every player in it takes the blow (a dive goes under) and is knocked down.</summary>
         static void Quake(Fight f, Player target, Move m, int hi)
         {
-            var h = f.Unit; f.StruckAt = Time.time; CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("boss_sting", null, 0.6f, 0f, 0.5f); CombatFx.Push("stagger", h, null, null).Now = true; HitStop(0.06f);
+            var h = f.Unit; f.StruckAt = Time.time; Sfx.Play("boss_sting", null, 0.6f, 0f, 0.5f); CombatFx.Push("stagger", h, null, null).Now = true; HitStop(0.06f);
             if (h.EquippedWeapon == null) return;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {

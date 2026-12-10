@@ -37,7 +37,7 @@ namespace GameCore
         public const float AimLock = 0.45f;
         public const int NetCap = 30;
         /// <summary>Per boss colour keys, in wire order (append, never reorder). Placeholders: Yan decides the real colours later.</summary>
-        public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale", "volt", "ember", "tide" };
+        public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale", "volt", "ember", "tide", "psy" };   // (psy = the Specimen, 2026-12-10: added at the end so the indices that ride the snapshot keep their meaning)
         public static readonly List<Hazard> All = new List<Hazard>();
         static readonly List<Player> _tickBuf = new List<Player>();
         /// <summary>2026-12-10 (review E5): the living, standing players, into a caller's own reused buffer (no allocation per frame).</summary>

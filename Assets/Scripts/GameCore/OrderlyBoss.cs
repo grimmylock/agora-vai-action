@@ -207,22 +207,29 @@ namespace GameCore
         public static float BagHit(Boss.Fight f, float raw)
         {
             if (f.Broken || f.Finished || f.Stalking) return raw; _drip.TryGetValue(f, out var d); if (d.burst) return raw;
-            float left = (_bag.TryGetValue(f, out var b) ? b : BagIntegrity) - raw; _bag[f] = left; CombatFx.PxAt("acid_splash", f.Unit.X, f.Unit.Y);
+            float left = (_bag.TryGetValue(f, out var b) ? b : BagIntegrity) - raw; _bag[f] = left;
             if (left <= 0f) BurstBag(f, "Your round tears the IV bag open. Black fluid sprays across the tiles and it screams.");
             return raw * BagMult;
         }
         static void BurstBag(Boss.Fight f, string line)
         {
             _drip.TryGetValue(f, out var d); _drip[f] = (f.Unit.Hp, d.used, true); f.Unit.StatusEffects.Bleeding = true; f.StaggerUntil = Time.time + 2.5f; f.Doing = null; f.OpenUntil = f.StaggerUntil;
-            CombatFx.PxAt("acid_splash", f.Unit.X, f.Unit.Y); Sfx.Play("hit_hard", null, 1f, 0.03f, 0.7f); GameLog.Event(line);
+            Sfx.Play("hit_hard", null, 1f, 0.03f, 0.7f); GameLog.Event(line);
         }
         public static bool BagBurst(Boss.Fight f) => _drip.TryGetValue(f, out var d) && d.burst;
 
         /// <summary>Phase 2 begins: it rips the room's lamp off the rail. Every placed light within the theatre goes out: you need the flashlight to read its telegraphs.</summary>
+        /// <summary>Boss fx pass (2026-12-10, Yan: "the orderly needs some blood/slash like effects"): the Saw sweeps (aimed at you), the Chop cleaves where you stand. Called from Boss.Land.</summary>
+        public static void StrikeFx(Boss.Fight f, Player p)
+        {
+            if (f.Def != Def || p == null || f.Doing == null) return; var h = f.Unit;
+            if (f.Doing.Name == "Saw" || f.Doing.Name == "Saw Rush") CombatFx.PxAt("ord_saw", h.X, h.Y, p.X + 0.5f, p.Y + 0.5f);
+            else if (f.Doing.Name == "Chop") CombatFx.PxAt("ord_chop", p.X, p.Y);
+        }
         public static void Phase2(Boss.Fight f)
         {
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); if (l == null) { return; }
-            BossArt.Play(f, "lamp_tear"); for (int k = 0; k < 4; k++) CombatFx.PxAt(k % 2 == 0 ? "parry" : "blunt_hit", l.X + (k - 2) * 2, l.Y - 1 + (k % 2));   // the blade bites the lamp rail: sparks along it
+            BossArt.Play(f, "lamp_tear"); for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);   // (boss fx pass: the lamp sprays sparks)   // the blade bites the lamp rail: sparks along it
             LightMap.Snuff(l.X - 12, l.Y - 12, l.X + 12, l.Y + 12); Sfx.Play("saw_scrape", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0f, 0.8f);
             GameLog.Event("It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it.");
         }
@@ -231,7 +238,7 @@ namespace GameCore
         public static void Lash(Boss.Fight f, Player p, Boss.Move m, int hi)
         {
             var h = f.Unit; if (p == null || h.EquippedWeapon == null) return; int d = CombatantUtil.Distance(h, p); Sfx.Play("drip_squeeze", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.05f, 0.7f);
-            var cf = CombatFx.Push("tubelash", h, p, null); cf.Now = true;
+            var cf = CombatFx.Push("tubelash", h, p, null); cf.Now = true; CombatFx.PxAt("ord_lash", h.X, h.Y, p.X + 0.5f, p.Y + 0.5f);   // (boss fx pass: a bloody whip crack)
             if (d > LashRange + 1 || GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(h.X, h.Y, p.X, p.Y)) { GameLog.Write("The tubes whip across the room and strike the wall."); return; }
             if (Rt.Of(p).Diving || Rt.Untouchable(p)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; return; }
             int hp0 = p.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, p, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
@@ -260,7 +267,7 @@ namespace GameCore
             var h = f.Unit; if (p == null || h.EquippedWeapon == null || CombatantUtil.Distance(h, p) > 2) return;
             if (Rt.Of(p).Diving || Rt.Untouchable(p)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; return; }
             int hp0 = p.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, p, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
-            if (p.Hp < hp0) { Rt.Knockdown(p, 1.2f); Boss.DragTo(h, p, 1.5f); Sfx.Play("hit_hard", null, 1f, 0.03f); GameLog.Write("Thin grey legs close on you, lift you and slam you down on the tiles."); }
+            if (p.Hp < hp0) { CombatFx.PxAt("ord_slash", p.X, p.Y); Rt.Knockdown(p, 1.2f); Boss.DragTo(h, p, 1.5f); Sfx.Play("hit_hard", null, 1f, 0.03f); GameLog.Write("Thin grey legs close on you, lift you and slam you down on the tiles."); }
         }
 
         static void Defeated(Player p, HumanEnemy h)

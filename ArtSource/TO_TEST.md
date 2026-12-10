@@ -519,3 +519,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 boss fx pass: deck eel (never run in Unity)
 - Fight start: a lightning burst in the middle of the deck (`px_thunderclap`). Shield up (75/50/25 %): a blue bubble round the eel (`px_spec_pulse`). Pinned on a pole: a lightning burst at the pole. Pole torn off: a spark skitters round where it stood for a few seconds (`px_anomaly_livewire`). A juvenile lands: a small crackle there (`px_zap_hit`). Slams keep their code-drawn crack, dust and ring (no strip added).
 - Wrong: an effect off the deck by a tile or more (deck to map offset), the shield bubble far from the eel's head, or nothing on a co-op friend's screen.
+
+## 2026-12-10 boss fx: no reuse, purple Specimen, Orderly blood (never run in Unity)
+- The lightning burst (`px_thunderclap`) is the eel's only. The Ferryman, Gallery Choir, Preacher, Gaunt, Verger phase 2, the cathedral job and the choir now show nothing where it was (Yan: fine for a while).
+- New, each boss its own: Weaver cut/crack = violet hex sigil (`weaver_snap2`), her puppet hits = violet dagger flurry (`weaver_hit2`); Specimen pulse = purple dark burst, pull = purple implosion, eye beam end = purple void spark, and its floor markers are purple (`psy` tint); Grinder slam = dust landing (`grind_slam`), rock hits = boulders (`grind_rocks`); eel shield = blue force field (`eel_shield`), shield torn = chain lightning (`eel_torn`).
+- Orderly: Saw / Saw Rush = an aimed steel reap, Chop = red cleave on you, the tube lash = red whip crack, Slab hits = red double slash, the lamp tear = amber burst. His bag burst has no effect yet.
+- Wrong looks like: a Specimen marker still blue/white, a slash pointing away from the Orderly, an effect a co-op friend doesn't see.

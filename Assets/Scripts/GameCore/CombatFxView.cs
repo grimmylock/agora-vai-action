@@ -807,7 +807,7 @@ namespace GameCore
         // Yan, 2026-11-07: "when shooting, weapons leave a lingering effect of the vfx, we need to shorten the shot vfx". The ready-made muzzle and impact strips are a flash (the first 2-4 frames) and then a
         // long smoke / dust tail (the pistol's lasted 1.9 s, the shotgun's 3.3 s, a bullet impact 1.5 s, a ricochet 1.1 s at 15 fps). Shots now play only the first `keep` frames, faster, fading out over the second half.
         static readonly Dictionary<string, (int keep, float fps)> PxShort = new Dictionary<string, (int, float)>
-        { ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
+        { ["spec_spark"] = (12, 20f), ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
         static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f };      // two more hit effects that play a little faster (the other, longer ones play as made)
         // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:

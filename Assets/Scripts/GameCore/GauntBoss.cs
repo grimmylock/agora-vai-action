@@ -94,7 +94,7 @@ namespace GameCore
         static float _shriekDx, _shriekDy;
         static void Shriek(Mutant e)
         {
-            CombatFx.PxAt("thunderclap", e.X, e.Y);
+           
             float l = Mathf.Max(0.01f, Mathf.Sqrt(_shriekDx * _shriekDx + _shriekDy * _shriekDy)), dx = _shriekDx / l, dy = _shriekDy / l;
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
@@ -107,7 +107,7 @@ namespace GameCore
 
         static void Scream(Mutant e, Player target)
         {
-            CombatFx.PxAt("thunderclap", e.X, e.Y);
+           
             if (target == null) return;
             float dx = target.X - e.X, dy = target.Y - e.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= l; dy /= l; int hit = 0;
             foreach (var p in Player.All.Where(p => p.IsAlive()))
@@ -137,7 +137,7 @@ namespace GameCore
 
         static void Slam(Mutant e)
         {
-            CombatFx.PxAt("thunderclap", e.X, e.Y);
+           
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (CombatantUtil.Distance(e, p) > SlamRadius || Rt.Untouchable(p)) continue;

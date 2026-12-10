@@ -133,12 +133,12 @@ namespace GameCore
         static void EyeBeamHazard(Boss.Fight f, float now, float tele)
         {
             if (Eye == null) return; bool sweep = f.Phase == 2 && Random.value < 0.5f; _sweep = false; float danger = sweep ? SweepFor : BeamFor; var eye = Eye; float aimX = _eyeAimX, aimY = _eyeAimY;
-            var z = Hazards.Add(HazardShape.Line, "beam", "volt", now, tele, danger, 0, eye); z.Width = BeamHalfWidth * 2f; z.Say = "The eye's beam burns you";
+            var z = Hazards.Add(HazardShape.Line, "beam", "psy", now, tele, danger, 0, eye); z.Width = BeamHalfWidth * 2f; z.Say = "The eye's beam burns you";
             z.Hit = (th, q) => { if (f.Finished || f.Broken) return; BrainBoss.Hurt(q, LaserDamage, "The eye's beam burns you"); };
             bool sparked = false;
             z.Upd = (th, n) =>
             {
-                if (!sparked && n >= th.TautAt) { sparked = true; CombatFx.PxAt("zap_hit", Mathf.FloorToInt(th.Bx), Mathf.FloorToInt(th.By)); }   // (boss fx pass: a spark where the beam lands)
+                if (!sparked && n >= th.TautAt) { sparked = true; CombatFx.PxAt("spec_spark", Mathf.FloorToInt(th.Bx), Mathf.FloorToInt(th.By)); }   // (boss fx pass: a spark where the beam lands)
                 if (!EyeAlive) return; var (ex, ey) = Ballistics.Pos(eye); float deg = Mathf.Atan2(aimY - ey, aimX - ex) * Mathf.Rad2Deg;
                 if (sweep) deg += Mathf.Lerp(-SweepArc / 2f, SweepArc / 2f, Mathf.Clamp01((n - th.TautAt) / SweepFor)) ;
                 float len = BeamLength(ex, ey, deg), r = deg * Mathf.Deg2Rad; th.Ax = ex; th.Ay = ey; th.Bx = ex + Mathf.Cos(r) * len; th.By = ey + Mathf.Sin(r) * len;
@@ -152,13 +152,13 @@ namespace GameCore
             if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var (bx, by) = Ballistics.Pos(f.Unit);
             if (fx == "pulse" || fx == "pull" || fx == "mind")
             {
-                var z = Hazards.Add(HazardShape.Disc, "disc", fx == "pulse" ? "volt" : "pale", now, tele, 0.3f, 0, f); z.Ax = bx; z.Ay = by; z.R = fx == "pulse" ? PulseRadius : fx == "pull" ? PullReach : MindRange;       // a marker: the blow itself is Pulse/Pull/Mind
+                var z = Hazards.Add(HazardShape.Disc, "disc", "psy", now, tele, 0.3f, 0, f); z.Ax = bx; z.Ay = by; z.R = fx == "pulse" ? PulseRadius : fx == "pull" ? PullReach : MindRange;       // a marker: the blow itself is Pulse/Pull/Mind
                 z.Upd = (th, n) => { var (qx, qy) = Ballistics.Pos(f.Unit); th.Ax = qx; th.Ay = qy; };
             }
             else if (fx == "blink")
             {
                 var p = Player.All.Where(q => q.IsAlive()).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).FirstOrDefault(); var to = PickBlink(f, p); _blinkTo = to;
-                if (to.x >= 0) { var z = Hazards.Add(HazardShape.Disc, "disc", "volt", now, tele, 0.3f, 0, f); z.Ax = to.x + 0.5f; z.Ay = to.y + 0.5f; z.R = BlinkRadius; z.Once = true; z.Hit = (th, q) => { BrainBoss.Hurt(q, PullDamage, "The void closes on you"); Rt.Knockdown(q, 0.4f); }; }
+                if (to.x >= 0) { var z = Hazards.Add(HazardShape.Disc, "disc", "psy", now, tele, 0.3f, 0, f); z.Ax = to.x + 0.5f; z.Ay = to.y + 0.5f; z.R = BlinkRadius; z.Once = true; z.Hit = (th, q) => { BrainBoss.Hurt(q, PullDamage, "The void closes on you"); Rt.Knockdown(q, 0.4f); }; }
             }
         }
         public const float BlinkRadius = 1.8f; static (int x, int y) _blinkTo = (-1, -1);
@@ -248,9 +248,9 @@ namespace GameCore
         /// <summary>The Blink's blow: it goes through the void and comes out somewhere else in the room: an open tile 5-9 tiles from its target, within 12 of where the fight began.</summary>
         public static void Blink(Boss.Fight f, Player p)
         {
-            var h = f.Unit; CombatFx.PxAt("smoke_bomb", h.X, h.Y);
+            var h = f.Unit;
             var to = _blinkTo.x >= 0 ? _blinkTo : PickBlink(f, p); _blinkTo = (-1, -1); if (to.x < 0 || TerrainMap.UnitAt(to.x, to.y, h) != null) return;
-            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("smoke_bomb", to.x, to.y); Sfx.Play("psi", TacticalGridView.GridToWorld(to.x, to.y), 0.8f, 0.04f, 1.6f); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + 1.2f;
+            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); Sfx.Play("psi", TacticalGridView.GridToWorld(to.x, to.y), 0.8f, 0.04f, 1.6f); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + 1.2f;
         }
 
         /// <summary>The Mind-Lash's blow: every player within MindRange it can see has their aim torn away and is dazed for 1.5 s. Breaking its line of sight is the only cover.</summary>

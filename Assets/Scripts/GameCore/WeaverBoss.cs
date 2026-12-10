@@ -107,7 +107,7 @@ namespace GameCore
             f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(false);
             if (ph >= 2) BuildWeb(f, Time.time);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
-            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap", f.Unit.X, f.Unit.Y);   // (boss fx pass: the crack bursts)
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y);   // (boss fx pass: the crack bursts)
              Sfx.Play("weaver_crack", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
             GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
         }
@@ -173,7 +173,7 @@ namespace GameCore
             if (f.Phase >= 2 && f.NextWeb >= 0f && now >= f.NextWeb && !f.Drained) Rewire(f, now);
             TickPuppets(f, now); TickHooks(f, players, now);
             Snaps(now); HitPlayers(players, now);
-            for (int i = 0; i < SnareShut.Count; i++) if (now >= SnareShut[i].at) { var sn = SnareShut[i]; SnareShut.RemoveAt(i--); if (!sn.g.Cut && !f.Drained) CombatFx.PxAt("weaver_snap", sn.x, sn.y); }   // the loop shut: a violet burst where it closed
+            for (int i = 0; i < SnareShut.Count; i++) if (now >= SnareShut[i].at) { var sn = SnareShut[i]; SnareShut.RemoveAt(i--); if (!sn.g.Cut && !f.Drained) CombatFx.PxAt("weaver_snap2", sn.x, sn.y); }   // the loop shut: a violet burst where it closed
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
             if (players.Count == 0) return;
             Player target = null; int td = int.MaxValue; for (int i = 0; i < players.Count; i++) { int d = CombatantUtil.Distance(players[i], f.Unit); if (d < td) { td = d; target = players[i]; } }   // (W9: no LINQ per frame)
@@ -430,7 +430,7 @@ namespace GameCore
         static void Raise(Fight f, HumanEnemy b, float now)
         {
             if (b.IsAlive() || !EncounterState.Enemies.Contains(b)) return;
-            Husk.Shamble(b); b.IsAggroed = true; Rt.SetOffset(b, 0f, 0f); CombatFx.PxAt("weaver_hit", b.X, b.Y);
+            Husk.Shamble(b); b.IsAggroed = true; Rt.SetOffset(b, 0f, 0f); CombatFx.PxAt("weaver_hit2", b.X, b.Y);
             var g = new Group { Hp = 3 }; var pu = new Puppet { H = b, Cord = g }; Puppets.Add(pu);
             var cord = Add("cord", now, 0f, 9999f, 0); cord.TautAt = now; cord.Cuttable = g; cord.Width = 0.12f; cord.GoneAt = now + 9999f + 1f; cord.Snapped = true;   // taut at once: it is what lifts him; it never hurts (it hangs, it does not cross the floor)
             cord.Upd = (th, nw) => { var (qx, qy) = Ballistics.Pos(b); th.Ax = qx; th.Ay = qy - CeilingUp; th.Bx = qx; th.By = qy - 0.6f; if (!b.IsAlive() || !EncounterState.Enemies.Contains(b)) th.GoneAt = nw; };
@@ -525,9 +525,9 @@ namespace GameCore
             {
                 if (t.Snapped || t.Kind == "residue" || t.Kind == "ghost" || t.StateAt(now) != "taut") continue;
                 t.Snapped = true; if (t.Kind == "cord" || sparks >= 8) continue; sparks++;
-                CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By));
+                CombatFx.PxAt("weaver_hit2", Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By));
                 if (now - _tautSoundAt > 0.15f) { _tautSoundAt = now; Sfx.Play("weaver_taut", TacticalGridView.GridToWorld(Mathf.RoundToInt(t.Bx), Mathf.RoundToInt(t.By)), 0.9f, 0.08f); }   // one twang per volley, not per thread
-                if (t.Kind == "loom" || t.Kind == "cradle") CombatFx.PxAt("weaver_hit", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay));
+                if (t.Kind == "loom" || t.Kind == "cradle") CombatFx.PxAt("weaver_hit2", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay));
             }
         }
 
@@ -545,7 +545,7 @@ namespace GameCore
                         var (wx, wy) = Ballistics.Pos(p); if (SegDist(wx, wy, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
                         Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + 1.0f);
                         if (t.HitAt.TryGetValue(p, out var wat) && now - wat < TautGap * 1.5f) continue;
-                        t.HitAt[p] = now; BrainBoss.Hurt(p, t.Damage, "You are caught in the web"); CombatFx.PxAt("weaver_hit", p.X, p.Y);
+                        t.HitAt[p] = now; BrainBoss.Hurt(p, t.Damage, "You are caught in the web"); CombatFx.PxAt("weaver_hit2", p.X, p.Y);
                     }
                     continue;
                 }
@@ -558,7 +558,7 @@ namespace GameCore
                     if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
                     if (Threads.Any(o => o != t && o.HitAt.TryGetValue(p, out var oa) && now - oa < 0.15f && o.Kind == t.Kind)) { t.HitAt[p] = now; continue; }   // two lines of one net cross you at once: one hit
                     t.HitAt[p] = now;
-                    BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you"); CombatFx.PxAt("weaver_hit", p.X, p.Y);
+                    BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you"); CombatFx.PxAt("weaver_hit2", p.X, p.Y);
                 }
             }
         }
@@ -581,7 +581,7 @@ namespace GameCore
                 if (!hit) continue;
                 done.Add(t.Cuttable); any = true;
                 if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; GameLog.Event("The thread parts."); Sfx.Play("weaver_snap", TacticalGridView.GridToWorld(Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)), 1f, 0.05f); CombatFx.PxAt("weaver_cut", Mathf.RoundToInt(t.Ax), Mathf.RoundToInt(t.Ay)); }
-                else CombatFx.PxAt("weaver_hit", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
+                else CombatFx.PxAt("weaver_hit2", Mathf.RoundToInt((t.Ax + t.Bx) / 2f), Mathf.RoundToInt((t.Ay + t.By) / 2f));
             }
             return any;
         }

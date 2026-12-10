@@ -18,6 +18,9 @@ DUST = ["#1c1813", "#3a3229", "#5a4f40", "#7d7052", "#a0936f", "#cfc4a4", "#efe8
 GOLD = ["#2a1a08", "#5a3a12", "#8a6020", "#b88c3a", "#dcb862", "#efdca0", "#fbf4dc"]
 ACID = ["#0e1a08", "#1e3a0c", "#3a6a14", "#6aa020", "#a4d42e", "#d4f060", "#f0fba0"]
 VIOLET = ["#0f0a18", "#1f1433", "#38225a", "#5a3a8c", "#8660bd", "#b894e6", "#dcc4fa", "#f6ecff"]
+PSY = ["#0c0614", "#1e0c34", "#3a1660", "#5e2490", "#8a3ec4", "#b870ec", "#e0b4ff", "#fff0ff"]    # the Specimen (Yan 2026-12-10: "change the specimen visual effects to purple"), redder than the Weaver's VIOLET
+BLOOD = ["#120406", "#2a080c", "#4a0e14", "#721820", "#9a2228", "#c43a34", "#e8705c", "#ffc4b0"]   # the Orderly
+VOLT = ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8ff", "#ffffff"]   # the deck eel
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -47,16 +50,28 @@ RENDERS = {
     "elder_howl": ("scifi/emp-blast", {"palette": ACID, "fringe": "#d4f060", "radius": 56}, 0),       # Pallid Elder: the Howl, an acid bubble swelling round him
     "prowler_bite": ("melee/claw-swipe", {"palette": ["#1a1410", "#3a2e22", "#6a5a44", "#9a8a6a", "#c8bc9c", "#eee6d0", "#ffffff"], "sparks": ["#ffffff", "#eee6d0", "#c8bc9c", "#6a5a44"]}, 20),   # a charging Prowler's bite
     "elder_stage": ("arcane/mana-burst", {"palette": ACID}, 0),                                        # Pallid Elder: his stage changes (70 %, 40 %)
-    "weaver_snap": ("arcane/mana-burst", {"palette": VIOLET}, 0),                                      # Mind Weaver: a snare closing, her cracks
-    "spec_pulse": ("scifi/emp-blast", {"palette": ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8ff", "#ffffff"], "fringe": "#c4e8ff", "radius": 56}, 0),   # the Specimen's Pulse
-    "spec_pull": ("explosions/implosion", {"palette": ["#14121a", "#2a2832", "#46444f", "#6a6876", "#9896a2", "#c4c2cc", "#e8e6ee", "#ffffff"]}, 0),   # the Specimen's Pull
     "grind_erupt": ("explosions/dirt-explosion", {"palette": DUST, "fire": DUST}, 0),   # the Grinder comes up out of a burrow
     "grind_dive": ("nature/quake", {"palette": DUST}, 0),                               # the Grinder goes under (burrow, Burrow Rush)
+    # 2026-12-10 (Yan: "the least amount of effects reused as possible ... they do not look the same"; "change the specimen visual effects to purple"; the Orderly "needs some blood/slash like effects").
+    # Picked from ArtSource/visual_polish/fx/batch2_unshare.png, batch3.png, orderly_candidates.png. Every boss effect below is a pixelfx effect no other boss uses.
+    "spec_pulse": ("shadow/dark-explosion", {"palette": PSY}, 0),                                       # the Specimen's Pulse
+    "spec_pull": ("explosions/implosion", {"palette": PSY}, 0),                                         # its Pull
+    "spec_spark": ("shadow/void-orb", {"palette": PSY}, 0),                                             # where its eye beam lands (played short)
+    "weaver_snap2": ("shadow/hex-sigil", {"palette": VIOLET}, 0),                                       # the Weaver's cracks and closing snares
+    "weaver_hit2": ("melee/dagger-flurry", {"palette": VIOLET, "noActor": True}, 0),                   # a thread lands on or cuts you
+    "grind_slam": ("impacts/heavy-landing", {"palette": DUST, "stone": "#6b5a40", "noActor": True}, 0),   # the Grinder's Dig-Slam
+    "grind_rocks": ("nature/boulder", {"palette": DUST}, 0),                                            # its Scoop rocks
+    "eel_shield": ("scifi/force-field", {"palette": VOLT, "sparks": ["#ffffff", "#c4e8ff", "#7cc4f0", "#3e94d4"], "noActor": True}, 0),   # the eel's shield going up
+    "eel_torn": ("lightning/chain-lightning", {"palette": VOLT}, 0),                                    # a pole torn off
+    "ord_saw": ("melee/scythe-reap", {"palette": ["#101214", "#2a2e33", "#4a5058", "#7a828c", "#aab2bc", "#d6dce2", "#f4f8fa"], "noActor": True}, 0),   # the Orderly's Saw / Saw Rush
+    "ord_chop": ("melee/heavy-cleave", {"palette": BLOOD, "stone": "#3a2a26", "noActor": True}, 0),   # Chop
+    "ord_slash": ("melee/double-slash", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),   # Grab / Catch
+    "ord_lash": ("melee/whip-crack", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),    # Tube Lash
+    "ord_lamp": ("explosions/firework-burst", {"palette": ["#1a0e04", "#3a2008", "#6a3a0e", "#a05e18", "#d08a2a", "#f0b850", "#fde4a0"]}, 0),   # it tears a lamp down
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
     "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
     "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping
     "weaver_arc": ("lightning/spark-arc", {}, 0),
-    "weaver_hit": ("impacts/hit-spark", {"palette": VIOLET}, 20),                                       # a thread cuts across you, or snaps taut on a wall
     "weaver_cut": ("impacts/crit-hit", {"palette": VIOLET}, 20),                                        # a melee swing parts a thread
                                                        # a coil arcing (the pull's second hazard, phase 3)
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
@@ -67,7 +82,8 @@ FADE = {}
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
-    subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)], cwd=PFX, check=True, capture_output=True)
+    opts = dict(opts); na = opts.pop("noActor", False)       # (2026-12-10) "noActor": render without pixelfx's stand-in character
+    subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)] + (["--no-actor"] if na else []), cwd=PFX, check=True, capture_output=True)
     base = fid.split("/")[1]
     meta = json.load(open(os.path.join(PFX, "records", fid, base + ".json")))
     px = meta["meta"]["pixelfx"]; fw, fh = px["frameSize"]; ox, oy = px["pivot"]; oy -= lift

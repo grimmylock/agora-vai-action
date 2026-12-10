@@ -100,7 +100,7 @@ namespace GameCore
                 if (t >= RiteFrom && t < RiteTo && now >= _nextEmber) { _nextEmber = now + Mathf.Lerp(0.2f, 0.06f, k); Ember(f, 1 + (int)(k * 3f)); }
                 if (!_flash && t >= RiteTo)
                 {
-                    _flash = true; Story.Fade(new Color(1f, 0.55f, 0.45f), 0.85f, 0.06f); Boss.HitStop(0.25f); CombatFx.PxAt("thunderclap", h.X, h.Y);
+                    _flash = true; Story.Fade(new Color(1f, 0.55f, 0.45f), 0.85f, 0.06f); Boss.HitStop(0.25f);
                     Sfx.Play("boss_sting", null, 0.9f, 0f, 1.25f); Sfx.Play("boss_sting", null, 0.8f, 0f, 0.5f);          // ponytail: Yan finds the track later; this is the hook
                     CombatFx.Push("aura", h, null, h.EquippedWeapon).Now = true; Ember(f, 4);
                 }

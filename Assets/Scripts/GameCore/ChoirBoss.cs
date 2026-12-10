@@ -81,7 +81,7 @@ namespace GameCore
         /// <summary>The toll: everyone within range with a clear line to the bell takes damage and is knocked down (a dive clears it); then a wave of Husks comes out of the streets.</summary>
         static void Toll(Mutant e)
         {
-            CombatFx.PxAt("thunderclap", e.X, e.Y); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 1f, 0.03f, 0.6f);
+            Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 1f, 0.03f, 0.6f);
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (CombatantUtil.Distance(e, p) > TollRange || Rt.Untouchable(p)) continue;

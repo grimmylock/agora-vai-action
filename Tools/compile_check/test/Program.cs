@@ -2943,15 +2943,15 @@ static class Program {
       f.CrackAt = UnityEngine.Time.time; Check(WeaverBoss.ArtFrame == 1, "Weaver art: a crack flinches on the head-tilt frame"); f.CrackAt = -1f; f.ActAt = -1f; }
     // phases and the end
     WeaverBoss.Threads.Clear(); CombatFx.Pending.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
-    Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a crack bursts violet");
+    Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap2"), "Weaver fx: a crack bursts violet");
     { // boss fx pass: a snare that closes bursts where it shut; one cut first does not
       WeaverBoss.Threads.Clear(); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; CombatFx.Pending.Clear(); f.Bag.Clear(); f.Bag.Add("snare"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f;
       for (int i = 0; i < 300; i++) { Tick(1); p.Hp = p.MaxHp; }
-      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a snare that closes bursts where it shut");
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap2"), "Weaver fx: a snare that closes bursts where it shut");
       WeaverBoss.Threads.Clear(); CombatFx.Pending.Clear(); f.Bag.Clear(); f.Bag.Add("snare"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f;
       for (int i = 0; i < 60; i++) Tick(1); foreach (var th in WeaverBoss.Threads.Where(th => th.Kind == "snare" && th.Cuttable != null).ToList()) th.Cuttable.Cut = true;
       for (int i = 0; i < 200; i++) { Tick(1); p.Hp = p.MaxHp; }
-      Check(!CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a snare cut before it shuts does not burst"); WeaverBoss.Threads.Clear(); }
+      Check(!CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap2"), "Weaver fx: a snare cut before it shuts does not burst"); WeaverBoss.Threads.Clear(); }
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
     b.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(b); Check(f.Phase == 2, "Weaver: under 40% phase 3");
     { // the phase 3 web (2026-12-07): strands wall to wall, touch slows and hurts, melee cuts, the heart strands open her, strands creep back
@@ -3337,7 +3337,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit", "grind_erupt", "grind_dive", "thunderclap", "anomaly_livewire" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -4890,11 +4890,11 @@ static class Program {
       // the net block: write, read, apply on a client: the same shapes, the same beats
       Hazards.Reset(); float tn = UnityEngine.Time.time; var a1 = Hazards.Add(HazardShape.Disc, "disc", "acid", tn, 1.5f, 0.35f, 10); a1.Ax = 12.5f; a1.Ay = 8f; a1.R = 2f;
       var a2 = Hazards.Add(HazardShape.Line, "beam", "acid", tn, 1.0f, 1.2f, 10); a2.Ax = 3f; a2.Ay = 4f; a2.Bx = 9.5f; a2.By = 6.25f; a2.Width = 1.6f;
-      var a3 = Hazards.Add(HazardShape.Line, "lane", "acid", tn, 0.9f, 0.9f, 0); a3.Ax = 1f; a3.Ay = 1f; a3.Bx = -4f; a3.By = 20f; a3.Width = 1.4f;
+      var a3 = Hazards.Add(HazardShape.Line, "lane", "psy", tn, 0.9f, 0.9f, 0); a3.Ax = 1f; a3.Ay = 1f; a3.Bx = -4f; a3.By = 20f; a3.Width = 1.4f;
       var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); Check(ms.Length <= 1 + 17 * Hazards.NetCap, $"Hazards net: 17 bytes each ({ms.Length})");
       ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd);
       bool same = Hazards.All.Count == 3 && Hazards.All[0].Shape == HazardShape.Disc && System.Math.Abs(Hazards.All[0].R - 2f) < 0.07f && Hazards.All[1].Kind == "beam" && System.Math.Abs(Hazards.All[1].Bx - 9.5f) < 0.07f && System.Math.Abs(Hazards.All[1].Width - 1.6f) < 0.06f && Hazards.All[2].Kind == "lane" && System.Math.Abs(Hazards.All[2].Bx + 4f) < 0.07f
-        && System.Math.Abs((Hazards.All[1].TautAt - Hazards.All[1].Born) - 1.0f) < 0.03f && Hazards.All[1].StateAt(UnityEngine.Time.time) == "telegraph" && Hazards.All[2].Harmless;
+        && System.Math.Abs((Hazards.All[1].TautAt - Hazards.All[1].Born) - 1.0f) < 0.03f && Hazards.All[1].StateAt(UnityEngine.Time.time) == "telegraph" && Hazards.All[2].Harmless && Hazards.All[2].Tint == "psy";   // psy = the 9th tint (Specimen), its own byte
       Check(same, "Hazards net: a client gets the same shapes, kinds and beats back");
       { // boss brief task 1: the client's mirrored hazards light the floor (FxLights.Frame), none when the lights are off (Low)
         bool on0 = Lighting2D.On; var tint = new System.Func<string, UnityEngine.Color>(t => new UnityEngine.Color(0.5f, 1f, 0.2f));
@@ -5480,7 +5480,7 @@ static void EelArenaChecks()
   Check(EelArena.Hp == EelArena.MaxHp - 2000 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts a quarter ({EelArena.Hp})");
   EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f);
   Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded && EelArena.Unit.IsAlive(), $"eel arena: shots take it only to 75 % and the shield goes up; the unit lives ({EelArena.Hp})");
-  Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "spec_pulse"), "eel fx: the shield going up shows its blue bubble");
+  Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "eel_shield"), "eel fx: the shield going up shows its force field");
   EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f); Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75), "eel arena: shots do nothing while the shield is up");
   p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000; bool sawBite = false;
   for (int i = 0; i < 1600 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); UnityEngine.Time.time += 0.05f; p.Hp = 100000; var cc = EelArena.Deck.Cur;   // the parry key goes through Parry.Press, as a client's would on the host

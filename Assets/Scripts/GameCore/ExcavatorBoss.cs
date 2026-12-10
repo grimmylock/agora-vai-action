@@ -81,7 +81,7 @@ namespace GameCore
         /// <summary>The Dig-Slam's blow: the bucket lands on the spot its target stood on when it rose (Fight.AimX/AimY).</summary>
         public static void DigSlam(Boss.Fight f, Boss.Move m, int hi)
         {
-            CombatFx.PxAt("elder_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", f.Unit, null, null).Now = true;   // (boss fx pass: a dust slam, not fire) Boss.HitStopPublic(0.06f);
+            CombatFx.PxAt("grind_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", f.Unit, null, null).Now = true;   // (boss fx pass: a dust slam, not fire) Boss.HitStopPublic(0.06f);
             HitAround(f, m, hi, f.AimX + 0.5f, f.AimY + 0.5f, SlamRadius, 0.8f);
         }
 
@@ -92,7 +92,7 @@ namespace GameCore
             foreach (var (ox, oy) in new[] { (0f, 0f), (sx, sy), (-sx, -sy) })
             {
                 float cx = f.AimX + 0.5f + ox, cy = f.AimY + 0.5f + oy;
-                CombatFx.PxAt("blunt_hit", (int)cx, (int)cy); HitAround(f, m, hi, cx, cy, RockRadius, 0f);
+                CombatFx.PxAt("grind_rocks", (int)cx, (int)cy); HitAround(f, m, hi, cx, cy, RockRadius, 0f);
             }
             Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f);
         }
@@ -180,8 +180,8 @@ namespace GameCore
                 Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
                 if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + Mathf.Max(Hazards.MinTele, m.Gap) + BiteWindow;   /* review C3: the same delay as the second bite's telegraph */ } }
             }
-            else if (fx == "grslam") { CombatFx.PxAt("elder_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
-            else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }
+            else if (fx == "grslam") { CombatFx.PxAt("grind_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
+            else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("grind_rocks", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }
             else if (fx == "grrush") StartRush(f, now);
             else if (fx == "grburrow")
             {

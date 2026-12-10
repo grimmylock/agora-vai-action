@@ -66,7 +66,7 @@ namespace GameCore
             if (crossed > _shields && Current.IsAlive())
             {
                 _shields = crossed; _shieldUntil = now + ShieldSeconds; _shieldHp = Current.Hp;
-                CombatFx.PxAt("void_pull", Current.X, Current.Y); CombatFx.PxAt("thunderclap", Current.X, Current.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(Current.X, Current.Y), 1f, 0f);
+                CombatFx.PxAt("void_pull", Current.X, Current.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(Current.X, Current.Y), 1f, 0f);
                 GameLog.Event("A violet shell closes round the Preacher. Nothing gets through it, and more of them are coming out of the woods.");
                 Banter.Say(Current, "Be one.", 2); Tier4Story.ExtraWave(ExtraWaveBatches);
             }
@@ -81,7 +81,7 @@ namespace GameCore
             if (_waveAt >= 0f && now >= _waveAt)
             {
                 _waveAt = -1f; _nextAt = now + (hurt ? GapHurt : Gap);
-                CombatFx.PxAt("thunderclap", Current.X, Current.Y);
+               
                 GameLog.Write("A wave of violet light rolls out from him. Your vision swims.");
                 foreach (var p in Player.All.Where(q => q.IsAlive()))
                 {
