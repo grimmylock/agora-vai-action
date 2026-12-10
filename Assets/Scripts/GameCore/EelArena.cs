@@ -124,6 +124,8 @@ namespace GameCore
             }
         }
 
+        /// <summary>A pixelfx strip at deck coordinates (core tiles); it rides the px events to co-op clients.</summary>
+        static void Px(string name, float x, float y) => CombatFx.PxAt(name, Mathf.FloorToInt(Origin.x + x), Mathf.FloorToInt(Origin.y + y));
         static void Apply(EelDeck.Ev e)
         {
             Player p = e.Who >= 0 && ById.TryGetValue(e.Who, out var q) ? q : null;
@@ -141,10 +143,13 @@ namespace GameCore
                     Hurt(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
                 case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
                 case "thrown": if (p != null) { Place(p, e.X, e.Y); GameLog.Write("The tail throws you back on the deck."); } break;
-                case "grounded": LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
+                case "grounded": Px("thunderclap", e.X + 0.5f, e.Y + 0.5f); LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
+                case "electrify": Px("thunderclap", EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); break;   // (boss fx pass: the deck comes alive)
+                case "shield": Px("spec_pulse", Deck.HomeX, Deck.HomeYNow); break;                                 // the electric shield goes up round it
+                case "juvenile_land": Px("zap_hit", e.X, e.Y); break;
                 case "parry": if (p != null) { GameLog.Event("You catch its jaws! Mash the parry key to shut them."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
                 case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); break;
-                case "torn": GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
+                case "torn": Px("anomaly_livewire", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
             }
         }
 

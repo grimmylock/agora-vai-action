@@ -3337,7 +3337,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit", "grind_erupt", "grind_dive" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit", "grind_erupt", "grind_dive", "thunderclap", "anomaly_livewire" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -5480,6 +5480,7 @@ static void EelArenaChecks()
   Check(EelArena.Hp == EelArena.MaxHp - 2000 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts a quarter ({EelArena.Hp})");
   EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f);
   Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded && EelArena.Unit.IsAlive(), $"eel arena: shots take it only to 75 % and the shield goes up; the unit lives ({EelArena.Hp})");
+  Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "spec_pulse"), "eel fx: the shield going up shows its blue bubble");
   EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f); Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75), "eel arena: shots do nothing while the shield is up");
   p.X = EelArena.Origin.x + 3; p.Y = EelArena.Origin.y + 3; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp = 100000; bool sawBite = false;
   for (int i = 0; i < 1600 && !EelArena.Deck.Pinned; i++) { EelArena.Tick(0.05f); UnityEngine.Time.time += 0.05f; p.Hp = 100000; var cc = EelArena.Deck.Cur;   // the parry key goes through Parry.Press, as a client's would on the host
