@@ -6221,6 +6221,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       p.EquipWeapon("sidearm", "PSh18Pchela"); var w = p.EquippedWeapon; int hp = e.Hp;
       var rs = Gunplay.Shoot(p, w, 1f, 0f, 0.5f, 0f, false);
       Check(e.Hp == hp && Gunplay.Flying.Count == 1, "RT 8: a fired round is in the air, nothing has landed yet");
+      { // 2026-12-10 (Yan: "shots come from above the character when aiming left or right"): a round aimed at no body is drawn at the height it left the gun and never eases up or fans; one at a body still eases onto its real height
+        Check(rs[0].OnBody, "muzzle fix: rounds default to 'aimed at a body' (NPCs, other players' mirrors)");
+        Gunplay.AimOnBody = false; var fr = Gunplay.Shoot(p, w, -1f, 0f, 0.45f, 3f, false); Gunplay.AimOnBody = true;
+        var fb = Gunplay.Shoot(p, w, -1f, 0f, 0.45f, 3f, false);
+        foreach (var rr in fr) { rr.Up = 0.3f; rr.Gone = 6f; }
+        foreach (var rr in fb) { rr.Up = 0.3f; rr.Gone = 6f; }
+        Check(fr.All(rr => !rr.OnBody && Gunplay.DrawH(rr) == rr.H && Gunplay.DrawEase(rr, 0f, 1.2f) == 1f), "muzzle fix: a shot at empty floor keeps its muzzle height and offset all the way (no rise)");
+        Check(fb.All(rr => rr.OnBody && Gunplay.DrawH(rr) > rr.H && Gunplay.DrawEase(rr, 0f, 1.2f) == 0f), "muzzle fix: a shot at a body still eases onto the body's height");
+        Gunplay.Flying.RemoveAll(x => fr.Contains(x) || fb.Contains(x));
+      }
       Gunplay.Fly(0.1f);
       Check(Math.Abs(rs[0].Gone - Gunplay.For(w).Speed * 0.1f) < 0.01f && e.Hp == hp, $"RT 8: it flies at the gun's speed ({rs[0].Gone:0.0} tiles in 0.1 s)");
       Gunplay.LandAll();

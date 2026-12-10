@@ -556,3 +556,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Shooting the body hurts it at half rate; the head full.
 - Wrong looks like: the body pink/invisible (material/texture), seams or folds at bends, the body drawn over walls/props it should be under, the head facing the wrong way, the old Pixel Lab worm still drawn on top, a player stuck inside the lying body, stutter (`[PERF] CombatFxView.Grinder`).
 - Co-op: a friend sees the same body and can vault the same wall.
+
+## Shots from above the character (2026-12-10, not run in Unity)
+- Aim left and right at empty floor (and a shotgun): tracers and pellets must leave the gun and stay level with it, not climb or fan above the character.
+- Aim at an enemy's head/body: the tracer still eases up onto the height that hits (visual only; hit maths unchanged).
+- Co-op: a friend's shots on the host look the same. Clients still draw no flying rounds (only the muzzle flash and the impact), as before.

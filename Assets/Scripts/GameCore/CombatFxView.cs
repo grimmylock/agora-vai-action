@@ -210,7 +210,7 @@ namespace GameCore
                     _rounds[r] = sr = NewSprite("Round", White(), col, _root, 8);
                 }
                 float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone);   // never behind the muzzle
-                float y = -(r.Y + Ballistics.FeetBelow) + (r.H + r.Up * r.Gone / Ballistics.BodyTiles) * Ballistics.BodyTiles;
+                float y = -(r.Y + Ballistics.FeetBelow) + Gunplay.DrawH(r) * Ballistics.BodyTiles;
                 // Yan, 2026-11-13: "the bullets are coming from the character's head, around the eye area". The round flies at the crosshair's height from the shooter's feet position, so aiming up the screen
                 // starts it at head height. VISUAL ONLY (the hit maths is untouched): it is drawn leaving the gun's muzzle and eases onto its real line over the first RampTiles of flight.
                 if (!_roundFrom.TryGetValue(r, out var st))
@@ -218,7 +218,7 @@ namespace GameCore
                     var mk = r.Shooter != null ? _markerOf(r.Shooter) : null; var hv = mk != null ? _heldOf(mk)?.Use(r.W) : null;
                     _roundFrom[r] = st = hv != null && hv.Visible ? (hv.Muzzle() - new Vector3(r.X, y, 0f), r.Gone) : (Vector3.zero, r.Gone);
                 }
-                float ease = 1f - Mathf.Clamp01((r.Gone - st.gone) / RampTiles); ease *= ease;
+                float ease = Gunplay.DrawEase(r, st.gone, RampTiles);
                 float ox = st.off.x * ease, oy = st.off.y * ease;
                 sr.transform.position = new Vector3(r.X - r.Dx * back * 0.5f + ox, y + r.Dy * back * 0.5f + oy, 0f);
                 sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-r.Dy, r.Dx) * Mathf.Rad2Deg);
