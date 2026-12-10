@@ -20,6 +20,7 @@ namespace GameCore
 {
     public static class SpecimenGrown
     {
+        static readonly List<Player> _standBuf = new List<Player>();
         public const string Lair = "Signal Room", Zone = "secret_lab_gamma", Done = "specimen_grown_done", Trophy = "Specimen Tissue", EyeName = "The Specimen's Eye";
         public const float WakeRange = 12f, MindRange = 11f, BeamReach = 14f, BeamHalfWidth = 0.55f, BeamFor = 0.6f, SweepFor = 1.2f, SweepArc = 60f;
         public const float CordLength = 3.2f, EyeOrbit = 45f, EyeLift = 1.1f, EyeCharge = 1.0f, EyeEvery = 5f, EyeEvery2 = 3.4f, PulseRadius = 6f, PullReach = 10f, PullTiles = 3f, BrainLift = 1.0f;
@@ -72,7 +73,7 @@ namespace GameCore
             var cur = Current;
             if (cur != null)
             {
-                var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
+                var players = Hazards.Standing(_standBuf);   // (review E5: reused buffer, no LINQ per frame)
                 if (BrainBoss.Current == null) BrainBoss.FlyOrbs(dt, players);                  // its orbs fly here (the vat's tick flies them while the vat is in its lab)
                 if (!cur.Broken && !cur.Finished) TickEye(cur, players, dt); else if (Eye != null && Eye.IsAlive()) { Eye.Hp = 0; EncounterState.Enemies.Remove(Eye); }
                 TickBeams(players);

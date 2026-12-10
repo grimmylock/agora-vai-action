@@ -7,7 +7,7 @@ turn-based game; "RT" batches since 2026-10-19 are this one). The agreed design:
 This file was rewritten on 2026-10-20 (after RT 7s).
 
 - Unity **6000.5.6f1**, URP 2D, new Input System, TextMeshPro, uGUI. The scene is built at runtime by `GameBootstrap`.
-- Repo: `grimmylock/agora-vai-action` (private). **Work happens on `realtime-proto`**; `main` is the untouched snapshot the fork
+- Repo: `grimmylock/agora-vai-action` (public as of 2026-12-10; Yan: making it private is "not needed right now"). **Work happens on `realtime-proto`**; `main` is the untouched snapshot the fork
   started from - never push to it without Yan. Yan pulls with GitHub Desktop and opens the folder in Unity Hub.
 - The turn-based game lives on, frozen, in `grimmylock/agora-vai123` (branch `turn-based-fallback`, copied here at Batch 131f).
   **Yan, 2026-10-20: real time is THE game; turn-based is abandoned for now.** Much turn-based code still runs underneath (see
@@ -63,7 +63,7 @@ This file was rewritten on 2026-10-20 (after RT 7s).
 | Noise, radio, blood | `Noise.cs` (gunfire draws people; `Smell` draws mutant packs to a death when they like their odds), `TurnLoop.RadioForHelp` + `SquadManager.CallReinforcements` (the closest free squad answers) |
 | Cover | low cover blocks walking, Space vaults it (`Rt.TryVault`); NPCs climb slower |
 | Ranks | rank XP in `Player.Progression.cs` (milestones of the next rank pay its bar; jobs and kills pay a little; deaths cost XP, never a rank). Master 2500 / Legend 6000 XP |
-| Network (RT 7y, test stage) | `Net.cs` (host/client roles, the Input packet and snapshot wire format, a joined friend's body, the client placing players) + `CoopUI.cs` (main menu > Co-op: host / join by code, the corner line); `Assets/Scripts/Net/NgoLink.cs` = the Unity side (Multiplayer Services session with a join code over the relay, Netcode named messages), skipped by the harness. The snapshot (<= 1280 bytes, unreliable) carries the players, hazard markers (the deck eel's telegraphs) and the rest of the world (`NetWorld.cs`: enemies as mirrors built from database indices, shots and other effects, damage numbers, log lines, bullet time and hit-stop; since 2026-11-21 the duel bosses too: which boss (`Boss.Registry`), the clip it plays and its state, as a mirror `Boss.Fight` the client never ticks). scripted executions (RT 9jy: `Execution.NetList/NetMirror`, the snapshot's last block, plus `camshake` / `finisher` effects). Not synced: what an enemy is doing, the brain boss, items, quests, saves, the blood an execution sprays; never tried over a real connection |
+| Network (RT 7y, test stage) | `Net.cs` (host/client roles, the Input packet and snapshot wire format, a joined friend's body, the client placing players) + `CoopUI.cs` (main menu > Co-op: host / join by code, the corner line); `Assets/Scripts/Net/NgoLink.cs` = the Unity side (Multiplayer Services session with a join code over the relay, Netcode named messages), skipped by the harness. The snapshot (<= 1280 bytes, unreliable) carries the players, hazard markers (the deck eel's telegraphs) and the rest of the world (`NetWorld.cs`: enemies as mirrors built from database indices, shots and other effects, damage numbers, log lines, bullet time and hit-stop; since 2026-11-21 the duel bosses too: which boss (`Boss.Registry`), the clip it plays and its state, as a mirror `Boss.Fight` the client never ticks). scripted executions (RT 9jy: `Execution.NetList/NetMirror`, the snapshot's last block, plus `camshake` / `finisher` effects). Not synced: what an enemy is doing, items, quests, saves, the blood an execution sprays (the brain boss IS synced: NetWorld.WriteBrain; since 2026-12-10 the snapshot also carries the weather and each player's downed state, bleed-out and concussion); never tried over a real connection |
 | Saves (RT 7x) | `SaveSystem.cs`: a character file + a world file per slot (`saves/characters`, `saves/worlds`), New Game names the character and saves at once, Continue / Load list, the old `savegame.json` migrates |
 | Dev range | `TestingGround.cs` + `TestingGroundUI.cs` (main menu "Testing Ground": armory crate, enemy spawner, target dummies, damage numbers) |
 | Mutant animation art (2026-11-09, previews + strips, NOT in the game yet) | `ArtSource/canine_cutout.py` + `make_canine_anims.py` (Pallid/Veil/Dread Prowler, Blind Maw: run, bite, pounce on a rigid cut-out rig, the neutral pose is the original sprite pixel for pixel), `pxart.py` + `make_mutants_humanoid.py` + `humanoid_anims.py` (Alpha Prowler, Rot Crawler, Mind Weaver, Void Weaver: new volume-shaded sprites drawn from joints), the Brute in `make_mutant_frames.py`; outputs, strips, GIFs and `*_anims.json` (ms, travel) in `ArtSource/mutants_anim/`. **Never resample or stretch Yan's sprites** (his words: it "distorts the original"). Concepts: `ArtSource/MUTANT_CONCEPTS.md` |
@@ -81,7 +81,7 @@ targeting panel, `TurnLoop.PlayerEndTurn`. The A-Life, squads, maps and economy 
 
 ## The world (inherited, current)
 
-- **Tier maps.** Tiers 1-6 are one **200x200** map each (`TierMaps.cs`, `TierMaps.Size`); old zones are regions of it
+- **Tier maps.** Tiers 1-3 are **300x300** (authored at 200x200 in `TierMaps.cs`, moved out by `Tier1Spread`/`Tier2Spread`/`Tier3Spread`, 2026-12-08), Tiers 4-6 one **200x200** map each (`TierMaps.Size` is the authoring size); old zones are regions of it
   (`ZoneDef.MapId`, `MacroMapDatabase.MapOf/RegionsOf/SameMap`, `MapLayout.Regions`). `TerrainMap.ZoneId` = the loaded map,
   `MacroState.CurrentZoneId` = the region you stand in. Tier 7 (`reactor_core`) is its own map. ~16 dungeon maps
   (`TierDungeons*.cs`, `ZoneDef.IsDungeon`; upper floors are `ZoneDef.Upstairs`), floor plans as text (`FloorPlan`/`StampPlan`,
@@ -99,8 +99,7 @@ targeting panel, `TurnLoop.PlayerEndTurn`. The A-Life, squads, maps and economy 
 - **Economy and gear.** Weapons/armor databases in `GameData/`; ammo by caliber and load (`Ammo.cs`, `GameData/AmmoDatabase.cs`, table in `ArtSource/weapons/AMMO_RT.md`); condition Working/Dirty/Damaged/Broken
   (`ItemCondition.cs`); shops (`ShopSystem`/`ShopUI`), quests (`QuestSystem`), stashes (`Stashes.cs`), props you can tip and
   kick (`Props.cs`), materials (`Materials.cs`: rounds go through wood/tin/brush/cloth).
-- **Saves.** `SaveSystem.cs`: one slot (`savegame.json`), character + world flags (incl. the camp). Slots and a host-world /
-  player-character split are planned (Yan's co-op rules in ACTION_DESIGN).
+- **Saves.** `SaveSystem.cs`: a character file + a world file per slot (RT 7x; the old `savegame.json` migrates), world flags incl. the camp. Joined players' characters are not saved by the host (Yan's co-op rules in ACTION_DESIGN).
 - **Dev keys** (editor only): F8 colour grade, F10 +1 hour, F11 next weather. ESC pauses (real time).
 
 ## Performance rules (2026-12-08, the perf pass; enforced by `PerfBudgetChecks` in the harness)

@@ -5,7 +5,6 @@ Load Game	Carregar Jogo
 Testing Ground	Campo de Testes
 Survival	Sobrevivência
 Options	Opções
-Credits	Créditos
 Quit	Sair
 Back	Voltar
 CONTROLS	CONTROLES
@@ -48,7 +47,6 @@ DAY {}  {}  {}	DIA {1}  {2}  {3}
 UNDERGROUND	SUBTERRÂNEO
 INDOORS	INTERIOR
 DOWN {}s	CAÍDO {1}s
-broken	quebrado
 fractured	fraturado
 CONCUSSED	ATORDOADO
 USING {}s	USANDO {1}s
@@ -62,19 +60,15 @@ WOUND	FERIDA
 UNARMED	DESARMADO
 JAMMED	TRAVADA
 BROKEN	QUEBRADA
-WORKING	FUNCIONANDO
 SINGLE	TIRO ÚNICO
 Standard	Padrão
 {}\n+{} SPARE	{1}\n+{2} RESERVA
 SPARE	RESERVA
 TIER {}	NÍVEL {1}
-FRIENDLY	AMIGÁVEL
-HOSTILE	HOSTIL
 UNAWARE	DESATENTO
 FOOD	COMIDA
 WATER	ÁGUA
 REST	SONO
-BELT	CINTO
 PARRY!	APARADO!
 DEFEATED	DERROTADO
 EXECUTE - E	EXECUTAR - E
@@ -88,7 +82,6 @@ CLOSE  ESC	FECHAR  ESC
 POCKETS	BOLSOS
 EQUIPPED	EQUIPADO
 WEAPON	ARMA
-SECOND	SECUNDÁRIA
 ARMOR	ARMADURA
 BACKPACK	MOCHILA
 TAKE	PEGAR
@@ -106,8 +99,6 @@ The {} doesn't go there.	{1} não vai aí.
 Put another suit on to take this one off (drag it onto ARMOR).	Vista outra armadura para tirar esta (arraste-a sobre ARMADURA).
 Put another pack on to swap (drag it onto BACKPACK).	Use outra mochila para trocar (arraste-a sobre MOCHILA).
 # ---- shop / character / quests ----
-BUY	COMPRAR
-SELL	VENDER
 Buy	Comprar
 Sell	Vender
 Repair	Consertar
@@ -140,7 +131,6 @@ Into the Zone	Entrar na Zona
 Pick a perk	Escolha uma vantagem
 Name your character...	Dê um nome ao personagem...
 Pick one	Escolha uma
-Take it	Pegar
 Later (P)	Depois (P)
 Scavenger	Catador
 Ex-Military	Ex-Militar
@@ -465,7 +455,6 @@ The cover at ({}, {}) is shot to rubble.	A cobertura em ({1}, {2}) vira entulho 
 [SURVIVAL] The boss is down. Tier {}: the waves get harder.	[SOBREVIVÊNCIA] O chefe caiu. Nível {1}: as ondas ficam mais difíceis.
 [SURVIVAL] Wave {}: {} mutants.	[SOBREVIVÊNCIA] Onda {1}: {2} mutantes.
 {} opens a door.	{1} abre uma porta.
-The Gaunt screams.	O Gaunt grita.
 Something in the vat opens its eyes.	Algo na cuba abre os olhos.
 The air bends toward the vat.	O ar se curva em direção à cuba.
 It heaves the body up onto the slab.	Ele joga o corpo sobre a laje.
@@ -653,25 +642,22 @@ J: quests  M: the Zone  P: character  I: pack	J: missões  M: a Zona  P: persona
 Mouse wheel: zoom   ESC: pause	Roda do mouse: zoom   ESC: pausa
 F5: save / F9: load	F5: salvar / F9: carregar
 # ---- the status line, piece by piece (Loc.Text splits on three or more spaces) ----
-DAY {} => DIA {1}
-TIER {} => NÍVEL {1}
-SAFE ZONE => ZONA SEGURA
-CLEAR => LIMPO
-OVERCAST => NUBLADO
-FOG => NEBLINA
-RAIN => CHUVA
-STORM => TEMPESTADE
-STAMINA {} => VIGOR {1}
-FOCUS {} => FOCO {1}
-USING {}s => USANDO {1}s
-Using => Usando
-DAY => DIA
-NIGHT => NOITE
-DAWN => AMANHECER
-DUSK => ANOITECER
-HP => PV
-Ru => Ru
-RU => RU
+DAY {}	DIA {1}
+SAFE ZONE	ZONA SEGURA
+CLEAR	LIMPO
+OVERCAST	NUBLADO
+FOG	NEBLINA
+RAIN	CHUVA
+STORM	TEMPESTADE
+STAMINA {}	VIGOR {1}
+FOCUS {}	FOCO {1}
+Using	Usando
+DAY	DIA
+NIGHT	NOITE
+DAWN	AMANHECER
+DUSK	ANOITECER
+HP	PV
+RU	RU
 # ---- Tier 2, "Taken" (the Garrison, the maze, the Gaunt) ----
 Garrison Sergeant	Sargento da Garrison
 Garrison Soldier	Soldado da Garrison
@@ -796,7 +782,6 @@ HUD STYLE	ESTILO DA HUD
 MAIN MENU	MENU PRINCIPAL
 UP / DOWN   ENTER   ESC RESUME	CIMA / BAIXO   ENTER   ESC CONTINUAR
 Read the job board	Ler o quadro de trabalhos
-JOB BOARD	QUADRO DE TRABALHOS
 Notes pinned up by the fire.	Bilhetes presos perto da fogueira.
 Leave them	Deixar para lá
 The board is bare.	O quadro está vazio.
@@ -951,7 +936,6 @@ Behind the kennel fence a man sits on an upturned crate, a bat across his knees.
 The King sent you. He always sends someone.	O Rei mandou vocês. Ele sempre manda alguém.
 Spool: the Scrap King's exile held the Dog Kennels with a barbed wire bat. He is down. The bat is yours.	Spool: o exilado do Rei da Sucata dominava o Canil com um taco de arame farpado. Ele caiu. O taco é seu.
 Spool kneels in the dirt, and does not get up again. The bat is still wet. Take it from his hands.	Spool se ajoelha na terra e não se levanta mais. O taco ainda está molhado. Tire-o das mãos dele.
-OVERHEAD!	DE CIMA!
 WIRE RUSH!	INVESTIDA DE ARAME!
 Barbwire Coat	Casaco de Arame Farpado
 
@@ -1157,7 +1141,6 @@ They feed the dogs first every day now. The dogs get bigger. I do not think it i
 The Scrapper's Shack: a scrapper sells to the Nest at half price, and notes that the Kennels' dogs are fed first and keep getting bigger.	A Cabana do Sucateiro: um sucateiro vende ao Ninho pela metade do preço e anota que os cães do Canil são alimentados primeiro e não param de crescer.
 
 # ---- The Choir (ChoirBoss.cs) ----
-The Great Bell	O Grande Sino
 THE GREAT BELL	O GRANDE SINO
 IT HAS NOT RUNG YET	AINDA NÃO TOCOU
 THE BELL SWINGS - BREAK THE LINE OF SIGHT OR DIVE	O SINO BALANÇA - QUEBRE A LINHA DE VISÃO OU MERGULHE
@@ -1205,7 +1188,6 @@ A chapel in the east aisle. Something has been sleeping here.	Uma capela na nave
 A tall window, its glass long gone.	Uma janela alta, o vidro há muito perdido.
 
 # ---- Boss 6: the Verger, and the cathedral job (2026-11-20) ----
-The Verger	O Sacristão
 THE VERGER	O SACRISTÃO
 THE CATHEDRAL'S LAST HUNTER	O ÚLTIMO CAÇADOR DA CATEDRAL
 The Verger: THE CATHEDRAL'S LAST HUNTER	O Sacristão: O ÚLTIMO CAÇADOR DA CATEDRAL
@@ -1234,7 +1216,6 @@ TOLL!	BADALADA!
 REAPER'S RUSH!	INVESTIDA DO CEIFADOR!
 LAST RITE!	ÚLTIMO RITO!
 HOOK!	GANCHO!
-POUNCE!	BOTE!
 MAUL!	DILACERAR!
 Verger's Scythe	Foice do Sacristão
 Beast Claws	Garras da Fera
@@ -1260,9 +1241,7 @@ The cathedral: the Contractors pay for every Husk the bell draws in, and the ver
 # ---- The new creature bosses (2026-11-21, BOSS_CONCEPTS_V3.md) ----
 The Gallery Choir	O Coro da Galeria
 THE SINGER	O CANTOR
-The Ferryman	O Barqueiro
 THE FERRYMAN	O BARQUEIRO
-The Orderly	O Enfermeiro
 THE ORDERLY	O ENFERMEIRO
 The Grinder	O Triturador
 THE EXCAVATOR	A ESCAVADEIRA
@@ -1358,7 +1337,6 @@ The tubes whip across the room and strike the wall.	Os tubos chicoteiam pela sal
 The tubes lash round your legs and haul you across the floor.	Os tubos se enrolam nas suas pernas e arrastam você pelo chão.
 Your round tears the IV bag open. Black fluid sprays across the tiles and it screams.	Seu tiro rasga a bolsa de soro. Fluido preto espirra pelos ladrilhos e ele grita.
 It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it.	Ele prende o trilho da lâmpada com uma lâmina de serra e o arranca do teto. A luz vai junto.
-Execute	Executar
 Pallid Elder	Ancião Pálido
 TOO TALL TO BE HUNTED	ALTO DEMAIS PARA SER CAÇADO
 Pallid Elder: TOO TALL TO BE HUNTED	Ancião Pálido: ALTO DEMAIS PARA SER CAÇADO
@@ -1421,10 +1399,7 @@ The thread parts.	O fio se rompe.
 The grating hums. Every plate on the deck's rim is live now.	A grade zumbe. Todas as placas da borda do convés estão energizadas agora.
 The eel's skin crawls with a blue shield. Stand by a power pole, and parry its head slam into it.	A pele da enguia se cobre de um escudo azul. Fique perto de um poste de energia e apare a cabeçada dela contra ele.
 The eel goes slack. The grating goes quiet.	A enguia afrouxa. A grade silencia.
-The eel drags you toward the water.	A enguia arrasta você em direção à água.
-The tail throws you back on the deck.	A cauda joga você de volta no convés.
 The shield grounds out through the pole. The eel convulses.	O escudo se descarrega pelo poste. A enguia se contorce.
-The pole tears loose. Cables spit sparks across the deck.	O poste se solta. Cabos cospem faíscas pelo convés.
 The valve's wheel sits on the deck, under the live grating, and something huge is circling the pit. Nobody is turning it until the eel is put down.	A roda da válvula está no convés, sob a grade energizada, e algo enorme circula o poço. Ninguém vai girá-la até a enguia ser abatida.
 A body lies where the eel did, a lab coat soaked dark. Something heavy is in its pocket.	Um corpo jaz onde a enguia estava, o jaleco encharcado de escuro. Há algo pesado no bolso.
 MASH PARRY	APERTE APARAR
@@ -1972,11 +1947,11 @@ Alpha Access Keycard	Cartão de Acesso Alpha
 [STORY] A sealed terminal blinks: ACCESS CARD REQUIRED.	[HISTÓRIA] Um terminal lacrado pisca: CARTÃO DE ACESSO NECESSÁRIO.
 Fragment Alpha (Origin Log)	Fragmento Alpha (Registro de Origem)
 [STORY] Act 1 - Origin. The terminal spits out a data core: the Origin Log.	[HISTÓRIA] Ato 1 - Origem. O terminal cospe um núcleo de dados: o Registro de Origem.
-  'Project Hearth, day 412. The Source responds to the lattice. Director approves full-power test.'	  'Projeto Hearth, dia 412. A Fonte responde à malha. Diretor aprova teste em potência máxima.'
-  The accident wasn't an accident. Somebody was studying something under the reactor before the Zone existed.	  O acidente não foi um acidente. Alguém estava estudando alguma coisa debaixo do reator antes de a Zona existir.
+'Project Hearth, day 412. The Source responds to the lattice. Director approves full-power test.'	  'Projeto Hearth, dia 412. A Fonte responde à malha. Diretor aprova teste em potência máxima.'
+The accident wasn't an accident. Somebody was studying something under the reactor before the Zone existed.	  O acidente não foi um acidente. Alguém estava estudando alguma coisa debaixo do reator antes de a Zona existir.
 Lab Beta Research Drive (encrypted)	Disco de Pesquisa do Lab Beta (criptografado)
 [STORY] Act 2 - Guardians. Behind the archive's fire door, a hardened drive with the Hearth logo. Encrypted.	[HISTÓRIA] Ato 2 - Guardiões. Atrás da porta corta-fogo do arquivo, um disco blindado com o logo da Hearth. Criptografado.
-  Dr. Osei at the Dried Lake could crack it. So could you, at a working lab terminal, with a lot of patience.	  A Dra. Osei, no Dried Lake, conseguiria quebrar. Você também, num terminal de laboratório funcionando, com muita paciência.
+Dr. Osei at the Dried Lake could crack it. So could you, at a working lab terminal, with a lot of patience.	  A Dra. Osei, no Dried Lake, conseguiria quebrar. Você também, num terminal de laboratório funcionando, com muita paciência.
 Dr. Osei plugs the drive into a battered laptop and goes very quiet.	A Dra. Osei liga o disco num notebook surrado e fica muito quieta.
 You work the lab terminal on the drive: {} vs DC 18.	Você trabalha no disco pelo terminal do laboratório: {1} contra CD 18.
 The encryption gives way.	A criptografia cede.
@@ -1984,8 +1959,8 @@ Gibberish. You'll have to try again (or find Dr. Osei).	Lixo ilegível. Vai ter 
 [STORY] The Sealed Vault's door has a brass lock plate stamped SUB-STATION DEPTHS. The crew who sealed it never came back up. You need their key.	[HISTÓRIA] A porta do Sealed Vault tem uma placa de latão gravada SUB-STATION DEPTHS. A equipe que lacrou nunca voltou lá pra cima. Vocês precisam da chave deles.
 [STORY] Not with them still on you. Clear the room first.	[HISTÓRIA] Não com eles ainda em cima de vocês. Limpem a sala primeiro.
 [STORY] Act 3 - The Signal. The vault opens on a hum you feel in your teeth.	[HISTÓRIA] Ato 3 - O Sinal. O cofre se abre num zumbido que você sente nos dentes.
-  The array isn't broadcasting to anyone. It's relaying the Source's voice - and Obelisk answers it like a god.	  A antena não transmite pra ninguém. Ela retransmite a voz da Fonte - e o Obelisco responde a ela como a um deus.
-  You take Fragment Gamma, and a legendary artifact from its cradle: The Lodestone.	  Você pega o Fragmento Gamma, e um artefato lendário do seu berço: The Lodestone.
+The array isn't broadcasting to anyone. It's relaying the Source's voice - and Obelisk answers it like a god.	  A antena não transmite pra ninguém. Ela retransmite a voz da Fonte - e o Obelisco responde a ela como a um deus.
+You take Fragment Gamma, and a legendary artifact from its cradle: The Lodestone.	  Você pega o Fragmento Gamma, e um artefato lendário do seu berço: The Lodestone.
 [LEGEND] At the very edge of The Wound, where the air folds over itself, something pulses like a heartbeat: the Heart of the Wound.	[LENDA] Bem na borda de The Wound, onde o ar se dobra sobre si mesmo, algo pulsa como um coração: o Heart of the Wound.
 [LEGEND] Not with its guardian still breathing down your neck.	[LENDA] Não com o guardião ainda respirando no seu cangote.
 You put your shoulder to the crypt's stone lid: {} vs DC 18.	Você força o ombro contra a tampa de pedra da cripta: {1} contra CD 18.
@@ -1994,8 +1969,8 @@ It doesn't budge. Yet.	Não se mexe. Ainda.
 [STORY] Obelisk still holds the Control Room. You won't get the Gate open under their guns.	[HISTÓRIA] O Obelisco ainda controla a Control Room. Vocês não vão abrir o Portão debaixo da mira deles.
 [STORY] Three sockets in the Gate. You don't have all three Fragments.	[HISTÓRIA] Três encaixes no Portão. Vocês não têm os três Fragmentos.
 Fragment Beta (decoded drive)	Fragmento Beta (disco decodificado)
-  The labs bred the mutants on purpose - Dread Prowlers and worse, guardians for the Source.	  Os laboratórios criaram os mutantes de propósito - Dread Prowlers e coisa pior, guardiões da Fonte.
-  And the drive names a relay: the Antenna Grid. Secret Lab Gamma is under it.	  E o disco cita um retransmissor: o Antenna Grid. O Secret Lab Gamma fica debaixo dele.
+The labs bred the mutants on purpose - Dread Prowlers and worse, guardians for the Source.	  Os laboratórios criaram os mutantes de propósito - Dread Prowlers e coisa pior, guardiões da Fonte.
+And the drive names a relay: the Antenna Grid. Secret Lab Gamma is under it.	  E o disco cita um retransmissor: o Antenna Grid. O Secret Lab Gamma fica debaixo dele.
 [STORY] The Control Room falls silent. Nothing stands between you and The Last Gate.	[HISTÓRIA] A Control Room fica em silêncio. Nada mais separa vocês de The Last Gate.
 Go alone: no help, no debts	Ir sozinho: sem ajuda, sem dívidas
 ACT 4 - ALLEGIANCE	ATO 4 - LEALDADE
@@ -2010,7 +1985,7 @@ You carry part of the Source out yourself. Every faction is wary of you, but you
 The Source is detonated. The Zone starts to shrink: the deepest zones fall to Tier 5, and artifact searches get 2 harder.	A Fonte é detonada. A Zona começa a encolher: as áreas mais profundas caem pro Nível 5, e as buscas por artefato ficam 2 pontos mais difíceis.
 [STORY] Act 5 - The Last Gate. Three Fragments, three sockets. The Gate opens on the Source.	[HISTÓRIA] Ato 5 - The Last Gate. Três Fragmentos, três encaixes. O Portão se abre para a Fonte.
 [ENDING] {}. {}	[FINAL] {1}. {2}
-  Behind the Gate you find The Black Star. The Zone goes on - and now everyone knows your name.	  Atrás do Portão você encontra The Black Star. A Zona continua - e agora todo mundo sabe o seu nome.
+Behind the Gate you find The Black Star. The Zone goes on - and now everyone knows your name.	  Atrás do Portão você encontra The Black Star. A Zona continua - e agora todo mundo sabe o seu nome.
 ENDING - {}	FINAL - {1}
 \n\nThe campaign doesn't stop here. Keep playing: the factions keep fighting over what's left.	\n\nA campanha não para aqui. Continue jogando: as facções continuam brigando pelo que sobrou.
 the Long Quiet	o Longo Silêncio
@@ -2019,7 +1994,7 @@ the Long Quiet	o Longo Silêncio
 dead - you killed it	morto - você matou
 [LEGEND] {} is dead. People will talk about this.	[LENDA] {1} está morto. O povo vai falar disso.
 [STORY] Sample Storage's back room holds a Hearth supply crate:	[HISTÓRIA] O fundo do Sample Storage guarda uma caixa de suprimentos da Hearth:
-  - {} Ru in old Hearth scrip, still good with the Contractors.	  - {1} Ru em vales antigos da Hearth, ainda aceitos pelos Contratados.
+- {} Ru in old Hearth scrip, still good with the Contractors.	  - {1} Ru em vales antigos da Hearth, ainda aceitos pelos Contratados.
 ...Thank you. The noise is... quieter. Sit. I'll tell you something I haven't told anyone.	...Obrigado. O barulho tá... mais baixo. Senta. Vou te contar uma coisa que nunca contei pra ninguém.
 I was one of them.	Eu era um deles.
 Not born to it. Recruited. They find people who are good and angry and lonely, and they give them a reason. Order. A Zone that stops killing everyone. It sounds beautiful when you're tired.	Não nasci assim. Fui recrutado. Eles acham gente boa, com raiva e sozinha, e dão um motivo pra ela. Ordem. Uma Zona que para de matar todo mundo. Parece lindo quando você tá cansado.

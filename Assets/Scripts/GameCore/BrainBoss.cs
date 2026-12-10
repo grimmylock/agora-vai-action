@@ -21,6 +21,7 @@ namespace GameCore
 {
     public static class BrainBoss
     {
+        static readonly List<Player> _standBuf = new List<Player>();
         public const string Lab = "secret_lab_alpha", Name = "The Specimen", Escaped = "brain_escaped";
         public const int VatX = 37, VatY = 9, MaxHp = 360900, Wake = 9;   // Yan: "not tanky enough" -> "triple his hp"
         public const float StillFor = 3f, RiseFor = 1.4f, EyeFor = 2.4f;
@@ -162,7 +163,7 @@ namespace GameCore
             var f = Current;
             if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { if (!SpecimenGrown.Active) Orbs.Clear(); Throws.Clear(); Beams.Clear(); Cones.Clear(); Bursts.Clear(); Pulse = null; return; }   // (the grown Specimen's orbs fly on its own tick)
             float now = Time.time;
-            var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
+            var players = Hazards.Standing(_standBuf);   // (review E5: reused buffer, no LINQ per frame)
             if (!f.Started)
             {
                 if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= 4 || CombatantUtil.Distance(p, f.Unit) <= Wake && Vision.Sees(f.Unit.X, f.Unit.Y))) Start(f);

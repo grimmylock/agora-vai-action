@@ -1,3 +1,4 @@
+// RETIRED 2026-11-20 (Rt.cs: "ChoirBoss.Tick retired: the Choir is the cathedral job now", MISSION_CHOIR.md): nothing calls Tick, so the Great Bell never spawns in play. Kept for its harness checks and the HUD bar; not a live boss (2026-12-10 review D7).
 // The Choir (Tier 6, Abandoned City; BOSS_ROSTER.md #10; Yan, 2026-11-20: "we just build a bell tower and add the waves of husks"). The boss is the Great Bell in the Clock Tower's frame: it never moves,
 // it TOLLS on the 11 second beat (a sound wave that hurts everyone within range who has a clear line to the bell: break the line behind the pillars, or dive) and every toll a wave of Husks answers
 // from the four streets round the plaza. Shoot the bell down; the Husks go quiet. No new creature art (the Husks are the existing units; the bell is one hand-built sprite).

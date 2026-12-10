@@ -37,6 +37,9 @@ namespace GameCore
         /// <summary>Per boss colour keys, in wire order (append, never reorder). Placeholders: Yan decides the real colours later.</summary>
         public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale", "volt", "ember", "tide" };
         public static readonly List<Hazard> All = new List<Hazard>();
+        static readonly List<Player> _tickBuf = new List<Player>();
+        /// <summary>2026-12-10 (review E5): the living, standing players, into a caller's own reused buffer (no allocation per frame).</summary>
+        public static List<Player> Standing(List<Player> into) { into.Clear(); var all = Player.All; for (int i = 0; i < all.Count; i++) { var p = all[i]; if (p.IsAlive() && !Body.Down(p)) into.Add(p); } return into; }
         static float _lastSnap = -9f;
 
         public static bool Detached;     // the harness builds patterns without adding them
@@ -83,7 +86,7 @@ namespace GameCore
         {
             if (All.Count == 0) return; float now = Time.time;
             if (Net.Client) { All.RemoveAll(h => now >= h.GoneAt); return; }
-            var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
+            var players = Standing(_tickBuf);   // 2026-12-10 (review E5): no LINQ per frame (perf rule 3)
             for (int i = 0; i < All.Count; i++)
             {
                 var h = All[i]; h.Upd?.Invoke(h, now);

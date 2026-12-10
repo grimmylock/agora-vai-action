@@ -89,7 +89,7 @@ namespace GameCore
         public static Boss.Fight SpawnStalker()
         {
             var p = Player.Current; (int x, int y) best = _wps.Count > 0 ? _wps[0] : (p.X + 12, p.Y);
-            int bd = -1; foreach (var w in _wps) { int d = CombatantUtil.Distance(p, w.x, w.y); if (d > bd) { bd = d; best = w; } }   // the farthest room from you
+            int bd = -1; foreach (var w in _wps) { int d = int.MaxValue; foreach (var q in Player.All) d = System.Math.Min(d, CombatantUtil.Distance(q, w.x, w.y)); if (Player.All.Count == 0) d = CombatantUtil.Distance(p, w.x, w.y); if (d > bd) { bd = d; best = w; } }   // the room farthest from every player (2026-12-10, review B7: was the host only)
             var (x2, y2) = TerrainMap.FindNearestEnterable(best.x, best.y);
             var f = Boss.Spawn(Def, x2, y2, true); f.Stalking = true; Rt.SetOffset(f.Unit, 0f, 0f); f.Unit.Alert = 0f;
             _st[f] = new St { Mode = 0, WaitUntil = Time.time + 6f, NextStep = Time.time };

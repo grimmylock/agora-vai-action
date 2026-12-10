@@ -26,7 +26,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; }
+        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; _radio = null; }   // (review A13: _radio is an array, its null check never saw destroyed sprites)
 
 
         private static void LoadSpritesOnce()

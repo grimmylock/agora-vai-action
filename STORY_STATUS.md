@@ -1,6 +1,6 @@
 # Story status: what exists in code (2026-11-18)
 
-Everything below passes the harness (`Tools/compile_check`, `Tier1StoryChecks`, `Tier3StoryChecks`) and is **unplayed in Unity**. The story text is **not translated** (pt-BR) yet. Companions are never required except the three Pavel escorts.
+Everything below passes the harness (`Tools/compile_check`, `Tier1StoryChecks`, `Tier3StoryChecks`) and is **unplayed in Unity**. The story text is translated (pt-BR batches A-I appended to `Assets/Resources/Lang/pt-BR.txt`, 2026-12-09/10); Tier 5-7 lines are translated ahead of their code. Companions are never required except the three Pavel escorts.
 
 ## Tier 1 (Tier1Story.cs, .Pavel.cs, .Defence.cs, Husk.cs, GreyRobes.cs)
 | Beat | State |
@@ -60,7 +60,7 @@ Outline only (`STORY_OUTLINE_T4_T7.md`): the Array and the Array Commander, the 
 2. **Pavel's three escorts** (bunker, north, lake) now share one rule (`Tier1Story.PavelLost`): the save made when he joined is loaded, falling back to resetting the mission.
 3. **People are units now** (`StoryNpcs.cs`): Yefim, Stas, Headman, Pavel (follows the story's places), the King, the Runner, Voss, Quill, Lev, Osei, Rask, Hale stand at their landmarks, unkillable, unarmed, hostile to nobody; they say small lines when you pass (`StoryBarks.cs`). They don't sit, sleep or walk.
 4. **Husk/"those" art:** Husks look good (Yan); the robed sprite is a placeholder.
-5. **No translation** of the story, quest and NPC text.
+5. Translation: done for Tiers 1-4 and the drafted Tiers 5-7 (pt-BR batches A-I); new lines still need adding as they are written.
 6. **A-Life:** Husk packs roam (no deck, no home); hostile gangs that see you first fight you before you can talk above Tier 1.
 7. **Flags for the ending exist but are not read yet:** `runner_free`/`runner_king`, `bridge_passed`/`bridge_fought`, `lev_confessed`, `hale_cleared`, `spikes_known`, `pavel_lost`, `petro_robbed`, `tier1_done`, `tier2_done`, `tier3_reveal`.
 8. **Leftover:** `StorySystem.cs` (the old "Heart of the Zone" story and its Sponsor/Ending code) still runs; it is to be replaced when the new ending is built. `ArtSource/double_armor.py` junk files (a cleanup task is queued).

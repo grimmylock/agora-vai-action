@@ -8494,3 +8494,15 @@ Brief underground_bunker.md + .rooms. `ArtSource/plans/underground_bunker_v2.py`
 
 ### 2026-12-09 secret_lab_beta rebuilt (dungeon 14 of 15)
 84x60 furnished lab (brief secret_lab_beta.md v1.1). Cracked Wall is now a synced world key `beta_wall` (LabLocks.KeysOf/Granted/Refresh, Boss.TryBreakWall/OpenWall; the wall tile comes from the layout Anchors, the landmark instance is snapped to floor beside it). Harness: BetaWallChecks (break, mask, fresh client map, ApplyMask), DressedZones round-trip, goal "Isolation Ward". ZoneDef now IsDungeon + Mutant-only (random stashes had put a note at one tile only on the host). Harness not Unity.
+
+## 2026-12-10 Full-review fixes (cloud session, second Claude account; harness ALL CHECKS PASSED, never run in Unity)
+Yan asked for a full code review, then "apply the fixes". Report: the review session's FULL_REVIEW.md (not in the repo). Yan's answers: flashlight's longer dungeon sight "yes, stay"; x2 windows for standing boss moves "no"; the Elder beam hitting twice is fine ("i assumed it was damage over time, its a fire effect"); gun names "not a problem, leave"; repo private "not needed right now".
+- Co-op: `Weapon.PackOwner` (a joined friend reloads from his own pack; was host-only), kill loot and the -10 rep go to the killer (Weapon.OnTargetKilled), the snapshot carries weather (Snapshot.Weather) and per player Down/BleedOut/Concuss (PlayerEntry), the hazard tint has its own byte (17 bytes per hazard; the 3-bit field was full), log lines cut at 180 (was 90) with the log block budgeted by bytes, arriving squads and the Orderly's stalker spawn avoid every player (not just the host).
+- Solo too: a bleed-out death is nobody's kill (AnomalyEngine; it charged the host rep/XP/quest for any NPC that bled to death).
+- pt-BR: 17 status-line lines used " => " (Loc skips them) -> tabs; leading spaces trimmed (one pattern never matched); 23 duplicate exact keys removed (the later line was already the one used).
+- Bosses: hazard bosses never strike before the 0.6 s floor (Boss.Begin), Ferryman Pounce decided once at the wind-up (no stale snap), Tide uses the move's own wind-up (Wind = TideTele), x2 window x speed, Grinder Double Bite window, Weaver threads get the MinTele floor.
+- Second Play run (domain reload off): RE4 HUD sprites (?? -> != null + reset), WorkLightArt, CombatFxView._pxCut, HeldWeapon Part2Cache, TacticalGridView._radio, ExecData re-reads executions.json.
+- Perf rule 3: Hazards.Tick, WeaverBoss/SpecimenGrown/BrainBoss ticks use reused player buffers (Hazards.Standing).
+- Docs: CLAUDE.md (repo public, 300x300 Tiers 1-3, save slots, what is synced), STORY_STATUS (translated), TO_TEST (flashlight sight note corrected, new items); ChoirBoss.cs marked retired.
+- New harness checks: downed/weather snapshot round-trips, tint byte, friend reload, friend kill loot/rep, bleed-out credit, pt-BR status line and trimmed pattern.
+- Not checked: anything in Unity; a real network connection.

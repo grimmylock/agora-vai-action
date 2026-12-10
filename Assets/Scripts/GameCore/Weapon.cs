@@ -159,7 +159,7 @@ namespace GameCore
             }
             else if (target is Mutant deadMutant && attacker is Player)   // Batch 39: parts go straight into your pack, so only for your kills
             {
-                MutantLootSystem.GrantDrop(deadMutant, Player.Current);
+                MutantLootSystem.GrantDrop(deadMutant, (Player)attacker);   // 2026-12-10 (review A2): the killer's pack, not the host's
             }
 
             if (attacker is Player killer) killer.NoteKill(target);
@@ -172,7 +172,7 @@ namespace GameCore
                     // Small, flat rep hit for gunning down a faction's own people - keeps a
                     // single fight from being free, without the swings AdjustReputation's
                     // Hostile-lockout guard already exists to prevent (see its doc comment).
-                    Player.Current.AdjustReputation(npcKilled.FactionName, -10);   // file 00 §12: a skirmish -1, several kills -2/-3
+                    ((Player)attacker).AdjustReputation(npcKilled.FactionName, -10);   // 2026-12-10 (review A3): the killer pays, not the host   // file 00 §12: a skirmish -1, several kills -2/-3
                     QuestSystem.OnKill("NPC", QuestSystem.NpcRankBucket(npcKilled.Rank), MacroState.Current.CurrentZoneId, SquadManager.QuestIdOf(npcKilled));
                 }
                 else if (target is Mutant mutantKilled)
@@ -233,10 +233,12 @@ namespace GameCore
 
         /// <summary>Ported from reload(). Consumes from the player's global ammo reserve first, then local reserve.</summary>
         /// <summary>2026-11-29 (Yan: "you can reload without ammo, it plays the animation anyway"): rounds the owner could load right now (the player's pool plus the weapon's own reserve).</summary>
+        /// <summary>2026-12-10 (review A1): whose pack feeds this gun: its owner if a player (a joined friend too), the local player for an unowned gun, nobody for an NPC's.</summary>
+        Player PackOwner => Owner as Player ?? (Owner == null ? Player.Current : null);
         public int RoundsAvailable()
         {
-            bool ownerIsPlayer = Owner == null || Owner == (ICombatant)Player.Current;
-            int g = 0; if (ownerIsPlayer && Player.Current != null) Player.Current.Inventory.AmmoReserve.TryGetValue(Ammo.Key(Db, CurrentAmmoType), out g);
+            var pp = PackOwner;
+            int g = 0; if (pp != null) pp.Inventory.AmmoReserve.TryGetValue(Ammo.Key(Db, CurrentAmmoType), out g);
             return g + (ReserveAmmo.TryGetValue(CurrentAmmoType, out var l) ? l : 0);
         }
         public bool Reload(int max = int.MaxValue)   // RT 6h: max = 1 loads a single round
@@ -253,9 +255,9 @@ namespace GameCore
             // player's own weapon (or a weapon with no Owner set, matching the old default) draws
             // from the player's global reserve; every other owner uses local ReserveAmmo only.
             int globalReserve = 0;
-            bool ownerIsPlayer = Owner == null || Owner == (ICombatant)Player.Current;
+            var pack = PackOwner; bool ownerIsPlayer = pack != null;      // 2026-12-10 (review A1): was "Owner == Player.Current", so a joined friend never reloaded from his own pack
             string poolKey = Ammo.Key(Db, CurrentAmmoType);   // Batch 80: the player's rounds are per class and tier
-            if (ownerIsPlayer && Player.Current != null && Player.Current.Inventory.AmmoReserve.TryGetValue(poolKey, out var g))
+            if (pack != null && pack.Inventory.AmmoReserve.TryGetValue(poolKey, out var g))
                 globalReserve = g;
             int localReserve = ReserveAmmo.TryGetValue(CurrentAmmoType, out var l) ? l : 0;
             int totalReserve = globalReserve + localReserve;
@@ -273,7 +275,7 @@ namespace GameCore
             if (globalReserve > 0)
             {
                 consumedFromGlobal = System.Math.Min(globalReserve, toLoad);
-                Player.Current.Inventory.AmmoReserve[poolKey] = globalReserve - consumedFromGlobal;
+                pack.Inventory.AmmoReserve[poolKey] = globalReserve - consumedFromGlobal;
             }
             int remainingToLoad = toLoad - consumedFromGlobal;
             if (remainingToLoad > 0)

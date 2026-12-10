@@ -49,7 +49,7 @@ namespace GameCore
         static readonly List<Tapped<FxEvent>> Fx = new List<Tapped<FxEvent>>();
         static bool Hosting => Net.Mode == Net.Role.Host;
         /// <summary>GameLog.Write (the host's lines go to the friends too).</summary>
-        public static void TapLog(string line) { if (!Hosting || string.IsNullOrEmpty(line)) return; Logs.Add(new Tapped<string> { Seq = ++_seq, At = Time.time, V = line.Length > 90 ? line.Substring(0, 90) : line }); if (Logs.Count > 20) Logs.RemoveAt(0); }
+        public static void TapLog(string line) { if (!Hosting || string.IsNullOrEmpty(line)) return; Logs.Add(new Tapped<string> { Seq = ++_seq, At = Time.time, V = line.Length > 180 ? line.Substring(0, 180) : line }); if (Logs.Count > 20) Logs.RemoveAt(0); }
         /// <summary>TestingGround's damage numbers.</summary>
         public static void TapNumber(ICombatant who, string text, int kind) { if (!Hosting) return; Nums.Add(new Tapped<(ICombatant, string, int)> { Seq = ++_seq, At = Time.time, V = (who, text, kind) }); if (Nums.Count > 20) Nums.RemoveAt(0); }
         static readonly List<Tapped<(Mutant who, string text, int kind, float delay)>> Barks = new List<Tapped<(Mutant, string, int, float)>>();
@@ -78,7 +78,9 @@ namespace GameCore
             // log lines, numbers: the last second and a half, at most 3 and 4
             int Room() { w.Flush(); return Packet - (int)w.BaseStream.Length - 6; }                         // what is left; each section takes only what its share allows, the enemies get the rest
             int nLog = Room() > 700 ? 3 : Room() > 450 ? 1 : 0;
-            var logs = Logs.Where(l => now - l.At < 1.5f).ToList(); if (logs.Count > nLog) logs = logs.Skip(logs.Count - nLog).ToList(); w.Write((byte)logs.Count);
+            var logs = Logs.Where(l => now - l.At < 1.5f).ToList(); if (logs.Count > nLog) logs = logs.Skip(logs.Count - nLog).ToList();
+            { int logBudget = nLog * 95, logUsed = 0, keep = 0; for (int i = logs.Count - 1; i >= 0; i--) { int sz = logs[i].V.Length + 6; if (keep > 0 && logUsed + sz > logBudget) break; logUsed += sz; keep++; } if (keep < logs.Count) logs = logs.Skip(logs.Count - keep).ToList(); }   // 2026-12-10 (review B3): lines may be 180 long now (pt-BR needs the whole line); the block keeps its old byte share, so a long line goes alone and the rest follow in the next snapshots (resent for 1.5 s)
+            w.Write((byte)logs.Count);
             foreach (var l in logs) { w.Write(l.Seq); w.Write(l.V); }
             int nNum = Room() > 500 ? 4 : Room() > 300 ? 2 : 0;
             var nums = Nums.Where(n => now - n.At < 1.5f && n.V.who != null).ToList(); if (nums.Count > nNum) nums = nums.Skip(nums.Count - nNum).ToList(); w.Write((byte)nums.Count);
@@ -377,17 +379,17 @@ namespace GameCore
             SpecimenGrown.Beams.Clear(); foreach (var b in o.Beams) SpecimenGrown.Beams.Add(new SpecimenGrown.EyeBeam { X = b.x, Y = b.y, Angle = b.a, Length = b.l, Lift = b.lift, Until = now + b.left });
         }
 
-        // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 16 bytes: shape (low 2 bits) and tint, the kind (index in HazardKinds),
+        // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 17 bytes: shape (low 2 bits) and the kind (index in HazardKinds) in one byte, the tint in its own (2026-12-10),
         // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
         static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone" };
         public static void WriteHazards(BinaryWriter w)
         {
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
-            var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 16))).ToList(); w.Write((byte)hs.Count);
+            var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 17))).ToList(); w.Write((byte)hs.Count);
             short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
             foreach (var h in hs)
             {
-                w.Write((byte)((int)h.Shape | (System.Math.Max(0, System.Array.IndexOf(Hazards.Tints, h.Tint)) << 2) | (System.Math.Max(0, System.Array.IndexOf(HazardKinds, h.Kind)) << 5)));
+                w.Write((byte)((int)h.Shape | (System.Math.Max(0, System.Array.IndexOf(HazardKinds, h.Kind)) << 2))); w.Write((byte)System.Math.Max(0, System.Array.IndexOf(Hazards.Tints, h.Tint)));   // 2026-12-10 (review B5): the tint has its own byte (the 3-bit field was full at 8 tints; a 9th would have corrupted the kind)
                 bool line = h.Shape == HazardShape.Line; w.Write(Q(h.Ax)); w.Write(Q(h.Ay));
                 if (line) { w.Write(Q(h.Bx)); w.Write(Q(h.By)); } else { w.Write(Q(h.R)); w.Write(Q(h.Shape == HazardShape.Cone ? h.Angle / 16f : 0f)); }
                 w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((h.Shape == HazardShape.Cone ? h.Span * 0.5f : h.Width * 20f)), 0, 255));
@@ -400,7 +402,7 @@ namespace GameCore
             var l = new List<HazardIn>(); int n = r.ReadByte();
             for (int i = 0; i < n; i++)
             {
-                int b0 = r.ReadByte(); var o = new HazardIn { Shape = b0 & 3, Tint = (b0 >> 2) & 7, Kind = (b0 >> 5) & 7 }; o.Ax = r.ReadInt16() / 16f; o.Ay = r.ReadInt16() / 16f; float c = r.ReadInt16() / 16f, d = r.ReadInt16() / 16f;
+                int b0 = r.ReadByte(); var o = new HazardIn { Shape = b0 & 3, Kind = (b0 >> 2) & 7, Tint = r.ReadByte() }; o.Ax = r.ReadInt16() / 16f; o.Ay = r.ReadInt16() / 16f; float c = r.ReadInt16() / 16f, d = r.ReadInt16() / 16f;
                 if (o.Shape == (int)HazardShape.Line) { o.Bx = c; o.By = d; } else { o.R = c; o.Angle = d * 16f; }
                 o.Param = r.ReadByte(); o.Age = r.ReadUInt16() / 100f; o.Taut = r.ReadInt16() / 100f; o.Slack = r.ReadInt16() / 100f; l.Add(o);
             }

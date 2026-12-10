@@ -178,7 +178,7 @@ namespace GameCore
             if (fx == "grbite")
             {
                 Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
-                if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + m.Gap + BiteWindow; } }
+                if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + Mathf.Max(Hazards.MinTele, m.Gap) + BiteWindow;   /* review C3: the same delay as the second bite's telegraph */ } }
             }
             else if (fx == "grslam") { CombatFx.PxAt("small_explosion", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
             else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }

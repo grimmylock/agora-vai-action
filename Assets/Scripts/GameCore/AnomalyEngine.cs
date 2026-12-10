@@ -231,7 +231,7 @@ namespace GameCore
                 int bleed = (unit.StatusEffects.Bleeding ? 50 : 0) + (unit.StatusEffects.ToxicBleed ? 50 : 0);
                 unit.Hp = System.Math.Max(0, unit.Hp - bleed);
                 GameLog.Write($"{label} bleeds for {bleed} HP.");
-                if (!unit.IsAlive()) Weapon.OnTargetKilled(Player.Current, unit);
+                if (!unit.IsAlive()) Weapon.OnTargetKilled(null, unit);   // 2026-12-10 (review A4): a bleed-out is nobody's kill (it paid the host rep/XP/quest for any NPC that bled to death)
             }
 
             if (isPlayer)

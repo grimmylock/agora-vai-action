@@ -14,6 +14,7 @@ namespace GameCore
 {
     public static class WeaverBoss
     {
+        static readonly List<Player> _standBuf = new List<Player>();
         public const string Zone = "lattice_foundry_lower", Name = "Mind Weaver", Title = "THE MIND WEAVER", DoneFlag = "weaver_done";
         public const int HomeX = 36, HomeY = 23, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
         public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
@@ -151,7 +152,7 @@ namespace GameCore
             f = Current;
             if (f == null || f.Gone || !EncounterState.Enemies.Contains(f.Unit)) { Threads.Clear(); return; }
             float now = Time.time;
-            var players = Player.All.Where(p => p.IsAlive() && !Body.Down(p)).ToList();
+            var players = Hazards.Standing(_standBuf);   // (review E5: reused buffer, no LINQ per frame)
             if (!f.Started)
             {
                 if (Time.time < f.IntroUntil) return;                                      // the camera is still on her
@@ -242,7 +243,7 @@ namespace GameCore
             return len;
         }
         static void Aim(Thread t, float x, float y, float deg, float len) { float r = deg * Mathf.Deg2Rad; t.Ax = x; t.Ay = y; t.Bx = x + Mathf.Cos(r) * len; t.By = y + Mathf.Sin(r) * len; }
-        static Thread Add(string kind, float now, float tele, float taut, int dmg) { var t = new Thread { Kind = kind, Born = now, TautAt = now + tele, SlackAt = now + tele + taut, GoneAt = now + tele + taut + 0.8f, Damage = dmg }; Threads.Add(t); return t; }
+        static Thread Add(string kind, float now, float tele, float taut, int dmg) { tele = Mathf.Max(Hazards.MinTele, tele); var t = new Thread { Kind = kind, Born = now, TautAt = now + tele, SlackAt = now + tele + taut, GoneAt = now + tele + taut + 0.8f, Damage = dmg }; Threads.Add(t); return t; }
 
         /// <summary>One line from her hand through where `p` stands. It follows you until 0.3 s before it goes taut, then it is fixed.</summary>
         static void Lash(Fight f, float hx, float hy, Player p, float off, int dmg, float now)

@@ -4811,7 +4811,7 @@ static class Program {
       Hazards.Reset(); float tn = UnityEngine.Time.time; var a1 = Hazards.Add(HazardShape.Disc, "disc", "acid", tn, 1.5f, 0.35f, 10); a1.Ax = 12.5f; a1.Ay = 8f; a1.R = 2f;
       var a2 = Hazards.Add(HazardShape.Line, "beam", "acid", tn, 1.0f, 1.2f, 10); a2.Ax = 3f; a2.Ay = 4f; a2.Bx = 9.5f; a2.By = 6.25f; a2.Width = 1.6f;
       var a3 = Hazards.Add(HazardShape.Line, "lane", "acid", tn, 0.9f, 0.9f, 0); a3.Ax = 1f; a3.Ay = 1f; a3.Bx = -4f; a3.By = 20f; a3.Width = 1.4f;
-      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); Check(ms.Length <= 1 + 16 * Hazards.NetCap, $"Hazards net: 16 bytes each ({ms.Length})");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); Check(ms.Length <= 1 + 17 * Hazards.NetCap, $"Hazards net: 17 bytes each ({ms.Length})");
       ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd);
       bool same = Hazards.All.Count == 3 && Hazards.All[0].Shape == HazardShape.Disc && System.Math.Abs(Hazards.All[0].R - 2f) < 0.07f && Hazards.All[1].Kind == "beam" && System.Math.Abs(Hazards.All[1].Bx - 9.5f) < 0.07f && System.Math.Abs(Hazards.All[1].Width - 1.6f) < 0.06f && Hazards.All[2].Kind == "lane" && System.Math.Abs(Hazards.All[2].Bx + 4f) < 0.07f
         && System.Math.Abs((Hazards.All[1].TautAt - Hazards.All[1].Born) - 1.0f) < 0.03f && Hazards.All[1].StateAt(UnityEngine.Time.time) == "telegraph" && Hazards.All[2].Harmless;
@@ -4819,7 +4819,7 @@ static class Program {
       UnityEngine.Time.time += 5f; Hazards.Tick(0.02f); Check(Hazards.All.Count == 0, "Hazards net: a client's copy expires by itself"); 
       // a full snapshot with the Elder fight on stays inside the packet
       Net.Mode = Net.Role.Host; Hazards.Reset(); for (int i = 0; i < 40; i++) { var z = Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 1.5f, 0.35f, 1); z.Ax = i; z.Ay = i; z.R = 1.5f; }
-      var ms2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(ms2); NetWorld.WriteHazards(bw2); bw2.Flush(); Check(ms2.Length <= 1 + 16 * Hazards.NetCap, $"Hazards net: capped at {Hazards.NetCap} ({ms2.Length} bytes)");
+      var ms2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(ms2); NetWorld.WriteHazards(bw2); bw2.Flush(); Check(ms2.Length <= 1 + 17 * Hazards.NetCap, $"Hazards net: capped at {Hazards.NetCap} ({ms2.Length} bytes)");
     } finally { Hazards.Detached = false; Hazards.Reset(); Rt.On = false; Net.Mode = Net.Role.Off; }
   }
   static void MotherHollowChecks() {   // 2026-12-04: the Pallid Elder (MotherHollow.cs, PALLID_ELDER_REWORK.md; the class keeps its old name): a tall ranged boss, drawn from Pixel Lab clips (BossArt), the acid beam, the acid mortar, his brood
@@ -8017,6 +8017,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(Loc.T("INTAKE LEDGER") == "LIVRO DE TRIAGEM" && Loc.T("Search the desk") == "Revistar a mesa" && Loc.T("THE ELDER CALLS - KILL THE HORDE") == "O ANCIÃO CHAMA - MATEM A HORDA" && Loc.T("Dr. Priya Osei") == "Dra. Priya Osei", "pt-BR: Annex documents, prompts and the boss bar line; the names stay (Osei is a woman: the append gives Dra.)");
     Check(Loc.T("The Door Under the Dock: the calibration table is with Osei. The leash was built with a person, Orlov, and then replaced by a device. The pulses under the lake changed when the Elder fell.").StartsWith("A Porta Sob a Doca:") && Loc.T("JOURNAL") == "DIÁRIO", "pt-BR: journal entries of the Annex");
     Check(Loc.T("A line that is not in the table.") == "A line that is not in the table.", "pt-BR: a missing line stays English");
+    Check(Loc.T("NIGHT") == "NOITE" && Loc.T("STORM") == "TEMPESTADE" && Loc.T("DAY 3") == "DIA 3", "pt-BR: the status-line words load (they were written with ' => ', which Loc skips; review A5)");
+    Check(Loc.T("  - 1000 Ru in old Hearth scrip, still good with the Contractors.").Contains("vales antigos"), "pt-BR: a pattern line no longer starts with spaces (review A6)");
     Check(Loc.T("Grisha hands you a cup for a walk.") == "Grisha hands you a cup for a walk." && Loc.T("Patch me up (30 RU)") == "Cure-me (30 RU)" && Loc.T("\"Mind the bench, it bites.\"") == "\"Cuidado com o banco, ele morde.\"", "pt-BR: no catch-all '{} for {}.' line (it added 'de dano' to every English line ending 'for ...'), and the village people's lines are translated");
     Check(Loc.T("  New Game  ") == "  Novo Jogo  ", "pt-BR: surrounding spaces are kept");
     Check(Loc.T("Job done: Clear the Road (+120 RU, +15 reputation with the Liberators, Gear Kit)") == "Trabalho concluído: Clear the Road (+120 RU, +15 de reputação com Liberators, Gear Kit)" && Loc.T("Pays: 120 RU, and Gear Kit") == "Paga: 120 RU, e Gear Kit" && Loc.T("They keep 1 thing with a blinking light. The Sergeant has them now.").StartsWith("Eles ficam com 1 coisa"), "pt-BR: the whole lines built per case (job pay, Describe pay, the Sergeant's bag search)");
@@ -8054,6 +8056,25 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(s.Shielded && q.Shielded && q.ShieldCarry && Math.Abs(q.ShieldHp - Shield.MaxHp * 0.5f) < 5f, $"shield co-op: raised state and durability survive the snapshot (byte {e.Shield}, hp {q.ShieldHp:0})");
     p.FlashlightOn = false; Check(!Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Flash, "flashlight co-op: off survives the snapshot");
     p.FlashlightOn = true; Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Flash, "flashlight co-op: on survives the snapshot");
+    {   // 2026-12-10 (review B1/B2/B5/A1-A4): the full-review fixes
+      Body.GoDown(p); Body.Of(p).BleedOut = 23.4f; Body.Concuss(p, 1.5f); var de = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First();
+      Check(de.Down && de.BleedOut == 24 && de.Concuss >= 14 && de.Concuss <= 15, $"downed co-op: down, bleed-out and concussion survive the snapshot ({de.Down} {de.BleedOut} {de.Concuss})");
+      Body.Reset(); Check(!Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Down, "downed co-op: up again survives the snapshot");
+      var w0 = Atmosphere.Current; Atmosphere.Current = Weather.Storm; Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Weather == (byte)Weather.Storm, "weather co-op: the host's weather survives the snapshot"); Atmosphere.Current = w0;
+      Check(Hazards.Tints.Length <= 255, "Hazards net: every tint fits its byte");
+      var fr = Player.Join(); fr.EquipWeapon("sidearm", "PSh18Pchela"); var fw = fr.EquippedWeapon; fw.CurrentMagazine = 0; Ammo.Add(fr.Inventory, Ammo.Key(fw.Db, fw.CurrentAmmoType), 30);
+      Check(fw.Reload() && fw.CurrentMagazine == fw.MagCapacity && Ammo.Get(fr.Inventory, Ammo.Key(fw.Db, fw.CurrentAmmoType)) == 30 - fw.MagCapacity, "co-op: a joined friend reloads from his own pack");
+      var pr = Player.Current; var mu = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Get("tier1", "PallidProwler"), pr.X + 4, pr.Y); EncounterState.Enemies.Add(mu); mu.Hp = 0;
+      int hi0 = pr.Inventory.Items.Count, fi0 = fr.Inventory.Items.Count; Weapon.OnTargetKilled(fr, mu);
+      Check(pr.Inventory.Items.Count == hi0 && fr.Inventory.Items.Count > fi0, "co-op: a friend's mutant kill fills his pack, not the host's");
+      var hu = new HumanEnemy("Review Raider", pr.X + 5, pr.Y, "Raiders", "Rookie", null, null); EncounterState.Enemies.Add(hu); hu.Hp = 0;
+      int hr0 = pr.Reputation.TryGetValue("Raiders", out var hrv) ? hrv : 0; Weapon.OnTargetKilled(fr, hu);
+      Check((pr.Reputation.TryGetValue("Raiders", out var hrv2) ? hrv2 : 0) == hr0, "co-op: a friend's human kill does not cost the host reputation");
+      var bl = new HumanEnemy("Review Bleeder", pr.X + 6, pr.Y, "Raiders", "Rookie", null, null); EncounterState.Enemies.Add(bl); bl.Hp = 1; bl.StatusEffects.Bleeding = true;
+      int br0 = pr.Reputation.TryGetValue("Raiders", out var brv) ? brv : 0; AnomalyEngine.ProcessTurnStart(bl);
+      Check(!bl.IsAlive() && (pr.Reputation.TryGetValue("Raiders", out var brv2) ? brv2 : 0) == br0, "a bleed-out death is nobody's kill (no reputation hit for the player)");
+      EncounterState.Enemies.Remove(mu); EncounterState.Enemies.Remove(hu); EncounterState.Enemies.Remove(bl); Player.All.Remove(fr);
+    }
     Rt.On = false;
   }
   // 2026-12-07 (Yan's Unity report): Y cycles main -> second -> melee, nothing is carried outside the bag, a stash holds at most one piece of gear

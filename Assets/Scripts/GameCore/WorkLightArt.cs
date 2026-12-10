@@ -10,6 +10,7 @@ namespace GameCore
     public static class WorkLightArt
     {
         public const float Ppu = 96f; public const string Dir = "Sprites/Props/";
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetCaches() { _tried = false; Off = On = null; }   // 2026-12-10 (review A10): a second Play run kept _tried with destroyed sprites
         static bool _tried; public static Sprite Off, On; public static Vector2 Head;   // Head: from the pivot, in tiles (x in the PNG's own direction, i.e. +x = right of the unflipped picture; y up)
 
         public static bool Have { get { Load(); return Off != null && On != null; } }

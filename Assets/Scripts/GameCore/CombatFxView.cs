@@ -124,7 +124,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { Strips.Clear(); _white = null; }
+        private static void ResetCaches() { Strips.Clear(); _white = null; _pxCut.Clear(); }   // (review A11: _pxCut kept cut copies of destroyed frames)
 
 
         private const float HurtTime = 0.15f, LungeTime = 0.18f, ShakeTime = 0.15f;

@@ -654,7 +654,7 @@ namespace GameCore
         {
             var occupied = new HashSet<(int, int)>();
             var player = Player.Current;
-            if (player != null) occupied.Add((player.X, player.Y));
+            foreach (var q in Player.All) occupied.Add((q.X, q.Y));   // (review B4: every player's tile, not just the host's)
 
             bool regions = HasRegions() && OnMap(zoneId, TerrainMap.ZoneId);
             foreach (var squad in GetSquadsInZone(zoneId))
@@ -764,7 +764,7 @@ namespace GameCore
         }
 
         // nobody walks in right on top of you (you crossed in through that exit, or you're standing by it)
-        static bool NearPlayer(ZoneExit e) => Player.Current != null && System.Math.Max(System.Math.Abs(e.X - Player.Current.X), System.Math.Abs(e.Y - Player.Current.Y)) < 15;
+        static bool NearPlayer(ZoneExit e) { foreach (var q in Player.All) if (System.Math.Max(System.Math.Abs(e.X - q.X), System.Math.Abs(e.Y - q.Y)) < 15) return true; return false; }   // 2026-12-10 (review B4): every player, not just the host (rule 7 for friends)
 
         /// <summary>A squad that moved into the zone you're in comes in through the exit that leads back to where it
         /// came from, then walks about 10 tiles inward before it starts its usual wander.</summary>
@@ -773,7 +773,7 @@ namespace GameCore
             var exit = TerrainMap.Exits.FirstOrDefault(e => e.TargetZoneId == fromZoneId);
             if (exit == null) return false;
             var taken = new HashSet<(int, int)>(EncounterState.Enemies.Where(e => e.IsAlive()).Select(e => (e.X, e.Y)));
-            if (Player.Current != null) taken.Add((Player.Current.X, Player.Current.Y));
+            foreach (var q in Player.All) taken.Add((q.X, q.Y));   // (review B4: every player's tile)
             int dx = TerrainMap.Width / 2 - exit.X, dy = TerrainMap.Height / 2 - exit.Y;
             var inward = TerrainMap.FindNearestEnterable(exit.X + System.Math.Sign(dx) * System.Math.Min(10, System.Math.Abs(dx)), exit.Y + System.Math.Sign(dy) * System.Math.Min(10, System.Math.Abs(dy)));
             if (EncounterState.InCombat && Player.Current != null) inward = TerrainMap.FindNearestEnterable(Player.Current.X, Player.Current.Y);   // Batch 59: walking into a gunfight, they head for it

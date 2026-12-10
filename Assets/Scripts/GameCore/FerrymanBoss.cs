@@ -50,7 +50,7 @@ namespace GameCore
                 new Boss.Move { Name = "Lure", Wind = 1.2f, Danger = true, MaxDist = FlareRange, Effects = new[] { "flare" }, Weight = 2, Open = 1.5f, Clip = "lure" },
                 new Boss.Move { Name = "Hands", Wind = 1.0f, Danger = true, MaxDist = HandsRange, Mult = 0.4f, Effects = new[] { "hands" }, Weight = 2, Open = 1.6f, Clip = "claw" },
                 new Boss.Move { Name = "Pounce", Wind = 1.1f, Danger = true, MinDist = 5, MaxDist = 14, Mult = 1.0f, Effects = new[] { "fpounce" }, Weight = 2, Open = 1.8f, Cooldown = 6f, Clip = "bite" },
-                new Boss.Move { Name = "Tide", Wind = 1.2f, Danger = true, MaxDist = 99, Effects = new[] { "tide" }, Weight = 2, Open = 1.6f, Cooldown = 14f, Clip = "claw" },
+                new Boss.Move { Name = "Tide", Wind = TideTele, Danger = true, MaxDist = 99, Effects = new[] { "tide" }, Weight = 2, Open = 1.6f, Cooldown = 14f, Clip = "claw" },
                 new Boss.Move { Name = "Reel", Wind = 1.1f, Danger = true, MaxDist = 10f, Mult = 1.0f, Effects = new[] { "freel" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "lure" },
                 new Boss.Move { Name = "Double Claw", Wind = 0.7f, Danger = true, MaxDist = 4.5f, Mult = 0.8f, Effects = new[] { "fclaw" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "claw" },
             },
@@ -58,7 +58,7 @@ namespace GameCore
         static FerrymanBoss() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _wrecks = null; Hazards.Reset(); }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _wrecks = null; _pounceTo = (-1f, -1f); _whiffed = false; Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
@@ -129,12 +129,13 @@ namespace GameCore
         public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
         {
             if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var ts = Targets(f); if (ts.Count == 0) return; var t0 = ts[0]; float mult = Boss.MultOf(m, 0);
-            if (fx != "flare" && fx != "tide" && !OnDeck(t0)) return;      // a target off the deck (in the trunk): only the lantern and the tide reach it; the rest whiff
+            _pounceTo = (-1f, -1f); _whiffed = fx != "flare" && fx != "tide" && !OnDeck(t0);      // 2026-12-10 (review A8): decided once, at the wind-up; Land reads it (it used to re-check the nearest player at the strike)
+            if (_whiffed) return;      // a target off the deck (in the trunk): only the lantern and the tide reach it; the rest whiff
             if (fx == "fbite") Lane(f, now, tele, 0.3f, BiteReach, BiteWidth, "lane", t0, Blow(f, mult, 0.5f));
             else if (fx == "fclaw") Lane(f, now, tele, 0.25f, ClawReach, ClawWidth, "lane", t0, Blow(f, mult, 0f));
             else if (fx == "freel") Lane(f, now, tele, 0.35f, ReelReach, ReelWidth, "rush", t0, Blow(f, mult, 0f, q => { Boss.DragTo(f.Unit, q, ReelHaul); GameLog.Write("The green light hauls you toward its open chest."); }));
             else if (fx == "fpounce") Pounce(f, now, tele, t0, mult);
-            else if (fx == "tide") Tide(f, now, t0);
+            else if (fx == "tide") Tide(f, now, Mathf.Max(Hazards.MinTele, tele), t0);
             else if (fx == "hands")
             {
                 var (hx, hy) = Ballistics.Pos(f.Unit); var z = Hazards.Add(HazardShape.Disc, "disc", "lantern", now, tele, 0.4f, 0, f); z.Ax = hx; z.Ay = hy; z.R = HandsRange; z.Once = true;
@@ -156,7 +157,7 @@ namespace GameCore
             }
         }
 
-        static (float x, float y) _pounceTo;
+        static (float x, float y) _pounceTo = (-1f, -1f); static bool _whiffed;
         /// <summary>The Pounce: a lane across the deck toward the nearest player (tracks until 0.3 s before it goes bright, then frozen); when it goes bright he is at its far end and everyone on it is hit. Sidestep or dive.</summary>
         static void Pounce(Boss.Fight f, float now, float tele, Player t0, float mult)
         {
@@ -175,18 +176,18 @@ namespace GameCore
 
         /// <summary>The tide: a 3-tile band of water washes along the deck (it starts 16 tiles to one side of the nearest player and runs past him; phase 2: a second one comes from the other side). Whoever it catches, unless dry in the lee of a
         /// wreck or diving, is hurt a little and slowed 3 s, and a hand comes up under them (a disc with its own tell). The path is marked (dashed) 1.5 s before.</summary>
-        static void Tide(Boss.Fight f, float now, Player t0)
+        static void Tide(Boss.Fight f, float now, float tele, Player t0)
         {
             float tx = Ballistics.Pos(t0).x, dir = Random.value < 0.5f ? 1f : -1f, lo = DeckX0 + 1.5f, hi = DeckX1 - 0.5f;
             float a = Mathf.Clamp(tx - dir * 16f, lo, hi), b = Mathf.Clamp(tx + dir * 16f, lo, hi);
             if (Mathf.Abs(b - a) < 10f) { dir = -dir; a = Mathf.Clamp(tx - dir * 16f, lo, hi); b = Mathf.Clamp(tx + dir * 16f, lo, hi); }
-            Band(f, now, a, b); if (f.Phase == 2) Band(f, now, b, a);
+            Band(f, now, tele, a, b); if (f.Phase == 2) Band(f, now, tele, b, a);
         }
-        static void Band(Boss.Fight f, float now, float x0, float x1)
+        static void Band(Boss.Fight f, float now, float tele, float x0, float x1)     // 2026-12-10 (review C1): tele = the move's own wind-up (Tide Wind = TideTele), so the splash and the x2 window land when the water goes bright
         {
             float y0 = DeckY0, y1 = DeckY1 + 1f, dur = Mathf.Abs(x1 - x0) / TideSpeed;
-            for (int k = 0; k < 2; k++) { var m = Hazards.Add(HazardShape.Line, "lane", "tide", now, TideTele, 0f, 0, f); m.Width = (y1 - y0) / 2f; m.Ax = x0; m.Bx = x1; m.Ay = m.By = y0 + (k + 0.5f) * m.Width; }   // the path, a harmless dashed marker (two strips: the net width byte tops out at 12)
-            var z = Hazards.Add(HazardShape.Line, "lane", "tide", now, TideTele, dur, 0, f); z.Width = TideWidth; z.Once = true;
+            for (int k = 0; k < 2; k++) { var m = Hazards.Add(HazardShape.Line, "lane", "tide", now, tele, 0f, 0, f); m.Width = (y1 - y0) / 2f; m.Ax = x0; m.Bx = x1; m.Ay = m.By = y0 + (k + 0.5f) * m.Width; }   // the path, a harmless dashed marker (two strips: the net width byte tops out at 12)
+            var z = Hazards.Add(HazardShape.Line, "lane", "tide", now, tele, dur, 0, f); z.Width = TideWidth; z.Once = true;
             z.Upd = (th, n) => { float x = Mathf.Lerp(x0, x1, Mathf.Clamp01((n - th.TautAt) / dur)); th.Ax = th.Bx = x; th.Ay = y0; th.By = y1; };
             var wet = Blow(f, 0.3f, 0f);
             z.Hit = (th, q) =>
@@ -217,14 +218,14 @@ namespace GameCore
         public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
         {
             if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit;
-            { var ts0 = Targets(f); if (fx != "flare" && fx != "tide" && ts0.Count > 0 && !OnDeck(ts0[0])) return; }     // it whiffed at a target in the trunk: no sound, no opening
-            if (fx == "fpounce") { Arrive(f, _pounceTo.x, _pounceTo.y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
+            if (_whiffed) return;     // it whiffed at a target in the trunk (decided at the wind-up): no sound, no opening
+            if (fx == "fpounce") { if (_pounceTo.x >= 0f) Arrive(f, _pounceTo.x, _pounceTo.y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
             else if (fx == "tide") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
             else if (fx == "fbite") Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.7f, 0.04f);
             else if (fx == "hands") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
             else if (fx == "flare") { CombatFx.PxAt("thunderclap", h.X, h.Y); Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); }
             if (fx == "fclaw" && m.Name == "Double Claw" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) Lane(f, now, Hazards.MinTele, 0.25f, ClawReach, ClawWidth, "lane", ts[0], Blow(f, Boss.MultOf(m, 0), 0f)); }
-            f.ExposedFrom = now; f.ExposedUntil = now + (fx == "flare" ? FlareSeconds * (f.Phase == 2 ? 1.5f : 1f) + (h.Hp <= h.MaxHp * 0.4f ? 3f : 0.5f) : m.Open);      // phase 3 (40 %): the glass is cracked, a sweep leaves him open for 3 s (the lantern as its own target is not built)
+            f.ExposedFrom = now; f.ExposedUntil = now + (fx == "flare" ? FlareSeconds * (f.Phase == 2 ? 1.5f : 1f) + (h.Hp <= h.MaxHp * 0.4f ? 3f : 0.5f) : m.Open * f.MoveSpeed);      // (review C4: x speed, like his idle) phase 3 (40 %): the glass is cracked, a sweep leaves him open for 3 s (the lantern as its own target is not built)
         }
 
         static void Defeated(Player p, HumanEnemy h)
