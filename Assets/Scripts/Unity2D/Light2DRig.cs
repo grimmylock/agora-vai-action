@@ -80,7 +80,7 @@ namespace GameCore
                 L.gameObject.SetActive(on); if (!on) continue;
                 float aim = p == me ? Vision.Aim : FriendAim(p);
                 L.transform.position = PlayerWorld(p); L.transform.rotation = Quaternion.Euler(0f, 0f, aim * Mathf.Rad2Deg - 90f);
-                L.pointLightOuterRadius = look.Cone * u; L.pointLightInnerRadius = 0.5f * u;
+                L.pointLightOuterRadius = look.Cone * u; L.pointLightInnerRadius = 1f * u;
                 L.pointLightOuterAngle = 52f; L.pointLightInnerAngle = 16f;
                 L.shadowsEnabled = Lighting2D.Shadows && (p == me || i < 3); L.shadowIntensity = 0.85f;
                 L.falloffIntensity = 0.55f; L.intensity = 1.35f; L.color = new Color(1f, 0.96f, 0.85f);

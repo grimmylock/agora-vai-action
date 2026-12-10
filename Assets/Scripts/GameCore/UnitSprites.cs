@@ -20,7 +20,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _hd = null; _vat = null; _armor = _mutants = _walkA = _walkB = _back = _backWalkA = _backWalkB = null; _hArmor = _hWalkA = _hWalkB = _hBack = _hBackWalkA = _hBackWalkB = null; _poses.Clear(); }
+        private static void ResetCaches() { _hd = null; _vat = null; _armor = _mutants = _walkA = _walkB = _back = _backWalkA = _backWalkB = null; _hArmor = _hWalkA = _hWalkB = _hBack = _hBackWalkA = _hBackWalkB = null; _poses.Clear(); _hdFx = _hdWalk = _hdAtk = null; _gauntAnim.Clear(); System.Array.Clear(_weaver, 0, _weaver.Length); }   // 2026-12-10: the HD strips (every creature boss's clips) were missed, so a second Play run drew boss frames from destroyed textures: the red stand-in
 
         // Melee 3 (Yan: "the body doesn't use any of the new animation frames during swings"): the swing poses of every suit
         // (ArtSource/make_poses.py atlas): armor_pose_<key> / armor_back_pose_<key>, laid out like the armor atlases, plus a unique
@@ -176,7 +176,7 @@ namespace GameCore
         public static Sprite[] HDFx(string asset, int frames, Vector2 pivot)
         {
             if (_hdFx == null) _hdFx = new Dictionary<string, Sprite[]>();
-            if (_hdFx.TryGetValue(asset, out var cached)) return cached;
+            if (_hdFx.TryGetValue(asset, out var cached) && (cached == null || cached[0] != null)) return cached;   // (a destroyed texture is reloaded)
             Sprite[] list = null; var ta = Resources.Load<TextAsset>("Sprites/Mutants/anim/" + asset);
             if (ta != null)
             {

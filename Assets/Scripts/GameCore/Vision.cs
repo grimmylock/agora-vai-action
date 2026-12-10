@@ -46,7 +46,8 @@ namespace GameCore
             // right now they just pop in and out" - the all-round radius is tripled (underground 2.5 -> 7.5), and the look cone, when there is one, reaches the whole line-of-sight range (MaxRadius).
             // ...for what the GAME counts as seen (Sees/Shows). What is DRAWN lit stays as it was (Light(visual: true): the old radius, the flashlight cone, the day's look cone) - Yan: "i didn't mean a GLOW around
             // the character, only the front of him should be illuminated in a cone by the flashlight, the rest should be dark".
-            _radiusVis = System.Math.Min(radius, MaxRadius); _lookVis = System.Math.Min(look, MaxRadius);
+            _radiusVis = System.Math.Min(radius * 2f, MaxRadius);   // 2026-12-10 (Yan: flashlight too weak): the drawn light circle round you is doubled (the sight radius below is not)
+            _lookVis = System.Math.Min(look, MaxRadius);
             radius = System.Math.Min(radius * RadiusMul, MaxRadius); if (look > 0f) look = MaxRadius;
             bool moved = _los == null || p.X != _px || p.Y != _py || worldStamp != _stamp || !ReferenceEquals(_tiles, TerrainMap.Tiles);
             bool lit = System.Math.Abs(radius - _radius) > 0.25f || System.Math.Abs(cone - _cone) > 0.25f

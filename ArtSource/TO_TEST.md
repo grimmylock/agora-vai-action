@@ -412,3 +412,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 
 ## Zone exit crash fix (2026-12-10, never run in Unity)
 - `TacticalGridView.Rebuild` now drops handles to the destroyed old root (reticle, laser, throw/slam rings, ground shadows, friend markers, ghosts, life-tilt maps). Check: leave the Taken tunnels to the Industrial Basin (and any zone change, host and client) with a gun out: no MissingReferenceException, reticle and laser still show. The ~1.8 s Rebuild hitch is NOT trimmed.
+
+## 2026-12-10 flashlight x2 + boss red stand-in
+- Flashlight beam length doubled (Atmosphere.Look: 11 -> 22 tiles, caves 10 -> 20, fog cap 22), the drawn light circle round you doubled (Vision._radiusVis, Low lighting overlay), spot inner radius 0.5 -> 1 tile (Light2DRig). Check Low/Med/High: is the cone and circle bright enough, not blown out; the sight radius (what the game counts as seen) is unchanged.
+- Boss sprite "red dummy": UnitSprites.ResetCaches missed the HD strip caches (_hdFx etc.), so with domain reload off a second Play run drew boss clips from destroyed textures. Now cleared each run, and HDFx reloads a destroyed strip. Test: play Secret Cave (Pallid Elder), stop, play again, go back to the Elder; also each other boss. Not run in Unity or the harness (no .NET in the cloud box). Co-op: the client draws mirrors through the same UnitSprites path, nothing new to sync.

@@ -122,7 +122,7 @@ namespace GameCore
             if (underground)
             {
                 // no sky: always dark beyond your light, a cold wash
-                l.Wash = C(20, 26, 30); l.WashA = 0.18f; l.Night = 0.85f; l.Vision = 2.5f; l.Cone = 10f;   // Batch 92: darker, the flashlight and lamps do the seeing l.Phase = "UNDERGROUND";
+                l.Wash = C(20, 26, 30); l.WashA = 0.18f; l.Night = 0.85f; l.Vision = 2.5f; l.Cone = 20f;   // Batch 92: darker, the flashlight and lamps do the seeing l.Phase = "UNDERGROUND";
                 l.Saturation = 0.7f; l.Filter = new Color(0.92f, 0.98f, 1.0f); l.Vignette = 0.34f;
                 return l;
             }
@@ -134,11 +134,11 @@ namespace GameCore
             l.Phase = t < 0.5f ? a.Phase : b.Phase;
             l.Saturation = Mathf.Lerp(a.Sat, b.Sat, t); l.Filter = Color.Lerp(a.F, b.F, t); l.Haze = Mathf.Lerp(a.Haze, b.Haze, t); l.Vignette = Mathf.Lerp(a.Vig, b.Vig, t);
             l.Vision = Mathf.Lerp(20f, 8f, l.Night / 0.8f);   // Batch 65: was 13 to 5, before the zoom-out
-            l.Cone = 11f * Mathf.Clamp01((l.Night - 0.15f) / 0.2f);   // Batch 67: the flashlight beam grows in with the dark instead of switching on
+            l.Cone = 22f * Mathf.Clamp01((l.Night - 0.15f) / 0.2f);   // Batch 67: the flashlight beam grows in with the dark instead of switching on
             switch (w)
             {
                 case Weather.Overcast: l.Wash = Color.Lerp(l.Wash, C(120, 126, 126), 0.5f); l.WashA += 0.06f; l.Saturation *= 0.92f; l.Filter = Color.Lerp(l.Filter, new Color(0.97f, 1f, 1f), 0.5f); break;
-                case Weather.Fog: l.Wash = Color.Lerp(l.Wash, C(150, 156, 150), 0.7f); l.WashA += 0.22f; l.Fog = 1f; l.Vision = Mathf.Min(l.Vision, 11f); l.Cone = Mathf.Min(l.Cone, 11f); l.Saturation *= 0.86f; l.Haze += 0.03f; l.Filter = Color.Lerp(l.Filter, Color.white, 0.6f); break;   // fog stays grey
+                case Weather.Fog: l.Wash = Color.Lerp(l.Wash, C(150, 156, 150), 0.7f); l.WashA += 0.22f; l.Fog = 1f; l.Vision = Mathf.Min(l.Vision, 11f); l.Cone = Mathf.Min(l.Cone, 22f); l.Saturation *= 0.86f; l.Haze += 0.03f; l.Filter = Color.Lerp(l.Filter, Color.white, 0.6f); break;   // fog stays grey
                 case Weather.Rain: l.Wash = Color.Lerp(l.Wash, C(70, 82, 96), 0.6f); l.WashA += 0.14f; l.Rain = 0.5f; l.Vision -= 2f; l.Saturation *= 0.86f; l.Filter *= new Color(0.86f, 0.89f, 0.96f); break;   // concept "rain": wet, cold, darker
                 case Weather.Storm: l.Wash = Color.Lerp(l.Wash, C(38, 44, 60), 0.7f); l.WashA += 0.26f; l.Night = Mathf.Max(l.Night, 0.25f); l.Rain = 1f; l.Lightning = true; l.Vision -= 4f; l.Saturation *= 0.82f; l.Filter *= new Color(0.80f, 0.83f, 0.92f); l.Vignette += 0.06f; break;
             }
