@@ -496,3 +496,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 boss fx pass: the Specimen (never run in Unity)
 - Pulse: a blue bubble swells round it and pops (`px_spec_pulse`, was the thunderclap). Pull / Pull-Pulse: rings and grit rush into it, then a small burst back out (`px_spec_pull`). Eye beam: a small blue spark where the beam lands as it goes bright (`px_zap_hit`, once per beam; a sweeping beam sparks only at its start). Blink keeps its smoke puffs; the orbs are unchanged.
 - Wrong: the pull's rings far bigger than its reach (about 5 tiles across), the spark at the eye instead of the far end, or nothing on a co-op friend's screen.
+
+## 2026-12-10 boss fx pass: the Grinder (never run in Unity)
+- Dig-Slam: a flash, a dust ring and settling dust (`px_elder_slam`, shared with the Elder) instead of the fire explosion. Going under (moving between burrows, the start of the Burrow Rush): the floor jolts and rips open with an orange glow (`px_grind_dive`). Coming up (burrow, the end of a move between burrows): a V of dirt and clods and a dust cloud (`px_grind_erupt`; exported at 10 fps, the game plays it at 15, so it is a little snappier than in the sheet).
+- Wrong: fire still showing (a call I missed), the erupt's dust far too big for the gallery (~5 tiles of dust), or the rip showing along the whole rush path (it should play once where he goes under).

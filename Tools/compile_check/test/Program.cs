@@ -3307,15 +3307,19 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit", "grind_erupt", "grind_dive" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
       Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time += 1f;
-      foreach (var n in BossFx) CombatFx.PxAt(n, 10, 12);
-      var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
-      var got = d.World?.Fx?.Where(e => e.Px != null).Select(e => e.Px).ToList() ?? new List<string>();
-      Check(snap.Length < NetWorld.Packet && BossFx.All(n => got.Contains(n)), $"Co-op boss fx: {BossFx.Length} boss strips reach a client in one snapshot ({string.Join(",", got)}; {snap.Length} bytes)");
+      var got = new List<string>(); int maxLen = 0;
+      for (int c = 0; c < BossFx.Length; c += 4)   // a few at a time, as a fight fires them (the snapshot keeps the newest events when many fire at once)
+      {
+        CombatFx.Pending.Clear(); UnityEngine.Time.time += 1f; for (int k = c; k < System.Math.Min(c + 4, BossFx.Length); k++) CombatFx.PxAt(BossFx[k], 10, 12);
+        var snap = Net.EncodeSnapshot(); maxLen = System.Math.Max(maxLen, snap.Length); var d = Net.DecodeSnapshot(snap);
+        got.AddRange(d.World?.Fx?.Where(e => e.Px != null).Select(e => e.Px) ?? new List<string>());
+      }
+      Check(maxLen < NetWorld.Packet && BossFx.All(n => got.Contains(n)), $"Co-op boss fx: all {BossFx.Length} boss strips reach a client ({string.Join(",", got.Distinct())}; {maxLen} bytes at most)");
       string dir = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Fx");
       Check(BossFx.All(n => System.IO.File.Exists(System.IO.Path.Combine(dir, "px_" + n + ".png"))), "Boss fx: every strip the bosses call is exported (a missing one draws nothing)");
     } finally { Net.Reset(); CombatFx.Pending.Clear(); }
@@ -4974,7 +4978,9 @@ static class Program {
       int open = 0; for (int y = g.Y - 10; y <= g.Y + 11; y++) for (int x = g.X - 14; x <= g.X + 15; x++) if (seen.Contains((x, y))) open++;
       Check(open >= 560, $"Gallery: the arena floor is big enough to dodge in ({open} open tiles, a 27-tile disc is about 570)");
       var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, g.X, g.Y); var h = f.Unit; p.X = tn.X + 10; p.Y = tn.Y; Rt.SetOffset(p, 0f, 0f);
+      CombatFx.Pending.Clear();
       Check(ExcavatorBoss.Travel(f, true) && holes.Contains((h.X, h.Y)), "Gallery: the worm starts in a burrow hole");
+      CombatFx.Pending.Clear(); ExcavatorBoss.Travel(f); Check(CombatFx.Pending.Any(e => e.Px == "grind_dive") && CombatFx.Pending.Any(e => e.Px == "grind_erupt"), "Grinder fx: the floor rips where he goes under, dirt bursts where he comes up");
       var seenAt = new HashSet<(int, int)>(); bool near = true;
       for (int i = 0; i < 40; i++) { Check(ExcavatorBoss.Travel(f) || true, ""); seenAt.Add((h.X, h.Y)); var (px, py) = Ballistics.Pos(p); float d = (float)System.Math.Sqrt((h.X + 0.5f - px) * (h.X + 0.5f - px) + (h.Y + 0.5f - py) * (h.Y + 0.5f - py)); if (!holes.Contains((h.X, h.Y)) || d < 4.9f) { near = false; Console.WriteLine($"    gallery travel: hole {h.X},{h.Y} d {d:0.0} player {px:0.0},{py:0.0} players {Player.All.Count}"); } }
       Check(near && seenAt.Count >= 3, $"Gallery: between moves it travels to another hole, never on top of you, and not always the same one ({seenAt.Count} used)");

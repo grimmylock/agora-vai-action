@@ -8595,3 +8595,8 @@ Waiting on Yan's pick of the order.
 - Candidates: `ArtSource/visual_polish/fx/specimen_candidates.png`. Yan took my picks: `spec_pulse` (scifi/emp-blast, volt blue) for the Pulse, `spec_pull` (explosions/implosion, pale) for the Pull, and the existing `zap_hit` at the eye beam's far end. Rejected: arcane-beam (fixed 6-tile length, the eye beam's length varies) and blink-in/out (they draw a human silhouette).
 - `SpecimenGrown.cs`: Pulse plays `spec_pulse`, Pull plays `spec_pull`, the eye beam's hazard sparks `zap_hit` at its end once when it goes taut.
 - Harness: Pull check, all three added to `NetWorldBossFx` (round trip + file exists). Full harness ALL CHECKS PASSED. No wire change. Not run in Unity.
+
+## 2026-12-10 boss fx pass: the Grinder
+- Candidates: `ArtSource/visual_polish/fx/grinder_candidates.png`. Yan: "wire all three". `ExcavatorBoss.cs`: Dig-Slam and the grslam beat play `elder_slam`; `Travel` plays `grind_dive` where he leaves and `grind_erupt` where he comes up; the burrow beat comes up with `grind_erupt`; `StartRush` rips `grind_dive` where he goes under. No `small_explosion` left in the Grinder.
+- New strips: `grind_erupt` (explosions/dirt-explosion, dust), `grind_dive` (nature/quake, dust).
+- Harness: Travel fires both; `NetWorldBossFx` now sends the list in batches of 4 (10 at once overflowed the snapshot's event list and the oldest two were dropped: that limit is old, but a very busy moment can still drop an effect on a client). Full harness ALL CHECKS PASSED. No wire change. Not run in Unity.

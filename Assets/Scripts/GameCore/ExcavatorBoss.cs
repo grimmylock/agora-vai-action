@@ -81,7 +81,7 @@ namespace GameCore
         /// <summary>The Dig-Slam's blow: the bucket lands on the spot its target stood on when it rose (Fight.AimX/AimY).</summary>
         public static void DigSlam(Boss.Fight f, Boss.Move m, int hi)
         {
-            CombatFx.PxAt("small_explosion", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.06f);
+            CombatFx.PxAt("elder_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", f.Unit, null, null).Now = true;   // (boss fx pass: a dust slam, not fire) Boss.HitStopPublic(0.06f);
             HitAround(f, m, hi, f.AimX + 0.5f, f.AimY + 0.5f, SlamRadius, 0.8f);
         }
 
@@ -119,8 +119,8 @@ namespace GameCore
             float D((int x, int y) q) => Mathf.Sqrt((q.x + 0.5f - px) * (q.x + 0.5f - px) + (q.y + 0.5f - py) * (q.y + 0.5f - py));
             var pool = hs.Where(q => q != (h.X, h.Y)).ToList(); var near = pool.Where(q => D(q) >= 5f && D(q) <= 14f).ToList(); if (near.Count == 0) near = pool.Where(q => D(q) >= 5f).ToList(); if (near.Count > 0) pool = near;
             var to = far ? pool.OrderByDescending(D).First() : pool[Random.Range(0, pool.Count)];
-            if (!far) CombatFx.PxAt("small_explosion", h.X, h.Y);
-            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("small_explosion", to.x, to.y); Sfx.Play("diesel", TacticalGridView.GridToWorld(to.x, to.y), 0.7f, 0.03f); return true;
+            if (!far) CombatFx.PxAt("grind_dive", h.X, h.Y);   // (boss fx pass: the floor rips where he goes under, dirt bursts where he comes up)
+            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("grind_erupt", to.x, to.y); Sfx.Play("diesel", TacticalGridView.GridToWorld(to.x, to.y), 0.7f, 0.03f); return true;
         }
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
@@ -180,14 +180,14 @@ namespace GameCore
                 Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
                 if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + Mathf.Max(Hazards.MinTele, m.Gap) + BiteWindow;   /* review C3: the same delay as the second bite's telegraph */ } }
             }
-            else if (fx == "grslam") { CombatFx.PxAt("small_explosion", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
+            else if (fx == "grslam") { CombatFx.PxAt("elder_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
             else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }
             else if (fx == "grrush") StartRush(f, now);
             else if (fx == "grburrow")
             {
                 var z = Hazards.All.Where(q => q.Owner == f && q.Kind == "disc").OrderBy(q => Mathf.Abs(q.TautAt - now)).FirstOrDefault(); if (z == null) return;
                 int x = h.X, y = h.Y; { float bd = 1e9f; for (int ox = -2; ox <= 2; ox++) for (int oy = -2; oy <= 2; oy++) { int cx = Mathf.FloorToInt(z.Ax) + ox, cy = Mathf.FloorToInt(z.Ay) + oy; if (!TerrainMap.CanEnterTile(cx, cy) || TerrainMap.UnitAt(cx, cy, h) != null) continue; float d = ox * ox + oy * oy + (ox == 0 && oy == 0 ? 0f : 0.5f); if (d < bd) { bd = d; x = cx; y = cy; } } } h.X = x; h.Y = y; Rt.SetOffset(h, 0f, 0f);
-                CombatFx.PxAt("small_explosion", x, y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(x, y), 1f, 0.03f); Boss.HitStopPublic(0.08f); f.ExposedFrom = now; f.ExposedUntil = now + 2f;
+                CombatFx.PxAt("grind_erupt", x, y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(x, y), 1f, 0.03f); Boss.HitStopPublic(0.08f); f.ExposedFrom = now; f.ExposedUntil = now + 2f;
             }
         }
 
@@ -219,6 +219,7 @@ namespace GameCore
         {
             var z = Hazards.All.FirstOrDefault(q => q.Owner == f && q.Kind == "rush"); if (z == null) return;
             float dx = z.Bx - z.Ax, dy = z.By - z.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.5f) return; dx /= len; dy /= len;
+            CombatFx.PxAt("grind_dive", f.Unit.X, f.Unit.Y);   // (boss fx pass: the floor rips where the rush goes under)
             Mound hit = null; var path = new List<(int x, int y)>();
             for (float l = 0.5f; l <= RushMax; l += 0.5f)
             {
