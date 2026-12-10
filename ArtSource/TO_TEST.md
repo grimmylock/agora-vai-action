@@ -566,3 +566,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Get bleeding or poisoned (acid, Mother Hollow), then go down: you must not die until the 40 s bleed-out runs out; HP stays put while down, crawling still drains the timer faster.
 - Stim up: bleed/toxic are gone (cleared on going down); get hit by acid while down: no tick damage.
 - Co-op: a downed friend on the host behaves the same (ticks are host-side; no wire change).
+- [ ] Bleed-out: go down solo = 10 s, with a friend joined = 30 s; client's countdown matches host's (RT 9mc)

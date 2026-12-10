@@ -8678,3 +8678,6 @@ Co-op: `Gunplay.Flying` is host-side and shooter-agnostic, so a joined player's 
 
 ## RT 9mb - downed players can't be finished by bleed/toxic (2026-12-10)
 Yan: the player goes down at ~1 HP and the bleed or toxic tick finishes them. Fix: `AnomalyEngine.ProcessTurnStart` skips the player bleed/toxic damage while `Rt.Of(player).Down` (same gate as Second Wind; covers every entry in `Player.All`, host-side so co-op clients follow via the existing down flag), and `Body.GoDown` also clears `ToxicBleed` (it already cleared `Bleeding`). No wire change. Harness check added in the down block (full harness: ALL CHECKS PASSED). Not run in Unity.
+
+## RT 9mc - bleed-out 10 s solo, 30 s co-op (2026-12-10)
+Yan: "make bleed out 10s for solos and 30 for coop" (was 40 s). `Body.BleedOutSeconds` is now a property: `Player.All.Count > 1 ? 30 : 10`, read once in `Body.GoDown`. A friend joining/leaving mid-down does not change a running clock (no jump of the countdown). No wire change: clients show the host's `BleedOut` from the snapshot (`Net.cs:157`), so the countdown matches. Harness check added (solo 10 / co-op 30). Full harness: ALL CHECKS PASSED; nothing run in Unity. Crawl drain and stim windows unchanged.

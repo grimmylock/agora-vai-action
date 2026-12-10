@@ -8581,7 +8581,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     bool bledOut = false; Body.GoDown(p); bool hitchKilled = Body.TickDown(p, false, 3.6f); float afterHitch = Body.Of(p).BleedOut;
     Check(!hitchKilled && afterHitch >= Body.BleedOutSeconds - Body.MaxDownDt - 0.01f, $"a 3.6 s hitch costs at most {Body.MaxDownDt}s of the stim window (left {afterHitch:0.00}s)");
     for (int i = 0; i < 1000 && !bledOut; i++) bledOut = Body.TickDown(p, false, 0.1f);
-    Check(bledOut, "lying still you bleed out in ~40 s");
+    Check(bledOut, "lying still you bleed out in ~10 s solo");
+    { int n0 = Player.All.Count; Body.Reset(); p.HealPermanent(100); Body.GoDown(p); float solo = Body.Of(p).BleedOut; Body.Reset(); p.HealPermanent(100);
+      var fr = Player.Join(); Body.GoDown(p); float coop = Body.Of(p).BleedOut; Body.Reset(); p.HealPermanent(100); Player.All.Remove(fr);
+      Check(n0 == 1 && solo == 10f && coop == 30f, $"bleed-out: 10 s solo, 30 s with a friend in the session (solo {solo}, co-op {coop})"); }
     { Body.Reset(); p.HealPermanent(100); p.StatusEffects.ToxicBleed = true; Body.GoDown(p); p.StatusEffects.Bleeding = true; p.StatusEffects.ToxicBleed = true; int hd = p.Hp;
       AnomalyEngine.ProcessTurnStart(p); AnomalyEngine.ProcessTurnStart(p);
       Check(p.IsAlive() && p.Hp == hd, "downed: bleed and toxic ticks cannot hurt or kill you, only the bleed-out timer"); Body.Reset(); p.StatusEffects.Bleeding = false; p.StatusEffects.ToxicBleed = false; p.HealPermanent(100); }

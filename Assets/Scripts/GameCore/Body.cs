@@ -111,7 +111,9 @@ namespace GameCore
             u.Hp = 0;
         }
 
-        public const float BleedOutSeconds = 40f, CrawlDrain = 2.5f, MaxDownDt = 0.1f;   // MaxDownDt: a hitch (Yan: a 3.6 s freeze) must never eat the stim window
+        /// <summary>Yan 2026-12-10: 10 s solo, 30 s in co-op (a friend can reach you). Read once at the moment you go down; a join/leave mid-down doesn't change a running clock.</summary>
+        public static float BleedOutSeconds => Player.All.Count > 1 ? 30f : 10f;
+        public const float CrawlDrain = 2.5f, MaxDownDt = 0.1f;   // MaxDownDt: a hitch (Yan: a 3.6 s freeze) must never eat the stim window
 
         /// <summary>You go down instead of dying (Player.TakeDamage calls this on lethal damage while Rt is on).</summary>
         public static void GoDown(Player p)
