@@ -50,7 +50,9 @@ namespace GameCore
         /// <summary>2 for the 0.8 s after her pull cord is cut (she staggers: Boss.DamageScale).</summary>
         public static float DamageMult(ICombatant u) => Is(u) && Time.time < Current.OpenUntil ? 2f : 1f;
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
-        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); }
+        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); SnareShut.Clear(); }
+        /// <summary>Boss fx pass (2026-12-10): when each snare will have closed, and where, so its burst plays then (skipped if it was cut first).</summary>
+        static readonly List<(float at, Group g, int x, int y)> SnareShut = new List<(float, Group, int, int)>();
         /// <summary>The floor point under her raised hand on the side she is throwing to (the sprite's arms reach ~2.6 tiles out and ~3.8 tiles above her base).</summary>
         public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x + 2.6f * f.Side, y - 0.4f); }
         // ---------------- her art: Yan's six cast frames (UnitSprites.WeaverFrame) ----------------
@@ -96,17 +98,18 @@ namespace GameCore
             if (f.Drained) { u.Hp = System.Math.Max(1, u.Hp); return; }
             if (u.Hp <= 1)
             {
-                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear(); Hooks.Clear(); DropPuppets(true);
+                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(true);
                 Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true;
                 GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
                 return;
             }
             int ph = System.Math.Min(PhaseOf(u.Hp), f.Phase + 1);         // rough spot W5: one crack per hit, so a huge hit cannot skip the 70 % crack
             if (ph <= f.Phase) return;
-            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); DropPuppets(false);
+            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(false);
             if (ph >= 2) BuildWeb(f, Time.time);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
-            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y); Sfx.Play("weaver_crack", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap", f.Unit.X, f.Unit.Y);   // (boss fx pass: the crack bursts)
+             Sfx.Play("weaver_crack", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
             GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
         }
 
@@ -171,6 +174,7 @@ namespace GameCore
             if (f.Phase >= 2 && f.NextWeb >= 0f && now >= f.NextWeb && !f.Drained) Rewire(f, now);
             TickPuppets(f, now); TickHooks(f, players, now);
             Snaps(now); HitPlayers(players, now);
+            for (int i = 0; i < SnareShut.Count; i++) if (now >= SnareShut[i].at) { var sn = SnareShut[i]; SnareShut.RemoveAt(i--); if (!sn.g.Cut && !f.Drained) CombatFx.PxAt("weaver_snap", sn.x, sn.y); }   // the loop shut: a violet burst where it closed
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
             if (players.Count == 0) return;
             Player target = null; int td = int.MaxValue; for (int i = 0; i < players.Count; i++) { int d = CombatantUtil.Distance(players[i], f.Unit); if (d < td) { td = d; target = players[i]; } }   // (W9: no LINQ per frame)
@@ -317,7 +321,7 @@ namespace GameCore
                 };
                 t.Upd(t, now);
             }
-            CombatFx.PxAt("weaver_rune", p.X, p.Y);
+            CombatFx.PxAt("weaver_rune", p.X, p.Y); SnareShut.Add((now + Mathf.Max(Hazards.MinTele, 0.9f) + closeFor, g, p.X, p.Y));
             GameLog.Event("A loop of thread falls round you and starts to tighten. Cut it or dive out.");
         }
 

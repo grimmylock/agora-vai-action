@@ -8579,3 +8579,8 @@ Waiting on Yan's pick of the order.
 - New strips (`ArtSource/fx/export_strips.py`): `elder_howl` (scifi/emp-blast, acid), `prowler_bite` (melee/claw-swipe, bone), `elder_stage` (arcane/mana-burst, acid); `elder_slam` already existed, now used.
 - `MotherHollow.cs`: PxAt at the Howl (Land, "brood"), the Prowler's end-of-run bite (E3), the Den Rush slam (end of `_dash`), every stage change (`ElderTick`). `OnEnterZone` also clears the stage tracker.
 - Harness: each effect fires in its move; `NetWorldBossFx`: all four reach a client in one snapshot and every strip file exists. Full harness ALL CHECKS PASSED. No wire change (px names ride the existing fx events). Not run in Unity.
+
+## 2026-12-10 boss fx pass: Mind Weaver
+- Yan: threads stay code-drawn ("right now they look good"). He took my picks: `weaver_snap` (arcane/mana-burst, violet) for the snare closing and her cracks. The library's summon-rise was rejected ("looks very demonic"); Yan will have a husk-arrival sprite made from `ArtSource/visual_polish/fx/WEAVER_PUPPET_FX_BRIEF.md`.
+- `WeaverBoss.cs`: crack plays `weaver_snap` (was `weaver_rune`); `SnareShut` schedules a burst where each snare closes, skipped if it was cut or the fight cracked/drained first.
+- Harness: crack burst, snare-closes burst, cut snare no burst; `weaver_snap` added to the co-op round-trip list. Full harness ALL CHECKS PASSED. No wire change. Not run in Unity.

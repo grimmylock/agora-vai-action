@@ -2904,7 +2904,16 @@ static class Program {
       UnityEngine.Time.time += 0.3f; Check(WeaverBoss.ArtFrame == 4, "Weaver art: then the full lash"); UnityEngine.Time.time += 0.5f; Check(WeaverBoss.ArtFrame == 5, "Weaver art: then back to open arms");
       f.CrackAt = UnityEngine.Time.time; Check(WeaverBoss.ArtFrame == 1, "Weaver art: a crack flinches on the head-tilt frame"); f.CrackAt = -1f; f.ActAt = -1f; }
     // phases and the end
-    WeaverBoss.Threads.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
+    WeaverBoss.Threads.Clear(); CombatFx.Pending.Clear(); b.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(b); Check(f.Phase == 1, "Weaver: under 70% phase 2 (loom and snare join)");
+    Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a crack bursts violet");
+    { // boss fx pass: a snare that closes bursts where it shut; one cut first does not
+      WeaverBoss.Threads.Clear(); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; CombatFx.Pending.Clear(); f.Bag.Clear(); f.Bag.Add("snare"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f;
+      for (int i = 0; i < 300; i++) { Tick(1); p.Hp = p.MaxHp; }
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a snare that closes bursts where it shut");
+      WeaverBoss.Threads.Clear(); CombatFx.Pending.Clear(); f.Bag.Clear(); f.Bag.Add("snare"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f;
+      for (int i = 0; i < 60; i++) Tick(1); foreach (var th in WeaverBoss.Threads.Where(th => th.Kind == "snare" && th.Cuttable != null).ToList()) th.Cuttable.Cut = true;
+      for (int i = 0; i < 200; i++) { Tick(1); p.Hp = p.MaxHp; }
+      Check(!CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "weaver_snap"), "Weaver fx: a snare cut before it shuts does not burst"); WeaverBoss.Threads.Clear(); }
     f.Bag.Clear(); for (int i = 0; i < 12; i++) { f.Moves.Clear(); f.Next = 0f; Tick(1); } 
     b.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(b); Check(f.Phase == 2, "Weaver: under 40% phase 3");
     { // the phase 3 web (2026-12-07): strands wall to wall, touch slows and hurts, melee cuts, the heart strands open her, strands creep back
@@ -3290,7 +3299,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
