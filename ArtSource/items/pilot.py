@@ -58,6 +58,11 @@ def claw(n):
         ic.put([(int(px + 1), int(py + 1)), (int(px + 2), int(py))], BONE[1])
     ic.outline(); return ic.image()
 
+def thick(im):   # A's detail with B's outline weight: one more black ring outside the 1 px outline (2 px at the pack's 1:1 scale, like B's 1 px shown 2x)
+    a = np.array(im); al = a[..., 3] > 0; o = np.zeros_like(al)
+    o[1:, :] |= al[:-1, :]; o[:-1, :] |= al[1:, :]; o[:, 1:] |= al[:, :-1]; o[:, :-1] |= al[:, 1:]; o &= ~al
+    a[o] = (0, 0, 0, 255); return Image.fromarray(a, 'RGBA')
+
 for name, f in [('heart_of_the_wound', heart), ('annex_keycard', keycard), ('claw_pallid_prowler', claw)]:
-    f(48).save(f'{OUT}/A48_{name}.png'); f(24).save(f'{OUT}/B24_{name}.png')
+    a = f(48); a.save(f'{OUT}/A48_{name}.png'); f(24).save(f'{OUT}/B24_{name}.png'); thick(a).save(f'{OUT}/A48T_{name}.png')
 print('pilot icons in', OUT)
