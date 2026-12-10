@@ -8506,3 +8506,8 @@ Yan asked for a full code review, then "apply the fixes". Report: the review ses
 - Docs: CLAUDE.md (repo public, 300x300 Tiers 1-3, save slots, what is synced), STORY_STATUS (translated), TO_TEST (flashlight sight note corrected, new items); ChoirBoss.cs marked retired.
 - New harness checks: downed/weather snapshot round-trips, tint byte, friend reload, friend kill loot/rep, bleed-out credit, pt-BR status line and trimmed pattern.
 - Not checked: anything in Unity; a real network connection.
+
+## 2026-12-10 inventory icon sizes, boss suit icons
+- `HudView.Pack.cs` `IconSize`: non-melee guns of a category share one pixel scale (largest that lets every gun of the category fit its own footprint), instead of each sprite filling its box (RK-12 3x2 vs other sidearms 2x2 looked 1.5x bigger). Used in the bag, the dragged icon and the equip slots. Melee/others unchanged. No footprint change (Pack.Size untouched, so nothing synced).
+- `ArtSource/make_unique_armor_icons.py` -> `Sprites/Items/icon_armor_<slug>.png` for the four boss suits (they had no cell in `armor_icon_atlas`, so the worn 32 px sprite was shown); `Icon()` loads it first. The Visor's helmet top is now outlined (the unit sprite's top row has no outline).
+- Art that is still code-drawn (consumables, artifacts, keys, mutant parts) is separate work. Not checked: Unity, harness (no .NET).
