@@ -833,10 +833,18 @@ namespace GameCore
                 var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;
                 float T = fly.secs, g = 8f * fly.arc / (T * T); var sr = NewSprite("px_" + e.Px, frames[0], Color.white, _root, 9); sr.transform.position = new Vector3(from.x, from.y, 0f);
                 _live.Add(new Particle { Sr = sr, Born = Time.time, Life = T, Frames = frames, FaceVel = true, Gravity = g, Vel = new Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5f * g * T, 0f) });
+                if (e.Px == "elder_blob") { float t0 = Time.time; FxLights.Add(from.x, from.y, 2.2f, 0.9f, 0.55f, 0.95f, 0.2f, t0, t0 + T - 0.03f, 0.25f, false, sr.transform); FxLights.Add(to.x, to.y, 4f, 1.6f, 0.55f, 0.95f, 0.2f, t0 + T, t0 + T + 0.45f, 0f, true); }   // carried, then a flare where it lands
                 // (the landing ring is a Hazard now: Hazards.cs / CombatFxView.Hazards.cs draws it, on the host and on a client)
                 return;
             }
-            var (dx, dy) = Dir(from, to); PxFx(e.Px, from, dx, dy, PxFull);
+            var (dx, dy) = Dir(from, to);
+            if (PxFx(e.Px, from, dx, dy, PxFull) && e.Px == "elder_stream") ElderStreamLights(from, dx, dy, Vector3.Distance(from, to), Strip("Sprites/Fx/px_" + e.Px, 0, PxFull, new Vector2(0.5f, 0.5f)).Length / PxFps);
+        }
+        // The acid jet lights the ground along it (FxLights -> Light2DRig): three flickering green points from his mouth out to the aim, at most the jet's ~6.5 tiles, for as long as the strip plays.
+        static void ElderStreamLights(Vector3 from, float dx, float dy, float dist, float life)
+        {
+            float l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), reach = Mathf.Min(6.5f, dist), t0 = Time.time;
+            for (int k = 0; k < 3; k++) { float d = reach * (0.25f + 0.35f * k); FxLights.Add(from.x + dx / l * d, from.y + dy / l * d, 2.6f, 1.1f, 0.55f, 0.95f, 0.2f, t0, t0 + life, 0.4f); }
         }
 
         bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)

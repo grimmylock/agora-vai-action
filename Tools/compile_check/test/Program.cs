@@ -4820,6 +4820,11 @@ static class Program {
       // a full snapshot with the Elder fight on stays inside the packet
       Net.Mode = Net.Role.Host; Hazards.Reset(); for (int i = 0; i < 40; i++) { var z = Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 1.5f, 0.35f, 1); z.Ax = i; z.Ay = i; z.R = 1.5f; }
       var ms2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(ms2); NetWorld.WriteHazards(bw2); bw2.Flush(); Check(ms2.Length <= 1 + 17 * Hazards.NetCap, $"Hazards net: capped at {Hazards.NetCap} ({ms2.Length} bytes)");
+      { // FxLights (visual polish, 2026-12-10): a flare fades to 0, waits for its start, and expired lights are pruned; never more than 32 live
+        float t = UnityEngine.Time.time; FxLights.All.Clear(); FxLights.Add(0f, 0f, 3f, 2f, 1f, 1f, 1f, t + 1f, t + 2f, 0f, true);
+        var fl = FxLights.All[0]; Check(FxLights.At(fl, t) == 0f && System.Math.Abs(FxLights.At(fl, t + 1.5f) - 1f) < 0.01f && FxLights.At(fl, t + 2.5f) == 0f, "FxLights: a flare waits, then fades");
+        FxLights.Prune(t + 3f); Check(FxLights.All.Count == 0, "FxLights: expired lights are pruned");
+        for (int i = 0; i < 40; i++) FxLights.Add(0f, 0f, 1f, 1f, 1f, 1f, 1f, t, t + 5f); Check(FxLights.All.Count == 32, "FxLights: capped at 32"); FxLights.All.Clear(); }
     } finally { Hazards.Detached = false; Hazards.Reset(); Rt.On = false; Net.Mode = Net.Role.Off; }
   }
   static void MotherHollowChecks() {   // 2026-12-04: the Pallid Elder (MotherHollow.cs, PALLID_ELDER_REWORK.md; the class keeps its old name): a tall ranged boss, drawn from Pixel Lab clips (BossArt), the acid beam, the acid mortar, his brood

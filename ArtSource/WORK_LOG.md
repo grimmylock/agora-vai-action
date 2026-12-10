@@ -8528,3 +8528,10 @@ Brief: the BRIEF.md "visual polish pass" (Yan: code-drawn items are below the ar
 - The player is never a caster. Fix: add `Player.All`, and move the flashlight origin to the muzzle.
 - The ceiling for "shaped" light shadows is footprint polygons. Sprite-outline casters smear 3/4 sprites, and the sun already uses silhouettes.
 Waiting on Yan's pick of the order.
+
+## 2026-12-10 visual polish Task 2: style B telegraphs + Elder acid lights
+- `CombatFxView.Hazards.cs`: style B (Yan's eel pick, 2026-12-07) for every tint: the eel's faint alphas, no edges, no dashes, no danger core. Soft procedural sprites (`SoftRound` disc with a wobbly rim, `SoftRing` cached per hole size, `LaneSprite` faded across the width); lanes drawn 1.25x wide and discs 1.06x so the solid part still covers the hit band. Sprites reset on domain reload.
+- `GameCore/FxLights.cs` (new): short-lived effect lights (position, radius, colour, start/end, flicker, fade, optional Transform to follow), capped at 32, pruned. `Unity2D/Light2DRig.FxPoints`: pooled URP point lights from it, 4 on Medium, 8 on High, no shadows; nothing on Low.
+- `CombatFxView.PxAimed`: "elder_stream" adds three flickering green lights along the jet for the strip's life; "elder_blob" carries a light on the flying sprite and flares 0.45 s where it lands.
+- No wire bytes: everything comes from the hazard block and the px FxEvents a client already gets.
+- Harness: FxLights checks (flare timing, prune, cap). Full harness passed. Not run in Unity; no render of the new look (the telegraphs are drawn by the Unity view only).

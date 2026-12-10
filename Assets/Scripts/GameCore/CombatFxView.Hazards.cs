@@ -1,5 +1,5 @@
 // The hazard kit's picture (Hazards.cs), drawn every frame from Hazards.All with pooled quads and two small procedural sprites. First-pass look, never run in Unity.
-// One grammar for every boss: PALE + DASHED + breathing = coming (telegraph), BRIGHT + SOLID with a white core = hurts (danger), GREY and fading = harmless (recovery). The tint is per boss (Hazards.Tints; placeholder colours).
+// Style B for every boss (Yan, 2026-12-10): a faint soft-edged ground tint that grows/strengthens while it comes (telegraph), a bit stronger while it hurts (danger), grey and fading after (recovery). No edges, no dashes. The tint is per boss.
 // Also: while the Pallid Elder stands outside your light only his green maw shows (a small pulsing glow where his mouth is).
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,14 +9,34 @@ namespace GameCore
     public partial class CombatFxView
     {
         readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>();
-        static Sprite _discSprite;
-        static Sprite DiscSprite()
+        static Sprite _discSprite, _laneSprite;
+        static readonly Sprite[] _softRings = new Sprite[21];
+        // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
+        // inner = the hole as a share of the radius (0 = a disc, used by the rings); the rim wobbles a little with the angle so it reads as a stain, not a circle.
+        static Sprite SoftRound(float inner)
         {
-            if (_discSprite != null) return _discSprite;
-            const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[S * S];
-            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); px[y * S + x] = d <= 31.5f ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0); }
-            tex.SetPixels32(px); tex.Apply(); return _discSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+            const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
+            {
+                float dx = x - 31.5f, dy = y - 31.5f, d = Mathf.Sqrt(dx * dx + dy * dy) / 31.5f, ang = Mathf.Atan2(dy, dx);
+                float rim = 0.94f + 0.03f * Mathf.Sin(ang * 5f + 1.3f) + 0.02f * Mathf.Sin(ang * 11f);
+                float a = 1f - Mathf.SmoothStep(rim - 0.22f, rim, d);
+                if (inner > 0f) a *= Mathf.SmoothStep(inner * rim - 0.12f, inner * rim + 0.06f, d);
+                px[y * S + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(a)));
+            }
+            tex.SetPixels32(px); tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
+        static Sprite DiscSprite() => _discSprite != null ? _discSprite : (_discSprite = SoftRound(0f));
+        static Sprite SoftRing(float inner) { int k = Mathf.Clamp(Mathf.RoundToInt(inner * 20f), 0, 20); return _softRings[k] != null ? _softRings[k] : (_softRings[k] = SoftRound(k / 20f)); }
+        static Sprite LaneSprite()          // a 1x1-unit quad that fades out across its width (the long sides), solid along its length
+        {
+            if (_laneSprite != null) return _laneSprite;
+            const int S = 32; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) { float e = Mathf.Abs(y - 15.5f) / 15.5f; byte a = (byte)(255f * (1f - Mathf.SmoothStep(0.55f, 1f, e))); for (int x = 0; x < S; x++) px[y * S + x] = new Color32(255, 255, 255, a); }
+            tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetHazardSprites() { _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         static Color HazardTint(string tint)
         {
             switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); default: return new Color(0.55f, 0.95f, 0.2f); }
@@ -25,11 +45,11 @@ namespace GameCore
         void DrawHazards()
         {
             int n = 0; float now = Time.time;
-            void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3)
+            void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3, bool soft = false)
             {
                 float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
                 var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
-                sr.sprite = White(); sr.color = col; sr.transform.position = W((ax + bx) / 2f, (ay + by) / 2f, 0.1f);
+                sr.sprite = soft ? LaneSprite() : White(); sr.color = col; sr.transform.position = W((ax + bx) / 2f, (ay + by) / 2f, 0.1f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, width, 1f);
             }
             void Round(Sprite spr, float cx, float cy, float radius, Color col, int order = 3)
@@ -39,33 +59,24 @@ namespace GameCore
             }
             foreach (var h in Hazards.All)
             {
-                string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele), breathe = 0.5f + 0.5f * Mathf.Sin(now * 9f);
+                string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele);
                 float fade = st == "recovery" ? Mathf.Clamp01((h.GoneAt - now) / Mathf.Max(0.1f, h.GoneAt - h.SlackAt)) : 1f;
-                Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.08f + 0.10f * u + 0.04f * breathe) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.45f) : new Color(0.55f, 0.55f, 0.55f, 0.18f * fade);
-                bool faint = h.Tint == "ember";      // Yan's pick for the eel (2026-12-07, style B): a soft ground tint, no edges, no dashes; same timing
-                if (faint) { col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade); }
+                // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
+                Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
-                Color edge = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.3f + 0.2f * u) : st == "danger" ? new Color(1f, 1f, 0.9f, 0.6f) : new Color(0.7f, 0.7f, 0.7f, 0.3f * fade);
                 switch (h.Shape)
                 {
                     case HazardShape.Line:
-                        {
-                            float dx = h.Bx - h.Ax, dy = h.By - h.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.05f) break; float ux = dx / len, uy = dy / len, nx = -uy * h.Width * 0.5f, ny = ux * h.Width * 0.5f;
-                            Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width, col);
-                            if (faint) { }
-                            else if (st == "danger") Quad(h.Ax, h.Ay, h.Bx, h.By, Mathf.Max(0.12f, h.Width * 0.3f), edge, 4);
-                            else if (st == "telegraph") for (float d = 0f; d < len; d += 0.9f) { float e = Mathf.Min(len, d + 0.5f); foreach (int sgn in new[] { -1, 1 }) Quad(h.Ax + ux * d + nx * sgn, h.Ay + uy * d + ny * sgn, h.Ax + ux * e + nx * sgn, h.Ay + uy * e + ny * sgn, 0.08f, edge, 4); }   // dashed edges
-                            break;
-                        }
+                        Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width * 1.25f, col, 3, true);      // the soft rim takes ~a fifth of the width, so draw a bit wider to keep the solid part on the hit band
+                        break;
                     case HazardShape.Disc:
-                        Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f), col);                  // the blob comes down: the fill grows to the ring
-                        if (st != "recovery" && !faint) Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 4);
+                        Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f) * 1.06f, col);   // the blob comes down: the fill grows to its size
                         break;
                     case HazardShape.Ring:
-                        Round(RingSprite(), h.Ax, h.Ay, h.R, edge, 4); Round(RingSprite(), h.Ax, h.Ay, h.R + h.Width * 0.5f, col, 3); Round(RingSprite(), h.Ax, h.Ay, Mathf.Max(0.1f, h.R - h.Width * 0.5f), col, 3);
+                        { float outer = h.R + h.Width * 0.5f + 0.15f; Round(SoftRing(Mathf.Max(0f, h.R - h.Width * 0.5f - 0.15f) / outer), h.Ax, h.Ay, outer, col); }
                         break;
-                    default:                                                                                                    // CONE: a fan of rays
-                        for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, k == 0 || k == 8 ? 0.12f : 0.3f, k == 0 || k == 8 ? edge : col, 3); }
+                    default:                                                                                                    // CONE: a fan of soft rays
+                        for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, 0.45f, col * new Color(1f, 1f, 1f, 0.7f), 3, true); }
                         break;
                 }
             }

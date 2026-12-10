@@ -17,7 +17,7 @@ namespace GameCore
         Light2D _global; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
         readonly Dictionary<SpriteRenderer, UnityEngine.Material> _orig = new Dictionary<SpriteRenderer, UnityEngine.Material>();
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
-        readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>();
+        readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>(), _fx = new List<Light2D>();
         // wall shadow casters
         Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); object _tilesRef; int _stamp = -1;
         sealed class CChunk { public GameObject root; public int hash; }
@@ -42,7 +42,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
             if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
-            using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); }
+            using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
             Report();
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
@@ -306,6 +306,23 @@ namespace GameCore
             }
         }
 
+        // Effect lights (GameCore/FxLights.cs: the Elder's acid jet and blobs so far): pooled points, 4 on Medium, 8 on High, no shadows (they flash and move; a shadowed light costs a pass each).
+        void FxPoints()
+        {
+            float now = Time.time, u = TileUnits(); FxLights.Prune(now); var all = FxLights.All; int cap = Lighting2D.Quality >= 2 ? 8 : 4, k = 0;
+            for (int i = 0; i < all.Count && k < cap; i++)
+            {
+                var f = all[i]; float I = FxLights.At(f, now); if (I <= 0f) continue;
+                if (_fx.Count <= k) _fx.Add(Make("FxLight" + _fx.Count, Light2D.LightType.Point));
+                var L = _fx[k++]; L.gameObject.SetActive(true);
+                L.transform.position = f.Follow != null ? f.Follow.position : new Vector3(f.X, f.Y, 0f);
+                if (f.Flicker > 0f) I *= 1f + f.Flicker * (Mathf.PerlinNoise(now * 11f, i * 2.7f) - 0.5f) * 2f;
+                L.pointLightOuterRadius = f.R * u; L.pointLightInnerRadius = 0.15f * f.R * u; L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f;
+                L.falloffIntensity = 0.6f; L.intensity = I; L.color = new Color(f.Cr, f.Cg, f.Cb); L.shadowsEnabled = false;
+            }
+            for (; k < _fx.Count; k++) _fx[k].gameObject.SetActive(false);
+        }
+
         void Flicker()
         {
             for (int i = 0; i < _points.Count; i++)
@@ -335,6 +352,7 @@ namespace GameCore
             foreach (var l in _flashes) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _lamps) if (l != null) l.gameObject.SetActive(false);
+            foreach (var l in _fx) if (l != null) l.gameObject.SetActive(false);
             ClearCasters();
             foreach (var l in _points) if (l != null) l.gameObject.SetActive(false);
         }
