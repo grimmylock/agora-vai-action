@@ -1,10 +1,8 @@
 // Tier 5 boss: the Mind Weaver in the Coil Hall (design: BOSS_MIND_WEAVER.md, Yan's answers 2026-12-06). A dodge boss like the brain in the vat
 // (BrainBoss.cs: same Fight/Move/bag/phase loop) whose "bullets" are THREADS: line segments that TELEGRAPH (dashed) -> go TAUT (hurt) -> go SLACK.
 // The dive (Rt.Untouchable) passes through a taut thread. Only a MELEE swing cuts a cuttable thread (Yan: "melee only for now").
-// BUILT: the thread core, phase 1 (lash, fan, sweep, cradle), phase 2 (loom, snare, PULL cord, PUPPETS, RESIDUE), the 70/40 % cracks, the end.
-// NOT BUILT YET: the phase 3 web, heart strands / damage windows, the net mirror (a client sees nothing yet,
-// like the brain boss), pt-BR lines, her own art (the old Mind Weaver sprite stands in), the real story entry (Testing Ground only).
-// Her end and her drop are TBD (Yan): OnDefeated is the one hook.
+// BUILT: the thread core, phase 1 (lash, fan, sweep, cradle), phase 2 (loom, snare, PULL cord, PUPPETS, RESIDUE), the 70/40 % cracks, the phase 3 web with heart strands (strung with a warning), the co-op mirror (NetWorld.WriteWeaver/ApplyWeaver).
+// NOT BUILT YET: phase 3 attacks that use the web, her end and drop (TBD with Yan: OnDefeated is the one hook), the real story entry, tuned HP, pt-BR lines for the web.
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -67,12 +65,15 @@ namespace GameCore
                 if (f.Drained) return 0;
                 if (now < f.OpenUntil && f.Phase >= 2) return 1;                                  // a heart strand was cut: she sags, open
                 if (f.CrackAt >= 0f && now - f.CrackAt < 0.6f) return 1;
-                if (f.Moves.Count > 0 && now < f.Moves.Max(m => m.WindUntil)) { var m = f.Moves[0]; float len = 0.8f, u = Mathf.Clamp01(1f - (m.WindUntil - now) / len); return u < 0.34f ? 0 : u < 0.67f ? 1 : 2; }
+                float wind = -1f; for (int i = 0; i < f.Moves.Count; i++) wind = Mathf.Max(wind, f.Moves[i].WindUntil);   // (W9: read by the view every frame, no LINQ)
+                if (f.Moves.Count > 0 && now < wind) { var m = f.Moves[0]; float len = 0.8f, u = Mathf.Clamp01(1f - (m.WindUntil - now) / len); return u < 0.34f ? 0 : u < 0.67f ? 1 : 2; }
                 float since = now - f.ActAt;
                 if (f.ActAt >= 0f && since < 0.9f) return since < 0.15f ? 3 : since < 0.45f ? 4 : 5;
                 return f.Started && (int)(now / 1.6f) % 4 == 3 ? 0 : 5;
             }
         }
+        /// <summary>Rough spot W4 (Yan): while a heart strand's cooldown runs, cutting another one does nothing, so the others are drawn dim. On a client HeartCool is rebuilt from the synced open window (NetWorld.ApplyWeaver).</summary>
+        public static bool HeartsCooling(Fight f) => f != null && f.HeartCool > Time.time;
         public static bool Winding(Fight f) => f != null && !f.Drained && f.Moves.Any(m => Time.time < m.WindUntil);
         static int PhaseOf(int hp) => hp > MaxHp * 7 / 10 ? 0 : hp > MaxHp * 4 / 10 ? 1 : 2;     // 70 % and 40 %
 
@@ -100,7 +101,7 @@ namespace GameCore
                 GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
                 return;
             }
-            int ph = PhaseOf(u.Hp);
+            int ph = System.Math.Min(PhaseOf(u.Hp), f.Phase + 1);         // rough spot W5: one crack per hit, so a huge hit cannot skip the 70 % crack
             if (ph <= f.Phase) return;
             f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); DropPuppets(false);
             if (ph >= 2) BuildWeb(f, Time.time);
@@ -172,11 +173,11 @@ namespace GameCore
             Snaps(now); HitPlayers(players, now);
             if (f.Drained) { if (now - f.StageAt >= StillFor) OnDefeated(f); return; }
             if (players.Count == 0) return;
-            var target = players.OrderBy(p => CombatantUtil.Distance(p, f.Unit)).First();
-            foreach (var m in f.Moves.ToList()) if (now >= m.DoneAt) Act(f, m, target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
+            Player target = null; int td = int.MaxValue; for (int i = 0; i < players.Count; i++) { int d = CombatantUtil.Distance(players[i], f.Unit); if (d < td) { td = d; target = players[i]; } }   // (W9: no LINQ per frame)
+            for (int i = 0; i < f.Moves.Count; i++) if (now >= f.Moves[i].DoneAt && !f.Moves[i].Finished) Act(f, f.Moves[i], target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
             f.Moves.RemoveAll(m => m.Finished);
             if (now < f.Next) return;
-            if (f.Moves.Count > 0 || Threads.Any(t => t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart")) return;   // a volley runs out before the next
+            if (f.Moves.Count > 0 || Busy(now)) return;   // a volley runs out before the next
             for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
             {
                 var k = Pick(f); if (k == null) break;
@@ -189,6 +190,7 @@ namespace GameCore
             var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - 3.4f));   // pixelfx: light gathers at her hand
         }
 
+        static bool Busy(float now) { for (int i = 0; i < Threads.Count; i++) { var t = Threads[i]; if (t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart") return true; } return false; }
         static bool Heavy(string k) => k == "loom" || k == "snare" || k == "pull";
         static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k)));
         static string Pick(Fight f)
@@ -245,11 +247,11 @@ namespace GameCore
         static void Aim(Thread t, float x, float y, float deg, float len) { float r = deg * Mathf.Deg2Rad; t.Ax = x; t.Ay = y; t.Bx = x + Mathf.Cos(r) * len; t.By = y + Mathf.Sin(r) * len; }
         static Thread Add(string kind, float now, float tele, float taut, int dmg) { tele = Mathf.Max(Hazards.MinTele, tele); var t = new Thread { Kind = kind, Born = now, TautAt = now + tele, SlackAt = now + tele + taut, GoneAt = now + tele + taut + 0.8f, Damage = dmg }; Threads.Add(t); return t; }
 
-        /// <summary>One line from her hand through where `p` stands. It follows you until 0.3 s before it goes taut, then it is fixed.</summary>
+        /// <summary>One line from her hand through where `p` stands. It follows you until Hazards.AimLock before it goes taut, then it is fixed.</summary>
         static void Lash(Fight f, float hx, float hy, Player p, float off, int dmg, float now)
         {
             var t = Add("lash", now, TeleFor, LashTaut, dmg);
-            t.Upd = (th, n) => { if (n < th.TautAt - 0.3f) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg + off; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
+            t.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg + off; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
             var (qx, qy) = Ballistics.Pos(p); float a0 = Mathf.Atan2(qy - hy, qx - hx) * Mathf.Rad2Deg + off; Aim(t, hx, hy, a0, WallLen(hx, hy, a0));
         }
 
@@ -288,7 +290,7 @@ namespace GameCore
             GameLog.Event("Threads tie themselves into a net. There are gaps in it.");
         }
 
-        /// <summary>Eight lines across the hall (2.4 tiles apart), all dashed for 1.1 s, then plucked one row at a time, 0.25 s apart, each taut 0.3 s.</summary>
+        /// <summary>Eight lines across the hall (2.2 tiles apart), all dashed for 1.1 s, then plucked one row at a time, 0.25 s apart, each taut 0.3 s.</summary>
         static void Loom(Fight f, float now)
         {
             bool down = Random.value < 0.5f;
@@ -344,30 +346,33 @@ namespace GameCore
         static void Pull(Fight f, float hx, float hy, Player p, float now)
         {
             var t = Add("pull", now, 0.8f, 0.25f, 0); t.Width = 0.12f;
-            t.Upd = (th, n) => { if (n < th.TautAt - 0.3f) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
+            t.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (px, py) = Ballistics.Pos(p); float a = Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg; Aim(th, hx, hy, a, WallLen(hx, hy, a)); } };
             t.Upd(t, now);
             GameLog.Event("A single thin cord is drawn back, humming. It has a hook.");
         }
 
+        static bool Hooked(Thread t, Player p) { for (int i = 0; i < Hooks.Count; i++) if ((t != null && Hooks[i].T == t) || (p != null && Hooks[i].P == p)) return true; return false; }
         static void TickHooks(Fight f, List<Player> players, float now)
         {
             var (hx, hy) = Hand(f);
-            foreach (var t in Threads.Where(t => t.Kind == "pull" && t.StateAt(now) == "taut" && !Hooks.Any(h => h.T == t)).ToList())
+            for (int ti = 0; ti < Threads.Count; ti++)                                                           // (W9: loops, no LINQ per frame)
+            {
+                var t = Threads[ti]; if (t.Kind != "pull" || t.StateAt(now) != "taut" || Hooked(t, null)) continue;
                 foreach (var p in players)
                 {
-                    if (Rt.Untouchable(p) || Hooks.Any(h => h.P == p)) continue;
+                    if (Rt.Untouchable(p) || Hooked(null, p)) continue;
                     var (px, py) = Ballistics.Pos(p); if (SegDist(px, py, t.Ax, t.Ay, t.Bx, t.By) > t.Width + HalfFoot) continue;
                     var g = new Group { Hp = 3 }; t.Cuttable = g; t.Upd = null; t.SlackAt = now + PullFor; t.GoneAt = now + PullFor + 0.6f; t.Width = 0.14f;
                     Hooks.Add(new Hook { P = p, T = t, G = g, Until = now + PullFor }); GameLog.Event("The hook sinks in. The cord starts to reel you in. Cut it.");
                     break;
                 }
+            }
             for (int i = 0; i < Hooks.Count; i++)
             {
                 var h = Hooks[i]; var p = h.P; var (px, py) = Ballistics.Pos(p); float dx = hx - px, dy = hy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
                 bool cut = h.G.Cut || h.T.Cuttable == null, caught = d < 1.6f;
                 if (cut || caught || now >= h.Until || !p.IsAlive() || Rt.Untouchable(p))
                 {
-                    if (cut && !h.G.Cut) { }
                     if (h.G.Cut) { f.OpenUntil = now + 0.8f; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; GameLog.Event("The cord parts. She reels, open."); }
                     if (caught && !Rt.Untouchable(p)) { BrainBoss.Hurt(p, SpindleDamage, "You are caught in her spindle"); CombatFx.PxAt("weaver_arc", Mathf.RoundToInt(hx), Mathf.RoundToInt(hy)); Rt.MoveBy(p, -dx / d * 2.5f, -dy / d * 2.5f); }
                     h.T.SlackAt = now; h.T.TautAt = Mathf.Min(h.T.TautAt, now); h.T.GoneAt = now + 0.5f; h.T.Cuttable = null; Hooks.RemoveAt(i--); continue;
@@ -453,9 +458,10 @@ namespace GameCore
             f.NextWeb = now + ReStringEvery; f.HeartCool = -1f;
             GameLog.Event("She pulls the whole hall tight. A web hangs in the air, floor to ceiling. Cut a way through, and cut the three bright strands that run to her hands.");
         }
+        // rough spot W1: a strand warns (dashed) TeleFor s before it bites
         static Thread SpinWeb((float ax, float ay, float bx, float by, bool heart) d, float now)
         {
-            var t = new Thread { Kind = d.heart ? "heart" : "web", Ax = d.ax, Ay = d.ay, Bx = d.bx, By = d.by, Born = now, TautAt = now, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Width = 0.14f, Damage = d.heart ? 0 : WebDamage, Snapped = true,
+            var t = new Thread { Kind = d.heart ? "heart" : "web", Ax = d.ax, Ay = d.ay, Bx = d.bx, By = d.by, Born = now, TautAt = now + TeleFor, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Width = 0.14f, Damage = d.heart ? 0 : WebDamage, Snapped = true,
                 Cuttable = new Group { Hp = d.heart ? HeartHp : WebHp } };
             Threads.Add(t); return t;
         }
@@ -464,7 +470,13 @@ namespace GameCore
         {
             f.NextWeb = now + ReStringEvery; int left = 3;
             var missing = Enumerable.Range(0, f.WebDefs.Count).Where(i => f.WebThreads[i] == null || f.WebThreads[i].Cuttable == null || !Threads.Contains(f.WebThreads[i]) || f.WebThreads[i].StateAt(now) == "slack").OrderByDescending(i => f.WebDefs[i].heart).ToList();
-            foreach (int i in missing) { if (left-- <= 0) break; f.WebThreads[i] = SpinWeb(f.WebDefs[i], now); }
+            var standing = Hazards.Standing(_standBuf);
+            foreach (int i in missing)
+            {
+                if (left <= 0) break; var d = f.WebDefs[i]; bool onSomeone = false;                         // rough spot W1: never string a strand across where someone stands
+                for (int k = 0; k < standing.Count && !onSomeone; k++) { var (px, py) = Ballistics.Pos(standing[k]); onSomeone = SegDist(px, py, d.ax, d.ay, d.bx, d.by) < 0.14f + HalfFoot + 0.5f; }
+                if (onSomeone) continue; left--; f.WebThreads[i] = SpinWeb(d, now);
+            }
             if (missing.Count > 0) GameLog.Event("Strands creep back across the hall.");
         }
         static void Snaps(float now)
@@ -485,7 +497,8 @@ namespace GameCore
             foreach (var t in Threads)
             {
                 if (t.Kind == "residue") { Stick(t, players, now); continue; }
-                if (t.Kind == "web" && t.Cuttable != null)                                                  // the web: touching a strand slows you, and hurts (not while diving)
+                if (t.Kind == "web" && t.Cuttable != null && now < t.TautAt) continue;
+                if (t.Kind == "web" && t.Cuttable != null && now >= t.TautAt)                               // the web: touching a strand slows you, and hurts (not while diving; not while it is still being strung)
                 {
                     foreach (var p in players)
                     {

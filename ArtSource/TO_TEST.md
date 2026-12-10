@@ -469,3 +469,13 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Any hazard boss in its x2 window (Elder after the beam or the rush, the others' windows): it should hold its hurt drawing, breathing between two frames, instead of idling. Wrong: it freezes mid-hurt after the window, or it holds the hurt drawing while walking.
 - Specimen Blink and Grinder Burrow: where it appears, it fades in over a third of a second. Wrong: a flash at the old spot, or a fade on every step (only jumps of more than 2 tiles count).
 - Quality is below hand-made art. Table and the rest: `ArtSource/visual_polish/BOSS_ANIM_TABLE.md`.
+
+## 2026-12-10 Elder and Weaver rough-spot fixes (Yan's picks, never run in Unity)
+- Elder E1: stand right next to him (or put a Prowler beside him) when he starts the Den Rush: if he can't run, the lane vanishes and nobody is hit.
+- Elder E2: the Howl's lane stays faint (never bright) until the Prowlers have run down it, and it no longer swings after the howl. E3: a Prowler whose charge ends beside you bites once (then fights normally).
+- Elder E4 / Weaver W3: beams, lanes, lashes and the pull cord stop following you 0.45 s before they bite (was 0.3): standing still and then stepping aside should now work.
+- Weaver W1: at the 40 % crack and every 20 s re-string, new strands show as a warning for 0.9 s before they hurt, and no strand is strung again across where someone stands.
+- Weaver W2 (co-op): in a busy phase 3, a friend should still see every lash/fan/sweep/snare that hits him (they are sent first; the web and residue last).
+- Weaver W4: after you cut a heart strand, the other hearts glow dim for 25 s (cutting them does nothing then); a co-op friend sees the same.
+- Weaver W5: one huge hit from above 70 % to below 40 % gives one crack (phase 2); the next hit gives the next.
+- No feel change expected from E7/W9 (allocations removed): watch the `[PERF]` line during both fights.

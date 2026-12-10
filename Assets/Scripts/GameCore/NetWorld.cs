@@ -249,13 +249,21 @@ namespace GameCore
             float now = Time.time;
             w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0))); w.Write((byte)f.Phase); w.Write((byte)WeaverBoss.ArtFrame); w.Write((sbyte)(f.Side < 0f ? -1 : 1)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((f.OpenUntil - now) * 100f), 0, 65535)); w.Write(f.Unit.Hp);
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110;                                              // (the executions block follows: keep it room)
-            var ts = WeaverBoss.Threads.Where(t => t.Kind != "ghost" || t.StateAt(now) == "telegraph").Take(System.Math.Max(0, System.Math.Min(40, room / 15))).ToList(); w.Write((byte)ts.Count);
+            var ts = WeaverBoss.Threads.Where(t => t.Kind != "ghost" || t.StateAt(now) == "telegraph").OrderBy(t => WeaverSendRank(t, now)).Take(System.Math.Max(0, System.Math.Min(40, room / 15))).ToList(); w.Write((byte)ts.Count);
             foreach (var t in ts)
             {
                 w.Write((byte)System.Math.Max(0, System.Array.IndexOf(WeaverKinds, t.Kind)));
                 w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Ax * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Ay * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.Bx * 16f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt(t.By * 16f), -32000, 32000));
                 w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - t.Born) * 100f), 0, 65535)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((t.TautAt - now) * 100f), -32000, 32000)); w.Write((ushort)(t.SlackAt > now + 600f ? 65535 : Mathf.Clamp(Mathf.RoundToInt((t.SlackAt - now) * 100f), 0, 65534)));
             }
+        }
+        /// <summary>Rough spot W2: when more threads are up than the packet holds, the ones that can hurt you NOW go first (attack threads in warning or taut), then cords and hearts, then the web, slack ones and residue last. OrderBy is stable: same rank keeps list order.</summary>
+        public static int WeaverSendRank(WeaverBoss.Thread t, float now)
+        {
+            string st = t.StateAt(now);
+            if (t.Kind == "residue") return 4; if (st == "slack") return 5;
+            if (t.Kind == "web") return 3; if (t.Kind == "cord" || t.Kind == "heart") return 2;
+            return st == "taut" ? 0 : 1;
         }
         public class WeaverIn { public bool Has, Started, Drained; public int Phase, Art, Side, Hp; public float Open; public List<(int kind, float ax, float ay, float bx, float by, float age, float taut, float slack)> Threads = new List<(int, float, float, float, float, float, float, float)>(); }
         public static WeaverIn ReadWeaver(BinaryReader r)
@@ -271,7 +279,8 @@ namespace GameCore
             var f = WeaverBoss.Current;
             if (o == null || !o.Has) { if (f != null && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); WeaverBoss.Threads.Clear(); } return; }
             if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); }
-            float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; f.Phase = o.Phase; f.Side = o.Side; f.OpenUntil = now + o.Open; f.Unit.Hp = o.Hp; f.Unit.IsAggroed = o.Started; WeaverBoss.NetArt = o.Art;
+            float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; f.Phase = o.Phase; f.Side = o.Side; if (o.Phase >= 2 && o.Open > 1.5f && f.OpenUntil < now) f.HeartCool = now - (WeaverBoss.HeartWindow - o.Open) + WeaverBoss.HeartCooldown;   // W4: a heart window just opened (a pull cut opens only 0.8 s): the client rebuilds the hearts' cooldown, no bytes added
+            f.OpenUntil = now + o.Open; f.Unit.Hp = o.Hp; f.Unit.IsAggroed = o.Started; WeaverBoss.NetArt = o.Art;
             WeaverBoss.Threads.Clear();
             foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
                 GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });

@@ -5,7 +5,7 @@ Not listed (Yan's standing choices): the doubled flashlight, no x2 window for th
 Also not listed (already known): the art gaps in BOSS_ART_AUDIT 4.6 / 4.7 (howl clip for the mortar, no Den Rush run, no winded pose, no Weaver pull/snare/crack/death poses). Those belong to the animation task.
 Fix size: S = a few lines, M = a function or a check, L = a design change.
 
-**Pick by number (E1, W3...). I fix nothing until you pick.**
+**Yan's picks (2026-12-10): fixed E1, E2, E3 (one bite at the end of the run), E4, E7, E8, E10, W1, W2, W3, W4 (dim the other hearts), W5, W9, W10, W11. Left: E9. Skipped: E5, E6, W6, W7, W8, W12. See WORK_LOG.**
 
 ## Pallid Elder (`GameCore/MotherHollow.cs`)
 

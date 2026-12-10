@@ -77,7 +77,7 @@ namespace GameCore
                     }
                     else if (st == "taut" && t.Kind == "heart")                                            // a heart strand: warm, glowing, breathing (cut it to open her)
                     {
-                        float br = 0.65f + 0.35f * Mathf.Sin(now * 4f + ax);
+                        float br = (0.65f + 0.35f * Mathf.Sin(now * 4f + ax)) * (WeaverBoss.HeartsCooling(f) ? 0.3f : 1f);   // W4 (Yan): dim while a cut heart's cooldown runs (cutting another does nothing then)
                         FxLights.Glow((ax + bx) * 0.5f, -(ay + by) * 0.5f, 2.5f, 0.7f * br, 1f, 0.6f, 0.65f);   // the heart strand lights the floor round it (boss brief task 1)
                         Seg(ax, ay, bx, by, 0.26f, new Color(1f, 0.55f, 0.7f, 0.16f * br)); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f, 0.1f, new Color(1f, 0.8f, 0.7f, br), 10); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f + Mathf.PI, 0.07f, new Color(1f, 0.5f, 0.75f, br), 10);
                     }

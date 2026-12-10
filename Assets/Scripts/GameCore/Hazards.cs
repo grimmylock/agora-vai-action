@@ -33,6 +33,8 @@ namespace GameCore
     public static class Hazards
     {
         public const float MinTele = 0.6f, DefaultTele = 0.9f, Recovery = 0.8f, Lockout = 0.6f, HalfFoot = 0.3f;
+        /// <summary>A tracking telegraph (a beam, a lane, a lash) stops following its target this long before it goes bright: longer than Probe's Reaction (0.30), so a player who just stood still still has time (rough spots E4/W3, 2026-12-10).</summary>
+        public const float AimLock = 0.45f;
         public const int NetCap = 30;
         /// <summary>Per boss colour keys, in wire order (append, never reorder). Placeholders: Yan decides the real colours later.</summary>
         public static readonly string[] Tints = { "acid", "amber", "lantern", "web", "pale", "volt", "ember", "tide" };

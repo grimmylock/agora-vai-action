@@ -2910,7 +2910,10 @@ static class Program {
     { // the phase 3 web (2026-12-07): strands wall to wall, touch slows and hurts, melee cuts, the heart strands open her, strands creep back
       var web = WeaverBoss.Threads.Where(th => th.Kind == "web").ToList(); var hearts = WeaverBoss.Threads.Where(th => th.Kind == "heart").ToList();
       Check(web.Count >= 12 && web.Count <= 20 && hearts.Count == 3, $"Weaver: the 40% crack strings the web ({web.Count} strands + {hearts.Count} heart strands)");
-      Check(web.All(w => w.Cuttable != null && w.Damage == WeaverBoss.WebDamage && w.StateAt(UnityEngine.Time.time) == "taut"), "Weaver: web strands are taut, cuttable and hurt for 80");
+      Check(web.All(w => w.Cuttable != null && w.Damage == WeaverBoss.WebDamage && w.StateAt(UnityEngine.Time.time) == "telegraph"), "Weaver (W1): web strands are cuttable, hurt for 80, and start as a warning");
+      { var wq = web[0]; float wqx = (wq.Ax + wq.Bx) / 2f, wqy = (wq.Ay + wq.By) / 2f; p.X = (int)wqx; p.Y = (int)wqy; Rt.SetOffset(p, wqx - (int)wqx - 0.5f, wqy - (int)wqy - 0.5f); int hq = p.Hp; Tick(3);
+        Check(p.Hp == hq, $"Weaver (W1): standing on a strand while it is still being strung does not hurt ({hq} -> {p.Hp})"); p.X = 0; p.Y = 0; Rt.SetOffset(p, 0f, 0f);
+        UnityEngine.Time.time += WeaverBoss.TeleFor; Tick(1); Check(web.All(w => w.StateAt(UnityEngine.Time.time) == "taut"), "Weaver (W1): after the warning the strands are taut"); }
       // a pocket exists: find a spot in the hall further than 1.2 tiles from every strand
       bool pocket = false; for (float gx = 26f; gx < 47f && !pocket; gx += 0.5f) for (float gy = 16f; gy < 32f && !pocket; gy += 0.5f) if (web.All(w => WeaverBoss.SegDist(gx, gy, w.Ax, w.Ay, w.Bx, w.By) > 1.2f)) pocket = true;
       Check(pocket, "Weaver: the web leaves safe pockets");
@@ -2922,18 +2925,30 @@ static class Program {
       Check(f.OpenUntil > UnityEngine.Time.time + 2.5f && WeaverBoss.DamageMult(b) == 2f && dmg0 == 1f, "Weaver: cutting a heart strand opens her for 3 s of double damage");
       float opened = f.OpenUntil; var h1 = WeaverBoss.Threads.FirstOrDefault(th => th.Kind == "heart" && th.Cuttable != null); if (h1 != null) { for (int i = 0; i < WeaverBoss.HeartHp; i++) WeaverBoss.CutByMelee(p, h1.Bx, h1.By, 1f, 0f, 0.5f, 360f); Tick(2); }
       Check(f.OpenUntil == opened, "Weaver: a second heart strand inside the 25 s cooldown opens nothing");
-      UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore, "Weaver: after 20 s the cut strands creep back (hearts first)");
+      var w0d = (w0.Ax, w0.Ay, w0.Bx, w0.By); UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(!WeaverBoss.Threads.Any(th => th.Kind == "web" && th.Cuttable != null && (th.Ax, th.Ay, th.Bx, th.By) == w0d), "Weaver (W1): a cut strand is not strung again across where you stand"); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore, "Weaver: after 20 s the cut strands creep back (hearts first)");
     }
     b.Hp = 1; Boss.OnDamaged(b); Check(f.Drained && b.Hp >= 1 && !f.Gone, "Weaver: at 0 she holds at 1 and hangs");
     { // co-op (2026-12-07): the snapshot carries her pose and threads; a client's dormant copy draws them
-      WeaverBoss.Reset(); var fN = WeaverBoss.Spawn(36, 23); Rt.SetOffset(fN.Unit, 0f, 0f); fN.Started = true; fN.Unit.IsAggroed = true; fN.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fN.Unit);   // a fresh fight at 40 %: the web is strung
+      WeaverBoss.Reset(); var fN = WeaverBoss.Spawn(36, 23); Rt.SetOffset(fN.Unit, 0f, 0f); fN.Started = true; fN.Unit.IsAggroed = true; fN.Unit.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(fN.Unit); fN.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fN.Unit);   // a fresh fight (two cracks: one phase per hit, W5) at 40 %: the web is strung
       WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "lash", Ax = 34f, Ay = 22f, Bx = 28f, By = 25f, Born = UnityEngine.Time.time, TautAt = UnityEngine.Time.time + 0.5f, SlackAt = UnityEngine.Time.time + 0.85f, GoneAt = UnityEngine.Time.time + 1.6f });
       var f2 = WeaverBoss.Current; var live = WeaverBoss.Threads.Where(th => th.Kind != "ghost").ToList(); int nLive = live.Count; string kinds = string.Join(",", live.Select(th => th.Kind)); int ph = f2.Phase;
       var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteWeaver(bw); bw.Flush(); var bytes = ms.ToArray();
       Check(bytes.Length < 700, $"Weaver net: pose + {nLive} threads fit the snapshot ({bytes.Length} bytes)");
       var inn = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes))); WeaverBoss.Reset(); NetWorld.ApplyWeaver(inn); var fc = WeaverBoss.Current;
-      Check(fc != null && fc.Phase == ph && WeaverBoss.Threads.Count == inn.Threads.Count && inn.Threads.Count >= 1 && string.Join(",", WeaverBoss.Threads.Select(th => th.Kind)) == string.Join(",", kinds.Split(',').Take(inn.Threads.Count)), "Weaver net: a client's copy has the same phase and threads");
-      Check(WeaverBoss.Threads.Where(th => th.Kind == "web").All(th => th.StateAt(UnityEngine.Time.time) == "taut"), "Weaver net: web strands arrive taut");
+      Check(fc != null && fc.Phase == ph && WeaverBoss.Threads.Count == inn.Threads.Count && inn.Threads.Count >= 1 && string.Join(",", WeaverBoss.Threads.Select(th => th.Kind).OrderBy(k => k)) == string.Join(",", kinds.Split(',').OrderBy(k => k).Take(inn.Threads.Count)), "Weaver net: a client's copy has the same phase and threads");
+      Check(WeaverBoss.Threads.Count > 0 && WeaverBoss.Threads[0].Kind == "lash", "Weaver net (W2): the attack thread is sent first, ahead of the web");
+      Check(WeaverBoss.Threads.Any(th => th.Kind == "web"), "Weaver net: the web reaches the client");
+      { // W2: more threads than the packet holds: every live attack thread still arrives; W4: a heart window rebuilds the hearts' cooldown on the client
+        WeaverBoss.Reset(); var fW = WeaverBoss.Spawn(36, 23); fW.Started = true; fW.Phase = 2; float tw = UnityEngine.Time.time;
+        for (int i = 0; i < 60; i++) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "web", Ax = 26f, Ay = 16f + i * 0.2f, Bx = 46f, By = 16f + i * 0.2f, Born = tw, TautAt = tw, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Cuttable = new WeaverBoss.Group { Hp = 4 } });
+        for (int i = 0; i < 3; i++) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "lash", Ax = 36f, Ay = 23f, Bx = 30f + i, By = 28f, Born = tw, TautAt = tw + 0.4f, SlackAt = tw + 0.75f, GoneAt = tw + 1.6f, Damage = 100 });
+        fW.OpenUntil = tw + WeaverBoss.HeartWindow; fW.HeartCool = tw + WeaverBoss.HeartCooldown;
+        var msW = new System.IO.MemoryStream(); var bwW = new System.IO.BinaryWriter(msW); NetWorld.WriteWeaver(bwW); bwW.Flush();
+        var inW = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(msW.ToArray()))); WeaverBoss.Reset(); NetWorld.ApplyWeaver(inW); var fwc = WeaverBoss.Current;
+        Check(WeaverBoss.Threads.Count(th => th.Kind == "lash") == 3 && WeaverBoss.Threads.Count < 63, $"Weaver net (W2): with {63} threads up, the 3 attack threads all reach the client ({WeaverBoss.Threads.Count} sent)");
+        Check(fwc != null && WeaverBoss.HeartsCooling(fwc) && fwc.HeartCool > tw + WeaverBoss.HeartCooldown - 0.2f, "Weaver net (W4): a client sees the hearts cooling after a heart window opens");
+        WeaverBoss.Reset(); var fS = WeaverBoss.Spawn(36, 23); fS.Started = true; fS.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fS.Unit); Check(fS.Phase == 1, "Weaver (W5): one huge hit from full to 30 % cracks once, to phase 2, not straight to 3");
+      }
       WeaverBoss.Reset(); var f3 = WeaverBoss.Spawn(36, 23); Rt.SetOffset(f3.Unit, 0f, 0f); f = f3; b = f3.Unit; f.Phase = 2; f.Started = true; f.Unit.IsAggroed = true; f.Drained = false; b.Hp = 1; Boss.OnDamaged(b);   // back to a live fight for the end check below
     }
     UnityEngine.Time.time += 3.2f; Tick(2); Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then her strands snap, the flag is set, she is gone");
@@ -4870,6 +4885,14 @@ static class Program {
       Check(D.Moves.All(m => (m.Clips != null ? art.Clips[m.Clips[0]] : m.Clip != null ? art.Clips[m.Clip] : null) is not { } c0 || c0.PreHitSeconds <= m.Wind + 0.001f), "Pallid Elder: no clip is longer than its wind-up, so each starts with the move and its hit frame lands on the strike");
       { var vol = D.Moves.First(m => m.Name == "Mortar Volley"); Check(vol.Phase2Only && vol.Clips != null && vol.Clips.Length == vol.Hits && vol.Effects.Length == vol.Hits && vol.RedHits.All(r => r), "Pallid Elder: the Mortar Volley (phase 2) is three red blobs, a clip for each"); }
       Check(howl.Cooldown >= 20f && MotherHollow.BroodPhase2 <= 3 && MotherHollow.BroodCap <= 4, "Pallid Elder: the Howl has a cooldown and the brood is small");
+      { // rough spots E2 + E3 (2026-12-10): the brood lane is a marker that never turns "danger" and stays faint until the Prowlers have run it; a charging Prowler bites once when its run ends next to you
+        foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); Reset(); f.Phase = 0; h.Hp = h.MaxHp;
+        Boss.Begin(f, howl, UnityEngine.Time.time, 1f); var lane = Hazards.All.FirstOrDefault(z => z.Kind == "lane"); bool everDanger = false, fadedEarly = false; float strike = f.StrikeAt;
+        for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
+        for (float t = 0f; t < 2.6f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; if (lane != null) { string ls = lane.StateAt(UnityEngine.Time.time); if (ls == "danger") everDanger = true; if (ls != "telegraph" && UnityEngine.Time.time < strike + 1.5f) fadedEarly = true; } }
+        Check(lane != null && !everDanger && !fadedEarly && lane.Harmless, "Pallid Elder (E2): the brood lane stays a faint marker while the Prowlers run it, never a danger");
+        Check(CombatFx.Pending.Any(e => e.Kind == "strike" && e.Target == p && MotherHollow.Brood.Contains(e.Actor as Mutant)), "Pallid Elder (E3): a charging Prowler bites when its run ends next to you");
+        foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); }
       foreach (var b in MotherHollow.Brood) EncounterState.Enemies.Remove(b); MotherHollow.Brood.Clear();
       // keeping his distance: with a player next to him he steps away rather than waiting to be hit
       Reset(); f.Phase = 1; p.X = h.X - 1; f.Doing = null; f.OpenUntil = -1f; f.NextMoveAt = UnityEngine.Time.time + 99f; int d0 = CombatantUtil.Distance(h, p);
@@ -4882,6 +4905,15 @@ static class Program {
         Check(p.Hp < p.MaxHp && h.X < hx0, $"Pallid Elder: the Den Rush hurts what stands in the lane and he runs it (hp {p.Hp}/{p.MaxHp}, x {hx0} -> {h.X})");
         Check(f.ExposedUntil > f.ExposedFrom && f.ExposedFrom > UnityEngine.Time.time - 3f, "Pallid Elder: the end of the rush opens a window");
         float t0 = UnityEngine.Time.time; f.ExposedFrom = f.ExposedUntil = -1f; float baseScale = Boss.DamageScale(h); f.ExposedFrom = t0 - 1f; f.ExposedUntil = t0 + 1f; Check(System.Math.Abs(Boss.DamageScale(h) - 2f * baseScale) < 0.001f, "Pallid Elder: x2 damage in his window"); f.ExposedUntil = t0 - 0.5f; Check(System.Math.Abs(Boss.DamageScale(h) - baseScale) < 0.001f, "Pallid Elder: and only in his window"); f.ExposedFrom = f.ExposedUntil = -1f; }
+      { // rough spot E1: the Den Rush blocked at its first tile: no run, no hit along the lane
+        var dash = D.Moves.First(m => m.Name == "Den Rush"); Reset(); f.Phase = 2; p.X = h.X - 4; Rt.SetOffset(p, 0f, 0f);
+        var blocker = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], h.X - 1, h.Y); EncounterState.Enemies.Add(blocker); int hx1 = h.X;
+        Run(dash, null, 1.2f); Check(p.Hp == p.MaxHp && h.X == hx1 && !Hazards.All.Any(z => z.Kind == "rush"), $"Pallid Elder (E1): a Den Rush blocked at once does not run and does not hit (hp {p.Hp}/{p.MaxHp})");
+        EncounterState.Enemies.Remove(blocker); }
+      { // E10: Light and Lane, played through: the beam lines hurt, the lane sends the brood down it
+        foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); var ll = D.Moves.First(m => m.Name == "Light and Lane"); Reset(); f.Phase = 2; h.Hp = (int)(D.Hp * 0.3f);
+        Run(ll, null, 2.6f); Check(p.Hp < p.MaxHp && MotherHollow.Brood.Count >= 1, $"Pallid Elder (E10): Light and Lane hurts on the line and sends the brood (hp {p.Hp}/{p.MaxHp}, brood {MotherHollow.Brood.Count})");
+        foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); h.Hp = h.MaxHp; }
       { var lb = D.Moves.First(m => m.Name == "Light and Lane"); Reset(); f.Phase = 2; Boss.Begin(f, lb, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Kind == "beam") && Hazards.All.Any(z => z.Kind == "lane") && lb.BelowHp > 0f, "Pallid Elder: stage 3 throws the lines and a lane together"); f.Doing = null; f.OpenUntil = -1f; Hazards.Reset(); }
       Reset(); h.Hp = (int)(D.Hp * 0.8f); Check(MotherHollow.Stage(f) == 0, "Pallid Elder: stage 1 above 70 %"); h.Hp = (int)(D.Hp * 0.5f); Check(MotherHollow.Stage(f) == 1, "Pallid Elder: stage 2 from 70 %"); h.Hp = (int)(D.Hp * 0.3f); Check(MotherHollow.Stage(f) == 2, "Pallid Elder: stage 3 from 40 %"); h.Hp = h.MaxHp;
       // the end: a death scene, no execution (Yan 2026-12-07): his skull, no jaws or coat to loot

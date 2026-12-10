@@ -1,14 +1,6 @@
-// 2026-12-07: now a HAZARD fight (Hazards.cs kit; see the block "the Pallid Elder as a HAZARD fight" below): his blows are telegraphed lines, rings and lanes, he ends in a death scene. The older notes below describe the duel version.
-// Boss: the PALLID ELDER (2026-12-04; Yan renamed Mother Hollow: a bigger, older, tall-legged Pallid Prowler. PALLID_ELDER_REWORK.md; the class and the flag keep the old name so saves and the story still find him).
-// Tier 1, the Secret Cave's Mutant Den. Fragile up close, so he keeps his distance (Def.KeepAt) and fights from range: the ACID BEAM (a red stream along the line he aimed), the ACID MORTAR (a blob lobbed in an arc,
-// a ring on the ground where it lands), the HOWL (Pallid Prowlers answer). No melee yet (Yan: later). The mother of the old text below, "Mother Hollow", is him.
-// Was: Mother Hollow (Tier 1, the Secret Cave's Mutant Den; BOSS_CONCEPTS_V3.md 1, BOSS_ROSTER.md 1). The Pallid Prowler grown to horse size, the den mother.
-// Yan, 2026-11-21: "use [the Pixel Lab credits] to create the new bosses after you finish the concepts". Drawn from Pixel Lab clips (BossArt.cs, key "mother_hollow").
-// The fight is Boss.cs (glints: white = parry the bite, red = dive the pounce and the spit; phase 2 at half; the break and the execution) with two effects of her own:
-//  - the brood: she howls and Pallid Prowlers crawl out of the cave's three dark niches (authored landmarks of the cave's plan, so nothing appears next to a player: CLAUDE.md rule 7);
-//  - the acid: a glob spat at where you stood when she wound up; step out of it or dive.
-// She only comes once the Brute's business in the cave is over (the culvert story past the canister, no Brute rematch pending), and only once (mother_hollow_done).
-// Co-op: she fights the nearest player; any player can parry, shoot, finish. Host-side only (boss fights are not synced yet).
+// Boss: the PALLID ELDER (Tier 1, the Secret Cave's Mutant Den; Yan renamed Mother Hollow on 2026-12-04, the class and the flag keep the old name for saves). A tall, fragile Pallid Prowler that keeps his distance.
+// A HAZARD fight (Hazards.cs kit, BOSS_HAZARD_REWORK.md 3.1): Boss.cs runs the body (move choice, clips, HP, death scene); each blow is telegraphed lines, rings and lanes (see "the fight" below). No parry, no execution.
+// Co-op: he targets the nearest standing player; the hazards, his clip and his x2 window reach clients through the snapshot (NetWorld hazard and boss blocks). Drawn from Pixel Lab clips (BossArt.cs, key "pallid_elder").
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -77,6 +69,7 @@ namespace GameCore
         // the strike (Land) only plays the effects and opens his x2 window. Beam = lines from his mouth (1 line; 3 from stage 2 on), Mortar = a pattern of rings (single / line / cross / ring), Howl = a dashed
         // lane from a dark niche and then the Prowlers CHARGE down it (small bullets you can shoot or dodge), Den Rush (stage 2+) = a lane he runs and slams into the end of, Light and Lane (stage 3) = lines and a lane together.
         // Stages by health: 1 above 70 %, 2 from 70 % (Boss phase 2: he stops backing away), 3 from 40 % (his own splash). Walls (cover) stop the beam lines; rings and lanes ignore them.
+        public const float BroodRunSeconds = 0.22f * (BroodPhase2 - 1) + 14f * ChargeStep + 0.3f;   // how long a brood lane stays up after the strike
         public const float BeamWidth = 1.6f, BeamSeconds = 1.2f, FanDeg = 24f, ExposedAfterBeam = 1.8f, DashSeconds = 0.5f, DashStun = 1.0f, LaneWidth = 1.4f, ChargeStep = 1f / 6f;
         static readonly System.Func<float, float, float, float> Wall = (x, y, a) => WeaverBoss.WallLen(x, y, a, BeamRange);
 
@@ -91,7 +84,7 @@ namespace GameCore
         };
 
         // ---- pure pattern builders (the harness runs Hazards.Probe over these) ----
-        /// <summary>`lines` beams from (mx,my) at where `aim` points, FanDeg apart. They follow the aim until 0.3 s before they go bright, then stay. Cover stops them (wall).</summary>
+        /// <summary>`lines` beams from (mx,my) at where `aim` points, FanDeg apart. They follow the aim until Hazards.AimLock before they go bright, then stay. Cover stops them (wall).</summary>
         public static List<Hazard> BeamLines(object owner, float now, float tele, float mx, float my, System.Func<(float x, float y)> aim, int lines, System.Func<float, float, float, float> wall, System.Action<Hazard, Player> hit)
         {
             var list = new List<Hazard>();
@@ -99,7 +92,7 @@ namespace GameCore
             {
                 float off = lines == 1 ? 0f : (k - (lines - 1) / 2f) * FanDeg, ang = 0f;
                 var z = Hazards.Add(HazardShape.Line, "beam", "acid", now, tele, BeamSeconds, 0, owner); z.Width = BeamWidth; z.Hit = hit;
-                z.Upd = (th, n) => { if (n < th.TautAt - 0.3f) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - my, tx - mx) * Mathf.Rad2Deg + off; } float len = Mathf.Min(BeamRange, wall(mx, my, ang)), r = ang * Mathf.Deg2Rad; th.Ax = mx; th.Ay = my; th.Bx = mx + Mathf.Cos(r) * len; th.By = my + Mathf.Sin(r) * len; };
+                z.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - my, tx - mx) * Mathf.Rad2Deg + off; } float len = Mathf.Min(BeamRange, wall(mx, my, ang)), r = ang * Mathf.Deg2Rad; th.Ax = mx; th.Ay = my; th.Bx = mx + Mathf.Cos(r) * len; th.By = my + Mathf.Sin(r) * len; };
                 z.Upd(z, now); list.Add(z);
             }
             return list;
@@ -122,12 +115,13 @@ namespace GameCore
         }
 
         /// <summary>A dashed lane from (x0,y0) toward `aim` and a little past it (at most `max` tiles, stopped by walls). A marker unless it is given a Hit (the Den Rush).</summary>
-        public static Hazard Lane(object owner, float now, float tele, float danger, float x0, float y0, System.Func<(float x, float y)> aim, float extend, float max, float width, System.Action<Hazard, Player> hit)
+        public static Hazard Lane(object owner, float now, float tele, float danger, float x0, float y0, System.Func<(float x, float y)> aim, float extend, float max, float width, System.Action<Hazard, Player> hit, float lockAt = -1f)
         {
             var z = Hazards.Add(HazardShape.Line, hit == null ? "lane" : "rush", "acid", now, tele, danger, 0, owner); z.Width = width; z.Hit = hit; float ang = 0f;
+            if (lockAt < 0f) lockAt = z.TautAt - Hazards.AimLock;      // (a brood lane stays faint long after it stops aiming: the Prowlers run the line it held at the strike)
             z.Upd = (th, n) =>
             {
-                if (n < th.TautAt - 0.3f) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; float d = Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)); th.R = Mathf.Min(max, d + extend); }
+                if (n < lockAt) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; float d = Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)); th.R = Mathf.Min(max, d + extend); }
                 float len = Mathf.Min(th.R, WeaverBoss.WallLen(x0, y0, ang, max)), r = ang * Mathf.Deg2Rad; th.Ax = x0; th.Ay = y0; th.Bx = x0 + Mathf.Cos(r) * len; th.By = y0 + Mathf.Sin(r) * len;
             };
             z.Upd(z, now); return z;
@@ -167,7 +161,9 @@ namespace GameCore
             for (int i = 0; i < pick.Count; i++)
             {
                 var (x, y) = TerrainMap.FindNearestEnterable(pick[i].Item1, pick[i].Item2); var tg = ts[System.Math.Min(i, ts.Count - 1)];
-                var z = Lane(f, now, tele, 0.9f, x + 0.5f, y + 0.5f, () => Ballistics.Pos(tg.IsAlive() ? tg : ts[0]), 3f, 14f, LaneWidth, null);
+                // rough spot E2: a marker, never "danger": it stays faint until the last Prowler has run it (spawned 0.22 s apart from the strike, 6 tiles a second down at most 14 tiles), and stops aiming at the strike
+                float strike = now + Mathf.Max(Hazards.MinTele, tele);
+                var z = Lane(f, now, tele + BroodRunSeconds, 0f, x + 0.5f, y + 0.5f, () => Ballistics.Pos(tg.IsAlive() ? tg : ts[0]), 3f, 14f, LaneWidth, null, strike - Hazards.AimLock);
                 Lanes.Add(new LaneInfo { F = f, H = z, Nx = x, Ny = y });
             }
         }
@@ -227,7 +223,7 @@ namespace GameCore
             var z = Hazards.All.FirstOrDefault(q => q.Owner == f && q.Kind == "rush"); if (z == null) return;
             var path = TilesAlong(z.Ax, z.Ay, z.Bx, z.By); var ok = new List<(int x, int y)>();
             foreach (var t in path) { if (t.x == f.Unit.X && t.y == f.Unit.Y) continue; if (!TerrainMap.CanEnterTile(t.x, t.y) || TerrainMap.UnitAt(t.x, t.y, f.Unit) != null) break; ok.Add(t); }
-            if (ok.Count == 0) return;
+            if (ok.Count == 0) { Hazards.All.Remove(z); return; }   // rough spot E1: he cannot start the run (blocked at once): no run, so no hit along the lane either
             _dash = new DashRun { F = f, Path = ok, Step = DashSeconds / ok.Count, Next = now };
             f.ExposedFrom = now + DashSeconds; f.ExposedUntil = now + DashSeconds + DashStun + 0.6f;
             Sfx.Play("mother_howl", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.04f);
@@ -236,13 +232,16 @@ namespace GameCore
         /// <summary>Tick: the host's frame of the fight (scheduled effects, charging Prowlers, the rush, the stages).</summary>
         static void ElderTick()
         {
-            float now = Time.time; var f = Boss.Fights.FirstOrDefault(q => q.Def == Def && !q.Gone && !q.Mirror);
+            float now = Time.time; Boss.Fight f = null; for (int i = 0; i < Boss.Fights.Count; i++) { var q = Boss.Fights[i]; if (q.Def == Def && !q.Gone && !q.Mirror) { f = q; break; } }   // (E7: no LINQ per frame)
             if (f == null || f.Broken || f.Finished) { Later.Clear(); Charges.Clear(); Lanes.Clear(); _dash = null; _stageFor = null; if (f != null) Hazards.ClearOwner(f); return; }
             for (int i = 0; i < Later.Count; i++) if (now >= Later[i].at) { var r = Later[i].run; Later.RemoveAt(i--); r(); }
             for (int i = 0; i < Charges.Count; i++)                                                           // the Prowlers: down the lane at 6 tiles a second, then the usual brain takes over
             {
                 var c = Charges[i];
-                if (c.M == null || !c.M.IsAlive() || c.I >= c.Path.Count || Player.All.Any(q => q.IsAlive() && CombatantUtil.Distance(q, c.M) <= 1)) { Charges.RemoveAt(i--); continue; }
+                if (c.M == null || !c.M.IsAlive()) { Charges.RemoveAt(i--); continue; }
+                Player near = null; for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (q.IsAlive() && CombatantUtil.Distance(q, c.M) <= 1) { near = q; break; } }
+                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); } Charges.RemoveAt(i--); continue; }   // rough spot E3 (Yan): the run ends next to you with one bite
+                if (c.I >= c.Path.Count) { Charges.RemoveAt(i--); continue; }
                 if (now < c.Next) continue; c.Next = now + ChargeStep; var t = c.Path[c.I++];
                 if (TerrainMap.CanEnterTile(t.x, t.y) && TerrainMap.UnitAt(t.x, t.y, c.M) == null) { c.M.X = t.x; c.M.Y = t.y; } else Charges.RemoveAt(i--);
             }
@@ -252,7 +251,7 @@ namespace GameCore
                 if (d.F != f) _dash = null;
                 else if (now >= d.Next) { d.Next = now + d.Step; var t = d.Path[d.I++]; f.Unit.X = t.x; f.Unit.Y = t.y; if (d.I >= d.Path.Count) { _dash = null; CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStop(0.12f); GameLog.Write("He slams into the end of the lane and stands there, winded."); } }
             }
-            foreach (var z in Hazards.All.ToList()) if (z.Owner == f && !z.Snapped && now >= z.TautAt && z.Kind == "disc") { z.Snapped = true; CombatFx.PxAt("acid_splash", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)), 0.8f, 0.06f); }
+            for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Owner == f && !z.Snapped && now >= z.TautAt && z.Kind == "disc") { z.Snapped = true; CombatFx.PxAt("acid_splash", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)), 0.8f, 0.06f); } }
             if (_stageFor != f) { _stageFor = f; _stage = Stage(f); }
             int st = Stage(f);
             if (st > _stage) { _stage = st; if (st == 2) { Boss.Splash("PHASE 3", "The light and the lane, together."); Sfx.Play("boss_sting", null, 0.8f, 0f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; Boss.HitStop(0.25f); GameLog.Event("Green light climbs its throat. The dark niches are open."); } }
