@@ -230,9 +230,9 @@ def label(img, text):
     d = ImageDraw.Draw(img); d.rectangle((0, 0, img.width, 18), fill=(20, 20, 22, 255)); d.text((6, 4), text, fill=(235, 225, 205))
 
 def main(out):
-    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd4 = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); hd = maw_angled(); pl = player()
+    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd4 = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); hd = hd4; pl = player()   # Yan, 2026-12-10: "this one" (the mouth cut from stand.png at 4x)
     # 1: the strips, straight, at game size
-    eel_len = EEL.width; p1 = floor(int(LEN_TILES * PPU) + 260, 470); label(p1, "Straight, at game size: the eel (35 tiles); A = rings cut from the Grinder sprite at 4x (45 x 3.5 tiles); B = body and head drawn in code at full resolution (45 x 3.25); a player")
+    eel_len = EEL.width; p1 = floor(int(LEN_TILES * PPU) + 260, 470); label(p1, "Straight, at game size: the eel (35 tiles); A = rings cut from the Grinder sprite at 4x (45 x 3.5 tiles); B = body drawn in code at full resolution (45 x 3.25), head = the sprite's mouth at 4x; a player")
     p1.alpha_composite(EEL, (150, 60)); p1.alpha_composite(EELHEAD, (150 - EELHEAD.width + 20, 60 + EEL.height // 2 - EELHEAD.height // 2))
     g = Image.fromarray(np.array(gstrip)).resize((gstrip.shape[1] * SCALE, gstrip.shape[0] * SCALE), Image.NEAREST)
     p1.alpha_composite(g, (150, 190)); p1.alpha_composite(hd4, (150 - hd4.width + 40, 190 + g.height // 2 - hd4.height // 2))
