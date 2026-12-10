@@ -19,6 +19,23 @@ static class Program {
           if (!hh && !vv) { free++; if (sample.Count < 12) sample.Add($"{gx},{gy} {TerrainMap.GetTile(gx, gy).Look}"); } else if (vv && !hh) vert++; else horiz++; }
         Console.WriteLine($"DOORS {dtm}: horizontal-wall {horiz}, vertical-wall {vert}, free-standing {free} {string.Join(" | ", sample)}"); }
       return 0; }
+    if (args.Length > 0 && args[0] == "eelribbon") {   // 2026-12-10: EelRibbon's real geometry on test spines, for Tools/render/eel_ribbon_preview.py: eelribbon out.json
+      var sb = new System.Text.StringBuilder("["); string[] names = { "S-bend", "turns back (right then left)", "straight up the screen", "tight coil" };
+      for (int k = 0; k < 4; k++)
+      {
+        var sp = new UnityEngine.Vector3[140];
+        for (int i = 0; i < 140; i++) { float u = i / 139f; float rx, ry;
+          if (k == 0) { rx = u * 30f; ry = 3f * (float)System.Math.Sin(u * 6.28f * 1.2f); }
+          else if (k == 1) { float a = u * 3.4f; rx = 8f * (float)System.Math.Sin(a); ry = -u * 14f; }
+          else if (k == 2) { rx = 1.2f * (float)System.Math.Sin(u * 9f); ry = -u * 30f; }
+          else { float a = u * 9f; float r = 7f - u * 4.2f; rx = r * (float)System.Math.Cos(a); ry = r * (float)System.Math.Sin(a) * 0.6f; }
+          sp[i] = new UnityEngine.Vector3(rx, ry, 0f); }
+        var v = new UnityEngine.Vector3[280]; var uv = new UnityEngine.Vector2[280]; EelRibbon.Build(sp, 80f / 32f * 0.5f, 139f * 8f / 1120f, v, uv, 1f);
+        sb.Append(k > 0 ? "," : "").Append("{\"name\":\"").Append(names[k]).Append("\",\"spine\":[");
+        for (int i = 0; i < 140; i++) sb.Append(i > 0 ? "," : "").Append($"[{sp[i].x:0.###},{sp[i].y:0.###}]");
+        sb.Append("],\"v\":["); for (int i = 0; i < 280; i++) sb.Append(i > 0 ? "," : "").Append($"[{v[i].x:0.###},{v[i].y:0.###},{uv[i].x:0.####},{uv[i].y:0.####}]"); sb.Append("]}");
+      }
+      System.IO.File.WriteAllText(args[1], sb.Append("]").ToString()); Console.WriteLine("eelribbon -> " + args[1]); return 0; }
     if (args.Length > 0 && args[0] == "eeldodge") {   // the eel's "no unavoidable attack" test with a full report: eeldodge [layouts]
       var sw0 = System.Diagnostics.Stopwatch.StartNew(); var r0 = EelDodge.Run(args.Length > 1 ? int.Parse(args[1]) : 60);
       Console.WriteLine($"EEL DODGE: {r0.Cases} cases, {r0.Fails.Count} fail, worst margin {r0.WorstMargin:0.00} tiles ({r0.WorstWhere}), {sw0.ElapsedMilliseconds} ms");
