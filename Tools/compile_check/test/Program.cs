@@ -36,6 +36,25 @@ static class Program {
         sb.Append("],\"v\":["); for (int i = 0; i < 280; i++) sb.Append(i > 0 ? "," : "").Append($"[{v[i].x:0.###},{v[i].y:0.###},{uv[i].x:0.####},{uv[i].y:0.####}]"); sb.Append("]}");
       }
       System.IO.File.WriteAllText(args[1], sb.Append("]").ToString()); Console.WriteLine("eelribbon -> " + args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "grinderbody") {   // 2026-12-10: the Grinder's body in its Gallery at three moments (idle out of a hole, a bite, lying after a Cross), for Tools/render/grinder_body_scene.py
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+      var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f;
+      MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth"); EncounterState.Enemies.Clear();
+      var g = TerrainMap.Landmarks.First(l => l.Name == ExcavatorBoss.Lair); p0.X = g.X - 3; p0.Y = g.Y + 3; Rt.SetOffset(p0, 0f, 0f); if (!Player.All.Contains(p0)) Player.All.Insert(0, p0);
+      var f = Boss.Spawn(ExcavatorBoss.Def, g.X, g.Y); ExcavatorBoss.Travel(f, true);
+      void T(float secs) { for (float t = 0f; t < secs; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; GrinderBody.Tick(f, 1f / 60f); } }
+      string Snap(string name) { var sb = new System.Text.StringBuilder(); sb.Append("{\"name\":\"" + name + "\",\"head\":" + GrinderBody.HeadS.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"from\":" + GrinderBody.VisibleFrom.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"pts\":[");
+        float a = GrinderBody.VisibleFrom, b = GrinderBody.HeadS; int n = System.Math.Max(2, (int)((b - a) / 0.25f) + 1);
+        for (int i = 0; i < n; i++) { var q = GrinderBody.At(b - (b - a) * i / (n - 1)); sb.Append((i > 0 ? "," : "") + "[" + q.x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "," + q.y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "]"); }
+        var cov = new List<string>(); for (int y = g.Y - 16; y <= g.Y + 16; y++) for (int x = g.X - 24; x <= g.X + 24; x++) if (GrinderBody.IsCover(x, y)) cov.Add("[" + x + "," + y + "]");
+        sb.Append("],\"cover\":[" + string.Join(",", cov) + "]}"); return sb.ToString(); }
+      var shots = new List<string>(); T(1.5f); shots.Add(Snap("out of a hole, looking at you"));
+      var hz = Hazards.Add(HazardShape.Line, "lane", "amber", UnityEngine.Time.time, 0.6f, 0.3f, 0, f); var (mx, my) = GrinderBody.Mouth(GrinderBody.HoleA); hz.Ax = mx; hz.Ay = my; float dx = p0.X + 0.5f - mx, dy = p0.Y + 0.5f - my, dl = (float)System.Math.Sqrt(dx * dx + dy * dy); hz.Bx = mx + dx / dl * ExcavatorBoss.BiteReach; hz.By = my + dy / dl * ExcavatorBoss.BiteReach;
+      GrinderBody.Aim(hz.Bx, hz.By, GrinderBody.HeadS, 40f); GrinderBody.Go(GrinderBody.SAt(hz.Bx, hz.By), 45f); T(0.5f); shots.Add(Snap("the Bite, at full reach (10 tiles)")); Hazards.Reset();
+      int a0 = GrinderBody.HoleA, b0 = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(1.2f); shots.Add(Snap("lying across after a Cross (low wall)"));
+      var holes = GrinderBody.Holes().Select(q => "[" + q.x + "," + q.y + "]");
+      System.IO.File.WriteAllText(args[1], "{\"lair\":[" + g.X + "," + g.Y + "],\"player\":[" + p0.X + "," + p0.Y + "],\"holes\":[" + string.Join(",", holes) + "],\"shots\":[" + string.Join(",", shots) + "]}");
+      Console.WriteLine("wrote " + args[1]); return 0; }
     if (args.Length > 0 && args[0] == "eeldodge") {   // the eel's "no unavoidable attack" test with a full report: eeldodge [layouts]
       var sw0 = System.Diagnostics.Stopwatch.StartNew(); var r0 = EelDodge.Run(args.Length > 1 ? int.Parse(args[1]) : 60);
       Console.WriteLine($"EEL DODGE: {r0.Cases} cases, {r0.Fails.Count} fail, worst margin {r0.WorstMargin:0.00} tiles ({r0.WorstWhere}), {sw0.ElapsedMilliseconds} ms");
@@ -5018,12 +5037,35 @@ static class Program {
       Check(near && seenAt.Count >= 3, $"Gallery: between moves it travels to another hole, never on top of you, and not always the same one ({seenAt.Count} used)");
       var bite = D.Moves.First(m => m.Name == "Bite");
       foreach (var hole in holes) {      // a bite from every hole reaches a player standing in the middle of the floor, past the alcove's walls
-        Hazards.Reset(); h.X = hole.x; h.Y = hole.y; Rt.SetOffset(h, 0f, 0f); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; f.StrikeAt = UnityEngine.Time.time + 1f;
+        Hazards.Reset(); h.X = hole.x; h.Y = hole.y; Rt.SetOffset(h, 0f, 0f); GrinderBody.HoleA = GrinderBody.HoleAt(hole.x, hole.y); GrinderBody.HoleB = -1; GrinderBody.Rebuild(); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; f.StrikeAt = UnityEngine.Time.time + 1f;
         ExcavatorBoss.Telegraph(f, bite, UnityEngine.Time.time); var z = Hazards.All.FirstOrDefault(zz => zz.Owner == f);
         float len = z == null ? 0f : (float)System.Math.Sqrt((z.Bx - z.Ax) * (z.Bx - z.Ax) + (z.By - z.Ay) * (z.By - z.Ay));
         if (len < 7f) { Check(false, $"Gallery: the bite from the hole at {hole} is {len:0.0} long (it must clear its alcove)"); goto done; }
       }
       Check(true, "Gallery: a bite from each of the eight holes clears its alcove (lane at least 7 tiles)");
+      { // 2026-12-10: the body (GrinderBody.cs): out of a hole, across the room, lying as a low wall, pulled through, half damage, co-op
+        void T(float secs) { for (float t = 0f; t < secs; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; GrinderBody.Tick(f, 1f / 60f); } }
+        Hazards.Reset(); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); ExcavatorBoss.Travel(f, true); int a0 = GrinderBody.HoleA; T(1.5f);
+        var hd = GrinderBody.Head; var (ux, uy) = Ballistics.Pos(h);
+        Check(GrinderBody.Active && a0 >= 0 && System.Math.Abs(GrinderBody.HeadS - (GrinderBody.MouthOut + GrinderBody.Idle)) < 0.05f && System.Math.Abs(ux - hd.x) < 0.6f && System.Math.Abs(uy - hd.y) < 0.6f,
+          $"Grinder body: its head comes up out of hole {a0}, {GrinderBody.HeadS:0.0} tiles along, and the boss's hit box rides it");
+        int b0 = ExcavatorBoss.CrossTo(f, g.X + 0.5f, g.Y + 0.5f); var (ma, mb) = (GrinderBody.Mouth(a0), GrinderBody.Mouth(b0));
+        Check(b0 >= 0 && b0 != a0 && (ma.x - mb.x) * (ma.x - mb.x) + (ma.y - mb.y) * (ma.y - mb.y) >= 144f, $"Grinder body: a Cross picks another hole across the room ({a0} -> {b0})");
+        GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(0.8f);
+        var mid = GrinderBody.At(GrinderBody.PathLen * 0.5f); var mt2 = TerrainMap.GetTile((int)mid.x, (int)mid.y);
+        Check(GrinderBody.Lying && GrinderBody.CoverCount >= 12 && mt2.Type == TileType.ScatterCover && GrinderBody.HeadS >= GrinderBody.PathLen - 0.05f,
+          $"Grinder body: after the Cross it lies across the room as low cover ({GrinderBody.CoverCount} tiles, {GrinderBody.PathLen:0.0} long)");
+        Check(GrinderBody.Proxies.Count > 3 && GrinderBody.Proxies.All(u => EncounterState.Enemies.Contains(u)), $"Grinder body: hit boxes along the body ({GrinderBody.Proxies.Count})");
+        int hp0 = h.Hp; GrinderBody.Proxies[1].Hp -= 1000; T(1f / 60f);
+        Check(hp0 - h.Hp == 500 && GrinderBody.Proxies[1].Hp == GrinderBody.ProxyHp, $"Grinder body: a hit on the body does half damage to it ({hp0 - h.Hp} of 1000)");
+        var pin = PropsTrip(); var keepH = GrinderBody.HeadS; int keepC = GrinderBody.CoverCount; GrinderBody.ClearCover(); GrinderBody.Active = false; GrinderBody.Lying = false;
+        NetWorld.ApplyProps(pin);
+        Check(GrinderBody.Active && GrinderBody.HoleA == a0 && GrinderBody.HoleB == b0 && System.Math.Abs(GrinderBody.HeadS - keepH) < 0.1f && GrinderBody.Lying && GrinderBody.CoverCount == keepC,
+          $"Grinder body co-op: a client gets the same body, lying the same way ({GrinderBody.CoverCount} of {keepC} cover tiles)");
+        T(GrinderBody.LieSeconds + GrinderBody.PullSeconds + 0.6f);
+        Check(GrinderBody.CoverCount == 0 && GrinderBody.HoleA == b0 && !GrinderBody.Lying, $"Grinder body: it pulls through into hole {b0}, the wall opens, and it lives there now ({GrinderBody.CoverCount} left)");
+        GrinderBody.Reset();
+      }
       done:;
     } finally { keys.Clear(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
   }

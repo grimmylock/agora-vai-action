@@ -330,6 +330,7 @@ namespace GameCore
             DrawRing();
             DrawDeckFx();
             DrawEelBody();
+            using (Perf.Sec("CombatFxView.Grinder")) DrawGrinder();                // 2026-12-10: the Grinder's body (CombatFxView.GrinderBody.cs)
             DrawAcid();
 
             float st = now - _shakeAt;

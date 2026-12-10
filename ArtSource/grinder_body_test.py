@@ -272,5 +272,16 @@ def main(out):
     outimg.paste(p1, (0, 0)); outimg.paste(p2, (0, p1.height)); outimg.paste(p3, (0, p1.height + p2.height))
     os.makedirs(os.path.dirname(out), exist_ok=True); outimg.save(out); print(out, outimg.size)
 
+def export_assets():
+    """the game's textures (Yan's picks, 2026-12-10): the code-drawn body strip (45 x 3.25 tiles, head end at u = 0) and the sprite's mouth at 4x. Writes Assets/Resources/Sprites/Fx/boss_grinder_body.png, _head.png."""
+    import re, uuid
+    out = os.path.join(ROOT, "Assets/Resources/Sprites/Fx"); tmpl = open(os.path.join(out, "fx_hit_spark.png.meta")).read()
+    for name, img in (("boss_grinder_body", Image.fromarray(procedural_strip(LEN_TILES * PPU))), ("boss_grinder_head", head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST))):
+        dst = os.path.join(out, name + ".png"); img.save(dst)
+        if not os.path.exists(dst + ".meta"):
+            m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, tmpl, count=1); m = re.sub(r"textureCompression: \d+", "textureCompression: 0", m); open(dst + ".meta", "w").write(m)
+        print(dst, img.size)
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "export": export_assets()
+    else: main(sys.argv[1])

@@ -547,3 +547,12 @@ Sheet: `maps/renders/boss_fx_reach.png` (red = where it hurts, yellow = no damag
 
 ## 2026-12-10 Grinder without its crew (never run in Unity)
 - Testing Ground > Grinder: no small rusty discs behind its head, nothing to shoot there; the rush stalling on a rubble mound still opens a window.
+
+## 2026-12-10 the Grinder's body and tunnel attacks (never run in Unity)
+Testing Ground > Grinder (the Gallery). Look for:
+- The worm is a long ringed body coming out of one of the 8 wall holes, the head is the old mouth; between moves it goes down and comes up out of another hole.
+- Bite: it draws back, lunges 10 tiles down the lane, pulls back. Dig-Slam: rears toward you and slams on the marked spot. Scoop: leans out and spits gravel. Burrow: goes down its hole, erupts out of the floor under you, sinks.
+- Cross (was the Burrow Rush): the lane runs from its hole to another across the room; it shoots across; its body then lies there 4 s as a LOW WALL (you can't walk through, Space vaults it, it blocks gravel/bites like cover), then pulls through into the far hole and lives there. A rubble mound in the lane stops it short.
+- Shooting the body hurts it at half rate; the head full.
+- Wrong looks like: the body pink/invisible (material/texture), seams or folds at bends, the body drawn over walls/props it should be under, the head facing the wrong way, the old Pixel Lab worm still drawn on top, a player stuck inside the lying body, stutter (`[PERF] CombatFxView.Grinder`).
+- Co-op: a friend sees the same body and can vault the same wall.
