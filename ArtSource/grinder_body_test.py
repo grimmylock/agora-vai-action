@@ -205,6 +205,23 @@ def lay(strip, spine_tiles, canvas, origin, sink=None, SCALE=SCALE, HALF=HALF):
             if sink and sink(X, Y): continue
             if 0 <= X < canvas.width and 0 <= Y < canvas.height: px[X, Y] = tuple(int(q) for q in c)
 
+def curve(ctrl, step=0.25):
+    """a Catmull-Rom path through control points (tiles): no corners, so the rings never fold."""
+    P = [ctrl[0]] + list(ctrl) + [ctrl[-1]]; out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]; n = max(2, int(math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step))
+        for k in range(n):
+            t = k / n; t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    out.append(ctrl[-1]); return out
+
+def min_radius(sp):
+    r = 1e9
+    for a, b, c in zip(sp, sp[2:], sp[4:]):
+        ab, bc, ca = math.dist(a, b), math.dist(b, c), math.dist(c, a); A = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
+        if A > 1e-6: r = min(r, ab * bc * ca / (4 * A))
+    return r
+
 def place_head(canvas, hd, spine):
     """as the eel's head does in the game: turned with the neck (at most 40 degrees), mirrored when the body runs off to the left of it."""
     (x0, y0), (x1, y1) = spine[0], spine[3]; dx, dy = x1 - x0, y1 - y0; flip = dx < 0
@@ -240,14 +257,14 @@ def main(out):
     p1.alpha_composite(pl, (60, 150))
     # 2: an S across a room
     p2 = floor(1500, 820); label(p2, "B along an S across a 47 x 25 tile room (top-down, as the game draws it)")
-    spine = [(3 + t * 0.9, 12 + 7 * math.sin(t * 0.32)) for t in range(0, 52)]
+    spine = curve([(3, 11), (7, 11.5), (12, 9.5), (17, 6.5), (22, 6.5), (26, 10), (30, 15.5), (35, 18), (40, 16.5), (44, 13)])   # bends no tighter than ~3 tiles: the body is 3.25 thick
+    print("tightest bend radius (tiles):", round(min_radius(spine), 2))
     lay(pstrip, spine, p2, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2); place_head(p2, hd, spine)
     p2.alpha_composite(pl, (int(14 * PPU), int(4 * PPU)))
     # 3: surfacing from a tunnel mouth: the rings go under the floor at the hole, the rest of the body is below ground
     p3 = floor(1500, 620); label(p3, "Surfacing: it comes out of a tunnel mouth in the wall and arcs across; the rest of it stays in the tunnel")
     d = ImageDraw.Draw(p3); d.rectangle((0, 0, 1500, 150), fill=(36, 33, 30, 255)); d.ellipse((150, 70, 330, 190), fill=(12, 10, 9, 255))
-    spine3 = [(7.5 - t * 0.6, 4.0 + t * 0.15) for t in range(12, 0, -1)] + [(7.5 + t * 0.85, 4.0 + 12 * math.sin(min(1, t / 26) * math.pi) * 0.85 + t * 0.06) for t in range(0, 40)]
-    spine3 = spine3[::-1]
+    spine3 = curve([(36, 7.5), (31, 7.8), (25, 10.5), (18, 13.5), (12, 12.5), (8.5, 9), (7, 5.5), (7, 2.5), (7, 0)])   # head first; it comes out of the hole and swings round
     lay(pstrip, spine3, p3, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2, sink=lambda X, Y: Y < 150 and not (150 < X < 330 and 70 < Y < 190))
     place_head(p3, hd, spine3)
     p3.alpha_composite(pl, (900, 520))
