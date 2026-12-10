@@ -8075,6 +8075,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var pr = Player.Current; var mu = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Get("tier1", "PallidProwler"), pr.X + 4, pr.Y); EncounterState.Enemies.Add(mu); mu.Hp = 0;
       int hi0 = pr.Inventory.Items.Count, fi0 = fr.Inventory.Items.Count; Weapon.OnTargetKilled(fr, mu);
       Check(pr.Inventory.Items.Count == hi0 && fr.Inventory.Items.Count > fi0, "co-op: a friend's mutant kill fills his pack, not the host's");
+      { var part = fr.Inventory.Items.LastOrDefault(i => i.Type == "mutantPart"); var sv = fr.CaptureSaveData(); var back2 = Player.Join(); back2.ApplyLoadedData(sv); var bp = back2.Inventory.Items.LastOrDefault(i => i.Type == "mutantPart");
+        Check(part?.Key == "pallid_prowler" && bp?.Key == "pallid_prowler" && part.Clone().Key == "pallid_prowler", $"mutant part: its source creature is kept on the item, through a clone and save/load ({part?.Key} / {bp?.Key})"); Player.All.Remove(back2); }
       var hu = new HumanEnemy("Review Raider", pr.X + 5, pr.Y, "Raiders", "Rookie", null, null); EncounterState.Enemies.Add(hu); hu.Hp = 0;
       int hr0 = pr.Reputation.TryGetValue("Raiders", out var hrv) ? hrv : 0; Weapon.OnTargetKilled(fr, hu);
       Check((pr.Reputation.TryGetValue("Raiders", out var hrv2) ? hrv2 : 0) == hr0, "co-op: a friend's human kill does not cost the host reputation");

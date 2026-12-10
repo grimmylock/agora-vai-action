@@ -432,3 +432,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 inventory icon sizes + boss suit icons (never in Unity, no compile run: no .NET in the cloud box)
 - Open the pack with guns of one category side by side (sidearms: RK-12, Walden P9, Halden 45, Pchela...): each should now be drawn at the same pixel scale (RK-12 still the longest, but not stretched to fill 3 cells); check rifles/shotguns/snipers, the equip slots and the dragged icon too. Console: no red from `HudView.IconSize`.
 - Boss suits (Black Visor Suit, The Scrap King, Barbwire Coat, Verger Coat): a 48 px icon like the faction suits (gloves above the shoulders), the Visor's helmet top outlined. Melee, consumables, artifacts, keys unchanged.
+
+## 2026-12-10 item icons: Task 1 pilot (nothing visible changes yet)
+- Pick a style: `ArtSource/items/pilot/compare_x2.png` (today / A 48 px / B 24 px, at the pack's real cell size). Notes in `ArtSource/items/STYLE.md`.
+- Mutant parts now remember the creature they came from (`InventoryItem.Key`, e.g. `pallid_prowler`). Kill a Prowler, then save and load: the part should still stack/sell as before. What "wrong" looks like: parts from different creatures no longer stack, or a trader refuses them.
+- The pack now looks for `icon_artifact_<id>`, `icon_key_<id>` and `icon_part_<creature>` before the old family icons. None of those files exist yet, so every icon should look exactly as before. Wrong: a white square or the loot bag where an artifact, key or part icon used to be.

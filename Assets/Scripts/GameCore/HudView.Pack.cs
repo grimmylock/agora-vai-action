@@ -228,7 +228,7 @@ namespace GameCore
         internal static Sprite Icon(InventoryItem it)
         {
             string id = (it.Id ?? "").Split('~')[0];
-            string key = it.Type == "weapon" ? "w:" + it.Key : it.Type == "armor" ? "a:" + it.Name : it.Type + ":" + id;
+            string key = it.Type == "weapon" ? "w:" + it.Key : it.Type == "armor" ? "a:" + it.Name : it.Type == "mutantPart" ? "p:" + it.Key : it.Type + ":" + id;
             if (Icons.TryGetValue(key, out var s) && s != null) return s;
             Texture2D tex = null; Rect r = default;
             if (it.Type == "weapon")
@@ -251,7 +251,8 @@ namespace GameCore
                     : it.Type == "backpack" ? "icon_backpack_" + id
                     : it.Type == "artifact" ? "icon_artifact_" + (ArtifactDatabase.All.TryGetValue(id, out var ad) ? ad.Type : "Gravitational")
                     : "icon_" + it.Type;
-                tex = Resources.Load<Texture2D>("Sprites/Items/" + name) ?? Resources.Load<Texture2D>("Sprites/Items/icon_loot");
+                string own = it.Type == "artifact" ? "icon_artifact_" + id : it.Type == "key" ? "icon_key_" + id : it.Type == "mutantPart" && it.Key != null ? "icon_part_" + it.Key : null;   // 2026-12-10: the item's own icon when one exists (ArtSource/items), else its family's
+                tex = (own != null ? Resources.Load<Texture2D>("Sprites/Items/" + own) : null) ?? Resources.Load<Texture2D>("Sprites/Items/" + name) ?? Resources.Load<Texture2D>("Sprites/Items/icon_loot");
             }
             if (tex == null) return null;
             if (r.width == 0) r = new Rect(0, 0, tex.width, tex.height);

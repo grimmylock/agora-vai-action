@@ -8513,3 +8513,11 @@ Yan: "bullets go through the bosses, Mind Weaver only has a hitbox at the very b
 - `HudView.Pack.cs` `IconSize`: non-melee guns of a category share one pixel scale (largest that lets every gun of the category fit its own footprint), instead of each sprite filling its box (RK-12 3x2 vs other sidearms 2x2 looked 1.5x bigger). Used in the bag, the dragged icon and the equip slots. Melee/others unchanged. No footprint change (Pack.Size untouched, so nothing synced).
 - `ArtSource/make_unique_armor_icons.py` -> `Sprites/Items/icon_armor_<slug>.png` for the four boss suits (they had no cell in `armor_icon_atlas`, so the worn 32 px sprite was shown); `Icon()` loads it first. The Visor's helmet top is now outlined (the unit sprite's top row has no outline).
 - Art that is still code-drawn (consumables, artifacts, keys, mutant parts) is separate work. Not checked: Unity, harness (no .NET).
+
+## 2026-12-10 Visual polish, Task 1 step 1: item icon style target + 3-icon pilot (2nd account, cloud; full harness ALL CHECKS PASSED, never run in Unity)
+Brief: the BRIEF.md "visual polish pass" (Yan: code-drawn items are below the art style; every mutant part is the same sprite).
+- `ArtSource/items/STYLE.md`: measured the reference art (guns: 1 art px per UI px, 1 px pure black outline, light upper left), proposed 48 px icons for 1x1 items (the guns' density), and laid out the candidates. Real-cell contact sheets are in `ArtSource/items/pilot/` (`compare_x2.png`). Yan picks A (48 px) or B (24 px).
+- Pilot drawn in code: `icon_kit.py` (lit height fields, ramps, outline), `pilot.py` (Heart of the Wound, Annex Keycard, Pallid Prowler claw), `contact_sheet.py` (the pack's cell maths).
+- Pixel Lab is not reachable from the cloud session (api.pixellab.ai 403 from the proxy): no cost quoted, nothing spent.
+- Code: `MutantLootSystem.SourceKey` stores the source creature on the part (`InventoryItem.Key`, already saved and cloned). `HudView.Icon` tries `icon_artifact_<id>` / `icon_key_<id>` / `icon_part_<creature>` before the family icon, and mutant parts are cached by creature. Harness: the part's key survives a clone and save/load.
+- `stubs.cs`: `Mathf.Min/Max(params float[])`. The harness did not compile at 005092a: HudView.Pack.cs:218 `Mathf.Min(k, a, b)` from 94bb1b3 uses Unity's params overload, which the stub lacked.
