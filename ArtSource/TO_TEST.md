@@ -446,3 +446,6 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 shadows step 1: players cast shadows (never run in Unity)
 - Lighting Medium/High, at night near a lamp or a campfire: you (and a co-op friend) should throw a short shadow away from the light, like enemies do. Wrong: no shadow, or your own flashlight beam goes dark/cut off (its origin moved 0.4 tiles ahead of you along the aim; aim straight up and straight down too).
 - A friend standing in your flashlight should block it behind him.
+
+## 2026-12-10 shadows step 2: round footprints (never run in Unity)
+- Lighting Medium/High at night near a lamp: trees, pines, bushes, rocks, barrels and people should throw a shadow with a rounded start (an ellipse/capsule footprint), crates/desks/walls keep the square one. Wrong: those props lose their shadow entirely (the caster may have picked a shape source it can't read), or the Console warns about ShadowCaster2D. The list of round kinds is by sprite name (`Light2DRig.RoundKinds`).

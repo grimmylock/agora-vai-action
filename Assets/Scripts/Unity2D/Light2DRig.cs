@@ -19,7 +19,7 @@ namespace GameCore
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
         readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>(), _fx = new List<Light2D>();
         // wall shadow casters
-        Transform _casterRoot; Sprite _unit; readonly List<GameObject> _casters = new List<GameObject>(); object _tilesRef; int _stamp = -1;
+        Transform _casterRoot; Sprite _unit, _oval; readonly List<GameObject> _casters = new List<GameObject>(); object _tilesRef; int _stamp = -1;
         sealed class CChunk { public GameObject root; public int hash; }
         readonly Dictionary<long, CChunk> _chunks = new Dictionary<long, CChunk>(); readonly List<long> _dirty = new List<long>(); readonly List<GameObject> _unitCasters = new List<GameObject>();
 
@@ -120,6 +120,9 @@ namespace GameCore
             var go = new GameObject("Casters"); go.transform.SetParent(transform, false); _casterRoot = go.transform;
             var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false); tex.SetPixel(0, 0, Color.white); tex.Apply();
             _unit = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f);   // 1 x 1 unit, so a transform scale is the size in world units
+            const int O = 16; var ot = new Texture2D(O, O, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };   // the round footprint: a 1 x 1 unit ellipse (tight mesh = its outline is the shape)
+            for (int y = 0; y < O; y++) for (int x = 0; x < O; x++) { float dx = (x + 0.5f - O / 2f) / (O / 2f), dy = (y + 0.5f - O / 2f) / (O / 2f); ot.SetPixel(x, y, dx * dx + dy * dy <= 1f ? Color.white : Color.clear); }
+            ot.Apply(); _oval = Sprite.Create(ot, new Rect(0, 0, O, O), new Vector2(0.5f, 0.5f), O, 0, SpriteMeshType.Tight);
         }
         // 2026-12-08 (Yan's [PERF]: Light2DRig.Casters 60-160 ms a call): the stamp changes with every sprite streamed in as you walk, and each change used to re-scan ALL standing sprites once per dirty chunk
         // (and allocate an enumerator each time). Now one pass per change (at most 4 a second) sorts the standing sprites into per-chunk lists, a chunk is rebuilt only if its hash really differs, and a
@@ -188,14 +191,14 @@ namespace GameCore
                     if (t == null || !TileRules.BlocksSight(t.Type)) { x++; continue; }
                     int xs = x; while (x <= x1 && TerrainMap.Tiles[y, x] != null && TileRules.BlocksSight(TerrainMap.Tiles[y, x].Type)) x++;
                     var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
-                    _specs.Add((new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f)));
+                    _specs.Add((new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f), false));
                 }
             }
             for (int i = 0; i < props.Count; i++)
             {
                 var st = props[i];
                 float wpx = Mathf.Clamp(st.Spr.MW, 6, Px16), pw = wpx / 16f * u;   // the footprint: the sprite's width (a tree's trunk is not its crown), a third of a tile deep
-                _specs.Add((new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f)));
+                _specs.Add((new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f), RoundProp(st.Spr.Name)));
             }
             _job = new Job { ch = ch, root = root, key = CKey(cx, cy) };
             StepJob();
@@ -203,26 +206,29 @@ namespace GameCore
 
         // 2026-12-08 (Yan's [PERF]: Casters.build 40-120 ms a chunk, 656 casters): a ShadowCaster2D costs ~0.5 ms to make in the Editor, so a chunk is made 8 casters a frame under its inactive root and switched on at the end.
         sealed class Job { public CChunk ch; public GameObject root; public long key; public int n; }
-        Job _job; readonly List<(Vector3 pos, Vector3 scale)> _specs = new List<(Vector3, Vector3)>(); const int CastersPerFrame = 8;
+        Job _job; readonly List<(Vector3 pos, Vector3 scale, bool round)> _specs = new List<(Vector3, Vector3, bool)>(); const int CastersPerFrame = 8;
         void StepJob()
         {
             var j = _job;
             if (j.root == null || !_chunks.TryGetValue(j.key, out var cur) || cur != j.ch) { if (j.root != null) Destroy(j.root); _job = null; return; }   // the chunk left the window meanwhile
-            for (int i = 0; i < CastersPerFrame && j.n < _specs.Count; i++, j.n++) MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale);
+            for (int i = 0; i < CastersPerFrame && j.n < _specs.Count; i++, j.n++) MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale, _specs[j.n].round);
             if (j.n >= _specs.Count) { j.root.SetActive(true); _job = null; }
         }
         const int Px16 = 16;
 
-        // Two possible shape sources on purpose (the caster picks the one it supports): a disabled sprite quad and a trigger box collider, both 1 x 1 under the scale. Layer 2 (Ignore Raycast).
-        void MakeCaster(Transform parent, Vector3 pos, Vector3 scale)
+        // Two possible shape sources on purpose (the caster picks the one it supports): a disabled sprite and a trigger collider, both 1 x 1 under the scale. Layer 2 (Ignore Raycast).
+        // round (Yan, 2026-12-10, SHADOW_FEASIBILITY (c)): trees, rocks, barrels and people get an ellipse sprite and a capsule instead of the box, so their shadow starts rounded.
+        GameObject MakeCaster(Transform parent, Vector3 pos, Vector3 scale, bool round = false)
         {
             var c = new GameObject("c"); c.transform.SetParent(parent, false); c.transform.position = pos; c.transform.localScale = scale;
-            c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false;
-            var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true;
-            var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true;
+            c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = round ? _oval : _unit; sr.enabled = false;
+            if (round) { var cc = c.AddComponent<CapsuleCollider2D>(); cc.direction = CapsuleDirection2D.Horizontal; cc.size = Vector2.one; cc.isTrigger = true; }
+            else { var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; }
+            var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; return c;
         }
+        static readonly string[] RoundKinds = { "tree", "pine", "bush", "rock", "boulder", "barrel", "drum", "stump", "brush", "reed", "birch", "log" };
+        static bool RoundProp(string name) { for (int i = 0; i < RoundKinds.Length; i++) if (name.Contains(RoundKinds[i])) return true; return false; }
 
-        // Every living enemy within 22 tiles (the nearest 14) is a small moving caster, so mutants and raiders throw shadows too.
         // Units within 22 tiles get a small box caster each: every player first (co-op: friends too, positions already in the snapshot; Yan 2026-12-10 agreed the order in SHADOW_FEASIBILITY.md), then up to 14 enemies.
         // A player's own flashlight starts in front of the body (Flashlight: MuzzleAhead), so the body never shadows its own beam; a friend's beam does meet you.
         void UnitCasters(Player p)
@@ -231,7 +237,7 @@ namespace GameCore
             void Put(Vector3 q)
             {
                 if ((q.x - pw.x) * (q.x - pw.x) + (q.y - pw.y) * (q.y - pw.y) > 22f * 22f * u * u) return;
-                while (_unitCasters.Count <= n) { var g = new GameObject("unit"); g.transform.SetParent(_casterRoot, false); g.layer = 2; var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false; var bc = g.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; var sc = g.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; _unitCasters.Add(g); }
+                while (_unitCasters.Count <= n) _unitCasters.Add(MakeCaster(_casterRoot, Vector3.zero, Vector3.one, true));   // people are capsules (SHADOW_FEASIBILITY (c))
                 var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
             }
             if (Lighting2D.Shadows && _casterRoot != null)

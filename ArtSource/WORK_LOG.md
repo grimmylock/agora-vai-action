@@ -8540,3 +8540,7 @@ Waiting on Yan's pick of the order.
 - Yan agreed the shadow order ("yes"): players first, then footprint shapes, then ground-only shadows.
 - `Light2DRig.UnitCasters`: every live player in `Player.All` gets the same 0.5x0.3 box caster as enemies, before the 14 enemies. `Flashlight`: the light starts `MuzzleAhead` = 0.4 tiles ahead along the aim, outside your own caster. Unity-only file: not compiled by the harness, not run.
 - Icons: Yan likes "the ones with thicker black outlines" but wasn't sure which; that is B (24 px shown 2x). Added a third variant, A's 48 px detail with a 2 px outline (`pilot/A48T_*`, `pilot/outline_compare_x3.png`). Waiting on his pick.
+
+## 2026-12-10 shadows step 2 (SHADOW_FEASIBILITY.md (c)): round footprints
+- Yan: "go for it". `Light2DRig.MakeCaster(..., round)`: an ellipse sprite (16 px, tight mesh) plus a horizontal CapsuleCollider2D instead of the square sprite plus box. Round for props whose sprite name has tree/pine/bush/rock/boulder/barrel/drum/stump/brush/reed/birch/log, and for every unit caster (players, enemies). Walls stay merged boxes. Unity-only: not compiled by the harness, not run.
+- Yan picked the icon style: "your version with the details and thick outlines" = A48T (48 px, 2 px black outline).
