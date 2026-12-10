@@ -171,7 +171,7 @@ namespace GameCore
             {
                 float y = -46 - i * 72;
                 var slot = Img(_pack, "Slot", new Vector2(0, 1), new Vector2(rx, y), new Vector2(150, 64), new Color(0, 0, 0, 0.3f)); _slots[i] = slot.rectTransform;
-                if (eq[i].item != null) { var im = Img(slot.transform, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(142, 58), Color.white); im.sprite = Icon(eq[i].item); im.preserveAspect = true; Center(im.rectTransform); }
+                if (eq[i].item != null) { var im = Img(slot.transform, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, IconSize(eq[i].item, 28f, new Vector2(142, 58)), Color.white); im.sprite = Icon(eq[i].item); im.preserveAspect = true; Center(im.rectTransform); }
                 Txt(_pack, "SlotName", new Vector2(rx + 160, y - 6), new Vector2(260, 20), eq[i].slot, true, 12, Dim);
                 Txt(_pack, "SlotItem", new Vector2(rx + 160, y - 28), new Vector2(260, 24), eq[i].item?.Name ?? "-", false, 15, Cream);
             }
@@ -190,12 +190,38 @@ namespace GameCore
             var (w, h) = Pack.Size(it);
             // a turned item: laid out flat in a holder, the holder turned a quarter about the footprint's corner
             var holder = Rect(parent, "Item", new Vector2(0, 1), new Vector2(x, y), new Vector2((rot ? h : w) * Cell, (rot ? w : h) * Cell));
-            var img = Img(holder, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * Cell - 8, h * Cell - 8), Color.white);
+            var img = Img(holder, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, IconSize(it, Cell), Color.white);
             Center(img.rectTransform);
             if (rot) img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             img.sprite = Icon(it); img.preserveAspect = true;
             if (it.Qty > 1) Txt(holder, "Qty", new Vector2((rot ? h : w) * Cell - 34, -(rot ? w : h) * Cell + 22), new Vector2(30, 20), "x" + it.Qty, true, 12, Cream, TextAlignmentOptions.Right);
             return img;
+        }
+
+        static readonly Dictionary<string, float> GunK = new Dictionary<string, float>();
+        /// <summary>2026-12-10 (Yan: "the rk-12 is massive while other pistols are smaller"): every gun of a category is drawn at ONE pixel scale, the largest that
+        /// still lets each of them fit its own footprint, so sizes stay true to the art instead of each icon being stretched to fill its box. Melee, suits and the
+        /// rest keep filling their footprint (<paramref name="fallback"/> overrides that box, for the equip slots).</summary>
+        static Vector2 IconSize(InventoryItem it, float cell, Vector2? fallback = null)
+        {
+            var (w, h) = Pack.Size(it);
+            Vector2 box = fallback ?? new Vector2(w * cell - 8, h * cell - 8);
+            if (it.Type != "weapon" || it.Category == null || it.Category == "melee" || !WeaponDatabase.Categories.TryGetValue(it.Category, out var group)) return box;
+            if (!GunK.TryGetValue(it.Category, out float k))
+            {
+                k = float.MaxValue;
+                foreach (var kv in group)
+                {
+                    var t = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + kv.Key + "_hd") ?? Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + kv.Key);
+                    if (t == null || t.width == 0) continue;
+                    var (fw, fh) = Pack.Size(new InventoryItem { Type = "weapon", Category = it.Category, Key = kv.Key });
+                    k = Mathf.Min(k, (fw * Cell - 8) / t.width, (fh * Cell - 8) / t.height);
+                }
+                GunK[it.Category] = k = k == float.MaxValue ? 0f : k;   // 0: no art found, fill the box as before
+            }
+            var spr = Icon(it);
+            if (k <= 0f || spr == null) return box;
+            return new Vector2(spr.rect.width, spr.rect.height) * (k * cell / Cell);
         }
 
         /// <summary>The icon for an item: a weapon's detailed sprite, a suit from armor_icon_atlas, else Sprites/Items/icon_*.</summary>
@@ -213,6 +239,8 @@ namespace GameCore
             else if (it.Type == "armor")
             {
                 int i = System.Array.IndexOf(SpriteAtlasIndex.Armor, it.Name);
+                if (i < 0 && Resources.Load<Texture2D>("Sprites/Items/icon_armor_" + System.Text.RegularExpressions.Regex.Replace((it.Name ?? "").ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_')) is Texture2D bt)
+                { bt.filterMode = FilterMode.Point; return Icons[key] = Sprite.Create(bt, new Rect(0, 0, bt.width, bt.height), new Vector2(0.5f, 0.5f), 16f); }   // a boss suit: its own 48 px icon (ArtSource/make_unique_armor_icons.py)
                 if (i < 0 && UnitSprites.ForArmorName(it.Name) is Sprite us) return Icons[key] = us;   // a boss's own suit has no icon cell: show its worn front sprite, not a white square
                 tex = i >= 0 ? Resources.Load<Texture2D>("Sprites/armor_icon_atlas") : null;
                 if (tex != null) r = new Rect((i % 16) * 48, tex.height - (i / 16 + 1) * 48, 48, 48);
@@ -348,7 +376,7 @@ namespace GameCore
             var (w, h) = Pack.Size(it);
             var holder = Rect(_root.transform, "Held", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * Cell, h * Cell));
             holder.pivot = new Vector2((dx + 0.5f) / (it.Rot ? h : w), 1f - (dy + 0.5f) / (it.Rot ? w : h));
-            _dragImg = Img(holder, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w * Cell - 8, h * Cell - 8), new Color(1f, 1f, 1f, 0.85f));
+            _dragImg = Img(holder, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, IconSize(it, Cell), new Color(1f, 1f, 1f, 0.85f));
             Center(_dragImg.rectTransform); _dragImg.sprite = Icon(it); _dragImg.preserveAspect = true;
         }
         void DropDrag() { _drag = null; _dragBody = false; _dragSlot = -1; if (_dragImg != null) Destroy(_dragImg.transform.parent.gameObject); _dragImg = null; }

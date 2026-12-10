@@ -428,3 +428,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Ferryman: with a friend in the engine trunk, the Pounce never snaps him to an old spot; the Tide's splash comes when the water goes bright.
 - Second Play run in the Editor (domain reload off): the RE4 HUD rings, Yan's work light, cut pixelfx effects, double-size gun parts and the radio-call icon still draw.
 - Boss hitboxes (2026-12-10): shoot the Mind Weaver at her head, arms and middle (Testing Ground > Weaver): rounds should hit wherever the picture is, and pass between her arms; F6 shows her hit shape. Also aim at the top of the Elder, Ferryman, Grinder, Orderly: every part you can see should take rounds (before, only the lowest tile did). Rounds aimed high now fly over low cover in front of a tall boss. Co-op: a client shooting a mirrored boss uses the same data (no wire change).
+
+## 2026-12-10 inventory icon sizes + boss suit icons (never in Unity, no compile run: no .NET in the cloud box)
+- Open the pack with guns of one category side by side (sidearms: RK-12, Walden P9, Halden 45, Pchela...): each should now be drawn at the same pixel scale (RK-12 still the longest, but not stretched to fill 3 cells); check rifles/shotguns/snipers, the equip slots and the dragged icon too. Console: no red from `HudView.IconSize`.
+- Boss suits (Black Visor Suit, The Scrap King, Barbwire Coat, Verger Coat): a 48 px icon like the faction suits (gloves above the shoulders), the Visor's helmet top outlined. Melee, consumables, artifacts, keys unchanged.
