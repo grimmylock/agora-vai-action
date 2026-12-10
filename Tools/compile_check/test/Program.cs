@@ -2889,12 +2889,20 @@ static class Program {
       for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, bx2, by2, 1f, 0f, 20f, 360f); Tick(2);
       Check(WeaverBoss.Hooks.Count == 0 && UnityEngine.Time.time < f.OpenUntil && WeaverBoss.DamageMult(b) == 2f, "Weaver: three melee hits cut it, you fall free and she is open (x2 damage)");
       UnityEngine.Time.time = f.OpenUntil + 0.1f; Check(WeaverBoss.DamageMult(b) == 1f, "Weaver: the window closes after 0.8 s"); }
-    // puppets: husks on two cords each; a cut cord stuns, two cords down it for longer
-    WeaverBoss.Threads.Clear(); f.Phase = 0; f.NextPuppets = -1f; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
-    Check(WeaverBoss.Puppets.Count == 2 && WeaverBoss.Threads.Count(th => th.Kind == "cord") == 4 && WeaverBoss.Puppets.All(q => q.H.Hp == Husk.ShamblerHp), $"Weaver: puppets: 2 husks at 500 HP on 4 cords ({WeaverBoss.Puppets.Count})");
-    { var pu = WeaverBoss.Puppets[0]; Check(!WeaverBoss.Stunned(pu.H), "Weaver: a puppet starts free"); pu.Cords[0].Cut = true; Tick(2); Check(WeaverBoss.Stunned(pu.H), "Weaver: a cut cord stuns the husk");
-      float until = UnityEngine.Time.time; pu.Cords[1].Cut = true; Tick(2); UnityEngine.Time.time += 4f; Check(WeaverBoss.Stunned(pu.H), "Weaver: with both cords cut it stays down longer (8 s)"); UnityEngine.Time.time += 5f; Check(!WeaverBoss.Stunned(pu.H), "Weaver: then it gets up"); }
-    f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear();
+    // puppets (Yan, 2026-12-10): the hall's dead husks; she flings threads up, they fall on the bodies, the bodies stand on the strings; a cut string drops a husk back to a body she can raise again
+    WeaverBoss.Threads.Clear(); WeaverBoss.LayBodies(f); var bodies = WeaverBoss.Bodies.ToList();
+    Check(bodies.Count == WeaverBoss.BodyCount && bodies.All(q => !q.IsAlive() && EncounterState.Enemies.Contains(q) && q.Inventory.Items.Count == 0), $"Weaver: {WeaverBoss.BodyCount} dead husks lie in the hall, carrying nothing ({bodies.Count})");
+    void CallPuppets() { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; }
+    f.Phase = 0; f.NextPuppets = -1f; CallPuppets();
+    Check(WeaverBoss.Puppets.Count == 0 && WeaverBoss.Threads.Count(th => th.Kind == "ghost" && th.StateAt(UnityEngine.Time.time) == "telegraph") == 4, "Weaver: the strings come down as a warning first (up from her hand, down onto each body), nobody stands yet");
+    UnityEngine.Time.time += WeaverBoss.StringTele + 0.05f; Tick(1);
+    Check(WeaverBoss.Puppets.Count == 2 && WeaverBoss.Puppets.All(q => q.H.Hp == Husk.ShamblerHp && bodies.Contains(q.H)) && WeaverBoss.Threads.Count(th => th.Kind == "cord" && th.Damage == 0 && th.Cuttable != null) == 2, $"Weaver: two bodies stand up as 500 HP puppets, each on one harmless string ({WeaverBoss.Puppets.Count})");
+    { var pu = WeaverBoss.Puppets[0]; var cut = pu.H; var (cx4, cy4) = Ballistics.Pos(cut); for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, cx4, cy4 - 0.4f, 0f, -1f, 1.2f, 360f); Tick(2);
+      Check(!cut.IsAlive() && EncounterState.Enemies.Contains(cut) && WeaverBoss.Bodies.Contains(cut) && WeaverBoss.Puppets.Count == 1, "Weaver: three melee hits cut the string over a puppet's head; it drops back to a body");
+      var other = WeaverBoss.Puppets[0].H; other.Hp = 0; Tick(2); Check(WeaverBoss.Puppets.Count == 0 && EncounterState.Enemies.Contains(other), "Weaver: a puppet killed outright is a body again too");
+      f.NextPuppets = -1f; CallPuppets(); UnityEngine.Time.time += WeaverBoss.StringTele + 0.05f; Tick(1);
+      Check(WeaverBoss.Puppets.Count == 2, "Weaver: she strings the dead up again later"); }
+    CallPuppets(); UnityEngine.Time.time += WeaverBoss.StringTele + 0.05f; Tick(1);
     Check(WeaverBoss.Puppets.Count == 2, "Weaver: she does not call more puppets while some live (and not within 40 s)"); f.Phase = 0; f.Next = UnityEngine.Time.time + 999f;
     // her art: the cell follows what she does (0..5 = Yan's cast frames 1..6)
     { WeaverBoss.Threads.Clear(); f.Moves.Clear(); f.Phase = 0; f.Started = true; f.CrackAt = -1f; f.ActAt = -1f; float n0 = UnityEngine.Time.time;

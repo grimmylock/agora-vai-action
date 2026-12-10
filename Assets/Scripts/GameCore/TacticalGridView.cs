@@ -410,7 +410,7 @@ namespace GameCore
 
             FrameDebug.Cursor = FrameDebug.On ? MouseWorld() : null;
             _fx.Tick(); _beats?.Tick();
-            _motion.PruneGone(u => u is Player || EncounterState.Enemies.Contains(u as Mutant));
+            _motion.PruneGone(u => u is Player || (EncounterState.Enemies.Contains(u as Mutant) && !u.IsAlive()));   // (2026-12-10: a body the Weaver strings up stands again: its ragdoll goes)
             _motion.TickRagdolls();
             _fx.ApplyTo(player, _playerMarker);
             if (HudView.PlayerHurt > 0.01f)                                         // you were hit: the body flashes red (HudView.UpdateHurt)

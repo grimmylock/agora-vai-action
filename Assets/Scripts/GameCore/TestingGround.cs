@@ -278,7 +278,7 @@ namespace GameCore
             ZoneTravel.EnterZone(WeaverBoss.Zone);
             EncounterState.Enemies.RemoveAll(e => !WeaverBoss.Is(e));
             EncounterState.InCombat = false;
-            WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY);
+            WeaverBoss.LayBodies(WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY));   // the hall's dead husks she strings up
             var (x, y) = TerrainMap.FindNearestEnterable(27, 23);
             p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
             GameLog.Write("[TESTING GROUND] The Coil Hall. The Mind Weaver hangs in the middle of the hall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.");

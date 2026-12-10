@@ -16,7 +16,7 @@ namespace GameCore
         public const string Zone = "lattice_foundry_lower", Name = "Mind Weaver", Title = "THE MIND WEAVER", DoneFlag = "weaver_done";
         public const int HomeX = 36, HomeY = 23, MaxHp = 214600;       // HP: the Excavator's (Tier 5) as a placeholder; solve with tierttk when tuned
         public const float Wake = 12f, StillFor = 3f, TeleFor = 0.9f, LashTaut = 0.35f, TautGap = 0.6f, HalfFoot = 0.3f;
-        public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, StunFor = 3f, StunBoth = 8f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, CordDamage = 60, SpindleDamage = 220;
+        public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, SpindleDamage = 220;
         public const float HeartWindow = 3f, HeartCooldown = 25f, WebStep = 5.5f, ReStringEvery = 20f; public const int WebDamage = 80, WebHp = 4, HeartHp = 6;
         public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
         public const float Hall0X = 25f, Hall1X = 47f, Hall0Y = 15f, Hall1Y = 32f;     // the Coil Hall's floor (lattice_foundry_lower: p.room(24,14,25,20))
@@ -42,15 +42,14 @@ namespace GameCore
         public static Fight Current;
         public static readonly List<Thread> Threads = new List<Thread>();
         public class Hook { public Player P; public Thread T; public Group G; public float Until; }
-        public class Puppet { public HumanEnemy H; public Group[] Cords = new Group[2]; public int Cut; }
+        public class Puppet { public HumanEnemy H; public Group Cord; public Thread String; }
         public static readonly List<Hook> Hooks = new List<Hook>();
         public static readonly List<Puppet> Puppets = new List<Puppet>();
-        static readonly Dictionary<ICombatant, float> StunnedUntil = new Dictionary<ICombatant, float>();
-        public static bool Stunned(ICombatant u) => StunnedUntil.TryGetValue(u, out var t) && Time.time < t;
+        public static bool Stunned(ICombatant u) => false;   // (2026-12-10: puppets no longer stand stunned: a cut string drops them back to a body; kept for RtAi and the frame dump)
         /// <summary>2 for the 0.8 s after her pull cord is cut (she staggers: Boss.DamageScale).</summary>
         public static float DamageMult(ICombatant u) => Is(u) && Time.time < Current.OpenUntil ? 2f : 1f;
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
-        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); StunnedUntil.Clear(); SnareShut.Clear(); }
+        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); SnareShut.Clear(); Bodies.Clear(); Raising.Clear(); }
         /// <summary>Boss fx pass (2026-12-10): when each snare will have closed, and where, so its burst plays then (skipped if it was cut first).</summary>
         static readonly List<(float at, Group g, int x, int y)> SnareShut = new List<(float, Group, int, int)>();
         /// <summary>The floor point under her raised hand on the side she is throwing to (the sprite's arms reach ~2.6 tiles out and ~3.8 tiles above her base).</summary>
@@ -143,7 +142,7 @@ namespace GameCore
             if (Net.Client || TerrainMap.ZoneId != Zone || Story.Has(DoneFlag) || Player.Current == null) return;
             if (Current != null && !Current.Gone) return;
             if (!Player.All.Any(p => p.IsAlive() && InHall(p.X, p.Y))) return;
-            var f = Spawn(HomeX, HomeY); Rt.SetOffset(f.Unit, 0f, 0f);
+            var f = Spawn(HomeX, HomeY); Rt.SetOffset(f.Unit, 0f, 0f); LayBodies(f);
             f.IntroUntil = Time.time + 2.6f;
             GameLog.Event("Copper coils hum in the dark, and something hangs among them, wrapped in its own thread. Every strand in the hall is pulled toward its hands.");
             Story.Cutscene(HomeX + 0.5f, HomeY - 1.5f, 2.4f);
@@ -386,41 +385,77 @@ namespace GameCore
             }
         }
 
-        /// <summary>Husks strung on her cords: 2 in phase 2, 3 in phase 3 (+1 with three or more players, at most 4), 500 HP shamblers with two cords each, one batch at a time and not more often than every 40 s.
-        /// Cut a cord (3 melee hits): the husk is stunned 3 s; cut both and it is down for 8 s. A taut cord hurts if you cross it (60).</summary>
+        // ---------------- the puppets: the hall's dead husks on her strings (Yan, 2026-12-10) ----------------
+        // "The arena is littered with dead husk bodies ... she connects a thread to them and puppets them around." Yan's answers: the strings come from both (she flings threads up from her hands,
+        // they fall from the ceiling onto the bodies), a cut string drops the husk back to a body she can string up again, bodies cannot be destroyed, 8 bodies.
+        // The bodies are ordinary Husk units with Hp 0 (CLAUDE.md rule 10: people are units, never generated props), so they lie as corpses and come back to life when strung.
+        public const int BodyCount = 8; public const float CeilingUp = 6f, StringTele = 0.9f;
+        public static readonly List<HumanEnemy> Bodies = new List<HumanEnemy>();
+        static readonly List<(float at, HumanEnemy h)> Raising = new List<(float, HumanEnemy)>();
+
+        /// <summary>Lay the dead husks round the hall (host; once per fight, before she wakes). They carry nothing to loot.</summary>
+        public static void LayBodies(Fight f)
+        {
+            if (Net.Client || Bodies.Count > 0) return;
+            var used = new HashSet<(int, int)>();
+            for (int k = 0; k < BodyCount; k++)
+            {
+                float a = (k + 0.5f) * Mathf.PI * 2f / BodyCount; int tx = Mathf.RoundToInt(f.HomeX + Mathf.Cos(a) * 7.5f), ty = Mathf.RoundToInt(f.HomeY + Mathf.Sin(a) * 6f);
+                var (x, y) = TerrainMap.FindNearestEnterable(tx, ty); if (!used.Add((x, y))) continue;
+                var h = Husk.Make(5); h.X = x; h.Y = y; h.Hp = 0; h.Inventory.Items.Clear(); Rt.SetOffset(h, 0f, 0f); EncounterState.Enemies.Add(h); Bodies.Add(h);
+            }
+        }
+
+        /// <summary>The move: she flings threads up from her hand; one falls from the ceiling onto each chosen body (a warning, StringTele s); when it goes taut the body is hauled up as a 500 HP puppet.
+        /// 2 bodies in phase 2, 3 in phase 3 (+1 with three or more players, at most 4), the ones nearest a player; not while puppets are up and not more often than every 40 s.</summary>
         static void Summon(Fight f, float now)
         {
-            if (Puppets.Any(q => q.H.IsAlive()) || now < f.NextPuppets) return;
-            int n = Mathf.Min(4, (f.Phase >= 2 ? 3 : 2) + (Player.All.Count >= 3 ? 1 : 0)); var occupied = new HashSet<(int, int)>(Player.All.Select(q => (q.X, q.Y))); int placed = 0;
-            for (int i = 0; i < n * 6 && placed < n; i++)
+            if (Puppets.Count > 0 || Raising.Count > 0 || now < f.NextPuppets) return;
+            int n = Mathf.Min(4, (f.Phase >= 2 ? 3 : 2) + (Player.All.Count >= 3 ? 1 : 0));
+            var lying = new List<HumanEnemy>(); foreach (var b in Bodies) if (!b.IsAlive() && EncounterState.Enemies.Contains(b)) lying.Add(b);
+            lying.Sort((p, q) => NearestPlayer(p).CompareTo(NearestPlayer(q)));
+            var (hx, hy) = Hand(f); int picked = 0;
+            for (int i = 0; i < lying.Count && picked < n; i++, picked++)
             {
-                var (x, y) = TerrainMap.FindNearestEnterable(f.HomeX - 5 + Random.Range(-3, 2), f.HomeY - 5 + (placed * 3) + Random.Range(-1, 2)); if (occupied.Contains((x, y))) continue; occupied.Add((x, y));
-                var hk = Husk.Make(5, placed == 0); Husk.Shamble(hk); hk.X = x; hk.Y = y; hk.IsAggroed = true; Rt.SetOffset(hk, 0f, 0f); EncounterState.Enemies.Add(hk);
-                var pu = new Puppet { H = hk }; Puppets.Add(pu);
-                for (int c = 0; c < 2; c++)
-                {
-                    var g = pu.Cords[c] = new Group { Hp = 3 }; float side = c == 0 ? -0.7f : 0.7f; var cord = Add("cord", now, 0.6f, 9999f, CordDamage); cord.Cuttable = g; cord.Width = 0.14f; cord.GoneAt = now + 9999f + 1f;
-                    cord.Upd = (th, nw) => { var (qx, qy) = Hand(f); var (bx, by) = Ballistics.Pos(hk); th.Ax = qx; th.Ay = qy + side; th.Bx = bx; th.By = by - 0.6f; if (!hk.IsAlive() || !EncounterState.Enemies.Contains(hk)) { th.GoneAt = nw; } };
-                    cord.Upd(cord, now);
-                }
-                placed++;
+                var b = lying[i]; var (bx, by) = Ballistics.Pos(b);
+                var up = Add("ghost", now, StringTele, 0f, 0); up.Ax = hx; up.Ay = hy - 3.4f; up.Bx = bx; up.By = by - CeilingUp; up.SlackAt = up.GoneAt = up.TautAt;     // flung up from her hand toward the ceiling over the body
+                var down = Add("ghost", now, StringTele, 0f, 0); down.Ax = bx; down.Ay = by - CeilingUp; down.Bx = bx; down.By = by - 0.6f; down.SlackAt = down.GoneAt = down.TautAt;   // and falling onto it
+                Raising.Add((down.TautAt, b));
             }
-            f.NextPuppets = now + ResummonGap; GameLog.Event(placed > 0 ? $"{placed} husks are hauled in on her cords." : "She reaches for husks, but none come.");
+            f.NextPuppets = now + ResummonGap; GameLog.Event(picked > 0 ? "Threads fall from the dark onto the dead. They twitch." : "She reaches for the dead, but none are left lying.");
+        }
+        static float NearestPlayer(HumanEnemy b) { float best = float.MaxValue; foreach (var p in Player.All) if (p.IsAlive()) best = Mathf.Min(best, CombatantUtil.Distance(p, b)); return best; }
+
+        /// <summary>A string caught a body: it stands up on it, a puppet. The string hangs from the ceiling to its head and follows it; a melee swing (3 hits) cuts it.</summary>
+        static void Raise(Fight f, HumanEnemy b, float now)
+        {
+            if (b.IsAlive() || !EncounterState.Enemies.Contains(b)) return;
+            Husk.Shamble(b); b.IsAggroed = true; Rt.SetOffset(b, 0f, 0f); CombatFx.PxAt("weaver_hit", b.X, b.Y);
+            var g = new Group { Hp = 3 }; var pu = new Puppet { H = b, Cord = g }; Puppets.Add(pu);
+            var cord = Add("cord", now, 0f, 9999f, 0); cord.TautAt = now; cord.Cuttable = g; cord.Width = 0.12f; cord.GoneAt = now + 9999f + 1f; cord.Snapped = true;   // taut at once: it is what lifts him; it never hurts (it hangs, it does not cross the floor)
+            cord.Upd = (th, nw) => { var (qx, qy) = Ballistics.Pos(b); th.Ax = qx; th.Ay = qy - CeilingUp; th.Bx = qx; th.By = qy - 0.6f; if (!b.IsAlive() || !EncounterState.Enemies.Contains(b)) th.GoneAt = nw; };
+            cord.Upd(cord, now); pu.String = cord;
         }
 
         static void TickPuppets(Fight f, float now)
         {
-            foreach (var pu in Puppets)
-                for (int c = 0; c < 2; c++)
-                    if (pu.Cords[c] != null && pu.Cords[c].Cut) { pu.Cords[c] = null; pu.Cut++; StunnedUntil[pu.H] = now + (pu.Cut >= 2 ? StunBoth : StunFor); CombatFx.Push("stagger", pu.H, null, null).Now = true; GameLog.Event(pu.Cut >= 2 ? "Both cords part. The husk folds to the floor." : "A cord parts. The husk jerks and stops."); }
-            Puppets.RemoveAll(q => !q.H.IsAlive());
+            for (int i = 0; i < Raising.Count; i++) if (now >= Raising[i].at) { var r = Raising[i]; Raising.RemoveAt(i--); if (!f.Drained) Raise(f, r.h, now); }
+            for (int i = 0; i < Puppets.Count; i++)
+            {
+                var pu = Puppets[i];
+                if (pu.Cord.Cut && pu.H.IsAlive()) { Collapse(pu.H); GameLog.Event("The string parts. The husk drops where it stood, dead again."); }
+                if (!pu.H.IsAlive()) { if (pu.String != null) pu.String.GoneAt = now; Puppets.RemoveAt(i--); }   // dead again either way: a body she can string up later
+            }
         }
+        /// <summary>Back to a body without a kill (no loot, no credit): the string let go.</summary>
+        static void Collapse(HumanEnemy h) { h.Hp = 0; h.Inventory.Items.Clear(); CombatFx.Push("stagger", h, null, null).Now = true; }
 
-        /// <summary>Her cords go (the crack, the end): the husks stay if `keep`... they are removed with the fight; at a crack they are cut loose and left shambling.</summary>
+        /// <summary>Her strings go (a crack, the end): every puppet drops back to a body; `remove` (the fight is over) also clears the bodies off the floor.</summary>
         static void DropPuppets(bool remove)
         {
-            foreach (var pu in Puppets) { foreach (var g in pu.Cords) if (g != null) g.Cut = true; if (remove) { pu.H.Hp = 0; EncounterState.Enemies.Remove(pu.H); } }
-            Puppets.Clear();
+            foreach (var pu in Puppets) { pu.Cord.Cut = true; if (pu.H.IsAlive()) Collapse(pu.H); if (pu.String != null) pu.String.GoneAt = Time.time; }
+            Puppets.Clear(); Raising.Clear();
+            if (remove) { foreach (var b in Bodies) { b.Hp = 0; EncounterState.Enemies.Remove(b); } Bodies.Clear(); }
         }
 
         // ---------------- collision and cutting ----------------

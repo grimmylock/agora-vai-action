@@ -487,3 +487,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 boss fx pass: Mind Weaver (never run in Unity)
 - At her 70 % and 40 % cracks, a violet burst with rings (`px_weaver_snap`, replacing the rune circle there). When a snare loop finishes closing, the same burst where it shut; cut the loop first and there is none. The rune circle still marks a snare dropping.
 - Her threads are unchanged (Yan: they look good). The husks still pop in with no effect: the design for a proper one is `ArtSource/visual_polish/fx/WEAVER_PUPPET_FX_BRIEF.md`.
+
+## 2026-12-10 Weaver puppets: the hall's dead husks on strings (never run in Unity)
+- Testing Ground > Weaver (or the real Coil Hall): 8 dead husks lie in a ring round her before she wakes. From phase 2, her Puppets move: dashed threads fly up from her hand and fall onto 2-4 bodies (the ones nearest you); 0.9 s later each stands up on a violet string hanging from above its head.
+- Three melee hits on the string (swing at the space just above the husk's head) drop it back to a body; killing it also leaves a body. She strings bodies up again later (not while puppets are up, not more than every 40 s). Bodies can't be shot apart.
+- Wrong looks like: a body drawn lying AND standing at once (the ragdoll should vanish when it stands), a body that stands with no string, a string that hurts when you walk near it (it shouldn't), loot or XP farmed from the same body over and over (killing a raised puppet may still give kill XP each time: tell me if that is a problem), or a co-op friend not seeing the bodies.
