@@ -111,7 +111,7 @@ namespace GameCore
             u.Hp = 0;
         }
 
-        public const float BleedOutSeconds = 40f, CrawlDrain = 2.5f;
+        public const float BleedOutSeconds = 40f, CrawlDrain = 2.5f, MaxDownDt = 0.1f;   // MaxDownDt: a hitch (Yan: a 3.6 s freeze) must never eat the stim window
 
         /// <summary>You go down instead of dying (Player.TakeDamage calls this on lethal damage while Rt is on).</summary>
         public static void GoDown(Player p)
@@ -130,7 +130,7 @@ namespace GameCore
         {
             var s = Of(p);
             if (!s.Down) return false;
-            s.BleedOut -= dt * (crawling ? CrawlDrain : 1f);
+            s.BleedOut -= System.Math.Min(dt, MaxDownDt) * (crawling ? CrawlDrain : 1f);
             return s.BleedOut <= 0f;
         }
 

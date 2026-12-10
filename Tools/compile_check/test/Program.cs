@@ -8346,7 +8346,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(p.IsAlive() && Body.Down(p), $"lethal damage in real time: you go down, not out (HP {p.Hp})");
     var ammoBefore = r.EquippedWeapon.CurrentMagazine; int hpDown = p.Hp; Gunplay.NpcShoot(r, r.EquippedWeapon, p, 3); Gunplay.LandAll();
     Check(p.Hp == hpDown, "nobody shoots someone who's down");
-    float still = Body.Of(p).BleedOut; Body.TickDown(p, false, 1f); float a = Body.Of(p).BleedOut; Body.TickDown(p, true, 1f); float b = Body.Of(p).BleedOut;
+    float still = Body.Of(p).BleedOut; Body.TickDown(p, false, 0.1f); float a = Body.Of(p).BleedOut; Body.TickDown(p, true, 0.1f); float b = Body.Of(p).BleedOut;
     Check(still - a < a - b, $"crawling bleeds you out faster (still {still - a:0.0}/s, crawling {a - b:0.0}/s)");
     Rt.Applying = true;
     if (!p.Inventory.Items.Any(it => it.Id == "basicStim")) p.AddItem(new InventoryItem { Id = "basicStim", Name = "Basic Stim", Type = "consumable", Qty = 1 });
@@ -8354,7 +8354,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(Body.Down(p), "down: a bandage doesn't get you up");
     p.UseConsumable("basicStim");
     Check(!Body.Down(p) && p.IsAlive(), "a stim gets you back up");
-    bool bledOut = false; Body.GoDown(p); for (int i = 0; i < 100 && !bledOut; i++) bledOut = Body.TickDown(p, false, 1f);
+    bool bledOut = false; Body.GoDown(p); bool hitchKilled = Body.TickDown(p, false, 3.6f); float afterHitch = Body.Of(p).BleedOut;
+    Check(!hitchKilled && afterHitch >= Body.BleedOutSeconds - Body.MaxDownDt - 0.01f, $"a 3.6 s hitch costs at most {Body.MaxDownDt}s of the stim window (left {afterHitch:0.00}s)");
+    for (int i = 0; i < 1000 && !bledOut; i++) bledOut = Body.TickDown(p, false, 0.1f);
     Check(bledOut, "lying still you bleed out in ~40 s");
     Body.Reset(); p.HealPermanent(100);
     for (int i = 0; i < 6; i++) Body.Hit(p, "Legs", -0.1f, 120, "Standard");
