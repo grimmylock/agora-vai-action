@@ -8590,3 +8590,8 @@ Waiting on Yan's pick of the order.
 - `WeaverBoss.cs`: `LayBodies` (8 `Husk` units with Hp 0, no inventory, in a ring round her; called by `WakeInHall` and the Testing Ground), `Summon` picks the 2-4 lying bodies nearest a player and throws two warning threads per body (hand to ceiling, ceiling to body), `Raise` stands the body up (`Husk.Shamble`, 500 HP) on one harmless cuttable string from above its head, `TickPuppets`/`Collapse`: a cut string or a kill = a body again. Cracks and the end drop all puppets; the end also clears the bodies. Stun-on-cut code removed. `TacticalGridView`: a revived enemy's ragdoll is pruned so it stands up.
 - No wire change: bodies ride the enemy block (dead units mirror with Hp 0), strings ride the thread block as the existing "ghost" and "cord" kinds.
 - Harness: puppet checks rewritten (bodies laid, warning first, two stand on strings, cut = body, kill = body, raised again). Full harness ALL CHECKS PASSED. Not run in Unity; the stand-up from a lying ragdoll is untested view code.
+
+## 2026-12-10 boss fx pass: the Specimen
+- Candidates: `ArtSource/visual_polish/fx/specimen_candidates.png`. Yan took my picks: `spec_pulse` (scifi/emp-blast, volt blue) for the Pulse, `spec_pull` (explosions/implosion, pale) for the Pull, and the existing `zap_hit` at the eye beam's far end. Rejected: arcane-beam (fixed 6-tile length, the eye beam's length varies) and blink-in/out (they draw a human silhouette).
+- `SpecimenGrown.cs`: Pulse plays `spec_pulse`, Pull plays `spec_pull`, the eye beam's hazard sparks `zap_hit` at its end once when it goes taut.
+- Harness: Pull check, all three added to `NetWorldBossFx` (round trip + file exists). Full harness ALL CHECKS PASSED. No wire change. Not run in Unity.

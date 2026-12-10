@@ -3307,7 +3307,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap", "spec_pulse", "spec_pull", "zap_hit" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -5474,6 +5474,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         var pull = SpecimenGrown.Def.Moves.First(m => m.Name == "Pull");
         SpecimenGrown.Beams.Clear(); Reset(8); var (c0x, _) = Ballistics.Pos(p); Run(pull); for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; Rt.PlayerTick(p, new Rt.Input()); }
         var (c1x, _) = Ballistics.Pos(p); Check(c1x > c0x + 1f, $"Specimen grown: the Pull drags you toward it ({c0x:0.0} -> {c1x:0.0})");
+        Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "spec_pull"), "Specimen fx: the Pull sucks everything inward (spec_pull)");
         // the blink: it is somewhere else
         var blink = SpecimenGrown.Def.Moves.First(m => m.Name == "Blink"); Reset(6); int hx0 = h.X, hy0 = h.Y; Run(blink);
         Check(h.X != hx0 || h.Y != hy0, $"Specimen grown: the Blink takes it to another spot ({hx0},{hy0} -> {h.X},{h.Y})");

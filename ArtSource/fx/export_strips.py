@@ -48,6 +48,8 @@ RENDERS = {
     "prowler_bite": ("melee/claw-swipe", {"palette": ["#1a1410", "#3a2e22", "#6a5a44", "#9a8a6a", "#c8bc9c", "#eee6d0", "#ffffff"], "sparks": ["#ffffff", "#eee6d0", "#c8bc9c", "#6a5a44"]}, 20),   # a charging Prowler's bite
     "elder_stage": ("arcane/mana-burst", {"palette": ACID}, 0),                                        # Pallid Elder: his stage changes (70 %, 40 %)
     "weaver_snap": ("arcane/mana-burst", {"palette": VIOLET}, 0),                                      # Mind Weaver: a snare closing, her cracks
+    "spec_pulse": ("scifi/emp-blast", {"palette": ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8ff", "#ffffff"], "fringe": "#c4e8ff", "radius": 56}, 0),   # the Specimen's Pulse
+    "spec_pull": ("explosions/implosion", {"palette": ["#14121a", "#2a2832", "#46444f", "#6a6876", "#9896a2", "#c4c2cc", "#e8e6ee", "#ffffff"]}, 0),   # the Specimen's Pull
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
     "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
     "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping

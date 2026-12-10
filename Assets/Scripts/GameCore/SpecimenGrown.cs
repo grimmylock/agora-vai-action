@@ -135,8 +135,10 @@ namespace GameCore
             if (Eye == null) return; bool sweep = f.Phase == 2 && Random.value < 0.5f; _sweep = false; float danger = sweep ? SweepFor : BeamFor; var eye = Eye; float aimX = _eyeAimX, aimY = _eyeAimY;
             var z = Hazards.Add(HazardShape.Line, "beam", "volt", now, tele, danger, 0, eye); z.Width = BeamHalfWidth * 2f; z.Say = "The eye's beam burns you";
             z.Hit = (th, q) => { if (f.Finished || f.Broken) return; BrainBoss.Hurt(q, LaserDamage, "The eye's beam burns you"); };
+            bool sparked = false;
             z.Upd = (th, n) =>
             {
+                if (!sparked && n >= th.TautAt) { sparked = true; CombatFx.PxAt("zap_hit", Mathf.FloorToInt(th.Bx), Mathf.FloorToInt(th.By)); }   // (boss fx pass: a spark where the beam lands)
                 if (!EyeAlive) return; var (ex, ey) = Ballistics.Pos(eye); float deg = Mathf.Atan2(aimY - ey, aimX - ex) * Mathf.Rad2Deg;
                 if (sweep) deg += Mathf.Lerp(-SweepArc / 2f, SweepArc / 2f, Mathf.Clamp01((n - th.TautAt) / SweepFor)) ;
                 float len = BeamLength(ex, ey, deg), r = deg * Mathf.Deg2Rad; th.Ax = ex; th.Ay = ey; th.Bx = ex + Mathf.Cos(r) * len; th.By = ey + Mathf.Sin(r) * len;
@@ -221,7 +223,7 @@ namespace GameCore
         /// <summary>The Pulse's blow: a psychic ring bursts out PulseRadius tiles: everyone in it not diving is hurt and thrown outward.</summary>
         public static void Pulse(Boss.Fight f)
         {
-            var (bx, by) = Ballistics.Pos(f.Unit); CombatFx.PxAt("thunderclap", f.Unit.X, f.Unit.Y); Sfx.Play("psi", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.02f, 0.5f); Boss.HitStopPublic(0.05f);
+            var (bx, by) = Ballistics.Pos(f.Unit); CombatFx.PxAt("spec_pulse", f.Unit.X, f.Unit.Y); Sfx.Play("psi", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.02f, 0.5f);   // (boss fx pass: a blue bubble swells and pops) Boss.HitStopPublic(0.05f);
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
                 var (qx, qy) = Ballistics.Pos(q); float dx = qx - bx, dy = qy - by, d = Mathf.Sqrt(dx * dx + dy * dy); if (d > PulseRadius) continue;
@@ -233,7 +235,7 @@ namespace GameCore
         /// <summary>The Pull's blow: everyone within PullReach it can see and who is not diving is dragged PullTiles toward it (and stung a little).</summary>
         public static void Pull(Boss.Fight f)
         {
-            Sfx.Play("psi", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.02f, 0.4f); int n = 0;
+            Sfx.Play("psi", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.02f, 0.4f); CombatFx.PxAt("spec_pull", f.Unit.X, f.Unit.Y); int n = 0;   // (boss fx pass: everything sucked inward)
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
                 if (CombatantUtil.Distance(f.Unit, q) > PullReach || Rt.Of(q).Diving || Rt.Untouchable(q)) continue;
