@@ -3337,7 +3337,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "gaunt_call", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -5262,6 +5262,12 @@ static class Program {
     try {
       OrderlyBoss.RingWaypoints(px + 7, py, 2); var f = OrderlyBoss.SpawnStalker(); var h = f.Unit; Rt.SetOffset(h, 0f, 0f);
       Check(f.Stalking && !h.IsAggroed && Boss.DamageScale(h) == 0f && Boss.Current != f, "Stalker: it starts roaming, unaware, takes no damage and shows no boss bar");
+      { // 2026-12-10 (Yan: effects must match the hitboxes): the saw/chop strip ends at the blade's reach toward you, not on you 6 tiles away
+        var d0 = f.Doing; f.Doing = OrderlyBoss.Def.Moves.First(m => m.Name == "Chop"); p.X = h.X + 6; p.Y = h.Y; CombatFx.Pending.Clear(); OrderlyBoss.StrikeFx(f, p);
+        var ev = CombatFx.Pending.FirstOrDefault(e => e.Px == "ord_chop"); var (hx0, hy0) = Ballistics.Pos(h); float reach = Melee.Shape(h.EquippedWeapon, 0, h).reach;
+        Check(ev != null && System.Math.Abs(ev.EndX - (hx0 + reach)) < 0.05f && System.Math.Abs(ev.EndY - hy0) < 0.05f && reach < 5f, $"Orderly fx: the chop's strip ends at its reach ({reach:0.0} tiles), not on a player 6 away");
+        f.Doing = d0; CombatFx.Pending.Clear();
+      }
       for (int y = py - 7; y <= py + 7; y++) TerrainMap.SetTileType(px + 3, y, TileType.Solid);   // a wall between you and it, the whole height of the arena
       p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); h.X = px + 7; h.Y = py; int x0 = h.X, y0 = h.Y;
       Check(!GameServices.Grid.CheckLineOfSight(h.X, h.Y, p.X, p.Y), "Stalker (test): the wall blocks line of sight");

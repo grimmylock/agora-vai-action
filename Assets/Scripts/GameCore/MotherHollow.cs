@@ -240,7 +240,7 @@ namespace GameCore
                 var c = Charges[i];
                 if (c.M == null || !c.M.IsAlive()) { Charges.RemoveAt(i--); continue; }
                 Player near = null; for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (q.IsAlive() && CombatantUtil.Distance(q, c.M) <= 1) { near = q; break; } }
-                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); CombatFx.PxAt("prowler_bite", near.X, near.Y); } Charges.RemoveAt(i--); continue; }   // rough spot E3 (Yan): the run ends next to you with one bite
+                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); CombatFx.PxAt("prowler_bite", c.M.X, c.M.Y, near.X + 0.5f, near.Y + 0.5f); /* aimed from the prowler at whom it bites, 1.5 tiles (CombatFxView.PxPpu) */ } Charges.RemoveAt(i--); continue; }   // rough spot E3 (Yan): the run ends next to you with one bite
                 if (c.I >= c.Path.Count) { Charges.RemoveAt(i--); continue; }
                 if (now < c.Next) continue; c.Next = now + ChargeStep; var t = c.Path[c.I++];
                 if (TerrainMap.CanEnterTile(t.x, t.y) && TerrainMap.UnitAt(t.x, t.y, c.M) == null) { c.M.X = t.x; c.M.Y = t.y; } else Charges.RemoveAt(i--);

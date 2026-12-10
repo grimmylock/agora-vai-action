@@ -63,13 +63,12 @@ RENDERS = {
     "weaver_snap2": ("shadow/hex-sigil", {"palette": VIOLET}, 0),                                       # the Weaver's cracks and closing snares
     "weaver_hit2": ("melee/dagger-flurry", {"palette": VIOLET, "noActor": True}, 0),                   # a thread lands on or cuts you
     "grind_slam": ("impacts/heavy-landing", {"palette": DUST, "stone": "#6b5a40", "noActor": True}, 0),   # the Grinder's Dig-Slam
-    "grind_rocks": ("nature/boulder", {"palette": DUST}, 0),                                            # its Scoop rocks
+    "grind_rocks": ("ice/icicle-fall", {"palette": DUST}, 0),                                          # the Scoop's rubble comes down on each 1.2-tile spot (2026-12-10: the rolling boulder ran 6 tiles one way)
     "eel_shield": ("scifi/force-field", {"palette": VOLT, "sparks": ["#ffffff", "#c4e8ff", "#7cc4f0", "#3e94d4"], "noActor": True}, 0),   # the eel's shield going up
-    "eel_torn": ("lightning/chain-lightning", {"palette": VOLT}, 0),                                    # a pole torn off
+    "eel_torn": ("lightning/lightning-strike", {"palette": VOLT}, 0),                                 # a pole torn loose: a strike onto its one sparking tile (the chain lightning ran 6 tiles one way)
     "ord_saw": ("melee/scythe-reap", {"palette": ["#101214", "#2a2e33", "#4a5058", "#7a828c", "#aab2bc", "#d6dce2", "#f4f8fa"], "noActor": True}, 0),   # the Orderly's Saw / Saw Rush
     "ord_chop": ("melee/heavy-cleave", {"palette": BLOOD, "stone": "#3a2a26", "noActor": True}, 0),   # Chop
     "ord_slash": ("melee/double-slash", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),   # Grab / Catch
-    "gaunt_call": ("ice/ice-spikes", {"palette": BONE}, 0),                                            # a Gaunt's call lands: spikes both sides of it (MIRROR; no damage, so the size is free)
     "gaunt_shriek": ("ice/frost-breath", {"palette": BONE, "noActor": True}, 0),                       # the Elder's shriek, aimed down its cone
     "gaunt_stun": ("status/stunned", {"palette": BONE}, 0),                                            # the Elder's scream staggers you
     "gaunt_slam": ("ice/frost-nova", {"palette": BONE}, 0),                                            # the Elder's slam: the ring is ~3.9 tiles at half pixels = its 3.8-tile hit circle (GauntBoss.SlamRadius)
@@ -91,7 +90,7 @@ RENDERS = {
 MAX_W = 16384
 CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
-MIRROR = {"gaunt_call"}   # one-sided effects made symmetric: each frame laid over its left-right flip
+MIRROR = {"weaver_hit2", "ord_slash"}   # one-sided effects made symmetric: each frame laid over its left-right flip
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):

@@ -532,3 +532,15 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Orderly: the IV bag bursts as a dark blood geyser (`ord_bag`; was the Elder's acid splash). Specimen: a small purple puff where it blinks out and where it lands (`spec_blink`).
 - Weaver: killing her puppets gives no rank XP.
 - Wrong looks like: the shriek blast pointing away from its cone, the tell pillar still up long after the wave, a green splash on the Orderly.
+
+## 2026-12-10 boss fx sized to the real hit areas (never run in Unity)
+Sheet: `maps/renders/boss_fx_reach.png` (red = where it hurts, yellow = no damage). In Unity, each effect should sit on its hit area:
+- Elder: the dash-end burst is half size (no blow there); a prowler's bite points at whom it bites (1.5 tiles).
+- Weaver: a closing loop, a thread hit and a cut are small marks (1.5 tiles), not bursts.
+- Specimen: the pulse fills its 6 tiles; the beam's end is 1 tile; the blink's landing fills its 1.8-tile hit.
+- Grinder: rubble is now a falling stone on each 1.2-tile spot (was a boulder rolling 6 tiles); the burst up is its 2.4; going under is half size.
+- Eel: a torn pole is a strike onto its one sparking tile (was chain lightning 6 tiles long); a landed juvenile is one tile.
+- Orderly: the saw and chop are laid out from him to the end of his blade, toward you, after his step-in (they used to land on you wherever you stood); the tube lash stretches to you.
+- Gaunt: the call has no effect now (no damage; 7 tiles of spikes read as an attack). Slam ring = 3.8, shriek = 14 tiles.
+- Wrong: an effect much bigger or smaller than the move's floor marker; effects at a different size the second time (the size is a transform scale now, not the strip's first load).
+- Known and left: pixelfx rings are flat (side view), so up and down they cover about a third of a round hit area; the floor markers show the true circle (Gaunt and Preacher have none); the shriek's plume is narrower than its cone; the Preacher's wave hits a square.

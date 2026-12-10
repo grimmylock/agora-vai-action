@@ -456,7 +456,7 @@ namespace GameCore
         /// <summary>The hit lands now: a lunge rushes in first; the swing takes whoever is in its arc (parry, block or blood).</summary>
         static void Land(Fight f, Player p)
         {
-            var h = f.Unit; var m = f.Doing; int hi0 = m.Hits - f.HitsLeft; OrderlyBoss.StrikeFx(f, p);
+            var h = f.Unit; var m = f.Doing; int hi0 = m.Hits - f.HitsLeft;
             string fx = m.Effects != null && m.Effects.Length > 0 ? m.Effects[System.Math.Min(hi0, m.Effects.Length - 1)] : null;
             if (fx == "howl") { Howl(f, p, Red(m, hi0)); return; }                                  // 2026-11-21: a sound, not a swing: it reaches across the room
             if (fx == "quake") { Quake(f, p, m, hi0); return; }                                      // a ring round him
@@ -483,6 +483,7 @@ namespace GameCore
             if (!f.Def.Rooted && !standsAndSwings) StepIn(h, p, m.Drag > 0f && hi0 == 0 ? HookGap : m.Lunge > 0f ? 0.8f : 0.9f);   // the hit comes with a step (a lunge: the whole rush; a hook: he stops at the blade's tip)
             var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(p);
             float dx = px - hx, dy = py - hy, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+            OrderlyBoss.StrikeFx(f, p);   // after the step-in: the saw/chop strip is laid out to the blade's real reach
             var anim = CombatFx.Push("melee", h, p, h.EquippedWeapon); anim.Now = true;
             int hi = m.Hits - f.HitsLeft; bool red = Red(m, hi);
             if (red && Rt.Of(p).Diving) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; if (m.Drag > 0f && hi == 0) { var mf = CombatFx.Push("hookchain", h, p, null); mf.Now = true; mf.Hit = false; } return; }   // 2026-11-23: the chain is thrown (and misses) even when you dive   // the dive goes under it

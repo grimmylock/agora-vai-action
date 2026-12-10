@@ -823,9 +823,22 @@ namespace GameCore
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); bool ring = d >= 28f && d <= 31.5f, dash = ((int)(Mathf.Atan2(y - 31.5f, x - 31.5f) * 6f / Mathf.PI) & 1) == 0; px[y * S + x] = ring && dash ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0); }
             tex.SetPixels32(px); tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
+        // 2026-12-10 (Yan: "check all the effects ... and make them match the hitboxes"): a boss strip is drawn at the size of what it stands for (maps/renders/boss_fx_reach.png).
+        // PxPpu: pixels per tile, = the strip's measured reach in px / the move's reach in tiles (plain strips are 32 px a tile, aimed ones 16). Kept within 2x either way (more and the pixels swim). Drawn as a transform scale of the cached strip.
+        // PxStretch: aimed strips whose length (px) is laid from the caster to the aim point, so a swing or a lash ends where it really ends. Only px EVENTS use these, not other callers of PxFx.
+        static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float>
+        {
+            ["preach_wave"] = 117f / Preacher.Radius, ["gaunt_shriek"] = 161f / GauntBoss.ShriekRange,                   // the wave's ring 9 tiles (117 px); the shriek's blast 14 tiles (161 px)
+            ["elder_slam"] = 64f, ["prowler_bite"] = 47f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
+            ["weaver_snap2"] = 53f, ["weaver_hit2"] = 64f, ["weaver_cut"] = 64f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
+            ["spec_pulse"] = 32f * 3.8f / SpecimenGrown.PulseRadius, ["spec_spark"] = 64f, ["spec_blink"] = 32f * 1.45f / SpecimenGrown.BlinkRadius,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
+            ["grind_erupt"] = 32f * 3.95f / ExcavatorBoss.EruptRadius, ["grind_dive"] = 64f, ["grind_rocks"] = 32f * 2.05f / ExcavatorBoss.RockRadius,   // the burrow 2.4; the dive half size; each rock 1.2
+            ["zap_hit"] = 64f, ["ord_slash"] = 64f,                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
+        };
+        static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f };
         void PxAimed(FxEvent e, Vector3 from)
         {
-            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }
+            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
             var to = new Vector3(e.EndX, -e.EndY, 0f);
             if (PxMouth.Contains(e.Px)) from += new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth
             if (PxFly.TryGetValue(e.Px, out var fly))
@@ -837,8 +850,9 @@ namespace GameCore
                 // (the landing ring is a Hazard now: Hazards.cs / CombatFxView.Hazards.cs draws it, on the host and on a client)
                 return;
             }
-            var (dx, dy) = Dir(from, to);
-            if (PxFx(e.Px, from, dx, dy, PxFull) && e.Px == "elder_stream") ElderStreamLights(from, dx, dy, Vector3.Distance(from, to), Strip("Sprites/Fx/px_" + e.Px, 0, PxFull, new Vector2(0.5f, 0.5f)).Length / PxFps);
+            var (dx, dy) = Dir(from, to); float ppu = PxPpu.TryGetValue(e.Px, out var pp1) ? pp1 : PxFull;
+            if (PxStretch.TryGetValue(e.Px, out var lenPx)) ppu = lenPx / Mathf.Max(0.6f, Vector3.Distance(from, to));
+            if (PxFx(e.Px, from, dx, dy, PxFull, ppu) && e.Px == "elder_stream") ElderStreamLights(from, dx, dy, Vector3.Distance(from, to), Strip("Sprites/Fx/px_" + e.Px, 0, PxFull, new Vector2(0.5f, 0.5f)).Length / PxFps);
         }
         // The acid jet lights the ground along it (FxLights -> Light2DRig): three flickering green points from his mouth out to the aim, at most the jet's ~6.5 tiles, for as long as the strip plays.
         static void ElderStreamLights(Vector3 from, float dx, float dy, float dist, float life)
@@ -847,19 +861,15 @@ namespace GameCore
             for (int k = 0; k < 3; k++) { float d = reach * (0.25f + 0.35f * k); FxLights.Add(from.x + dx / l * d, from.y + dy / l * d, 2.6f, 1.1f, 0.55f, 0.95f, 0.2f, t0, t0 + life, 0.4f); }
         }
 
-        // 2026-12-10 (Yan: "is everything fit into the game with hitboxes?"): strips drawn so their reach = the move's real reach. preach_wave: its ring is 117 px -> Preacher.Radius (9 tiles);
-        // gaunt_shriek: its blast is 161 px -> GauntBoss.ShriekRange (14 tiles). Pixels per tile = px / tiles.
-        static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float> { ["preach_wave"] = 117f / Preacher.Radius, ["gaunt_shriek"] = 161f / GauntBoss.ShriekRange };
-        bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)
+        bool PxFx(string name, Vector3 at, float dx, float dy, float ppu, float wantPpu = 0f)   // wantPpu: draw at this size; Strip() caches a strip at its FIRST ppu, so the size is a transform scale off the real one
         {
-            if (PxPpu.TryGetValue(name, out var fitPpu)) ppu = fitPpu;
             var frames = Strip("Sprites/Fx/px_" + name, 0, ppu, new Vector2(0.5f, 0.5f));
             if (frames == null) return false;
             float fps = PxFps * (PxSpeed.TryGetValue(name, out var spd) ? spd : 1f); bool shorten = PxShort.TryGetValue(name, out var cut);
             if (shorten && frames.Length > cut.keep) { string key = name + ppu; if (!_pxCut.TryGetValue(key, out var kept)) _pxCut[key] = kept = frames.Take(cut.keep).ToArray(); frames = kept; }
             if (shorten) fps = cut.fps;
             var sr = NewSprite("px_" + name, frames[0], Color.white, _root, name == "ripples" || name == "whirlpool" ? 3 : 9);   // Yan 2026-12-07: water effects lie on the ground, under people (order < 8 stays in the y-sorted world)
-            sr.transform.position = new Vector3(at.x, at.y, 0f);
+            sr.transform.position = new Vector3(at.x, at.y, 0f); if (wantPpu > 0f) { float sc = frames[0].pixelsPerUnit / wantPpu; sr.transform.localScale = new Vector3(sc, sc, 1f); }
             if (dx != 0f || dy != 0f) { sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.flipY = dx < 0f; }
             _live.Add(new Particle { Sr = sr, Born = Time.time, Life = frames.Length / fps, Frames = frames, Fade = shorten, FadeFrom = 0.5f, Alpha = 1f });
             return true;

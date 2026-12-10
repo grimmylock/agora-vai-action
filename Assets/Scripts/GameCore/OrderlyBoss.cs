@@ -220,11 +220,14 @@ namespace GameCore
 
         /// <summary>Phase 2 begins: it rips the room's lamp off the rail. Every placed light within the theatre goes out: you need the flashlight to read its telegraphs.</summary>
         /// <summary>Boss fx pass (2026-12-10, Yan: "the orderly needs some blood/slash like effects"): the Saw sweeps (aimed at you), the Chop cleaves where you stand. Called from Boss.Land.</summary>
+        /// 2026-12-10 (Yan: make the effects match the hitboxes): called after his step-in, laid from him to the end of the blade's real reach (Melee.Shape) toward you, not onto you wherever you stand.
         public static void StrikeFx(Boss.Fight f, Player p)
         {
-            if (f.Def != Def || p == null || f.Doing == null) return; var h = f.Unit;
-            if (f.Doing.Name == "Saw" || f.Doing.Name == "Saw Rush") CombatFx.PxAt("ord_saw", h.X, h.Y, p.X + 0.5f, p.Y + 0.5f);
-            else if (f.Doing.Name == "Chop") CombatFx.PxAt("ord_chop", p.X, p.Y);
+            if (f.Def != Def || p == null || f.Doing == null || f.Unit.EquippedWeapon == null) return; var h = f.Unit;
+            if (f.Doing.Name != "Saw" && f.Doing.Name != "Saw Rush" && f.Doing.Name != "Chop") return;
+            var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(p); float dx = px - hx, dy = py - hy, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+            float reach = Melee.Shape(h.EquippedWeapon, 0, h).reach;
+            CombatFx.PxAt(f.Doing.Name == "Chop" ? "ord_chop" : "ord_saw", h.X, h.Y, hx + dx / l * reach, hy + dy / l * reach);
         }
         public static void Phase2(Boss.Fight f)
         {

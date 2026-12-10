@@ -124,7 +124,7 @@ namespace GameCore
         {
             if (target == null || !target.IsAlive()) target = Rt.TargetOf(g, Player.Current);
             float now = Time.time;
-            CombatFx.PxAt("gaunt_call", g.X, g.Y);   // the call lands as a frost ring (2026-12-10: the lightning burst is the eel's only)
+            // (2026-12-10: no strip for the call: it does no damage, and a ring of spikes 7 tiles wide read as an area attack)
             if (IsElder(g)) Summon(g, target);
             int n = 0;
             foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m != g && m.IsAlive() && !Is(m) && CombatantUtil.Distance(g, m) <= Kit(g).range && (IsElder(g) || Ballistics.MutantSize(m) < 2f)))   // Yan: the wild one only calls the smaller mutants; the Elder drives everything
