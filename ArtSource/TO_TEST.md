@@ -409,3 +409,6 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## Execution freeze (2026-12-10)
 - `ExecPose.Warm()` (called in `PlayerController.Awake`) parses `executions.json` at start-up; before, the first execution parsed it inside the player tick (the 1.4 s `[PERF] HITCH` in `Rt.PlayerTick`). Check: first execution after New Game no longer hitches. If a hitch remains, send the `[PERF]` lines (the rest would be first-use sprite/sound loads, not found in the code).
 - Open: "animation sometimes doesn't play" - the plain `generic` kind has no scripted pose by design (`ExecPose.Route` falls back to it when the gun/victim class has no route). Say which weapon and enemy it happened with.
+
+## Zone exit crash fix (2026-12-10, never run in Unity)
+- `TacticalGridView.Rebuild` now drops handles to the destroyed old root (reticle, laser, throw/slam rings, ground shadows, friend markers, ghosts, life-tilt maps). Check: leave the Taken tunnels to the Industrial Basin (and any zone change, host and client) with a gun out: no MissingReferenceException, reticle and laser still show. The ~1.8 s Rebuild hitch is NOT trimmed.

@@ -606,6 +606,10 @@ namespace GameCore
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
             _held.Clear(); _away.Clear();
+            // everything below hung off the old root: Destroy(_root) just killed it, so drop the stale handles (a destroyed SpriteRenderer throws MissingReferenceException every frame, 2026-12-10 Taken tunnels exit)
+            _reticle.Clear(); _laser.Clear(); _throwRing = _throwDot = _throwLine = null; _slamRing = _slamFill = null;
+            _groundShadows.Clear(); _friendMarkers.Clear(); _ghosts.Clear(); _fadeNow.Clear(); _fallTilted.Clear();
+            _lifeLast.Clear(); _lifeTilt.Clear(); _lifeSpd.Clear(); _lifeTilted.Clear();
             _anomalyMarkers.Clear();
             _lootMarkers.Clear();
             _groundItemMarkers.Clear();
