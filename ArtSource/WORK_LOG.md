@@ -8535,3 +8535,8 @@ Waiting on Yan's pick of the order.
 - `CombatFxView.PxAimed`: "elder_stream" adds three flickering green lights along the jet for the strip's life; "elder_blob" carries a light on the flying sprite and flares 0.45 s where it lands.
 - No wire bytes: everything comes from the hazard block and the px FxEvents a client already gets.
 - Harness: FxLights checks (flare timing, prune, cap). Full harness passed. Not run in Unity; no render of the new look (the telegraphs are drawn by the Unity view only).
+
+## 2026-12-10 shadows step 1 (SHADOW_FEASIBILITY.md (b)) + icon pilot variant
+- Yan agreed the shadow order ("yes"): players first, then footprint shapes, then ground-only shadows.
+- `Light2DRig.UnitCasters`: every live player in `Player.All` gets the same 0.5x0.3 box caster as enemies, before the 14 enemies. `Flashlight`: the light starts `MuzzleAhead` = 0.4 tiles ahead along the aim, outside your own caster. Unity-only file: not compiled by the harness, not run.
+- Icons: Yan likes "the ones with thicker black outlines" but wasn't sure which; that is B (24 px shown 2x). Added a third variant, A's 48 px detail with a 2 px outline (`pilot/A48T_*`, `pilot/outline_compare_x3.png`). Waiting on his pick.

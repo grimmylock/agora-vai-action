@@ -442,3 +442,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Every boss telegraph now looks like the eel's: a faint tint with a soft, slightly ragged rim; no dashed edges, no white danger core, no edge rings. Check in Testing Ground for each boss (Elder, Choir, Ferryman, Grinder, Specimen, eel, Weaver, Brain). Wrong looks like: you can't tell coming from hurting, the soft rim makes a lane look narrower or wider than where it hits (lanes are drawn 1.25x wide, discs 1.06x), or a tint (pale, web) vanishes on light ground.
 - Choir rings are one soft band now (cached sprite per hole size). Wrong: a ring with a hard inner edge, or a band that doesn't match where it hits.
 - Lighting on Medium/High, at night or in a dungeon: the Elder's acid jet lights three flickering green spots along it; a lobbed blob carries a small green light and flares where it lands. On Low nothing changes. Wrong: lights stay after the effect, sit at his feet, or the `[PERF]` Light2DRig.Beacons line jumps. Same on a co-op client (it builds the lights from the px events it already gets).
+
+## 2026-12-10 shadows step 1: players cast shadows (never run in Unity)
+- Lighting Medium/High, at night near a lamp or a campfire: you (and a co-op friend) should throw a short shadow away from the light, like enemies do. Wrong: no shadow, or your own flashlight beam goes dark/cut off (its origin moved 0.4 tiles ahead of you along the aim; aim straight up and straight down too).
+- A friend standing in your flashlight should block it behind him.

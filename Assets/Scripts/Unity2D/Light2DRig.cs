@@ -79,13 +79,14 @@ namespace GameCore
                 bool on = p != null && p.FlashlightOn && look.Cone > 0f && p.Hp > 0;
                 L.gameObject.SetActive(on); if (!on) continue;
                 float aim = p == me ? Vision.Aim : FriendAim(p);
-                L.transform.position = PlayerWorld(p); L.transform.rotation = Quaternion.Euler(0f, 0f, aim * Mathf.Rad2Deg - 90f);
+                L.transform.position = PlayerWorld(p) + new Vector3(Mathf.Cos(aim), Mathf.Sin(aim), 0f) * (MuzzleAhead * u); L.transform.rotation = Quaternion.Euler(0f, 0f, aim * Mathf.Rad2Deg - 90f);
                 L.pointLightOuterRadius = look.Cone * u; L.pointLightInnerRadius = 1f * u;
                 L.pointLightOuterAngle = 52f; L.pointLightInnerAngle = 16f;
                 L.shadowsEnabled = Lighting2D.Shadows && (p == me || i < 3); L.shadowIntensity = 0.85f;
                 L.falloffIntensity = 0.55f; L.intensity = 1.35f; L.color = new Color(1f, 0.96f, 0.85f);
             }
         }
+        const float MuzzleAhead = 0.4f;   // tiles in front of the body: past the 0.5x0.3 player caster (UnitCasters), so the beam starts outside it
         static float FriendAim(Player p) { var a = Rt.Of(p).AimAt; return a.HasValue ? Mathf.Atan2(-(a.Value.y - p.Y), a.Value.x - p.X) : 0f; }   // AimAt is tile space, y down
 
         void Points(Player p)
@@ -110,7 +111,7 @@ namespace GameCore
         // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
         // 2026-12-08 (Yan: a pillar cast a shadow but rubble and mutants did not; 400 ms hitch): casters are built per 16x16 chunk, one chunk per frame, and only rebuilt when that chunk's walls/props changed
         // (the old window followed you and rebuilt every ~200 casters whenever you walked). Walls = sight-blocking cells (runs merged); props = the footprint of every standing prop with a ground shadow (rubble, crates, trees...).
-        // Units get a small caster each (UnitCasters). A light inside a caster lights nothing, so players never get one.
+        // Units get a small caster each (UnitCasters). A light inside a caster lights nothing: players get one too, and the flashlight starts just ahead of the body (MuzzleAhead).
         const int CasterReach = 34, Chunk = 16;
         static long CKey(int cx, int cy) => ((long)cx << 32) | (uint)cy;
         void EnsureRoot()
@@ -222,18 +223,23 @@ namespace GameCore
         }
 
         // Every living enemy within 22 tiles (the nearest 14) is a small moving caster, so mutants and raiders throw shadows too.
+        // Units within 22 tiles get a small box caster each: every player first (co-op: friends too, positions already in the snapshot; Yan 2026-12-10 agreed the order in SHADOW_FEASIBILITY.md), then up to 14 enemies.
+        // A player's own flashlight starts in front of the body (Flashlight: MuzzleAhead), so the body never shadows its own beam; a friend's beam does meet you.
         void UnitCasters(Player p)
         {
-            var en = EncounterState.Enemies; float u = TileUnits(); int n = 0;
+            var en = EncounterState.Enemies; float u = TileUnits(); int n = 0; var pw = PlayerWorld(p);
+            void Put(Vector3 q)
+            {
+                if ((q.x - pw.x) * (q.x - pw.x) + (q.y - pw.y) * (q.y - pw.y) > 22f * 22f * u * u) return;
+                while (_unitCasters.Count <= n) { var g = new GameObject("unit"); g.transform.SetParent(_casterRoot, false); g.layer = 2; var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false; var bc = g.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; var sc = g.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; _unitCasters.Add(g); }
+                var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
+            }
             if (Lighting2D.Shadows && _casterRoot != null)
-                for (int i = 0; i < en.Count && n < 14; i++)
-                {
-                    var m = en[i]; if (m == null || !m.IsAlive()) continue;
-                    var pos = TacticalGridView.UnitPos(m); if (!pos.HasValue) continue;
-                    var q = pos.Value; var pw = PlayerWorld(p); if ((q.x - pw.x) * (q.x - pw.x) + (q.y - pw.y) * (q.y - pw.y) > 22f * 22f * u * u) continue;
-                    while (_unitCasters.Count <= n) { var g = new GameObject("unit"); g.transform.SetParent(_casterRoot, false); g.layer = 2; var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = _unit; sr.enabled = false; var bc = g.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; var sc = g.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; _unitCasters.Add(g); }
-                    var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
-                }
+            {
+                for (int i = 0; i < Player.All.Count; i++) { var pl = Player.All[i]; if (pl != null && pl.Hp > 0) Put(PlayerWorld(pl)); }
+                int cap = n + 14;
+                for (int i = 0; i < en.Count && n < cap; i++) { var m = en[i]; if (m == null || !m.IsAlive()) continue; var pos = TacticalGridView.UnitPos(m); if (pos.HasValue) Put(pos.Value); }
+            }
             for (int i = n; i < _unitCasters.Count; i++) if (_unitCasters[i] != null) _unitCasters[i].SetActive(false);
         }
 
