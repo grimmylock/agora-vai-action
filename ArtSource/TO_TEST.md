@@ -479,3 +479,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Weaver W4: after you cut a heart strand, the other hearts glow dim for 25 s (cutting them does nothing then); a co-op friend sees the same.
 - Weaver W5: one huge hit from above 70 % to below 40 % gives one crack (phase 2); the next hit gives the next.
 - No feel change expected from E7/W9 (allocations removed): watch the `[PERF]` line during both fights.
+
+## 2026-12-10 boss fx pass: Pallid Elder (never run in Unity)
+- Den Rush: where he slams into the end of the lane, a flash, a dust ring and a settling cloud (`px_elder_slam`). Howl: a green acid bubble swells round him (`px_elder_howl`). A charging Prowler that bites at the end of its run: three bone-white claw marks on you (`px_prowler_bite`). At 70 % and 40 %: a green burst with rings (`px_elder_stage`).
+- Wrong: nothing shows (strip name), an effect far too big for the den (the slam's dust spreads ~8 tiles: say if it should be smaller), or the bite showing on a friend's screen at the wrong player. All four ride the existing px events, so a co-op friend should see them too.

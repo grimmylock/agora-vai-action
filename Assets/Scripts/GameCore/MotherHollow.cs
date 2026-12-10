@@ -35,7 +35,7 @@ namespace GameCore
         static MotherHollow() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dash = null; Hazards.Reset(); }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dash = null; _stageFor = null; Hazards.Reset(); }
 
         /// <summary>Rt.WorldTick: wake her when a player comes near the den (once her time has come).</summary>
         public static void Tick(float dt)
@@ -178,7 +178,7 @@ namespace GameCore
                 foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "beam" && Mathf.Abs(z.TautAt - now) < 0.2f).ToList()) CombatFx.PxAt("elder_stream", h.X, h.Y, z.Bx, z.By);
                 f.ExposedFrom = now + BeamSeconds; f.ExposedUntil = now + BeamSeconds + ExposedAfterBeam;
             }
-            if (fx == "brood" || fx == "lanebeam") { if (fx == "brood") { Sfx.Play("mother_howl", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.Push("stagger", h, null, null).Now = true; } SendBrood(f, now); }
+            if (fx == "brood" || fx == "lanebeam") { if (fx == "brood") { Sfx.Play("mother_howl", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.Push("stagger", h, null, null).Now = true; CombatFx.PxAt("elder_howl", h.X, h.Y); } SendBrood(f, now); }   // (boss fx pass: the howl is an acid bubble)
             if (fx == "lob")
             {
                 Sfx.Play("acid_spit", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f);
@@ -240,7 +240,7 @@ namespace GameCore
                 var c = Charges[i];
                 if (c.M == null || !c.M.IsAlive()) { Charges.RemoveAt(i--); continue; }
                 Player near = null; for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (q.IsAlive() && CombatantUtil.Distance(q, c.M) <= 1) { near = q; break; } }
-                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); } Charges.RemoveAt(i--); continue; }   // rough spot E3 (Yan): the run ends next to you with one bite
+                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); CombatFx.PxAt("prowler_bite", near.X, near.Y); } Charges.RemoveAt(i--); continue; }   // rough spot E3 (Yan): the run ends next to you with one bite
                 if (c.I >= c.Path.Count) { Charges.RemoveAt(i--); continue; }
                 if (now < c.Next) continue; c.Next = now + ChargeStep; var t = c.Path[c.I++];
                 if (TerrainMap.CanEnterTile(t.x, t.y) && TerrainMap.UnitAt(t.x, t.y, c.M) == null) { c.M.X = t.x; c.M.Y = t.y; } else Charges.RemoveAt(i--);
@@ -249,12 +249,12 @@ namespace GameCore
             {
                 var d = _dash;
                 if (d.F != f) _dash = null;
-                else if (now >= d.Next) { d.Next = now + d.Step; var t = d.Path[d.I++]; f.Unit.X = t.x; f.Unit.Y = t.y; if (d.I >= d.Path.Count) { _dash = null; CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStop(0.12f); GameLog.Write("He slams into the end of the lane and stands there, winded."); } }
+                else if (now >= d.Next) { d.Next = now + d.Step; var t = d.Path[d.I++]; f.Unit.X = t.x; f.Unit.Y = t.y; if (d.I >= d.Path.Count) { _dash = null; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("elder_slam", f.Unit.X, f.Unit.Y); Boss.HitStop(0.12f); GameLog.Write("He slams into the end of the lane and stands there, winded."); } }
             }
             for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Owner == f && !z.Snapped && now >= z.TautAt && z.Kind == "disc") { z.Snapped = true; CombatFx.PxAt("acid_splash", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)), 0.8f, 0.06f); } }
             if (_stageFor != f) { _stageFor = f; _stage = Stage(f); }
             int st = Stage(f);
-            if (st > _stage) { _stage = st; if (st == 2) { Boss.Splash("PHASE 3", "The light and the lane, together."); Sfx.Play("boss_sting", null, 0.8f, 0f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; Boss.HitStop(0.25f); GameLog.Event("Green light climbs its throat. The dark niches are open."); } }
+            if (st > _stage) { _stage = st; CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y); if (st == 2) { Boss.Splash("PHASE 3", "The light and the lane, together."); Sfx.Play("boss_sting", null, 0.8f, 0f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; Boss.HitStop(0.25f); GameLog.Event("Green light climbs its throat. The dark niches are open."); } }
         }
 
         /// <summary>Her execution: the trophy, and the den's hoard is safe to take now.</summary>

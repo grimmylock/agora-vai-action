@@ -43,6 +43,11 @@ RENDERS = {
     # "elder_puddle" removed for now (Yan: different art style, does not fit): ("nature/toxic-puddle", {}, 0)
     # "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
     "elder_slam": ("impacts/ground-slam", {"palette": DUST, "stone": "#6b6a60"}, 0),                    # Pallid Elder: the stilt stab landing
+    # boss effects pass (2026-12-10, Yan picked from ArtSource/visual_polish/fx/elder_candidates.png and weaver_candidates.png)
+    "elder_howl": ("scifi/emp-blast", {"palette": ACID, "fringe": "#d4f060", "radius": 56}, 0),       # Pallid Elder: the Howl, an acid bubble swelling round him
+    "prowler_bite": ("melee/claw-swipe", {"palette": ["#1a1410", "#3a2e22", "#6a5a44", "#9a8a6a", "#c8bc9c", "#eee6d0", "#ffffff"], "sparks": ["#ffffff", "#eee6d0", "#c8bc9c", "#6a5a44"]}, 20),   # a charging Prowler's bite
+    "elder_stage": ("arcane/mana-burst", {"palette": ACID}, 0),                                        # Pallid Elder: his stage changes (70 %, 40 %)
+    "weaver_snap": ("arcane/mana-burst", {"palette": VIOLET}, 0),                                      # Mind Weaver: a snare closing, her cracks
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
     "weaver_charge": ("arcane/spell-charge", {"palette": VIOLET}, 0),                                    # gathering at her hand before a move
     "weaver_rune": ("arcane/rune-circle", {"palette": VIOLET}, 0),                                      # the phase crack, a snare dropping

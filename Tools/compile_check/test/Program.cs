@@ -3290,6 +3290,19 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage" };
+  static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
+    Console.WriteLine("-- co-op: boss fx strips --");
+    try {
+      Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time += 1f;
+      foreach (var n in BossFx) CombatFx.PxAt(n, 10, 12);
+      var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
+      var got = d.World?.Fx?.Where(e => e.Px != null).Select(e => e.Px).ToList() ?? new List<string>();
+      Check(snap.Length < NetWorld.Packet && BossFx.All(n => got.Contains(n)), $"Co-op boss fx: {BossFx.Length} boss strips reach a client in one snapshot ({string.Join(",", got)}; {snap.Length} bytes)");
+      string dir = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Fx");
+      Check(BossFx.All(n => System.IO.File.Exists(System.IO.Path.Combine(dir, "px_" + n + ".png"))), "Boss fx: every strip the bosses call is exported (a missing one draws nothing)");
+    } finally { Net.Reset(); CombatFx.Pending.Clear(); }
+  }
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
@@ -4892,6 +4905,7 @@ static class Program {
         for (float t = 0f; t < 2.6f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); h.Hp = h.MaxHp; if (lane != null) { string ls = lane.StateAt(UnityEngine.Time.time); if (ls == "danger") everDanger = true; if (ls != "telegraph" && UnityEngine.Time.time < strike + 1.5f) fadedEarly = true; } }
         Check(lane != null && !everDanger && !fadedEarly && lane.Harmless, "Pallid Elder (E2): the brood lane stays a faint marker while the Prowlers run it, never a danger");
         Check(CombatFx.Pending.Any(e => e.Kind == "strike" && e.Target == p && MotherHollow.Brood.Contains(e.Actor as Mutant)), "Pallid Elder (E3): a charging Prowler bites when its run ends next to you");
+        Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_howl") && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "prowler_bite"), "Pallid Elder fx: the Howl swells an acid bubble, the Prowler's bite rakes");
         foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); }
       foreach (var b in MotherHollow.Brood) EncounterState.Enemies.Remove(b); MotherHollow.Brood.Clear();
       // keeping his distance: with a player next to him he steps away rather than waiting to be hit
@@ -4904,6 +4918,7 @@ static class Program {
       { var dash = D.Moves.First(m => m.Name == "Den Rush"); Reset(); f.Phase = 2; p.X = h.X - 4; Rt.SetOffset(p, 0f, 0f); int hx0 = h.X; Run(dash, null, 1.2f);
         Check(p.Hp < p.MaxHp && h.X < hx0, $"Pallid Elder: the Den Rush hurts what stands in the lane and he runs it (hp {p.Hp}/{p.MaxHp}, x {hx0} -> {h.X})");
         Check(f.ExposedUntil > f.ExposedFrom && f.ExposedFrom > UnityEngine.Time.time - 3f, "Pallid Elder: the end of the rush opens a window");
+        Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_slam"), "Pallid Elder fx: the rush ends in a slam (dust ring)");
         float t0 = UnityEngine.Time.time; f.ExposedFrom = f.ExposedUntil = -1f; float baseScale = Boss.DamageScale(h); f.ExposedFrom = t0 - 1f; f.ExposedUntil = t0 + 1f; Check(System.Math.Abs(Boss.DamageScale(h) - 2f * baseScale) < 0.001f, "Pallid Elder: x2 damage in his window"); f.ExposedUntil = t0 - 0.5f; Check(System.Math.Abs(Boss.DamageScale(h) - baseScale) < 0.001f, "Pallid Elder: and only in his window"); f.ExposedFrom = f.ExposedUntil = -1f; }
       { // rough spot E1: the Den Rush blocked at its first tile: no run, no hit along the lane
         var dash = D.Moves.First(m => m.Name == "Den Rush"); Reset(); f.Phase = 2; p.X = h.X - 4; Rt.SetOffset(p, 0f, 0f);
@@ -4916,6 +4931,7 @@ static class Program {
         foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); h.Hp = h.MaxHp; }
       { var lb = D.Moves.First(m => m.Name == "Light and Lane"); Reset(); f.Phase = 2; Boss.Begin(f, lb, UnityEngine.Time.time, 1f); Check(Hazards.All.Any(z => z.Kind == "beam") && Hazards.All.Any(z => z.Kind == "lane") && lb.BelowHp > 0f, "Pallid Elder: stage 3 throws the lines and a lane together"); f.Doing = null; f.OpenUntil = -1f; Hazards.Reset(); }
       Reset(); h.Hp = (int)(D.Hp * 0.8f); Check(MotherHollow.Stage(f) == 0, "Pallid Elder: stage 1 above 70 %"); h.Hp = (int)(D.Hp * 0.5f); Check(MotherHollow.Stage(f) == 1, "Pallid Elder: stage 2 from 70 %"); h.Hp = (int)(D.Hp * 0.3f); Check(MotherHollow.Stage(f) == 2, "Pallid Elder: stage 3 from 40 %"); h.Hp = h.MaxHp;
+      { MotherHollow.OnEnterZone("test"); Reset(); f.Doing = null; h.Hp = (int)(D.Hp * 0.8f); MotherHollow.Tick(0.02f); CombatFx.Pending.Clear(); h.Hp = (int)(D.Hp * 0.5f); MotherHollow.Tick(0.02f); Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "elder_stage"), "Pallid Elder fx: a stage change bursts acid"); h.Hp = h.MaxHp; MotherHollow.Tick(0.02f); }
       // the end: a death scene, no execution (Yan 2026-12-07): his skull, no jaws or coat to loot
       Reset(); f.Phase = 1; f.Doing = null; h.Hp = 1; Boss.OnDamaged(h); Check(f.Broken && f.EndAt > 0f && !f.Finished, "Pallid Elder: at the break he goes down and the death scene starts");
       p.X = h.X - 1; p.Y = h.Y; Check(!Boss.TryFinish(p) && Boss.BrokenNear(p) == null, "Pallid Elder: there is no execution prompt for a hazard boss");
@@ -6478,7 +6494,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link);
+      NetWorldGallery(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
