@@ -8521,3 +8521,10 @@ Brief: the BRIEF.md "visual polish pass" (Yan: code-drawn items are below the ar
 - Pixel Lab is not reachable from the cloud session (api.pixellab.ai 403 from the proxy): no cost quoted, nothing spent.
 - Code: `MutantLootSystem.SourceKey` stores the source creature on the part (`InventoryItem.Key`, already saved and cloned). `HudView.Icon` tries `icon_artifact_<id>` / `icon_key_<id>` / `icon_part_<creature>` before the family icon, and mutant parts are cached by creature. Harness: the part's key survives a clone and save/load.
 - `stubs.cs`: `Mathf.Min/Max(params float[])`. The harness did not compile at 005092a: HudView.Pack.cs:218 `Mathf.Min(k, a, b)` from 94bb1b3 uses Unity's params overload, which the stub lacked.
+
+## 2026-12-10 Visual polish, Task 3: shadow feasibility report (2nd account; docs only, nothing built)
+`ArtSource/SHADOW_FEASIBILITY.md`, sent to Yan before building:
+- Self-shadowing is caused by the casters being separate objects on the same sorting layer. Recommended fix: casters shadow a new `Ground` sorting layer only.
+- The player is never a caster. Fix: add `Player.All`, and move the flashlight origin to the muzzle.
+- The ceiling for "shaped" light shadows is footprint polygons. Sprite-outline casters smear 3/4 sprites, and the sun already uses silhouettes.
+Waiting on Yan's pick of the order.
