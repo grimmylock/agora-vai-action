@@ -142,6 +142,47 @@ def maw(D=136, seed=3):
                         img[Y, X, :3] = (214, 200, 168) if lit > 0.85 else (176, 160, 132) if lit > 0.6 else (120, 104, 86); img[Y, X, 3] = 255
     return Image.fromarray(img)
 
+def maw_angled(H=136, seed=5):
+    """the head as in stand.png, but drawn in code at full resolution: the body's open end turned about 50 degrees toward you, so the mouth is a tall ellipse
+    with the last rings showing behind it; a thick rust-brown lip, hooked rusty teeth in rings round the opening, a throat set back off-centre."""
+    rng = np.random.default_rng(seed); W = int(H * 1.15); img = np.zeros((H, W, 4), np.uint8); R = H / 2 - 2; cy = H / 2
+    ex = R * 0.62; cx = ex + 2                                                                       # the mouth's ellipse (x squeezed by the turn)
+    side = procedural_strip(W, H=int(2 * R), seed=seed + 1)                                          # the last rings, seen from the side, behind the mouth
+    g = rng.random((H, W))
+    for y in range(H):
+        for x in range(W):
+            dy = (y - cy) / R
+            if abs(dy) >= 1: continue
+            xe = cx + ex * math.sqrt(1 - dy * dy)                                                    # the mouth's right rim at this row
+            k = max(0.0, (x - xe) / max(1.0, W - xe)); half = R * (1 - k) + 52 * k                    # the side narrows from the head's size to the body's (104 thick)
+            if x > cx and x <= W - 1 and x >= xe - 2 and abs(y - cy) < half:                          # the body's side behind the rim
+                sy = int((y - cy) / half * R + R)
+                if 0 <= sy < side.shape[0] and side[sy, min(side.shape[1] - 1, int(x - cx)), 3]: img[y, x] = side[sy, min(side.shape[1] - 1, int(x - cx))]
+            d = math.hypot((x - cx) / ex, (y - cy) / R)
+            if d > 1: continue
+            a = math.atan2((y - cy) / R, (x - cx) / ex)
+            if d > 0.95: col = PAL[0]
+            elif d > 0.66:                                                                            # the lip: rust-brown ringed flesh, lit from the top left
+                lit = 0.22 + 0.32 * (-(math.sin(a)) * 0.7 - math.cos(a) * 0.3) + 0.22 * math.sin((d - 0.66) / 0.29 * math.pi) + 0.55 * (g[y, x] - 0.5)
+                col = RUST[2] if lit > 0.62 else RUST[1] if lit > 0.38 else RUST[0] if lit > 0.18 else PAL[1]
+                if int((a + math.pi) / (2 * math.pi) * 34) % 3 == 0: col = tuple(int(c * 0.75) for c in col)
+            else:                                                                                     # the gullet: dark, ridged, the throat set back to the right
+                tx, ty = (x - (cx + ex * 0.22)) / (ex * 0.66), (y - cy) / (R * 0.66); dt = math.hypot(tx, ty)
+                lit = max(0.0, min(1.0, dt * 0.55 + 0.08 * math.sin(math.atan2(ty, tx) * 11 + dt * 14) + 0.1 * (g[y, x] - 0.5)))
+                col = (int(80 * lit + 10), int(38 * lit + 6), int(32 * lit + 6))
+            img[y, x, :3] = col; img[y, x, 3] = 255
+    for ring, (rad, n, ln) in enumerate([(0.66, 22, 0.2), (0.5, 17, 0.16), (0.35, 12, 0.12)]):         # hooked rusty teeth, pointing in toward the throat
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * ring) / n + rng.uniform(-0.06, 0.06); L = ln * rng.uniform(0.75, 1.25)
+            for t in np.linspace(0, 1, 22):
+                rr = rad - L * t; hook = 0.22 * t * t; wid = (1 - t) * 0.055
+                for w in np.linspace(-wid, wid, 7):
+                    X = int(round(cx + math.cos(a + hook + w / max(rr, 0.05)) * rr * ex)); Y = int(round(cy + math.sin(a + hook + w / max(rr, 0.05)) * rr * R))
+                    if 0 <= X < W and 0 <= Y < H:
+                        lit = 0.4 + 0.5 * (1 - t) - 0.25 * abs(w) / max(1e-3, wid) - 0.25 * math.sin(a)
+                        img[Y, X, :3] = (196, 170, 140) if lit > 0.8 else RUST[2] if lit > 0.55 else RUST[1] if lit > 0.3 else RUST[0]; img[Y, X, 3] = 255
+    return Image.fromarray(img)
+
 def head():
     h = Image.fromarray(SRC).crop((0, 0, 36, 36)); a = np.array(h); yy, xx = np.mgrid[:36, :36]
     a[((xx - 15) ** 2 + (yy - 17) ** 2) > 17 ** 2, 3] = 0       # the mouth only, not the neck behind it
@@ -164,6 +205,15 @@ def lay(strip, spine_tiles, canvas, origin, sink=None, SCALE=SCALE, HALF=HALF):
             if sink and sink(X, Y): continue
             if 0 <= X < canvas.width and 0 <= Y < canvas.height: px[X, Y] = tuple(int(q) for q in c)
 
+def place_head(canvas, hd, spine):
+    """as the eel's head does in the game: turned with the neck (at most 40 degrees), mirrored when the body runs off to the left of it."""
+    (x0, y0), (x1, y1) = spine[0], spine[3]; dx, dy = x1 - x0, y1 - y0; flip = dx < 0
+    img = hd.transpose(Image.FLIP_LEFT_RIGHT) if flip else hd
+    ang = math.degrees(math.atan2(dy, abs(dx))); ang = max(-40, min(40, ang)) * (-1 if flip else 1)
+    img = img.rotate(-ang, resample=Image.NEAREST, expand=True)
+    off = (hd.width / 2 - 30) * (-1 if flip else 1)                                                  # the mouth sits at the spine's end, the head's side runs along the neck
+    canvas.alpha_composite(img, (int(x0 * PPU - img.width / 2 + off * math.cos(math.radians(ang))), int(y0 * PPU - img.height / 2)))
+
 def floor(W, H):
     img = Image.new("RGBA", (W, H), (58, 54, 48, 255)); d = ImageDraw.Draw(img)
     for x in range(0, W, PPU): d.line((x, 0, x, H), fill=(66, 62, 55, 255))
@@ -180,7 +230,7 @@ def label(img, text):
     d = ImageDraw.Draw(img); d.rectangle((0, 0, img.width, 18), fill=(20, 20, 22, 255)); d.text((6, 4), text, fill=(235, 225, 205))
 
 def main(out):
-    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd4 = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); hd = maw(); pl = player()
+    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd4 = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); hd = maw_angled(); pl = player()
     # 1: the strips, straight, at game size
     eel_len = EEL.width; p1 = floor(int(LEN_TILES * PPU) + 260, 470); label(p1, "Straight, at game size: the eel (35 tiles); A = rings cut from the Grinder sprite at 4x (45 x 3.5 tiles); B = body and head drawn in code at full resolution (45 x 3.25); a player")
     p1.alpha_composite(EEL, (150, 60)); p1.alpha_composite(EELHEAD, (150 - EELHEAD.width + 20, 60 + EEL.height // 2 - EELHEAD.height // 2))
@@ -191,7 +241,7 @@ def main(out):
     # 2: an S across a room
     p2 = floor(1500, 820); label(p2, "B along an S across a 47 x 25 tile room (top-down, as the game draws it)")
     spine = [(3 + t * 0.9, 12 + 7 * math.sin(t * 0.32)) for t in range(0, 52)]
-    lay(pstrip, spine, p2, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2); hx, hy = spine[0][0] * PPU, spine[0][1] * PPU; p2.alpha_composite(hd, (int(hx - hd.width / 2), int(hy - hd.height / 2)))
+    lay(pstrip, spine, p2, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2); place_head(p2, hd, spine)
     p2.alpha_composite(pl, (int(14 * PPU), int(4 * PPU)))
     # 3: surfacing from a tunnel mouth: the rings go under the floor at the hole, the rest of the body is below ground
     p3 = floor(1500, 620); label(p3, "Surfacing: it comes out of a tunnel mouth in the wall and arcs across; the rest of it stays in the tunnel")
@@ -199,7 +249,7 @@ def main(out):
     spine3 = [(7.5 - t * 0.6, 4.0 + t * 0.15) for t in range(12, 0, -1)] + [(7.5 + t * 0.85, 4.0 + 12 * math.sin(min(1, t / 26) * math.pi) * 0.85 + t * 0.06) for t in range(0, 40)]
     spine3 = spine3[::-1]
     lay(pstrip, spine3, p3, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2, sink=lambda X, Y: Y < 150 and not (150 < X < 330 and 70 < Y < 190))
-    hx, hy = spine3[0][0] * PPU, spine3[0][1] * PPU; p3.alpha_composite(hd, (int(hx - hd.width / 2), int(hy - hd.height / 2)))
+    place_head(p3, hd, spine3)
     p3.alpha_composite(pl, (900, 520))
     W = max(p1.width, p2.width, p3.width); outimg = Image.new("RGBA", (W, p1.height + p2.height + p3.height), (20, 20, 22, 255))
     outimg.paste(p1, (0, 0)); outimg.paste(p2, (0, p1.height)); outimg.paste(p3, (0, p1.height + p2.height))
