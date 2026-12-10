@@ -809,7 +809,7 @@ namespace GameCore
         static readonly Dictionary<string, (int keep, float fps)> PxShort = new Dictionary<string, (int, float)>
         { ["spec_spark"] = (12, 20f), ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
-        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f };      // two more hit effects that play a little faster (the other, longer ones play as made)
+        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f, ["preach_tell"] = 2.5f, ["ord_bag"] = 1.5f };      // (preach_tell: 4 s cut to his 1.4 s tell + the wave; ord_bag: a quicker spurt) hit effects that play a little faster (the other, longer ones play as made)
         // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:
         //  - a stream strip ("elder_stream") turns to point at the aim, at full pixels (PxFull: its jet reaches about 6.5 tiles);
         //  - a projectile ("elder_blob") flies there on an arc in PxFly seconds, with a ring on the ground where it will land (the splash itself is the game's own px event, at the landing).

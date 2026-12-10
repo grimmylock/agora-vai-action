@@ -525,3 +525,10 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - New, each boss its own: Weaver cut/crack = violet hex sigil (`weaver_snap2`), her puppet hits = violet dagger flurry (`weaver_hit2`); Specimen pulse = purple dark burst, pull = purple implosion, eye beam end = purple void spark, and its floor markers are purple (`psy` tint); Grinder slam = dust landing (`grind_slam`), rock hits = boulders (`grind_rocks`); eel shield = blue force field (`eel_shield`), shield torn = chain lightning (`eel_torn`).
 - Orderly: Saw / Saw Rush = an aimed steel reap, Chop = red cleave on you, the tube lash = red whip crack, Slab hits = red double slash, the lamp tear = amber burst. His bag burst has no effect yet.
 - Wrong looks like: a Specimen marker still blue/white, a slash pointing away from the Orderly, an effect a co-op friend doesn't see.
+
+## 2026-12-10 boss fx: Gaunt, Preacher, Orderly bag, Specimen blink; puppets give no XP (never run in Unity)
+- Gaunt: its call lands as a frost ring with ice crystals (`gaunt_call`); the Elder's shriek is a cold blast down its cone (`gaunt_shriek`, aimed); a player its scream knocks down gets little dizzy stars (`gaunt_stun`); its slam raises ice spikes (`gaunt_slam`). All bone-white/frost.
+- Preacher (white-lilac): a casting circle and a pillar of light at his tell (`preach_tell`, played 2.5x faster to fit the 1.4 s tell), a ring with sparkles when the wave rolls out (`preach_wave`), a wireframe globe when his shell closes (`preach_shell`). He no longer shares the world anomaly's void pull.
+- Orderly: the IV bag bursts as a dark blood geyser (`ord_bag`; was the Elder's acid splash). Specimen: a small purple puff where it blinks out and where it lands (`spec_blink`).
+- Weaver: killing her puppets gives no rank XP.
+- Wrong looks like: the shriek blast pointing away from its cone, the tell pillar still up long after the wave, a green splash on the Orderly.

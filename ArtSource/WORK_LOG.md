@@ -8624,3 +8624,11 @@ Yan: "we need to leave the lightning burst only to the eel, doesn't matter if th
 - Still shared on purpose: `parry` (the parry signal), `zap_hit` (eel juveniles + generic view), `acid_splash` (Elder + world anomaly), `void_pull` (Preacher + world anomaly). Nothing yet: Gaunt, Preacher, Verger, Choir where the burst was; Orderly bag burst; Specimen blink (fade-in only).
 - Rejected candidates (human silhouettes, shields, mushrooms, looping orbs, look-alikes): see the sheets `ArtSource/visual_polish/fx/batch2_unshare.png`, `batch3.png`, `orderly_candidates.png`.
 - Full harness: ALL CHECKS PASSED. Not run in Unity.
+
+## RT 9mg - Gaunt and Preacher effects, Orderly bag, Specimen blink, puppets give no XP (2026-12-10)
+Yan: puppets "no xp"; the leftover effects "do these"; "the npc bosses do not need them technically because they're not supernatural or mutated"; the Verger "is one to fix later, his current cutscene is very bare-bones, also he wields the scythe the wrong way around (as does the player when equipping his scythe)" (logged in ACTION_DESIGN Later list).
+- `Player.KillXp`: 0 for a body in `WeaverBoss.Bodies`. Check: "Weaver: her puppets pay no XP".
+- New strips (`export_strips.py`, BONE / LILAC / BLACKBLOOD palettes): gaunt_call (ice/frost-nova), gaunt_shriek (ice/frost-breath, aimed), gaunt_stun (status/stunned), gaunt_slam (ice/ice-spikes), preach_tell (arcane/magic-circle-cast, PxSpeed 2.5), preach_wave (holy/heal-aoe), preach_shell (holy/divine-shield), ord_bag (water/geyser, PxSpeed 1.5), spec_blink (spawn/poof). Wired in `Gaunt.Land`, `GauntBoss.Shriek/Scream/Slam`, `Preacher` (shell, tell, wave), `OrderlyBoss` bag burst, `SpecimenGrown.Blink`.
+- Rejected: shadow-tendrils (hands), curse (draws a figure), impact-frame (fills the screen), ice-shatter (a cube), earth-spike (orange flash), sunburst/eclipse (no outward roll), fountain (draws a basin), portal (loops), dissolve-burn (a figure). Sheets: `ArtSource/visual_polish/fx/batch4.png`, `batch5.png`.
+- Still shared: `parry`, `zap_hit` (eel juveniles + generic view), `acid_splash` (Elder + world anomaly). The Verger, the retired Choir and the other human bosses get nothing (Yan).
+- Harness: the co-op fx round trip covers the 9 new names; Preacher shell and Gaunt slam fire their strips. ALL CHECKS PASSED. Not run in Unity.

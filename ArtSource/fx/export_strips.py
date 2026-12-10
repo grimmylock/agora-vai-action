@@ -21,6 +21,9 @@ VIOLET = ["#0f0a18", "#1f1433", "#38225a", "#5a3a8c", "#8660bd", "#b894e6", "#dc
 PSY = ["#0c0614", "#1e0c34", "#3a1660", "#5e2490", "#8a3ec4", "#b870ec", "#e0b4ff", "#fff0ff"]    # the Specimen (Yan 2026-12-10: "change the specimen visual effects to purple"), redder than the Weaver's VIOLET
 BLOOD = ["#120406", "#2a080c", "#4a0e14", "#721820", "#9a2228", "#c43a34", "#e8705c", "#ffc4b0"]   # the Orderly
 VOLT = ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8ff", "#ffffff"]   # the deck eel
+BONE = ["#0a0e12", "#18222a", "#2c3a44", "#4a5c66", "#74868c", "#a6b2b0", "#d4dad2", "#f4f6ee"]   # the Gaunt: cold bone and frost
+LILAC = ["#0e0a14", "#241c32", "#3e3456", "#62587e", "#8e86aa", "#bcb6d2", "#e4e0f0", "#ffffff"]   # the Preacher: white robe, pale violet core
+BLACKBLOOD = ["#050304", "#120808", "#220c0e", "#381216", "#521a1e", "#722428", "#9a3a36", "#c4645a"]   # the Orderly's bag ("black fluid")
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -66,6 +69,15 @@ RENDERS = {
     "ord_saw": ("melee/scythe-reap", {"palette": ["#101214", "#2a2e33", "#4a5058", "#7a828c", "#aab2bc", "#d6dce2", "#f4f8fa"], "noActor": True}, 0),   # the Orderly's Saw / Saw Rush
     "ord_chop": ("melee/heavy-cleave", {"palette": BLOOD, "stone": "#3a2a26", "noActor": True}, 0),   # Chop
     "ord_slash": ("melee/double-slash", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),   # Grab / Catch
+    "gaunt_call": ("ice/frost-nova", {"palette": BONE}, 0),                                            # a Gaunt's call lands (2026-12-10, Yan: each boss its own effects)
+    "gaunt_shriek": ("ice/frost-breath", {"palette": BONE, "noActor": True}, 0),                       # the Elder's shriek, aimed down its cone
+    "gaunt_stun": ("status/stunned", {"palette": BONE}, 0),                                            # the Elder's scream staggers you
+    "gaunt_slam": ("ice/ice-spikes", {"palette": BONE}, 0),                                            # the Elder's slam
+    "preach_tell": ("arcane/magic-circle-cast", {"palette": LILAC}, 0),                                # the Preacher raises his arms
+    "preach_wave": ("holy/heal-aoe", {"palette": LILAC}, 0),                                           # his wave rolls out
+    "preach_shell": ("holy/divine-shield", {"palette": LILAC, "noActor": True}, 0),                    # his shell closes
+    "ord_bag": ("water/geyser", {"palette": BLACKBLOOD}, 0),                                           # the Orderly's bag bursts
+    "spec_blink": ("spawn/poof", {"palette": PSY}, 0),                                                 # the Specimen blinks out / in
     "ord_lash": ("melee/whip-crack", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),    # Tube Lash
     "ord_lamp": ("explosions/firework-burst", {"palette": ["#1a0e04", "#3a2008", "#6a3a0e", "#a05e18", "#d08a2a", "#f0b850", "#fde4a0"]}, 0),   # it tears a lamp down
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)

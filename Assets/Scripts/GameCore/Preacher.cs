@@ -3,7 +3,7 @@
 // (a 1.4 s tell: the line "Be still. Be quiet. Be one." and the void-pull effect), then a violet wave rolls out 9 tiles: everyone in it takes 35 damage (less with anomaly resistance) unless
 // they are mid-dive (Rt.Untouchable). He is tough (2,500 HP) and walks slowly at you (RtAi). Rule: do NOT break the core - an explosion that touches him cracks it (`Exploded`); he drops
 // the core as an item on death (intact: "Tuned Psi-Core" `story_core`; cracked: "Cracked Psi-Core" `story_core_cracked`). Hooks: `Explosions.Blast` (OnBlast), `Rt.WorldTick` (Tick).
-// ponytail: the pulse has no art of its own (a pixelfx void pull at the tell, a thunderclap at the wave); no vision-swim screen effect yet; the core isn't a separate target.
+// ponytail: the pulse has no art of its own (pixelfx in white-lilac, 2026-12-10: a casting circle at the tell, a ring at the wave, a globe for the shell); no vision-swim screen effect yet; the core isn't a separate target.
 using System.Linq;
 using GameData;
 using UnityEngine;
@@ -66,7 +66,7 @@ namespace GameCore
             if (crossed > _shields && Current.IsAlive())
             {
                 _shields = crossed; _shieldUntil = now + ShieldSeconds; _shieldHp = Current.Hp;
-                CombatFx.PxAt("void_pull", Current.X, Current.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(Current.X, Current.Y), 1f, 0f);
+                CombatFx.PxAt("preach_shell", Current.X, Current.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(Current.X, Current.Y), 1f, 0f);
                 GameLog.Event("A violet shell closes round the Preacher. Nothing gets through it, and more of them are coming out of the woods.");
                 Banter.Say(Current, "Be one.", 2); Tier4Story.ExtraWave(ExtraWaveBatches);
             }
@@ -75,13 +75,13 @@ namespace GameCore
             {
                 _waveAt = now + Tell;
                 Banter.Say(Current, "Be still. Be quiet. Be one.", 2);
-                CombatFx.PxAt("void_pull", Current.X, Current.Y);
+                CombatFx.PxAt("preach_tell", Current.X, Current.Y);
                 Story.Radio("Osei", "That's it - the core on his back! That's what we need! Don't hit the sphere! Whatever you do, don't break it!");
             }
             if (_waveAt >= 0f && now >= _waveAt)
             {
                 _waveAt = -1f; _nextAt = now + (hurt ? GapHurt : Gap);
-               
+                CombatFx.PxAt("preach_wave", Current.X, Current.Y);
                 GameLog.Write("A wave of violet light rolls out from him. Your vision swims.");
                 foreach (var p in Player.All.Where(q => q.IsAlive()))
                 {

@@ -94,8 +94,8 @@ namespace GameCore
         static float _shriekDx, _shriekDy;
         static void Shriek(Mutant e)
         {
-           
             float l = Mathf.Max(0.01f, Mathf.Sqrt(_shriekDx * _shriekDx + _shriekDy * _shriekDy)), dx = _shriekDx / l, dy = _shriekDy / l;
+            CombatFx.PxAt("gaunt_shriek", e.X, e.Y, e.X + 0.5f + dx * ShriekRange, e.Y + 0.5f + dy * ShriekRange);   // a cold blast down the cone (boss fx: the Gaunt's own, 2026-12-10)
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 float px = p.X - e.X, py = p.Y - e.Y, d = Mathf.Sqrt(px * px + py * py);
@@ -107,7 +107,6 @@ namespace GameCore
 
         static void Scream(Mutant e, Player target)
         {
-           
             if (target == null) return;
             float dx = target.X - e.X, dy = target.Y - e.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= l; dy /= l; int hit = 0;
             foreach (var p in Player.All.Where(p => p.IsAlive()))
@@ -115,7 +114,7 @@ namespace GameCore
                 float px = p.X - e.X, py = p.Y - e.Y, d = Mathf.Sqrt(px * px + py * py);
                 if (d > ScreamRange || d < 0.01f || (px * dx + py * dy) / d < Mathf.Cos(ScreamCone * 0.5f * Mathf.Deg2Rad) || Rt.Untouchable(p)) continue;
                 var aim = Gunplay.AimOf(p); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom;                                   // the aim is blown
-                Rt.Knockdown(p, CombatantUtil.HasPerk(p, "Tumbler") ? 0.5f : 1.0f); hit++;                                      // and they go down for a second
+                Rt.Knockdown(p, CombatantUtil.HasPerk(p, "Tumbler") ? 0.5f : 1.0f); hit++; CombatFx.PxAt("gaunt_stun", p.X, p.Y);                                      // and they go down for a second
                 GameLog.Write("The scream hits you like a wall: you stagger and lose your aim.");
             }
             if (_phase >= 1) Shatter(e, dx, dy);
@@ -137,7 +136,7 @@ namespace GameCore
 
         static void Slam(Mutant e)
         {
-           
+            CombatFx.PxAt("gaunt_slam", e.X, e.Y);   // ice spikes round it
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (CombatantUtil.Distance(e, p) > SlamRadius || Rt.Untouchable(p)) continue;

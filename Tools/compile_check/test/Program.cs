@@ -1247,7 +1247,7 @@ static class Program {
         Rt.On = false; }
       { Preacher.Reset(); Rt.On = true; var pr9 = Preacher.Spawn(pp2.X + 8, pp2.Y); UnityEngine.Time.time = 140000f; EncounterState.Enemies.Add(pr9);
         bool normalHp = Preacher.Hp == 1000 && pr9.MaxHp == 1000; pr9.Hp = 700; Preacher.Tick(0.1f); bool off1 = !Preacher.Shielded(pr9);
-        pr9.Hp = 660; Preacher.Tick(0.1f); bool on1 = Preacher.Shielded(pr9); pr9.Hp -= 300; Preacher.Tick(0.1f); bool holds = pr9.Hp == 660;
+        CombatFx.Pending.Clear(); pr9.Hp = 660; Preacher.Tick(0.1f); bool on1 = Preacher.Shielded(pr9); Check(CombatFx.Pending.Any(e => e.Px == "preach_shell"), "Preacher: his shell closing plays his own globe (preach_shell)"); pr9.Hp -= 300; Preacher.Tick(0.1f); bool holds = pr9.Hp == 660;
         UnityEngine.Time.time += 16f; Preacher.Tick(0.1f); bool ends = !Preacher.Shielded(pr9); pr9.Hp = 330; Preacher.Tick(0.1f); bool on2 = Preacher.Shielded(pr9);
         UnityEngine.Time.time += 16f; Preacher.Tick(0.1f); pr9.Hp = 200; Preacher.Tick(0.1f); bool no3 = !Preacher.Shielded(pr9);
         Check(normalHp && off1 && on1 && holds && ends && on2 && no3, $"Preacher: a human's 1000 HP, a 15 s force field at 67% and at 34% that nothing gets through ({normalHp} {off1} {on1} {holds} {ends} {on2} {no3})"); Preacher.Reset(); EncounterState.Enemies.Remove(pr9); }
@@ -2929,7 +2929,7 @@ static class Program {
     Check(WeaverBoss.Puppets.Count == 2 && WeaverBoss.Puppets.All(q => q.H.Hp == Husk.ShamblerHp && bodies.Contains(q.H)) && WeaverBoss.Threads.Count(th => th.Kind == "cord" && th.Damage == 0 && th.Cuttable != null) == 2, $"Weaver: two bodies stand up as 500 HP puppets, each on one harmless string ({WeaverBoss.Puppets.Count})");
     { var pu = WeaverBoss.Puppets[0]; var cut = pu.H; var (cx4, cy4) = Ballistics.Pos(cut); for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, cx4, cy4 - 0.4f, 0f, -1f, 1.2f, 360f); Tick(2);
       Check(!cut.IsAlive() && EncounterState.Enemies.Contains(cut) && WeaverBoss.Bodies.Contains(cut) && WeaverBoss.Puppets.Count == 1, "Weaver: three melee hits cut the string over a puppet's head; it drops back to a body");
-      var other = WeaverBoss.Puppets[0].H; other.Hp = 0; Tick(2); Check(WeaverBoss.Puppets.Count == 0 && EncounterState.Enemies.Contains(other), "Weaver: a puppet killed outright is a body again too");
+      var other = WeaverBoss.Puppets[0].H; other.Hp = 0; Tick(2); Check(WeaverBoss.Puppets.Count == 0 && EncounterState.Enemies.Contains(other), "Weaver: a puppet killed outright is a body again too"); Check(Player.KillXp(other) == 0, "Weaver: her puppets pay no XP");
       f.NextPuppets = -1f; CallPuppets(); UnityEngine.Time.time += WeaverBoss.StringTele + 0.05f; Tick(1);
       Check(WeaverBoss.Puppets.Count == 2, "Weaver: she strings the dead up again later"); }
     CallPuppets(); UnityEngine.Time.time += WeaverBoss.StringTele + 0.05f; Tick(1);
@@ -3337,7 +3337,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "gaunt_call", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -4399,7 +4399,8 @@ static class Program {
         EncounterState.Enemies.RemoveAll(m => m != elder && !m.IsAlive()); int e1 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.39f); GauntBoss.Tick(0.1f);
         Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count - e1 >= 30 && GauntBoss.Shielded(elder), $"GauntBoss: at 40% the bigger wave ({EncounterState.Enemies.Count - e1}), the Elder enraged and sealed");
         foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f);
-        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; for (int i = 0; i < 60; i++) { UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); }
+        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam"); }
+        Check(spikes, "GauntBoss: the slam plays the Gaunt's ice spikes");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
         p.Hp = p.MaxHp;
       }

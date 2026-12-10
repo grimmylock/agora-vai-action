@@ -248,9 +248,9 @@ namespace GameCore
         /// <summary>The Blink's blow: it goes through the void and comes out somewhere else in the room: an open tile 5-9 tiles from its target, within 12 of where the fight began.</summary>
         public static void Blink(Boss.Fight f, Player p)
         {
-            var h = f.Unit;
+            var h = f.Unit; CombatFx.PxAt("spec_blink", h.X, h.Y);   // a purple puff where it goes (2026-12-10)
             var to = _blinkTo.x >= 0 ? _blinkTo : PickBlink(f, p); _blinkTo = (-1, -1); if (to.x < 0 || TerrainMap.UnitAt(to.x, to.y, h) != null) return;
-            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); Sfx.Play("psi", TacticalGridView.GridToWorld(to.x, to.y), 0.8f, 0.04f, 1.6f); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + 1.2f;
+            h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); CombatFx.PxAt("spec_blink", to.x, to.y); Sfx.Play("psi", TacticalGridView.GridToWorld(to.x, to.y), 0.8f, 0.04f, 1.6f); f.ExposedFrom = Time.time; f.ExposedUntil = Time.time + 1.2f;
         }
 
         /// <summary>The Mind-Lash's blow: every player within MindRange it can see has their aim torn away and is dazed for 1.5 s. Breaking its line of sight is the only cover.</summary>

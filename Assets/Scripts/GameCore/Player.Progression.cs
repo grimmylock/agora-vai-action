@@ -67,7 +67,8 @@ namespace GameCore
             "Experienced" => 200, "Professional" => 300, "Veteran" => 400, "Expert" => 600, "Master" => 2500, "Legend" => 6000, _ => 0,   // the top two: a long way
         };
         public const int QuestXp = 50;
-        public static int KillXp(ICombatant t) => t is HumanEnemy h ? 5 + 5 * CombatRules.RankIndex(h.Rank) : t is Mutant m && m.Db != null ? 5 * m.Db.Tier : 0;
+        public static int KillXp(ICombatant t) => t is HumanEnemy pb && WeaverBoss.Bodies.Contains(pb) ? 0   // the Weaver's strung-up dead rise again and again: no XP (Yan, 2026-12-10)
+            : t is HumanEnemy h ? 5 + 5 * CombatRules.RankIndex(h.Rank) : t is Mutant m && m.Db != null ? 5 * m.Db.Tier : 0;
         public List<string> MilestonesDone = new List<string>();   // "Rank:text", each paid once
 
         public void GainXp(int xp, string why = null)
