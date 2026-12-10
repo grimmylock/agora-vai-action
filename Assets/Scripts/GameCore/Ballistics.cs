@@ -301,6 +301,10 @@ namespace GameCore
         /// <summary>Damage share per part (ponytail: a multiplier on one HP pool until limb health lands, RT batch 2).</summary>
         public static float PartMult(string part) => part switch { "Head" => 1.3f, "Arm" => 0.6f, "Legs" => 0.7f, _ => 1f };
 
+        /// <summary>2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the top of a body in tiles. AimHeight used to cap every round at 0.96 tile, a standing human's crown, so a boss
+        /// taller than that (the Weaver 9 tiles, the Elder 2, the Ferryman 3...) could only be hit in its lowest tile; the rest of its drawn body let every round fly over.</summary>
+        public static float BodyTop(ICombatant u) => u is HumanEnemy hb ? (BossArt.HitKey(hb) is string bk ? System.Math.Max(BodyTiles, GameData.HitProfiles.Height(bk)) : BodyTiles) : u is Mutant m ? System.Math.Max(BodyTiles, MutantHeight(m)) : BodyTiles;
+
         /// <summary>Height (share of a standing human) the crosshair puts the round at, given the world point under the
         /// mouse and the unit it is over. tileY = the mouse in tile space (y down).</summary>
         public static float AimHeight(ICombatant over, float mouseTileY)
@@ -308,7 +312,7 @@ namespace GameCore
             if (over == null) return 0.45f;                  // nothing under the crosshair: chest height
             var (_, uy) = Pos(over);
             float feet = uy + FeetBelow;                     // the sprite's feet are its bottom row, half a tile under its middle
-            return System.Math.Max(0.05f, System.Math.Min(0.96f, (feet - mouseTileY) / BodyTiles));   // 2026-11-19: over a body the round stays inside it (a crosshair on the crown or the soles of the sprite used to fly over / into the ground)
+            return System.Math.Max(0.05f, System.Math.Min(System.Math.Max(0.96f, (BodyTop(over) - 0.04f) / BodyTiles), (feet - mouseTileY) / BodyTiles));   // 2026-11-19: over a body the round stays inside it (a crosshair on the crown or the soles of the sprite used to fly over / into the ground)
         }
     }
 }

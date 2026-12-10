@@ -5130,7 +5130,15 @@ static class Program {
       var g = Boss.Spawn(FerrymanBoss.Def, px - 3, py + 8); var (gx, gy) = Ballistics.Pos(g.Unit); Rt.SetOffset(g.Unit, 0f, 0f);
       Check(Ballistics.Trace(p, gx + 1.2f, gy - 6f, 0f, 1f, 12f, 0.3f, new ICombatant[] { g.Unit }).Unit == null && Ballistics.Trace(p, gx + 0.2f, gy - 6f, 0f, 1f, 12f, 0.3f, new ICombatant[] { g.Unit }).Unit == g.Unit, "Boss hitbox: the thin Ferryman is hit at his coat, missed a tile and a bit beside it");
       Check(BossArt.HitKey(EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => Boss.Of(e) == null) ?? new HumanEnemy("Raider", 0, 0, "Raiders", "Rookie", null, null)) == null, "Boss hitbox: an ordinary human keeps a man's silhouette");
-    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
+      // 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the crosshair's round height was capped at a man's crown, and her profile was the old 16 px sprite's
+      var wf = WeaverBoss.Spawn(px + 4, py + 8); var wu = wf.Unit; Rt.SetOffset(wu, 0f, 0f); var (wx, wy) = Ballistics.Pos(wu);
+      Check(GameData.HitProfiles.Height("Mind Weaver") > 8f && Ballistics.BodyTop(wu) > 8f, "Boss hitbox: the Mind Weaver's hit shape is as tall as her 9-tile picture (was 0.75)");
+      float wh = Ballistics.AimHeight(wu, wy + Ballistics.FeetBelow - 4f); Check(wh > 3.9f && wh < 4.1f, "Boss hitbox: a crosshair 4 tiles above her feet aims 4 tiles up (was capped at 0.96)");
+      float tall = 4f, wr0 = 0f; var wruns = GameData.HitProfiles.RunsAt("Mind Weaver", tall); wr0 = (wruns[0] + wruns[1]) * 0.5f;
+      Check(Ballistics.Trace(p, wx + wr0, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == wu, "Boss hitbox: a round 4 tiles up her body hits her");
+      Check(Ballistics.Trace(p, wx + 8f, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == null, "Boss hitbox: a round 8 tiles beside her misses");
+      var gu = Boss.Spawn(ExcavatorBoss.Def, px + 1, py + 8).Unit; Check(Ballistics.AimHeight(gu, Ballistics.Pos(gu).y + Ballistics.FeetBelow - 3f) > 2.9f, "Boss hitbox: a creature boss's aim height reaches its own crown");
+    } finally { Rt.On = false; Boss.Reset(); WeaverBoss.Reset(); EncounterState.Enemies.Clear(); }
   }
   static void StalkerChecks() {   // 2026-11-21: the Orderly as a stalker (OrderlyBoss.StalkTick): roams unhurtable, notices by sight and sound, hunts, catches, retreats, and the power ends the stalk
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 96000f; UnityEngine.Time.unscaledTime = 96000f; UnityEngine.Time.deltaTime = 1f / 60f;

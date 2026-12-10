@@ -603,7 +603,7 @@ namespace GameCore
             if (len < 0.05f) return;
             var over = UnitUnder(at.x, at.y); bool assisted = false;
             if (over == null) { over = UnitUnder(at.x, at.y, AssistFor(w)); assisted = over != null; }   // not on a sprite, but in his direction: that is him
-            float h = assisted ? 0.55f : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
+            float h = assisted ? System.Math.Max(0.55f, 0.4f * Ballistics.BodyTop(over)) : Ballistics.AimHeight(over, at.y);   // (an assisted aim takes the chest)
             int mx = Mathf.FloorToInt(at.x), my = Mathf.FloorToInt(at.y);
             if (over == null && TerrainMap.CoverAcAt(mx, my) > 0 && !TerrainMap.BlocksSight(mx, my)) h = 0.3f;   // a barrel, sandbags, a desk: shoot the thing itself
             // the crosshair is over a body: aim at that body's footprint, at the height of the pixel under it

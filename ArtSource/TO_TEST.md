@@ -427,3 +427,4 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - pt-BR: the status line (DAY, NIGHT, STORM, STAMINA...) is in Portuguese now.
 - Ferryman: with a friend in the engine trunk, the Pounce never snaps him to an old spot; the Tide's splash comes when the water goes bright.
 - Second Play run in the Editor (domain reload off): the RE4 HUD rings, Yan's work light, cut pixelfx effects, double-size gun parts and the radio-call icon still draw.
+- Boss hitboxes (2026-12-10): shoot the Mind Weaver at her head, arms and middle (Testing Ground > Weaver): rounds should hit wherever the picture is, and pass between her arms; F6 shows her hit shape. Also aim at the top of the Elder, Ferryman, Grinder, Orderly: every part you can see should take rounds (before, only the lowest tile did). Rounds aimed high now fly over low cover in front of a tall boss. Co-op: a client shooting a mirrored boss uses the same data (no wire change).

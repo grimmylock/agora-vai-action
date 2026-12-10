@@ -82,10 +82,11 @@ def union_profile(k, name, ppt):
 # 2026-11-22 (Yan, with a drawing: 'make the hitboxes actually circle the enemies'): the hit shape is the sprite's own OUTLINE: per pixel row (from the feet up) the runs [a, b] of opaque pixels (tiles from the unit's centre, picture facing right), small gaps closed and hairs
 # dropped, from the stand picture plus every pixel that is there in 3 of the 16 walk and run pictures (a swinging limb counts, a one-frame flick does not). Bosses: their idle picture, as drawn.
 RUNS = {}
-def _align(a, W, H):
+def _align(a, W, H, pivot=False):
+    if pivot: a = np.vstack([a, np.zeros((0, a.shape[1]), bool)])   # the array's own bottom row is the ground line (a floating body keeps its gap)
     ys = np.where(a.any(1))[0]; xs = np.where(a.any(0))[0]
     if not len(ys): return np.zeros((H, W), bool)
-    crop = a[ys.min():ys.max() + 1, :]; out = np.zeros((H, W), bool); fw = a.shape[1]; x0 = int(round(W / 2.0 - fw / 2.0)); h = crop.shape[0]
+    crop = a[ys.min():(a.shape[0] if pivot else ys.max() + 1), :]; out = np.zeros((H, W), bool); fw = a.shape[1]; x0 = int(round(W / 2.0 - fw / 2.0)); h = crop.shape[0]
     for y in range(h):
         row = crop[y]; yy = H - h + y
         if 0 <= yy < H:
@@ -110,10 +111,10 @@ def _runs_of(m, ppt, gap=4, minw=3):
     for i in range(len(rows) - 1, -1, -1):
         if not rows[i] and i + 1 < len(rows): rows[i] = rows[i + 1]
     return rows
-def make_runs(name, stand, frames, ppt, mirror=False):
+def make_runs(name, stand, frames, ppt, mirror=False, pivot=False):
     W = max([stand.shape[1]] + [f.shape[1] for f in frames]) + 4; H = max([stand.shape[0]] + [f.shape[0] for f in frames]) + 2
-    base = _core(_align(stand, W, H)); cnt = np.zeros((H, W), int)
-    for f in frames: cnt += _core(_align(f, W, H)).astype(int)
+    base = _core(_align(stand, W, H, pivot)); cnt = np.zeros((H, W), int)
+    for f in frames: cnt += _core(_align(f, W, H, pivot)).astype(int)
     m = base | (cnt >= 3)
     rows = _runs_of(m, ppt)
     if mirror: rows = [sorted([(-b_, -a_) for a_, b_ in r]) for r in rows]
@@ -147,7 +148,14 @@ at = np.array(Image.open(f'{R}/armor_atlas_x2.png').convert('RGBA'))[..., 3] > 0
 for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler')]:
     E_[n] = union_profile(k, n, 43 if k in ('gaunt', 'elder_gaunt') else 32)   # 2026-11-17: the Gaunts are drawn at 32/43 of their art (Gaunt.ArtScale)
 ma = np.array(Image.open(f'{R}/mutant_atlas.png').convert('RGBA'))[..., 3] > 0
-for i, n in {2: 'Swarm', 7: 'Mind Weaver', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
+for i, n in {2: 'Swarm', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
+# 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the Mind Weaver is drawn from boss_weaver.png (six 240x320 cast frames, 32 px a tile, the pivot (the unit's tile middle) 8 px above the cell's bottom:
+# UnitSprites.WeaverFrame), not the old 16 px atlas cell her profile used to come from (0.75 tile tall). Her silhouette is the union of the six frames; the model's ground line is 16 px under the pivot, so 8 blank rows go under the cell (as for the brain's vat).
+_wv = np.array(Image.open(f'{R}/Mutants/boss_weaver.png').convert('RGBA'))[..., 3] > 0; _wv = np.vstack([_wv, np.zeros((8, _wv.shape[1]), bool)]); _wf = [_wv[:, i * 240:(i + 1) * 240] for i in range(_wv.shape[1] // 240)]
+_wu = np.zeros(_wv.shape[0])
+for f in _wf:                                                                     # profile() rows run from a frame's own lowest opaque row up; she floats in some frames, so shift each by the gap above the pivot
+    x = profile(f, 32)[0]; gap = f.shape[0] - 1 - np.where(f.any(1))[0].max(); x = np.concatenate([np.full(gap, x[0]), x]); _wu[:len(x)] = np.maximum(_wu[:len(x)], x)
+E_['Mind Weaver'] = (_wu[:np.where(_wu > 0)[0].max() + 1], 32); make_runs('Mind Weaver', _wf[5], _wf, 32, pivot=True)
 # bosses (2026-11-14): the brain in its vat (the sheet's first frame; the sprite's bottom is 10 px under the tile's middle, the model's ground line 16 px, so 6 base rows are added) and the eel's body: the thickness of
 # the baked body strip (boss_eel_body_s0.png, 8 px a spine sample, 32 px a tile) per spine sample, half of it = the column's radius; the head zone is the head picture's height.
 vat = np.array(Image.open(f'{R}/Mutants/boss_brain_vat.png').convert('RGBA'))[..., 3] > 0; p_, ppt_ = profile(vat[0:160, 0:128], 32); E_['The Specimen'] = (np.concatenate([np.full(6, p_[0]), p_]), ppt_)
