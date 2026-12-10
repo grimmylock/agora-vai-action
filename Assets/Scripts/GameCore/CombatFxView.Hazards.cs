@@ -37,7 +37,7 @@ namespace GameCore
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetHazardSprites() { _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
-        static Color HazardTint(string tint)
+        internal static Color HazardTint(string tint)
         {
             switch (tint) { case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
@@ -57,6 +57,7 @@ namespace GameCore
                 var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
                 sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
             }
+            FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
             {
                 string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele);
@@ -87,7 +88,7 @@ namespace GameCore
             for (int i = 0; i < SingerBoss.Lamps.Count; i++)
             {
                 var l = SingerBoss.Lamps[i]; if (l.U == null) continue; var (lx, ly) = Ballistics.Pos(l.U); var lc = HazardTint("amber"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 6f + i);
-                if (!l.Down) { Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
+                if (!l.Down) { FxLights.Glow(lx, -(ly - 0.5f), 2.5f, 0.8f + 0.3f * pulse, lc.r, lc.g, lc.b, 0.2f); Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
             // the Grinder's crew: three small rusty targets (a disc each; the unit itself is not drawn)

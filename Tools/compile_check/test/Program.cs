@@ -4816,6 +4816,14 @@ static class Program {
       bool same = Hazards.All.Count == 3 && Hazards.All[0].Shape == HazardShape.Disc && System.Math.Abs(Hazards.All[0].R - 2f) < 0.07f && Hazards.All[1].Kind == "beam" && System.Math.Abs(Hazards.All[1].Bx - 9.5f) < 0.07f && System.Math.Abs(Hazards.All[1].Width - 1.6f) < 0.06f && Hazards.All[2].Kind == "lane" && System.Math.Abs(Hazards.All[2].Bx + 4f) < 0.07f
         && System.Math.Abs((Hazards.All[1].TautAt - Hazards.All[1].Born) - 1.0f) < 0.03f && Hazards.All[1].StateAt(UnityEngine.Time.time) == "telegraph" && Hazards.All[2].Harmless;
       Check(same, "Hazards net: a client gets the same shapes, kinds and beats back");
+      { // boss brief task 1: the client's mirrored hazards light the floor (FxLights.Frame), none when the lights are off (Low)
+        bool on0 = Lighting2D.On; var tint = new System.Func<string, UnityEngine.Color>(t => new UnityEngine.Color(0.5f, 1f, 0.2f));
+        float tl = UnityEngine.Time.time; UnityEngine.Time.time = Hazards.All[1].TautAt + 0.1f;   // the beam is in danger now
+        Lighting2D.On = true; FxLights.Frame.Clear(); FxLights.FromHazards(Hazards.All, UnityEngine.Time.time, tint);
+        bool lit = FxLights.Frame.Count >= 1 && System.Math.Abs(FxLights.Frame[0].X - 6.25f) < 0.1f && System.Math.Abs(FxLights.Frame[0].Y + 5.125f) < 0.1f && FxLights.Frame[0].I >= 0.99f;
+        Lighting2D.On = false; FxLights.Frame.Clear(); FxLights.FromHazards(Hazards.All, UnityEngine.Time.time, tint);
+        Check(lit && FxLights.Frame.Count == 0, $"FxLights: a client's mirrored danger hazard lights its centre, none on Low ({FxLights.Frame.Count})");
+        Lighting2D.On = on0; FxLights.Frame.Clear(); UnityEngine.Time.time = tl; }
       UnityEngine.Time.time += 5f; Hazards.Tick(0.02f); Check(Hazards.All.Count == 0, "Hazards net: a client's copy expires by itself"); 
       // a full snapshot with the Elder fight on stays inside the packet
       Net.Mode = Net.Role.Host; Hazards.Reset(); for (int i = 0; i < 40; i++) { var z = Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 1.5f, 0.35f, 1); z.Ax = i; z.Ay = i; z.R = 1.5f; }

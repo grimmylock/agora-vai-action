@@ -318,10 +318,15 @@ namespace GameCore
             }
         }
 
-        // Effect lights (GameCore/FxLights.cs: the Elder's acid jet and blobs so far): pooled points, 4 on Medium, 8 on High, no shadows (they flash and move; a shadowed light costs a pass each).
+        // Effect lights (GameCore/FxLights.cs: the Elder's acid jet and blobs; Frame = steady glows: the brightest hazards, heart strands, eel poles, Choir lamps): pooled points, 4 on Medium, 8 on High, no shadows (they flash and move; a shadowed light costs a pass each).
         void FxPoints()
         {
-            float now = Time.time, u = TileUnits(); FxLights.Prune(now); var all = FxLights.All; int cap = Lighting2D.Quality >= 2 ? 8 : 4, k = 0;
+            float now = Time.time, u = TileUnits(); FxLights.Prune(now); int cap = Lighting2D.Quality >= 2 ? 8 : 4, k = 0;
+            k = FxPool(FxLights.All, now, u, cap, k); k = FxPool(FxLights.Frame, now, u, cap, k);   // the short effects first, then the steady glows the views rebuilt this frame
+            for (; k < _fx.Count; k++) _fx[k].gameObject.SetActive(false);
+        }
+        int FxPool(List<FxLights.L> all, float now, float u, int cap, int k)
+        {
             for (int i = 0; i < all.Count && k < cap; i++)
             {
                 var f = all[i]; float I = FxLights.At(f, now); if (I <= 0f) continue;
@@ -332,7 +337,7 @@ namespace GameCore
                 L.pointLightOuterRadius = f.R * u; L.pointLightInnerRadius = 0.15f * f.R * u; L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f;
                 L.falloffIntensity = 0.6f; L.intensity = I; L.color = new Color(f.Cr, f.Cg, f.Cb); L.shadowsEnabled = false;
             }
-            for (; k < _fx.Count; k++) _fx[k].gameObject.SetActive(false);
+            return k;
         }
 
         void Flicker()

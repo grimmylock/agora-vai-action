@@ -8554,3 +8554,10 @@ Waiting on Yan's pick of the order.
 - `ArtSource/items/trophies.py` (same kit and style): mother_hollow_skull, choir_lamp, ferry_lantern, specimen_tissue, grinder_tooth, orderly_tag. Sheet `pilot/trophies_x3.png`.
 - The Gallery Choir is live (`SingerBoss`, `Rt.cs:879`); the retired one is the Great Bell (`ChoirBoss.cs`). The Weaver, Verger, Brute, Preacher, Brain and the deck eel drop no trophy item (the Preacher gives the Psi-Core key, which already has an icon).
 - Harness compile only (not the full run: one-line lookup change). Not seen in Unity.
+
+## 2026-12-10 boss brief task 1: effect lights for the other bosses
+- `FxLights.Frame`: steady glows rebuilt every frame by the views (cleared in `CombatFxView` before DrawOrbs/Threads/Hazards), capped at 6, nothing when `Lighting2D.On` is off. Rebuilt rather than "added once" because a client's hazards are new objects every snapshot (`NetWorld.ApplyHazards`), so there is no identity to guard on. `Light2DRig.FxPool` draws `All` first, then `Frame` (4 lights Medium / 8 High in total, no shadows).
+- `FxLights.FromHazards` (pure, harness-checked): one glow per hazard centre for up to 3 hazards (danger first at 1.0, then telegraphs past half way at up to 0.35), radius 2-4 tiles, tint from `HazardTint` (now internal).
+- Glows added in the views: Weaver heart strands (`CombatFxView.Weaver.cs`), eel shield poles (`CombatFxView.EelDeck.cs`), lit Choir lamps (`CombatFxView.Hazards.cs`, host only: lamp state is not synced, `SingerBoss.cs:12`, not changed).
+- Looked at and left without a light: Specimen orbs/pulse, Grinder and Ferryman blows (all on the hazard kit, so covered by the hazard glows); the Orderly ("lights out" is darkness, a light would fight it); the eel's cable sparks (flashes too short and random for a pooled light; skipped). Weaver cast release: skipped (the cast already has the "weaver_charge" pixelfx; a light there would sit at her raised hand, which sits inside nothing useful).
+- Harness: check that a client's mirrored danger hazard lights its centre and nothing does on Low. Full harness ALL CHECKS PASSED. Not run in Unity.

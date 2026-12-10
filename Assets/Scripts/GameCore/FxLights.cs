@@ -33,7 +33,34 @@ namespace GameCore
             return l.Fade ? l.I * (l.Until - now) / UnityEngine.Mathf.Max(0.01f, l.Until - l.From) : l.I;
         }
 
+        /// <summary>Steady glows rebuilt every frame by the views from state the client already has (hazards, heart strands, shield poles, lit lamps): the rig draws them after All.
+        /// Rebuilt, not added once: a client's hazards are new objects every snapshot (NetWorld.ApplyHazards), so there is no identity to "add once" to. Empty when the lights are off (Low).</summary>
+        public static readonly List<L> Frame = new List<L>();
+        public const int FrameMax = 6, HazardMax = 3;
+        public static void Glow(float x, float y, float r, float intensity, float cr, float cg, float cb, float flicker = 0f)
+        {
+            if (!Lighting2D.On || Frame.Count >= FrameMax || intensity <= 0f) return;
+            Frame.Add(new L { X = x, Y = y, R = r, I = intensity, Cr = cr, Cg = cg, Cb = cb, From = float.MinValue, Until = float.MaxValue, Flicker = flicker });
+        }
+        /// <summary>One glow per hazard centre for the brightest few: danger first (full), then late telegraphs (faint, growing). Positions in view-world units (x, -y).</summary>
+        public static void FromHazards(List<Hazard> all, float now, System.Func<string, UnityEngine.Color> tint)
+        {
+            if (!Lighting2D.On) return; int n = 0;
+            for (int pass = 0; pass < 2 && n < HazardMax; pass++)
+                for (int i = 0; i < all.Count && n < HazardMax; i++)
+                {
+                    var h = all[i]; string st = h.StateAt(now); float k;
+                    if (pass == 0) { if (st != "danger") continue; k = 1f; }
+                    else { if (st != "telegraph") continue; float u = (now - h.Born) / UnityEngine.Mathf.Max(0.05f, h.TautAt - h.Born); if (u < 0.5f) continue; k = 0.35f * u; }
+                    float cx = h.Ax, cy = h.Ay, r;
+                    if (h.Shape == HazardShape.Line) { cx = (h.Ax + h.Bx) * 0.5f; cy = (h.Ay + h.By) * 0.5f; r = 0.5f * UnityEngine.Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); }
+                    else if (h.Shape == HazardShape.Cone) { float a = h.Angle * UnityEngine.Mathf.Deg2Rad; cx += UnityEngine.Mathf.Cos(a) * h.R * 0.5f; cy += UnityEngine.Mathf.Sin(a) * h.R * 0.5f; r = h.R * 0.6f; }
+                    else r = h.R + 1f;
+                    var c = tint(h.Tint); Glow(cx, -cy, UnityEngine.Mathf.Clamp(r, 2f, 4f), k, c.r, c.g, c.b, 0.25f); n++;
+                }
+        }
+
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() => All.Clear();
+        static void Reset() { All.Clear(); Frame.Clear(); }
     }
 }

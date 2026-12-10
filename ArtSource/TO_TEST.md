@@ -456,3 +456,10 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 
 ## 2026-12-10 boss trophy icons (boss brief task 4, never seen in Unity)
 - Kill (or spawn on the Testing Ground) the Pallid Elder, Gallery Choir, Ferryman, Specimen, Grinder and Orderly and open the pack: each trophy (skull, lamp, lantern, tissue jar, tooth, name tag) should show its own icon, not the generic loot one. Wrong: the old icon (the `icon_misc_<id>` file name or the lookup in `HudView.Pack.Icon` is off), or a blurry icon (import as Point, no compression).
+
+## 2026-12-10 boss effect lights (boss brief task 1, never run in Unity)
+- Lighting Medium/High, in a dark arena: the brightest three boss hazards on the floor (any boss on the hazard kit: Elder, Choir, Specimen, Grinder, Ferryman, eel markers) cast a soft light of their tint, faint while the warning grows, full while it hurts. Wrong: lights that stay after the hazard, lights in the wrong spot (should sit at a lane's middle, a disc's centre), or a flood of light that hides the warning.
+- Weaver phase 3: each uncut heart strand glows warm on the floor round its middle, breathing with it.
+- Deck eel: while the shield is up, each pole that can ground it glows blue.
+- Gallery Choir: each lit lamp glows amber. On a co-op client the lamps are not synced (SingerBoss.cs:12), so a friend sees neither lamp nor light (known, not changed).
+- On Low nothing of this exists. On a client the hazard, heart and pole lights come from what the client already has (no new bytes).

@@ -44,6 +44,7 @@ namespace GameCore
             if (dk.Shielded)
             {
                 float pulse = 0.5f + 0.5f * Mathf.Sin(t * 9f); var sc = new Color(0.4f, 0.75f, 1f, 0.35f + 0.3f * pulse);
+                for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (dk.Poles.Contains(EelFightSpec.Poles[i])) { var pw = DW(EelFightSpec.Poles[i].x + 0.5f, EelFightSpec.Poles[i].y + 0.5f); FxLights.Glow(pw.x, pw.y, 2.5f, 0.5f + 0.4f * pulse, 0.4f, 0.75f, 1f, 0.3f); }   // the glowing poles light the deck (boss brief task 1)
                 for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (dk.Poles.Contains(EelFightSpec.Poles[i])) n = Quad(n, DW(EelFightSpec.Poles[i].x + 0.5f, EelFightSpec.Poles[i].y + 0.5f), 1.6f, 1.6f, 0f, top, new Color(0.45f, 0.8f, 1f, 0.10f + 0.18f * pulse), DeckDisc());
                 float W0 = -1f, H0 = -1f, W1 = EelFightSpec.CoreW + 1f, H1 = EelFightSpec.CoreH + 1f; var rnd = new System.Random(Mathf.FloorToInt(t * 14f));
                 for (int e = 0; e < 4; e++) for (int s = 0; s < 14; s++)

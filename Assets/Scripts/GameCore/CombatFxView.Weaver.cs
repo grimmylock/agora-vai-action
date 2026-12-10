@@ -78,6 +78,7 @@ namespace GameCore
                     else if (st == "taut" && t.Kind == "heart")                                            // a heart strand: warm, glowing, breathing (cut it to open her)
                     {
                         float br = 0.65f + 0.35f * Mathf.Sin(now * 4f + ax);
+                        FxLights.Glow((ax + bx) * 0.5f, -(ay + by) * 0.5f, 2.5f, 0.7f * br, 1f, 0.6f, 0.65f);   // the heart strand lights the floor round it (boss brief task 1)
                         Seg(ax, ay, bx, by, 0.26f, new Color(1f, 0.55f, 0.7f, 0.16f * br)); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f, 0.1f, new Color(1f, 0.8f, 0.7f, br), 10); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f + Mathf.PI, 0.07f, new Color(1f, 0.5f, 0.75f, br), 10);
                     }
                     else if (st == "taut")                                                                 // landed: a rope of two strands twisted round each other, lying in a loose S (not a ruled line), humming
