@@ -8632,3 +8632,10 @@ Yan: puppets "no xp"; the leftover effects "do these"; "the npc bosses do not ne
 - Rejected: shadow-tendrils (hands), curse (draws a figure), impact-frame (fills the screen), ice-shatter (a cube), earth-spike (orange flash), sunburst/eclipse (no outward roll), fountain (draws a basin), portal (loops), dissolve-burn (a figure). Sheets: `ArtSource/visual_polish/fx/batch4.png`, `batch5.png`.
 - Still shared: `parry`, `zap_hit` (eel juveniles + generic view), `acid_splash` (Elder + world anomaly). The Verger, the retired Choir and the other human bosses get nothing (Yan).
 - Harness: the co-op fx round trip covers the 9 new names; Preacher shell and Gaunt slam fire their strips. ALL CHECKS PASSED. Not run in Unity.
+
+## RT 9mh - boss fx fitted to the real hit areas (2026-12-10)
+Yan: "is everything fit into the game with hitboxes, damage and stuff?" The effects are pictures only; damage and hit areas are the old code, unchanged. Measured each against its area (`maps/renders/boss_fx_reach.png`):
+- Elder slam: the ice spikes ran ~7.4 tiles to ONE side, the hit is a 3.8-tile circle. Swapped: the slam is now the frost-nova ring (~3.9 tiles), the call (no damage) is the spikes, mirrored to both sides (`MIRROR` in `export_strips.py`).
+- Preacher wave: the ring reached 3.7 tiles, the hit is 9. Elder shriek: the blast reached 10 tiles, the cone is 14. New `CombatFxView.PxPpu` draws them at the size of `Preacher.Radius` / `GauntBoss.ShriekRange`.
+- Left as is (asked Yan): the pixelfx rings are flat side-view ellipses, so up/down they cover ~1/3 of the real circle; the shriek plume is narrower than its 28-degree cone; the Preacher's wave hits a square (Chebyshev 9), not a circle. Neither boss draws floor markers.
+- Compile check only (the harness was green before this; the change is the view's scale table and two strips). Not run in Unity.

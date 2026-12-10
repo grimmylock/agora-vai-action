@@ -69,10 +69,10 @@ RENDERS = {
     "ord_saw": ("melee/scythe-reap", {"palette": ["#101214", "#2a2e33", "#4a5058", "#7a828c", "#aab2bc", "#d6dce2", "#f4f8fa"], "noActor": True}, 0),   # the Orderly's Saw / Saw Rush
     "ord_chop": ("melee/heavy-cleave", {"palette": BLOOD, "stone": "#3a2a26", "noActor": True}, 0),   # Chop
     "ord_slash": ("melee/double-slash", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),   # Grab / Catch
-    "gaunt_call": ("ice/frost-nova", {"palette": BONE}, 0),                                            # a Gaunt's call lands (2026-12-10, Yan: each boss its own effects)
+    "gaunt_call": ("ice/ice-spikes", {"palette": BONE}, 0),                                            # a Gaunt's call lands: spikes both sides of it (MIRROR; no damage, so the size is free)
     "gaunt_shriek": ("ice/frost-breath", {"palette": BONE, "noActor": True}, 0),                       # the Elder's shriek, aimed down its cone
     "gaunt_stun": ("status/stunned", {"palette": BONE}, 0),                                            # the Elder's scream staggers you
-    "gaunt_slam": ("ice/ice-spikes", {"palette": BONE}, 0),                                            # the Elder's slam
+    "gaunt_slam": ("ice/frost-nova", {"palette": BONE}, 0),                                            # the Elder's slam: the ring is ~3.9 tiles at half pixels = its 3.8-tile hit circle (GauntBoss.SlamRadius)
     "preach_tell": ("arcane/magic-circle-cast", {"palette": LILAC}, 0),                                # the Preacher raises his arms
     "preach_wave": ("holy/heal-aoe", {"palette": LILAC}, 0),                                           # his wave rolls out
     "preach_shell": ("holy/divine-shield", {"palette": LILAC, "noActor": True}, 0),                    # his shell closes
@@ -91,6 +91,7 @@ RENDERS = {
 MAX_W = 16384
 CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
+MIRROR = {"gaunt_call"}   # one-sided effects made symmetric: each frame laid over its left-right flip
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
@@ -141,6 +142,9 @@ def export(name, fid, opts, lift):
                 if k < 1.0:
                     for y in range(S): px[i * S + x, y] = int(px[i * S + x, y] * k)
         strip.putalpha(a)
+    if name in MIRROR:
+        for i in range(len(pick)):
+            f = strip.crop((i * S, 0, (i + 1) * S, S)); strip.alpha_composite(f.transpose(Image.FLIP_LEFT_RIGHT), (i * S, 0))
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

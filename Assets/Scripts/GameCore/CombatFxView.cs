@@ -847,8 +847,12 @@ namespace GameCore
             for (int k = 0; k < 3; k++) { float d = reach * (0.25f + 0.35f * k); FxLights.Add(from.x + dx / l * d, from.y + dy / l * d, 2.6f, 1.1f, 0.55f, 0.95f, 0.2f, t0, t0 + life, 0.4f); }
         }
 
+        // 2026-12-10 (Yan: "is everything fit into the game with hitboxes?"): strips drawn so their reach = the move's real reach. preach_wave: its ring is 117 px -> Preacher.Radius (9 tiles);
+        // gaunt_shriek: its blast is 161 px -> GauntBoss.ShriekRange (14 tiles). Pixels per tile = px / tiles.
+        static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float> { ["preach_wave"] = 117f / Preacher.Radius, ["gaunt_shriek"] = 161f / GauntBoss.ShriekRange };
         bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)
         {
+            if (PxPpu.TryGetValue(name, out var fitPpu)) ppu = fitPpu;
             var frames = Strip("Sprites/Fx/px_" + name, 0, ppu, new Vector2(0.5f, 0.5f));
             if (frames == null) return false;
             float fps = PxFps * (PxSpeed.TryGetValue(name, out var spd) ? spd : 1f); bool shorten = PxShort.TryGetValue(name, out var cut);
