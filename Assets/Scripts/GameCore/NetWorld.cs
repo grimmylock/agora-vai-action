@@ -340,7 +340,6 @@ namespace GameCore
         {
             float now = Time.time; var us = new List<(int kind, int idx, bool up, float x, float y, int charge)>();
             for (int i = 0; i < SingerBoss.Lamps.Count; i++) { var l = SingerBoss.Lamps[i]; if (l.U == null) continue; var (x, y) = Ballistics.Pos(l.U); us.Add((1, i, !l.Down, x, y, 0)); }
-            for (int i = 0; i < ExcavatorBoss.Crew.Count; i++) { var (x, y) = Ballistics.Pos(ExcavatorBoss.Crew[i]); us.Add((2, i, !ExcavatorBoss.CrewDown(i), x, y, 0)); }
             if (SpecimenGrown.Eye != null) { var (x, y) = Ballistics.Pos(SpecimenGrown.Eye); us.Add((3, 0, SpecimenGrown.EyeAlive, x, y, Mathf.RoundToInt(SpecimenGrown.EyeChargeT * 255f))); }
             w.Write((byte)us.Count); foreach (var u in us) { w.Write((byte)u.kind); w.Write((byte)u.idx); w.Write(u.up); w.Write(Q16(u.x)); w.Write(Q16(u.y)); if (u.kind == 3) w.Write((byte)u.charge); }
             var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((ushort)m.X); w.Write((ushort)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
@@ -368,18 +367,18 @@ namespace GameCore
                 var key = (u.kind, u.idx); seen.Add(key);
                 if (!_props.TryGetValue(key, out var m))
                 {
-                    var (name, def, hp) = u.kind == 1 ? ("Choir Lamp", SingerBoss.LampDef, SingerBoss.LampHp) : u.kind == 2 ? ("Grinder Crew", ExcavatorBoss.CrewDef, ExcavatorBoss.CrewHp) : (SpecimenGrown.EyeName, SpecimenGrown.EyeDef, SpecimenGrown.EyeHp);
+                    var (name, def, hp) = u.kind == 1 ? ("Choir Lamp", SingerBoss.LampDef, SingerBoss.LampHp) : (SpecimenGrown.EyeName, SpecimenGrown.EyeDef, SpecimenGrown.EyeHp);
                     m = new Mutant(name, 0, 0, def) { Hp = hp, MaxHp = hp, IsAggroed = true }; _props[key] = m;
                 }
                 int tx = Mathf.FloorToInt(u.x), ty = Mathf.FloorToInt(u.y); m.X = tx; m.Y = ty; Rt.SetOffset(m, u.x - tx - 0.5f, u.y - ty - 0.5f); m.Hp = u.up ? m.MaxHp : 0;
                 bool inList = EncounterState.Enemies.Contains(m); if (u.up && !inList) EncounterState.Enemies.Add(m); else if (!u.up && inList) EncounterState.Enemies.Remove(m);
             }
             foreach (var key in _props.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(_props[key]); _props.Remove(key); }
-            SingerBoss.Lamps.Clear(); ExcavatorBoss.Crew.Clear();
+            SingerBoss.Lamps.Clear();
             foreach (var u in o.Units.OrderBy(q => q.idx))
             {
                 var m = _props[(u.kind, u.idx)];
-                if (u.kind == 1) SingerBoss.Lamps.Add(new SingerBoss.Lamp { U = m, DownUntil = u.up ? -1f : now + 1f }); else if (u.kind == 2) ExcavatorBoss.Crew.Add(m);
+                if (u.kind == 1) SingerBoss.Lamps.Add(new SingerBoss.Lamp { U = m, DownUntil = u.up ? -1f : now + 1f });
                 else { if (SpecimenGrown.Eye != m) SpecimenGrown.Eye = m; SpecimenGrown.NetEye(u.up, u.charge / 255f); }
             }
             if (!seen.Any(k => k.Item1 == 3)) SpecimenGrown.Eye = null;

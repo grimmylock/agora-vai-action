@@ -544,3 +544,6 @@ Sheet: `maps/renders/boss_fx_reach.png` (red = where it hurts, yellow = no damag
 - Gaunt: the call has no effect now (no damage; 7 tiles of spikes read as an attack). Slam ring = 3.8, shriek = 14 tiles.
 - Wrong: an effect much bigger or smaller than the move's floor marker; effects at a different size the second time (the size is a transform scale now, not the strip's first load).
 - Known and left: pixelfx rings are flat (side view), so up and down they cover about a third of a round hit area; the floor markers show the true circle (Gaunt and Preacher have none); the shriek's plume is narrower than its cone; the Preacher's wave hits a square.
+
+## 2026-12-10 Grinder without its crew (never run in Unity)
+- Testing Ground > Grinder: no small rusty discs behind its head, nothing to shoot there; the rush stalling on a rubble mound still opens a window.

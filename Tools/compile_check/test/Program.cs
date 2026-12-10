@@ -5063,7 +5063,7 @@ static class Program {
       void Run(Boss.Move mv, System.Action mid = null, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 600 && f.Doing != null; i++) { Boss.Tick(f, p); Step(); }
         f.Doing = null; f.OpenUntil = -1f; for (float t = 0f; t < after; t += 1f / 60f) Step(); }
       ExcavatorBoss.Tick(1f / 60f);
-      Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => EncounterState.Enemies.Contains(c)) && ExcavatorBoss.IsCrew(ExcavatorBoss.Crew[0]), "Grinder: three of the crew hang between its rings as targets of their own");
+      Check(EncounterState.Enemies.Count(e => e.Name == "Grinder Crew") == 0, "Grinder: no crew targets between its rings (removed 2026-12-10, Yan)");
       Reset(3, 0); Run(bite); Check(p.Hp < p.MaxHp, "Grinder: the Bite hurts what stands in its lane");
       Reset(-12, 0); Run(bite); Check(p.Hp == p.MaxHp, "Grinder: stand beyond its reach and the Bite misses");
       Reset(3, 0); Run(bite, null, 0.1f); Check(f.ExposedUntil > f.ExposedFrom, "Grinder: a bite leaves its head open for a moment");
@@ -5078,14 +5078,10 @@ static class Program {
       Reset(-1, 0); ExcavatorBoss.AddMound(px + 3.5f, py + 0.5f, UnityEngine.Time.time);
       Run(rush, null, 1.5f); Check(ExcavatorBoss.Mounds.Count == 0 && f.ExposedUntil - f.ExposedFrom >= ExcavatorBoss.StallWindow - 0.01f, $"Grinder: a mound stalls the rush into the rubble and opens a window ({f.ExposedUntil - f.ExposedFrom:0.0} s)");
       Reset(-3, 0); int bx0 = h.X; Run(burrow, null, 0.1f); Check(p.Hp < p.MaxHp && System.Math.Abs(h.X - p.X) < 4, "Grinder: the Burrow erupts where you were");
-      Reset(3, 0); ExcavatorBoss.Tick(1f / 60f); ExcavatorBoss.Crew[0].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
-      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.CrewWindow - 0.1f, "Grinder: a crewman going still opens a window on the worm");
-      ExcavatorBoss.Crew[1].Hp = 0; ExcavatorBoss.Crew[2].Hp = 0; ExcavatorBoss.Tick(1f / 60f);
-      Check(f.ExposedUntil - UnityEngine.Time.time >= ExcavatorBoss.AllCrewWindow - 0.1f, "Grinder: with the whole crew gone the window is long");
-      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time);      // co-op: what a client sees of the crew and the mounds
-      var pi = PropsTrip(); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(ExcavatorBoss.Crew.Count == 0 && !ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.Empty, "Grinder co-op: an empty props block clears the crew and the mounds");
-      NetWorld.ApplyProps(pi); Check(ExcavatorBoss.Crew.Count == 3 && ExcavatorBoss.Crew.All(c => c.Hp == 0) && ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.ScatterCover, "Grinder co-op: a client gets three downed crew and the mound as a real low-cover tile");
-      f.Finished = true; ExcavatorBoss.Tick(1f / 60f); Check(ExcavatorBoss.Crew.Count == 0 && ExcavatorBoss.Mounds.Count == 0, "Grinder: when it ends the crew and mounds are cleared");
+      ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time);      // co-op: what a client sees of the mounds
+      var pi = PropsTrip(); NetWorld.ApplyProps(new NetWorld.PropsIn()); Check(!ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.Empty, "Grinder co-op: an empty props block clears the mounds");
+      NetWorld.ApplyProps(pi); Check(ExcavatorBoss.IsMound(px + 2, py + 3) && TerrainMap.GetTile(px + 2, py + 3).Type == TileType.ScatterCover, "Grinder co-op: a client gets the mound as a real low-cover tile");
+      f.Finished = true; ExcavatorBoss.Tick(1f / 60f); Check(ExcavatorBoss.Mounds.Count == 0, "Grinder: when it ends the mounds are cleared");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); ExcavatorBoss.OnEnterZone(""); }
   }
   static void SingerChecks() {   // 2026-12-07: the Gallery Choir as a hazard fight (SingerBoss.cs, BOSS_HAZARD_REWORK.md 3.2): ring notes from the mouths, the arm lane, the slam disc, the scream cone, the three lamps

@@ -1261,7 +1261,7 @@ She stops circling. The whole den is hers, and so are you.	Ela para de rodear. O
 Every mouth on its back opens at once. The gallery hums with one long note.	Todas as bocas nas costas se abrem de uma vez. A galeria vibra com uma única nota longa.
 The lantern burns green-white. Water runs up the rails that should run down.	A lanterna arde em verde-branco. A água sobe pelos trilhos por onde deveria descer.
 Every mouth on its tendrils opens at once.	Todas as bocas nos seus tentáculos se abrem de uma vez.
-The rings split along their seams. What is left of the crew starts to scream.	Os anéis se abrem pelas emendas. O que restou da equipe começa a gritar.
+The rings split along their seams. Something inside it starts to scream.	Os anéis se abrem pelas emendas. Algo lá dentro começa a gritar.
 It tears the drip out of its back. What runs out of the tube is black.	Ele arranca o soro das próprias costas. O que escorre do tubo é preto.
 Something in the dark of the den unfolds. It is a Prowler the size of a horse, and its belly drags in the dust. Green light leaks out of its jaw.	Algo se desdobra no escuro do covil. É um Prowler do tamanho de um cavalo, e a barriga arrasta na poeira. Uma luz verde vaza da mandíbula.
 The note you have been hearing since the adit stops. Something heavy shifts at the head of the gallery: a heap of grey flesh on too many arms, a dozen mouths open along its back, and three faces at the front with their helmet lamps still burning.	A nota que você ouve desde a galeria de acesso para. Algo pesado se move no fim da galeria: um monte de carne cinzenta sobre braços demais, uma dúzia de bocas abertas nas costas e três rostos na frente com as lanternas de capacete ainda acesas.
@@ -1459,10 +1459,7 @@ Drowner's Blind Eye	Olho Cego do Afogador
 A helmet lamp bursts. The mouths it lit go quiet for a while.	Uma lanterna de capacete estoura. As bocas que ela iluminava se calam por um tempo.
 All three lamps are out.	As três lanternas se apagaram.
 A helmet lamp flares up again.	Uma lanterna de capacete volta a acender.
-The last of the crew stops moving. The worm's rings gape.	O último da equipe para de se mexer. Os anéis do verme se abrem.
-A boot and a hand between its rings go still. It shudders.	Uma bota e uma mão entre os anéis ficam imóveis. Ele estremece.
-The crew is gone.	A equipe sumiu.
-It drives into the rubble and stalls, jaws full of stone. The crew between its rings hang open.	Ele se enterra nos escombros e emperra, a boca cheia de pedra. A equipe entre os anéis fica pendurada.
+It drives into the rubble and stalls, jaws full of stone.	Ele se enterra nos escombros e emperra, a boca cheia de pedra.
 Burrow Rush	Investida Subterrânea
 Double Bite	Mordida Dupla
 Double Claw	Garra Dupla

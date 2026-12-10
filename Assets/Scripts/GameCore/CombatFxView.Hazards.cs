@@ -91,8 +91,6 @@ namespace GameCore
                 if (!l.Down) { FxLights.Glow(lx, -(ly - 0.5f), 2.5f, 0.8f + 0.3f * pulse, lc.r, lc.g, lc.b, 0.2f); Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
-            // the Grinder's crew: three small rusty targets (a disc each; the unit itself is not drawn)
-            foreach (var cu in ExcavatorBoss.Crew) { if (!cu.IsAlive()) continue; var (cx, cy) = Ballistics.Pos(cu); Round(DiscSprite(), cx, cy - 0.4f, 0.4f, new Color(0.75f, 0.45f, 0.2f, 0.55f), 9); Round(DiscSprite(), cx, cy - 0.4f, 0.18f, new Color(1f, 0.8f, 0.5f, 0.9f), 10); }
             // the Pallid Elder in the dark: only his maw shows
             foreach (var f in Boss.Fights)
             {

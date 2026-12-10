@@ -8,8 +8,8 @@
 // It finds you when a player comes near the Pit Floor (a landmark of the Tier 5 map), once. Co-op: the nearest player; the slam and the gravel catch everyone in them. Host-side only.
 // 2026-12-07: a HAZARD fight now (BOSS_HAZARD_REWORK.md 3.6; the kit is Hazards.cs). BITE = a lane from the head; DIG-SLAM = a disc where you stood, and it leaves a RUBBLE MOUND (a real low-cover tile for ~25 s: it
 // shelters you, and a rush that runs into it STALLS); SCOOP = gravel discs on 3-4 marked spots; BURROW RUSH = a wide lane it runs down (a mound or the wall stalls it: x2 window 4 s); BURROW = a dashed ripple
-// line to a marked disc, then it erupts there; DOUBLE BITE (phase 2) = two lanes. The three crew hanging between its rings are small targets of their own (guns or blades): each one that is shot out opens a window (3 crew
-// = a long one) and screams in the harness log. Death scene only. NOT built: the worm really vanishing under the ground (it stays drawn; it jumps at the eruption), the mound and crew state on co-op clients (lanes and discs sync), crew art (a glow), phase 3.
+// line to a marked disc, then it erupts there; DOUBLE BITE (phase 2) = two lanes. (The three crew targets between its rings were removed 2026-12-10, Yan.)
+// Death scene only. NOT built: the worm really vanishing under the ground (it stays drawn; it jumps at the eruption), the mound state on co-op clients (lanes and discs sync), phase 3.
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -25,7 +25,7 @@ namespace GameCore
         public static readonly Boss.Def Def = new Boss.Def
         {
             Name = "The Grinder", Title = "THE SHIFT NEVER ENDED", Weapon = "ExcavatorBucket", Armor = null, Hp = 214600, Faction = "Mutants", Rank = "Master", DoneFlag = Done, Vanishes = false,
-            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Hazard = true, Rooted = true, Phase2At = 0.7f, Phase2Line = "The rings split along their seams. What is left of the crew starts to scream.",
+            Art = "grinder", Creature = true, StepSeconds = 0.55f, Recover = 1.0f, Hazard = true, Rooted = true, Phase2At = 0.7f, Phase2Line = "The rings split along their seams. Something inside it starts to scream.",
             Moves = new[]
             {
                 new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 40f, Mult = 1.3f, Effects = new[] { "grbite" }, Weight = 3, Open = 1.6f, Clip = "bite" },
@@ -39,7 +39,7 @@ namespace GameCore
         static ExcavatorBoss() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere; static string _map;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Mounds.Clear(); Crew.Clear(); _rush = null; Hazards.Reset(); }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Mounds.Clear(); _rush = null; Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
@@ -98,14 +98,11 @@ namespace GameCore
         }
 
         // ======================= 2026-12-07: the Grinder as a HAZARD fight =======================
-        public const float BiteReach = 10f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 16f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, CrewWindow = 3f, AllCrewWindow = 8f, BiteWindow = 1.6f;
-        public const int MaxMounds = 6, CrewHp = 3000;
-        public static readonly MutantDef CrewDef = new MutantDef { Name = "Grinder Crew", Tier = 5, Hp = CrewHp, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
+        public const float BiteReach = 10f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 16f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, BiteWindow = 1.6f;
+        public const int MaxMounds = 6;
         public sealed class Mound { public int X, Y; public float Until; public TileType PrevType; public string PrevLook; }
         public static readonly List<Mound> Mounds = new List<Mound>();
-        public static readonly List<Mutant> Crew = new List<Mutant>(); static readonly bool[] _crewDown = new bool[3];
-        public static bool CrewDown(int i) => i >= 0 && i < _crewDown.Length && _crewDown[i];
-        public static bool IsCrew(ICombatant u) => u is Mutant m && Crew.Contains(m);
+        // (the crew - three small targets between its rings - removed 2026-12-10, Yan: "removed")
         // ---- 2026-12-08: the Gallery. The worm lives in eight burrow holes round a rectangular arena (plan mark 'H' in the Labyrinth's plan); between moves it goes to another hole 5-14 tiles from the nearest player and strikes from there.
         // With no holes on the map (the harness arena) it stays where it is. NOT built: the travel along the wall as a slide (it jumps hole to hole with a puff).
         public static List<(int x, int y)> Holes()      // the 'H' cells of the Labyrinth's plan (landmarks of one name collapse into one, so the plan is the list)
@@ -233,34 +230,15 @@ namespace GameCore
             Sfx.Play("diesel", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f);
         }
 
-        static void SpawnCrew(Boss.Fight f)
-        {
-            foreach (var c in Crew) EncounterState.Enemies.Remove(c); Crew.Clear();
-            for (int i = 0; i < 3; i++) { var u = new Mutant("Grinder Crew", f.Unit.X, f.Unit.Y, CrewDef) { Hp = CrewHp, MaxHp = CrewHp, IsAggroed = true }; EncounterState.Enemies.Add(u); Crew.Add(u); _crewDown[i] = false; }
-        }
-        /// <summary>The crew hang between its rings, behind the head (away from the nearest player): three small targets.</summary>
-        public static (float x, float y) CrewAt(Boss.Fight f, int i) { var (hx, hy) = Ballistics.Pos(f.Unit); return (hx - Dir(f) * (1.6f + 1.4f * i), hy - 0.6f); }
-
         static void FightTick(Boss.Fight f)
         {
             float now = Time.time;
             if (f == null || f.Broken || f.Finished)
             {
-                foreach (var c in Crew) { c.Hp = 0; EncounterState.Enemies.Remove(c); } Crew.Clear(); _rush = null; if (f != null) Hazards.ClearOwner(f);
+                _rush = null; if (f != null) Hazards.ClearOwner(f);
                 foreach (var m in Mounds.ToList()) RemoveMound(m); return;
             }
             foreach (var m in Mounds.Where(m => now >= m.Until).ToList()) RemoveMound(m);
-            if (Crew.Count != 3) SpawnCrew(f);
-            for (int i = 0; i < Crew.Count; i++)
-            {
-                var c = Crew[i]; var (cx, cy) = CrewAt(f, i); int tx = Mathf.FloorToInt(cx), ty = Mathf.FloorToInt(cy); c.X = tx; c.Y = ty; Rt.SetOffset(c, cx - tx - 0.5f, cy - ty - 0.5f);
-                if (!_crewDown[i] && c.Hp <= 0)
-                {
-                    _crewDown[i] = true; EncounterState.Enemies.Remove(c); bool all = _crewDown.All(d => d);
-                    f.ExposedFrom = now; f.ExposedUntil = Mathf.Max(f.ExposedUntil, now + (all ? AllCrewWindow : CrewWindow));
-                    GameLog.Event(all ? "The last of the crew stops moving. The worm's rings gape." : "A boot and a hand between its rings go still. It shudders."); if (all) Boss.Splash("EXPOSED", "The crew is gone.");
-                }
-            }
             if (_rush != null)
             {
                 var d = _rush;
@@ -272,7 +250,7 @@ namespace GameCore
                     if (d.I >= d.Path.Count)
                     {
                         _rush = null; CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.1f);
-                        if (d.Stall) { if (d.Hit != null && Mounds.Contains(d.Hit)) RemoveMound(d.Hit); GameLog.Event("It drives into the rubble and stalls, jaws full of stone. The crew between its rings hang open."); }
+                        if (d.Stall) { if (d.Hit != null && Mounds.Contains(d.Hit)) RemoveMound(d.Hit); GameLog.Event("It drives into the rubble and stalls, jaws full of stone."); }
                     }
                 }
             }
