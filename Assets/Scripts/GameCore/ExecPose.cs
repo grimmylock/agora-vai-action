@@ -21,6 +21,8 @@ namespace GameCore
     // Hd* / Lg* (2026-12-02, editor): the head's and the legs' own shift (px, y down) and turn (degrees, + = counter-clockwise) about the neck / the hip, in the unit's facing frame: UnitParts draws the body in three pieces when any is set
     // Wx / Wy (2026-12-02, editor): the weapon's own shift away from the fist, in the unit's facing frame (px)
         public const string Slash = "slash", Crush = "crush", StealBlade = "steal_blade", StealChop = "steal_chop", StealBlunt = "steal_blunt";
+        /// <summary>Parses executions.json now (at start-up) instead of on the first execution, where the 118 KB parse stalled the frame for over a second in the editor.</summary>
+        public static void Warm() => Has(Slash);
         public static bool Known(string kind) => kind == Slash || kind == Crush || IsSteal(kind) || Has(kind);
         /// <summary>StealBlade: a knife (a point: stabbed into the chest); StealChop: an axe or hatchet (an edge: chopped into the neck and shoulder); StealBlunt: a club (over the head).</summary>
         public static bool IsSteal(string kind) => kind == StealBlade || kind == StealChop || kind == StealBlunt;

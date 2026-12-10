@@ -12,7 +12,7 @@ namespace GameCore
 {
     public class PlayerController : MonoBehaviour
     {
-        private void Awake() { Radiant.Init(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
+        private void Awake() { Radiant.Init(); ExecPose.Warm(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
 
         private void Update() { Perf.Frame(Time.unscaledDeltaTime); using (Perf.Sec("PlayerController.Update")) UpdateInner(); }
         private void UpdateInner()
