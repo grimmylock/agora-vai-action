@@ -172,6 +172,9 @@ namespace GameCore
             {
                 var (x, y) = Ballistics.Pos(h); float d = _last.TryGetValue(h, out var l) ? Mathf.Sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)) : 0f; _last[h] = (x, y);
                 if (d > 0.002f) { if (!StillMoving(now, gait.lastMoved)) gait.walkStart = now; gait.lastMoved = now; _walked[h] = (_walked.TryGetValue(h, out var wd) ? wd : 0f) + d; }
+                _look.TryGetValue(h, out var lk); float spd = d / Mathf.Max(0.001f, Time.deltaTime);   // boss brief task 3 (view only, client too: built from the drawn position)
+                if (d > 2f) lk.arrived = now;                                                          // a blink or a burrow: it appears somewhere else, so it fades in there
+                lk.lean = Mathf.MoveTowards(lk.lean, d <= 2f && spd > RushSpeed ? RushLean : 0f, 60f * Time.deltaTime); _look[h] = lk;
                 gait.frame = Time.frameCount; _gait[h] = gait; moving = StillMoving(now, gait.lastMoved);
             }
             if ((f.Broken || f.Finished) && a.Clips.TryGetValue("death", out var dc))
@@ -186,6 +189,8 @@ namespace GameCore
                 else if (i == -2) { var idle0 = Frames(a, V(f, a, "idle")); if (idle0 != null) { _pose[h] = ("idle", 0); return idle0[0]; } }     // a long wind-up: the stand until the clip begins
                 else f.Clip = null;
             }
+            if (!moving && f.Def.Hazard && now >= f.ExposedFrom && now < f.ExposedUntil && a.Clips.ContainsKey("hurt"))   // winded / open: the hurt drawing held, two middle frames breathing (the x2 window, synced as a flag)
+            { var hs = Frames(a, V(f, a, "hurt")); if (hs != null && hs.Length > 0) { int hi = Mathf.Clamp(hs.Length / 2 + ((int)(now * 2.5f) & 1), 0, hs.Length - 1); _pose[h] = ("hurt", hi); return hs[hi]; } }
             string loop = moving ? (a.Clips.ContainsKey("walk") ? "walk" : a.Clips.ContainsKey("drive") ? "drive" : "idle") : "idle";
             if (moving && f.Stalking && h.IsAggroed && a.Clips.ContainsKey("run")) loop = "run";                          // 2026-11-22: a hunting stalker runs (the walk strip played faster)
             var ls = Frames(a, V(f, a, loop)); if (ls == null) return null;
@@ -194,6 +199,13 @@ namespace GameCore
 
         // 2026-12-07 (boss art audit, free batch): where a part of the drawing is, per frame. ArtSource/make_boss_anchors.py reads Data/boss_anchors.json off the strips by colour (the Ferryman's lantern, the Pallid Elder's mouth):
         // a cone, a blob or a window target then follows the drawing instead of a fixed offset. The clip and frame `Frame` last chose for a boss are kept here.
+        // 2026-12-10 (boss brief task 3, code-only animation): a run leans forward (Den Rush, Burrow Rush: anything faster than RushSpeed tiles/s), and a boss that appears somewhere else (Blink, Burrow) fades in.
+        public const float RushSpeed = 6f, RushLean = 9f, ArriveFade = 0.35f;
+        static readonly Dictionary<HumanEnemy, (float lean, float arrived)> _look = new Dictionary<HumanEnemy, (float, float)>();
+        /// <summary>Degrees to lean forward now (0 standing or walking).</summary>
+        public static float Lean(HumanEnemy h) => _look.TryGetValue(h, out var l) ? l.lean : 0f;
+        /// <summary>Alpha: 0 -> 1 over ArriveFade s after a jump of more than 2 tiles, else 1.</summary>
+        public static float Fade(HumanEnemy h) => _look.TryGetValue(h, out var l) && l.arrived > 0f ? Mathf.Clamp01((Time.time - l.arrived) / ArriveFade) : 1f;
         static readonly Dictionary<HumanEnemy, (string clip, int idx)> _pose = new Dictionary<HumanEnemy, (string, int)>();
         static Dictionary<string, object> _anchors; static bool _anchorsTried;
         internal static void TestPose(HumanEnemy h, string clip, int idx) => _pose[h] = (clip, idx);

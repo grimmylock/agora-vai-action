@@ -8561,3 +8561,9 @@ Waiting on Yan's pick of the order.
 - Glows added in the views: Weaver heart strands (`CombatFxView.Weaver.cs`), eel shield poles (`CombatFxView.EelDeck.cs`), lit Choir lamps (`CombatFxView.Hazards.cs`, host only: lamp state is not synced, `SingerBoss.cs:12`, not changed).
 - Looked at and left without a light: Specimen orbs/pulse, Grinder and Ferryman blows (all on the hazard kit, so covered by the hazard glows); the Orderly ("lights out" is darkness, a light would fight it); the eel's cable sparks (flashes too short and random for a pooled light; skipped). Weaver cast release: skipped (the cast already has the "weaver_charge" pixelfx; a light there would sit at her raised hand, which sits inside nothing useful).
 - Harness: check that a client's mirrored danger hazard lights its centre and nothing does on Low. Full harness ALL CHECKS PASSED. Not run in Unity.
+
+## 2026-12-10 boss brief task 3: code-only boss animation, first batch
+- Table of every boss move, its clip, the stand-ins and the code-only fix: `ArtSource/visual_polish/BOSS_ANIM_TABLE.md` (rebuilt from the code; BOSS_ART_AUDIT.md is in the project files, which this session can't reach).
+- Built in the view (no wire change; a client has the clip, its time and the flags, not the move): `BossArt.Lean` (forward lean above 6 tiles/s: Den Rush, Burrow Rush), `BossArt.Fade` (fade in after a jump of more than 2 tiles: Blink, Burrow), and the hurt drawing held, breathing, during any hazard boss's x2 window (`BossArt.Frame`). `TacticalGridView.ApplyUnitArt` applies them and puts other units' markers back upright.
+- Not done: the Elder `lob` draft (not exported to the game), fade-outs before a jump and the Grinder's dive (need the move on the client: ask before adding it to the snapshot), the Weaver polish, the Choir slam squash, per-move Specimen tints. Ferryman stays paused, Orderly unchanged.
+- Full harness ALL CHECKS PASSED. Not run in Unity.

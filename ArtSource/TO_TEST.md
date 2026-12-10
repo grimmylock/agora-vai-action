@@ -463,3 +463,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - Deck eel: while the shield is up, each pole that can ground it glows blue.
 - Gallery Choir: each lit lamp glows amber. On a co-op client the lamps are not synced (SingerBoss.cs:12), so a friend sees neither lamp nor light (known, not changed).
 - On Low nothing of this exists. On a client the hazard, heart and pole lights come from what the client already has (no new bytes).
+
+## 2026-12-10 code-only boss animation (boss brief task 3, never run in Unity)
+- Elder Den Rush and Grinder Burrow Rush: he should lean forward (about 9°) while running the lane and straighten after. Wrong: a lean while walking, a lean the wrong way when he faces left, or a tilt left on another unit afterwards (pooled markers are reset to upright).
+- Any hazard boss in its x2 window (Elder after the beam or the rush, the others' windows): it should hold its hurt drawing, breathing between two frames, instead of idling. Wrong: it freezes mid-hurt after the window, or it holds the hurt drawing while walking.
+- Specimen Blink and Grinder Burrow: where it appears, it fades in over a third of a second. Wrong: a flash at the old spot, or a fade on every step (only jumps of more than 2 tiles count).
+- Quality is below hand-made art. Table and the rest: `ArtSource/visual_polish/BOSS_ANIM_TABLE.md`.

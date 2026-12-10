@@ -1247,6 +1247,7 @@ namespace GameCore
             marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : 1f);
             Color live = art != null ? Color.white : fallbackColor;
             if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
+            if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh);   // a boss that blinked or burrowed fades in where it appears
             if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
             if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
@@ -1258,6 +1259,8 @@ namespace GameCore
                 if (dis >= 0 && walkArt == null && hm.Db?.Name == "Veil Prowler") { var ds = UnitSprites.HDFx("veil_prowler_dissolve", 6, new Vector2(0.5f, 16f / 37f)); if (ds != null) marker.sprite = ds[dis]; }   // a pixel-noise dissolve on the stand pose
             }
             else marker.flipX = BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
+            if (BossArt.Drawn(unit) && unit is HumanEnemy lh) { float ln = BossArt.Lean(lh); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? ln : -ln); }   // a run leans forward (drawn facing right: clockwise)
+            else marker.transform.localRotation = Quaternion.identity;   // (a pooled marker must not keep a boss's lean; the Gaunt and HD-mutant tilts below set their own)
             if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (GauntBoss.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
             if (unit is Mutant tm && !(unit is HumanEnemy) && !Gaunt.Is(tm) && art != null && art == UnitSprites.HD(tm.Db?.Name ?? tm.Name))
             { float dt = alive ? 0f : MutantDeath.Tilt(tm, tm.Db?.Name ?? tm.Name); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -dt : dt); if (dt != 0f) _fallTilted.Add(marker); else _fallTilted.Remove(marker); }   // a code fall's tip (the Blind Maw)
