@@ -2390,3 +2390,765 @@ Pays: {} RU	Paga: {1} RU
 "Easy, walker. This road has a toll. {} Ru, and you walk on breathing."	"Calma, andarilho. Esta estrada tem pedágio. {1} Ru, e você segue respirando."
 They keep 1 thing with a blinking light. The Sergeant has them now.	Eles ficam com 1 coisa com luz piscando. O Sargento já está com ela.
 They keep {} things with a blinking light. The Sergeant has them now.	Eles ficam com {1} coisas com luz piscando. O Sargento já está com elas.
+
+# ---- pt-BR batches E-I (part 2) ----
+Where'd they go?	Cadê eles?
+Come out, come out...	Aparece, aparece...
+I know you're here, rat.	Eu sei que você tá aí, rato.
+Check behind the cars.	Olha atrás dos carros.
+Lost visual.	Perdi o contato visual.
+Contact lost. Sweep left.	Contato perdido. Varrer pela esquerda.
+Eyes open. They're close.	Olho aberto. Eles tão perto.
+Last seen by the wall.	Visto pela última vez perto do muro.
+You cannot hide from it.	Você não pode se esconder dela.
+It sees you. Soon so will we.	Ela te vê. Logo a gente também vai ver.
+The quiet gives you away.	O silêncio te entrega.
+Where did they go?	Pra onde eles foram?
+Lost 'em.	Perdi eles.
+Careful. They're still out there.	Cuidado. Eles ainda tão por aí.
+Don't split up.	Não se separem.
+Reloading, cover me!	Recarregando, me cobre!
+Gimme a sec!	Me dá um segundo!
+Empty! Empty!	Vazio! Vazio!
+Hold on, jammed!	Peraí, travou!
+Changing mags!	Trocando carregador!
+Cover, I'm dry!	Cobertura, tô sem bala!
+Reload, reload!	Recarga, recarga!
+Hold them, brother.	Segura eles, irmão.
+A moment's prayer.	Um instante de oração.
+Cover me.	Me cobre.
+Out! Reloading!	Acabou! Recarregando!
+Cover me!	Me cobre!
+Need a sec!	Preciso de um segundo!
+Last mag!	Último carregador!
+Go round the side!	Vai pelo lado!
+Get behind 'em!	Pega eles por trás!
+I'm going left!	Vou pela esquerda!
+Squeeze 'em!	Aperta eles!
+Flanking left!	Flanqueando pela esquerda!
+Moving right, cover me!	Indo pela direita, me cobre!
+Take the side!	Pega o flanco!
+Pincer, go!	Pinça, vai!
+Surround the sinner.	Cerquem o pecador.
+Close the circle.	Fechem o círculo.
+Walk around them.	Contornem eles.
+I'll go round!	Eu dou a volta!
+Cut 'em off!	Corta o caminho deles!
+Left side, go!	Lado esquerdo, vai!
+Keep 'em down!	Mantém eles abaixados!
+Spray it!	Mete bala!
+Don't let 'em breathe!	Não deixa eles respirarem!
+Suppressing!	Fogo de supressão!
+Keep their heads down!	Mantenham as cabeças deles abaixadas!
+Covering fire!	Fogo de cobertura!
+Pin them!	Prendam eles!
+Let the fire speak.	Que o fogo fale.
+Hold them still.	Mantenham eles quietos.
+Keep shooting!	Continua atirando!
+Pin 'em!	Prende eles!
+Don't stop!	Não para!
+Catch!	Pega!
+Present for you!	Presentinho pra você!
+Frag out, heh!	Granada, hehe!
+Frag out!	Granada lançada!
+Grenade out!	Granada fora!
+Fire in the hole!	Fogo no buraco!
+Be cleansed!	Sejam purificados!
+Fire, take them!	Fogo, leva eles!
+Heads down, throwing!	Cabeça baixa, lançando!
+Here it comes!	Lá vai!
+Move, move!	Vai, vai!
+Oh hell!	Ah, droga!
+Grenade! Scatter!	Granada! Espalhem!
+Take cover!	Se protejam!
+Get clear!	Sai de perto!
+Brothers, away!	Irmãos, afastem-se!
+Run!	Corre!
+Get down!	Abaixa!
+I'm hit!	Fui atingido!
+Argh, my arm!	Argh, meu braço!
+They got me!	Me pegaram!
+Bleeding here!	Tô sangrando aqui!
+Taking fire, I'm hurt!	Sob fogo, tô ferido!
+Medic!	Médico!
+Still in it!	Ainda tô de pé!
+The pain is a gift.	A dor é um presente.
+I bleed for it.	Eu sangro por ela.
+It hurts. Good.	Dói. Ótimo.
+Ah, damn it!	Ah, droga!
+Help me!	Me ajuda!
+I'm bleeding!	Tô sangrando!
+They got Sasha!	Pegaram o Sasha!
+Man down!	Homem no chão!
+You'll pay for that!	Você vai pagar por isso!
+Damn it, he owed me money!	Droga, ele me devia dinheiro!
+We lost one!	Perdemos um!
+Corpsman! ...Never mind.	Socorrista! ...Deixa pra lá.
+He's gone. Keep firing!	Ele se foi. Continuem atirando!
+He walks in the light now.	Agora ele caminha na luz.
+One more for the song.	Mais um para a canção.
+Rejoice. He is home.	Alegrem-se. Ele está em casa.
+No! No!	Não! Não!
+They killed him!	Mataram ele!
+We lost him!	Perdemos ele!
+Forget this, run!	Esquece isso, corre!
+Not worth it!	Não vale a pena!
+Pull back! Pull back!	Recua! Recua!
+Every man for himself!	Cada um por si!
+Fall back!	Recuar!
+Retreat to rally point!	Recuar pro ponto de encontro!
+Pull back, covering!	Recuando, dando cobertura!
+We're done, withdraw!	Acabou pra nós, retirada!
+The song calls us back.	A canção nos chama de volta.
+Not here. Not today.	Aqui não. Hoje não.
+We can't win this!	Não dá pra ganhar essa!
+Back, back!	Pra trás, pra trás!
+Get out of here!	Sai daqui!
+Okay, okay! Don't shoot!	Tá bom, tá bom! Não atira!
+I give up! Take it all!	Eu me rendo! Leva tudo!
+I got kids! ...Probably!	Eu tenho filhos! ...Provavelmente!
+I surrender!	Eu me rendo!
+Weapon down! Don't fire!	Arma no chão! Não atirem!
+I yield!	Eu desisto!
+...Do it. I am not afraid.	...Faz. Eu não tenho medo.
+Kill me. It will hear.	Me mata. Ela vai ouvir.
+Don't shoot! Please!	Não atira! Por favor!
+Take the stuff, let me go!	Leva as coisas, me deixa ir!
+I'm done, I'm done!	Chega, chega!
+Ha! Who's next?	Rá! Quem é o próximo?
+Check the pockets.	Olha os bolsos.
+That's how it's done.	É assim que se faz.
+Dibs on the boots.	As botas são minhas.
+Area clear.	Área limpa.
+Hostiles down.	Hostis abatidos.
+Check the bodies. Carefully.	Verifiquem os corpos. Com cuidado.
+Clear. Regroup.	Limpo. Reagrupar.
+It is quiet again.	Está quieto de novo.
+The song is pleased.	A canção está satisfeita.
+Bury nothing.	Não enterrem nada.
+Is it over?	Acabou?
+We made it.	A gente conseguiu.
+Phew. Check yourselves.	Ufa. Vejam se tão inteiros.
+Clear. I think.	Limpo. Acho.
+Get the others on the radio!	Chama os outros no rádio!
+Call the boys!	Chama a rapaziada!
+Need more guns here!	Preciso de mais armas aqui!
+Requesting support!	Solicitando apoio!
+All units, contact at my position!	Todas as unidades, contato na minha posição!
+Need backup, now!	Preciso de reforço, agora!
+Brothers, come.	Irmãos, venham.
+Call the faithful.	Chamem os fiéis.
+Anyone hear me? We need help!	Alguém me ouve? A gente precisa de ajuda!
+Radio for help!	Pede ajuda no rádio!
+Behind the car!	Atrás do carro!
+In here!	Aqui dentro!
+In cover!	Em cobertura!
+Behind the wall!	Atrás do muro!
+Taking cover!	Me protegendo!
+Wait for the pulse.	Esperem o pulso.
+Cover!	Cobertura!
+Get behind something!	Se esconde atrás de alguma coisa!
+Down!	Abaixa!
+He's reloading! Rush him!	Ele tá recarregando! Vai pra cima!
+Now! Now!	Agora! Agora!
+Target reloading, push!	Alvo recarregando, avança!
+He's dry, move up!	Ele tá sem bala, avança!
+Now. While it kneels.	Agora. Enquanto se ajoelha.
+They're reloading, go!	Tão recarregando, vai!
+Be still.	Fique parado.
+You are not needed here.	Você não é necessário aqui.
+Quiet now.	Silêncio agora.
+Lower your weapon. We will wait.	Abaixe a arma. Nós esperamos.
+{} took {}. Whoever held it before isn't saying anything.	{2} mudou de dono: {1}. Quem segurava antes não tá falando nada.
+Someone cleared out {}. Folk say it was you. Folk say a lot.	Alguém limpou {1}. O povo diz que foi você. O povo diz muita coisa.
+A pack's crossing {} at night. Stay off the roads after dark.	Uma matilha tá atravessando {1} à noite. Fica fora das estradas depois de escurecer.
+The caravan's on its way to {}. If it gets there, prices drop.	A caravana tá a caminho de {1}. Se chegar, os preços caem.
+The caravan to {} never arrived. Nobody's gone looking.	A caravana pra {1} nunca chegou. Ninguém foi procurar.
+The {} post on the road to {} is empty. Won't be for long.	O posto na estrada pra {2} tá vazio (era de {1}). Não vai ficar assim por muito tempo.
+{} are back on the road to {}. Bring toll money.	Estrada pra {2}: {1} voltaram. Leva dinheiro pro pedágio.
+{} and {} had it out in {}. Bodies on the road, boots missing.	{1} e {2} se enfrentaram em {3}. Corpos na estrada, botas sumidas.
+Somebody killed the thing at {}. Hunters are going in for the den.	Alguém matou a coisa em {1}. Os caçadores tão indo atrás da toca.
+Something's moved back into {}. Smaller. Hungrier.	Alguma coisa voltou a morar em {1}. Menor. Mais faminta.
+{} pulled out of {}. Someone hurt them.	{2} foi abandonada: {1} saíram de lá. Alguém machucou eles.
+There's a price on a {} man at {}.	Tem uma recompensa por um homem de {1} em {2}.
+Scavengers stripped the bodies at {}. Clean to the socks.	Catadores depenaram os corpos em {1}. Limpos até as meias.
+{} brought fresh faces into {}. Young ones.	Caras novas em {2}, trazidas por {1}. Jovens.
+Lights at {} last night. Someone's living there now.	Luzes em {1} ontem à noite. Alguém tá morando lá agora.
+The Old Well's water tastes of pennies. Drink beer.	A água do Old Well tem gosto de moeda. Bebe cerveja.
+Somebody blinks a lamp in the Signal Box at night. Nobody's brave enough to look.	Alguém pisca uma lanterna na Signal Box à noite. Ninguém tem coragem de ir olhar.
+The fishermen pay the gang's toll. The village doesn't. Guess who the gang likes.	Os pescadores pagam o pedágio da gangue. A vila não. Adivinha de quem a gangue gosta.
+Don't sleep near the Sunken Tanker. It hums.	Não dorme perto do Sunken Tanker. Ele zumbe.
+Yefim ran with a bad crowd once. Ask him about the scar. Then run.	O Yefim andou com gente ruim, uma vez. Pergunta pra ele da cicatriz. Depois corre.
+Hanged Man's Tree has a new man on it. One of the Runner's.	Tem um homem novo pendurado na Hanged Man's Tree. Um do Corredor.
+The Cutting's nested. Carts go the long way.	Fizeram ninho na Cutting. As carroças vão pelo caminho longo.
+There's a culvert by the road that breathes when it rains. I'm not making that up.	Tem um bueiro perto da estrada que respira quando chove. Não tô inventando.
+The Scrap King's dogs eat better than his men.	Os cachorros do Rei da Sucata comem melhor que os homens dele.
+Crusher Row hisses at night. The rams still have pressure.	A Crusher Row chia à noite. Os pistões ainda têm pressão.
+The Silo Row prowlers are pale as milk. You don't see them till they're on you.	Os prowlers da Silo Row são brancos feito leite. Você só vê quando já tão em cima de você.
+Valley Mine's miners sang down there. You can still hear it.	Os mineiros da Valley Mine cantavam lá embaixo. Dá pra ouvir até hoje.
+The Truck Stop pays for any working engine part. Any.	O Truck Stop paga por qualquer peça de motor funcionando. Qualquer uma.
+There's a loading dock with a hatch that the Garrison guards and won't explain.	Tem uma doca de carga com um alçapão que a Garrison vigia e não explica.
+My fish man's late. Three Thursdays late.	Meu fornecedor de peixe tá atrasado. Três quintas-feiras atrasado.
+The ferry on the dry lake has its car deck wet. On a dry lake. Think about that.	A balsa do lago seco tem o convés de carros molhado. Num lago seco. Pensa nisso.
+The Lifeguard Tower post faces north now. Both chairs.	O posto da Lifeguard Tower agora fica virado pro norte. As duas cadeiras.
+Doctor Ilko's shelves are empty. Bring him anything with a red cross.	As prateleiras do Doutor Ilko tão vazias. Leva pra ele qualquer coisa com uma cruz vermelha.
+The weather station north of the yards still ticks. Nobody reads it.	A estação meteorológica ao norte dos pátios ainda funciona. Ninguém lê.
+There's a drainage sump by the Sub-Station that goes down further than it should.	Tem um poço de drenagem perto da Sub-Station que desce mais fundo do que devia.
+Voss's men are paid twice. Once by Voss.	Os homens do Voss recebem duas vezes. Uma pelo Voss.
+Somebody saw lights on the Wreck Line. Trains don't run.	Alguém viu luzes na Wreck Line. Trem nenhum anda.
+The Obelisk come down the front road at dusk. Every dusk.	O Obelisco desce pela estrada da frente no fim da tarde. Todo fim de tarde.
+The Pharmacy in Ghost Town has a gang living on painkillers. They're very calm.	A Pharmacy da Ghost Town tem uma gangue vivendo de analgésico. Eles são muito calmos.
+The church bell rings at night. The church has no ringer.	O sino da igreja toca à noite. A igreja não tem sineiro.
+Something checks my traps for me. High claw marks.	Alguma coisa confere minhas armadilhas por mim. Marcas de garra bem no alto.
+There's a gunship down in the red woods. Liberator markings. Nobody's been back for the guns.	Tem um helicóptero de combate caído na mata vermelha. Com as marcas dos Libertadores. Ninguém voltou pra buscar as armas.
+The rangers' boathouse has a safe. The code's somewhere in the station.	A casa de barcos dos guardas florestais tem um cofre. O código tá em algum lugar da estação.
+Town Hall's basement has a door the Garrison welded shut. Then unwelded.	O porão da Town Hall tem uma porta que a Garrison soldou. Depois dessoldou.
+The Sentinel Picket's lamp went dark one night, then came back. Different hands lit it.	A lanterna do Sentinel Picket apagou uma noite, depois voltou. Foram outras mãos que acenderam.
+The Hulks have something nesting in the keel. It comes out for the jetty.	Os Hulks têm alguma coisa fazendo ninho na quilha. Ela sai pelo píer.
+The Crane Rig's crew stand facing north at lunch. All of them. Every day.	A equipe do Crane Rig fica virada pro norte na hora do almoço. Todos. Todo dia.
+The dishes turn together. Like heads.	As antenas giram juntas. Feito cabeças.
+There's a road up to the bunker with a post on every bend. Nobody walks it twice.	Tem uma estrada até o bunker com um posto em cada curva. Ninguém anda nela duas vezes.
+The Dry Dock's tunnels flood when you least want them to.	Os túneis da Dry Dock alagam quando você menos quer.
+A broadcast van by the transformers has a hatch under it.	Uma van de transmissão perto dos transformadores tem um alçapão embaixo.
+The bridge to the hospital has a patrol at both ends. And the middle.	A ponte pro hospital tem patrulha nas duas pontas. E no meio.
+The hospital takes people in and doesn't let them out. Not even the dead.	O hospital deixa as pessoas entrarem e não deixa sair. Nem os mortos.
+Where did the song go? Who will tell us to be still?	Pra onde foi a canção? Quem vai nos dizer para ficarmos quietos?
+The cathedral's bell calls things. Things answer.	O sino da catedral chama coisas. As coisas respondem.
+Nobody walks into the Wound. People who say they did are lying, or not people.	Ninguém entra em The Wound. Quem diz que entrou tá mentindo, ou não é gente.
+There's a subway entrance in the city that the Garrison pretends isn't there.	Tem uma entrada de metrô na cidade que a Garrison finge que não existe.
+Patrol two, check in. ...Patrol two?	Patrulha dois, respondam. ...Patrulha dois?
+Barrier holds. Repeat, the Barrier holds.	A Barreira aguenta. Repito, a Barreira aguenta.
+Picket, flash count. ...Three. Copy three. Moving.	Piquete, contagem de clarões. ...Três. Copiado, três. Em movimento.
+Up the line says hold. We hold.	O comando diz pra segurar. A gente segura.
+Who authorised the convoy? ...Nobody? Then who's driving it?	Quem autorizou o comboio? ...Ninguém? Então quem tá dirigindo?
+Toll's up. Anyone says no, you know what to do.	O pedágio subiu. Se alguém disser não, vocês sabem o que fazer.
+Who took my can? ...I can hear you chewing.	Quem pegou minha lata? ...Tô ouvindo você mastigar.
+(a low hum, eleven seconds, then a voice) ...be still.	(um zumbido grave, onze segundos, depois uma voz) ...fiquem quietos.
+Payroll's late again. Tell the crew it's the weather.	O pagamento atrasou de novo. Fala pra equipe que é o tempo.
+Caravan's at the ford. Anyone near the ford? Anyone?	A caravana tá no vau. Alguém perto do vau? Alguém?
+(static) ...north... it's all north... (static)	(estática) ...norte... é tudo norte... (estática)
+Brothers? Brothers, do you hear it? ...No. Nobody does.	Irmãos? Irmãos, vocês ouvem? ...Não. Ninguém ouve.
+Hub prices up again. The Bazaar blames the weather.	Os preços do Hub subiram de novo. O Bazaar culpa o tempo.
+Storm over the marshes. Fishermen staying in.	Tempestade sobre o pântano. Os pescadores não vão sair.
+Caravan reached {}. Ammunition prices down a little.	A caravana chegou em {1}. O preço da munição caiu um pouco.
+Bonfire Village held the night. People are saying a newcomer helped.	A Bonfire Village aguentou a noite. O povo diz que um novato ajudou.
+The Barrier held.	A Barreira aguentou.
+The Barrier broke.	A Barreira caiu.
+Sentinels and Liberators shook hands. Nobody knows for how long.	Sentinelas e Libertadores apertaram as mãos. Ninguém sabe por quanto tempo.
+The antenna grid went silent. The mutants stood still for a minute, everywhere.	O Antenna Grid ficou em silêncio. Os mutantes ficaram parados por um minuto, em todo lugar.
+Garrison deserters at the Hub. They say their marshal let them go.	Desertores da Garrison no Hub. Dizem que o marechal deles deixou eles irem.
+Strange lights over the lake. Stay indoors.	Luzes estranhas sobre o lago. Fiquem em casa.
+Hunters brought in a trophy from {}. The bar's paying for the story.	Os caçadores trouxeram um troféu de {1}. O bar tá pagando pela história.
+{} is calling for help. The hordes are coming.	{1} tá pedindo ajuda. As hordas tão vindo.
+Hub Clinic needs blood donors. Doctor Ilko says it's "mostly safe".	A Hub Clinic precisa de doadores de sangue. O Doutor Ilko diz que é "quase sempre seguro".
+Who's got the map?	Quem tá com o mapa?
+Map's in your head, genius.	O mapa tá na sua cabeça, gênio.
+Heard the Garrison pays for ears now.	Ouvi dizer que a Garrison tá pagando por orelha agora.
+Heard you'd sell your own.	Ouvi dizer que você venderia as suas.
+That fog's moving again.	Aquela neblina tá se mexendo de novo.
+Fog doesn't move. ...Does it?	Neblina não se mexe. ...Ou se mexe?
+Tomorrow we hit the convoy.	Amanhã a gente ataca o comboio.
+Tomorrow you'll be asleep till noon.	Amanhã você vai dormir até meio-dia.
+Ever seen a Sentinel smile?	Já viu uma Sentinela sorrir?
+Once. Then he shot Kolya.	Uma vez. Depois ele atirou no Kolya.
+Quiet out there.	Tá quieto lá fora.
+Too quiet's a Liberator saying.	"Quieto demais" é coisa de Libertador.
+You write home?	Você escreve pra casa?
+Every week. Nothing comes back.	Toda semana. Nada volta.
+Sergeant says double watch tonight.	O sargento disse guarda dobrada hoje à noite.
+Sergeant says that every night.	O sargento diz isso toda noite.
+Saw lights over the lake.	Vi luzes sobre o lago.
+Write it up. Nobody reads it.	Faz o relatório. Ninguém lê.
+When this is over, I'm opening a bakery.	Quando isso acabar, vou abrir uma padaria.
+You can't cook.	Você não sabe cozinhar.
+Did it speak to you today?	Ela falou com você hoje?
+Not in words. In weight.	Não com palavras. Com peso.
+The new ones are afraid.	Os novos têm medo.
+Fear is a door.	O medo é uma porta.
+They say the array sings louder in the north.	Dizem que a antena canta mais alto no norte.
+Then the north is close to it.	Então o norte está perto dela.
+I dreamed of a still lake.	Sonhei com um lago parado.
+Everyone does, at the end.	Todos sonham, no fim.
+Brother, your hands shake.	Irmão, suas mãos tremem.
+They're listening for the beat.	Elas estão esperando o compasso.
+Got any batteries?	Tem bateria aí?
+Got any cans?	Tem enlatado aí?
+Hub prices are robbery.	O preço do Hub é um roubo.
+Everywhere's robbery. Hub's honest about it.	Todo lugar é roubo. O Hub pelo menos é honesto.
+Saw the Runner's boy on the road.	Vi o garoto do Corredor na estrada.
+Running?	Correndo?
+You ever go back? Outside?	Você já voltou? Lá pra fora?
+Tried. Couldn't remember why I'd want to.	Tentei. Não lembrei por que ia querer.
+This place used to have birds.	Esse lugar tinha passarinho.
+It still has birds. Different birds.	Ainda tem passarinho. Outros passarinhos.
+Then come with us.	Então vem com a gente.
+Not yet. Not drunk, and not with these hands. Ask me again when there's something to carry.	Ainda não. Bêbado não, e não com essas mãos. Me pergunta de novo quando tiver alguma coisa pra carregar.
+You said ask again. I'm asking myself. I walked here. Two days.	Você disse pra perguntar de novo. Tô perguntando pra mim mesmo. Vim andando. Dois dias.
+I heard you're taking the Barracks back. I know how they hold a compound. I helped write it.	Ouvi dizer que vocês vão retomar os Barracks. Eu sei como eles seguram um complexo. Ajudei a escrever isso.
+Then walk with us.	Então anda com a gente.
+Stay here.	Fica aqui.
+Second floor of the middle block. They always put the radio there.	Segundo andar do bloco do meio. Eles sempre põem o rádio lá.
+Two on the roof. They always put two on the roof.	Dois no telhado. Eles sempre põem dois no telhado.
+They'll fall back to the Command Post. Get there first.	Eles vão recuar pro Command Post. Chega lá primeiro.
+...Hands. Come on. Come on.	...Mãos. Vamos. Vamos.
+Eleven. I used to count them on the way out.	Onze. Eu contava eles na saída.
+This is the road I walked out on. I know every ditch. I hid in most of them.	Essa é a estrada por onde eu fui embora. Conheço cada vala. Me escondi na maioria delas.
+Go. Somebody holds the door, or it's a door behind you. I've held worse.	Vai. Alguém segura a porta, ou é uma porta nas suas costas. Já segurei coisa pior.
+Not today. Ask the eleven at my door.	Hoje não. Pergunta pros onze na minha porta.
+Out again. I'm fine. ...I'm not fine.	Acabou de novo. Tô bem. ...Não tô bem.
+I said that. Word for word. In a room like yours.	Eu disse isso. Palavra por palavra. Numa sala igual à sua.
+Marchuk. You ran.	Marchuk. Você fugiu.
+I did. Nine years. You can run too. The door on the left goes up to the street. Nobody's on it. I made sure.	Fugi. Nove anos. Você também pode fugir. A porta da esquerda sobe pra rua. Não tem ninguém nela. Eu garanti.
+Let him go.	Deixa ele ir.
+No. He answers for it.	Não. Ele vai responder por isso.
+...That's the first time I said it out loud to one of them.	...É a primeira vez que eu digo isso em voz alta pra um deles.
+I came back down. Took me nine years. Sit, if you want. I'm done sitting.	Eu desci de novo. Levei nove anos. Senta, se quiser. Eu cansei de ficar sentado.
+Go. Somebody should be at the top this time, and somebody should be at the bottom. I'll take the bottom. I know the way up.	Vai. Dessa vez alguém tem que estar lá em cima, e alguém tem que estar aqui embaixo. Eu fico embaixo. Eu sei o caminho pra subir.
+I'm at the top. I can see who comes up. ...Sorry it took me so long.	Tô lá em cima. Dá pra ver quem sobe. ...Desculpa ter demorado tanto.
+Any calls?	Algum chamado?
+Barracks. Tonight. I'm already walking.	Barracks. Hoje à noite. Já tô a caminho.
+How are the hands?	Como estão as mãos?
+Steady. Don't tell anyone, it ruins the act.	Firmes. Não conta pra ninguém, estraga o personagem.
+Some days.	Tem dias.
+Tell me about the old road.	Me conta da estrada velha.
+{}. They're coming at dark. I'll be on the wall.	{1}. Eles vêm quando escurecer. Vou estar no muro.
+Here they come. From the reeds, like always.	Lá vêm eles. Do junco, como sempre.
+I'm too old for this.	Tô velho demais pra isso.
+They'll hold a little longer next time. Not forever.	Da próxima vez eles aguentam um pouco mais. Não pra sempre.
+Marchuk brought in four more from the marsh. Says they remember their names now.	O Marchuk trouxe mais quatro do pântano. Diz que agora eles lembram o próprio nome.
+I wore a leash once. I'm not holding one.	Eu já usei uma coleira. Não vou segurar uma.
+Lev Marchuk walked up the shaft with the last of you. When the bases call, he's already on the wall. Nobody calls him a legend to his face.	Lev Marchuk subiu o poço com o último de vocês. Quando as bases chamam, ele já está no muro. Ninguém o chama de lenda na cara dele.
+Lev Marchuk stopped drinking at the Rusty Anchor. He drinks at the top of the shaft instead, where he can see who comes up.	Lev Marchuk parou de beber no Rusty Anchor. Agora bebe no alto do poço, de onde dá pra ver quem sobe.
+Lev Marchuk came up the shaft a second time. He never said what he saw down there. He answers every call anyway.	Lev Marchuk subiu o poço pela segunda vez. Nunca disse o que viu lá embaixo. Atende todos os chamados mesmo assim.
+A man in a grey coat was seen on the north road, walking away from the Zone. Lev never said a word about it.	Um homem de casaco cinza foi visto na estrada do norte, indo embora da Zona. O Lev nunca disse uma palavra sobre isso.
+He's down! Close the ring - nobody leaves!	Ele caiu! Fecha o cerco - ninguém sai!
+Bogdan's men are on the road. Come home the long way.	Os homens do Bogdan tão na estrada. Volta pra casa pelo caminho longo.
+The door's on manual. Ninety seconds. Keep them off it!	A porta tá no manual. Noventa segundos. Segurem eles longe dela!
+Thirty! Hold!	Trinta! Aguentem!
+The Obelisk took the Barracks last night. We take it back before they dig in.	O Obelisco tomou os Barracks ontem à noite. A gente retoma antes que eles se entrinchem.
+The Barracks. Room by room. You first.	Os Barracks. Sala por sala. Você primeiro.
+Clear the compound at {}.	Limpem o complexo em {1}.
+Grey, sealed, cold.	Cinza, lacrado, frio.
+What's that noise? ...GET OUT. RUN!	Que barulho é esse? ...SAI DAÍ. CORRE!
+Run.	Corre.
+That's for the hunters.	Essa é pelos caçadores.
+They're running from something.	Eles tão fugindo de alguma coisa.
+Every one of you is worth something to someone.	Cada um de vocês vale alguma coisa pra alguém.
+HE SELLS WHAT HE CATCHES	ELE VENDE O QUE PEGA
+Names. Dates. Garrison stamps.	Nomes. Datas. Selos da Garrison.
+The King sent you? Then he's scared.	O Rei te mandou? Então ele tá com medo.
+You came up out of the Dock. Now go back down.	Você saiu da Doca. Agora volta pra baixo.
+Where did it go?	Pra onde ela foi?
+...It stopped on the beat.	...Parou no compasso.
+Shift's not over. Get off my floor.	O turno não acabou. Sai do meu chão.
+HE KEEPS THE BEAT	ELE MANTÉM O COMPASSO
+There was someone in the lantern.	Tinha alguém dentro da lanterna.
+THE SONG HAS A HOLDER	A CANÇÃO TEM UM DONO
+You rang for the beasts. Here is their keeper.	Vocês tocaram para as feras. Aqui está o guardião delas.
+HE NEVER ASKED	ELE NUNCA PERGUNTOU
+WE WERE NEVER YOUR ENEMY	NUNCA FOMOS SEUS INIMIGOS
+Here. Like this.	Toma. Assim.
+Pull! I can't - pull!	Puxa! Eu não consigo - puxa!
+Good morning.	Bom dia.
+That's it. That's the door. Go on. Use the card.	É isso. É essa a porta. Vai. Usa o cartão.
+Contact! Line up - line up and fire!	Contato! Em linha - em linha e fogo!
+Now - while they're busy - RUN!	Agora - enquanto eles tão ocupados - CORRE!
+...Is it supposed to be that quiet?	...Era pra ficar tão quieto assim?
+Stabilising. Thirty seconds.	Estabilizando. Trinta segundos.
+Crate for you. Six helmets, one spare, and a note from Osei that says "do not drop" three times.	Caixa pra vocês. Seis capacetes, um reserva, e um bilhete da Osei que diz "não deixem cair" três vezes.
+And... thanks. For asking me before you hanged me. Most people don't.	E... obrigado. Por me perguntar antes de me enforcar. A maioria não pergunta.
+The countermeasure's built round the Preacher's core. Plug it into their console and it should cancel the array from inside. Pavel will talk you through it. If it fails - thermite. Always bring thermite.	A contramedida foi montada em volta do núcleo do Pregador. Liguem no console deles e ela deve cancelar a antena por dentro. O Pavel guia vocês. Se falhar - termite. Sempre levem termite.
+Without the core there's no countermeasure. So we do it the old way: get in, burn the console, get out. I hate the old way.	Sem o núcleo não tem contramedida. Então vai do jeito antigo: entrar, queimar o console, sair. Eu odeio o jeito antigo.
+The Garrison have the core. Which means someone else has it by now. Burn the console. And if you see a violet sphere in there - be careful what you shoot.	O núcleo tá com a Garrison. O que quer dizer que a essa altura tá com outra pessoa. Queimem o console. E se virem uma esfera violeta lá dentro - cuidado com o que vocês atiram.
+I'm sorry I can't come. I'd only slow you down. ...I've been saying that for a long time, haven't I.	Desculpa não poder ir. Eu só ia atrasar vocês. ...Faz tempo que eu digo isso, né.
+You're going north? Up the road with the dishes? Gertrude wants to come. I also want to come. Mostly Gertrude.	Vocês vão pro norte? Pela estrada das antenas? A Gertrude quer ir. Eu também quero ir. Mais a Gertrude.
+Come with us.	Vem com a gente.
+Ha! Go ahead, I'll catch up. Miro needs me to carry three things first. Big things.	Ha! Podem ir, eu alcanço vocês. O Miro precisa que eu carregue três coisas antes. Coisas grandes.
+Hold the Barrier. Miro needs you more.	Segura a Barreira. O Miro precisa mais de você.
+...Fair. Somebody has to be very large in the middle. But if you scream, I'm coming. I'm warning you now.	...Justo. Alguém tem que ser muito grande no meio. Mas se vocês gritarem, eu vou. Tô avisando desde já.
+Before the Push: the array sits past the Quarry Basin. Get into the Control Bunker and kill the broadcast.	Antes do Avanço: a antena fica depois da Quarry Basin. Entrem no Control Bunker e acabem com a transmissão.
+That road. Every checkpoint they had nine years ago, they'll have more now. Second bend, there's a drainage ditch. They never watched it. Nobody watches a ditch.	Aquela estrada. Todo posto que eles tinham nove anos atrás, agora vai ter mais. Na segunda curva tem uma vala de drenagem. Eles nunca vigiaram. Ninguém vigia uma vala.
+A Liberator scout came back from that road once. Only once. He said the ditch at the second bend was clear. He said a lot of things, but I believed that one.	Um batedor dos Libertadores voltou daquela estrada uma vez. Só uma. Disse que a vala da segunda curva tava limpa. Ele dizia muita coisa, mas nessa eu acreditei.
+Deeper. The song wants it deeper.	Mais fundo. A canção quer mais fundo.
+The road winds up the hill in switchbacks. Sandbags at every turn. Above it, the dishes turn - all of them at once, like heads.	A estrada sobe o morro em zigue-zague. Sacos de areia em cada curva. Lá em cima, as antenas giram - todas ao mesmo tempo, feito cabeças.
+Charges? We cut hulls, not bunkers. ...But a charge doesn't care what it opens.	Cargas? A gente corta casco, não bunker. ...Mas carga não liga pro que abre.
+Under the dry dock there's a room the fitters sealed when the sea came in. Whatever they hid, I want it. Bring it up and the charges are yours.	Debaixo da doca seca tem uma sala que os mecânicos lacraram quando o mar entrou. Seja o que for que esconderam, eu quero. Traz pra cima e as cargas são suas.
+Deal.	Fechado.
+Take lamps. The tunnels flood when you least want them to.	Levem lanternas. Os túneis alagam quando vocês menos querem.
+We'll pay instead.	A gente paga, então.
+Then pay like it's your bunker. Because it is.	Então paga como se o bunker fosse seu. Porque é.
+We're taking them.	A gente vai pegar.
+...Then you'll take them over my crew. Boys! Up!	...Então vão ter que passar pela minha equipe. Rapaziada! De pé!
+A strongbox and the dock plan. My grandfather worked that dock. Charges are on the crate. Don't stand close when they go - I mean it.	Um cofre e a planta da doca. Meu avô trabalhou naquela doca. As cargas tão na caixa. Não fiquem perto quando explodirem - tô falando sério.
+Breach charges, wrapped in oilcloth. A name on the tag: BOSCH.	Cargas de arrombamento, embrulhadas em pano encerado. Um nome na etiqueta: BOSCH.
+The song is loud today.	A canção está alta hoje.
+The song is always loud.	A canção está sempre alta.
+Tell your deacon the song goes out at full strength tonight. The whole valley will hear it.	Diga ao seu diácono que a canção sai com força total esta noite. O vale inteiro vai ouvir.
+And they will be still?	E eles vão ficar quietos?
+They will listen. That is what we need from them.	Eles vão escutar. É disso que precisamos deles.
+That's one of them. Giving the Obelisk orders.	É um deles. Dando ordens pro Obelisco.
+Be still, strangers. Be quiet. The song is almost finished.	Fiquem parados, estranhos. Fiquem quietos. A canção está quase terminada.
+A machine gun holds the corridor. Nothing gets past the corner.	Uma metralhadora segura o corredor. Nada passa da esquina.
+We need another way in.	A gente precisa de outra entrada.
+That hangar door - blow it.	Aquela porta do hangar - explode ela.
+Blast-rated steel. You'd need charges.	Aço à prova de explosão. Precisaria de cargas.
+Crates in the hangar, stencilled GARRISON SUPPLY. Nobody here wears Garrison colours.	Caixas no hangar, com estêncil GARRISON SUPPLY. Ninguém aqui usa as cores da Garrison.
+The big one unclips a silver cylinder. The air around it bends.	O grandão solta um cilindro prateado do cinto. O ar em volta dele se curva.
+...the song... where did the song go...	...a canção... para onde foi a canção...
+A card in his pocket: a prayer, and under it, in pencil, "Teodor. Back by spring."	Um cartão no bolso dele: uma oração, e embaixo, a lápis, "Teodor. Volto na primavera."
+You carried our engineer across three regions. Do you know what that cost us? Nothing. We are very patient.	Vocês carregaram nosso engenheiro por três regiões. Sabem quanto isso nos custou? Nada. Somos muito pacientes.
+Three minutes, and the song reaches every mind from here to the Reactor. Kneel, and you will still be yourself. A quieter self.	Três minutos, e a canção chega a todas as mentes daqui até o Reator. Ajoelhem-se, e vocês ainda serão vocês mesmos. Uns vocês mais quietos.
+Lev Marchuk says hello.	O Lev Marchuk mandou um oi.
+...Marchuk. Still alive. Still drinking. Still doing nothing.	...Marchuk. Ainda vivo. Ainda bebendo. Ainda sem fazer nada.
+Gertrude! Full power! Hello! Sorry I'm late! I followed the screaming!	Gertrude! Força total! Oi! Desculpa o atraso! Eu segui a gritaria!
+Sorry! The Basin had opinions! Gertrude - say hello with your shoulder!	Desculpa! A Bacia tinha opiniões! Gertrude - diz oi com o ombro!
+More of them! I'll hold him - kill the little ones!	Mais deles! Eu seguro ele - matem os pequenos!
+You think the song is mine? I only hold it. And it does not want to stay held.	Vocês acham que a canção é minha? Eu só a seguro. E ela não quer continuar presa.
+Green... green... no. It's not taking it. The handshake is wrong - it was always wrong. I don't understand, I checked it - Rask checked it -	Verde... verde... não. Não tá aceitando. O handshake tá errado - sempre esteve errado. Não entendo, eu conferi - o Rask conferiu -
+The gap - burn it!	A brecha - queima ela!
+They're not facing you. Look at them. They're all facing - north. They're not lost. They're listening for something that isn't us.	Eles não tão virados pra vocês. Olha pra eles. Tão todos virados - pro norte. Não tão perdidos. Tão escutando alguma coisa que não somos nós.
+Bring that gravity thing to us. Something like that holds a barrier forever.	Tragam aquela coisa de gravidade pra gente. Uma coisa dessas segura uma barreira pra sempre.
+Bring it to me. If I can learn how they built it, I can learn how to undo what it does.	Tragam pra mim. Se eu entender como construíram, consigo entender como desfazer o que ela faz.
+It goes to the Liberators.	Vai pros Libertadores.
+It goes to Osei.	Vai pra Osei.
+Nobody gets one of these. (Destroy it)	Ninguém fica com uma coisa dessas. (Destruir)
+The array's logs are coming through. I'll be up all night with them. Go and sleep. You've earned one quiet night.	Os registros da antena tão chegando. Vou passar a noite com eles. Vão dormir. Vocês mereceram uma noite tranquila.
+Rask is gone. His room's empty. His terminal was wiped this morning.	O Rask sumiu. O quarto dele tá vazio. O terminal foi apagado hoje de manhã.
+He sat with you. He poured you coffee. ...He poured all of us coffee.	Ele sentou com vocês. Serviu café pra vocês. ...Serviu café pra todos nós.
+I told you. I told everyone. Nobody listens to the supply man.	Eu avisei. Avisei todo mundo. Ninguém escuta o cara dos suprimentos.
+Konrad - your radio. The one in the drawer.	Konrad - o seu rádio. O da gaveta.
+My sister. She's in the Hub. I call her every night so she knows I'm alive. That's the whole secret.	Minha irmã. Ela tá no Hub. Eu ligo pra ela toda noite pra ela saber que tô vivo. Esse é o segredo todo.
+We believe you.	A gente acredita em você.
+...Well. That's a first.	...Ora. Essa é nova.
+(Open the drawer anyway)	(Abrir a gaveta mesmo assim)
+Letters. All to the same name. All ending "still alive, don't worry".	Cartas. Todas pro mesmo nome. Todas terminando com "ainda vivo, não se preocupa".
+Satisfied? Good. Close it. Please.	Satisfeitos? Ótimo. Fecha. Por favor.
+Rask took the decrypted array logs. Whatever they do next, they'll do it knowing what we know.	O Rask levou os registros decifrados da antena. Seja o que eles fizerem agora, vão fazer sabendo o que a gente sabe.
+Then they'll go where they feel safe. The hospital. The Garrison sit on it like dogs on a porch. They're guarding it for "those" and they've never once asked who pays them.	Então eles vão pra onde se sentem seguros. O hospital. A Garrison fica em cima dele feito cachorro na varanda. Tão guardando aquilo pra "aqueles" e nunca perguntaram quem paga eles.
+We've got your back from the clock tower. Courtesy of the gravity thing. Go.	A gente cobre vocês da torre do relógio. Cortesia da coisa de gravidade. Vão.
+We're watching from the clock tower. Just watching. Principles, hm?	A gente tá olhando da torre do relógio. Só olhando. Princípios, né?
+Don't - don't shoot! I'll talk! There's twenty in there, maybe more. And the eggheads. The grey eggheads.	Não - não atira! Eu falo! Tem uns vinte lá dentro, talvez mais. E os cientistas. Os cientistas de cinza.
+They don't eat with us. They don't talk to us. They build things in the basement. The sergeant calls it a door.	Eles não comem com a gente. Não falam com a gente. Constroem coisas no porão. O sargento chama de porta.
+A door to somewhere that isn't here.	Uma porta pra algum lugar que não é aqui.
+Go. Don't come back.	Vai. Não volta.
+There's a side gate by the ambulances. I'll leave it open. That's all I've got. That's all I am.	Tem um portão lateral perto das ambulâncias. Vou deixar aberto. É tudo que eu tenho. É tudo que eu sou.
+You're coming with us.	Você vem com a gente.
+Shipping lists. Patients, "transferred north". Every one stamped by the same office.	Listas de envio. Pacientes "transferidos para o norte". Todos carimbados pelo mesmo escritório.
+You walk so loud. We hear all of you. ...Come closer. Not yet. Later.	Vocês andam tão alto. Ouvimos todos vocês. ...Cheguem mais perto. Ainda não. Depois.
+Scavengers. In my hospital. Hold the line. Up the line knows what it's doing.	Catadores. No meu hospital. Segurem a linha. O comando sabe o que tá fazendo.
+Finish it. I won't beg a scavenger.	Termina logo. Não vou implorar pra catador.
+Who's "up the line", Marshal?	Quem é "o comando", Marechal?
+Command. Orders come, supplies come, pay comes. ...I never saw a face. Twelve years. I never saw a face.	O comando. As ordens chegam, os suprimentos chegam, o pagamento chega. ...Nunca vi um rosto. Doze anos. Nunca vi um rosto.
+Stabilising. Thirty seconds. The first team goes through on my mark.	Estabilizando. Trinta segundos. A primeira equipe atravessa ao meu sinal.
+Rask...	Rask...
+Barricade it! Everything you can push!	Bloqueia! Tudo que der pra empurrar!
+The team panics. Someone keys the portal early. The rip flares, and too many get through.	A equipe entra em pânico. Alguém aciona o portal antes da hora. A fenda se abre num clarão, e passa gente demais.
+Go, go - through it, before it settles!	Vai, vai - atravessa, antes que estabilize!
+You don't understand. You never did. The Zone kills everyone. We were going to make it stop.	Vocês não entendem. Nunca entenderam. A Zona mata todo mundo. A gente ia fazer isso parar.
+You think we built a weapon? We built a leash. Something down there woke up, and we were the only ones who noticed.	Vocês acham que a gente construiu uma arma? A gente construiu uma coleira. Alguma coisa lá embaixo acordou, e fomos os únicos que percebemos.
+Ask the husks.	Pergunta pros Husks.
+Ask Pavel.	Pergunta pro Pavel.
+...Tell Priya I'm sorry about the coffee.	...Diz pra Priya que eu sinto muito pelo café.
+It's not a weapon. It was never a weapon. He said it's a leash. He said someone has to hold it, or it holds us.	Não é uma arma. Nunca foi uma arma. Ele disse que é uma coleira. Disse que alguém tem que segurar, ou ela segura a gente.
+A leash. And I was the post they tied it to.	Uma coleira. E eu era o poste onde amarraram.
+You came in through the door. Everyone else knocks.	Você entrou pela porta. Todos os outros batem.
+I said later. This is later.	Eu disse depois. Agora é depois.
+Rask's terminal. Fragments. "Not a weapon. A leash. The crates go north by spring."	O terminal do Rask. Fragmentos. "Não é uma arma. É uma coleira. As caixas vão pro norte até a primavera."
+The Reactor's under that hospital. There's a way down nobody watches. I know because I came up it.	O Reator fica debaixo daquele hospital. Tem um caminho pra baixo que ninguém vigia. Eu sei porque subi por ele.
+The Siege Ward: "those" were never building a weapon. They were building a leash for something that woke up under the Reactor. The transmitters are crated and ready to ship.	O Siege Ward: "aqueles" nunca estiveram construindo uma arma. Estavam construindo uma coleira para algo que acordou debaixo do Reator. Os transmissores estão encaixotados e prontos para o envio.
+There's a way under the city. Old service tunnels, flooded, full of gas. Nobody uses them because nobody comes back.	Tem um caminho por baixo da cidade. Túneis de serviço velhos, alagados, cheios de gás. Ninguém usa porque ninguém volta.
+That's why they're not watched. I'll take you to the lift. Not one step further.	É por isso que ninguém vigia. Eu levo vocês até o elevador. Nem um passo a mais.
+Marshal says you're expected. ...He says good luck. He's never said that to anyone.	O Marechal diz que vocês são esperados. ...Diz boa sorte. Ele nunca disse isso pra ninguém.
+Gas hoods, one each. Bandages. A note: "Come back. I'll have coffee. Better than Emil's."	Capuzes de gás, um pra cada. Ataduras. Um bilhete: "Voltem. Vai ter café. Melhor que o do Emil."
+This is where I walked out. Nine years ago. Up this shaft. I swore I'd never come back down.	Foi por aqui que eu saí. Nove anos atrás. Subindo esse poço. Jurei que nunca ia descer de novo.
+...Funny what you'll swear when you're scared.	...Engraçado o que a gente jura quando tá com medo.
+You took my ditch on the array road, didn't you. Nine years, and it was still there. Some things wait.	Vocês usaram a minha vala na estrada da antena, né. Nove anos, e ela ainda tava lá. Algumas coisas esperam.
+Lev said he came up a shaft like this once. He never said which. I think he meant this one.	O Lev disse que uma vez subiu por um poço assim. Nunca disse qual. Acho que era esse.
+A wire across the airlock, at ankle height. Somebody wanted visitors.	Um arame atravessando a câmara de vácuo, na altura do tornozelo. Alguém queria visitas.
+A bell rings somewhere ahead. The airlock slams shut. The only way left smells of rotten eggs.	Um sino toca em algum lugar à frente. A câmara de vácuo se fecha com um estrondo. O único caminho que sobra cheira a ovo podre.
+Hoods on. Don't breathe the green.	Capuzes. Não respirem o verde.
+The song is below! It is still singing below!	A canção está lá embaixo! Ainda está cantando lá embaixo!
+Faster - before the strangers reach it!	Mais rápido - antes que os estranhos cheguem até ela!
+The engineer's friends. Of course.	Os amigos do engenheiro. Claro.
+Fanatics at the gate. They got here first, and they're not leaving.	Fanáticos no portão. Chegaram primeiro, e não vão embora.
+Sit with me. One beat. Then do what you came to do.	Sentem comigo. Um compasso. Depois façam o que vieram fazer.
+You think we were your enemy. We were only the first to hear it. Someone had to hold the leash, or it would hold us.	Vocês acham que éramos seus inimigos. Só fomos os primeiros a ouvir. Alguém tinha que segurar a coleira, ou ela nos seguraria.
+Marchuk walked out. Rask lost his nerve. You came down. That is more than anyone else ever did.	O Marchuk foi embora. O Rask perdeu a coragem. Vocês desceram. É mais do que qualquer outro jamais fez.
+Listen. Do you hear it? That is not a weapon breathing.	Escutem. Estão ouvindo? Isso não é uma arma respirando.
+(Lower your weapon and wait)	(Abaixar a arma e esperar)
+...Thank you. Go on, then. The gate is open. The rack on the right is ours. It can be yours.	...Obrigado. Vão, então. O portão está aberto. O suporte da direita é nosso. Pode ser de vocês.
+You chose. So did I.	Vocês escolheram. Eu também.
+Careful. It is larger than it looks.	Cuidado. É maior do que parece.
+Crates, hundreds of them. Stencils: SCAVENGER'S HUB. NORTH CORRIDOR. EXPORT.	Caixas, centenas delas. Estênceis: SCAVENGER'S HUB. CORREDOR NORTE. EXPORTAÇÃO.
+Inside each crate, a transmitter. Ready to ship. Ready to switch a city off like a lamp.	Dentro de cada caixa, um transmissor. Pronto para envio. Pronto para desligar uma cidade feito uma lâmpada.
+A prayer card pinned to a crate. The same prayer as Teodor's.	Um cartão de oração preso numa caixa. A mesma oração do Teodor.
+The Descent: the transmitters are crated for the world outside the Zone. The leash was never for the Zone alone.	A Descida: os transmissores estão encaixotados para o mundo fora da Zona. A coleira nunca foi só para a Zona.
+It's - it's the beat. It's so loud here. Don't be afraid of it. I'm not. I'm not.	É - é o compasso. É tão alto aqui. Não tenham medo dele. Eu não tenho. Não tenho.
+The countermeasure is live. If you're going to do it, do it now.	A contramedida tá ativa. Se vão fazer, façam agora.
+No countermeasure. But their own transmitters can carry a cut. I'll talk you through it.	Sem contramedida. Mas os próprios transmissores deles conseguem levar um corte. Eu guio vocês.
+If you want it, it is yours. I only ever held it for someone.	Se quiserem, é de vocês. Eu só segurei isso para alguém.
+The lift cage is still there. Its lights come on as you step in.	A gaiola do elevador ainda está lá. As luzes acendem quando vocês entram.
+Come up. Whatever you did - come up, and tell me.	Subam. Seja o que for que vocês fizeram - subam, e me contem.
+I'll be at the top of the shaft. Someone should be, this time.	Vou estar no alto do poço. Alguém tem que estar, dessa vez.
+The Bottom: it's done. Or it's started. Come up and see.	O Fundo: acabou. Ou começou. Subam e vejam.
+Do you hear that? No. Of course you don't.	Vocês ouvem isso? Não. Claro que não.
+Eleven. It's always eleven seconds.	Onze. São sempre onze segundos.
+They're outside again. They're not attacking. They're... waiting.	Eles tão lá fora de novo. Não tão atacando. Tão... esperando.
+Revision C is incomplete without its author.	A Revisão C está incompleta sem o seu autor.
+I can hear him. Not the Preacher. The thing in the sphere. It's sewn wrong - you can see the seams.	Eu consigo ouvir ele. Não o Pregador. A coisa na esfera. Foi costurada errado - dá pra ver as costuras.
+His pulse jumped. He's asleep, and it still found him.	O pulso dele disparou. Ele tá dormindo, e mesmo assim aquilo achou ele.
+Robes at the lake edge. More than ever.	Mantos na beira do lago. Mais do que nunca.
+We only want our engineer. No one has to be hurt.	Só queremos o nosso engenheiro. Ninguém precisa se machucar.
+I'll be on the radio. I'll be... very present.	Vou estar no rádio. Vou estar... muito presente.
+He would have said he's sorry he can't come. He always says that.	Ele teria dito que sente muito por não poder ir. Ele sempre diz isso.
+...he'd know. He'd know why.	...ele saberia. Ele saberia por quê.
+He got up. He's standing at the window. He's facing north.	Ele levantou. Tá parado na janela. Tá virado pro norte.
+Wherever he is, I hope it's quiet.	Onde quer que ele esteja, espero que esteja quieto.
+It's me. It's - please. It's me.	Sou eu. Sou - por favor. Sou eu.
+The eggheads have a new one - thin, keeps saying sorry.	Os cientistas têm um novo - magrinho, vive pedindo desculpa.
+I saw it from the inside. It isn't angry.	Eu vi aquilo por dentro. Não está com raiva.
+He woke the morning after with no beat in his head for the first time in years. He cried, then asked for breakfast. He works with Osei on the husk-cure data.	Ele acordou na manhã seguinte sem compasso na cabeça pela primeira vez em anos. Chorou, depois pediu o café da manhã. Trabalha com a Osei nos dados da cura dos Husks.
+"Those" came for him again, now with the leash's authority. Osei hides him; he lives indoors forever.	"Aqueles" vieram buscá-lo de novo, agora com a autoridade da coleira. A Osei o esconde; ele vive dentro de casa para sempre.
+He was asleep through all of it. He asked you to tell him what it said, and he wrote down every word.	Ele dormiu durante tudo. Pediu que vocês contassem o que aquilo disse, e anotou cada palavra.
+The beat stopped, and he misses it, which frightens him more than it did. He left the Sub-Station for a while.	O compasso parou, e ele sente falta, o que o assusta mais do que o compasso assustava. Ele deixou a Sub-Station por um tempo.
+He is the only one who can tune the transmitters, and "those" made him. He did, and left a flaw in each, a margin note in his own hand.	Ele é o único que sabe afinar os transmissores, e "aqueles" o obrigaram. Ele afinou, e deixou um defeito em cada um, uma anotação na margem com a própria letra.
+He is the message's translator. The Mind talked through him once.	Ele é o tradutor da mensagem. A Mente falou através dele uma vez.
+He walked north at the end, and you could follow him.	No fim ele caminhou para o norte, e vocês podiam segui-lo.
+As before, but he never sleeps without a light.	Como antes, mas ele nunca mais dorme sem uma luz acesa.
+They had him before; they took him back.	Eles o tiveram antes; levaram de volta.
+He was at the bottom. The counter-signal freed him and the husks, and he walked up the lift shaft, the way Lev did.	Ele estava no fundo. O contrassinal o libertou junto com os Husks, e ele subiu pelo poço do elevador, como o Lev fez.
+He stayed at the bottom, part of the leash. The last thing anyone saw was his face in the crates' glass.	Ele ficou no fundo, parte da coleira. A última coisa que alguém viu foi o rosto dele no vidro das caixas.
+He speaks for the Mind now: its voice and his at once.	Agora ele fala pela Mente: a voz dela e a dele ao mesmo tempo.
+The counter-signal went out through their own transmitters. For eleven seconds every radio in the Zone carried nothing but a held breath. Then the leash was gone.	O contrassinal saiu pelos próprios transmissores deles. Por onze segundos, todo rádio da Zona não transmitiu nada além de um fôlego preso. Então a coleira se foi.
+The counter-signal went out through Osei's countermeasure. For eleven seconds every radio in the Zone carried nothing but a held breath. Then the leash was gone.	O contrassinal saiu pela contramedida da Osei. Por onze segundos, todo rádio da Zona não transmitiu nada além de um fôlego preso. Então a coleira se foi.
+Nothing was saved, exactly. The thing under the Reactor was free, and it did what free things do: it grew. By spring the anomalies had walked past the old Perimeter fence. By summer there were Prowlers in villages that had never had a Zone. Every map in the Zone grew darker, and the beasts in it grew bolder. They no longer waited to be cornered.	Nada foi salvo, exatamente. A coisa debaixo do Reator estava livre, e fez o que coisas livres fazem: cresceu. Na primavera, as anomalias já tinham passado da velha cerca do Perimeter. No verão, havia Prowlers em vilarejos que nunca tiveram Zona. Todo mapa da Zona ficou mais escuro, e as feras nele ficaram mais ousadas. Já não esperavam ser encurraladas.
+But in the marsh outside Bonfire Village, a fisherman who had walked the roads for two years without a word stopped at the water's edge, and wept, and asked what day it was. Then another. Then a courier. Not all of them, and not quickly. But the husks were waking up, because their minds had been in there all along, under the leash.	Mas no pântano perto da Bonfire Village, um pescador que andava pelas estradas havia dois anos sem dizer uma palavra parou na beira da água, chorou, e perguntou que dia era. Depois outro. Depois um mensageiro. Não todos, e não depressa. Mas os Husks estavam acordando, porque as mentes deles estiveram lá dentro o tempo todo, debaixo da coleira.
+Osei said it reached further than she had dared hope; there were names on her board every week.	A Osei disse que chegou mais longe do que ela ousara esperar; toda semana havia nomes novos no quadro dela.
+"Those" scattered. Some were hunted. Some, people say, went north to listen.	"Aqueles" se dispersaram. Alguns foram caçados. Alguns, dizem, foram para o norte escutar.
+The leash is cut. What it held is loose in the world. And somewhere in the dark, it is not angry. It is large.	A coleira foi cortada. O que ela segurava está solto no mundo. E em algum lugar no escuro, aquilo não está com raiva. É grande.
+The rack hummed under your hand, and the Zone went quiet.	O suporte zumbiu sob a mão de vocês, e a Zona ficou quieta.
+The rack hummed under the Marshal's hand, and the Zone went quiet.	O suporte zumbiu sob a mão do Marechal, e a Zona ficou quieta.
+The rack hummed under Miro's hand, and the Zone went quiet.	O suporte zumbiu sob a mão da Miro, e a Zona ficou quieta.
+The rack hummed under the Calm Voice's hand, and the Zone went quiet.	O suporte zumbiu sob a mão da Voz Calma, e a Zona ficou quieta.
+Not peaceful. Quiet. The beasts lay down where they stood. The husks stood up and waited for instructions. Along the roads, the anomalies slowed, then stopped spreading, as if listening for permission.	Não em paz. Quieta. As feras se deitaram onde estavam. Os Husks se levantaram e esperaram instruções. Pelas estradas, as anomalias desaceleraram, depois pararam de se espalhar, como se esperassem permissão.
+Marshal Varga posted guards on the crates and sent a letter up the line. Nobody answered. He kept the crates anyway.	O Marechal Varga pôs guardas nas caixas e mandou uma carta para o comando. Ninguém respondeu. Ele ficou com as caixas mesmo assim.
+Miro called it the end of the war. Her people took the crates north to the Barrier. Within a month, the gravity wells hummed with the same tone.	A Miro chamou aquilo de fim da guerra. O pessoal dela levou as caixas para o norte, até a Barreira. Em um mês, os poços de gravidade zumbiam no mesmo tom.
+The Calm Voice bowed, and his people took the crates. "We will be gentle," he said. He believed it.	A Voz Calma fez uma reverência, e o seu povo levou as caixas. "Seremos gentis", ele disse. Ele acreditava nisso.
+No one came to take it from you. That was the worst part.	Ninguém veio tirar isso de vocês. Essa foi a pior parte.
+The crates shipped anyway, in time. Cities beyond the Zone heard a new kind of silence in their streets.	As caixas foram enviadas mesmo assim, com o tempo. Cidades além da Zona ouviram um novo tipo de silêncio nas ruas.
+At the Hub, prices fell for the first time in a decade. Patrols came home with all their men. Children played past the fence, and their mothers let them, and nobody said aloud what everyone thought: that the quiet had an owner, and owners change their minds.	No Hub, os preços caíram pela primeira vez em uma década. As patrulhas voltavam com todos os homens. Crianças brincavam do lado de lá da cerca, e as mães deixavam, e ninguém dizia em voz alta o que todos pensavam: que o silêncio tinha dono, e donos mudam de ideia.
+The world did not end. It was simply held. Every base still stands; every road is still dangerous; but now something decides how dangerous.	O mundo não acabou. Só foi segurado. Toda base continua de pé; toda estrada continua perigosa; mas agora alguma coisa decide o quão perigosa.
+In the Sub-Station, Osei kept working on the husk data at night, with the lights low, as if someone might be listening. Someone was.	Na Sub-Station, a Osei continuou trabalhando nos dados dos Husks à noite, com as luzes baixas, como se alguém pudesse estar escutando. Alguém estava.
+You stood in the pool where the cable met the water, and it spoke, and you let it.	Vocês ficaram no poço onde o cabo encontrava a água, e aquilo falou, e vocês deixaram.
+It did not use words. It used a map. When you came up the lift you could draw it from memory: the roads it would take, the valleys it would fill, and the order. And a second list, shorter, of places it would leave alone.	Não usou palavras. Usou um mapa. Quando vocês subiram no elevador, conseguiam desenhá-lo de memória: as estradas que tomaria, os vales que encheria, e a ordem. E uma segunda lista, mais curta, de lugares que deixaria em paz.
+Bonfire Village was on that list.	A Bonfire Village estava nessa lista.
+Bonfire Village was not.	A Bonfire Village não estava.
+Pavel walked up the shaft beside you. He spoke for it, in his own voice and in its, and he did not seem afraid.	O Pavel subiu o poço ao lado de vocês. Ele falava por aquilo, com a própria voz e com a dele, e não parecia ter medo.
+The Calm Voice was waiting at the top of the shaft. "Now you know what we knew," he said. "What will you do with it?"	A Voz Calma esperava no alto do poço. "Agora vocês sabem o que nós sabíamos", ele disse. "O que vão fazer com isso?"
+Nobody believed you at first. Then the beasts came exactly where the map said, on exactly the night it said, and the places on the second list stayed quiet. The factions started to listen. Not to you. To it.	Ninguém acreditou em vocês no começo. Então as feras vieram exatamente onde o mapa dizia, exatamente na noite que ele dizia, e os lugares da segunda lista ficaram quietos. As facções começaram a escutar. Não a vocês. A ele.
+It cannot be stopped. But it can be talked to, and that is not nothing. Osei and Pavel filled a wall with its patterns. Lev sat with the map for a whole night and said, at the end, "It's not a monster. It's weather. You don't fight weather. You learn it."	Aquilo não pode ser parado. Mas dá pra conversar com ele, e isso não é pouco. A Osei e o Pavel encheram uma parede com os padrões dele. O Lev passou uma noite inteira com o mapa e disse, no fim: "Não é um monstro. É o tempo. Ninguém luta contra o tempo. A gente aprende ele."
+It cannot be stopped. But it can be talked to, and that is not nothing. Osei filled a wall with its patterns. Lev sat with the map for a whole night and said, at the end, "It's not a monster. It's weather. You don't fight weather. You learn it."	Aquilo não pode ser parado. Mas dá pra conversar com ele, e isso não é pouco. A Osei encheu uma parede com os padrões dele. O Lev passou uma noite inteira com o mapa e disse, no fim: "Não é um monstro. É o tempo. Ninguém luta contra o tempo. A gente aprende ele."
+The Zone is still spreading. But now, sometimes, it answers.	A Zona continua se espalhando. Mas agora, às vezes, ela responde.
+Bonfire Village kept its fire lit; the guards on the fence grew old.	A Bonfire Village manteve o fogo aceso; os guardas da cerca envelheceram.
+Bonfire Village called for help more nights than not.	A Bonfire Village pediu socorro na maioria das noites.
+The fishermen never forgave the stolen key. The boat sheds stayed locked.	Os pescadores nunca perdoaram a chave roubada. Os galpões dos barcos continuaram trancados.
+The Runner's routes carried medicine north, and charged half what the King did.	As rotas do Runner levaram remédios pro norte, cobrando metade do que o Rei cobrava.
+Every crate in the Basin still paid the King his half.	Toda caixa na Bacia continuou pagando ao Rei a metade dele.
+The Scrap King was seen selling scrap at the Hub, poorer and louder.	O Rei da Sucata foi visto vendendo sucata no Hub, mais pobre e mais barulhento.
+The Dock has a new owner every month now.	A Doca tem um dono novo todo mês agora.
+The Garrison's money left the Dock when the Marshal stopped answering letters.	O dinheiro da Garrison saiu da Doca quando o Marechal parou de responder cartas.
+The Liberators at the bridge still wave you through.	Os Libertadores da ponte ainda acenam pra vocês passarem.
+The bridge Liberators keep your face on a board.	Os Libertadores da ponte mantêm a cara de vocês num quadro.
+Konrad Hale finally visited his sister. He came back. He always comes back.	O Konrad Hale finalmente visitou a irmã. Ele voltou. Ele sempre volta.
+Hale never mentioned the drawer again.	O Hale nunca mais falou da gaveta.
+Emil Rask makes coffee for the guards at the Sub-Station. It's still terrible.	O Emil Rask faz café pros guardas da Sub-Station. Continua horrível.
+Nobody at the Sub-Station says his name.	Ninguém na Sub-Station diz o nome dele.
+The Preacher's core is somewhere in a Garrison vault, humming.	O núcleo do Pregador está em algum cofre da Garrison, zumbindo.
+The core came home, and Osei built what Rask never meant to work.	O núcleo voltou pra casa, e a Osei construiu o que o Rask nunca quis que funcionasse.
+Marshal Varga holds the Siege Ward for no one but himself now, and shoots robed men on sight.	O Marechal Varga segura o Siege Ward pra ninguém além de si mesmo agora, e atira em homens de manto assim que os vê.
+The Siege Ward fell to the husks within a month.	O Siege Ward caiu para os Husks em menos de um mês.
+Sergeant Oles deserted. He runs a tea stall at the Hub and won't talk about the hospital.	O Sargento Oles desertou. Ele toca uma banca de chá no Hub e não fala do hospital.
+The Barrier hums with folded air. One of Miro's guards can lift a truck with his mind now. He doesn't sleep.	A Barreira zumbe com ar dobrado. Um dos guardas da Miro levanta um caminhão com a mente agora. Ele não dorme.
+Osei's notes on the gravity device fill a shelf; the folded grenades sell well.	As anotações da Osei sobre o dispositivo de gravidade enchem uma prateleira; as granadas dobradas vendem bem.
+Nobody else ever built one. Probably.	Ninguém mais construiu um. Provavelmente.
+Bosch's crew still cuts hulls at Captain's Row.	A equipe do Bosch ainda corta cascos no Captain's Row.
+Captain's Row belongs to the Raiders now.	O Captain's Row pertence aos Saqueadores agora.
+Anatoly keeps Teodor's card in his prayer book.	O Anatoly guarda o cartão do Teodor no livro de orações.
+Teodor still walks the Bone Circle. Some days he hums.	O Teodor ainda anda pelo Bone Circle. Tem dias que ele cantarola.
+Tolik and Gertrude held the Barrier's middle every night after. He named the new sandbags.	O Tolik e a Gertrude seguraram o meio da Barreira todas as noites depois disso. Ele deu nome aos sacos de areia novos.
+Ever since the array sang, the Antenna Grid's beasts sleep facing north.	Desde que a antena cantou, as feras do Antenna Grid dormem viradas pro norte.
+You still dream of the tissue walls. You aren't afraid in the dreams.	Vocês ainda sonham com as paredes de tecido. Nos sonhos, vocês não têm medo.
+The robed ones say your name with respect now. It doesn't help you sleep.	Os de manto dizem o nome de vocês com respeito agora. Isso não ajuda a dormir.
+The fanatics who reached the gate first never came back up.	Os fanáticos que chegaram primeiro ao portão nunca mais subiram.
+Osei's spike charts became the first map anyone trusted of the deep Zone.	Os gráficos de picos da Osei viraram o primeiro mapa da Zona profunda em que alguém confiou.
+Voss sold the ledger of who paid whom. Half the Hub stopped trusting the other half.	O Voss vendeu o livro-caixa de quem pagou quem. Metade do Hub parou de confiar na outra metade.
+Quill still watches the rail yards from the Signal Tower. He waves now.	O Quill ainda vigia os pátios ferroviários da Signal Tower. Agora ele acena.
+You came down. Everyone else sends things.	Vocês desceram. Todos os outros mandam coisas.
+Say something. Not with that.	Digam alguma coisa. Não com isso.
+I am not angry. I am large.	Eu não estou com raiva. Eu sou grande.
+You let me hear it. Thank you.	Vocês me deixaram ouvir. Obrigado.
+You came in through the door before.	Vocês já entraram pela porta antes.
+...there you are	...aí estão vocês
+...You can stop me listening. You can't stop me hearing.	...Vocês podem me impedir de escutar. Não podem me impedir de ouvir.
+It's breathing in - get to the walls!	Tá puxando o ar - pras paredes!
+IT IS LISTENING	ESTÁ ESCUTANDO
+THE MIND - IT IS LISTENING	THE MIND - ESTÁ ESCUTANDO
+Find out what's wrong with the Old Well's water	Descubram o que tem de errado com a água do Old Well
+Bring Nadia a sample	Levem uma amostra pra Nadia
+Salvage a coil of wire from the Transformer Yard	Recuperem um rolo de arame do Transformer Yard
+Bring it to Yefim	Levem pro Yefim
+Take Grisha's copper still back from the Roadside Station	Peguem de volta o alambique de cobre do Grisha na Roadside Station
+Find out why a light blinks in the Signal Box at night	Descubram por que uma luz pisca na Signal Box à noite
+Find the Headman's son at the Duck Blind	Encontrem o filho do Chefe no Duck Blind
+Learn what happened	Descubram o que aconteceu
+Recover the satchel from the Hanged Man's Tree	Recuperem a bolsa na Hanged Man's Tree
+Stop the grave robbers at the Old Cemetery	Parem os ladrões de túmulo no Old Cemetery
+Clear the pack denning in The Cutting	Limpem a matilha entocada no The Cutting
+Three fevers this week, and all three drink from the Old Well. I'm a medic, not a plumber. Go and look, would you?	Três febres essa semana, e os três bebem do Old Well. Sou médica, não encanadora. Vão lá dar uma olhada, pode ser?
+A dead dog in the well. Under it, a drum's lid, stencilled with a chemical warning that's been scraped off.	Um cachorro morto no poço. Embaixo dele, a tampa de um tambor, com um aviso químico em estêncil que foi raspado.
+A dog and a drum. Of course it is. I'll boil everything for a month. Thank you.	Um cachorro e um tambor. Claro que é. Vou ferver tudo por um mês. Obrigada.
+The fence won't hold another night without wire. There's a yard full of it by the transformers. And dogs. Bring the wire. Leave the dogs.	A cerca não aguenta mais uma noite sem arame. Tem um pátio cheio perto dos transformadores. E cachorros. Tragam o arame. Deixem os cachorros.
+Good copper. Old copper. The kind they don't make because nobody makes anything anymore.	Cobre bom. Cobre velho. Do tipo que não fazem mais, porque ninguém faz mais nada.
+Eight years I've had that still. Eight! They took it like it was a chair. Bring it back and you drink free until you die. Which, round here, is not a long promise.	Oito anos com aquele alambique. Oito! Levaram como se fosse uma cadeira. Tragam de volta e vocês bebem de graça até morrer. O que, por aqui, não é uma promessa longa.
+Who wants to carry this thing?	Quem quer carregar essa coisa?
+Nobody. It's a still. We're drinking it here.	Ninguém. É um alambique. A gente bebe aqui mesmo.
+My baby. Look, not a dent. ...Well. One dent. A new one. I'll love it anyway.	Meu bebê. Olha, nem um amassado. ...Bom. Um amassado. Novo. Vou amar mesmo assim.
+LIGHT IN THE SIGNAL BOX. 3 NIGHTS NOW. SOMEBODY CHECK IT BEFORE I LOSE MY NERVE. - THE NIGHT WATCH	LUZ NA SIGNAL BOX. JÁ SÃO 3 NOITES. ALGUÉM VAI VER ANTES QUE EU PERCA A CORAGEM. - A VIGIA NOTURNA
+A car battery, a lamp and a Morse key taped down with a stone. Nobody's here. Beside it, a notebook.	Uma bateria de carro, uma lâmpada e uma chave de Morse presa com uma pedra. Não tem ninguém. Do lado, um caderno.
+A stone on the key. So it signals all night with nobody there. That's either a trap or a lonely man. Out here it's usually both.	Uma pedra na chave. Então ela sinaliza a noite toda sem ninguém lá. Ou é armadilha ou é um homem solitário. Por aqui, geralmente é os dois.
+My son went to the Duck Blind. He's slow, my son, but he always comes back. Find him. Please.	Meu filho foi pro Duck Blind. Ele é lento, meu filho, mas sempre volta. Encontrem ele. Por favor.
+The blind's floor is soaked through. A diary page, and drag marks to the water.	O chão do esconderijo está encharcado. Uma página de diário, e marcas de arrasto até a água.
+...He wrote that? About me? ...Leave me with it. Take the money from the jar.	...Ele escreveu isso? Sobre mim? ...Me deixem sozinho com isso. Peguem o dinheiro do pote.
+My courier's hanging from a tree with my satchel still on him. Get the satchel. Don't look at his face. I did.	Meu mensageiro tá pendurado numa árvore com a minha bolsa ainda nele. Peguem a bolsa. Não olhem pro rosto dele. Eu olhei.
+It's not been opened. Good. ...There's a letter in it that isn't mine. Read it. Then tell Yefim.	Não foi aberta. Ótimo. ...Tem uma carta aqui que não é minha. Leiam. Depois contem pro Yefim.
+Someone is digging up our dead for boots. They come at night. I'm too old to stand in a graveyard in the dark. You're not.	Alguém tá desenterrando nossos mortos pelas botas. Vêm à noite. Eu sou velho demais pra ficar num cemitério no escuro. Vocês não.
+This one's got good soles.	Esse aqui tem sola boa.
+Keep your voice down, it's a graveyard.	Fala baixo, é um cemitério.
+We'll put them back. All of them. Even the ones nobody remembers.	A gente vai enterrar de volta. Todos. Até os que ninguém lembra.
+THE CUTTING IS NESTED. CARTS CAN'T PASS. 4 DOGS SEEN. PAYING. - THE RUNNER'S PEOPLE	TEM NINHO NO THE CUTTING. CARROÇA NÃO PASSA. 4 CACHORROS VISTOS. PAGAMOS. - O PESSOAL DO RUNNER
+WATER TEST CARD	FICHA DE TESTE DA ÁGUA
+BONFIRE VILLAGE - WELL 2. Tested monthly. CLEAN. CLEAN. CLEAN. Then the card stops.	BONFIRE VILLAGE - POÇO 2. Testado todo mês. LIMPO. LIMPO. LIMPO. Depois a ficha para.
+Somebody tested the well every month, until they didn't.	Alguém testava o poço todo mês, até que parou.
+NOTEBOOK (Morse)	CADERNO (Morse)
+Night 1: nobody. Night 2: nobody. Night 3: if anyone reads this, I left what I had in the carrier's safe. 4 - 1 - 7. Don't let the Runner's people have it.	Noite 1: ninguém. Noite 2: ninguém. Noite 3: se alguém ler isso, deixei o que eu tinha no cofre do blindado. 4 - 1 - 7. Não deixem o pessoal do Runner pegar.
+A notebook gave you a safe's code: the Burnt-Out Carrier.	Um caderno deu a vocês o código de um cofre: o Burnt-Out Carrier.
+A LETTER, NOT THE RUNNER'S	UMA CARTA, QUE NÃO É DO RUNNER
+To B. The fishing route is yours if the old man stays quiet. The Runner pays. You don't. - S.	Para B. A rota de pesca é sua se o velho ficar quieto. O Runner paga. Você não. - S.
+The satchel held a letter to someone called B. Yefim should see it.	A bolsa tinha uma carta para alguém chamado B. O Yefim devia ver.
+RAIDER TALLY	CONTAGEM DOS SAQUEADORES
+Boots 11. Rifles 2. Still 1 (heavy). Cans 40. Toll paid by: Yefim's village (no). Fishermen (yes).	Botas 11. Fuzis 2. Alambique 1 (pesado). Latas 40. Pedágio pago por: vila do Yefim (não). Pescadores (sim).
+The gang keeps books. The village doesn't pay.	A gangue faz contabilidade. A vila não paga.
+FENCE REPAIR LIST	LISTA DE REPAROS DA CERCA
+North post - wire. Gate hinge - grease. Watchtower 3 - ladder rung (4th). The key to the tower's box is on the nail behind the stove.	Poste norte - arame. Dobradiça do portão - graxa. Torre de vigia 3 - degrau da escada (4º). A chave da caixa da torre está no prego atrás do fogão.
+Yefim's list says where the watchtower box's key hangs.	A lista do Yefim diz onde fica pendurada a chave da caixa da torre.
+A DIARY PAGE	UMA PÁGINA DE DIÁRIO
+Papa says I'm slow. I'm not slow. I'm careful. Today I'll bring back twice the ducks and he'll see. The water is very still today. Something is under it.	O pai diz que eu sou lento. Não sou lento. Sou cuidadoso. Hoje vou trazer o dobro de patos e ele vai ver. A água tá muito parada hoje. Tem alguma coisa embaixo dela.
+The Headman's son was careful. It didn't save him.	O filho do Chefe era cuidadoso. Isso não o salvou.
+A gang camps at {}. They took a cart of ours. Make them sorry.	Uma gangue acampa em {1}. Levaram uma carroça nossa. Façam eles se arrependerem.
+There's a pack at {} that keeps the hunters home. Fewer dogs, more meat. I pay in both.	Tem uma matilha em {1} que deixa os caçadores em casa. Menos cachorro, mais carne. Pago nos dois.
+I owe a man at {} a beating. You do it, I'll owe you.	Eu devo uma surra a um cara em {1}. Vocês dão, e eu fico devendo a vocês.
+Raiders took {}. If anyone's brave, the Headman pays.	Saqueadores tomaram {1}. Se alguém for corajoso, o Chefe paga.
+Recover the medical crate from the Downed Helicopter	Recuperem a caixa médica do Downed Helicopter
+Find out why Marta's fish supplier stopped coming	Descubram por que o fornecedor de peixe da Marta parou de vir
+Deal with whoever is at the Old Pier	Resolvam com quem estiver no Old Pier
+Clear the prowlers stalking the Lakeside Camp	Limpem os Prowlers que rondam o Lakeside Camp
+Find out why the Lifeguard Tower post stopped reporting	Descubram por que o posto da Lifeguard Tower parou de reportar
+Read the instruments at the Weather Station	Leiam os instrumentos da Weather Station
+Bring Osei the log	Levem o registro pra Osei
+Recover the Sub-Station's supply crate from the Container Stacks	Recuperem a caixa de suprimentos da Sub-Station nos Container Stacks
+Find the missing surveyor's notes	Encontrem as anotações do agrimensor desaparecido
+My shelves are in an order only I understand. Today the order is "empty". A helicopter came down on the lake with a crate. Bring the crate.	Minhas prateleiras têm uma ordem que só eu entendo. Hoje a ordem é "vazia". Um helicóptero caiu no lago com uma caixa. Tragam a caixa.
+Morphine, sutures, and - who sends a crate of toothbrushes to the Zone? Someone with hope. Put them on the third shelf.	Morfina, suturas, e - quem manda uma caixa de escovas de dente pra Zona? Alguém com esperança. Ponham na terceira prateleira.
+My fish man comes every Thursday. It's been three Thursdays. Either he's dead, or someone's eating my fish. Find out which.	Meu peixeiro vem toda quinta. Já foram três quintas. Ou ele morreu, ou alguém tá comendo meu peixe. Descubram qual dos dois.
+Fish again?	Peixe de novo?
+Better than the Hub's soup.	Melhor que a sopa do Hub.
+So they were eating my fish. Well. Tonight the soup is real. Don't tell anyone.	Então tavam comendo meu peixe. Bom. Hoje a sopa é de verdade. Não contem pra ninguém.
+LAKESIDE CAMP - ONE GONE EACH NIGHT. CAN'T SEE IT. CAN HEAR IT. PAYING WHAT WE HAVE.	LAKESIDE CAMP - SOME UM POR NOITE. NÃO DÁ PRA VER. DÁ PRA OUVIR. PAGAMOS O QUE TEMOS.
+Lifeguard Tower post. Two men, a radio. They reported every hour for a month. Last night, nothing. Go look. Don't be a hero.	Posto da Lifeguard Tower. Dois homens, um rádio. Reportaram toda hora durante um mês. Ontem à noite, nada. Vão ver. Não banquem os heróis.
+The post is empty. Two rifles leaning on the rail, both loaded. Two chairs, both turned to face north.	O posto está vazio. Dois fuzis encostados no parapeito, os dois carregados. Duas cadeiras, as duas viradas pro norte.
+Facing north? ...Write that down. Somebody up the line collects that kind of thing.	Viradas pro norte? ...Anotem isso. Alguém lá em cima coleciona esse tipo de coisa.
+There's a weather station north of the yards with instruments nobody's read in years. Bring me the log. I want to see what the wind's been doing.	Tem uma estação meteorológica ao norte dos pátios com instrumentos que ninguém lê há anos. Me tragam o registro. Quero ver o que o vento andou fazendo.
+The barometer jumps every eleven seconds. For years. Wind doesn't do that. ...Thank you. I'm going to pretend I'm not worried.	O barômetro salta a cada onze segundos. Há anos. Vento não faz isso. ...Obrigada. Vou fingir que não tô preocupada.
+My supply run was robbed at the Container Stacks. If I come back empty again, people will say I sold it. Bring it back, and I'll owe you.	Meu carregamento foi roubado nos Container Stacks. Se eu voltar de mãos vazias de novo, vão dizer que vendi. Tragam de volta, e fico devendo.
+It's all here. ...Except the receipt. Never mind the receipt.	Tá tudo aqui. ...Menos o recibo. Esquece o recibo.
+SURVEYOR MISSING NEAR THE FERRY. HIS NOTES ARE SURVEYORS' PROPERTY. FINDER PAID.	AGRIMENSOR DESAPARECIDO PERTO DA BALSA. AS ANOTAÇÕES DELE SÃO PROPRIEDADE DOS AGRIMENSORES. QUEM ACHAR RECEBE.
+FLIGHT MANIFEST	MANIFESTO DE VOO
+Relief drop, Sector 3. Medical (1). Hygiene (1). Mail (1 bag - destroyed). Crew: 2. Pilot's note: 'compass spins over the lake, flying by eye'.	Lançamento de ajuda, Setor 3. Médico (1). Higiene (1). Correio (1 saco - destruído). Tripulação: 2. Nota do piloto: 'a bússola gira sobre o lago, voando no olho'.
+The helicopter's compass spun over the lake.	A bússola do helicóptero girava sobre o lago.
+FISH LEDGER	CADERNO DO PEIXE
+Thursday: 12 perch to the Anchor. Thursday: 10. Thursday: 'they said the fish are theirs now'.	Quinta: 12 percas pro Anchor. Quinta: 10. Quinta: 'disseram que os peixes agora são deles'.
+Marta's fish man kept a ledger to the end.	O peixeiro da Marta manteve o caderno até o fim.
+POST LOG	REGISTRO DO POSTO
+18:00 all quiet. 19:00 all quiet. 20:00 Pyotr says he can hear singing. 21:00 I hear it too. 22:00	18:00 tudo quieto. 19:00 tudo quieto. 20:00 o Pyotr diz que ouve cantoria. 21:00 eu também ouço. 22:00
+The tower's log stops mid-line.	O registro da torre para no meio da linha.
+WEATHER LOG	REGISTRO METEOROLÓGICO
+Pressure: a spike every 11 s, steady, for years. Wind: none. Notes: 'Ask the institute.' 'The institute doesn't answer.'	Pressão: um pico a cada 11 s, constante, há anos. Vento: nenhum. Notas: 'Perguntar ao instituto.' 'O instituto não responde.'
+The Weather Station's barometer jumps every eleven seconds.	O barômetro da Weather Station salta a cada onze segundos.
+AN INVOICE	UMA NOTA FISCAL
+Sub-Station supplies, signed K. Hale. Line 7: 'radio parts (1)', crossed out and written again.	Suprimentos da Sub-Station, assinado K. Hale. Linha 7: 'peças de rádio (1)', riscado e escrito de novo.
+Hale ordered radio parts. Twice.	O Hale pediu peças de rádio. Duas vezes.
+SURVEY NOTES	ANOTAÇÕES DE AGRIMENSURA
+Grid 4: ferry hull, iron. Grid 5: the Water Works. The locker key is under the third step, as agreed. Don't tell the yard men.	Quadrante 4: casco da balsa, ferro. Quadrante 5: a Water Works. A chave do armário está embaixo do terceiro degrau, como combinado. Não contem pros homens do pátio.
+The surveyor hid a locker key at the Water Works.	O agrimensor escondeu a chave de um armário na Water Works.
+The Wreck Line has company again. {} at {}. The Hub pays to keep the rails clear.	A Wreck Line tem companhia de novo. {1} em {2}. O Hub paga pra manter os trilhos livres.
+There's a man at {} who drinks here and never pays. Take it out of his hide.	Tem um cara em {1} que bebe aqui e nunca paga. Cobrem no couro dele.
+Prowlers den at {}. Bring me what's left of them. Glands, specifically.	Prowlers fizeram toca em {1}. Me tragam o que sobrar deles. Glândulas, de preferência.
+The Sentinels want {} back. They'll pay a stranger to do what they won't.	As Sentinelas querem {1} de volta. Pagam um estranho pra fazer o que elas não fazem.
+Recover the morphine from the Pharmacy	Recuperem a morfina da Pharmacy
+Pull a servo from the Crashed Liberator Gunship	Tirem um servo do Crashed Liberator Gunship
+Check the trap line west of the Hunters' Camp	Verifiquem a linha de armadilhas a oeste do Hunters' Camp
+Find out why the Sentinel Picket stopped signalling	Descubram por que o Sentinel Picket parou de sinalizar
+Stop whoever rings the Church bell at night	Parem quem toca o sino da Church à noite
+Clear the crawlers of the Pylon Burrow	Limpem os rastejantes da Pylon Burrow
+Bring back the class register from the school's first floor	Tragam o diário de classe do primeiro andar da escola
+Find out what the rangers left in the Ranger Station	Descubram o que os guardas-florestais deixaram na Ranger Station
+State your business quickly. Mine is morphine, and I have none. The Pharmacy has some, and a gang. Bring me one of those.	Digam o que querem, rápido. O meu assunto é morfina, e eu não tenho nenhuma. A Pharmacy tem, e uma gangue. Me tragam uma das duas coisas.
+Good. The line does not stop. Neither does pain. Now at least one of them is managed.	Bom. A linha não para. A dor também não. Agora pelo menos uma delas está sob controle.
+Gertrude's knee squeaks. You hear it? SQUEAK. In a firefight! Embarrassing. There's a Liberator gunship down in the woods with servos in it. Please. For Gertrude.	O joelho da Gertrude range. Tão ouvindo? NHEC. No meio do tiroteio! Que vergonha. Tem uma nave dos Libertadores caída no bosque com servos dentro. Por favor. Pela Gertrude.
+Listen. ...Listen! Nothing! She's silent as a cat. A very big cat. Thank you, friend. Gertrude also says thank you.	Escuta. ...Escuta! Nada! Ela tá silenciosa feito um gato. Um gato muito grande. Valeu, amigo. A Gertrude também agradece.
+My line's been sprung, every snare, and nothing in any of them. Not a hair. Something's checking my traps for me. Go and see. Don't stay out after dark.	Minha linha foi disparada, todos os laços, e nada em nenhum. Nem um pelo. Alguma coisa tá conferindo minhas armadilhas por mim. Vão ver. Não fiquem fora depois que escurecer.
+Every snare sprung. Claw marks on the trees, higher than your head.	Todos os laços disparados. Marcas de garra nas árvores, mais altas que a cabeça de vocês.
+That high? ...Then it's not a wolf. Grandfather had a name for it. I thought it was a story.	Alto assim? ...Então não é lobo. Meu avô tinha um nome pra isso. Eu achava que era história.
+My picket lights a lamp at dusk. Last night it stayed dark. I don't send people to dark places twice. You go once.	Meu piquete acende uma lâmpada ao entardecer. Ontem à noite ficou no escuro. Eu não mando gente pra lugar escuro duas vezes. Vocês vão uma.
+The lamp is a lie. The dark is honest.	A lâmpada é uma mentira. O escuro é honesto.
+Obelisk at my picket. Hm. Then the woods are theirs at night. Good to know whose woods I'm in.	Obelisco no meu piquete. Hm. Então o bosque é deles à noite. Bom saber de quem é o bosque onde eu tô.
+Somebody rings the church bell every night. Every night, more mutants in the streets. Stop the bell. I don't care how.	Alguém toca o sino da igreja toda noite. Toda noite, mais mutantes nas ruas. Parem o sino. Não me importa como.
+Ring, and they will come and listen.	Toquem, e eles virão escutar.
+The bell's quiet. Good. Now nobody's calling anything into my town.	O sino calou. Ótimo. Agora ninguém chama mais nada pra minha cidade.
+PYLON BURROW - A DOG A NIGHT FROM THE NORTH HOUSES. KILL THE CRAWLERS. RU AT THE COMMAND POST.	PYLON BURROW - UM CACHORRO POR NOITE DAS CASAS DO NORTE. MATEM OS RASTEJANTES. RU NO POSTO DE COMANDO.
+My daughter was in that school. Class 3B. I don't need anything else. I just want to see her name written somewhere.	Minha filha estudava naquela escola. Turma 3B. Não preciso de mais nada. Só quero ver o nome dela escrito em algum lugar.
+The register for 3B, in a teacher's careful hand. The last page says: "Evacuated by bus, 14:20. All present."	O diário da 3B, com a letra cuidadosa de uma professora. A última página diz: "Evacuados de ônibus, 14:20. Todos presentes."
+"All present." ...All present. Thank you. You can't know what that is. Thank you.	"Todos presentes." ...Todos presentes. Obrigada. Vocês não fazem ideia do que é isso. Obrigada.
+RANGER STATION, NORTH LAKE. RANGERS LEFT IN A HURRY. SOMETHING LEFT BEHIND. FINDER KEEPS HALF.	RANGER STATION, LAGO NORTE. OS GUARDAS SAÍRAM COM PRESSA. FICOU ALGUMA COISA. QUEM ACHAR FICA COM METADE.
+PHARMACY STOCK	ESTOQUE DA FARMÁCIA
+Morphine: 12. Antibiotics: 0 (taken by 'the soldiers'). Bandages: some. Our own family: the rest.	Morfina: 12. Antibióticos: 0 (levados pelos 'soldados'). Ataduras: algumas. Nossa própria família: o resto.
+The pharmacist kept some for his family.	O farmacêutico guardou um pouco pra família dele.
+FLIGHT LOG	DIÁRIO DE VOO
+Engine fine. Instruments fine. Then the pilot said he could hear singing and put the nose down.	Motor ok. Instrumentos ok. Aí o piloto disse que ouvia cantoria e baixou o nariz.
+The gunship didn't fail. The pilot did.	A nave não falhou. O piloto falhou.
+TRAP NOTES	ANOTAÇÕES DAS ARMADILHAS
+Snare 1: sprung. 2: sprung. 3: sprung, wire bitten through. Bitten. Through steel.	Laço 1: disparado. 2: disparado. 3: disparado, arame mordido até o fim. Mordido. Atravessando aço.
+Something bit through steel wire.	Alguma coisa mordeu arame de aço até partir.
+PICKET CARD	CARTÃO DO PIQUETE
+Lamp at dusk. Two flashes if quiet, three if not. Tonight: three. Then: (blank)	Lâmpada ao entardecer. Duas piscadas se estiver quieto, três se não estiver. Hoje: três. Depois: (em branco)
+The picket flashed three times, then nothing.	O piquete piscou três vezes, depois nada.
+CLASS REGISTER, 3B	DIÁRIO DE CLASSE, 3B
+Evacuated by bus, 14:20. All present.	Evacuados de ônibus, 14:20. Todos presentes.
+Class 3B was evacuated. All present.	A turma 3B foi evacuada. Todos presentes.
+RANGER MEMO	MEMORANDO DOS GUARDAS
+To all staff: the boathouse safe has the radio batteries and the flare gun. Code is the station's founding year, 1-9-6-2. Leave nothing for looters.	A toda a equipe: o cofre da garagem de barcos tem as baterias do rádio e a pistola sinalizadora. O código é o ano de fundação da estação, 1-9-6-2. Não deixem nada pros saqueadores.
+The rangers' memo gives the Boathouse safe's code.	O memorando dos guardas dá o código do cofre da Boathouse.
+The {} at {} have been shooting at our patrols. Make them stop.	Os {1} em {2} andam atirando nas nossas patrulhas. Façam eles pararem.
+A pack at {} keeps my wounded from coming in by road. Clear it.	Uma matilha em {1} impede meus feridos de chegarem pela estrada. Limpem.
+The Obelisk preacher at {} took my brother into the woods. Bring me the preacher.	O pregador do Obelisco em {1} levou meu irmão pro bosque. Me tragam o pregador.
+Liberator patrol missing near {}. Find them, or find who did it.	Patrulha dos Libertadores desaparecida perto de {1}. Encontrem eles, ou encontrem quem fez isso.
+The glass rings. The face behind it flinches.	O vidro tilinta. O rosto atrás dele se encolhe.
+The glass cracks. The face inside opens its mouth, and the deck floods to the ankles.	O vidro racha. O rosto lá dentro abre a boca, e o convés alaga até os tornozelos.
+I'll set the pace myself.	Eu mesmo dito o ritmo.
+Pitman's Ram Key	Chave do Pilão do Pitman
+The last shift sheet. Every line is signed with the same name.	A última folha de turno. Toda linha assinada com o mesmo nome.
+The foreman's last shift sheet: one name, every line.	A última folha de turno do capataz: um nome, em todas as linhas.
+IT WEARS THE CREW	ELE VESTE A EQUIPE
+Hold the door: {}	Segurem a porta: {1}
+Hold the line: {}	Segurem a linha: {1}
+Survive: {}	Sobrevivam: {1}
