@@ -561,3 +561,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Aim left and right at empty floor (and a shotgun): tracers and pellets must leave the gun and stay level with it, not climb or fan above the character.
 - Aim at an enemy's head/body: the tracer still eases up onto the height that hits (visual only; hit maths unchanged).
 - Co-op: a friend's shots on the host look the same. Clients still draw no flying rounds (only the muzzle flash and the impact), as before.
+
+## Downed + bleed/toxic (2026-12-10, not run in Unity)
+- Get bleeding or poisoned (acid, Mother Hollow), then go down: you must not die until the 40 s bleed-out runs out; HP stays put while down, crawling still drains the timer faster.
+- Stim up: bleed/toxic are gone (cleared on going down); get hit by acid while down: no tick damage.
+- Co-op: a downed friend on the host behaves the same (ticks are host-side; no wire change).

@@ -119,6 +119,7 @@ namespace GameCore
             var s = Of(p);
             if (s.Down) return;
             s.Down = true; s.BleedOut = BleedOutSeconds;
+            p.StatusEffects.ToxicBleed = false;
             p.StatusEffects.Bleeding = false;                   // the bleed-out timer is the bleeding now
             p.Sneaking = true;
             GameLog.Write("[DOWN] You're down and bleeding out. Crawl to cover, use a stim to get up.");

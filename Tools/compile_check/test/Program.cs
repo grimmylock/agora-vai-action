@@ -8582,6 +8582,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(!hitchKilled && afterHitch >= Body.BleedOutSeconds - Body.MaxDownDt - 0.01f, $"a 3.6 s hitch costs at most {Body.MaxDownDt}s of the stim window (left {afterHitch:0.00}s)");
     for (int i = 0; i < 1000 && !bledOut; i++) bledOut = Body.TickDown(p, false, 0.1f);
     Check(bledOut, "lying still you bleed out in ~40 s");
+    { Body.Reset(); p.HealPermanent(100); p.StatusEffects.ToxicBleed = true; Body.GoDown(p); p.StatusEffects.Bleeding = true; p.StatusEffects.ToxicBleed = true; int hd = p.Hp;
+      AnomalyEngine.ProcessTurnStart(p); AnomalyEngine.ProcessTurnStart(p);
+      Check(p.IsAlive() && p.Hp == hd, "downed: bleed and toxic ticks cannot hurt or kill you, only the bleed-out timer"); Body.Reset(); p.StatusEffects.Bleeding = false; p.StatusEffects.ToxicBleed = false; p.HealPermanent(100); }
     Body.Reset(); p.HealPermanent(100);
     for (int i = 0; i < 6; i++) Body.Hit(p, "Legs", -0.1f, 120, "Standard");
     Check(Body.LegHurt(p), "your left leg breaks");
