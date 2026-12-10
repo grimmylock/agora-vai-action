@@ -506,3 +506,8 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 - The pole bait is gone (a head slam no longer goes for a pole); pinning needs the parry. The shield message in the log says so.
 - Co-op: a friend's parry key reaches the host like any parry press; the bite's stage and grip ride the existing eel fields. Wrong: a client sees the bite as a serpentine run (the new kind value), or the parry never catches on a client.
 - The view does NOT yet show a rear-back, a jaw hold or the head being driven into the pole: the body rework is the next commit.
+
+## 2026-12-10 melee enemies rush (logic; never run in Unity)
+- A steady human with a melee weapon (or fists, or out of rounds) now walks straight at his target every frame (RtAi.Tick) instead of the cover/flank tile EnemyAI.PickTile chose, which kept them hanging back. Husks already did this. Shaken/fleeing men are unchanged.
+- A spent A* pool (Pathfinding.PoolLeft) no longer wipes a walker's goal, so he tries again next step instead of standing for ~3 s until the next think.
+- Test: Testing Ground, spawn knife/sledge raiders at 15+ tiles. Right: they run up and swing. Wrong: they stop at a distance again (then send the [PERF] lines and the weapon they held). Host-only AI, clients just see them move (no wire change).

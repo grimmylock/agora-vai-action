@@ -135,6 +135,8 @@ namespace GameCore
             if (s.PinnedUntil >= 0f && now >= s.PinnedUntil) { s.PinnedUntil = -1f; h.StatusEffects.Suppressed = false; }
             bool husk = Husk.Is(h);
             if (husk) { h.Morale = "Steady"; s.Flee = false; if (!Barrier.Controls(h)) s.Goal = (p.X, p.Y); }   // (the Barrier's wall sends the horde to it first)   // Husks never break and always close in, whatever they hold
+            // Yan, 2026-12-10: blade and fist men rush. The tile picker (EnemyAI.PickTile) scored cover and flank tiles at a distance as well as contact, so they hung back; a steady man with a melee weapon walks at you.
+            if (!husk && !s.Flee && h.Morale == "Steady" && (h.EquippedWeapon == null || CombatRules.IsMelee(h.EquippedWeapon) || s.Dry) && Contact.Knows(h, p) && !CombatantUtil.IsAdjacent(h, p)) s.Goal = (p.X, p.Y);
             if (h.Morale == "Surrendered" || h.StatusEffects.Prone) return;
             if (Melee.Busy(h)) return;                                             // RT 7a: wrenching a blade out of himself
             if (WeaverBoss.Stunned(h)) return;                                     // a puppet whose cord was cut stands stunned
@@ -146,7 +148,7 @@ namespace GameCore
                 bool moved = false;
                 int bx = h.X, by = h.Y;
                 if (s.Flee) h.MoveAwayFrom(p);
-                else if (s.Goal.HasValue && (h.X, h.Y) != s.Goal.Value && !h.MoveToward(s.Goal.Value.x, s.Goal.Value.y)) s.Goal = null;
+                else if (s.Goal.HasValue && (h.X, h.Y) != s.Goal.Value && !h.MoveToward(s.Goal.Value.x, s.Goal.Value.y) && (!Rt.On || Pathfinding.PoolLeft > 0)) s.Goal = null;   // (a spent A* pool is not 'no way there': keep the goal, try next step)
                 moved = h.X != bx || h.Y != by;
                 if (moved) s.MovedAt = now;
                 if (moved && Rt.Ledge(h.X, h.Y)) s.NextStep += StepSeconds;   // climbing over low cover, as you do (Rt.TryVault)

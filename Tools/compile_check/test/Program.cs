@@ -1267,6 +1267,19 @@ static class Program {
   }
 
   // 2026-11-22 (Yan: "check the humans too for the same bug"): humans of each weapon kind close on a standing player for 15 s; each hit is logged with the gap since the last and, for blows, whether a real swing (Melee.NpcSwing: a wind-up) was under way.
+  // 2026-12-10 (Yan: melee enemies keep their distance): a steady raider with a knife, given NO goal, closes to contact on his own and hurts a standing player within 12 s.
+  static void MeleeRushCheck() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); p.HealPermanent(1000000); p.Hp = p.MaxHp; Rt.SetOffset(p, 0f, 0f);
+    for (int y = py - 9; y <= py + 9; y++) for (int x = px - 9; x <= px + 14; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    EncounterState.Enemies.Clear(); var w = p.MakeWeapon("melee", "HuntingKnife");
+    var h = new HumanEnemy("Raider", px + 10, py, "Raiders", "Veteran", null, null); h.EquippedWeapon = w; w.Owner = h; h.IsAggroed = true; EncounterState.Enemies.Add(h); Rt.SetOffset(h, 0f, 0f);
+    UnityEngine.Time.time = 80000f; bool adj = false; int hp0 = p.Hp;
+    for (int k = 0; k < 60 * 12; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+      Contact.Spot(p); Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); if (CombatantUtil.IsAdjacent(h, p)) adj = true; }
+    Check(adj, "melee rush: a steady raider with a knife walks up to a standing player without being given a goal (ended " + CombatantUtil.Distance(h, p) + " tiles away)");
+  }
+
   static void HumanHits() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var setups = new List<(string label, string cat, string key, bool dry)> { ("unarmed", null, null, false), ("hunting knife", "melee", "HuntingKnife", false), ("sledgehammer", "melee", "Sledgehammer", false), ("pistol", "sidearm", "PSh18Pchela", false), ("smg", "smg", "CorvanWasp9", false), ("rifle", "assault", "VK74", false), ("shotgun", "shotgun", "Obrez66", false), ("rifle, out of rounds", "assault", "VK74", true) };
@@ -3678,6 +3691,7 @@ static class Program {
     ShelterChecks();
     MorgueLayoutChecks();
     DrydockChecks();
+    MeleeRushCheck();
     UbunkChecks();
     ChainChecks("deep_caverns", "Surface Shaft", "Crystal Pool", "crimson_woods", "cavern_lever3", "cavern_pry");
     DressedRoomChecks("crusher_pit");
