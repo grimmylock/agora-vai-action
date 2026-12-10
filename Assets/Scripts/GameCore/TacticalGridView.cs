@@ -610,6 +610,7 @@ namespace GameCore
             _reticle.Clear(); _laser.Clear(); _throwRing = _throwDot = _throwLine = null; _slamRing = _slamFill = null;
             _groundShadows.Clear(); _friendMarkers.Clear(); _ghosts.Clear(); _fadeNow.Clear(); _fallTilted.Clear();
             _lifeLast.Clear(); _lifeTilt.Clear(); _lifeSpd.Clear(); _lifeTilted.Clear();
+            _reader = null; _glove = null; _still.Clear(); _posed.Clear(); _execTilted.Clear(); _slides.Clear();   // the door-reader props (the Taken door) were never reset: the likeliest MissingReference after a zone change
             _anomalyMarkers.Clear();
             _lootMarkers.Clear();
             _groundItemMarkers.Clear();
