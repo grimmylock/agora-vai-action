@@ -295,7 +295,7 @@ namespace GameCore
             int mask = 0; for (int i = 0; i < EelFightSpec.Poles.Length; i++) if (d.Poles.Contains(EelFightSpec.Poles[i])) mask |= 1 << i; w.Write((byte)mask);
             w.Write((sbyte)d.PinnedPole); w.Write((sbyte)d.HomeSide); w.Write(Q16(d.HomeX)); w.Write(Q16(d.HomeYNow)); w.Write((byte)Mathf.Clamp(EelArena.LastPole, 0, 3)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt(d.Hp * 65535f / EelArena.MaxHp), 0, 65535));
             w.Write(Cs(now - d.LastSlamAt)); w.Write((byte)d.LastSlamKind); w.Write(Q16(d.LastSlamX)); w.Write(Q16(d.LastSlamY)); w.Write(Cs(now - d.DeadAt));
-            var c = d.Cur; w.Write((byte)(c == null ? 0 : c.Kind == "head" ? 1 : c.Kind == "tail" ? 2 : c.Kind == "serp" ? 3 : 4));
+            var c = d.Cur; w.Write((byte)(c == null ? 0 : c.Kind == "head" ? 1 : c.Kind == "tail" ? 2 : c.Kind == "serp" ? 3 : c.Kind == "bite" ? 5 : 4));   // (5 = the bite: its stage rides Side, the grip rides Centre; no bytes added)
             if (c != null) { w.Write(Q16(c.X)); w.Write(Q16(c.Y)); w.Write((byte)c.Side); w.Write(Q16(c.Centre)); w.Write(Q16(c.SerpPhase)); w.Write(Cs(now - c.Start)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((c.Hit - now) * 100f), -32000, 32000)); }
             if (d.IsRunning) w.Write(Q16(d.RunXNow));
             int na = System.Math.Min(6, d.Air.Count); w.Write((byte)na); for (int i = 0; i < na; i++) { var f = d.Air[i]; w.Write(Q16(f.X0)); w.Write(Q16(f.Y0)); w.Write(Q16(f.X1)); w.Write(Q16(f.Y1)); w.Write(Cs(now - f.T0)); }
@@ -325,7 +325,7 @@ namespace GameCore
             float now = Time.time; d.Now = now; d.Started = true; d.Dead = o.Dead; d.Held = o.Held; d.Pinned = o.Pinned; d.Phase = o.Phase; d.PinnedPole = o.PinnedPole; d.HomeSide = o.Side; d.HomeX = o.HomeX; d.HomeYNow = o.HomeY; EelArena.LastPole = o.LastPole; d.Hp = Mathf.RoundToInt(o.Hp * EelArena.MaxHp);
             d.Poles.Clear(); for (int i = 0; i < EelFightSpec.Poles.Length; i++) if ((o.Mask & (1 << i)) != 0) d.Poles.Add(EelFightSpec.Poles[i]);
             d.LastSlamAt = now - o.SlamAgo; d.LastSlamKind = o.SlamKind; d.LastSlamX = o.SlamX; d.LastSlamY = o.SlamY; d.DeadAt = o.Dead ? now - o.DeadAgo : -99f;
-            d.Cur = o.CurKind == 0 ? null : new EelDeck.Tell { Kind = o.CurKind == 1 ? "head" : o.CurKind == 2 ? "tail" : o.CurKind == 3 ? "serp" : "serp2", X = o.CurX, Y = o.CurY, Side = o.CurSide, Centre = o.CurCentre, SerpPhase = o.CurPhase, Start = now - o.CurAge, Hit = now + o.CurToHit };
+            d.Cur = o.CurKind == 0 ? null : new EelDeck.Tell { Kind = o.CurKind == 1 ? "head" : o.CurKind == 2 ? "tail" : o.CurKind == 3 ? "serp" : o.CurKind == 5 ? "bite" : "serp2", X = o.CurX, Y = o.CurY, Side = o.CurSide, Centre = o.CurCentre, SerpPhase = o.CurPhase, Start = now - o.CurAge, Hit = now + o.CurToHit };
             d.NetRun(o.Run, o.RunX, o.CurCentre, o.CurPhase);
             d.Air.Clear(); foreach (var f in o.Air) d.Air.Add(new EelDeck.Flying { X0 = f.x0, Y0 = f.y0, X1 = f.x1, Y1 = f.y1, T0 = now - f.age, Land = now - f.age + EelDeck.FlightSeconds, Tx = Mathf.FloorToInt(f.x1), Ty = Mathf.FloorToInt(f.y1) });
             d.Hazards.Clear(); foreach (var h in o.Haz) d.Hazards.Add((h.x, h.y, now + h.left, h.cable));

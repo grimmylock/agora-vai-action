@@ -22,13 +22,14 @@ namespace GameCore
         public static void SetHp(int hp) { if (Deck != null) { Deck.Hp = hp; if (Unit != null) Unit.Hp = hp + Cushion; lastHp = hp + Cushion; } }
         public const int MaxHp = 20000;
         static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 3, Hp = MaxHp, PhysDR = 0.1f, AnomDR = 0.3f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
+        static readonly Dictionary<Player, float> LastPress = new Dictionary<Player, float>();   // the parry key: Rt.Of(p).GrabAt last seen (every press, no cooldown: it is also the mash)
         static readonly Dictionary<Player, DeckPlayer> Map = new Dictionary<Player, DeckPlayer>(); static readonly Dictionary<int, Player> ById = new Dictionary<int, Player>();
         public static readonly HashSet<(int x, int y)> Grid = new HashSet<(int, int)>();      // world tiles of the electrified ring and gantry
         public static int LastPole;      // the pole the eel was last pinned at (the view's death clip plays there)
         static int lastHp; static bool announced, spoiled;
 
         public static bool Active => Deck != null && !Deck.Dead;
-        public static void Reset() { if (Deck != null) Hazards.ClearOwner(Deck); Grid.Clear(); Acc.Clear(); Applied.Clear(); Deck = null; Unit = null; Map.Clear(); ById.Clear(); announced = false; spoiled = false; }
+        public static void Reset() { if (Deck != null) Hazards.ClearOwner(Deck); Grid.Clear(); Acc.Clear(); Applied.Clear(); Deck = null; Unit = null; Map.Clear(); LastPress.Clear(); ById.Clear(); announced = false; spoiled = false; }
 
         /// <summary>The core's top-left tile, from the plan's four poles; null if the level has none.</summary>
         public static (int x, int y)? FindOrigin(string[] rows)
@@ -73,6 +74,7 @@ namespace GameCore
             foreach (var p in alive)
             {
                 if (!Map.TryGetValue(p, out var dp)) { dp = new DeckPlayer(Map.Count + 1, 0, 0); Map[p] = dp; ById[dp.Id] = p; }
+                float ga = Rt.Of(p).GrabAt; if (LastPress.TryGetValue(p, out float lp) && ga > lp) { dp.PressAt = Deck.Now; dp.Presses++; } LastPress[p] = ga;
                 var (wx, wy) = Ballistics.Pos(p); dp.Hp = 1e9f; dp.Dead = Body.Down(p); if (!dp.Dragged) { dp.X = wx - Origin.x; dp.Y = wy - Origin.y; }      // a downed player is no target and takes no ring damage (he can be revived)
             }
             var dps = alive.Select(p => Map[p]).ToList();
@@ -84,7 +86,7 @@ namespace GameCore
             // what the players took off the unit goes into the deck (which scales it by what is exposed, holds it at a threshold, shielded) and the deck's HP goes back onto the unit
             int took = lastHp - Unit.Hp; if (took > 0) Deck.Damage(took, Deck.Now);
             Unit.Hp = Deck.Hp + Cushion; lastHp = Unit.Hp;
-            if (Deck.Shielded) { if (!announced) { announced = true; GameLog.Event("The eel's skin crawls with a blue shield. Shots do nothing. Stand close to a power pole: its next head slam goes for the pole, so step out of the ring in time and it grounds itself."); } }
+            if (Deck.Shielded) { if (!announced) { announced = true; GameLog.Event("The eel's skin crawls with a blue shield. Shots do nothing. When it rears back to bite, parry (F) as it lunges, then mash F to shut its jaws: you slam its head into the nearest pole."); } }
             else announced = false;
             Deck.Tick(dt, dps);
             foreach (var e in Deck.Events) Apply(e); Deck.Events.Clear();
@@ -129,6 +131,7 @@ namespace GameCore
             switch (e.Kind)
             {
                 case "tell:head": if (c != null) MarkHead(c.X, c.Y, tele); break;
+                case "tell:bite": if (c != null) MarkHead(e.X, e.Y, tele); break;
                 case "tell:tail": if (c != null) MarkTail(c, tele); break;
                 case "tell:serp": case "tell:serp2": if (c != null) MarkSerp(c, tele); break;
                 case "ring": case "hazard": case "head": case "tail": case "bite":
@@ -139,6 +142,8 @@ namespace GameCore
                 case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
                 case "thrown": if (p != null) { Place(p, e.X, e.Y); GameLog.Write("The tail throws you back on the deck."); } break;
                 case "grounded": LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
+                case "parry": if (p != null) { GameLog.Event("You catch its jaws! Mash the parry key to shut them."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
+                case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); CombatFx.PxAt("blunt_hit", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); break;
                 case "torn": GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
             }
         }

@@ -4,6 +4,9 @@
 // States: HP 100 % .. 75 % phase 1 (it thrashes in the pit: no deck attacks, hazards only); at each threshold (75 / 50 / 25 %) its HP is held there ("Held") until a player PINS it at a pole
 // (the game calls Pin when the parry-and-slam happens beside one): pinned for PinSeconds it takes extra damage and attacks nothing, then it wakes, tears that pole off (the pole tile opens, a sparking
 // cable stays as a hazard) and the next phase begins. The last pole finishes it (dies pierced). Damage numbers are GUESSES for Yan's Unity tuning.
+// 2026-12-10 (Yan: "a new bite move that replaces the parry-its-slam-beside-a-pole"; pin at a pole; parry only): while the shield is up it BITES (Kind "bite": rears back, glint, lunges at
+// the nearest player); a parry-key press in the ParryWindow before the bite lands catches its jaws, mashing the key shuts them (GripPerPress, decaying), and the head is slammed into the nearest
+// standing pole: PINNED. No parry, or too slow a mash: the bite lands (BiteDmg, dragged). The pole bait is gone; a pin needs the parry. Read the 2026-12-07 note below with that change.
 // 2026-12-07 (deck eel audit, BOSS_HAZARD_REWORK.md): no parry. The pin is the POLE BAIT (a head slam aimed at a pole while the shield is up crashes into it); the head and tail LIE on the deck after a slam (EXPOSED, HitPos: that is where the
 // game puts the hit target, so guns and blades both reach it); in the water a shot does SubmergedMult; a pinned eel takes x2 and may be driven down to the NEXT threshold; cables go out by themselves; phase 1 now has single head slams.
 using System;
@@ -14,6 +17,7 @@ namespace GameCore
 {
     public sealed class DeckPlayer
     {
+        public float PressAt = -99f; public int Presses;      // the parry key (deck clock): the last press, and presses not yet counted by a jaw-hold (EelArena feeds them)
         public int Id; public float X, Y, Hp = 100f; public float StunUntil, SafeUntil, UnderUntil; public bool Dead, Dragged; public float DragToX, DragToY;      // Dragged/UnderUntil: bitten, pulled to the water, held under, then thrown back
         public DeckPlayer(int id, float x, float y) { Id = id; X = x; Y = y; }
         public bool OnCore => X >= 0f && Y >= 0f && X < EelFightSpec.CoreW && Y < EelFightSpec.CoreH;
@@ -26,7 +30,7 @@ namespace GameCore
         public static readonly float[] Thresholds = { 0.75f, 0.50f, 0.25f };
 
         public sealed class Ev { public string Kind; public int Who = -1; public float Dmg, X, Y, X2, Y2, Dur; public Ev(string k) { Kind = k; } }
-        public sealed class Tell { public string Kind; public float X, Y, Centre, SerpPhase; public int Side, Pole = -1; public float Start, Hit; public int Hits = 1, Done; public bool Second; }
+        public sealed class Tell { public string Kind; public float X, Y, Centre, SerpPhase; public int Side, Pole = -1, Who = -1; public float Start, Hit; public int Hits = 1, Done; public bool Second; }
 
         public readonly Random R; public readonly int MaxHp; public int Hp;
         public int Phase = 1; public bool Started, Dead, Held, Pinned; public bool Shielded => Held && !Pinned; public float Now, PinUntil, NextAttack; public int PoleUsed, PinnedPole = -1;
@@ -34,6 +38,7 @@ namespace GameCore
         public readonly List<(int x, int y, float until, bool cable)> Hazards = new List<(int, int, float, bool)>();     // juveniles (timed) and sparking cables (timed too: they go out by themselves)
         public Func<DeckPlayer, bool> InGrid;          // the game: is this player on the electrified grating or the gantry? (default: anywhere off the core)
         public const float PoleRange = 2.0f;
+        public const float BiteTell = 1.6f, ParryWindow = 0.6f, BiteReach = 1.8f, GripTime = 4.5f, GripPerPress = 0.085f, GripDecay = 0.2f, SlamToPole = 0.5f, BiteAimLock = 0.9f;   // the aim locks 0.9 s before the lunge (the old pool bite's 0.8 s): reaction 0.3 s plus time to step out of BiteReach
         public int HomeSide = -1;       // which side of the deck it rests on (-1 west, +1 east): the side nearer to what it last went for
         // 2026-12-08 (Yan: "the eel doesn't slide around, it stretches then goes back to the original point"): the resting point SLIDES. It moves at SlideSpeed toward (the side's water, the row of the next slam); to change sides it goes round the south, never across the deck.
         public float HomeX = -EelFightSpec.HomeOut, HomeYNow = EelFightSpec.HomeY, HomeGoalY = EelFightSpec.HomeY; public const float SlideSpeed = 5.5f;
@@ -205,6 +210,7 @@ namespace GameCore
                 if (now < NextAttack) return; Begin(ps, now); return;
             }
             if (running) { Run(dt, ps, now); return; }
+            if (Cur.Kind == "bite") { BiteTick(dt, ps, now); return; }
             if (now < Cur.Hit) return;
             Resolve(ps, now);
         }
@@ -216,19 +222,11 @@ namespace GameCore
             else if (kind == "tail") { if (c.Side < 2) c.Y = EelFightSpec.SnapTo(c.Y, EelFightSpec.TailRows); else c.X = EelFightSpec.SnapTo(c.X, EelFightSpec.TailCols); }
         }
 
-        /// <summary>The standing pole (index) nearest to the player if one is within PoleBait tiles of it, else -1.</summary>
-        int BaitPole(DeckPlayer p)
-        {
-            int best = -1; float bd = EelFightSpec.PoleBait;
-            for (int i = 0; i < EelFightSpec.Poles.Length; i++) { if (!Poles.Contains(EelFightSpec.Poles[i])) continue; float d = Dist(p.X, p.Y, EelFightSpec.Poles[i].x + 0.5f, EelFightSpec.Poles[i].y + 0.5f); if (d < bd) { bd = d; best = i; } }
-            return best;
-        }
-
         void Begin(IList<DeckPlayer> ps, float now)
         {
             var t = Target(ps); if (t == null) { NextAttack = now + 1f; return; }
             var kinds = new List<string> { "head", "tail" }; if (Phase < 2) { kinds.Clear(); kinds.Add("head"); }       // phase 1: single head slams only (a blade has something to reach; no tail, no juveniles yet)
-            else if (Shielded) { kinds.Clear(); kinds.AddRange(new[] { "head", "head", "head", "tail", "tail" }); if (Phase >= 3) kinds.Add("serp"); }       // shield up: mostly head slams, the parry chance
+            else if (Shielded) { kinds.Clear(); kinds.AddRange(new[] { "head", "tail", "bite", "bite" }); if (Phase >= 3) kinds.Add("serp"); }       // shield up: half the time it bites, the parry chance (the only way to pin it)
             else if (Phase >= 3) { kinds.Add("serp"); kinds.Add("serp"); } if (Phase >= 4) kinds.Add("serp2");
             string k = kinds[R.Next(kinds.Count)];
             Cur = new Tell { Kind = k, Start = now, X = t.X, Y = t.Y }; Snap(Cur, k);
@@ -236,8 +234,8 @@ namespace GameCore
             {
                 case "head":
                     Cur.Hits = Phase < 2 ? 1 : EelFightSpec.HeadHits(R); Cur.Hit = now + EelFightSpec.HeadTelegraph(Phase);
-                    if (Shielded) { int pi = BaitPole(t); if (pi >= 0) { Cur.Pole = pi; Cur.X = EelFightSpec.Poles[pi].x + 0.5f; Cur.Y = EelFightSpec.Poles[pi].y + 0.5f; Cur.Hits = 1; } }      // the POLE BAIT: someone is standing by a pole while the shield is up: the head goes for the pole
                     Homing(Cur.X > EelFightSpec.CoreW / 2f ? 1 : -1, Cur.Y); break;
+                case "bite": Cur.Who = t.Id; Cur.Hit = now + BiteTell; Homing(Cur.X > EelFightSpec.CoreW / 2f ? 1 : -1, Cur.Y); break;
                 case "tail": Cur.Side = R.Next(4); Snap(Cur, "tail"); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); Homing(Cur.Side == 1 ? 1 : -1, Cur.Y); break;
                 default:
                     Cur.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; Cur.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
@@ -255,11 +253,6 @@ namespace GameCore
                 {
                     if (p.Dead || p.Dragged || Dist(p.X, p.Y, c.X, c.Y) >= EelFightSpec.HeadRadius + EelFightSpec.PlayerRadius) continue;
                     Hurt(p, HeadDmg, "head", now);
-                }
-                if (c.Pole >= 0 && Shielded)
-                {   // the head crashes into the pole it was aimed at: the shield grounds, the eel is pinned
-                    Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
-                    if (Pin(c.Pole, now)) return;
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
                 if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); Homing(c.X > EelFightSpec.CoreW / 2f ? 1 : -1, c.Y); } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); Events.Add(new Ev("tell:head") { X = c.X, Y = c.Y }); return; }      // the next slam is aimed where the player is when ITS telegraph starts
@@ -281,6 +274,48 @@ namespace GameCore
                 running = true; runX = -3f; runCentre = c.Centre; runPhase = c.SerpPhase; bitten.Clear(); Events.Add(new Ev("run")); return;
             }
             Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase);
+        }
+
+        /// <summary>The bite (Side 0: it rears back, then lunges; 2: a player holds its jaws, mashing; 3: his slam drives the head into the pole `Pole`). Centre = the grip (0..1) for the view.</summary>
+        void BiteTick(float dt, IList<DeckPlayer> ps, float now)
+        {
+            var c = Cur; DeckPlayer who = null; foreach (var p in ps) if (p.Id == c.Who) who = p;
+            if (c.Side == 0)
+            {
+                if (who != null && !who.Dead && !who.Dragged && now < c.Hit - BiteAimLock) { c.X = who.X; c.Y = who.Y; }   // it follows its mark until just before it springs
+                if (now >= c.Hit - BiteAimLock && c.Done == 0) { c.Done = 1; Events.Add(new Ev("tell:bite") { X = c.X, Y = c.Y }); }   // locked: the marker goes down where it will strike
+                if (now < c.Hit) return;
+                DeckPlayer par = null;
+                foreach (var p in ps) if (!p.Dead && !p.Dragged && Dist(p.X, p.Y, c.X, c.Y) < BiteReach && p.PressAt >= c.Hit - ParryWindow && p.PressAt <= now) { par = p; break; }
+                if (par != null && Shielded && NearestPole(c.X, c.Y) >= 0) { c.Side = 2; c.Who = par.Id; c.Centre = 0f; c.Start = now; c.Hit = now + GripTime; par.Presses = 0; Events.Add(new Ev("parry") { Who = par.Id, X = c.X, Y = c.Y }); return; }
+                BiteLands(ps, c, now); return;
+            }
+            if (c.Side == 2)
+            {
+                if (who == null || who.Dead) { Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase); return; }
+                c.Centre = Math.Max(0f, c.Centre - GripDecay * dt) + who.Presses * GripPerPress; who.Presses = 0;
+                if (c.Centre >= 1f) { c.Centre = 1f; c.Side = 3; c.Pole = NearestPole(c.X, c.Y); c.Start = now; c.Hit = now + SlamToPole; Events.Add(new Ev("jawshut") { Who = who.Id, X = c.X, Y = c.Y }); return; }
+                if (now >= c.Hit) BiteLands(new List<DeckPlayer> { who }, c, now);   // too slow: the jaws spring open and it bites him
+                return;
+            }
+            if (now < c.Hit) return;
+            int pi = c.Pole >= 0 && Poles.Contains(EelFightSpec.Poles[c.Pole]) ? c.Pole : NearestPole(c.X, c.Y);
+            float sx = pi >= 0 ? EelFightSpec.Poles[pi].x + 0.5f : c.X, sy = pi >= 0 ? EelFightSpec.Poles[pi].y + 0.5f : c.Y;
+            Events.Add(new Ev("slam") { X = sx, Y = sy }); LastSlamAt = now; LastSlamX = sx; LastSlamY = sy; LastSlamKind = 1;
+            if (pi < 0 || !Pin(pi, now)) { Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase); }
+        }
+        void BiteLands(IList<DeckPlayer> ps, Tell c, float now)
+        {
+            foreach (var p in ps) if (!p.Dead && !p.Dragged && Dist(p.X, p.Y, c.X, c.Y) < BiteReach) { Hurt(p, BiteDmg, "bite", now); if (!p.Dead) Drag(p, now); }
+            Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
+            Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase);
+        }
+        /// <summary>The standing pole nearest to (x, y), or -1 when every pole is gone.</summary>
+        public int NearestPole(float x, float y)
+        {
+            int best = -1; float bd = float.MaxValue;
+            for (int i = 0; i < EelFightSpec.Poles.Length; i++) { if (!Poles.Contains(EelFightSpec.Poles[i])) continue; float d = Dist(x, y, EelFightSpec.Poles[i].x + 0.5f, EelFightSpec.Poles[i].y + 0.5f); if (d < bd) { bd = d; best = i; } }
+            return best;
         }
 
         void Run(float dt, IList<DeckPlayer> ps, float now)

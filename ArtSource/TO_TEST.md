@@ -500,3 +500,9 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 ## 2026-12-10 boss fx pass: the Grinder (never run in Unity)
 - Dig-Slam: a flash, a dust ring and settling dust (`px_elder_slam`, shared with the Elder) instead of the fire explosion. Going under (moving between burrows, the start of the Burrow Rush): the floor jolts and rips open with an orange glow (`px_grind_dive`). Coming up (burrow, the end of a move between burrows): a V of dirt and clods and a dust cloud (`px_grind_erupt`; exported at 10 fps, the game plays it at 15, so it is a little snappier than in the sheet).
 - Wrong: fire still showing (a call I missed), the erupt's dust far too big for the gallery (~5 tiles of dust), or the rip showing along the whole rush path (it should play once where he goes under).
+
+## 2026-12-10 deck eel: the bite-parry is back (logic; never run in Unity)
+- Once its shield is up (75/50/25 %), half its attacks are a BITE: it rears back toward you for 1.6 s, a marker goes down where it will strike 0.9 s before it lunges. Press parry (F) in the last 0.6 s before it lands, near the marker: "You catch its jaws!". Then mash F (about 6 presses a second for 4.5 s at most): the jaws shut and its head is slammed into the nearest standing pole: pinned, as before. No parry: the bite lands (40, dragged). Parry but mash too slowly: it bites you.
+- The pole bait is gone (a head slam no longer goes for a pole); pinning needs the parry. The shield message in the log says so.
+- Co-op: a friend's parry key reaches the host like any parry press; the bite's stage and grip ride the existing eel fields. Wrong: a client sees the bite as a serpentine run (the new kind value), or the parry never catches on a client.
+- The view does NOT yet show a rear-back, a jaw hold or the head being driven into the pole: the body rework is the next commit.
