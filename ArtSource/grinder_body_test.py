@@ -65,36 +65,82 @@ PAL = [(6, 5, 8), (33, 24, 24), (68, 50, 48), (107, 93, 82), (146, 128, 111), (1
 RUST = [(60, 34, 24), (103, 61, 44), (127, 87, 67)]
 
 def procedural_strip(length_px, H=104, seed=7):
-    """B: the same body drawn in code at full game resolution (no scaling): a lit cylinder of uneven rings in stand.png's colours, grime, flecks, rusted spikes, tapering to the tail."""
+    """B: the body drawn in code at full game resolution (no scaling), in stand.png's colours: overlapping rings (each lip throws a shadow on the next),
+    bowed and uneven, fibrous streaks across each ring, grime, rust and old-blood stains, a dark outline, knobbed edges and rusted spikes; it tapers to the tail."""
     rng = np.random.default_rng(seed); W = int(length_px); img = np.zeros((H, W, 4), np.uint8); r = H / 2
-    edges = [0]                                                                                    # uneven rings, 10-17 px
-    while edges[-1] < W: edges.append(edges[-1] + int(rng.integers(10, 18)))
-    tint = rng.normal(0, 0.08, len(edges)); grime = rng.random((H, W)); blot = rng.random((H // 6 + 1, W // 6 + 1))
-    def ring_of(x):
-        i = np.searchsorted(edges, x, side="right") - 1; return i, (x - edges[i]) / max(1, edges[i + 1] - edges[i])
+    edges = [0]
+    while edges[-1] < W: edges.append(edges[-1] + int(rng.integers(9, 17)))
+    E = np.array(edges); tint = rng.normal(0, 0.09, len(E)); bow = rng.uniform(2.0, 5.0, len(E)); jit = rng.uniform(-1.5, 1.5, len(E))
+    def soft(cell):                                                                                  # smooth blobs, not square cells
+        g = Image.fromarray((rng.random((H // cell + 2, W // cell + 2)) * 255).astype(np.uint8)); return np.array(g.resize((W + 2 * cell, H + 2 * cell), Image.BICUBIC), float)[:H, :W] / 255
+    streak = rng.random((len(E), H)); grime = rng.random((H, W)); blotS = soft(9); bloodS = soft(13); streakLen = rng.random((len(E), H))
+    knob = rng.uniform(0.0, 0.07, len(E))
+    def radius(x):
+        k = x / W; return r * (1.0 if k < 0.76 else 1 - (k - 0.76) / 0.24 * 0.82)
     for x in range(W):
-        k = x / W; rr = r * (1.0 if k < 0.78 else 1 - (k - 0.78) / 0.22 * 0.8)
-        i, ph = ring_of(x); bulge = 1.0 - 0.09 * (1 - math.sin(ph * math.pi))
+        rr = radius(x)
         for y in range(H):
+            v0 = (y + 0.5 - r) / max(1e-3, rr)
+            if abs(v0) >= 1.02: continue
+            xb = x - bow[0] * 0                                                                      # a ring's edge bows back toward the tail away from the spine
+            i = int(np.searchsorted(E, x - (1 - math.sqrt(max(0.0, 1 - min(1, v0 * v0)))) * 4.0, side="right") - 1); i = max(0, min(len(E) - 2, i))
+            e0 = E[i] + jit[i] * v0 + (1 - math.sqrt(max(0.0, 1 - min(1, v0 * v0)))) * bow[i]; L = max(1, E[i + 1] - E[i]); ph = (x - e0) / L
+            ph = min(0.999, max(0.0, ph)); bulge = 1.0 + knob[i] * math.sin(ph * math.pi) - 0.08 * (1 - math.sin(ph * math.pi))
             v = (y + 0.5 - r) / (rr * bulge)
             if abs(v) >= 1: continue
-            nz = math.sqrt(1 - v * v); lit = 0.15 + 0.6 * nz * (0.75 - 0.45 * v)                    # lit from above, dark round the underside and edges
-            if ph < 0.14: lit *= 0.25 + ph * 3                                                       # the deep groove between rings
-            elif ph < 0.3: lit *= 1.2                                                                # the ring's lip
-            elif ph > 0.88: lit *= 0.7
-            lit *= 1 + tint[i]; lit *= 0.8 + 0.35 * grime[y, x]; lit *= 0.75 + 0.35 * blot[y // 6, x // 6]
-            c = PAL[min(len(PAL) - 1, max(0, int(lit * (len(PAL) - 0.2))))]
-            if blot[y // 6, x // 6] < 0.08 and ph > 0.3: c = RUST[0]                                 # rust-brown stains
+            nz = math.sqrt(1 - v * v); lit = 0.12 + 0.62 * nz * (0.78 - 0.5 * v)                    # lit from above, dark underneath and at the flanks
+            if ph < 0.18: lit *= 0.18 + ph * 2.6                                                     # the shadow the ring ahead throws on this one
+            elif ph > 0.82: lit *= 1.25                                                              # this ring's own lip, catching light, over the next
+            if streak[i, y] < 0.2 and abs(ph - streakLen[i, y]) < 0.35: lit *= 0.62                                                      # fibrous streaks running round each ring
+            lit *= 1 + tint[i]; lit *= 0.78 + 0.34 * grime[y, x]; lit *= 0.72 + 0.4 * blotS[y, x]
+            c = PAL[min(len(PAL) - 1, max(0, int(lit * (len(PAL) - 0.3))))]
+            if blotS[y, x] < 0.16 and 0.2 < ph < 0.85: c = RUST[0] if lit < 0.5 else RUST[1]       # rust
+            elif bloodS[y, x] < 0.13 and v > -0.3: c = (74, 22, 20) if lit < 0.45 else (104, 38, 30)   # old blood, low on the body
+            if abs(v) > 0.93: c = PAL[0] if abs(v) > 0.97 else PAL[1]                                # a dark outline round the body
             img[y, x, :3] = c; img[y, x, 3] = 255
-    for e in edges[1:-1]:                                                                            # rusted spikes out of some grooves, top and bottom
-        if rng.random() > 0.45: continue
-        side = rng.choice([-1, 1]); ln = int(rng.integers(14, 30)); lean = rng.uniform(-0.6, 0.6); k = e / W
-        rr = r * (1.0 if k < 0.78 else 1 - (k - 0.78) / 0.22 * 0.8)
-        for t in range(int(ln * rr / r)):
-            y = int(r + side * (rr - 6 + t)); x = int(e + lean * t)
-            for dx in (0, 1) if t < ln * 0.6 else (0,):
-                if 0 <= y < H and 0 <= x + dx < W: img[y, x + dx, :3] = RUST[2] if dx else RUST[1 if t < ln // 2 else 0]; img[y, x + dx, 3] = 255
+    for i in range(1, len(E) - 1):                                                                   # rusted spikes out of some ring joins, both sides
+        if rng.random() > 0.5: continue
+        e = E[i]; rr = radius(e); side = rng.choice([-1, 1]); ln = int(rng.integers(18, 44) * rr / r); lean = rng.uniform(-0.9, 0.3); w0 = 3 if ln > 22 else 2
+        for t in range(ln):
+            y = int(r + side * (rr - 5 + t)); wd = max(1, int(round(w0 * (1 - t / ln))))
+            for dx in range(-1, wd + 1):
+                x = int(e + lean * t) + dx
+                if not (0 <= y < H and 0 <= x < W): continue
+                outline = dx == -1 or dx == wd
+                if outline and img[y, x, 3] == 0: img[y, x, :3] = PAL[0]; img[y, x, 3] = 255
+                elif not outline: img[y, x, :3] = RUST[2] if dx == 0 and t < ln * 0.7 else RUST[1] if t < ln * 0.5 else RUST[0]; img[y, x, 3] = 255
     return img
+
+def maw(D=136, seed=3):
+    """the head drawn in code at full resolution: a round mouth seen from the front, the lip, three rings of hooked teeth pointing in, a dark throat."""
+    rng = np.random.default_rng(seed); img = np.zeros((D, D, 4), np.uint8); c = D / 2 - 0.5; R = D / 2 - 1
+    g = rng.random((D, D))
+    for y in range(D):
+        for x in range(D):
+            d = math.hypot(x - c, y - c) / R; a = math.atan2(y - c, x - c)
+            if d > 1: continue
+            if d > 0.93: col = PAL[0]
+            elif d > 0.7:                                                                              # the lip: thick ringed flesh, lit from above
+                lit = 0.3 + 0.45 * (-(y - c) / R) + 0.25 * math.sin((d - 0.7) / 0.23 * math.pi) + 0.15 * (g[y, x] - 0.5)
+                if int((a + math.pi) / (2 * math.pi) * 40) % 2 == 0: lit *= 0.8
+                col = PAL[max(1, min(6, int(lit * 6.5)))]
+            elif d > 0.18:                                                                             # the gullet wall, darker toward the throat, ridged
+                lit = 0.05 + 0.4 * (d - 0.18) / 0.52 + 0.1 * math.sin(a * 9 + d * 18) + 0.1 * (g[y, x] - 0.5)
+                col = (int(70 * lit + 18), int(32 * lit + 10), int(28 * lit + 10))
+            else: col = (8, 4, 5)
+            img[y, x, :3] = col; img[y, x, 3] = 255
+    for ring, (rad, n, ln) in enumerate([(0.68, 26, 0.17), (0.5, 20, 0.14), (0.33, 14, 0.1)]):          # hooked teeth, three rings, pointing to the throat
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * ring) / n + rng.uniform(-0.05, 0.05); L = ln * rng.uniform(0.8, 1.2)
+            for t in np.linspace(0, 1, 18):
+                rad_t = rad - L * t; wid = (1 - t) * 0.05 * R; hook = 0.18 * t * t
+                px_ = c + math.cos(a + hook) * rad_t * R; py_ = c + math.sin(a + hook) * rad_t * R
+                for w in np.linspace(-wid, wid, 6):
+                    X = int(round(px_ - math.sin(a) * w)); Y = int(round(py_ + math.cos(a) * w))
+                    if 0 <= X < D and 0 <= Y < D:
+                        lit = 0.55 + 0.4 * (1 - t) - 0.2 * abs(w) / max(1e-3, wid)
+                        img[Y, X, :3] = (214, 200, 168) if lit > 0.85 else (176, 160, 132) if lit > 0.6 else (120, 104, 86); img[Y, X, 3] = 255
+    return Image.fromarray(img)
 
 def head():
     h = Image.fromarray(SRC).crop((0, 0, 36, 36)); a = np.array(h); yy, xx = np.mgrid[:36, :36]
@@ -134,16 +180,16 @@ def label(img, text):
     d = ImageDraw.Draw(img); d.rectangle((0, 0, img.width, 18), fill=(20, 20, 22, 255)); d.text((6, 4), text, fill=(235, 225, 205))
 
 def main(out):
-    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); pl = player()
+    gstrip = body_strip(LEN_TILES * PPU / SCALE); pstrip = procedural_strip(LEN_TILES * PPU); hd4 = head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST); hd = maw(); pl = player()
     # 1: the strips, straight, at game size
-    eel_len = EEL.width; p1 = floor(int(LEN_TILES * PPU) + 260, 470); label(p1, "Straight, at game size: the eel (35 tiles); A = rings cut from the Grinder sprite at 4x (45 x 3.5 tiles); B = the body drawn in code at full resolution (45 x 3.25); a player")
+    eel_len = EEL.width; p1 = floor(int(LEN_TILES * PPU) + 260, 470); label(p1, "Straight, at game size: the eel (35 tiles); A = rings cut from the Grinder sprite at 4x (45 x 3.5 tiles); B = body and head drawn in code at full resolution (45 x 3.25); a player")
     p1.alpha_composite(EEL, (150, 60)); p1.alpha_composite(EELHEAD, (150 - EELHEAD.width + 20, 60 + EEL.height // 2 - EELHEAD.height // 2))
     g = Image.fromarray(np.array(gstrip)).resize((gstrip.shape[1] * SCALE, gstrip.shape[0] * SCALE), Image.NEAREST)
-    p1.alpha_composite(g, (150, 190)); p1.alpha_composite(hd, (150 - hd.width + 40, 190 + g.height // 2 - hd.height // 2))
+    p1.alpha_composite(g, (150, 190)); p1.alpha_composite(hd4, (150 - hd4.width + 40, 190 + g.height // 2 - hd4.height // 2))
     p1.alpha_composite(Image.fromarray(pstrip), (150, 330)); p1.alpha_composite(hd, (150 - hd.width + 40, 330 + pstrip.shape[0] // 2 - hd.height // 2))
     p1.alpha_composite(pl, (60, 150))
     # 2: an S across a room
-    p2 = floor(1500, 820); label(p2, "B along an S across a 47 x 25 tile room (top-down, as the game draws it); the head is still the 4x sprite cut")
+    p2 = floor(1500, 820); label(p2, "B along an S across a 47 x 25 tile room (top-down, as the game draws it)")
     spine = [(3 + t * 0.9, 12 + 7 * math.sin(t * 0.32)) for t in range(0, 52)]
     lay(pstrip, spine, p2, (0, 0), SCALE=1, HALF=pstrip.shape[0] // 2); hx, hy = spine[0][0] * PPU, spine[0][1] * PPU; p2.alpha_composite(hd, (int(hx - hd.width / 2), int(hy - hd.height / 2)))
     p2.alpha_composite(pl, (int(14 * PPU), int(4 * PPU)))
