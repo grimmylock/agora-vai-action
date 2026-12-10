@@ -449,3 +449,7 @@ Renders and the list of what moved: `maps/renders/tier1_300/` (`TIER1_MOVED.md`)
 
 ## 2026-12-10 shadows step 2: round footprints (never run in Unity)
 - Lighting Medium/High at night near a lamp: trees, pines, bushes, rocks, barrels and people should throw a shadow with a rounded start (an ellipse/capsule footprint), crates/desks/walls keep the square one. Wrong: those props lose their shadow entirely (the caster may have picked a shape source it can't read), or the Console warns about ShadowCaster2D. The list of round kinds is by sprite name (`Light2DRig.RoundKinds`).
+
+## 2026-12-10 item icons, full set (never seen in Unity)
+- Open the pack with artifacts, story items and mutant parts (Testing Ground armory, or a save). Each should show its own 48 px icon with a thick black outline instead of the old family icon. Wrong: a blurry icon (Unity compressed it: set the PNG's import to Point / no compression), the old icon (file name and item Id differ), or a magenta/blank square.
+- Mutant parts picked up before this build have no creature key and keep the old icon; new kills get the creature's part.

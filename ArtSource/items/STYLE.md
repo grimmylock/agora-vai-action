@@ -36,3 +36,8 @@ The pilot is three icons: Heart of the Wound (a Legendary artifact), Annex Keyca
   - `icon_key_<id>`,
   - `icon_part_<creature>`.
 - So shipping the art is just dropping the PNGs into `Assets/Resources/Sprites/Items/`.
+
+## Decided (Yan, 2026-12-10)
+"i like your version with the details and thick outlines, use that": 48 px for a 1x1 item, 2 px pure-black outline (`Icon.outline(width=2)`).
+Built: `artifacts.py` (18), `keys.py` (20, one per key Id the game gives), `parts.py` (12, one per creature, colours sampled from its sprite). Sheets: `pilot/artifacts_x3.png`, `keys_x3.png`, `parts_x3.png`.
+New key items need a line in `keys.py` ICONS, else they show the old key icon.

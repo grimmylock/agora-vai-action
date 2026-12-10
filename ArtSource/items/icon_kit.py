@@ -1,5 +1,5 @@
 # Item icon kit (2026-12-10): shaded pixel icons drawn in code, in the weapon sprites' style
-# (ArtSource/items/STYLE.md): 1 px pure-black outline, light from the upper left, 4-6 tone ramp per material, no AA against the outline.
+# (ArtSource/items/STYLE.md): pure-black outline (2 px for the final set, Yan's pick), light from the upper left, 4-6 tone ramp per material, no AA against the outline.
 # A shape is a height field on an N x N grid (0 outside); normals come from its gradient, so domes, tubes and slabs shade alike.
 import numpy as np
 from PIL import Image
@@ -23,11 +23,13 @@ class Icon:
         s.rgb[mask] = cols[mask]; s.a |= mask; s.h = np.where(mask, height, s.h)
     def put(s, pts, col):
         for x, y in pts:
+            x, y = int(x), int(y)
             if 0 <= x < s.n and 0 <= y < s.n: s.rgb[y, x] = col; s.a[y, x] = True
-    def outline(s, col=(0, 0, 0)):
-        a = s.a; o = np.zeros_like(a)
-        o[1:, :] |= a[:-1, :]; o[:-1, :] |= a[1:, :]; o[:, 1:] |= a[:, :-1]; o[:, :-1] |= a[:, 1:]
-        o &= ~a; s.rgb[o] = col; s.a |= o
+    def outline(s, col=(0, 0, 0), width=1):
+        for _ in range(width):   # width 2 = Yan's pick (2026-12-10: "the details and thick outlines")
+            a = s.a; o = np.zeros_like(a)
+            o[1:, :] |= a[:-1, :]; o[:-1, :] |= a[1:, :]; o[:, 1:] |= a[:, :-1]; o[:, :-1] |= a[:, 1:]
+            o &= ~a; s.rgb[o] = col; s.a |= o
     def image(s):
         im = np.dstack([s.rgb, (s.a * 255).astype(np.uint8)]); return Image.fromarray(im, 'RGBA')
 

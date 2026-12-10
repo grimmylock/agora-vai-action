@@ -8544,3 +8544,7 @@ Waiting on Yan's pick of the order.
 ## 2026-12-10 shadows step 2 (SHADOW_FEASIBILITY.md (c)): round footprints
 - Yan: "go for it". `Light2DRig.MakeCaster(..., round)`: an ellipse sprite (16 px, tight mesh) plus a horizontal CapsuleCollider2D instead of the square sprite plus box. Round for props whose sprite name has tree/pine/bush/rock/boulder/barrel/drum/stump/brush/reed/birch/log, and for every unit caster (players, enemies). Walls stay merged boxes. Unity-only: not compiled by the harness, not run.
 - Yan picked the icon style: "your version with the details and thick outlines" = A48T (48 px, 2 px black outline).
+
+## 2026-12-10 item icons: the full set
+- Yan picked the third pilot variant: 48 px detail with a 2 px black outline. Drawn in code (no credits): 18 artifacts (`ArtSource/items/artifacts.py`), 20 key/story items by Id (`keys.py`), 12 mutant parts, one per creature (`parts.py`, colours sampled from `mutant_hd_*.png`). Output in `Assets/Resources/Sprites/Items/icon_artifact_*/icon_key_*/icon_part_*.png`; the pack already looks these up first (a43c766). Medical crate uses a green plus, not a red cross.
+- Not checked in Unity (import settings may blur them). Lab-lock keys are map flags, not items, so they have no icon.
