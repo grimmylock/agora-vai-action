@@ -569,3 +569,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Bleed-out: go down solo = 10 s, with a friend joined = 30 s; client's countdown matches host's (RT 9mc)
 
 - 2026-12-11 Friendly fire: hitting a Neutral/Friendly human (bullet or melee) no longer aggros its faction; only a KILL does (-10 rep stays). Stray shots in a big fight should just wound. Also `FriendlyToPlayer` is per player (co-op) and TurnLoop spotting uses the nearest player. Check: shoot a Wanderer once (no aggro), kill one (squad turns). Harness not run.
+- [ ] Walls: stand behind a small shed; wall and roof clearly see-through (0.22 / 0.3), interior readable; a co-op friend behind a wall fades it too; sun shadows unchanged (2026-12-11)

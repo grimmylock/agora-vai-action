@@ -8684,3 +8684,6 @@ Yan: "make bleed out 10s for solos and 30 for coop" (was 40 s). `Body.BleedOutSe
 
 ## 2026-12-11 - Friendly-fire no longer aggros (Yan: "stray shots are a big problem in bigger fights, they won't aggro unless you kill one")
 `EnemyAI.SparedHit(by, target)` (a Player hit a living human that is friendly to THAT player) gates the aggro in `Gunplay.cs` (hit) and `Melee.cs` (hit); damage unchanged; a kill still aggros the squad; -10 rep per kill unchanged. `EnemyAI.FriendlyToPlayer(e, p)` overload (per player; the one-arg form is the local player); `TurnLoop.CheckVisionAndWander` uses the player it targets. Armor disguise: not built (Yan skipped). No wire change. Harness check added in RtChecks neighbourhood (friendly squad block); NOT run (no .NET here), nothing run in Unity.
+
+## 2026-12-11 - Walls more see-through (Yan: "hard to see inside small buildings")
+`TacticalGridView.UpdateFades`: a wall/tall sprite over a unit now fades to alpha 0.22 (was 0.45) and also reacts to co-op friends (`_friendMarkers`), local view only. `RoofView.Tick`: a roof over a player standing behind the building 0.55 -> 0.3. No sun-shadow or wire change. Not run in Unity or the harness.
