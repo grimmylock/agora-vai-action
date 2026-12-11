@@ -4775,13 +4775,18 @@ static class Program {
         var m = Boss.King.Moves.First(x => x.Name == nm); Hazards.Reset(); f.Phase = 2; f.Doing = null; f.OpenUntil = -1f; f.BreatherUntil = -1f; h.X = px + 3; h.Y = py; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, m, UnityEngine.Time.time, 1f);
         Check(Hazards.All.Count >= 1 && Hazards.All.All(z => z.Tint == "ember"), $"King: {nm} shows its hazard, telegraphed first ({Hazards.All.Count})");
         var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
-        Check(Hazards.All.Count == host, $"King co-op: {nm} reaches a client ({Hazards.All.Count}/{host})"); Hazards.Reset();
+        Check(Hazards.All.Count == host, $"King co-op: {nm} reaches a client ({Hazards.All.Count}/{host})");
+        if (nm == "Hammer spin") { Check(Hazards.All.Any(z => z.Kind == "spin"), "King co-op: the client's hazard is still the \"spin\" kind (its view draws the hammer on it)"); var sp = Hazards.All.First(z => z.Kind == "spin"); UnityEngine.Time.time = sp.TautAt + 0.1f; Check(KingHammer.Away(h.EquippedWeapon), "King: while the spin is bright his hammer is away from his hands (host and client)"); UnityEngine.Time.time = sp.GoneAt + 1f; Check(!KingHammer.Away(h.EquippedWeapon), "King: and back in his hands after"); }
+        Hazards.Reset();
       }
       // trickle
       Boss.Reset(); EncounterState.Enemies.Clear(); BossTrickle.Reset();
       var fv = Boss.Spawn(Boss.Verger, px + 3, py); fv.Doing = null; fv.OpenUntil = -1f; fv.BreatherUntil = -1f; fv.ChangeUntil = -1f; fv.TrickleAt = 0f;
       UnityEngine.Time.time += 1f; BossTrickle.Tick(fv); Check(!EncounterState.Enemies.Any(e => Husk.Is(e)), "Verger trickle: alone, nothing comes");
       Check(BossTrickle.Cap(1) == 0 && BossTrickle.Cap(2) == 3 && BossTrickle.Cap(4) == 9, "Trickle: 3 alive per player beyond the first");
+      { var q2 = Player.Join(); q2.X = px + 3; q2.Y = py + 12; Rt.SetOffset(q2, 0f, 0f); p.X = px + 4; p.Y = py; Rt.SetOffset(p, 0f, 0f); fv.TrickleAt = 0f; fv.NextMoveAt = 0f; UnityEngine.Time.time += 20f; BossTrickle.Tick(fv);
+        var add = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => Husk.Is(e)); Check(add != null, "Verger trickle: with two players a husk comes in");
+        if (add != null) { add.X = px + 3; add.Y = py + 9; Check(Rt.TargetOf(add, p) == q2, "Verger trickle: the husk goes for the player he is NOT hunting (the one far from him)"); } }
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   static void VisorFocusChecks() {   // 2026-12-11: the Visor in co-op picks one player; a round from another player brings him round behind the shooter
@@ -4801,6 +4806,7 @@ static class Program {
       Check(Rt.Of(other).ProneUntil > UnityEngine.Time.time + 4f, "Visor co-op: and leaves them on the ground for 5 s");
       var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); Hazards.Reset(); VisorFocus.Shot(h, other); f.SnapCool = 0f; VisorFocus.Shot(h, other); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
       Check(host >= 1 && Hazards.All.Count == host, $"Visor co-op: the telegraph reaches a client ({Hazards.All.Count}/{host})");
+      { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon; h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }

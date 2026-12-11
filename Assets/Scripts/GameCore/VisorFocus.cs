@@ -1,6 +1,6 @@
 // 2026-12-11 (Yan, on the Visor in co-op: "he chooses one player to focus every 10 to 15 seconds, if other players shoot him during that time he disappears in a puff of smoke, re-appears behind the player that shot him
 // and 'snaps their neck' ... leaves that player on the ground stunned for 5 s, does 500 damage"). With two or more players standing, the Visor hunts one chosen player (Rt.TargetOf asks VisorFocus.Of); a round from
-// anyone else (swatted or landed) makes him vanish in a puff of smoke, reappear behind the shooter and, after a telegraphed beat (the hazard kit's 0.6 s: a dive gets you out of it), snap their neck: 500 damage
+// anyone else (a round swatted or landed, or a melee blow) makes him vanish in a puff of smoke, reappear behind the shooter and, after a telegraphed beat (the hazard kit's 0.6 s: a dive gets you out of it), snap their neck: 500 damage
 // through Player.TakeDamage (so the down / bleed-out rules apply, no instant death) and 5 s on the ground. Alone nothing changes (no other shooter). Co-op: the host decides; the disc is a hazard (it rides the snapshot),
 // the puffs are px effects, the stun is the player's own prone state. Not built: a bespoke two-body neck-snap animation (he plays his execution pose; the victim just drops) - Yan decides if he wants it.
 using System.Linq;
@@ -28,7 +28,7 @@ namespace GameCore
             return f.Focus;
         }
 
-        /// <summary>Gunplay: a round meets the Visor (landed or swatted) from `shooter`.</summary>
+        /// <summary>Gunplay and Melee.Strike: a round (landed or swatted) or a blow meets the Visor from `shooter`.</summary>
         public static void Shot(ICombatant target, ICombatant shooter)
         {
             if (!(Boss.Of(target) is Boss.Fight f) || f.Def != Boss.Visor || f.Mirror || Net.Client || !(shooter is Player sp) || f.Focus == null || sp == f.Focus || !Standing(sp) || StandingCount() < 2) return;

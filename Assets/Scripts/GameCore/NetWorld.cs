@@ -391,7 +391,7 @@ namespace GameCore
 
         // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 17 bytes: shape (low 2 bits) and the kind (index in HazardKinds) in one byte, the tint in its own (2026-12-10),
         // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
-        static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone" };
+        static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone", "spin" };
         public static void WriteHazards(BinaryWriter w)
         {
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)

@@ -17,6 +17,17 @@ namespace GameCore
         public static int Cap(int players) => players < 2 ? 0 : PerExtraPlayer * (players - 1);
         static bool Wants(Boss.Fight f) => f.Def == Boss.Verger || f.Def == Boss.King;
 
+        /// <summary>Rt.TargetOf: a trickle add goes for the nearest player the boss is NOT hunting (the boss hunts the nearest one to him), so they keep the others busy; null for anyone else, or when only one player stands.</summary>
+        public static Player Aim(ICombatant e)
+        {
+            if (!(e is HumanEnemy a) || Adds.Count == 0 || !Adds.Contains(a)) return null;
+            Boss.Fight bf = null; for (int i = 0; i < Boss.Fights.Count; i++) { var f = Boss.Fights[i]; if (Wants(f) && !f.Gone && !f.Mirror) { bf = f; break; } }
+            if (bf == null) return null;
+            Player hunted = null; int hd = int.MaxValue, n = 0; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q)) continue; n++; int d = CombatantUtil.Distance(bf.Unit, q); if (d < hd) { hd = d; hunted = q; } }
+            if (n < 2) return null;
+            Player best = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q) || q == hunted) continue; int d = CombatantUtil.Distance(a, q); if (d < bd) { bd = d; best = q; } }
+            return best;
+        }
         public static int Alive() { int n = 0; foreach (var a in Adds) if (a.IsAlive()) n++; return n; }
 
         /// <summary>Boss.TickAll for every fight: one timer compare when nothing is due.</summary>

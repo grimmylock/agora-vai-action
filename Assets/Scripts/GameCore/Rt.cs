@@ -169,6 +169,7 @@ namespace GameCore
         public static Player TargetOf(Mutant e, Player fallback)
         {
             if (Gaunt.Marked(e) is Player marked) return marked;                  // a mutant the Gaunt drove at someone hunts that player
+            if (BossTrickle.Aim(e) is Player keepBusy) return keepBusy;           // 2026-12-11: the boss's adds go for the players he is not hunting
             if (VisorFocus.Of(e) is Player focus) return focus;                    // 2026-12-11: the Visor hunts one chosen player at a time (co-op)
             Player best = null; int bd = int.MaxValue; bool bestSees = false;
             var grid = GameServices.Grid;

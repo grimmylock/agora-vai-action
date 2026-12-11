@@ -290,6 +290,7 @@ namespace GameCore
         public static void Strike(ICombatant by, Weapon w, ICombatant target, string part, float side, FxEvent fx = null, float mult = 1f)
         {
             if (Rt.Untouchable(target)) { if (fx != null) fx.Hit = false; return; }   // RT 9: dived clear
+            if (by is Player) VisorFocus.Shot(target, by);                                   // 2026-12-11: a blade in the back of the Visor (a player he is not hunting) brings him round behind them too
             if (Boss.GuardBlocks(by, target)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-11: a human boss's guard
             if (target is Player ip && Execution.TryIntercept(ip, by, w)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-02: no melee weapon in hand: he may catch the arm and use the weapon on its owner (Execution.cs)
             if (target is Player tp && Parry.Try(tp, by) != Parry.Result.None) { if (fx != null) fx.Hit = false; return; }   // Boss 1: parried or blocked

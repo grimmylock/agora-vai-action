@@ -3,7 +3,7 @@
 //   kpound   the ground pound: a ring round him, hurts the band 2.6-4.2 tiles out (stand close, or out of it, or dive it)
 //   kscrap   the scrap throw: a lane toward you (tracks until 0.3 s before it goes bright), for people who keep their distance
 //   khammer  phase 2: the hammer spun out to where you stand and back: a path lane shows the route, a disc travels it
-// Not drawn: the hammer sprite flying (the scythe's Melee.Air is host-only and not synced), so he keeps it in his hands; the disc is the hammer.
+// The hammer itself: the disc is kind "spin"; CombatFxView.TickMelee draws his sledgehammer spinning on it (host and clients alike, the hazard block carries it) and HeldWeaponView hides it in his hands while it is away (Away).
 using UnityEngine;
 using System.Linq;
 
@@ -13,6 +13,15 @@ namespace GameCore
     {
         public const float PoundR = 3.4f, PoundBand = 1.6f, ScrapReach = 10f, ScrapWidth = 1.0f, HammerR = 1.1f, HammerSeconds = 1.5f, HammerRange = 9f;
 
+        /// <summary>The King's weapon is in the air: a "spin" hazard is bright and this is his hammer. Read by the views on the host and on a client.</summary>
+        public static bool Away(Weapon w)
+        {
+            if (w == null || !Spinning()) return false;
+            for (int i = 0; i < Boss.Fights.Count; i++) { var f = Boss.Fights[i]; if (f.Def == Boss.King && f.Unit.EquippedWeapon == w) return true; }
+            return false;
+        }
+        /// <summary>The bright spin hazard's position for the view, if any.</summary>
+        public static bool Spinning() { float n = Time.time; for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Kind == "spin" && n >= z.TautAt && n < z.SlackAt) return true; } return false; }
         public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer";
         static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock) => (z, q) =>
         {
@@ -37,7 +46,7 @@ namespace GameCore
                 var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float dx = tx - x0, dy = ty - y0, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
                 float reach = Mathf.Min(HammerRange, len + 2f); float ex = x0 + dx * reach, ey = y0 + dy * reach;        // aimed once, now: the lane shows the whole route
                 var lane = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, HammerSeconds, 0, f); lane.Width = 0.5f; lane.Ax = x0; lane.Ay = y0; lane.Bx = ex; lane.By = ey;
-                var d = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, HammerSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0.5f); d.Ax = x0; d.Ay = y0;
+                var d = Hazards.Add(HazardShape.Disc, "spin", "ember", now, tele, HammerSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0.5f); d.Ax = x0; d.Ay = y0;
                 d.Upd = (th, n) => { float k = Mathf.Clamp01((n - th.TautAt) / HammerSeconds); k = k < 0.5f ? 2f * k : 2f - 2f * k; th.Ax = x0 + (ex - x0) * k; th.Ay = y0 + (ey - y0) * k; };
             }
         }

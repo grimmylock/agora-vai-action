@@ -178,6 +178,12 @@ namespace GameCore
                 sr.transform.localRotation = Quaternion.Euler(0f, 0f, deg);
             }
             foreach (var f in Melee.Air) Show(f, f.Item, f.X, -f.Y + f.H * Ballistics.BodyTiles - 0.4f, f.Deg, TacticalGridView.SortAt(-f.Y) + 20);   // at the height it flies
+            if (KingHammer.Spinning())        // 2026-12-11: the Scrap King's hammer spun out and back: drawn on the bright "spin" hazard, so a client sees it too
+                for (int zi = 0; zi < Hazards.All.Count; zi++)
+                {
+                    var z = Hazards.All[zi]; if (z.Kind != "spin" || Time.time < z.TautAt || Time.time >= z.SlackAt) continue;
+                    for (int fi = 0; fi < Boss.Fights.Count; fi++) { var kf = Boss.Fights[fi]; if (kf.Def != Boss.King || kf.Unit.EquippedWeapon == null) continue; Show(z, Melee.ItemOf(kf.Unit.EquippedWeapon), z.Ax, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f, (Time.time * 1100f) % 360f, TacticalGridView.SortAt(-z.Ay) + 20); break; }
+                }
             foreach (var l in Melee.InCover) Show(l, l.Item, l.Wx, -l.Wy + 0.1f, l.Deg, TacticalGridView.SortAt(-l.Wy) + 6);
             foreach (var b in Melee.InBodies)
             {

@@ -8781,3 +8781,10 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 - Co-op: the host decides; the disc rides the hazard block, the puffs are px effects, the stun is the player's prone state. A client may see a short slide on the reappear.
 - Not built: a bespoke two-body neck-snap animation (he plays his execution pose, the victim drops); melee hits from other players do not trigger it (shots only); no text labels.
 - Harness `VisorFocusChecks` (alone, pick, 10-15 s, repick, behind-the-shooter, telegraph, damage and stun, hazard round trip, focus not punished). Full harness ALL CHECKS PASSED. Not run in Unity.
+
+### RT 9my (2026-12-11) - the King's hammer is drawn flying, the Visor's snap also from melee, the adds go for the players the boss is not hunting
+- Hammer: the spin hazard is kind "spin" (new, last in `NetWorld.HazardKinds`, so the wire indices keep their meaning). `CombatFxView.TickMelee` draws his sledgehammer spinning on the bright disc and `HeldWeaponView` hides it in his hands while it is away (`KingHammer.Away`); both read the hazard list, so a co-op client sees the same thing, with no new wire format. Harness: the client's hazard is still "spin"; `Away` true while bright, false after.
+- Visor: a melee blow (`Melee.Strike`) from a player he is not hunting triggers the snap like a round does (same 6 s cooldown). Harness check added.
+- Adds: `BossTrickle.Aim` (via `Rt.TargetOf`): a trickle add hunts the nearest standing player that is NOT the one the boss is nearest to; with one player standing, the old nearest rule. Harness check added.
+- NOT done: the two-body neck-snap animation. The execution engine (`Execution.cs`, `ExecPose`, `executions.json`) is built for a Player executing a HumanEnemy; reversing it (the Visor as actor, a player as victim, plus a net channel for it) is its own batch, and the pose numbers can only be judged by eye. Option offered to Yan: he authors a "neck_snap" kind in `Tools/editor/exec_editor.html` and I wire the playback.
+- Full harness ALL CHECKS PASSED. Not run in Unity (the hammer drawing and hiding are view code the harness does not exercise).
