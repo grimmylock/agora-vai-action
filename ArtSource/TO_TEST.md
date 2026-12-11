@@ -589,3 +589,7 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Run round behind him while he spits the acid beam: he keeps facing down the beam until it ends, then turns.
 - The mortar's blobs leave from his mouth thrown up in the howl, not from in front of his chest.
 - The acid stream narrows to a point and curls into smoke; no flat cut at its end.
+
+## 2026-12-11 the brain in the vat (never run in Unity)
+- Shatter in phase 2/3 with no cover near you: a lump of debris rips up about 4 tiles away, hangs a second, then bursts into shards (step sideways).
+- Stand by a wall when it makes the ring of orbs round you: every orb is in the room with you; none appear behind the wall.

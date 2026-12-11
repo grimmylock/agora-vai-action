@@ -779,7 +779,7 @@ namespace GameCore
             foreach (var t in BrainBoss.Throws)
             {
                 var sr = Pooled(_throws, nt++, "Thrown", 9); if (sr == null) continue;
-                var spr = WorldArt.Get("p_" + t.Look + "_0") ?? WorldArt.Get("p_" + t.Look);
+                var spr = WorldArt.Get("p_" + t.Look + "_0") ?? WorldArt.Get("p_" + t.Look) ?? WorldArt.Get("d_" + t.Look + "_0") ?? WorldArt.Get("p_debris_0");   // 2026-12-11: never nothing (the shards must come out of something you can see)
                 sr.sprite = WorldArt.SpriteOf(spr); sr.color = new Color(0.92f, 0.85f, 1f);
                 float age = Time.time - t.Born, up = Mathf.Min(1f, age / 0.25f) * (0.6f + 0.08f * Mathf.Sin(age * 14f));
                 sr.transform.position = W(t.X, t.Y, up);

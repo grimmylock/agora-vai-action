@@ -27,7 +27,7 @@ namespace GameCore
         public const float StillFor = 3f, RiseFor = 1.4f, EyeFor = 2.4f;
         public const float OrbSpeed = 3.2f, BoltSpeed = 4.6f, OrbRadius = 0.3f, OrbLife = 9f, PullFor = 3f, PullSpeed = 1.3f, PullReach = 14f;
         public const float PulseSpeed = 8f, PulseReach = 16f, PulseWind = 1.1f, LaserTurn = 105f, LaserFor = 3.4f, LaserHitGap = 0.6f;
-        public const float LiftFor = 0.7f, ThrowSpeed = 9f, ThrowReach = 12f;
+        public const float LiftFor = 0.7f, BurstLift = 1.0f, ThrowSpeed = 9f, ThrowReach = 12f;
         public const float ScanFor = 2.8f, ScanOpen = 1.1f, ScanReach = 16f, ScanHalf = 22f, ScanTurn = 50f, BurstR = 1.8f, BurstDelay = 1.0f;   // 2026-12-02: the eye scan
         public const int ShardDamage = 90, BurstDamage = 170;
         public const int OrbDamage = 100, BoltDamage = 130, PulseDamage = 150, LaserDamage = 120, ThrowDamage = 180, CrushDamage = 220, PulseCover = 3;
@@ -308,9 +308,16 @@ namespace GameCore
             for (int k = 0; k < n; k++)
             {
                 float ang = k * step; if (Mathf.Abs(Mathf.DeltaAngle(ang, gap)) < step * 1.1f) continue;
-                float r = ang * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r), px = tx + c * 8f, py = ty + sn * 8f;
-                var t = TerrainMap.GetTile(Mathf.FloorToInt(px), Mathf.FloorToInt(py));
-                if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) continue;
+                float r = ang * Mathf.Deg2Rad, c = Mathf.Cos(r), sn = Mathf.Sin(r), px = 0f, py = 0f; bool ok = false;
+                // 2026-12-11 (Yan's playtest: they "sometimes spawn outside the walls if the player is close to it and disappear on contact"): an orb is made only where it can see you,
+                // pulled in from 8 tiles toward you (never nearer than 3) until it is in the room with nothing between
+                for (float rr = 8f; rr >= 3f && !ok; rr -= 0.5f)
+                {
+                    px = tx + c * rr; py = ty + sn * rr; int ix = Mathf.FloorToInt(px), iy = Mathf.FloorToInt(py); var t = TerrainMap.GetTile(ix, iy);
+                    if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) continue;
+                    ok = GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(tx), Mathf.FloorToInt(ty), ix, iy);
+                }
+                if (!ok) continue;
                 Orbs.Add(new Orb { X = px, Y = py, Dx = -c, Dy = -sn, Speed = 0f, Rel = 2.6f, Hold = 0.9f, Map = TerrainMap.ZoneId, Kind = "ring" });
             }
             GameLog.Event("A ring of orbs forms around you. There is a gap in it.");
@@ -345,8 +352,11 @@ namespace GameCore
                 }
                 else
                 {
-                    var (px, py) = Ballistics.Pos(p); var (cx, cy) = Center(f); float dx = cx - px, dy = cy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
-                    Throws.Add(new Thrown { X = px + dx / d * 2.5f, Y = py + dy / d * 2.5f, Born = now, Look = "papers", Damage = 0, Target = p, Burst = true });
+                    // 2026-12-11 (Yan's playtest: the shards "sometimes come from nothing and are not dodgeable"): with no cover the "papers" had no sprite (nothing hung there) and sat
+                    // 2.5 tiles off. Now a lump of debris (drawn) 4 tiles off toward the vat (nearer only if a wall is in the way)
+                    var (px, py) = Ballistics.Pos(p); var (cx, cy) = Center(f); float dx = cx - px, dy = cy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), dist = Mathf.Min(4f, d - 0.5f);
+                    for (; dist > 2f; dist -= 0.5f) { int ix = Mathf.FloorToInt(px + dx / d * dist), iy = Mathf.FloorToInt(py + dy / d * dist); var tt = TerrainMap.GetTile(ix, iy); if (tt != null && tt.Type != TileType.Solid && tt.Type != TileType.Door && (GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(p.X, p.Y, ix, iy))) break; }
+                    Throws.Add(new Thrown { X = px + dx / d * dist, Y = py + dy / d * dist, Born = now, Look = "debris", Damage = 0, Target = p, Burst = true });
                 }
                 did++;
             }
@@ -468,7 +478,7 @@ namespace GameCore
                 var t = Throws[i];
                 if (!t.Flying)
                 {
-                    if (now - t.Born < LiftFor) continue;                         // hanging in the air, turning
+                    if (now - t.Born < (t.Burst ? BurstLift : LiftFor)) continue;   // hanging in the air, turning (one that bursts into shards hangs longer: it is the tell)
                     if (t.Burst) { BurstThrow(t); Throws.RemoveAt(i--); continue; }
                     var (tx, ty) = Ballistics.Pos(t.Target);
                     float dx = tx - t.X, dy = ty - t.Y, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));

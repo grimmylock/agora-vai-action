@@ -3045,6 +3045,18 @@ static class Program {
     Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); MacroState.Current.StoryFlags.Remove("f:" + BrainBoss.Escaped);
     var f = BrainBoss.Spawn(px + 4, py); var b = f.Unit; Rt.SetOffset(b, 0f, 0f);
     Check(BrainBoss.Is(b) && EncounterState.Enemies.Contains(b) && b.Hp == BrainBoss.MaxHp && BrainBoss.ArtRow == 0, "Boss 2: the vat spawns, full, eyes open");
+    { // 2026-12-11 (Yan's playtest): the ring of orbs round you never starts behind a wall; the shard fallback is a drawn lump of debris, 3+ tiles off
+      var keep = new List<(int, int, TileType, string)>(); GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem();
+      for (int y = py - 12; y <= py + 12; y++) { var t = TerrainMap.GetTile(px - 2, y); if (t == null) continue; keep.Add((px - 2, y, t.Type, t.Look)); TerrainMap.SetTileType(px - 2, y, TileType.Solid, t.Look); }
+      BrainBoss.Orbs.Clear(); typeof(BrainBoss).GetMethod("CloseRing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { p, UnityEngine.Time.time });
+      int behind = BrainBoss.Orbs.Count(o => o.X < px - 1f), seen = BrainBoss.Orbs.Count(o => GameServices.Grid.CheckLineOfSight(p.X, p.Y, (int)o.X, (int)o.Y));
+      Check(BrainBoss.Orbs.Count >= 8 && behind == 0 && seen == BrainBoss.Orbs.Count, $"Boss 2: the closing ring is made only where the orbs can see you, none behind the wall beside you ({BrainBoss.Orbs.Count} orbs, {behind} behind it)");
+      foreach (var (x, y, ty, lk) in keep) TerrainMap.SetTileType(x, y, ty, lk); BrainBoss.Orbs.Clear();
+      BrainBoss.Throws.Clear(); typeof(BrainBoss).GetMethod("Shatter", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { f, new List<Player> { p }, UnityEngine.Time.time });
+      var th = BrainBoss.Throws.FirstOrDefault(); var (ppx, ppy) = Ballistics.Pos(p);
+      Check(th != null && (th.Look != "debris" || System.Math.Sqrt((th.X - ppx) * (th.X - ppx) + (th.Y - ppy) * (th.Y - ppy)) >= 2.9), $"Boss 2: what bursts into shards is something you can see, far enough off to step aside ({th?.Look})");
+      BrainBoss.Throws.Clear();
+    }
     BrainBoss.Tick(0.02f);
     Check(f.Started, "Boss 2: it wakes when you come close");
     f.Bag.Clear(); f.Bag.Add("ring"); f.Next = 0f; BrainBoss.Tick(0.02f);
@@ -3131,11 +3143,11 @@ static class Program {
       Reset2(); for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 8; x++) { var t0 = TerrainMap.GetTile(x, y); if (t0 != null && BrainBoss.CoverHp(t0.Look) > 0) TerrainMap.SetTileType(x, y, TileType.Empty, ""); }
       TerrainMap.SetTileType(px + 1, py, TileType.ScatterCover, "crate"); Go("shatter");
       Check(BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Burst && TerrainMap.GetTile(px + 1, py).Look != "crate", "Boss 2: shatter tears the crate off the floor");
-      hp = p.Hp; Tick(40); int shards = BrainBoss.Orbs.Count(o => o.Kind == "shard");
+      hp = p.Hp; Tick(55); int shards = BrainBoss.Orbs.Count(o => o.Kind == "shard");   // (BurstLift 1.0 s since 2026-12-11)
       Check(BrainBoss.Throws.Count == 0 && shards >= 4, $"Boss 2: it bursts into shards ({shards} still flying)"); Tick(60);
       Check(p.Hp < hp, $"Boss 2: the shards hurt ({hp} -> {p.Hp})");
       Reset2(); for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 8; x++) { var tt = TerrainMap.GetTile(x, y); if (tt != null && BrainBoss.CoverHp(tt.Look) > 0) TerrainMap.SetTileType(x, y, TileType.Empty, ""); }
-      Go("shatter"); Check(BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Burst && BrainBoss.Throws[0].Look == "papers", "Boss 2: with no cover left a heap of papers is torn up instead"); Tick(40);
+      Go("shatter"); Check(BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Burst && BrainBoss.Throws[0].Look == "debris", "Boss 2: with no cover left a lump of debris is torn up instead"); Tick(55);
       Check(BrainBoss.Orbs.Count(o => o.Kind == "shard") >= 4, "Boss 2: and bursts the same way");
       // the eye scan: the eye opens (art row 10), the cone sweeps, whoever stays in it is marked and the spot goes off a second after
       Reset2(); f.Bag.Clear(); f.Bag.Add("scan"); f.Next = 0f; Tick(1);
