@@ -1,5 +1,5 @@
 """Lattice Foundry, Synthesis Level v2 (T5), from handoff/dungeon_briefs/results/batch3_6/lattice_foundry_lower.md + .rooms (approved 2026-12-09): 74 x 48, a wheel.
-Coil Hall (fixed by WeaverBoss: x25..47, y15..32, Weaver home (36,23)) at the hub, locked behind four 3-wide power doors; a lit 3-wide inner ring round it (the only light besides the hall's own);
+Coil Hall (fixed by WeaverBoss: x23..49, y13..34, Weaver home (36,23)) at the hub, locked behind four 3-wide power doors; a lit 3-wide inner ring round it (the only light besides the hall's own);
 a dark outer rim of rooms. Locks (LabLocks prefix 'foundry'): badge doors '1' x3 (E spoke, Outer NE, Outer SE; the badge '3' in the Foreman's Office), steam doors '}' x2 (Mess, Quarters; the coolant
 valve '6' in the Plant Room), power doors '2' x4 x3 tiles (the bus switch '5' in the Bus Room needs the fuse '4' from the Crew Quarters).
 Run: python3 lattice_foundry_lower_v2.py [--write]"""
@@ -17,8 +17,8 @@ fill(35, 12, 37, 14); fill(35, 33, 37, 35); fill(22, 22, 24, 24); fill(48, 22, 5
 fill(35, 12, 37, 12, '2'); fill(35, 35, 37, 35, '2'); fill(22, 22, 22, 24, '2'); fill(50, 22, 50, 24, '2')   # the hall's four power doors, on the ring side
 fill(27, 8, 29, 8); fill(17, 22, 18, 24); fill(35, 39, 37, 39)                                              # N, W, S spokes
 # ---- the Coil Hall (fixed): the west half stays clear for the Weaver's puppets
-fill(25, 15, 47, 32); put(36, 24, 'Y'); put(39, 18, 'H')
-for x in (40, 42, 44, 46): put(x, 15, 'm')
+fill(23, 13, 49, 34); put(36, 24, 'Y'); put(39, 18, 'H')   # 2026-12-11 (Yan: the arena is too small): +2 tiles every side, up to the vestibule wall
+for x in (42, 44, 46, 48): put(x, 13, 'm')
 for x, y in [(42, 21), (44, 27)]: put(x, y, '*')
 # ---- the rim: passages
 fill(14, 1, 16, 42); fill(17, 3, 20, 5); fill(14, 40, 29, 42); fill(43, 40, 53, 42); fill(47, 3, 59, 5)
@@ -100,7 +100,7 @@ d.room('Decon Showers', 27, 44, 29, 46, 'basin_s bathtub2_s')
 # Transformer/Cell store/Reject pit
 D('goodsshelf', 41, (56, 57, 58)); D('crate', 41, (60,)); D('boxstack', 41, (64,)); D('rustbarrel', 45, (65,))
 D('rustbarrel', 41, (69,)); D('crate', 41, (70,)); D('boxstack', 41, (71,)); put(70, 44, 't')
-d.room('Coil Hall', 25, 15, 47, 32, 'machine', hall='fixed in code: the Weaver arena x25..47 y15..32')
+d.room('Coil Hall', 23, 13, 49, 34, 'machine', hall='fixed in code: the Weaver arena x23..49 y13..34')
 # the cable tunnel and the elbow are catwalk over trenches
 fill(69, 8, 71, 38, '='); fill(60, 36, 71, 38, '=')
 for x in (14, 15, 16): pass
@@ -113,7 +113,7 @@ d.floor(18, 44, 29, 46, 'k'); d.floor(55, 40, 66, 46, 'c'); d.floor(14, 1, 16, 4
 S = d.at('S'); K0, K1, K2, K3 = set(), {'staff'}, {'staff', 'coolant'}, {'staff', 'coolant', 'power'}
 F0, F1, F2, F3 = d.flood(S, K0), d.flood(S, K1), d.flood(S, K2), d.flood(S, K3)
 Rg = d.region
-HALL = Rg(25, 15, 47, 32); EAST = Rg(55, 9, 66, 34) | Rg(69, 8, 71, 38) | Rg(60, 36, 71, 38) | Rg(61, 1, 72, 7) | Rg(55, 40, 72, 46) | Rg(46, 3, 59, 5) - Rg(46, 3, 52, 5)
+HALL = Rg(23, 13, 49, 34); EAST = Rg(55, 9, 66, 34) | Rg(69, 8, 71, 38) | Rg(60, 36, 71, 38) | Rg(61, 1, 72, 7) | Rg(55, 40, 72, 46) | Rg(46, 3, 59, 5) - Rg(46, 3, 52, 5)
 EASTSEC = Rg(55, 9, 66, 34) | Rg(69, 8, 71, 38) | Rg(60, 36, 71, 38) | Rg(61, 1, 72, 7) | Rg(55, 40, 72, 46) | Rg(54, 3, 59, 5)
 CREW = Rg(1, 27, 12, 46); RIM = Rg(1, 1, 16, 26) | Rg(14, 1, 16, 42) | Rg(14, 40, 29, 42) | Rg(17, 3, 20, 5) | Rg(21, 1, 45, 7) | Rg(31, 40, 41, 46) | Rg(18, 44, 29, 46) | Rg(43, 40, 53, 42) | Rg(46, 3, 52, 5)
 RING = Rg(19, 9, 53, 38) - Rg(22, 12, 50, 35)
@@ -128,10 +128,10 @@ d.check(d.at('5') in F1 and not (F1 & CREW) and not (F1 & HALL) and op(EASTSEC, 
 d.check(d.at('4') in F2 and op(CREW, K2) <= F2 and not (F2 & HALL), 'badge + coolant: the crew suite and the fuse open; the hall is still shut')
 d.check(op(HALL, K3) <= F3 and d.at('Y') in F3 and F0 <= F1 <= F2 <= F3, 'power: the hall opens; keys only add ground')
 # the wake margin: nothing walkable within 3 tiles of the hall bounds except the four vestibules
-VEST = Rg(35, 12, 37, 14) | Rg(35, 33, 37, 35) | Rg(22, 22, 24, 24) | Rg(48, 22, 50, 24)
+VEST = Rg(35, 12, 37, 12) | Rg(35, 35, 37, 35) | Rg(22, 22, 22, 24) | Rg(50, 22, 50, 24)   # the four power doors
 near = [p for p in Rg(22, 12, 50, 35) if p not in HALL and p not in VEST and d.g[p[1]][p[0]] != '#']
 d.check(not near, 'wake margin: nothing walkable within 3 tiles of the hall except the four vestibules (%d stray)' % len(near))
-d.check(not [p for p in Rg(25, 15, 35, 32) if g[p[1]][p[0]] not in '.YH*'], 'the hall\'s west half is clear for the puppets')
+d.check(not [p for p in Rg(23, 13, 35, 34) if g[p[1]][p[0]] not in '.YH*'], 'the hall\'s west half is clear for the puppets')
 import collections
 def dist(a, b, keys):
     q = collections.deque([(a, 0)]); seen = {a}

@@ -123,7 +123,7 @@ namespace GameCore
             ("Decon Stall B", 21, 44, 22, 45, "wc_s", false),
             ("Decon Stall C", 24, 44, 25, 45, "wc_s", false),
             ("Decon Showers", 27, 44, 29, 46, "basin_s bathtub2_s", false),
-            ("Coil Hall", 25, 15, 47, 32, "machine", true),
+            ("Coil Hall", 23, 13, 49, 34, "machine", true),
         };
     }
 }

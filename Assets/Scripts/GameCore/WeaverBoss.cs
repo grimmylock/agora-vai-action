@@ -19,7 +19,8 @@ namespace GameCore
         public const float PullSpeed = 1.8f, PullFor = 3.5f, ResidueLife = 9f, ResidueSlow = 1.5f, ResummonGap = 40f; public const int ResidueDamage = 40, ResidueCap = 10, SpindleDamage = 220;
         public const float HeartWindow = 3f, HeartCooldown = 25f, WebStep = 5.5f, ReStringEvery = 20f; public const int WebDamage = 80, WebHp = 4, HeartHp = 6;
         public const int LashDamage = 120, FanDamage = 100, SweepDamage = 140, NetDamage = 110, LoomDamage = 100, SnareDamage = 160;
-        public const float Hall0X = 25f, Hall1X = 47f, Hall0Y = 15f, Hall1Y = 32f;     // the Coil Hall's floor (lattice_foundry_lower: p.room(24,14,25,20))
+        public const float Hall0X = 23f, Hall1X = 49f, Hall0Y = 13f, Hall1Y = 34f;     // the Coil Hall's floor (lattice_foundry_lower_v2.py; 2026-12-11: 2 tiles wider on every side)
+        public const float Sc = 2f / 3f;                                             // her sprite is drawn at 2/3 (Yan 2026-12-11; UnitSprites.WeaverFrame, HitProfiles key 'Mind Weaver' at 48 px a tile): every hand and crown offset below scales with it
 
         public static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 5, Hp = MaxHp, PhysDR = 0.2f, AnomDR = 0.5f, Ap = 0, Mp = 0,
             Ac = 10, AttackDamage = 0, Behavior = "boss", PsiBlast = true, PanicThreshold = 0f };
@@ -53,7 +54,8 @@ namespace GameCore
         /// <summary>Boss fx pass (2026-12-10): when each snare will have closed, and where, so its burst plays then (skipped if it was cut first).</summary>
         static readonly List<(float at, Group g, int x, int y)> SnareShut = new List<(float, Group, int, int)>();
         /// <summary>The floor point under her raised hand on the side she is throwing to (the sprite's arms reach ~2.6 tiles out and ~3.8 tiles above her base).</summary>
-        public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x + 2.6f * f.Side, y - 0.4f); }
+        public static (float x, float y) Hand(Fight f) { var (x, y) = Ballistics.Pos(f.Unit); return (x + HandDx * f.Side, y - 0.4f * Sc); }
+        public const float HandDx = 2.6f * Sc, HandUp = 3.8f * Sc;                    // the raised hand's reach out and up from her base
         // ---------------- her art: Yan's six cast frames (UnitSprites.WeaverFrame) ----------------
         /// <summary>The cell of the sheet to draw: 0..5 = cast frames 1..6. Idle: frame 6 (arms open), breathing into frame 1 now and then; a wind-up eases 1 -> 2 -> 3 over the wind-up;
         /// the release is the lash (4, then 5) and comes back through 6; a crack flinches on frame 2 (the head tilt); hanging at 0 HP: frame 1 (arms up, limp on her own threads).</summary>
@@ -190,7 +192,7 @@ namespace GameCore
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
             if (target != null) f.Side = Ballistics.Pos(target).x >= Ballistics.Pos(f.Unit).x ? 1f : -1f;
             Sfx.Play("weaver_hum", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 0.8f, 0.05f);
-            var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - 3.4f));   // pixelfx: light gathers at her hand
+            var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - HandUp));   // pixelfx: light gathers at her hand
         }
 
         static bool Busy(float now) { for (int i = 0; i < Threads.Count; i++) { var t = Threads[i]; if (t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart") return true; } return false; }
@@ -208,7 +210,7 @@ namespace GameCore
             }
             return null;
         }
-        static float Gap(Fight f) => 2.2f - 0.3f * f.Phase;
+        static float Gap(Fight f) => 3.6f - 0.4f * f.Phase;     // 2026-12-11 (Yan: the attacks come too often): was 2.2 - 0.3 per phase
         static void Done(Fight f, Move mv, float now) { mv.Finished = true; f.Next = System.Math.Max(f.Next, now + Gap(f)); }
 
         static void Act(Fight f, Move mv, Player target, List<Player> players, float now)
@@ -297,9 +299,9 @@ namespace GameCore
         static void Loom(Fight f, float now)
         {
             bool down = Random.value < 0.5f;
-            for (int k = 0; k < 8; k++)
+            for (int k = 0; k < 9; k++)
             {
-                float y = Hall0Y + 1.2f + 2.2f * k; int order = down ? k : 7 - k; var t = Add("loom", now, 1.1f + 0.25f * order, 0.3f, LoomDamage); t.Residue = f.Phase >= 1;
+                float y = Hall0Y + 1.2f + 2.4f * k; int order = down ? k : 8 - k; var t = Add("loom", now, 1.1f + 0.25f * order, 0.3f, LoomDamage); t.Residue = f.Phase >= 1;
                 float lx = 36f, l = WallLen(lx, y, 180f, 14f), r = WallLen(lx, y, 0f, 14f); t.Ax = lx - l; t.Bx = lx + r; t.Ay = t.By = y; t.Born = now; t.Width = 0.2f;
                 t.GoneAt = t.SlackAt + 0.4f;
             }
@@ -400,7 +402,7 @@ namespace GameCore
             var used = new HashSet<(int, int)>();
             for (int k = 0; k < BodyCount; k++)
             {
-                float a = (k + 0.5f) * Mathf.PI * 2f / BodyCount; int tx = Mathf.RoundToInt(f.HomeX + Mathf.Cos(a) * 7.5f), ty = Mathf.RoundToInt(f.HomeY + Mathf.Sin(a) * 6f);
+                float a = (k + 0.5f) * Mathf.PI * 2f / BodyCount; int tx = Mathf.RoundToInt(f.HomeX + Mathf.Cos(a) * 9f), ty = Mathf.RoundToInt(f.HomeY + Mathf.Sin(a) * 8f);
                 var (x, y) = TerrainMap.FindNearestEnterable(tx, ty); if (!used.Add((x, y))) continue;
                 var h = Husk.Make(5); h.X = x; h.Y = y; h.Hp = 0; h.Inventory.Items.Clear(); Rt.SetOffset(h, 0f, 0f); EncounterState.Enemies.Add(h); Bodies.Add(h);
             }
@@ -418,7 +420,7 @@ namespace GameCore
             for (int i = 0; i < lying.Count && picked < n; i++, picked++)
             {
                 var b = lying[i]; var (bx, by) = Ballistics.Pos(b);
-                var up = Add("ghost", now, StringTele, 0f, 0); up.Ax = hx; up.Ay = hy - 3.4f; up.Bx = bx; up.By = by - CeilingUp; up.SlackAt = up.GoneAt = up.TautAt;     // flung up from her hand toward the ceiling over the body
+                var up = Add("ghost", now, StringTele, 0f, 0); up.Ax = hx; up.Ay = hy - HandUp; up.Bx = bx; up.By = by - CeilingUp; up.SlackAt = up.GoneAt = up.TautAt;     // flung up from her hand toward the ceiling over the body
                 var down = Add("ghost", now, StringTele, 0f, 0); down.Ax = bx; down.Ay = by - CeilingUp; down.Bx = bx; down.By = by - 0.6f; down.SlackAt = down.GoneAt = down.TautAt;   // and falling onto it
                 Raising.Add((down.TautAt, b));
             }
@@ -492,7 +494,7 @@ namespace GameCore
                 }
             }
             var (hx, hy) = Ballistics.Pos(f.Unit);                                                          // the three heart strands: from her two hands and her crown to the wall
-            f.WebDefs.Add((hx - 2.6f, hy - 0.4f, x0, y0 + 1f, true)); f.WebDefs.Add((hx + 2.6f, hy - 0.4f, x1, y0 + 1f, true)); f.WebDefs.Add((hx, hy - 0.4f, hx, y1, true));
+            f.WebDefs.Add((hx - HandDx, hy - 0.4f * Sc, x0, y0 + 1f, true)); f.WebDefs.Add((hx + HandDx, hy - 0.4f * Sc, x1, y0 + 1f, true)); f.WebDefs.Add((hx, hy - 0.4f * Sc, hx, y1, true));
             foreach (var d in f.WebDefs) f.WebThreads.Add(SpinWeb(d, now));
             f.NextWeb = now + ReStringEvery; f.HeartCool = -1f;
             GameLog.Event("She pulls the whole hall tight. A web hangs in the air, floor to ceiling. Cut a way through, and cut the three bright strands that run to her hands.");

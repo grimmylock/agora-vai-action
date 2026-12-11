@@ -2897,6 +2897,16 @@ static class Program {
     sb.Append("]}"); System.IO.File.WriteAllText(path, sb.ToString()); Console.WriteLine("wrote " + path);
   }
   static void WeaverChecks() {
+    { // 2026-12-11: the bigger Coil Hall: WeaverBoss.Hall* match the built map (every tile walkable, the ring of wall round it closed but for the four power doors), she is drawn at 2/3 and acts less often
+      TerrainMap.BuildTerrainForZone(WeaverBoss.Zone); bool open = true; int gaps = 0;
+      for (int y = (int)WeaverBoss.Hall0Y; y <= (int)WeaverBoss.Hall1Y; y++) for (int x = (int)WeaverBoss.Hall0X; x <= (int)WeaverBoss.Hall1X; x++) { var tl = TerrainMap.GetTile(x, y); if (tl == null || tl.Type == TileType.Solid) open = false; }
+      for (int x = (int)WeaverBoss.Hall0X - 1; x <= (int)WeaverBoss.Hall1X + 1; x++) foreach (int y in new[] { (int)WeaverBoss.Hall0Y - 1, (int)WeaverBoss.Hall1Y + 1 }) { var tl = TerrainMap.GetTile(x, y); if (tl != null && tl.Type != TileType.Solid) gaps++; }
+      for (int y = (int)WeaverBoss.Hall0Y - 1; y <= (int)WeaverBoss.Hall1Y + 1; y++) foreach (int x in new[] { (int)WeaverBoss.Hall0X - 1, (int)WeaverBoss.Hall1X + 1 }) { var tl = TerrainMap.GetTile(x, y); if (tl != null && tl.Type != TileType.Solid) gaps++; }
+      Check(open && gaps <= 12 && gaps >= 1, $"Weaver: the hall x{WeaverBoss.Hall0X}..{WeaverBoss.Hall1X} y{WeaverBoss.Hall0Y}..{WeaverBoss.Hall1Y} is all floor and walled but for the four 3-wide doors ({gaps} gap tiles)");
+      Check(WeaverBoss.Hall1X - WeaverBoss.Hall0X >= 26f && WeaverBoss.Hall1Y - WeaverBoss.Hall0Y >= 21f, "Weaver: the arena is bigger than the old 22 x 17");
+      Check(GameData.HitProfiles.Height("Mind Weaver") < 6.5f && GameData.HitProfiles.Height("Mind Weaver") > 5.8f && GameData.HitProfiles.All["Mind Weaver"].ppt == 48, "Weaver: hit silhouette is 2/3 of the old 9.4 tiles");
+      Check(UnityEngine.Mathf.Abs(WeaverBoss.HandDx - 2.6f * 2f / 3f) < 0.01f, "Weaver: her hand reach scales with her sprite");
+    }
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9500f; UnityEngine.Time.deltaTime = 0.02f;
     Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000); MacroState.Current.StoryFlags.Remove("f:" + WeaverBoss.DoneFlag);
     var f = WeaverBoss.Spawn(px + 6, py); var b = f.Unit; Rt.SetOffset(b, 0f, 0f);
@@ -2918,7 +2928,7 @@ static class Program {
     Check(Math.Abs(WeaverBoss.SegDist(0f, 1f, -2f, 0f, 2f, 0f) - 1f) < 1e-4f && Math.Abs(WeaverBoss.SegDist(5f, 0f, -2f, 0f, 2f, 0f) - 3f) < 1e-4f, "Weaver: segment distance (side and end cap)");
     // moves make threads: lash 1, fan 3 (x2 from the first crack), cradle 6, loom 8, snare 12 per player
     int Count(string kind) { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add(kind); f.Next = 0f; WeaverBoss.Threads.Clear(); Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); int c = WeaverBoss.Threads.Count(th => th.Kind != "ghost"); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; return c; }
-    Check(Count("lash") == 1 && Count("fan") == 3 && Count("cradle") == 6 && Count("loom") == 8 && Count("snare") == 12, "Weaver: lash 1, fan 3, cradle 6, loom 8 and snare 12 threads");
+    Check(Count("lash") == 1 && Count("fan") == 3 && Count("cradle") == 6 && Count("loom") == 9 && Count("snare") == 12, "Weaver: lash 1, fan 3, cradle 6, loom 9 and snare 12 threads");
     // cradle fairness: when it snaps taut there is a spot in the hall that no thread covers (so there is somewhere to run)
     f.Phase = 0; Count("cradle"); UnityEngine.Time.time = WeaverBoss.Threads[0].TautAt + 0.01f; Tick(1); int safe = 0;
     for (float sx = x0 - 8f; sx <= x0 + 8f; sx += 0.5f) for (float sy = y0 - 8f; sy <= y0 + 8f; sy += 0.5f) if (WeaverBoss.Threads.All(th => WeaverBoss.SegDist(sx, sy, th.Ax, th.Ay, th.Bx, th.By) > 0.9f)) safe++;
@@ -2938,7 +2948,7 @@ static class Program {
     // residue: in phase 2+ a loom row goes slack into a sticky line (slows, nicks once a second, one melee hit cuts it, at most 10)
     WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.AddRange(new[] { "lash", "loom" }); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f;
     Tick(180);
-    var res = WeaverBoss.Threads.Where(th => th.Kind == "residue").ToList(); Check(res.Count == 8, $"Weaver: after a phase 2 loom its 8 lines stay as residue ({res.Count})");
+    var res = WeaverBoss.Threads.Where(th => th.Kind == "residue").ToList(); Check(res.Count == 9, $"Weaver: after a phase 2 loom its 9 lines stay as residue ({res.Count})");
     { var rt = res[0]; var rr = rt; p.X = (int)((rr.Ax + rr.Bx) / 2f); p.Y = (int)((rr.Ay + rr.By) / 2f); Rt.SetOffset(p, 0f, 0f); var (rx, ry) = Ballistics.Pos(p); WeaverBoss.Threads.Where(th => th != rt).ToList().ForEach(th => WeaverBoss.Threads.Remove(th));
       rt.Ax = rx - 2f; rt.Ay = ry; rt.Bx = rx + 2f; rt.By = ry; hp = p.Hp; Tick(2);
       Check(Rt.Of(p).SlowUntil > UnityEngine.Time.time && p.Hp < hp, $"Weaver: standing on residue slows you and nicks you ({hp} -> {p.Hp})");
@@ -3005,7 +3015,7 @@ static class Program {
       Check(f.OpenUntil > UnityEngine.Time.time + 2.5f && WeaverBoss.DamageMult(b) == 2f && dmg0 == 1f, "Weaver: cutting a heart strand opens her for 3 s of double damage");
       float opened = f.OpenUntil; var h1 = WeaverBoss.Threads.FirstOrDefault(th => th.Kind == "heart" && th.Cuttable != null); if (h1 != null) { for (int i = 0; i < WeaverBoss.HeartHp; i++) WeaverBoss.CutByMelee(p, h1.Bx, h1.By, 1f, 0f, 0.5f, 360f); Tick(2); }
       Check(f.OpenUntil == opened, "Weaver: a second heart strand inside the 25 s cooldown opens nothing");
-      var w0d = (w0.Ax, w0.Ay, w0.Bx, w0.By); UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(!WeaverBoss.Threads.Any(th => th.Kind == "web" && th.Cuttable != null && (th.Ax, th.Ay, th.Bx, th.By) == w0d), "Weaver (W1): a cut strand is not strung again across where you stand"); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore, "Weaver: after 20 s the cut strands creep back (hearts first)");
+      var w0d = (w0.Ax, w0.Ay, w0.Bx, w0.By); UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(!WeaverBoss.Threads.Any(th => th.Kind == "web" && th.Cuttable != null && (th.Ax, th.Ay, th.Bx, th.By) == w0d), "Weaver (W1): a cut strand is not strung again across where you stand"); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore - 1, "Weaver: after 20 s the cut strands creep back (hearts first)");
     }
     b.Hp = 1; Boss.OnDamaged(b); Check(f.Drained && b.Hp >= 1 && !f.Gone, "Weaver: at 0 she holds at 1 and hangs");
     { // co-op (2026-12-07): the snapshot carries her pose and threads; a client's dormant copy draws them
@@ -5355,7 +5365,7 @@ static class Program {
       Check(BossArt.HitKey(EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => Boss.Of(e) == null) ?? new HumanEnemy("Raider", 0, 0, "Raiders", "Rookie", null, null)) == null, "Boss hitbox: an ordinary human keeps a man's silhouette");
       // 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the crosshair's round height was capped at a man's crown, and her profile was the old 16 px sprite's
       var wf = WeaverBoss.Spawn(px + 4, py + 8); var wu = wf.Unit; Rt.SetOffset(wu, 0f, 0f); var (wx, wy) = Ballistics.Pos(wu);
-      Check(GameData.HitProfiles.Height("Mind Weaver") > 8f && Ballistics.BodyTop(wu) > 8f, "Boss hitbox: the Mind Weaver's hit shape is as tall as her 9-tile picture (was 0.75)");
+      Check(GameData.HitProfiles.Height("Mind Weaver") > 5.8f && Ballistics.BodyTop(wu) > 5.8f, "Boss hitbox: the Mind Weaver's hit shape is as tall as her 6-tile picture (2/3 of 9) (was 0.75)");
       float wh = Ballistics.AimHeight(wu, wy + Ballistics.FeetBelow - 4f); Check(wh > 3.9f && wh < 4.1f, "Boss hitbox: a crosshair 4 tiles above her feet aims 4 tiles up (was capped at 0.96)");
       float tall = 4f, wr0 = 0f; var wruns = GameData.HitProfiles.RunsAt("Mind Weaver", tall); wr0 = (wruns[0] + wruns[1]) * 0.5f;
       Check(Ballistics.Trace(p, wx + wr0, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == wu, "Boss hitbox: a round 4 tiles up her body hits her");

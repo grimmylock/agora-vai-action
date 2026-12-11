@@ -151,11 +151,11 @@ ma = np.array(Image.open(f'{R}/mutant_atlas.png').convert('RGBA'))[..., 3] > 0
 for i, n in {2: 'Swarm', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
 # 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the Mind Weaver is drawn from boss_weaver.png (six 240x320 cast frames, 32 px a tile, the pivot (the unit's tile middle) 8 px above the cell's bottom:
 # UnitSprites.WeaverFrame), not the old 16 px atlas cell her profile used to come from (0.75 tile tall). Her silhouette is the union of the six frames; the model's ground line is 16 px under the pivot, so 8 blank rows go under the cell (as for the brain's vat).
-_wv = np.array(Image.open(f'{R}/Mutants/boss_weaver.png').convert('RGBA'))[..., 3] > 0; _wv = np.vstack([_wv, np.zeros((8, _wv.shape[1]), bool)]); _wf = [_wv[:, i * 240:(i + 1) * 240] for i in range(_wv.shape[1] // 240)]
+_wv = np.array(Image.open(f'{R}/Mutants/boss_weaver.png').convert('RGBA'))[..., 3] > 0; _wv = np.vstack([_wv, np.zeros((16, _wv.shape[1]), bool)]); _wf = [_wv[:, i * 240:(i + 1) * 240] for i in range(_wv.shape[1] // 240)]
 _wu = np.zeros(_wv.shape[0])
 for f in _wf:                                                                     # profile() rows run from a frame's own lowest opaque row up; she floats in some frames, so shift each by the gap above the pivot
-    x = profile(f, 32)[0]; gap = f.shape[0] - 1 - np.where(f.any(1))[0].max(); x = np.concatenate([np.full(gap, x[0]), x]); _wu[:len(x)] = np.maximum(_wu[:len(x)], x)
-E_['Mind Weaver'] = (_wu[:np.where(_wu > 0)[0].max() + 1], 32); make_runs('Mind Weaver', _wf[5], _wf, 32, pivot=True)
+    x = profile(f, 48)[0]; gap = f.shape[0] - 1 - np.where(f.any(1))[0].max(); x = np.concatenate([np.full(gap, x[0]), x]); _wu[:len(x)] = np.maximum(_wu[:len(x)], x)
+E_['Mind Weaver'] = (_wu[:np.where(_wu > 0)[0].max() + 1], 48); make_runs('Mind Weaver', _wf[5], _wf, 48, pivot=True)
 # bosses (2026-11-14): the brain in its vat (the sheet's first frame; the sprite's bottom is 10 px under the tile's middle, the model's ground line 16 px, so 6 base rows are added) and the eel's body: the thickness of
 # the baked body strip (boss_eel_body_s0.png, 8 px a spine sample, 32 px a tile) per spine sample, half of it = the column's radius; the head zone is the head picture's height.
 vat = np.array(Image.open(f'{R}/Mutants/boss_brain_vat.png').convert('RGBA'))[..., 3] > 0; p_, ppt_ = profile(vat[0:160, 0:128], 32); E_['The Specimen'] = (np.concatenate([np.full(6, p_[0]), p_]), ppt_)

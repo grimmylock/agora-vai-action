@@ -83,7 +83,7 @@ namespace GameCore
             {
                 var tex = Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver" + (ph == 0 ? "" : "_d" + ph)) ?? Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver");
                 if (tex == null) _weaver[ph] = new Sprite[0];
-                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver[ph] = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[ph][i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 2 * Cell, 0, SpriteMeshType.FullRect); }
+                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver[ph] = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[ph][i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 3 * Cell, 0, SpriteMeshType.FullRect); }   // 3 * Cell = 48 px a tile: her size x 2/3 (2026-12-11)
             }
             var set = _weaver[ph];
             return set.Length > 0 ? set[Mathf.Clamp(WeaverBoss.ArtFrame, 0, set.Length - 1)] : null;
