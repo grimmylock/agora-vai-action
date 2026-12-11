@@ -551,7 +551,7 @@ namespace GameCore
             foreach (var b in Buildings)
             {
                 if (b.Moving && Animate(b, Time.deltaTime)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
-                float target = b.Id == inside ? 0f : Behind(b) ? 0.55f : 1f;   // 2026-11-18 (Yan: "these walls block vision completely ... when you're behind a building"): a roof drawn over a player standing behind its building goes see-through
+                float target = b.Id == inside ? 0f : Behind(b) ? 0.3f : 1f;   // 2026-11-18 (Yan: "these walls block vision completely ... when you're behind a building"): a roof drawn over a player standing behind its building goes see-through
                 if (b.Alpha != target) { b.Alpha = Mathf.MoveTowards(b.Alpha, target, Time.deltaTime * 4f); b.Sr.color = new Color(1f, 1f, 1f, b.Alpha); }
             }
             if (Vision.Version == _seenVersion && inside == _lastInside) return;

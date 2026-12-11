@@ -1048,10 +1048,11 @@ namespace GameCore
                     }
             }
             Check(_playerMarker);
+            foreach (var fm in _friendMarkers.Values) Check(fm);                         // 2026-12-11: a co-op friend behind a wall fades it for this view too
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
             foreach (var sr in _faded) if (sr != null && !_fadeNow.Contains(sr)) sr.color = Color.white;
-            foreach (var sr in _fadeNow) sr.color = new Color(1f, 1f, 1f, 0.25f);   // 2026-12-11 (Yan: more see-through, small buildings)
+            foreach (var sr in _fadeNow) sr.color = new Color(1f, 1f, 1f, 0.22f);   // 2026-12-11 (Yan: hard to see into small buildings): 0.45 -> 0.22
             _faded.Clear();
             foreach (var sr in _fadeNow) _faded.Add(sr);
         }
