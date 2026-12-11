@@ -180,7 +180,7 @@ namespace GameCore
             {
                 w.Write((ushort)IdOf(f.Unit)); w.Write((byte)System.Math.Max(0, System.Array.IndexOf(Boss.Registry, f.Def)));
                 string clip = f.Clip ?? ""; if (clip.Length > 12) clip = clip.Substring(0, 12); w.Write(clip); w.Write(f.Clip != null ? (now - f.ClipT0) / Mathf.Max(0.01f, f.ClipScale) : 0f);
-                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0)));
+                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0) | (now < f.BreatherUntil ? 128 : 0)));
             }
         }
         public class BossIn { public int Id, Def, Flags; public string Clip; public float T; }
@@ -196,7 +196,7 @@ namespace GameCore
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
                 f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
                 f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
-                bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; keep.Add(f);      // the x2 window (glow) and the Orderly's roaming run
+                bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + 0.2f : -1f; keep.Add(f);      // the x2 window (glow) and the Orderly's roaming run
 
             }
             Boss.Fights.RemoveAll(f => f.Mirror && !keep.Contains(f));

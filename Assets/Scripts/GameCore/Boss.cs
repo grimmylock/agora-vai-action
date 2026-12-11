@@ -424,6 +424,8 @@ namespace GameCore
             f.OpenUntil = now + seconds * f.Def.OpenScale;
             var mc = Melee.ChargeOf(f.Unit); mc.OpenFrom = now + HeldPoseMath.Follow / mc.Pace; mc.OpenUntil = f.OpenUntil;   // the pose sinks after the follow-through
         }
+        /// <summary>2026-12-11 (Yan: the 3 s breather "is not very well communicated, they just stand there"): true while a boss is in his breather; the HUD says it and a breath cloud floats over his head (TacticalGridView). A mirror gets it from the snapshot (NetWorld flag 128).</summary>
+        public static bool Breathing(ICombatant u) => Of(u) is Fight f && Time.time < f.BreatherUntil && !f.Broken && !f.Finished;
         public static bool Open(ICombatant u) => Of(u) is Fight f && Time.time < f.OpenUntil && !f.Broken && !f.Finished;
 
         public const float LungeLead = 0.34f;     // how long before the blow a lunging boss sets off (he arrives as it lands)

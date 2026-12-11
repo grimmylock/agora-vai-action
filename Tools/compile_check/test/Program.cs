@@ -124,6 +124,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "bloodslice") { BloodSlice(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "brainmoves") { BrainMoves(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "posedump") { PoseDump(args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "restdump") { RestDump(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
@@ -1701,6 +1702,15 @@ static class Program {
     }
   }
   // 2026-12-02: for every Verger pose and both facings, the blade's pose through the strike (a -> b), for Tools/render/blade_edge_check.py (which way does the cutting edge point as it moves?)
+  // 2026-12-11: the scythe at rest (nothing swinging) for the Verger (his poses) and for a player holding it (Heavy style), both facings: [who, left, gunX, gunY, gunDeg, flip]
+  static void RestDump(string path) {
+    var g = WeaponArt.GripOf("melee", "VergerScythe"); var sb = new System.Text.StringBuilder("[");
+    foreach (var key in new[] { HeldPoseMath.VergerPoses, null }) foreach (float aw in new[] { 0f, 180f }) {
+      var fr = HeldPoseMath.Frame("melee", g, aw, 0f, 0f, 0f, -1f, 1f, "none", 1, null, -1f, -1f, 99f, key, 0, -1f, 99f, 99f, 0f);
+      sb.Append(System.FormattableString.Invariant($"{(sb.Length > 1 ? "," : "")}[{(key == null ? 1 : 0)},{(aw > 90f ? 1 : 0)},{fr.GunX},{fr.GunY},{fr.GunDeg},{(fr.Left ? 1 : 0)},{(fr.FlipBlade ? 1 : 0)}]"));
+    }
+    sb.Append("]"); File.WriteAllText(path, sb.ToString()); Console.WriteLine("restdump -> " + path);
+  }
   static void PoseDump(string path) {
     var g = WeaponArt.GripOf("melee", "VergerScythe"); var sb = new System.Text.StringBuilder("[");
     for (int pose = 0; pose < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger); pose++) foreach (float aw in new[] { 0f, 180f }) {
@@ -5133,6 +5143,16 @@ static class Program {
     Check(mf != null && mf.Def == ExcavatorBoss.Def && mf.Unit.X == hx && mf.Unit.Y == hy, "Co-op Gallery: the client's mirror of the Grinder is in the same burrow hole");
     Boss.Reset(); ExcavatorBoss.OnEnterZone("");
   }
+  static void NetWorldBreather(FakeLink link) {   // 2026-12-11: a duel boss's breather reaches the client (HUD text + breath cloud read Boss.Breathing)
+    MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9600f;
+    var g = TerrainMap.Landmarks.First(l => l.Name == ExcavatorBoss.Lair); Player.Current.X = g.X; Player.Current.Y = g.Y - 3;
+    var f = Boss.Spawn(Boss.Verger, g.X, g.Y); f.BreatherUntil = UnityEngine.Time.time + 3f; Check(Boss.Breathing(f.Unit), "Breather: the host's boss reads as breathing"); var snap = Net.EncodeSnapshot();
+    Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9700f;
+    Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
+    Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath");
+    Boss.Reset();
+  }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 95000f; UnityEngine.Time.unscaledTime = 95000f;
     GameServices.Grid = new TacticalGridSystem();
@@ -6672,7 +6692,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

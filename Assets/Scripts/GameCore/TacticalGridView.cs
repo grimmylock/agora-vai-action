@@ -26,7 +26,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; _radio = null; }   // (review A13: _radio is an array, its null check never saw destroyed sprites)
+        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; _radio = null; _breath = null; }   // (review A13: _radio is an array, its null check never saw destroyed sprites)
 
 
         private static void LoadSpritesOnce()
@@ -295,13 +295,14 @@ namespace GameCore
                 _enemyMarkers[i].gameObject.SetActive(shown);
                 bool red = Time.time - enemy.SpottedAt < 2.5f, yellow = !enemy.IsAggroed && enemy.Alert > 0f;
                 bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f;
-                _alertMarks[i].sprite = calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : Bang();
-                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling));
+                bool breath = Boss.Breathing(enemy);          // 2026-12-11: a boss in his breather wears a breath cloud, so a still boss reads as resting, not bugged
+                _alertMarks[i].sprite = calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
+                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || breath));
                 if (!shown) continue;
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]);
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
-                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]); }
+                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he);                 // Melee 2c: his swings and moves drive the pose
@@ -1098,6 +1099,19 @@ namespace GameCore
         // off screen; out of a fight), yellow over an enemy whose Alert is filling (Contact.Notice), red for a moment when it spots you.
         private readonly List<SpriteRenderer> _alertMarks = new List<SpriteRenderer>();
         private SpriteRenderer _playerAlert;
+        static Sprite _breath;
+        static Sprite Breath()      // a pale puff of breath (7x5), the Bang's outline
+        {
+            if (_breath != null) return _breath;
+            string[] rows = { ".kkk...", "kwwwkk.", "kwwwwwk", "kwwwwwk", ".kkkkk." };
+            var px = new Color32[7 * 5];
+            for (int y = 0; y < 5; y++)
+                for (int x = 0; x < 7; x++)
+                    px[(4 - y) * 7 + x] = rows[y][x] == 'w' ? new Color32(200, 225, 255, 255) : rows[y][x] == 'k' ? new Color32(40, 34, 28, 255) : new Color32(0, 0, 0, 0);
+            var tex = new Texture2D(7, 5, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            tex.SetPixels32(px); tex.Apply();
+            return _breath = Sprite.Create(tex, new Rect(0, 0, 7, 5), new Vector2(0.5f, 0f), TerrainArt.Px);
+        }
         static Sprite _bang;
         static Sprite Bang()
         {

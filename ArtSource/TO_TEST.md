@@ -593,3 +593,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 ## 2026-12-11 the brain in the vat (never run in Unity)
 - Shatter in phase 2/3 with no cover near you: a lump of debris rips up about 4 tiles away, hangs a second, then bursts into shards (step sideways).
 - Stand by a wall when it makes the ring of orbs round you: every orb is in the room with you; none appear behind the wall.
+
+## 2026-12-11 human-boss breather (Verger, Visor, Spool, Scrap King; never run in Unity)
+- Let a boss finish three strings (or reach phase 2): he stops for ~4 s and takes no damage. Check: a pale breath cloud bobs over his head, the boss bar says "CATCHING BREATH - HEAL" in yellow, and his shoulders heave. He should no longer look bugged.
+- Co-op: a joined client sees the same cloud and bar text (snapshot flag 128).
+- The scythe held backwards is NOT fixed yet (waiting on Yan's pick, see thread).

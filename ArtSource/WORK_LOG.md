@@ -8726,3 +8726,10 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 - Shards from nothing: with no cover beside you the Shatter tore up a heap of "papers" - which has no prop sprite (only a floor decal), so nothing hung in the air, and it was 2.5 tiles off. Now a lump of debris (`p_debris`), 4 tiles off toward the vat (nearer only if a wall is in the way, never under 2); anything that bursts hangs 1.0 s (was 0.7: it is the tell, `BurstLift`); the view never draws nothing (falls back to the decal or debris).
 - Ring orbs: `CloseRing` only skipped orbs ON a wall tile, so near a wall they were made in the room beyond and died on the wall flying in. Now each orb comes in from 8 tiles toward you (to 3 at the nearest) until it is on open floor with a clear line to you; none = a gap.
 - Harness: ring beside a wall (none behind it, all see you), the debris fallback 3+ tiles off; shard timings follow BurstLift. Full harness: ALL CHECKS PASSED. Not run in Unity.
+
+### RT 9mr (2026-12-11) - the human bosses' breather is readable (Yan: "the 3 second 'breathing' period in human npc bosses is not very well communicated ... it looks like they bugged out")
+- `Boss.Breathing(u)`: true while `Fight.BreatherUntil` runs. The boss bar says "CATCHING BREATH - HEAL" (`HudView.Boss.cs`), and a pale breath cloud bobs over his head (`TacticalGridView.Breath()`, drawn in the alert-mark slot).
+- Co-op: snapshot boss flag 128 carries it (`NetWorld.WriteBosses/ApplyBosses`); harness `NetWorldBreather` round-trips host to client.
+- New harness command `dotnet /tmp/test.dll restdump out.json` dumps the scythe's rest pose (Verger and a player) for the held-direction question. Rest render: the blade hooks back behind/over the wielder; mirrored it points at the target. Not changed yet: waiting on Yan's pick.
+- Proposal for move variety, less standing around and co-op distraction written, not built (project files `verger_human_bosses/HUMAN_BOSS_PROPOSAL.md`).
+- Full harness: ALL CHECKS PASSED. Not run in Unity.
