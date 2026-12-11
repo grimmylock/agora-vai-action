@@ -7101,8 +7101,19 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     p.ActiveQuests.RemoveAll(a => a.QuestId == j.Id); j.Taken = false;
     var q = QuestDatabase.Find(j.Id); Radiant.Pay(p, q);
     Check(p.Ru == ru + j.Ru && p.CompletedQuestIds.Count == done && !m.Radiant.Contains(j), "radiant: it pays its fixed amount, is not marked completed, and leaves the list");
-    var again = Radiant.Board(zid);
-    Check(again.Count >= 1 && again.Count <= Radiant.BoardSlots, $"radiant: the board refills ({again.Count} notes)");
+    m.Radiant.Clear();
+    var first = Radiant.Board(zid);
+    Check(first.Count == 3 && Radiant.Board(zid).Count == 3, $"radiant: the board posts 3 notes ({first.Count})");
+    // 2026-12-11 (Yan): taking and finishing notes never refills the board that day (it was infinite); the host's MacroState holds it, so every player shares the same 3
+    for (int n = 0; n < 3; n++) { var t = Radiant.Board(zid).FirstOrDefault(); if (t == null) break; Check(Radiant.Take(t), "radiant: take a board note"); p.ActiveQuests.RemoveAll(a => a.QuestId == t.Id); t.Taken = false; Radiant.Pay(p, QuestDatabase.Find(t.Id)); }
+    Check(Radiant.Board(zid).Count == 0, "radiant: after 3 notes done the board is bare for the day");
+    m.Day += 1;
+    Check(Radiant.Board(zid).Count == 3, "radiant: a new day posts a fresh 3");
+    var many = Radiant.Board(zid); var capGot = 0; foreach (var t in many) if (Radiant.Take(t)) capGot++;
+    var extra = Radiant.Make("trader", "qm:x", "T", "Wanderers", zid);
+    Check(capGot == 3 && !Radiant.Take(extra), "radiant: at most 3 jobs carried at a time");
+    foreach (var t in many) p.ActiveQuests.RemoveAll(a => a.QuestId == t.Id);
+    Radiant.Expire();
     m.Day += 5; Radiant.Expire();
     Check(m.Radiant.All(x => x.ExpiresDay >= m.Day), "radiant: old notes expire");
     m.Radiant.Clear();
