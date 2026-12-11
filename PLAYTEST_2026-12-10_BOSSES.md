@@ -22,3 +22,11 @@ Tiers (Yan): S none yet ("most of them have broken animations or buggy fights").
 ## Design (needs Yan's direction before building)
 - **Verger in co-op**: "a constant presence of husks to keep the other players occupied while the Verger focuses one of them".
 - **Other human bosses**: "need some work to reach the Verger's level ... in move variety and overall feel, they just stand around a lot, if the player doesn't move at all they don't as well". Co-op distraction for them too, "minus the Visor, that one is a strict 1 on 1 fight".
+
+## Status (2026-12-11, this session's share; all harness-checked, none run in Unity; WORK_LOG RT 9mm-9mq)
+- Grinder: FIXED the hole-hopping (2-3 strikes per hole; down-then-up hole changes; idle weave) - 9059f11. OPEN: mouth art from other angles (Yan decides later).
+- Deck eel: FIXED tells (eel's tint 2.6x stronger) and the jaw frames on the bite/jaw-hold - 113a8e2.
+- Ferryman: FIXED the Pounce snap (boss slides up to 30 tiles) and gave him his own effects - 6a6bc64.
+- Pallid Elder: FIXED beam turning, mortar mouth point, stream cut-off - be3684e.
+- Brain in the vat (Yan's "Specimen"): FIXED shards from nothing and orbs behind walls - 0a5c08f.
+- Other session's share (Verger, human bosses, Mind Weaver, Gaunt): see its own log entries.
