@@ -4806,7 +4806,8 @@ static class Program {
       Check(Rt.Of(other).ProneUntil > UnityEngine.Time.time + 4f, "Visor co-op: and leaves them on the ground for 5 s");
       var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); Hazards.Reset(); VisorFocus.Shot(h, other); f.SnapCool = 0f; VisorFocus.Shot(h, other); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
       Check(host >= 1 && Hazards.All.Count == host, $"Visor co-op: the telegraph reaches a client ({Hazards.All.Count}/{host})");
-      { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon; h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
+      { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon ?? p.EquippedWeapon ?? p.MeleeWeapon;   // the joined player has no kit: borrow the host's (RNG order picked who is "other")
+        h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
@@ -7099,8 +7100,19 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     p.ActiveQuests.RemoveAll(a => a.QuestId == j.Id); j.Taken = false;
     var q = QuestDatabase.Find(j.Id); Radiant.Pay(p, q);
     Check(p.Ru == ru + j.Ru && p.CompletedQuestIds.Count == done && !m.Radiant.Contains(j), "radiant: it pays its fixed amount, is not marked completed, and leaves the list");
-    var again = Radiant.Board(zid);
-    Check(again.Count >= 1 && again.Count <= Radiant.BoardSlots, $"radiant: the board refills ({again.Count} notes)");
+    m.Radiant.Clear();
+    var first = Radiant.Board(zid);
+    Check(first.Count == 3 && Radiant.Board(zid).Count == 3, $"radiant: the board posts 3 notes ({first.Count})");
+    // 2026-12-11 (Yan): taking and finishing notes never refills the board that day (it was infinite); the host's MacroState holds it, so every player shares the same 3
+    for (int n = 0; n < 3; n++) { var t = Radiant.Board(zid).FirstOrDefault(); if (t == null) break; Check(Radiant.Take(t), "radiant: take a board note"); p.ActiveQuests.RemoveAll(a => a.QuestId == t.Id); t.Taken = false; Radiant.Pay(p, QuestDatabase.Find(t.Id)); }
+    Check(Radiant.Board(zid).Count == 0, "radiant: after 3 notes done the board is bare for the day");
+    m.Day += 1;
+    Check(Radiant.Board(zid).Count == 3, "radiant: a new day posts a fresh 3");
+    var many = Radiant.Board(zid); var capGot = 0; foreach (var t in many) if (Radiant.Take(t)) capGot++;
+    var extra = Radiant.Make("trader", "qm:x", "T", "Wanderers", zid);
+    Check(capGot == 3 && !Radiant.Take(extra), "radiant: at most 3 jobs carried at a time");
+    foreach (var t in many) p.ActiveQuests.RemoveAll(a => a.QuestId == t.Id);
+    Radiant.Expire();
     m.Day += 5; Radiant.Expire();
     Check(m.Radiant.All(x => x.ExpiresDay >= m.Day), "radiant: old notes expire");
     m.Radiant.Clear();

@@ -279,7 +279,7 @@ namespace GameCore
             c.Landmark("Medic's House", 92, 159);
             c.Clear(61, 175, 10, 8, Dirt); Interiors.Stamp(c, 62, 176, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");           // the repair shed
             c.Landmark("Repair Bench", 66, 175);
-            c.Put(75, 162, ScatterCover, "pole");
+            c.Put(75, 162, ScatterCover, "noticeboard");   // 2026-12-11: was "pole" (a power pole sprite)
             c.Landmark("Job Board", 75, 163);
             c.Clear(89, 167, 10, 8, Dirt); Interiors.Stamp(c, 90, 168, Interiors.Bar, Interiors.BarFloor, "plank", "bar");                         // the bar
             c.Landmark("The Smoking Barrel", 95, 171);

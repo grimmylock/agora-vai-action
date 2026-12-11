@@ -63,7 +63,7 @@ namespace GameData
                 L("Medic's House", "The village medic works out of the old plaster house - bandages, stitches, and no questions."),
                 L("The Smoking Barrel", "The village bar: a plank counter, a few stools and a barrel the barman will not discuss. News comes in with the drinks."),
                 L("Repair Bench", "A tin shed with a vice, a grinder and a bench full of parts. Bring your gear when it's falling apart."),
-                L("Job Board", "A pole by the fire stuck full of notes: jobs, warnings, and who owes whom (J for jobs)."),
+                L("Job Board", "A board by the fire stuck full of notes: jobs, warnings, and who owes whom (J for jobs)."),
             },
             ["marshes"] = new List<LandmarkDef>
             {

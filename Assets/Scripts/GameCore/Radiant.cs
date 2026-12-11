@@ -1,5 +1,5 @@
 // 2026-11-18 RADIANT JOBS: repeatable jobs made at play time (Yan's rules). They come from three places:
-//   * the physical Job Board at a safe zone (up to 4 notes, replaced every few days),
+//   * the physical Job Board at a safe zone (3 notes a day, taken or not; a fresh set each in-game day),
 //   * traders (one job each: RU + reputation + sometimes a piece of gear),
 //   * random friendly stalkers (only some have a job, one each, RU only).
 // The PDA (J) lists the jobs of people near you; or walk up and talk (E). Targets are real squads placed
@@ -35,7 +35,7 @@ namespace GameCore
 
     public static class Radiant
     {
-        public const int BoardSlots = 4, BoardLife = 3, TraderCooldown = 2, NearRange = 70;
+        public const int BoardSlots = 3, BoardLife = 0, MaxActive = 3, TraderCooldown = 2, NearRange = 70;
         static List<RadiantJob> Jobs => MacroState.Current.Radiant;
 
         public static void Init() { QuestDatabase.Dynamic = id => { var j = Find(id); return j == null ? null : ToQuest(j); }; }
@@ -120,13 +120,18 @@ namespace GameCore
             Expire();
             string key = "board:" + zone;
             var zd = MacroMapDatabase.Find(zone);
-            var have = OfGiver(key).Count(j => !j.Taken);
-            for (int i = have; i < BoardSlots && zd != null; i++)
+            // 2026-12-11 (Yan): max 3 notes, reset each in-game day. A marker job records that today's set was posted, so finishing a note does not refill the board (it was infinite).
+            if (!Jobs.Any(j => j.Source == "boardday" && j.GiverKey == key))
             {
-                var f = zd.AllowedFactions?.FirstOrDefault(x => x != "Mutant" && x != "Raiders" && x != "Zombie") ?? "Wanderers";
-                if (Make("board", key, "A note on the board", f, zone) == null) break;
+                int d = MacroState.Current.Day;
+                Jobs.Add(new RadiantJob { Id = NextId(), Source = "boardday", GiverKey = key, NoJob = true, PostedDay = d, ExpiresDay = d });
+                for (int i = 0; i < BoardSlots && zd != null; i++)
+                {
+                    var f = zd.AllowedFactions?.FirstOrDefault(x => x != "Mutant" && x != "Raiders" && x != "Zombie") ?? "Wanderers";
+                    if (Make("board", key, "A note on the board", f, zone) == null) break;
+                }
             }
-            return OfGiver(key).Where(j => !j.Taken).ToList();
+            return OfGiver(key).Where(j => !j.Taken && !j.NoJob).ToList();
         }
 
         // ---- traders ----
@@ -203,6 +208,7 @@ namespace GameCore
         public static bool Take(RadiantJob j)
         {
             if (j == null || j.Taken || Player.Current == null) return false;
+            if (Player.Current.ActiveQuests.Count(a => Find(a.QuestId) != null) >= MaxActive) { GameLog.Event($"You already carry {MaxActive} jobs."); return false; }
             if (!QuestSystem.AcceptQuest(j.Id)) return false;
             j.Taken = true;
             return true;
