@@ -609,3 +609,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 
 ## 2026-12-11 human bosses circle (Visor, Spool, Scrap King, Verger; never run in Unity)
 - Stand next to one: in his openings he should drift sideways round you (not freeze), in the breather he backs off 4 tiles, he never does the same move three times, and if you stand still ~4 s the next move is a lunge/ranged one. Does the drifting make melee hits feel unfair or the boss look jittery?
+- Human boss guard: start a melee swing next to a boss while he is on his feet; sometimes he raises the parry pose and your blow rings off (spark, your arm jumps, short lockout). Shoot him outside his openings: he raises the same pose when a round is swatted. Does it read, and is 40 % / every 5-8 s too much? HP is -15 % on all four.

@@ -98,7 +98,7 @@ namespace GameCore
             public float Started;
             public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
-            public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
+            public float GuardUntil = -1f, GuardCool; public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
             public float StruckAt = -99f;      // when his last hit landed (the beast's attack frame)
@@ -159,7 +159,7 @@ namespace GameCore
         static Move[] ScaleDamage(Move[] ms, float k) { foreach (var m in ms) { if (m.Hits > 1) m.Falloff = true; m.Mult *= k; if (m.Mults != null) for (int i = 0; i < m.Mults.Length; i++) m.Mults[i] *= k; } return ms; }
         public static readonly Def Visor = new Def
         {
-            Name = "The Visor", Title = "HE ALWAYS GETS UP", Weapon = "SerratedTrenchKnife", Armor = "Black Visor Suit", Hp = 52900, DoneFlag = "visor_done", PoseKey = HeldPoseMath.VisorPoses,   // Yan: "visor got absolutely crushed lol, he needs more hp, at least double"
+            Name = "The Visor", Title = "HE ALWAYS GETS UP", Weapon = "SerratedTrenchKnife", Armor = "Black Visor Suit", Hp = 45000, DoneFlag = "visor_done", PoseKey = HeldPoseMath.VisorPoses,   // Yan: "visor got absolutely crushed lol, he needs more hp, at least double"
             StepSeconds = 0.3f, Recover = 0.9f, Breathers = true, Phase2Line = "The red visor flares. He stops holding back.",
             Moves = ScaleDamage(new[]
             {
@@ -178,7 +178,7 @@ namespace GameCore
         // The same fight as the Visor on a slower, heavier weapon: long wind-ups, big openings after each move, a two-handed bat that bleeds and concusses.
         public static readonly Def Spool = new Def
         {
-            Name = "Spool", Title = "THE SCRAP KING'S EXILE", Weapon = "BarbedWireBat", Armor = "BarbwireCoat", Hp = 28700, Faction = "Outcasts", Rank = "Veteran", DoneFlag = "spool_done", Vanishes = false,
+            Name = "Spool", Title = "THE SCRAP KING'S EXILE", Weapon = "BarbedWireBat", Armor = "BarbwireCoat", Hp = 24400, Faction = "Outcasts", Rank = "Veteran", DoneFlag = "spool_done", Vanishes = false,
             StepSeconds = 0.4f, Recover = 1.0f, Breathers = true, Phase2Line = "He tears the rag off the grip. The wire is bare now, and so is he.",
             Moves = ScaleDamage(new[]
             {
@@ -193,7 +193,7 @@ namespace GameCore
         // Boss 5: the Scrap King himself (CrownJob.cs, "The Crown"): the Tier 2 finale. A sledgehammer, a crown of scrap, the Nest's yard.
         public static readonly Def King = new Def
         {
-            Name = "The Scrap King", Title = "KING OF THE HEAP", Weapon = "Sledgehammer", Armor = "The Scrap King", Hp = 24000, Faction = "Raiders", Rank = "Expert", DoneFlag = "king_done", Vanishes = false,
+            Name = "The Scrap King", Title = "KING OF THE HEAP", Weapon = "Sledgehammer", Armor = "The Scrap King", Hp = 20400, Faction = "Raiders", Rank = "Expert", DoneFlag = "king_done", Vanishes = false,
             StepSeconds = 0.4f, Recover = 1.0f, Breathers = true, Phase2Line = "He throws the crown down. \"Then you can have the whole yard.\"",
             Moves = ScaleDamage(new[]
             {
@@ -212,7 +212,7 @@ namespace GameCore
         // the last quarter adds the Last Rite. The beast (VergerBeast below) is parked: its art, clips, moves and code are kept and tested, nothing spawns it.
         public static readonly Def Verger = new Def
         {
-            Name = "The Verger", Title = "THE CATHEDRAL'S LAST HUNTER", Weapon = "VergerScythe", Armor = "VergerCoat", Hp = 112000, Faction = "Outcasts", Rank = "Legend", DoneFlag = "verger_done", Vanishes = false, PoseKey = HeldPoseMath.VergerPoses,
+            Name = "The Verger", Title = "THE CATHEDRAL'S LAST HUNTER", Weapon = "VergerScythe", Armor = "VergerCoat", Hp = 95200, Faction = "Outcasts", Rank = "Legend", DoneFlag = "verger_done", Vanishes = false, PoseKey = HeldPoseMath.VergerPoses,
             StepSeconds = 0.33f, Recover = 1.0f, Breathers = true, StaggerLastOnly = true, OpenScale = 0.75f, Pursues = true, HuskWaves = new[] { 0.75f, 0.35f }, Phase2Line = "He takes off the hat and sets it down on the flagstones. The mask stays on.", Phase2Barks = new[] { "Then I will not be gentle.", "The bell rings for you now." },
             Moves = VergerScytheMoves(),
         };
@@ -342,6 +342,11 @@ namespace GameCore
             if (f.Doing == null)
             {
                 if (CombatantUtil.Distance(p, f.RefX, f.RefY) > 2 || f.RefT < 0f) { f.RefX = p.X; f.RefY = p.Y; f.RefT = now; }
+                if (Circles(f) && now >= f.GuardCool && now >= f.OpenUntil && now >= f.BreatherUntil && now >= f.StaggerUntil && dist <= 3 && (Melee.Swinging(p) || Melee.ChargeOf(p).SwingFrom >= 0f) && Random.value < 0.4f)
+                {   // 2026-12-11 (Yan: "Sekiro-like"): you start a swing while he is on his feet: he may raise the same guard you do, and your blow rings off him
+                    f.GuardUntil = now + GuardSeconds; f.GuardCool = now + Random.Range(5f, 8f); f.NextMoveAt = Mathf.Max(f.NextMoveAt, f.GuardUntil + 0.2f); Melee.ChargeOf(h).GuardAt = Melee.T;
+                }
+                if (now < f.GuardUntil) return;                                 // guarding: he stands behind it
                 if (now < f.OpenUntil)                                          // Visor 5: getting his breath back - he doesn't walk at you; 2026-12-11: he drifts round you instead of standing like a post
                 {
                     if (Circles(f) && !f.Broken && now >= f.NextStep && now >= f.StaggerUntil) { f.NextStep = now + 0.9f; Circle(f, h, p, 2, 3, false); }
@@ -450,7 +455,16 @@ namespace GameCore
         public static bool Open(ICombatant u) => Of(u) is Fight f && Time.time < f.OpenUntil && !f.Broken && !f.Finished;
 
         public const float LungeLead = 0.34f;     // how long before the blow a lunging boss sets off (he arrives as it lands)
-        public const float StillSeconds = 4f;
+        public const float StillSeconds = 4f, GuardSeconds = 0.6f;
+        public static bool Guarding(ICombatant u) => Of(u) is Fight f && Time.time < f.GuardUntil && !f.Broken && !f.Finished;
+        /// <summary>A player's melee blow lands on a guarding boss: it rings off (the parry spark between you), and your arm is thrown up and the next swing waits.</summary>
+        public static bool GuardBlocks(ICombatant by, ICombatant target)
+        {
+            if (!(by is Player) || !Guarding(target)) return false;
+            var fx = CombatFx.Push("parry", target, by, null); fx.Now = true; fx.Hit = false; Melee.ChargeOf(by).BrokenAt = Melee.T; Melee.Lock(by, 0.9f); return true;
+        }
+        /// <summary>A round is swatted away: the boss raises the guard pose too, so the swat can be seen (at most once a second).</summary>
+        public static void OnDeflect(ICombatant u) { if (Of(u) is Fight f && Circles(f)) { var c = Melee.ChargeOf(u); if (Melee.T - c.GuardAt > 1f) c.GuardAt = Melee.T; } }
         static bool Circles(Fight f) => f.Def == Visor || f.Def == Spool || f.Def == King || f.Def == Verger;
         /// <summary>2026-12-11 (Yan: the human bosses "just stand around"): one step round the target (or away from it), staying lo..hi tiles off. Only moves him; positions are already synced.</summary>
         static void Circle(Fight f, HumanEnemy h, Player p, int lo, int hi, bool away)

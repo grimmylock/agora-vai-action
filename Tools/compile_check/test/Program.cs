@@ -4175,7 +4175,7 @@ static class Program {
     // Yan: "make it so he needs 3 parries to get stunned": two perfect parries are deflections, the third opens him; they fade
     { var p = Arena(out int px, out int py); Boss.Reset(); EncounterState.Enemies.Clear(); var bf = Boss.Spawn(Boss.Visor, px + 1, py);
       bool a1 = Boss.Stagger(bf.Unit, 1f), a2 = Boss.Stagger(bf.Unit, 1f), a3 = Boss.Stagger(bf.Unit, 1f);
-      Check(!a1 && !a2 && a3 && Boss.Staggered(bf.Unit) && Boss.Visor.Hp == 52900, "Boss: the Visor (52900 HP) staggers on the 3rd perfect parry, not before");
+      Check(!a1 && !a2 && a3 && Boss.Staggered(bf.Unit) && Boss.Visor.Hp == 45000, "Boss: the Visor (45000 HP) staggers on the 3rd perfect parry, not before");
       bf.StaggerUntil = -1f; Boss.Stagger(bf.Unit, 1f); bf.LastParryAt -= Boss.GuardRecovers + 1f;
       Check(!Boss.Stagger(bf.Unit, 1f) && Boss.GuardDamage(bf) == 1, "Boss: parries toward a stagger fade after a while");
       // "parries are probably too hard": the glint is a fixed beat before each hit, and a parry that lands frees the key for the next hit
@@ -4760,6 +4760,11 @@ static class Program {
       Check(rep == 0, $"Human boss: never the same move three times running ({rep} repeats in 60)");
       int pun = 0, tot = 0; for (int i = 0; i < 40; i++) { Reset(); f.Last1 = f.Last2 = null; f.RefX = p.X; f.RefY = p.Y; f.RefT = UnityEngine.Time.time - 5f; Boss.Tick(f, p); if (f.Doing != null) { tot++; if (f.Doing.Lunge > 0f || f.Doing.MaxDist > 2) pun++; } }
       Check(tot > 0 && pun == tot, $"Human boss: a player who stands still gets a gap-closer or ranged move ({pun}/{tot})");
+      // 2026-12-11: the guard: a swing that starts while he is on his feet may raise it; a blow into it rings off and locks the swing
+      { var pw = p.EquippedWeapon ?? p.MeleeWeapon; int guards = 0; for (int i = 0; i < 80; i++) { Reset(); f.GuardUntil = -1f; f.GuardCool = 0f; f.Last1 = f.Last2 = null; f.RefT = UnityEngine.Time.time; f.RefX = p.X; f.RefY = p.Y; Melee.ChargeOf(p).SwingFrom = UnityEngine.Time.time - 0.1f; f.NextMoveAt = UnityEngine.Time.time + 5f; Boss.Tick(f, p); if (Boss.Guarding(h)) guards++; }
+        Melee.ChargeOf(p).SwingFrom = -1f; Check(guards > 5 && guards < 70, $"Human boss: a swing near him sometimes meets a guard ({guards}/80)");
+        Reset(); f.GuardUntil = UnityEngine.Time.time + 0.5f; int hp0 = h.Hp; Melee.Strike(p, pw, h, "Torso", 0f, null, 1f); Check(h.Hp == hp0, "Human boss: a blow into his guard does nothing");
+      }
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
@@ -4847,7 +4852,7 @@ static class Program {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 96000f; UnityEngine.Time.unscaledTime = 96000f;
     try {
       var V = Boss.Verger;
-      Check(V.Hp == 112000 && V.Change == null && V.PoseKey == HeldPoseMath.VergerPoses && !V.Vanishes && V.Moves.All(m => m.Clip == null), "Verger: 112000 HP, no change (the beast is parked), his own scythe poses, no beast clips, keeps his body");
+      Check(V.Hp == 95200 && V.Change == null && V.PoseKey == HeldPoseMath.VergerPoses && !V.Vanishes && V.Moves.All(m => m.Clip == null), "Verger: 112000 HP, no change (the beast is parked), his own scythe poses, no beast clips, keeps his body");
       Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 14 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 14, "Verger: fourteen scythe poses (eight cuts, the whirl, the throw, the catch, the thrust, the bash and the reverse slash), each with its hit shape, and every move uses only those");
       Check(V.Moves.Count(m => !m.Phase2Only) >= 6 && V.Moves.Count(m => !m.Phase1Only) >= 11 && V.Moves.Count(m => m.Phase2Only) >= 6, $"Verger: a full moveset ({V.Moves.Count(m => !m.Phase2Only)} in phase 1, {V.Moves.Count(m => !m.Phase1Only)} in phase 2)");
       Check(V.Moves.Where(m => m.Hits > 1).All(m => (m.Gaps == null || m.Gaps.Length == m.Hits - 1) && (m.Mults == null || m.Mults.Length == m.Hits) && (m.RedHits == null || m.RedHits.Length == m.Hits)), "Verger: every combo has one pause per gap, one damage and one colour per blow");
@@ -5186,10 +5191,10 @@ static class Program {
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9600f;
     var g = TerrainMap.Landmarks.First(l => l.Name == ExcavatorBoss.Lair); Player.Current.X = g.X; Player.Current.Y = g.Y - 3;
-    var f = Boss.Spawn(Boss.Verger, g.X, g.Y); f.BreatherUntil = UnityEngine.Time.time + 3f; Check(Boss.Breathing(f.Unit), "Breather: the host's boss reads as breathing"); var snap = Net.EncodeSnapshot();
+    var f = Boss.Spawn(Boss.Verger, g.X, g.Y); f.BreatherUntil = UnityEngine.Time.time + 3f; f.GuardUntil = UnityEngine.Time.time + 0.5f; Check(Boss.Breathing(f.Unit), "Breather: the host's boss reads as breathing"); var snap = Net.EncodeSnapshot();
     Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9700f;
     Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
-    Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath");
+    Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath"); Check(mf != null && Boss.Guarding(mf.Unit), "Co-op guard: the client's mirror shows the boss's guard");
     Check(mf != null && System.Math.Abs(mf.BreatherUntil - (UnityEngine.Time.time + 3f)) < 0.3f && Boss.Heaving(mf.Unit), "Co-op breather: the mirror gets the time left (so it slumps and times the inhale like the host)");
     { var gm = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gm, 4, 0f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == null, "Co-op: the Elder's shield rides the Gaunt pose code (a client tints it)"); Gaunt.Mirror(gm, 5, 0.1f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == "scream", "Co-op: a shield and a pose together"); Gaunt.Mirror(gm, 0, 0f); Check(!Gaunt.Shielded(gm), "Co-op: the shield drops with the code"); }
     Boss.Reset();
@@ -5806,9 +5811,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void SpoolChecks() {   // 2026-11-19: Boss 4, Spool in the Dog Kennels (Tier 2)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
     try {
-      Check(Boss.Spool.Hp == 28700 && Boss.Spool.Moves.Count(m => m.Danger) == 2 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
+      Check(Boss.Spool.Hp == 24400 && Boss.Spool.Moves.Count(m => m.Danger) == 2 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
       var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit;
-      Check(h.Faction == "Outcasts" && h.EquippedWeapon?.Db?.Name == "Barbed Wire Bat" && h.EquippedArmor?.Name == "Barbwire Coat" && h.Unkillable && h.MaxHp == 28700, "Spool: spawns with the bat and his barbwire coat, holds at 1 HP until executed");
+      Check(h.Faction == "Outcasts" && h.EquippedWeapon?.Db?.Name == "Barbed Wire Bat" && h.EquippedArmor?.Name == "Barbwire Coat" && h.Unkillable && h.MaxHp == 24400, "Spool: spawns with the bat and his barbwire coat, holds at 1 HP until executed");
       Boss.Fights.Clear(); EncounterState.Enemies.Clear();
       // the lair wakes him when you come within range of the Dog Kennels, once
       Tier2Jobs.ZoneOverride = MacroMapDatabase.MapOf("scrapyard"); TerrainMap.Landmarks.Add(new LandmarkInstance { Name = SpoolBoss.Lair, X = px + 6, Y = py, Description = "" });

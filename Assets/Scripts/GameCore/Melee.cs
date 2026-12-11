@@ -131,6 +131,7 @@ namespace GameCore
         public const float ComboGap = 0.4f;                    // click again within this of the last swing ending: the next move
         static readonly Dictionary<ICombatant, Charge> Charges = new Dictionary<ICombatant, Charge>();
         /// <summary>2026-11-23: a blow of his is under way (the body shows a lunge, lean or stagger pose): the hit outline of a human widens to those poses.</summary>
+        internal static void Lock(ICombatant u, float seconds) { float t = T + seconds; if (!NextSwing.TryGetValue(u, out var ns) || ns < t) NextSwing[u] = t; }
         public static bool Swinging(ICombatant u) => u != null && Charges.TryGetValue(u, out var c) && T - c.SwungAt < HeldPoseMath.SwingLength + 0.2f && T >= c.SwungAt;
         public static Charge ChargeOf(ICombatant u) { if (!Charges.TryGetValue(u, out var c)) Charges[u] = c = new Charge(); return c; }
         public const float FullSwingCharge = 1f, MaxSwingBonus = 0.75f;   // held a second past the wind-up: x1.75 damage
@@ -289,6 +290,7 @@ namespace GameCore
         public static void Strike(ICombatant by, Weapon w, ICombatant target, string part, float side, FxEvent fx = null, float mult = 1f)
         {
             if (Rt.Untouchable(target)) { if (fx != null) fx.Hit = false; return; }   // RT 9: dived clear
+            if (Boss.GuardBlocks(by, target)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-11: a human boss's guard
             if (target is Player ip && Execution.TryIntercept(ip, by, w)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-02: no melee weapon in hand: he may catch the arm and use the weapon on its owner (Execution.cs)
             if (target is Player tp && Parry.Try(tp, by) != Parry.Result.None) { if (fx != null) fx.Hit = false; return; }   // Boss 1: parried or blocked
             var st = For(w);
