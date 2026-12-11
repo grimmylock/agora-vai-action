@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -4745,6 +4745,23 @@ static class Program {
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
 
+  static void BossMovementChecks() {   // 2026-12-11: human bosses circle, back off in the breather, never repeat a move three times, punish a player who stands still
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 98000f; UnityEngine.Time.unscaledTime = 98000f;
+    try {
+      var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit; h.IsAggroed = true; p.Hp = p.MaxHp = 1000000;
+      void Reset() { f.Doing = null; f.OpenUntil = -1f; f.BreatherUntil = -1f; f.StaggerUntil = -1f; f.ChangeUntil = -1f; f.NextMoveAt = UnityEngine.Time.time; f.NextStep = 0f; h.X = px + 2; h.Y = py; Rt.SetOffset(h, 0f, 0f); Rt.SetOffset(p, 0f, 0f); f.RefT = -1f; }
+      Reset(); f.OpenUntil = UnityEngine.Time.time + 6f; f.NextMoveAt = f.OpenUntil + 1f; int moved = 0, minD = 99, maxD = 0; var seen = new System.Collections.Generic.HashSet<(int, int)>();
+      for (int i = 0; i < 360; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); int dd = CombatantUtil.Distance(h, p); minD = System.Math.Min(minD, dd); maxD = System.Math.Max(maxD, dd); seen.Add((h.X, h.Y)); }
+      moved = seen.Count; Check(moved >= 3 && minD >= 2 && maxD <= 3, $"Human boss: in his opening he drifts round you instead of standing ({moved} tiles, {minD}-{maxD} away)");
+      Reset(); f.BreatherUntil = UnityEngine.Time.time + 4f; f.NextMoveAt = f.BreatherUntil + 0.4f;
+      for (int i = 0; i < 240; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); }
+      Check(CombatantUtil.Distance(h, p) >= 4, $"Human boss: in his breather he backs off ({CombatantUtil.Distance(h, p)} tiles)");
+      int rep = 0; for (int i = 0; i < 60; i++) { Reset(); f.Last1 = f.Last2 = "Swing"; f.RefT = UnityEngine.Time.time; f.RefX = p.X; f.RefY = p.Y; Boss.Tick(f, p); if (f.Doing != null && f.Doing.Name == "Swing") rep++; }
+      Check(rep == 0, $"Human boss: never the same move three times running ({rep} repeats in 60)");
+      int pun = 0, tot = 0; for (int i = 0; i < 40; i++) { Reset(); f.Last1 = f.Last2 = null; f.RefX = p.X; f.RefY = p.Y; f.RefT = UnityEngine.Time.time - 5f; Boss.Tick(f, p); if (f.Doing != null) { tot++; if (f.Doing.Lunge > 0f || f.Doing.MaxDist > 2) pun++; } }
+      Check(tot > 0 && pun == tot, $"Human boss: a player who stands still gets a gap-closer or ranged move ({pun}/{tot})");
+    } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.HelpCalled = false; EncounterState.Caller = null; MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 97000f; UnityEngine.Time.unscaledTime = 97000f;
     try {

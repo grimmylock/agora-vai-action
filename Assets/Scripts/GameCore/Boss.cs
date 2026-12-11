@@ -98,6 +98,7 @@ namespace GameCore
             public float Started;
             public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
+            public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
             public float StruckAt = -99f;      // when his last hit landed (the beast's attack frame)
@@ -340,17 +341,24 @@ namespace GameCore
 
             if (f.Doing == null)
             {
-                if (now < f.OpenUntil) return;                                  // Visor 5: getting his breath back - he doesn't move
+                if (CombatantUtil.Distance(p, f.RefX, f.RefY) > 2 || f.RefT < 0f) { f.RefX = p.X; f.RefY = p.Y; f.RefT = now; }
+                if (now < f.OpenUntil)                                          // Visor 5: getting his breath back - he doesn't walk at you; 2026-12-11: he drifts round you instead of standing like a post
+                {
+                    if (Circles(f) && !f.Broken && now >= f.NextStep && now >= f.StaggerUntil) { f.NextStep = now + 0.9f; Circle(f, h, p, 2, 3, false); }
+                    return;
+                }
                 if (now >= f.NextStep && !f.Def.Rooted && KeepOf(f) > 0 && (dist < KeepOf(f) - 1 || dist > KeepOf(f) + 1))   // a caster keeps its distance
                 {
                     f.NextStep = now + f.Def.StepSeconds * speed;
                     if (dist > KeepOf(f) + 1) h.MoveToward(p.X, p.Y);
                     else { int ax = h.X + System.Math.Sign(h.X - p.X), ay = h.Y + System.Math.Sign(h.Y - p.Y); if (TerrainMap.CanEnterTile(ax, ay) && TerrainMap.UnitAt(ax, ay, h) == null) { h.X = ax; h.Y = ay; } }
                 }
-                else if (dist > 1 && now >= f.NextStep && !f.Def.Rooted && KeepOf(f) <= 0)
+                else if ((dist > 1 || now < f.BreatherUntil) && now >= f.NextStep && !f.Def.Rooted && KeepOf(f) <= 0)
                 {
                     f.NextStep = now + f.Def.StepSeconds * speed * (f.Def.Pursues && dist > 5 ? 0.5f : 1f);      // he jogs after someone who keeps away
-                    h.MoveToward(p.X, p.Y);
+                    if (Circles(f) && now < f.BreatherUntil) { if (dist < 4) Circle(f, h, p, 2, 6, true); else Circle(f, h, p, 3, 5, false); }      // 2026-12-11: in his breather he backs off and drifts, he does not walk up to you
+                    else if (Circles(f) && dist <= 4 && now < f.NextMoveAt) Circle(f, h, p, 2, 4, false);                                         // waiting for his next move: he circles
+                    else h.MoveToward(p.X, p.Y);
                 }
                 if (now < f.NextMoveAt) return;
                 if (f.Def == ExcavatorBoss.Def && ExcavatorBoss.Travel(f)) dist = CombatantUtil.Distance(h, p);       // 2026-12-08: the Grinder strikes from a different burrow hole each time
@@ -365,6 +373,8 @@ namespace GameCore
                 }
                 if (f.Def.OpeningMove != null && f.Phase == 1 && h.Hp > f.Def.Hp * f.Def.OpeningUntil) options = options.Where(m => m.Name == f.Def.OpeningMove).ToList();      // the opening stretch: the Reap and nothing else
                 if (options.Count == 0) return;
+                if (f.Last1 != null && f.Last1 == f.Last2 && options.Count > 1) options = options.Where(m => m.Name != f.Last1).ToList();      // 2026-12-11: never the same move three times running
+                if (Circles(f) && now - f.RefT >= StillSeconds) { var punish = options.Where(m => m.Lunge > 0f || m.MaxDist > 2).ToList(); if (punish.Count > 0) { options = punish; f.RefT = now; } }   // a target who stands still gets a gap-closer or a ranged move
                 int roll = Random.Range(0, options.Sum(m => m.Weight));
                 foreach (var m in options) { if (roll < m.Weight) { Begin(f, m, now, speed); break; } roll -= m.Weight; }
                 return;
@@ -440,11 +450,28 @@ namespace GameCore
         public static bool Open(ICombatant u) => Of(u) is Fight f && Time.time < f.OpenUntil && !f.Broken && !f.Finished;
 
         public const float LungeLead = 0.34f;     // how long before the blow a lunging boss sets off (he arrives as it lands)
+        public const float StillSeconds = 4f;
+        static bool Circles(Fight f) => f.Def == Visor || f.Def == Spool || f.Def == King || f.Def == Verger;
+        /// <summary>2026-12-11 (Yan: the human bosses "just stand around"): one step round the target (or away from it), staying lo..hi tiles off. Only moves him; positions are already synced.</summary>
+        static void Circle(Fight f, HumanEnemy h, Player p, int lo, int hi, bool away)
+        {
+            if (Time.time >= f.OrbitFlipAt) { f.OrbitDir = Random.value < 0.5f ? -1 : 1; f.OrbitFlipAt = Time.time + Random.Range(2f, 3.5f); }
+            int sx = System.Math.Sign(p.X - h.X), sy = System.Math.Sign(p.Y - h.Y), d = f.OrbitDir;
+            int[,] c = away ? new[,] { { -sx, -sy }, { -sx - sy * d, -sy + sx * d }, { -sy * d, sx * d } } : new[,] { { -sy * d, sx * d }, { -sy * d + sx, sx * d + sy }, { sy * d, -sx * d } };
+            for (int i = 0; i < 3; i++)
+            {
+                int nx = h.X + System.Math.Sign(c[i, 0]), ny = h.Y + System.Math.Sign(c[i, 1]); if (nx == h.X && ny == h.Y) continue;
+                int nd = System.Math.Max(System.Math.Abs(nx - p.X), System.Math.Abs(ny - p.Y));
+                if (nd < lo || nd > hi || !TerrainMap.CanEnterTile(nx, ny) || TerrainMap.UnitAt(nx, ny, h) != null) continue;
+                h.X = nx; h.Y = ny; return;
+            }
+            f.OrbitFlipAt = 0f;      // boxed in: try the other way next step
+        }
         internal static void Begin(Fight f, Move m, float now, float speed)
         {
             f.Doing = m; f.HitsLeft = m.Hits; f.MoveSpeed = speed; f.StrikeAt = now + (f.Def.Hazard ? Mathf.Max(Hazards.MinTele, m.Wind * speed) : m.Wind * speed);   // 2026-12-10 (review C2): a hazard boss never strikes before its own hazard goes bright (phase 2 x0.8 took Double Claw / Blink under the 0.6 s floor)
             { Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } } if (t != null) { f.AimX = t.X; f.AimY = t.Y; } }
-            f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
+            f.Last2 = f.Last1; f.Last1 = m.Name; f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
             if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == SpecimenGrown.Def) SpecimenGrown.Telegraph(f, m, now); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
