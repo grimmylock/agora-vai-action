@@ -1435,7 +1435,8 @@ namespace GameCore
 
             var (body, mag) = WeaponArt.Mag(cat, key);
             _gun.sprite = mag != null && body != null ? body : sprite;
-            _gun.flipY = f.Left ^ f.FlipBlade; _gun.color = scriptBeat.HasValue && scriptBeat.Value.HideWeapon ? new Color(1f, 1f, 1f, 0f) : VergerPhase2.Tint(weapon);   // (an execution hides it until it is wrenched free)                              // 2026-11-23: the Verger's scythe glows red in phase 2
+            bool scytheRest = cat == "melee" && key == "VergerScythe" && !(hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-11 (Yan: the scythe is held the wrong way round): at rest the blade points at the target, not back over the wielder
+            _gun.flipY = f.Left ^ f.FlipBlade ^ scytheRest; _gun.color = scriptBeat.HasValue && scriptBeat.Value.HideWeapon ? new Color(1f, 1f, 1f, 0f) : VergerPhase2.Tint(weapon);   // (an execution hides it until it is wrenched free)                              // 2026-11-23: the Verger's scythe glows red in phase 2
             _gun.transform.localPosition = Local(f.GunX, f.GunY);
             float bladeDeg = f.GunDeg; var spr = cat == "melee" ? WeaponSpring.For(key) : null;                       // 2026-11-23: a heavy blade trails the hand and overshoots (WeaponSpring)
             if (spr.HasValue) bladeDeg = WeaponSpring.Step(ref _spring, f.GunDeg, Time.deltaTime, spr.Value.w, spr.Value.z, spr.Value.max); else _spring.Init = false;

@@ -597,4 +597,5 @@ Testing Ground > Grinder (the Gallery). Look for:
 ## 2026-12-11 human-boss breather (Verger, Visor, Spool, Scrap King; never run in Unity)
 - Let a boss finish three strings (or reach phase 2): he stops for ~4 s and takes no damage. Check: a pale breath cloud bobs over his head, the boss bar says "CATCHING BREATH - HEAL" in yellow, and his shoulders heave. He should no longer look bugged.
 - Co-op: a joined client sees the same cloud and bar text (snapshot flag 128).
-- The scythe held backwards is NOT fixed yet (waiting on Yan's pick, see thread).
+
+- Scythe at rest (Verger and a player holding the Verger's scythe, both facings): the blade points toward the target, not back over the head. Check the flip at swing start/end does not look like a pop; if it does, tell me.

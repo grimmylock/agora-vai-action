@@ -8733,3 +8733,7 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 - New harness command `dotnet /tmp/test.dll restdump out.json` dumps the scythe's rest pose (Verger and a player) for the held-direction question. Rest render: the blade hooks back behind/over the wielder; mirrored it points at the target. Not changed yet: waiting on Yan's pick.
 - Proposal for move variety, less standing around and co-op distraction written, not built (project files `verger_human_bosses/HUMAN_BOSS_PROPOSAL.md`).
 - Full harness: ALL CHECKS PASSED. Not run in Unity.
+
+### RT 9ms (2026-12-11) - the scythe at rest points at the target (Yan chose "blade forward (mirrored)")
+- `HeldWeapon.cs` (view, `scytheRest`): when nobody is swinging, the Verger's scythe sprite is mirrored across its shaft (flipY ^ true) for the Verger and for a player holding it, so the blade points toward the aim instead of hooking back over the wielder. Swings keep their own edge logic (`FlipBlade`), so the blade flips at the start and end of a swing.
+- Harness ALL CHECKS PASSED (the view is not exercised by it). Not seen in Unity: the flip at swing start/end may look like a pop.
