@@ -4422,10 +4422,21 @@ static class Program {
         EncounterState.Enemies.RemoveAll(m => m != elder && !m.IsAlive()); int e1 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.39f); GauntBoss.Tick(0.1f);
         Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count - e1 >= 30 && GauntBoss.Shielded(elder), $"GauntBoss: at 40% the bigger wave ({EncounterState.Enemies.Count - e1}), the Elder enraged and sealed");
         foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f);
-        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam"); }
+        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); Hazards.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam"); }
         Check(spikes, "GauntBoss: the slam plays the Gaunt's ice spikes");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
         p.Hp = p.MaxHp;
+        // 2026-12-11: the Gaunt's scream is a Hazards-kit cone marker (hit area = marker), and it round-trips the hazard snapshot
+        Hazards.Reset(); Net.Mode = Net.Role.Host; { int bx = elder.X, by = elder.Y; foreach (var (ox, oy) in new[] { (-6, 0), (6, 0), (0, 6), (0, -6), (-5, 3), (5, -3), (4, 4), (-4, -4) }) { p.X = bx + ox; p.Y = by + oy; if (GameServices.Grid.CheckLineOfSight(bx, by, p.X, p.Y)) break; } } p.Hp = p.MaxHp; GauntBoss.Reset(); elder.Hp = elder.MaxHp; GauntBoss.Begin(elder); int hpg = p.Hp; Hazard cz = null;
+        for (int i = 0; i < 400 && cz == null; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); cz = Hazards.All.FirstOrDefault(h => h.Owner == elder && h.Shape == HazardShape.Cone); }
+        Check(cz != null && cz.Tint == "pale" && cz.StateAt(UnityEngine.Time.time) == "telegraph" && p.Hp == hpg && System.Math.Abs(cz.R - GauntBoss.ScreamRange) < 1e-3f && System.Math.Abs(cz.Span - GauntBoss.ScreamCone) < 1e-3f, $"GauntBoss: the scream shows a pale cone marker (reach 13, 70 deg) and nothing hurts during its telegraph (los {GameServices.Grid.CheckLineOfSight(elder.X, elder.Y, p.X, p.Y)}, alive {elder.IsAlive()} target {Rt.TargetOf(elder, p) != null}, cz {(cz==null?"none":cz.Tint+" "+cz.StateAt(UnityEngine.Time.time)+" R"+cz.R+" S"+cz.Span)}, hp {p.Hp}/{hpg}, phase {GauntBoss.Phase}, dist {CombatantUtil.Distance(elder,p)})");
+        if (cz != null) {
+          UnityEngine.Time.time = cz.TautAt + 0.05f; Hazards.Tick(0.05f); Check(Rt.Of(p).ProneUntil > UnityEngine.Time.time, "GauntBoss: once the cone is bright it knocks down a player standing in it");
+          var wms = new MemoryStream(); var wbw = new BinaryWriter(wms); NetWorld.WriteHazards(wbw); wbw.Flush(); wms.Position = 0; var wrd = NetWorld.ReadHazards(new BinaryReader(wms)); float ang0 = cz.Angle; Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(wrd);
+          var cz2 = Hazards.All.FirstOrDefault(h => h.Shape == HazardShape.Cone); Check(cz2 != null && cz2.Tint == "pale" && System.Math.Abs(cz2.R - 13f) < 0.1f && System.Math.Abs(cz2.Span - 70f) < 1.5f && System.Math.Abs(UnityEngine.Mathf.DeltaAngle(cz2.Angle, ang0)) < 1.5f, "GauntBoss: the cone marker round-trips the hazard snapshot (tint, reach, span, angle)");
+          Net.Mode = Net.Role.Host;
+        }
+        Hazards.Reset();
       }
       if (elder != null) elder.Hp = 0;
       Tier3Annex.TickRt(0.1f);

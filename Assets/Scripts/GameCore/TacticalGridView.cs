@@ -434,20 +434,8 @@ namespace GameCore
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float d = Mathf.Sqrt((x - N / 2f + 0.5f) * (x - N / 2f + 0.5f) + (y - N / 2f + 0.5f) * (y - N / 2f + 0.5f)) / (N / 2f); tex.SetPixel(x, y, d <= 1f && d >= 0.93f ? Color.white : d < 0.93f ? new Color(1, 1, 1, 0.12f) : clear); }
             tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N / 2f, 0, SpriteMeshType.FullRect);   // two world units across: scale = the radius in tiles
         }
-        private SpriteRenderer _slamRing, _slamFill;
-        /// <summary>The Elder Gaunt's slam, 2026-11-19: a red ring on the ground at the full radius with a filling disc inside; white at the moment of the hit.</summary>
-        private void SlamTelegraph()
-        {
-            float w = GauntBoss.SlamWarn; var e = GauntBoss.Current;
-            if (_slamRing == null) { _slamRing = CreateMarker("SlamRing", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite()); _slamFill = CreateMarker("SlamFill", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite()); }
-            bool on = w >= 0f && e != null && e.IsAlive(); _slamRing.gameObject.SetActive(on); _slamFill.gameObject.SetActive(on); if (!on) return;
-            var (ex, ey) = Ballistics.Pos(e); var pos = new Vector3(ex, -ey, 0f); float pulse = 0.6f + 0.4f * Mathf.Sin(Time.time * 18f);
-            _slamRing.transform.position = pos; _slamRing.transform.localScale = new Vector3(GauntBoss.SlamRadius, GauntBoss.SlamRadius, 1f); _slamRing.color = new Color(1f, 0.2f, 0.14f, 0.5f + 0.4f * pulse);
-            _slamFill.transform.position = pos; float r = GauntBoss.SlamRadius * w; _slamFill.transform.localScale = new Vector3(r, r, 1f); _slamFill.color = new Color(1f, 0.2f, 0.14f, 0.35f);
-        }
         private void ThrowPreview(Player player)
         {
-            SlamTelegraph();
             if (_throwRing == null)
             {
                 _throwRing = CreateMarker("ThrowRing", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite());
@@ -607,7 +595,7 @@ namespace GameCore
             _enemyMarkers.Clear();
             _held.Clear(); _away.Clear();
             // everything below hung off the old root: Destroy(_root) just killed it, so drop the stale handles (a destroyed SpriteRenderer throws MissingReferenceException every frame, 2026-12-10 Taken tunnels exit)
-            _reticle.Clear(); _laser.Clear(); _throwRing = _throwDot = _throwLine = null; _slamRing = _slamFill = null;
+            _reticle.Clear(); _laser.Clear(); _throwRing = _throwDot = _throwLine = null;
             _groundShadows.Clear(); _friendMarkers.Clear(); _ghosts.Clear(); _fadeNow.Clear(); _fallTilted.Clear();
             _lifeLast.Clear(); _lifeTilt.Clear(); _lifeSpd.Clear(); _lifeTilted.Clear();
             _reader = null; _glove = null; _still.Clear(); _posed.Clear(); _execTilted.Clear(); _slides.Clear();   // the door-reader props (the Taken door) were never reset: the likeliest MissingReference after a zone change
