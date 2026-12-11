@@ -5046,7 +5046,7 @@ static class Program {
       var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, g.X, g.Y); var h = f.Unit; p.X = tn.X + 10; p.Y = tn.Y; Rt.SetOffset(p, 0f, 0f);
       CombatFx.Pending.Clear();
       Check(ExcavatorBoss.Travel(f, true) && holes.Contains((h.X, h.Y)), "Gallery: the worm starts in a burrow hole");
-      CombatFx.Pending.Clear(); ExcavatorBoss.Travel(f); Check(CombatFx.Pending.Any(e => e.Px == "grind_dive") && CombatFx.Pending.Any(e => e.Px == "grind_erupt"), "Grinder fx: the floor rips where he goes under, dirt bursts where he comes up");
+      CombatFx.Pending.Clear(); for (int tr = 0; tr < 4 && !ExcavatorBoss.Travel(f); tr++) { } Check(CombatFx.Pending.Any(e => e.Px == "grind_dive") && CombatFx.Pending.Any(e => e.Px == "grind_erupt"), "Grinder fx: the floor rips where he goes under, dirt bursts where he comes up");
       var seenAt = new HashSet<(int, int)>(); bool near = true;
       for (int i = 0; i < 40; i++) { Check(ExcavatorBoss.Travel(f) || true, ""); seenAt.Add((h.X, h.Y)); var (px, py) = Ballistics.Pos(p); float d = (float)System.Math.Sqrt((h.X + 0.5f - px) * (h.X + 0.5f - px) + (h.Y + 0.5f - py) * (h.Y + 0.5f - py)); if (!holes.Contains((h.X, h.Y)) || d < 4.9f) { near = false; Console.WriteLine($"    gallery travel: hole {h.X},{h.Y} d {d:0.0} player {px:0.0},{py:0.0} players {Player.All.Count}"); } }
       Check(near && seenAt.Count >= 3, $"Gallery: between moves it travels to another hole, never on top of you, and not always the same one ({seenAt.Count} used)");
@@ -5079,6 +5079,11 @@ static class Program {
           $"Grinder body co-op: a client gets the same body, lying the same way ({GrinderBody.CoverCount} of {keepC} cover tiles)");
         T(GrinderBody.LieSeconds + GrinderBody.PullSeconds + 0.6f);
         Check(GrinderBody.CoverCount == 0 && GrinderBody.HoleA == b0 && !GrinderBody.Lying, $"Grinder body: it pulls through into hole {b0}, the wall opens, and it lives there now ({GrinderBody.CoverCount} left)");
+        GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int stay = 0, h0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f);
+        for (int k = 0; k < 6 && GrinderBody.CurrentHole == h0; k++) { if (!ExcavatorBoss.Travel(f)) stay++; }
+        float d0 = GrinderBody.HeadS; bool down = GrinderBody.Changing; T(0.1f); bool sinking = GrinderBody.HeadS < d0; T(0.8f);
+        Check(stay >= 1 && down && sinking && !GrinderBody.Changing && GrinderBody.HoleA != h0 && GrinderBody.HeadS > 3f,
+          $"Grinder body: it strikes from a hole more than once ({stay} stays), then its head goes down that hole and comes up out of another (no jump)");
         GrinderBody.Reset();
       }
       done:;

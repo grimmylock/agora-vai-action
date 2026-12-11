@@ -8695,3 +8695,9 @@ Yan: "gaunt boss doesn't have the markers". `GauntBoss.cs`: scream, shriek and t
 
 ## 2026-12-11 Bullets still drawn from above on large targets
 Yan: bullets still come from above the character when the target has a large sprite. Cause: a shot over a body is drawn at the crosshair height (tall on a big sprite) and only eased from the muzzle over the first 1.2 tiles. Now `Round.AimDist` (set in `Rt.PlayerFire`) makes `Gunplay.DrawEase` keep the muzzle offset until the last 1.5 tiles to the target, then smoothstep onto the body's height. Hit maths untouched; NPC shots (AimDist 0) keep the old ramp. Not checked: harness not run (no .NET here), never seen in Unity.
+
+## RT 9mm - Grinder: no more jumping between holes (2026-12-11, Yan's playtest)
+Yan: the worm is "teleporting around", "doesn't move around completely, just disappears sometimes".
+- Cause: it changed hole before EVERY move (`Boss.cs` calls `ExcavatorBoss.Travel`), and the change was instant: the head vanished at one hole and was up at another.
+- Now: it stays in a hole for 2-3 moves while you are 5-14 tiles from it (`Travel`, `_stayFor`); a change of hole is down-then-up (`GrinderBody.MoveTo`: the head sinks into its hole in 0.25 s, then comes up out of the new one; Aim/Go asked meanwhile wait and run when it is up; `CurrentHole` is used for lanes). Between moves the head and neck weave (`GrinderBody.Idling`, view only).
+- Harness: "it strikes from a hole more than once, then its head goes down that hole and comes up out of another (no jump)"; the fx check loops until it really changes hole. Grinder + Gallery checks pass. Not run in Unity.

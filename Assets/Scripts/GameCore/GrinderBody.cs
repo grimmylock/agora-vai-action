@@ -35,7 +35,7 @@ namespace GameCore
         public static void Reset()
         {
             foreach (var p in Proxies) EncounterState.Enemies.Remove(p); Proxies.Clear(); ClearCover();
-            Active = Lying = Dead = false; HoleA = HoleB = -1; HeadS = TailS = HeadGoal = TailGoal = 0f; _lieUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
+            _pend.On = false; Active = Lying = Dead = false; HoleA = HoleB = -1; HeadS = TailS = HeadGoal = TailGoal = 0f; _lieUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
         }
 
         // ---- the holes: the 'H' cells of the Labyrinth's plan, and each one's mouth (2.5 tiles out into the room, along the axis that points in) ----
@@ -107,28 +107,52 @@ namespace GameCore
             ToX = mx + dx / l * 14f; ToY = my + dy / l * 14f; Rebuild();
             HeadS = 0f; TailS = 0f; TailGoal = 0f; HeadGoal = Mathf.Min(_len, (i >= 0 ? MouthOut : 0f) + outTiles); HeadSpeed = speed; _thenAt = -1f; _lieUntil = -1f;
         }
+        // 2026-12-11 (Yan's playtest: the worm "teleports around ... just disappears sometimes"): a change of hole is no longer instant. The head first goes back down the hole
+        // it is in (0.25 s), then comes up out of the new one (fast); what the next move asks of the body meanwhile (Aim, Go) waits and is done as soon as it is up.
+        struct Pend { public bool On; public int Hole; public float Gx, Gy, Out; public bool Aim; public float Ax, Ay, AHead, ASpeed; public bool Go; public float GS, GSpeed, GAfter, GThen, GThenSpeed; }
+        static Pend _pend;
+        /// <summary>The hole the body is in, or is about to come up out of.</summary>
+        public static int CurrentHole => _pend.On ? _pend.Hole : HoleA;
+        public static bool Changing => _pend.On;
+        /// <summary>Out and waiting between moves: the view lets the head and neck weave (it should never look frozen).</summary>
+        public static bool Idling => Active && !Dead && !Lying && !_pend.On && _thenAt < 0f && Mathf.Abs(HeadS - HeadGoal) < 0.01f && HeadS > 1f;
+        /// <summary>To hole i: straight up if the head is down, else down first and up after.</summary>
+        public static void MoveTo(int i, float gx, float gy, float outTiles)
+        {
+            if (!Out || Dead) { _pend.On = false; Emerge(i, gx, gy, outTiles, 16f); return; }
+            ClearCover(); Lying = false; _lieUntil = -1f; _thenAt = -1f; HoleB = -1; TailGoal = TailS;
+            _pend = new Pend { On = true, Hole = i, Gx = gx, Gy = gy, Out = outTiles }; HeadGoal = 0f; HeadSpeed = Mathf.Max(10f, HeadS / 0.25f);
+        }
+        static void Arrive()
+        {
+            var q = _pend; _pend.On = false; Emerge(q.Hole, q.Gx, q.Gy, q.Out, 16f);
+            if (q.Aim) Aim(q.Ax, q.Ay, q.AHead, Mathf.Max(q.ASpeed, 16f));
+            if (q.Go) Go(q.GS, q.GSpeed, q.GAfter, q.GThen, q.GThenSpeed);
+        }
         /// <summary>Re-aim from the current hole toward (gx, gy) with the head `along` tiles out (the path is rebuilt; the head jumps to the same distance on the new path).</summary>
         public static void Aim(float gx, float gy, float headTo, float speed)
         {
+            if (_pend.On) { _pend.Aim = true; _pend.Ax = gx; _pend.Ay = gy; _pend.AHead = headTo; _pend.ASpeed = speed; return; }
             float keep = HeadS; var (mx, my) = HoleA >= 0 ? Mouth(HoleA) : (FromX, FromY); float dx = gx - mx, dy = gy - my, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.5f) return;
             HoleB = -1; ToX = gx; ToY = gy; Rebuild(); HeadS = Mathf.Min(keep, _len); HeadGoal = Mathf.Min(_len, headTo); HeadSpeed = speed;
         }
         /// <summary>Hole A to hole B (or, with no holes, along the lane to (ex, ey)): the head runs it in `seconds`; stopped at `stopS` when it drives into rubble.</summary>
         public static void Cross(int a, int b, float sx, float sy, float ex, float ey, float seconds, float stopS = -1f)
         {
-            Active = true; Lying = false; ClearCover(); HoleA = a; HoleB = b; if (a < 0) { FromX = sx; FromY = sy; } ToX = ex; ToY = ey; Rebuild();
+            _pend.On = false; Active = true; Lying = false; ClearCover(); HoleA = a; HoleB = b; if (a < 0) { FromX = sx; FromY = sy; } ToX = ex; ToY = ey; Rebuild();
             HeadS = a >= 0 ? MouthOut : 0f; TailS = 0f; TailGoal = 0f; HeadGoal = stopS > 0f ? Mathf.Min(stopS, _len) : _len; HeadSpeed = Mathf.Max(6f, (HeadGoal - HeadS) / Mathf.Max(0.1f, seconds)); _thenAt = -1f;
             _lieUntil = Time.time + seconds + LieSeconds;
         }
         /// <summary>Up out of the floor at (x, y) (the Burrow): the body rears `height` tiles up the screen out of a hole in the ground.</summary>
         public static void FromFloor(float x, float y, float height)
         {
-            Active = true; Lying = false; ClearCover(); HoleA = -1; HoleB = -1; FromX = x; FromY = y; ToX = x; ToY = y - height; Rebuild();
+            _pend.On = false; Active = true; Lying = false; ClearCover(); HoleA = -1; HoleB = -1; FromX = x; FromY = y; ToX = x; ToY = y - height; Rebuild();
             HeadS = 0f; TailS = 0f; TailGoal = 0f; HeadGoal = height; HeadSpeed = 14f; _thenAt = -1f; _lieUntil = -1f;
         }
         /// <summary>The head goes to s (tiles along the path) at `speed`, and later (after `after` seconds) to `then`.</summary>
         public static void Go(float s, float speed, float after = -1f, float then = 0f, float thenSpeed = 8f)
         {
+            if (_pend.On) { _pend.Go = true; _pend.GS = s; _pend.GSpeed = speed; _pend.GAfter = after; _pend.GThen = then; _pend.GThenSpeed = thenSpeed; return; }
             HeadGoal = Mathf.Clamp(s, 0f, _len); HeadSpeed = speed; if (after >= 0f) { _thenAt = Time.time + after; _thenGoal = then; _thenSpeed = thenSpeed; } else _thenAt = -1f;
         }
         public static Vector2 Head => At(HeadS);
@@ -147,6 +171,7 @@ namespace GameCore
             {
                 if (_thenAt >= 0f && now >= _thenAt) { _thenAt = -1f; HeadGoal = Mathf.Clamp(_thenGoal, 0f, _len); HeadSpeed = _thenSpeed; }
                 HeadS = Mathf.MoveTowards(HeadS, HeadGoal, HeadSpeed * dt);
+                if (_pend.On && HeadS <= 0.01f) Arrive();
                 if (HoleB >= 0 && _lieUntil > 0f)
                 {   // a Cross: when the head is in hole B, the body lies across as a low wall until it pulls through
                     if (!Lying && HeadS >= HeadGoal - 0.01f && now < _lieUntil) { Lying = true; LayCover(); }

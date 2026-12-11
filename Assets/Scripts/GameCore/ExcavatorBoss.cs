@@ -116,18 +116,20 @@ namespace GameCore
         {
             var hs = Holes(); var ts = Targets(f); if (hs.Count == 0 || ts.Count == 0 || Net.Client) return false; var h = f.Unit; var (px, py) = Ballistics.Pos(ts[0]);
             float D((int x, int y) q) => Mathf.Sqrt((q.x + 0.5f - px) * (q.x + 0.5f - px) + (q.y + 0.5f - py) * (q.y + 0.5f - py));
-            var cur = GrinderBody.HoleA >= 0 && GrinderBody.HoleA < hs.Count ? hs[GrinderBody.HoleA] : (h.X, h.Y); var pool = hs.Where(q => q != cur).ToList(); var near = pool.Where(q => D(q) >= 5f && D(q) <= 14f).ToList(); if (near.Count == 0) near = pool.Where(q => D(q) >= 5f).ToList(); if (near.Count > 0) pool = near;
+            // 2026-12-11 (playtest: "teleporting around"): it stays in its hole for 2-3 moves while you are 5-14 tiles from it; it changes hole when you are too close, too far, or it has struck enough from here
+            int curI = GrinderBody.CurrentHole; if (!far && curI >= 0 && curI < hs.Count && GrinderBody.Active && !GrinderBody.Dead) { float dc = D(hs[curI]); _movesHere++; if (dc >= 5f && dc <= 14f && _movesHere < _stayFor) return false; _stayFor = Random.Range(2, 4); }
+            var cur = GrinderBody.CurrentHole >= 0 && GrinderBody.CurrentHole < hs.Count ? hs[GrinderBody.CurrentHole] : (h.X, h.Y); var pool = hs.Where(q => q != cur).ToList(); var near = pool.Where(q => D(q) >= 5f && D(q) <= 14f).ToList(); if (near.Count == 0) near = pool.Where(q => D(q) >= 5f).ToList(); if (near.Count > 0) pool = near;
             var to = far ? pool.OrderByDescending(D).First() : pool[Random.Range(0, pool.Count)];
             if (!far) { var hd = GrinderBody.Out ? GrinderBody.Head : GrinderBody.HoleA >= 0 ? new Vector2(GrinderBody.Mouth(GrinderBody.HoleA).x, GrinderBody.Mouth(GrinderBody.HoleA).y) : new Vector2(h.X + 0.5f, h.Y + 0.5f); CombatFx.PxAt("grind_dive", Mathf.FloorToInt(hd.x), Mathf.FloorToInt(hd.y)); }   // (boss fx pass: the floor rips where he goes under, dirt bursts where he comes up)
             h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); var (mx, my) = GrinderBody.Mouth(GrinderBody.HoleAt(to.x, to.y)); CombatFx.PxAt("grind_erupt", Mathf.FloorToInt(mx), Mathf.FloorToInt(my)); Sfx.Play("diesel", TacticalGridView.GridToWorld(to.x, to.y), 0.7f, 0.03f);
-            GrinderBody.Emerge(GrinderBody.HoleAt(to.x, to.y), px, py, GrinderBody.Idle);    // 2026-12-10: the body: its head comes up out of the new hole (CombatFxView.GrinderBody.cs draws it)
+            GrinderBody.MoveTo(GrinderBody.HoleAt(to.x, to.y), px, py, GrinderBody.Idle); _movesHere = 0;   // 2026-12-10: the body: down its hole, up out of the new one (CombatFxView.GrinderBody.cs draws it)
             return true;
         }
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
         public static (float x, float y) Head(Boss.Fight f)
         {
-            if (GrinderBody.Active) return GrinderBody.HoleA >= 0 ? GrinderBody.Mouth(GrinderBody.HoleA) : (GrinderBody.FromX + Dir(f) * 1.5f, GrinderBody.FromY - 0.5f);   // 2026-12-10: the unit rides the head now; moves start from the hole's mouth
+            if (GrinderBody.Active) return GrinderBody.CurrentHole >= 0 ? GrinderBody.Mouth(GrinderBody.CurrentHole) : (GrinderBody.FromX + Dir(f) * 1.5f, GrinderBody.FromY - 0.5f);   // 2026-12-10: the unit rides the head now; moves start from the hole's mouth
             var (hx, hy) = Ballistics.Pos(f.Unit); var g = TerrainMap.Landmarks?.FirstOrDefault(l => l.Name == Lair);
             if (g != null && Holes().Contains((f.Unit.X, f.Unit.Y)))      // in a burrow hole: strike from the arena's mouth of the hole, along the axis that points into the room
             { float dx = g.X - hx, dy = g.Y - hy; return Mathf.Abs(dy) > Mathf.Abs(dx) ? (hx, hy + Mathf.Sign(dy) * 2.5f) : (hx + Mathf.Sign(dx) * 2.5f, hy); }
@@ -186,11 +188,11 @@ namespace GameCore
         }
 
         static float Dist(float ax, float ay, float bx, float by) => Mathf.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
-        static int _crossTo = -1;
+        static int _crossTo = -1, _movesHere, _stayFor = 2;
         /// <summary>The hole to cross to: another hole at least 12 tiles from this one, whose line from mouth to mouth passes closest to (tx, ty). -1 with no holes.</summary>
         public static int CrossTo(Boss.Fight f, float tx, float ty)
         {
-            var hs = GrinderBody.Holes(); int a = GrinderBody.HoleA; if (hs.Count < 2 || a < 0) return -1; var (ax, ay) = GrinderBody.Mouth(a); int best = -1; float bd = 1e9f;
+            var hs = GrinderBody.Holes(); int a = GrinderBody.CurrentHole; if (hs.Count < 2 || a < 0) return -1; var (ax, ay) = GrinderBody.Mouth(a); int best = -1; float bd = 1e9f;
             for (int i = 0; i < hs.Count; i++)
             {
                 if (i == a) continue; var (bx, by) = GrinderBody.Mouth(i); float lx = bx - ax, ly = by - ay, l2 = lx * lx + ly * ly; if (l2 < 144f) continue;
@@ -258,8 +260,8 @@ namespace GameCore
             Mound hit = null; for (float k = 0f; k <= 0.6f && hit == null; k += 0.2f) { int ex = Mathf.FloorToInt(z.Bx + dx * k), ey = Mathf.FloorToInt(z.By + dy * k); if (IsMound(ex, ey)) hit = Mounds.First(m => m.X == ex && m.Y == ey); }   // the lane stops at the rubble
             int b = _crossTo; bool reaches = b >= 0 && hit == null && Dist(z.Bx, z.By, GrinderBody.Mouth(b).x, GrinderBody.Mouth(b).y) < 1.2f;
             float secs = Mathf.Max(RushSeconds, len / 30f);
-            if (reaches) GrinderBody.Cross(GrinderBody.HoleA, b, z.Ax, z.Ay, 0f, 0f, secs);
-            else { var (sx, sy) = (z.Ax, z.Ay); GrinderBody.Cross(GrinderBody.HoleA, -1, sx, sy, z.Bx, z.By, secs); GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), GrinderBody.HeadSpeed); }
+            if (reaches) GrinderBody.Cross(GrinderBody.CurrentHole, b, z.Ax, z.Ay, 0f, 0f, secs);
+            else { var (sx, sy) = (z.Ax, z.Ay); GrinderBody.Cross(GrinderBody.CurrentHole, -1, sx, sy, z.Bx, z.By, secs); GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), GrinderBody.HeadSpeed); }
             f.ExposedFrom = now + secs; f.ExposedUntil = now + secs + (hit != null ? StallWindow : GrinderBody.LieSeconds);
             if (hit != null) { RemoveMound(hit); CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.1f); GameLog.Event("It drives into the rubble and stalls, jaws full of stone."); }
             Sfx.Play("diesel", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f); _crossTo = -1;

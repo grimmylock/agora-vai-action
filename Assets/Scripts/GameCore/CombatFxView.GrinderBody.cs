@@ -27,6 +27,7 @@ namespace GameCore
                 float s = to - len * i / (n - 1); var p = GrinderBody.At(s); var a = GrinderBody.At(s - 0.5f); var b = GrinderBody.At(s + 0.5f);
                 float tx = b.x - a.x, ty = b.y - a.y, tl = Mathf.Max(1e-4f, Mathf.Sqrt(tx * tx + ty * ty)); float edge = Mathf.Min(1f, Mathf.Min(i, n - 1 - i) / 12f);
                 float w = still ? 0f : 0.13f * edge * Mathf.Sin(t * 2.2f - s * 0.45f);
+                if (GrinderBody.Idling) w += 0.5f * Mathf.Max(0f, 1f - i / 22f) * Mathf.Sin(t * 1.3f + i * 0.08f);    // 2026-12-11 (playtest): between moves the head and neck weave, looking for you
                 sp[i] = new Vector3(p.x - ty / tl * w, -(p.y + tx / tl * w), 0f);
             }
             float hx = sp[Mathf.Min(8, n - 1)].x - sp[0].x;                                               // > 0: the neck runs off to the right, the head looks left (as the sprite is drawn)
