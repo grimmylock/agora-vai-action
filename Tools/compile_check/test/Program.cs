@@ -6244,6 +6244,9 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         foreach (var rr in fb) { rr.Up = 0.3f; rr.Gone = 6f; }
         Check(fr.All(rr => !rr.OnBody && Gunplay.DrawH(rr) == rr.H && Gunplay.DrawEase(rr, 0f, 1.2f) == 1f), "muzzle fix: a shot at empty floor keeps its muzzle height and offset all the way (no rise)");
         Check(fb.All(rr => rr.OnBody && Gunplay.DrawH(rr) > rr.H && Gunplay.DrawEase(rr, 0f, 1.2f) == 0f), "muzzle fix: a shot at a body still eases onto the body's height");
+        foreach (var rr in fb) rr.AimDist = 10f;
+        { var q = fb[0]; q.Gone = 1f; float e1 = Gunplay.DrawEase(q, 0f, 1.5f); q.Gone = 8f; float e2 = Gunplay.DrawEase(q, 0f, 1.5f); q.Gone = 10f; float e3 = Gunplay.DrawEase(q, 0f, 1.5f);
+          Check(e1 == 1f && e2 == 1f && e3 == 0f, "muzzle fix: a shot at a tall body flies level out of the muzzle and rises onto its height only in the last 1.5 tiles"); }
         Gunplay.Flying.RemoveAll(x => fr.Contains(x) || fb.Contains(x));
       }
       Gunplay.Fly(0.1f);

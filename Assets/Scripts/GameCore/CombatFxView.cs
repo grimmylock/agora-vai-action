@@ -197,7 +197,7 @@ namespace GameCore
         // RT 8: every round in the air is a short streak along its path, at the height it flies
         private readonly Dictionary<Gunplay.Round, SpriteRenderer> _rounds = new Dictionary<Gunplay.Round, SpriteRenderer>();
         private readonly Dictionary<Gunplay.Round, (Vector3 off, float gone)> _roundFrom = new Dictionary<Gunplay.Round, (Vector3, float)>();   // where the drawn round started relative to its real line
-        const float RampTiles = 1.2f;
+        const float RampTiles = 1.5f;   // the length over which a round settles onto its real line (at the start for NPC shots, at the end for a player's shot at a body)
         private void TickRounds()
         {
             foreach (var r in Gunplay.Flying)

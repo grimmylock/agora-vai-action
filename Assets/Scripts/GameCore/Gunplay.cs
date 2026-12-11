@@ -338,6 +338,7 @@ namespace GameCore
             public ICombatant Shooter; public Weapon W; public string Map;
             public float X, Y, Dx, Dy, H, Up, Gone, Range, Speed, Wait, X0, Y0, Through = 1f;
             public int CoverX = -1, CoverY = -1, Pellets = 1;
+            public float AimDist;                              // distance to the body aimed at (0 = unknown: NPC shots keep the muzzle ramp)
             public bool Ambush, First, AtEel, OnBody = true;                  // AtEel: aimed at the eel (it may hit the parts of its body that are in the air)
             public Ballistics.Hit Hit;                         // set when it lands
             public int Pierce;                                 // 2026-11-17: targets it can still pass through (Pierce table)
@@ -382,11 +383,17 @@ namespace GameCore
 
         public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && Levers.Contains(w.Db.Name) ? 3f : 1f;
         public static readonly List<Round> Flying = new List<Round>();
+        public static float AimDist;                           // set by the player's fire code: how far the body under the crosshair is (drawing only)
         public static bool AimOnBody = true;                   // false while a player's crosshair is on no body: the round is then DRAWN straight out of the muzzle (visual only, see DrawH / DrawEase)
         /// <summary>Height the round is drawn at: the real one (aim height + climb) over a body, else the height it left the gun at - a shot at empty floor never rises or fans above the gun (Yan, 2026-12-10).</summary>
         public static float DrawH(Round r) => r.OnBody ? r.H + r.Up * r.Gone / Ballistics.BodyTiles : r.H;
         /// <summary>How much of the muzzle's offset from the real line is still applied (1 = at the gun): eases off over `ramp` tiles to land on a body's height, never when the round was aimed at nothing.</summary>
-        public static float DrawEase(Round r, float goneAtStart, float ramp) { float e = 1f - UnityEngine.Mathf.Clamp01((r.Gone - goneAtStart) / ramp); return r.OnBody ? e * e : 1f; }
+        public static float DrawEase(Round r, float goneAtStart, float ramp)
+        {
+            if (!r.OnBody) return 1f;
+            if (r.AimDist > 0f) { float t = UnityEngine.Mathf.Clamp01((r.Gone - (r.AimDist - ramp)) / ramp); return 1f - t * t * (3f - 2f * t); }   // 2026-12-11 (Yan: still from above on big sprites): level out of the muzzle, rise onto the body's height only over the last `ramp` tiles before it
+            float e = 1f - UnityEngine.Mathf.Clamp01((r.Gone - goneAtStart) / ramp); return e * e;
+        }
         public static float AimUp;                             // extra climb (tan) of the rounds being made: the eel shot rises to the height of the part under the crosshair
         public static bool AimAtEel;                           // set by the player's fire code while the crosshair is over the eel, read when the rounds are made
 
@@ -413,7 +420,7 @@ namespace GameCore
                 float side = (aimSide + Gauss() * hd.Choke) * 0.0174533f, up = (aimUp + Gauss() * hd.Choke) * 0.0174533f;
                 float c = (float)System.Math.Cos(side), s = (float)System.Math.Sin(side);
                 var r = new Round { Shooter = shooter, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = dx * c - dy * s, Dy = dx * s + dy * c,
-                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody };
+                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist };
                 Flying.Add(r); rounds.Add(r);
             }
             // the trigger pull itself: flash, sound, kick, casing (CombatFxView); the gun points along the shot
