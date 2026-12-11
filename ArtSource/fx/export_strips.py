@@ -24,6 +24,7 @@ VOLT = ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8
 BONE = ["#0a0e12", "#18222a", "#2c3a44", "#4a5c66", "#74868c", "#a6b2b0", "#d4dad2", "#f4f6ee"]   # the Gaunt: cold bone and frost
 LILAC = ["#0e0a14", "#241c32", "#3e3456", "#62587e", "#8e86aa", "#bcb6d2", "#e4e0f0", "#ffffff"]   # the Preacher: white robe, pale violet core
 BLACKBLOOD = ["#050304", "#120808", "#220c0e", "#381216", "#521a1e", "#722428", "#9a3a36", "#c4645a"]   # the Orderly's bag ("black fluid")
+FERRY = ["#03080a", "#0a1a1c", "#12302e", "#1c4a42", "#2a6a58", "#4a9a6e", "#8acc86", "#d8f8b0"]   # the Ferryman: drowned teal, lantern green
 MURK = ["#0b100f", "#141c1a", "#1d2a26", "#2a3b35", "#3e554b", "#5d7a6c", "#8aa596", "#c4d6ca"]
 # game name -> (pixelfx id, render options, lift). lift = px above the pixelfx origin where the game's anchor is: pixelfx stands
 # effects on the ground under a 24x38 character, so a muzzle flash sits `height` px up (26) - the game anchors it at the muzzle itself. Guns are drawn at half-pixels in game (ppu 32), electric at full (ppu 16): Yan, 2026-11-03.
@@ -77,6 +78,12 @@ RENDERS = {
     "preach_shell": ("holy/divine-shield", {"palette": LILAC, "noActor": True}, 0),                    # his shell closes
     "ord_bag": ("water/geyser", {"palette": BLACKBLOOD}, 0),                                           # the Orderly's bag bursts
     "spec_blink": ("spawn/poof", {"palette": PSY}, 0),                                                 # the Specimen blinks out / in
+    "ferry_bite": ("melee/thrust", {"palette": FERRY, "noActor": True}, 0),                             # the Ferryman (2026-12-11, Yan's playtest: "his attacks have barely any visual effects"): the bite's lunge, laid down its lane
+    "ferry_claw": ("melee/sword-slash", {"palette": FERRY, "noActor": True}, 0),                        # the long arm's swipe, laid down its lane
+    "ferry_reel": ("shadow/soul-drain", {"palette": FERRY, "noActor": True}, 0),                        # the Reel: the green light hauls you in (streams run into him)
+    "ferry_hands": ("shadow/grasping-hands", {"palette": FERRY}, 0),                                    # drowned hands come up under whoever the Hands / the Tide catch
+    "ferry_lure": ("holy/sunburst", {"palette": FERRY}, 0),                                             # the lantern blazes (the Lure)
+    "ferry_land": ("water/wave-crash", {"palette": FERRY}, 0),                                          # the Pounce lands (MIRROR: a wave both ways)
     "ord_lash": ("melee/whip-crack", {"palette": BLOOD, "sparks": ["#ffc4b0", "#e8705c", "#9a2228", "#4a0e14"], "noActor": True}, 0),    # Tube Lash
     "ord_lamp": ("explosions/firework-burst", {"palette": ["#1a0e04", "#3a2008", "#6a3a0e", "#a05e18", "#d08a2a", "#f0b850", "#fde4a0"]}, 0),   # it tears a lamp down
     # Mind Weaver (2026-12-06): wind-ups, the cut and the coils, in a violet ramp (the effects take the ramp as `palette`; if one ignores it, the library's own colours stay)
@@ -90,7 +97,7 @@ RENDERS = {
 MAX_W = 16384
 CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
-MIRROR = {"weaver_hit2", "ord_slash"}   # one-sided effects made symmetric: each frame laid over its left-right flip
+MIRROR = {"weaver_hit2", "ord_slash", "ferry_land"}   # one-sided effects made symmetric: each frame laid over its left-right flip
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):

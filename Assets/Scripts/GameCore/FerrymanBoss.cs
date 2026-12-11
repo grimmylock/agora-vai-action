@@ -139,7 +139,7 @@ namespace GameCore
             else if (fx == "hands")
             {
                 var (hx, hy) = Ballistics.Pos(f.Unit); var z = Hazards.Add(HazardShape.Disc, "disc", "lantern", now, tele, 0.4f, 0, f); z.Ax = hx; z.Ay = hy; z.R = HandsRange; z.Once = true;
-                z.Hit = Blow(f, mult, 1.0f, q => GameLog.Write("Cold hands come up out of water that is not there and pull your legs out from under you."));
+                z.Hit = Blow(f, mult, 1.0f, q => { GameLog.Write("Cold hands come up out of water that is not there and pull your legs out from under you."); CombatFx.PxAt("ferry_hands", q.X, q.Y); });
                 z.Upd = (th, n) => { var (qx, qy) = Ballistics.Pos(f.Unit); th.Ax = qx; th.Ay = qy; };
             }
             else if (fx == "flare")
@@ -194,7 +194,7 @@ namespace GameCore
             {
                 if (f.Finished || f.Broken || Dry(q)) return; wet(th, q); Rt.Of(q).SlowUntil = Mathf.Max(Rt.Of(q).SlowUntil, Time.time + TideSlow);
                 var (qx, qy) = Ballistics.Pos(q); var d = Hazards.Add(HazardShape.Disc, "disc", "tide", Time.time, 1.0f, 0.3f, 0, f); d.Ax = qx; d.Ay = qy; d.R = HandsR; d.Once = true;
-                d.Hit = Blow(f, 0.4f, 1.0f, qq => GameLog.Write("Cold hands come up through the black water and pull your legs out from under you."));
+                d.Hit = Blow(f, 0.4f, 1.0f, qq => GameLog.Write("Cold hands come up through the black water and pull your legs out from under you.")); CombatFx.PxAt("ferry_hands", q.X, q.Y);
                 GameLog.Write("The water that is not there washes over you. It is cold, and it drags.");
             };
             z.Upd(z, now);
@@ -215,15 +215,23 @@ namespace GameCore
             GameLog.Write("You looked at the lantern. The face in the glass looked back, and the green light burns into your eyes.");
         }
 
+        /// <summary>2026-12-11 (Yan's playtest: "his attacks have barely any visual effects"): a strip laid down the move's own lane, from its start to its end (CombatFxView.PxStretch sizes it to the lane).</summary>
+        static void LaneFx(Boss.Fight f, string kind, string px)
+        {
+            Hazard z = null; foreach (var q in Hazards.All) if (q.Owner == f && q.Kind == kind && (z == null || q.Born > z.Born)) z = q;
+            if (z != null) CombatFx.PxAt(px, Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay), z.Bx, z.By);
+        }
+
         public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
         {
             if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit;
             if (_whiffed) return;     // it whiffed at a target in the trunk (decided at the wind-up): no sound, no opening
-            if (fx == "fpounce") { if (_pounceTo.x >= 0f) Arrive(f, _pounceTo.x, _pounceTo.y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
-            else if (fx == "tide") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
-            else if (fx == "fbite") Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.7f, 0.04f);
-            else if (fx == "hands") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("splash", h.X, h.Y); }
-            else if (fx == "flare") { Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); }
+            if (fx == "fpounce") { if (_pounceTo.x >= 0f) Arrive(f, _pounceTo.x, _pounceTo.y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("ferry_land", h.X, h.Y); }
+            else if (fx == "tide") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); }                       // (the hands come up under whoever the tide catches: Tide)
+            else if (fx == "fbite") { Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.7f, 0.04f); LaneFx(f, "lane", "ferry_bite"); }
+            else if (fx == "hands") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); }                     // (the hands come up under each one caught: the disc's Hit)
+            else if (fx == "flare") { Sfx.Play("lantern_flare", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f); var (lx, ly) = Lamp(f); CombatFx.PxAt("ferry_lure", Mathf.FloorToInt(lx), Mathf.FloorToInt(ly)); }
+            if (fx == "fclaw") LaneFx(f, "lane", "ferry_claw"); else if (fx == "freel") LaneFx(f, "rush", "ferry_reel");
             if (fx == "fclaw" && m.Name == "Double Claw" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) Lane(f, now, Hazards.MinTele, 0.25f, ClawReach, ClawWidth, "lane", ts[0], Blow(f, Boss.MultOf(m, 0), 0f)); }
             f.ExposedFrom = now; f.ExposedUntil = now + (fx == "flare" ? FlareSeconds * (f.Phase == 2 ? 1.5f : 1f) + (h.Hp <= h.MaxHp * 0.4f ? 3f : 0.5f) : m.Open * f.MoveSpeed);      // (review C4: x speed, like his idle) phase 3 (40 %): the glass is cracked, a sweep leaves him open for 3 s (the lantern as its own target is not built)
         }

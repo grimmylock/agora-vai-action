@@ -581,3 +581,6 @@ Testing Ground > Grinder (the Gallery). Look for:
 ## 2026-12-11 deck eel: tells and the jaws (never run in Unity)
 - Every head slam, tail sweep, serpent run and bite shows a clear red patch on the deck before it lands (stronger than other bosses' faint tints).
 - The bite: the mouth opens while it rears back, gapes on the lunge; parry it and mash: the jaws close bit by bit; at full grip they shut and the head is slammed into the pole.
+
+## 2026-12-11 Ferryman (never run in Unity)
+- The Pounce is a fast rush across the deck, not a jump. Bite and Claw show a green slash down their lane; the Reel shows green streams pulling into him; the Hands and the Tide raise drowned hands under you; the Lure flares green at the lantern; the Pounce lands in a wave.

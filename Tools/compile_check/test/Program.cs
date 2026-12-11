@@ -3360,7 +3360,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -5205,7 +5205,10 @@ static class Program {
       BossArt.TestPose((HumanEnemy)h, "idle", 5); Check(!BossArt.Anchor(f, "lantern", out _, out _), "Ferryman: a frame past the table gives no anchor (the old fixed offset is used)");
       BossArt.SetAnchors("{}"); Check(FerrymanBoss.Lamp(f).y < Ballistics.Pos(h).y, "Ferryman: no anchor table: the lantern keeps the fixed lift");
       var bite = D.Moves.First(m => m.Name == "Bite"); var claw = D.Moves.First(m => m.Name == "Claw"); var lure = D.Moves.First(m => m.Name == "Lure"); var hands = D.Moves.First(m => m.Name == "Hands"); var reel = D.Moves.First(m => m.Name == "Reel");
-      p.Hp = p.MaxHp; Reset(3); int hp0 = p.MaxHp; Run(bite); Check(p.Hp < hp0 || Hazards.All.Count == 0, "Ferryman: the Bite lane ran its course");
+      p.Hp = p.MaxHp; Reset(3); CombatFx.Pending.Clear(); int hp0 = p.MaxHp; Run(bite); Check(p.Hp < hp0 || Hazards.All.Count == 0, "Ferryman: the Bite lane ran its course");
+      { var ev = CombatFx.Pending.FirstOrDefault(e => e.Px == "ferry_bite"); var (hx1, hy1) = Ballistics.Pos(h);
+        Check(ev != null && ev.EndX >= 0f && System.Math.Abs((float)System.Math.Sqrt((ev.EndX - (ev.FromX + 0.5f)) * (ev.EndX - (ev.FromX + 0.5f)) + (ev.EndY - (ev.FromY + 0.5f)) * (ev.EndY - (ev.FromY + 0.5f))) - FerrymanBoss.BiteReach) < 1.2f,
+          "Ferryman fx: the bite's lunge is laid down its own lane, to its 6-tile end (2026-12-11 playtest)"); }
       Reset(3); Run(bite, 0.01f); Reset(3); int a0 = p.Hp; Boss.Begin(f, bite, UnityEngine.Time.time, 1f); for (int i = 0; i < 600 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); h.Hp = h.MaxHp; }
       for (float t = 0f; t < 1.5f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); }
       Check(p.Hp < a0, "Ferryman: a player standing in the Bite lane is hurt");

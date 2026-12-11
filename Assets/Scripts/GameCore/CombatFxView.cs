@@ -810,7 +810,7 @@ namespace GameCore
         static readonly Dictionary<string, (int keep, float fps)> PxShort = new Dictionary<string, (int, float)>
         { ["spec_spark"] = (12, 20f), ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
-        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f, ["preach_tell"] = 2.5f, ["ord_bag"] = 1.5f };      // (preach_tell: 4 s cut to his 1.4 s tell + the wave; ord_bag: a quicker spurt) hit effects that play a little faster (the other, longer ones play as made)
+        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f, ["preach_tell"] = 2.5f, ["ord_bag"] = 1.5f, ["ferry_lure"] = 2f };      // (preach_tell: 4 s cut to his 1.4 s tell + the wave; ord_bag: a quicker spurt) hit effects that play a little faster (the other, longer ones play as made)
         // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:
         //  - a stream strip ("elder_stream") turns to point at the aim, at full pixels (PxFull: its jet reaches about 6.5 tiles);
         //  - a projectile ("elder_blob") flies there on an arc in PxFly seconds, with a ring on the ground where it will land (the splash itself is the game's own px event, at the landing).
@@ -834,9 +834,9 @@ namespace GameCore
             ["weaver_snap2"] = 53f, ["weaver_hit2"] = 64f, ["weaver_cut"] = 64f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
             ["spec_pulse"] = 32f * 3.8f / SpecimenGrown.PulseRadius, ["spec_spark"] = 64f, ["spec_blink"] = 32f * 1.45f / SpecimenGrown.BlinkRadius,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
             ["grind_erupt"] = 32f * 3.95f / ExcavatorBoss.EruptRadius, ["grind_dive"] = 64f, ["grind_rocks"] = 32f * 2.05f / ExcavatorBoss.RockRadius,   // the burrow 2.4; the dive half size; each rock 1.2
-            ["zap_hit"] = 64f, ["ord_slash"] = 64f,                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
+            ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f * 2.2f / 1.5f, ["ferry_land"] = 54f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
         };
-        static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f };
+        static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f, ["ferry_bite"] = 139f, ["ferry_claw"] = 84f, ["ferry_reel"] = 157f };
         void PxAimed(FxEvent e, Vector3 from)
         {
             if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
