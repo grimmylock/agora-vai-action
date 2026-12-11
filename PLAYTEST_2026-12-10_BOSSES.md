@@ -2,6 +2,11 @@
 
 Tiers (Yan): S none yet ("most of them have broken animations or buggy fights"). A: Specimen, Verger. B: Mind Weaver, the other human bosses. C: Pallid Elder, Elder Gaunt. D: everything else (eel, Grinder, Ferryman...).
 
+## Who takes what (Yan, 2026-12-11)
+- **This session (account that built the Grinder body / boss fx):** the creature bosses: Grinder, deck eel, Ferryman, Pallid Elder, Specimen.
+- **The other session:** the Verger, the other human bosses, the Mind Weaver, the Elder Gaunt (its ice telegraphs were already done in 31adea9). Don't edit the other side's boss files without asking Yan.
+- The worm's other mouth angles: Yan decides later (code-drawn or Pixel Lab).
+
 ## Bugs (fix first)
 - **Grinder (worm)**: "teleporting around"; "doesn't move around completely, just disappears sometimes"; "needs art from other angles for its mouth".
 - **Ferryman**: "teleports around, his attacks have barely any visual effects".
