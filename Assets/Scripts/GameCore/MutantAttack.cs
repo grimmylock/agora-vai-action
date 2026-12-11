@@ -38,7 +38,7 @@ namespace GameCore
 
         class State
         {
-            public string Kind; public float Start; public bool Hit, Launched; public int Hits;
+            public string Kind; public float Start; public bool Hit, Launched; public int Hits, Marks;
             public int FromX, FromY, ToX, ToY; public float AdjSince = -1f, CoolUntil, NextPounce, NextSpit, NextSlam, OutSince = -1f, DustStart = -99f; public bool ThrowFaceLeft;
             public float SpitArrive = -1f; public int SpitTx, SpitTy; public bool SpitDone; public float SplatStart = -99f; public bool Mirror; public float DisengageUntil; public float NextCharge, ChargeRunStart = -1f, ChargeDx, ChargeDy, ChargeX0, ChargeY0, ChargeDist, ChargeLast, ChargeEnd = -1f; public bool Recloak; public float RecloakFrom; public int RecloakHp;
         }
@@ -127,7 +127,7 @@ namespace GameCore
                 nextShot = Gunplay.Next(nextShot, BiteCooldown(m, Random.value));      // (2026-12-02: counted from the last bite's time, not from this frame, so the cadence does not depend on the frame rate)
                 if (rules.SlamCd > 0f && now >= st.NextSlam) { st.NextSlam = now + rules.SlamCd; st.DustStart = -99f; Begin(m, st, "slam", now); return true; }
                 if (m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null) { string sk = Random.value < 0.5f ? "stab" : "swipe"; Begin(m, st, sk, now); nextShot = now + Anim(m.Db.Name, sk).TotalMs / 1000f + 0.5f; return true; }   // the small Gaunt: a double stab or a claw swipe, then a breath
-                if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now); nextShot = now + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath
+                if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now + GauntBoss.ComboLead); RtAi.Hold(m, GauntBoss.ComboLead); nextShot = now + GauntBoss.ComboLead + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath
                 Begin(m, st, rules.MeleeB != null && Random.value < BiteBShare ? rules.MeleeB : rules.MeleeA, now); return true;
             }
             var grid = GameServices.RequireGrid(); bool los = grid != null && grid.CheckLineOfSight(m.X, m.Y, p.X, p.Y);
@@ -161,7 +161,7 @@ namespace GameCore
 
         static void Begin(Mutant m, State st, string kind, float now)
         {
-            st.Kind = kind; st.Start = now; st.Hit = false; st.Launched = false; st.Recloak = false; st.Hits = 0;
+            st.Kind = kind; st.Start = now; st.Hit = false; st.Launched = false; st.Recloak = false; st.Hits = 0; st.Marks = 0;
             if (m.ActiveCamouflage && m.IsCloaked) m.IsCloaked = false;                      // the Veil shows itself as it strikes (the dissolve plays out in the view)
         }
 
@@ -180,7 +180,7 @@ namespace GameCore
                 }
                 if (st.Launched) { float k = 1f - TravelAt(a.Ms, a.Travel, tMs); Rt.SetSlide(m, (st.FromX - st.ToX) * k, (st.FromY - st.ToY) * k); }
             }
-            if (a is ElderClips.ComboAnim ca) { while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
+            if (a is ElderClips.ComboAnim ca) { if (Gaunt.IsElder(m)) GauntBoss.ComboMarks(m, st.Start, ca.Contacts, ca.SlamLast, ref st.Marks, now); while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
             else if (!st.Hit && tMs >= a.ContactMs) { st.Hit = true; Contact(m, p, st, now); }
             bool ranged = st.Kind == "spit" || st.Kind == "throw";
             if (ranged && st.SpitArrive > 0f && !st.SpitDone && now >= st.SpitArrive) { st.SpitDone = true; st.SplatStart = now; if (st.Kind == "throw") BoulderLands(m, st); else SpitLands(m, p, st); }
@@ -289,6 +289,7 @@ namespace GameCore
         static void ComboHit(Mutant m, Player p, ElderClips.ComboAnim ca, int i)
         {
             if (ca.SlamLast && i == ca.Contacts.Length - 1) { GauntBoss.SlamAt(m); return; }
+            if (Gaunt.IsElder(m)) { GauntBoss.Claw(m, pl => Strike(m, pl, ComboHitShare, true)); return; }     // the Elder's claw hits everyone inside its marked disc
             if (p == null || !p.IsAlive() || !CombatantUtil.IsAdjacent(m, p) || Body.Down(p)) return;     // the target stepped away: the swipe finds nothing
             Strike(m, p, ComboHitShare, false);
         }

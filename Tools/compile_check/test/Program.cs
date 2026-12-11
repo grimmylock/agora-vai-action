@@ -4469,6 +4469,14 @@ static class Program {
           Net.Mode = Net.Role.Host;
         }
         Hazards.Reset();
+        // 2026-12-11: the combo's blows get their own markers (claw disc 1.5, the 4th combo's slam 3.8), laid ahead of each contact, harmless, and the claw hits whoever stands in its disc
+        { Hazards.Reset(); Net.Mode = Net.Role.Host; float t0 = UnityEngine.Time.time + GauntBoss.ComboLead; var cts = new[] { 500, 910, 1430, 2480 }; int made = 0; var seen = new List<(float, float, float)>();
+          for (float t = UnityEngine.Time.time; t < t0 + 3.2f; t += 0.02f) { GauntBoss.ComboMarks(elder, t0, cts, true, ref made, t); foreach (var h in Hazards.All) if (h.Owner == elder && !seen.Any(x => x.Item1 == h.TautAt)) seen.Add((h.TautAt, h.R, h.Damage)); }
+          Check(seen.Count == 4 && seen.Take(3).All(x => System.Math.Abs(x.Item2 - GauntBoss.ClawReach) < 1e-3f) && System.Math.Abs(seen[3].Item2 - GauntBoss.SlamRadius) < 1e-3f && seen.Select((x, i) => System.Math.Abs(x.Item1 - (t0 + cts[i] / 1000f)) < 0.03f).All(b => b) && seen.All(x => x.Item3 == 0) && Hazards.All.All(h => h.Harmless), $"GauntBoss: a 4-hit combo lays 3 claw discs and the slam ring, each going bright at its contact time, none hurting itself ({seen.Count})");
+          var wms2 = new MemoryStream(); var wbw2 = new BinaryWriter(wms2); NetWorld.WriteHazards(wbw2); wbw2.Flush(); wms2.Position = 0; var wrd2 = NetWorld.ReadHazards(new BinaryReader(wms2)); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(wrd2);
+          Check(Hazards.All.Count(h => h.Tint == "pale" && h.Shape == HazardShape.Disc) >= 1 && Hazards.All.Any(h => System.Math.Abs(h.R - GauntBoss.SlamRadius) < 0.1f || System.Math.Abs(h.R - GauntBoss.ClawReach) < 0.1f), "GauntBoss: the combo's disc markers round-trip the hazard snapshot");
+          Net.Mode = Net.Role.Host; Hazards.Reset(); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; p.X = elder.X + 1; p.Y = elder.Y; int hit = 0; GauntBoss.Claw(elder, q => hit++); p.X = elder.X + 4; GauntBoss.Claw(elder, q => hit += 10);
+          Check(hit == 1, $"GauntBoss: the claw hits a player inside its disc and not one 4 tiles out ({hit})"); }
       }
       if (elder != null) elder.Hp = 0;
       Tier3Annex.TickRt(0.1f);

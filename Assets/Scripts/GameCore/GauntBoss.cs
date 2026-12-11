@@ -151,14 +151,32 @@ namespace GameCore
         }
 
         static void SlamFx(Mutant e) => CombatFx.PxAt("gaunt_slam", e.X, e.Y);   // ice spikes round it (the telegraphed slam hurts through its Hazards disc)
-        /// <summary>The combo's own last blow (MutantAttack): no marker of its own, it is a swing in a melee chain.</summary>
+        /// <summary>The combo's own last blow (MutantAttack): its ring is the same size as the telegraphed slam's, and ComboMarks lays the marker for it ahead of the blow.</summary>
         static void Slam(Mutant e)
         {
             SlamFx(e);
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
-                if (CombatantUtil.Distance(e, p) > SlamRadius || Rt.Untouchable(p)) continue;
+                if (!Reaches(e, p, SlamRadius) || Rt.Untouchable(p)) continue;
                 p.TakeDamage(SlamDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The slam catches you for {SlamDamage} damage.");
+            }
+        }
+
+        // 2026-12-11 (combo blows had no floor mark): the Elder's claws hit inside a disc of ClawReach round it, the combo's slam inside SlamRadius, and ComboMarks draws exactly those discs (pale, harmless: the blow itself
+        // still comes from MutantAttack.ComboHit at the clip's contact time) so the mark is the hit area. Host-made, drawn on clients through the hazard snapshot.
+        public const float ClawReach = 1.5f, ComboLead = 0.2f, ClawTele = 0.7f, SlamTele = 0.9f;
+        static bool Reaches(Mutant e, Player p, float reach) { var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(p); float dx = px - ex, dy = py - ey, r = reach + Hazards.HalfFoot; return dx * dx + dy * dy <= r * r; }
+        /// <summary>Every standing player inside the claw disc (co-op: all of them, not only its target).</summary>
+        public static void Claw(Mutant e, System.Action<Player> hit) { foreach (var p in Player.All.ToArray()) if (p != null && p.IsAlive() && !Body.Down(p) && !Rt.Untouchable(p) && Reaches(e, p, ClawReach)) hit(p); }
+        /// <summary>Called every frame of a combo: puts the next blow's disc down `ClawTele` / `SlamTele` seconds ahead of its contact (the first at once: the combo starts ComboLead early).</summary>
+        public static void ComboMarks(Mutant e, float start, int[] contacts, bool slamLast, ref int made, float now)
+        {
+            while (made < contacts.Length)
+            {
+                bool slam = slamLast && made == contacts.Length - 1; float at = start + contacts[made] / 1000f, tele = slam ? SlamTele : ClawTele;
+                if (made > 0 && now < at - tele) return;
+                var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, at - now, 0.2f, 0, e); z.R = slam ? SlamRadius : ClawReach;
+                z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; }; z.Upd(z, now); made++;
             }
         }
 
