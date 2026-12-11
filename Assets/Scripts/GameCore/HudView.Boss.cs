@@ -23,8 +23,10 @@ namespace GameCore
             rt.anchorMin = new Vector2(0f, top ? 1f : 0f); rt.anchorMax = new Vector2(1f, top ? 1f : 0f); rt.pivot = new Vector2(0.5f, top ? 1f : 0f); rt.anchoredPosition = Vector2.zero; rt.sizeDelta = Vector2.zero; return im;
         }
 
+        Image[] _pip;
         void UpdateBoss()
         {
+            int pips = 0, pipsOn = 0;
             if (_bossBar == null)
             {
                 var edge = Img(_root.transform, "BossBar", new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(BossW, 14f), Edge);
@@ -67,7 +69,7 @@ namespace GameCore
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = GauntBoss.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
                 _bossName.text = "THE ELDER GAUNT" + (GauntBoss.Phase >= 2 ? "  <color=#ff5a3a>III</color>" : GauntBoss.Phase == 1 ? "  <color=#ff5a3a>II</color>" : "");
-                _bossState.text = GauntBoss.Label; _bossState.color = Yellow;
+                _bossState.text = "";                                  // 2026-12-11: no captions - the shield tints the Elder, the slam and the scream have their ground markers
             }
             else if (on && cb != null)
             {
@@ -76,7 +78,7 @@ namespace GameCore
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = ChoirBoss.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
                 _bossName.text = "THE GREAT BELL" + (ChoirBoss.Phase >= 2 ? "  <color=#ff5a3a>III</color>" : ChoirBoss.Phase == 1 ? "  <color=#ff5a3a>II</color>" : "");
-                _bossState.text = ChoirBoss.Label; _bossState.color = Yellow;
+                _bossState.text = "";                                  // 2026-12-11: the toll shows as a ring on the ground (ChoirBoss.Toll marker)
             }
             else if (on && f == null)
             {
@@ -85,7 +87,7 @@ namespace GameCore
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = dk.Shielded ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : late ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
                 _bossName.text = "THE DROWNER" + (dk.Phase >= 2 ? "  <color=#ff5a3a>" + new string('I', dk.Phase) + "</color>" : "");        // placeholder name
-                _bossState.text = dk.Shielded ? "SHIELDED - PARRY ITS SLAM BESIDE A POLE" : dk.Pinned ? "GROUNDED" : ""; _bossState.color = Yellow;
+                _bossState.text = "";                                  // 2026-12-11: the blue crawl and the glowing poles say SHIELDED, the pinned effects say GROUNDED
             }
             else if (on)
             {
@@ -98,10 +100,14 @@ namespace GameCore
                 _bossFill.color = open ? Color.Lerp(C("b8302a"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 30f)) : f.Phase == 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : C("b8302a");
                 _bossName.text = f.Def.Name.ToUpperInvariant() + (f.Phase == 2 ? "  <color=#ff5a3a>II</color>" : "");
                 int gd = Boss.GuardDamage(f);                                       // perfect parries toward the stagger
-                _bossState.text = f.Finished ? "DEFEATED" : f.Broken ? "EXECUTE - E" : open ? "STAGGERED" : Boss.Breathing(f.Unit) ? "CATCHING BREATH - HEAL" : Boss.Open(f.Unit) ? "OPEN" : gd > 0 && !f.Def.StaggerLastOnly ? $"GUARD {gd}/{f.Def.ParriesToStagger}" : "";
+                _bossState.text = f.Broken && !f.Finished ? "EXECUTE - E" : "";      // 2026-12-11: only the key prompt stays; STAGGERED / OPEN / BREATH are the white flash, the gold bar and his pose; GUARD n/m is the pips under the bar
+                pips = gd > 0 && !f.Def.StaggerLastOnly && !f.Broken && !open ? f.Def.ParriesToStagger : 0; pipsOn = gd;
+                if (!open && !f.Broken && !f.Finished && Boss.Open(f.Unit)) _bossFill.color = Color.Lerp(C("b8302a"), C("e8c25a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f));
                 _bossState.color = f.Broken ? new Color(1f, 0.35f, 0.3f) : Yellow;
             }
             else _ghost = 1f;
+            if (_pip == null) { _pip = new Image[8]; for (int i = 0; i < 8; i++) _pip[i] = Img(_bossBar, "Pip" + i, new Vector2(0f, 1f), new Vector2(2f + i * 18f, -16f), new Vector2(14f, 5f), Edge); }
+            for (int i = 0; i < _pip.Length; i++) { _pip[i].gameObject.SetActive(i < pips); _pip[i].color = i < pipsOn ? Yellow : new Color(0.25f, 0.22f, 0.2f, 1f); }
             if (_tailEdge == null)
             {
                 _tailEdge = Img(_root.transform, "TailBar", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(BossW * 0.5f, 10f), Edge);

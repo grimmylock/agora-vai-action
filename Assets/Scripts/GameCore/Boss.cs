@@ -90,7 +90,7 @@ namespace GameCore
 
         public class Fight
         {
-            public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f;
+            public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f, CueFrom = -1f; public bool InhaleDone;
             public int Phase = 1;
             public float LungedFor = -1f; public Move Doing; public int HitsLeft; public float StrikeAt = -1f, NextMoveAt, NextStep, StaggerUntil = -1f;
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
@@ -426,6 +426,17 @@ namespace GameCore
         }
         /// <summary>2026-12-11 (Yan: the 3 s breather "is not very well communicated, they just stand there"): true while a boss is in his breather; the HUD says it and a breath cloud floats over his head (TacticalGridView). A mirror gets it from the snapshot (NetWorld flag 128).</summary>
         public static bool Breathing(ICombatant u) => Of(u) is Fight f && Time.time < f.BreatherUntil && !f.Broken && !f.Finished;
+        /// <summary>2026-12-11 (Yan: no text labels, show it): true while he is actually resting, from the end of the opening to the end of the breather: he slumps and heaves (TacticalGridView) and wheezes, then inhales sharply 0.5 s before he resumes (BreatherCues).</summary>
+        public static bool Heaving(ICombatant u) => Of(u) is Fight f && Breathing(u) && Time.time >= f.BreatherUntil - BreatherSeconds;
+        /// <summary>The sounds of the breather, run each frame from the view (so a client's mirror plays them too): a heavy wheeze as he sinks, a sharp inhale just before he moves again.</summary>
+        public static void BreatherCues(ICombatant u)
+        {
+            if (!(Of(u) is Fight f)) return;
+            if (!Heaving(u)) { f.CueFrom = -1f; return; }
+            var at = TacticalGridView.GridToWorld(u.X, u.Y);
+            if (f.CueFrom < 0f) { f.CueFrom = Time.time; f.InhaleDone = false; Sfx.Play("boss_wheeze", at, 0.9f, 0.04f); }
+            if (!f.InhaleDone && Time.time >= f.BreatherUntil - 0.5f) { f.InhaleDone = true; Sfx.Play("boss_inhale", at, 1f, 0.03f); }
+        }
         public static bool Open(ICombatant u) => Of(u) is Fight f && Time.time < f.OpenUntil && !f.Broken && !f.Finished;
 
         public const float LungeLead = 0.34f;     // how long before the blow a lunging boss sets off (he arrives as it lands)
@@ -438,7 +449,7 @@ namespace GameCore
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
             else if (m.Clip != null && !BossArt.Start(f, m.Clip, f.StrikeAt, speed)) VergerBoss.StartClip(f, m.Clip, f.StrikeAt, speed);                 // the beast's animation, timed so its hit frame lands on the strike
-            if (m.Danger || m.Call) Banter.Say(f.Unit, m.Name.ToUpperInvariant() + "!", 1);
+            if (m.Call) Banter.Say(f.Unit, m.Name.ToUpperInvariant() + "!", 1);
         }
 
         /// <summary>Visor 2: the next hit's pose winds up (from wherever the last hit left the knife, in a combo).</summary>

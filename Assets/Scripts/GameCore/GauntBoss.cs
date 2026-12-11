@@ -31,7 +31,6 @@ namespace GameCore
         public static bool Shielded(ICombatant t) => _shield && t != null && t == Current;
         public static int Phase => _phase;
         public static float Fraction => Current == null ? 0f : Mathf.Clamp01(Current.Hp / (float)Mathf.Max(1, Current.MaxHp));
-        public static string Label => Current == null ? "" : _shield ? "THE ELDER CALLS - KILL THE HORDE" : _slamAt >= 0f ? "SLAM!" : _screamAt >= 0f ? "SCREAM - TAKE COVER" : _phase >= 2 ? "ENRAGED" : _phase == 1 ? "PHASE 2" : "";
 
         /// <summary>2026-12-11 (Yan: the Elder had no rhythm marks): seconds until the next telegraphed blow (the slam, else the scream), for the beat counter; both are red (dive / take cover).</summary>
         public static bool NextBeat(out float inSec) { inSec = _slamAt >= 0f ? _slamAt - Time.time : _screamAt >= 0f ? _screamAt - Time.time : -1f; return Current != null && inSec >= 0f; }

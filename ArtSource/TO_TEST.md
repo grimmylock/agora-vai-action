@@ -599,3 +599,6 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Co-op: a joined client sees the same cloud and bar text (snapshot flag 128).
 
 - Scythe at rest (Verger and a player holding the Verger's scythe, both facings): the blade points toward the target, not back over the head. Check the flip at swing start/end does not look like a pop; if it does, tell me.
+
+- Boss breather without text (RT 9mt): Verger finishes a string set and rests ~4 s. Check: he sinks to a knee and heaves, you hear a heavy wheeze, then a sharp inhale about half a second before he attacks again; no "CATCHING BREATH" text. Co-op: the client sees/hears the same. Listen to `boss_wheeze` / `boss_inhale` (synthesised, may need tuning).
+- Captions gone: guard pips under the boss bar (Visor etc.), gold bar flash when OPEN; Elder Gaunt body glows blue while its horde shield is up (host and client); Great Bell shows a ring on the ground for its toll; eel deck has no SHIELDED/GROUNDED text.

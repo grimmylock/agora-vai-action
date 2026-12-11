@@ -32,7 +32,6 @@ namespace GameCore
         public static float Fraction => Current == null ? 0f : Mathf.Clamp01(Current.Hp / (float)Mathf.Max(1, Current.MaxHp));
         public static float TollRange => 16f + 3f * _phase;
         public static int TollDamage => 45 + 15 * _phase;
-        public static string Label => Current == null ? "" : _tollAt >= 0f ? "THE BELL SWINGS - BREAK THE LINE OF SIGHT OR DIVE" : _wave > 0 ? $"THE CHOIR ANSWERS - WAVE {_wave}" : "IT HAS NOT RUNG YET";
         public static float TollWarn => Current != null && _tollAt >= 0f ? Mathf.Clamp01(1f - (_tollAt - Time.time) / WarnSeconds) : -1f;
 
         static LandmarkInstance Tow => (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).FirstOrDefault(l => l.Name == Tower);
@@ -66,7 +65,8 @@ namespace GameCore
             else if (_phase < 2 && hpf <= 0.33f) { _phase = 2; GameLog.Event("The bell is splitting. It will not stop ringing."); }
             if (_tollAt < 0f && now >= _next - WarnSeconds)
             {
-                _tollAt = now + WarnSeconds; Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.03f, 0.7f);
+                _tollAt = now + WarnSeconds; { var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, WarnSeconds, 0.2f, 0, e); z.R = TollRange; z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; }; z.Upd(z, now); }   // 2026-12-11: the toll's reach is a ring on the ground (a harmless marker; the damage is Toll, which a pillar still stops)
+                Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.03f, 0.7f);
                 GameLog.Event("The bell swings back on its yoke.");
             }
             if (_tollAt >= 0f && now >= _tollAt) { _tollAt = -1f; Toll(e); _next = now + BeatSeconds; }

@@ -4709,6 +4709,10 @@ static class Program {
       UnityEngine.Time.time += 1f; Boss.Begin(f, sw, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); }
       Check(f.Strings == 3 && f.BreatherUntil > UnityEngine.Time.time - 3f && f.BreatherUntil - f.OpenUntil > 3.9f && f.NextMoveAt > f.BreatherUntil, $"Boss: after his third string he stops for {Boss.BreatherSeconds:0} s after the opening (breather until {f.BreatherUntil - UnityEngine.Time.time:0.0} s ahead)");
       UnityEngine.Time.time = f.BreatherUntil - 0.5f; Check(Boss.DamageScale(h) == 0f, "Boss: nothing hurts him during the breather"); f.Broken = false;
+      { UnityEngine.Time.time = f.BreatherUntil - Boss.BreatherSeconds - 0.3f; Check(Boss.Breathing(h) && !Boss.Heaving(h), "Boss: before the breather proper (the opening) he is not yet heaving");
+        UnityEngine.Time.time = f.BreatherUntil - 2f; Boss.BreatherCues(h); Check(Boss.Heaving(h) && f.CueFrom > 0f && !f.InhaleDone, "Boss: he slumps and wheezes at the start of the rest");
+        UnityEngine.Time.time = f.BreatherUntil - 0.4f; Boss.BreatherCues(h); Check(f.InhaleDone, "Boss: the sharp inhale comes just before he resumes");
+        UnityEngine.Time.time = f.BreatherUntil + 0.1f; Boss.BreatherCues(h); Check(!Boss.Heaving(h) && f.CueFrom < 0f, "Boss: the cues reset when the breather ends"); UnityEngine.Time.time = f.BreatherUntil - 0.5f; }
       {   // the rhythm counter and the leaps (2026-11-23)
         var fv = Boss.Spawn(Boss.Visor, px + 3, py); var hv = fv.Unit; Rt.SetOffset(hv, 0f, 0f); var fe = Boss.Visor.Moves.First(m => m.Name == "Feint flurry"); float t0 = UnityEngine.Time.time;
         Boss.Begin(fv, fe, t0, 1f); var beats = new List<Boss.Beat>(); Boss.BeatsOf(fv, beats);
@@ -5151,6 +5155,8 @@ static class Program {
     Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9700f;
     Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
     Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath");
+    Check(mf != null && System.Math.Abs(mf.BreatherUntil - (UnityEngine.Time.time + 3f)) < 0.3f && Boss.Heaving(mf.Unit), "Co-op breather: the mirror gets the time left (so it slumps and times the inhale like the host)");
+    { var gm = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gm, 4, 0f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == null, "Co-op: the Elder's shield rides the Gaunt pose code (a client tints it)"); Gaunt.Mirror(gm, 5, 0.1f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == "scream", "Co-op: a shield and a pose together"); Gaunt.Mirror(gm, 0, 0f); Check(!Gaunt.Shielded(gm), "Co-op: the shield drops with the code"); }
     Boss.Reset();
   }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
@@ -5816,7 +5822,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(bell != null && bell.MaxHp == 9000 && ChoirBoss.Current == bell, "Choir: coming near the Clock Tower puts the Great Bell in its frame");
       Check(ChoirBoss.Fraction == 1f && ChoirBoss.Phase == 0, "Choir: it starts whole, in phase 1");
       int h0 = EncounterState.Enemies.OfType<HumanEnemy>().Count(Husk.Is); p.Hp = p.MaxHp; int hp0 = p.Hp;
-      UnityEngine.Time.time += 7f; ChoirBoss.Tick(0.1f); Check(ChoirBoss.TollWarn >= 0f, "Choir: the bell swings back before it tolls (a warning)");
+      UnityEngine.Time.time += 7f; ChoirBoss.Tick(0.1f); Check(ChoirBoss.TollWarn >= 0f, "Choir: the bell swings back before it tolls (a warning)"); Check(Hazards.All.Any(z => z.Owner == bell && z.Shape == HazardShape.Disc && z.Harmless && System.Math.Abs(z.R - ChoirBoss.TollRange) < 0.01f), "Choir: the toll's reach shows as a ground ring (a harmless hazard marker, so clients draw it too; the caption is gone)");
       UnityEngine.Time.time += 1.5f; ChoirBoss.Tick(0.1f);
       int husks = EncounterState.Enemies.OfType<HumanEnemy>().Count(Husk.Is) - h0;
       Check(husks == ChoirBoss.WaveSize && husks >= 3, $"Choir: the toll calls a wave of Husks ({husks})");

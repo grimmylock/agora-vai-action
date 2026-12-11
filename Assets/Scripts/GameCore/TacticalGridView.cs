@@ -295,7 +295,7 @@ namespace GameCore
                 _enemyMarkers[i].gameObject.SetActive(shown);
                 bool red = Time.time - enemy.SpottedAt < 2.5f, yellow = !enemy.IsAggroed && enemy.Alert > 0f;
                 bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f;
-                bool breath = Boss.Breathing(enemy);          // 2026-12-11: a boss in his breather wears a breath cloud, so a still boss reads as resting, not bugged
+                bool breath = Boss.Heaving(enemy); Boss.BreatherCues(enemy);          // 2026-12-11: a boss in his breather wears a breath cloud, so a still boss reads as resting, not bugged
                 _alertMarks[i].sprite = calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
                 _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || breath));
                 if (!shown) continue;
@@ -828,6 +828,7 @@ namespace GameCore
             }
             if (u is HumanEnemy h && h.IsAlive())
             {
+                if (Boss.Heaving(h)) return "kneel";                                   // 2026-12-11: a boss in his breather sinks to a knee (the weapon already hangs: the opening pose); DrawUnit adds the heave
                 var aim = AimPoint(h, marker);
                 if (h.IsAggroed && EncounterState.InCombat && aim.HasValue && Lean(h, aim.Value.x - pos.x, aim.Value.y - pos.y) is string lean) return lean;
                 if (!h.IsAggroed && still > NpcSitAfter && h.Morale != "Surrendered" && !Tier2Story.Holds(h)) return h.Facing.x < 0 ? "sit_l" : "sit_r";   // (the squad that holds you in "Taken" stands guard)
@@ -864,6 +865,7 @@ namespace GameCore
             marker.transform.position = _motion.Place(u, logical) + BossArt.Lunge(u);      // (the Verger's beast leans into each blow)
             float gl = Emplacement.LiftOf(u); if (gl > 0f) marker.transform.position += new Vector3(0f, gl, 0f);   // up on the Barrier's watchtower
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
+            if (Boss.Heaving(u)) { float hv0 = Time.time * 2.2f, heave = Mathf.Pow(Mathf.Abs(Mathf.Sin(hv0 * Mathf.PI)), 3f); marker.transform.position += new Vector3(0.012f * Mathf.Sin(Time.time * 31f) * heave, -0.07f + 0.05f * heave, 0f); }   // 2026-12-11: he slumps and heaves, a deep breath about every 0.45 s of rhythm (code-drawn, no art), a shudder at the top of each
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
@@ -1264,7 +1266,7 @@ namespace GameCore
             else marker.flipX = BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
             if (BossArt.Drawn(unit) && unit is HumanEnemy lh) { float ln = BossArt.Lean(lh); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? ln : -ln); }   // a run leans forward (drawn facing right: clockwise)
             else marker.transform.localRotation = Quaternion.identity;   // (a pooled marker must not keep a boss's lean; the Gaunt and HD-mutant tilts below set their own)
-            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (GauntBoss.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
+            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (Gaunt.Shielded(gx)) live = Color.Lerp(live, new Color(0.55f, 0.85f, 1f, live.a), 0.35f + 0.25f * Mathf.Sin(Time.time * 9f)); if (GauntBoss.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
             if (unit is Mutant tm && !(unit is HumanEnemy) && !Gaunt.Is(tm) && art != null && art == UnitSprites.HD(tm.Db?.Name ?? tm.Name))
             { float dt = alive ? 0f : MutantDeath.Tilt(tm, tm.Db?.Name ?? tm.Name); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -dt : dt); if (dt != 0f) _fallTilted.Add(marker); else _fallTilted.Remove(marker); }   // a code fall's tip (the Blind Maw)
             else if (_fallTilted.Remove(marker)) marker.transform.localRotation = Quaternion.identity;                                        // the marker slot was reused by a unit that is not tipping: no stale tilt (reviewer, 2026-12-02)
