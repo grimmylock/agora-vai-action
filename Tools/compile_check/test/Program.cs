@@ -2242,18 +2242,22 @@ static class Program {
       Run(ExecPose.Timing(ExecPose.Crush).Death - 0.1f); Check(c2.IsAlive(), "Execution 2: the knee strike alone does not kill him");
       Run(0.2f); Check(!c2.IsAlive(), "Execution 2: the overhead blow does");
       // 3 steal: no melee weapon in hand, a human's blade swings at you
-      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var a3 = Make(1, false, "Tactical Hatchet"); var hatchet = a3.EquippedWeapon;
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = UnityEngine.Time.time; var a3 = Make(1, false, "Tactical Hatchet"); var hatchet = a3.EquippedWeapon;
       Check(Execution.TryIntercept(p, a3, hatchet) && Execution.KindOf(p) == ExecPose.StealChop && Execution.ShownWeapon(p, null) == hatchet, "Execution 3: with empty hands a human's AXE swing is caught (an axe has no point: a chop), and his weapon is shown in your hands");
       Check(Execution.ShownWeapon(a3, hatchet) == hatchet, "Execution 3: until it is wrenched free the weapon is still in his hand");
       Run(ExecPose.Timing(ExecPose.StealChop).Cut + 0.05f); Check(Execution.ShownWeapon(a3, hatchet) == null, "Execution 3: after the wrench his hands are empty");
       Run(ExecPose.Timing(ExecPose.StealChop).Death - ExecPose.Timing(ExecPose.StealChop).Cut - 0.02f); Check(!a3.IsAlive() && a3.EquippedWeapon == hatchet && Execution.EmbedOf(a3, out var embedder) && embedder == p, "Execution 3: the axe is chopped into him, it is left IN him (the view carries it over to the falling body) and stays his (loot as usual)");
-      Run(1.5f); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: a cooldown of ten seconds before the next catch");
+      Run(1.5f); Rt.Of(p).ParryAt = UnityEngine.Time.time; Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: a cooldown of ten seconds before the next catch");
+      { var nb = new List<(ICombatant by, float inSec)>(); Fresh(); var sw = Make(1, false, "Tactical Hatchet"); Melee.NpcSwing(sw, sw.EquippedWeapon, p); Melee.NpcBeats(nb); Check(nb.Count == 1 && nb[0].by == sw && nb[0].inSec > 0f && nb[0].inSec <= Melee.HitDelay + 0.01f, "2026-12-11: a human's melee swing has a rhythm mark (Melee.NpcBeats) that lands at HitDelay"); }
+      { Check(!GauntBoss.NextBeat(out _), "2026-12-11: no Elder fight, no Gaunt beat"); }
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = -99f; Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3 (2026-12-11): no parry pressed = no catch (it is not a dice roll any more)");
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = UnityEngine.Time.time - Parry.Perfect - 0.05f; Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3 (2026-12-11): a late (merely blocked) parry is a block, not a catch");
       Fresh(); p.EquippedWeapon = p.MakeWeapon("melee", hk); Check(Execution.TryIntercept(p, Make(1, false, "Tactical Hatchet"), hatchet) == false, "Execution 3: not while a melee weapon is in your hand (the parry covers that)");
-      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; Check(Execution.TryIntercept(p, Make(6, false, "Tactical Hatchet"), hatchet) == false && !Execution.Active(p), "Execution 3: a blow from beyond reach (a thrown weapon) is not caught"); Execution.InterceptChance = 0.35f;
-      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var b3 = Make(1, false, "Wooden Baseball Bat");
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = UnityEngine.Time.time; Check(Execution.TryIntercept(p, Make(6, false, "Tactical Hatchet"), hatchet) == false && !Execution.Active(p), "Execution 3: a blow from beyond reach (a thrown weapon) is not caught");
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = UnityEngine.Time.time; var b3 = Make(1, false, "Wooden Baseball Bat");
       Check(Execution.TryIntercept(p, b3, b3.EquippedWeapon) && Execution.KindOf(p) == ExecPose.StealBlunt && !ExecPose.Embeds(ExecPose.StealBlunt), "Execution 3: a blunt weapon is caught as the blunt version (and nothing is left in him)");
-      Fresh(); p.EquippedWeapon = null; Execution.InterceptChance = 1f; var k3 = Make(1, false, "Hunting Knife"); Check(Execution.TryIntercept(p, k3, k3.EquippedWeapon) && Execution.KindOf(p) == ExecPose.StealBlade && ExecPose.Embeds(ExecPose.StealBlade), "Execution 3: a KNIFE has a point: it is stabbed in and left in him");
-      Execution.InterceptChance = 0.35f; Fresh();
+      Fresh(); p.EquippedWeapon = null; Rt.Of(p).ParryAt = UnityEngine.Time.time; var k3 = Make(1, false, "Hunting Knife"); Check(Execution.TryIntercept(p, k3, k3.EquippedWeapon) && Execution.KindOf(p) == ExecPose.StealBlade && ExecPose.Embeds(ExecPose.StealBlade), "Execution 3: a KNIFE has a point: it is stabbed in and left in him");
+      Fresh();
       // the poses
       foreach (var kind in new[] { ExecPose.Slash, ExecPose.Crush, ExecPose.StealBlade, ExecPose.StealChop, ExecPose.StealBlunt }) foreach (var vic in new[] { false, true }) {
         float total = ExecPose.Timing(kind).Total; ExecPose.Beat prev = default; bool ok = true, first = true; float maxStep = 0f;

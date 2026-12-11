@@ -64,6 +64,7 @@ namespace GameCore
             var p = Player.Current;
             Session = true; _spawn = (p.X, p.Y); _again = null; _againZone = null;
             foreach (var f in FactionDatabase.Factions.Keys) p.Reputation[f] = -3 * Player.RepPoint;
+            p.Reputation["Wanderers"] = 0;   // 2026-12-11 (Yan): Wanderers stay Neutral on the range
             p.Ru = 999999; p.CarryCapacityBonus = 500; p.ApplyCarryEffects();
             Dummies.Clear(); Numbers.Clear(); LastHp.Clear(); Noted.Clear();
             SpawnDummy(13, 19, null, null); SpawnDummy(26, 19, "Raiders", "Rookie"); SpawnDummy(40, 19, "Garrison", "Veteran");   // 7, 20 and 34 tiles out

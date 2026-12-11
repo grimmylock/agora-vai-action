@@ -2,7 +2,7 @@
 // Kinds (poses and timing in ExecPose.cs):
 //  - Slash  (a blade in hand) and Crush (a blunt weapon): AUTOMATIC on a perfect parry of a human who is under half his HP (Parry.Try -> OnPerfectParry). Slash: the blade crosses the neck, blood runs down, he falls.
 //    Crush: a swing at the knee drops him, an overhead blow ends it.
-//  - Steal (StealBlade / StealBlunt): the executor has NO melee weapon equipped (so he cannot parry) and a human's melee swing is about to hit him: sometimes (InterceptChance, InterceptCooldown) he
+//  - Steal (StealBlade / StealBlunt): the executor has NO melee weapon equipped (so he cannot parry) and a human's melee swing is about to hit him: on a PERFECT parry (F, 2026-12-11; InterceptCooldown between catches) he
 //    catches the arm instead (Melee.Strike -> TryIntercept), wrenches the weapon away and uses it: into the chest (blade) or over the head (blunt). The weapon is only shown in his hands, it stays his victim's loot.
 //  - Generic (E on a surrendered, prone or downed human, or one staggered under half HP): the first prototype's plain sequence.
 // While it plays the executor is LOCKED (Rt.PlayerTick) and UNTOUCHABLE (Rt.Untouchable, Player.TakeDamage), the victim is held; reward on the kill: temporary HP (Player.ApplyTemporaryHP) and Focus refilled.
@@ -25,7 +25,7 @@ namespace GameCore
         /// <summary>An automatic execution needs the target under this share of his HP (Yan).</summary>
         public const float HpShare = 0.5f;
         /// <summary>Steal: the chance that a human's melee hit on an unarmed player is intercepted, and the pause between two (Yan did not give numbers: tunable).</summary>
-        public static float InterceptChance = 0.35f; public const float InterceptCooldown = 10f;
+        public const float InterceptCooldown = 10f;
         /// <summary>The reward (Yan): temporary HP on the HP x10 scale, and Focus refilled to this much.</summary>
         public const int TempHp = 250;
         public static float FocusRefill = Rt.FocusMax;
@@ -136,7 +136,9 @@ namespace GameCore
             if (p == null || !p.IsAlive() || Body.Down(p) || Active(p) || CombatRules.IsMelee(p.EquippedWeapon)) return false;
             { var (px, py) = Ballistics.Pos(p); var (hx, hy) = Ballistics.Pos(h); if ((hx - px) * (hx - px) + (hy - py) * (hy - py) > Reach * Reach) return false; }   // a thrown weapon from afar is not caught
             if (NextIntercept.TryGetValue(p, out var next) && Time.time < next) return false;
-            if (Random.value >= InterceptChance) return false;
+            var s = Rt.Of(p); float since = Time.time - s.ParryAt;   // 2026-12-11 (Yan: "arm-catch needs a parry"): no dice, a PERFECT parry (F) does it
+            if (Parry.Unparryable || since < 0f || since > Parry.Perfect * Parry.Long(p)) return false;
+            s.ParryAt = -99f; s.ParryReady = Time.time; Parry.Count++;
             NextIntercept[p] = Time.time + InterceptCooldown;
             return Begin(p, h, !Melee.For(w).Blade ? ExecPose.StealBlunt : Melee.Pointed(w) ? ExecPose.StealBlade : ExecPose.StealChop);   // a knife is stabbed in; an axe has no point and is chopped in; a club comes down over the head
         }

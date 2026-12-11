@@ -34,7 +34,7 @@ namespace GameCore
 
         /// <summary>The weapon the guard is made with: a melee weapon in hand, else the slotted one, else null (bare hands).</summary>
         public static Weapon Guarding(Player p) => p.EquippedWeapon != null && CombatRules.IsMelee(p.EquippedWeapon) ? p.EquippedWeapon : p.MeleeWeapon;
-        static float Long(Player p) => Guarding(p)?.Db?.Name == "Serrated Trench Knife" ? 1.5f : 1f;
+        public static float Long(Player p) => Guarding(p)?.Db?.Name == "Serrated Trench Knife" ? 1.5f : 1f;
 
         public static bool CanParry(Player p) => p != null && !Body.Down(p);
 

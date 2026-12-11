@@ -33,6 +33,8 @@ namespace GameCore
         public static float Fraction => Current == null ? 0f : Mathf.Clamp01(Current.Hp / (float)Mathf.Max(1, Current.MaxHp));
         public static string Label => Current == null ? "" : _shield ? "THE ELDER CALLS - KILL THE HORDE" : _slamAt >= 0f ? "SLAM!" : _screamAt >= 0f ? "SCREAM - TAKE COVER" : _phase >= 2 ? "ENRAGED" : _phase == 1 ? "PHASE 2" : "";
 
+        /// <summary>2026-12-11 (Yan: the Elder had no rhythm marks): seconds until the next telegraphed blow (the slam, else the scream), for the beat counter; both are red (dive / take cover).</summary>
+        public static bool NextBeat(out float inSec) { inSec = _slamAt >= 0f ? _slamAt - Time.time : _screamAt >= 0f ? _screamAt - Time.time : -1f; return Current != null && inSec >= 0f; }
         /// <summary>Slam telegraph for the view: 0..1 across the one-second warning, or -1 when none (the ring on the ground grows to its full size as the fists come down).</summary>
         public static float SlamWarn => Current != null && _slamAt >= 0f ? Mathf.Clamp01(1f - (_slamAt - Time.time) / 1.0f) : -1f;
         /// <summary>The Elder's lean in degrees for the slam, drawn by code (no strip): rears back during the warning, then snaps forward and settles in a quarter second.</summary>
