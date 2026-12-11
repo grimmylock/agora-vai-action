@@ -8788,3 +8788,6 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 - Adds: `BossTrickle.Aim` (via `Rt.TargetOf`): a trickle add hunts the nearest standing player that is NOT the one the boss is nearest to; with one player standing, the old nearest rule. Harness check added.
 - NOT done: the two-body neck-snap animation. The execution engine (`Execution.cs`, `ExecPose`, `executions.json`) is built for a Player executing a HumanEnemy; reversing it (the Visor as actor, a player as victim, plus a net channel for it) is its own batch, and the pose numbers can only be judged by eye. Option offered to Yan: he authors a "neck_snap" kind in `Tools/editor/exec_editor.html` and I wire the playback.
 - Full harness ALL CHECKS PASSED. Not run in Unity (the hammer drawing and hiding are view code the harness does not exercise).
+
+## UI 0 - design page for the field device, markers and the self-revealing map (2026-12-11)
+Yan handed over `BRIEF.md` (UI overhaul, mission markers, a map that reveals itself, an original "PDA"). WP0: `ArtSource/UI_PDA_DESIGN.md` (what exists, the device proposal "the Ledger", screens as text wireframes, marker rules, the map memory, co-op transport and byte budget, 11 questions with recommended answers). No code. Waiting on Yan's answers before WP1.
