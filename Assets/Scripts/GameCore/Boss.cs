@@ -187,6 +187,10 @@ namespace GameCore
                 new Move { Name = "Overhead", Wind = 1.1f, Danger = true, Leap = 0.6f, Lunge = 3f, Mult = 1.5f, Weight = 1, Poses = new[] { 0 }, Open = 2.3f },
                 new Move { Name = "Wire rush", Wind = 0.9f, Danger = true, Lunge = 4f, Mult = 1.1f, Weight = 2, Phase2Only = true, Poses = new[] { 0 }, Open = 2.0f },
                 new Move { Name = "Spin", Wind = 0.7f, Hits = 3, Gaps = new[] { 0.45f, 0.9f }, Mult = 0.5f, Weight = 2, Phase2Only = true, Poses = new[] { 1, 1, 2 }, Open = 1.8f },
+                // 2026-12-11 (Yan: "some more combos would be okay, no pull, he already has the jump/slam"): strings of his own three poses
+                new Move { Name = "Barb combo", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.5f, 0.7f }, Mult = 0.55f, Weight = 2, Poses = new[] { 1, 2, 1 }, Open = 2.0f },
+                new Move { Name = "Swing and slam", Wind = 0.9f, Hits = 2, Gap = 0.65f, Mult = 0.8f, Weight = 2, Poses = new[] { 1, 0 }, Open = 2.2f },
+                new Move { Name = "Wire flurry", Wind = 0.7f, Hits = 4, Gaps = new[] { 0.4f, 0.4f, 0.8f }, Mult = 0.45f, Weight = 2, Phase2Only = true, Poses = new[] { 1, 2, 1, 2 }, Open = 2.0f },
             }, 1f),
         };
 

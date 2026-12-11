@@ -5811,6 +5811,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void SpoolChecks() {   // 2026-11-19: Boss 4, Spool in the Dog Kennels (Tier 2)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
     try {
+      Check(Boss.Spool.Moves.Length == 8 && Boss.Spool.Moves.Count(m => m.Hits >= 3) == 3 && !Boss.Spool.Moves.Any(m => m.Drag > 0f), "Spool: three new combos, no pull");
       Check(Boss.Spool.Hp == 24400 && Boss.Spool.Moves.Count(m => m.Danger) == 2 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
       var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit;
       Check(h.Faction == "Outcasts" && h.EquippedWeapon?.Db?.Name == "Barbed Wire Bat" && h.EquippedArmor?.Name == "Barbwire Coat" && h.Unkillable && h.MaxHp == 24400, "Spool: spawns with the bat and his barbwire coat, holds at 1 HP until executed");
