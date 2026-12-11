@@ -4955,6 +4955,14 @@ static class Program {
     try {
       var D = MotherHollow.Def; var art = BossArt.Of(D.Art);
       Check(D.Name == "Pallid Elder" && D.Art == "pallid_elder" && D.KeepAt >= 5 && !D.Rooted, "Pallid Elder: the old Mother Hollow slot, drawn as the Elder, keeping his distance");
+      { // 2026-12-11 (Yan's playtest: he "fires the beam and turns around leaving the fire effect behind"): while a beam plays he faces down it, wherever the nearest player goes
+        Hazards.Reset(); var fe = Boss.Spawn(D, px + 6, py); var (ex, ey) = Ballistics.Pos(fe.Unit); p.X = px + 10; p.Y = py; Rt.SetOffset(p, 0f, 0f); bool toPlayer = BossArt.Flip(fe.Unit);
+        var bz = Hazards.Add(HazardShape.Line, "beam", "acid", UnityEngine.Time.time - 1f, 0.5f, 1.2f, 0, fe); bz.Ax = ex; bz.Ay = ey; bz.Bx = ex - 6f; bz.By = ey; bool down = BossArt.Flip(fe.Unit);
+        UnityEngine.Time.time += 2f; bool after = BossArt.Flip(fe.Unit); UnityEngine.Time.time -= 2f;
+        Check(down != toPlayer && after == toPlayer, "Pallid Elder: while his beam plays he faces down it, not toward the player behind him; after it he turns again");
+        var (lx, ly) = MotherHollow.LobMouth(ex, ey, ex + 5f); Check(ly < ey - 2f && lx > ex && lx - ex < 1.2f, "Pallid Elder: the mortar's blobs leave from the raised mouth of the howl pose");
+        Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear();
+      }
       Check(art != null && new[] { "idle", "walk", "hurt", "death", "beam", "howl" }.All(c => art.Clips.ContainsKey(c)) && D.Moves.All(m => (m.Clip == null || art.Clips.ContainsKey(m.Clip)) && (m.Clips == null || m.Clips.All(art.Clips.ContainsKey))), "Pallid Elder: his clip table has idle, walk, hurt, death, beam, howl and a clip for every move");
       Check(D.Moves.Where(m => m.Clip != null).All(m => art.Clips[m.Clip].Loop || (art.Clips[m.Clip].Hit >= 0 && art.Clips[m.Clip].Hit < art.Clips[m.Clip].Frames) && art.Clips[m.Clip].Ms.Length == art.Clips[m.Clip].Frames), "Pallid Elder: every move's clip has a hit frame inside it");
       var f = Boss.Spawn(D, px + 5, py); var h = f.Unit;

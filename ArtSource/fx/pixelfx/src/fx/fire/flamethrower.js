@@ -19,6 +19,7 @@ export const meta = {
     reach: 112,
     speed: 280,
     seed: 3,
+    taper: 0,
   },
 };
 
@@ -36,7 +37,9 @@ export function draw(p, t, o) {
   const GLOW = mix(mix(H[3], H[4], 0.5), WHITE, 0.25), SPARKS = [H[1], H[2], H[4], H[5]], SMOKE = mix(SOOT, H[7], 0.3);
   // the stream's centre line: dead straight at the nozzle, sagging and wavering as it runs out
   const cy = (x) => 5 * (x / L) ** 2 + N(1.2, S + 9, x * 0.02) * 2.2 * (x / L) ** 1.5;
-  const width = (x) => (2.1 + 5 * Math.pow(x / L, 0.7)) * flow(t - x / V);
+  // taper (agora vai, 2026-12-11: Yan "the stream ... still has that ugly weird cut-off point in the end"): 0 = as shipped (a flat end at L); t > 0 narrows the last t*L px to a point
+  const tip = (x) => (o.taper > 0 ? Math.pow(Math.min(1, Math.max(0, (L - x) / (o.taper * L))), 0.55) : 1);
+  const width = (x) => (2.1 + 5 * Math.pow(x / L, 0.7)) * flow(t - x / V) * tip(x);
 
   // the curl: where the stream runs out of push, burning fuel rolls up and back on itself and turns to smoke
   const fire = [], smoke = [];

@@ -45,7 +45,7 @@ RENDERS = {
     "splash": ("water/splash", {"palette": MURK, "stone": False}, 0),                                   # the eel bursting out (no trigger yet)
     "ripples": ("water/ripples", {"palette": MURK}, 0),                                                 # wading
     "whirlpool": ("water/whirlpool", {"palette": MURK}, 0),                                             # a pump draining a level
-    "elder_stream": ("fire/flamethrower", {"palette": ACID}, 0),                                       # Pallid Elder: the acid hose (sputters out by itself), faces right
+    "elder_stream": ("fire/flamethrower", {"palette": ACID, "taper": 0.22}, 0),                                       # Pallid Elder: the acid hose (sputters out by itself), faces right
     "elder_blob": ("fire/fireball", {"palette": ACID}, 0),                                              # Pallid Elder: the lobbed acid blob in flight (loops, faces right; the game rotates it along its path)
     # "elder_puddle" removed for now (Yan: different art style, does not fit): ("nature/toxic-puddle", {}, 0)
     # "elder_puddle": ("nature/toxic-puddle", {}, 0),                                                     # Pallid Elder: the acid pool after a lob or a stream (loops ~5 s)
@@ -95,7 +95,7 @@ RENDERS = {
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384
-CAPS = {"elder_stream": 9}   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
+CAPS = {}   # (elder_stream had a 9 px rounded cap on its flat end; 2026-12-11 the flamethrower tapers to a point instead: "taper")   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
 MIRROR = {"weaver_hit2", "ord_slash", "ferry_land"}   # one-sided effects made symmetric: each frame laid over its left-right flip
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'

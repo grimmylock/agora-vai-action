@@ -76,6 +76,10 @@ namespace GameCore
         public static int Stage(Boss.Fight f) => f.Unit.Hp > f.Def.Hp * 0.7f ? 0 : f.Unit.Hp > f.Def.Hp * 0.4f ? 1 : 2;
         static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         public static (float x, float y) Mouth(float hx, float hy, float tx) => (hx + (tx >= hx ? 1f : -1f) * MouthDX, hy - MouthDY);
+        /// <summary>2026-12-11 (Yan's playtest: the mortar's "animation needs some syncing up"): the Mortar plays the howl clip, head thrown up: at its hit frame (4) the mouth is
+        /// 0.8 tiles forward and 2.5 up from his feet (measured on boss_pallid_elder_howl frame 4 at his 0.8 scale), not where the beam leaves. The blobs leave from there.</summary>
+        public const float LobDX = 0.8f, LobDY = 2.5f;
+        public static (float x, float y) LobMouth(float hx, float hy, float tx) => (hx + (tx >= hx ? 1f : -1f) * LobDX, hy - LobDY);
         static System.Action<Hazard, Player> AcidHit(Boss.Fight f, float mult) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
@@ -187,7 +191,7 @@ namespace GameCore
                 var aims = new List<(float x, float y)> { (f.AimX + 0.5f, f.AimY + 0.5f) }; if (pat == "single" && ts.Count > 1) aims.Add(Ballistics.Pos(ts[1]));   // co-op: a second ring for a second player
                 foreach (var a in aims)
                 {
-                    var (mx, my) = Mouth(hx, hy, a.x);
+                    var (mx, my) = LobMouth(hx, hy, a.x);
                     foreach (var z in DiscPattern(f, now, pat, a.x, a.y, mx, my, AcidHit(f, big), AcidHit(f, small))) { var zz = z; float at = zz.TautAt - LobSeconds; Later.Add((at, () => { if (!f.Broken && !f.Finished) CombatFx.PxAt("elder_blob", h.X, h.Y, zz.Ax, zz.Ay); })); }
                 }
             }

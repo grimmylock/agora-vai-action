@@ -118,7 +118,14 @@ namespace GameCore
         public static bool Flip(ICombatant u)
         {
             if (VergerBoss.IsBeast(u)) return VergerBoss.FacesLeft(u);
-            var a = ArtOf(u); Player p = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(u, q); if (d < bd) { bd = d; p = q; } } if (a == null || p == null || a.Facing == "front") return false;
+            var a = ArtOf(u); if (a == null || a.Facing == "front") return false;
+            if (Boss.Of(u) is Boss.Fight bf)
+            {   // 2026-12-11 (Yan's playtest: the Pallid Elder "fires the beam and turns around leaving the fire effect behind"): from the moment a beam's aim locks until it has played out,
+                // he faces down the beam, not toward the nearest player (who may run round behind him meanwhile)
+                float now = Time.time;
+                for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Owner != bf || z.Kind != "beam" || now < z.TautAt - Hazards.AimLock || now > z.SlackAt + 0.45f) continue; bool bl = z.Bx < z.Ax; return a.Facing == "left" ? !bl : bl; }
+            }
+            Player p = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(u, q); if (d < bd) { bd = d; p = q; } } if (p == null) return false;
             bool targetLeft = p.X < u.X; return a.Facing == "left" ? !targetLeft : targetLeft;
         }
         public static Vector3 Lunge(ICombatant u) => VergerBoss.LungeOffset(u);

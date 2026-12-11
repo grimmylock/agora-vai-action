@@ -584,3 +584,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 
 ## 2026-12-11 Ferryman (never run in Unity)
 - The Pounce is a fast rush across the deck, not a jump. Bite and Claw show a green slash down their lane; the Reel shows green streams pulling into him; the Hands and the Tide raise drowned hands under you; the Lure flares green at the lantern; the Pounce lands in a wave.
+
+## 2026-12-11 Pallid Elder (never run in Unity)
+- Run round behind him while he spits the acid beam: he keeps facing down the beam until it ends, then turns.
+- The mortar's blobs leave from his mouth thrown up in the howl, not from in front of his chest.
+- The acid stream narrows to a point and curls into smoke; no flat cut at its end.
