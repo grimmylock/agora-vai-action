@@ -8791,3 +8791,7 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 
 ## UI 0 - design page for the field device, markers and the self-revealing map (2026-12-11)
 Yan handed over `BRIEF.md` (UI overhaul, mission markers, a map that reveals itself, an original "PDA"). WP0: `ArtSource/UI_PDA_DESIGN.md` (what exists, the device proposal "the Ledger", screens as text wireframes, marker rules, the map memory, co-op transport and byte budget, 11 questions with recommended answers). No code. Waiting on Yan's answers before WP1.
+
+## UI 1 - the Ledger's book: a first look test (2026-12-11)
+Yan, on the device: "i'd like an animated ledger with page turning for each tab"; searched free/CC0 book animations (none at UI size; the CC-BY ones are small); he picked Stagnation's "Book Animation" (CC-BY 3.0, credit in `ArtSource/external/SOURCES.md`): "this one might work with some work on it".
+- `ArtSource/ledger/ledger_test.py`: its 42 frames keep their motion and timing; Scale2x twice + a plain 2x (8x, diagonals rounded, no blur), its 8 colours mapped to worn leather / aged paper / brass, grain, a thin outline. Renders `maps/renders/ledger/ledger_test.gif`, `ledger_test_compare.png` (source at 8x vs the test). A test: nothing in the game.

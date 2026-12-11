@@ -134,3 +134,8 @@ OpenGameArt pages read with curl; images downloaded to `reference/doors/` (not t
 | Castle Door, https://opengameart.org/content/castle-door | William.Thompsonj | **CC-BY 3.0** (credit required) | castle door sheet | not downloaded, Yan decides |
 | Heavy Slamdoor, LPC Animated (Castle) Doors, Top-down Dungeon Building Set | various | CC-BY / CC-BY-SA / GPL / CC BY 4.0 | animated doors | not CC0, not used |
 | Sci-Fi dungeon doors (cosephgames.itch.io, CC0 per snippet) | cosephgames | not read: the host `cosephgames.itch.io` is not on the allowlist (only `itch.io`) | 16x16 vertical/horizontal doors, 1 or 2 tiles wide, 4 frames | lead; allow the host to read it |
+
+## The Ledger's book (2026-12-11; Yan: "this one might work with some work on it")
+| Pack | Author | Licence (read on the page) | What it gives | Class |
+|-|-|-|-|-|
+| Book Animation, https://opengameart.org/content/book-animation -> `to-be-altered/book_animation_stagnation/` (`Book.gif` 42 frames of 28x35, `Booksheet.gif`; supplied by Yan) | Stagnation | **CC-BY 3.0: credit required** ("Book Animation by Stagnation, opengameart.org, CC-BY 3.0, recoloured and upscaled") - not CC0: Yan chose it | closed book, cover opening, page turns, turn back, closing, a spin | `to-be-altered` (the Ledger; `ArtSource/ledger/ledger_test.py`) |
