@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -4782,6 +4782,26 @@ static class Program {
       var fv = Boss.Spawn(Boss.Verger, px + 3, py); fv.Doing = null; fv.OpenUntil = -1f; fv.BreatherUntil = -1f; fv.ChangeUntil = -1f; fv.TrickleAt = 0f;
       UnityEngine.Time.time += 1f; BossTrickle.Tick(fv); Check(!EncounterState.Enemies.Any(e => Husk.Is(e)), "Verger trickle: alone, nothing comes");
       Check(BossTrickle.Cap(1) == 0 && BossTrickle.Cap(2) == 3 && BossTrickle.Cap(4) == 9, "Trickle: 3 alive per player beyond the first");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void VisorFocusChecks() {   // 2026-12-11: the Visor in co-op picks one player; a round from another player brings him round behind the shooter
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 101000f; UnityEngine.Time.unscaledTime = 101000f;
+    try {
+      var f = Boss.Spawn(Boss.Visor, px + 3, py); var h = f.Unit; h.IsAggroed = true; p.PermHP = p.MaxHp;
+      Check(VisorFocus.Of(h) == null && Rt.TargetOf(h, p) == p, "Visor: alone he simply hunts you");
+      var q = Player.Join(); q.X = px + 3; q.Y = py + 6; Rt.SetOffset(q, 0f, 0f); q.PermHP = q.MaxHp;
+      var foc = VisorFocus.Of(h); Check(foc != null && Rt.TargetOf(h, p) == foc, "Visor co-op: he picks one player to hunt");
+      float until = f.FocusUntil; Check(until - UnityEngine.Time.time >= VisorFocus.MinS - 0.01f && until - UnityEngine.Time.time <= VisorFocus.MaxS + 0.01f, $"Visor co-op: the pick lasts 10-15 s ({until - UnityEngine.Time.time:0.0})");
+      UnityEngine.Time.time = until + 0.1f; Check(VisorFocus.Of(h) != null, "Visor co-op: after it runs out he picks again");
+      var other = f.Focus == p ? q : p; f.SnapCool = 0f; int ox = h.X, oy = h.Y; int hpBefore = other.Hp; VisorFocus.Shot(h, other);
+      Check(CombatantUtil.Distance(h, other) <= 2 && (h.X != ox || h.Y != oy), $"Visor co-op: a round from the other player brings him beside them ({CombatantUtil.Distance(h, other)} tiles)");
+      Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: the snap is telegraphed by a hazard disc");
+      var z = Hazards.All[0]; UnityEngine.Time.time = z.TautAt + 0.01f; Hazards.Tick(0.016f);
+      Check(other.Hp < hpBefore || Body.Down(other), $"Visor co-op: the neck-snap hurts the shooter ({hpBefore} -> {other.Hp}) and the bleed-out rules still apply");
+      Check(Rt.Of(other).ProneUntil > UnityEngine.Time.time + 4f, "Visor co-op: and leaves them on the ground for 5 s");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); Hazards.Reset(); VisorFocus.Shot(h, other); f.SnapCool = 0f; VisorFocus.Shot(h, other); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
+      Check(host >= 1 && Hazards.All.Count == host, $"Visor co-op: the telegraph reaches a client ({Hazards.All.Count}/{host})");
+      f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger

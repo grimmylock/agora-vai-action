@@ -36,6 +36,8 @@ namespace GameCore
         static readonly Dictionary<ICombatant, (float x, float y)> Slide = new Dictionary<ICombatant, (float, float)>();
         public static bool Free(ICombatant u) => On && u != null;     // drawn where it really is, no tile-to-tile walk
         /// <summary>Is this body still sliding to catch up with a tile jump (Glide)? That is what 'walking' looks like on screen, for NPCs and for co-op mirrors alike.</summary>
+        /// <summary>2026-12-11: put a unit on a tile with no slide: a teleport, not a rush (the Visor's smoke step).</summary>
+        public static void Teleport(ICombatant u, int x, int y) { if (u == null) return; u.X = x; u.Y = y; SetOffset(u, 0f, 0f); Slide[u] = (0f, 0f); Was[u] = (x + 0.5f, y + 0.5f); }
         public static bool Sliding(ICombatant u) => u != null && Slide.TryGetValue(u, out var sl) && (sl.x != 0f || sl.y != 0f);
 
         // 2026-11-12: a pounce carries the body across by the animation's own travel curve (MutantAttack), so Glide leaves a held body alone and only follows where its tile is
@@ -167,6 +169,7 @@ namespace GameCore
         public static Player TargetOf(Mutant e, Player fallback)
         {
             if (Gaunt.Marked(e) is Player marked) return marked;                  // a mutant the Gaunt drove at someone hunts that player
+            if (VisorFocus.Of(e) is Player focus) return focus;                    // 2026-12-11: the Visor hunts one chosen player at a time (co-op)
             Player best = null; int bd = int.MaxValue; bool bestSees = false;
             var grid = GameServices.Grid;
             foreach (var p in Player.All)

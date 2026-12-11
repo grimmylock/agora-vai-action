@@ -518,7 +518,7 @@ namespace GameCore
             }
             if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || Preacher.Shielded(target)))   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
             {
-                fx.Kind = "deflect"; fx.Target = target; fx.Landed = false; Boss.OnDeflect(target);
+                fx.Kind = "deflect"; fx.Target = target; fx.Landed = false; Boss.OnDeflect(target); VisorFocus.Shot(target, shooter);
                 CombatFx.Add(fx);
                 return;
             }
@@ -558,7 +558,7 @@ namespace GameCore
                 int dmg = load != null ? CombatRules.PhysicalDamage(raw, load, dr, ignore) : CombatRules.PhysicalDamage(raw, w.CurrentAmmoType, dr, ignore);
                 int before = target.Hp;
                 target.Hp = System.Math.Max(0, target.Hp - dmg);
-                Boss.OnDamaged(target);
+                Boss.OnDamaged(target); VisorFocus.Shot(target, shooter);
                 fx.Killed = !target.IsAlive(); fx.Overkill = dmg - before;
                 if (first || pellets == 1) GameLog.Write(Ballistics.OnePart(target) ? $"{Who(shooter)} hits {Who(target)} for {dmg}." : $"{Who(shooter)} hits {Who(target)} in the {hit.Part.ToLowerInvariant()} for {dmg}.");
                 TestingGround.Note(target, dmg, Ballistics.OnePart(target) ? null : hit.Part);                    // the testing ground's damage numbers
