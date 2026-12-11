@@ -65,6 +65,7 @@ namespace GameCore
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
                 Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
+                if (h.Tint == "ember" && st != "recovery") col.a = Mathf.Min(0.6f, col.a * 2.6f);   // 2026-12-11 (Yan's playtest: the eel "has no tells on its attacks anymore"): on the dark wet deck the faint tint vanished
                 switch (h.Shape)
                 {
                     case HazardShape.Line:

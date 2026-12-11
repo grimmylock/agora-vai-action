@@ -32,6 +32,28 @@ namespace GameCore
             if (EelHeads[stage] != null) return EelHeads[stage]; var tex = Resources.Load<Texture2D>("Sprites/Fx/boss_eel_head_s" + stage); if (tex == null) return null;
             tex.filterMode = FilterMode.Point; return EelHeads[stage] = Sprite.Create(tex, new Rect(0, 0, EelHeadW, EelHeadH), new Vector2(116f / EelHeadW, 1f - 52f / EelHeadH), EelPpu, 0, SpriteMeshType.FullRect);   // anchor: where the body grows from
         }
+        // 2026-12-11 (Yan's playtest: "the old parry animation with closing its mouth also doesn't play"): the jaw frames of the first eel fight are back on the head.
+        // boss_eel_jaw_s0..3.png (ArtSource/bosses/eel_bake_jaw.py, his drawing with the lower jaw swung): 7 frames 117 x 102, openness 0 / .2 / .4 / .6 / .8 / 1.0 (as drawn) / 1.4 (forced wide),
+        // the same anchor as the head (116, 52: measured against frame 5). The bite: the mouth opens as it rears back, gapes on the lunge, closes as the jaw-holder mashes, shut on the slam.
+        static readonly float[] EelJawOpen = { 0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f, 1.4f }; static readonly Sprite[][] EelJaws = new Sprite[4][];
+        static Sprite EelJawSprite(int stage, float open)
+        {
+            if (EelJaws[stage] == null)
+            {
+                EelJaws[stage] = new Sprite[7]; var tex = Resources.Load<Texture2D>("Sprites/Fx/boss_eel_jaw_s" + stage);
+                if (tex != null) { tex.filterMode = FilterMode.Point; for (int i = 0; i < 7; i++) EelJaws[stage][i] = Sprite.Create(tex, new Rect(i * 117, 0, 117, 102), new Vector2(116f / 117f, 1f - 52f / 102f), EelPpu, 0, SpriteMeshType.FullRect); }
+            }
+            int best = 0; for (int i = 1; i < 7; i++) if (Mathf.Abs(EelJawOpen[i] - open) < Mathf.Abs(EelJawOpen[best] - open)) best = i;
+            return EelJaws[stage][best];
+        }
+        /// <summary>How open the mouth is for the current move (-1 = as drawn: the plain head sprite).</summary>
+        static float EelMouth(EelDeck dk)
+        {
+            var c = dk.Cur; if (c == null || c.Kind != "bite") return -1f; float now = dk.Now;
+            if (c.Side == 0) return now >= c.Hit - 0.15f ? 1.4f : Mathf.Clamp01((now - (c.Hit - EelDeck.BiteTell)) / EelDeck.BiteTell);   // opens as it rears back, gapes as it springs
+            if (c.Side == 2) return Mathf.Clamp(1.4f * (1f - c.Centre), 0f, 1.4f);                                                          // the holder forces it shut press by press
+            return 0f;                                                                                                                        // jaws shut, slammed into the pole
+        }
         static Sprite[] EelClip(string name, int n)
         {
             var tex = Resources.Load<Texture2D>("Sprites/Fx/boss_eel_" + name); var l = new Sprite[n]; if (tex == null) return l; tex.filterMode = FilterMode.Point;
@@ -228,7 +250,7 @@ namespace GameCore
             var sp = EelResample(key); var gr = EelResampleAux(key, gnd); var tmp = new Vector3[EelN];
             for (int pass = 0; pass < 4; pass++) { for (int i = 1; i < EelN - 1; i++) tmp[i] = sp[i] * 0.5f + (sp[i - 1] + sp[i + 1]) * 0.25f; for (int i = 1; i < EelN - 1; i++) sp[i] = tmp[i]; }
             DrawEelRibbon(dk, sp, gr, stage, t, tint);
-            if (_eelHeadSr == null) _eelHeadSr = NewSprite("EelHead", null, Color.white, _root, 2); var hs = EelHeadSprite(stage); _eelHeadSr.gameObject.SetActive(hs != null);
+            if (_eelHeadSr == null) _eelHeadSr = NewSprite("EelHead", null, Color.white, _root, 2); float mouth = EelMouth(dk); var hs = mouth >= 0f ? (EelJawSprite(stage, mouth) ?? EelHeadSprite(stage)) : EelHeadSprite(stage); _eelHeadSr.gameObject.SetActive(hs != null);
             if (hs != null)
             {
                 bool faceLeft = _eelFace < 0f;                                                                                 // the same facing the ribbon used (with its hysteresis)

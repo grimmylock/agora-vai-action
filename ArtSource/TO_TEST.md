@@ -577,3 +577,7 @@ Testing Ground > Grinder (the Gallery). Look for:
 
 ## 2026-12-11 Grinder: hole changes (never run in Unity)
 - It strikes 2-3 times from one hole, then its head sinks back into that hole and rises out of another one; no instant jumps. Between moves its head weaves.
+
+## 2026-12-11 deck eel: tells and the jaws (never run in Unity)
+- Every head slam, tail sweep, serpent run and bite shows a clear red patch on the deck before it lands (stronger than other bosses' faint tints).
+- The bite: the mouth opens while it rears back, gapes on the lunge; parry it and mash: the jaws close bit by bit; at full grip they shut and the head is slammed into the pole.
