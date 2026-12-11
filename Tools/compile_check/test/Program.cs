@@ -411,6 +411,8 @@ static class Program {
     Tier1SpreadChecks();
     Tier2SpreadChecks();
     Tier3SpreadChecks();
+    Tier4SpreadChecks();
+    Tier5SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -4314,7 +4316,7 @@ static class Program {
       var g0 = TerrainMap.GetTile(ax, aTop); g0.Type = TileType.Solid; g0.Look = "concrete"; g0.Damage = 0;
       Check(Barrier.Gaps == 0, "Barrier: mended");
       // the horde tears at it: 60 HP a second each at its foot
-      int bx = 140; var brute = new HumanEnemy("Fanatic", bx, Barrier.TopY(bx) - 1, "Obelisk", "Experienced", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(brute); Barrier.Horde.Add(brute);
+      int bx = 140 + Barrier.MoveX; var brute = new HumanEnemy("Fanatic", bx, Barrier.TopY(bx) - 1, "Obelisk", "Experienced", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(brute); Barrier.Horde.Add(brute);
       for (int i = 0; i < 100; i++) Barrier.Tick(0.1f);
       int worn = Barrier.Cells.Sum(c => TerrainMap.GetTile(c.x, c.y).Damage);
       Check(worn >= 500 && worn <= 700, $"Barrier: one fanatic at its foot tears off {Barrier.BreachWear} HP a second ({worn} in 10 s)");
@@ -4806,7 +4808,7 @@ static class Program {
       Check(Rt.Of(other).ProneUntil > UnityEngine.Time.time + 4f, "Visor co-op: and leaves them on the ground for 5 s");
       var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); Hazards.Reset(); VisorFocus.Shot(h, other); f.SnapCool = 0f; VisorFocus.Shot(h, other); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
       Check(host >= 1 && Hazards.All.Count == host, $"Visor co-op: the telegraph reaches a client ({Hazards.All.Count}/{host})");
-      { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon; h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
+      { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon ?? (other.MeleeWeapon = other.MakeWeapon("melee", "TacticalHatchet")); h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
@@ -6005,7 +6007,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Tier4Story.StartForTest();
     Check(Story.Step("barrier") == 2 && Tier4Story.SiegeOn && Barrier.On && TerrainMap.ZoneId == MacroMapDatabase.MapOf("vanguard_barracks"), $"Testing Ground: Barrier defense: the map is loaded and the siege is on (zone {TerrainMap.ZoneId}, step {Story.Step("barrier")})");
     Check(Math.Abs(p.X - Barrier.CX) <= 12 && p.Y > Barrier.ApexY, $"Testing Ground: Barrier defense: you stand in the yard behind the wall ({p.X},{p.Y})");
-    { int rx = 135, ry = Barrier.BottomY(rx) + 3, sx = Barrier.StairCols.First(); var rt = TerrainMap.GetTile(rx, ry);
+    { int rx = 135 + Barrier.MoveX, ry = Barrier.BottomY(rx) + 3, sx = Barrier.StairCols.First(); var rt = TerrainMap.GetTile(rx, ry);
       Check(rt.Type == TileType.Solid && rt.Look == "deck_edge" && !TerrainMap.CanEnterTile(rx, ry) && !TerrainMap.BlocksSight(rx, ry) && TerrainMap.CanEnterTile(rx, ry - 1) && TerrainMap.CanEnterTile(sx, Barrier.BottomY(sx) + 3), "Barrier: the deck's railing cannot be crossed (but seen and shot over); the steps and the deck are open"); }
     int firstSeen = -1;
     for (int i = 0; i < 90; i++) { UnityEngine.Time.time += 1f; Tier4Story.TickRt(1f); if (firstSeen < 0 && EncounterState.Enemies.Any(e => e.Faction == "Obelisk" && e.IsAlive())) firstSeen = i; }
@@ -8246,6 +8248,54 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var p = Player.Current ?? new Player(); int ox = p.X, oy = p.Y; p.X = 289; p.Y = 290;
     Net.Reset(); Net.Link = new FakeLink(); Net.Host(); var sn = Net.DecodeSnapshot(Net.EncodeSnapshot()); Check(sn.Players.Count > 0 && sn.Players[0].X == 289 && sn.Players[0].Y == 290, "Tier 2 spread (co-op): a player at (289,290) round-trips through the snapshot"); Net.Reset(); p.X = ox; p.Y = oy;
   }
+  // 2026-12-11 world stages 4c/4d: Tiers 4 and 5 at 300x300. One body for both: the old authoring's anchors survive, exits on the right edges, pieces do not overlap, every piece/camp/exit is reachable on foot, the build is deterministic, a player on the far corner round-trips through the snapshot
+  static void SpreadMapChecks(string label, string zone, string oldName, TierMaps.Piece[] pieces, (string Name, int X, int Y, bool Lit, bool Tent)[] camps, string[] must, string start, string[] reachNot, int minMedian, Func<TierMaps.Piece, bool> skipPiece = null) {
+    var lay = MapLayoutDatabase.All[zone]; Check(lay.Tiles.Length == 300 && lay.Tiles[0].Length == 300, label + " spread: the map is 300x300");
+    var old = (TerrainCanvas)typeof(TierMaps).GetMethod(oldName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+    var gone = old.Anchors.Keys.Where(k => !lay.Anchors.ContainsKey(k)).ToList();
+    Check(gone.Count == 0, label + " spread: every landmark, exit, stash and container of the old map exists on the new one (lost: " + string.Join(", ", gone.Take(8)) + ")");
+    foreach (var m in must) Check(lay.Anchors.ContainsKey(m), label + " spread: " + m + " exists");
+    var clash = new List<string>(); for (int i = 0; i < pieces.Length; i++) for (int j = i + 1; j < pieces.Length; j++) { var a = pieces[i]; var b = pieces[j];
+      if (a.Sx < b.Sx + b.W && b.Sx < a.Sx + a.W && a.Sy < b.Sy + b.H && b.Sy < a.Sy + a.H) clash.Add("src " + a.Name + "/" + b.Name);
+      if (a.Nx < b.Nx + b.W && b.Nx < a.Nx + a.W && a.Ny < b.Ny + b.H && b.Ny < a.Ny + a.H) clash.Add("dst " + a.Name + "/" + b.Name); }
+    Check(clash.Count == 0 && pieces.All(a => a.Nx >= 0 && a.Ny >= 0 && a.Nx + a.W <= 300 && a.Ny + a.H <= 300), label + " spread: the pieces do not overlap each other, on the old map or the new, and stay on the map (" + string.Join(", ", clash.Take(4)) + ")");
+    int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
+    Check(zone == "vanguard_barracks" ? Hash(TierMaps.Tier4()) == Hash(TierMaps.Tier4()) : Hash(TierMaps.Tier5()) == Hash(TierMaps.Tier5()), label + " spread (co-op): two builds of the map are identical (host and client agree)");
+    MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);
+    var st = lay.Anchors[start]; var seen = new bool[300 * 300]; var q = new Queue<(int, int)>(); q.Enqueue(st); seen[st.y * 300 + st.x] = true;
+    while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= 300 || ny >= 300 || seen[ny * 300 + nx] || !TerrainMap.CanEnterTile(nx, ny)) continue; seen[ny * 300 + nx] = true; q.Enqueue((nx, ny)); } }
+    bool Near(int x, int y) { for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { int nx = Math.Clamp(x + dx, 0, 299), ny = Math.Clamp(y + dy, 0, 299); if (seen[ny * 300 + nx]) return true; } return false; }
+    var noText = camps.Where(cp => !LandmarkDatabase.ByZone.TryGetValue(lay.Regions[cp.Y + 1][cp.X], out var lm) || !lm.Any(l => l.Name == cp.Name)).Select(cp => cp.Name + "@" + lay.Regions[cp.Y + 1][cp.X]).ToList();
+    Check(noText.Count == 0, label + " spread: every new camp has a LandmarkDatabase entry under the region its fire is in (missing: " + string.Join(", ", noText) + ")");
+    var cut = lay.Anchors.Where(kv => (kv.Key.StartsWith("exit:") || camps.Any(c => c.Name == kv.Key) || pieces.Any(pc => !(skipPiece?.Invoke(pc) ?? false) && (pc.Name.Contains(kv.Key) || kv.Key.Contains(pc.Name)))) && !reachNot.Contains(kv.Key) && !Near(kv.Value.x, kv.Value.y)).Select(kv => kv.Key + kv.Value).ToList();
+    Check(cut.Count == 0, label + " spread: the start reaches every exit, camp and named place on foot (cut off: " + string.Join(", ", cut) + ")");
+    var pts = lay.Anchors.Where(kv => !kv.Key.StartsWith("cont:") && !kv.Key.StartsWith("arrive:")).Select(kv => kv.Value).ToList(); var dist = new List<int>();
+    for (int y = 0; y < 300; y += 5) for (int x = 0; x < 300; x += 5) if (seen[y * 300 + x]) dist.Add(pts.Min(a => Math.Max(Math.Abs(a.x - x), Math.Abs(a.y - y))));
+    dist.Sort(); Console.WriteLine($"{label} spread: distance to the nearest place, median {dist[dist.Count / 2]}, p90 {dist[dist.Count * 9 / 10]}, max {dist[^1]} (the 200x200 map: 8-10 / 17-21 / 33-44)");
+    Check(dist[dist.Count / 2] >= minMedian, $"{label} spread: median distance to the nearest place {dist[dist.Count / 2]} >= {minMedian} (plan: 18-20)");
+    var p = Player.Current ?? new Player(); int ox = p.X, oy = p.Y; p.X = 289; p.Y = 290;
+    Net.Reset(); Net.Link = new FakeLink(); Net.Host(); var sn = Net.DecodeSnapshot(Net.EncodeSnapshot()); Check(sn.Players.Count > 0 && sn.Players[0].X == 289 && sn.Players[0].Y == 290, label + " spread (co-op): a player at (289,290) round-trips through the snapshot"); Net.Reset(); p.X = ox; p.Y = oy;
+  }
+  static void Tier4SpreadChecks() {   // 2026-12-11 world stage 4c: Tier 4 at 300x300 (the Vanguard compound and the Barrier moved by Barrier.MoveX/MoveY)
+    var lay = MapLayoutDatabase.All["vanguard_barracks"];
+    SpreadMapChecks("Tier 4", "vanguard_barracks", "Tier4Old", TierMaps.Tier4Pieces, TierMaps.Tier4Camps, new[] { "exit:quarry_basin", "exit:dried_lake", "exit:rail_yards", "exit:deep_caverns", "exit:camp_shelter", "exit:secret_lab_beta", "arrive:vanguard_barracks", "The Barrier", "Command Post", "Sentinel Firebase", "Town Hall Basement" }, "arrive:vanguard_barracks", new[] { "Old Checkpoint", "Sinkhole Grove", "Row Houses" }, 16);
+    Check(lay.Anchors["exit:quarry_basin"].y == 0 && lay.Anchors["exit:dried_lake"].y >= 295 && lay.Anchors["exit:rail_yards"].y >= 295, "Tier 4 spread: the Tier 5 exit is on the north edge, the two Tier 3 exits on the south");
+    Check(lay.Anchors["exit:dried_lake"].x == 60 && lay.Anchors["exit:rail_yards"].x == 240, "Tier 4 spread: the Tier 3 exits line up with the Tier 3 map's two exits (x 60 and 240)");
+    int wall = 0; foreach (var (bx, by) in Barrier.Cells) if (lay.Looks[by][bx] == "jersey") wall++;
+    Check(wall == Barrier.Cells.Count && lay.Anchors["The Barrier"].y > Barrier.ApexY && lay.Anchors["The Barrier"].y < Barrier.EndY + 6, $"Tier 4 spread: the Barrier's {Barrier.Cells.Count} wall tiles stand on the new map (found {wall}) and its landmark sits behind the wall");
+    var ca = lay.Anchors["arrive:vanguard_barracks"]; Check(ca.x > Barrier.X0 && ca.x < Barrier.X1 && ca.y > Barrier.EndY, "Tier 4 spread: the arrival tile is inside the compound, south of the wall's ends");
+    foreach (var tc in Barrier.TowerCols()) Check(lay.Looks[Barrier.BottomY(tc) + 4][tc] == "tower_conc", "Tier 4 spread: the watchtower at column " + tc + " is drawn");
+  }
+  static void Tier5SpreadChecks() {   // 2026-12-11 world stage 4d: Tier 5 at 300x300 (the Grinder's pit, the Foundry hatch and Gamma's van are clusters)
+    var lay = MapLayoutDatabase.All["quarry_basin"];
+    SpreadMapChecks("Tier 5", "quarry_basin", "Tier5Old", TierMaps.Tier5Pieces, TierMaps.Tier5Camps, new[] { "exit:crimson_woods", "exit:abandoned_city", "exit:underground_labyrinth", "exit:drydock_tunnels", "exit:secret_lab_gamma", "exit:lattice_foundry", "Pit Floor", "Crane Rig", "Dry Dock", "Dead Broadcast Van", "Flooded Slipway", "Sandbag Nest", "Generator Shed" }, "exit:crimson_woods", new[] { "The Terraces", "Pit Floor", "Flooded Slipway", "Lighthouse", "Dock Pump House", "Dry Dock", "Crane Rig" }, 16, pc => pc.Name.StartsWith("The Pit") || pc.Name.StartsWith("Dry Dock"));
+    Check(lay.Anchors["exit:crimson_woods"].y >= 295 && lay.Anchors["exit:abandoned_city"].y == 0, "Tier 5 spread: the Tier 4 exit is on the south edge, the Tier 6 exit on the north");
+    Check(lay.Anchors["exit:crimson_woods"].x == 150, "Tier 5 spread: the Tier 4 exit (150,0 there) lines up with the Tier 5 arrival at x 150");
+    var pit = lay.Anchors["Pit Floor"]; Check(lay.Tiles[pit.y][pit.x] != "Solid" && lay.Heights[pit.y][pit.x] <= -6, $"Tier 5 spread: the Grinder's pit floor ({pit.x},{pit.y}) is down at height {lay.Heights[pit.y][pit.x]} and open");
+    int terr = 0; for (int y = pit.y - 40; y <= pit.y + 40; y++) for (int x = pit.x - 40; x <= pit.x + 40; x++) if (lay.Looks[y][x] == "cliff" && Math.Abs(Math.Sqrt((x - pit.x) * (double)(x - pit.x) + (y - pit.y) * (double)(y - pit.y)) - 33.5) < 1.2) terr++;
+    Check(terr > 150, $"Tier 5 spread: the pit's outer terrace wall (radius ~33) is whole ({terr} cliff tiles)");
+    Check(lay.Anchors["exit:underground_labyrinth"].y > pit.y - 40 && lay.Anchors["exit:underground_labyrinth"].x > pit.x + 40, "Tier 5 spread: the Blast Shack hatch is on the pit's east rim");
+  }
   static void Tier3SpreadChecks() {   // 2026-12-08 world stage 4b: Tier 3 at 300x300, built by pasting the authored clusters apart
     var lay = MapLayoutDatabase.All["scavengers_hub"]; Check(lay.Tiles.Length == 300 && lay.Tiles[0].Length == 300, "Tier 3 spread: the map is 300x300");
     var old = (TerrainCanvas)typeof(TierMaps).GetMethod("Tier3Old", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
@@ -9875,6 +9925,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // Batch 45: a caravan really travels from the Perimeter to the hub; the stock comes only if it gets there
     var hubId = "scavengers_hub";
     m.CaravanZoneId = null; UnityEngine.Random.InitState(9);   // 2026-12-08: seeded here, so what the earlier checks burnt (A-life dice) can't decide the trip
+    EncounterState.Enemies.Clear();   // 2026-12-11: nothing else lives on the loaded map while the trip is timed - a fight there (InCombat) holds every live squad in place, and what the soak before this left standing decided the outcome
     var van = SquadManager.SendCaravan(hubId);
     Check(van != null && van.ZoneId == "perimeter" && van.Heading == hubId && m.CaravanZoneId == null, "a caravan sets out from the Perimeter, no stock yet");
     bool came = false; var vanPath = new System.Collections.Generic.List<string>();
