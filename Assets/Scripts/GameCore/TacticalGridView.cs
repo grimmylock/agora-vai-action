@@ -806,6 +806,7 @@ namespace GameCore
 
         // ---- Poses (Yan: "keep all of them, wire them into the game"): the body's frame when no swing asks for one ----
         readonly Dictionary<SpriteRenderer, (Vector3 pos, float since)> _still = new Dictionary<SpriteRenderer, (Vector3, float)>();
+        readonly Dictionary<SpriteRenderer, Vector3> _slumpBase = new Dictionary<SpriteRenderer, Vector3>();
         readonly Dictionary<SpriteRenderer, (string pose, float at)> _posed = new Dictionary<SpriteRenderer, (string, float)>();
         const float SitAfter = 20f, NpcSitAfter = 25f, HalfFrame = 0.12f;
 
@@ -898,7 +899,17 @@ namespace GameCore
             if (bodyPose == null && up) bodyPose = StancePose(u, marker, wf >= 0);
             bodyPose = Entering(marker, bodyPose);
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
-            if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) marker.sprite = ps;   // Melee 3 / Poses: the body's frame
+            bool posedArt = false;
+            if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
+            // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
+            if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
+            {
+                if (!_slumpBase.TryGetValue(marker, out var sb)) _slumpBase[marker] = sb = marker.transform.localScale;
+                float k = 0.10f + 0.03f * Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 2.2f * Mathf.PI)), 3f);
+                marker.transform.localScale = new Vector3(sb.x * (1f + k * 0.4f), sb.y * (1f - k), sb.z);
+                marker.transform.position -= new Vector3(0f, marker.sprite.bounds.size.y * 0.5f * sb.y * k, 0f);
+            }
+            else if (_slumpBase.TryGetValue(marker, out var sb0)) { marker.transform.localScale = sb0; _slumpBase.Remove(marker); }
             // 2026-11-23 (Yan: "pick 1 human sprite and do it only for it, as a test"): the Raider Jacket gets procedural life (UnitLife.cs); the marker's tilt is put back the moment it stops applying (a slot is reused)
             if (up && !held && gl <= 0f && UnitLife.Applies(u) && !(u is Player lifeP && (Rt.Of(lifeP).Diving || Time.time < Rt.Of(lifeP).ProneUntil || Body.Down(lifeP))))
             {
