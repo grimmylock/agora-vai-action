@@ -200,6 +200,7 @@ namespace GameData
             },
             ["vanguard_barracks"] = new List<LandmarkDef>
             {
+                L("Quartermasters' Camp", "A fire and a stack of ration crates outside the compound's south gate, where the supply carts wait."),
                 L("Parade Ground", "The open central yard - now a kill-zone with no cover."),
                 L("Barracks Row", "Three long dormitory buildings, good for room-to-room fighting."),
                 L("Motor Pool", "A garage of stripped military vehicles - useful cover and a common ambush point."),
@@ -209,6 +210,8 @@ namespace GameData
             },
             ["ghost_town"] = new List<LandmarkDef>
             {
+                L("Rooftop Fire", "A tent and a fire in a gutted shop on the town's east side, smoke hidden by the broken roof."),
+                L("Alley Fire", "A tent and a fire in a back alley south of the school, a mattress dragged out of a flat."),
                 L("Town Hall", "The town hall on the square. Its basement stair is round the side, in a concrete hut."),
                 L("School", "The town school, two storeys of classrooms with the desks still in rows."),
                 L("Flats", "A block of flats on the south edge of town. Every door kicked in."),
@@ -226,6 +229,14 @@ namespace GameData
             },
             ["crimson_woods"] = new List<LandmarkDef>
             {
+                L("Charcoal Pit Fire", "A tent and a fire beside a charcoal pit gone cold. The woodcutters' axes are still in the stumps."),
+                L("Hollow Log Camp", "A tent and a fire in the lee of a hollow trunk, the bark carved with tally marks."),
+                L("Poachers' Fire", "A tent and a fire off the north track. Snares hang in the branches, some of them sprung."),
+                L("Sunken Road Fire", "A fire where the old road sinks below the roots, just north of the town. Someone keeps it lit."),
+                L("Cinder Fire", "A tent and a fire at the east edge of the woods. The ground is black for ten paces round."),
+                L("Logger's Rest", "A tent and a fire between the summer camp and the trench line, a two-man saw leaning on a stump."),
+                L("Rail Spur Fire", "A cold fire by a rail spur that ends in the trees. Rust and bones."),
+                L("Tramway Fire", "A tent and a fire where a tramway once ran south of the compound, the rails long since stripped."),
                 L("Sentinel Firebase", "The Sentinels' sandbagged firebase on the road through the woods, their hold against the mutants."),
                 L("Old Summer Camp", "A children's summer camp in the red forest: cabins, a mess hall, a pond. Its bomb shelter is still sealed - nearly."),
                 L("Boathouse", "The camp boathouse on the pond, canoes rotting on the racks."),
@@ -244,6 +255,11 @@ namespace GameData
             },
             ["quarry_basin"] = new List<LandmarkDef>
             {
+                L("Beachcombers' Fire", "A fire on the sand south of the dry dock, with a heap of salvage sorted by weight."),
+                L("Drillers' Camp", "A tent and a fire south-west of the pit, a drill bit as tall as a man lying in the gravel."),
+                L("Blasters' Camp", "A tent and a fire east of the blast shack, far enough from it to feel safe."),
+                L("Spoil Heap Fire", "A cold fire at the foot of the spoil heaps. The pit's waste has buried half of it."),
+                L("Truckers' Fire", "A tent and a fire beside a quarry road, a dump truck on its side behind it."),
                 L("Mining Camp", "The Contractors' mining camp on the west rim: offices, workshops, fuel and floodlights. Their base in the north."),
                 L("Equipment Shed", "Containers of mining gear, the Contractors' stores."),
                 L("Overturned Excavator", "A giant excavator on its side at the rim, tracks in the air."),
@@ -257,6 +273,8 @@ namespace GameData
             },
             ["ship_graveyard"] = new List<LandmarkDef>
             {
+                L("Caulkers' Camp", "A tent and a fire between the hulks, a bucket of pitch gone hard beside it."),
+                L("Tide Line Fire", "A tent and a fire on the sand behind Captain's Row, nets spread on the ribs of a boat."),
                 L("Flooded Slipway", "A rusted hatch at the foot of the old slipway, welded shut from below - or so it looks."),   // Batch 88
                 L("Fish Cannery", "The cannery on the old waterfront, its lines rusted solid."),
                 L("Dry Dock", "A ship still sits in the drained dry dock, propped on blocks. Ramps lead down to the dock floor."),
@@ -273,6 +291,11 @@ namespace GameData
             },
             ["antenna_grid"] = new List<LandmarkDef>
             {
+                L("Winch Gang Camp", "A tent and a fire by a mast with its winch cable cut. The gang left in a hurry."),
+                L("Dish Keepers' Camp", "A tent and a fire under the northern masts, a dish on the ground facing nowhere."),
+                L("Cable Layers' Fire", "A fire on the east side of the field where the cable runs ended. Drums of wire, half unrolled."),
+                L("Substation Fire", "A tent and a fire by the transformer field's fence, humming faintly."),
+                L("Insulators' Camp", "A tent and a fire between the relay station and the pit, ceramic insulators stacked like plates."),
                 L("Control Bunker", "The array's control bunker, half buried, its consoles still warm."),
                 L("Transformer Field", "Rows of transformers humming in a fenced field. Hair stands up in here."),
                 L("Fuel Depot", "Fuel tanks in two rows on the south-east edge. Don't shoot near them."),
