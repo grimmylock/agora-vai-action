@@ -1,0 +1,64 @@
+// 2026-12-11 (Yan, on the Scrap King: "spins his hammer around and throws it, like a beyblade"; the ground-pound ring and the scrap throw so kiting doesn't beat him): his three new moves, all on the hazard
+// kit (Hazards.cs) so they follow its grammar (pale = coming, bright = hurts, grey = over) and ride the hazard block of the snapshot to every co-op client with no extra wire format.
+//   kpound   the ground pound: a ring round him, hurts the band 2.6-4.2 tiles out (stand close, or out of it, or dive it)
+//   kscrap   the scrap throw: a lane toward you (tracks until 0.3 s before it goes bright), for people who keep their distance
+//   khammer  phase 2: the hammer spun out to where you stand and back: a path lane shows the route, a disc travels it
+// Not drawn: the hammer sprite flying (the scythe's Melee.Air is host-only and not synced), so he keeps it in his hands; the disc is the hammer.
+using UnityEngine;
+using System.Linq;
+
+namespace GameCore
+{
+    public static class KingHammer
+    {
+        public const float PoundR = 3.4f, PoundBand = 1.6f, ScrapReach = 10f, ScrapWidth = 1.0f, HammerR = 1.1f, HammerSeconds = 1.5f, HammerRange = 9f;
+
+        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer";
+        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock) => (z, q) =>
+        {
+            var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
+            Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
+            if (knock > 0f) Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? knock * 0.5f : knock);
+        };
+        static Player Nearest(Boss.Fight f) { Player b = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q)) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; b = q; } } return b; }
+
+        /// <summary>Boss.Begin: the move's hazards appear now and the wind-up is their telegraph. Host only.</summary>
+        public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
+        {
+            if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(Hazards.MinTele, f.StrikeAt - now); var t0 = Nearest(f); if (t0 == null) return; float mult = Boss.MultOf(m, 0);
+            if (fx == "kpound")
+            {
+                var z = Hazards.Add(HazardShape.Ring, "ring", "ember", now, tele, 0.3f, 0, f); z.R = PoundR; z.Width = PoundBand; z.Hit = Blow(f, mult, 0.7f);
+                z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
+            }
+            else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
+            else if (fx == "khammer")
+            {
+                var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float dx = tx - x0, dy = ty - y0, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
+                float reach = Mathf.Min(HammerRange, len + 2f); float ex = x0 + dx * reach, ey = y0 + dy * reach;        // aimed once, now: the lane shows the whole route
+                var lane = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, HammerSeconds, 0, f); lane.Width = 0.5f; lane.Ax = x0; lane.Ay = y0; lane.Bx = ex; lane.By = ey;
+                var d = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, HammerSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0.5f); d.Ax = x0; d.Ay = y0;
+                d.Upd = (th, n) => { float k = Mathf.Clamp01((n - th.TautAt) / HammerSeconds); k = k < 0.5f ? 2f * k : 2f - 2f * k; th.Ax = x0 + (ex - x0) * k; th.Ay = y0 + (ey - y0) * k; };
+            }
+        }
+
+        /// <summary>The strike frame: the hazards already did their work; he only needs the weight of it.</summary>
+        public static void Land(Boss.Fight f, string fx)
+        {
+            if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
+        }
+
+        static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit)
+        {
+            var z = Hazards.Add(HazardShape.Line, kind, "ember", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
+            z.Upd = (th, n) =>
+            {
+                var (x0, y0) = Ballistics.Pos(f.Unit); if (n < th.TautAt - 0.3f && t0 != null) { var (tx, ty) = Ballistics.Pos(t0); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
+                float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
+                for (; l < len; l += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x0 + dx * l), Mathf.FloorToInt(y0 + dy * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
+            };
+            z.Upd(z, now); return z;
+        }
+    }
+}

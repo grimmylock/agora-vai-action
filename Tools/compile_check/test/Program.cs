@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -4766,6 +4766,23 @@ static class Program {
         Reset(); f.GuardUntil = UnityEngine.Time.time + 0.5f; int hp0 = h.Hp; Melee.Strike(p, pw, h, "Torso", 0f, null, 1f); Check(h.Hp == hp0, "Human boss: a blow into his guard does nothing");
       }
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void KingTrickleChecks() {   // 2026-12-11: the King's hazards ride the hazard block to a client; the Verger's husks and the King's raiders trickle in only in co-op
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.unscaledTime = 99000f;
+    try {
+      var f = Boss.Spawn(Boss.King, px + 3, py); var h = f.Unit; h.IsAggroed = true; p.Hp = p.MaxHp = 1000000;
+      foreach (var nm in new[] { "Ground pound", "Scrap throw", "Hammer spin" }) {
+        var m = Boss.King.Moves.First(x => x.Name == nm); Hazards.Reset(); f.Phase = 2; f.Doing = null; f.OpenUntil = -1f; f.BreatherUntil = -1f; h.X = px + 3; h.Y = py; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, m, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count >= 1 && Hazards.All.All(z => z.Tint == "ember"), $"King: {nm} shows its hazard, telegraphed first ({Hazards.All.Count})");
+        var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
+        Check(Hazards.All.Count == host, $"King co-op: {nm} reaches a client ({Hazards.All.Count}/{host})"); Hazards.Reset();
+      }
+      // trickle
+      Boss.Reset(); EncounterState.Enemies.Clear(); BossTrickle.Reset();
+      var fv = Boss.Spawn(Boss.Verger, px + 3, py); fv.Doing = null; fv.OpenUntil = -1f; fv.BreatherUntil = -1f; fv.ChangeUntil = -1f; fv.TrickleAt = 0f;
+      UnityEngine.Time.time += 1f; BossTrickle.Tick(fv); Check(!EncounterState.Enemies.Any(e => Husk.Is(e)), "Verger trickle: alone, nothing comes");
+      Check(BossTrickle.Cap(1) == 0 && BossTrickle.Cap(2) == 3 && BossTrickle.Cap(4) == 9, "Trickle: 3 alive per player beyond the first");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.HelpCalled = false; EncounterState.Caller = null; MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 97000f; UnityEngine.Time.unscaledTime = 97000f;

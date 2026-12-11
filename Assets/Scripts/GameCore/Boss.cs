@@ -98,7 +98,7 @@ namespace GameCore
             public float Started;
             public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
-            public float GuardUntil = -1f, GuardCool; public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
+            public float GuardUntil = -1f, GuardCool; public float TrickleAt; public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
             public float StruckAt = -99f;      // when his last hit landed (the beast's attack frame)
@@ -143,7 +143,7 @@ namespace GameCore
         internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 
@@ -206,6 +206,10 @@ namespace GameCore
                 new Move { Name = "Crush", Wind = 1.2f, Danger = true, Leap = 0.8f, Lunge = 3f, Mult = 1.4f, Weight = 1, Poses = new[] { 0 }, Open = 2.4f },
                 new Move { Name = "Charge", Wind = 0.9f, Danger = true, Lunge = 5f, Mult = 1.1f, Weight = 2, Phase2Only = true, Poses = new[] { 0 }, Open = 2.0f },
                 new Move { Name = "Rubble", Wind = 0.7f, Hits = 3, Gaps = new[] { 0.9f, 0.45f }, Mult = 0.5f, Weight = 2, Phase2Only = true, Poses = new[] { 1, 1, 2 }, Open = 1.9f },
+                // 2026-12-11 (Yan): the ground pound, the scrap throw (kiting does not beat him) and, in phase 2, the hammer spun out and back; KingHammer.cs (hazards: they ride the snapshot's hazard block)
+                new Move { Name = "Ground pound", Wind = 1.2f, Danger = true, MinDist = 0f, MaxDist = 4f, Effects = new[] { "kpound" }, Mult = 1.2f, Weight = 2, Cooldown = 6f, Poses = new[] { 0 }, Open = 2.2f },
+                new Move { Name = "Scrap throw", Wind = 1.0f, MinDist = 4f, MaxDist = 10f, Effects = new[] { "kscrap" }, Mult = 0.8f, Weight = 3, Cooldown = 5f, Poses = new[] { 0 }, Open = 1.6f },
+                new Move { Name = "Hammer spin", Wind = 1.3f, Danger = true, MinDist = 3f, MaxDist = 10f, Effects = new[] { "khammer" }, Mult = 1.1f, Weight = 2, Phase2Only = true, Cooldown = 12f, NoCounter = true, Poses = new[] { 0 }, Open = 2.6f },
             }, 1f),
         };
 
@@ -491,6 +495,7 @@ namespace GameCore
             { Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } } if (t != null) { f.AimX = t.X; f.AimY = t.Y; } }
             f.Last2 = f.Last1; f.Last1 = m.Name; f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
             if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == SpecimenGrown.Def) SpecimenGrown.Telegraph(f, m, now); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
+            if (m.Effects != null && m.Effects.Length > 0 && KingHammer.Is(m.Effects[0])) KingHammer.Telegraph(f, m, now);
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
             else if (m.Clip != null && !BossArt.Start(f, m.Clip, f.StrikeAt, speed)) VergerBoss.StartClip(f, m.Clip, f.StrikeAt, speed);                 // the beast's animation, timed so its hit frame lands on the strike
@@ -519,6 +524,7 @@ namespace GameCore
             if (fx == "howl") { Howl(f, p, Red(m, hi0)); return; }                                  // 2026-11-21: a sound, not a swing: it reaches across the room
             if (fx == "quake") { Quake(f, p, m, hi0); return; }                                      // a ring round him
             if (fx == "boomerang") { f.StruckAt = Time.time; VergerScythe.Throw(f, p); return; }      // 2026-12-02 the Verger: the scythe leaves his hands and comes back
+            if (fx != null && KingHammer.Is(fx)) { f.StruckAt = Time.time; KingHammer.Land(f, fx); return; }                  // 2026-12-11 the Scrap King: his hazards did the work
             if (fx == "toll") { Toll(f); return; }                                                   // 2026-11-21 the Verger: the blade rung on the stone
             if (fx == "note") { f.StruckAt = Time.time; SingerBoss.Note(f, m, hi0); return; }          // 2026-11-21 the Singer
             if (fx == "grasp") { f.StruckAt = Time.time; SingerBoss.Grasp(f, p, m, hi0); return; }
@@ -803,6 +809,7 @@ namespace GameCore
         public static void TickAll()
         {
             VergerScythe.Tick(Time.deltaTime);
+            for (int i = 0; i < Fights.Count; i++) BossTrickle.Tick(Fights[i]);
             if (_stopUntil >= 0f && Time.unscaledTime >= _stopUntil)
             {
                 _stopUntil = -1f;

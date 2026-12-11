@@ -8770,3 +8770,8 @@ Yan (A tier, "actually cool fight"): "the glass shard attack in the second/third
 
 ### RT 9mv (2026-12-11) - Spool: three new combos (Yan: "some more combos would be okay, no pull, he already has the jump/slam")
 - `Boss.Spool`: Barb combo (3 hits, poses 1-2-1), Swing and slam (2 hits, 1-0), and in phase 2 the Wire flurry (4 hits). His own three poses only; the Overhead jump/slam is untouched; no pull. Moves are host-side data (nothing new to sync). Harness: move count and no-pull check; full harness ALL CHECKS PASSED. Not run in Unity.
+
+### RT 9mw (2026-12-11) - Scrap King's new moves, and the add trickle for the Verger and the King (Yan: spinning hammer like a beyblade, ground pound, scrap throw; steady husks for the Verger; melee humans for the King; none for Spool)
+- `KingHammer.cs`, three moves on the hazard kit (tint "ember"): Ground pound (ring round him, hurts 2.6-4.2 tiles out, unparryable, knockdown), Scrap throw (a tracking lane for people who keep away), Hammer spin (phase 2: a path lane shows the route, a disc travels out and back). Hazards ride the snapshot's hazard block, so clients see them. The flying hammer SPRITE is not drawn (the scythe's Melee.Air is host-only); the disc is the hammer.
+- `BossTrickle.cs`: with 2+ players alive, every 8 s one add comes in through a door (never in a breather or change), up to 3 alive per player beyond the first: husks (club, 500 HP) for the Verger, Raiders with a hammer for the King; alone nothing changes. Host-only spawn; the adds are ordinary units so the enemy mirrors carry them. Not built: steering them at the players the boss is not hunting.
+- Harness `KingTrickleChecks` (hazards shown and round-tripped, trickle caps). Full harness ALL CHECKS PASSED. Not run in Unity.
