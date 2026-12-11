@@ -567,3 +567,5 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Stim up: bleed/toxic are gone (cleared on going down); get hit by acid while down: no tick damage.
 - Co-op: a downed friend on the host behaves the same (ticks are host-side; no wire change).
 - [ ] Bleed-out: go down solo = 10 s, with a friend joined = 30 s; client's countdown matches host's (RT 9mc)
+
+- 2026-12-11 Friendly fire: hitting a Neutral/Friendly human (bullet or melee) no longer aggros its faction; only a KILL does (-10 rep stays). Stray shots in a big fight should just wound. Also `FriendlyToPlayer` is per player (co-op) and TurnLoop spotting uses the nearest player. Check: shoot a Wanderer once (no aggro), kill one (squad turns). Harness not run.

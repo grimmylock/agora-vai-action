@@ -9080,6 +9080,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         var fr = Sq("Wanderers", px + 3, py + 1, 2);
         Vision.Update(p, 0); Banter.Tick(p);
         Check(EnemyAI.FriendlyToPlayer(fr.Members[0]) && Banter.Active.Count == 1 && fr.Members.Contains(Banter.Active[0].Who), "a friendly squad passing close says hi: " + string.Join(" / ", Banter.Active.Select(b => b.Text)));
+        { var v = (HumanEnemy)fr.Members[0]; var friend2 = Player.Join(); friend2.Reputation["Wanderers"] = -3 * Player.RepPoint;   // 2026-12-11: a hit on a friendly human does not aggro; a kill does; standing is per player
+          Check(EnemyAI.FriendlyToPlayer(v, p) && !EnemyAI.FriendlyToPlayer(v, friend2), "friendly is per player (co-op), not the host's standing");
+          Check(EnemyAI.SparedHit(p, v) && !EnemyAI.SparedHit(friend2, v) && !EnemyAI.SparedHit(v, v), "a wounded friendly human is spared aggro; a hostile one or an NPC shooter is not");
+          int hp0 = v.Hp; v.Hp = 1; Check(EnemyAI.SparedHit(p, v), "still alive: spared"); v.Hp = 0; Check(!EnemyAI.SparedHit(p, v), "killed: its squad turns on you"); v.Hp = hp0; Player.All.Remove(friend2); }
         Banter.Now = 200f; Banter.Tick(p);
         Check(Banter.Active.All(b => b.Text != null) && !Banter.Active.Any(b => b.Kind != 0), "no second greeting, maybe a chat");
         EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); Banter.Reset(); Banter.Now = 300f;

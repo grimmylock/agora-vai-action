@@ -8681,3 +8681,6 @@ Yan: the player goes down at ~1 HP and the bleed or toxic tick finishes them. Fi
 
 ## RT 9mc - bleed-out 10 s solo, 30 s co-op (2026-12-10)
 Yan: "make bleed out 10s for solos and 30 for coop" (was 40 s). `Body.BleedOutSeconds` is now a property: `Player.All.Count > 1 ? 30 : 10`, read once in `Body.GoDown`. A friend joining/leaving mid-down does not change a running clock (no jump of the countdown). No wire change: clients show the host's `BleedOut` from the snapshot (`Net.cs:157`), so the countdown matches. Harness check added (solo 10 / co-op 30). Full harness: ALL CHECKS PASSED; nothing run in Unity. Crawl drain and stim windows unchanged.
+
+## 2026-12-11 - Friendly-fire no longer aggros (Yan: "stray shots are a big problem in bigger fights, they won't aggro unless you kill one")
+`EnemyAI.SparedHit(by, target)` (a Player hit a living human that is friendly to THAT player) gates the aggro in `Gunplay.cs` (hit) and `Melee.cs` (hit); damage unchanged; a kill still aggros the squad; -10 rep per kill unchanged. `EnemyAI.FriendlyToPlayer(e, p)` overload (per player; the one-arg form is the local player); `TurnLoop.CheckVisionAndWander` uses the player it targets. Armor disguise: not built (Yan skipped). No wire change. Harness check added in RtChecks neighbourhood (friendly squad block); NOT run (no .NET here), nothing run in Unity.

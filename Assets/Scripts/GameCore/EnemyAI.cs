@@ -93,11 +93,17 @@ namespace GameCore
         }
 
         /// <summary>File 00 §12: a Friendly faction gives safe passage - its people don't attack on sight.</summary>
-        public static bool FriendlyToPlayer(Mutant e) =>
-            e is HumanEnemy h && !Husk.Is(h) && Player.Current != null
-            && (Player.Current.GetRepLevel(h.FactionName) == "Friendly"
-                || (!GameConstants.NeutralAttackOnSight && Player.Current.GetRepLevel(h.FactionName) == "Neutral")
+        public static bool FriendlyToPlayer(Mutant e) => FriendlyToPlayer(e, Player.Current);
+
+        /// <summary>Per player (co-op): standing is that player's own, not the host's.</summary>
+        public static bool FriendlyToPlayer(Mutant e, Player p) =>
+            e is HumanEnemy h && !Husk.Is(h) && p != null
+            && (p.GetRepLevel(h.FactionName) == "Friendly"
+                || (!GameConstants.NeutralAttackOnSight && p.GetRepLevel(h.FactionName) == "Neutral")
                 || Shakedown.InTruce(h));   // Batch 72: a gang you paid off
+
+        /// <summary>2026-12-11 (Yan: stray shots in big fights): hitting a friendly or neutral human does not aggro its faction; only a kill does (the -10 rep per kill stays). Call after the damage is applied.</summary>
+        public static bool SparedHit(ICombatant by, Mutant target) => by is Player p && target.IsAlive() && FriendlyToPlayer(target, p);
 
         public static bool IsOut(HumanEnemy h) => !h.IsAlive() || h.IsFleeing() || h.Morale == "Surrendered";
 
