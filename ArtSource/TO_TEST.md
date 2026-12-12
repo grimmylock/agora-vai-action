@@ -625,3 +625,5 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Co-op: casters are built locally from positions each machine already has; no wire change.
 
 - [2026-12-12] Scrap King's ground-pound ring and spinning hammer no longer hurt through walls (line of sight from him needed; the scrap-throw lane already stopped at walls). Check in the King arena: stand behind a wall inside the ring's reach, you are safe; in the open you are hit as before. Harness green, not run in Unity.
+
+- [2026-12-12] No more hits through walls (line of sight needed, host-side): Elder Gaunt scream, shriek, slam disc and claw disc (new `Hazard.Sight`, Hazards.Tick), and the Boss.cs Quake and Howl (Verger/King slam ring). Check: stand behind a pillar/wall inside the reach of each; you are safe, in the open you are hit as before. Singer rings and Ferryman flare already had it. Not covered: Grinder, Specimen, Elder mortars (they land at places, not from his body). Harness green, not run in Unity; no new harness check (needs a walled grid).

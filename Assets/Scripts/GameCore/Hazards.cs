@@ -24,6 +24,7 @@ namespace GameCore
         public int Damage; public bool Once; public float Slow;       // Once: hurts a body one time only. Slow: x for this long after a touch (0 = none)
         public System.Action<Hazard, float> Upd; public System.Action<Hazard, Player> Hit;
         public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
+        public bool Sight;                      // host-only: needs a clear line from A to the body (a wall or pillar between = safe); set by bosses whose blow starts at their own body
         public bool Snapped;                    // the "it just went bright" effect has played
         public string Say = "You are caught";
         public string StateAt(float now) => now < TautAt ? "telegraph" : now < SlackAt ? "danger" : "recovery";
@@ -99,6 +100,7 @@ namespace GameCore
                     if (Rt.Untouchable(p)) continue;                                  // the dive goes through it
                     if (h.HitAt.TryGetValue(p, out var at) && (h.Once || now - at < Lockout)) continue;
                     var (px, py) = Ballistics.Pos(p); if (!Overlaps(h, px, py, HalfFoot)) continue;
+                    if (h.Sight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), Mathf.FloorToInt(px), Mathf.FloorToInt(py))) continue;
                     h.HitAt[p] = now;
                     if (h.Slow > 0f) Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + h.Slow);
                     if (h.Hit != null) h.Hit(h, p); else BrainBoss.Hurt(p, h.Damage, h.Say);

@@ -108,7 +108,7 @@ namespace GameCore
         // client sees the same marker through the hazard snapshot (the old slam ring was drawn from host-only state). The cone follows its target until Hazards.AimLock before it goes bright, then stays.
         static Hazard Cone(Mutant e, Player t, float now, float tele, float danger, float reach, float span, System.Action<Hazard, Player> hit)
         {
-            var z = Hazards.Add(HazardShape.Cone, "cone", "pale", now, tele, danger, 0, e); z.R = reach; z.Span = span; z.Once = true; z.Hit = hit; float ang = 0f;
+            var z = Hazards.Add(HazardShape.Cone, "cone", "pale", now, tele, danger, 0, e); z.R = reach; z.Span = span; z.Sight = true; z.Once = true; z.Hit = hit; float ang = 0f;
             z.Upd = (h, n) =>
             {
                 var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey;
@@ -125,7 +125,7 @@ namespace GameCore
         }
         static Hazard SlamMark(Mutant e, float now)
         {
-            var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, 1.0f, 0.3f, 0, e); z.R = SlamRadius; z.Once = true;
+            var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, 1.0f, 0.3f, 0, e); z.R = SlamRadius; z.Sight = true; z.Once = true;
             z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; };
             z.Hit = (h, p) => { p.TakeDamage(SlamDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The slam catches you for {SlamDamage} damage."); };
             z.Upd(z, now); return z;
@@ -175,7 +175,7 @@ namespace GameCore
             {
                 bool slam = slamLast && made == contacts.Length - 1; float at = start + contacts[made] / 1000f, tele = slam ? SlamTele : ClawTele;
                 if (made > 0 && now < at - tele) return;
-                var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, at - now, 0.2f, 0, e); z.R = slam ? SlamRadius : ClawReach;
+                var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, at - now, 0.2f, 0, e); z.R = slam ? SlamRadius : ClawReach; z.Sight = true;
                 z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; }; z.Upd(z, now); made++;
             }
         }

@@ -577,6 +577,7 @@ namespace GameCore
 
         public const float HowlRange = 9f, HowlCone = 100f, QuakeRadius = 4.2f;
         /// <summary>2026-11-21 (the Verger's beast, "he needs more moves"): the Howl: in a wide cone in front of him everyone not under it (a dive) has their aim blown, is deafened for two seconds and knocked down for a second (a Tumbler gets half): the setup for what follows. Like the Gaunt's scream.</summary>
+        static bool Sees(Mutant h, Player q) => GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(h.X, h.Y, q.X, q.Y);
         static void Howl(Fight f, Player target, bool red)
         {
             var h = f.Unit; Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.55f); CombatFx.Push("howlwave", h, target, null).Now = true;
@@ -584,7 +585,7 @@ namespace GameCore
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
                 float px = q.X - h.X, py = q.Y - h.Y, d = Mathf.Sqrt(px * px + py * py);
-                if (d > HowlRange || d < 0.01f || (px * dx + py * dy) / d < Mathf.Cos(HowlCone * 0.5f * Mathf.Deg2Rad) || Rt.Untouchable(q)) continue;
+                if (d > HowlRange || d < 0.01f || (px * dx + py * dy) / d < Mathf.Cos(HowlCone * 0.5f * Mathf.Deg2Rad) || Rt.Untouchable(q) || !Sees(h, q)) continue;
                 var aim = Gunplay.AimOf(q); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom; Body.Concuss(q, 2f);
                 Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? 0.5f : 1.0f); n++;
                 GameLog.Write("The howl hits you like a wall: your ears give out and you go down.");
@@ -598,7 +599,7 @@ namespace GameCore
             if (h.EquippedWeapon == null) return;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
-                if (CombatantUtil.Distance(h, q) > QuakeRadius) continue;
+                if (CombatantUtil.Distance(h, q) > QuakeRadius || !Sees(h, q)) continue;   // not through a wall
                 if (Rt.Of(q).Diving || Rt.Untouchable(q)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", q, h, null).Now = true; continue; }
                 Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, MultOf(m, hi)); } finally { Parry.Unparryable = false; }
                 Rt.Knockdown(q, 0.6f);
