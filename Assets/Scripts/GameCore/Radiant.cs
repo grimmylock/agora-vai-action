@@ -105,8 +105,7 @@ namespace GameCore
             Jobs.RemoveAll(j => !j.Taken && j.ExpiresDay < day && !j.NoJob);
             Jobs.RemoveAll(j => j.NoJob && j.ExpiresDay < day);
             // a taken job whose quest is gone (abandoned / failed) frees its giver
-            var p = Player.Current;
-            if (p != null) Jobs.RemoveAll(j => j.Taken && !p.ActiveQuests.Any(a => a.QuestId == j.Id));
+            if (Player.Current != null) Jobs.RemoveAll(j => j.Taken && !Player.Current.ActiveQuests.Concat(Player.All.SelectMany(p => p.ActiveQuests)).Any(a => a.QuestId == j.Id));
         }
 
         static IEnumerable<RadiantJob> OfGiver(string key) => Jobs.Where(j => j.GiverKey == key);
@@ -205,11 +204,12 @@ namespace GameCore
             return $"{j.Hook}\n{j.Line}\nPays: {pay}";
         }
 
-        public static bool Take(RadiantJob j)
+        public static bool Take(RadiantJob j, Player who = null)
         {
-            if (j == null || j.Taken || Player.Current == null) return false;
-            if (Player.Current.ActiveQuests.Count(a => Find(a.QuestId) != null) >= MaxActive) { GameLog.Event($"You already carry {MaxActive} jobs."); return false; }
-            if (!QuestSystem.AcceptQuest(j.Id)) return false;
+            who = who ?? Player.Current;   // co-op: the talker takes it, not always the local player
+            if (j == null || j.Taken || who == null) return false;
+            if (who.ActiveQuests.Count(a => Find(a.QuestId) != null) >= MaxActive) { GameLog.Event($"You already carry {MaxActive} jobs."); return false; }
+            if (!QuestSystem.AcceptQuest(j.Id, who)) return false;
             j.Taken = true;
             return true;
         }
@@ -222,12 +222,12 @@ namespace GameCore
                 var board = Board(MacroState.Current.CurrentZoneId);
                 if (board.Count == 0) { x.Reply("The board is bare."); return; }
                 var opts = board.Select(j => $"{j.Hook}: {j.Line} ({j.Ru} RU)").ToList(); opts.Add("Leave them");
-                TalkBox.Show(x.P, "JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i]); });
+                TalkBox.Show(x.P, "JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i], x.P); });
             } });
             var h = s.Who.Unit;
             if (h == null || s.Who.Fixed || !EnemyAI.FriendlyToPlayer(h) || Companion.Is(h)) return;
             var job = StalkerJob(h);
-            if (job != null && !job.Taken) into.Add(new TalkBox.Topic { Prio = 20, Label = "Any work for me?", Run = x => TalkBox.Show(x.P, h.Name.ToUpperInvariant(), Describe(job), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(job); }, h) });
+            if (job != null && !job.Taken) into.Add(new TalkBox.Topic { Prio = 20, Label = "Any work for me?", Run = x => TalkBox.Show(x.P, h.Name.ToUpperInvariant(), Describe(job), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(job, x.P); }, h) });
         }
 
         internal static bool BoardNear(Player p) => TerrainMap.Landmarks.Any(l => l.Name == "Job Board" && Math.Abs(l.X - p.X) <= 2 && Math.Abs(l.Y - p.Y) <= 2);

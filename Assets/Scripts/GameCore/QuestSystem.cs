@@ -104,10 +104,10 @@ namespace GameCore
 
         // ---- Accepting ----
 
-        public static bool AcceptQuest(string questId)
+        public static bool AcceptQuest(string questId, Player who = null)
         {
             var q = QuestDatabase.Find(questId);
-            var player = Player.Current;
+            var player = who ?? Player.Current;
             if (q == null || player == null || player.ActiveQuests.Any(a => a.QuestId == questId)) return false;
 
             string zoneId = q.ZoneId ?? MacroState.Current.CurrentZoneId;

@@ -8811,3 +8811,5 @@ Yan: "try adding detail, im not sure". `ArtSource/ledger/ledger_test.py` `detail
 
 ## World stage 4e/4f (2026-12-12): Tiers 6 and 7 at 300x300
 Tier 6: `TierMaps.Tier6Old` (the old authoring) + `Tier6Spread.cs` pasting 26 clusters at 1.5x, new ward walls and roads, city streets from the dresser, 12 camps, dead-land craters, vignettes (see `maps/renders/tier6_300/TIER6_MOVED.md`). Tier 7: `ReactorCore` redrawn at 100x100 (the upscaler makes it 300x300) with the old hall, tunnels and Gate kept and six new rooms (`maps/renders/tier7_300/TIER7_MOVED.md`). Harness: `Tier6SpreadChecks` (anchors kept, no piece overlaps, exits reachable, camps have entries, co-op determinism and snapshot round-trip, Tier 7 landmarks and determinism); two dice checks made sturdier (Pallid Elder E3 pinned seed, War Spoils counts the squad's own Ru). Full harness: ALL CHECKS PASSED. Not run in Unity.
+### 2026-12-12 Shadows step 3: ground-only shadows
+Map bands on sorting layer `Ground`; shadow casters apply only to it (SHADOW_FEASIBILITY (a), option 1). Fixes props shadowing their own sprite. Harness run (all passed), not run in Unity. See TO_TEST.md.

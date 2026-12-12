@@ -3124,3 +3124,4 @@ IT WEARS THE CREW	ELE VESTE A EQUIPE
 Hold the door: {}	Segurem a porta: {1}
 Hold the line: {}	Segurem a linha: {1}
 Survive: {}	Sobrevivam: {1}
+You already carry 3 jobs.	Você já está com 3 trabalhos.

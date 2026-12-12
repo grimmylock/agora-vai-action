@@ -625,7 +625,7 @@ namespace GameCore
                 var bandGo = new GameObject("MapBand" + i); bandGo.transform.SetParent(mapGo.transform, false);
                 // pivot top-left; band i holds texture rows [i * h, (i + 1) * h), so its top edge is (H - (i + 1) * h) px below the map's top: grid (x,y) still lands exactly where GridToWorld puts it
                 float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
-                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0;
+                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
             }
             if (_world)
             {

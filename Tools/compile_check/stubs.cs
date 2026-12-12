@@ -65,7 +65,7 @@ namespace UnityEngine
     public enum TextureFormat { RGBA32 }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public class Material : Object {}
-    public class Renderer : Component { public int sortingOrder, sortingLayerID; public bool enabled; public Material sharedMaterial; }
+    public class Renderer : Component { public int sortingOrder, sortingLayerID; public string sortingLayerName; public bool enabled; public Material sharedMaterial; }
     public enum SpriteDrawMode { Simple, Sliced, Tiled }
     public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; public bool flipX, flipY; public SpriteDrawMode drawMode; public Vector2 size; }
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize; public Color backgroundColor; public Vector3 ScreenToWorldPoint(Vector3 v) => v; public Vector3 WorldToScreenPoint(Vector3 v) => v; public float aspect; }

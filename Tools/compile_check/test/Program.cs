@@ -6650,6 +6650,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = Player.Current;
     var sol = new HumanEnemy("Sasha", q.X + 1, q.Y, "Wanderers", "Experienced", rw, ra) { IsAggroed = false }; EncounterState.Enemies.Add(sol);
     Check(Radiant.NearFriend(q) == sol, "Talk box co-op: a friendly person stands by the joined friend");
+    { Radiant.Init(); var mm = MacroState.Current; mm.Radiant.Clear(); var rj = Radiant.Make("trader", "qm:coop", "T", "Wanderers", "bonfire_village");
+      bool took = rj != null && Radiant.Take(rj, q); Radiant.Expire();
+      Check(took && q.ActiveQuests.Any(x => x.QuestId == rj.Id) && !host.ActiveQuests.Any(x => x.QuestId == rj.Id) && mm.Radiant.Contains(rj), "Talk box co-op: a job taken by the joined friend is the friend's own and survives Expire");
+      q.ActiveQuests.Clear(); mm.Radiant.Clear(); }
     bool opened = TalkBox.Press(q); var pg = TalkBox.Pages.TryGetValue(q, out var pp) ? pp : null;
     Check(opened && pg != null && !ChoiceUI.IsOpen && pg.Opts.Last() == "Goodbye", "Talk box co-op: the friend's E opens a page for them on the host (the host's own screen stays free)");
     var snap = Net.EncodeSnapshot(); var talk = Net.DecodeSnapshot(snap).World.Talk;

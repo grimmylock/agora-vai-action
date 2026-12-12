@@ -23,9 +23,10 @@ namespace GameCore
         /// <summary>The bright spin hazard's position for the view, if any.</summary>
         public static bool Spinning() { float n = Time.time; for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Kind == "spin" && n >= z.TautAt && n < z.SlackAt) return true; } return false; }
         public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer";
-        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock) => (z, q) =>
+        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
+            if (needSight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(h.X, h.Y, q.X, q.Y)) return;   // the ring and the spinning hammer do not reach through walls (the lane already stops at them)
             Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
             if (knock > 0f) Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? knock * 0.5f : knock);
         };
@@ -37,7 +38,7 @@ namespace GameCore
             if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(Hazards.MinTele, f.StrikeAt - now); var t0 = Nearest(f); if (t0 == null) return; float mult = Boss.MultOf(m, 0);
             if (fx == "kpound")
             {
-                var z = Hazards.Add(HazardShape.Ring, "ring", "ember", now, tele, 0.3f, 0, f); z.R = PoundR; z.Width = PoundBand; z.Hit = Blow(f, mult, 0.7f);
+                var z = Hazards.Add(HazardShape.Ring, "ring", "ember", now, tele, 0.3f, 0, f); z.R = PoundR; z.Width = PoundBand; z.Hit = Blow(f, mult, 0.7f, true);
                 z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
             }
             else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
@@ -46,7 +47,7 @@ namespace GameCore
                 var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float dx = tx - x0, dy = ty - y0, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
                 float reach = Mathf.Min(HammerRange, len + 2f); float ex = x0 + dx * reach, ey = y0 + dy * reach;        // aimed once, now: the lane shows the whole route
                 var lane = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, HammerSeconds, 0, f); lane.Width = 0.5f; lane.Ax = x0; lane.Ay = y0; lane.Bx = ex; lane.By = ey;
-                var d = Hazards.Add(HazardShape.Disc, "spin", "ember", now, tele, HammerSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0.5f); d.Ax = x0; d.Ay = y0;
+                var d = Hazards.Add(HazardShape.Disc, "spin", "ember", now, tele, HammerSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0.5f, true); d.Ax = x0; d.Ay = y0;
                 d.Upd = (th, n) => { float k = Mathf.Clamp01((n - th.TautAt) / HammerSeconds); k = k < 0.5f ? 2f * k : 2f - 2f * k; th.Ax = x0 + (ex - x0) * k; th.Ay = y0 + (ey - y0) * k; };
             }
         }
