@@ -9,3 +9,6 @@ The route is now: gate yard -> hall (Control Room above the core) -> turbine hal
 
 ## Not checked
 Unity: how the rooms fight (no tuning of Obelisk squad sizes for the bigger plant), roofs on the control room and the barracks, A-life placement, load time.
+
+## Squads
+Obelisk quota is 12 squads (the global cap, `SquadManager.MaxSquadsPerZone`), same as the old 204x204 plant, so the plant now holds them on about 2800 walkable tiles each (about half the density). Kept on purpose: more squads would need the cap and the Obelisk deck raised. Asserted by `Tier6SpreadChecks`.

@@ -114,6 +114,16 @@ namespace GameCore
             foreach (var (rx, ry) in new[] { (30, 90), (66, 240), (21, 270), (54, 285) })
             { c.Put(rx, ry, Solid, "wreck"); c.Deco(rx + 1, ry + 1, "bones"); c.Put(rx - 1, ry, ScatterCover, "crate"); }
 
+            // ---- more to find in the dead land (the west third was bare): a survey tower, a shrine of stones, a dead convoy, a lodge and a silo you can enter, a field of glass
+            Tower(c, 76, 46, 6); c.Landmark("Survey Tower", 76, 50);
+            c.Clear(30, 102, 12, 12, Dirt, false); c.Ring(36, 108, 3, 4, Solid, 0, "pillar"); c.Rect(36, 104, 1, 2, Empty, 0).Rect(36, 111, 1, 2, Empty, 0); c.Deco(36, 108, "bones"); c.Landmark("Pilgrims' Shrine", 36, 108);
+            c.Road(3, Dirt, (24, 196), (62, 196));
+            for (int i = 0; i < 5; i++) { c.Put(28 + i * 8, 194, HardCover, i % 2 == 0 ? "bus" : "wreck"); c.Put(29 + i * 8, 194, HardCover, "part"); c.Put(30 + i * 8, 198, ScatterCover, "tires"); }
+            c.Deco(44, 196, "bones"); c.Landmark("Dead Convoy", 44, 200);
+            c.Clear(58, 124, 16, 12, Dirt); c.Hut(60, 126, 9, 7, "metal", 0, true); c.Put(72, 130, ScatterCover, "rustbarrel"); c.Landmark("Relic Hunters' Lodge", 64, 136);
+            c.Block(70, 200, 10, 10, "concrete", 2); c.Landmark("Seed Silo", 75, 214);
+            c.PaintBlob(45, 232, 10, Mud); c.HeightBlob(45, 232, 8, -1); c.Blob(45, 232, 4, Difficult, -1, 0.5f, "rubble"); c.Deco(48, 234, "bones"); c.Landmark("Glass Field", 45, 242);
+
             // ---- small camps between the places
             foreach (var (name, x, y, lit, tent) in Tier6Camps)
             {

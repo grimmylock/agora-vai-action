@@ -37,6 +37,8 @@ Old map 200x200, new 300x300 (`Tier6Spread.cs`, old authoring kept as `Tier6Old`
 - 12 camps (`Tier6Camps`, landmark entries added in all three regions), 7 small craters and 4 wrecks in the dead land, ~44 vignettes.
 - Regions re-cut at 1.5x: Epicenter (outskirts) west of x 87, the ward (hospital) north of y 120, the city the rest.
 
+- Second pass (same day, coordinator's ask): six places for the bare west dead land: Survey Tower, Pilgrims' Shrine, Dead Convoy, Relic Hunters' Lodge (hut), Seed Silo (enterable block), Glass Field.
+
 ## Numbers (harness)
 Median distance to the nearest place 16 (was 8-10), p90 30, max 57.
 

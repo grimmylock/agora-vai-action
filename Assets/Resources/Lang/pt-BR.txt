@@ -3125,3 +3125,27 @@ Hold the door: {}	Segurem a porta: {1}
 Hold the line: {}	Segurem a linha: {1}
 Survive: {}	Sobrevivam: {1}
 You already carry 3 jobs.	Você já está com 3 trabalhos.
+A tent and a fire in the lee of a streetcar on its side, the rails torn up round it.	Uma barraca e uma fogueira ao abrigo de um bonde tombado, com os trilhos arrancados em volta.
+A tent and a fire under a laundry line still strung across the street, the washing long since rotted away.	Uma barraca e uma fogueira sob um varal ainda esticado pela rua, a roupa apodrecida há muito tempo.
+A tent and a fire beside a hydrant someone has been drinking from. The water runs a faint colour.	Uma barraca e uma fogueira ao lado de um hidrante em que alguém andou bebendo. A água tem uma cor leve.
+A tent and a fire in the lee of a toll booth at the city's south-east gate, a bell on a string for a warning.	Uma barraca e uma fogueira ao abrigo de uma cabine de pedágio no portão sudeste da cidade, com um sino num barbante como alarme.
+A tent and a fire between the trenches and the south wall, a tunnelling spade planted in the spoil.	Uma barraca e uma fogueira entre as trincheiras e o muro sul, com uma pá de sapador cravada no entulho.
+A tent and a fire where stretchers lie in a row on the ground, the bearers' straps still on the poles.	Uma barraca e uma fogueira onde macas jazem em fila no chão, com as correias dos carregadores ainda nos varais.
+A fire and a pot behind the trench line, the stew skinned over with ash.	Uma fogueira e uma panela atrás da linha de trincheiras, o ensopado coberto por uma película de cinza.
+A tent and a fire east of the road, within sound of the bell. Someone keeps cotton wool in their ears.	Uma barraca e uma fogueira a leste da estrada, ao alcance do som do sino. Alguém guarda algodão nos ouvidos.
+A tent and a fire at the edge of the dead land, a ring of small stones laid out by someone on their knees.	Uma barraca e uma fogueira na beira da terra morta, com um anel de pedrinhas arrumado por alguém de joelhos.
+A tent and a fire south of the crater, a theodolite on its tripod still pointing at The Wound.	Uma barraca e uma fogueira ao sul da cratera, com um teodolito no tripé ainda apontado para a Ferida.
+A cold fire ringed with salt that has gone grey. Whoever lit it did not stay.	Uma fogueira fria cercada de sal que ficou cinza. Quem a acendeu não ficou.
+A tent and a fire near the standing stones, sacks of sorted relics tied shut and left behind.	Uma barraca e uma fogueira perto das pedras eretas, com sacos de relíquias separadas, amarrados e abandonados.
+The plant's gate yard, sandbagged by Obelisk. Everyone who comes in from the Siege Ward is seen here first.	O pátio do portão da usina, fortificado com sacos de areia pelo Obelisco. Quem chega do Distrito do Cerco é visto aqui primeiro.
+Shower stalls and a sealed hatch north of the gate yard, the tiles stained a colour no soap would shift.	Boxes de chuveiro e uma escotilha lacrada ao norte do pátio, com azulejos manchados de uma cor que nenhum sabão tira.
+A long gallery above the hall, racks of spent rods still glowing in their channels.	Uma galeria longa acima do salão, com prateleiras de barras gastas ainda brilhando nos canais.
+A hall of dead turbines on the way to the Gate, each the size of a house. Sound carries.	Um salão de turbinas mortas no caminho do Portão, cada uma do tamanho de uma casa. O som se propaga.
+The faithful's bunkhouse above the turbine hall. Sleeping mats, a shrine, and a duty roster that has not been kept.	O alojamento dos fiéis acima do salão das turbinas. Esteiras de dormir, um santuário e uma escala de serviço que ninguém cumpre.
+The second run of cooling tunnels, flooded to the shin. Something else uses these tunnels too.	O segundo trecho dos túneis de resfriamento, alagado até a canela. Outra coisa também usa estes túneis.
+A steel lookout the Surveyors raised over the dead land. The ladder is still good and the view is long.	Um mirante de aço que os Agrimensores ergueram sobre a terra morta. A escada ainda serve e a vista é longa.
+A ring of standing stones round a bone-strewn floor, worn smooth by knees. Obelisk pilgrims come here before the crater.	Um anel de pedras eretas em volta de um chão coberto de ossos, gasto por joelhos. Os peregrinos do Obelisco passam aqui antes da cratera.
+A line of buses and trucks that drove out toward The Wound and never turned round. Their cargo is scattered along the road.	Uma fila de ônibus e caminhões que seguiu rumo à Ferida e nunca voltou. A carga está espalhada pela estrada.
+A tin shack where the relic hunters sleep between trips to the crater. Their finds hang in nets from the rafters.	Um barraco de lata onde os caçadores de relíquias dormem entre as idas à cratera. Os achados pendem em redes das vigas.
+A concrete silo on the dead land's edge, its hatch cut open from outside. Something has made it a nest.	Um silo de concreto na beira da terra morta, com a escotilha cortada por fora. Algo fez dele um ninho.
+A stretch of ground fused to green glass, bones frozen in it. It rings under your boots.	Um trecho de chão fundido em vidro verde, com ossos presos nele. Ressoa sob as botas.

@@ -331,6 +331,12 @@ namespace GameData
             },
             ["outskirts"] = new List<LandmarkDef>
             {
+                L("Survey Tower", "A steel lookout the Surveyors raised over the dead land. The ladder is still good and the view is long."),
+                L("Pilgrims' Shrine", "A ring of standing stones round a bone-strewn floor, worn smooth by knees. Obelisk pilgrims come here before the crater."),
+                L("Dead Convoy", "A line of buses and trucks that drove out toward The Wound and never turned round. Their cargo is scattered along the road."),
+                L("Relic Hunters' Lodge", "A tin shack where the relic hunters sleep between trips to the crater. Their finds hang in nets from the rafters."),
+                L("Seed Silo", "A concrete silo on the dead land's edge, its hatch cut open from outside. Something has made it a nest."),
+                L("Glass Field", "A stretch of ground fused to green glass, bones frozen in it. It rings under your boots."),
                 L("Pilgrims' Fire", "A tent and a fire at the edge of the dead land, a ring of small stones laid out by someone on their knees."),
                 L("Surveyors' Camp", "A tent and a fire south of the crater, a theodolite on its tripod still pointing at The Wound."),
                 L("Salt Fire", "A cold fire ringed with salt that has gone grey. Whoever lit it did not stay."),
