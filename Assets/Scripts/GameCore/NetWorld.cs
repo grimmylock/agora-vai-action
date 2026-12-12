@@ -175,16 +175,16 @@ namespace GameCore
         static void WriteBosses(BinaryWriter w, List<Mutant> sent)
         {
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 120;            // the brain's block comes after
-            var fs = Boss.Fights.Where(f => !f.Gone && !f.Mirror && sent.Contains(f.Unit)).Take(System.Math.Max(0, System.Math.Min(3, room / 20))).ToList(); w.Write((byte)fs.Count); float now = Time.time;
+            var fs = Boss.Fights.Where(f => !f.Gone && !f.Mirror && sent.Contains(f.Unit)).Take(System.Math.Max(0, System.Math.Min(3, room / 24))).ToList(); w.Write((byte)fs.Count); float now = Time.time;
             foreach (var f in fs)
             {
                 w.Write((ushort)IdOf(f.Unit)); w.Write((byte)System.Math.Max(0, System.Array.IndexOf(Boss.Registry, f.Def)));
                 string clip = f.Clip ?? ""; if (clip.Length > 12) clip = clip.Substring(0, 12); w.Write(clip); w.Write(f.Clip != null ? (now - f.ClipT0) / Mathf.Max(0.01f, f.ClipScale) : 0f);
-                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0) | (now < f.BreatherUntil ? 128 : 0))); w.Write((byte)(Mathf.Clamp(Mathf.RoundToInt((f.BreatherUntil - now) * 10f), 0, 127) | (now < f.GuardUntil ? 128 : 0)));   // 2026-12-11: how long the breather has left, so a mirror can time the inhale
+                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0) | (now < f.BreatherUntil ? 128 : 0))); w.Write((byte)(Mathf.Clamp(Mathf.RoundToInt((f.BreatherUntil - now) * 10f), 0, 127) | (now < f.GuardUntil ? 128 : 0))); w.Write(ArrayCommander.NetExtra(f));   // 2026-12-11: how long the breather has left, so a mirror can time the inhale
             }
         }
-        public class BossIn { public int Id, Def, Flags, Breath; public string Clip; public float T; }
-        static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte() }); return l; }
+        public class BossIn { public int Id, Def, Flags, Breath; public ushort Extra; public string Clip; public float T; }
+        static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte(), Extra = r.ReadUInt16() }); return l; }
         /// <summary>On a client: a mirror Fight for each boss the host sent (never ticked: Boss.Tick skips mirrors), carrying the clip and the state the drawing and the HUD read.</summary>
         static void ApplyBosses(List<BossIn> bs)
         {
@@ -194,7 +194,7 @@ namespace GameCore
                 if (!Mirror.TryGetValue(b.Id, out var m) || !(m is HumanEnemy h) || b.Def >= Boss.Registry.Length) continue;
                 var f = Boss.Fights.FirstOrDefault(x => x.Mirror && x.Unit == h);
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
-                f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
+                ArrayCommander.FromNet(f, b.Extra); f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
                 f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
                 bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + System.Math.Max(0.15f, (b.Breath & 127) / 10f) : -1f; { bool gd = (b.Breath & 128) != 0; if (gd && now >= f.GuardUntil) GameCore.Melee.ChargeOf(h).GuardAt = GameCore.Melee.T; f.GuardUntil = gd ? now + 0.2f : -1f; } keep.Add(f);      // the x2 window (glow) and the Orderly's roaming run
 

@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5271,6 +5271,50 @@ static class Program {
     Check(mf != null && mf.Def == ExcavatorBoss.Def && mf.Unit.X == hx && mf.Unit.Y == hy, "Co-op Gallery: the client's mirror of the Grinder is in the same burrow hole");
     Boss.Reset(); ExcavatorBoss.OnEnterZone("");
   }
+  static void ArrayChecks() {   // 2026-12-12: the Array Commander (ArrayCommander.cs): shield while the guards live, the tackle, the waves, the clock, the hazards, co-op
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99500f; UnityEngine.Time.unscaledTime = 99500f;
+    try {
+      p.Hp = p.MaxHp = 1000000; var f = ArrayCommander.Spawn(px + 5, py); var h = f.Unit; h.IsAggroed = true; int n1 = ArrayCommander.Wave;
+      Check(n1 == 1 && ArrayCommander.Shielded(h) && EncounterState.Enemies.OfType<HumanEnemy>().Count(e => e != h) >= ArrayCommander.AddsPerWave, "Array: the fight opens with a shield and his first wave of guards");
+      int hp0 = h.Hp; h.Hp -= 5000; ArrayCommander.Tick(0.1f); Check(h.Hp == hp0, "Array: while his guards live his health cannot drop (the shield holds)");
+      Check(Boss.Registry.Contains(ArrayCommander.Def), "Array: he is in the boss registry (the snapshot names him by index)");
+      Check(ArrayCommander.Left(f) > 170f && ArrayCommander.Caption(f).Contains("BROADCAST"), "Array: the 3-minute clock starts with the fight");
+      // the tackle
+      foreach (var e in EncounterState.Enemies.OfType<HumanEnemy>().Where(e => e != h).ToList()) e.Hp = 0;
+      ArrayCommander.Tick(0.1f); Check(!ArrayCommander.Shielded(h) && UnityEngine.Time.time < f.StaggerUntil, "Array: with the guards dead Tolik tackles him: the shield drops and he is staggered");
+      h.Hp -= 5000; ArrayCommander.Tick(0.1f); Check(h.Hp == hp0 - 5000, "Array: during the tackle he can be hurt");
+      // the next wave comes at 66 %
+      UnityEngine.Time.time += ArrayCommander.TackleSeconds + 1f; h.Hp = (int)(h.MaxHp * 0.65f); ArrayCommander.Tick(0.1f);
+      Check(ArrayCommander.Wave == 2 && ArrayCommander.Shielded(h), "Array: below 66 % he calls the second wave and the shield is back");
+      // co-op scaling
+      { var q2 = Player.Join(); q2.X = px + 1; q2.Y = py; int before = EncounterState.Enemies.Count; foreach (var e in EncounterState.Enemies.OfType<HumanEnemy>().Where(e => e != h).ToList()) e.Hp = 0; ArrayCommander.Tick(0.1f); UnityEngine.Time.time += 11f; h.Hp = (int)(h.MaxHp * 0.3f); ArrayCommander.Tick(0.1f);
+        Check(ArrayCommander.Wave == 3 && EncounterState.Enemies.OfType<HumanEnemy>().Count(e => e != h && e.IsAlive()) >= ArrayCommander.AddsPerWave + ArrayCommander.AddsPerExtra, "Array co-op: a second player brings extra guards"); }
+      // his blows are hazards and they ride the hazard block
+      foreach (var nm in new[] { "Gravity sphere", "Shockwave" }) {
+        var m = ArrayCommander.Def.Moves.First(x => x.Name == nm); Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, m, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count >= 1 && Hazards.All.All(z => z.Tint == "psy" && z.TautAt - z.Born >= Hazards.MinTele - 1e-3f), $"Array: {nm} is a telegraphed psy hazard ({Hazards.All.Count})");
+        var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
+        Check(Hazards.All.Count == host, $"Array co-op: {nm} reaches a client ({Hazards.All.Count}/{host})"); Hazards.Reset();
+      }
+      // the clock runs out: the song peaks, nobody is wiped, the fight goes on
+      UnityEngine.Time.time += 200f; ArrayCommander.Tick(0.1f); Check(ArrayCommander.Peaked(f) && Story.Has(ArrayCommander.PeakFlag) && p.IsAlive() && !f.Finished, "Array: when the 3 minutes run out the song peaks (flag set, no wipe, the fight goes on)");
+      // breaking him ends the broadcast
+      f.Broken = true; ArrayCommander.Tick(0.1f); Check(ArrayCommander.Left(f) == 0f && ArrayCommander.Caption(f) == "", "Array: breaking him cuts the song");
+      var hh = (HumanEnemy)h; ArrayCommander.Def.Defeated(p, hh); Check(Story.Has(ArrayCommander.Done) && hh.Inventory.Items.Any(i => i.Id == ArrayCommander.KeyId), "Array: his execution sets array_done and drops the broadcast key");
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void NetWorldArray(FakeLink link) {   // 2026-12-12: the shield, the clock and the peak reach a client through the boss block of the snapshot
+    MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9800f;
+    var g = TerrainMap.Landmarks.First(l => l.Name == ExcavatorBoss.Lair); Player.Current.X = g.X; Player.Current.Y = g.Y - 3;
+    var f = ArrayCommander.Spawn(g.X, g.Y); UnityEngine.Time.time += 30f; var snap = Net.EncodeSnapshot();
+    Check(snap.Length <= NetWorld.Packet && ArrayCommander.Shielded(f.Unit), $"Co-op Array: the snapshot fits with the Commander and his guards ({snap.Length} bytes)");
+    Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 9900f;
+    Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
+    Check(mf != null && mf.Def == ArrayCommander.Def && ArrayCommander.ShieldUp(mf), "Co-op Array: the client sees the Commander and his shield");
+    Check(mf != null && System.Math.Abs(ArrayCommander.Left(mf) - 150f) <= 2f && ArrayCommander.Caption(mf).Contains("BROADCAST 2:"), $"Co-op Array: the client's clock is the host's ({(mf == null ? -1f : ArrayCommander.Left(mf)):0} s left)");
+    Boss.Reset();
+  }
   static void NetWorldBreather(FakeLink link) {   // 2026-12-11: a duel boss's breather reaches the client (HUD text + breath cloud read Boss.Breathing)
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9600f;
@@ -6827,7 +6871,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

@@ -178,6 +178,16 @@ namespace GameCore
             ArenaLog("The Scrap King's Nest: the King on his pile with the sledgehammer (F parries).");
         }
 
+        /// <summary>Boss: the Array Commander in the Antenna Grid's Control Bunker (shield while his guards live, Tolik's tackle, the 3-minute broadcast; F parries the white blows).</summary>
+        public static void ArrayDuel(Player p)
+        {
+            var l = EnterArena("antenna_grid", ArrayCommander.Lair, 12, null, () => ArrayDuel(Player.Current), ArrayCommander.Done, ArrayCommander.PeakFlag);
+            ArrayCommander.Reset();
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y); ArrayCommander.Spawn(fx, fy); return; }
+            var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y + 1); ArrayCommander.Intro(x, y);
+            ArenaLog("The Control Bunker: the Array Commander. Kill his guards, wait for Tolik, you have 3 minutes.");
+        }
+
         /// <summary>The cathedral job on a short contract (8 Husks, then the Verger).</summary>
         public static void CathedralJobTest(Player p) => CathedralJob.StartTest(8);
 

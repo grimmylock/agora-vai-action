@@ -516,7 +516,7 @@ namespace GameCore
                 Shield.Absorb(shp, RoundDamage(w, "Torso", hit.Dist, pellets) * hit.Through * (CombatRules.IsShotgun(w) ? Shield.ShotgunMul : 1f));
                 fx.Kind = "deflect"; fx.Target = shp; fx.Landed = false; CombatFx.Add(fx); return;
             }
-            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || Preacher.Shielded(target)))   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
+            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || ArrayCommander.Shielded(target) || Preacher.Shielded(target)))   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
             {
                 fx.Kind = "deflect"; fx.Target = target; fx.Landed = false; Boss.OnDeflect(target); VisorFocus.Shot(target, shooter);
                 CombatFx.Add(fx);

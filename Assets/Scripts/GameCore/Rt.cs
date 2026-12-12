@@ -878,6 +878,7 @@ namespace GameCore
             EelArena.Tick(Time.deltaTime);                                         // the redone eel (2026-11-30)
             Tier2Story.Tick(Time.deltaTime);                                       // Tier 2 beat 1 "Taken"
             CathedralJob.Tick(Time.deltaTime);                                     // the cathedral job: the bell, the waves, the Verger at the end
+            ArrayCommander.Tick(Time.deltaTime);                                   // Tier 5: the Array Commander in the Control Bunker
             SpoolBoss.Tick(Time.deltaTime);                                        // Boss 4: Spool in the Dog Kennels
             MotherHollow.Tick(Time.deltaTime);                                     // 2026-11-21: the den mother in the Secret Cave
             SingerBoss.Tick(Time.deltaTime);                                       // 2026-11-21: the Gallery Choir in the Valley Mine

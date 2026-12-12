@@ -97,10 +97,10 @@ namespace GameCore
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f);
                 _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 bool open = Boss.Staggered(f.Unit);
-                _bossFill.color = open ? Color.Lerp(C("b8302a"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 30f)) : f.Phase == 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : C("b8302a");
+                _bossFill.color = ArrayCommander.ShieldUp(f) ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : open ? Color.Lerp(C("b8302a"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 30f)) : f.Phase == 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)) : C("b8302a");
                 _bossName.text = f.Def.Name.ToUpperInvariant() + (f.Phase == 2 ? "  <color=#ff5a3a>II</color>" : "");
                 int gd = Boss.GuardDamage(f);                                       // perfect parries toward the stagger
-                _bossState.text = f.Broken && !f.Finished ? "EXECUTE - E" : "";      // 2026-12-11: only the key prompt stays; STAGGERED / OPEN / BREATH are the white flash, the gold bar and his pose; GUARD n/m is the pips under the bar
+                _bossState.text = f.Broken && !f.Finished ? "EXECUTE - E" : ArrayCommander.Caption(f);      // 2026-12-11: only the key prompt stays; STAGGERED / OPEN / BREATH are the white flash, the gold bar and his pose; GUARD n/m is the pips under the bar
                 pips = gd > 0 && !f.Def.StaggerLastOnly && !f.Broken && !open ? f.Def.ParriesToStagger : 0; pipsOn = gd;
                 if (!open && !f.Broken && !f.Finished && Boss.Open(f.Unit)) _bossFill.color = Color.Lerp(C("b8302a"), C("e8c25a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f));
                 _bossState.color = f.Broken ? new Color(1f, 0.35f, 0.3f) : Yellow;
