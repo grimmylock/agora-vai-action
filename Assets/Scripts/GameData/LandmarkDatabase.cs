@@ -309,6 +309,10 @@ namespace GameData
             },
             ["abandoned_city"] = new List<LandmarkDef>
             {
+                L("Streetcar Camp", "A tent and a fire in the lee of a streetcar on its side, the rails torn up round it."),
+                L("Laundry Line Fire", "A tent and a fire under a laundry line still strung across the street, the washing long since rotted away."),
+                L("Hydrant Fire", "A tent and a fire beside a hydrant someone has been drinking from. The water runs a faint colour."),
+                L("Tollbooth Fire", "A tent and a fire in the lee of a toll booth at the city's south-east gate, a bell on a string for a warning."),
                 L("Department Store", "Four floors of a department store, gutted, every floor a firefight waiting to happen."),
                 L("Police Station", "The city police station. The armoury's been emptied - the cells haven't."),
                 L("Parking Garage", "A concrete parking garage, dark and echoing, cars still in their bays."),
@@ -327,6 +331,10 @@ namespace GameData
             },
             ["outskirts"] = new List<LandmarkDef>
             {
+                L("Pilgrims' Fire", "A tent and a fire at the edge of the dead land, a ring of small stones laid out by someone on their knees."),
+                L("Surveyors' Camp", "A tent and a fire south of the crater, a theodolite on its tripod still pointing at The Wound."),
+                L("Salt Fire", "A cold fire ringed with salt that has gone grey. Whoever lit it did not stay."),
+                L("Gleaners' Camp", "A tent and a fire near the standing stones, sacks of sorted relics tied shut and left behind."),
                 L("Relic Cache", "Someone's hoard of relics from the crater, hidden under a wreck."),
                 L("Petrified Tree", "A tree turned to grey stone, every leaf intact."),
                 L("Obelisk Wall", "A wall daubed with the Obelisk's sign, facing the crater."),
@@ -338,6 +346,10 @@ namespace GameData
             },
             ["hospital"] = new List<LandmarkDef>
             {
+                L("Sapper's Fire", "A tent and a fire between the trenches and the south wall, a tunnelling spade planted in the spoil."),
+                L("Stretcher Camp", "A tent and a fire where stretchers lie in a row on the ground, the bearers' straps still on the poles."),
+                L("Trench Mess Fire", "A fire and a pot behind the trench line, the stew skinned over with ash."),
+                L("Bell Ringers' Camp", "A tent and a fire east of the road, within sound of the bell. Someone keeps cotton wool in their ears."),
                 L("Siege Ward Hospital", "The hospital the ward was named for, its wards turned into strongpoints."),
                 L("Garrison Armory", "A steel-doored ward room where Garrison keeps its guns and medicine. Barred while they hold the base."),   // Batch 87
                 L("Morgue Stair", "A concrete hut beside the hospital with stairs down to the morgue."),
@@ -350,6 +362,12 @@ namespace GameData
             },
             ["reactor_core"] = new List<LandmarkDef>
             {
+                L("Obelisk Gatehouse", "The plant's gate yard, sandbagged by Obelisk. Everyone who comes in from the Siege Ward is seen here first."),
+                L("Decontamination Wing", "Shower stalls and a sealed hatch north of the gate yard, the tiles stained a colour no soap would shift."),
+                L("Fuel Rod Gallery", "A long gallery above the hall, racks of spent rods still glowing in their channels."),
+                L("Turbine Hall", "A hall of dead turbines on the way to the Gate, each the size of a house. Sound carries."),
+                L("Obelisk Barracks", "The faithful's bunkhouse above the turbine hall. Sleeping mats, a shrine, and a duty roster that has not been kept."),
+                L("Coolant Sump", "The second run of cooling tunnels, flooded to the shin. Something else uses these tunnels too."),
                 L("Containment Hall", "The vast central chamber housing the ruptured reactor core itself - visibly wrong, heavily irradiated."),
                 L("Control Room", "An elevated control gallery overlooking the containment hall - Obelisk's command point."),
                 L("Cooling Tunnels", "A maze of maintenance tunnels beneath the facility - tight corridors, easy to get surrounded in."),

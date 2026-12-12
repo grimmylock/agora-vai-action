@@ -112,27 +112,45 @@ namespace GameCore
 
         // ---------------------------------------------------------------- Tier 7
 
-        // 68x68 finale. Containment Hall + Control Room (room-grid) · Cooling Tunnels (room-grid
-        // + carved maze) · The Last Gate. W -> Siege Ward.
+        // 100x100 finale, blown up 3x by MapUpscaler to 300x300 (2026-12-12, world stage 4f; was 68x68 -> 204x204). The old complex (Containment Hall + Control Room, Cooling
+        // Tunnels, The Last Gate) keeps its shape and its landmarks; round it the plant grows: the Gatehouse yard and Decontamination Wing in the west, the Fuel Rod Gallery in the north,
+        // the Turbine Hall and Obelisk Barracks in the east before the Gate, a second run of Cooling Tunnels (the Coolant Sump) in the south. W -> Siege Ward.
         private static MapLayout ReactorCore()
         {
-            var c = new TerrainCanvas(68, 68, Seed("reactor_core"));
+            var c = new TerrainCanvas(100, 100, Seed("reactor_core"));
             c.FillAll(Solid, 2);                                       // rock/wall mass
-            c.Stamp("Containment Hall + Control Room", 11, 20, 2, "concrete", Concrete, 0, "pipes");
-            c.Landmark("Control Room", 33, 22).Landmark("Containment Hall", 33, 32);
-            c.Stamp("Cooling Tunnels", 4, 44, 3, "concrete", Concrete);
-            c.RandomWalk(12, 40, 60, 3, Empty, 0);
-            c.RandomWalk(34, 40, 60, 3, Empty, 0);
-            c.Line(6, 30, 11, 30, 3, Empty);                           // west approach into the hall (E1)
-            c.Line(4, 44, 6, 30, 3, Empty);
-            c.Landmark("Cooling Tunnels", 10, 50);
-            c.Line(57, 30, 64, 30, 3, Empty);                          // east to The Last Gate (E2)
-            c.Rect(62, 27, 3, 7, Empty);
-            c.Rect(65, 28, 2, 5, Solid, 0, "metaldoor");
-            c.Landmark("The Last Gate", 63, 30);
+            c.Stamp("Containment Hall + Control Room", 26, 38, 2, "concrete", Concrete, 0, "pipes");
+            c.Landmark("Control Room", 48, 40).Landmark("Containment Hall", 48, 50);
+            // west: the approach from the Siege Ward through the Gatehouse yard, the Decontamination Wing above it
+            c.Line(1, 48, 26, 48, 3, Empty);
+            c.Rect(8, 40, 14, 16, Empty); c.Put(12, 44, ScatterCover, "crate").Put(13, 44, ScatterCover, "crate").Put(18, 52, ScatterCover, "rustbarrel").Put(10, 52, ScatterCover, "crate");
+            c.Landmark("Obelisk Gatehouse", 15, 47);
+            c.Line(14, 34, 14, 40, 3, Empty); c.Rect(6, 20, 16, 14, Empty);
+            c.Put(10, 24, Solid, "concrete").Put(18, 24, Solid, "concrete").Put(10, 30, Solid, "concrete").Put(18, 30, Solid, "concrete");
+            c.Landmark("Decontamination Wing", 14, 27);
+            // north: a long gallery above the hall
+            c.Line(48, 24, 48, 38, 3, Empty); c.Rect(30, 12, 40, 12, Empty);
+            for (int x = 34; x <= 66; x += 8) { c.Put(x, 15, Solid, "concrete"); c.Put(x, 20, Solid, "concrete"); }
+            c.Landmark("Fuel Rod Gallery", 50, 17);
+            // east: the Turbine Hall, the barracks above it, the Gate beyond
+            c.Line(72, 48, 78, 48, 3, Empty); c.Rect(78, 34, 14, 30, Empty);
+            for (int y = 38; y <= 60; y += 7) { c.Put(82, y, Solid, "concrete"); c.Put(88, y, Solid, "concrete"); }
+            c.Landmark("Turbine Hall", 85, 48);
+            c.Line(85, 24, 85, 34, 3, Empty); c.Hut(77, 8, 16, 16, "concrete", 0, true);
+            c.Landmark("Obelisk Barracks", 85, 16);
+            c.Line(92, 48, 95, 48, 3, Empty);
+            c.Rect(93, 44, 3, 9, Empty);
+            c.Rect(96, 45, 2, 7, Solid, 0, "metaldoor");
+            c.Landmark("The Last Gate", 94, 48);
+            // south: the cooling tunnels and the Coolant Sump run
+            c.Stamp("Cooling Tunnels", 6, 68, 3, "concrete", Concrete);
+            c.Stamp("Cooling Tunnels", 52, 70, 3, "concrete", Concrete);
+            c.Line(30, 58, 30, 70, 3, Empty); c.Line(58, 58, 58, 72, 3, Empty); c.Line(10, 56, 10, 70, 3, Empty);
+            c.RandomWalk(18, 64, 60, 3, Empty, 0); c.RandomWalk(40, 64, 60, 3, Empty, 0); c.RandomWalk(70, 66, 50, 3, Empty, 0);
+            c.Landmark("Cooling Tunnels", 14, 76).Landmark("Coolant Sump", 62, 78);
             c.Border(Solid, 1, 2, "concrete");
             c.Scatter(ScatterCover, 0.02f, Empty, 0, "debris");
-            c.Exit("hospital", 0, 30);
+            c.Exit("hospital", 0, 48);
             return c.ToMapLayout();
         }
 

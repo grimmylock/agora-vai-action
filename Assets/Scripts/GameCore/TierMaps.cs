@@ -1407,7 +1407,8 @@ namespace GameCore
         // morgue; the way north to the Reactor Core) and the Anomalous Epicenter (west: the crater, The Wound, the
         // scattered relics - a dead end). Exits: the Antenna Grid south (x 150), the Reactor Core north (x 130).
         const bool PaintedCathedral = false;   // see the cathedral block in Tier6
-        public static MapLayout Tier6()
+        /// <summary>The original 200x200 authoring. Tier6Spread.cs relocates its clusters onto the 300x300 map (2026-12-12, world stage 4e).</summary>
+        static TerrainCanvas Tier6Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier6"));
             c.FillAll(Empty, 0);
@@ -1584,7 +1585,7 @@ namespace GameCore
             c.Exit("antenna_grid", 150, 199);
             Ruin(c, 70, 100, 7, 6, "plaster"); Ruin(c, 190, 60, 6, 6, "plaster"); Ruin(c, 76, 66, 8, 6, "plaster");
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
         static MapLayout Finish(TerrainCanvas c)

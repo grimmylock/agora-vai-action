@@ -413,6 +413,7 @@ static class Program {
     Tier3SpreadChecks();
     Tier4SpreadChecks();
     Tier5SpreadChecks();
+    Tier6SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -5105,6 +5106,7 @@ static class Program {
       { var vol = D.Moves.First(m => m.Name == "Mortar Volley"); Check(vol.Phase2Only && vol.Clips != null && vol.Clips.Length == vol.Hits && vol.Effects.Length == vol.Hits && vol.RedHits.All(r => r), "Pallid Elder: the Mortar Volley (phase 2) is three red blobs, a clip for each"); }
       Check(howl.Cooldown >= 20f && MotherHollow.BroodPhase2 <= 3 && MotherHollow.BroodCap <= 4, "Pallid Elder: the Howl has a cooldown and the brood is small");
       { // rough spots E2 + E3 (2026-12-10): the brood lane is a marker that never turns "danger" and stays faint until the Prowlers have run it; a charging Prowler bites once when its run ends next to you
+        UnityEngine.Random.InitState(4);   // the brood's spread and the bite are dice: pinned so a shifted random stream (any new map) cannot flip the check
         foreach (var b0 in MotherHollow.Brood) EncounterState.Enemies.Remove(b0); MotherHollow.Brood.Clear(); Reset(); f.Phase = 0; h.Hp = h.MaxHp;
         Boss.Begin(f, howl, UnityEngine.Time.time, 1f); var lane = Hazards.All.FirstOrDefault(z => z.Kind == "lane"); bool everDanger = false, fadedEarly = false; float strike = f.StrikeAt;
         for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); MotherHollow.Tick(1f / 60f); Hazards.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
@@ -8271,7 +8273,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       if (a.Nx < b.Nx + b.W && b.Nx < a.Nx + a.W && a.Ny < b.Ny + b.H && b.Ny < a.Ny + a.H) clash.Add("dst " + a.Name + "/" + b.Name); }
     Check(clash.Count == 0 && pieces.All(a => a.Nx >= 0 && a.Ny >= 0 && a.Nx + a.W <= 300 && a.Ny + a.H <= 300), label + " spread: the pieces do not overlap each other, on the old map or the new, and stay on the map (" + string.Join(", ", clash.Take(4)) + ")");
     int Hash(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "") + (m.Grounds?[y]?[x] ?? "")).GetHashCode() * 7 + (m.Heights?[y][x] ?? 0); return h; }
-    Check(zone == "vanguard_barracks" ? Hash(TierMaps.Tier4()) == Hash(TierMaps.Tier4()) : Hash(TierMaps.Tier5()) == Hash(TierMaps.Tier5()), label + " spread (co-op): two builds of the map are identical (host and client agree)");
+    Check(zone == "vanguard_barracks" ? Hash(TierMaps.Tier4()) == Hash(TierMaps.Tier4()) : zone == "abandoned_city" ? Hash(TierMaps.Tier6()) == Hash(TierMaps.Tier6()) : Hash(TierMaps.Tier5()) == Hash(TierMaps.Tier5()), label + " spread (co-op): two builds of the map are identical (host and client agree)");
     MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone);
     var st = lay.Anchors[start]; var seen = new bool[300 * 300]; var q = new Queue<(int, int)>(); q.Enqueue(st); seen[st.y * 300 + st.x] = true;
     while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= 300 || ny >= 300 || seen[ny * 300 + nx] || !TerrainMap.CanEnterTile(nx, ny)) continue; seen[ny * 300 + nx] = true; q.Enqueue((nx, ny)); } }
@@ -8306,6 +8308,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int terr = 0; for (int y = pit.y - 40; y <= pit.y + 40; y++) for (int x = pit.x - 40; x <= pit.x + 40; x++) if (lay.Looks[y][x] == "cliff" && Math.Abs(Math.Sqrt((x - pit.x) * (double)(x - pit.x) + (y - pit.y) * (double)(y - pit.y)) - 33.5) < 1.2) terr++;
     Check(terr > 150, $"Tier 5 spread: the pit's outer terrace wall (radius ~33) is whole ({terr} cliff tiles)");
     Check(lay.Anchors["exit:underground_labyrinth"].y > pit.y - 40 && lay.Anchors["exit:underground_labyrinth"].x > pit.x + 40, "Tier 5 spread: the Blast Shack hatch is on the pit's east rim");
+  }
+  static void Tier6SpreadChecks() {   // 2026-12-12 world stage 4e: Tier 6 at 300x300 (the Choir's Bell Tower, the Wound, the Subway and the Cathedral are clusters)
+    var lay = MapLayoutDatabase.All["abandoned_city"];
+    SpreadMapChecks("Tier 6", "abandoned_city", "Tier6Old", TierMaps.Tier6Pieces, TierMaps.Tier6Camps, new[] { "exit:antenna_grid", "exit:reactor_core", "exit:abandoned_cathedral", "exit:underground_bunker", "exit:hospital_morgue", "exit:siege_catacombs", "Garrison Barricade", "Bell Tower", "The Wound", "Siege Ward Hospital", "Cinema", "Department Store" }, "exit:antenna_grid", new[] { "The Wound", "The Crater Rim", "Scattered Relics", "Relic Cache", "Obelisk Wall", "Standing Stones", "Lost Expedition", "Petrified Tree" }, 16);
+    Check(lay.Anchors["exit:antenna_grid"].y >= 295 && lay.Anchors["exit:antenna_grid"].x == 225 && lay.Anchors["exit:reactor_core"].y == 0, "Tier 6 spread: the Tier 5 exit is on the south edge at x 225 (Tier 5's north exit), the Reactor exit on the north");
+    var rl = MapLayoutDatabase.All["reactor_core"]; Check(rl.Tiles.Length == 300 && rl.Tiles[0].Length == 300, "Tier 7 spread: the Reactor Core is 300x300");
+    foreach (var n in new[] { "Control Room", "Containment Hall", "Cooling Tunnels", "The Last Gate", "Obelisk Gatehouse", "Decontamination Wing", "Fuel Rod Gallery", "Turbine Hall", "Obelisk Barracks", "Coolant Sump", "exit:hospital" }) Check(rl.Anchors.ContainsKey(n), "Tier 7 spread: " + n + " is pinned");
+    Check(rl.Anchors["exit:hospital"].x <= 3 && rl.Anchors["The Last Gate"].x > rl.Anchors["Containment Hall"].x + 60, "Tier 7 spread: in from the Siege Ward on the west edge, the Last Gate far to the east past the hall and the turbine hall");
+    { int Hs(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "")).GetHashCode(); return h; }
+      var again = ZoneLayoutRecipes.BuildAll()["reactor_core"]; Check(Hs(again) == Hs(rl), "Tier 7 spread (co-op): two builds of the Reactor Core are identical (host and client agree)"); }
   }
   static void Tier3SpreadChecks() {   // 2026-12-08 world stage 4b: Tier 3 at 300x300, built by pasting the authored clusters apart
     var lay = MapLayoutDatabase.All["scavengers_hub"]; Check(lay.Tiles.Length == 300 && lay.Tiles[0].Length == 300, "Tier 3 spread: the map is 300x300");
@@ -10095,7 +10107,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     UnityEngine.Random.InitState(9); var scav = (HumanEnemy)theirs.Members.First(); int ru0 = scav.Ru, items0 = theirs.Members.OfType<HumanEnemy>().Sum(x => x.Inventory.Items.Count);
     int hrs = 0;
     while (m.PersistedZoneInteractiveObjects[spoilKey].Count > 0 && hrs < 72 && m.OfflineSquads.Contains(theirs)) { theirs.ZoneId = spoilZone; m.OfflineSquads.RemoveAll(q => q != theirs && MacroMapDatabase.SameMap(q.ZoneId, spoilZone)); Atmosphere.Advance(60f); hrs++; }   // Batch 52: new squads muster at outposts, maybe this zone
-    Check(!m.OfflineSquads.Contains(theirs) || m.PersistedZoneInteractiveObjects[spoilKey].Count == 0 && m.OfflineSquads.Where(q => MacroMapDatabase.SameMap(q.ZoneId, spoilZone)).SelectMany(q => q.Members.OfType<HumanEnemy>()).Sum(x => x.Ru) >= ru0 + 50, $"a squad on that map strips the War Spoils (Batch 91: a fresh squad mustering at an outpost there may get to them first) ({hrs} h, left {m.PersistedZoneInteractiveObjects[spoilKey].Count}, ru {theirs.Members.OfType<HumanEnemy>().Sum(x => x.Ru)} vs {ru0}, alive {theirs.Members.Count(x => x.IsAlive())}, zone {theirs.ZoneId}, job {theirs.Job}, news {m.WorldNews.FirstOrDefault()})");
+    Check(!m.OfflineSquads.Contains(theirs) || m.PersistedZoneInteractiveObjects[spoilKey].Count == 0 && theirs.Members.OfType<HumanEnemy>().Sum(x => x.Ru) >= ru0 + 50, $"a squad on that map strips the War Spoils (Batch 91: a fresh squad mustering at an outpost there may get to them first) ({hrs} h, left {m.PersistedZoneInteractiveObjects[spoilKey].Count}, ru {theirs.Members.OfType<HumanEnemy>().Sum(x => x.Ru)} vs {ru0}, alive {theirs.Members.Count(x => x.IsAlive())}, zone {theirs.ZoneId}, job {theirs.Job}, news {m.WorldNews.FirstOrDefault()})");
     m.PersistedZoneInteractiveObjects.Remove(spoilKey);
     // Batch 49: anomalies - detectors reveal by range, walking in hurts (no dodge), fields hold real artifacts
     EncounterState.Enemies.RemoveAll(e => e is HumanEnemy);
