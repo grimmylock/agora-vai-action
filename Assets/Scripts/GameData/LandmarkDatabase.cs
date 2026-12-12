@@ -647,7 +647,11 @@ namespace GameData
             ["secret_lab_gamma"] = new List<LandmarkDef>
             {
                 L("Entry Lift", "The lift down from the broadcast van's hatch."),
-                L("Atrium", "A square hall under a cracked skylight well: the security office west, a card door and a dead door south."),
+                L("Atrium", "A two-storey lobby round the lift core: a taped-over map, the security arm north, the plant south, a card door east."),
+                L("Security Office", "A duty desk and a wall of monitors, a locker with a badge on a lanyard."),
+                L("Specimen Holding", "Three holding tanks, their glass smashed outward, a wet trail leading east."),
+                L("Cooling Plant", "Tanks and pipes that still drip, a pump stopped mid-stroke."),
+                L("Lab 3", "Blood across the tiles and an observation window cracked from inside."),
                 L("Signal Room", "Banks of dead equipment still faintly humming."),
                 L("Sealed Vault", "A reinforced door - the node's main loot payoff."),
             },

@@ -3394,7 +3394,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma" };
   static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
@@ -3657,6 +3657,41 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
 
+  static void GammaChecks() {   // 2026-12-12 (brief secret_lab_gamma.md): the E. badge -> labs (fuse) + generator switch -> power door -> Archive (code) -> keypad opens the Records Passage; the Signal Room is the Specimen's 25 x 17 box. Co-op: the doors ride the key mask
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var keys = MacroState.Current.Keys; keys.Clear();
+    const string Z = "secret_lab_gamma";
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    int Count(TileType type, string look) { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t.Type == type && t.Look == look) n++; } return n; }
+    HashSet<(int, int)> Flood(int sx, int sy) {
+      var seen = new HashSet<(int, int)> { (sx, sy) }; var q = new Queue<(int, int)>(); q.Enqueue((sx, sy));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      return seen;
+    }
+    var start = TerrainMap.Landmarks.First(l => l.Name == "Entry Lift"); var sig = TerrainMap.Landmarks.First(l => l.Name == "Signal Room");
+    Check(TerrainMap.Width == 84 && TerrainMap.Height == 56 && Count(TileType.Door, "door_badge") == 5 && Count(TileType.Door, "door_power") == 3 && Count(TileType.Door, "door_keypad") == 3 && Math.Abs(sig.X - 70) <= 1 && Math.Abs(sig.Y - 38) <= 1,
+      $"Gamma v2: 84 x 56, badge doors x5, power doors x3, keypad doors x3, the Signal Room at its box centre ({TerrainMap.Width}x{TerrainMap.Height}, {Count(TileType.Door, "door_badge")}/{Count(TileType.Door, "door_power")}/{Count(TileType.Door, "door_keypad")}, {sig.X},{sig.Y})");
+    var s0 = Flood(start.X, start.Y);
+    Check(!s0.Any(c => Math.Sqrt((c.Item1 - sig.X) * (c.Item1 - sig.X) + (c.Item2 - sig.Y) * (c.Item2 - sig.Y)) <= 12.0), "Gamma v2: with no keys nothing reachable is inside the Specimen's 12-tile wake radius");
+    int box = 0, open = 0; for (int y = sig.Y - 8; y <= sig.Y + 8; y++) for (int x = sig.X - 12; x <= sig.X + 12; x++) { box++; if (TerrainMap.CanEnterTile(x, y)) open++; }
+    Check(box == 425 && open >= 395, $"Gamma v2: the Signal Room's 25 x 17 Blink box is {open}/{box} walkable");
+    var note = TerrainMap.InteractiveObjects.First(o => o.GrantsKey == "gamma_code");
+    foreach (var k in new[] { "gamma_staff", "gamma_fuse" }) { keys.Add(k); LabLocks.Granted(k); }
+    var sb = Flood(start.X, start.Y);
+    Check(!sb.Contains((sig.X, sig.Y)) && !sb.Contains((note.X, note.Y)), "Gamma v2: badge + fuse alone reach neither the Signal Room nor the notebook with the keypad code (it lies behind the power door)");
+    keys.Add("gamma_power"); LabLocks.Granted("gamma_power");
+    var s1 = Flood(start.X, start.Y);
+    Check(s1.Contains((sig.X, sig.Y)) && Count(TileType.Door, "door_keypad") == 3, "Gamma v2: badge + power open the Signal Room; the keypad still shuts the Records Passage's foot");
+    ushort mask = LabLocks.Mask(); keys.Add("gamma_code"); LabLocks.Granted("gamma_code"); ushort mask2 = LabLocks.Mask();
+    Check(Count(TileType.Door, "door_keypad") == 0 && mask2 != mask, "Gamma v2: the code opens the keypad doors and changes the key mask");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); TerrainMap.BuildTerrainForZone(Z);   // a client's fresh copy of the map
+    Check(Count(TileType.Door, "door_badge") == 5 && Count(TileType.Door, "door_power") == 3 && Count(TileType.Door, "door_keypad") == 3, "Gamma v2 co-op: a client's fresh map has every door shut");
+    LabLocks.ApplyMask(mask2);
+    Check(Count(TileType.Door, "door_badge") == 0 && Count(TileType.Door, "door_power") == 0 && Count(TileType.Door, "door_keypad") == 0 && Flood(start.X, start.Y).Contains((sig.X, sig.Y)), "Gamma v2 co-op: the host's key mask opens the badge, power and keypad doors on the client");
+    keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
+  }
+
   static void BunkerChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -3775,7 +3810,9 @@ static class Program {
     SiegeChecks(); DressedRoomChecks("siege_catacombs");
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
-    BadgePowerChecks("secret_lab_gamma", "gamma", "Entry Lift", "Sealed Vault", "antenna_grid", 2, 2);
+    ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
+    DressedRoomChecks("secret_lab_gamma");
+    GammaChecks();
     ChainChecks("secret_lab_beta", "Entry Lift", "Isolation Ward", "ghost_town", "beta_staff", "beta_code", "beta_fuse", "beta_power");
     DressedRoomChecks("secret_lab_beta");
     BetaWallChecks();

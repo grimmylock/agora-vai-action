@@ -269,9 +269,11 @@ namespace GameCore
                                     Says = "[GAMMA] A security badge, the stripe still bright. The labs' reader will take it." },
                 ['4'] = new Thing { Name = "Gamma Lab Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares case under a lab bench, marked with the station's antenna sign.",
                                     Says = "[GAMMA] A long glass fuse, GEN HALL on the cap." },
+                ['6'] = new Thing { Name = "Researcher's Notes", Look = "stash_pda", Kind = "code", Desc = "A bound notebook on the archive desk, a four-digit number circled on every page.",
+                                    Says = "[GAMMA] \"It learned the carrier frequency.\" And below it, circled: the records passage's keypad code." },
                 ['5'] = new Thing { Name = "Gamma Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The generator hall's switch. A fuse holder stands empty.",
-                                    Says = "[GAMMA] The generators wind up. In the atrium a dead door wakes, and something in the Signal Room starts to hum." },
+                                    Says = "[GAMMA] The generators wind up. Down the Middle Arm a dead door wakes, and something in the Signal Room starts to hum." },
             },
             // Secret Lab Beta (hidden, Tier 4; dungeons/secret_lab_beta.mmd): the Alpha locks; Boss 1's wing stays behind its cracked wall (Boss.TryBreakWall).
             ["secret_lab_beta"] = new Dictionary<char, Thing>

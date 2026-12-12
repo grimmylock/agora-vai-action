@@ -299,9 +299,11 @@ namespace GameCore
         /// '5' the generator switch (power), '2' the Signal Room's dead door, 'T' the Signal Room, 'G' the Sealed Vault (the story opens it with the eel's key, StorySystem), 'J' 'K' stashes.</summary>
         public static MapLayout SecretLabGamma()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Entry Lift", "antenna_grid"), ['A'] = ("Atrium", null), ['T'] = ("Signal Room", null), ['G'] = ("Sealed Vault", null) };
-            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_lab_gamma")) { ['K'] = "Vault Shelf", ['J'] = "Storage Locker" };
-            return FloorPlan("secret_lab_gamma", LabPlans["secret_lab_gamma"], "concrete", LabTile, marks, stashes);
+            // 2026-12-12 rebuild (ArtSource/plans/secret_lab_gamma_v2.py, brief secret_lab_gamma.md): 84 x 56 E; '3' security locker (badge), '4' Sample Prep fuse, '6' Archive notebook (the keypad code), '5' generator switch (power)
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Entry Lift", "antenna_grid"), ['A'] = ("Atrium", null), ['T'] = ("Signal Room", null), ['G'] = ("Sealed Vault", null),
+                ['U'] = ("Security Office", null), ['H'] = ("Specimen Holding", null), ['C'] = ("Cooling Plant", null), ['L'] = ("Lab 3", null) };
+            var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_lab_gamma")) { ['K'] = "Vault Shelf", ['J'] = "Storage Locker", ['Q'] = "Mess Locker", ['S'] = "Prep Drawer", ['B'] = "Workshop Bench", ['X'] = "Archive Shelf" };
+            return FloorPlan("secret_lab_gamma", LabPlans["secret_lab_gamma"], "concrete", LabTile, marks, stashes, null, Gamma_Dress, Gamma_Floor);
         }
 
         /// <summary>Secret Lab Beta (dungeon_plans.py secret_lab_beta, graph dungeons/secret_lab_beta.mmd): 'E' the lift, 'R' reception, '3' the guard's locker (badge), '1' the lab wing's door, 'A' the

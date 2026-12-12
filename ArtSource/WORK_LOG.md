@@ -8816,3 +8816,6 @@ Map bands on sorting layer `Ground`; shadow casters apply only to it (SHADOW_FEA
 
 ### 2026-12-12 follow-up: Tier 6 dead land + pt-BR
 Six more places in Tier 6's west (`Tier6Spread.cs`), 24 pt-BR lines for the new landmark descriptions (`pt-BR.txt`), Tier 7 squad quota kept at the 12 cap (density halved, asserted). Harness green; Tier 6 median threshold 16 -> 14 because more places lower it. Not run in Unity.
+
+### 2026-12-12 secret_lab_gamma rebuilt (dungeon 15 of 15; Dry Dock had been done on 2026-12-09)
+Brief secret_lab_gamma.md v1.1 + .rooms. `ArtSource/plans/secret_lab_gamma_v2.py`: 84 x 56 E, furnished rooms (Dress_Gamma.cs), badge x5 / power x3 / keypad x3, new Archive notebook (`gamma_code`) opens the Records Passage from behind, Signal Room 25 x 17 centred on (70,38), wake-radius and Blink-box checks. Zone IsDungeon + Mutant; four lairs. Harness: ChainChecks (staff, fuse, power), DressedRoomChecks, GammaChecks (co-op key mask round trip). Harness green except the POI "squads shelter inside buildings at night" check, which fails identically on the untouched branch. Harness run on the .NET 10 SDK (8 not in apt). Not run in Unity.
