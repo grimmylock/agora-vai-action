@@ -252,10 +252,19 @@ namespace GameCore
         // A ShadowCaster2D made from script never ran its Reset (it picks the shape source and the sorting layers it shadows there), so it casts nothing: run it by hand.
         static readonly System.Reflection.MethodInfo _reset = typeof(ShadowCaster2D).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
         static string _resetNote;
+        // Ground-only shadows (SHADOW_FEASIBILITY (a)): a caster shadows just the "Ground" sorting layer (the map bands), never the props/people drawn on Default, so lit from below a prop no longer shadows its own sprite.
+        // shortcut: private URP field via reflection; if it is missing the caster keeps shadowing every layer (the old look), upgrade when URP exposes it.
+        static readonly System.Reflection.FieldInfo _applyLayers = typeof(ShadowCaster2D).GetField("m_ApplyToSortingLayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        static void GroundOnly(ShadowCaster2D sc)
+        {
+            int id = SortingLayer.NameToID("Ground");
+            if (_applyLayers == null || id == 0) { _resetNote += "; Ground layer/field missing, shadows hit all layers"; return; }
+            _applyLayers.SetValue(sc, new[] { id });
+        }
         static void ResetCaster(ShadowCaster2D sc)
         {
             if (_reset == null) { _resetNote = "ShadowCaster2D.Reset not found"; return; }
-            try { _reset.Invoke(sc, null); _resetNote = "Reset ok"; } catch (System.Exception e) { _resetNote = "Reset threw " + (e.InnerException ?? e).Message; }
+            try { _reset.Invoke(sc, null); _resetNote = "Reset ok"; GroundOnly(sc); } catch (System.Exception e) { _resetNote = "Reset threw " + (e.InnerException ?? e).Message; }
         }
 
         // ---- the self-check: one [LIGHTS] line every 3 s while F6 is on (Perf-style, Console only). It says whether the 2D renderer is on, how many sprites are really lit, which lights exist, whether the casters have a shape.

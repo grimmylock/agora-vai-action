@@ -8808,3 +8808,6 @@ Yan: the board in the starting village is drawn as a power pole, and it gave him
 - Not run in Unity. Not done: pt-BR line for "You already carry 3 jobs.".
 ## UI 2 (2026-12-11): the Ledger test gets detail
 Yan: "try adding detail, im not sure". `ArtSource/ledger/ledger_test.py` `detail()`: a dashed stitched border on the covers, brass corner caps (only on full cover panels), a strap with a brass buckle while the book is shut, the dark cover rectangle is now the brass label with a rim and an engraved line (the old brass on the top edge is leather again), faint ruled lines on the pages. All found from each frame's own colours, so it follows the animation. Render only, nothing in the game. Not done: in-between frames for the page turns; the strap just vanishes when the cover opens (no unbuckle frames).
+
+### 2026-12-12 Shadows step 3: ground-only shadows
+Map bands on sorting layer `Ground`; shadow casters apply only to it (SHADOW_FEASIBILITY (a), option 1). Fixes props shadowing their own sprite. Harness run (all passed), not run in Unity. See TO_TEST.md.
