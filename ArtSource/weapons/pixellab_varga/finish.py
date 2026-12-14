@@ -78,11 +78,4 @@ def edge(im):
     return out
 
 if __name__ == '__main__':
-    body, part = gun(), hammer()
-    full = body.copy(); full.alpha_composite(part)
-    pics = {'hd': edge(full), 'body': edge(body), 'part': edge(part)}
-    box = pics['hd'].getbbox(); box = (box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4)
-    for name, im in pics.items():
-        im.crop(box).save(os.path.join(OUT, f'weapon_VargaRevolver_{name}.png'))
     edge(dynamite()).save(os.path.join(OUT, 'weapon_DynamiteStick_hd.png'))
-    print(pics['hd'].crop(box).size)
