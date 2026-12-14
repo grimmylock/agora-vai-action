@@ -685,3 +685,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Marshal dynamite: three fuse discs round you (150 each): readable, fair?
 - [ ] Array Commander: down only 3 s after Tolik's tackle: enough to hurt him, or too little?
 - [ ] COVER HP x5: light cover now takes 15 hits, boulders 50, concrete 30. Does firing at enemy cover feel too slow now? (Explosions on hard cover scaled too.)
+- [ ] ORDERLY (hazard kit, RT 9n5): Saw cone, Chop disc, Grab and Lash lanes, Saw Rush string in phase 2. Do the floor markers line up with the animation hit frames? Is 257,600 HP now too low (he is always hittable)? Stalker Catch unchanged.

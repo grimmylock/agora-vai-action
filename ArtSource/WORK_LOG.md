@@ -8861,3 +8861,10 @@ Yan: Marshal "doesn't make much sense as a parry duel only, give him a revolver,
 - `HumanLootSystem`: nothing drops the "Array Suit" (the Fanatics keep it).
 - Cover: `TileRules.CoverHpMult = 5` (`TerrainTile.cs`): light cover 15 (was 3), a boulder 50, concrete 30; doors, barrels and the Barrier's walls unchanged; a blast on hard cover does 3 x 5; the enemy AI's "cover nearly gone" test scales too. Harness cover checks updated.
 - Co-op: Marshal's revolver is his held weapon (mirrors index it), the aim lane and dynamite are hazards; the round is host-side like every shot. Harness: Marshal cover-trip check, dynamite x3, cover numbers, ALL CHECKS PASSED. Not run in Unity.
+
+## RT 9n5 (2026-12-14) - the Orderly moves to the hazard kit (Yan: "area attacks like the hazard fights")
+- `OrderlyBoss.Def.Hazard = true`: no parry, body always hittable (x2 in its windows), death scene instead of execution. Boss.Begin/Boss.Land dispatch to `OrderlyBoss.Telegraph/Land`.
+- Saw = 120 deg cone (reach 3.4), Chop = disc 1.8 tiles ahead (r 1.9, knockdown), Grab = lane 3.8 that slams and drags 1.5, Tube Lash = lane 8 that hauls 4.5, Drip = he is open (x2) while he squeezes (burst it for no heal), Saw Rush (phase 2) = rush lane that carries him in, then chop disc, then saw cone, each laid when the last lands. Aim locks 0.45 s before bright. Tint "pale".
+- The stalker's Catch is unchanged (instant, `OrderlyBoss.Slab`). Old `OrderlyBoss.Lash` removed. Lunge removed from Saw Rush (the rush lane moves him).
+- Co-op: hazards ride the hazard block; harness: each move lays a hazard, chop disc round-trips to a client. HP (257,600) NOT retuned: it was set for a duel where he was hittable only in openings, so the fight is now much shorter; tune after Unity play.
+- Not run in Unity. Animation hit frames still timed by BossArt.Start as before.
