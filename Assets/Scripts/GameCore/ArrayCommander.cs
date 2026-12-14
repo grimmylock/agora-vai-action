@@ -24,7 +24,7 @@ namespace GameCore
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Array Commander", Title = "THREE MINUTES", Weapon = "ObeliskRitualBlade", Armor = "Obelisk Exoskeleton", Hp = 70000, Faction = "Obelisk", Rank = "Legend", DoneFlag = Done, Vanishes = false,
+            Name = "The Array Commander", Title = "THREE MINUTES", Weapon = "ObeliskRitualBlade", Armor = "ArrayGreys", Hp = 70000, Faction = "Obelisk", Rank = "Legend", DoneFlag = Done, Vanishes = false,
             StepSeconds = 0.4f, Recover = 1.0f, Breathers = false, Phase2Line = "The black sphere between his hands is the size of a car.",
             Moves = new[]
             {

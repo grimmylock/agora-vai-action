@@ -280,7 +280,7 @@ static class Program {
       }
     var allNames = ArmorDatabase.Tiers.Values.SelectMany(d => d.Values).Select(a => a.Name).ToHashSet();
     foreach (var n in SpriteAtlasIndex.Armor) Check(allNames.Contains(n), $"atlas name not an armor: {n}");
-    Check(ArmorDatabase.Tiers.Values.Sum(d => d.Count) == 184, "armor count (180 + Spool's Barbwire Coat + the Verger Coat + the Visor's suit + the Scrap King's) " + ArmorDatabase.Tiers.Values.Sum(d => d.Count));
+    Check(ArmorDatabase.Tiers.Values.Sum(d => d.Count) == 186, "armor count (180 + Spool's Barbwire Coat + the Verger Coat + the Visor's suit + the Scrap King's + Marshal Varga's + the Array Commander's) " + ArmorDatabase.Tiers.Values.Sum(d => d.Count));
     foreach (var bs in new[] { Boss.BlackVisorSuit, ArmorDatabase.Get("tier2", "ScrapKingSuit"), ArmorDatabase.Get("tier2", "BarbwireCoat"), ArmorDatabase.Get("tier2", "VergerCoat") })   // a boss's drop needs a tier+key (else no icon/equip) and an index the co-op mirror can send
       Check(bs != null && HumanLootSystem.FindArmorCategoryKey(bs).key != null && ArmorDatabase.Unique.Contains(HumanLootSystem.FindArmorCategoryKey(bs).key) && TestingGround.BossItems(false).Any(d => d.Name == bs.Name), "boss suit " + bs?.Name + " is in the tables, unique and listed in the Testing Ground armory");
     Check(TestingGround.BossItems(true).Any(d => d.Name == "Verger's Scythe"), "Testing Ground armory lists the Verger's scythe");
@@ -4750,6 +4750,9 @@ static class Program {
       Check(Boss.Spool.Moves.Where(m => m.Hits > 1).All(m => m.Falloff) && Boss.King.Moves.Where(m => m.Hits > 1).All(m => m.Falloff) && Boss.Visor.Moves.Where(m => m.Hits == 1).All(m => !m.Falloff && System.Math.Abs(Boss.MultOf(m, 0) - m.Mult) < 1e-4f), "Boss: the Visor, Spool and the King all use it on their strings, single blows are untouched");
       { var vs = Boss.Visor.Moves.Where(m => m.Name == "Stitch" || m.Name == "Cross-cut" || m.Name == "Slip and stab").ToList();
         Check(vs.Count == 3 && vs.All(m => m.Hits > 1 && m.Falloff && m.Poses.Length == m.Hits && (m.Gaps == null ? m.Gap : m.Gaps.Max()) <= 0.3f) && vs.First(m => m.Name == "Slip and stab").Phase2Only && Boss.Red(vs.First(m => m.Name == "Slip and stab"), 1) && !Boss.Red(vs.First(m => m.Name == "Slip and stab"), 0), "Boss: the Visor's three new knife strings are fast (gaps <= 0.3 s), have a pose per hit, use falloff; Slip and stab ends red in phase 2"); }
+      { var mf = Boss.Spawn(MarshalBoss.Def, px + 4, py); var af = Boss.Spawn(ArrayCommander.Def, px + 6, py);
+        Check(mf.Unit.EquippedArmor?.Name == "Marshal's Greatcoat" && af.Unit.EquippedArmor?.Name == "Array Commander's Greys" && UnitSprites.UniqueSuits.Contains("Marshal's Greatcoat") && UnitSprites.UniqueSuits.Contains("Array Commander's Greys") && GameData.ArmorDatabase.Unique.Contains("MarshalGreatcoat") && GameData.ArmorDatabase.Unique.Contains("ArrayGreys"), "Boss: Marshal Varga and the Array Commander wear their own suits (unique sprite names, boss-loot-only armour)");
+        EncounterState.Enemies.Remove(mf.Unit); EncounterState.Enemies.Remove(af.Unit); Boss.Fights.Remove(mf); Boss.Fights.Remove(af); }
       // the parry: exposure and second wind
       p.EquipWeapon("melee", "TacticalHatchet"); var foe = new HumanEnemy("Foe", px + 1, py, "Raiders", "Rookie", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(foe);
       Rt.Of(p).ParryAt = UnityEngine.Time.time - 0.1f; Rt.Of(p).ParryReady = 0f; var r1 = Parry.Try(p, foe);

@@ -17,7 +17,7 @@ namespace GameCore
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "Marshal Varga", Title = "HE NEVER ASKED", Weapon = "SerratedTrenchKnife", Armor = "Wanderer Exoskeleton", Hp = 60000, Faction = "Garrison", Rank = "Legend", DoneFlag = Done, Vanishes = false, Phase2At = 0.33f,
+            Name = "Marshal Varga", Title = "HE NEVER ASKED", Weapon = "SerratedTrenchKnife", Armor = "MarshalGreatcoat", Hp = 60000, Faction = "Garrison", Rank = "Legend", DoneFlag = Done, Vanishes = false, Phase2At = 0.33f,
             StepSeconds = 0.35f, Recover = 1.0f, Pursues = true, Phase2Line = "Hold the line. Up the line knows what it's doing.",
             Moves = new[]
             {

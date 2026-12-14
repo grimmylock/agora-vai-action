@@ -673,3 +673,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Preacher shield: a pale disc round him fills for the 15 s the shell is up and flashes when it drops.
 - [ ] Preacher dead: the Psi-Core goes to the living player nearest his body (was always the host); one core in total, Miro's keep/destroy/sell still removes it from everyone.
 - [ ] Elder Gaunt in phase 3: a client now sees the red-ish enraged tint too (pose code bit 8, no new bytes).
+
+## 2026-12-14 Visor strings, Marshal and Array Commander suits (harness green, never run in Unity)
+- [ ] Visor: Stitch (4 fast cuts), Cross-cut (second cut comes late), Slip and stab (phase 2, red thrust last): are the strings readable and parryable? Too fast to parry on the 0.22 s gaps?
+- [ ] Marshal Varga and the Array Commander now draw as their own sprites (cap + greatcoat; grey man, violet veins). Check they read at game size and the faction look still fits.
+- [ ] Execute either one: the suit (and weapon) are on the corpse, and the suit can be worn (Marshal: spared = no coat).

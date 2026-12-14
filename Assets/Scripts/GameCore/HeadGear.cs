@@ -197,7 +197,7 @@ namespace GameCore
             ["Raider Ringleader Jacket"] = "bare",
             ["Raider Scrap Plates"] = "balaclava",
             ["Raider Stitched Coat"] = "bandit",
-            ["Barbwire Coat"] = "bandit",
+            ["Barbwire Coat"] = "bandit", ["Marshal's Greatcoat"] = "bandit", ["Array Commander's Greys"] = "bandit",
             ["Verger Coat"] = "bandit",
             ["Black Visor Suit"] = "bandit", ["The Scrap King"] = "bandit",   // no head protection, as before they were in the tables
             ["Raider Tire-Plate Armor"] = "bandit",

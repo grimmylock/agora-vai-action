@@ -44,6 +44,8 @@ LOOKS = {
   "Barbwire Coat": dict(head="ragmask", body="heavy", H="#8a8478", S="#46372c", P="#7a5a38", D="#2a2018", N="#a83a2a", J="#8a8478", E=DARK, F="#b8845e", f="#8e6244", arm="#46372c"),   # Spool's: a patched leather coat, wire round the shoulders
   "Verger Coat":   dict(head="hunterhat", body="coat", H="#2c2c33", S="#25252b", D="#16161a", P="#553824", A="#1a1410", N="#8c7656", E="#f2f6f8", F="#0e0c0e", f="#0a090a", arm="#25252b"),   # the cathedral's beast hunter: a long dark coat, a wide hat, a leather mask, a red scarf, blood vials
   "Verger Coat (bare)": dict(head="maskhair", body="coat", H="#2c2c33", S="#25252b", D="#16161a", P="#553824", A="#1e1c22", N="#8c7656", E="#f2f6f8", F="#5a4a44", f="#3a302c", arm="#25252b"),   # 2026-11-21: phase 2, the hat set down on the flagstones
+  "Marshal's Greatcoat":      dict(head="peakcap", body="coat", H="#2a3040", S="#4a4e3a", D="#2e3024", P="#8a7a3a", A="#8a8a84", E=DARK, F="#b88a68", f="#8e664a", arm="#4a4e3a"),   # 2026-12-14: Marshal Varga: a Garrison peaked cap, grey hair, a long olive-drab greatcoat, brass
+  "Array Commander's Greys":  dict(head="sidepart", body="jacket", S="#6a6e76", D="#3a3d44", A="#5a5a60", E="#c8a0ff", F="#a8a2b0", f="#857f90", arm="#5c6068"),   # 2026-12-14: the Array Commander: a grey man, neat grey hair, a grey tunic, violet eyes
   "Bogdan":        dict(head="mohawk", body="vest", S="#1c1c1e", P="#8a3a2a", D="#2a2a2a", A="#a02020", E=DARK, F="#c0866a", arm="#b02a2a"),                    # a Raider warlord: a red crest, black leather, rust plates
 }
 # Spool's barbed wire (Yan, 2026-11-19: "his coat doesn't read as barbed wire"): at 16 px a strand reads as a steel line with small bright crosses (the barbs) at every third pixel, so the coat carries two coils across the chest,
@@ -56,6 +58,8 @@ MARKS = {   # extra pixels (front only): scars, a bandage, a stubble line
   "Barbwire Coat": WIRE + [(3, 8, _W1), (12, 8, _W2)],  "Voss":        [(9, 5, "#a8685a"), (9, 6, "#a8685a")],                                                         # a scar down the cheek
   "Verger Coat": [(5, 5, "#2a1c12"), (10, 5, "#2a1c12"), (6, 6, "#5a4630"), (9, 6, "#5a4630"), (7, 6, "#d4b45a"), (8, 6, "#5a4630"), (7, 5, "#a89070"), (8, 5, "#a89070"), (6, 7, "#9a1a22"), (7, 7, "#b8262e"), (8, 7, "#9a1a22"), (9, 7, "#7e1a20"), (6, 8, "#9a1a22"), (6, 9, "#7e1a20"), (5, 11, "#9a1a22"), (10, 11, "#9a1a22"), (8, 11, "#9a1a22")],   # the scarf and its tail, and blood vials on the belt
   "Verger Coat (bare)": [(5, 5, "#2a1c12"), (10, 5, "#2a1c12"), (6, 6, "#5a4630"), (9, 6, "#5a4630"), (7, 6, "#d4b45a"), (8, 6, "#5a4630"), (7, 5, "#a89070"), (8, 5, "#a89070"), (6, 7, "#9a1a22"), (7, 7, "#b8262e"), (8, 7, "#9a1a22"), (9, 7, "#7e1a20"), (6, 8, "#9a1a22"), (6, 9, "#7e1a20"), (5, 11, "#9a1a22"), (10, 11, "#9a1a22"), (8, 11, "#9a1a22")],   # the scarf and its tail, and blood vials on the belt
+  "Array Commander's Greys": [(6, 5, "#7a5aa0"), (9, 6, "#7a5aa0"), (7, 8, "#7a5aa0"), (8, 9, "#7a5aa0"), (5, 10, "#7a5aa0"), (10, 9, "#7a5aa0")],   # the array's veins, violet under the grey
+  "Marshal's Greatcoat": [(5, 9, "#d4b45a"), (10, 9, "#d4b45a"), (5, 8, "#d4b45a"), (10, 8, "#d4b45a"), (8, 6, "#6a5a4a")],   # brass buttons and a stubble line
   "Bogdan":      [(6, 4, "#a8685a"), (6, 5, "#a8685a"), (10, 5, "#a8685a")],                                     # scars
   "Lev Marchuk": [(7, 6, "#6a5a4a"), (8, 6, "#6a5a4a")],                                                         # stubble at the chin
 }
