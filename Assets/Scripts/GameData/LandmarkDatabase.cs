@@ -255,6 +255,7 @@ namespace GameData
             },
             ["quarry_basin"] = new List<LandmarkDef>
             {
+                L("North Rim", "The north edge of the Quarry Basin, looking up the switchback road to the bunker."),
                 L("Beachcombers' Fire", "A fire on the sand south of the dry dock, with a heap of salvage sorted by weight."),
                 L("Drillers' Camp", "A tent and a fire south-west of the pit, a drill bit as tall as a man lying in the gravel."),
                 L("Blasters' Camp", "A tent and a fire east of the blast shack, far enough from it to feel safe."),
@@ -297,6 +298,15 @@ namespace GameData
                 L("Substation Fire", "A tent and a fire by the transformer field's fence, humming faintly."),
                 L("Insulators' Camp", "A tent and a fire between the relay station and the pit, ceramic insulators stacked like plates."),
                 L("Control Bunker", "The array's control bunker, half buried, its consoles still warm."),
+                L("Bunker Apron", "The concrete in front of the bunker's shuttered main door. A machine gun covers the corridor behind it."),
+                L("Hangar Door", "A blast-rated steel door in the bunker's side wall."),
+                L("Hangar", "The bunker's hangar: crates stencilled GARRISON SUPPLY."),
+                L("Control Hall", "The bunker's control hall. The array hums so loud it shakes dust from the ceiling."),
+                L("Console", "The array's console. A shield projector covers its casing."),
+                L("Lower Switchback", "The first sandbagged bend of the road up to the bunker."),
+                L("Second Bend", "The second bend. A drainage ditch runs beside it."),
+                L("Drainage Ditch", "A ditch under the second bend. Nobody watches a ditch."),
+                L("Upper Switchback", "The last bend before the bunker apron, held by the Obelisk."),
                 L("Transformer Field", "Rows of transformers humming in a fenced field. Hair stands up in here."),
                 L("Fuel Depot", "Fuel tanks in two rows on the south-east edge. Don't shoot near them."),
                 L("Mast Perch", "A climbing platform halfway up a mast, with a rifleman's bag tied to it."),

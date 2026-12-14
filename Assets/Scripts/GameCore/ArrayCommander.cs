@@ -18,7 +18,7 @@ namespace GameCore
     public static class ArrayCommander
     {
         public const string Lair = "Control Bunker", Done = "array_done", PeakFlag = "array_peak", KeyId = "story_broadcast_key";
-        public const float Broadcast = 180f, WakeRange = 14f, TackleSeconds = 9f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, RingR = 4.6f, RingBand = 1.8f;
+        public const float Broadcast = 180f, HallWake = 7f, TackleSeconds = 9f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, RingR = 4.6f, RingBand = 1.8f;
         public const int AddsPerWave = 6, AddsPerExtra = 3;
         static readonly float[] WaveAt = { 1.01f, 0.66f, 0.33f };       // share of his health at which each wave is called (the first at once)
 
@@ -85,9 +85,9 @@ namespace GameCore
 
         static void Wake()
         {
-            if (_asking || Story.Has(Done) || Player.Current == null) return;
-            var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); if (l == null) return;
-            if (!Player.All.Any(p => p.IsAlive() && Mathf.Sqrt((p.X - l.X) * (p.X - l.X) + (p.Y - l.Y) * (p.Y - l.Y)) <= WakeRange)) return;
+            if (_asking || Story.Has(Done) || Player.Current == null || Story.Step("array") < 7) return;   // the story wakes him (Tier5Story): thermite in hand, the hall reached
+            var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Tier5Story.Hall); if (l == null) return;
+            if (!Player.All.Any(p => p.IsAlive() && Mathf.Sqrt((p.X - l.X) * (p.X - l.X) + (p.Y - l.Y) * (p.Y - l.Y)) <= HallWake)) return;
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y + 1); Intro(x, y);
         }
 
@@ -157,7 +157,8 @@ namespace GameCore
         /// <summary>His execution: the array is dead; the broadcast key is in his coat.</summary>
         public static void Defeated(Player p, HumanEnemy h)
         {
-            Story.Set(Done); if (!h.Inventory.Items.Any(i => i.Id == KeyId)) h.Inventory.Items.Add(new InventoryItem { Id = KeyId, Name = "Broadcast Key", Type = "key", Qty = 1, WeightKg = 0.1f, Price = 0 });
+            Story.Set(Done); if (Story.Has("core_sold_garrison") && !h.Inventory.Items.Any(i => i.Id == "story_core")) { h.Inventory.Items.Add(new InventoryItem { Id = "story_core", Name = "Preacher's Core", Type = "key", Qty = 1, WeightKg = 1f, Price = 0 }); Story.Set("core_recovered"); }
+            if (!h.Inventory.Items.Any(i => i.Id == KeyId)) h.Inventory.Items.Add(new InventoryItem { Id = KeyId, Name = "Broadcast Key", Type = "key", Qty = 1, WeightKg = 0.1f, Price = 0 });
             Story.Journal("The Array: the array is dead. The converted Obelisk stay converted - but \"those\" have lost their leash.");
             GameLog.Event("On the commander's collar, a small brass key: the broadcast key.");
         }

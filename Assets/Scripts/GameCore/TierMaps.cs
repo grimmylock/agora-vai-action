@@ -1361,8 +1361,13 @@ namespace GameCore
             Tower(c, 130, 40, 5); Tower(c, 169, 76, 5);
             c.Landmark("Relay Station", 150, 60);
             // the control bunker, the transformer field, the fuel depot
-            c.Block(104, 84, 14, 10, "concrete", 1, Concrete);
-            c.Landmark("Control Bunker", 111, 96);
+            // 2026-12-14 (Tier 5 story): a walled bunker with no door. West: the Hangar (blown open by the story's charges at the Hangar Door); a wall with a gap; east: the Control Hall, the Console on its north wall.
+            c.Clear(102, 82, 24, 14, Concrete);
+            c.Building(103, 83, 20, 11, "concrete", Concrete);
+            c.Rect(110, 84, 1, 9, Solid, 0, "concrete"); c.Put(110, 88, Empty, null).Put(110, 89, Empty, null);
+            c.Put(105, 85, ScatterCover, "crate").Put(106, 85, ScatterCover, "crate").Put(105, 91, ScatterCover, "crate").Deco(107, 90, "bones").Deco(106, 90, "blood");
+            c.Put(113, 86, HardCover, "machine").Put(113, 91, HardCover, "machine").Put(119, 86, HardCover, "machine").Put(119, 91, HardCover, "machine");
+            c.Landmark("Control Bunker", 111, 96).Landmark("Bunker Apron", 112, 95).Landmark("Hangar Door", 102, 89).Landmark("Hangar", 107, 88).Landmark("Control Hall", 116, 88).Landmark("Console", 116, 85);
             c.Clear(176, 18, 20, 26, Gravel);
             c.Fence(176, 18, 195, 18).Fence(176, 43, 195, 43, "fence", 8, 3).Fence(176, 18, 176, 43).Fence(195, 18, 195, 43);
             for (int tx = 179; tx < 194; tx += 4) for (int ty = 21; ty < 41; ty += 5) c.Put(tx, ty, HardCover, "machine");

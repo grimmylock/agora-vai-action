@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -718,7 +718,7 @@ static class Program {
       int traps = seen.Count(t => !back.Contains(t));
       if (traps > 0) Check(false, $"{zone.Id}: {traps} tiles you can reach but never leave, e.g. {seen.First(t => !back.Contains(t))}");
       foreach (var e in TerrainMap.Exits) Check(seen.Contains((e.X, e.Y)), $"{zone.Id}: exit to {e.TargetZoneId} at ({e.X},{e.Y}) unreachable");
-      foreach (var l in TerrainMap.Landmarks.Where(q => q.Name != Boss.VisorMark)) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");   // (the Visor's room lies behind the cracked wall, by design)
+      foreach (var l in TerrainMap.Landmarks.Where(q => q.Name != Boss.VisorMark && q.Name != Tier5Story.Hangar && q.Name != Tier5Story.Hall && q.Name != Tier5Story.ConsoleLm)) Check(seen.Contains((l.X, l.Y)), $"{zone.Id}: landmark {l.Name} at ({l.X},{l.Y}) unreachable");   // (the Visor's room lies behind the cracked wall, by design; the Tier 5 bunker's inside is sealed until the story blows the Hangar Door, see Tier5Checks)
       int walk = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.CanEnterTile(x, y)) walk++;
       if (seen.Count < walk * 0.85) Console.WriteLine($"note {zone.Id}: only {seen.Count}/{walk} walkable tiles reachable");
     }
@@ -5302,6 +5302,57 @@ static class Program {
       f.Broken = true; ArrayCommander.Tick(0.1f); Check(ArrayCommander.Left(f) == 0f && ArrayCommander.Caption(f) == "", "Array: breaking him cuts the song");
       var hh = (HumanEnemy)h; ArrayCommander.Def.Defeated(p, hh); Check(Story.Has(ArrayCommander.Done) && hh.Inventory.Items.Any(i => i.Id == ArrayCommander.KeyId), "Array: his execution sets array_done and drops the broadcast key");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void Tier5Checks() {   // 2026-12-14: the Tier 5 story chain (Tier5Story.cs): steps, flags, the sealed bunker and its blown door, the scenes, the wire byte
+    Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); Tier5Story.Reset(); Cine.Reset(); UnityEngine.Time.time = 120000f;
+    try {
+      var p = Player.Current; p.Ru = 10000;
+      // the bunker is sealed: the Hangar Door is solid, the way in is only through it
+      MacroState.Current.CurrentZoneId = "quarry_basin"; TerrainMap.BuildTerrainForZone("quarry_basin"); Tier5Story.ZoneOverride = TerrainMap.ZoneId;
+      var dl = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.DoorLm); var hg = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.Hangar);
+      bool Reach(int x0, int y0, int x1, int y1) { var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); q.Enqueue((x0, y0)); seen.Add((x0, y0)); while (q.Count > 0) { var (x, y) = q.Dequeue(); if (x == x1 && y == y1) return true; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { int nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= TerrainMap.Width || ny >= TerrainMap.Height || !seen.Add((nx, ny))) continue; var t = TerrainMap.GetTile(nx, ny).Type; if (t == TileType.Solid || t == TileType.HardCover || t == TileType.Door) continue; q.Enqueue((nx, ny)); } } return false; }
+      Check(!Reach(dl.X, dl.Y, hg.X, hg.Y), "Tier 5: the hangar is sealed before the charges");
+      Check(new[] { Tier5Story.Rim, Tier5Story.Lower, Tier5Story.Bend, Tier5Story.Ditch, Tier5Story.Upper, Tier5Story.Apron, Tier5Story.DoorLm, Tier5Story.Hall, Tier5Story.ConsoleLm }.All(n => TerrainMap.Landmarks.Any(l => l.Name == n)), "Tier 5: every story landmark is on the map");
+      // step 0 -> 1 with the Summit done; the core flag decides the countermeasure
+      Story.Set("core_kept"); Story.SetStep("summit", Story.Done); Tier5Story.Tick();
+      Check(Story.Step("array") == 1 && Story.Has("countermeasure_ready"), "Tier 5: the Summit starts the mission and core_kept makes the countermeasure ready");
+      // the rim scene -> 2; Bosch: pay -> 4
+      Cine.Known[Cine.Known.Count - 4].End?.Invoke(); Check(Story.Step("array") == 2, "Tier 5: the rim scene moves the mission to step 2");
+      var row = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.Row); p.X = row.X; p.Y = row.Y; 
+      Check(Tier5Story.TryInteract(p), "Tier 5: E at Captain's Row opens Bosch's talk");
+      Story.Set("charges_paid"); Story.SetStep("array", 4);
+      // the apron scene -> 5, the plant makes a telegraphed 600 disc, the blast opens the door and sets step 6
+      Cine.Known[Cine.Known.Count - 3].End?.Invoke(); Check(Story.Step("array") == 5, "Tier 5: the apron scene moves the mission to step 5");
+      var al = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.DoorLm); p.X = al.X; p.Y = al.Y; Tier5Story.TryInteract(p);
+      var z = Hazards.All.FirstOrDefault(h => h.Damage == Tier5Story.BreachDamage); Check(z != null && z.TautAt - z.Born >= 4.9f && z.R >= 3f && z.Tint == "ember", "Tier 5: planting sets a 5 s ember disc of 600 damage");
+      UnityEngine.Time.time += 5.1f; Tier5Story.TickRt(0.1f);
+      Check(Story.Step("array") == 6 && Story.Has("hangar_open") && Reach(dl.X, dl.Y, hg.X, hg.Y), "Tier 5: the blast opens the Hangar Door (step 6) and the hangar can be reached");
+      // co-op: the door state is the snapshot's byte; a client that sees it opens its own copy
+      Check(Tier5Story.NetBits() == 1, "Tier 5 co-op: the blown door rides the snapshot byte");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); bw.Write(Tier5Story.NetBits()); bw.Flush(); ms.Position = 0; byte got = new System.IO.BinaryReader(ms).ReadByte();
+      TerrainMap.BuildTerrainForZone("quarry_basin"); Tier5Story.Reset(); Net.Mode = Net.Role.Client; Tier5Story.ApplyNet(got); Net.Mode = Net.Role.Host;
+      Check(Reach(dl.X, dl.Y, hg.X, hg.Y), "Tier 5 co-op: a client's copy of the map opens the door from the byte");
+      // the hangar: the squad with the Heavy, then thermite (step 7)
+      p.X = hg.X; p.Y = hg.Y; Tier5Story.Tick(); Check(Story.Has("hangar_placed") && EncounterState.Enemies.Any(e => e.Name == "Grey Heavy"), "Tier 5: the hangar holds a Grey Heavy");
+      foreach (var e in EncounterState.Enemies.ToList()) e.Hp = 0; Tier5Story.Tick(); Check(Story.Step("array") == 7, "Tier 5: with the hangar cleared the thermite is in hand (step 7)");
+      // the commander is woken only from step 7
+      // the console: the countermeasure fails by design, then the thermite
+      Story.SetStep("array", 8); var cl = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.ConsoleLm); p.X = cl.X; p.Y = cl.Y;
+      Tier5Story.TryInteract(p); UnityEngine.Time.time += Tier5Story.CmSeconds + 0.5f; Tier5Story.TickRt(0.1f);
+      Check(Story.Has("cm_failed") && Story.Step("array") == 8, "Tier 5: the countermeasure fails (Rask built it to) and the mission stays at the console");
+      Tier5Story.TryInteract(p); Check(Story.Has("array_dead") && Story.Step("array") == 9, "Tier 5: the thermite kills the array (step 9)");
+      // the quiet after, the gravity choice, the end
+      Check(Cine.Known.Contains(Tier5Story.QuietScene) && Cine.Known.IndexOf(Tier5Story.RimScene) == Cine.Known.Count - 4, "Tier 5 co-op: the four scenes are appended in order (wire ids stable)");
+      foreach (var sc in new[] { Tier5Story.RimScene, Tier5Story.ApronScene, Tier5Story.SilenceScene, Tier5Story.QuietScene }) {
+        Cine.Reset(); Cine.Play(sc, p); UnityEngine.Time.time += 2f; var w2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(w2); Cine.Write(bw2); bw2.Flush(); w2.Position = 0; var n = Cine.Read(new System.IO.BinaryReader(w2));
+        Cine.Reset(); Cine.Mirror(n); Check(Cine.Active && Cine.CurId == sc.Id && System.Math.Abs(Cine.Elapsed - 2f) < 0.05f, $"Tier 5 co-op: scene {sc.Id} round-trips through the snapshot");
+        Cine.Reset(); Story.CineEnd(); }
+            Story.Set("gravity_to_osei"); Story.SetStep("array", 9);
+      var okFinish = typeof(Tier5Story).GetMethod("Finish", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); okFinish.Invoke(null, null);
+      Check(Story.IsDone("array") && Story.Has("tier5_done"), "Tier 5: the gravity choice finishes the mission and sets tier5_done");
+      // the Commander is asleep until step 7
+      Story.Clear(ArrayCommander.Done); Story.SetStep("array", 6); ArrayCommander.Reset(); ArrayCommander.Tick(0.1f); Check(ArrayCommander.Current == null, "Tier 5: the Array Commander does not wake before the hangar is cleared");
+    } finally { Tier5Story.ZoneOverride = null; Tier5Story.Reset(); Cine.Reset(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); Net.Mode = Net.Role.Host; }
   }
   static void NetWorldArray(FakeLink link) {   // 2026-12-12: the shield, the clock and the peak reach a client through the boss block of the snapshot
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");

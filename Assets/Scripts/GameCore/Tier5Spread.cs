@@ -33,7 +33,7 @@ namespace GameCore
             new Piece("Captain's Row", 54, 64, 40, 36, 81, 96),
             new Piece("Dry Dock + Shipyard + Lighthouse", 2, 54, 48, 62, 3, 81),
             new Piece("Relay Station", 126, 36, 48, 50, 189, 54),
-            new Piece("Control Bunker", 102, 82, 18, 16, 153, 123),
+            new Piece("Control Bunker", 102, 82, 24, 16, 153, 123),
             new Piece("Transformer Field", 174, 16, 24, 32, 261, 24),
             new Piece("Fuel Depot", 174, 114, 24, 64, 261, 171),
             new Piece("Dead Broadcast Van", 182, 90, 12, 12, 273, 135),
@@ -94,6 +94,7 @@ namespace GameCore
             c.Road(3, Dirt, (119, 115), (160, 100), (190, 100), (225, 127));          // from the shore to the antenna road
             c.Road(3, Dirt, (160, 100), (162, 78));                                   // to the mast perch
             c.Road(3, Dirt, (150, 152), (150, 162));
+            c.Road(3, Dirt, (150, 162), (150, 152), (158, 150), (164, 150), (169, 148));            // 2026-12-14: the serpentine road up from the basin's north rim to the bunker apron (Tier5Story)
 
             // ---- the clusters
             foreach (var p in Tier5Pieces) c.Paste(o, p.Sx, p.Sy, p.W, p.H, p.Nx, p.Ny);
@@ -102,6 +103,8 @@ namespace GameCore
                 foreach (var p in Tier5Pieces)
                     if (st.x0 >= p.Sx && st.x0 < p.Sx + p.W && st.y0 >= p.Sy && st.y0 < p.Sy + p.H) { Interiors.Stamped.Add((st.seed, st.rows, st.x0 - p.Sx + p.Nx, st.y0 - p.Sy + p.Ny)); break; }
 
+            c.Landmark("North Rim", 150, 162).Landmark("Lower Switchback", 150, 152).Landmark("Second Bend", 158, 150).Landmark("Drainage Ditch", 162, 152).Landmark("Upper Switchback", 168, 149);
+            c.Line(160, 153, 165, 153, 1, Difficult, 0, true, "rubble"); Sandbags(c, 147, 154, 6, 2, 0); Sandbags(c, 156, 152, 5, 2, 0); Sandbags(c, 165, 151, 5, 2, 0);
             c.Landmark("Rust Flat", 96, 75).Landmark("Sandbag Nest", 160, 246).Landmark("Generator Shed", 97, 247);   // the last two stood on the old south rim, just outside their cluster
             c.Exit("crimson_woods", 150, 299).Exit("abandoned_city", 225, 0);
             Ruin(c, 150, 90, 7, 6, "concrete"); Ruin(c, 90, 156, 8, 6); Ruin(c, 240, 288, 6, 5, "concrete");

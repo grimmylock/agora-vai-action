@@ -62,7 +62,7 @@ namespace GameCore
 
         /// <summary>The story's own handlers, in their old order (landmark actions and missions); true if one took the press.</summary>
         public static bool StoryChain(Player p) =>
-            Tier1Story.TryInteract(p) || Tier2Jobs.TryInteract(p) || CrownJob.TryInteract(p) || CrownJob.TryTruckStop(p) || Tier3Story.TryInteract(p) || Tier3Annex.TryInteract(p) || Tier4Story.TryInteract(p) || StorySystem.TryInteract(p);
+            Tier1Story.TryInteract(p) || Tier2Jobs.TryInteract(p) || CrownJob.TryInteract(p) || CrownJob.TryTruckStop(p) || Tier3Story.TryInteract(p) || Tier3Annex.TryInteract(p) || Tier4Story.TryInteract(p) || Tier5Story.TryInteract(p) || StorySystem.TryInteract(p);
 
         // ---------------- who is there ----------------
 
