@@ -9,6 +9,15 @@ static class Program {
     if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
       foreach (var nm in args.Skip(1)) typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
       return 0; }
+    if (args.Length > 2 && args[0] == "containerframes") {   // dev: open pictures and strips of the furniture table. in.json = { "<family>": { "w":..,"h":..,"rgba":"hex" } }, out.json = { "<family>": [ hex frames..., hex open ] } (Tools/render/container_preview.py)
+      var inp = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(args[1])); var outp = new Dictionary<string, List<string>>();
+      Func<UnityEngine.Color32[], string> hx = px => string.Concat(px.Select(c => c.r.ToString("x2") + c.g.ToString("x2") + c.b.ToString("x2") + c.a.ToString("x2")));
+      foreach (var fam in inp.RootElement.EnumerateObject()) {
+        int w = fam.Value.GetProperty("w").GetInt32(), h = fam.Value.GetProperty("h").GetInt32(); string hex = fam.Value.GetProperty("rgba").GetString(); var c = new UnityEngine.Color32[w * h];
+        for (int i = 0; i < c.Length; i++) c[i] = new UnityEngine.Color32(Convert.ToByte(hex.Substring(i * 8, 2), 16), Convert.ToByte(hex.Substring(i * 8 + 2, 2), 16), Convert.ToByte(hex.Substring(i * 8 + 4, 2), 16), Convert.ToByte(hex.Substring(i * 8 + 6, 2), 16));
+        var f = DoorAnim.Furniture[fam.Name]; var o = DoorAnim.Synth(c, w, h, f.kind, f.x0, f.y0, f.x1, f.y1); var l = new List<string>();
+        for (int k = 0; k < DoorAnim.Frames; k++) l.Add(hx(DoorAnim.Frame(c, o, w, h, f.kind, DoorAnim.Progress(true, k), true))); l.Add(hx(o)); outp[fam.Name] = l; }
+      System.IO.File.WriteAllText(args[2], System.Text.Json.JsonSerializer.Serialize(outp)); return 0; }
     if (args.Length > 0 && args[0] == "beaconspots") {   // where the Taken corridor's beacons and tripod lamps hang (for Tools/render/door_scene_preview.py)
       MacroState.Current.CurrentZoneId = "taken_tunnels"; TerrainMap.BuildTerrainForZone("taken_tunnels"); Console.WriteLine("BEACONS " + string.Join(" ", Tier2Story.BeaconSpots().Select(b => b.x + "," + b.y))); return 0; }
     if (args.Length > 0 && args[0] == "doorscan") {   // doors that are not embedded in a wall run (free-standing), and doors in vertical walls, per tier map
@@ -5366,7 +5375,8 @@ static class Program {
     // the open picture of furniture uses only the closed sprite's own colours
     int W = 6, H = 8; var cl = new UnityEngine.Color32[W * H]; for (int i = 0; i < W * H; i++) cl[i] = new UnityEngine.Color32((byte)(40 + i * 3), (byte)(20 + i), 90, 255);
     cl[0] = new UnityEngine.Color32(1, 1, 1, 255); for (int y = 0; y < H; y++) cl[y * W + W / 2] = new UnityEngine.Color32(2, 2, 2, 255);   // outline colour in the middle column
-    foreach (var kind in new[] { "swing", "double", "up", "down" }) { var o = DoorAnim.Synth(cl, W, H, kind, 0, 1, 5, 3); Check(o.All(c => cl.Contains(c)) && !o.SequenceEqual(cl) && !o.Any(c => c.r == 2 && !cl.Contains(c)), $"Container art '{kind}': the open picture differs and uses only the closed sprite's colours"); }
+    foreach (var kind in new[] { "swing", "double", "up", "down" }) { var o = DoorAnim.Synth(cl, W, H, kind, 0, 1, 5, 3); var pal = new[] { DoorAnim.D0, DoorAnim.D1, DoorAnim.D2 }; Check(o.All(c => cl.Contains(c) || pal.Contains(c)) && !o.SequenceEqual(cl) && o.Any(c => pal.Contains(c)), $"Container art '{kind}': the open picture differs and uses only the closed sprite's colours plus the fixed dark interior palette");
+      var fr = Enumerable.Range(0, DoorAnim.Frames).Select(k => DoorAnim.Frame(cl, o, W, H, kind, DoorAnim.Progress(true, k), true)).ToList(); Check(fr[0].SequenceEqual(cl) && fr[DoorAnim.Frames - 1].SequenceEqual(o) && fr.All(q => q.All(c => cl.Contains(c) || pal.Contains(c))), $"Container strip '{kind}' with edges: first = closed, last = open, no other colours"); }
     Check(DoorAnim.FamilyOf("p_lockers_0") == "lockers" && DoorAnim.FamilyOf("p_lockers_fn_0") == null && DoorAnim.FamilyOf("p_crate_1") == "crate", "Container art: front views are in the table, back views stay shut");
     Net.Reset();
   }

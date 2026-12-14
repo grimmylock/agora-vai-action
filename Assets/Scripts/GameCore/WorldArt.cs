@@ -429,7 +429,7 @@ namespace GameCore
             if (closed == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
             if (_boxFrames.TryGetValue(open.Name, out var have)) return have;
             var c = Pixels(closed); var res = new Sprite[DoorAnim.Frames];
-            for (int k = 0; k < res.Length; k++) res[k] = Bake(DoorAnim.Frame(c, o, closed.W, closed.H, kind, DoorAnim.Progress(true, k)), closed);
+            for (int k = 0; k < res.Length; k++) res[k] = Bake(DoorAnim.Frame(c, o, closed.W, closed.H, kind, DoorAnim.Progress(true, k), true), closed);
             return _boxFrames[open.Name] = res;
         }
 

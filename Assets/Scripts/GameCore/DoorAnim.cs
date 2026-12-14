@@ -64,16 +64,40 @@ namespace GameCore
         }
         public static string StashKind(string sprName) => sprName.Contains("safe") ? "swing" : "up";
 
-        /// <summary>The open picture of a closed sprite, drawn only from its own pixels: the opened part is filled with the darkest colour inside it (never the outline colour), a door leaves a 2 px edge-on strip on its hinge side, a lid keeps its top 2 rows, a drawer slides down.</summary>
+        /// <summary>Fixed dark interior palette for opened containers (the only colours that are not the sprite's own): darkest shadow, back wall, lit floor.</summary>
+        public static readonly Color32 D0 = new Color32(14, 12, 14, 255), D1 = new Color32(30, 27, 28, 255), D2 = new Color32(52, 46, 44, 255);
+        static int Lum(Color32 c) => c.r + c.g + c.b;
+        /// <summary>Lightest / darkest opaque colour of a pixel set inside a rect, skipping `skip` (the outline).</summary>
+        static Color32 Pick(Color32[] c, int w, int x0, int y0, int x1, int y1, bool light, Color32 skip)
+        {
+            Color32 best = skip; bool have = false;
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var p = c[y * w + x]; if (p.a == 255 && !Same(p, skip) && (!have || (light ? Lum(p) > Lum(best) : Lum(p) < Lum(best)))) { best = p; have = true; } }
+            return best;
+        }
+
+        /// <summary>The open picture of a closed sprite. The opening gets a rim (the sprite's own darkest tone), a shaded dark interior (D0-D2: top shadow, back wall, a lit floor, a shelf line in tall ones) and, so it has thickness: a door leaves
+        /// a 3 px edge-on strip on its hinge side (highlight edge, then its own face) and a shadow beside it; a lid keeps its top 2 rows with a lit underside; a drawer slides down showing its lit top edge and a dark cavity above it.</summary>
         public static Color32[] Synth(Color32[] c, int w, int h, string kind, int x0, int y0, int x1, int y1)
         {
             var o = (Color32[])c.Clone(); Color32 edge = default;
             for (int y = 0; y < h; y++) if (c[y * w + w / 2].a > 0) { edge = c[y * w + w / 2]; break; }   // topmost opaque pixel of the middle column = the outline
-            Color32 d = edge; bool have = false;
-            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var p = c[y * w + x]; if (p.a == 255 && !Same(p, edge) && (!have || p.r + p.g + p.b < d.r + d.g + d.b)) { d = p; have = true; } }
-            if (kind == "down") { for (int y = y0; y <= y1 + Drop; y++) for (int x = x0; x <= x1; x++) o[y * w + x] = y < y0 + Drop ? d : c[(y - Drop) * w + x]; return o; }
-            int rx0 = kind == "double" ? x0 + 2 : x0, rx1 = kind == "swing" || kind == "double" ? x1 - 2 : x1, ry0 = kind == "up" ? y0 + 2 : y0;
-            for (int y = ry0; y <= y1; y++) for (int x = rx0; x <= rx1; x++) o[y * w + x] = d;
+            Color32 rim = Pick(c, w, x0, y0, x1, y1, false, edge), lit = Pick(c, w, x0, y0, x1, y1, true, edge);
+            if (kind == "down")
+            {
+                for (int y = y0; y < y0 + Drop; y++) for (int x = x0; x <= x1; x++) o[y * w + x] = x == x0 || x == x1 ? D0 : y == y0 ? D0 : y == y0 + Drop - 1 ? D2 : D1;
+                for (int y = y0 + Drop; y <= y1 + Drop; y++) for (int x = x0; x <= x1; x++) o[y * w + x] = c[(y - Drop) * w + x];
+                for (int x = x0; x <= x1; x++) o[(y0 + Drop) * w + x] = lit;   // the drawer's lit top edge
+                return o;
+            }
+            int hx0 = kind == "double" ? x0 + 3 : x0, hx1 = kind == "swing" || kind == "double" ? x1 - 3 : x1, ty = kind == "up" ? y0 + 2 : y0;   // the opening itself
+            for (int y = ty; y <= y1; y++) for (int x = hx0; x <= hx1; x++)
+            {
+                bool wall = x == hx0 || x == hx1 || y == y1, top = y < ty + 2, shelf = kind != "up" && y1 - ty > 14 && (y == ty + (y1 - ty) * 2 / 5 || y == ty + (y1 - ty) * 2 / 5 + 1);
+                o[y * w + x] = wall && !top ? (y == y1 ? rim : D0) : top ? D0 : shelf ? (y == ty + (y1 - ty) * 2 / 5 ? D2 : D0) : y >= y1 - 2 ? D2 : D1;
+            }
+            if (kind == "swing") for (int y = y0; y <= y1; y++) { o[y * w + x1 - 2] = lit; o[y * w + x1 - 3] = D0; }   // door seen edge-on: lit edge, its face behind, shadow in front of it
+            if (kind == "double") for (int y = y0; y <= y1; y++) { o[y * w + x0 + 2] = lit; o[y * w + x0 + 3] = D0; o[y * w + x1 - 2] = lit; o[y * w + x1 - 3] = D0; }
+            if (kind == "up") for (int x = x0; x <= x1; x++) o[(y0 + 1) * w + x] = lit;   // the lid's underside catches the light
             return o;
         }
 
@@ -88,18 +112,22 @@ namespace GameCore
         static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 
         /// <summary>One frame, top-down pixels: p = 0 is the closed sprite, p = 1 the open one. Only pixels of the two sprites are used.</summary>
-        public static Color32[] Frame(Color32[] closed, Color32[] open, int w, int h, string kind, float p)
+        public static Color32[] Frame(Color32[] closed, Color32[] open, int w, int h, string kind, float p, bool edges = false)
         {
+            edges &= p > 0f;   // the first frame is the closed sprite exactly
             var f = (Color32[])open.Clone(); int x0 = w, x1 = -1, y0 = h, y1 = -1;
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (!Same(closed[y * w + x], open[y * w + x])) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
             if (x1 < 0 || p >= 1f) return f;
             int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
             void Put(int sx, int sy, int dx, int dy) { var c = closed[sy * w + sx]; if (c.a > 0) f[dy * w + dx] = c; }
-            if (kind == "swing") { int wd = Mathf.RoundToInt(bw * (1f - p)); for (int i = 0; i < wd; i++) for (int y = y0; y <= y1; y++) Put(x0 + i * bw / wd, y, x1 - wd + 1 + i, y); }
-            else if (kind == "double") { int hl = bw / 2, hr = bw - hl, wl = Mathf.RoundToInt(hl * (1f - p)), wr = Mathf.RoundToInt(hr * (1f - p)); for (int y = y0; y <= y1; y++) { for (int i = 0; i < wl; i++) Put(x0 + i * hl / wl, y, x0 + i, y); for (int i = 0; i < wr; i++) Put(x1 - hr + 1 + i * hr / wr, y, x1 - wr + 1 + i, y); } }
-            else if (kind == "down") { int sh = Mathf.RoundToInt(Drop * p); f = (Color32[])closed.Clone(); for (int y = y0; y < y0 + sh; y++) for (int x = x0; x <= x1; x++) f[y * w + x] = open[y0 * w + x0]; for (int y = y0; y <= y1 - Drop; y++) for (int x = x0; x <= x1; x++) Put(x, y, x, y + sh); }
+            Color32 lit = default; if (edges) { int lb = -1; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { var q = closed[y * w + x]; if (q.a == 255 && Lum(q) > lb) { lb = Lum(q); lit = q; } } }
+            // free edge of the moving part: lit, and the part tapers 2 rows top and bottom as it swings away (edges only: containers)
+            int Taper(int k, int n) => edges && n > 1 ? Mathf.RoundToInt(2f * Mathf.Sin(p * Mathf.PI) * (1f - k / (float)(n - 1))) : 0;
+            if (kind == "swing") { int wd = Mathf.RoundToInt(bw * (1f - p)); for (int i = 0; i < wd; i++) { int tp = Taper(i, wd); for (int y = y0 + tp; y <= y1 - tp; y++) Put(x0 + i * bw / wd, y, x1 - wd + 1 + i, y); if (edges) for (int y = y0 + tp; y <= y1 - tp; y++) if (i == 0) f[y * w + x1 - wd + 1] = lit; } }
+            else if (kind == "double") { int hl = bw / 2, hr = bw - hl, wl = Mathf.RoundToInt(hl * (1f - p)), wr = Mathf.RoundToInt(hr * (1f - p)); for (int i = 0; i < wl; i++) { int tp = Taper(wl - 1 - i, wl); for (int y = y0 + tp; y <= y1 - tp; y++) { Put(x0 + i * hl / wl, y, x0 + i, y); if (edges && i == wl - 1) f[y * w + x0 + i] = lit; } } for (int i = 0; i < wr; i++) { int tp = Taper(i, wr); for (int y = y0 + tp; y <= y1 - tp; y++) { Put(x1 - hr + 1 + i * hr / wr, y, x1 - wr + 1 + i, y); if (edges && i == 0) f[y * w + x1 - wr + 1] = lit; } } }
+            else if (kind == "down") { int sh = Mathf.RoundToInt(Drop * p); f = (Color32[])closed.Clone(); for (int y = y0; y < y0 + sh; y++) for (int x = x0; x <= x1; x++) f[y * w + x] = edges ? open[y * w + x] : open[y0 * w + x0]; for (int y = y0; y <= y1 - Drop; y++) for (int x = x0; x <= x1; x++) Put(x, y, x, y + sh); if (edges && sh > 0) for (int x = x0; x <= x1; x++) f[(y0 + sh) * w + x] = lit; }
             else if (kind == "side") { int sh = Mathf.RoundToInt(bw * p); for (int x = x0 + sh; x <= x1; x++) for (int y = y0; y <= y1; y++) Put(x, y, x - sh, y); }
-            else { int hd = Mathf.RoundToInt(bh * (1f - p)); for (int i = 0; i < hd; i++) for (int x = x0; x <= x1; x++) Put(x, y0 + i * bh / hd, x, y0 + i); }
+            else { int hd = Mathf.RoundToInt(bh * (1f - p)); for (int i = 0; i < hd; i++) for (int x = x0; x <= x1; x++) Put(x, y0 + i * bh / hd, x, y0 + i); if (edges && hd > 1) for (int x = x0; x <= x1; x++) f[(y0 + hd - 1) * w + x] = lit; }
             return f;
         }
 
