@@ -16,5 +16,6 @@ Empty.
 |-|-|-|
 | 2026-12-14 | Marshal single-action revolver `weapon_VargaRevolver_hd/_body/_part` (two image-to-pixelart drafts from Yan's photo, then finished by hand: `weapons/pixellab_varga/`; cap was 5) | 2 |
 | 2026-12-14 | `weapon_DynamiteStick_hd` (drawn by hand) | 0 |
+| 2026-12-14 | Revolver at 240x112, kept as generated (`weapons/pixellab_varga/candidate_c.png`, not installed; Yan: the hand-finished one "looks terrible") | 1 (3 of 5 used) |
 
 Code numbers for the revolver (not wired yet): Dense k = 4.5; Grips { 3.8, 9.1, NaN, NaN, 28.2, 2.4 }; hammer pivot, texture px (36, 13).
