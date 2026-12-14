@@ -24,7 +24,7 @@ namespace GameCore
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Array Commander", Title = "THREE MINUTES", Weapon = "ObeliskRitualBlade", Armor = "ArrayGreys", Hp = 70000, Faction = "Obelisk", Rank = "Legend", DoneFlag = Done, Vanishes = false,
+            Name = "The Array Commander", Title = "THREE MINUTES", Weapon = "ObeliskRitualBlade", Armor = "ArrayPlate", Hp = 70000, Faction = "Obelisk", Rank = "Legend", DoneFlag = Done, Vanishes = false,
             StepSeconds = 0.4f, Recover = 1.0f, Breathers = false, Phase2Line = "The black sphere between his hands is the size of a car.",
             Moves = new[]
             {
@@ -118,7 +118,7 @@ namespace GameCore
             var h = f.Unit; int n = AddsPerWave + AddsPerExtra * Mathf.Max(0, Player.All.Count - 1) + 2 * _wave; string rank = _wave == 0 ? "Professional" : "Expert"; var t = Nearest(f);
             for (int i = 0; i < n; i++)
             {
-                var (w, a) = EncounterGeneration.PickFactionLoadout("Obelisk", rank, 5, i == 0); var m = new HumanEnemy("Fanatic", 0, 0, "Obelisk", rank, w, a) { IsAggroed = true };
+                var (w, _) = EncounterGeneration.PickFactionLoadout("Obelisk", rank, 5, i == 0); var a = ArmorDatabase.Get("tier5", "ArraySuit"); var m = new HumanEnemy("Fanatic", 0, 0, "Obelisk", rank, w, a) { IsAggroed = true };
                 double ang = (i + 0.5) / n * System.Math.PI * 2, r = 5 + (i % 2) * 2; var (px, py) = TerrainMap.FindNearestEnterable(h.X + Mathf.RoundToInt((float)(System.Math.Cos(ang) * r)), h.Y + Mathf.RoundToInt((float)(System.Math.Sin(ang) * r)), 8);
                 m.X = px; m.Y = py; EncounterState.Enemies.Add(m); Adds.Add(m);
             }

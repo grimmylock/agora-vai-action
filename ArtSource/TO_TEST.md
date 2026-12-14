@@ -678,3 +678,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Visor: Stitch (4 fast cuts), Cross-cut (second cut comes late), Slip and stab (phase 2, red thrust last): are the strings readable and parryable? Too fast to parry on the 0.22 s gaps?
 - [ ] Marshal Varga and the Array Commander now draw as their own sprites (cap + greatcoat; grey man, violet veins). Check they read at game size and the faction look still fits.
 - [ ] Execute either one: the suit (and weapon) are on the corpse, and the suit can be worn (Marshal: spared = no coat).
+- [ ] (2026-12-14, later) Marshal fights as "Marshal Varga" (moustache); his corpse drops Marshal's Duster (no moustache) that you can wear; the Array Commander's Fanatics wear the pale violet Array Suit and he wears Array Plate. Co-op client: does the Marshal show the right look?

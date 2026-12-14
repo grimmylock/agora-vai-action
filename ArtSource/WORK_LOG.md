@@ -8845,3 +8845,10 @@ Yan: "the visor needs more combo strings, he wields a knife so his combos should
 
 ### RT 9n2 (2026-12-14) - Marshal and Array Commander looks redone
 Yan: Marshal "makes me think of a cowboy sheriff", the Commander "looks armor-less, doesn't make sense as an armor drop". `make_npc_looks.py`: new heads `sheriffhat` and `platehelm`; Marshal = wide hat, moustache, tan duster, gun belt, gold star; Commander = closed plate helm, steel plates, violet visor slit and seams. Names/keys unchanged (Marshal's Greatcoat, Array Commander's Greys). Sprite-only; harness not re-run. Not seen in Unity.
+
+### RT 9n3 (2026-12-14) - renames, darker Marshal, a player version, the Array Suit for his adds
+Yan: rename; keep the Marshal's spare; "make the brown parts of his sprite darker, also make a 'player' version of his sprite, without the moustache"; "keep the previous pale skin purple veins array commander sprite as his adds, the 'array suit'".
+- Renamed: Marshal's Duster (`MarshalDuster`), Array Plate (`ArrayPlate`). Browns darkened (hat #3e2a16, coat #5e4528).
+- Two looks for the Marshal: the BOSS wears "Marshal Varga" (moustache; a real tier5 table entry with the duster's numbers so co-op mirrors index it, `MarshalVarga`) and `Boss.FinishNow` swaps it for the player's "Marshal's Duster" (no moustache) before the loot, so the dropped and worn coat is the clean one. The spare route still removes him with no drop.
+- "Array Suit" (`ArraySuit`, phys 0.35, anom 0.6, boss-adds-only): the first pale violet-veined Commander look, worn by every Fanatic he calls (`ArrayCommander.cs`); he himself wears Array Plate (loot).
+- Harness: suit check extended, armour count 186 -> 188, ALL CHECKS PASSED. Not seen in Unity. Preview boss_combos/marshal_array_suits_preview_v3.png.

@@ -724,6 +724,7 @@ namespace GameCore
             Story.Cutscene(x, y, 1.6f);
             HitStop(0.45f);
             if (!scene) { var fx = CombatFx.Push("finisher", p, f.Unit, p.EquippedWeapon); fx.Now = true; fx.Hit = true; fx.Killed = true; }
+            if (f.Def == MarshalBoss.Def) f.Unit.EquippedArmor = ArmorDatabase.Get("tier5", "MarshalDuster");   // the coat you loot is the player's version (no moustache)
             if (f.Def.Change != null) HumanLootSystem.StashArmorOnly(f.Unit, ItemCondition.Working);   // the Verger: his coat (the scythe went into his pack at the change)
             else if (f.Def == Spool || f.Def == MarshalBoss.Def || f.Def == ArrayCommander.Def) HumanLootSystem.StashWornGear(f.Unit, ItemCondition.Working);   // before the death hook rolls his loot: the bat and the coat, in good order
             if (f.Def == Verger && f.Unit.EquippedArmor?.Name == "Verger Coat (bare)") f.Unit.EquippedArmor = SuitOf(f.Def);   // the coat you loot is his coat (the hat look was only the drawing)
