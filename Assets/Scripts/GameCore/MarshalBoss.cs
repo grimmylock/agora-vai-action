@@ -30,7 +30,7 @@ namespace GameCore
         static MarshalBoss() { Def.Defeated = Defeated; }
 
         public static Boss.Fight Current; static int _line; static float _nextDynamite; static bool _asked;
-        public static void Reset() { Current = null; _line = 0; _nextDynamite = 0f; _asked = false; _mode = 0; _aim = null; _shotAt = -1f; _burst = 0; }
+        public static void Reset() { Current = null; _line = 0; _nextDynamite = 0f; _asked = false; _mode = 0; _aim = null; _shotAt = -1f; _burst = 0; _fanT0 = -1f; _fanZ = null; _nextFan = 0f; _shots = 0; }
 
         /// <summary>Puts him at his desk and starts the fight (Tier6Story after the scene, and the harness).</summary>
         public static Boss.Fight Spawn(int x, int y)
@@ -70,7 +70,7 @@ namespace GameCore
             for (int k = 0; k < 3; k++)
             {
                 float a = a0 + k * 2.0944f, off = k == 0 ? 0f : 2.4f;
-                var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, 1.5f + 0.3f * k, 0.25f, DynamiteDamage, f); z.R = 1.8f; z.Ax = tx + Mathf.Cos(a) * off; z.Ay = ty + Mathf.Sin(a) * off; z.Once = true; z.Say = "A stick of dynamite takes you";
+                var z = Hazards.Add(HazardShape.Disc, "stick", "ember", now, 1.5f + 0.3f * k, 0.25f, DynamiteDamage, f); z.R = 1.8f; z.Ax = tx + Mathf.Cos(a) * off; z.Ay = ty + Mathf.Sin(a) * off; z.Once = true; z.Say = "A stick of dynamite takes you";
             }
             Banter.Say(f.Unit, "Light it up.", 1);
         }
@@ -84,15 +84,22 @@ namespace GameCore
         static Weapon Gun()
         {
             if (_gun != null) return _gun;
-            var db = GameData.WeaponDatabase.Categories.Values.Select(c => c.TryGetValue("HaldenServiceRevolver", out var d) ? d : null).FirstOrDefault(d => d != null);
+            // 2026-12-14: final art = weapon key "VargaRevolver" (Pixel Lab, Sprites/Weapons/weapon_VargaRevolver_hd.png); until it is in the weapon table the Halden service revolver stands in
+            var db = GameData.WeaponDatabase.Categories.Values.Select(c => c.TryGetValue("VargaRevolver", out var d) ? d : null).FirstOrDefault(d => d != null)
+                  ?? GameData.WeaponDatabase.Categories.Values.Select(c => c.TryGetValue("HaldenServiceRevolver", out var d) ? d : null).FirstOrDefault(d => d != null);
             return _gun = db == null ? null : new HumanEnemy("gun", 0, 0, "Garrison", "Legend", db, null).EquippedWeapon;
         }
-        static void Holster(Boss.Fight f) { if (_mode == 0) return; if (_knife != null) f.Unit.EquippedWeapon = _knife; _mode = 0; _aim = null; _shotAt = -1f; }
+        static void Holster(Boss.Fight f) { _fanT0 = -1f; _fanZ = null; if (_mode == 0) return; if (_knife != null) f.Unit.EquippedWeapon = _knife; _mode = 0; _aim = null; _shotAt = -1f; }
 
         /// <summary>True while he is off on a cover trip (Boss.Tick then does nothing else for him).</summary>
         public static bool Gun(Boss.Fight f, Player p, float now)
         {
             var h = f.Unit;
+            if (_fanT0 >= 0f) return Fan(f, p, now);
+            if (_mode == 0 && p != null && now >= _nextFan && now >= f.OpenUntil && now >= f.NextMoveAt && Gun() != null)      // 2026-12-14 (Yan): quickdraw, then he fans the hammer at anyone close
+            {
+                int dd = CombatantUtil.Distance(h, p); if (dd >= 2 && dd <= 7) { _knife = h.EquippedWeapon; h.EquippedWeapon = Gun(); _mode = 3; _nextFan = now + (f.Phase == 2 ? 9f : 14f); StartFan(f, p, now); return true; }
+            }
             if (_mode == 0)
             {
                 if (now < _nextCover || now < f.OpenUntil || now < f.NextMoveAt || Gun() == null) return false;
@@ -114,10 +121,40 @@ namespace GameCore
                 return true;
             }
             if (now >= _modeUntil || p == null) { Holster(f); _nextCover = now + (f.Phase == 2 ? CoverEvery2 : CoverEvery); f.NextMoveAt = now + 0.4f; return false; }
-            if (now >= _nextShot) AimShot(f, p, now);
+            if (now >= _nextShot) { if (++_shots % 3 == 0) StartFan(f, p, now); else AimShot(f, p, now); }
             return true;
         }
-        static int _burst;
+        static int _burst, _shots;
+        // ---- 2026-12-14 (Yan: "quickdraw + six quickshots ... he fans the hammer as an attack"): the draw (0.25 s), a 40 degree cone marker that tracks you until AimLock, then six real rounds
+        // sweep across it 0.085 s apart (cover and a dive stop each one). The body/hand pose is read by StageOf from the revolver in his hand and the cone hazard (both already synced), so co-op clients animate it too.
+        public const float DrawTime = 0.25f, FanTell = 0.9f, FanSpan = 40f, FanReach = 9f, FanShotGap = 0.085f; public const int FanShots = 6;
+        static float _fanT0 = -1f, _nextFan, _fanAng; static int _fanDone; static Hazard _fanZ;
+        static void StartFan(Boss.Fight f, Player p, float now)
+        {
+            var h = f.Unit; _fanT0 = now; _fanDone = 0; _aim = null; _shotAt = -1f; var z = Hazards.Add(HazardShape.Cone, "cone", "amber", now, FanTell, FanShots * FanShotGap + 0.1f, 0, f); z.Span = FanSpan; z.R = FanReach; _fanZ = z;
+            z.Upd = (th, n) => { var (ex, ey) = Ballistics.Pos(h); th.Ax = ex; th.Ay = ey; if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = Ballistics.Pos(p); _fanAng = Mathf.Atan2(ty - ey, tx - ex); } th.Angle = _fanAng * Mathf.Rad2Deg; };
+            z.Upd(z, now); Banter.Say(h, "Fan!", 1);
+        }
+        static bool Fan(Boss.Fight f, Player p, float now)
+        {
+            var z = _fanZ; if (z == null || p == null || f.Broken || f.Finished) { EndFan(f, now); return false; }
+            while (_fanDone < FanShots && now >= z.TautAt + _fanDone * FanShotGap) { Fire(f, p, _fanAng + Mathf.Deg2Rad * FanSpan * (_fanDone / (float)(FanShots - 1) - 0.5f)); _fanDone++; }
+            if (_fanDone >= FanShots && now >= z.TautAt + FanShots * FanShotGap + 0.15f) { EndFan(f, now); return _mode != 0; }
+            return true;
+        }
+        static void EndFan(Boss.Fight f, float now) { _fanT0 = -1f; _fanZ = null; if (_mode == 3) { Holster(f); f.NextMoveAt = now + 0.5f; } else _nextShot = now + ShotGap; }
+        /// <summary>The pose the unit's hands and body should show: 0 none, 1 gunslinger stance (gun out: leaning back), 2 the quickdraw (t = seconds in), 3 fanning (t = seconds in).</summary>
+        public static int StageOf(HumanEnemy h, out float t)
+        {
+            t = 0f; if (!(Boss.Of(h) is Boss.Fight f) || f.Def != Def || f.Finished || f.Broken || h.EquippedWeapon == null || Gun() == null || h.EquippedWeapon.Name != Gun().Name) return 0;
+            float now = Time.time; foreach (var z in Hazards.All)
+            {
+                if (z.Shape != HazardShape.Cone || z.Kind != "cone" || z.Tint != "amber" || (z.Owner != null && z.Owner != f)) continue;
+                if (now < z.Born + DrawTime) { t = now - z.Born; return 2; }
+                if (now >= z.TautAt && now < z.TautAt + FanShots * FanShotGap + 0.15f) { t = now - z.TautAt; return 3; }
+            }
+            return 1;
+        }
         static void AimShot(Boss.Fight f, Player p, float now)
         {
             var h = f.Unit; var z = Hazards.Add(HazardShape.Line, "lane", "amber", now, ShotTell, 0.1f, 0, f); z.Width = 0.5f; _aim = z; _shotAt = z.TautAt;
@@ -128,10 +165,12 @@ namespace GameCore
             };
             z.Upd(z, now);
         }
-        static void Fire(Boss.Fight f, Player p)
+        static void Fire(Boss.Fight f, Player p) => Fire(f, p, _ang);
+        public static int Fired;      // rounds he has fired (the harness counts the fan)
+        static void Fire(Boss.Fight f, Player p, float ang)
         {
-            var h = f.Unit; var g = Gun(); if (g == null || f.Broken || f.Finished) return; g.CurrentMagazine = g.MagCapacity;
-            var (hh, spread) = Gunplay.NpcAim(h, g, p); Gunplay.Shoot(h, g, Mathf.Cos(_ang), Mathf.Sin(_ang), hh, spread * 0.5f, false);
+            var h = f.Unit; var g = Gun(); if (g == null || f.Broken || f.Finished) return; g.CurrentMagazine = g.MagCapacity; Fired++;
+            var (hh, spread) = Gunplay.NpcAim(h, g, p); Gunplay.Shoot(h, g, Mathf.Cos(ang), Mathf.Sin(ang), hh, spread * 0.5f, false);
         }
         /// <summary>A stand tile beside a cover tile within CoverReach of him, with the cover between it and the player, at least 4 tiles from the player; the nearest to him wins; (-1,-1) = none.</summary>
         static (int x, int y) FindSpot(HumanEnemy h, Player p)

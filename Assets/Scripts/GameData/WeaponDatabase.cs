@@ -67,6 +67,7 @@ namespace GameData
                 ["PSh18Pchela"] = new WeaponDef { Name = "PSh-18 Pchela", BaseDamage = 144, AmmoType = "9x18mm", MagCapacity = 8, Range = "20cm", WeightKg = 0.7f, Tier = 1 },
                 ["WaldenP9"] = new WeaponDef { Name = "Walden P9", BaseDamage = 180, AmmoType = "9x19mm", MagCapacity = 16, Range = "25cm", WeightKg = 0.8f, Tier = 2 },
                 ["Halden45Service"] = new WeaponDef { Name = "Halden .45 Service", BaseDamage = 192, AmmoType = ".45 ACP", MagCapacity = 7, Range = "20cm", WeightKg = 1.1f, Tier = 2 },
+                ["VargaRevolver"] = new WeaponDef { Name = "Varga's Frontier Revolver", BaseDamage = 216, AmmoType = ".45 ACP", CylinderCapacity = 6, Range = "25cm", WeightKg = 1.2f, Tier = 1 },   // 2026-12-14: the Marshal's single-action (boss-only: Unique)
                 ["HaldenServiceRevolver"] = new WeaponDef { Name = "Halden Service Revolver", BaseDamage = 216, AmmoType = ".45 ACP", CylinderCapacity = 6, Range = "25cm", WeightKg = 1.1f, Tier = 1 },
                 ["SR21Gadyuka"] = new WeaponDef { Name = "SR-21 Gadyuka", BaseDamage = 216, AmmoType = "9x21mm", MagCapacity = 18, Range = "25cm", WeightKg = 1f, Tier = 3, IgnorePhysDRPercent = 0.1f },
                 ["BlackHarrier"] = new WeaponDef { Name = "Black Harrier", BaseDamage = 264, AmmoType = ".357 Mag", MagCapacity = 9, Range = "25cm", WeightKg = 1.2f, Tier = 3, HighRecoil = true },

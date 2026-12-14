@@ -45,7 +45,7 @@ namespace GameCore
             ["PSh-18 Pchela"] = (1.00f, 0.87f),   // 2026-11-19: back to its tuned row (Yan: no unique bump; it gets the global 1.15 like every gun)
             ["Walden P9"] = (1.00f, 0.693f),
             ["Halden .45 Service"] = (1.00f, 0.83f),
-            ["Halden Service Revolver"] = (1.00f, 1.117f),
+            ["Halden Service Revolver"] = (1.00f, 1.117f), ["Varga's Frontier Revolver"] = (1.00f, 1.117f),
             ["SR-21 Gadyuka"] = (1.00f, 0.62f),
             ["Black Harrier"] = (1.00f, 0.62f),
             ["Corvan 5.7"] = (1.00f, 0.66f),
@@ -121,7 +121,7 @@ namespace GameCore
             ["PSh-18 Pchela"]           = (200, false, 1.4f, 1.4f, 0.4f, 2.2f),
             ["Walden P9"]               = (250, false, 1.6f, 1.1f, 0.4f, 2.2f),
             ["Halden .45 Service"]      = (290, false, 1.3f, 1f, 0.45f, 3f),
-            ["Halden Service Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f),
+            ["Halden Service Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f), ["Varga's Frontier Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f),
             ["SR-21 Gadyuka"]           = (290, false, 1.3f, 1.1f, 0.45f, 2.6f),
             ["Black Harrier"]           = (250, false, 1.5f, 0.72f, 0.5f, 3.2f),
             ["Corvan 5.7"]              = (300, false, 1.2f, 1f, 0.35f, 1.8f),

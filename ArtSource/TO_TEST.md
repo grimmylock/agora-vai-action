@@ -698,3 +698,5 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] There are NO dive/emerge strips (only empty base canvases in ArtSource/mutants_anim/bosses_v3/ferryman): the sprite just fades. Does that look cheap? Real clips would cost Pixel Lab generations (ask first).
 - [ ] Co-op (two PCs): client sees the zones, the disc, the dark deck, the lantern-only moment (submerged flag rides the boss block Extra). Not tried over a real connection.
 - Previews (composites, not captures): `Tools/render/ferry_ingame_preview.py` (harness `ferryfight`), `Tools/render/orderly_ingame_preview.py` (harness `orderlyhaz`).
+- [ ] MARSHAL GUNSLINGER (RT 9n6): leaning-back stance with the revolver, quickdraw, fan the hammer (cone marker, six rounds swept, glove slaps the hammer). Does the lean read? Do the six rounds match the bright cone? VargaRevolver sprite + hammer part in hand, dynamite stick drawn in each fuse circle (scale?).
+- [ ] (2026-12-14) Varga revolver is now the Pixel Lab picture (244x103): in the hand, grip in the glove, muzzle flash at the barrel end, hammer cut turning cleanly on the shot and while fanning; does it look washed out or thin next to other guns?

@@ -26,6 +26,13 @@ namespace GameCore
             }
             tex.SetPixels32(px); tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
+        static Sprite _stick; static bool _stickTried;
+        /// <summary>The dynamite stick (Pixel Lab, Sprites/Weapons/weapon_DynamiteStick_hd.png, 56x28), 1 unit wide; null (just the circle) when the file is missing.</summary>
+        static Sprite StickSprite()
+        {
+            if (_stickTried) return _stick; _stickTried = true; var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_DynamiteStick_hd"); if (tex == null) return null;
+            tex.filterMode = FilterMode.Point; return _stick = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+        }
         static Sprite DiscSprite() => _discSprite != null ? _discSprite : (_discSprite = SoftRound(0f));
         static Sprite SoftRing(float inner) { int k = Mathf.Clamp(Mathf.RoundToInt(inner * 20f), 0, 20); return _softRings[k] != null ? _softRings[k] : (_softRings[k] = SoftRound(k / 20f)); }
         static Sprite LaneSprite()          // a 1x1-unit quad that fades out across its width (the long sides), solid along its length
@@ -80,6 +87,7 @@ namespace GameCore
                         break;
                     case HazardShape.Disc:
                         Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f) * 1.06f, col);   // the blob comes down: the fill grows to its size
+                        if (h.Kind == "stick" && st != "recovery" && StickSprite() is Sprite stk) Round(stk, h.Ax, h.Ay, 0.9f, st == "danger" ? new Color(1f, 0.8f, 0.5f, 1f) : Color.white, 9);   // 2026-12-14 the Marshal's dynamite: the stick lies in its fuse circle until it goes off
                         break;
                     case HazardShape.Ring:
                         { float outer = h.R + h.Width * 0.5f + 0.15f; Round(SoftRing(Mathf.Max(0f, h.R - h.Width * 0.5f - 0.15f) / outer), h.Ax, h.Ay, outer, col); }
