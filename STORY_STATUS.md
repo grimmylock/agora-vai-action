@@ -40,8 +40,18 @@ Mission `ward`, steps 1-7 then Done, starts on `tier5_done`. Design `returns/1c_
 NOT built: Rask behind glass at the Sub-Station after A, T7 reads of these flags (Tier 7 story does not exist), Tamsin and Varga as units, pt-BR lines, Lev's box (`lev_steady`).
 Co-op: Cine ids appended after Tier 5's (`t6_bridge`, `t6_marshal`, `t6_portal`, `t6_between`), the Marshal is the last entry of `Boss.Registry`, grenades, mortars and the door pounding are Hazards, talks go through TalkBox; no wire byte of its own. Harness: scene round-trips, registry index, each portal answer's exclusive flag.
 
-## Tier 7: designed only
-No story code. Design drafts: `returns/1d_story_T7.md` (8 steps, mission `descent`, 8 flags, the Calm Voice, the Mind), `returns/1e_story_flags_T5_T7.md` (51 flags and 4 missions), `returns/3_endings.md`.
+## Tier 7: chain built up to the ending, 2026-12-14 (Tier7Story.cs, CalmVoiceBoss.cs; harness `Tier7Checks`, never run in Unity)
+Mission `descent`, steps 1-7, starts on `tier6_done`. Design `returns/1d_story_T7.md`, flags `1e`; writer's picks taken. **THE ENDING IS UNDECIDED (Yan): step 7 is a stand-in** (E at the Coolant Sump: radio lines, `tier7_ending_pending`, "TO BE CONTINUED"); the mission never reaches Done, no `tier7_done`, no `mind_done`/`ending_*`.
+| Step | State |
+|-|-|
+| 1 guide: Yarka at the Service Door (Siege Ward), Garrison yard squad unless `marshal_spared`, Hale's crate = a gas-hood item per player with `hale_trusted` | built; Yarka is a talk, no unit |
+| 2 lift: E on the lever, every living player within 8 tiles, `T7LiftScene`, Lev/Osei radio, the party drops to `reactor_core` at Freight Lift Bottom | built; Lev is radio only |
+| 3 tunnels: telegraphed acid gas discs (hood or toxic-proof armour = immune), the wire at the Airlock: E = `wire_cut`; walking in = `wire_tripped` (alarm squad, Gas Bend vents) | built; wire has no prop, cutting is instant |
+| 4 race: 2 Obelisk squads + 1/2/3 robed squads (`portal_shut` / `rask_dead` / `portal_crossed`) walk from the Fuel Rod Gallery to The Last Gate; first there = `race_won` / `race_lost` | built; robes are harmless (Those), only Obelisk are fought |
+| 5 gate: `T7GateScene`, talk; LISTEN = every player holds fire 11 s = `calm_voice_listened`, `T7CalmScene`; FIGHT or any shot = `CalmVoiceBoss` duel (`calm_voice_done`) | built; the talk waits until the yard has no hostile racers; no unique blade |
+| 6 crates: `T7CratesScene` at the Containment Hall = `crates_seen` | built |
+| 7 the bottom | **STAND-IN** |
+NOT built: `reactor_bottom`, the Mind and the Stillness, the three holds, the lift going up, Leash Rack, Control Room hold, Lev in the cage, pt-BR lines. Co-op: scene ids appended after Tier 6's, the Calm Voice is the last `Boss.Registry` entry, gas is a Hazard, talks via TalkBox, no wire byte of its own. Harness: scene round-trips, hazard round-trip, registry index, exclusive flag groups G/H/I.
 
 ## Tier 1 (Tier1Story.cs, .Pavel.cs, .Defence.cs, Husk.cs, GreyRobes.cs)
 | Beat | State |

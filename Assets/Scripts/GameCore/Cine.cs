@@ -24,7 +24,7 @@ namespace GameCore
         public const float HoldSeconds = 1.2f;
         static List<Scene> _known;
         public static List<Scene> Known => _known ?? (_known = NewKnown());   // the wire id of a scene is its place in this list + 1: add new scenes at the END (same order on every machine)
-        static List<Scene> NewKnown() { var l = new List<Scene> { Tier2Story.DoorScene }; Tier5Story.Register(l); Tier6Story.Register(l); return l; }
+        static List<Scene> NewKnown() { var l = new List<Scene> { Tier2Story.DoorScene }; Tier5Story.Register(l); Tier6Story.Register(l); Tier7Story.Register(l); return l; }
         static Scene _cur; static float _t0, _hold; static int _next;
         public static bool Active => _cur != null;
         public static string CurId => _cur?.Id; public static float Elapsed => _cur == null ? 0f : Time.time - _t0;     // for views that draw a scene's props

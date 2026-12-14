@@ -376,6 +376,8 @@ namespace GameData
                 L("Admissions Hall", "The ward block's reception: a desk turned into a barricade and a Garrison rifle line behind it."),
                 L("Gallery Door", "A heavy door at the end of a quiet gallery. Behind the glass, machines hum."),
                 L("Portal Room", "A ring of machines and a shimmer in the air that should not be there."),
+                L("Service Door", "A steel door in the hospital's north wall, no sign on it. Beyond it a stair, and a freight cage."),
+                L("Freight Lift Top", "A freight cage over a black shaft. The lever is clean; somebody oils it."),
                 L("Ambulances", "Three ambulances burnt out in a row."),
                 L("The Trenches", "Dug-in fighting positions crisscrossing the ward - the primary firefight terrain."),
                 L("Bell Tower", "A shattered church tower still standing - prime sniper vantage over the whole ward."),
@@ -394,6 +396,9 @@ namespace GameData
                 L("Control Room", "An elevated control gallery overlooking the containment hall - Obelisk's command point."),
                 L("Cooling Tunnels", "A maze of maintenance tunnels beneath the facility - tight corridors, easy to get surrounded in."),
                 L("The Last Gate", "The blast door sealing the facility's innermost chamber - the narrative endgame location."),
+                L("Freight Lift Bottom", "The cage's landing, green fog pooling at the floor. The way back up is a rope and a prayer."),
+                L("Airlock", "A cooling-tunnel airlock, one door open. Something thin is strung across the sill."),
+                L("Gas Bend", "The long way round the airlock: a pipe run that smells of rotten eggs."),
             },
 
             // ---- Hidden sub-nodes ----

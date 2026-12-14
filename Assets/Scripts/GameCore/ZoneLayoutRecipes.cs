@@ -148,6 +148,7 @@ namespace GameCore
             c.Line(30, 58, 30, 70, 3, Empty); c.Line(58, 58, 58, 72, 3, Empty); c.Line(10, 56, 10, 70, 3, Empty);
             c.RandomWalk(18, 64, 60, 3, Empty, 0); c.RandomWalk(40, 64, 60, 3, Empty, 0); c.RandomWalk(70, 66, 50, 3, Empty, 0);
             c.Landmark("Cooling Tunnels", 14, 76).Landmark("Coolant Sump", 62, 78);
+            c.Landmark("Freight Lift Bottom", 12, 50).Landmark("Airlock", 30, 64).Landmark("Gas Bend", 58, 66);   // 2026-12-14 (Tier 7 story, Tier7Story.cs)
             c.Border(Solid, 1, 2, "concrete");
             c.Scatter(ScatterCover, 0.02f, Empty, 0, "debris");
             c.Exit("hospital", 0, 48);

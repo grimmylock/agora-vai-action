@@ -891,7 +891,7 @@ namespace GameCore
             CrownJob.Tick(Time.deltaTime);                                         // Tier 2 "The Crown": the waves at the Nest, then the King
             Tier3Annex.TickRt(Time.deltaTime);                                     // Tier 3 beat 4 "The Door Under the Dock"
             Emplacement.Tick(Time.deltaTime);                                      // Tier 4: the Barrier's machine guns
-            Tier5Story.TickRt(Time.deltaTime); Tier6Story.TickRt(Time.deltaTime);
+            Tier5Story.TickRt(Time.deltaTime); Tier6Story.TickRt(Time.deltaTime); Tier7Story.TickRt(Time.deltaTime);
             Tier4Story.TickRt(Time.deltaTime);                                     // Tier 4: the siege of the Barrier
             Preacher.Tick(Time.deltaTime);                                         // Tier 4: the Preacher's pulse
             StoryBarks.Tick();                                                     // the story's people and Pavel's small talk

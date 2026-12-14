@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5383,7 +5383,7 @@ static class Program {
       Check(Hazards.All.Any(h => h.Damage == Tier6Story.MortarDamage && h.TautAt - h.Born >= 1.5f), "Tier 6: the Mortar Pit throws a telegraphed disc");
       Go(Tier6Story.Gate); Tier6Story.Tick(); Check(Story.Step("ward") == 5, "Tier 6: the Ward Gate moves to the Marshal (step 5)");
       // 5: the Marshal, spare path then execute path; the boss is in the registry (co-op index) and has its own pools
-      Check(System.Array.IndexOf(Boss.Registry, MarshalBoss.Def) == Boss.Registry.Length - 1, "Tier 6 co-op: the Marshal is appended to the boss registry (wire index stable)");
+      Check(System.Array.IndexOf(Boss.Registry, MarshalBoss.Def) == System.Array.IndexOf(Boss.Registry, ArrayCommander.Def) + 1, "Tier 6 co-op: the Marshal is appended to the boss registry (wire index stable)");
       Go(Tier6Story.Hall); Tier6Story.Tick(); Check(Cine.Active && Cine.CurId == "t6_marshal", "Tier 6: reaching the Admissions Hall plays the Marshal scene");
       Cine.Known.First(sc => sc.Id == "t6_marshal").End?.Invoke(); Cine.Reset();
       var mf = MarshalBoss.Current; Check(mf != null && mf.Unit.Name == "Marshal Varga" && mf.Unit.MaxHp == MarshalBoss.Def.Hp, "Tier 6: the Marshal fight starts");
@@ -5393,7 +5393,7 @@ static class Program {
       Check(Story.Has("marshal_spared") && Story.Has("marshal_done") && mf.Gone && Story.Step("ward") == 5, "Tier 6: sparing sets marshal_spared and marshal_done");
       Tier6Story.Tick(); Check(Story.Step("ward") == 6, "Tier 6: the Marshal done opens the portal (step 6)");
       // 6: the portal scene, then each answer
-      Check(Cine.Known.IndexOf(Tier6Story.BridgeScene) == Cine.Known.Count - 4 && Cine.Known.IndexOf(Tier6Story.BetweenScene) == Cine.Known.Count - 1, "Tier 6 co-op: the four scenes are appended in order after Tier 5's (wire ids stable)");
+      Check(Cine.Known.IndexOf(Tier6Story.BridgeScene) == Cine.Known.IndexOf(Tier6Story.BetweenScene) - 3, "Tier 6 co-op: the four scenes are appended in order after Tier 5's (wire ids stable)");
       foreach (var sc in new[] { Tier6Story.BridgeScene, Tier6Story.MarshalScene, Tier6Story.PortalScene, Tier6Story.BetweenScene }) {
         Cine.Reset(); Cine.Play(sc, p); UnityEngine.Time.time += 2f; var w2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(w2); Cine.Write(bw2); bw2.Flush(); w2.Position = 0; var n = Cine.Read(new System.IO.BinaryReader(w2));
         Cine.Reset(); Cine.Mirror(n); Check(Cine.Active && Cine.CurId == sc.Id && System.Math.Abs(Cine.Elapsed - 2f) < 0.05f, $"Tier 6 co-op: scene {sc.Id} round-trips through the snapshot");
@@ -5416,6 +5416,75 @@ static class Program {
       Boss.Reset(); EncounterState.Enemies.Clear(); Story.Clear("marshal_done"); Story.Clear("marshal_spared"); var f2 = MarshalBoss.Spawn(p.X + 3, p.Y); f2.Broken = true; p.Ru = 0; p.X = f2.Unit.X; p.Y = f2.Unit.Y; Check(Boss.TryFinish(p), "Tier 6: at the break E offers the choice (the harness picks 'execute')");
       Check(Story.Has("marshal_done") && !Story.Has("marshal_spared") && p.Ru >= 1500, "Tier 6: executing the Marshal sets marshal_done only and pays his cache");
     } finally { Tier6Story.ZoneOverride = null; Tier6Story.Reset(); Cine.Reset(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); Net.Mode = Net.Role.Host; }
+  }
+  static void Tier7Checks() {   // 2026-12-14: the Tier 7 story chain (Tier7Story.cs, CalmVoiceBoss.cs): steps, flags, landmarks, gas, the wire, the race, listen vs fight, the stand-in, wire ids
+    Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); Tier7Story.Reset(); Cine.Reset(); UnityEngine.Time.time = 140000f;
+    try {
+      var p = Player.Current; p.Ru = 0;
+      MacroState.Current.CurrentZoneId = "abandoned_city"; TerrainMap.BuildTerrainForZone("abandoned_city"); Tier7Story.ZoneOverride = TerrainMap.ZoneId;
+      Check(new[] { Tier7Story.Door, Tier7Story.LiftTop }.All(n => TerrainMap.Landmarks.Any(l => l.Name == n)), "Tier 7: the Service Door and the Freight Lift Top are on the Siege Ward map");
+      void Go(string lm) { var l = TerrainMap.Landmarks.First(q => q.Name == lm); p.X = l.X; p.Y = l.Y; }
+      Tier7Story.Tick(); Check(Story.Step("descent") == 0, "Tier 7: it does not start before tier6_done");
+      Story.Set("tier6_done"); Tier7Story.Tick(); Check(Story.Step("descent") == 1, "Tier 7: tier6_done starts the mission");
+      Go(Tier7Story.Door); Tier7Story.Tick(); Check(Story.Has("yard_placed") && EncounterState.Enemies.Any(e => e.Faction == "Garrison"), "Tier 7: without the Marshal's pass a Garrison squad holds the door's yard");
+      // 1: hale_trusted gives a hood per player; the guide moves the mission to the lift
+      Story.Set("hale_trusted"); Check(Tier7Story.TryInteract(p), "Tier 7: E at the Service Door opens Yarka's talk");
+      Check(Story.Step("descent") == 2 && Tier7Story.Gasproof(p), "Tier 7: the guide moves to the lift (step 2) and Hale's crate gave a gas hood");
+      // 2: the cage needs everyone; then the lift scene drops the party
+      Go(Tier7Story.LiftTop); Check(!Tier7Story.TryInteract(p) || !Story.Has("lift_dropped"), "Tier 7: the cage will not drop while a player is outside it"); foreach (var q in Player.All) { q.X = p.X; q.Y = p.Y; } Tier7Story.TryInteract(p); Check(Story.Has("lift_dropped") && Cine.CurId == "t7_lift", "Tier 7: the lever plays the lift scene");
+      Cine.Reset(); Cine.Known.First(sc => sc.Id == "t7_lift").End?.Invoke();
+      Check(Story.Step("descent") == 3 && TerrainMap.ZoneId == "reactor_core", "Tier 7: the lift drops the party onto the Reactor Core map (step 3)");
+      Tier7Story.ZoneOverride = TerrainMap.ZoneId;
+      Check(new[] { Tier7Story.LiftBottom, Tier7Story.Airlock, Tier7Story.GasBend, Tier7Story.Tunnels, Tier7Story.Control, Tier7Story.Gate, Tier7Story.Hall, Tier7Story.Bottom, Tier7Story.Gallery }.All(n => TerrainMap.Landmarks.Any(l => l.Name == n)), "Tier 7: every Reactor Core story landmark is on the map");
+      // 3: gas is a telegraphed disc that a hood or toxic-proof armour shrugs off
+      var tn = TerrainMap.Landmarks.First(l => l.Name == Tier7Story.Tunnels); p.X = tn.X; p.Y = tn.Y; Hazards.Reset(); UnityEngine.Time.time += 10f; Tier7Story.TickRt(0.1f);
+      var gz = Hazards.All.FirstOrDefault(h => h.Kind == "gas"); Check(gz != null && gz.Damage == Tier7Story.GasDamage && gz.TautAt - gz.Born >= 1.5f && gz.Tint == "acid" && gz.Hit != null, "Tier 7: the Cooling Tunnels throw telegraphed acid discs");
+      p.Hp = p.MaxHp; gz.Hit(gz, p); Check(p.Hp == p.MaxHp, "Tier 7: a gas hood stops the gas");
+      p.Inventory.Items.RemoveAll(i => i.Id == Tier7Story.Hood); Check(!Tier7Story.Gasproof(p), "Tier 7: without a hood or toxic-proof armour the gas counts"); gz.Hit(gz, p); Check(p.Hp < p.MaxHp, "Tier 7: and it hurts");
+      { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host; Check(Hazards.All.Count == host && Hazards.All.Any(h => h.Tint == "acid"), "Tier 7 co-op: the gas rides the snapshot as a hazard"); }
+      // the wire: walking into it trips it (an alarm squad, the Gas Bend vents, the race begins); cutting it does not
+      var al = TerrainMap.Landmarks.First(l => l.Name == Tier7Story.Airlock); p.X = al.X; p.Y = al.Y; UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f);
+      Check(Story.Has("wire_tripped") && !Story.Has("wire_cut") && Story.Step("descent") == 4 && EncounterState.Enemies.Any(e => e.Faction == "Obelisk"), "Tier 7: walking into the wire sets wire_tripped only, calls an alarm squad and starts the race (step 4)");
+      Hazards.Reset(); UnityEngine.Time.time += 10f; Tier7Story.TickRt(0.1f); Check(Hazards.All.Count(h => h.Kind == "gas") >= 1, "Tier 7: the tunnels keep throwing gas during the race");
+      Check(Story.Has("portal_shut") == false && MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:t7_race_r")) == 1, "Tier 7: one robed squad races when the portal was shut (the default)");
+      // 4: a squad at the gate first = race_lost, the player first = race_won
+      var gt = TerrainMap.Landmarks.First(l => l.Name == Tier7Story.Gate); p.X = gt.X - 80; p.Y = gt.Y;
+      var racer = MacroState.Current.OfflineSquads.First(q => q.QuestId == "story:t7_race_a").Members.First(); racer.X = gt.X - 2; racer.Y = gt.Y; UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f);
+      Check(Story.Has("race_lost") && !Story.Has("race_won") && Story.Step("descent") == 5, "Tier 7: a squad at the gate first sets race_lost only (exclusive group H)");
+      // reset to the race to test race_won and the wire cut path
+      Story.Clear("race_lost"); Story.Clear("wire_tripped"); Story.SetStep("descent", 3); EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); p.X = al.X + 4; p.Y = al.Y; Tier7Story.TryInteract(p);
+      Check(Story.Has("wire_cut") && !Story.Has("wire_tripped") && Story.Step("descent") == 4, "Tier 7: E at the Airlock cuts the wire (wire_cut only, exclusive group G) and starts the race");
+      MacroState.Current.OfflineSquads.Clear(); Story.Clear("portal_shut"); Story.Set("portal_crossed"); Story.SetStep("descent", 3); Tier7Story.TryInteract(p); Story.Clear("wire_cut"); Story.SetStep("descent", 3); Story.Set("wire_cut");
+      MacroState.Current.OfflineSquads.Clear(); Story.SetStep("descent", 3); Story.Clear("wire_cut"); Story.Set("wire_cut"); p.X = al.X + 4; p.Y = al.Y; MacroState.Current.OfflineSquads.Clear();
+      { int before = MacroState.Current.OfflineSquads.Count; typeof(Tier7Story).GetMethod("BeginRace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+        Check(MacroState.Current.OfflineSquads.Count(q => q.QuestId != null && q.QuestId.StartsWith("story:t7_race_r")) == 3, "Tier 7: three robed squads race when you pushed through the portal (the biggest race)"); }
+      p.X = gt.X; p.Y = gt.Y; UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f);
+      Check(Story.Has("race_won") && !Story.Has("race_lost") && Story.Step("descent") == 5, "Tier 7: the player at the gate first sets race_won only");
+      // 5: the gate scene, then listen (nobody fires) vs fight
+      foreach (var m in MacroState.Current.OfflineSquads.SelectMany(q => q.Members)) m.Hp = 0; EncounterState.Enemies.Clear();
+      UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f); Check(Cine.CurId == "t7_gate", "Tier 7: at the gate with the yard clear the Calm Voice scene plays"); Cine.Reset(); Story.CineEnd();
+      Check(System.Array.IndexOf(Boss.Registry, CalmVoiceBoss.Def) == Boss.Registry.Length - 1, "Tier 7 co-op: the Calm Voice is appended to the boss registry (wire index stable)");
+      var ph = typeof(Tier7Story).GetMethod("StartListen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); ph.Invoke(null, null);
+      UnityEngine.Time.time += 12f; Tier7Story.TickRt(0.1f);
+      Check(Story.Has("calm_voice_listened") && !Story.Has("calm_voice_done") && Cine.CurId == "t7_calm" && CalmVoiceBoss.Current == null, "Tier 7: eleven quiet seconds set calm_voice_listened (group I) and open the gate, no fight");
+      Cine.Known.First(sc => sc.Id == "t7_calm").End?.Invoke(); Cine.Reset(); Check(Story.Step("descent") == 6, "Tier 7: the open gate moves to the crates (step 6)");
+      // listen broken by a shot -> the fight
+      Story.Clear("calm_voice_listened"); Story.SetStep("descent", 5); ph.Invoke(null, null); UnityEngine.Time.time += 3f; Rt.Of(p).FiredAt = UnityEngine.Time.time; Tier7Story.TickRt(0.1f);
+      Check(CalmVoiceBoss.Current != null && !Story.Has("calm_voice_listened") && CalmVoiceBoss.Current.Unit.Name == "The Calm Voice", "Tier 7: one shot while he speaks breaks the listening and he fights");
+      var cf = CalmVoiceBoss.Current; cf.Broken = true; p.X = cf.Unit.X; p.Y = cf.Unit.Y; p.Ru = 0; Check(Boss.TryFinish(p), "Tier 7: at the break E finishes him (no spare)");
+      Check(Story.Has("calm_voice_done") && !Story.Has("calm_voice_listened") && p.Ru >= 2000, "Tier 7: the fight sets calm_voice_done only and pays his pockets");
+      UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f); Check(Story.Step("descent") == 6, "Tier 7: his end opens the crates (step 6)");
+      // 6-7: the crates scene, then the stand-in
+      Go(Tier7Story.Hall); p.X += 0; UnityEngine.Time.time += 1f; Tier7Story.TickRt(0.1f); Check(Cine.CurId == "t7_crates", "Tier 7: reaching the Containment Hall plays the crates scene");
+      Cine.Known.First(sc => sc.Id == "t7_crates").End?.Invoke(); Cine.Reset(); Check(Story.Has("crates_seen") && Story.Step("descent") == 7, "Tier 7: the crates scene sets crates_seen and moves to the bottom (step 7)");
+      Go(Tier7Story.Bottom); Check(Tier7Story.TryInteract(p), "Tier 7: E at the Coolant Sump runs the stand-in"); Check(Story.Has(Tier7Story.Pending) && !Story.Has("tier7_done") && !Story.IsDone("descent") && !Story.Has("mind_done") && !Story.Has("ending_cut") && !Story.Has("ending_take") && !Story.Has("ending_listen"), "Tier 7: the stand-in sets tier7_ending_pending only; no ending, the mission stays open");
+      // co-op: the four scenes are appended in order after Tier 6's and round-trip through the snapshot
+      Check(Cine.Known.IndexOf(Tier7Story.LiftScene) == Cine.Known.IndexOf(Tier6Story.BetweenScene) + 1 && Cine.Known.IndexOf(Tier7Story.CratesScene) == Cine.Known.Count - 1, "Tier 7 co-op: the four scenes are appended in order after Tier 6's (wire ids stable)");
+      foreach (var sc in new[] { Tier7Story.LiftScene, Tier7Story.GateScene, Tier7Story.CalmScene, Tier7Story.CratesScene }) {
+        Cine.Reset(); Cine.Play(sc, p); UnityEngine.Time.time += 2f; var w2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(w2); Cine.Write(bw2); bw2.Flush(); w2.Position = 0; var n = Cine.Read(new System.IO.BinaryReader(w2));
+        Cine.Reset(); Cine.Mirror(n); Check(Cine.Active && Cine.CurId == sc.Id && System.Math.Abs(Cine.Elapsed - 2f) < 0.05f, $"Tier 7 co-op: scene {sc.Id} round-trips through the snapshot");
+        Cine.Reset(); Story.CineEnd(); }
+    } finally { Tier7Story.ZoneOverride = null; Tier7Story.Reset(); Cine.Reset(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); Body.Reset(); Net.Mode = Net.Role.Host; }
   }
   static void NetWorldArray(FakeLink link) {   // 2026-12-12: the shield, the clock and the peak reach a client through the boss block of the snapshot
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
