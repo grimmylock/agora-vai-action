@@ -690,3 +690,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 ## 2026-12-14 Marshal revolver and dynamite pictures (files only, never seen in Unity)
 - [ ] Once the Marshal code uses them: is the long single-action revolver a good size in the hand (k 4.5), grip in the glove, tracers from the muzzle, hammer turning on its hinge? Co-op client sees the same gun?
 - [ ] Dynamite stick: readable at game size next to the fuse discs?
+- [ ] MARSHAL GUNSLINGER (RT 9n6): leaning-back stance with the revolver, quickdraw, fan the hammer (cone marker, six rounds swept, glove slaps the hammer). Does the lean read? Do the six rounds match the bright cone? VargaRevolver sprite + hammer part in hand, dynamite stick drawn in each fuse circle (scale?).

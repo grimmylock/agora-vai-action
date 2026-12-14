@@ -4770,6 +4770,20 @@ static class Program {
         for (int i = 0; i < 700; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Boss.Tick(mfx, p); Hazards.Tick(0.05f); if (mh.EquippedWeapon != knife && mh.EquippedWeapon?.Name?.Contains("Revolver") == true) { drew = true; at = (mh.X - px, mh.Y - py); if (mh.X == px + 6 && System.Math.Abs(mh.Y - py) <= 1) spot = true; } if (Hazards.All.Any(z => z.Owner == mfx && z.Kind == "lane")) lane = true; if (drew && mh.EquippedWeapon == knife) { back = true; break; } }
         Check(drew && spot && lane && back, $"Boss: the Marshal draws the revolver, takes the cover spot, aims with a lane and holsters (drew {drew}, spot {spot}, lane {lane}, back {back}, drawn at {at})");
         EncounterState.Enemies.Remove(mh); Boss.Fights.Remove(mfx); MarshalBoss.Reset(); Hazards.Reset(); }
+      { // 2026-12-14 the Marshal's fan: quickdraw (stage 2), a harmless cone marker, six real rounds swept across it (stage 3), then he holsters; a client reads the same stages from the hazard block
+        MarshalBoss.Reset(); Hazards.Reset(); for (int xx = px + 1; xx <= px + 9; xx++) TerrainMap.SetTileType(xx, py, TileType.Empty);
+        var mff = MarshalBoss.Spawn(px + 5, py); var mfh = mff.Unit; Rt.SetOffset(mfh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); MarshalBoss.Fired = 0; var kn = mfh.EquippedWeapon; int f0 = 0; bool s2 = false, s3 = false, cone = false, wired = false, ended = false; float tAt = 0f, ang0 = 0f;
+        for (int i = 0; i < 800; i++)
+        {
+          UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; p.X = px; p.Y = py; Boss.Tick(mff, p); Hazards.Tick(0.05f); int st = MarshalBoss.StageOf(mfh, out float tt);
+          var cz = Hazards.All.FirstOrDefault(z => z.Owner == mff && z.Shape == HazardShape.Cone); if (cz != null) { cone = cz.Harmless && cz.Span == MarshalBoss.FanSpan; }
+          if (st == 2 && !s2) { s2 = true; f0 = MarshalBoss.Fired; } if (st == 3) { if (!s3) { var h0 = new HeldFrame { GunX = 8f, GunY = 8f, GunDeg = 0f }; HeldPoseMath.ApplyGunslinger(ref h0, 3, 0f); var h1 = h0; h1 = new HeldFrame { GunX = 8f, GunY = 8f, GunDeg = 0f }; HeldPoseMath.ApplyGunslinger(ref h1, 3, 0.05f); ang0 = h0.SupX == h1.SupX && h0.SupY == h1.SupY ? 1f : 0f; } s3 = true; }
+          if (st == 3 && !wired) { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); var keep = Hazards.All.ToList(); Hazards.All.Clear(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); wired = MarshalBoss.StageOf(mfh, out _) == 3 && Hazards.All.Any(z => z.Shape == HazardShape.Cone); Net.Mode = Net.Role.Off; Hazards.All.Clear(); Hazards.All.AddRange(keep); }
+          if (s3 && mfh.EquippedWeapon == kn) { ended = true; break; }
+        }
+        Check(s2 && s3 && cone && ended && MarshalBoss.Fired - f0 == MarshalBoss.FanShots, $"Boss: the Marshal draws, marks a cone, fires {MarshalBoss.Fired - f0} rounds across it and holsters (draw {s2}, fan {s3}, cone {cone}, holstered {ended})");
+        Check(ang0 == 0f && wired, $"Marshal co-op/pose: the fanning hand moves between frames, and a client reads stage 3 from the hazard block (hand moved {ang0 == 0f}, wired {wired})");
+        EncounterState.Enemies.Remove(mfh); Boss.Fights.Remove(mff); MarshalBoss.Reset(); Hazards.Reset(); }
       // the parry: exposure and second wind
       p.EquipWeapon("melee", "TacticalHatchet"); var foe = new HumanEnemy("Foe", px + 1, py, "Raiders", "Rookie", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(foe);
       Rt.Of(p).ParryAt = UnityEngine.Time.time - 0.1f; Rt.Of(p).ParryReady = 0f; var r1 = Parry.Try(p, foe);
