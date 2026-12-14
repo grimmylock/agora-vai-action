@@ -26,7 +26,7 @@ namespace GameCore
         // the wild Gaunt calls a smaller, shorter drive; the Elder drives a whole horde (range tiles, drive seconds, speed factor, seconds between calls)
         static (float range, float drive, float haste, float every) Kit(Mutant m) => IsElder(m) ? (22f, 12f, 1.45f, 10f) : (12f, 7f, 1.3f, 16f);
 
-        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, ShieldUntil = -1f; public Player Target; public string Pose; public bool WasAlive = true; }
+        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, ShieldUntil = -1f, RageUntil = -1f; public Player Target; public string Pose; public bool WasAlive = true; }
         static readonly Dictionary<Mutant, State> States = new Dictionary<Mutant, State>();
         static readonly Dictionary<Mutant, (float until, Player target, float haste)> Driven = new Dictionary<Mutant, (float, Player, float)>();
 
@@ -100,17 +100,19 @@ namespace GameCore
         public static (byte code, byte t20) NetPose(Mutant e)       // code: bit 0 = a pose plays, bit 2 (4) = the Elder's horde shield is up (2026-12-11: it tints the body, so a client has to know)
         {
             if (!Is(e)) return (0, 0);
-            byte sh = (byte)(GauntBoss.Shielded(e) ? 4 : 0);
+            byte sh = (byte)((GauntBoss.Shielded(e) ? 4 : 0) | (GauntBoss.Enraged(e) ? 8 : 0));   // bit 3 (8) = enraged (phase 3 tint, 2026-12-14)
             if (!(Pose(e) is string p) || !States.TryGetValue(e, out var s)) return (sh, 0);
             return ((byte)(1 | sh), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.PoseAt) * 20f), 0, 255));
         }
         /// <summary>The Elder's shield is up (host: the fight's flag; a client's mirror: what the snapshot said last).</summary>
+        /// <summary>Enraged tint: the host's phase, or (a client's mirror) what the snapshot said last.</summary>
+        public static bool Enraged(Mutant m) => GauntBoss.Enraged(m) || States.TryGetValue(m, out var s) && Time.time < s.RageUntil;
         public static bool Shielded(Mutant m) => GauntBoss.Shielded(m) || States.TryGetValue(m, out var s) && Time.time < s.ShieldUntil;
         public static void Mirror(Mutant m, int code, float age)
         {
             if (!Is(m)) return;
-            if (code == 0) { if (States.TryGetValue(m, out var s0)) { s0.PoseUntil = -1f; s0.ShieldUntil = -1f; } return; }
-            var s = Of(m); s.ShieldUntil = (code & 4) != 0 ? Time.time + 0.3f : -1f;
+            if (code == 0) { if (States.TryGetValue(m, out var s0)) { s0.PoseUntil = -1f; s0.ShieldUntil = -1f; s0.RageUntil = -1f; } return; }
+            var s = Of(m); s.ShieldUntil = (code & 4) != 0 ? Time.time + 0.3f : -1f; s.RageUntil = (code & 8) != 0 ? Time.time + 0.3f : -1f;
             if ((code & 1) == 0) { s.PoseUntil = -1f; return; }
             s.Pose = "scream"; s.PoseAt = Time.time - age; s.PoseUntil = Time.time + 0.3f;       // renewed every snapshot while the host still shows it
         }

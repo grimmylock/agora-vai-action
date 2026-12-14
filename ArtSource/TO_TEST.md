@@ -667,3 +667,9 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Crates scene at the Containment Hall, then the STAND-IN at the Coolant Sump: radio lines, `tier7_ending_pending`, "TO BE CONTINUED". No Mind, no ending, mission stays open.
 - Co-op: four new Cine scenes (ids after Tier 6's), the Calm Voice is a mirror boss, gas rides the Hazards block. Talk choices belong to whoever pressed E; the lift and the listening need ALL players.
 - Stand-ins / NOT built: see STORY_STATUS.md "Tier 7" (Mind, reactor_bottom, unique blade, wire prop, Yarka sprite, Lev in the cage, pt-BR lines).
+
+## 2026-12-14 Preacher fairness + co-op, Elder Gaunt enraged tint (harness green, never run in Unity)
+- [ ] Preacher pulse is a round purple floor disc (9 tiles, `psy` tint) that fills during his 1.4 s tell, goes bright 0.3 s, hurts only inside the circle (old square corners are safe now), a dive goes through it. Co-op: a client sees the same disc.
+- [ ] Preacher shield: a pale disc round him fills for the 15 s the shell is up and flashes when it drops.
+- [ ] Preacher dead: the Psi-Core goes to the living player nearest his body (was always the host); one core in total, Miro's keep/destroy/sell still removes it from everyone.
+- [ ] Elder Gaunt in phase 3: a client now sees the red-ish enraged tint too (pose code bit 8, no new bytes).

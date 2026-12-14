@@ -5507,6 +5507,7 @@ static class Program {
     Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
     Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath"); Check(mf != null && Boss.Guarding(mf.Unit), "Co-op guard: the client's mirror shows the boss's guard");
     Check(mf != null && System.Math.Abs(mf.BreatherUntil - (UnityEngine.Time.time + 3f)) < 0.3f && Boss.Heaving(mf.Unit), "Co-op breather: the mirror gets the time left (so it slumps and times the inhale like the host)");
+    { var gr = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gr, 8, 0f); bool rage = Gaunt.Enraged(gr) && !Gaunt.Shielded(gr); Gaunt.Mirror(gr, 4, 0f); Check(rage && !Gaunt.Enraged(gr), "Co-op: the Elder's enraged tint rides the Gaunt pose code (bit 8)"); }
     { var gm = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gm, 4, 0f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == null, "Co-op: the Elder's shield rides the Gaunt pose code (a client tints it)"); Gaunt.Mirror(gm, 5, 0.1f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == "scream", "Co-op: a shield and a pose together"); Gaunt.Mirror(gm, 0, 0f); Check(!Gaunt.Shielded(gm), "Co-op: the shield drops with the code"); }
     Boss.Reset();
   }
@@ -6307,10 +6308,17 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(total >= 76 && maxLive <= 46 && maxLive >= 20 && Preacher.Current != null, $"Story 8b: a horde of {total} so far, never more than {maxLive} alive at once, the Preacher among them");
       Check(Barrier.Horde.Count > 10, "Story 8b: the horde is marked to breach the wall");
       var pr = Preacher.Current; p.X = pr.X + 3; p.Y = pr.Y; p.Hp = p.MaxHp; Rt.On = true;
-      UnityEngine.Time.time += 20f; Preacher.Tick(0.1f); UnityEngine.Time.time += 2f; Preacher.Tick(0.1f);
+      Hazards.Reset(); UnityEngine.Time.time += 20f; Preacher.Tick(0.1f); var pz = Hazards.All.FirstOrDefault(h => h.Owner == pr && h.Tint == "psy");
+      Check(pz != null && pz.Shape == HazardShape.Disc && System.Math.Abs(pz.R - Preacher.Radius) < 0.01f && !pz.Harmless && pz.StateAt(UnityEngine.Time.time) == "telegraph", "Story 8: the Preacher's pulse shows as a round floor marker before it lands (Hazards kit)");
+      { var pms = new MemoryStream(); var pbw = new BinaryWriter(pms); NetWorld.WriteHazards(pbw); pbw.Flush(); pms.Position = 0; var prd = NetWorld.ReadHazards(new BinaryReader(pms));
+        var mode0 = Net.Mode; var keep = Hazards.All.ToList(); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(prd);
+        Check(Hazards.All.Any(h => h.Tint == "psy" && h.Shape == HazardShape.Disc && System.Math.Abs(h.R - Preacher.Radius) < 0.1f), "Story 8 co-op: the pulse marker rides the hazard snapshot to a client"); Net.Mode = mode0; Hazards.Reset(); Hazards.All.AddRange(keep); }
+      UnityEngine.Time.time += 1.5f; Preacher.Tick(0.1f); Hazards.Tick(0.1f);
       Check(p.Hp < p.MaxHp, "Story 8: the Preacher's pulse hurts a player within nine tiles");
-      p.Hp = p.MaxHp; Preacher.Tick(0.1f); UnityEngine.Time.time += 20f; Preacher.Tick(0.1f); Rt.Of(p).DiveUntil = UnityEngine.Time.time + 1f; UnityEngine.Time.time += 2f; Rt.Of(p).DiveUntil = UnityEngine.Time.time + 0.5f; Preacher.Tick(0.1f);
+      p.Hp = p.MaxHp; Hazards.Reset(); UnityEngine.Time.time += 20f; Preacher.Tick(0.1f); UnityEngine.Time.time += 1.5f; Rt.Of(p).DiveUntil = UnityEngine.Time.time + 0.5f; Preacher.Tick(0.1f); Hazards.Tick(0.1f);
       Check(p.Hp == p.MaxHp, "Story 8: mid-dive it passes over you");
+      p.X = pr.X + 8; p.Y = pr.Y + 8; p.Hp = p.MaxHp; Hazards.Reset(); UnityEngine.Time.time += 20f; Preacher.Tick(0.1f); UnityEngine.Time.time += 1.5f; Preacher.Tick(0.1f); Hazards.Tick(0.1f);
+      Check(p.Hp == p.MaxHp, "Story 8: the pulse is round now - a corner of the old square (8,8 tiles) is safe"); p.X = pr.X + 3; p.Y = pr.Y;
       // finish the horde (the rest of the 90)
       for (int i = 0; i < 100 && !(Preacher.Dead); i++)
       {
