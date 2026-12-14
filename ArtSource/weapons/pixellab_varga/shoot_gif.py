@@ -39,7 +39,8 @@ def frame(t):
         k = t / DRAW; k = k * k * (3 - 2 * k); deg = -20 + (deg + 20) * k; gy += (1 - k) * 3
     elif FAN[0] <= t < FAN[-1] + 0.15:                              # stage 3: the free hand sweeps across the hammer
         ph = ((t - FAN[0]) / GAP) % 1.0; sweep = 1 - ph
-        sup = True; sx = round(gx + 1 + 3 * sweep); sy = round(gy + 1 - 1.5 * sweep) + 0.5
+        e = math.radians(deg); along = 2.1 + 4 * sweep - 2                     # rakes back across the hammer (ApplyGunslinger)
+        sup = True; sx = round(gx + along * math.cos(e) - 3.1 * math.sin(e)); sy = round(gy - (along * math.sin(e) + 3.1 * math.cos(e)) - 0.5) + 0.5
         deg += 4 * math.sin(ph * 2 * math.pi); hy += 0.5 * math.sin(ph * math.pi)
 
     c = Image.new('RGBA', (H.W * S, H.H * S))
@@ -66,6 +67,11 @@ def frame(t):
         d.ellipse((X - S, Y - S, X + S, Y + S), fill=(255, 250, 220, 255))
     return c.convert('RGB').crop((0, 0, H.W * S, H.H * S))
 
+slow = [frame(FAN[0] - 0.1 + n / 120.0).crop((40, 0, 340, 220)).resize((900, 660), Image.NEAREST) for n in range(int((FAN[-1] - FAN[0] + 0.25) * 120))]
+slow[0].save(os.path.join(D, 'fan_slow.gif'), save_all=True, append_images=slow[1:], duration=[40] * len(slow), loop=0)
+sheet = Image.new('RGB', (900 * 3, 660))
+for j, n in enumerate((13, 17, 21)): sheet.paste(slow[n], (j * 900, 0))       # start, middle and end of one pass
+sheet.resize((1350, 330)).save(os.path.join(D, 'fan_strip.png'))
 frames = [frame(n * DT) for n in range(int(END / DT))]
 frames[0].save(os.path.join(D, 'shoot_preview.gif'), save_all=True, append_images=frames[1:], duration=[30] * len(frames), loop=0)
 # a strip of key moments, to check by eye

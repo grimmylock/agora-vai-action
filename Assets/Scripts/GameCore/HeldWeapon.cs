@@ -444,7 +444,9 @@ namespace GameCore
             if (stage == 2) { float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f)); f.GunDeg = Mathf.LerpAngle(f.Left ? 200f : -20f, f.GunDeg, k); f.GunY += (1f - k) * 3f; return; }
             if (stage != 3) return;
             float ph = Mathf.Repeat(t / 0.085f, 1f); float sweep = 1f - ph;                                          // each pass: from past the hammer back toward the hip... and across it again
-            f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (1f + 3f * sweep)); f.SupY = Mathf.Round(f.GunY + 1f - 1.5f * sweep) + 0.5f;
+            // 2026-12-14 (Yan: "fanning the hammer"): the free hand rakes back ACROSS THE HAMMER, which sits 2.1 px up the gun and 3.1 px above the grip (VargaRevolver's hammer pivot)
+            float e = (f.Left ? 180f - f.GunDeg : f.GunDeg) * Mathf.Deg2Rad, along = 2.1f + 4f * sweep - 2f, ce = Mathf.Cos(e), se = Mathf.Sin(e);
+            f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (along * ce - 3.1f * se)); f.SupY = Mathf.Round(f.GunY - (along * se + 3.1f * ce) - 0.5f) + 0.5f;
             f.GunDeg += side * 4f * Mathf.Sin(ph * Mathf.PI * 2f); f.GripY += 0.5f * Mathf.Sin(ph * Mathf.PI);       // the revolver bucks with every slap
         }
         public static float ApplyUse(ref HeldFrame f, string kind, float t)

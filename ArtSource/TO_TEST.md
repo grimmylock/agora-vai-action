@@ -700,3 +700,4 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Previews (composites, not captures): `Tools/render/ferry_ingame_preview.py` (harness `ferryfight`), `Tools/render/orderly_ingame_preview.py` (harness `orderlyhaz`).
 - [ ] MARSHAL GUNSLINGER (RT 9n6): leaning-back stance with the revolver, quickdraw, fan the hammer (cone marker, six rounds swept, glove slaps the hammer). Does the lean read? Do the six rounds match the bright cone? VargaRevolver sprite + hammer part in hand, dynamite stick drawn in each fuse circle (scale?).
 - [ ] (2026-12-14) Varga revolver is now the sharper 132x58 picture: in the hand, grip in the glove, muzzle flash at the barrel end, hammer cut turning cleanly on the shot and while fanning; does it look washed out or thin next to other guns?
+- [ ] (2026-12-14) Marshal fanning: the free hand now rakes across the revolver's hammer. Does it read as fanning at game speed, aiming left, up and down? Co-op client sees the same hand?
