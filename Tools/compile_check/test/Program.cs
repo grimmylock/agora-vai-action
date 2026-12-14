@@ -19,6 +19,17 @@ static class Program {
           if (!hh && !vv) { free++; if (sample.Count < 12) sample.Add($"{gx},{gy} {TerrainMap.GetTile(gx, gy).Look}"); } else if (vv && !hh) vert++; else horiz++; }
         Console.WriteLine($"DOORS {dtm}: horizontal-wall {horiz}, vertical-wall {vert}, free-standing {free} {string.Join(" | ", sample)}"); }
       return 0; }
+    if (args.Length > 1 && args[0] == "orderlyhaz") {   // 2026-12-14: the Orderly's real hazard geometry per frame, for Tools/render/orderly_attacks_preview.py: orderlyhaz out.json
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 92000f; UnityEngine.Time.unscaledTime = 92000f;
+      GameServices.Grid = new TacticalGridSystem(); var f = OrderlyBoss.Spawn(px + 6, py, false); var h = f.Unit; var sb = new System.Text.StringBuilder("["); bool firstM = true;
+      foreach (var mv in OrderlyBoss.Def.Moves) { if (mv.Name == "Drip") continue; int d = mv.Name == "Tube Lash" ? 6 : mv.Name == "Saw Rush" ? 4 : 2; f.Phase = mv.Phase2Only ? 2 : 1; Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; h.X = px + 6; h.Y = py; Rt.SetOffset(h, 0f, 0f); p.X = px + 6 - d; p.Y = py; Rt.SetOffset(p, 0f, 0f);
+        Boss.Begin(f, mv, UnityEngine.Time.time, 1f); float t0 = UnityEngine.Time.time; sb.Append(firstM ? "" : ",").Append("{\"name\":\"").Append(mv.Name).Append("\",\"frames\":["); firstM = false;
+        for (int i = 0; i < 60 * 4 && (f.Doing != null || i < 60 * 2); i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); Hazards.Tick(1f / 60f); p.Hp = p.MaxHp;
+          if (i % 2 == 0) { var (bx, by) = Ballistics.Pos(h); var (qx, qy) = Ballistics.Pos(p); var ci = System.Globalization.CultureInfo.InvariantCulture; sb.Append(i > 0 ? "," : "").Append(string.Format(ci, "{{\"t\":{0:0.00},\"boss\":[{1:0.##},{2:0.##}],\"pl\":[{3:0.##},{4:0.##}],\"hz\":[", UnityEngine.Time.time - t0, bx, by, qx, qy)); bool fh = true;
+            foreach (var z in Hazards.All) { if (z.Owner != f) continue; sb.Append(fh ? "" : ",").Append(string.Format(ci, "{{\"shape\":{0},\"a\":[{1:0.##},{2:0.##}],\"b\":[{3:0.##},{4:0.##}],\"r\":{5:0.##},\"w\":{6:0.##},\"ang\":{7:0.#},\"span\":{8:0.#},\"state\":\"{9}\",\"k\":{10:0.00}}}", (int)z.Shape, z.Ax, z.Ay, z.Bx, z.By, z.R, z.Width, z.Angle, z.Span, z.StateAt(UnityEngine.Time.time), System.Math.Min(1f, (UnityEngine.Time.time - z.Born) / System.Math.Max(0.01f, z.TautAt - z.Born)))); fh = false; }
+            sb.Append("]}"); } }
+        sb.Append("]}"); }
+      System.IO.File.WriteAllText(args[1], sb.Append("]").ToString()); Console.WriteLine("orderlyhaz -> " + args[1]); return 0; }
     if (args.Length > 0 && args[0] == "eelribbon") {   // 2026-12-10: EelRibbon's real geometry on test spines, for Tools/render/eel_ribbon_preview.py: eelribbon out.json
       var sb = new System.Text.StringBuilder("["); string[] names = { "S-bend", "turns back (right then left)", "straight up the screen", "tight coil" };
       for (int k = 0; k < 4; k++)
