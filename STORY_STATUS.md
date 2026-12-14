@@ -1,6 +1,32 @@
-# Story status: what exists in code (2026-11-18)
+# Story status: what exists in code (rewritten 2026-12-14 from `realtime-proto`, HEAD 300097a3)
 
-Everything below passes the harness (`Tools/compile_check`, `Tier1StoryChecks`, `Tier3StoryChecks`) and is **unplayed in Unity**. The story text is translated (pt-BR batches A-I appended to `Assets/Resources/Lang/pt-BR.txt`, 2026-12-09/10); Tier 5-7 lines are translated ahead of their code. Companions are never required except the three Pavel escorts.
+**Legend.** *Built* = code exists and is wired into the live loop. *Harness* = a check in `Tools/compile_check/test/Program.cs` covers it (the harness was NOT re-run for this rewrite; it was last reported green at the 2026-12-11 handoff). *Never run in Unity* = true for every row below unless said otherwise (Yan's last story playtest predates all of it). The story text is translated (pt-BR batches A-I in `Assets/Resources/Lang/pt-BR.txt`; Tier 5-7 lines are translated ahead of their code).
+
+## At a glance
+
+| Tier | Story chain | Harness | State |
+|-|-|-|-|
+| 1 Bonfire Village | built (first morning to the night defence) | `Tier1StoryChecks` (Program.cs:232) | never run in Unity |
+| 2 The Road North | built (Taken, King, Bogdan, Runner, Liberators, Exile, Crown, escort) | `Tier2PoiChecks`, `AnnexDoorChecks`, Crown duel dump; ~63 refs to Tier2Jobs/Escort/CrownJob in Program.cs | never run in Unity |
+| 3 Safe Haven | built (Lev, Sub-Station, Door Under the Dock, Gaunt, Annex) | `Tier3StoryChecks`, `AnnexQuestChecks`, `GauntChecks` | never run in Unity |
+| 4 The Barrier | built (siege, core, Apex, Summit) | `Tier4StoryChecks` (Program.cs:6102) | never run in Unity; **chain ends here** |
+| 5 The Array | **in progress**: the boss exists, the mission chain does not | `ArrayChecks` (Program.cs:5274) for the boss only | a separate thread is building the `array` mission chain now |
+| 6 The Siege Ward | designed only | none | no `Tier6Story.cs` |
+| 7 The Descent | designed only | none | no `Tier7Story.cs` |
+
+## The first break in the chain
+
+The Summit is the last built mission. It finishes at `Tier4Story.cs:268` (`Story.Finish("summit"); Story.SetStep("summit", Story.Done);`) after setting `truce_sentinels_liberators` and paying 800 Ru. **Nothing starts a next mission**: no Tier 5 story class exists (`grep Tier5Story` finds nothing), and no code reads `summit` done, `truce_sentinels_liberators` or `array_done` to continue. Today, once the Summit is done, the player has a Tier 5 map (`TierMaps.cs`, `Tier5Spread.cs`, 300x300) and an Array Commander fight reachable only from the Testing Ground, with no story road between them. Tier 6 and 7 maps exist too (`Tier6Spread.cs`, Reactor Core 100x100 x3, commit b6a4c69d) but nothing story-side points at them.
+
+## Tier 5, in progress (ArrayCommander.cs, 203 lines)
+| Piece | State |
+|-|-|
+| The Array Commander duel (`ArrayCommander.cs`): shield while his guards live, Tolik's tackle drops it, three waves at 66 % / 33 %, a 3-minute broadcast clock that "peaks" instead of wiping, hazards, execution sets `array_done` and drops the Broadcast Key (`story_broadcast_key`); lair landmark "Control Bunker" in `antenna_grid` | built (commit 300097a3, 2026-12-12), co-op sync and `ArrayChecks` incl. a two-player extra-guards check; Testing Ground entry (`TestingGround.cs:184`); never run in Unity |
+| The `array` mission chain (serpentine road of checkpoints, the breach, "before the push") | **being built by another thread now**; design in `returns/1a_story_T5_part1.md`, `1b_story_T5_part2.md`, `STORY_DIALOGUE.md` "TIER 5 - THE ARRAY" (line ~440) |
+| Tolik beside you; Husks released from the array stay "dead inside" | designed (outline) |
+
+## Tier 6 and Tier 7: designed only
+No story code. Design drafts (all marked `draft`, several "Decisions Yan should confirm" inside): `returns/1c_story_T6.md` (8 steps T6-1..T6-8, mission `ward`, 13 flags, 4 cutscenes, the Marshal duel, the three-way portal scene), `returns/1d_story_T7.md` (8 steps, mission `descent`, 8 flags, the Calm Voice, the Mind), `returns/1e_story_flags_T5_T7.md` (51 flags and 4 missions), `returns/3_endings.md` (epilogue + cards + changed world), `returns/4_boss_mind.md`, `returns/2_pavel_arc.md`, `STORY_DIALOGUE.md` lines ~503-572. Bosses that exist as fights: the Orderly (`OrderlyBoss.cs`, T6 Morgue), the brain in the vat (`BrainBoss.cs`, Lab Alpha). The Mind and the Marshal do not exist as code.
 
 ## Tier 1 (Tier1Story.cs, .Pavel.cs, .Defence.cs, Husk.cs, GreyRobes.cs)
 | Beat | State |
@@ -49,18 +75,29 @@ Everything below passes the harness (`Tools/compile_check`, `Tier1StoryChecks`, 
 | The Summit (Dovbush and Miro, a truce) | built (flag `truce_sentinels_liberators`) |
 | Tolik fights beside you; a vision-swim effect and art for the Preacher's wave | not built |
 
-## Pavel's arc, Tiers 3-5 (2026-12-06)
-Drafted in `STORY_PAVEL_ARC.md` (P3-1..P5-5: Revision C, the husk sample, the margin note in his own hand, the night-before call, the core reactions, the console as hacker by radio, the register). **Nothing built; four NEW items wait on Yan's yes** (Lev and the clinic, the Commander as Pavel's old lead, a second 'fade' way through the Array console, a destroyed core made viable by the Annex table).
+## The old `StorySystem.cs` five-act chain ("Heart of the Zone")
+Still compiled **and still live** (360 lines): `TalkBox.cs:65` calls `StorySystem.TryInteract`; `ZoneTravel.cs:111,185` and `Tier1Story.Pavel.cs:129` call `OnEnterZone`; `Weapon.cs:166` `OnKill`; `WorldUI.cs:54` shows "MAIN STORY - ACT n"; `TacticalGridView` marks its objectives; `SaveSystem.cs:280-281` and `GameBootstrap.cs:138` reset/apply it. Its acts: 1 Origin (Lab Alpha fragment), 2 Guardians (Lab Beta drive, decoded by Osei), 3 The Signal (Lab Gamma fragment + Lodestone), 4 Allegiance (pick a sponsor faction at the Garrison Barricade), 5 Last Gate (Reactor Core, ending by sponsor, Black Star). It **runs in parallel with the new Tier 1-4 story and is unrelated to it**: nothing links `Story.*` flags to it, so a player sees two "main story" tracks (the new missions and "ACT n"). It is the thing the new ending (Epilogue/Cut-Take-Listen, `returns/3_endings.md`) is meant to replace. Not removed, not harness-confirmed against the new story.
 
-## Tiers 5-7
-Outline only (`STORY_OUTLINE_T4_T7.md`): the Array and the Array Commander, the Siege Ward and the portal, the Descent and the Mind. The ending ("those" lose the leash, the mutants are awake, the world hardens) is in `STORY.md`; the Tier 7 "how you leave" choice is still open.
+## Pavel's arc, Tiers 3-5
+Drafted in `STORY_PAVEL_ARC.md` (and `returns/2_pavel_arc.md`): P3-1..P5-5. **Nothing built; four NEW items wait on Yan's yes** (Lev and the clinic, the Commander as Pavel's old lead, a second 'fade' way through the Array console, a destroyed core made viable by the Annex table).
 
 ## Cross-cutting gaps
-1. **Nothing was played.** Unity first: Console red, then the Brute chase, a Husk, one night defence, the robed sprite, the escorts.
-2. **Pavel's three escorts** (bunker, north, lake) now share one rule (`Tier1Story.PavelLost`): the save made when he joined is loaded, falling back to resetting the mission.
-3. **People are units now** (`StoryNpcs.cs`): Yefim, Stas, Headman, Pavel (follows the story's places), the King, the Runner, Voss, Quill, Lev, Osei, Rask, Hale stand at their landmarks, unkillable, unarmed, hostile to nobody; they say small lines when you pass (`StoryBarks.cs`). They don't sit, sleep or walk.
-4. **Husk/"those" art:** Husks look good (Yan); the robed sprite is a placeholder.
-5. Translation: done for Tiers 1-4 and the drafted Tiers 5-7 (pt-BR batches A-I); new lines still need adding as they are written.
+1. **Nothing was played in Unity.** First pass: Console red, then the Brute chase, a Husk, one night defence, the robed sprite, the escorts, then the Tier 3 door and Gaunt, the Barrier siege.
+2. **Pavel's three escorts** (bunker, north, lake) share one rule (`Tier1Story.PavelLost`).
+3. **People are units** (`StoryNpcs.cs`, `StoryBarks.cs`): they stand at landmarks, unkillable, unarmed. No Tier 5-7 people yet.
+4. **"Those" art:** Husks fine (Yan); the robed sprite is a placeholder.
+5. **Translation:** Tiers 1-7 drafted lines done; new lines still need adding as they are written.
 6. **A-Life:** Husk packs roam (no deck, no home); hostile gangs that see you first fight you before you can talk above Tier 1.
-7. **Flags for the ending exist but are not read yet:** `runner_free`/`runner_king`, `bridge_passed`/`bridge_fought`, `lev_confessed`, `hale_cleared`, `spikes_known`, `pavel_lost`, `petro_robbed`, `tier1_done`, `tier2_done`, `tier3_reveal`.
-8. **Leftover:** `StorySystem.cs` (the old "Heart of the Zone" story and its Sponsor/Ending code) still runs; it is to be replaced when the new ending is built. `ArtSource/double_armor.py` junk files (a cleanup task is queued).
+7. **Ending flags exist but nothing reads them:** `runner_free`/`runner_king`, `bridge_passed`/`bridge_fought`, `lev_confessed`, `hale_cleared`, `spikes_known`, `pavel_lost`, `petro_robbed`, `tier1_done`, `tier2_done`, `tier3_reveal`, `core_kept`/`core_destroyed`/`core_sold_garrison`, `truce_sentinels_liberators`, `array_done`, `array_peak`.
+8. **Co-op rule 1 (project instructions):** every new story step must sync through the host snapshot and add a harness round-trip check; Tier 5-7 builds inherit that.
+
+## Next steps for Tiers 6 and 7 (ordered)
+1. **Finish the Tier 5 chain first** (other thread) and make its last step start Tier 6: a hand-off like the Summit's `Story.SetStep`, so the chain has no gap between `Tier4Story.cs:268`, `array`, and `ward`. Confirm what sets `array_done` is read by T6.
+2. **Get Yan's answers to the open decisions** in `1c_story_T6.md` (decision 1: the portal as one scene with [A] wait and shoot the console, [B] shoot Rask now, [C] push through; reconcile with `STORY_DIALOGUE.md:531-536`) and `1d_story_T7.md` (uses the four existing T7 landmarks; the endings are `3_endings.md`).
+3. **`Tier6Story.cs`** (new, same shape as `Tier4Story.cs`: `TryInteract`, `Tick`, `TickRt`, flags from `1e_story_flags_T5_T7.md`), steps T6-1..T6-5 first: fallback at the Sub-Station, road through the Abandoned City, bridge ambush, storming the Ward grounds. Add `Tier6StoryChecks()` and a co-op round trip.
+4. **The Marshal** as a `Boss.cs` duel def (spare or not), then **the portal scene** and the barricade reveal ("a leash, not a weapon"), T6-6..T6-8. Cutscenes append at the END of `Cine.Known` (`Cine.cs:26`).
+5. **`Tier7Story.cs`**: guide, Cooling Tunnels, freight lift, airlock wire, the race (size set by the T6 portal outcome), the Calm Voice at The Last Gate.
+6. **The Mind** per `4_boss_mind.md` and the transmitter hall / bottom (T7-7, T7-8); Pavel's arc P5 items only after Yan's yes on the four new items.
+7. **Endings last**: `Epilogue.cs` + `PostGame.cs` per `3_endings.md`, which also retires `StorySystem.cs` (act chain, sponsor, Black Star): decide what replaces its Act UI line and its price/artifact hooks (`ShopSystem.cs:75-76`, `WorldEvents.cs:104,264,279`) before deleting.
+8. Add each built piece to `ArtSource/TO_TEST.md`.
+
