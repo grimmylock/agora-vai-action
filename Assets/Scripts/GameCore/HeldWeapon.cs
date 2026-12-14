@@ -637,7 +637,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "replace the current mini-sprites with the inventory ones ... reducing the size of the png and placing it in the characters hands"): the melee weapons are drawn from their inventory pictures too (weapon_<Key>_hd.png), k = the picture's content width / the old in-hand picture's (the same size on screen as before); grip and cutting point re-mapped by position on the weapon (ArtSource/weapons/melee_to_hd.py). The Tactical Hatchet stays Yan's own drawing.
             ["TacticalHatchet"] = 1.91f, ["HuntingKnife"] = 3.41f, ["SpetsnazSwitchblade"] = 3.47f, ["SteppeMachete"] = 2.00f, ["SerratedTrenchKnife"] = 2.86f, ["ObeliskRitualBlade"] = 2.54f, ["Hatchet"] = 2.77f, ["WoodenBaseballBat"] = 2.03f, ["Hammer"] = 2.59f, ["FireAxe"] = 2.07f, ["Sledgehammer"] = 1.94f, ["BarbedWireBat"] = 2.03f,   // k = the double-size picture's content width / the old in-hand picture's width (ArtSource/weapons/make_gun_x2.py prints the line; rules: ArtSource/weapons/WEAPON_SPRITE_RULES.md)
             ["RinaldiR6"] = 7.09f, ["HaldenLeverShotgun"] = 6.32f, ["FrontierLeverRifle"] = 6.00f, ["Nightwalker4570"] = 6.00f,
-            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["VargaRevolver"] = 8.74f, ["WaldenP9"] = 5.38f,
+            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["VargaRevolver"] = 4.5f, ["WaldenP9"] = 5.38f,
             ["VK74"] = 5.79f, ["RangerP8"] = 5.95f, ["SKNKarabin"] = 5.67f, ["CorvanWasp9"] = 6.91f,
             ["G7RailPrototype"] = 5.50f,
             ["BlackHarrier"] = 5.78f,
@@ -725,7 +725,7 @@ namespace GameCore
             ["WaldenP9"] = new[] { 5.7f, 10.5f, float.NaN, float.NaN, 21.7f, 3.4f },
             ["Halden45Service"] = new[] { 5.2f, 10f, float.NaN, float.NaN, 21.7f, 3.2f },
             ["HaldenServiceRevolver"] = new[] { 4.3f, 10.1f, float.NaN, float.NaN, 23.8f, 2.3f },
-            ["VargaRevolver"] = new[] { 3.0f, 8.2f, float.NaN, float.NaN, 27.3f, 2.1f },   // 2026-12-14 (Pixel Lab art, 244x103 hd)
+            ["VargaRevolver"] = new[] { 3.8f, 9.1f, float.NaN, float.NaN, 28.2f, 2.4f },   // 2026-12-14 (Pixel Lab art, 132x58 hd)
             ["SR21Gadyuka"] = new[] { 4.8f, 9.6f, float.NaN, float.NaN, 19.8f, 3.7f },
             ["BlackHarrier"] = new[] { 5.2f, 9.3f, float.NaN, float.NaN, 22.7f, 5.2f },
             ["Corvan57"] = new[] { 5.5f, 10.9f, float.NaN, float.NaN, 21f, 4.5f },
@@ -938,7 +938,7 @@ namespace GameCore
         /// <summary>The hinge a "hammer" part turns on, in TEXTURE px of the double-size picture (its part sprite has this point as its pivot).</summary>
         public static readonly Dictionary<string, (float x, float y)> HammerPivot = new Dictionary<string, (float, float)>
         {
-            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["VargaRevolver"] = (64f, 24f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f),
+            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["VargaRevolver"] = (36f, 13f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f),
             ["FrontierLeverRifle"] = (87f, 29f), ["HaldenLeverShotgun"] = (90f, 36f), ["Nightwalker4570"] = (93f, 31f),
         };
         /// <summary>The SECOND moving part (2026-11-16, Yan: "build the second part renderer"): a gun may move one part through PartInfo (slide, pump, lever, bolt) and one more through this table, drawn by its own renderer.

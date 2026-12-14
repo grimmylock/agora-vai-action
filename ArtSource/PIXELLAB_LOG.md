@@ -18,4 +18,4 @@ Empty.
 | 2026-12-14 | `weapon_DynamiteStick_hd` (drawn by hand) | 0 |
 | 2026-12-14 | Revolver at 240x112, kept as generated (`weapons/pixellab_varga/candidate_c.png`, not installed; Yan: the hand-finished one "looks terrible") | 1 (3 of 5 used) |
 
-Installed 2026-12-14: `candidate_c` (Yan: "pixel lab version looks best") via `pixellab_varga/install.py`, 244x103; Dense 8.74; Grips { 3.0, 8.2, NaN, NaN, 27.3, 2.1 }; hammer pivot (64, 24). The hand-finished one is superseded.
+Installed 2026-12-14: `crisp_b` (`pixellab_varga/crisp.py` + `install.py`, free; from the paid 128x60 draft, shaded with the game guns' colours), 132x58; Dense 4.5; Grips { 3.8, 9.1, NaN, NaN, 28.2, 2.4 }; hammer pivot (36, 13). The 244 px one was blurry: the game bilinear-shrinks it far more than other guns.
