@@ -171,6 +171,10 @@ namespace GameCore
                 new Move { Name = "Feint flurry", Wind = 0.7f, Hits = 5, Gaps = new[] { 0.45f, 0.9f, 0.45f, 0.9f }, Mult = 0.6f, Weight = 2, Phase2Only = true, Poses = new[] { 8, 1, 4, 6, 2 }, Open = 1.8f },
                 new Move { Name = "Whirlwind", Wind = 0.8f, Hits = 2, Gap = 0.45f, Mult = 0.9f, Weight = 1, Phase2Only = true, Poses = new[] { 4, 4 }, Open = 1.5f },
                 new Move { Name = "Execution", Wind = 1.1f, Leap = 0.8f, Danger = true, Lunge = 7f, Mult = 1.8f, Weight = 2, Phase2Only = true, Poses = new[] { 5 }, Open = 2.2f },
+                // 2026-12-14 (Yan: "the visor needs more combo strings, he wields a knife so his combos should be fast"): short gaps, his existing poses, same falloff as the rest of his strings
+                new Move { Name = "Stitch", Wind = 0.45f, Hits = 4, Gap = 0.22f, Mult = 0.6f, Weight = 2, Poses = new[] { 6, 7, 6, 7 }, Open = 1.6f },
+                new Move { Name = "Cross-cut", Wind = 0.6f, Hits = 2, Gap = 0.25f, Mult = 0.8f, Delays = new[] { 0f, 0.3f }, Weight = 2, Poses = new[] { 0, 1 }, Open = 1.4f },
+                new Move { Name = "Slip and stab", Wind = 0.55f, Hits = 2, Gap = 0.3f, Mult = 0.8f, RedHits = new[] { false, true }, Weight = 2, Phase2Only = true, Poses = new[] { 0, 3 }, Open = 1.7f },
             }, VisorDamage),
         };
 

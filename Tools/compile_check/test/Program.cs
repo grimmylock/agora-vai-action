@@ -4748,6 +4748,8 @@ static class Program {
       var ff = Boss.Visor.Moves.First(m => m.Name == "Feint flurry"); float m0 = Boss.MultOf(ff, 0);
       Check(ff.Falloff && System.Math.Abs(Boss.MultOf(ff, 1) - m0 * 0.8f) < 1e-3f && System.Math.Abs(Boss.MultOf(ff, 2) - m0 * 0.6f) < 1e-3f && System.Math.Abs(Boss.MultOf(ff, 4) - m0 * 0.2f) < 1e-3f, "Boss: a multi-hit string does 100%, 80%, 60%, 40%, 20% of its first blow");
       Check(Boss.Spool.Moves.Where(m => m.Hits > 1).All(m => m.Falloff) && Boss.King.Moves.Where(m => m.Hits > 1).All(m => m.Falloff) && Boss.Visor.Moves.Where(m => m.Hits == 1).All(m => !m.Falloff && System.Math.Abs(Boss.MultOf(m, 0) - m.Mult) < 1e-4f), "Boss: the Visor, Spool and the King all use it on their strings, single blows are untouched");
+      { var vs = Boss.Visor.Moves.Where(m => m.Name == "Stitch" || m.Name == "Cross-cut" || m.Name == "Slip and stab").ToList();
+        Check(vs.Count == 3 && vs.All(m => m.Hits > 1 && m.Falloff && m.Poses.Length == m.Hits && (m.Gaps == null ? m.Gap : m.Gaps.Max()) <= 0.3f) && vs.First(m => m.Name == "Slip and stab").Phase2Only && Boss.Red(vs.First(m => m.Name == "Slip and stab"), 1) && !Boss.Red(vs.First(m => m.Name == "Slip and stab"), 0), "Boss: the Visor's three new knife strings are fast (gaps <= 0.3 s), have a pose per hit, use falloff; Slip and stab ends red in phase 2"); }
       // the parry: exposure and second wind
       p.EquipWeapon("melee", "TacticalHatchet"); var foe = new HumanEnemy("Foe", px + 1, py, "Raiders", "Rookie", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(foe);
       Rt.Of(p).ParryAt = UnityEngine.Time.time - 0.1f; Rt.Of(p).ParryReady = 0f; var r1 = Parry.Try(p, foe);
