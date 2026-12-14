@@ -1,21 +1,19 @@
 """Marshal's single-action revolver from Yan's reference photo, Pixel Lab image-to-pixelart (1 generation a run; Yan capped the whole job at 5, 2026-12-14).
 py ArtSource/weapons/pixellab_varga/gen.py <photo> <tag> <init_strength> <seed>   -> raw_<tag>.png here. The photo is Yan's, not committed."""
 import base64, io, json, os, sys, time, urllib.request
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'ArtSource'), os.path.join(ROOT, 'Tools', 'guard')]
 import credit_guard
 from pixellab_auth import HEADERS
 
-OUT = (128, 60)  # the gun fills about 122 px, like weapon_HaldenServiceRevolver_hd (content 121)
+OUT = tuple(int(v) for v in os.environ.get('VARGA_OUT', '128x60').split('x'))  # 240x112 = about twice the first drafts
 
 def reference(path):
     im = Image.open(path).convert('RGB')
     box = ImageChops.difference(im, Image.new('RGB', im.size, 'white')).convert('L').point(lambda v: 255 if v > 24 else 0).getbbox()
-    gun = im.crop(box).filter(ImageFilter.MedianFilter(3))
-    # flatten the case-hardened speckle and lift the near-black steel, so it lands near the game's mid-grey metal
-    lifted = gun.point(lambda v: round(255 * (v / 255) ** 0.75)); gun = Image.composite(lifted, gun, gun.convert('L').point(lambda v: 255 if v < 200 else 0))
+    gun = im.crop(box)
     w = OUT[0] * 4 - 24; gun = gun.resize((w, round(gun.height * w / gun.width)), Image.LANCZOS)
     canvas = Image.new('RGB', (OUT[0] * 4, OUT[1] * 4), 'white'); canvas.paste(gun, (12, (canvas.height - gun.height) // 2))
     return canvas
