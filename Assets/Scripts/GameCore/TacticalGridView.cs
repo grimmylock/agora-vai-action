@@ -223,7 +223,7 @@ namespace GameCore
             }
             UploadBands(1);
 
-            SlideProps();
+            SlideProps(); TickDoors();
             if (Rt.On) Rt.Glide(Time.deltaTime);                                 // NPC tile jumps become slides; hitboxes ride them (also under the menu)
             _motion.DrainSteps();
             bool playerUp = DrawUnit(player, _playerMarker, new Color(0.2f, 0.6f, 1f));
@@ -940,6 +940,29 @@ namespace GameCore
         /// <summary>(Re)creates the standing sprite of one cell (wall, tree, car...), or removes it.</summary>
         // Batch 103: shoved props slide (or roll) from where they were to their new tile, easing out
         private readonly List<(SpriteRenderer sr, Vector3 home, Vector3 off, float t0, float dur)> _slides = new List<(SpriteRenderer, Vector3, Vector3, float, float)>();
+        // 2026-12-14: door swing strips (DoorAnim) as an overlay over the standing sprite; the tile is already open, so nothing waits for it
+        private readonly Dictionary<DoorAnim.Run, SpriteRenderer> _doorSr = new Dictionary<DoorAnim.Run, SpriteRenderer>();
+        private void TickDoors()
+        {
+            for (int i = DoorAnim.Active.Count - 1; i >= 0; i--)
+            {
+                var r = DoorAnim.Active[i]; float t = (Time.time - r.T0) / DoorAnim.Dur; _doorSr.TryGetValue(r, out var sr);
+                if (t >= 1f || _standingRoot == null)
+                {
+                    if (sr != null) Destroy(sr.gameObject); _doorSr.Remove(r); DoorAnim.Active.RemoveAt(i); continue;
+                }
+                if (!r.Built) { if (TerrainMap.DirtyTiles.Count > 0) continue; r.Built = true; r.Sprites = WorldArt.DoorFrames(r.X, r.Y, r.Face, r.Opening); }   // wait for the redraw so the overlay sits on the new base
+                if (r.Sprites == null || !WorldArt.StandingAt(r.X, r.Y, out var st)) { DoorAnim.Active.RemoveAt(i); continue; }
+                if (sr == null)
+                {
+                    var go = new GameObject("DoorSwing"); go.transform.SetParent(_standingRoot, false);
+                    sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr); _doorSr[r] = sr;
+                    sr.sortingOrder = st.Sort + 1; sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
+                }
+                sr.sprite = r.Sprites[Mathf.Min(DoorAnim.Frames - 1, (int)(t * DoorAnim.Frames))];
+            }
+        }
+
         private void SlideProps()
         {
             if (Props.Slides.Count > 0 && TerrainMap.DirtyTiles.Count == 0)   // once the tiles are redrawn

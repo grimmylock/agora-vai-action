@@ -195,10 +195,12 @@ namespace GameCore
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return;
             var t = GetTile(x, y);
+            var oldType = t.Type; var oldLook = t.Look;
             t.Type = type;
             t.Damage = 0;
             t.Look = look;
             DirtyTiles.Add((x, y));
+            DoorAnim.Changed(x, y, oldType, oldLook, type, look);   // 2026-12-14: the swing strip, and the host's tile-change log for co-op
         }
 
         /// <summary>Cover Integrity (file 00 §6): takes `amount` off a destructible tile. At 0,

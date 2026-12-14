@@ -701,3 +701,10 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] MARSHAL GUNSLINGER (RT 9n6): leaning-back stance with the revolver, quickdraw, fan the hammer (cone marker, six rounds swept, glove slaps the hammer). Does the lean read? Do the six rounds match the bright cone? VargaRevolver sprite + hammer part in hand, dynamite stick drawn in each fuse circle (scale?).
 - [ ] (2026-12-14) Varga revolver is now the sharper 132x58 picture: in the hand, grip in the glove, muzzle flash at the barrel end, hammer cut turning cleanly on the shot and while fanning; does it look washed out or thin next to other guns?
 - [ ] (2026-12-14) Marshal fanning: the free hand now rakes across the revolver's hammer. Does it read as fanning at game speed, aiming left, up and down? Co-op client sees the same hand?
+
+## 2026-12-14 Animated doors + door sync in co-op (never run in Unity)
+- [ ] Open a plain door (walk into it): a 6-frame swing plays over the tile (about 0.5 s) and you can walk through from frame 0. Crisp pixels, no wrong colours, no pop at the end?
+- [ ] Other doors move to fit: wood/metal/gothic/gate/cell swing (squash toward the right hinge); blast, badge, keypad, steam, lab and glass doors slide sideways into the wall; roller and power doors roll up. Does each read right? Blast and power doors have a taller frame than the others, check them first.
+- [ ] Broken / blown doors do NOT animate (instant, as before). Closing runs the strip backwards (nothing closes doors yet, so only a lock reset would show it).
+- [ ] Walls that fade out behind you: the swing overlay does not fade with them for 0.5 s (known).
+- [ ] Co-op (two PCs, host and client on the SAME build: the snapshot layout changed, a door block was added before the Tier 5 byte): host opens a door, the client sees it open and plays the swing; the client's own collision matches. Clients now also see doors the host blew or locked/unlocked. Late joiners do not get doors opened before they joined (only the last 1.5 s ride the snapshot).

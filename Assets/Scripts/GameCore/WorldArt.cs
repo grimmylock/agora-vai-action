@@ -41,7 +41,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -373,6 +373,28 @@ namespace GameCore
         static string DoorFace(string look) => look != null && look.StartsWith("dx_") ? "x_" + look.Substring(3) : look == "blast" ? "blastdoor" : look == "metaldoor" ? "metaldoor" : look == "door_badge" ? "badgedoor" : look == "door_badge_on" ? "badgedoor_on"
             : look == "door_power" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
             : look == "door_keypad" ? "keypaddoor" : look == "door_keypad_on" ? "keypaddoor_on" : look == "door_steam" ? "steamdoor" : look == "door_steam_on" ? "steamdoor_on" : "door";
+
+        static readonly Dictionary<string, Sprite[]> _doorFrames = new Dictionary<string, Sprite[]>();
+        /// <summary>The six sprites of a door swinging open (or shut) at a cell; null when the art is missing or not 1x (the door then just swaps).</summary>
+        public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
+        {
+            if (_atlas == null || AtlasTexture == null) return null;
+            string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
+            var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
+            if (closed == null || open == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
+            string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
+            int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { c[j * w + i] = At(closed, i, j); o[j * w + i] = At(open, i, j); }
+            string kind = DoorAnim.KindOf(closed.Name.Substring(pre.Length)); var res = new Sprite[DoorAnim.Frames];
+            for (int k = 0; k < res.Length; k++)
+            {
+                var top = DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)); var bottomUp = new Color32[w * h];
+                for (int j = 0; j < h; j++) System.Array.Copy(top, j * w, bottomUp, (h - 1 - j) * w, w);
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; tex.SetPixels32(bottomUp); tex.Apply();
+                res[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((closed.PvX + 0.5f) / w, (h - closed.PvY - 1f) / h), Px, 0, SpriteMeshType.FullRect);
+            }
+            return _doorFrames[key] = res;
+        }
 
         /// <summary>What stands on a cell (0 or 1 sprite).</summary>
         public static bool StandingAt(int x, int y, out Standing st)
