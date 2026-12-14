@@ -8,12 +8,13 @@ Rule: state the cost and wait for Yan's OK before any paid generation.
 - Run scripts with `py`, not `python` (the Store alias can shadow it).
 - `.mcp.json` holds a placeholder and is tracked by git: never put the real token in it. The claude.ai connector still returns 401.
 
-## Queue (priced 2026-12-14, waiting for Yan's OK; nothing generated)
-Gun pictures in this game were made with SpriteCook (`WEAPON_SPRITE_RULES.md`), so a Pixel Lab match uses the existing revolver `_hd` pictures as style images.
-- Marshal's single-action revolver: `Sprites/Weapons/weapon_VargaRevolver_hd.png`, ~128x84, muzzle right. `generate-with-style-v2`, 10 generations a call. Hammer `weapon_VargaRevolver_part.png` cut from it (free).
-- Dynamite stick: `Sprites/Weapons/weapon_DynamiteStick_hd.png`, ~56x32. By hand (free) or `create-image-pixen` (1 generation).
-- Fan-the-hammer hands: no art; the runtime glove (recoloured per armour) is moved in code.
+## Queue
+Empty.
 
 ## Made and spent (from this thread)
 | Date | Asset | Generations |
 |-|-|-|
+| 2026-12-14 | Marshal single-action revolver `weapon_VargaRevolver_hd/_body/_part` (two image-to-pixelart drafts from Yan's photo, then finished by hand: `weapons/pixellab_varga/`; cap was 5) | 2 |
+| 2026-12-14 | `weapon_DynamiteStick_hd` (drawn by hand) | 0 |
+
+Code numbers for the revolver (not wired yet): Dense k = 4.5; Grips { 3.8, 9.1, NaN, NaN, 28.2, 2.4 }; hammer pivot, texture px (36, 13).
