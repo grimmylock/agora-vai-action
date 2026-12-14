@@ -55,6 +55,8 @@ namespace GameCore
     public class TerrainTile
     {
         public TileType Type = TileType.Empty;
+        /// <summary>2026-12-14: a piece of furniture (locker, crate, cabinet...) that has been opened shows its open picture (WorldArt.OpenOf). Stashes keep their own "_open" look.</summary>
+        public bool Opened;
 
         // Real per-tile elevation (not a flat bonus type) - used for climb move cost,
         // height-interpolated line of sight, and a high-ground accuracy bonus. 0 = ground level;

@@ -195,7 +195,7 @@ namespace GameCore
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return;
             var t = GetTile(x, y);
-            var oldType = t.Type; var oldLook = t.Look;
+            var oldType = t.Type; var oldLook = t.Look; t.Opened = false;
             t.Type = type;
             t.Damage = 0;
             t.Look = look;
@@ -524,12 +524,16 @@ namespace GameCore
         static int StableIndex(string s, int n) { unchecked { uint h = 2166136261; foreach (char c in s) { h ^= c; h *= 16777619; } return (int)(h % (uint)n); } }
 
         /// <summary>Batch 124: a stash you've been through shows open (its tile's "_open" look).</summary>
-        public static void MarkOpened(InteractiveObjectInstance obj)
+        public static void MarkOpened(InteractiveObjectInstance obj) => OpenAt(obj.X, obj.Y);
+
+        /// <summary>Opens the container on a tile (a stash: "_open" look; furniture in DoorAnim.Furniture: Opened). The host calls it when a player loots it; a client when the snapshot's log says so (DoorAnim.Apply).</summary>
+        public static void OpenAt(int x, int y)
         {
-            var t = GetTile(obj.X, obj.Y);
-            if (t.Look == null || !t.Look.StartsWith("stash_") || t.Look.EndsWith("_open")) return;
-            t.Look += "_open";
-            DirtyTiles.Add((obj.X, obj.Y));
+            var t = GetTile(x, y); string l = t.Look;
+            if (l == null || t.Opened || l.EndsWith("_open")) return;
+            if (l.StartsWith("stash_")) t.Look += "_open"; else if (DoorAnim.Furniture.ContainsKey(l)) t.Opened = true; else return;
+            DirtyTiles.Add((x, y));
+            DoorAnim.Opened(x, y, l);   // the lid/door strip, and the co-op log
         }
 
         /// <summary>New (Batch 7): places this zone's named landmarks (LandmarkDatabase) on the

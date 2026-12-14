@@ -41,7 +41,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -388,12 +388,49 @@ namespace GameCore
             string kind = DoorAnim.KindOf(closed.Name.Substring(pre.Length)); var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {
-                var top = DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)); var bottomUp = new Color32[w * h];
-                for (int j = 0; j < h; j++) System.Array.Copy(top, j * w, bottomUp, (h - 1 - j) * w, w);
-                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; tex.SetPixels32(bottomUp); tex.Apply();
-                res[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((closed.PvX + 0.5f) / w, (h - closed.PvY - 1f) / h), Px, 0, SpriteMeshType.FullRect);
+                res[k] = Bake(DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)), closed);
             }
             return _doorFrames[key] = res;
+        }
+
+        /// <summary>A Unity sprite from top-down pixels, with the pivot of `like` (same size).</summary>
+        static Sprite Bake(Color32[] top, Spr like)
+        {
+            int w = like.W, h = like.H; var bottomUp = new Color32[w * h];
+            for (int j = 0; j < h; j++) System.Array.Copy(top, j * w, bottomUp, (h - 1 - j) * w, w);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; tex.SetPixels32(bottomUp); tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((like.PvX + 0.5f) / w, (h - like.PvY - 1f) / h), Px, 0, SpriteMeshType.FullRect);
+        }
+
+        static Color32[] Pixels(Spr s) { var c = new Color32[s.W * s.H]; for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) c[j * s.W + i] = At(s, i, j); return c; }
+
+        // 2026-12-14 containers: furniture with no open picture gets one drawn from its own pixels (DoorAnim.Synth); named "o:" + the closed sprite
+        static readonly Dictionary<string, (Spr spr, Color32[] px)> _synth = new Dictionary<string, (Spr, Color32[])>();
+        static readonly Dictionary<string, Sprite[]> _boxFrames = new Dictionary<string, Sprite[]>();
+        /// <summary>The open version of a closed furniture sprite, or null when the table has none for it (back views stay shut).</summary>
+        static Spr OpenOf(Spr s)
+        {
+            string fam = DoorAnim.FamilyOf(s.Name); if (fam == null || s.S != 1 || AtlasTexture == null) return null;
+            string key = "o:" + s.Name; if (_synth.TryGetValue(key, out var have)) return have.spr;
+            var f = DoorAnim.Furniture[fam]; if (f.x1 >= s.W || f.y1 + 4 >= s.H) return null;
+            var px = DoorAnim.Synth(Pixels(s), s.W, s.H, f.kind, f.x0, f.y0, f.x1, f.y1);
+            var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
+            _sprites[key] = Bake(px, s); _synth[key] = (spr, px); return spr;
+        }
+
+        /// <summary>The six sprites of the container on a cell opening (lid up, door swung, drawer out); null when it has no strip (the picture just swaps).</summary>
+        public static Sprite[] ContainerFrames(int x, int y)
+        {
+            if (!StandingAt(x, y, out var st)) return null;
+            var open = st.Spr; Spr closed; Color32[] o; string kind;
+            if (open.Name.StartsWith("o:") && _synth.TryGetValue(open.Name, out var sy)) { closed = Get(open.Name.Substring(2)); o = sy.px; kind = DoorAnim.Furniture[DoorAnim.FamilyOf(open.Name.Substring(2))].kind; }
+            else if (open.Name.Contains("_open_")) { closed = Get(open.Name.Replace("_open_", "_")); o = Pixels(open); kind = DoorAnim.StashKind(open.Name); }
+            else return null;
+            if (closed == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
+            if (_boxFrames.TryGetValue(open.Name, out var have)) return have;
+            var c = Pixels(closed); var res = new Sprite[DoorAnim.Frames];
+            for (int k = 0; k < res.Length; k++) res[k] = Bake(DoorAnim.Frame(c, o, closed.W, closed.H, kind, DoorAnim.Progress(true, k)), closed);
+            return _boxFrames[open.Name] = res;
         }
 
         /// <summary>What stands on a cell (0 or 1 sprite).</summary>
@@ -458,6 +495,7 @@ namespace GameCore
                     ox = (int)((H01(x, y, 4) - 0.5f) * (patch ? 12 : 8)); oy = -(int)(H01(x, y, 5) * (patch ? 5 : 3));
                 }
             }
+            if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture
             if (s == null) return false;
             st = new Standing
             {

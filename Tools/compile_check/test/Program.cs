@@ -5330,18 +5330,45 @@ static class Program {
     var a = TerrainMap.GetTile(dx, dy); var b = TerrainMap.GetTile(dx + 1, dy);
     Check(a.Type == TileType.DoorOpen && b.Type == TileType.DoorOpen && b.Look == "broken", "Co-op doors: the client has the host's door tiles (type and look) after one snapshot");
     Check(DoorAnim.Active.Count == 1 && DoorAnim.Active[0].Opening, "Co-op doors: the client plays the opening strip (visual only; the tile is open at frame 0)");
-    TerrainMap.SetTileType(dx, dy, TileType.Solid, null); Net.OnSnapshot(snap); Check(TerrainMap.GetTile(dx, dy).Type == TileType.Solid, "Co-op doors: a repeated snapshot is not applied twice (sequence numbers)");
+    DoorAnim.Active.Clear(); TerrainMap.SetTileType(dx, dy, TileType.Solid, null); DoorAnim.Active.Clear(); Net.OnSnapshot(snap); Check(TerrainMap.GetTile(dx, dy).Type == TileType.DoorOpen && DoorAnim.Active.Count == 0, "Co-op doors: a repeated snapshot is not replayed (sequence numbers); the host's standing state puts the tile back without an animation");
     Net.Reset();
     // strips: frame 0 = the closed sprite, last = the open one, every pixel from the two sprites, for each kind
     int W = 6, H = 8; var cl = new UnityEngine.Color32[W * H]; var op = new UnityEngine.Color32[W * H];
     for (int i = 0; i < W * H; i++) { cl[i] = new UnityEngine.Color32(10, 10, 10, 255); op[i] = new UnityEngine.Color32(10, 10, 10, 255); }
     for (int y = 3; y < H; y++) for (int x = 1; x < 5; x++) { cl[y * W + x] = new UnityEngine.Color32((byte)(100 + x), (byte)(50 + y), 20, 255); op[y * W + x] = new UnityEngine.Color32(0, 0, 0, 255); }
-    foreach (var kind in new[] { "swing", "side", "up" }) {
+    foreach (var kind in new[] { "swing", "side", "up", "double", "down" }) {
       bool ends = DoorAnim.Frame(cl, op, W, H, kind, 0f).SequenceEqual(cl) && DoorAnim.Frame(cl, op, W, H, kind, 1f).SequenceEqual(op), colours = true;
       for (int k = 0; k < DoorAnim.Frames; k++) colours &= DoorAnim.Frame(cl, op, W, H, kind, DoorAnim.Progress(true, k)).All(c => cl.Contains(c) || op.Contains(c));
       Check(ends && colours && DoorAnim.Progress(false, 0) == 1f && DoorAnim.Progress(false, DoorAnim.Frames - 1) == 0f, $"Door strip '{kind}': first frame = closed, last = open (closing runs it backwards), no colour outside the two sprites");
     }
     Check(DoorAnim.KindOf("door") == "swing" && DoorAnim.KindOf("blastdoor") == "side" && DoorAnim.KindOf("x_roller") == "up" && DoorAnim.KindOf("x_lab") == "side" && DoorAnim.KindOf("keypaddoor_on") == "side", "Door strips: each face gets the motion that fits it");
+  }
+  static void NetWorldBoxes(FakeLink link) {   // 2026-12-14 containers: lockers, crates, stashes open with a strip; the open state rides the door log, and a late joiner gets it from the standing state
+    const string Z = "stranded_ferry"; int bx = 8, by = 8;
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+    Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 5000f;
+    TerrainMap.SetTileType(bx, by, TileType.ScatterCover, "lockers"); TerrainMap.SetTileType(bx + 1, by, TileType.ScatterCover, "stash_chest"); TerrainMap.SetTileType(bx + 2, by, TileType.ScatterCover, "barrel_x"); TerrainMap.SetTileType(bx + 3, by, TileType.Door, "metal");
+    TerrainMap.OpenAt(bx, by); TerrainMap.OpenAt(bx + 1, by); TerrainMap.OpenAt(bx + 2, by); TerrainMap.SetTileType(bx + 3, by, TileType.DoorOpen, null);
+    Check(TerrainMap.GetTile(bx, by).Opened && TerrainMap.GetTile(bx + 1, by).Look == "stash_chest_open" && !TerrainMap.GetTile(bx + 2, by).Opened, "Containers: furniture in the table and stashes open; a look with no open picture stays shut");
+    Check(DoorAnim.Active.Count(r => r.Box) == 2, "Containers: opening plays a strip (visual only, the loot is granted at once)");
+    var live = Net.EncodeSnapshot(); Check(live.Length <= NetWorld.Packet, $"Containers: the snapshot with their opens fits ({live.Length} bytes)");
+    UnityEngine.Time.time += 10f; var late = new List<byte[]>(); for (int i = 0; i < 3; i++) late.Add(Net.EncodeSnapshot());   // long after: only the standing state is left to send
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+    void Fresh() { TerrainMap.SetTileType(bx, by, TileType.ScatterCover, "lockers"); TerrainMap.SetTileType(bx + 1, by, TileType.ScatterCover, "stash_chest"); TerrainMap.SetTileType(bx + 3, by, TileType.Door, "metal"); DoorAnim.Active.Clear(); }
+    Fresh(); Net.OnSnapshot(live);
+    Check(TerrainMap.GetTile(bx, by).Opened && TerrainMap.GetTile(bx + 1, by).Look == "stash_chest_open" && TerrainMap.GetTile(bx + 3, by).Type == TileType.DoorOpen, "Co-op containers: the client has the host's opened locker, stash and door after one snapshot");
+    Check(DoorAnim.Active.Count(r => r.Box) == 2, "Co-op containers: the client plays the same lid/door strips");
+    Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); Fresh();
+    foreach (var sn in late) Net.OnSnapshot(sn);
+    Check(TerrainMap.GetTile(bx, by).Opened && TerrainMap.GetTile(bx + 1, by).Look == "stash_chest_open" && TerrainMap.GetTile(bx + 3, by).Type == TileType.DoorOpen && DoorAnim.Active.Count == 0, "Co-op late joiner: what was opened before it joined arrives from the standing state, with no replayed animation");
+    // the open picture of furniture uses only the closed sprite's own colours
+    int W = 6, H = 8; var cl = new UnityEngine.Color32[W * H]; for (int i = 0; i < W * H; i++) cl[i] = new UnityEngine.Color32((byte)(40 + i * 3), (byte)(20 + i), 90, 255);
+    cl[0] = new UnityEngine.Color32(1, 1, 1, 255); for (int y = 0; y < H; y++) cl[y * W + W / 2] = new UnityEngine.Color32(2, 2, 2, 255);   // outline colour in the middle column
+    foreach (var kind in new[] { "swing", "double", "up", "down" }) { var o = DoorAnim.Synth(cl, W, H, kind, 0, 1, 5, 3); Check(o.All(c => cl.Contains(c)) && !o.SequenceEqual(cl) && !o.Any(c => c.r == 2 && !cl.Contains(c)), $"Container art '{kind}': the open picture differs and uses only the closed sprite's colours"); }
+    Check(DoorAnim.FamilyOf("p_lockers_0") == "lockers" && DoorAnim.FamilyOf("p_lockers_fn_0") == null && DoorAnim.FamilyOf("p_crate_1") == "crate", "Container art: front views are in the table, back views stay shut");
+    Net.Reset();
   }
   static void NetWorldGallery(FakeLink link) {   // co-op: the worm's hole is where the host put it, the client mirrors it
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
@@ -7176,7 +7203,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

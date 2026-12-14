@@ -951,7 +951,7 @@ namespace GameCore
                 {
                     if (sr != null) Destroy(sr.gameObject); _doorSr.Remove(r); DoorAnim.Active.RemoveAt(i); continue;
                 }
-                if (!r.Built) { if (TerrainMap.DirtyTiles.Count > 0) continue; r.Built = true; r.Sprites = WorldArt.DoorFrames(r.X, r.Y, r.Face, r.Opening); }   // wait for the redraw so the overlay sits on the new base
+                if (!r.Built) { if (TerrainMap.DirtyTiles.Count > 0) continue; r.Built = true; r.Sprites = r.Box ? WorldArt.ContainerFrames(r.X, r.Y) : WorldArt.DoorFrames(r.X, r.Y, r.Face, r.Opening); }   // wait for the redraw so the overlay sits on the new base
                 if (r.Sprites == null || !WorldArt.StandingAt(r.X, r.Y, out var st)) { DoorAnim.Active.RemoveAt(i); continue; }
                 if (sr == null)
                 {
