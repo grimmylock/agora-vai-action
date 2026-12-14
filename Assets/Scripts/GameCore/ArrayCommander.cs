@@ -18,7 +18,7 @@ namespace GameCore
     public static class ArrayCommander
     {
         public const string Lair = "Control Bunker", Done = "array_done", PeakFlag = "array_peak", KeyId = "story_broadcast_key";
-        public const float Broadcast = 180f, HallWake = 7f, TackleSeconds = 9f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, RingR = 4.6f, RingBand = 1.8f;
+        public const float Broadcast = 180f, HallWake = 7f, TackleSeconds = 3f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, RingR = 4.6f, RingBand = 1.8f;
         public const int AddsPerWave = 6, AddsPerExtra = 3;
         static readonly float[] WaveAt = { 1.01f, 0.66f, 0.33f };       // share of his health at which each wave is called (the first at once)
 

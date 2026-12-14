@@ -332,6 +332,7 @@ namespace GameCore
             if (!f.Broken && !f.Finished && h.Hp <= 1) OnDamaged(h);              // bled (or blown) down to the break
             if (f.Broken && !f.Finished && f.Def.Hazard && f.EndAt > 0f && now >= f.EndAt) { DeathScene(f); return; }   // a hazard boss ends by itself
             if (f.Broken || f.Finished || !h.IsAlive() || p == null) return;
+            if (f.Def == MarshalBoss.Def && f.Doing == null && MarshalBoss.Gun(f, p, now)) return;                          // 2026-12-14 (Yan: a revolver, weaving out to cover and shooting from behind it)
             if (f.Def == Verger && (VergerPhase2.Tick(f, p, now) || VergerHook.Tick(f, now))) return;                     // 2026-11-23: the half-health cutscene and its mash (VergerPhase2.cs); afterwards just the red sparks
             if (now < f.StaggerUntil) return;
             if (now < f.ChangeUntil) return;                                                  // mid-change: he does nothing, and takes a tenth

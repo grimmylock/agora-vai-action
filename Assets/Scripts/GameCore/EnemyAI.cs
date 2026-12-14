@@ -337,7 +337,7 @@ namespace GameCore
                         if (!(inRange && los)) s -= dist * 0.5f;   // Batch 90: no shot from here - work closer (they used to sit out of reach in cover forever)
                         // cover nearly shot through? find fresh cover
                         if (t == (h.X, h.Y) && myCover.HasTile && TileRules.MaxIntegrity(TerrainMap.GetTile(myCover.TileX, myCover.TileY))
-                            - TerrainMap.GetTile(myCover.TileX, myCover.TileY).Damage <= 1) s -= 8;
+                            - TerrainMap.GetTile(myCover.TileX, myCover.TileY).Damage <= TileRules.CoverHpMult) s -= 8;
                         break;
                 }
                 if (dist <= 1 && role != "Flanker" && CombatRules.Category(h.EquippedWeapon?.Db) != "shotgun") s -= 4; // not point blank

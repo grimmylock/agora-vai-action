@@ -121,7 +121,7 @@ namespace GameCore
                     var t = TerrainMap.GetTile(x, y);
                     int max = TileRules.MaxIntegrity(t);
                     if (max <= 0) continue;
-                    TerrainMap.DamageTile(x, y, t.Type == TileType.HardCover ? 3 : max, attacker);
+                    TerrainMap.DamageTile(x, y, t.Type == TileType.HardCover ? 3 * TileRules.CoverHpMult : max, attacker);
                 }
             Props.BlastShove(cx, cy, radius);   // Batch 103
         }

@@ -679,3 +679,9 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Marshal Varga and the Array Commander now draw as their own sprites (cap + greatcoat; grey man, violet veins). Check they read at game size and the faction look still fits.
 - [ ] Execute either one: the suit (and weapon) are on the corpse, and the suit can be worn (Marshal: spared = no coat).
 - [ ] (2026-12-14, later) Marshal fights as "Marshal Varga" (moustache); his corpse drops Marshal's Duster (no moustache) that you can wear; the Array Commander's Fanatics wear the pale violet Array Suit and he wears Array Plate. Co-op client: does the Marshal show the right look?
+
+## 2026-12-14 Marshal gunslinger, dynamite, Array tackle 3 s, cover x5 (harness green, never run in Unity)
+- [ ] Marshal: after a string he walks to cover, draws the revolver, an aim line tracks you then he fires (1 round, 2 in phase 2); does he really stand behind cover and can you flush him out? Too frequent (11 s / 7 s)? Does he walk through you / get stuck on the way?
+- [ ] Marshal dynamite: three fuse discs round you (150 each): readable, fair?
+- [ ] Array Commander: down only 3 s after Tolik's tackle: enough to hurt him, or too little?
+- [ ] COVER HP x5: light cover now takes 15 hits, boulders 50, concrete 30. Does firing at enemy cover feel too slow now? (Explosions on hard cover scaled too.)

@@ -582,7 +582,7 @@ static class Program {
     TerrainMap.SetTileType(cx, cy, TileType.ScatterCover);
     Check(TerrainMap.CoverAcAt(cx, cy) == 1, "light cover AC");
     Check(!TerrainMap.DamageTile(cx, cy, 2), "cover broke early");
-    Check(TerrainMap.DamageTile(cx, cy, 1), "cover didn't break at 3");
+    Check(!TerrainMap.DamageTile(cx, cy, 12), "light cover now takes 5x: still standing at 14 of 15"); Check(TerrainMap.DamageTile(cx, cy, 1), "cover didn't break at 15");
     Check(TerrainMap.GetTile(cx, cy).Type == TileType.Difficult && TerrainMap.CoverAcAt(cx, cy) == 0, "cover -> rubble");
     Check(GameServices.Grid.GetMoveCost(new HumanEnemy("t", cx - 1, cy, "Raiders", "Rookie", null, null), cx, cy) == 2, "rubble costs 2 MP");
     { // Batch 102: diagonals cost 1.5, never cut a wall corner, and an open-ground route is a straight line
@@ -637,8 +637,8 @@ static class Program {
       TerrainMap.SetTileType(bx + 2, by, TileType.HardCover, "rock"); TerrainMap.SetTileType(bx + 3, by, TileType.HardCover, "block");
       Check(Materials.Pierced(Materials.At(bx, by)) && !Materials.Pierced(Materials.At(bx + 1, by)) && !Materials.Pierced(Materials.At(bx + 3, by)),
         "bullets go through a wooden crate, not sandbags or concrete");
-      Check(TileRules.MaxIntegrity(TerrainMap.GetTile(bx, by)) == 3 && TileRules.MaxIntegrity(TerrainMap.GetTile(bx + 2, by)) == 10
-        && TileRules.MaxIntegrity(TerrainMap.GetTile(bx + 3, by)) == 6, "a crate takes 3 hits, a boulder 10, a concrete block 6");
+      Check(TileRules.MaxIntegrity(TerrainMap.GetTile(bx, by)) == 15 && TileRules.MaxIntegrity(TerrainMap.GetTile(bx + 2, by)) == 50
+        && TileRules.MaxIntegrity(TerrainMap.GetTile(bx + 3, by)) == 30, "cover takes 5x the hits (Yan, 2026-12-14): a crate 15, a boulder 50, a concrete block 30");
       for (int x = bx; x <= bx + 3; x++) TerrainMap.SetTileType(x, by, TileType.Empty);
     }
     // door: blocks LoS while closed, opens on entry
@@ -4753,6 +4753,12 @@ static class Program {
       { var mf = Boss.Spawn(MarshalBoss.Def, px + 4, py); var af = Boss.Spawn(ArrayCommander.Def, px + 6, py);
         Check(mf.Unit.EquippedArmor?.Name == "Marshal Varga" && GameData.ArmorDatabase.Get("tier5", "MarshalDuster")?.Name == "Marshal's Duster" && UnitSprites.UniqueSuits.Contains("Marshal Varga") && UnitSprites.UniqueSuits.Contains("Array Suit") && GameData.ArmorDatabase.Get("tier5", "ArraySuit") != null && af.Unit.EquippedArmor?.Name == "Array Plate" && UnitSprites.UniqueSuits.Contains("Marshal's Duster") && UnitSprites.UniqueSuits.Contains("Array Plate") && GameData.ArmorDatabase.Unique.Contains("MarshalDuster") && GameData.ArmorDatabase.Unique.Contains("ArrayPlate"), "Boss: Marshal Varga and the Array Commander wear their own suits (unique sprite names, boss-loot-only armour)");
         EncounterState.Enemies.Remove(mf.Unit); EncounterState.Enemies.Remove(af.Unit); Boss.Fights.Remove(mf); Boss.Fights.Remove(af); }
+      { // Marshal Varga: between strings he walks behind cover, draws the revolver and shoots from there; the aim line is a Hazards lane; he holsters when it is over
+        MarshalBoss.Reset(); Hazards.Reset(); TerrainMap.SetTileType(px + 5, py, TileType.HardCover, "sandbags"); TerrainMap.SetTileType(px + 6, py, TileType.Empty); TerrainMap.SetTileType(px + 7, py, TileType.Empty); TerrainMap.SetTileType(px + 8, py, TileType.Empty);
+        var mfx = MarshalBoss.Spawn(px + 8, py); var mh = mfx.Unit; Rt.SetOffset(mh, 0f, 0f); (int, int) at = (0, 0); bool drew = false, lane = false, spot = false, back = false; var knife = mh.EquippedWeapon;
+        for (int i = 0; i < 700; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Boss.Tick(mfx, p); Hazards.Tick(0.05f); if (mh.EquippedWeapon != knife && mh.EquippedWeapon?.Name?.Contains("Revolver") == true) { drew = true; at = (mh.X - px, mh.Y - py); if (mh.X == px + 6 && System.Math.Abs(mh.Y - py) <= 1) spot = true; } if (Hazards.All.Any(z => z.Owner == mfx && z.Kind == "lane")) lane = true; if (drew && mh.EquippedWeapon == knife) { back = true; break; } }
+        Check(drew && spot && lane && back, $"Boss: the Marshal draws the revolver, takes the cover spot, aims with a lane and holsters (drew {drew}, spot {spot}, lane {lane}, back {back}, drawn at {at})");
+        EncounterState.Enemies.Remove(mh); Boss.Fights.Remove(mfx); MarshalBoss.Reset(); Hazards.Reset(); }
       // the parry: exposure and second wind
       p.EquipWeapon("melee", "TacticalHatchet"); var foe = new HumanEnemy("Foe", px + 1, py, "Raiders", "Rookie", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(foe);
       Rt.Of(p).ParryAt = UnityEngine.Time.time - 0.1f; Rt.Of(p).ParryReady = 0f; var r1 = Parry.Try(p, foe);
@@ -5393,7 +5399,7 @@ static class Program {
       Cine.Known.First(sc => sc.Id == "t6_marshal").End?.Invoke(); Cine.Reset();
       var mf = MarshalBoss.Current; Check(mf != null && mf.Unit.Name == "Marshal Varga" && mf.Unit.MaxHp == MarshalBoss.Def.Hp, "Tier 6: the Marshal fight starts");
       int before = EncounterState.Enemies.Count; mf.Unit.Hp = (int)(mf.Unit.MaxHp * 0.6f); MarshalBoss.Tick(0.1f); Check(EncounterState.Enemies.Count > before, "Tier 6: at 66 % his rifle line comes out");
-      UnityEngine.Time.time += 11f; MarshalBoss.Tick(0.1f); Check(Hazards.All.Any(h => h.Damage == MarshalBoss.GrenadeDamage && h.Owner == mf), "Tier 6: from 66 % he throws a grenade disc (a hazard, so it rides the snapshot)");
+      UnityEngine.Time.time += 11f; MarshalBoss.Tick(0.1f); Check(Hazards.All.Any(h => h.Damage == MarshalBoss.DynamiteDamage && h.Owner == mf) && Hazards.All.Count(h => h.Damage == MarshalBoss.DynamiteDamage && h.Owner == mf) % 3 == 0, "Tier 6: from 66 % he throws three sticks of dynamite (hazards, so they ride the snapshot)");
       mf.Unit.Hp = 1; mf.Broken = true; p.X = mf.Unit.X; p.Y = mf.Unit.Y; MarshalBoss.Spare(p, mf);
       Check(Story.Has("marshal_spared") && Story.Has("marshal_done") && mf.Gone && Story.Step("ward") == 5, "Tier 6: sparing sets marshal_spared and marshal_done");
       Tier6Story.Tick(); Check(Story.Step("ward") == 6, "Tier 6: the Marshal done opens the portal (step 6)");

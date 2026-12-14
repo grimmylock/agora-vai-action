@@ -85,10 +85,13 @@ namespace GameCore
             t == TileType.HardCover ? 2 : (t == TileType.ScatterCover || t == TileType.Barrel) ? 1 : 0;
 
         /// <summary>Batch 105: what the tile is made of decides how much it takes (Materials.Toughness).</summary>
+        /// <summary>2026-12-14 (Yan: "since the change to real time, cover health has been too low, make it 5x"): every piece of cover (not doors or barrels) takes this many times the hits it did.</summary>
+        public const int CoverHpMult = 5;
+
         public static int MaxIntegrity(TerrainTile t)
         {
             int byType = MaxIntegrity(t.Type);
-            return byType <= 0 || t.Type == TileType.Door || t.Type == TileType.Barrel ? byType : Materials.Toughness(Materials.Of(t), byType);
+            return byType <= 0 || t.Type == TileType.Door || t.Type == TileType.Barrel ? byType : Materials.Toughness(Materials.Of(t), byType) * CoverHpMult;
         }
 
         public static int MaxIntegrity(TileType t)
