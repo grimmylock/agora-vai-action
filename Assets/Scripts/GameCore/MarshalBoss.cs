@@ -126,8 +126,8 @@ namespace GameCore
         }
         static int _burst, _shots;
         // ---- 2026-12-14 (Yan: "quickdraw + six quickshots ... he fans the hammer as an attack"): the draw (0.25 s), a 40 degree cone marker that tracks you until AimLock, then six real rounds
-        // sweep across it 0.085 s apart (cover and a dive stop each one). The body/hand pose is read by StageOf from the revolver in his hand and the cone hazard (both already synced), so co-op clients animate it too.
-        public const float DrawTime = 0.25f, FanTell = 0.9f, FanSpan = 40f, FanReach = 9f, FanShotGap = 0.085f; public const int FanShots = 6;
+        // sweep across it 0.17 s apart (cover and a dive stop each one). The body/hand pose is read by StageOf from the revolver in his hand and the cone hazard (both already synced), so co-op clients animate it too.
+        public const float DrawTime = 0.25f, FanTell = 0.9f, FanSpan = 40f, FanReach = 9f, FanShotGap = 0.17f; public const int FanShots = 6;
         static float _fanT0 = -1f, _nextFan, _fanAng; static int _fanDone; static Hazard _fanZ;
         static void StartFan(Boss.Fight f, Player p, float now)
         {

@@ -23,7 +23,7 @@ body = Image.open(os.path.join(H.SPR, 'armor_unique_marshal_varga_x2.png')).conv
 glove = H.glove('#5e4528', '#2a2a26')
 ground = Image.open(os.path.join(H.SPR, 'tile_ground.png')).convert('RGBA').resize((16 * S, 16 * S), Image.NEAREST)
 
-DRAW, TELL, GAP = 0.25, 0.6, 0.085            # tell shortened from the game's 0.9 s
+DRAW, TELL, GAP = 0.25, 0.6, 0.17            # tell shortened from the game's 0.9 s
 FAN = [DRAW + TELL + i * GAP for i in range(6)]
 SINGLE = FAN[-1] + 1.0
 END = SINGLE + 0.9

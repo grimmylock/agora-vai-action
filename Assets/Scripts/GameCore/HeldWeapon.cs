@@ -437,13 +437,13 @@ namespace GameCore
             float s = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI); f.GunDeg += (f.Left ? -1f : 1f) * 38f * s; f.Lean += 7f * s; f.GripY += 0.8f * s;
         }
         /// <summary>2026-12-14 (Yan: the Marshal's gunslinger pose): stage 1 = leaning back with the gun out; 2 = the quickdraw (the gun swings up from the hip in DrawTime); 3 = fanning: the free hand sweeps across the hammer
-        /// six times (one pass per round, 0.085 s) while the gun bucks. Uses the glove that is already drawn (HasSupport / SupX / SupY); no new art.</summary>
+        /// six times (one pass per round, MarshalBoss.FanShotGap) while the gun bucks. Uses the glove that is already drawn (HasSupport / SupX / SupY); no new art.</summary>
         public static void ApplyGunslinger(ref HeldFrame f, int stage, float t)
         {
             float side = f.Left ? -1f : 1f; f.Lean -= side * 9f;                                                    // a little inclined backwards
             if (stage == 2) { float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f)); f.GunDeg = Mathf.LerpAngle(f.Left ? 200f : -20f, f.GunDeg, k); f.GunY += (1f - k) * 3f; return; }
             if (stage != 3) return;
-            float ph = Mathf.Repeat(t / 0.085f, 1f); float sweep = 1f - ph;                                          // each pass: from past the hammer back toward the hip... and across it again
+            float ph = Mathf.Repeat(t / MarshalBoss.FanShotGap, 1f); float sweep = 1f - ph;                                          // each pass: from past the hammer back toward the hip... and across it again
             // 2026-12-14 (Yan: "fanning the hammer"): the free hand rakes back ACROSS THE HAMMER, which sits 2.1 px up the gun and 3.1 px above the grip (VargaRevolver's hammer pivot)
             float e = (f.Left ? 180f - f.GunDeg : f.GunDeg) * Mathf.Deg2Rad, along = 2.1f + 4f * sweep - 2f, ce = Mathf.Cos(e), se = Mathf.Sin(e);
             f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (along * ce - 3.1f * se)); f.SupY = Mathf.Round(f.GunY - (along * se + 3.1f * ce) - 0.5f) + 0.5f;
