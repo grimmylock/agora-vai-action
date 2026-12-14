@@ -1552,6 +1552,8 @@ namespace GameCore
             for (int i = 0; i < 3; i++) c.Put(152 + i * 5, 64, HardCover, "wreck");
             c.Landmark("Ambulances", 157, 66);
             c.Exit("reactor_core", 130, 0);
+            // 2026-12-14 (Tier 6 story, Tier6Story.cs; the Ward Bridge and the Ambulance Gate are in Tier6Spread, in the 300x300 space): the hospital front and its side gate, the Admissions Hall (a room of the ward block), the gallery and the portal room (rooms of the armoury compound; stand-ins for the sub-level)
+            c.Landmark("Ward Gate", 100, 27).Landmark("Admissions Hall", 94, 18).Landmark("Gallery Door", 77, 10).Landmark("Portal Room", 80, 9);
 
             // ================================================================ THE ANOMALOUS EPICENTER
             c.Ring(28, 110, 22, 26, Solid, 2, "cliff");

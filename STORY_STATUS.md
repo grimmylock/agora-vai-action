@@ -25,8 +25,23 @@ The Summit is the last built mission. It finishes at `Tier4Story.cs:268` (`Story
 | The `array` mission chain (serpentine road of checkpoints, the breach, "before the push") | **being built by another thread now**; design in `returns/1a_story_T5_part1.md`, `1b_story_T5_part2.md`, `STORY_DIALOGUE.md` "TIER 5 - THE ARRAY" (line ~440) |
 | Tolik beside you; Husks released from the array stay "dead inside" | designed (outline) |
 
-## Tier 6 and Tier 7: designed only
-No story code. Design drafts (all marked `draft`, several "Decisions Yan should confirm" inside): `returns/1c_story_T6.md` (8 steps T6-1..T6-8, mission `ward`, 13 flags, 4 cutscenes, the Marshal duel, the three-way portal scene), `returns/1d_story_T7.md` (8 steps, mission `descent`, 8 flags, the Calm Voice, the Mind), `returns/1e_story_flags_T5_T7.md` (51 flags and 4 missions), `returns/3_endings.md` (epilogue + cards + changed world), `returns/4_boss_mind.md`, `returns/2_pavel_arc.md`, `STORY_DIALOGUE.md` lines ~503-572. Bosses that exist as fights: the Orderly (`OrderlyBoss.cs`, T6 Morgue), the brain in the vat (`BrainBoss.cs`, Lab Alpha). The Mind and the Marshal do not exist as code.
+## Tier 6: built 2026-12-14 (Tier6Story.cs, MarshalBoss.cs; harness `Tier6Checks`, never run in Unity)
+Mission `ward`, steps 1-7 then Done, starts on `tier5_done`. Design `returns/1c_story_T6.md`, flags `1e`; writer's picks taken (all three portal answers, the Marshal can be spared, insider Rask/Tamsin, Hale's drawer a real choice, the Mind's husk in the Morgue's Records Cage).
+| Step | State |
+|-|-|
+| 1 fallback: E at the Sub-Station House, Hale's drawer (`hale_trusted` / `hale_searched`) | built |
+| 2 city: gravity echo radio at the Clock Tower | built (a radio line, no Liberator team) |
+| 3 bridge: `T6BridgeScene`, a Garrison squad with Sergeant Oles; the last soldier surrenders; free / shoot / escort (`prisoner_*`) | built; "surrender" is IsAggroed off + Hold; no Ambulance Gate gate, no dog tag |
+| 4 Ward Gate: the Mortar Pit throws a 250 telegraphed disc at a player in 24 tiles every 14 s | built |
+| 5 Marshal: `T6MarshalScene`, then `MarshalBoss` (duel, rifle line at 66 / 33 %, grenade discs, execute or spare at the break) | built; spared Varga is removed from the map (like Spool); unique rifle and sub-level key not built |
+| 6 portal: `T6PortalScene`, a three-answer talk (A shoot console `portal_shut`+`rask_caught`, B shoot Rask `rask_dead`, C push through `portal_crossed`), `pavel_rescued` / `pavel_through` | built; the Portal Room is a room of the Armoury Compound (stand-in for the sub-level); [C] is `T6BetweenScene` (white fade in place), no `the_between` zone |
+| 7 barricade (A, B): 8 s, a door-side Line hazard every 3 s, then Rask or Tamsin through the door (`tier6_reveal`; Lev's `rask_let_go` / `lev_faced`; Varga's line) -> `tier6_done`, Garrison pass flag | built |
+| Records Cage husk (`mind_heard_morgue`) | built (E within 5 of the cage once the mission runs) |
+NOT built: Rask behind glass at the Sub-Station after A, T7 reads of these flags (Tier 7 story does not exist), Tamsin and Varga as units, pt-BR lines, Lev's box (`lev_steady`).
+Co-op: Cine ids appended after Tier 5's (`t6_bridge`, `t6_marshal`, `t6_portal`, `t6_between`), the Marshal is the last entry of `Boss.Registry`, grenades, mortars and the door pounding are Hazards, talks go through TalkBox; no wire byte of its own. Harness: scene round-trips, registry index, each portal answer's exclusive flag.
+
+## Tier 7: designed only
+No story code. Design drafts: `returns/1d_story_T7.md` (8 steps, mission `descent`, 8 flags, the Calm Voice, the Mind), `returns/1e_story_flags_T5_T7.md` (51 flags and 4 missions), `returns/3_endings.md`.
 
 ## Tier 1 (Tier1Story.cs, .Pavel.cs, .Defence.cs, Husk.cs, GreyRobes.cs)
 | Beat | State |

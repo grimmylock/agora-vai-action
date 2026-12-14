@@ -132,7 +132,7 @@ namespace GameCore
 
         public static readonly List<Fight> Fights = new List<Fight>();
         /// <summary>2026-11-21: every duel boss, in a fixed order (the snapshot names a boss by its index here: append, never reorder).</summary>
-        public static Def[] Registry => _registry ??= new[] { Visor, Spool, King, Verger, VergerBeast, MotherHollow.Def, SingerBoss.Def, FerrymanBoss.Def, SpecimenGrown.Def, ExcavatorBoss.Def, OrderlyBoss.Def, ArrayCommander.Def };
+        public static Def[] Registry => _registry ??= new[] { Visor, Spool, King, Verger, VergerBeast, MotherHollow.Def, SingerBoss.Def, FerrymanBoss.Def, SpecimenGrown.Def, ExcavatorBoss.Def, OrderlyBoss.Def, ArrayCommander.Def, MarshalBoss.Def };
         static Def[] _registry;
         public static Fight Of(ICombatant u) { if (u == null) return null; for (int i = 0; i < Fights.Count; i++) if (Fights[i].Unit == u && !Fights[i].Gone) return Fights[i]; return null; }   // (a loop: this runs for every enemy every frame, a lambda here allocated each time)
         public static bool Is(ICombatant u) => Of(u) != null;
@@ -143,7 +143,7 @@ namespace GameCore
         internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { ArrayCommander.Reset(); Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { ArrayCommander.Reset(); MarshalBoss.Reset(); Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 
@@ -701,6 +701,7 @@ namespace GameCore
             var f = BrokenNear(p);
             if (f == null) return false;
             if (f.Def == Spool && Story.Step("spool") == 1) { SpoolBoss.Offer(p, f); return true; }   // the Scrap King's job: finish him, or hear him out
+            if (f.Def == MarshalBoss.Def) { MarshalBoss.Offer(p, f); return true; }   // Tier 6: execute, or ask who is up the line
             return FinishNow(p, f);
         }
 

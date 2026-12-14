@@ -124,6 +124,8 @@ namespace GameCore
             c.Block(70, 200, 10, 10, "concrete", 2); c.Landmark("Seed Silo", 75, 214);
             c.PaintBlob(45, 232, 10, Mud); c.HeightBlob(45, 232, 8, -1); c.Blob(45, 232, 4, Difficult, -1, 0.5f, "rubble"); c.Deco(48, 234, "bones"); c.Landmark("Glass Field", 45, 242);
 
+            c.Landmark("Ward Bridge", 150, 112).Landmark("Ambulance Gate", 240, 111);   // 2026-12-14 (Tier 6 story): inside the ward's two south gates
+
             // ---- small camps between the places
             foreach (var (name, x, y, lit, tent) in Tier6Camps)
             {

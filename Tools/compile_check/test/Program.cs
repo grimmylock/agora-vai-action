@@ -237,7 +237,7 @@ static class Program {
     AnnexQuestChecks();
     ElderClipChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5317,12 +5317,12 @@ static class Program {
       Story.Set("core_kept"); Story.SetStep("summit", Story.Done); Tier5Story.Tick();
       Check(Story.Step("array") == 1 && Story.Has("countermeasure_ready"), "Tier 5: the Summit starts the mission and core_kept makes the countermeasure ready");
       // the rim scene -> 2; Bosch: pay -> 4
-      Cine.Known[Cine.Known.Count - 4].End?.Invoke(); Check(Story.Step("array") == 2, "Tier 5: the rim scene moves the mission to step 2");
+      Cine.Known[Cine.Known.IndexOf(Tier5Story.RimScene)].End?.Invoke(); Check(Story.Step("array") == 2, "Tier 5: the rim scene moves the mission to step 2");
       var row = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.Row); p.X = row.X; p.Y = row.Y; 
       Check(Tier5Story.TryInteract(p), "Tier 5: E at Captain's Row opens Bosch's talk");
       Story.Set("charges_paid"); Story.SetStep("array", 4);
       // the apron scene -> 5, the plant makes a telegraphed 600 disc, the blast opens the door and sets step 6
-      Cine.Known[Cine.Known.Count - 3].End?.Invoke(); Check(Story.Step("array") == 5, "Tier 5: the apron scene moves the mission to step 5");
+      Cine.Known[Cine.Known.IndexOf(Tier5Story.ApronScene)].End?.Invoke(); Check(Story.Step("array") == 5, "Tier 5: the apron scene moves the mission to step 5");
       var al = TerrainMap.Landmarks.First(l => l.Name == Tier5Story.DoorLm); p.X = al.X; p.Y = al.Y; Tier5Story.TryInteract(p);
       var z = Hazards.All.FirstOrDefault(h => h.Damage == Tier5Story.BreachDamage); Check(z != null && z.TautAt - z.Born >= 4.9f && z.R >= 3f && z.Tint == "ember", "Tier 5: planting sets a 5 s ember disc of 600 damage");
       UnityEngine.Time.time += 5.1f; Tier5Story.TickRt(0.1f);
@@ -5342,7 +5342,7 @@ static class Program {
       Check(Story.Has("cm_failed") && Story.Step("array") == 8, "Tier 5: the countermeasure fails (Rask built it to) and the mission stays at the console");
       Tier5Story.TryInteract(p); Check(Story.Has("array_dead") && Story.Step("array") == 9, "Tier 5: the thermite kills the array (step 9)");
       // the quiet after, the gravity choice, the end
-      Check(Cine.Known.Contains(Tier5Story.QuietScene) && Cine.Known.IndexOf(Tier5Story.RimScene) == Cine.Known.Count - 4, "Tier 5 co-op: the four scenes are appended in order (wire ids stable)");
+      Check(Cine.Known.Contains(Tier5Story.QuietScene) && Cine.Known.IndexOf(Tier5Story.QuietScene) == Cine.Known.IndexOf(Tier5Story.RimScene) + 3, "Tier 5 co-op: the four scenes are appended in order (wire ids stable)");
       foreach (var sc in new[] { Tier5Story.RimScene, Tier5Story.ApronScene, Tier5Story.SilenceScene, Tier5Story.QuietScene }) {
         Cine.Reset(); Cine.Play(sc, p); UnityEngine.Time.time += 2f; var w2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(w2); Cine.Write(bw2); bw2.Flush(); w2.Position = 0; var n = Cine.Read(new System.IO.BinaryReader(w2));
         Cine.Reset(); Cine.Mirror(n); Check(Cine.Active && Cine.CurId == sc.Id && System.Math.Abs(Cine.Elapsed - 2f) < 0.05f, $"Tier 5 co-op: scene {sc.Id} round-trips through the snapshot");
@@ -5353,6 +5353,69 @@ static class Program {
       // the Commander is asleep until step 7
       Story.Clear(ArrayCommander.Done); Story.SetStep("array", 6); ArrayCommander.Reset(); ArrayCommander.Tick(0.1f); Check(ArrayCommander.Current == null, "Tier 5: the Array Commander does not wake before the hangar is cleared");
     } finally { Tier5Story.ZoneOverride = null; Tier5Story.Reset(); Cine.Reset(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); Net.Mode = Net.Role.Host; }
+  }
+  static void Tier6Checks() {   // 2026-12-14: the Tier 6 story chain (Tier6Story.cs, MarshalBoss.cs): steps, flags, landmarks, the Marshal's spare/execute, the three portal answers, the scenes' wire ids
+    Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); Tier6Story.Reset(); Cine.Reset(); UnityEngine.Time.time = 130000f;
+    try {
+      var p = Player.Current; p.Ru = 0;
+      MacroState.Current.CurrentZoneId = "abandoned_city"; TerrainMap.BuildTerrainForZone("abandoned_city"); Tier6Story.ZoneOverride = TerrainMap.ZoneId;
+      Check(new[] { Tier6Story.Bridge, Tier6Story.Gate, Tier6Story.AmbGate, Tier6Story.Hall, Tier6Story.GalleryDoor, Tier6Story.PortalRoom, Tier6Story.Mortar, Tier6Story.Clock }.All(n => TerrainMap.Landmarks.Any(l => l.Name == n)), "Tier 6: every story landmark is on the map");
+      void Go(string lm) { var l = TerrainMap.Landmarks.First(q => q.Name == lm); p.X = l.X; p.Y = l.Y; }
+      Tier6Story.Tick(); Check(Story.Step("ward") == 0, "Tier 6: it does not start before tier5_done");
+      Story.Set("tier5_done"); Tier6Story.Tick(); Check(Story.Step("ward") == 1, "Tier 6: tier5_done starts the mission");
+      // 1: Hale's drawer, both answers set exactly one flag each
+      // (the harness's ChoiceUI picks option 0 by itself, so E runs answer 0 and the other answers are called directly)
+      MacroState.Current.CurrentZoneId = "scavengers_hub"; TerrainMap.BuildTerrainForZone("scavengers_hub"); Go(Tier6Story.House); Check(Tier6Story.TryInteract(p), "Tier 6: E at the Sub-Station House opens the fallback talk");
+      Check(Story.Has("hale_trusted") && !Story.Has("hale_searched") && Story.Step("ward") == 2, "Tier 6: believing Hale sets hale_trusted and moves to the city (step 2)");
+      Story.Clear("hale_trusted"); Story.SetStep("ward", 1); Tier6Story.FallbackChoice(1);
+      Check(Story.Has("hale_searched") && !Story.Has("hale_trusted") && Story.Step("ward") == 2, "Tier 6: searching the drawer sets hale_searched only (exclusive group D)");
+      MacroState.Current.CurrentZoneId = "abandoned_city"; TerrainMap.BuildTerrainForZone("abandoned_city");
+      // 2-3: the gravity echo, the bridge squad, the surrender, the prisoner choice
+      Story.Set("gravity_to_liberators"); Go(Tier6Story.Clock); Tier6Story.Tick(); Check(Story.Has("ward_echo"), "Tier 6: the Clock Tower echo plays");
+      Go(Tier6Story.Bridge); Tier6Story.Tick();
+      Check(Story.Step("ward") == 3 && Story.Has("bridge_placed") && EncounterState.Enemies.Any(e => e.Name == "Sergeant Oles") && Cine.Active && Cine.CurId == "t6_bridge", "Tier 6: the bridge places the patrol with Oles and plays the scene");
+      Cine.Reset(); Story.CineEnd();
+      foreach (var e in EncounterState.Enemies.ToList()) if (e.Name != "Sergeant Oles") e.Hp = 0; Tier6Story.Tick();
+      var oles = EncounterState.Enemies.First(e => e.Name == "Sergeant Oles"); Check(Story.Has("oles_surrendered") && !oles.IsAggroed, "Tier 6: the last soldier surrenders");
+      p.X = oles.X; p.Y = oles.Y; Check(Tier6Story.TryInteract(p), "Tier 6: E on Oles opens the talk"); Check(Story.Has("prisoner_freed") && !Story.Has("prisoner_shot") && Story.Step("ward") == 4, "Tier 6: freeing Oles sets prisoner_freed and moves to the Ward Gate (step 4)");
+      // 4: the mortar is a telegraphed 250 disc near a player
+      Go(Tier6Story.Mortar); UnityEngine.Time.time += 20f; Hazards.Reset(); Tier6Story.TickRt(0.1f);
+      Check(Hazards.All.Any(h => h.Damage == Tier6Story.MortarDamage && h.TautAt - h.Born >= 1.5f), "Tier 6: the Mortar Pit throws a telegraphed disc");
+      Go(Tier6Story.Gate); Tier6Story.Tick(); Check(Story.Step("ward") == 5, "Tier 6: the Ward Gate moves to the Marshal (step 5)");
+      // 5: the Marshal, spare path then execute path; the boss is in the registry (co-op index) and has its own pools
+      Check(System.Array.IndexOf(Boss.Registry, MarshalBoss.Def) == Boss.Registry.Length - 1, "Tier 6 co-op: the Marshal is appended to the boss registry (wire index stable)");
+      Go(Tier6Story.Hall); Tier6Story.Tick(); Check(Cine.Active && Cine.CurId == "t6_marshal", "Tier 6: reaching the Admissions Hall plays the Marshal scene");
+      Cine.Known.First(sc => sc.Id == "t6_marshal").End?.Invoke(); Cine.Reset();
+      var mf = MarshalBoss.Current; Check(mf != null && mf.Unit.Name == "Marshal Varga" && mf.Unit.MaxHp == MarshalBoss.Def.Hp, "Tier 6: the Marshal fight starts");
+      int before = EncounterState.Enemies.Count; mf.Unit.Hp = (int)(mf.Unit.MaxHp * 0.6f); MarshalBoss.Tick(0.1f); Check(EncounterState.Enemies.Count > before, "Tier 6: at 66 % his rifle line comes out");
+      UnityEngine.Time.time += 11f; MarshalBoss.Tick(0.1f); Check(Hazards.All.Any(h => h.Damage == MarshalBoss.GrenadeDamage && h.Owner == mf), "Tier 6: from 66 % he throws a grenade disc (a hazard, so it rides the snapshot)");
+      mf.Unit.Hp = 1; mf.Broken = true; p.X = mf.Unit.X; p.Y = mf.Unit.Y; MarshalBoss.Spare(p, mf);
+      Check(Story.Has("marshal_spared") && Story.Has("marshal_done") && mf.Gone && Story.Step("ward") == 5, "Tier 6: sparing sets marshal_spared and marshal_done");
+      Tier6Story.Tick(); Check(Story.Step("ward") == 6, "Tier 6: the Marshal done opens the portal (step 6)");
+      // 6: the portal scene, then each answer
+      Check(Cine.Known.IndexOf(Tier6Story.BridgeScene) == Cine.Known.Count - 4 && Cine.Known.IndexOf(Tier6Story.BetweenScene) == Cine.Known.Count - 1, "Tier 6 co-op: the four scenes are appended in order after Tier 5's (wire ids stable)");
+      foreach (var sc in new[] { Tier6Story.BridgeScene, Tier6Story.MarshalScene, Tier6Story.PortalScene, Tier6Story.BetweenScene }) {
+        Cine.Reset(); Cine.Play(sc, p); UnityEngine.Time.time += 2f; var w2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(w2); Cine.Write(bw2); bw2.Flush(); w2.Position = 0; var n = Cine.Read(new System.IO.BinaryReader(w2));
+        Cine.Reset(); Cine.Mirror(n); Check(Cine.Active && Cine.CurId == sc.Id && System.Math.Abs(Cine.Elapsed - 2f) < 0.05f, $"Tier 6 co-op: scene {sc.Id} round-trips through the snapshot");
+        Cine.Reset(); Story.CineEnd(); }
+      string[][] outcomes = { new[] { "portal_shut", "rask_caught" }, new[] { "rask_dead" }, new[] { "portal_crossed" } };
+      for (int a = 0; a < 3; a++) {
+        foreach (var f in new[] { "portal_shut", "rask_caught", "rask_dead", "portal_crossed", "pavel_rescued", "pavel_through", "tier6_done", "tier6_reveal" }) Story.Clear(f);
+        Story.SetStep("ward", 6); Story.Set("pavel_taken"); Cine.Reset(); Go(Tier6Story.GalleryDoor); Story.Clear("portal_seen"); Check(Tier6Story.TryInteract(p) && Cine.CurId == "t6_portal", $"Tier 6: E at the Gallery Door plays the portal scene (answer {a})");
+        Cine.Reset(); Tier6Story.Portal(a);
+        var all = new[] { "portal_shut", "rask_dead", "portal_crossed" }; int on = all.Count(Story.Has);
+        Check(outcomes[a].All(Story.Has) && on == 1 && Story.Step("ward") == 7 && Story.Has(a == 2 ? "pavel_through" : "pavel_rescued"), $"Tier 6: portal answer {a} sets exactly its own outcome (exclusive group F) and Pavel's flag");
+        if (a == 2) { Check(Cine.CurId == "t6_between", "Tier 6: pushing through plays the Between scene"); Cine.Known.First(sc => sc.Id == "t6_between").End?.Invoke(); Check(Story.IsDone("ward") && Story.Has("tier6_done") && Story.Has("tier6_reveal") && Story.Has("garrison_pass"), "Tier 6: the Between ends the mission with the reveal and the Garrison pass"); }
+        else {
+          Hazards.Reset(); Tier6Story.TryInteract(p); UnityEngine.Time.time += 1.1f; Tier6Story.TickRt(0.1f);
+          Check(Hazards.All.Any(h => h.Damage == Tier6Story.PoundDamage && h.Shape == HazardShape.Line), "Tier 6: the barricade is pounded from the far side by a telegraphed line");
+          UnityEngine.Time.time += Tier6Story.BarricadeSeconds; Tier6Story.TickRt(0.1f);
+          Check(Story.IsDone("ward") && Story.Has("tier6_reveal") && Story.Has("tier6_done"), $"Tier 6: the barricade ends with the reveal and tier6_done (answer {a})"); }
+      }
+      // the execute path of the Marshal (his cache pays)
+      Boss.Reset(); EncounterState.Enemies.Clear(); Story.Clear("marshal_done"); Story.Clear("marshal_spared"); var f2 = MarshalBoss.Spawn(p.X + 3, p.Y); f2.Broken = true; p.Ru = 0; p.X = f2.Unit.X; p.Y = f2.Unit.Y; Check(Boss.TryFinish(p), "Tier 6: at the break E offers the choice (the harness picks 'execute')");
+      Check(Story.Has("marshal_done") && !Story.Has("marshal_spared") && p.Ru >= 1500, "Tier 6: executing the Marshal sets marshal_done only and pays his cache");
+    } finally { Tier6Story.ZoneOverride = null; Tier6Story.Reset(); Cine.Reset(); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); Net.Mode = Net.Role.Host; }
   }
   static void NetWorldArray(FakeLink link) {   // 2026-12-12: the shield, the clock and the peak reach a client through the boss block of the snapshot
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");

@@ -878,7 +878,7 @@ namespace GameCore
             EelArena.Tick(Time.deltaTime);                                         // the redone eel (2026-11-30)
             Tier2Story.Tick(Time.deltaTime);                                       // Tier 2 beat 1 "Taken"
             CathedralJob.Tick(Time.deltaTime);                                     // the cathedral job: the bell, the waves, the Verger at the end
-            ArrayCommander.Tick(Time.deltaTime);                                   // Tier 5: the Array Commander in the Control Bunker
+            MarshalBoss.Tick(Time.deltaTime); ArrayCommander.Tick(Time.deltaTime);                                   // Tier 5: the Array Commander in the Control Bunker
             SpoolBoss.Tick(Time.deltaTime);                                        // Boss 4: Spool in the Dog Kennels
             MotherHollow.Tick(Time.deltaTime);                                     // 2026-11-21: the den mother in the Secret Cave
             SingerBoss.Tick(Time.deltaTime);                                       // 2026-11-21: the Gallery Choir in the Valley Mine
@@ -891,7 +891,7 @@ namespace GameCore
             CrownJob.Tick(Time.deltaTime);                                         // Tier 2 "The Crown": the waves at the Nest, then the King
             Tier3Annex.TickRt(Time.deltaTime);                                     // Tier 3 beat 4 "The Door Under the Dock"
             Emplacement.Tick(Time.deltaTime);                                      // Tier 4: the Barrier's machine guns
-            Tier5Story.TickRt(Time.deltaTime);
+            Tier5Story.TickRt(Time.deltaTime); Tier6Story.TickRt(Time.deltaTime);
             Tier4Story.TickRt(Time.deltaTime);                                     // Tier 4: the siege of the Barrier
             Preacher.Tick(Time.deltaTime);                                         // Tier 4: the Preacher's pulse
             StoryBarks.Tick();                                                     // the story's people and Pavel's small talk

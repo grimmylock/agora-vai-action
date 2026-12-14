@@ -370,6 +370,12 @@ namespace GameData
                 L("Garrison Armory", "A steel-doored ward room where Garrison keeps its guns and medicine. Barred while they hold the base."),   // Batch 87
                 L("Morgue Stair", "A concrete hut beside the hospital with stairs down to the morgue."),
                 L("Mortar Pit", "A Garrison mortar pit behind the trenches, the tube still aimed at the hospital."),
+                L("Ward Bridge", "A plank-and-girder crossing in the wall's gap. A Garrison patrol uses it to reach the city."),
+                L("Ward Gate", "The hospital's front yard gate, sandbagged, the Trenches behind it."),
+                L("Ambulance Gate", "A side gate by the ambulances, wide enough for a stretcher."),
+                L("Admissions Hall", "The ward block's reception: a desk turned into a barricade and a Garrison rifle line behind it."),
+                L("Gallery Door", "A heavy door at the end of a quiet gallery. Behind the glass, machines hum."),
+                L("Portal Room", "A ring of machines and a shimmer in the air that should not be there."),
                 L("Ambulances", "Three ambulances burnt out in a row."),
                 L("The Trenches", "Dug-in fighting positions crisscrossing the ward - the primary firefight terrain."),
                 L("Bell Tower", "A shattered church tower still standing - prime sniper vantage over the whole ward."),
