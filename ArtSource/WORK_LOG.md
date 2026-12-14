@@ -8842,3 +8842,6 @@ Yan: "the visor needs more combo strings, he wields a knife so his combos should
 - Sprites: two new looks in `ArtSource/make_npc_looks.py` (Marshal: peaked cap, grey hair, olive greatcoat, brass; Commander: grey tunic, violet veins and eyes), strips + `_x2` in `Resources/Sprites/armor_unique_*`, names added to `UnitSprites.UniqueSuits/UniqueGloves` and `HeadGear`. Preview `boss_combos/marshal_array_suits_preview.png` (the 16 px strip, 8x; not a Unity render). Re-running the script also rewrote Pavel's strip, which I restored.
 - Drop: `Boss.FinishNow` now stashes their worn gear (suit and weapon, Working) like Spool's, so the execution corpse always has them; the Marshal's SPARE path removes him, so no coat on that route (open question for Yan).
 - Harness: suit check, armour count 184 -> 186; full harness ALL CHECKS PASSED. Not run in Unity.
+
+### RT 9n2 (2026-12-14) - Marshal and Array Commander looks redone
+Yan: Marshal "makes me think of a cowboy sheriff", the Commander "looks armor-less, doesn't make sense as an armor drop". `make_npc_looks.py`: new heads `sheriffhat` and `platehelm`; Marshal = wide hat, moustache, tan duster, gun belt, gold star; Commander = closed plate helm, steel plates, violet visor slit and seams. Names/keys unchanged (Marshal's Greatcoat, Array Commander's Greys). Sprite-only; harness not re-run. Not seen in Unity.
