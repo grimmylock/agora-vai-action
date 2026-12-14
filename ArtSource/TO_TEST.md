@@ -686,3 +686,7 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Array Commander: down only 3 s after Tolik's tackle: enough to hurt him, or too little?
 - [ ] COVER HP x5: light cover now takes 15 hits, boulders 50, concrete 30. Does firing at enemy cover feel too slow now? (Explosions on hard cover scaled too.)
 - [ ] ORDERLY (hazard kit, RT 9n5): Saw cone, Chop disc, Grab and Lash lanes, Saw Rush string in phase 2. Do the floor markers line up with the animation hit frames? Is 257,600 HP now too low (he is always hittable)? Stalker Catch unchanged.
+
+## 2026-12-14 Marshal revolver and dynamite pictures (files only, never seen in Unity)
+- [ ] Once the Marshal code uses them: is the long single-action revolver a good size in the hand (k 4.5), grip in the glove, tracers from the muzzle, hammer turning on its hinge? Co-op client sees the same gun?
+- [ ] Dynamite stick: readable at game size next to the fuse discs?
