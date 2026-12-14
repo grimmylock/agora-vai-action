@@ -5800,7 +5800,7 @@ static class Program {
         UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); OrderlyBoss.Tick(1f / 60f);
         if (i % 30 == 0) { trace.Add(h.X + "\t" + h.Y); total++; if (Corr(h.X, h.Y)) inCorr++; seenCells.Add((h.X / 4, h.Y / 4)); maxAlert = System.Math.Max(maxAlert, h.Alert); if (h.IsAggroed) hunted = true; }
       }
-      System.IO.File.WriteAllLines("/tmp/stalk_path.tsv", trace);
+      System.IO.File.WriteAllLines(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "stalk_path.tsv"), trace);
       Console.WriteLine($"   morgue stalker: {total} samples, {inCorr} in the corridor, {seenCells.Count} map cells visited, max notice {maxAlert:0.00}, hunted {hunted}, ended at ({h.X},{h.Y})");
       Check(total > 0 && inCorr >= total * 0.95f && seenCells.Count >= 8, "Morgue stalker: five minutes on patrol: it keeps to the long corridor and covers it");
       Check(!hunted && maxAlert < 0.7f, $"Morgue stalker: you hiding in the Anteroom, it does not find you (notice {maxAlert:0.00})");
