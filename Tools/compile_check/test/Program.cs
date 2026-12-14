@@ -30,6 +30,27 @@ static class Program {
             sb.Append("]}"); } }
         sb.Append("]}"); }
       System.IO.File.WriteAllText(args[1], sb.Append("]").ToString()); Console.WriteLine("orderlyhaz -> " + args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "ferryfight") {   // 2026-12-14: the Ferryman on the real car deck, scripted Rise -> Dive (-> Lure), two takes (player stays / steps off the surfacing disc), per frame, for Tools/render/ferry_ingame_preview.py: ferryfight out.json
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var ci = System.Globalization.CultureInfo.InvariantCulture; var sb = new System.Text.StringBuilder("[");
+      for (int take = 0; take < 2; take++) {
+        var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.unscaledTime = 99000f; UnityEngine.Time.deltaTime = 1f / 60f;
+        const string Z = "stranded_ferry"; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); FerrymanBoss.OnEnterZone(Z); UnityEngine.Random.InitState(7);
+        var lm = TerrainMap.Landmarks.First(m => m.Name == FerrymanBoss.Lair); var D = FerrymanBoss.Def; var f = Boss.Spawn(D, lm.X + 6, lm.Y); var h = f.Unit; Rt.SetOffset(h, 0f, 0f); p.X = lm.X - 3; p.Y = lm.Y; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(5000); p.Hp = p.MaxHp;
+        float t0 = UnityEngine.Time.time; bool b2 = false, b3 = false; sb.Append(take > 0 ? "," : "").Append("{\"name\":\"").Append(take == 0 ? "stays" : "steps off").Append("\",\"lm\":[" + lm.X + "," + lm.Y + "],\"wrecks\":[" + string.Join(",", FerrymanBoss.Wrecks().Select(w => "[" + w.x + "," + w.y + "]")) + "],\"frames\":[");
+        for (int i = 0; i < 60 * 17; i++) {
+          float t = UnityEngine.Time.time - t0; if (f.Doing == null) f.NextMoveAt = UnityEngine.Time.time + 99f;
+          if (!b2 && t >= 0.2f) { b2 = true; f.Doing = null; Boss.Begin(f, D.Moves.First(m => m.Name == "Rise"), UnityEngine.Time.time, 1f); }
+          if (!b3 && t >= 5.0f && f.Doing == null) { b3 = true; f.OpenUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; Boss.Begin(f, D.Moves.First(m => m.Name == "Dive"), UnityEngine.Time.time, 1f); }
+          if (take == 1 && FerrymanBoss.Under(f) && UnityEngine.Time.time > f.StrikeAt - 0.3f && p.Y == lm.Y) { p.Y = lm.Y + 5; Rt.SetOffset(p, 0f, 0f); }
+          UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); Boss.Tick(f, p); p.Hp = p.MaxHp; h.Hp = h.MaxHp;
+          if (i % 2 == 0) {
+            var (bx, by) = Ballistics.Pos(h); var (qx, qy) = Ballistics.Pos(p); var (lx, ly) = FerrymanBoss.Lamp(f);
+            sb.Append(i > 0 ? "," : "").Append(string.Format(ci, "{{\"t\":{0:0.00},\"boss\":[{1:0.##},{2:0.##}],\"pl\":[{3:0.##},{4:0.##}],\"lamp\":[{5:0.##},{6:0.##}],\"under\":{7},\"alpha\":{8:0.00},\"p2\":{9},\"clip\":\"{10}\",\"ct\":{11:0.000},\"cs\":{12:0.00},\"slow\":{13},\"hz\":[", UnityEngine.Time.time - t0, bx, by, qx, qy, lx, ly, FerrymanBoss.Under(f) ? 1 : 0, FerrymanBoss.Alpha(h), f.Phase == 2 ? 1 : 0, f.Clip ?? "", UnityEngine.Time.time - f.ClipT0, f.ClipScale, Rt.Of(p).SlowUntil > UnityEngine.Time.time ? 1 : 0)); bool fh = true;
+            foreach (var z in Hazards.All) { if (z.Owner != f) continue; sb.Append(fh ? "" : ",").Append(string.Format(ci, "{{\"shape\":{0},\"tint\":\"{11}\",\"a\":[{1:0.##},{2:0.##}],\"b\":[{3:0.##},{4:0.##}],\"r\":{5:0.##},\"w\":{6:0.##},\"ang\":{7:0.#},\"span\":{8:0.#},\"state\":\"{9}\",\"k\":{10:0.00}}}", (int)z.Shape, z.Ax, z.Ay, z.Bx, z.By, z.R, z.Width, z.Angle, z.Span, z.StateAt(UnityEngine.Time.time), System.Math.Min(1f, (UnityEngine.Time.time - z.Born) / System.Math.Max(0.01f, z.TautAt - z.Born)), z.Tint)); fh = false; }
+            sb.Append("]}"); }
+        }
+        sb.Append("]}"); Boss.Reset(); Hazards.Reset(); Rt.On = false; }
+      System.IO.File.WriteAllText(args[1], sb.Append("]").ToString()); Console.WriteLine("ferryfight -> " + args[1]); return 0; }
     if (args.Length > 0 && args[0] == "eelribbon") {   // 2026-12-10: EelRibbon's real geometry on test spines, for Tools/render/eel_ribbon_preview.py: eelribbon out.json
       var sb = new System.Text.StringBuilder("["); string[] names = { "S-bend", "turns back (right then left)", "straight up the screen", "tight coil" };
       for (int k = 0; k < 4; k++)
@@ -5707,6 +5728,34 @@ static class Program {
       Net.Mode = Net.Role.Host; Hazards.Reset(); foreach (var z in keep) Hazards.All.Add(z);
       Sim(16f, t => { foreach (var q in Player.All) if (q != p) Rt.Of(q).AimAt = null; });
       Check(!offDeck && maxHaz <= Hazards.NetCap && hurt >= 3, $"ferry deck co-op: four players, phase 2: the tide catches the open ones and the hazards fit the packet (hurt {hurt}, most {maxHaz})");
+      // 6. 2026-12-14 the water layer: RISE raises 2 flood zones (3 in phase 2) that slow whoever wades (not in a wreck's lee), then ebb away
+      foreach (var q in extra) Player.All.Remove(q); extra.Clear(); var rise = D.Moves.First(m => m.Name == "Rise"); var dive = D.Moves.First(m => m.Name == "Dive");
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(0.3f);
+      int fl1 = Hazards.All.Count(z => z.Tint == "flood"); Check(fl1 == 2 && Hazards.All.Where(z => z.Tint == "flood").All(z => z.Width == FerrymanBoss.FloodW), $"ferry water: a Rise raises two flood zones ({fl1})");
+      Sim(FerrymanBoss.FloodRise + 0.5f); var zone = Hazards.All.First(z => z.Tint == "flood"); int zx = (int)zone.Ax, zy = 31; while (FerrymanBoss.Wrecks().Any(w => System.Math.Abs(w.x - zx) < 2 && System.Math.Abs(w.y - zy) < 2)) zy++;
+      Place(p, zx, zy); Rt.Of(p).SlowUntil = -1f; hurt = 0; Sim(1.2f); Check(Rt.Of(p).SlowUntil > UnityEngine.Time.time && hurt == 0, "ferry water: wading in a flood zone slows without hurting");
+      Sim(FerrymanBoss.FloodSeconds + FerrymanBoss.FloodEbb + 1f); Check(!Hazards.All.Any(z => z.Tint == "flood"), "ferry water: the zones ebb away by themselves");
+      Fresh(lm.X, lm.Y); f.Phase = 2; Place(p, 40, 31); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(0.3f); Check(Hazards.All.Count(z => z.Tint == "flood") == 3, "ferry water: phase 2 raises three zones"); f.Phase = 1;
+      // 7. the dive: with no water up it raises some; with water he sinks (only the lantern shows, a hit counts SubScale), then surfaces under where you stood: knockdown and open (x2)
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, dive, UnityEngine.Time.time, 1f); Sim(2.6f);
+      Check(Hazards.All.Any(z => z.Tint == "flood") && !FerrymanBoss.Under(f), "ferry water: a Dive with no water up raises it instead (he does not sink)");
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(FerrymanBoss.FloodRise + 0.4f); f.Doing = null; f.OpenUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; Place(p, 40, 31); hurt = 0;
+      bool under = false; float scaleUnder = 1f, alphaMid = 1f; Boss.Begin(f, dive, UnityEngine.Time.time, 1f); float t0d = UnityEngine.Time.time;
+      Sim(6f, t => { if (FerrymanBoss.Under(f)) { under = true; scaleUnder = Boss.DamageScale(h); alphaMid = FerrymanBoss.Alpha(h); } });
+      Check(under && scaleUnder > 0f && System.Math.Abs(scaleUnder / Boss.DamageScale(h) - FerrymanBoss.SubScale) < 0.01f && alphaMid < 0.2f, $"ferry water: a Dive sinks him (hidden {alphaMid:0.00}, hits count x{scaleUnder:0.00})");
+      Check(!FerrymanBoss.Under(f) && hurt > 0 && Boss.DamageScale(h) > 0.9f && f.ExposedUntil > f.ExposedFrom && CombatantUtil.Distance(p, h) <= 3, $"ferry water: he surfaces under you, hits, and is open (hurt {hurt}, {CombatantUtil.Distance(p, h)} tiles)");
+      // a player who walks off the disc in time is not hit
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(FerrymanBoss.FloodRise + 0.4f); f.Doing = null; f.OpenUntil = -1f; Place(p, 40, 31); hurt = 0; Boss.Begin(f, dive, UnityEngine.Time.time, 1f);
+      Sim(6f, t => { if (FerrymanBoss.Under(f) && UnityEngine.Time.time > f.StrikeAt - 0.25f && p.X == 40) { p.X = 50; Rt.SetOffset(p, 0f, 0f); } }); Check(hurt == 0, "ferry water: stepping off the surfacing disc in time avoids it");
+      // 8. co-op: the flood zones ride the hazard block (tint and width), the submerged flag rides the boss block's Extra and a mirror takes it
+      Fresh(lm.X, lm.Y); Place(p, 40, 31); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(0.3f); int hostFl = Hazards.All.Count(z => z.Tint == "flood");
+      var wire2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(wire2); NetWorld.WriteHazards(bw2); bw2.Flush(); wire2.Position = 0; var rd2 = NetWorld.ReadHazards(new System.IO.BinaryReader(wire2));
+      var keep2 = Hazards.All.ToList(); Net.Mode = Net.Role.Client; Hazards.Reset(); NetWorld.ApplyHazards(rd2); bool floodsMirror = Hazards.All.Count(z => z.Tint == "flood" && System.Math.Abs(z.Width - FerrymanBoss.FloodW) < 0.06f) == hostFl && hostFl == 2;
+      Net.Mode = Net.Role.Host; Hazards.Reset(); foreach (var z in keep2) Hazards.All.Add(z);
+      Check(floodsMirror, $"ferry water co-op: a client mirrors the flood zones with their tint and width ({hostFl})");
+      Fresh(lm.X, lm.Y); Boss.Begin(f, rise, UnityEngine.Time.time, 1f); Sim(0.1f); f.Doing = Boss.Fights.First(x => x == f).Doing;
+      var sub0 = FerrymanBoss.NetExtra(f); var mir = new Boss.Fight { Def = D, Unit = h, Mirror = true }; FerrymanBoss.FromNet(mir, 1); bool mirUnder = FerrymanBoss.Under(mir); FerrymanBoss.FromNet(mir, 0);
+      Check(sub0 == 0 && mirUnder && !FerrymanBoss.Under(mir) && FerrymanBoss.NetExtra(mir) == 0 && FerrymanBoss.Alpha(h) >= 0f, "ferry water co-op: the submerged flag rides the boss Extra and a mirror takes it (and darkens its deck)");
     } finally { foreach (var q in extra) Player.All.Remove(q); Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); Net.Mode = Net.Role.Off; MacroState.Current.PersistedZoneTerrain.Remove(Z); }
   }
     static void CreatureBossClipChecks() {   // 2026-11-21: every creature boss (Boss.Def.Art) has its clips: idle, hurt, death, and one for every move, each with its hit frame inside it

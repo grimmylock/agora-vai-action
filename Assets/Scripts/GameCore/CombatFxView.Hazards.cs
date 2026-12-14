@@ -39,7 +39,7 @@ namespace GameCore
         static void ResetHazardSprites() { _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         internal static Color HazardTint(string tint)
         {
-            switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); default: return new Color(0.55f, 0.95f, 0.2f); }
+            switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
         void DrawHazards()
@@ -62,6 +62,13 @@ namespace GameCore
             {
                 string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele);
                 float fade = st == "recovery" ? Mathf.Clamp01((h.GoneAt - now) / Mathf.Max(0.1f, h.GoneAt - h.SlackAt)) : 1f;
+                if (h.Tint == "flood")      // 2026-12-14 the Ferryman's water: a dark teal slab that rises, glints while it is up and ebbs grey (the plain style-B tint was too faint to read as water)
+                {
+                    float wa = st == "telegraph" ? 0.06f + 0.16f * u : st == "danger" ? 0.34f : 0.14f * fade; var wc = st == "recovery" ? new Color(0.35f, 0.5f, 0.55f, wa) : new Color(0.08f, 0.38f, 0.5f, wa);
+                    Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width * 1.1f, wc, 3, true);
+                    if (st != "recovery") for (int k = 0; k < 6; k++) { float yy = h.Ay + (k + 0.5f) * (h.By - h.Ay) / 6f, sway = Mathf.Sin(now * 1.3f + k * 1.7f) * 1.5f; Quad(h.Ax - 3.5f + sway, yy, h.Ax + 3.5f + sway, yy, 0.12f, new Color(0.6f, 0.9f, 0.95f, wa * 0.8f), 3); }
+                    continue;
+                }
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
                 Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
@@ -83,8 +90,16 @@ namespace GameCore
                 }
             }
             // the Ferryman's tide: the dry lee of every wreck (the water goes round a car), shown while a band runs
-            bool tide = false; foreach (var th in Hazards.All) if (th.Tint == "tide" && th.StateAt(now) != "recovery") { tide = true; break; }      // (a client's mirror has no damage, so it cannot tell a band from its marker: both show the lee)
-            if (tide) { var wr = FerrymanBoss.Wrecks(); for (int i = 0; i < wr.Count; i++) Round(DiscSprite(), wr[i].x + 0.5f, wr[i].y + 0.5f, FerrymanBoss.DryRadius, new Color(0.75f, 0.7f, 0.6f, 0.3f), 5); }
+            bool tide = false; foreach (var th in Hazards.All) if ((th.Tint == "tide" || th.Tint == "flood") && th.StateAt(now) != "recovery") { tide = true; break; }      // (a client's mirror has no damage, so it cannot tell a band from its marker: both show the lee)
+            if (tide) { bool bands = false; foreach (var th in Hazards.All) if (th.Tint == "tide" && th.Shape == HazardShape.Line) { bands = true; break; }      // a flood zone shows only the lees inside it
+                var wr = FerrymanBoss.Wrecks(); for (int i = 0; i < wr.Count; i++) { if (!bands) { bool inZone = false; foreach (var th in Hazards.All) if (th.Tint == "flood" && Mathf.Abs(wr[i].x + 0.5f - th.Ax) <= th.Width * 0.5f + FerrymanBoss.DryRadius) { inZone = true; break; } if (!inZone) continue; } Round(DiscSprite(), wr[i].x + 0.5f, wr[i].y + 0.5f, FerrymanBoss.DryRadius, new Color(0.75f, 0.7f, 0.6f, 0.3f), 5); } }
+            // the Ferryman's lantern is the deck's light (its placed lights are out: FerrymanBoss.Darken); while he is under only the lantern shows, bobbing across the water
+            foreach (var f in Boss.Fights)
+            {
+                if (f.Def != FerrymanBoss.Def || f.Gone || f.Finished) continue; var (lx, ly) = FerrymanBoss.Lamp(f); bool under = FerrymanBoss.Under(f); float fl = 0.5f + 0.5f * Mathf.Sin(now * 7f);
+                var lc = f.Phase == 2 ? new Color(0.75f, 1f, 0.9f) : new Color(0.45f, 1f, 0.55f); FxLights.Glow(lx, -ly, under ? 5f : 8f, (under ? 0.9f : 1.3f) + 0.15f * fl, lc.r, lc.g, lc.b, 0.2f);
+                if (under) { Round(DiscSprite(), lx, ly, 0.9f, new Color(lc.r, lc.g, lc.b, 0.15f), 9); Round(DiscSprite(), lx, ly, 0.28f, new Color(lc.r, lc.g, lc.b, 0.95f), 10); }
+            }
             // the Gallery Choir's helmet lamps: a burning glow on each face (a lit lamp is a target; a broken one is a dark ring that relights); first pass, no sprite
             for (int i = 0; i < SingerBoss.Lamps.Count; i++)
             {

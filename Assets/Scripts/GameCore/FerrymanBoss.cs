@@ -8,7 +8,10 @@
 // Co-op: it fights the nearest player; the lure and the hands catch everyone. Host-side only.
 // 2026-12-09 (Yan: the new Car Deck, 64 x 19 dry): he is barred from leaving the deck (the Engine Trunk and the stern stair are not his); a target off the deck is only lured at; the Pounce crosses the deck; the TIDE is the phantom lake: a 3-tile band of water
 // washes along the deck (phase 2: two, from both sides), dry in the lee of every wreck, slows 3 s and a hand comes up under whoever it caught; phase 3 (40 %): the glass cracks and each sweep leaves him open for 3 s.
-// NOT built from the brief yet: the deck tilting and rolling cars, the dive and ambush from the water (the dive / emerge clips exist), the lantern as a breakable weak point.
+// 2026-12-14 (Yan: "slapped on", "out of place"): the DARK DECK and the WATER LAYER. The deck's placed lights go out when the fight starts (Darken) and the lantern is the light (CombatFxView.Hazards.cs: a glow that follows Lamp()). RISE: the tide rises in 2 (phase 2: 3)
+// zones 12 tiles wide (tint "flood": a Line hazard, 2 s to rise, 9 s up, 2.5 s ebb); wading slows, the lee of a wreck is dry. DIVE: he sinks in a flood zone (only the lantern is seen, bobbing across the water: the tell), 1.7 s later he surfaces under where you stood
+// (a disc that tracks you until AimLock, then bright: knockdown) and is open (x2). With no flood up a Dive raises one instead. Submerged he takes SubScale of a hit. NO dive/emerge clips exist (only base canvases): the sprite fades out/in and the ripple strip marks the spot; code only.
+// Co-op: the zones and the emerge disc are Hazards (they ride the hazard block); the submerged flag rides the boss block's Extra (NetExtra/FromNet), which also darkens a client's deck. NOT built: the deck tilting and rolling cars, the lantern as a breakable weak point, real dive/emerge clips.
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -38,6 +41,7 @@ namespace GameCore
         public static bool Dry(Player q) { var (qx, qy) = Ballistics.Pos(q); var w = Wrecks(); for (int i = 0; i < w.Count; i++) { var (wx, wy) = w[i]; float dx = qx - (wx + 0.5f), dy = qy - (wy + 0.5f); if (dx * dx + dy * dy <= DryRadius * DryRadius) return true; } return false; }
 
         public const float WakeRange = 12f, FlareRange = 10f, FlareCone = 30f, HandsRange = 6f;
+        public const float FloodRise = 2f, FloodSeconds = 9f, FloodEbb = 2.5f, FloodW = 12f, SubScale = 0.15f, EmergeR = 2.2f, DiveSpeed = 9f, SinkFade = 0.5f, SurfaceFade = 0.3f;
 
         public static readonly Boss.Def Def = new Boss.Def
         {
@@ -51,17 +55,34 @@ namespace GameCore
                 new Boss.Move { Name = "Hands", Wind = 1.0f, Danger = true, MaxDist = HandsRange, Mult = 0.4f, Effects = new[] { "hands" }, Weight = 2, Open = 1.6f, Clip = "claw" },
                 new Boss.Move { Name = "Pounce", Wind = 1.1f, Danger = true, MinDist = 5, MaxDist = 14, Mult = 1.0f, Effects = new[] { "fpounce" }, Weight = 2, Open = 1.8f, Cooldown = 6f, Clip = "bite" },
                 new Boss.Move { Name = "Tide", Wind = TideTele, Danger = true, MaxDist = 99, Effects = new[] { "tide" }, Weight = 2, Open = 1.6f, Cooldown = 14f, Clip = "claw" },
+                new Boss.Move { Name = "Rise", Wind = FloodRise, Danger = true, MaxDist = 99, Effects = new[] { "frise" }, Weight = 2, Open = 1.0f, Cooldown = 22f, Clip = "lure" },
+                new Boss.Move { Name = "Dive", Wind = 1.3f, Hits = 2, Gaps = new[] { 1.7f }, Mults = new[] { 0f, 1.3f }, Danger = true, MaxDist = 99, Effects = new[] { "fdive", "femerge" }, Weight = 3, Open = 2.4f, Cooldown = 12f, Clips = new[] { "lure", "bite" } },
                 new Boss.Move { Name = "Reel", Wind = 1.1f, Danger = true, MaxDist = 10f, Mult = 1.0f, Effects = new[] { "freel" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "lure" },
                 new Boss.Move { Name = "Double Claw", Wind = 0.7f, Danger = true, MaxDist = 4.5f, Mult = 0.8f, Effects = new[] { "fclaw" }, Weight = 2, Open = 1.6f, Phase2Only = true, Clip = "claw" },
             },
         };
         static FerrymanBoss() { Def.Defeated = Defeated; }
 
-        static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _wrecks = null; _pounceTo = (-1f, -1f); _whiffed = false; Hazards.Reset(); }
+        static bool _spawnedHere, _dark, _diveOk; static (float x, float y)? _emerge;
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _wrecks = null; _pounceTo = (-1f, -1f); _whiffed = false; _sub.Clear(); _emerge = null; Hazards.Reset(); if (_dark) { _dark = false; LightMap.Reset(); } }
+
+        // ---- the dark deck: the placed lights go out while he lives; the lantern is the light (the view). Host on Spawn, a client when it first sees the mirror (FromNet); both relight when he is gone (Tick).
+        public static void Darken() { if (_dark || TerrainMap.ZoneId != Zone) return; _dark = true; LightMap.Snuff(DeckX0 - 1, DeckY0 - 1, DeckX1 + 1, DeckY1 + 2); }
+        static bool Alive() { for (int i = 0; i < Boss.Fights.Count; i++) { var q = Boss.Fights[i]; if (q.Def == Def && !q.Finished && !q.Gone) return true; } return false; }
+
+        // ---- submerged: per fight (on, since when). DamageMult is read by Boss.DamageScale, Alpha by the unit's draw (TacticalGridView).
+        static readonly Dictionary<Boss.Fight, (bool on, float at)> _sub = new Dictionary<Boss.Fight, (bool, float)>();
+        public static bool Under(Boss.Fight f) => f != null && _sub.TryGetValue(f, out var s) && s.on;
+        static void SetSub(Boss.Fight f, bool on) { if (Under(f) != on) _sub[f] = (on, Time.time); }
+        public static float DamageMult(ICombatant u) => Under(Boss.Of(u)) ? SubScale : 1f;
+        public static float Alpha(ICombatant u) { if (_sub.Count == 0 || !(Boss.Of(u) is Boss.Fight f) || !_sub.TryGetValue(f, out var s)) return 1f; float k = Time.time - s.at; return s.on ? 1f - Mathf.Clamp01(k / SinkFade) : Mathf.Clamp01(k / SurfaceFade); }
+        public static ushort NetExtra(Boss.Fight f) => f != null && f.Def == Def && Under(f) ? (ushort)1 : (ushort)0;
+        public static void FromNet(Boss.Fight f, ushort x) { if (f == null || f.Def != Def) return; SetSub(f, (x & 1) != 0); Darken(); }
 
         public static void Tick(float dt)
         {
+            if (_dark && !Alive()) { _dark = false; LightMap.Reset(); }
+            if (Net.Mode != Net.Role.Client && _sub.Count > 0) for (int i = 0; i < Boss.Fights.Count; i++) { var q = Boss.Fights[i]; if (q.Def == Def && q.Doing == null && Under(q)) SetSub(q, false); }      // a dive cut short (death) never leaves him under
             if (Net.Mode == Net.Role.Client || TerrainMap.ZoneId != Zone || Story.Has(Done) || Player.Current == null) return;
             Boss.Fights.RemoveAll(f => f.Def == Def && !f.Finished && !EncounterState.Enemies.Contains(f.Unit));
             if (_spawnedHere || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
@@ -73,7 +94,7 @@ namespace GameCore
 
         public static Boss.Fight Spawn(int x, int y, bool intro)
         {
-            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f);
+            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f); Darken();
             f.NextMoveAt = Time.time + (intro ? 2.8f : 1.6f);
             if (intro)
             {
@@ -129,13 +150,15 @@ namespace GameCore
         public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
         {
             if (f.Mirror || Net.Client) return; string fx = m.Effects[0]; float tele = Mathf.Max(0f, f.StrikeAt - now); var ts = Targets(f); if (ts.Count == 0) return; var t0 = ts[0]; float mult = Boss.MultOf(m, 0);
-            _pounceTo = (-1f, -1f); _whiffed = fx != "flare" && fx != "tide" && !OnDeck(t0);      // 2026-12-10 (review A8): decided once, at the wind-up; Land reads it (it used to re-check the nearest player at the strike)
+            _pounceTo = (-1f, -1f); _whiffed = fx != "flare" && fx != "tide" && fx != "frise" && !OnDeck(t0);      // 2026-12-10 (review A8): decided once, at the wind-up; Land reads it (it used to re-check the nearest player at the strike)
             if (_whiffed) return;      // a target off the deck (in the trunk): only the lantern and the tide reach it; the rest whiff
             if (fx == "fbite") Lane(f, now, tele, 0.3f, BiteReach, BiteWidth, "lane", t0, Blow(f, mult, 0.5f));
             else if (fx == "fclaw") Lane(f, now, tele, 0.25f, ClawReach, ClawWidth, "lane", t0, Blow(f, mult, 0f));
             else if (fx == "freel") Lane(f, now, tele, 0.35f, ReelReach, ReelWidth, "rush", t0, Blow(f, mult, 0f, q => { Boss.DragTo(f.Unit, q, ReelHaul); GameLog.Write("The green light hauls you toward its open chest."); }));
             else if (fx == "fpounce") Pounce(f, now, tele, t0, mult);
             else if (fx == "tide") Tide(f, now, Mathf.Max(Hazards.MinTele, tele), t0);
+            else if (fx == "frise") Rise(f, now, Mathf.Max(FloodRise, tele), t0);
+            else if (fx == "fdive") { _emerge = null; _diveOk = Floods(f).Count > 0; if (!_diveOk) Rise(f, now, Mathf.Max(FloodRise, tele), t0); }      // no water up: the dive raises it instead
             else if (fx == "hands")
             {
                 var (hx, hy) = Ballistics.Pos(f.Unit); var z = Hazards.Add(HazardShape.Disc, "disc", "lantern", now, tele, 0.4f, 0, f); z.Ax = hx; z.Ay = hy; z.R = HandsRange; z.Once = true;
@@ -200,6 +223,34 @@ namespace GameCore
             z.Upd(z, now);
         }
 
+        static List<Hazard> Floods(Boss.Fight f) { var l = new List<Hazard>(); float now = Time.time; foreach (var z in Hazards.All) if (z.Owner == f && z.Tint == "flood" && now < z.SlackAt) l.Add(z); return l; }
+        /// <summary>RISE: 2 (phase 2: 3) zones. The first rises beside the nearest player (its edge 1 tile off him), the rest at random 14+ tiles from each other. Wading slows; the lee of a wreck is dry.</summary>
+        static void Rise(Boss.Fight f, float now, float tele, Player t0)
+        {
+            float lo = DeckX0 + 4f, hi = DeckX1 - 4f, tx = Ballistics.Pos(t0).x; var cs = new List<float> { Mathf.Clamp(tx + (Random.value < 0.5f ? -1f : 1f) * (FloodW / 2f + 1f), lo, hi) };
+            for (int g = 0; cs.Count < (f.Phase == 2 ? 3 : 2) && g < 40; g++) { float c = Random.Range(lo, hi); if (cs.TrueForAll(x => Mathf.Abs(x - c) >= FloodW + 2f)) cs.Add(c); }
+            foreach (float c in cs)
+            {
+                var z = Hazards.Add(HazardShape.Line, "lane", "flood", now, tele, FloodSeconds, 0, f); z.Width = FloodW; z.Ax = z.Bx = c; z.Ay = DeckY0; z.By = DeckY1 + 1f; z.GoneAt = z.SlackAt + FloodEbb;      // (the ebb: grey and fading)
+                z.Hit = (th, q) => { if (f.Finished || f.Broken || Dry(q) || !OnDeck(q)) return; Rt.Of(q).SlowUntil = Mathf.Max(Rt.Of(q).SlowUntil, Time.time + 0.9f); };
+            }
+            Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 0.8f, 0.04f);
+        }
+        /// <summary>The surfacing: a disc under the nearest player (tracks until AimLock before it goes bright, then frozen); he glides toward it under the water (the lantern is his tell) and arrives when it goes bright.</summary>
+        static void Emerge(Boss.Fight f, float now, float tele, Player t0, float mult)
+        {
+            var z = Hazards.Add(HazardShape.Disc, "disc", "tide", now, tele, 0.35f, 0, f); z.R = EmergeR; z.Once = true; var (x0, y0) = Ballistics.Pos(t0); z.Ax = x0; z.Ay = y0; float last = now;
+            z.Hit = Blow(f, mult, 1.0f, q => GameLog.Write("The black water opens under you and the thing comes up through it."));
+            z.Upd = (th, n) =>
+            {
+                float dt = Mathf.Clamp(n - last, 0f, 0.1f); last = n;
+                if (n < th.TautAt - Hazards.AimLock && t0.IsAlive()) { var (tx, ty) = Ballistics.Pos(t0); th.Ax = Mathf.Clamp(tx, DeckX0 + 0.5f, DeckX1 - 0.5f); th.Ay = Mathf.Clamp(ty, DeckY0 + 0.5f, DeckY1 - 0.5f); }
+                _emerge = (th.Ax, th.Ay); if (!Under(f)) return;
+                var (bx, by) = Ballistics.Pos(f.Unit); float dx = th.Ax - bx, dy = th.Ay - by, d = Mathf.Sqrt(dx * dx + dy * dy), st = Mathf.Min(d, DiveSpeed * dt); if (st > 0.001f) Arrive(f, bx + dx / d * st, by + dy / d * st);
+            };
+            z.Upd(z, now);
+        }
+
         /// <summary>Boss.Land's slide: he arrives at the Pounce lane's end (the same tile-plus-offset slide as Boss.StepIn; Rt.Glide draws it).</summary>
         static void Arrive(Boss.Fight f, float tx, float ty)
         {
@@ -225,6 +276,14 @@ namespace GameCore
         public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
         {
             if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit;
+            if (fx == "fdive" && !_whiffed && _diveOk)
+            {
+                SetSub(f, true); Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.PxAt("ripples", h.X, h.Y);
+                var ts = Targets(f); if (ts.Count > 0) Emerge(f, now, Mathf.Max(Hazards.MinTele, Boss.GapBefore(m, 1) * f.MoveSpeed), ts[0], Boss.MultOf(m, 1));
+                return;                   // no opening while he is under
+            }
+            if (fx == "femerge" && !_whiffed && _emerge.HasValue) { var (ex, ey) = _emerge.Value; _emerge = null; SetSub(f, false); Arrive(f, ex, ey); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("ferry_land", h.X, h.Y); }
+            if (fx == "fdive") return;
             if (_whiffed) return;     // it whiffed at a target in the trunk (decided at the wind-up): no sound, no opening
             if (fx == "fpounce") { if (_pounceTo.x >= 0f) Arrive(f, _pounceTo.x, _pounceTo.y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.9f, 0.04f); CombatFx.PxAt("ferry_land", h.X, h.Y); }
             else if (fx == "tide") { Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); }                       // (the hands come up under whoever the tide catches: Tide)
@@ -238,7 +297,7 @@ namespace GameCore
 
         static void Defeated(Player p, HumanEnemy h)
         {
-            Hazards.ClearOwner(Boss.Fights.FirstOrDefault(q => q.Def == Def)); h.Inventory.Items.Add(new InventoryItem { Id = "ferry_lantern", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2f, Price = 2600 });
+            var fd = Boss.Fights.FirstOrDefault(q => q.Def == Def); SetSub(fd, false); Hazards.ClearOwner(fd); h.Inventory.Items.Add(new InventoryItem { Id = "ferry_lantern", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2f, Price = 2600 });
             Story.Journal("The Ferryman: on the Stranded Ferry's car deck something drowned and split open crawled through a lake that is not there, and lured with a lantern. The water is gone. The lantern is cold, and yours.");
             GameLog.Event("It folds flat onto the deck. The green light in the lantern gutters and goes out, and the water goes with it.");
         }

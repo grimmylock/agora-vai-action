@@ -690,3 +690,11 @@ Testing Ground > Grinder (the Gallery). Look for:
 ## 2026-12-14 Marshal revolver and dynamite pictures (files only, never seen in Unity)
 - [ ] Once the Marshal code uses them: is the long single-action revolver a good size in the hand (k 4.5), grip in the glove, tracers from the muzzle, hammer turning on its hinge? Co-op client sees the same gun?
 - [ ] Dynamite stick: readable at game size next to the fuse discs?
+
+## 2026-12-14 Ferryman rework: dark deck, lantern light, water zones, dive (never run in Unity)
+- [ ] Testing Ground > BOSS Ferryman. Console first. Does the car deck go dark when he wakes (placed lights out) and is it too black with the flashlight off / on? The lantern should be the main light (green, brighter in phase 2). Does `Lighting: Low` (old overlay) still look sane? After the kill the deck should relight.
+- [ ] RISE (new move): two teal zones (phase 2: three) rise in 2 s, stay 9 s, ebb 2.5 s. Do they read as water (ripple glints)? Do they slow you without hurting, and is the lee of a wreck dry (grey blobs show only inside a zone)? Is 12 tiles wide too much of the deck?
+- [ ] DIVE (new move): he fades out, only the lantern bobs across the water toward you (9 tiles/s), a pale disc under you tracks you then locks, he surfaces there: knockdown + open x2 for 2.4 s. Is the tell long enough (1.3 s sink + 1.7 s travel)? Do bullets while he is under do 15 % (SubScale)? With no water up a Dive raises water instead: acceptable or confusing?
+- [ ] There are NO dive/emerge strips (only empty base canvases in ArtSource/mutants_anim/bosses_v3/ferryman): the sprite just fades. Does that look cheap? Real clips would cost Pixel Lab generations (ask first).
+- [ ] Co-op (two PCs): client sees the zones, the disc, the dark deck, the lantern-only moment (submerged flag rides the boss block Extra). Not tried over a real connection.
+- Previews (composites, not captures): `Tools/render/ferry_ingame_preview.py` (harness `ferryfight`), `Tools/render/orderly_ingame_preview.py` (harness `orderlyhaz`).

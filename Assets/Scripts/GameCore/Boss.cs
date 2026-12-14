@@ -433,7 +433,7 @@ namespace GameCore
         /// <summary>2026-11-20: the damage multiplier a boss takes right now (Melee.Strike and Gunplay.Resolve): a tenth while he changes.</summary>
         /// <summary>x2 while a hazard boss is in its window (after a beam, at the end of a dash): the tool, not a nerf.</summary>
         static float HazardWindow(ICombatant u) => Of(u) is Fight f && f.Def.Hazard && Time.time >= f.ExposedFrom && Time.time < f.ExposedUntil ? 2f : 1f;
-        public static float DamageScale(ICombatant u) => (Of(u) is Fight f ? (f.Stalking || VergerPhase2.Active(f) || Time.time < f.BreatherUntil ? 0f : f.Def.Change != null && Time.time < f.ChangeUntil ? 1f - f.Def.Change.Reduction : 1f) : 1f) * CoopScale.DamageTakenMult(u) * Parry.ExposedMult(u) * WeaverBoss.DamageMult(u) * HazardWindow(u);   // 2026-11-22: x 1 / (1 + 0.25 per extra player) for every mutant and boss (CoopScale)   // 2026-11-20: the Verger takes a tenth while he changes; 2026-11-21: a stalker takes nothing
+        public static float DamageScale(ICombatant u) => (Of(u) is Fight f ? (f.Stalking || VergerPhase2.Active(f) || Time.time < f.BreatherUntil ? 0f : f.Def.Change != null && Time.time < f.ChangeUntil ? 1f - f.Def.Change.Reduction : 1f) : 1f) * CoopScale.DamageTakenMult(u) * Parry.ExposedMult(u) * WeaverBoss.DamageMult(u) * FerrymanBoss.DamageMult(u) * HazardWindow(u);   // 2026-11-22: x 1 / (1 + 0.25 per extra player) for every mutant and boss (CoopScale)   // 2026-11-20: the Verger takes a tenth while he changes; 2026-11-21: a stalker takes nothing
 
         /// <summary>Visor 5: the window after a move - he stands, knife low, breathing; bullets get through (Deflects).</summary>
         public const float BreatherSeconds = 4f;
