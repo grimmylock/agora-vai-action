@@ -216,7 +216,7 @@ namespace GameCore
                     _rounds[r] = sr = NewSprite("Round", White(), col, _root, 8);
                 }
                 float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone);   // never behind the muzzle
-                float y = -(r.Y + Ballistics.FeetBelow) + Gunplay.DrawH(r) * Ballistics.BodyTiles;
+                float y = -(r.Y + Ballistics.FeetBelow + r.FeetAdj) + Gunplay.DrawH(r) * Ballistics.BodyTiles;
                 // Yan, 2026-11-13: "the bullets are coming from the character's head, around the eye area". The round flies at the crosshair's height from the shooter's feet position, so aiming up the screen
                 // starts it at head height. VISUAL ONLY (the hit maths is untouched): it is drawn leaving the gun's muzzle and eases onto its real line over the first RampTiles of flight.
                 if (!_roundFrom.TryGetValue(r, out var st))
@@ -258,7 +258,7 @@ namespace GameCore
                 foreach (var u in EncounterState.Enemies)
                 {
                     if (u == null || !u.IsAlive()) continue;
-                    var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.FeetBelow);
+                    var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.Feet(u));
                     foreach (var (lo, hi, half, part, bcx) in Ballistics.BoxesC(u))
                     {
                         var col = part == "Head" ? new Color(1f, 0.15f, 0.15f, 0.45f) : part == "Legs" ? new Color(0.2f, 1f, 0.3f, 0.45f) : part == "Body" ? new Color(1f, 0.55f, 0.1f, 0.45f) : new Color(1f, 0.9f, 0.2f, 0.45f);

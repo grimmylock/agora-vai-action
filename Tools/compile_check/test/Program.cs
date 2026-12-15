@@ -175,6 +175,7 @@ static class Program {
     if (args.Length > 0 && args[0] == "bossdmg") { BossDmg(); return 0; }
     if (args.Length > 1 && args[0] == "sceneprowlers") { SceneProwlers(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "bossframes") { BossFrames(args[1], args.Length > 2 ? args[2] : "visor"); return 0; }
+    if (args.Length > 0 && args[0] == "bosshit") { BossHitProbe(); return 0; }
     if (args.Length > 0 && args[0] == "bossprobe") { BossProbe(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 3); return 0; }
     if (args.Length > 1 && args[0] == "brainframes") { BrainFrames(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "accuracy") { AccuracyProbe(); return 0; }
@@ -1107,6 +1108,33 @@ static class Program {
   // shoots whenever the boss is open or staggered, otherwise keeps 3 tiles off and shoots anyway (most rounds glance off), drinks a medkit under 35% (counted), gets up when downed (counted).
   // Prints, per boss: whether it broke him inside 6 minutes, how long it took, hits taken, medkits, downs. Rough: the bot never uses cover, so the Singer's note and the Ferryman's flare land.
   //   dotnet /tmp/test.dll bossprobe [all|<boss name>] [runs]
+  // 2026-12-15 (Yan: "every boss only gets hit at the bottom of the sprite"): the player's real shot path (Rt.PlayerFire) at points over the boss's DRAWN body. Drawn feet = the unit's tile centre (the art's pivot is on its lowest ink row), so a screen point `ha` tiles above the feet is y = centre - ha.
+  static List<(string name, int hit, int tot, List<string> bad)> BossBodyShots() {
+    var res = new List<(string, int, int, List<string>)>();
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast && d.Art != null && GameData.HitProfiles.HasRuns("boss:" + d.Art))) {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      for (int y = py - 9; y <= py + 9; y++) for (int x = px - 9; x <= px + 14; x++) if (x > 0 && y > 0 && x < TerrainMap.Width - 1 && y < TerrainMap.Height - 1) TerrainMap.SetTileType(x, y, TileType.Empty);
+      UnityEngine.Time.time = 50000f; UnityEngine.Time.unscaledTime = 50000f; UnityEngine.Time.deltaTime = 1f / 60f;
+      var gun = p.MakeWeapon("assault", "VK74"); p.EquippedWeapon = gun; Rt.SetOffset(p, 0f, 0f);
+      var f = Boss.Spawn(def, px + 7, py); var u = f.Unit; Rt.SetOffset(u, 0f, 0f); Vision.Spotlight = u; var (bx, by) = Ballistics.Pos(u); var (pxx, pyy) = Ballistics.Pos(p);
+      string key = "boss:" + def.Art; float ht = GameData.HitProfiles.Height(key); bool fl = Ballistics.OutlineFlipped(u); int hit = 0, tot = 0; var bad = new List<string>();
+      foreach (float fh in new[] { 0.1f, 0.3f, 0.5f, 0.7f, 0.9f }) {
+        float ha = fh * ht; var rr = GameData.HitProfiles.RunsAt(key, ha); if (rr == null) continue;
+        for (int i = 0; i + 1 < rr.Length; i += 2) foreach (float fr in new[] { 0.15f, 0.5f, 0.85f }) {
+          float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; float sx = ra + (rb - ra) * fr; if (fl) sx = -sx; float ax = bx + sx, ay = by - ha;   // the point on the drawn body
+          tot++; int hp0 = u.Hp; var over = Rt.UnitUnder(ax, ay); float h = Ballistics.AimHeight(over, ay); float dx = ax - pxx, dy = ay - pyy;
+          if (over != null) dy = by - pyy; float len = (float)Math.Sqrt(dx * dx + dy * dy);
+          Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; gun.CurrentMagazine = 30;
+          Gunplay.Shoot(p, gun, dx / len, dy / len, h, 0f, false); for (int k = 0; k < 120; k++) Gunplay.Fly(1f / 60f); Gunplay.Flying.Clear();
+          if (u.Hp < hp0) hit++; else bad.Add($"fh{fh:0.0} x{sx:0.0} over={(over == u ? "boss" : over == null ? "none" : "?")}");
+        }
+      }
+      res.Add((def.Name, hit, tot, bad)); Boss.Reset(); EncounterState.Enemies.Clear(); Vision.Spotlight = null; Rt.On = false;
+    }
+    return res;
+  }
+  static void BossHitProbe() { foreach (var r in BossBodyShots()) Console.WriteLine($"BOSSHIT {r.name,-22} {r.hit}/{r.tot} shots on the drawn body hit" + (r.bad.Count > 0 ? "  misses: " + string.Join(", ", r.bad.Take(8)) : "")); }
   static void BossProbe(string which, int runs) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast && (which == "all" || d.Name.ToLowerInvariant().Contains(which.ToLowerInvariant())))) {
@@ -1247,7 +1275,7 @@ static class Program {
       foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast && d.Art != null && GameData.HitProfiles.HasRuns("boss:" + d.Art))) {
         Boss.Reset(); EncounterState.Enemies.Clear(); var fb = Boss.Spawn(def, pp2.X + 6, pp2.Y); var ub = fb.Unit; Vision.Spotlight = ub; var (bx, by) = Ballistics.Pos(ub); string key = "boss:" + def.Art; float ht = GameData.HitProfiles.Height(key); bool fl = Ballistics.OutlineFlipped(ub);
         /* 0.157, not 0.15: a probe exactly on a profile row boundary (0.675 for the Pallid Elder) can land in the next row after float rounding */
-        for (float hh = 0.157f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(key, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(bx + px0, by + Ballistics.FeetBelow - hh) != ub) missed.Add(def.Name + " h" + hh.ToString("0.00") + " x" + px0.ToString("0.000") + " flip " + fl + " runs [" + string.Join(" ", rr.Select(v => v.ToString("0.000"))) + "] under " + (Rt.UnitUnder(bx + px0, by + Ballistics.FeetBelow - hh)?.Name ?? "nobody") + " oh " + ((by + Ballistics.FeetBelow) - (by + Ballistics.FeetBelow - hh)).ToString("0.00000") + " vs " + hh.ToString("0.00000") + " runs2 [" + string.Join(" ", (GameData.HitProfiles.RunsAt(key, (by + Ballistics.FeetBelow) - (by + Ballistics.FeetBelow - hh)) ?? new float[0]).Select(v => v.ToString("0.000"))) + "] ux " + Ballistics.Pos(ub).Item1.ToString("0.000") + " bx " + bx.ToString("0.000") + " vis " + Vision.Shows(ub)); } } }
+        for (float hh = 0.1613f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(key, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(bx + px0, by + Ballistics.Feet(ub) - hh) != ub) missed.Add(def.Name + " h" + hh.ToString("0.00") + " x" + px0.ToString("0.000") + " flip " + fl + " runs [" + string.Join(" ", rr.Select(v => v.ToString("0.000"))) + "] under " + (Rt.UnitUnder(bx + px0, by + Ballistics.Feet(ub) - hh)?.Name ?? "nobody") + " oh " + ((by + Ballistics.Feet(ub)) - (by + Ballistics.Feet(ub) - hh)).ToString("0.00000") + " vs " + hh.ToString("0.00000") + " runs2 [" + string.Join(" ", (GameData.HitProfiles.RunsAt(key, (by + Ballistics.Feet(ub)) - (by + Ballistics.Feet(ub) - hh)) ?? new float[0]).Select(v => v.ToString("0.000"))) + "] ux " + Ballistics.Pos(ub).Item1.ToString("0.000") + " bx " + bx.ToString("0.000") + " vis " + Vision.Shows(ub)); } } }
         Boss.Reset(); EncounterState.Enemies.Clear(); }
       foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
         EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; EncounterState.Enemies.Add(mm); Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
@@ -1280,7 +1308,7 @@ static class Program {
           foreach (var cl in clips) for (float hh = 0.2f; hh < ht; hh += 0.1f) { var bd = GameData.HitProfiles.RunsAt(key, hh); var at4 = GameData.HitProfiles.AttackRunsAt(key, cl, hh); if (at4 == null || at4.Length < 2) continue; float bmax = 0f; if (bd != null) for (int i = 0; i < bd.Length; i++) bmax = Math.Max(bmax, Math.Abs(bd[i])); float amax = 0f; float ext0 = 0f; for (int i = 0; i < at4.Length; i++) if (Math.Abs(at4[i]) > amax) { amax = Math.Abs(at4[i]); ext0 = at4[i]; } if (amax > bmax + 0.3f && amax - bmax > bestX) { bestX = amax - bmax; bestClip = cl; bestH = hh; } }
           if (bestClip == null) { Boss.Reset(); EncounterState.Enemies.Clear(); continue; }
           bool before = false, during = false; var ar5 = GameData.HitProfiles.AttackRunsAt(key, bestClip, bestH); float ext = 0f; foreach (var v in ar5) if (Math.Abs(v) > Math.Abs(ext)) ext = v; float inn = ext - Math.Sign(ext) * 0.03f; float px4 = bx + (fl ? -inn : inn);
-          before = Rt.UnitUnder(px4, by + Ballistics.FeetBelow - bestH) == ub; UnityEngine.Time.time = 130000f; BossArt.Play(fb, bestClip); during = Rt.UnitUnder(px4, by + Ballistics.FeetBelow - bestH) == ub; bdone++;
+          before = Rt.UnitUnder(px4, by + Ballistics.Feet(ub) - bestH) == ub; UnityEngine.Time.time = 130000f; BossArt.Play(fb, bestClip); during = Rt.UnitUnder(px4, by + Ballistics.Feet(ub) - bestH) == ub; bdone++;
           bl.Add($"{def.Name} {bestClip}: {(before ? "ALREADY on the body" : "off before")}, {(during ? "on during" : "NOT on during")}"); Boss.Reset(); EncounterState.Enemies.Clear(); }
         Console.WriteLine("  " + string.Join(" | ", bl)); Check(bdone >= 4 && bl.All(x => x.EndsWith("on during") && !x.Contains("ALREADY")), "bosses: the far reach of an attack clip is under the crosshair only while the clip plays (" + string.Join(" | ", bl) + ")"); }
       { var pt = Player.Current; TestingGround.OrderlyChase(pt); var chaseF = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
@@ -5860,8 +5888,11 @@ static class Program {
       float tall = 4f, wr0 = 0f; var wruns = GameData.HitProfiles.RunsAt("Mind Weaver", tall); wr0 = (wruns[0] + wruns[1]) * 0.5f;
       Check(Ballistics.Trace(p, wx + wr0, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == wu, "Boss hitbox: a round 4 tiles up her body hits her");
       Check(Ballistics.Trace(p, wx + 8f, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == null, "Boss hitbox: a round 8 tiles beside her misses");
-      var gu = Boss.Spawn(ExcavatorBoss.Def, px + 1, py + 8).Unit; Check(Ballistics.AimHeight(gu, Ballistics.Pos(gu).y + Ballistics.FeetBelow - 3f) > 2.9f, "Boss hitbox: a creature boss's aim height reaches its own crown");
+      var gu = Boss.Spawn(ExcavatorBoss.Def, px + 1, py + 8).Unit; Check(Ballistics.AimHeight(gu, Ballistics.Pos(gu).y + Ballistics.Feet(gu) - 3f) > 2.9f, "Boss hitbox: a creature boss's aim height reaches its own crown");
+      Check(Ballistics.Feet(gu) == 0f && Ballistics.Feet(p) == Ballistics.FeetBelow, "Boss hitbox: a creature boss's ground line is its tile middle (its art is pivoted on its feet), a man's is half a tile under");
     } finally { Rt.On = false; Boss.Reset(); WeaverBoss.Reset(); EncounterState.Enemies.Clear(); }
+    // 2026-12-15 (Yan: "every single boss still only gets hit in the little red dummy at the bottom"): the player's real shot path (UnitUnder -> AimHeight -> Shoot) at the centre, the edges and several heights up the DRAWN body (drawn feet = the tile middle) hits, for every creature boss
+    foreach (var r in BossBodyShots()) Check(r.tot > 0 && r.hit * 100 >= r.tot * 95, $"Boss hitbox: shots over {r.name}'s drawn body (heads, edges, middle) hit it ({r.hit}/{r.tot}{(r.bad.Count > 0 ? ": " + string.Join(", ", r.bad.Take(4)) : "")})");
   }
   static void StalkerChecks() {   // 2026-11-21: the Orderly as a stalker (OrderlyBoss.StalkTick): roams unhurtable, notices by sight and sound, hunts, catches, retreats, and the power ends the stalk
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 96000f; UnityEngine.Time.unscaledTime = 96000f; UnityEngine.Time.deltaTime = 1f / 60f;

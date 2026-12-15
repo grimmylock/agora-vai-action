@@ -18,6 +18,9 @@ namespace GameCore
         public const float HeadFrom = 0.61f, TorsoFrom = 0.23f;
         public const float CrouchScale = 0.7f;              // crouching: every part lower
         public const float BodyTiles = 1.0f;                // a standing human, in tiles (feet to crown): the 32 px armour sprite is exactly a tile tall (2026-11-14; was 0.82, from the old 16 px sprite with two empty rows)
+        /// <summary>2026-12-15 (Yan: "every single boss still only gets hit in the little red dummy at the bottom of the sprite"): the ground line of a body's HIT model, tiles under its position. A man's or old-atlas sprite is drawn with its feet half a tile under the tile's middle (FeetBelow); a creature boss's Pixel Lab
+        /// clips are pivoted ON their lowest ink row (BossArt.Frames), so its drawn feet ARE the tile's middle. Its hit shape sat half a tile too low: the crown could not be hit and a crosshair on the upper body read as "no body" (a chest-height round, i.e. its feet).</summary>
+        public static float Feet(ICombatant u) => u is HumanEnemy hb && BossArt.HitKey(hb) is string k ? BossArt.FeetOf(k) : FeetBelow;
         public const float FeetBelow = 0.5f;                // a unit's feet (the sprite's bottom row) sit this far under its tile position (was 0.44)
         public const float LowCover = 0.55f;                // a low wall / sandbags / a tipped desk: waist high
         public const float LightCover = 0.42f;
@@ -311,7 +314,7 @@ namespace GameCore
         {
             if (over == null) return 0.45f;                  // nothing under the crosshair: chest height
             var (_, uy) = Pos(over);
-            float feet = uy + FeetBelow;                     // the sprite's feet are its bottom row, half a tile under its middle
+            float feet = uy + Feet(over);                     // the sprite's feet are its bottom row, half a tile under its middle
             return System.Math.Max(0.05f, System.Math.Min(System.Math.Max(0.96f, (BodyTop(over) - 0.04f) / BodyTiles), (feet - mouseTileY) / BodyTiles));   // 2026-11-19: over a body the round stays inside it (a crosshair on the crown or the soles of the sprite used to fly over / into the ground)
         }
     }

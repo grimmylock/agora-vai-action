@@ -626,7 +626,7 @@ namespace GameCore
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
             bool tower = Emplacement.Elevated(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
-            Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; }
+            Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimFeetAdj = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
             TurnLoop.CheckCombatEnd();
@@ -805,7 +805,7 @@ namespace GameCore
                 if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;
                 var (ux, uy) = Ballistics.Pos(u);
                 float tall = u is Mutant mm && !(u is HumanEnemy) ? Ballistics.MutantHeight(mm) : Ballistics.BodyTiles;
-                float cy = uy + Ballistics.FeetBelow - 0.5f * tall;                                   // the middle of the body, not its feet
+                float cy = uy + Ballistics.Feet(u) - 0.5f * tall;                                   // the middle of the body, not its feet
                 float d = Mathf.Sqrt((x - ux) * (x - ux) + (y - cy) * (y - cy));
                 if (d <= assist + 0.33f * (tall - 1f) && d < bd) { bd = d; best = u; }
             }
@@ -814,7 +814,7 @@ namespace GameCore
 
         public static ICombatant UnitUnder(float x, float y)
         {
-            ICombatant best = null; float bd = 9f;
+            ICombatant best = null; float bd = float.MaxValue;   // (was 9: a point on the far upper corner of a 5-tile boss is more than 9 |dx|+|dy| from its feet and read as no body)
             foreach (var u in Gunplay.Bodies())
             {
                 if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
@@ -823,7 +823,7 @@ namespace GameCore
                 // the crosshair is over the SPRITE's own pixels' reach (HitProfiles: the width of the row of the sprite at that height); a body without a silhouette (the bosses) keeps the old box
                 if (Ballistics.OutlineKey(u) is string okey)                                  // 2026-11-22: a mutant or creature boss is under the crosshair where its drawn OUTLINE is
                 {
-                    float oh = uy + Ballistics.FeetBelow - y; var oruns = GameData.HitProfiles.RunsAt(okey, oh); var oatk = Ballistics.AttackRunsNow(u, okey, oh); if (oruns == null && oatk == null) continue;
+                    float oh = uy + Ballistics.Feet(u) - y; var oruns = GameData.HitProfiles.RunsAt(okey, oh); var oatk = Ballistics.AttackRunsNow(u, okey, oh); if (oruns == null && oatk == null) continue;
                     bool ofl = Ballistics.OutlineFlipped(u), onit = false;
                     for (int op = 0; op < 2 && !onit; op++) { var orr = op == 0 ? oruns : oatk; for (int oi = 0; orr != null && oi + 1 < orr.Length && !onit; oi += 2) { float ra = ofl ? -orr[oi + 1] : orr[oi], rb = ofl ? -orr[oi] : orr[oi + 1]; onit = x - ux >= ra && x - ux <= rb; } }
                     if (!onit) continue;
@@ -838,8 +838,8 @@ namespace GameCore
                     continue;
                 }
                 string pkey = u is HumanEnemy hbu && BossArt.HitKey(hbu) is string bku ? bku : mut ? ((Mutant)u).Db?.Name : "human";   // 2026-11-22 (Yan: the Ferryman's and the worm's hitbox was only the middle of the sprite): a creature boss is under the crosshair on ITS silhouette, not a man's
-                float a = GameData.HitProfiles.Half(pkey, uy + Ballistics.FeetBelow - y);
-                float ccx = mut ? GameData.HitProfiles.CentreOf(pkey, uy + Ballistics.FeetBelow - y) * (UnitSprites.Flipped((Mutant)u) ? -1f : 1f) : 0f;
+                float a = GameData.HitProfiles.Half(pkey, uy + Ballistics.Feet(u) - y);
+                float ccx = mut ? GameData.HitProfiles.CentreOf(pkey, uy + Ballistics.Feet(u) - y) * (UnitSprites.Flipped((Mutant)u) ? -1f : 1f) : 0f;
                 if (a < 0f)
                 {
                     if (!mut || GameData.HitProfiles.All.ContainsKey(((Mutant)u).Db?.Name ?? "")) continue;
