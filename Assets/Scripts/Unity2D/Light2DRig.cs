@@ -26,6 +26,7 @@ namespace GameCore
         void Update()
         {
             var k = Keyboard.current; if (k != null && k.f6Key.wasPressedThisFrame) Lighting2D.Toggle();
+            if (!_sceneFixed) { _sceneFixed = true; var all = AllLayers(); foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None)) if (l.lightType == Light2D.LightType.Global) l.targetSortingLayers = all; }   // 2026-12-15 (black ground on the menu): the scene's own Global Light 2D was made before the "Ground" sorting layer existed, so it lights Default only; the menu (no rig) showed the ground band unlit = black
             if (!Lighting2D.On || Player.Current == null) { Release(); return; }
             if (_lit == null)
             {
@@ -50,7 +51,7 @@ namespace GameCore
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
         // pick one at random / drop the lit pass. While ours runs the scene's are switched off; F6 off gives them back.
-        readonly List<Light2D> _muted = new List<Light2D>(); bool _muteDone;
+        readonly List<Light2D> _muted = new List<Light2D>(); bool _muteDone, _sceneFixed;
         void Mute()
         {
             _muteDone = true;

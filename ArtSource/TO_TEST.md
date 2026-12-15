@@ -717,3 +717,7 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Co-op: client sees the open state and plays the same strip (container opens ride the door log: type byte bit 0x80, look = the closed look). Not tried over a real connection.
 - [ ] Late joiner: the host now also sends the last state of every door/container tile of the map (2 per snapshot, in turn, Seq 0), the client applies only what differs, with no animation. Join after opening doors/lockers: do they show open after a few seconds? Limit: a map rebuilt from scratch on the host loses its list when the session restarts (ResetHost).
 - Snapshot layout is unchanged since the door build (same block, 2 more entries max: ~58 bytes more worst case); host and client on the same build as before.
+
+## Menu black ground (2026-12-15)
+- [ ] Main menu: the ground under the village shows (not black), and the backdrop still turns to dusk/night with the campfire lighting its pool (this night now comes from the CPU overlay in the menu only; in game the 2D lights do it). Console: any red?
+- [ ] In game (Medium/High lighting) nothing changed: ground lit as before. The scene's own Global Light 2D now targets all sorting layers (Light2DRig `_sceneFixed`). If the menu is still black, send the Console + a screenshot of the Hierarchy's Light 2D object.

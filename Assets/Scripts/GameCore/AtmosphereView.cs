@@ -186,7 +186,7 @@ namespace GameCore
             // in daytime fog what you can't see fades into grey mist, not into darkness
             float mist = Mathf.Clamp01(l.Fog * (1f - l.Night * 2f));
             var night = new Color32((byte)(5 + 145 * mist), (byte)(7 + 149 * mist), (byte)(13 + 137 * mist), 255);
-            float unseenK = UnseenK(), nightK = Lighting2D.On ? 0f : l.Night; bool l2d = Lighting2D.On;   // 2026-12-08: UnseenK() (culture-aware StartsWith x3 + a lookup) ran for every texel: ~270 ms a draw in the Editor
+            float unseenK = UnseenK(); bool l2d = Lighting2D.On && !_backdrop; float nightK = l2d ? 0f : l.Night;   // the menu has no 2D light rig: its night comes from this overlay   // 2026-12-08: UnseenK() (culture-aware StartsWith x3 + a lookup) ran for every texel: ~270 ms a draw in the Editor
             for (int j = 0; j < th; j++)
                 for (int i = 0; i < tw; i++)
                 {
