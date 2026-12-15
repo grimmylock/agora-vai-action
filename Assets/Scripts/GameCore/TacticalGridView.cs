@@ -1288,6 +1288,7 @@ namespace GameCore
             Color live = art != null ? Color.white : fallbackColor;
             if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
             if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh) * FerrymanBoss.Alpha(fh);   // a boss that blinked or burrowed fades in where it appears
+            if (unit is Mutant wmu && WeaverBoss.Is(wmu)) live.a *= WeaverBoss.DeathFade();   // 2026-12-15: she fades out as her strands snap
             if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
             if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))

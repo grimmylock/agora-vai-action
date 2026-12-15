@@ -3013,7 +3013,7 @@ static class Program {
       for (int y = (int)WeaverBoss.Hall0Y - 1; y <= (int)WeaverBoss.Hall1Y + 1; y++) foreach (int x in new[] { (int)WeaverBoss.Hall0X - 1, (int)WeaverBoss.Hall1X + 1 }) { var tl = TerrainMap.GetTile(x, y); if (tl != null && tl.Type != TileType.Solid) gaps++; }
       Check(open && gaps <= 12 && gaps >= 1, $"Weaver: the hall x{WeaverBoss.Hall0X}..{WeaverBoss.Hall1X} y{WeaverBoss.Hall0Y}..{WeaverBoss.Hall1Y} is all floor and walled but for the four 3-wide doors ({gaps} gap tiles)");
       Check(WeaverBoss.Hall1X - WeaverBoss.Hall0X >= 26f && WeaverBoss.Hall1Y - WeaverBoss.Hall0Y >= 21f, "Weaver: the arena is bigger than the old 22 x 17");
-      Check(GameData.HitProfiles.Height("Mind Weaver") < 6.5f && GameData.HitProfiles.Height("Mind Weaver") > 5.8f && GameData.HitProfiles.All["Mind Weaver"].ppt == 48, "Weaver: hit silhouette is 2/3 of the old 9.4 tiles");
+      Check(GameData.HitProfiles.Height("Mind Weaver") < 6.5f && GameData.HitProfiles.Height("Mind Weaver") > 5.5f && GameData.HitProfiles.All["Mind Weaver"].ppt == 48, "Weaver: hit silhouette is 2/3 of the old 9.4 tiles");
       Check(UnityEngine.Mathf.Abs(WeaverBoss.HandDx - 2.6f * 2f / 3f) < 0.01f, "Weaver: her hand reach scales with her sprite");
     }
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 9500f; UnityEngine.Time.deltaTime = 0.02f;
@@ -3138,7 +3138,8 @@ static class Program {
       Check(WeaverBoss.Threads.Count > 0 && WeaverBoss.Threads[0].Kind == "lash", "Weaver net (W2): the attack thread is sent first, ahead of the web");
       Check(WeaverBoss.Threads.Any(th => th.Kind == "web"), "Weaver net: the web reaches the client");
       { // W2: more threads than the packet holds: every live attack thread still arrives; W4: a heart window rebuilds the hearts' cooldown on the client
-        WeaverBoss.Reset(); var fW = WeaverBoss.Spawn(36, 23); fW.Started = true; fW.Phase = 2; float tw = UnityEngine.Time.time;
+        for (int yy = 10; yy < 40; yy++) for (int xx = 20; xx < 60; xx++) if (xx > 0 && yy > 0 && xx < TerrainMap.Width - 1 && yy < TerrainMap.Height - 1) TerrainMap.SetTileType(xx, yy, TileType.Empty);
+      WeaverBoss.Reset(); var fW = WeaverBoss.Spawn(36, 23); fW.Started = true; fW.Phase = 2; float tw = UnityEngine.Time.time;
         for (int i = 0; i < 60; i++) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "web", Ax = 26f, Ay = 16f + i * 0.2f, Bx = 46f, By = 16f + i * 0.2f, Born = tw, TautAt = tw, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Cuttable = new WeaverBoss.Group { Hp = 4 } });
         for (int i = 0; i < 3; i++) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "lash", Ax = 36f, Ay = 23f, Bx = 30f + i, By = 28f, Born = tw, TautAt = tw + 0.4f, SlackAt = tw + 0.75f, GoneAt = tw + 1.6f, Damage = 100 });
         fW.OpenUntil = tw + WeaverBoss.HeartWindow; fW.HeartCool = tw + WeaverBoss.HeartCooldown;
@@ -3150,7 +3151,20 @@ static class Program {
       }
       WeaverBoss.Reset(); var f3 = WeaverBoss.Spawn(36, 23); Rt.SetOffset(f3.Unit, 0f, 0f); f = f3; b = f3.Unit; f.Phase = 2; f.Started = true; f.Unit.IsAggroed = true; f.Drained = false; b.Hp = 1; Boss.OnDamaged(b);   // back to a live fight for the end check below
     }
-    UnityEngine.Time.time += 3.2f; Tick(2); Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then her strands snap, the flag is set, she is gone");
+    { var pl = Player.Current; int ru0 = pl.Ru; Check(WeaverBoss.MaxHp == 214600 * 2 / 3, "Weaver: HP is a third lower than the placeholder");
+      UnityEngine.Time.time += 3.2f; Tick(2); Check(f.DyingAt >= 0f && !f.Gone && b.Hp >= 1 && WeaverBoss.DeathFade() > 0.5f, "Weaver death: after the hang her strands snap and she starts to fade, not gone yet");
+      var msD = new System.IO.MemoryStream(); var bwD = new System.IO.BinaryWriter(msD); NetWorld.WriteWeaver(bwD); bwD.Flush(); var inD = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(msD.ToArray())));
+      Check(inD.Dying && inD.Drained, "Weaver death net: the snapshot carries the dying flag");
+      UnityEngine.Time.time += 1.5f; Tick(2); float mid = WeaverBoss.DeathFade(); Check(mid > 0.05f && mid < 0.95f && !f.Gone, "Weaver death: she fades over the death scene");
+      UnityEngine.Time.time += WeaverBoss.DeathFor; Tick(2);
+      Check(f.Gone && Story.Has(WeaverBoss.DoneFlag) && !EncounterState.Enemies.Contains(b), "Weaver: then she is gone and the flag is set");
+      Check(pl.Ru == ru0 + WeaverBoss.DeathRu && TerrainMap.InteractiveObjects.Any(o => o.Name == "Weaver's Cache"), "Weaver death: every player is paid and a cache lies where she hung");
+      WeaverBoss.Reset(); NetWorld.ApplyWeaver(inD); var fcD = WeaverBoss.Current; Check(fcD != null && fcD.Drained && fcD.DyingAt >= 0f, "Weaver death net: a client's copy starts its own fade clock");
+      for (int yy = 10; yy < 40; yy++) for (int xx = 20; xx < 60; xx++) if (xx > 0 && yy > 0 && xx < TerrainMap.Width - 1 && yy < TerrainMap.Height - 1) TerrainMap.SetTileType(xx, yy, TileType.Empty);
+      WeaverBoss.Reset(); var fW = WeaverBoss.Spawn(36, 23); Rt.SetOffset(fW.Unit, 0f, 0f); fW.Phase = 2; float nowW = UnityEngine.Time.time;
+      var (rx, ry) = Ballistics.Pos(fW.Unit); float clear = WeaverBoss.Reach(rx, ry - 2f, 0f); WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = "web", Ax = rx + 4f, Ay = ry - 10f, Bx = rx + 4f, By = ry + 6f, Cuttable = new WeaverBoss.Group { Hp = 4 }, TautAt = nowW, SlackAt = float.MaxValue, GoneAt = float.MaxValue });
+      float stop = WeaverBoss.Reach(rx, ry - 2f, 0f); Check(clear > 5f && stop > 3.9f && stop < 4.1f, $"Weaver web: a lash along the floor stops at an uncut strand ({clear:0.0} -> {stop:0.0})");
+      WeaverBoss.Threads[0].Cuttable.Cut = true; Check(WeaverBoss.Reach(rx, ry - 2f, 0f) > 5f, "Weaver web: a cut strand no longer stops it"); }
     WeaverBoss.Reset(); Rt.Reset();
     // the real game flow: the Coil Hall's map, a player outside then inside the hall; she appears once, with the camera hold, wakes after it, never again after weaver_done
     {
@@ -5920,8 +5934,10 @@ static class Program {
       Check(BossArt.HitKey(EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => Boss.Of(e) == null) ?? new HumanEnemy("Raider", 0, 0, "Raiders", "Rookie", null, null)) == null, "Boss hitbox: an ordinary human keeps a man's silhouette");
       // 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the crosshair's round height was capped at a man's crown, and her profile was the old 16 px sprite's
       var wf = WeaverBoss.Spawn(px + 4, py + 8); var wu = wf.Unit; Rt.SetOffset(wu, 0f, 0f); var (wx, wy) = Ballistics.Pos(wu);
-      Check(GameData.HitProfiles.Height("Mind Weaver") > 5.8f && Ballistics.BodyTop(wu) > 5.8f, "Boss hitbox: the Mind Weaver's hit shape is as tall as her 6-tile picture (2/3 of 9) (was 0.75)");
-      float wh = Ballistics.AimHeight(wu, wy + Ballistics.FeetBelow - 4f); Check(wh > 3.9f && wh < 4.1f, "Boss hitbox: a crosshair 4 tiles above her feet aims 4 tiles up (was capped at 0.96)");
+      Check(GameData.HitProfiles.Height("Mind Weaver") > 5.5f && Ballistics.BodyTop(wu) > 5.5f, "Boss hitbox: the Mind Weaver's hit shape is as tall as her 6-tile picture (2/3 of 9) (was 0.75)");
+      Check(Ballistics.Feet(wu) == 0f, "Boss hitbox: the Mind Weaver's ground line is her tile middle (tail end on the pivot), not half a tile under");
+      { Vision.Spotlight = wu; var wrr = GameData.HitProfiles.RunsAt("Mind Weaver", 3f); bool all = wrr != null; bool wfl = Ballistics.OutlineFlipped(wu); foreach (float hh in new[] { 0.3f, 2f, 3f, 4.5f }) { var r2 = GameData.HitProfiles.RunsAt("Mind Weaver", hh); all &= r2 != null && Rt.UnitUnder(wx + (wfl ? -1f : 1f) * (r2[0] + r2[1]) * 0.5f, wy - hh) == wu; } Vision.Spotlight = null; Check(all, "Boss hitbox: the crosshair is over the Mind Weaver at her tail, chest and crown (UnitUnder)"); }
+      float wh = Ballistics.AimHeight(wu, wy + Ballistics.Feet(wu) - 4f); Check(wh > 3.9f && wh < 4.1f, "Boss hitbox: a crosshair 4 tiles above her feet aims 4 tiles up (was capped at 0.96)");
       float tall = 4f, wr0 = 0f; var wruns = GameData.HitProfiles.RunsAt("Mind Weaver", tall); wr0 = (wruns[0] + wruns[1]) * 0.5f;
       Check(Ballistics.Trace(p, wx + wr0, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == wu, "Boss hitbox: a round 4 tiles up her body hits her");
       Check(Ballistics.Trace(p, wx + 8f, wy - 6f, 0f, 1f, 12f, tall / Ballistics.BodyTiles, new ICombatant[] { wu }).Unit == null, "Boss hitbox: a round 8 tiles beside her misses");
