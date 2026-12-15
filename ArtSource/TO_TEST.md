@@ -723,3 +723,6 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] In game (Medium/High lighting) nothing changed: ground lit as before. The scene's own Global Light 2D now targets all sorting layers (Light2DRig `_sceneFixed`). If the menu is still black, send the Console + a screenshot of the Hierarchy's Light 2D object.
 
 - **Orderly fight idle fix (2026-12-15, harness green, not run in Unity):**  Harness: Pounce lane round-trips the hazard snapshot and carries it in. Yan's video showed the Orderly walking slowly while he shot from 10+ tiles; only the Drip (a heal) was in range. Now `Pursues` (jogs when you are >5 tiles away), new phase 1+2 `Pounce` (lane lunge, 4-14 tiles, reuses the synced `orush` hazard), Drip cooldown 25 s. Check: kiting at range now gets pounced, he closes in, area attacks keep coming.
+
+## 2026-12-15 audit part 2 (not run in Unity)
+- Preacher: Osei's "core on his back" radio line plays once per fight, not on every pulse.
