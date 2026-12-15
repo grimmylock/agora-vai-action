@@ -211,7 +211,7 @@ namespace GameCore
             var l = EnterArena(MotherHollow.Zone, MotherHollow.Lair, 10, null, () => MotherHollowFight(Player.Current), MotherHollow.Done);
             if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y); MotherHollow.Spawn(fx, fy, false); return; }
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y - 1); MotherHollow.Spawn(x, y, true);
-            ArenaLog("The Mutant Den: the Pallid Elder stands up (step out of the acid beam, walk out of the mortar ring, the brood comes).");
+            ArenaLog("The Mutant Den: the Pallid Elder stands up (he never walks except to hop: weave the acid, mind the pools that eat the cover, shoot the brood).");
         }
 
         /// <summary>Boss: the Gallery Choir (the Singer) at Miners' Rest in the valley mine: it never moves, find cover from its note.</summary>

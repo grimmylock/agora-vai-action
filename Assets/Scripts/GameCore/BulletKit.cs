@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Pop = 255 }
+    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Slick, Hose, Pop = 255 }
 
     public struct Bullet
     {
@@ -24,17 +24,19 @@ namespace GameCore
         public float Hold, OrbitR, OrbitW, Tx, Ty;       // Hold > 0: it hangs at Ox,Oy + OrbitR at Ang (turning OrbitW deg/s) until Hold, then flies (at Tx,Ty when Aimed)
         public float Life, Radius, SplitSpeed;           // Life: seconds after it lets go. At the end of its life it splits into SplitN shards (if any)
         public byte Kind, Look, SplitN; public bool Aimed, Dead, Landed;
-        public int Checked;                              // wall test grid points done
+        public int Checked, Worn;                        // wall test grid points done; seconds of acid the cover under a Pool has had
+        public float Next;                               // host: a Pool's next tick of damage
     }
 
     public struct PatternEvent { public int Seq, PopId; public Pat Pattern; public float Start, Ox, Oy, Angle, Tx, Ty; public ushort Seed; public byte Phase, Look; }
 
     public static class BulletKit
     {
-        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4;                       // kinds (how it hurts); Look is the boss's skin for the view
-        public static readonly int[] KindDamage = { 100, 130, 90, 170, 100 };
+        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4, Puddle = 5;                       // kinds (how it hurts); Look is the boss's skin for the view
+        public static readonly int[] KindDamage = { 100, 130, 90, 170, 100, 55 };
         public const float Step = 1f / 30f, Grace = 0.25f, ResendFor = 1.0f, HitR = 0.3f;
         public const float PulseSpeed = 8f, PulseReach = 16f; public const int PulseDamage = 150, PulseCover = 3, LaserDamage = 120;
+        public const float PoolR = 1.35f, PoolFor = 7f, PoolTick = 0.7f, SlickFlight = 1.4f; public const int PoolSplash = 110;      // a Puddle (the Elder's Slick): the puddle's radius, how long it lies, its damage tick
         public const int Cap = 1024, NetCap = 16;
 
         public static readonly Bullet[] Pool = new Bullet[Cap];
@@ -47,7 +49,7 @@ namespace GameCore
         public static string Tint = "psy";                                             // the laser's colour key (Hazards.Tints), set by the boss
         static readonly List<Player> _buf = new List<Player>();
 
-        public static void Reset() { Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
+        public static void Reset() { Tint = "psy"; Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
 
         // ---------------- the host ----------------
 
@@ -161,6 +163,21 @@ namespace GameCore
                         ref var b = ref New(k * 0.12f, e.Ox, e.Oy, Mathf.Atan2(sy - e.Oy, sx - e.Ox) * Mathf.Rad2Deg, v0, Spore); b.Acc = -v0 * v0 / (2f * dist); b.Radius = 0.4f; b.Life = 2f * dist / v0 + 2.2f; b.SplitN = (byte)(6 + ph); b.SplitSpeed = 3.4f;
                     }
                     break;
+                case Pat.Slick:                                                               // acid lobbed over everything to spots round the target (the first on it): each lands with a splash, then lies as a pool that burns whoever stands in it and eats the cover under it
+                    for (int k = 0; k < 3 + ph; k++)
+                    {
+                        float a = Rnd() * 360f, d = k == 0 ? 0f : 1.8f + Rnd() * 3.5f, sx = e.Tx + Mathf.Cos(a * Mathf.Deg2Rad) * d, sy = e.Ty + Mathf.Sin(a * Mathf.Deg2Rad) * d;
+                        if (Blocks(sx, sy)) continue;
+                        float dist = Mathf.Max(1.5f, Mathf.Sqrt((sx - e.Ox) * (sx - e.Ox) + (sy - e.Oy) * (sy - e.Oy))), v0 = 2f * dist / SlickFlight;     // it lands SlickFlight s after it leaves, whatever the distance
+                        ref var b = ref New(k * 0.25f, e.Ox, e.Oy, Mathf.Atan2(sy - e.Oy, sx - e.Ox) * Mathf.Rad2Deg, v0, Puddle); b.Acc = -v0 / SlickFlight; b.Radius = PoolR; b.Life = SlickFlight + PoolFor;
+                    }
+                    break;
+                case Pat.Hose:                                                                // a jet: one fast bolt every 0.07 s while the aim sweeps 55 degrees across you (either way), with one 5-bolt gap somewhere in it
+                    {
+                        float dir = Rnd() < 0.5f ? 1f : -1f; int n = 22, gap = 4 + (int)(Rnd() * 12);
+                        for (int k = 0; k < n; k++) if (k < gap || k >= gap + 5) New(k * 0.07f, e.Ox, e.Oy, aim + dir * (-27.5f + k * 55f / (n - 1)), 5.4f, Bolt);
+                    }
+                    break;
                 case Pat.Curl:                                                                // a fountain of arcing tears, half curling each way
                     for (int k = 0; k < 10 + 2 * ph; k++) { ref var b = ref New(k * 0.09f, e.Ox, e.Oy, e.Angle + k * 31f, 3.6f, Orb); b.Turn = (k % 2 == 0 ? 1f : -1f) * 36f; b.Life = 4f; }
                     break;
@@ -239,11 +256,12 @@ namespace GameCore
                 int upTo = Mathf.Min(Mathf.FloorToInt(t / Step), Mathf.CeilToInt((b.Hold + b.Life) / Step));
                 for (; b.Checked <= upTo && !b.Dead; b.Checked++)                            // walls, on the grid (same moments on every machine)
                 {
-                    float g = b.Checked * Step; if (g <= b.Hold + (b.Kind == Drop ? 0f : Grace) || b.Kind == Drop) continue;
+                    float g = b.Checked * Step; if (g <= b.Hold + (b.Kind == Drop ? 0f : Grace) || b.Kind == Drop || b.Kind == Puddle) continue;   // (a lob flies over cover and walls alike; it lands on open floor)
                     Pos(b, g, out var gx, out var gy); if (Blocks(gx, gy)) b.Dead = true;
                 }
                 if (b.Dead) continue;
                 if (t > b.Hold + b.Life) { if (b.SplitN > 0) Split(i); Pool[i].Dead = true; continue; }
+                if (b.Kind == Puddle && PuddleTick(ref b, t, now, host, players)) continue;
                 if (!host || t <= b.Hold) continue;
                 Pos(b, t, out var x, out var y);
                 if (b.Kind == Drop) { if (!b.Landed) { b.Landed = true; HurtIn(players, x, y, b.Radius, KindDamage[Drop], "Something lands on you"); } continue; }
@@ -262,6 +280,27 @@ namespace GameCore
             int keep = 0; for (int i = 0; i < Count; i++) if (!Pool[i].Dead) Pool[keep++] = Pool[i]; Count = keep;   // compact in place, order kept
             TickWaves(now, players);
             if (host) for (int i = Sent.Count - 1; i >= 0; i--) if (now - Sent[i].Start > ResendFor) { Sent.RemoveRange(0, i + 1); break; }
+        }
+
+        /// <summary>A Puddle (the Elder's acid): while it flies it is harmless; where it lands it splashes (host), then lies: every second the cover under it wears (both sides: same timeline, same tiles), and the host burns whoever stands in it. True: handled.</summary>
+        static bool PuddleTick(ref Bullet b, float t, float now, bool host, List<Player> players)
+        {
+            float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f; Pos(b, t, out var x, out var y);
+            if (t < flight) return true;
+            if (!b.Landed) { b.Landed = true; b.Next = now + PoolTick; if (host) { HurtIn(players, x, y, 1.0f, PoolSplash, "Acid lands on you"); CombatFx.PxAt("acid_splash", Mathf.FloorToInt(x), Mathf.FloorToInt(y)); } }
+            while (b.Worn < 5 && t - flight >= b.Worn * 1.2f) { b.Worn++; WearCover(x, y, PoolR, 1); }   // 1 a 1.2 s: a crate (3) is gone in 3.6 s, a table (6) outlasts a pool
+            if (host) for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); if (now >= b.Next && !Rt.Untouchable(p) && (px - x) * (px - x) + (py - y) * (py - y) <= (PoolR + HitR) * (PoolR + HitR)) { b.Next = now + PoolTick; BrainBoss.Hurt(p, KindDamage[Puddle], "The acid burns you"); } }
+            return true;
+        }
+        static void WearCover(float x, float y, float r, int by)
+        {
+            int R = Mathf.CeilToInt(r), cx = Mathf.FloorToInt(x), cy = Mathf.FloorToInt(y);
+            for (int ty = cy - R; ty <= cy + R; ty++) for (int tx = cx - R; tx <= cx + R; tx++)
+            {
+                if ((tx + 0.5f - x) * (tx + 0.5f - x) + (ty + 0.5f - y) * (ty + 0.5f - y) > r * r) continue;
+                var t = TerrainMap.GetTile(tx, ty); if (t == null || BrainBoss.CoverHp(t.Look) <= 0) continue;
+                t.Damage += by; if (t.Damage >= BrainBoss.CoverHp(t.Look)) TerrainMap.SetTileType(tx, ty, TileType.Empty, "papers");
+            }
         }
 
         static void Split(int i)

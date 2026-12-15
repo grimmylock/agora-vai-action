@@ -762,3 +762,15 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 
 ## 2026-12-15 armor vs boss damage (thread "Fix armor not reducing boss damage")
 - Marshal dynamite (Hazards default Hit = BrainBoss.Hurt, anomaly DR only) now uses Hazards.HurtPhys (Phys-DR). Co-op: Rt.Input carries worn armor + Phys/Anom DR (Net.EncodeInput/OnInput) so the host body of a friend wears their armor (it had none: a joined player took full damage from everything). Harness: "Co-op armor" checks. NOT run in Unity.
+
+## 2026-12-15 Pallid Elder remake on the boss frame (Testing Ground > BOSS Pallid Elder, or the Secret Cave's Mutant Den; harness green, NEVER run in Unity)
+- [ ] Console first: red errors from MotherHollow / BulletKit / CombatFxView (AcidSprite, PoolSprite, ElderGlows) / UnitSprites.Flipped.
+- [ ] The den now has six crates (plan secret_cave_v2.py; the boulders stay). Does the arena look right with them? Delete and rebuild the map if the old cave is cached in a save (old saves are ignored anyway).
+- [ ] He is rooted: he never walks, only hops (walk clip, flicker) between four spots. Does he turn to you only when a volley begins (never mid-jet)? Does the hit outline flip with the drawing?
+- [ ] Tells: head down (beam clip) = spit / dribble / HOSE; head thrown up (howl clip) = SLICK, drool, retch, downpour, the howl, the crack. Do the clips line up with the release (bullets leave from the mouth)?
+- [ ] The HOSE: a jet of acid bolts sweeping across you; cover stops it; one gap. Fair? Too fast (bolts 5.4 tiles/s, sweep 55 degrees in 1.5 s)?
+- [ ] The SLICK: arcing blobs with a ring where each lands (1.4 s), a splash, then a 7 s pool that burns (55 a tick) and eats the crates under it (3.6 s). Readable? Does the pool sprite sit right on the floor? Does cover vanish too fast with the crack pulses?
+- [ ] The DEN ANSWERS: the howl marks a lane from a burrow mouth (west / south / east of the den) and Prowlers charge down it; in the last quarter the CROSSFIRE: three lanes converge, then three fans leave the burrows (the mouths glow). Do the mouths line up with the tunnels in the real map?
+- [ ] Difficulty vs the brain (harness bot: Elder 25/21/37/44 % threatened a phase, brain 16/33/43/36 %; hits 1/4/18/21 a phase). Gentle enough for the first boss? His HP (30800) is unchanged and he is now always hittable: is the fight too short?
+- [ ] HUD bar shows "PALLID ELDER"; splash "TOO TALL TO BE HUNTED"; dark den: only his maw glows (CombatFxView.Hazards).
+- [ ] Co-op (two machines): the client sees the same bullets, pools, lanes, his facing and hops; the Prowlers are mirrored mutants; cover wears the same.

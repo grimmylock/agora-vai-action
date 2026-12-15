@@ -60,7 +60,7 @@ namespace GameCore
             var f = Boss.Current; bool eel = f == null && EelArena.Active && EelArena.Deck.Started;       // Boss 3: the eel in the Sump uses the same bar
             var gb = f == null && !eel ? GauntBoss.Current : null;                                                                                                  // Tier 3: the Elder Gaunt in its cavern
             var cb = f == null && !eel && gb == null ? ChoirBoss.Current : null;                                                                                    // Tier 6: the Choir's Great Bell
-            var fb = f == null && !eel && gb == null && cb == null && SpecimenGrown.Shown is BossFrame sfr && sfr.Started && !sfr.Drained ? sfr : null;   // 2026-12-15: a frame boss (the grown Specimen)
+            var fb = f == null && !eel && gb == null && cb == null && BossFrame.Current is BossFrame sfr && sfr.Unit != null && sfr.Started && !sfr.Drained ? sfr : null;   // 2026-12-15: a frame boss (the grown Specimen, the Pallid Elder)
             bool on = (f != null || eel || gb != null || cb != null || fb != null) && !GameState.Current.ModalOpen;
             _bossBar.gameObject.SetActive(on); _bossName.gameObject.SetActive(on); _bossState.gameObject.SetActive(on);
             if (on && gb != null)
@@ -78,7 +78,7 @@ namespace GameCore
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = fb.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
-                _bossName.text = SpecimenGrown.Name.ToUpperInvariant() + (fb.Phase >= 1 ? "  <color=#ff5a3a>" + new string('I', fb.Phase + 1) + "</color>" : ""); _bossState.text = "";
+                _bossName.text = fb.Unit.Name.ToUpperInvariant() + (fb.Phase >= 1 ? "  <color=#ff5a3a>" + new string('I', fb.Phase + 1) + "</color>" : ""); _bossState.text = "";
             }
             else if (on && cb != null)
             {

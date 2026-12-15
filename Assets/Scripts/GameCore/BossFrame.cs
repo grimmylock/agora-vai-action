@@ -18,7 +18,8 @@ namespace GameCore
 
         public sealed class Move { public string Kind; public float WindUntil, DoneAt, A; public int Count, Dir; public bool Finished; }
 
-        public Mutant Unit; public int MaxHp; public byte Look; public float EmitDy = -1f;   // where bullets come from: the unit's spot + EmitDy (tile space, y down)
+        public Mutant Unit; public int MaxHp; public byte Look; public float EmitDy = -1f, EmitDx;   // where bullets come from: the unit's spot + EmitDy (tile space, y down) and EmitDx tiles toward where it faces
+        public bool FaceLeft, FaceTarget;                          // a side-on boss (art drawn facing right): FaceTarget turns it to its target when a volley begins, never mid-move; the mirror gets FaceLeft from the snapshot
         public int Phase; public bool Started, Drained, IsMirror;
         public float Next, PulseAt = -1f, HopUntil = -1f, LandUntil = -1f, WakeReach = 9f;
         public int HomeX, HomeY, At = -1;
@@ -28,6 +29,7 @@ namespace GameCore
         public System.Func<string, bool> Heavy = k => k == "laser" || k == "hop";
         public System.Func<string, float> Wind = k => 0.65f;
         public System.Action<BossFrame, Move, Player, float> Act;
+        public System.Action<BossFrame, Move, Player> Telegraph;      // host: a move has just begun its wind-up (a boss that marks the floor for it does it here)
         public System.Action<BossFrame> OnDrained, OnStart;
         public readonly List<Move> Moves = new List<Move>();
         public readonly List<string> Bag = new List<string>();
@@ -49,7 +51,9 @@ namespace GameCore
         /// <summary>Is this unit a frame boss's body (host or client mirror)? The one place the world's walkers, AI and sprites ask, as for BrainBoss.Is.</summary>
         public static bool Is(ICombatant u) => u != null && Current != null && Current.Unit == u;
 
-        public (float x, float y) Emitter() { var (x, y) = Ballistics.Pos(Unit); return (x, y + EmitDy); }
+        public (float x, float y) Emitter() { var (x, y) = Ballistics.Pos(Unit); return (x + (FaceLeft ? -EmitDx : EmitDx), y + EmitDy); }
+        /// <summary>The art key of a frame boss's body (host or mirror): the view scales it by this.</summary>
+        public static string ArtKeyOf(ICombatant u) => !Is(u) ? null : ((Mutant)u).Db == MotherHollow.Def ? MotherHollow.ArtKey : SpecimenGrown.ArtKey;
         int PhaseOf(int hp) => hp > MaxHp * 3 / 4 ? 0 : hp > MaxHp / 2 ? 1 : hp > MaxHp / 4 ? 2 : 3;
         float Gap => GapBase - GapStep * Phase;
 
@@ -98,9 +102,10 @@ namespace GameCore
             for (int i = 0; i < (f.Phase >= f.TwinFrom ? 2 : 1); i++)
             {
                 var k = f.Pick(); if (k == null) break;
-                float w = now + f.Wind(k); f.Moves.Add(new Move { Kind = k, WindUntil = w, DoneAt = w });
+                float w = now + f.Wind(k); var mv = new Move { Kind = k, WindUntil = w, DoneAt = w }; f.Moves.Add(mv); f.Telegraph?.Invoke(f, mv, target);
                 if (k == "hop") break;                                                         // a hop goes alone
             }
+            if (f.FaceTarget) f.FaceLeft = Ballistics.Pos(target).x < Ballistics.Pos(f.Unit).x;
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
         }
 

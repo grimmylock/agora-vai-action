@@ -667,9 +667,45 @@ namespace GameCore
             }
             tex.SetPixels32(px); tex.Apply(); return _spore = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
         }
+        static Sprite _acidBlob, _puddle;
+        /// <summary>The Pallid Elder's acid blob (drawn in code, 24 px at 20 a tile): a dark green core, a lime body, a bright highlight and a small drip nub underneath.</summary>
+        static Sprite AcidSprite()
+        {
+            if (_acidBlob != null) return _acidBlob; const int N = 24; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), drip = (dy < -4f && Mathf.Abs(dx) < 1.6f) ? (dy + 11f) * -0.3f : 0f, R = 8f + drip, hl = Mathf.Sqrt((dx + 2.6f) * (dx + 2.6f) + (dy - 2.8f) * (dy - 2.8f));
+                px[y * N + x] = d >= R + 1f ? new Color32(0, 0, 0, 0) : d >= R ? new Color32(34, 78, 18, 255) : hl < 1.8f ? new Color32(232, 255, 170, 255) : d < 3.5f ? new Color32(62, 120, 22, 255) : d < 6f ? new Color32(120, 200, 40, 255) : new Color32(160, 232, 70, 255);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _acidBlob = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        /// <summary>A puddle of acid (48 px at 20 a tile, a wobbly edge, a darker middle, four bubbles).</summary>
+        static Sprite PoolSprite()
+        {
+            if (_puddle != null) return _puddle; const int N = 48; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx), R = 20f + 2.2f * Mathf.Sin(a * 5f) + 1.4f * Mathf.Sin(a * 9f + 1f);
+                bool bub = false; for (int k = 0; k < 4; k++) { float bx = 9f * Mathf.Cos(k * 1.7f + 0.4f), by = 8f * Mathf.Sin(k * 1.7f + 0.4f); bub |= Mathf.Abs(Mathf.Sqrt((dx - bx) * (dx - bx) + (dy - by) * (dy - by)) - 2.4f) < 0.7f; }
+                px[y * N + x] = d >= R + 1f ? new Color32(0, 0, 0, 0) : d >= R ? new Color32(40, 92, 20, 200) : bub ? new Color32(214, 255, 130, 255) : d < R * 0.55f ? new Color32(70, 140, 26, 210) : new Color32(120, 200, 44, 190);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _puddle = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        static readonly Color AcidTint = new Color(0.62f, 1f, 0.36f);
+        /// <summary>The Pallid Elder's burrow mouths glow while a howl or a crossfire winds up (the lanes themselves are hazard markers).</summary>
+        void ElderGlows(ref int n)
+        {
+            var f = MotherHollow.Shown; if (f == null || f.Drained || !f.Winding || (f.Doing != "crossfire" && f.Doing != "brood")) return;
+            var l = TerrainMap.Landmarks?.Find(m => m.Name == MotherHollow.Lair); if (l == null) return; float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 12f);
+            foreach (var (dx, dy) in new[] { (-13, 5), (-8, 8), (14, 5) })
+            {
+                var sr = Pooled(_kit, n++, "Glow", 8); if (sr == null) continue; sr.sprite = AcidSprite(); sr.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.35f + 0.35f * pulse);
+                sr.transform.position = W(l.X + dx + 0.5f, l.Y + dy + 0.5f, 0.2f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * (1.6f + 0.5f * pulse);
+            }
+        }
         void DrawBullets()
         {
-            int n = 0; float now = Time.time;
+            int n = 0; float now = Time.time; ElderGlows(ref n);
             if (BulletKit.Count > 0 || BulletKit.Waves.Count > 0)
             {
                 int ph = Mathf.Clamp(BossFrame.Current?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
@@ -678,10 +714,23 @@ namespace GameCore
                 for (int i = 0; i < BulletKit.Count; i++)
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
-                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold;
+                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid;
+                    if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
+                    {
+                        float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f;
+                        if (t < flight)
+                        {
+                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
+                            if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
+                            sr.sprite = AcidSprite(); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 1.2f; continue;
+                        }
+                        float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
+                        sr.sprite = PoolSprite(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
+                        sr.transform.localScale = new Vector3(1f, 0.8f, 1f) * (b.Radius / 1.2f) * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;
+                    }
                     if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
                     {
-                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0.35f + 0.5f * k) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
                         sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
                     }
                     bool fl = b.Look == SpecimenGrown.Flesh;                                      // the grown Specimen's own skin: blood and flesh, not the vat's violet
@@ -691,13 +740,13 @@ namespace GameCore
                         sr.sprite = SporeSprite(); sr.color = t > b.Life - 0.45f && (int)(now * 16f) % 2 == 0 ? new Color(1f, 0.85f, 0.8f) : Color.white; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 40f + i * 17f);
                         sr.transform.localScale = Vector3.one * (0.8f + 0.7f * k) * pulse * (b.Radius / 0.4f); continue;
                     }
-                    if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
+                    if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = ac ? AcidTint : fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
                     if (b.Kind == BulletKit.Bolt && !held)
                     {
-                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
-                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = Vector3.one; continue;
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
                     }
-                    sr.sprite = orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
+                    sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
                 }
                 for (int i = 0; i < BulletKit.Waves.Count; i++)                                    // the cover pulse: a ring rolling out and fading

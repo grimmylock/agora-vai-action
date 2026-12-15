@@ -69,6 +69,8 @@ corridor([(81, 10), (86, 10)], 3)
 rect(52, 32, 55, 48, 'W')
 # hard cover in the den (boulders, a clear 14+ tile line across): spaced by hand
 for (x, y) in [(47, 17), (62, 17), (49, 26), (60, 26)]: put(x, y, 'k')
+# 2026-12-15 (Pallid Elder remake): six crates the den's tenants dragged in. Boulders never break; crates are the cover his acid and each crack's pulse wear away (BrainBoss.CoverHp)
+for (x, y) in [(44, 21), (64, 21), (54, 15), (54, 29), (51, 25), (57, 19)]: put(x, y, 'c')
 
 # West arm (dry, the smugglers' side)
 blob(16, 52, 9, 6)                                         # Smugglers' Camp
@@ -165,8 +167,8 @@ check(not (S['pry'] & set(reach_tiles)) and not (S['none'] & set(reach_tiles)), 
 ring = [(x, y) for y in range(H) for x in range(W) if g[y][x] != '#' and 26 <= x <= 82 and (y <= 6 or y >= 37 or x <= 28 or x >= 80)]
 far = min(math.hypot(x - 54, y - 22) for x, y in ring if (x, y) not in {(44, 22)})
 check(far >= 11, f"Brood Run: its nearest tile to the den centre is {far:.1f} (must be 11+)")
-arena_open = all(g[y][x] != '#' for y in range(13, 32) for x in range(40, 70) if not ((x, y) in {(40,13),(69,13),(40,31),(69,31)}) and g[y][x] not in 'k')
-check(arena_open and 69 - 40 + 1 == 30 and 31 - 13 + 1 == 19, 'arena: interior 30 x 19 (x 40..69, y 13..31), open floor apart from the boulders')
+arena_open = all(g[y][x] != '#' for y in range(13, 32) for x in range(40, 70) if not ((x, y) in {(40,13),(69,13),(40,31),(69,31)}) and g[y][x] not in 'kc')
+check(arena_open and 69 - 40 + 1 == 30 and 31 - 13 + 1 == 19, 'arena: interior 30 x 19 (x 40..69, y 13..31), open floor apart from the boulders and crates')
 # niches: each 10+ tiles back from the arena edge
 for ch in 'NST':
     x, y = at(ch)

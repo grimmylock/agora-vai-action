@@ -116,11 +116,11 @@ namespace GameCore
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
             // the Pallid Elder in the dark: only his maw shows
-            foreach (var f in Boss.Fights)
+            var ef = MotherHollow.Shown;
+            if (ef != null && !ef.Drained && ef.Unit.IsAlive() && !Vision.Shows(ef.Unit))
             {
-                if (f.Def != MotherHollow.Def || f.Gone || f.Finished || f.Broken || !f.Unit.IsAlive() || Vision.Shows(f.Unit)) continue;
-                var (hx, hy) = Ballistics.Pos(f.Unit); Player near = null; float bd = float.MaxValue; foreach (var q in Player.All) { float d = CombatantUtil.Distance(q, f.Unit); if (q.IsAlive() && d < bd) { bd = d; near = q; } }
-                var (mx, my) = MotherHollow.Mouth(hx, hy, near != null ? Ballistics.Pos(near).x : hx + 1f); var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
+                var (hx, hy) = Ballistics.Pos(ef.Unit);
+                float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
                 Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
             }
             HideFrom(_hz, n);
