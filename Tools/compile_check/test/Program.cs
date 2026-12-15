@@ -5737,6 +5737,52 @@ static class Program {
     Check(mf != null && System.Math.Abs(ArrayCommander.Left(mf) - 150f) <= 2f && ArrayCommander.Caption(mf).Contains("BROADCAST 2:"), $"Co-op Array: the client's clock is the host's ({(mf == null ? -1f : ArrayCommander.Left(mf)):0} s left)");
     Boss.Reset();
   }
+  static void NetWorldCalmArena(FakeLink link) {   // 2026-12-15: the Calm Voice's arena (CalmArena.cs): the map, the floor guns, the horde calls, the solo withdrawal, all through the snapshot
+    Console.WriteLine("-- co-op: the Calm Voice's arena --");
+    bool rtWas = Rt.On;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("reactor_core"); MacroState.Current.CurrentZoneId = "reactor_core"; TerrainMap.BuildTerrainForZone("reactor_core");
+      Rt.On = true; Rt.Reset(); Boss.Reset(); Emplacement.Reset(); CalmVoiceBoss.Reset(); Hazards.Reset(); Tier7Story.Reset();
+      Net.Reset(); Net.Link = link; Net.Host(); var j = Net.OnJoin(7); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 11000f; var p = Player.Current;
+      LandmarkInstance L(string n) => TerrainMap.Landmarks.FirstOrDefault(l => l.Name == n);
+      var names = new[] { CalmArena.Centre, CalmArena.GunW, CalmArena.GunE, CalmArena.HordeW, CalmArena.HordeE, CalmArena.Door, Tier7Story.Gate, Tier7Story.Hall, Tier7Story.LiftBottom, Tier7Story.Bottom };
+      Check(names.All(n => L(n) != null) && CalmArena.On, "Calm arena: the Reactor Core has the arena, both guns, both caves, the Giant Door and the Gate (missing: " + string.Join(",", names.Where(n => L(n) == null)) + "; zone " + TerrainMap.ZoneId + "; on " + CalmArena.On + ")");
+      var st = L(Tier7Story.LiftBottom); var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>(); var s0 = TerrainMap.FindNearestEnterable(st.X, st.Y); seen.Add(s0); q.Enqueue(s0);
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!seen.Contains(n) && n.Item1 >= 0 && n.Item2 >= 0 && n.Item1 < TerrainMap.Width && n.Item2 < TerrainMap.Height && TerrainMap.CanEnterTile(n.Item1, n.Item2)) { seen.Add(n); q.Enqueue(n); } } }
+      Check(new[] { CalmArena.Centre, CalmArena.GunW, CalmArena.GunE, CalmArena.HordeW, CalmArena.HordeE, CalmArena.Door, Tier7Story.Gate, Tier7Story.Hall, Tier7Story.Bottom }.All(n => seen.Contains((L(n).X, L(n).Y))), "Calm arena: everything is reachable on foot from the Freight Lift (the corridors, the caves, the alcove, the Gate and the old rooms)");
+      { var sealedOff = new HashSet<(int, int)>(); var gtl = L(Tier7Story.Gate); var qq = new Queue<(int, int)>(); var c0 = TerrainMap.FindNearestEnterable(L(CalmArena.Centre).X, L(CalmArena.Centre).Y); sealedOff.Add(c0); qq.Enqueue(c0);
+        while (qq.Count > 0) { var (x, y) = qq.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) { var n = (x + dx, y + dy); if (!sealedOff.Contains(n) && n.Item1 >= 0 && n.Item2 >= 0 && n.Item1 < TerrainMap.Width && n.Item2 < TerrainMap.Height && TerrainMap.CanEnterTile(n.Item1, n.Item2) && !(n.Item2 <= gtl.Y && System.Math.Abs(n.Item1 - gtl.X) <= 5)) { sealedOff.Add(n); qq.Enqueue(n); } } }
+        Check(!sealedOff.Contains((L(Tier7Story.LiftBottom).X, L(Tier7Story.LiftBottom).Y)) && !sealedOff.Contains((L(Tier7Story.Hall).X, L(Tier7Story.Hall).Y)) && sealedOff.Contains((L(CalmArena.HordeW).X, L(CalmArena.HordeW).Y)) && sealedOff.Contains((L(CalmArena.HordeE).X, L(CalmArena.HordeE).Y)) && sealedOff.Contains((L(CalmArena.Door).X, L(CalmArena.Door).Y)),
+          "Calm arena: the arena, the alcove, both corridors and both caves are sealed off from the rest of the map except through the Gate passage"); }
+      // the floor guns: no tower (no lift, rounds are stopped by cover), one gunner each, any player, and the belt swaps from the box
+      var gw = L(CalmArena.GunW); var ge = L(CalmArena.GunE); var own = p.EquippedWeapon; p.X = gw.X; p.Y = gw.Y; p.Hp = p.MaxHp;
+      Check(Emplacement.Prompt(p).HasValue && Emplacement.TryInteract(p) && Emplacement.IsMounted(p) && !Emplacement.Elevated(p) && Emplacement.LiftOf(p) == 0f && p.EquippedWeapon != null && p.EquippedWeapon.CurrentMagazine == Emplacement.Belt, "Calm arena: E at a corridor mouth mans a floor gun (no lift, not elevated, a full belt)");
+      j.X = gw.X; j.Y = gw.Y; j.Hp = j.MaxHp; Check(!Emplacement.TryInteract(j), "Calm arena: one gunner to a gun");
+      j.X = ge.X; j.Y = ge.Y; Check(Emplacement.TryInteract(j) && Emplacement.IsMounted(j) && Emplacement.GunOf(j) != Emplacement.GunOf(p), "Calm arena: a joined player mans the other gun (co-op: PlayerController passes their E to TryInteract)");
+      p.EquippedWeapon.CurrentMagazine = 0; Emplacement.Tick(0.1f); Check(p.EquippedWeapon.CurrentMagazine == Emplacement.Belt && Emplacement.IsMounted(p), "Calm arena: the belt swaps by itself and the gunner stays on");
+      Emplacement.TryInteract(p); Emplacement.TryInteract(j); Check(!Emplacement.IsMounted(p) && !Emplacement.IsMounted(j) && p.EquippedWeapon == own, "Calm arena: E again puts the gunner off and gives the own gun back");
+      p.X = gw.X; p.Y = gw.Y; Emplacement.TryInteract(p); Emplacement.ReleaseAll(); Check(!Emplacement.IsMounted(p), "Calm arena: a save puts the gunner off first");
+      // the horde calls: nothing before the first call, then 3 a cave per living player, both caves, aggroed
+      var ca = L(CalmArena.Centre); p.X = ca.X - 4; p.Y = ca.Y; j.X = ca.X - 5; j.Y = ca.Y; Net.Mode = Net.Role.Host;
+      Player.All.RemoveAll(x => x != p && x != j); var f = CalmVoiceBoss.Spawn(ca.X + 3, ca.Y); f.Started = UnityEngine.Time.time; CalmArena.Tick(0.1f); Check(EncounterState.Enemies.Count(e => e is Mutant m && !(e is HumanEnemy) && m.IsAggroed) == 0, "Calm arena: no horde before the first call");
+      UnityEngine.Time.time += CalmArena.FirstCall + 1f; CalmArena.Tick(0.1f);
+      int hordeNow() => EncounterState.Enemies.Count(e => e is Mutant && !(e is HumanEnemy) && e.IsAlive());
+      int two = hordeNow(); Check(two == 2 * CalmArena.PerCavePerPlayer * 2 && Boss.DamageScale(f.Unit) != 0f && !Boss.Breathing(f.Unit), $"Calm arena: two players: {two} mutants (players {Player.All.Count}, alive {Player.All.Count(x => x.IsAlive())}), 3 a player in each cave, and he stays in the fight");
+      var west = EncounterState.Enemies.Where(e => e is Mutant && !(e is HumanEnemy)).Count(e => System.Math.Abs(e.X - L(CalmArena.HordeW).X) <= 12); var east = EncounterState.Enemies.Where(e => e is Mutant && !(e is HumanEnemy)).Count(e => System.Math.Abs(e.X - L(CalmArena.HordeE).X) <= 12);
+      Check(west >= 6 && east >= 6, $"Calm arena: they come out of both caves ({west} west, {east} east)");
+      // co-op: the host's mutants and the call reach a client
+      var snap = Net.EncodeSnapshot(); Check(snap.Length <= NetWorld.Packet, $"Calm arena co-op: the snapshot with the horde fits ({snap.Length} bytes)");
+      Net.Reset(); Net.Link = link; link.Id = 7; var hostEnemies = two; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 11100f;
+      Net.OnSnapshot(snap); Check(EncounterState.Enemies.Count(e => e is Mutant && !(e is HumanEnemy)) >= 1 && Boss.Fights.Any(x => x.Mirror && x.Def == CalmVoiceBoss.Def), "Calm arena co-op: a client sees the Calm Voice and mutants from the horde");
+      // solo: he withdraws for the call (untouchable, doing nothing); 25 s later he is back
+      Net.Reset(); Net.Link = link; Net.Host(); Boss.Reset(); Emplacement.Reset(); CalmVoiceBoss.Reset(); EncounterState.Enemies.Clear(); Player.All.RemoveAll(x => x != Player.Current); UnityEngine.Time.time = 11200f;
+      p = Player.Current; ca = L(CalmArena.Centre); if (ca == null) { MacroState.Current.PersistedZoneTerrain.Remove("reactor_core"); TerrainMap.BuildTerrainForZone("reactor_core"); ca = L(CalmArena.Centre); }
+      p.X = ca.X - 4; p.Y = ca.Y; p.Hp = p.MaxHp; f = CalmVoiceBoss.Spawn(ca.X + 3, ca.Y); f.Started = UnityEngine.Time.time; f.Doing = null; CalmArena.Tick(0.1f); UnityEngine.Time.time += CalmArena.FirstCall + 1f; CalmArena.Tick(0.1f);
+      Check(Boss.Breathing(f.Unit) && Boss.DamageScale(f.Unit) == 0f && hordeNow() == 2 * CalmArena.PerCavePerPlayer, $"Calm arena: alone he withdraws for the call (untouchable) and the horde is smaller ({hordeNow()}; on {CalmArena.On}, zone {TerrainMap.ZoneId}, cur {CalmVoiceBoss.Current != null}, calls {CalmArena.Calls}, players {Player.All.Count}, mode {Net.Mode})");
+      var wsnap = Net.EncodeSnapshot(); Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 11300f; Net.OnSnapshot(wsnap);
+      var mf = Boss.Fights.FirstOrDefault(x => x.Mirror); Check(mf != null && Boss.Breathing(mf.Unit), "Calm arena co-op: the client's mirror shows him withdrawn (the breather flag)");
+    } finally { Boss.Reset(); Emplacement.Reset(); CalmVoiceBoss.Reset(); Rt.On = rtWas; }
+  }
   static void NetWorldBreather(FakeLink link) {   // 2026-12-11: a duel boss's breather reaches the client (HUD text + breath cloud read Boss.Breathing)
     MacroState.Current.PersistedZoneTerrain.Remove("underground_labyrinth"); MacroState.Current.CurrentZoneId = "underground_labyrinth"; TerrainMap.BuildTerrainForZone("underground_labyrinth");
     Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); Boss.Reset(); Rt.SetSlow(false); UnityEngine.Time.time = 9600f;
@@ -7303,7 +7349,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

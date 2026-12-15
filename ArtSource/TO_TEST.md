@@ -776,3 +776,11 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Co-op (two machines): the client sees the same bullets, pools, lanes, his facing and hops; the Prowlers are mirrored mutants; cover wears the same.
 
 - Helmets (2026-12-15): tier 5 steel helmet head DR 40->50%, tier 5 exo helmet 60->70%; armor tooltip (HudView.Case.cs) and examine line (Examine.cs) now show head DR + deflect (HeadGear.Label). Co-op: head gear follows the friend armor index sent in the Input packet. Not run in Unity.
+
+## Calm Voice arena, step 1 (RT 9na, 2026-12-15): room, floor guns, horde calls (never run in Unity)
+- [ ] Console first: red errors from CalmArena / Emplacement (floor guns) / ZoneLayoutRecipes.ReactorCore.
+- [ ] The Reactor Core's Last Gate is now a laboratory south of the Turbine Hall (render: project files story/calm_arena_render_v1.png): arena, alcove (the Giant Door, empty for now), a corridor and a cave on each side. Walk it from the Freight Lift: is the way in (the long east passage) clear and do the tiles look indoor (concrete, no trees)? Does the old Gate talk still start at the passage?
+- [ ] E at "Gun West" / "Gun East" (corridor mouths): you stand still with a belt-fed LMG, no tower lift, walls still stop your rounds; E again leaves. Does the prompt show? (Guns exist on the whole map, fight or not.)
+- [ ] Fight the Calm Voice: after 15 s and then every 45 s, "Grates grind open", mutants (Blind Maws, Pallid/Veil/Dread Prowlers) run out of both caves at you. Alone he steps back (untouchable, 25 s) while they come; with 2+ players he keeps fighting. Horde = 3 a player a cave (alone 6, four players 24). Too many/few? Can one gunner hold a corridor?
+- [ ] Co-op (two machines): a friend's E at a gun mans it (never worked for joined players on the Barrier either: fixed the same way); the friend sees the horde and the withdrawn boss; their gun fire is the host's.
+- [ ] Known gaps: the gunner holds a plain LMG (no tripod sprite), the client's own HUD ammo does not show the belt, hordes are not saved mid-fight, the Giant Door / corruption / giant (steps 3-4) and the duel rework (step 2) are not built.

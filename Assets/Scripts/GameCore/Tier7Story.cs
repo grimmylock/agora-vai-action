@@ -24,7 +24,7 @@ namespace GameCore
         public static string ZoneOverride;
         static string Map6 => MacroMapDatabase.MapOf("abandoned_city");
         static bool OnTier6 => (ZoneOverride ?? TerrainMap.ZoneId) == Map6;
-        static bool OnReactor => (ZoneOverride ?? TerrainMap.ZoneId) == Zone;
+        public static bool OnReactor => (ZoneOverride ?? TerrainMap.ZoneId) == Zone;
 
         static float _next, _listenFrom, _listenUntil; static bool _listening; static readonly float[] _ventAt = new float[8];
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -218,7 +218,7 @@ namespace GameCore
         }
         static void Fight()
         {
-            var l = Lm(Gate); if (l == null) return; var (x, y) = TerrainMap.FindNearestEnterable(l.X - 3, l.Y); CalmVoiceBoss.Spawn(x, y);
+            var l = Lm(CalmArena.Centre) ?? Lm(Gate); if (l == null) return; var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); CalmVoiceBoss.Spawn(x, y);
             Story.Talk("The Calm Voice", new[] { "You chose. So did I." });
         }
         static void CalmEnd() { if (Story.Step(M) == 5) ToCrates(); }

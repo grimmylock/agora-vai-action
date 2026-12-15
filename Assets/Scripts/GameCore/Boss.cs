@@ -447,6 +447,11 @@ namespace GameCore
             if (f.Def.BreatherBarks != null && f.Def.BreatherBarks.Length > 0) Banter.Say(h, f.Def.BreatherBarks[Random.Range(0, f.Def.BreatherBarks.Length)], 1, Mathf.Max(0f, from - Time.time) + 0.2f);
             if (phase) GameLog.Write("He draws breath. You have a moment."); else GameLog.Write("He steps back and resets. A moment to breathe.");
         }
+        /// <summary>2026-12-15 (the Calm Voice, solo, Yan: "the boss retreats during horde sections"): he steps out of the fight for `seconds`: untouchable, does nothing (the breather's flags, so clients see it too).</summary>
+        public static void Withdraw(Fight f, float seconds, float now)
+        {
+            f.BreatherUntil = now + seconds; f.ChangeUntil = System.Math.Max(f.ChangeUntil, f.BreatherUntil); f.NextMoveAt = f.BreatherUntil + 0.4f; f.Doing = null; f.StrikeAt = f.BreatherUntil + 99f;
+        }
         static void OpenUp(Fight f, float seconds, float now)
         {
             f.OpenUntil = now + seconds * f.Def.OpenScale;

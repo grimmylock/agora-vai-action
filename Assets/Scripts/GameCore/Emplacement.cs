@@ -21,13 +21,15 @@ namespace GameCore
         public const int Belt = 200; public const float Stock = 900f, Refill = 12f, Lift = 2.5f;
         public const string Key = "CorvanLMG";
         public const float SteadyMul = 0.25f; public const int TowerHp = 6000; public const int CollapseDamage = 750;
-        public class Gun { public int Tx, NookY, StepsY; public float Box = Stock; public Player By; public int Hp = TowerHp; public bool Down; public int Top => NookY; }
+        public class Gun { public int Tx, NookY, StepsY; public float Box = Stock; public Player By; public int Hp = TowerHp; public bool Down; public bool Floor; public int Top => NookY; }
         class Held { public Gun G; public Weapon Saved; public int LastMag; public string Cat, WKey; }
         static readonly Dictionary<Player, Held> Mounted = new Dictionary<Player, Held>();
         static List<Gun> _guns;
+        /// <summary>2026-12-15 (the Calm Voice's arena): floor guns at the corridor mouths. Same belt and box, but no tower: no lift, no height (walls still block), nobody is thrown off.</summary>
+        static IEnumerable<Gun> All => (Barrier.On ? Guns : Enumerable.Empty<Gun>()).Concat(CalmArena.Guns);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { Mounted.Clear(); _guns = null; }
+        public static void Reset() { Mounted.Clear(); _guns = null; CalmArena.Reset(); }
 
         public static List<Gun> Guns => _guns ?? (_guns = Barrier.TowerCols().Select(tx => new Gun { Tx = tx, NookY = Barrier.BottomY(tx) + 3, StepsY = Barrier.BottomY(tx) + 5 }).ToList());
 
@@ -68,14 +70,14 @@ namespace GameCore
         static void Redraw(Gun g) => TerrainMap.DirtyTiles.Add((g.Tx, g.NookY + 1));                    // the prop's tile: its art swaps with who is up on it
 
         /// <summary>Up on a tower: rounds go over cover and over friends.</summary>
-        public static bool Elevated(ICombatant u) => u is Player p && IsMounted(p);
+        public static bool Elevated(ICombatant u) => u is Player p && IsMounted(p) && !Mounted[p].G.Floor;
 
         public static bool IsMounted(Player p) => p != null && Mounted.ContainsKey(p);
         public static Gun GunOf(Player p) => Mounted.TryGetValue(p, out var h) ? h.G : null;
         /// <summary>How far up (tiles) a gunner is drawn (0 for anyone else).</summary>
-        public static float LiftOf(ICombatant u) => u is Player p && IsMounted(p) ? Lift : 0f;
+        public static float LiftOf(ICombatant u) => u is Player p && IsMounted(p) && !Mounted[p].G.Floor ? Lift : 0f;
 
-        static Gun Near(Player p) => Barrier.On ? Guns.FirstOrDefault(g => !g.Down && g.By == null && System.Math.Abs(p.X - g.Tx) <= 1 && System.Math.Abs(p.Y - g.StepsY) <= 1) : null;
+        static Gun Near(Player p) => All.FirstOrDefault(g => !g.Down && g.By == null && System.Math.Abs(p.X - g.Tx) <= 1 && System.Math.Abs(p.Y - g.StepsY) <= 1);
 
         /// <summary>The E prompt: leave the gun, or climb to one.</summary>
         public static (int x, int y, string label)? Prompt(Player p)
@@ -92,7 +94,7 @@ namespace GameCore
             var db = WeaponDatabase.Get("heavy", Key); if (db == null) return false;
             var w = new Weapon(db.Name, db.BaseDamage, Belt, "Standard", new Dictionary<string, int> { ["Standard"] = 0, ["HollowPoint"] = 0, ["ArmorPiercing"] = 0 }) { Owner = p, Db = db, RangeTiles = RangeUtil.ParseRangeToTiles(db.Range) };
             Mounted[p] = new Held { G = g, Saved = p.EquippedWeapon, LastMag = Belt, Cat = p.EquippedWeaponCategory, WKey = p.EquippedWeaponKey };
-            g.By = p; g.Box -= Belt; p.EquippedWeapon = w; Redraw(g);
+            g.By = p; g.Box -= Belt; p.EquippedWeapon = w; if (!g.Floor) Redraw(g);
             p.X = g.Tx; p.Y = g.NookY; Rt.SetOffset(p, 0f, 0f);
             GameLog.Write("You climb up and take the machine gun. E to leave it.");
             return true;
@@ -101,7 +103,7 @@ namespace GameCore
         public static void Dismount(Player p)
         {
             if (!Mounted.TryGetValue(p, out var h)) return;
-            Mounted.Remove(p); h.G.By = null; Redraw(h.G);
+            Mounted.Remove(p); h.G.By = null; if (!h.G.Floor) Redraw(h.G);
             p.EquippedWeapon = h.Saved; p.EquippedWeaponCategory = h.Cat; p.EquippedWeaponKey = h.WKey;
             var (x, y) = TerrainMap.FindNearestEnterable(h.G.Tx, h.G.StepsY, 3); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
             GameLog.Write("You climb back down.");
@@ -113,11 +115,11 @@ namespace GameCore
         /// <summary>Every frame (Rt.WorldTick): the box fills, the belt swaps, and gunners who died, went down or left the map come off.</summary>
         public static void Tick(float dt)
         {
-            if (_guns != null) foreach (var g in _guns) if (!g.Down && g.By == null) g.Box = Mathf.Min(Stock, g.Box + Refill * dt);
+            foreach (var g in All) if (!g.Down && g.By == null) g.Box = Mathf.Min(Stock, g.Box + Refill * dt);
             foreach (var p in Mounted.Keys.ToList())
             {
                 var h = Mounted[p];
-                if (!p.IsAlive() || Body.Down(p) || !Barrier.On) { Dismount(p); continue; }
+                if (!p.IsAlive() || Body.Down(p) || !(h.G.Floor ? CalmArena.On : Barrier.On)) { Dismount(p); continue; }
                 var w = p.EquippedWeapon; if (w == null || w.Db == null || w.Db.Name != WeaponDatabase.Get("heavy", Key)?.Name) { Dismount(p); continue; }
                 if (w.CurrentMagazine < h.LastMag) h.LastMag = w.CurrentMagazine;
                 if (w.CurrentMagazine <= 0 && h.G.Box >= 1f) { int take = Mathf.Min(Belt, Mathf.FloorToInt(h.G.Box)); w.CurrentMagazine = take; h.G.Box -= take; h.LastMag = take; }

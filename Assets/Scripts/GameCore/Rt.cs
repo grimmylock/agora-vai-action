@@ -626,7 +626,7 @@ namespace GameCore
             spread += (2.5f * Body.ArmsHurt(p) + (Body.Concussed(p) ? 2f : 0f)) * Gunplay.PlayerSpread;
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
-            bool tower = Emplacement.Elevated(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
+            bool tower = Emplacement.IsMounted(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
             Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimFeetAdj = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
@@ -892,7 +892,7 @@ namespace GameCore
             Tier2Poi.Tick();                                                      // Tier 2 points of interest: papers + crews
             CrownJob.Tick(Time.deltaTime);                                         // Tier 2 "The Crown": the waves at the Nest, then the King
             Tier3Annex.TickRt(Time.deltaTime);                                     // Tier 3 beat 4 "The Door Under the Dock"
-            Emplacement.Tick(Time.deltaTime);                                      // Tier 4: the Barrier's machine guns
+            Emplacement.Tick(Time.deltaTime); CalmArena.Tick(Time.deltaTime);                                      // Tier 4: the Barrier's machine guns
             Tier5Story.TickRt(Time.deltaTime); Tier6Story.TickRt(Time.deltaTime); Tier7Story.TickRt(Time.deltaTime);
             Tier4Story.TickRt(Time.deltaTime);                                     // Tier 4: the siege of the Barrier
             Preacher.Tick(Time.deltaTime);                                         // Tier 4: the Preacher's pulse

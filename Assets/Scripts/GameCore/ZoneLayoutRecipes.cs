@@ -138,10 +138,6 @@ namespace GameCore
             c.Landmark("Turbine Hall", 85, 48);
             c.Line(85, 24, 85, 34, 3, Empty); c.Hut(77, 8, 16, 16, "concrete", 0, true);
             c.Landmark("Obelisk Barracks", 85, 16);
-            c.Line(92, 48, 95, 48, 3, Empty);
-            c.Rect(93, 44, 3, 9, Empty);
-            c.Rect(96, 45, 2, 7, Solid, 0, "metaldoor");
-            c.Landmark("The Last Gate", 94, 48);
             // south: the cooling tunnels and the Coolant Sump run
             c.Stamp("Cooling Tunnels", 6, 68, 3, "concrete", Concrete);
             c.Stamp("Cooling Tunnels", 52, 70, 3, "concrete", Concrete);
@@ -151,6 +147,18 @@ namespace GameCore
             c.Landmark("Freight Lift Bottom", 12, 50).Landmark("Airlock", 30, 64).Landmark("Gas Bend", 58, 66);   // 2026-12-14 (Tier 7 story, Tier7Story.cs)
             c.Border(Solid, 1, 2, "concrete");
             c.Scatter(ScatterCover, 0.02f, Empty, 0, "debris");
+            // 2026-12-15 (Yan's Calm Voice arena sketch, story/calm_voice_arena_sketch.png): the Gate is now a big laboratory (15x9 here, 45x27 tiles after the 3x upscale) south of the Turbine Hall, with a tall alcove
+            // in its top wall (the Giant Door), a long corridor out of each side ending in a cave (where the hordes are called from) and the way in from the Hall down the east side. The Gate landmark is the threshold.
+            // Carved after the Cooling Tunnels' walks and the debris scatter (the arena has no random clutter), and kept two rows clear of them: the only way in is the east passage (the harness floods the map to prove it).
+            c.Line(88, 64, 88, 92, 3, Empty);
+            c.Rect(71, 87, 15, 9, Empty);                                      // the arena
+            c.Rect(79, 81, 5, 6, Empty);                                       // the alcove in the top wall
+            c.Rect(64, 89, 7, 3, Empty); c.Rect(59, 86, 5, 9, Empty);          // west corridor (the higher one) and its cave
+            c.Rect(86, 91, 8, 3, Empty); c.Rect(94, 88, 5, 9, Empty);          // east corridor (the lower one) and its cave
+            c.Paint(71, 87, 15, 9, GroundType.Concrete); c.Paint(79, 81, 5, 6, GroundType.Concrete); c.Paint(64, 89, 7, 3, GroundType.Concrete); c.Paint(86, 91, 8, 3, GroundType.Concrete); c.Paint(59, 86, 5, 9, GroundType.Concrete); c.Paint(94, 88, 5, 9, GroundType.Concrete);
+            c.Put(73, 88, Solid, "concrete").Put(83, 88, Solid, "concrete").Put(73, 94, Solid, "concrete").Put(83, 94, Solid, "concrete");   // four pillars of cover at the corners, the middle stays clear
+            c.Landmark("Calm Arena", 78, 91).Landmark("Giant Door", 81, 83).Landmark("Gun West", 71, 90).Landmark("Gun East", 85, 92).Landmark("Horde West", 61, 90).Landmark("Horde East", 96, 92);
+            c.Landmark("The Last Gate", 88, 86);
             c.Exit("hospital", 0, 48);
             return c.ToMapLayout();
         }
