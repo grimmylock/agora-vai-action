@@ -726,3 +726,8 @@ Testing Ground > Grinder (the Gallery). Look for:
 
 ## 2026-12-15 audit part 2 (not run in Unity)
 - Preacher: Osei's "core on his back" radio line plays once per fight, not on every pulse.
+## Boss audit fixes (2026-12-15, harness green, not run in Unity)
+- [ ] Pallid Elder phase 2-3: Acid Mortar, Mortar Volley and Light and Lane now fire when you are 3 tiles away (they needed 4 and he rests at 3 after a Den Rush).
+- [ ] Specimen: Pull and Mind-Lash reach exactly the drawn circle (check on the diagonal edge and at the square's corner).
+- [ ] Scrap King: shoot him while the hammer is in the air (Hammer spin): rounds land instead of sparking off.
+- Probe: `dotnet /tmp/test.dll bossaudit [boss] [seconds]`; findings in `plans/BOSS_FIGHT_AUDIT_2026-12-15.md`.
