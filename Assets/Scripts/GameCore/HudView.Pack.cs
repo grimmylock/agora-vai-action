@@ -336,7 +336,8 @@ namespace GameCore
                     int slot = SlotAt(screen);
                     if (_dragSlot >= 0)                                                       // out of a slot: into the bag = unequip
                     {
-                        if (slot != _dragSlot && (inBag || slot < 0)) Unequip(p, _dragSlot, inBag ? c : null);
+                        if (slot >= 0 && slot < 3 && _dragSlot < 3 && slot != _dragSlot) p.SwapSlots(_dragSlot, slot);   // slot onto slot: trade places, no trip through the pack
+                        else if (slot != _dragSlot && (inBag || slot < 0)) Unequip(p, _dragSlot, inBag ? c : null);
                     }
                     else if (slot >= 0) EquipTo(p, _drag, slot);                              // onto a slot: equip it there
                     else
@@ -352,7 +353,7 @@ namespace GameCore
             if (over >= 0 && hover == null)                                                   // an equipped slot: drag it out or right-click to unequip
             {
                 var sw = over == 0 ? p.EquippedWeapon : over == 1 ? p.SecondaryWeapon : over == 2 ? p.MeleeWeapon : null;
-                if (sw != null) _packInfo.text = $"<b>{sw.Name}</b>\n{Optics.Describe(sw)}" + (sw.Optic != null || sw.Under != null ? "\nC takes the sight off, V the laser" : "");
+                if (sw != null) _packInfo.text = $"<b>{sw.Name}</b>\n{Optics.Describe(sw)}\n<color=#9a9f94>{Loc.Text(Gunplay.Stats(sw))}</color>" + (sw.Optic != null || sw.Under != null ? "\nC takes the sight off, V the laser" : "");
                 if (sw != null && k != null && k.cKey.wasPressedThisFrame) { Optics.TakeOff(p, sw, false); _packStamp = null; }
                 else if (sw != null && k != null && k.vKey.wasPressedThisFrame) { Optics.TakeOff(p, sw, true); _packStamp = null; }
                 else if (m.rightButton.wasPressedThisFrame) { Unequip(p, over, null); _packStamp = null; }

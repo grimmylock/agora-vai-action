@@ -382,7 +382,19 @@ namespace GameCore
             return 1f - 0.5f * System.Math.Min(1f, (dist - start) / (reach - start));
         }
 
-        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && Levers.Contains(w.Db.Name) ? 3f : 1f;
+        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
+        public static readonly HashSet<string> Fanners = new HashSet<string> { "Varga's Frontier Revolver" };
+        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && (Levers.Contains(w.Db.Name) || Fanners.Contains(w.Db.Name)) ? 3f : 1f;
+
+        /// <summary>The numbers the pack screen shows for a gun (like the armor line): damage, rate, reload, reach, steadied spread, and the hip-fire trick if it has one.</summary>
+        public static string Stats(Weapon w)
+        {
+            if (w?.Db == null || CombatRules.IsMelee(w)) return w?.Db == null ? "" : "damage " + w.Db.BaseDamage;
+            var h = For(w);
+            string s = $"damage {w.Db.BaseDamage} · {h.Rpm:0} rpm{(h.Auto ? " auto" : "")} · reload {h.ReloadTime:0.0}s\nreach {h.Reach:0} · spread {h.Steady:0.0}° steadied · kick {h.Kick:0.0}°";
+            if (HipRate(w, false) > 1f) s += $"\n{(Fanners.Contains(w.Db.Name) ? "fans the hammer" : "levers")} from the hip: {h.Rpm * HipRate(w, false):0} rpm";
+            return s;
+        }
         public static readonly List<Round> Flying = new List<Round>();
         public static float AimFeetAdj;                        // set with AimDist by the player's fire code (drawing only)
         public static float AimDist;                           // set by the player's fire code: how far the body under the crosshair is (drawing only)

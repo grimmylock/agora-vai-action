@@ -753,3 +753,9 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Co-op (host + a friend): the friend sees the brain (mirror), the same bullets in the same places, the eye and its cord, and the hop flicker.
 - Preview from game code, not Unity: `maps/renders/boss_specimen/specimen_pilot.gif` (`Tools/render/specimen_clip.py`).
 - Cut from the old fight on purpose: Pulse, Pull, Blink (now the hop), Mind-Lash, the eye's floor beam, the exposed windows. Ask if you want any back as a bullet pattern.
+## 2026-12-15 Weapon stats in the pack, slot-to-slot drag, revolver fanning (harness green, never run in Unity)
+- [ ] Hover a gun in the case: a stats line under the type (damage, rpm, reload, reach, spread, kick). Hover an equipped weapon slot: same line under the sight info.
+- [ ] Drag MAIN onto SECOND / MELEE and back: they trade places (an empty slot just takes it), nothing goes through the bag. The melee slot refuses a gun (log line).
+- [ ] Varga's Frontier Revolver (boss's): hip-fire fires about 3x as fast (450 rpm); aimed stays 150; stats line says "fans the hammer". The Halden Service Revolver (double action) does not fan.
+- Co-op: slot swaps and fanning are per-player state like equip; fire rate is in the shared `Rt.PlayerTick` path (`Gunplay.HipRate`), so remote input fans too. A joined friend's weapon is still not synced beyond its optic (existing gap).
+- Harness: `Gunplay.HipRate` revolver, `Gunplay.Stats`, `Player.SwapSlots` (empty, refused, full trade, pack untouched).

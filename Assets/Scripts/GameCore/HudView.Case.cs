@@ -76,7 +76,8 @@ namespace GameCore
                     case "consumable": return ConsumableDatabase.All.TryGetValue((it.Id ?? "").Split('~')[0], out var cd) ? cd.Description ?? "" : "";
                     case "weapon":
                         if (it.Category != null && it.Key != null && WeaponDatabase.Categories.TryGetValue(it.Category, out var cat) && cat.TryGetValue(it.Key, out var wd))
-                            return CategoryLabel(it.Category) + " · tier " + wd.Tier + (wd.MagCapacity.HasValue ? "\n" + (wd.AmmoType ?? "") + " · magazine " + wd.MagCapacity : wd.AmmoType != null ? "\n" + wd.AmmoType : "");
+                            return CategoryLabel(it.Category) + " · tier " + wd.Tier + (wd.MagCapacity.HasValue ? "\n" + (wd.AmmoType ?? "") + " · magazine " + wd.MagCapacity : wd.AmmoType != null ? "\n" + wd.AmmoType + (wd.CylinderCapacity.HasValue ? " · cylinder " + wd.CylinderCapacity : "") : "")
+                                + "\n" + Gunplay.Stats(new Weapon(wd.Name, wd.BaseDamage, wd.MagCapacity ?? wd.CylinderCapacity ?? 1, "Standard", new Dictionary<string, int>()) { Db = wd });
                         return CategoryLabel(it.Category);
                     case "armor":
                         var ad = ArmorDatabase.Tiers.Values.SelectMany(d => d.Values).FirstOrDefault(a => a.Name == it.Name);

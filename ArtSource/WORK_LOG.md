@@ -8916,3 +8916,5 @@ Yan: pilot = the Specimen; then, on the kit: "is every boss gonna use a combinat
 - PopulationChecks now re-seeds (the Specimen checks upstream shifted the random order and it lost 3 squads).
 - Removed with the old fight: Pulse, Pull, Blink, Mind-Lash, Boss.Registry entry, the eye's hazard beam and `Beams` on the wire, the exposed windows. The vat's storm-orb block in props stays (now always empty for the Specimen).
 - NOT checked: anything in Unity (bullet look, spore sprite, hop flicker, HUD bar, mirror's clips), co-op over a real connection, whether the anchors sit well in the real Signal Room (the clip shows it in the real map), the Pixel Lab clips' fit to a rooted frame (a front-facing brain, so no flip).
+### 2026-12-15 weapon stats, slot drag, revolver fanning
+`Gunplay.Stats` feeds the pack tooltips (`HudView.Case.Describe`, equipped-slot hover); `Player.SwapSlots` + `HudView.Pack` slot-onto-slot drag; `Gunplay.Fanners` (Halden Service Revolver, Varga's) hip rate x3 like the levers. Harness green; not run in Unity. See TO_TEST.md.
