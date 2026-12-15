@@ -774,3 +774,5 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Difficulty vs the brain (harness bot: Elder 25/21/37/44 % threatened a phase, brain 16/33/43/36 %; hits 1/4/18/21 a phase). Gentle enough for the first boss? His HP (30800) is unchanged and he is now always hittable: is the fight too short?
 - [ ] HUD bar shows "PALLID ELDER"; splash "TOO TALL TO BE HUNTED"; dark den: only his maw glows (CombatFxView.Hazards).
 - [ ] Co-op (two machines): the client sees the same bullets, pools, lanes, his facing and hops; the Prowlers are mirrored mutants; cover wears the same.
+
+- Helmets (2026-12-15): tier 5 steel helmet head DR 40->50%, tier 5 exo helmet 60->70%; armor tooltip (HudView.Case.cs) and examine line (Examine.cs) now show head DR + deflect (HeadGear.Label). Co-op: head gear follows the friend armor index sent in the Input packet. Not run in Unity.

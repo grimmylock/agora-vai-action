@@ -81,7 +81,7 @@ namespace GameCore
                         return CategoryLabel(it.Category);
                     case "armor":
                         var ad = ArmorDatabase.Tiers.Values.SelectMany(d => d.Values).FirstOrDefault(a => a.Name == it.Name);
-                        return ad == null ? "" : $"armor {ad.PhysDR * 100f:0}% · anomaly {ad.AnomDR * 100f:0}% · belt {ad.BeltSlots} · mods {ad.ModSlots}";
+                        return ad == null ? "" : $"armor {ad.PhysDR * 100f:0}% · anomaly {ad.AnomDR * 100f:0}% · {HeadGear.Label(ad)} · belt {ad.BeltSlots} · mods {ad.ModSlots}";
                     case "backpack": return "A bigger bag: more room in the case.";
                     case "artifact": return "Wear it on the belt: it works while it hangs there.";
                     case "attachment": return "Drag it onto the weapon's slot to fit it.";

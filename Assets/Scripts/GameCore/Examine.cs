@@ -41,7 +41,7 @@ namespace GameCore
                 lines.Add("<color=#e8c547>ARMOR</color>");
                 var a = h.EquippedArmor;
                 lines.Add(a == null ? "None" : $"{a.Name}" + (h.ArmorCondition != ItemCondition.Working ? $" ({h.ArmorCondition})" : ""));
-                lines.Add($"Phys-DR {Pct(h.PhysDR * CombatRules.ArmorScale(h))}   Anom-DR {Pct(h.AnomDR)}");
+                lines.Add($"Phys-DR {Pct(h.PhysDR * CombatRules.ArmorScale(h))}   Anom-DR {Pct(h.AnomDR)}   {HeadGear.Label(a)}");
                 if (h.Frags > 0) lines.Add("Carries a grenade (aim for the pouch)");
                 if (h.Named && h.ActivePerks != null && h.ActivePerks.Count > 0)
                 {
