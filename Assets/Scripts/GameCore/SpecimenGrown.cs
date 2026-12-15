@@ -233,12 +233,15 @@ namespace GameCore
         }
 
         /// <summary>The Pull's blow: everyone within PullReach it can see and who is not diving is dragged PullTiles toward it (and stung a little).</summary>
+        /// <summary>2026-12-15 (audit): the Pull and Mind-Lash show a round marker (Telegraph), so they test the same circle; CombatantUtil.Distance is a square (a player at the marker's edge diagonal was out, one at the corner was caught).</summary>
+        static float Dist(ICombatant a, ICombatant b) { var (ax, ay) = Ballistics.Pos(a); var (bx, by) = Ballistics.Pos(b); return Mathf.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
+
         public static void Pull(Boss.Fight f)
         {
             Sfx.Play("psi", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.02f, 0.4f); CombatFx.PxAt("spec_pull", f.Unit.X, f.Unit.Y); int n = 0;   // (boss fx pass: everything sucked inward)
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
-                if (CombatantUtil.Distance(f.Unit, q) > PullReach || Rt.Of(q).Diving || Rt.Untouchable(q)) continue;
+                if (Dist(f.Unit, q) > PullReach || Rt.Of(q).Diving || Rt.Untouchable(q)) continue;
                 if (GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(f.Unit.X, f.Unit.Y, q.X, q.Y)) continue;
                 Boss.DragTo(f.Unit, q, PullTiles); BrainBoss.Hurt(q, PullDamage, "The void pulls at you"); n++;
             }
@@ -259,7 +262,7 @@ namespace GameCore
             var h = f.Unit; Sfx.Play("psi", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.02f, 0.8f); CombatFx.Push("stagger", h, null, null).Now = true; int n = 0;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
-                if (CombatantUtil.Distance(h, q) > MindRange) continue;
+                if (Dist(h, q) > MindRange) continue;
                 if (GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(h.X, h.Y, q.X, q.Y)) continue;
                 var aim = Gunplay.AimOf(q); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom; Body.Concuss(q, 1.5f); n++;
             }
