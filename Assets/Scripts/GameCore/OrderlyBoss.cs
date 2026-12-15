@@ -29,7 +29,7 @@ namespace GameCore
         public static readonly Boss.Def Def = new Boss.Def
         {
             Name = "The Orderly", Title = "HE IS STILL ON SHIFT", Weapon = "OrderlySaw", Armor = null, Hp = 257600, Faction = "Mutants", Rank = "Legend", DoneFlag = Done, Vanishes = false, Hazard = true,
-            Art = "orderly", Creature = true, StepSeconds = 0.45f, Recover = 1.0f, Phase2Line = "It tears the drip out of its back. What runs out of the tube is black.",
+            Art = "orderly", Creature = true, Pursues = true, StepSeconds = 0.45f, Recover = 1.0f, Phase2Line = "It tears the drip out of its back. What runs out of the tube is black.",
             Moves = new[]
             {
                 // 2026-12-14 (Yan: "area attacks like the hazard fights"): every blow is a hazard on the floor (HAZARD kit: no parry, body always hittable, x2 in its windows, a death scene); the Saw sweeps a cone, the Chop falls on a disc in front of him, the Grab is a lane that hauls you in
@@ -37,7 +37,8 @@ namespace GameCore
                 new Boss.Move { Name = "Chop", Wind = 1.1f, Danger = true, MaxDist = 3.5f, Mult = 1.6f, Effects = new[] { "ochop" }, Weight = 2, Open = 2.0f, Clip = "chop" },
                 new Boss.Move { Name = "Grab", Wind = 1.0f, Danger = true, MaxDist = 3.5f, Mult = 1.1f, Effects = new[] { "oslab" }, Weight = 2, Open = 1.8f, Clip = "grab" },
                 new Boss.Move { Name = "Tube Lash", Wind = 1.15f, Danger = true, MinDist = 3.5f, MaxDist = LashRange, Mult = 0.9f, Effects = new[] { "olash" }, Weight = 3, Open = 1.5f, Clip = "grab" },   // 2026-11-22: ends free kiting
-                new Boss.Move { Name = "Drip", Wind = 1.6f, MaxDist = 20f, Effects = new[] { "drip" }, Weight = 1, Open = 0.8f, Phase1Only = true, Clip = "drip" },
+                new Boss.Move { Name = "Drip", Wind = 1.6f, MaxDist = 20f, Effects = new[] { "drip" }, Weight = 1, Open = 0.8f, Phase1Only = true, Cooldown = 25f, Clip = "drip" },
+                new Boss.Move { Name = "Pounce", Wind = 1.0f, Danger = true, MinDist = 4, MaxDist = 14, Hits = 1, Mult = 1.0f, Effects = new[] { "orush" }, Weight = 4, Open = 1.6f, Clip = "saw" },   // 2026-12-15: the answer to a player who kites at range (video: he stood and dripped while shot): a lane lunge that carries him in
                 new Boss.Move { Name = "Saw Rush", Wind = 1.0f, Hits = 3, Danger = true, Gaps = new[] { 0.9f, 0.75f }, Mults = new[] { 0.8f, 0.9f, 1.2f }, Effects = new[] { "orush", "ochop", "osaw" }, Weight = 2, Open = 2.2f, Phase2Only = true, Clips = new[] { "saw", "chop", "lamp_tear" } },   // the rush lane carries him in, then the chop disc, then the saw cone (each hazard is laid when the last one lands: gaps x0.8 in phase 2 stay over the 0.6 s floor)
             },
         };
