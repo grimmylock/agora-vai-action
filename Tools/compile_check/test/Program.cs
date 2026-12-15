@@ -8434,8 +8434,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(rk == 2 && rkAp == 3 && plain == 1 && g7 == 4 && sn == 2, $"penetration: RK-12 goes through {rk} bodies ({rkAp} with armor-piercing), a rifle 1 ({plain}), the G-7 all ({g7}), the M91 2 ({sn})");
       pp.EquipWeapon("sniper", "Nightwalker4570"); var nw = pp.EquippedWeapon; pp.EquipWeapon("assault", "VK74"); var vk = pp.EquippedWeapon;
       Check(Gunplay.HipRate(nw, false) == 3f && Gunplay.HipRate(nw, true) == 1f && Gunplay.HipRate(vk, false) == 1f, "lever guns fire three times as fast from the hip, aimed they do not");
-      pp.EquipWeapon("sidearm", "HaldenServiceRevolver"); var hr = pp.EquippedWeapon;
-      Check(Gunplay.HipRate(hr, false) == 3f && Gunplay.HipRate(hr, true) == 1f, "Halden revolver fans from the hip (x3), aimed it does not");
+      pp.EquipWeapon("sidearm", "VargaRevolver"); var hr = pp.EquippedWeapon; pp.EquipWeapon("sidearm", "HaldenServiceRevolver"); var hd2 = pp.EquippedWeapon;
+      Check(Gunplay.HipRate(hr, false) == 3f && Gunplay.HipRate(hr, true) == 1f && Gunplay.HipRate(hd2, false) == 1f, "Varga's revolver fans from the hip (x3), aimed it does not; the double-action Halden never fans");
       Check(Gunplay.Stats(hr).Contains("fans the hammer") && Gunplay.Stats(vk).Contains("rpm") && !Gunplay.Stats(vk).Contains("hip"), "pack stats line: revolver shows its fanning, a rifle does not");
       { pp.Inventory.Items.Clear(); pp.MeleeWeapon = null; pp.SecondaryWeapon = null; pp.EquipWeapon("assault", "VK74"); var rifleW = pp.EquippedWeapon;
         pp.MeleeWeapon = pp.MakeWeapon("melee", "HuntingKnife"); pp.MeleeKey = "HuntingKnife";

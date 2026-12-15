@@ -382,8 +382,8 @@ namespace GameCore
             return 1f - 0.5f * System.Math.Min(1f, (dist - start) / (reach - start));
         }
 
-        /// <summary>Single-action revolvers (2026-12-15, Yan: the Halden revolver "is meant to have fanning like the boss does"): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
-        public static readonly HashSet<string> Fanners = new HashSet<string> { "Halden Service Revolver", "Varga's Frontier Revolver" };
+        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
+        public static readonly HashSet<string> Fanners = new HashSet<string> { "Varga's Frontier Revolver" };
         public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && (Levers.Contains(w.Db.Name) || Fanners.Contains(w.Db.Name)) ? 3f : 1f;
 
         /// <summary>The numbers the pack screen shows for a gun (like the armor line): damage, rate, reload, reach, steadied spread, and the hip-fire trick if it has one.</summary>
