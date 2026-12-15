@@ -140,6 +140,7 @@ namespace GameCore
             public bool Mode;                                         // the fire-mode key pressed (X): auto / burst / semi on the modern guns
             public bool Sneak, Sprint, Aim, Fire, FireDown, Jump, Reload, Use;   // held / held / held / held / pressed / pressed / pressed / held (E)
             public bool Fire2Down;                                    // RT 7z-c: right mouse pressed - a Gunslinger's left-hand gun
+            public ushort ArmorIx; public byte Phys, Anom;             // 2026-12-15 co-op: the worn armor (index+1, 0 = none) and its real Phys/Anom DR (x200), so the host applies the friend's own armor
             public bool Parry;                                        // Boss 1: the parry key pressed (F by default, Keybinds)
             public bool Throw;                                        // 2026-11-18: the throw key pressed (T by default, Keybinds): take out a grenade / the next kind / put it away
             public byte PickSeq, Pick1;                               // 2026-12-07: a joined friend's answer in a talk box (TalkBox): the page and option+1 (0 = none)

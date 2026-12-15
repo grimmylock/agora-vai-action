@@ -7168,6 +7168,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Net.OnInput(7, Net.EncodeInput(new Rt.Input { PickSeq = wire.PickSeq, Pick1 = wire.Pick1 })); var ji = Net.TakeInput(q); var again = Net.TakeInput(q);
     TalkBox.Pick(q, ji.PickSeq, ji.Pick1 - 1);
     Check(ji.Pick1 == 1 && again.Pick1 == 0 && TalkBox.Pages.TryGetValue(q, out var next) && next.Seq != old, "Talk box co-op: the host takes the answer once, runs the topic for the friend, and shows the next page");
+    { // 2026-12-15 armor in co-op: the friend's own armor reaches the host's body of them, and a hazard blast (Marshal's dynamite) is cut by Phys-DR
+      var arm = ArmorDatabase.Get("tier5", "WandererExoskeleton"); q.Hp = q.MaxHp;
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { ArmorIx = NetWorld.ArmorWire(arm), Phys = (byte)(0.7f * 200f), Anom = (byte)(0.25f * 200f) }));
+      Check(q.EquippedArmor == arm && System.Math.Abs(q.PhysDR - 0.7f) < 0.01f, "Co-op armor: the host's body of the friend wears the friend's armor and Phys-DR");
+      Hazards.HurtPhys(q, 150, "test blast"); Check(q.MaxHp - q.Hp == 45, $"Hazard blast of 150 vs Phys-DR 0.7 = 45 (got {q.MaxHp - q.Hp})");
+      q.Hp = q.MaxHp; Net.OnInput(7, Net.EncodeInput(new Rt.Input())); Hazards.HurtPhys(q, 150, "test blast"); Check(q.MaxHp - q.Hp == 150, "Co-op armor: no armor sent = no reduction");
+    }
     Net.Reset(); Net.Link = null; link.Id = 0; EncounterState.Enemies.Clear();
   }
   // 2026-12-07 (rule 9): a soldier's line over his head reaches a joined player as a bark of its own, and the host's locked camera and spotlight (the Gaunt's scene) are followed by the client

@@ -36,6 +36,8 @@ namespace GameCore
             foreach (var t in ArmorDatabase.Tiers) foreach (var a in t.Value) { _armIdx[a.Value] = _arm.Count; _arm.Add((t.Key, a.Key)); }
             _fac = FactionDatabase.Factions.Keys.ToList();
         }
+        public static ushort ArmorWire(ArmorDef a) { Tables(); int i = Idx(_armIdx, a); return (ushort)(i == 0xFFFF ? 0 : i + 1); }
+        public static ArmorDef ArmorFromWire(int w) { Tables(); return w > 0 && w <= _arm.Count ? ArmorDatabase.Tiers[_arm[w - 1].tier][_arm[w - 1].key] : null; }
         static int Idx<T>(Dictionary<T, int> d, T k) => k != null && d.TryGetValue(k, out var i) ? i : 0xFFFF;
 
         // ------------------------------------------------------------------ host: ids and taps

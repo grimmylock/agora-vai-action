@@ -108,6 +108,16 @@ namespace GameCore
             }
         }
 
+        /// <summary>A physical blow from a hazard (a blast, a blade): Phys-DR and the armor scale count, like a gun round on the torso. BrainBoss.Hurt is the anomaly one.</summary>
+        public static void HurtPhys(Player p, int dmg, string what)
+        {
+            int dealt = CombatRules.PhysicalDamage(dmg, "Standard", p.PhysDR * CombatRules.ArmorScale(p));
+            p.Hp = System.Math.Max(0, p.Hp - dealt);
+            if (p.IsAlive()) Body.Hit(p, "Torso", 0f, dealt, "Standard");
+            GameLog.Write(Loc.Pt ? $"{Loc.T(what)}: {dealt} de dano." : $"{what} for {dealt}.");
+            if (p.Hp <= 0) TurnLoop.CheckCombatEnd();
+        }
+
         // ---------------- the fairness probe (EelDodge made generic) ----------------
         // For every standable tile: build the pattern as if the boss had just started it aimed at that tile; the player (speed v, reaction rt) may walk (8 directions, no corner cutting) to any tile the
         // pattern never touches during its danger window; he has (shortest telegraph that threatens his start tile) - rt seconds to get there. Walking through a telegraph is free. Pure logic.

@@ -759,3 +759,6 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Varga's Frontier Revolver (boss's): hip-fire fires about 3x as fast (450 rpm); aimed stays 150; stats line says "fans the hammer". The Halden Service Revolver (double action) does not fan.
 - Co-op: slot swaps and fanning are per-player state like equip; fire rate is in the shared `Rt.PlayerTick` path (`Gunplay.HipRate`), so remote input fans too. A joined friend's weapon is still not synced beyond its optic (existing gap).
 - Harness: `Gunplay.HipRate` revolver, `Gunplay.Stats`, `Player.SwapSlots` (empty, refused, full trade, pack untouched).
+
+## 2026-12-15 armor vs boss damage (thread "Fix armor not reducing boss damage")
+- Marshal dynamite (Hazards default Hit = BrainBoss.Hurt, anomaly DR only) now uses Hazards.HurtPhys (Phys-DR). Co-op: Rt.Input carries worn armor + Phys/Anom DR (Net.EncodeInput/OnInput) so the host body of a friend wears their armor (it had none: a joined player took full damage from everything). Harness: "Co-op armor" checks. NOT run in Unity.

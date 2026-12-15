@@ -70,7 +70,7 @@ namespace GameCore
             for (int k = 0; k < 3; k++)
             {
                 float a = a0 + k * 2.0944f, off = k == 0 ? 0f : 2.4f;
-                var z = Hazards.Add(HazardShape.Disc, "stick", "ember", now, 1.5f + 0.3f * k, 0.25f, DynamiteDamage, f); z.R = 1.8f; z.Ax = tx + Mathf.Cos(a) * off; z.Ay = ty + Mathf.Sin(a) * off; z.Once = true; z.Say = "A stick of dynamite takes you";
+                var z = Hazards.Add(HazardShape.Disc, "stick", "ember", now, 1.5f + 0.3f * k, 0.25f, DynamiteDamage, f); z.R = 1.8f; z.Ax = tx + Mathf.Cos(a) * off; z.Ay = ty + Mathf.Sin(a) * off; z.Once = true; z.Say = "A stick of dynamite takes you"; z.Hit = (hz, q) => Hazards.HurtPhys(q, hz.Damage, hz.Say);   // a blast is physical: armor counts (it used to go through BrainBoss.Hurt = anomaly DR only)
             }
             Banter.Say(f.Unit, "Light it up.", 1);
         }
