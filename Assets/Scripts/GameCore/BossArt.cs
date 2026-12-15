@@ -42,16 +42,6 @@ namespace GameCore
                 ["spit"] = new VergerBoss.Clip { Name = "boss_grinder_spit", Frames = 13, Ms = new float[] { 110, 132, 155, 177, 200, 80, 127, 135, 142, 150, 157, 165, 172 }, Hit = 5 },
                 ["walk"] = new VergerBoss.Clip { Name = "boss_grinder_walk", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
             } },
-            ["mother_hollow"] = new Art { Key = "mother_hollow", W = 232, H = 112, Facing = "left", Clips = new Dictionary<string, VergerBoss.Clip> {
-                ["bite"] = new VergerBoss.Clip { Name = "boss_mother_hollow_bite", Frames = 13, Ms = new float[] { 110, 132, 155, 177, 200, 80, 127, 135, 142, 150, 157, 165, 172 }, Hit = 5 },
-                ["death"] = new VergerBoss.Clip { Name = "boss_mother_hollow_death", Frames = 13, Ms = new float[] { 124, 128, 132, 137, 141, 145, 150, 154, 158, 162, 167, 171, 175 }, Hit = -1 },
-                ["howl"] = new VergerBoss.Clip { Name = "boss_mother_hollow_howl", Frames = 13, Ms = new float[] { 110, 155, 200, 80, 126, 132, 138, 144, 150, 156, 162, 168, 174 }, Hit = 3 },
-                ["hurt"] = new VergerBoss.Clip { Name = "boss_mother_hollow_hurt", Frames = 9, Ms = new float[] { 126, 132, 138, 144, 150, 156, 162, 168, 174 }, Hit = -1 },
-                ["idle"] = new VergerBoss.Clip { Name = "boss_mother_hollow_idle", Frames = 8, Ms = new float[] { 150, 150, 150, 150, 150, 150, 150, 150 }, Hit = -1, Loop = true },
-                ["pounce"] = new VergerBoss.Clip { Name = "boss_mother_hollow_pounce", Frames = 13, Ms = new float[] { 110, 122, 135, 148, 161, 174, 187, 200, 80, 132, 144, 156, 168 }, Hit = 8 },
-                ["spit"] = new VergerBoss.Clip { Name = "boss_mother_hollow_spit", Frames = 9, Ms = new float[] { 110, 132, 155, 177, 200, 80, 135, 150, 165 }, Hit = 5 },
-                ["walk"] = new VergerBoss.Clip { Name = "boss_mother_hollow_walk", Frames = 8, Ms = new float[] { 110, 110, 110, 110, 110, 110, 110, 110 }, Hit = -1, Loop = true },
-            } },
             ["orderly"] = new Art { Key = "orderly", W = 276, H = 178, Facing = "left", Clips = new Dictionary<string, VergerBoss.Clip> {
                 ["chop"] = new VergerBoss.Clip { Name = "boss_orderly_chop", Frames = 13, Ms = new float[] { 110, 128, 146, 164, 182, 200, 80, 128, 137, 145, 154, 162, 171 }, Hit = 6 },
                 ["chop_b"] = new VergerBoss.Clip { Name = "boss_orderly_chop_b", Frames = 13, Ms = new float[] { 110, 128, 146, 164, 182, 200, 80, 128, 137, 145, 154, 162, 171 }, Hit = 6 },
@@ -98,7 +88,7 @@ namespace GameCore
         };
 
         /// <summary>How big each boss is drawn (x its strip's 32 px a tile), set apart from the generated table above.</summary>
-        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["mother_hollow"] = 0.75f, ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f, ["pallid_elder"] = 0.8f };
+        static readonly Dictionary<string, float> Scales = new Dictionary<string, float> { ["singer"] = 1f, ["ferryman"] = 0.75f, ["specimen"] = 0.7f, ["excavator"] = 1f, ["grinder"] = 1.7f, ["choir"] = 0.75f, ["orderly"] = 0.85f, ["specimen_v2"] = 0.75f, ["singer_wall"] = 2f, ["specimen_eye"] = 1f, ["pallid_elder"] = 0.8f };
         /// <summary>2026-12-03 (Yan: "make sure the movement matches the walk"): a walk clip drawn by DISTANCE, not by time. `Strides[art]` = tiles of ground one cycle of the strip covers at scale 1 (the Pallid Elder's skeleton poses were written for 48 px = 1.5 tiles a cycle): the frame is
         /// where the boss has got to in the cycle, so a paw that is down stays on the ground at any speed (slow, fast, stopped and started again), and the strip needs no speed of its own.</summary>
         static readonly Dictionary<string, float> Strides = new Dictionary<string, float> { ["pallid_elder"] = 1.5f };
