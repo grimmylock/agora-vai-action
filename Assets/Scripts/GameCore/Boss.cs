@@ -674,7 +674,7 @@ namespace GameCore
         public static bool Staggered(ICombatant u) => Of(u) is Fight f && Time.time < f.StaggerUntil;
 
         /// <summary>Rounds glance off him unless he's staggered (or already broken).</summary>
-        public static bool Deflects(ICombatant u) => Of(u) is Fight f && !f.Def.Hazard && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil;      // (mid-change rounds land, at a tenth)
+        public static bool Deflects(ICombatant u) => Of(u) is Fight f && !f.Def.Hazard && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil && !(f.Def == King && KingHammer.Away(f.Unit.EquippedWeapon));      // 2026-12-15 (audit): the King's hammer is in the air in the spin, so there is nothing in his hands to swat a round with      // (mid-change rounds land, at a tenth)
 
         /// <summary>After any damage (Gunplay.Resolve, Melee.Strike): a boss at 0 doesn't die, he breaks.</summary>
         public static void OnDamaged(ICombatant u)

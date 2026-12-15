@@ -176,6 +176,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "sceneprowlers") { SceneProwlers(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "bossframes") { BossFrames(args[1], args.Length > 2 ? args[2] : "visor"); return 0; }
     if (args.Length > 0 && args[0] == "bosshit") { BossHitProbe(); return 0; }
+    if (args.Length > 0 && args[0] == "bossaudit") { BossAudit(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 150); return 0; }
     if (args.Length > 0 && args[0] == "bossprobe") { BossProbe(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 3); return 0; }
     if (args.Length > 1 && args[0] == "brainframes") { BrainFrames(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "accuracy") { AccuracyProbe(); return 0; }
@@ -1102,6 +1103,42 @@ static class Program {
     sb.Append("],\"hits\":" + hits + ",\"dives\":" + dives + "}");
     System.IO.File.WriteAllText(path, sb.ToString()); GameLog.Target = null;
     Console.WriteLine($"brain fight: {k * dt:0.0} s, escaped {f.Gone}, hits on the bot {hits}, dives {dives}, hp left {p.Hp}");
+  }
+
+
+  // 2026-12-15 (boss fight audit): a player who stands still at 3 / 7 / 12 tiles from each duel boss for `secs` seconds, never shooting, the boss kept at full health. Prints, per boss and distance: every move it started,
+  // every hazard kind it made and how many of them ever hurt anybody, the idle time (it could act, and did not), and the longest stall. Shows moves that never fire, hazards that never hurt, and a boss that does nothing at some range.
+  //   dotnet /tmp/test.dll bossaudit [all|<boss name>] [seconds]
+  static void BossAudit(string which, int secs) {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    foreach (var def in Boss.Registry.Where(d => d != Boss.VergerBeast && (which == "all" || d.Name.ToLowerInvariant().Contains(which.ToLowerInvariant())))) {
+      foreach (int range in new[] { 3, 7, 12 }) {
+        UnityEngine.Random.InitState(7 + range);
+        var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); MotherHollow.Brood.Clear();
+        for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 14; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+        UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time; UnityEngine.Time.timeScale = 1f;
+        p.HealPermanent(0); p.Hp = p.MaxHp; Rt.SetOffset(p, 0f, 0f);
+        var f = Boss.Spawn(def, px + range, py); var v = f.Unit; Rt.SetOffset(v, 0f, 0f);
+        var moves = new SortedDictionary<string, int>(); var kinds = new SortedDictionary<string, (int made, int hurt)>(); var seen = new Dictionary<Hazard, int>(); float lastStrike = -1f, vuln = 0f, idle = 0f, stall = 0f, worst = 0f, t0 = UnityEngine.Time.time; int maxPhase = 1, dmg = 0, hpPrev = p.Hp;
+        for (int k = 0; k < 60 * secs; k++) {
+          float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; float now = UnityEngine.Time.time;
+          if (p.Hp < hpPrev) dmg += hpPrev - p.Hp; p.Hp = p.MaxHp; hpPrev = p.Hp; v.Hp = (int)(v.MaxHp * (k < 60 * secs / 3 ? 0.95f : k < 120 * secs / 3 ? 0.6f : 0.3f));
+          if (Body.Down(p)) Body.Forget(p);
+          Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
+          foreach (var b in MotherHollow.Brood.ToList()) { b.Hp = 0; EncounterState.Enemies.Remove(b); }
+          if (f.Broken || f.Finished) break; maxPhase = Math.Max(maxPhase, f.Phase);
+          if (f.Doing != null && f.StrikeAt != lastStrike) { lastStrike = f.StrikeAt; string n = f.Doing.Name; if (Environment.GetEnvironmentVariable("AUDIT_TRACE") != null) Console.WriteLine($"  t={now - t0:0.0} {n} hp={v.Hp * 100 / v.MaxHp}% dist={CombatantUtil.Distance(v, p)}"); moves[n] = moves.TryGetValue(n, out var c0) ? c0 + 1 : 1; }
+          foreach (var z in Hazards.All) { if (!seen.ContainsKey(z)) { seen[z] = 0; kinds.TryGetValue(z.Kind, out var kv); kinds[z.Kind] = (kv.made + 1, kv.hurt); } if (z.HitAt.Count > 0 && seen[z] == 0) { seen[z] = 1; var kv = kinds[z.Kind]; kinds[z.Kind] = (kv.made, kv.hurt + 1); } }
+          if (!Boss.Deflects(v) && Boss.DamageScale(v) > 0f) vuln += dt;
+          bool wants = f.Doing == null && now >= f.NextMoveAt && now >= f.OpenUntil && now >= f.BreatherUntil && now >= f.StaggerUntil && now >= f.ChangeUntil && now >= f.GuardUntil;
+          if (wants) { idle += dt; stall += dt; worst = Math.Max(worst, stall); } else stall = 0f;
+        }
+        string ms = string.Join(", ", moves.Select(kv => kv.Key + " " + kv.Value)); string hs = string.Join(", ", kinds.Select(kv => kv.Key + " " + kv.Value.made + "/" + kv.Value.hurt));
+        string never = string.Join(", ", def.Moves.Where(m => !moves.ContainsKey(m.Name)).Select(m => m.Name).Distinct());
+        Console.WriteLine($"{def.Name,-20} r{range,2}: dmg {dmg,6} open to bullets {vuln * 100f / secs:0}% idle {idle,5:0.0}s (longest {worst,4:0.0}s) phase {maxPhase} moves[{ms}]  hazards made/hurt[{hs}]  NEVER[{never}]");
+        Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset();
+      }
+    }
   }
 
   // 2026-11-21: a rough fight probe for the duel bosses (Boss.Registry): a bot with an assault rifle parries every white blow on the perfect beat (missing one in four), dives every red one,

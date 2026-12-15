@@ -725,3 +725,10 @@ Testing Ground > Grinder (the Gallery). Look for:
 - **Orderly fight idle fix (2026-12-15, harness green, not run in Unity):**  Harness: Pounce lane round-trips the hazard snapshot and carries it in. Yan's video showed the Orderly walking slowly while he shot from 10+ tiles; only the Drip (a heal) was in range. Now `Pursues` (jogs when you are >5 tiles away), new phase 1+2 `Pounce` (lane lunge, 4-14 tiles, reuses the synced `orush` hazard), Drip cooldown 25 s. Check: kiting at range now gets pounced, he closes in, area attacks keep coming.
 
 - **Boss hit shape moved up half a tile (2026-12-15, harness green, not run in Unity):** creature bosses (Elder, Choir, Ferryman, Specimen, Grinder, Orderly, Mother Hollow...) are now hit on the body you see, crown to feet. Test: F6 boxes should hug the sprite (bottom edge on its feet), shoot head, edge and legs of each boss, tracers should end on the crosshair. If a boss still misses high or low, send an F6 + F12 (FrameDebug "hit feet vs drawn feet" line) screenshot.
+## 2026-12-15 audit part 2 (not run in Unity)
+- Preacher: Osei's "core on his back" radio line plays once per fight, not on every pulse.
+## Boss audit fixes (2026-12-15, harness green, not run in Unity)
+- [ ] Pallid Elder phase 2-3: Acid Mortar, Mortar Volley and Light and Lane now fire when you are 3 tiles away (they needed 4 and he rests at 3 after a Den Rush).
+- [ ] Specimen: Pull and Mind-Lash reach exactly the drawn circle (check on the diagonal edge and at the square's corner).
+- [ ] Scrap King: shoot him while the hammer is in the air (Hammer spin): rounds land instead of sparking off.
+- Probe: `dotnet /tmp/test.dll bossaudit [boss] [seconds]`; findings in `plans/BOSS_FIGHT_AUDIT_2026-12-15.md`.

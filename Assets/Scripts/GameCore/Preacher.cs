@@ -18,13 +18,13 @@ namespace GameCore
         public const int ExtraWaveBatches = 3;
         public const float Gap = 7f, GapHurt = 4.5f, Tell = 1.4f;
         public static HumanEnemy Current; public static bool Exploded, Dead;
-        static float _nextAt, _waveAt = -1f, _shieldUntil = -1f; static int _shieldHp, _shields; static bool _dropped;
+        static float _nextAt, _waveAt = -1f, _shieldUntil = -1f; static int _shieldHp, _shields; static bool _dropped, _radioed;
         /// <summary>The force field is up: nothing touches him (rounds are deflected, blows and blasts take nothing off).</summary>
         public static bool Shielded(ICombatant u) => Is(u) && Time.time < _shieldUntil;
         public static bool Is(ICombatant u) => Current != null && ReferenceEquals(u, Current);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { if (Current != null) Hazards.ClearOwner(Current); Current = null; Exploded = Dead = _dropped = false; _nextAt = 0f; _waveAt = -1f; _shieldUntil = -1f; _shields = 0; _shieldHp = 0; }
+        public static void Reset() { if (Current != null) Hazards.ClearOwner(Current); Current = null; Exploded = Dead = _dropped = _radioed = false; _nextAt = 0f; _waveAt = -1f; _shieldUntil = -1f; _shields = 0; _shieldHp = 0; }
 
         public static HumanEnemy Spawn(int x, int y)
         {
@@ -90,7 +90,7 @@ namespace GameCore
                     if (p.Hp <= 0) TurnLoop.CheckCombatEnd();
                 };
                 z.Upd(z, now);
-                Story.Radio("Osei", "That's it - the core on his back! That's what we need! Don't hit the sphere! Whatever you do, don't break it!");
+                if (!_radioed) { _radioed = true; Story.Radio("Osei", "That's it - the core on his back! That's what we need! Don't hit the sphere! Whatever you do, don't break it!"); }   // once (it repeated on every pulse)
             }
             if (_waveAt >= 0f && now >= _waveAt)
             {
