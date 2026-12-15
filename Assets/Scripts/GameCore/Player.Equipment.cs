@@ -198,6 +198,22 @@ namespace GameCore
             ApplyCarryEffects();
         }
 
+        /// <summary>Drag one weapon slot onto another (0 main, 1 second, 2 melee): the two trade places, an empty target just takes it. The melee slot only holds a melee weapon.</summary>
+        public bool SwapSlots(int a, int b)
+        {
+            if (a == b || a < 0 || b < 0 || a > 2 || b > 2) return false;
+            UndrawMelee(); GunsSwapped = false;
+            (Weapon w, string cat, string key) Get(int s) => s == 0 ? (EquippedWeapon, EquippedWeaponCategory, EquippedWeaponKey) : s == 1 ? (SecondaryWeapon, SecondaryCategory, SecondaryKey) : (MeleeWeapon, MeleeWeapon != null ? "melee" : null, MeleeKey);
+            void Set(int s, (Weapon w, string cat, string key) v) { if (s == 0) (EquippedWeapon, EquippedWeaponCategory, EquippedWeaponKey) = v; else if (s == 1) (SecondaryWeapon, SecondaryCategory, SecondaryKey) = v; else (MeleeWeapon, _, MeleeKey) = v; }
+            var (x, y) = (Get(a), Get(b));
+            if ((a == 2 && y.w != null && y.cat != "melee") || (b == 2 && x.w != null && x.cat != "melee")) { GameLog.Write("The melee slot takes a blade, a club or an axe."); return false; }
+            if (x.w == null && y.w == null) return false;
+            Set(a, y); Set(b, x);
+            if (EquippedWeapon != null && EquippedWeaponCategory != "sidearm") StowOffhand();
+            ApplyCarryEffects();
+            return true;
+        }
+
         public void StowMelee()
         {
             UndrawMelee(); GunsSwapped = false;
