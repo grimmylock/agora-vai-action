@@ -199,11 +199,12 @@ namespace GameCore
         // forward/down; hx, hy: the fist's shift in character px, + = forward / down; lean: the body's tilt, + = back). A move is
         // (wound up, end of the strike); the strike turns the raw way between them (a horizontal sweep turns the opposite way to
         // a chop, under the hands instead of over the head). ----
-        public enum Style { Knife, Chop, Heavy, Visor, Verger }
+        public enum Style { Knife, Chop, Heavy, Visor, Verger, King }
         static readonly HashSet<string> Knives = new HashSet<string> { "HuntingKnife", "SpetsnazSwitchblade", "SerratedTrenchKnife", "ObeliskRitualBlade" };
         public static Style StyleOf(string key) =>
             key == VisorPoses ? Style.Visor
             : key == VergerPoses ? Style.Verger
+            : key == KingPoses ? Style.King
             : key != null && Knives.Contains(key) ? Style.Knife
             : key != null && WeaponDatabase.Categories["melee"].TryGetValue(key, out var d) && d.WeightKg >= Melee.TwoHandedKg ? Style.Heavy : Style.Chop;
 
@@ -215,6 +216,7 @@ namespace GameCore
             (-35f, -1f, -1f, 0f),      // two-handed: up across the body, ready to come round
             (165f, 1f, -1f, 0f),       // the Visor: the knife reversed, blade down along the forearm, low and forward
             (-55f, -1f, -1f, 0f),      // 2026-11-21 the Verger: the scythe carried high across the body, the blade hanging behind his shoulder
+            (-35f, -1f, -1f, 0f),      // 2026-12-15 the Scrap King: the sledgehammer as any two-handed weapon is held
         };
         static readonly ((float off, float hx, float hy, float lean) a, (float off, float hx, float hy, float lean) b)[][] Moves =
         {
@@ -266,13 +268,23 @@ namespace GameCore
                 ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
                 ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
             },
+            // 2026-12-15 (Yan: the King's ground pound, scrap throw and hammer spin all reused the Smash pose): 0-2 are the heavy set (slam, wide sweep, rising), then his own three.
+            new[] {
+                ((-150f, -2f, -7f, 10f), (95f, 3f, 2f, -10f)),       // 0 slam
+                ((-130f, -4f, -1f, 6f), (-280f, 5f, -1f, -10f)),     // 1 wide sweep
+                ((160f, -2f, 3f, -2f), (-60f, 4f, -5f, 8f)),         // 2 rising swing
+                ((-205f, -1f, -14f, 17f), (110f, 4f, 6f, -17f)),     // 3 ground pound: the hammer stretched high over his head, him arched back on it, then the whole weight driven into the floor
+                ((150f, -4f, 4f, 13f), (-70f, 7f, -7f, -15f)),       // 4 scrap throw: the head scooped low behind his hip like a shovel, then heaved up and out at full stretch
+                ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 5 hammer spin: held out and spun about the grip, a continuous turn (IsWhirl); the head leaves his hands as the disc goes out
+            },
         };
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
         public const float WhirlDegPerSec = 1300f;      // 2026-12-02 (Yan: the Whirlwind "plays very slow, I can't really see it"): the whirl pose is a CONTINUOUS spin, a function of the clock and not of the swing's own time (a swing restarts with every hit and the pace halves its clock): about 3.6 turns a second without a pause
         public static float GhostLag;                   // set by the view while it draws a ghost of the blade: the spin is evaluated that long ago
-        public static bool IsWhirl(Style st, int move) => st == Style.Verger && Wrap(st, move) == 8;
+        public static bool IsWhirl(Style st, int move) => (st == Style.Verger && Wrap(st, move) == 8) || (st == Style.King && Wrap(st, move) == 5);
         public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6; }
         public const string VisorPoses = "@Visor";             // Melee.Charge.PoseKey: his poses instead of his knife's
+        public const string KingPoses = "@King";               // 2026-12-15: the Scrap King (heavy swings + ground pound, scrap throw, hammer spin)
         public const string VergerPoses = "@Verger";           // 2026-11-21: the Verger's scythe poses
         public static int MoveCount(Style st) => Moves[(int)st].Length;
         public static (float off, float hx, float hy, float lean) Stance(Style st) => Stances[(int)st];
@@ -284,7 +296,7 @@ namespace GameCore
         // the start of the follow-through. Read from the pose math at those times, so it's the same at any frame rate.
         public const float SmearStep = 0.025f; public const int SmearCount = 4;
         public static bool Striking(float sinceSwing, float swingHold) => swingHold < 0f && sinceSwing >= WindUp && sinceSwing < WindUp + ChopTime + Follow * 0.6f;   // px the fist travels on its arc per radian-ish of swing; how much of the turn the wrist takes
-        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 : st != Style.Knife && Wrap(st, move) == 1;
+        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 : st == Style.King ? Wrap(st, move) is 1 or 5 : st != Style.Knife && Wrap(st, move) == 1;
         static int Wrap(Style st, int move) => ((move % MoveCount(st)) + MoveCount(st)) % MoveCount(st);
 
         /// <summary>A swing at `t` s of move `move` (any number: it wraps) for this style; outside a swing, the stance. In a combo
@@ -351,7 +363,7 @@ namespace GameCore
             if (throwHold < 0f && sinceThrow >= WhipTime && IsWhirl(st, move) && (swingHold >= 0f || (sinceSwing >= 0f && sinceSwing < SwingLength))) off = -120f - (float)(((double)(Time.time - GhostLag) * WhirlDegPerSec) % 360.0);      // (wrapped in double: the clock in degrees is millions after an hour, past float's precision)      // the Whirlwind: a steady spin the whole string long (hands and lean still follow the pose)
             if (throwHold < 0f && sinceThrow >= WhipTime && swingHold > WindUp)
             {
-                float tn = st == Style.Visor || st == Style.Verger ? Mathf.Clamp01((swingHold - WindUp) / 0.5f) : 0f;                     // 2026-11-23 (Yan: the tells must be clearer): the Visor's wind-up keeps COILING while it is held - further round, leaning further, the fist drawn back - and trembles more
+                float tn = st == Style.Visor || st == Style.Verger || st == Style.King ? Mathf.Clamp01((swingHold - WindUp) / 0.5f) : 0f;                     // 2026-11-23 (Yan: the tells must be clearer): the Visor's wind-up keeps COILING while it is held - further round, leaning further, the fist drawn back - and trembles more
                 off += 3f * (1f + tn) * Mathf.Sin(swingHold * 30f) + Mathf.Sign(off) * 7f * tn; lean += 3f * tn; hy -= 1.2f * tn;
             }
             // Yan: "make guard breaks create a slowdown effect like the dive, so that the player sees the enemy getting their hands up
@@ -381,7 +393,7 @@ namespace GameCore
             // the other hand: on the handle above the fist with a two-handed weapon; otherwise up in a guard in front of the chest,
             // pulled back as the weapon hand goes out (none while throwing - it's up there with the weapon)
             float sx, sy; bool sup = throwHold < 0f && sinceThrow >= WhipTime;
-            if (st == Style.Heavy || st == Style.Verger) { float r = deg * Mathf.Deg2Rad; sx = gx + cx + 4f * Mathf.Cos(r); sy = gy + 1.5f - 4f * Mathf.Sin(r); }
+            if (st == Style.Heavy || st == Style.Verger || st == Style.King) { float r = deg * Mathf.Deg2Rad; sx = gx + cx + 4f * Mathf.Cos(r); sy = gy + 1.5f - 4f * Mathf.Sin(r); }
             else { float fx = ChestX + 3f - 0.3f * hx; sx = (left ? 13f - fx : fx) + cx; sy = ChestY - 1.5f - (st == Style.Knife ? 0f : 1f) + 0.5f * hy; }   // out in front of the chest
             var fr = new HeldFrame
             {
@@ -1432,7 +1444,7 @@ namespace GameCore
                     _item.transform.localPosition = Local(f.SupX, f.SupY); _item.transform.localRotation = Quaternion.Euler(0f, 0f, udeg);
                 }
             }
-            bool whirl = cat == "melee" && mc != null && mc.PoseKey == HeldPoseMath.VergerPoses && HeldPoseMath.IsWhirl(HeldPoseMath.Style.Verger, mc.Move) && (hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-02: the whole Whirlwind leaves a trail, not just the strike
+            bool whirl = cat == "melee" && mc != null && HeldPoseMath.IsWhirl(HeldPoseMath.StyleOf(mc.PoseKey), mc.Move) && (hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-02: the whole Whirlwind leaves a trail, not just the strike
             bool smear = cat == "melee" && (HeldPoseMath.Striking(since, hold) || whirl);
             float smearStep = whirl ? WhirlSmearStep : HeldPoseMath.SmearStep;
             for (int i = 0; i < _smear.Length; i++)
@@ -1460,7 +1472,7 @@ namespace GameCore
             {
                 f.HandDeg += HeldPoseMath.HandTurn * (bladeDeg - f.GunDeg);
                 var stl = HeldPoseMath.StyleOf(mc?.PoseKey ?? key);
-                if (f.HasSupport && (stl == HeldPoseMath.Style.Heavy || stl == HeldPoseMath.Style.Verger)) { float supRad = bladeDeg * Mathf.Deg2Rad; f.SupX = Mathf.Round(f.GripX + 4f * Mathf.Cos(supRad)); f.SupY = Mathf.Round(f.GripY - 4f * Mathf.Sin(supRad) - 0.5f) + 0.5f; }
+                if (f.HasSupport && (stl == HeldPoseMath.Style.Heavy || stl == HeldPoseMath.Style.Verger || stl == HeldPoseMath.Style.King)) { float supRad = bladeDeg * Mathf.Deg2Rad; f.SupX = Mathf.Round(f.GripX + 4f * Mathf.Cos(supRad)); f.SupY = Mathf.Round(f.GripY - 4f * Mathf.Sin(supRad) - 0.5f) + 0.5f; }
             }
             _gun.transform.localRotation = Quaternion.Euler(0f, 0f, bladeDeg);
             _gun.transform.localScale = new Vector3((f.Length > 0f ? f.Length : 1f) * _bs, _bs, 1f);

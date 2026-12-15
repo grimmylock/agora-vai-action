@@ -732,3 +732,5 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Specimen: Pull and Mind-Lash reach exactly the drawn circle (check on the diagonal edge and at the square's corner).
 - [ ] Scrap King: shoot him while the hammer is in the air (Hammer spin): rounds land instead of sparking off.
 - Probe: `dotnet /tmp/test.dll bossaudit [boss] [seconds]`; findings in `plans/BOSS_FIGHT_AUDIT_2026-12-15.md`.
+
+- [2026-12-15] Scrap King own attack poses (harness-verified only, never run in Unity): Ground pound = hammer high overhead then driven down; Scrap throw = hammer scooped low behind the hip then heaved out; Hammer spin = held out and spun like the Verger's whirl, then it leaves his hands. Check the strike frame lands as the ring / lane / disc goes bright (`HeldPoseMath.Style.King`, poses 3-5). Co-op: a client's King should raise the same pose (rides the boss block Extra, `KingHammer.NetExtra/FromNet`).
