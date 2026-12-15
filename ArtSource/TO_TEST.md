@@ -776,3 +776,5 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Co-op (two machines): the client sees the same bullets, pools, lanes, his facing and hops; the Prowlers are mirrored mutants; cover wears the same.
 
 - Helmets (2026-12-15): tier 5 steel helmet head DR 40->50%, tier 5 exo helmet 60->70%; armor tooltip (HudView.Case.cs) and examine line (Examine.cs) now show head DR + deflect (HeadGear.Label). Co-op: head gear follows the friend armor index sent in the Input packet. Not run in Unity.
+
+- Roll Out perk (2026-12-15, needs Tumbler; no picker test yet): dive, then press Space again in the last 0.3 s of the fall -> a 0.3 s roll along the dive instead of prone (15 stamina, no i-frames, you can fire). Too early / no stamina / no perk = normal prone. Check: does 0.3 s feel forgiving, does the roll pose (one flat spin, squashed) read, can you pick the perk at a rank-up (Requires Tumbler), a boss knockdown still floors you, co-op: a friend's roll shows on your screen (snapshot RollLeft).
