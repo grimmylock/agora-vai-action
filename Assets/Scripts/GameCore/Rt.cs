@@ -46,7 +46,7 @@ namespace GameCore
         public static void SetSlide(ICombatant u, float x, float y) { if (u != null) { Held.Add(u); Slide[u] = (x, y); } }
         public static void ReleaseSlide(ICombatant u) { if (u != null) { Held.Remove(u); Slide[u] = (0f, 0f); var (rox, roy) = Offset(u); Was[u] = (u.X + 0.5f + rox, u.Y + 0.5f + roy); } }   // 2026-11-22 (Yan: the Veil "teleports" after its lunge): remember where it stands NOW instead of forgetting, so a step taken in the same frame still glides
         /// <summary>Knocked down: sprawled for `seconds` like after a dive (can't move, a low target).</summary>
-        public static void Knockdown(Player p, float seconds) { if (p == null) return; var s = Of(p); s.DiveUntil = -1f; s.ProneUntil = Mathf.Max(s.ProneUntil, Time.time + seconds); }
+        public static void Knockdown(Player p, float seconds) { if (p == null) return; var s = Of(p); s.DiveUntil = -1f; s.RollUntil = -1f; s.ProneUntil = Mathf.Max(s.ProneUntil, Time.time + seconds); }
 
         /// <summary>A knock-back: slides the body (dx, dy) tiles over `seconds`, fast at first and easing out, stopped by walls and friends like walking (MoveBy). Yan, 2026-11-16: the eel "teleports the player around instead of knocking him back".</summary>
         public static void Shove(Player p, float dx, float dy, float seconds = 0.35f)
@@ -101,7 +101,7 @@ namespace GameCore
         {
             public bool Slow;                                         // RT 9: this player has bullet time on (its own key, drains Focus)
             public float SlowUntil = -1f;                              // the Mind Weaver's residue: x0.55 walking speed until then
-            public float Stamina = StaminaMax, StaminaRest, Focus, DiveUntil = -1f, ProneUntil = -1f, PinnedUntil = -1f, DiveX, DiveY;
+            public float Stamina = StaminaMax, StaminaRest, Focus, DiveUntil = -1f, ProneUntil = -1f, RollUntil = -1f, PinnedUntil = -1f, DiveX, DiveY;
             public float VaultFrom = -1f, VaultLen, VaultX, VaultY, VaultDist, UseDone, UseFrom;
             public float ScreenReach = Vision.MaxRadius;              // 2026-11-19 (Yan: "enemies are still shooting a lot at me from veeeeery far away, I had to zoom all the way out"): how far this player's SCREEN shows (half the view's width plus how far the camera looks ahead); nobody fair-shoots from past it
             public float LookReach = Vision.MaxRadius;                // how far this player sees where they look (Vision, for fair shots)
@@ -123,6 +123,8 @@ namespace GameCore
             public float FiredAt = -99f;                              // 2026-11-23: when the trigger last went down (the held weapon leaves its carry pose for a moment: HeldWeaponView.Carry)
             public float GrabAt = -99f;                               // Boss 3: when the parry key last went down, weapon or not (the eel's bite is parried bare-handed)
             public bool Diving => DiveUntil >= 0f;
+            public bool RollQueued;                                   // 2026-12-15: Space pressed in the dive's last RollWindow, the Roll Out perk turns the landing into a roll
+            public bool Rolling => Time.time < RollUntil;
             public bool DiveRight => DiveX >= 0f;                     // the view tilts the body into the dive
             public bool Vaulting => VaultFrom >= 0f;
             /// <summary>The hop's height now (tiles), for the view - 0 when on their feet.</summary>
@@ -397,7 +399,9 @@ namespace GameCore
             if (s.Slow && (s.Focus -= SlowDrain * Time.unscaledDeltaTime) <= 0f) { s.Focus = 0f; s.Slow = false; UpdateSlow(); }
             if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse) && !Execution.TryDodgeKill(p, i.Mouse))
                 TryDive(p, ix, iy, i.Mouse);                          // Space at low cover vaults it; anywhere else it dives
+            if (!down && i.Jump && s.Diving && s.DiveUntil - Time.time <= RollWindow && s.Stamina >= RollStamina && CombatantUtil.HasPerk(p, "RollOut")) s.RollQueued = true;
             if (s.Vaulting) { s.Moving = 0; TickVault(p, dt); }
+            else if (s.Rolling) { s.Moving = 0; MoveBy(p, s.DiveX * RollSpeed * dt, s.DiveY * RollSpeed * dt); }
             else if (s.Diving)
             {
                 s.Moving = 0;
@@ -645,6 +649,10 @@ namespace GameCore
         public const int SlowReach = 40;
         public const float DiveStamina = 30f, SlowDrain = 25f, SlowMin = 10f;
         public const float DiveSpeed = 4.5f, DiveTime = 0.55f, ProneTime = 0.6f, SlowScale = 0.3f, FocusMax = 100f;
+        // 2026-12-15 (Yan: more room for creative boss attacks without being unfair): the Roll Out perk (needs Tumbler). Space in the
+        // last RollWindow of the dive turns the landing into a RollTime roll along the dive: no prone, you can fire, no i-frames,
+        // RollStamina. Too early or without the stamina it does nothing; boss knockdowns still floor you.
+        public const float RollWindow = 0.3f, RollTime = 0.3f, RollStamina = 15f, RollSpeed = 3.5f;
         const float DiveSpeedFloor = 1f;                              // moved slower than this (tiles/s): hit a wall, land now
         public static bool SlowMo;                                    // ponytail: one time scale for everyone - step 4 makes it per fight
 
@@ -672,6 +680,11 @@ namespace GameCore
             var s = Of(p); float now = Time.time;
             var o = new Pose { SquashX = 1f, SquashY = 1f, Shadow = 1f };
             float lean = 0f;                                                 // 0 upright .. 90 flat out
+            if (s.Rolling)                                                   // the roll: low, squashed, one full turn along the dive
+            {
+                float u = 1f - (s.RollUntil - now) / RollTime, sgn = s.DiveX >= 0f ? -1f : 1f;
+                return new Pose { Active = true, Tilt = sgn * 360f * Mathf.Clamp01(u), SquashX = 1.1f, SquashY = 0.8f, Shadow = 0.9f };
+            }
             if (s.Diving)
             {
                 o.Active = true;
@@ -713,7 +726,7 @@ namespace GameCore
             return o;
         }
         public const float DiveGrow = 0.3f;
-        public static bool Low(ICombatant u) => On && u is Player p && (Of(p).Diving || Time.time < Of(p).ProneUntil);   // airborne or sprawled: a low target
+        public static bool Low(ICombatant u) => On && u is Player p && (Of(p).Diving || Of(p).Rolling || Time.time < Of(p).ProneUntil);   // airborne or sprawled: a low target
 
         public static void AddFocus(Player p, float f)
         {
@@ -731,7 +744,7 @@ namespace GameCore
             if (l < 0.01f) return false;
             s.DiveX = dx / l; s.DiveY = dy / l;
             s.Stamina -= DiveStamina; s.StaminaRest = 0.8f;
-            s.DiveUntil = Time.time + DiveTime;
+            s.DiveUntil = Time.time + DiveTime; s.RollQueued = false; s.RollUntil = -1f;
             Sfx.Play("swing", TacticalGridView.GridToWorld(p.X, p.Y), 1f, 0.05f, 0.6f);
             return true;
         }
@@ -741,6 +754,8 @@ namespace GameCore
             var s = Of(p);
             s.DiveUntil = -1f;
             Sfx.Play("hit_dirt", TacticalGridView.GridToWorld(p.X, p.Y), 0.8f, 0.1f, 0.7f);   // RT 7z: the body hits the ground
+            if (s.RollQueued && s.Stamina >= RollStamina) { s.RollQueued = false; s.Stamina -= RollStamina; s.StaminaRest = 0.8f; s.RollUntil = Time.time + RollTime; return; }
+            s.RollQueued = false;
             s.ProneUntil = Time.time + (CombatantUtil.HasPerk(p, "Tumbler") ? 0.35f : ProneTime);
             Sfx.Play("hit_dirt", TacticalGridView.GridToWorld(p.X, p.Y), 0.8f);
         }
