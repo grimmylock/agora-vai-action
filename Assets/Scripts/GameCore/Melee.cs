@@ -64,7 +64,7 @@ namespace GameCore
         // Melee 2c (Yan chose "option 1": each swing its own hit shape, each weapon its own reach). Reach in tiles from your middle,
         // per kind of weapon (Tactical Hatchet: its own, Table); per move: reach x, arc (degrees in front), every body in it or only
         // the nearest, damage x. Same order as HeldPoseMath.Moves.
-        static readonly float[] BaseReach = { 1.3f, 1.45f, 1.75f, 1.3f, 1.75f };    // knife, one-handed, two-handed, the Visor, the Verger
+        static readonly float[] BaseReach = { 1.3f, 1.45f, 1.75f, 1.3f, 1.75f, 1.75f };    // knife, one-handed, two-handed, the Visor, the Verger, the King
         public static readonly (float reach, float arc, bool all, float dmg)[][] Shapes =
         {
             new[] { (1.2f, 40f, false, 1.1f), (1f, 100f, false, 1f), (1f, 100f, false, 1f) },        // stab: long, narrow; the slashes
@@ -74,6 +74,8 @@ namespace GameCore
             new[] { (1f, 120f, false, 1f), (1f, 100f, false, 1f), (1f, 70f, false, 1f), (1.25f, 40f, false, 1f), (1f, 360f, true, 1f), (1.1f, 80f, false, 1f), (1.15f, 40f, false, 1f), (1f, 110f, false, 1f), (1f, 80f, false, 1f) },   // + jab (short, narrow), cross, feint
             // 2026-11-21 the Verger (damage stays his Boss.Move.Mult): reap (narrow), sweep (wide, all), rising, hook (long, narrow), danse (all round him), ankle reap (wide, all), backhand (wide, all), impale (long)
             new[] { (1f, 60f, false, 1f), (1f, 160f, true, 1f), (1f, 90f, false, 1f), (1.15f, 40f, false, 1f), (0.95f, 360f, true, 1f), (1.05f, 170f, true, 1f), (1f, 160f, true, 1f), (1.1f, 50f, false, 1f), (1f, 360f, true, 1f), (0.1f, 10f, false, 0f), (0.1f, 10f, false, 0f), (1.3f, 30f, false, 1f), (0.9f, 110f, false, 1f), (1.05f, 150f, false, 1f) },      // + whirl (all round him), throw and catch (no blow of their own: the scythe flies and comes home), thrust (long, narrow), shoulder bash (short, wide), reverse slash (a rising arc)
+            // 2026-12-15 the King: slam, wide sweep, rising (as the heavy set); ground pound, scrap throw, hammer spin do their damage as hazards (KingHammer), so these three only matter if a swing ever lands
+            new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f), (1f, 360f, true, 1f), (1f, 60f, false, 1f), (1f, 360f, true, 1f) },
         };
         public static (float reach, float arc, bool all, float dmg) Shape(Weapon w, int move, ICombatant by = null)
         {

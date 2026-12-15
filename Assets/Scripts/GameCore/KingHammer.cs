@@ -22,6 +22,22 @@ namespace GameCore
         }
         /// <summary>The bright spin hazard's position for the view, if any.</summary>
         public static bool Spinning() { float n = Time.time; for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Kind == "spin" && n >= z.TautAt && n < z.SlackAt) return true; } return false; }
+        // Co-op (2026-12-15): his own swing poses ride the boss block's Extra - pose + 1 (bits 0-2), winding up (bit 3), seconds since the wind-up / strike began in 0.02 s (bits 4-15) - so a client's mirror raises the same hammer.
+        public static ushort NetExtra(Boss.Fight f)
+        {
+            if (f == null || f.Def != Boss.King) return 0;
+            var mc = Melee.ChargeOf(f.Unit); float now = Time.time; bool wind = mc.SwingFrom >= 0f; float age = now - (wind ? mc.SwingFrom : mc.SwungAt);
+            if (age < 0f || age > 20f) return 0;
+            return (ushort)(((mc.Move & 7) + 1) | (wind ? 8 : 0) | (Mathf.Clamp(Mathf.RoundToInt(age * 50f), 0, 0xFFF) << 4));
+        }
+        public static void FromNet(Boss.Fight f, ushort x)
+        {
+            if (f == null || f.Def != Boss.King) return;
+            var mc = Melee.ChargeOf(f.Unit); mc.PoseKey = HeldPoseMath.KingPoses; mc.Pace = f.Def.Pace; float now = Time.time;
+            if ((x & 7) == 0) { mc.SwingFrom = -1f; return; }
+            float age = (x >> 4) * 0.02f; mc.Move = (x & 7) - 1; mc.From = -1f;
+            if ((x & 8) != 0) mc.SwingFrom = now - age; else { mc.SwingFrom = -1f; mc.SwungAt = now - age; }
+        }
         public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer";
         static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
