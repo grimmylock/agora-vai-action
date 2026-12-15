@@ -298,6 +298,7 @@ namespace GameCore
         /// and after the ending one Named mutant per Tier 5+ zone until it's killed (file 09).</summary>
         public static void OnEnterZone(ZoneDef zone)
         {
+            BossFrame.Reset(); BulletKit.Reset();   // 2026-12-15: a frame boss and its bullets stay in their room
             Boss.OnEnterZone(zone?.Id);   // Boss 1: the Visor's body in Lab Beta
             BrainBoss.OnEnterZone(zone?.Id);   // Boss 2: the vat in Lab Alpha
             EelArena.OnEnterZone(zone?.Id);   // Boss 3: the eel in the Sump

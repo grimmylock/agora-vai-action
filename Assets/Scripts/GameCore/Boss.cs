@@ -682,6 +682,7 @@ namespace GameCore
             GreyRobes.OnDamaged(u);                                        // Tier 1: "those" never die: the smoke goes up
             BrainBoss.OnDamaged(u);                                        // Boss 2: cracks, and no death at 0
             WeaverBoss.OnDamaged(u);                                       // Tier 5: the Mind Weaver, cracks at 70 / 40 %
+            BossFrame.OnDamaged(u);                                        // 2026-12-15: a remade mutant boss on the frame: cracks, no death at 0
             var f = Of(u);
             if (f != null && !f.Finished && !f.Broken && u.Hp > 1) BossArt.Hurt(f);       // 2026-11-21: a creature boss flinches (its hurt clip)
             if (f == null || f.Finished || f.Broken || u.Hp > 1) return;   // Unkillable holds him at 1: that's the break

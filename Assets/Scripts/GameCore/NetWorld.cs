@@ -117,6 +117,7 @@ namespace GameCore
             WriteWeaver(w);
             WriteProps(w);
             WriteHazards(w);
+            WriteBullets(w);
             WriteEel(w);
             WriteExecs(w, execs);
             Cine.Write(w);                                                                      // 2026-12-07: which cutscene plays and how far in (3 bytes)
@@ -408,6 +409,55 @@ namespace GameCore
                 w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - h.Born) * 100f), 0, 65535)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((h.TautAt - now) * 100f), -32000, 32000)); w.Write((short)Mathf.Clamp(Mathf.RoundToInt((h.SlackAt - now) * 100f), -32000, 32000));
             }
         }
+
+        // ------------------------------------------------------------------ 2026-12-15: the bullet kit (BulletKit.cs) and a frame boss (BossFrame.cs). The frame: has, the unit's id, phase, flags (started 1, drained 2, winding 4,
+        // hopping out 8, landing 16), the move. Then the pattern events of the last BulletKit.ResendFor s, the newest that fit, oldest first: seq, pattern, age (ms), and 18 bytes of origin, angle, target, seed,
+        // phase, look (a Pop: the bullet id). Clients expand the events themselves (BulletKit.Apply) and fast-forward by the age; they never hurt anyone (the host does and sends Pops).
+        public class BulletsIn { public bool Has; public int Id, Phase, Flags; public string Doing = ""; public List<PatternEvent> Events = new List<PatternEvent>(), Pulses = new List<PatternEvent>(); }
+        public static void WriteBullets(BinaryWriter w)
+        {
+            float now = Time.time; var f = BossFrame.Current; bool has = f != null && !f.IsMirror && f.Unit != null && EncounterState.Enemies.Contains(f.Unit); w.Write(has);
+            if (has) { w.Write((ushort)IdOf(f.Unit)); w.Write((byte)f.Phase); w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0) | (f.Winding ? 4 : 0) | (f.HoppingOut ? 8 : 0) | (f.Landing ? 16 : 0))); w.Write(f.Doing ?? ""); }
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180;                 // (the eel's block and the executions follow, as for the hazards)
+            var s = BulletKit.Sent; int n = 0, used = 0;
+            for (int i = s.Count - 1; i >= 0 && n < BulletKit.NetCap; i--) { int sz = s[i].Pattern == Pat.Pop ? 11 : 29; if (used + sz > room) break; used += sz; n++; }   // shortcut: the newest win when the packet is full; an older event the client never got is lost (it can't be resent past ResendFor)
+            w.Write((byte)n);
+            for (int i = s.Count - n; i < s.Count; i++)
+            {
+                var e = s[i]; w.Write(e.Seq); w.Write((byte)e.Pattern); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - e.Start) * 1000f), 0, 65535));
+                if (e.Pattern == Pat.Pop) { w.Write(e.PopId); continue; }
+                w.Write(e.Ox); w.Write(e.Oy); w.Write(e.Angle); w.Write(e.Tx); w.Write(e.Ty); w.Write(e.Seed); w.Write(e.Phase); w.Write(e.Look);
+            }
+            int np = System.Math.Min(8, BulletKit.Pulses.Count); w.Write((byte)np);                 // every pulse so far (3 cracks a fight), 14 bytes each: a client that missed one still breaks the same cover
+            for (int i = BulletKit.Pulses.Count - np; i < BulletKit.Pulses.Count; i++) { var e = BulletKit.Pulses[i]; w.Write(e.Seq); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - e.Start) * 1000f), 0, 65535)); w.Write(e.Ox); w.Write(e.Oy); }
+        }
+        public static BulletsIn ReadBullets(BinaryReader r)
+        {
+            var o = new BulletsIn { Has = r.ReadBoolean() };
+            if (o.Has) { o.Id = r.ReadUInt16(); o.Phase = r.ReadByte(); o.Flags = r.ReadByte(); o.Doing = r.ReadString(); }
+            int n = r.ReadByte();
+            for (int i = 0; i < n; i++)
+            {
+                var e = new PatternEvent { Seq = r.ReadInt32(), Pattern = (Pat)r.ReadByte(), Start = r.ReadUInt16() / 1000f };   // Start holds the age until Apply
+                if (e.Pattern == Pat.Pop) e.PopId = r.ReadInt32();
+                else { e.Ox = r.ReadSingle(); e.Oy = r.ReadSingle(); e.Angle = r.ReadSingle(); e.Tx = r.ReadSingle(); e.Ty = r.ReadSingle(); e.Seed = r.ReadUInt16(); e.Phase = r.ReadByte(); e.Look = r.ReadByte(); }
+                o.Events.Add(e);
+            }
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Pulses.Add(new PatternEvent { Seq = r.ReadInt32(), Pattern = Pat.Pulse, Start = r.ReadUInt16() / 1000f, Ox = r.ReadSingle(), Oy = r.ReadSingle() });
+            return o;
+        }
+        public static void ApplyBullets(BulletsIn o)
+        {
+            if (o == null) return; float now = Time.time;
+            if (o.Has && Mirror.TryGetValue(o.Id, out var m))
+            {
+                var f = BossFrame.Current; if (f == null || !f.IsMirror) BossFrame.Current = f = new BossFrame { IsMirror = true };
+                f.Unit = m; f.Phase = o.Phase; f.Started = (o.Flags & 1) != 0; f.Drained = (o.Flags & 2) != 0; f.MWinding = (o.Flags & 4) != 0; f.HopUntil = (o.Flags & 8) != 0 ? now : -1f; f.LandUntil = (o.Flags & 16) != 0 ? now : -1f; f.MDoing = o.Doing;
+            }
+            else if (!o.Has && BossFrame.Current?.IsMirror == true) BossFrame.Reset();
+            foreach (var e in o.Events) { var x = e; x.Start = now - e.Start; BulletKit.Apply(x); }
+            foreach (var e in o.Pulses) { var x = e; x.Start = now - e.Start; BulletKit.ApplyPulse(x); }
+        }
         public class HazardIn { public int Shape, Tint, Kind; public float Ax, Ay, Bx, By, R, Angle, Param, Age, Taut, Slack; }
         public static List<HazardIn> ReadHazards(BinaryReader r)
         {
@@ -441,7 +491,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<DoorAnim.In> Doors; public byte T5; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<DoorAnim.In> Doors; public byte T5; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -465,13 +515,14 @@ namespace GameCore
             o.Weaver = ReadWeaver(r);
             o.Props = ReadProps(r);
             o.Hazards = ReadHazards(r);
+            o.Bullets = ReadBullets(r);
             o.Eel = ReadEel(r);
             o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16();
             return o;
         }
 
         static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx, _seenBark; static bool _hostCam;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); }
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); BulletKit.Reset(); if (BossFrame.Current?.IsMirror == true) BossFrame.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -503,7 +554,7 @@ namespace GameCore
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); ApplyHazards(o.Hazards); ApplyEel(o.Eel);
+            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); ApplyHazards(o.Hazards); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)
