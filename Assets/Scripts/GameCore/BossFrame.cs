@@ -28,7 +28,7 @@ namespace GameCore
         public System.Func<string, bool> Heavy = k => k == "laser" || k == "hop";
         public System.Func<string, float> Wind = k => 0.65f;
         public System.Action<BossFrame, Move, Player, float> Act;
-        public System.Action<BossFrame> OnDrained;
+        public System.Action<BossFrame> OnDrained, OnStart;
         public readonly List<Move> Moves = new List<Move>();
         public readonly List<string> Bag = new List<string>();
         static readonly List<Player> _buf = new List<Player>();
@@ -46,6 +46,8 @@ namespace GameCore
             return Current = new BossFrame { Unit = unit, MaxHp = maxHp, HomeX = unit.X, HomeY = unit.Y };
         }
         public static void Reset() { Current = null; }
+        /// <summary>Is this unit a frame boss's body (host or client mirror)? The one place the world's walkers, AI and sprites ask, as for BrainBoss.Is.</summary>
+        public static bool Is(ICombatant u) => u != null && Current != null && Current.Unit == u;
 
         public (float x, float y) Emitter() { var (x, y) = Ballistics.Pos(Unit); return (x, y + EmitDy); }
         int PhaseOf(int hp) => hp > MaxHp * 3 / 4 ? 0 : hp > MaxHp / 2 ? 1 : hp > MaxHp / 4 ? 2 : 3;
@@ -64,7 +66,7 @@ namespace GameCore
             Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true;
         }
 
-        void Start() { Started = true; Next = Time.time + 1.2f; Unit.IsAggroed = true; EncounterState.InCombat = true; }
+        void Start() { Started = true; Next = Time.time + 1.2f; Unit.IsAggroed = true; EncounterState.InCombat = true; OnStart?.Invoke(this); }
 
         // ---------------- the loop (host, Rt.WorldTick) ----------------
 
@@ -121,7 +123,7 @@ namespace GameCore
         public PatternEvent Emit(Pat p, Player target, float angle = float.NaN)
         {
             var (cx, cy) = Emitter(); var (tx, ty) = Ballistics.Pos(target);
-            if (float.IsNaN(angle)) angle = p == Pat.Laser ? Mathf.Atan2(ty - cy, tx - cx) * Mathf.Rad2Deg + 90f : Random.value * 360f;   // a laser starts off to your side and comes round
+            if (float.IsNaN(angle)) angle = p == Pat.Laser ? Mathf.Atan2(ty - cy, tx - cx) * Mathf.Rad2Deg + 90f : p == Pat.Curtain ? 90f * Random.Range(0, 4) : Random.value * 360f;   // a laser starts off to your side and comes round
             return BulletKit.Emit(p, cx, cy, angle, tx, ty, Phase, Look);
         }
 

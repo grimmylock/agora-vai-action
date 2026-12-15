@@ -1280,18 +1280,19 @@ namespace GameCore
             var art = UnitSprites.For(unit);
             if (alive && unit is Mutant am0) MutantDeath.Mark(am0);                   // so a fall seen from the start plays, and a corpse first seen lying does not replay
             Sprite walkArt = null;                                                   // 2026-11-11: a walking mutant with a walk strip plays it (MutantWalk), same size and pivot as its stand-still sprite
-            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
+            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
             else if (art != null && !alive && Gaunt.Is(unit as Mutant)) walkArt = Gaunt.DeathFrame((Mutant)unit);
             else if (art != null && !alive && unit is Mutant dm && !(unit is HumanEnemy) && art == UnitSprites.HD(dm.Db?.Name ?? dm.Name)) walkArt = MutantDeath.Frame(dm, dm.Db?.Name ?? dm.Name);   // the other HD mutants' fall (MutantDeath)
             marker.sprite = walkArt != null ? walkArt : art != null ? art : (_spriteBeing != null ? _spriteBeing : GetWhiteSprite());
-            marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : 1f);
+            marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : BossFrame.Is(unit) ? BossArt.ScaleOf(SpecimenGrown.ArtKey) : 1f);
             Color live = art != null ? Color.white : fallbackColor;
             if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
             if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh) * FerrymanBoss.Alpha(fh);   // a boss that blinked or burrowed fades in where it appears
             if (unit is Mutant wmu && WeaverBoss.Is(wmu)) live.a *= WeaverBoss.DeathFade();   // 2026-12-15: she fades out as her strands snap
+            if (unit is Mutant sg && BossFrame.Is(sg)) live.a *= SpecimenGrown.HopAlpha(sg);   // 2026-12-15: a frame boss gathering to hop flickers, then lands
             if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
-            if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
+            if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && !BossFrame.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
             {
                 // they're drawn facing right: turn toward you in a fight, toward where they walk otherwise (kept between moves)
                 marker.flipX = UnitSprites.Flipped(hm);                                              // (UnitSprites.Flipped: toward you in a fight, toward where it walks otherwise, the Brute's throw toward its target; the hit shape reads the same)

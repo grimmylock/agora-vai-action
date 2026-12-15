@@ -332,7 +332,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            FxLights.Frame.Clear(); DrawOrbs(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
+            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
             DrawRing();
             DrawDeckFx();
             DrawEelBody();
@@ -634,26 +634,11 @@ namespace GameCore
         static void HideFrom(List<SpriteRenderer> pool, int n) { for (int i = n; i < pool.Count; i++) if (pool[i] != null && pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false); }
         static Vector3 W(float x, float y, float up = 0f) => new Vector3(x, -y + up, 0f);   // tile space (y down) -> world
 
-        /// <summary>2026-11-21: the grown Specimen's eye beams (SpecimenGrown.Beams: each from where it was fired, its start lifted to the floating eye) with the vat's beam strips, and the cord from the
-        /// brain to the eye (a sagging chain of flesh-coloured bits, slack once the eye is dead); returns how many beam sprites it used.</summary>
-        int SpecimenBeams(string pn)
+        /// <summary>2026-11-21: the cord from the grown Specimen's brain to its eye (a sagging chain of flesh-coloured bits, slack once the eye is dead). Its shots are BulletKit bullets now (DrawBullets).</summary>
+        void SpecimenCord()
         {
-            var sf = SpecimenGrown.Shown; if (sf == null) { HideFrom(_cord, 0); return 0; }
-            int nb = 0; var beamF = Strip("Sprites/Fx/boss_brain_beam" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); var capF = Strip("Sprites/Fx/boss_brain_beamcap" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
-            foreach (var b in SpecimenGrown.Beams)
-            {
-                float r = b.Angle * Mathf.Deg2Rad, flick = 0.85f + 0.15f * Mathf.Sin(Time.time * 60f); int segs = Mathf.CeilToInt(b.Length);
-                for (int k = 0; k < segs; k++)                                                                   // over the ground, the start lifted to the eye, easing down to chest height
-                {
-                    var sg = Pooled(_beams, nb++, "Beam", 9); if (sg == null) continue; float mid = k + 0.5f, wlen = Mathf.Min(1f, b.Length - k), h = Mathf.Lerp(b.Lift, 0.5f, Mathf.Clamp01(mid / 3f));
-                    sg.sprite = beamF?[(k + (int)(Time.time * 14f)) % 4] ?? White(); sg.color = beamF != null ? new Color(1f, 1f, 1f, flick) : new Color(0.85f, 0.55f, 1f, flick);
-                    sg.transform.position = W(b.X + Mathf.Cos(r) * mid, b.Y + Mathf.Sin(r) * mid - h, 0.35f); sg.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); sg.transform.localScale = new Vector3(wlen, beamF != null ? 1.15f : 0.15f, 1f);
-                }
-                var cp = Pooled(_beams, nb++, "BeamCap", 10); if (cp != null && capF != null) { cp.sprite = capF[(int)(Time.time * 14f) % 4]; cp.color = Color.white; cp.transform.position = W(b.X, b.Y - b.Lift, 0.35f); cp.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); cp.transform.localScale = Vector3.one * 1.2f; }
-            }
-            // the cord
-            int nc = 0;
-            if (SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
+            var sf = SpecimenGrown.Shown; int nc = 0;
+            if (sf != null && SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
             {
                 var (ax, ay) = SpecimenGrown.BrainCord(sf); var (ex, ey) = SpecimenGrown.EyeAt(); bool slack = !SpecimenGrown.EyeAlive;
                 float len = Mathf.Sqrt((ex - ax) * (ex - ax) + (ey - ay) * (ey - ay)); int n = Mathf.Max(6, Mathf.CeilToInt(len * 6f));
@@ -666,9 +651,64 @@ namespace GameCore
                 }
             }
             HideFrom(_cord, nc);
-            return nb;
         }
         readonly List<SpriteRenderer> _cord = new List<SpriteRenderer>();
+
+        // ---------------- 2026-12-15: the bullet kit (BulletKit.cs) as the brain's own sprites: orbs, bolts, shards, marked landing spots and the cover pulse's ring. The skin follows the frame's wound phase (the strips of the vat's four phases).
+        readonly List<SpriteRenderer> _kit = new List<SpriteRenderer>(); static readonly Color FleshTint = new Color(1f, 0.55f, 0.6f); static Sprite _spore;
+        /// <summary>The Specimen's spore (drawn in code, 24 px at 20 a tile): a dark red core in a ring of wet flesh with four stubby growths.</summary>
+        static Sprite SporeSprite()
+        {
+            if (_spore != null) return _spore; const int N = 24; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx), nub = 1.8f * Mathf.Max(0f, Mathf.Cos(a * 4f)) , R = 8.5f + nub;
+                px[y * N + x] = d < 3.2f ? new Color32(112, 16, 34, 255) : d < 5.8f ? new Color32(176, 52, 72, 255) : d < R ? new Color32(226, 118, 128, 255) : d < R + 1f ? new Color32(120, 30, 48, 255) : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _spore = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        void DrawBullets()
+        {
+            int n = 0; float now = Time.time;
+            if (BulletKit.Count > 0 || BulletKit.Waves.Count > 0)
+            {
+                int ph = Mathf.Clamp(BossFrame.Current?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
+                var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f)); var boltF = Strip("Sprites/Fx/boss_brain_bolt" + pn, 4, PxFull, new Vector2(0.75f, 0.5f));
+                var ringF = Strip("Sprites/Fx/boss_brain_ring" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); int anim = (int)(now * 12f) % 4;
+                for (int i = 0; i < BulletKit.Count; i++)
+                {
+                    ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
+                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold;
+                    if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
+                    {
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
+                        sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
+                    }
+                    bool fl = b.Look == SpecimenGrown.Flesh;                                      // the grown Specimen's own skin: blood and flesh, not the vat's violet
+                    if (b.Kind == BulletKit.Spore)                                                 // a spore: it swells and flashes as it nears its burst
+                    {
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Life)), pulse = 1f + 0.12f * Mathf.Sin(now * (8f + 14f * k));
+                        sr.sprite = SporeSprite(); sr.color = t > b.Life - 0.45f && (int)(now * 16f) % 2 == 0 ? new Color(1f, 0.85f, 0.8f) : Color.white; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 40f + i * 17f);
+                        sr.transform.localScale = Vector3.one * (0.8f + 0.7f * k) * pulse * (b.Radius / 0.4f); continue;
+                    }
+                    if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
+                    if (b.Kind == BulletKit.Bolt && !held)
+                    {
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = Vector3.one; continue;
+                    }
+                    sr.sprite = orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
+                    sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
+                }
+                for (int i = 0; i < BulletKit.Waves.Count; i++)                                    // the cover pulse: a ring rolling out and fading
+                {
+                    var w = BulletKit.Waves[i]; float r = Mathf.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed); var sr = Pooled(_kit, n++, "Wave", 8); if (sr == null) continue;
+                    sr.sprite = ringF != null ? ringF[(int)(now * 10f) % 4] : White(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1.2f - r / BulletKit.PulseReach));
+                    sr.transform.position = W(w.X, w.Y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * r;
+                }
+            }
+            HideFrom(_kit, n);
+        }
 
         void DrawOrbs()
         {
@@ -705,7 +745,7 @@ namespace GameCore
                 sr.transform.localScale = Vector3.one * Mathf.Min(1f, 0.4f + o.Age * 3f);   // they swell out of the brain
             }
             HideFrom(_orbs, n);
-            if (f == null || f.Gone) { HideFrom(_beams, SpecimenBeams(pn)); HideFrom(_throws, 0); if (_wave != null) _wave.gameObject.SetActive(false); if (_glow != null) _glow.gameObject.SetActive(false); return; }
+            if (f == null || f.Gone) { HideFrom(_beams, 0); HideFrom(_throws, 0); if (_wave != null) _wave.gameObject.SetActive(false); if (_glow != null) _glow.gameObject.SetActive(false); return; }
             var (cx, cy) = BrainBoss.Center(f);
             // the beams: a wide faint glow and a thin white core from the brain to the wall; while it winds up, a hairline where it will start
             int nb = 0;
@@ -838,7 +878,7 @@ namespace GameCore
             ["preach_wave"] = 117f / Preacher.Radius, ["gaunt_shriek"] = 161f / GauntBoss.ShriekRange,                   // the wave's ring 9 tiles (117 px); the shriek's blast 14 tiles (161 px)
             ["elder_slam"] = 64f, ["prowler_bite"] = 47f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
             ["weaver_snap2"] = 53f, ["weaver_hit2"] = 64f, ["weaver_cut"] = 64f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
-            ["spec_pulse"] = 32f * 3.8f / SpecimenGrown.PulseRadius, ["spec_spark"] = 64f, ["spec_blink"] = 32f * 1.45f / SpecimenGrown.BlinkRadius,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
+            ["spec_spark"] = 64f,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
             ["grind_erupt"] = 32f * 3.95f / ExcavatorBoss.EruptRadius, ["grind_dive"] = 64f, ["grind_rocks"] = 32f * 2.05f / ExcavatorBoss.RockRadius,   // the burrow 2.4; the dive half size; each rock 1.2
             ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f * 2.2f / 1.5f, ["ferry_land"] = 54f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
         };

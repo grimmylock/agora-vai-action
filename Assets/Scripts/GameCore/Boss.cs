@@ -132,7 +132,7 @@ namespace GameCore
 
         public static readonly List<Fight> Fights = new List<Fight>();
         /// <summary>2026-11-21: every duel boss, in a fixed order (the snapshot names a boss by its index here: append, never reorder).</summary>
-        public static Def[] Registry => _registry ??= new[] { Visor, Spool, King, Verger, VergerBeast, MotherHollow.Def, SingerBoss.Def, FerrymanBoss.Def, SpecimenGrown.Def, ExcavatorBoss.Def, OrderlyBoss.Def, ArrayCommander.Def, MarshalBoss.Def, CalmVoiceBoss.Def };
+        public static Def[] Registry => _registry ??= new[] { Visor, Spool, King, Verger, VergerBeast, MotherHollow.Def, SingerBoss.Def, FerrymanBoss.Def, ExcavatorBoss.Def, OrderlyBoss.Def, ArrayCommander.Def, MarshalBoss.Def, CalmVoiceBoss.Def };
         static Def[] _registry;
         public static Fight Of(ICombatant u) { if (u == null) return null; for (int i = 0; i < Fights.Count; i++) if (Fights[i].Unit == u && !Fights[i].Gone) return Fights[i]; return null; }   // (a loop: this runs for every enemy every frame, a lambda here allocated each time)
         public static bool Is(ICombatant u) => Of(u) != null;
@@ -499,7 +499,7 @@ namespace GameCore
             f.Doing = m; f.HitsLeft = m.Hits; f.MoveSpeed = speed; f.StrikeAt = now + (f.Def.Hazard ? Mathf.Max(Hazards.MinTele, m.Wind * speed) : m.Wind * speed);   // 2026-12-10 (review C2): a hazard boss never strikes before its own hazard goes bright (phase 2 x0.8 took Double Claw / Blink under the 0.6 s floor)
             { Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } } if (t != null) { f.AimX = t.X; f.AimY = t.Y; } }
             f.Last2 = f.Last1; f.Last1 = m.Name; f.UsedAt[m.Name] = now; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(m, 0)); WindPose(f, now);
-            if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == SpecimenGrown.Def) SpecimenGrown.Telegraph(f, m, now); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Telegraph(f, m, now); else if (f.Def == OrderlyBoss.Def) OrderlyBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
+            if (f.Def.Hazard && m.Effects != null && m.Effects.Length > 0) { if (f.Def == SingerBoss.Def) SingerBoss.Telegraph(f, m, now); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Telegraph(f, m, now); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Telegraph(f, m, now); else if (f.Def == OrderlyBoss.Def) OrderlyBoss.Telegraph(f, m, now); else MotherHollow.Telegraph(f, m, now); }        // 2026-12-07: the blow's hazards appear NOW, the telegraph runs to the strike
             if (m.Effects != null && m.Effects.Length > 0 && KingHammer.Is(m.Effects[0])) KingHammer.Telegraph(f, m, now);
             if (m.Effects != null && m.Effects.Length > 0 && ArrayCommander.Is(m.Effects[0])) ArrayCommander.Telegraph(f, m, now);      // 2026-12-12 the Array Commander: sphere and ring
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
@@ -537,11 +537,6 @@ namespace GameCore
             if (fx == "grasp") { f.StruckAt = Time.time; SingerBoss.Grasp(f, p, m, hi0); return; }
                            // 2026-11-21 the Ferryman
             
-            if (fx == "mind") { f.StruckAt = Time.time; SpecimenGrown.Mind(f); return; }
-            if (fx == "pulse") { f.StruckAt = Time.time; SpecimenGrown.Pulse(f); return; }
-            if (fx == "pull") { f.StruckAt = Time.time; SpecimenGrown.Pull(f); return; }
-            if (fx == "blink") { f.StruckAt = Time.time; SpecimenGrown.Blink(f, p); return; }
-            if (fx == "orbs") { f.StruckAt = Time.time; SpecimenGrown.Orbs(f); return; }                // 2026-11-21 the Specimen, grown
             if (fx == "digslam") { f.StruckAt = Time.time; ExcavatorBoss.DigSlam(f, m, hi0); return; }   // 2026-11-21 the Excavator
             if (fx == "rocks") { f.StruckAt = Time.time; ExcavatorBoss.Rocks(f, m, hi0); return; }
             if (fx == "slab") { f.StruckAt = Time.time; OrderlyBoss.Slab(f, p, m, hi0); return; }         // 2026-11-21 the Orderly

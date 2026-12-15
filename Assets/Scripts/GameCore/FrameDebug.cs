@@ -56,7 +56,7 @@ namespace GameCore
                 }
                 if (l.Count > 0) Cache["boss:" + a.Key] = l; return l;
             }
-            if (u is Mutant m && !(u is HumanEnemy) && !BrainBoss.Is(m))
+            if (u is Mutant m && !(u is HumanEnemy) && !BrainBoss.Is(m) && !BossFrame.Is(m))
             {
                 string n = m.Db?.Name ?? m.Name; if (n == null) return Empty;
                 if (Cache.TryGetValue("mut:" + n, out var mc) && mc.Count > 0) return mc;

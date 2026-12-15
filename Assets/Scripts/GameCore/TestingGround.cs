@@ -239,7 +239,7 @@ namespace GameCore
             Story.Set(BrainBoss.Escaped);
             if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 7, p.Y); SpecimenGrown.Spawn(fx, fy, false); return; }
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); SpecimenGrown.Spawn(x, y, true);
-            ArenaLog("Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (parry the lashes, dive the skitter, break its sight for the mind-lash).");
+            ArenaLog("Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (it never moves except to hop: weave the bullets, shoot the eye off its cord).");
         }
 
         /// <summary>Boss: the Grinder in its Gallery (the Underground Labyrinth's last room, from the tunnel mouth) (dive the bite and the rush, step out of the slam and the gravel).</summary>

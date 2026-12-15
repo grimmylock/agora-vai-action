@@ -3154,3 +3154,8 @@ The coils go dark. Under where she hung, a bundle of her wire and what she kept.
 The Coil Hall: the Mind Weaver is down. Every thread in the hall has gone slack.	O Salão das Bobinas: a Tecelã da Mente caiu. Todos os fios do salão ficaram frouxos.
 Weaver's Cache	Esconderijo da Tecelã
 What the coils were feeding: spools of bright wire, a power cell and the things she had taken from the dead.	O que as bobinas alimentavam: carretéis de fio brilhante, uma célula de energia e o que ela tirou dos mortos.
+The Grown Specimen	O Espécime Crescido
+Its eyes go dark one by one. The cord goes slack, and it hangs there, shaking.	Os olhos escurecem um a um. O cordão afrouxa, e ele fica ali, suspenso, tremendo.
+The cord falls, the eye with it, and the brain drops onto the floor of the Signal Room and lies still.	O cordão cai, e o olho com ele, e o cérebro desaba no chão da Sala de Sinais e fica imóvel.
+The Specimen's Cache	Esconderijo do Espécime
+What the lab fed it, and what it took from the people who came to end it.	O que o laboratório lhe deu, e o que ele tirou de quem veio acabar com ele.

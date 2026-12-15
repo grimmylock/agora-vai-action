@@ -729,7 +729,6 @@ Testing Ground > Grinder (the Gallery). Look for:
 - Preacher: Osei's "core on his back" radio line plays once per fight, not on every pulse.
 ## Boss audit fixes (2026-12-15, harness green, not run in Unity)
 - [ ] Pallid Elder phase 2-3: Acid Mortar, Mortar Volley and Light and Lane now fire when you are 3 tiles away (they needed 4 and he rests at 3 after a Den Rush).
-- [ ] Specimen: Pull and Mind-Lash reach exactly the drawn circle (check on the diagonal edge and at the square's corner).
 - [ ] Scrap King: shoot him while the hammer is in the air (Hammer spin): rounds land instead of sparking off.
 - Probe: `dotnet /tmp/test.dll bossaudit [boss] [seconds]`; findings in `plans/BOSS_FIGHT_AUDIT_2026-12-15.md`.
 
@@ -741,3 +740,16 @@ Testing Ground > Grinder (the Gallery). Look for:
 - [ ] Unity compile: new `BulletKit.cs`, `BossFrame.cs`; `NetWorld` snapshot has a new block after the hazards (co-op: host and client on the same build).
 - [ ] With the pilot: bullets stop at walls, doors and cover; the pulse breaks crates, then tables, then cabinets; a hop shows its tell before the boss moves.
 - [ ] Co-op with the pilot: a client sees the same bullets in the same places (one-way latency behind), bullets that hit vanish on both screens, a friend who joins mid-fight sees the same broken cover.
+
+## 2026-12-15 The grown Specimen, remade as the pilot boss (RT 9my; harness green, NEVER run in Unity)
+Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console first (red = compile), then:
+- [ ] It never walks: it hangs on its spot and only HOPS between four anchors (it flickers, then lands). Bullets come out of its body, not its feet.
+- [ ] The sprite is the tell: eyes shut = winding up, the release frame = the bullets leave (laser clip for the beam, "orbs" clip for most, "mind" for the rest).
+- [ ] The look: bullets are flesh-red (the brain's strips tinted), spores are the code-drawn rosettes (swell and flash before they burst). Is it readable against the Gamma floor? Tell me what looks wrong.
+- [ ] Its own moves: SPOREFALL (lobbed spores that stop and sit, then burst into shards), CLOSING WALLS (a wall of orbs sweeping across the room with two gaps; cover is a pocket), the eye's WEEPING (arcing tears every third eye shot). Fair? too slow / too fast?
+- [ ] The eye on its cord: charges (its clip glows), fires a fan from ITS spot, tears, and in the last quarter a beam. Shoot it off: the cord goes slack and the eye stops; the brain goes on.
+- [ ] Always hittable: shoot the brain the whole fight, the hit shape follows its drawn outline (F6 boxes), crown to base. Cracks at 75/50/25 % (eyes shut, then the cover pulse breaks crates, tables, cabinets).
+- [ ] The boss bar shows (name + I/II/III/IIII); at the end it hangs, plays its death clip (2.2 s), then the loot: Ru, "Specimen Tissue", the cache.
+- [ ] Co-op (host + a friend): the friend sees the brain (mirror), the same bullets in the same places, the eye and its cord, and the hop flicker.
+- Preview from game code, not Unity: `maps/renders/boss_specimen/specimen_pilot.gif` (`Tools/render/specimen_clip.py`).
+- Cut from the old fight on purpose: Pulse, Pull, Blink (now the hop), Mind-Lash, the eye's floor beam, the exposed windows. Ask if you want any back as a bullet pattern.

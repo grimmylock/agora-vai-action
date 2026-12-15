@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Pop = 255 }
+    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Pop = 255 }
 
     public struct Bullet
     {
@@ -31,8 +31,8 @@ namespace GameCore
 
     public static class BulletKit
     {
-        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3;                       // kinds (how it hurts); Look is the boss's skin for the view
-        public static readonly int[] KindDamage = { 100, 130, 90, 170 };
+        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4;                       // kinds (how it hurts); Look is the boss's skin for the view
+        public static readonly int[] KindDamage = { 100, 130, 90, 170, 100 };
         public const float Step = 1f / 30f, Grace = 0.25f, ResendFor = 1.0f, HitR = 0.3f;
         public const float PulseSpeed = 8f, PulseReach = 16f; public const int PulseDamage = 150, PulseCover = 3, LaserDamage = 120;
         public const int Cap = 1024, NetCap = 16;
@@ -142,6 +142,28 @@ namespace GameCore
                 case Pat.Pulse:
                     ApplyPulse(e);
                     break;
+                case Pat.Curtain:                                                             // a wall of orbs 28 wide sweeping along Angle from the room's edge behind the target, two 4-wide gaps (a second wall 1.8 s later, gaps elsewhere, from phase 2): cover is the pocket, the gap the way through
+                    {
+                        var (sx, sy) = Edge(e.Tx, e.Ty, e.Angle); float r = e.Angle * Mathf.Deg2Rad, px = -Mathf.Sin(r), py = Mathf.Cos(r);
+                        for (int w = 0; w < (ph >= 2 ? 2 : 1); w++)
+                        {
+                            int g1 = 2 + (int)(Rnd() * 9) + w * 3, g2 = 17 + (int)(Rnd() * 9) - w * 3;
+                            for (int k = 0; k < 28; k++) if (System.Math.Abs(k - g1) > 2 && System.Math.Abs(k - g2) > 2) New(w * 1.8f, sx + px * (k - 13.5f), sy + py * (k - 13.5f), e.Angle, 2.4f + 0.15f * ph, Orb);
+                        }
+                    }
+                    break;
+                case Pat.Spores:                                                              // lobbed to spots round the target (the first on it), they slow to a stop, sit as mines, then burst into shards
+                    for (int k = 0; k < 4 + ph; k++)
+                    {
+                        float a = Rnd() * 360f, d = k == 0 ? 0f : 1.5f + Rnd() * 3.5f, sx = e.Tx + Mathf.Cos(a * Mathf.Deg2Rad) * d, sy = e.Ty + Mathf.Sin(a * Mathf.Deg2Rad) * d;
+                        if (Blocks(sx, sy) || !Clear(e.Ox, e.Oy, sx, sy)) continue;
+                        float dist = Mathf.Max(1f, Mathf.Sqrt((sx - e.Ox) * (sx - e.Ox) + (sy - e.Oy) * (sy - e.Oy))); const float v0 = 4.2f;
+                        ref var b = ref New(k * 0.12f, e.Ox, e.Oy, Mathf.Atan2(sy - e.Oy, sx - e.Ox) * Mathf.Rad2Deg, v0, Spore); b.Acc = -v0 * v0 / (2f * dist); b.Radius = 0.4f; b.Life = 2f * dist / v0 + 2.2f; b.SplitN = (byte)(6 + ph); b.SplitSpeed = 3.4f;
+                    }
+                    break;
+                case Pat.Curl:                                                                // a fountain of arcing tears, half curling each way
+                    for (int k = 0; k < 10 + 2 * ph; k++) { ref var b = ref New(k * 0.09f, e.Ox, e.Oy, e.Angle + k * 31f, 3.6f, Orb); b.Turn = (k % 2 == 0 ? 1f : -1f) * 36f; b.Life = 4f; }
+                    break;
             }
         }
 
@@ -190,6 +212,13 @@ namespace GameCore
         /// <summary>The brain's FlyOrbs test: walls, doors, hard cover and the room's breakable cover stop a bullet.</summary>
         public static bool Blocks(float x, float y) { var t = Tile(x, y); return t == null || t.Type == TileType.Solid || t.Type == TileType.HardCover || t.Type == TileType.Door || BrainBoss.CoverHp(t.Look) > 0; }
         static bool Wall(float x, float y) { var t = Tile(x, y); return t == null || t.Type == TileType.Solid || t.Type == TileType.Door; }
+        /// <summary>The last open point walking back from (x, y) against `angle` until a wall (at least 2 tiles back): where a wall of bullets sweeping along `angle` starts.</summary>
+        public static (float x, float y) Edge(float x, float y, float angle)
+        {
+            float c = Mathf.Cos(angle * Mathf.Deg2Rad), s = Mathf.Sin(angle * Mathf.Deg2Rad), l = 2f;
+            while (l < 40f && !Wall(x - c * (l + 0.5f), y - s * (l + 0.5f))) l += 0.5f;
+            return (x - c * l, y - s * l);
+        }
         static bool Clear(float x0, float y0, float x1, float y1)
         {
             float dx = x1 - x0, dy = y1 - y0, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));

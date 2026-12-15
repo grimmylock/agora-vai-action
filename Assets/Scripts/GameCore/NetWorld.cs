@@ -28,7 +28,8 @@ namespace GameCore
             if (_mut != null) return;
             _mut = new List<(string, string)>(); _mutIdx = new Dictionary<MutantDef, int>();
             foreach (var t in MutantDatabase.Tiers) foreach (var m in t.Value) { _mutIdx[m.Value] = _mut.Count; _mut.Add((t.Key, m.Key)); }
-            _mutIdx[Gaunt.ElderDef] = _mut.Count; _mut.Add(("special", "elder"));                // the Elder Gaunt is in no tier table: mirrors of it are built from this entry
+            _mutIdx[Gaunt.ElderDef] = _mut.Count; _mut.Add(("special", "elder"));
+            _mutIdx[SpecimenGrown.BrainDef] = _mut.Count; _mut.Add(("special", "specimen"));      // 2026-12-15: the grown Specimen is a frame boss: a database body, so a client builds its mirror like any mutant (BossFrame mirror: WriteBullets)                // the Elder Gaunt is in no tier table: mirrors of it are built from this entry
             _wep = new List<(string, string)>(); _wepIdx = new Dictionary<WeaponDef, int>();
             foreach (var c in WeaponDatabase.Categories) foreach (var w in c.Value) { _wepIdx[w.Value] = _wep.Count; _wep.Add((c.Key, w.Key)); }
             _arm = new List<(string, string)>(); _armIdx = new Dictionary<ArmorDef, int>();
@@ -336,9 +337,9 @@ namespace GameCore
 
 
         // ------------------------------------------------------------------ 2026-12-07: what the hazard bosses carry besides hazards (every one a Mutant the host ticks, so a client had nothing): the Choir's three lamps, the Grinder's three crew and its rubble mounds,
-        // the Specimen's eye, its cord charge and its eye beams. Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y (16 bit: maps pass 255 tiles), tenths of a second left.
-        // Beams: start, angle, length (1/16), lift (/50), seconds left (1/100). The client builds real Mutants for the units (so the unit view and the lists the views read work as on the host); at most ~100 bytes.
-        public class PropsIn { public GrinderBody.NetIn Grinder; public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float a, float l, float lift, float left)> Beams = new List<(float, float, float, float, float, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
+        // the Specimen's eye and its cord charge (its shots are BulletKit events now). Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y (16 bit: maps pass 255 tiles), tenths of a second left.
+        // The client builds real Mutants for the units (so the unit view and the lists the views read work as on the host); at most ~100 bytes.
+        public class PropsIn { public GrinderBody.NetIn Grinder; public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
         public static void WriteProps(BinaryWriter w)
         {
             float now = Time.time; var us = new List<(int kind, int idx, bool up, float x, float y, int charge)>();
@@ -346,7 +347,6 @@ namespace GameCore
             if (SpecimenGrown.Eye != null) { var (x, y) = Ballistics.Pos(SpecimenGrown.Eye); us.Add((3, 0, SpecimenGrown.EyeAlive, x, y, Mathf.RoundToInt(SpecimenGrown.EyeChargeT * 255f))); }
             w.Write((byte)us.Count); foreach (var u in us) { w.Write((byte)u.kind); w.Write((byte)u.idx); w.Write(u.up); w.Write(Q16(u.x)); w.Write(Q16(u.y)); if (u.kind == 3) w.Write((byte)u.charge); }
             var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((ushort)m.X); w.Write((ushort)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
-            var bs = SpecimenGrown.Beams.Take(4).ToList(); w.Write((byte)bs.Count); foreach (var b in bs) { w.Write(Q16(b.X)); w.Write(Q16(b.Y)); w.Write(Q16(b.Angle)); w.Write(Q16(b.Length)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(b.Lift * 50f), 0, 255)); w.Write(Cs(b.Until - now)); }
             // the Specimen's storm orbs (the vat's own ride in the brain block)
             GrinderBody.Write(w);      // 2026-12-10: the Grinder's body (1 byte, 17 while it is out; Yan OK'd the bytes)
             var os = BrainBoss.Current == null ? BrainBoss.Orbs.Take(20).ToList() : new List<BrainBoss.Orb>(); w.Write((byte)os.Count);
@@ -357,7 +357,6 @@ namespace GameCore
             var o = new PropsIn(); int n = r.ReadByte();
             for (int i = 0; i < n; i++) { int k = r.ReadByte(), ix = r.ReadByte(); bool up = r.ReadBoolean(); float x = r.ReadInt16() / 16f, y = r.ReadInt16() / 16f; o.Units.Add((k, ix, up, x, y, k == 3 ? r.ReadByte() : 0)); }
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Mounds.Add((r.ReadUInt16(), r.ReadUInt16(), r.ReadByte() / 10f));
-            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Beams.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadByte() / 50f, r.ReadUInt16() / 100f));
             o.Grinder = GrinderBody.Read(r);
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Orbs.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadSByte() / 100f, r.ReadSByte() / 100f, r.ReadByte(), r.ReadByte() / 50f));
             return o;
@@ -389,7 +388,6 @@ namespace GameCore
             if (!seen.Any(k => k.Item1 == 3)) SpecimenGrown.Eye = null;
             ExcavatorBoss.NetMounds(o.Mounds); GrinderBody.Apply(o.Grinder ?? new GrinderBody.NetIn());
             if (BrainBoss.Current == null) { BrainBoss.Orbs.Clear(); foreach (var q in o.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = q.x, Y = q.y, Dx = q.dx, Dy = q.dy, Kind = q.kind == 1 ? "bolt" : q.kind == 2 ? "void" : q.kind == 3 ? "shard" : "ring", Look = q.kind == 3 ? "crate" : null, Age = q.age }); }
-            SpecimenGrown.Beams.Clear(); foreach (var b in o.Beams) SpecimenGrown.Beams.Add(new SpecimenGrown.EyeBeam { X = b.x, Y = b.y, Angle = b.a, Length = b.l, Lift = b.lift, Until = now + b.left });
         }
 
         // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 17 bytes: shape (low 2 bits) and the kind (index in HazardKinds) in one byte, the tint in its own (2026-12-10),
@@ -544,7 +542,7 @@ namespace GameCore
                         string fac = _fac[System.Math.Min(_fac.Count - 1, e.Fr >> 3)], rank = CombatRules.RankOrder[System.Math.Min(CombatRules.RankOrder.Length - 1, e.Fr & 7)];
                         m = new HumanEnemy(fac == "Raiders" ? "Raider" : fac, e.X, e.Y, fac, rank, wd, ad);
                     }
-                    else { if (e.A >= _mut.Count) continue; var (tier, key) = _mut[e.A]; m = tier == "special" ? new Mutant(Gaunt.ElderName, e.X, e.Y, Gaunt.ElderDef) : new Mutant(key, e.X, e.Y, MutantDatabase.Get(tier, key)); }
+                    else { if (e.A >= _mut.Count) continue; var (tier, key) = _mut[e.A]; m = tier == "special" ? (key == "specimen" ? new Mutant(SpecimenGrown.Name, e.X, e.Y, SpecimenGrown.BrainDef) : new Mutant(Gaunt.ElderName, e.X, e.Y, Gaunt.ElderDef)) : new Mutant(key, e.X, e.Y, MutantDatabase.Get(tier, key)); }
                     Mirror[e.Id] = m; EncounterState.Enemies.Add(m);
                 }
                 m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, e.Hp) : 0; m.IsAggroed = e.Aggro; if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
