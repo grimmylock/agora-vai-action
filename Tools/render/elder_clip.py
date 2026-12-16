@@ -3,12 +3,12 @@
 puddle drawn the way CombatFxView.AcidSprite / PoolSprite draw them). No move is scripted here; only the bag's order is preset per crack so every signature move shows.
     cd Tools/compile_check && bash runtest.sh ../../Assets/Scripts only NoSuchCheck ; dotnet /tmp/test.dll elderclip /tmp/elder.json
     python3 Tools/render/elder_clip.py /tmp/elder.json maps/renders/boss_elder/elder_pilot.gif
-Not Unity: no lighting, no hit-stop or shake, no sound; the sprites sit where the code puts them, scaled with nearest neighbour."""
+Map = the game's own map renderer, Elder/prowler = the game's strips, acid and puddle = the game's own sprite code ported pixel for pixel; lane markers, shock rings and the player dot are stand-ins. Not Unity: no lighting, no hit-stop or shake, no sound; the sprites sit where the code puts them, scaled with nearest neighbour."""
 import sys, os, json, math
 from PIL import Image, ImageDraw, ImageFont
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Sprites')
-S = 20                                   # pixels a tile
+S = 32                                   # pixels a tile (the world render is 16 per tile, drawn 2x)
 data = json.load(open(sys.argv[1])); out = sys.argv[2]; os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
 X0, Y0, rows, frames = data['x0'], data['y0'], data['rows'], data['frames']
 
@@ -20,6 +20,7 @@ MS = {'beam': [110, 90, 80, 300, 300, 300, 300, 120, 120, 150], 'howl': [110, 10
 HIT = {'beam': 3, 'howl': 4}
 el = {c: strip(f'{R}/Mutants/anim/boss_pallid_elder_{c}.bytes', n) for c, n in CL.items()}
 prow = Image.open(f'{R}/Mutants/anim/dread_prowler_bite.bytes').convert('RGBA')
+PROW = prow.crop((0, 0, 73, 73))
 try: FNT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 13); FNTS = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 11)
 except Exception: FNT = FNTS = ImageFont.load_default()
 
@@ -50,13 +51,15 @@ FLIGHT = 1.4
 cx0, cx1, cy0, cy1 = 0, len(rows[0]) - 1, 0, len(rows) - 1
 W, H = (cx1 - cx0 + 1) * S, (cy1 - cy0 + 1) * S + 34
 def P(x, y): return ((x - X0 - cx0) * S, (y - Y0 - cy0) * S + 34)
-base = Image.new('RGBA', (W, H), (14, 15, 20, 255)); bd = ImageDraw.Draw(base)
-for y in range(cy0, cy1 + 1):
-    for x in range(cx0, cx1 + 1):
-        c = rows[y][x]; px, py = (x - cx0) * S, (y - cy0) * S + 34
-        if c == '#': bd.rectangle((px, py, px + S - 1, py + S - 1), fill=(22, 24, 24))
-        elif c == 'k': bd.rectangle((px, py, px + S - 1, py + S - 1), fill=(88, 82, 72)); bd.ellipse((px + 2, py + 2, px + S - 3, py + S - 3), fill=(110, 102, 90))
-        else: bd.rectangle((px, py, px + S - 1, py + S - 1), fill=(66, 54, 44) if (x + y) % 2 else (62, 51, 42))
+MAP = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_render', 'secret_cave.png')).convert('RGBA')   # the game's own map renderer (bash Tools/render/render.sh secret_cave): real floor, walls, crates, boulders
+base = Image.new('RGBA', (W, H), (14, 15, 20, 255))
+base.paste(MAP.crop((X0 * 16, Y0 * 16, (X0 + cx1 + 1) * 16, (Y0 + cy1 + 1) * 16)).resize(((cx1 + 1) * S, (cy1 + 1) * S), Image.NEAREST), (0, 34))
+CRATES = [tuple(c[:2]) for c in frames[0]['cov'] if c[2] == 'crate']
+CLEAN = base.crop((4 * S, 2 * S + 34, 7 * S, 5 * S + 34))   # a clear 3x3 of floor; a crate sprite is taller than its tile, so the patch is 3x3 around it
+def rect(c): return (int((c[0] - 1 - X0) * S), int((c[1] - 1 - Y0) * S + 34))
+ORIG = {c: base.crop(rect(c) + (rect(c)[0] + 3 * S, rect(c)[1] + 3 * S)) for c in CRATES}
+FLOOR = CLEAN
+for c in CRATES: base.paste(CLEAN, rect(c))
 def paste_c(img, sp, cx, cy, scale, flip=False):
     w, h = max(1, int(sp.width * scale)), max(1, int(sp.height * scale)); sp = sp.resize((w, h), Image.NEAREST)
     if flip: sp = sp.transpose(Image.FLIP_LEFT_RIGHT)
@@ -75,7 +78,7 @@ imgs = []
 for fr in frames:
     img = base.copy(); d = ImageDraw.Draw(img, 'RGBA'); t = fr['t']; ph = min(3, fr['ph'])
     for c in fr['cov']:
-        px, py = P(c[0], c[1]); d.rectangle((px + 1, py + 1, px + S - 2, py + S - 2), fill=COV.get(c[2], (130, 120, 100)) + (255,), outline=(20, 20, 20, 255))
+        if c[2] == 'crate': img.paste(ORIG[tuple(c[:2])], rect(c))
     for w in fr['wave']:
         px, py = P(w[0], w[1]); r = w[2] * S; a = int(max(0, min(1, 1.2 - w[2] / 16)) * 200); d.ellipse((px - r, py - r * .75, px + r, py + r * .75), outline=(150, 255, 100, a), width=2)
     for b in fr['beam']:                                           # lane markers (the howl's, the crossfire's)
@@ -92,8 +95,8 @@ for fr in frames:
             px, py = P(x, y); r = rad * S * (1.4 if age > 0 else .6 + .4 * min(1, max(0, 1 + age))); d.ellipse((px - r, py - r * .75, px + r, py + r * .75), outline=(150, 255, 90, 220), width=2)
     # brood (prowlers as dark dots with an eye), then the Elder
     for q in fr['brood']:
-        px, py = P(q[0], q[1]); d.ellipse((px - 6, py - 4, px + 6, py + 4), fill=(190, 180, 165, 255), outline=(40, 30, 20, 255)); d.ellipse((px + 2, py - 2, px + 4, py), fill=(180, 255, 100, 255))
-    bx, by = P(*fr['b']); d.ellipse((bx - 22, by - 5, bx + 22, by + 5), fill=(0, 0, 0, 90))
+        px, py = P(q[0], q[1]); paste_c(img, PROW, px, py - 6, .45 * S / 20)
+    bx, by = P(*fr['b']); d.ellipse((bx - 34, by - 8, bx + 34, by + 8), fill=(0, 0, 0, 90))
     w = fr['w']; dd = fr['do']
     if w and not last_w: wind_from = t; clip = 'howl' if dd in LOB else 'beam'; wlen = WIND.get(dd, .6 if dd == '' else .55) if dd != '' else 1.1
     last_w = w
@@ -119,14 +122,19 @@ for fr in frames:
         if k == 1 and not held:
             sp = ACID.resize((int(24 * 1.5), int(24 * .8)), Image.NEAREST).rotate(-ang, expand=True, resample=Image.NEAREST); paste_c(img, sp, px, py - 4, S / 20); continue
         paste_c(img, ACID, px, py - 4, min(rad / .3, min(1, .4 + age * 3 if age > 0 else .4)) * S / 20)
-    pp = P(*fr['p']); d.ellipse((pp[0] - 5, pp[1] - 5, pp[0] + 5, pp[1] + 5), fill=(250, 235, 120, 255), outline=(20, 20, 20, 255), width=2)
+    pp = P(*fr['p']); d.ellipse((pp[0] - 7, pp[1] - 7, pp[0] + 7, pp[1] + 7), fill=(250, 235, 120, 255), outline=(20, 20, 20, 255), width=2)
     d.rectangle((0, 0, W, 33), fill=(10, 10, 14, 255)); mv = NAMES.get(dd, '')
     d.text((8, 4), 'PALLID ELDER  ' + 'I' * (ph + 1), font=FNT, fill=(170, 255, 120)); d.text((8, 19), ('winding: ' + mv) if w and mv else ('cracking...' if w else ''), font=FNTS, fill=(255, 230, 150))
     hp = fr['hp'] / 30800; d.rectangle((W - 150, 8, W - 8, 18), outline=(200, 200, 200), fill=(40, 20, 20)); d.rectangle((W - 149, 9, W - 149 + int(140 * max(0, hp)), 17), fill=(184, 48, 42))
     d.text((W - 150, 19), f't {t:4.1f}s   ph {ph + 1}/4   * = his own', font=FNTS, fill=(200, 200, 200))
     imgs.append(img.convert('RGB'))
-pal = imgs[0].quantize(colors=96, method=Image.MEDIANCUT)
-q = [im.quantize(palette=pal, dither=Image.NONE) for im in imgs]
+import subprocess
+mp4 = out.replace('.gif', '.mp4'); W2, H2 = imgs[0].size
+pr = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W2}x{H2}', '-r', '10', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', mp4], stdin=subprocess.PIPE)
+for im in imgs: pr.stdin.write(im.tobytes())
+pr.stdin.close(); pr.wait()
+sm = [im.resize((W2 // 2, H2 // 2), Image.NEAREST) for im in imgs]; pal = sm[0].quantize(colors=96, method=Image.MEDIANCUT)
+q = [im.quantize(palette=pal, dither=Image.NONE) for im in sm]
 q[0].save(out, save_all=True, append_images=q[1:], duration=100, loop=0, optimize=False)
 for tag, at in (('a', 60), ('b', 140), ('c', 220), ('d', 380)): imgs[min(at, len(imgs) - 1)].save(out.replace('.gif', f'_still_{tag}.png'))
 print('wrote', out, len(imgs), 'frames', os.path.getsize(out) // 1024, 'KB')
