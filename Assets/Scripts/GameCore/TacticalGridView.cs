@@ -284,6 +284,7 @@ namespace GameCore
             bool sensing = !EncounterState.InCombat && EncounterState.Enemies.Exists(e => Vision.Senses(player, e));
             _playerAlert.gameObject.SetActive(sensing);
             if (sensing) _playerAlert.transform.position = Above(_playerMarker);
+            Lurker.Glows();                                                          // 2026-12-16: the Ferrymen's lanterns light the water (Vision.Glows)
             for (int i = 0; i < EncounterState.Enemies.Count; i++)
             {
                 var enemy = EncounterState.Enemies[i];
@@ -294,15 +295,15 @@ namespace GameCore
                 bool shown = Vision.Shows(enemy) && !BossArt.Hitbox(enemy);                // out of sight: not drawn at all (and a boss's hit box is drawn by the fx view)
                 _enemyMarkers[i].gameObject.SetActive(shown);
                 bool red = Time.time - enemy.SpottedAt < 2.5f, yellow = !enemy.IsAggroed && enemy.Alert > 0f;
-                bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f;
+                bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f, singing = ChoirSong.Singing(enemy);   // 2026-12-16: a singing Choir wears the caller's ring, filling with its song
                 bool breath = Boss.Heaving(enemy); Boss.BreatherCues(enemy);          // 2026-12-11: a boss in his breather wears a breath cloud, so a still boss reads as resting, not bugged
-                _alertMarks[i].sprite = calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
-                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || breath));
+                _alertMarks[i].sprite = singing ? Radio(ChoirSong.Progress(enemy)) : calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
+                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || singing || breath));
                 if (!shown) continue;
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]);
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
-                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
+                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose
@@ -1280,7 +1281,7 @@ namespace GameCore
             var art = UnitSprites.For(unit);
             if (alive && unit is Mutant am0) MutantDeath.Mark(am0);                   // so a fall seen from the start plays, and a corpse first seen lying does not replay
             Sprite walkArt = null;                                                   // 2026-11-11: a walking mutant with a walk strip plays it (MutantWalk), same size and pivot as its stand-still sprite
-            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
+            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Lurker.Frame(wm) ?? Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
             else if (art != null && !alive && Gaunt.Is(unit as Mutant)) walkArt = Gaunt.DeathFrame((Mutant)unit);
             else if (art != null && !alive && unit is Mutant dm && !(unit is HumanEnemy) && art == UnitSprites.HD(dm.Db?.Name ?? dm.Name)) walkArt = MutantDeath.Frame(dm, dm.Db?.Name ?? dm.Name);   // the other HD mutants' fall (MutantDeath)
             marker.sprite = walkArt != null ? walkArt : art != null ? art : (_spriteBeing != null ? _spriteBeing : GetWhiteSprite());

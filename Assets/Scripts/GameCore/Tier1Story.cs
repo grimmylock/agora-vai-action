@@ -282,6 +282,7 @@ namespace GameCore
             if (Story.Step("raiders") == 1 && Cleared("raiders")) { Story.SetStep("raiders", 2); Story.SetObjective("raiders", "Tell Stas the camp is clear", Stas); }
             if (Story.Step("key") == 2 && Cleared("key")) { Story.SetStep("key", 3); Story.SetObjective("key", "Back to the Headman", Headman); }
             TickDefenceStart();
+            if (!Story.Has("lights_on_water")) foreach (var lp in Player.All) if (lp != null && Story.Near(lp, Headman, 3)) { Story.Set("lights_on_water"); GameLog.Event("Scratched into the Headman's door frame: \"Lights on the water at night. Don't follow them. Three nets lost, two boys.\""); break; }   // 2026-12-16: the Ferrymen in the lake (DungeonLairs) drove the fishermen out
             GreyRobes.TickSight(Player.Current);
             float h = MacroState.Current.Hour;
             if (Story.Step("burst") == 0 && Story.IsDone("fence") && Story.IsDone("raiders") && (h >= 21f || h < 5f))

@@ -399,6 +399,7 @@ namespace GameCore
                     else if (m.IsCloaked && m.StalkRounds++ < 2) Circle(m, player, 4, 6);   // Batch 61: it used to circle forever when
                     else Approach(m, player.X, player.Y, false);                            // the only way to you was longer than its MP
                     break;
+                case "lurk": break;                                                          // 2026-12-16: the Ferryman hunts from the water every frame (Lurker.Tick)
                 default:
                     Approach(m, player.X, player.Y, behavior == "pack" || behavior == "swarm");
                     break;

@@ -8,6 +8,8 @@ namespace GameData
         /// <summary>Pixels a tile in the sprite the profile was cut from (32 for the double-resolution art, 16 for the old atlas cells).</summary>
         public static readonly Dictionary<string, (int ppt, float[] half)> All = new Dictionary<string, (int, float[])>
         {
+            ["Choir"] = (32, new[] { 0.297f, 0.297f, 0.297f, 0.523f, 0.670f, 0.668f, 0.752f, 0.749f, 0.769f, 0.711f, 0.707f, 0.677f, 0.692f, 0.691f, 0.706f, 0.721f, 0.750f, 0.750f, 0.721f, 0.708f, 0.664f, 0.634f, 0.591f, 0.591f, 0.576f, 0.463f, 0.434f, 0.420f, 0.412f, 0.371f, 0.302f }),
+            ["Ferryman"] = (32, new[] { 0.141f, 0.179f, 0.281f, 0.397f, 0.389f, 0.375f, 0.375f, 0.361f, 0.346f, 0.436f, 0.451f, 0.434f, 0.419f, 0.376f, 0.349f, 0.334f, 0.237f, 0.206f }),
             ["human"] = (32, new[] { 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.188f, 0.188f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.250f, 0.188f, 0.188f, 0.125f }),
             ["Pallid Prowler"] = (32, new[] { 0.653f, 0.651f, 0.712f, 0.705f, 0.731f, 0.729f, 0.730f, 0.697f, 0.707f, 0.700f, 0.660f, 0.655f, 0.633f, 0.603f, 0.528f, 0.519f, 0.519f, 0.521f, 0.493f, 0.466f, 0.427f, 0.399f, 0.270f, 0.254f }),
             ["Blind Maw"] = (32, new[] { 0.828f, 0.828f, 0.820f, 0.817f, 0.797f, 0.776f, 0.757f, 0.723f, 0.698f, 0.673f, 0.671f, 0.655f, 0.656f, 0.669f, 0.655f, 0.671f, 0.670f, 0.669f, 0.668f, 0.653f, 0.639f, 0.626f, 0.608f, 0.598f, 0.568f, 0.536f, 0.493f, 0.479f, 0.444f, 0.436f, 0.376f, 0.289f, 0.217f, 0.174f, 0.165f }),
@@ -36,6 +38,8 @@ namespace GameData
         /// <summary>2026-11-22 (Yan: the hit shape follows which way the mutant faces): per row, how far the middle of the silhouette lies to the RIGHT of the unit's centre in the unflipped (facing right) picture; mirror it for a mutant drawn flipped.</summary>
         public static readonly Dictionary<string, float[]> Centre = new Dictionary<string, float[]>
         {
+            ["Choir"] = new[] { 0.109f, 0.109f, 0.109f, -0.133f, -0.186f, -0.177f, -0.084f, -0.054f, -0.044f, -0.013f, 0.016f, 0.047f, 0.062f, 0.062f, 0.047f, 0.062f, 0.093f, 0.095f, 0.126f, 0.139f, 0.092f, 0.062f, 0.078f, 0.077f, 0.062f, 0.123f, 0.062f, 0.045f, 0.026f, -0.016f, -0.084f },
+            ["Ferryman"] = new[] { -0.141f, -0.102f, -0.203f, -0.078f, -0.078f, -0.062f, -0.062f, -0.047f, -0.062f, 0.031f, 0.047f, 0.062f, 0.078f, 0.125f, 0.156f, 0.172f, 0.075f, 0.044f },
             ["Pallid Prowler"] = new[] { -0.028f, -0.028f, -0.069f, -0.062f, -0.031f, -0.031f, -0.038f, -0.069f, -0.061f, -0.052f, -0.022f, -0.023f, -0.003f, 0.027f, 0.072f, 0.063f, 0.062f, 0.062f, 0.063f, 0.065f, 0.081f, 0.082f, 0.199f, 0.184f },
             ["Blind Maw"] = new[] { 0.016f, 0.016f, 0.008f, 0.004f, -0.016f, -0.031f, -0.047f, -0.047f, -0.056f, -0.032f, -0.029f, -0.012f, 0.018f, 0.031f, 0.046f, 0.031f, 0.032f, 0.033f, 0.032f, 0.047f, 0.093f, 0.109f, 0.128f, 0.140f, 0.172f, 0.202f, 0.221f, 0.236f, 0.241f, 0.248f, 0.219f, 0.187f, 0.109f, 0.094f, 0.085f },
             ["Veil Prowler"] = new[] { -0.016f, -0.016f, -0.023f, -0.021f, -0.050f, 0.063f, 0.076f, 0.049f, 0.032f, -0.011f, -0.085f, -0.047f, -0.049f, -0.040f, -0.035f, -0.029f, -0.028f, -0.013f, -0.026f, -0.041f, -0.055f, -0.055f, 0.039f, 0.054f, 0.041f, -0.024f, -0.016f, -0.029f, 0.062f },
@@ -105,6 +109,64 @@ namespace GameData
         /// <summary>2026-11-22: the OUTLINE (Yan: "make the hitboxes actually circle the enemies"): per pixel row from the feet up, the runs [a, b, a, b ...] of the sprite's opaque pixels, tiles from the unit's centre in the picture facing right (a Ward's are mirrored to match, a boss's are as drawn).</summary>
         public static readonly Dictionary<string, float[][]> Runs = new Dictionary<string, float[][]>
         {
+            ["Choir"] = new float[][]
+            {
+                new[] { -0.188f, -0.094f, 0.281f, 0.375f },
+                new[] { -0.188f, -0.094f, 0.281f, 0.375f },
+                new[] { -0.188f, 0.094f, 0.281f, 0.375f },
+                new[] { -0.188f, 0.094f, 0.281f, 0.406f },
+                new[] { -0.656f, -0.531f, -0.188f, 0.125f, 0.312f, 0.406f },
+                new[] { -0.875f, -0.500f, -0.156f, 0.500f },
+                new[] { -0.875f, -0.438f, -0.250f, 0.500f },
+                new[] { -0.875f, 0.719f },
+                new[] { -0.844f, 0.719f },
+                new[] { -0.781f, 0.719f },
+                new[] { -0.750f, 0.750f },
+                new[] { -0.688f, 0.781f },
+                new[] { -0.688f, 0.781f },
+                new[] { -0.688f, 0.812f },
+                new[] { -0.688f, 0.812f },
+                new[] { -0.719f, 0.812f },
+                new[] { -0.719f, 0.844f },
+                new[] { -0.719f, 0.906f },
+                new[] { -0.719f, 0.906f },
+                new[] { -0.656f, 0.906f },
+                new[] { -0.625f, 0.906f },
+                new[] { -0.625f, 0.812f },
+                new[] { -0.625f, 0.750f },
+                new[] { -0.562f, 0.719f },
+                new[] { -0.562f, 0.719f },
+                new[] { -0.562f, 0.688f },
+                new[] { -0.375f, 0.625f },
+                new[] { -0.406f, 0.531f },
+                new[] { -0.406f, 0.500f },
+                new[] { -0.406f, 0.469f },
+                new[] { -0.406f, -0.281f, -0.031f, 0.375f },
+                new[] { 0.031f, 0.219f },
+            },
+            ["Ferryman"] = new float[][]
+            {
+                new[] { -0.281f, -0.094f },
+                new[] { -0.281f, -0.094f },
+                new[] { -0.281f, -0.094f },
+                new[] { -0.281f, -0.094f },
+                new[] { -0.500f, 0.094f },
+                new[] { -0.500f, 0.344f },
+                new[] { -0.500f, 0.344f },
+                new[] { -0.469f, 0.344f },
+                new[] { -0.469f, 0.344f },
+                new[] { -0.438f, 0.344f },
+                new[] { -0.438f, 0.312f },
+                new[] { -0.438f, 0.500f },
+                new[] { -0.438f, 0.531f },
+                new[] { -0.406f, 0.531f },
+                new[] { -0.375f, 0.531f },
+                new[] { -0.281f, 0.531f },
+                new[] { -0.219f, 0.531f },
+                new[] { -0.188f, 0.531f },
+                new[] { 0.094f, 0.312f },
+                new[] { 0.156f, 0.250f },
+            },
             ["Pallid Prowler"] = new float[][]
             {
                 new[] { -0.594f, 0.531f },

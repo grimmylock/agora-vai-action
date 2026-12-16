@@ -196,6 +196,18 @@ static class Program {
         System.IO.File.WriteAllText(System.IO.Path.Combine(args[1], name + ".plan"), sb.ToString()); n++; }
       Console.WriteLine("dumped " + n + " plans"); return 0; }
     if (args.Length > 0 && args[0] == "lakeeel") { LakeEelDump(); return 0; }
+    if (args.Length > 1 && args[0] == "landmarks") { foreach (var z in args.Skip(1)) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); Console.WriteLine(z + ": " + string.Join(" | ", TerrainMap.Landmarks.Select(l => $"{l.Name} ({l.X},{l.Y})"))); } return 0; }
+    if (args.Length > 1 && args[0] == "waterareas") {   // 2026-12-16: the bodies of water of a map (connected water tiles): size and a middle tile
+      foreach (var z in args.Skip(1)) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); Console.WriteLine("== " + z); var seen = new HashSet<(int, int)>();
+        for (int wy = 0; wy < TerrainMap.Height; wy++) for (int wx = 0; wx < TerrainMap.Width; wx++) { if (!Lurker.Water(wx, wy) || seen.Contains((wx, wy))) continue; var q = new Queue<(int, int)>(); q.Enqueue((wx, wy)); seen.Add((wx, wy)); var all = new List<(int x, int y)>();
+          while (q.Count > 0) { var (cx, cy) = q.Dequeue(); all.Add((cx, cy)); foreach (var (ax, ay) in new[] { (cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1) }) if (Lurker.Water(ax, ay) && seen.Add((ax, ay))) q.Enqueue((ax, ay)); }
+          if (all.Count >= 12) { var mid = all.OrderByDescending(tt => Lurker.Depth(tt.x, tt.y)).First(); Console.WriteLine($"  {all.Count} tiles, deepest ({mid.x},{mid.y}) depth {Lurker.Depth(mid.x, mid.y)} region {TerrainMap.RegionAt(mid.x, mid.y)}"); } } }
+      return 0; }
+    if (args.Length > 1 && args[0] == "waterprobe") {   // 2026-12-16: per landmark of each named zone, the nearest water tile and how much water is round it (where a Ferryman can be placed)
+      foreach (var z in args.Skip(1)) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); Console.WriteLine("== " + z + " (map " + TerrainMap.ZoneId + ")");
+        foreach (var l in TerrainMap.Landmarks) { if (Environment.GetEnvironmentVariable("ALLREG") == null && TerrainMap.RegionAt(l.X, l.Y) != z && MacroMapDatabase.Find(z)?.IsDungeon != true) continue; int bd = 99, bx = 0, by = 0; for (int dy = -16; dy <= 16; dy++) for (int dx = -16; dx <= 16; dx++) if (Lurker.Water(l.X + dx, l.Y + dy) && Math.Max(Math.Abs(dx), Math.Abs(dy)) < bd) { bd = Math.Max(Math.Abs(dx), Math.Abs(dy)); bx = l.X + dx; by = l.Y + dy; }
+          if (bd < 99) Console.WriteLine($"  {l.Name} ({l.X},{l.Y}): water at {bd} ({bx},{by}) depth {Lurker.Depth(bx, by)}"); } }
+      return 0; }
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
@@ -333,6 +345,7 @@ static class Program {
     ChaseChecks();
     PerfBudgetChecks();
     PopulationChecks();
+    LurkerChoirChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
 
     RadiantChecks();
     GauntChecks();
@@ -6196,9 +6209,9 @@ static class Program {
   static void WardChecks() {   // 2026-11-22: the morgue's room mutants (Ward Wretch, Ward Hulk, Ward Crawler): melee lands at its contact frame, the Wretch and the Crawler leap, the Hulk never does, none is in a random pool, the lairs place them by name
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); MutantAttack.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 120f;
-    Check(MutantDatabase.Wards.Count == 3 && MutantDatabase.Wards.Values.All(w => w.Ward && MutantAttack.Has(new Mutant(w.Name, 0, 0, w))), "Wards: three room mutants with attack strips");
+    Check(MutantDatabase.Wards.Count(kv => kv.Key.StartsWith("Ward ")) == 3 && MutantDatabase.Wards.Values.All(w => w.Ward && MutantAttack.Has(new Mutant(w.Name, 0, 0, w)) == (w.Behavior != "lurk")), "Wards: three room mutants with attack strips (2026-12-16: the placed Ferryman and Choir share the table; the Ferryman's bite is its own, Lurker.cs)");
     Check(!Enumerable.Range(1, 5).Any(t => Enumerable.Range(0, 400).Any(_ => EncounterGeneration.PickRandomMutantByTier(t, t)?.Ward == true)), "Wards: no random encounter pool ever picks one");
-    Check(MutantDatabase.Wards.Keys.All(n => GameData.MutantAttackData.Table[n].ContainsKey("melee")) && GameData.MutantAttackData.Table["Ward Wretch"].ContainsKey("pounce") && GameData.MutantAttackData.Table["Ward Crawler"].ContainsKey("pounce") && !GameData.MutantAttackData.Table["Ward Hulk"].ContainsKey("pounce"), "Wards: melee for all, a leap for the Wretch and the Crawler, none for the Hulk");
+    Check(MutantDatabase.Wards.Keys.Where(n => n.StartsWith("Ward ")).All(n => GameData.MutantAttackData.Table[n].ContainsKey("melee")) && GameData.MutantAttackData.Table["Ward Wretch"].ContainsKey("pounce") && GameData.MutantAttackData.Table["Ward Crawler"].ContainsKey("pounce") && !GameData.MutantAttackData.Table["Ward Hulk"].ContainsKey("pounce"), "Wards: melee for all, a leap for the Wretch and the Crawler, none for the Hulk");
     (Mutant m, int hp0) Spawn(string name, int dx) { var mu = new Mutant(name, px + dx, py, MutantDatabase.Wards[name]); EncounterState.Enemies.Add(mu); Rt.SetOffset(mu, 0f, 0f); p.HealPermanent(5000); return (mu, p.Hp); }
     foreach (var name in new[] { "Ward Wretch", "Ward Hulk", "Ward Crawler" }) {
       EncounterState.Enemies.Clear(); MutantAttack.Reset(); Rt.Reset(); var (m, hp0) = Spawn(name, 1); float ns = 0f, start = UnityEngine.Time.time, firstHit = -1f; bool melee = false;
@@ -7464,6 +7477,68 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; Rt.SetSlow(false); }
   }
 
+
+  // 2026-12-16 (Yan's brief): the retired Ferryman and Choir bosses as ordinary mutants - the Ferryman keeps to the water, is a lantern under it (a hit there brings it up blind), bites and drags;
+  // the Choir sings for help and the song brings the unaware mutants near it; both are placed by DungeonLairs (the Ferryman only on water); the phase and the song reach a client (rule 9).
+  static void LurkerChoirChecks() {
+    var link = new FakeLink(); Net.Link = link; var log = new ConsoleLog();
+    try {
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Lurker.Reset(); ChoirSong.Reset(); GameLog.Target = log; UnityEngine.Time.time += 10f;   // (never back in time: other checks keep absolute cooldowns)
+      for (int y = py - 4; y <= py + 4; y++) for (int x = px + 2; x <= px + 8; x++) { TerrainMap.SetTileType(x, y, TileType.Difficult); TerrainMap.Tiles[y, x].Ground = GroundType.Water; }
+      var fdef = MutantDatabase.Wards["Ferryman"]; var f = new Mutant(fdef.Name, px + 6, py, fdef); f.X = px + 6; f.Y = py; EncounterState.Enemies.Add(f);
+      Check(Lurker.Is(f) && fdef.Behavior == "lurk" && fdef.Ward && MutantDatabase.Wards["Ferryman (marsh)"].Name == "Ferryman" && MutantDatabase.Wards["Ferryman (marsh)"].Hp < fdef.Hp && new[] { "mutant_hd_ferryman.png", "mutant_hd_choir.png", "anim/ferryman_rise.bytes", "anim/choir_walk.bytes", "anim/choir_grab.bytes" }.All(n => File.Exists("../../Assets/Resources/Sprites/Mutants/" + n)),
+        "Ferryman/Choir: placed-only mutants (never rolled), a weak Tier 1 key under the same name, both have their art");
+      var grid = GameServices.Grid;
+      Check(!grid.AttemptMove(f, px + 1, py) && Lurker.Water(px + 5, py) && grid.AttemptMove(f, px + 5, py) && f.X == px + 5, "Ferryman: it will not step onto land; it swims in water");
+      Check(Lurker.Submerged(f), "Ferryman: it starts under water (drawn as its lantern only: Lurker.Frame cell 0)");
+      Lurker.Tick(f, p); int hp0 = f.Hp; f.Hp -= 500; Lurker.Tick(f, p);
+      Check(f.Hp == hp0 && Lurker.PhaseOf(f) == Lurker.Phase.Blind && !Lurker.Submerged(f), "Ferryman: what hurt it under water is undone and it comes up blind (the lantern hit)");
+      UnityEngine.Time.time += Lurker.BlindSeconds + 0.1f; Lurker.Tick(f, p); UnityEngine.Time.time += Lurker.SinkSeconds + 0.05f; Lurker.Tick(f, p);
+      Check(Lurker.Submerged(f) && Lurker.LanternHit(f) && Lurker.PhaseOf(f) == Lurker.Phase.Blind && !Lurker.LanternHit(f), "Ferryman: after 3 s it sinks again; a round under water is a lantern hit (no damage, it surfaces), and one at it surfaced is an ordinary hit");
+      Lurker.Reset(); f.X = px + 6; f.Y = py; p.X = px + 1; p.Y = py; int php = p.Hp; bool rose = false, bit = false; float shove = 0f, shoveLen = 0f;
+      for (int i = 0; i < 160 && !bit; i++) { UnityEngine.Time.time += 0.05f; Lurker.Tick(f, p); rose |= Lurker.PhaseOf(f) == Lurker.Phase.Rise; if (p.Hp < php) { bit = true; shove = Rt.Of(p).ShoveX; shoveLen = (float)Math.Sqrt(Rt.Of(p).ShoveX * Rt.Of(p).ShoveX + Rt.Of(p).ShoveY * Rt.Of(p).ShoveY); } }
+      Check(rose && bit && f.X == px + 2 && shove > 0.5f && Math.Abs(shoveLen - Lurker.DragTiles) < 0.01f && Lurker.PhaseOf(f) == Lurker.Phase.Drag, $"Ferryman: it swims to the water next to you, tells, rises, bites ({php - p.Hp}) and drags you toward the deep water (shove {shove:0.0} tiles east)");
+      for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 0.05f; Lurker.Tick(f, p); }
+      Check(Lurker.Submerged(f) && f.X > px + 2, "Ferryman: then it sinks and swims off before it comes again");
+      // the Choir: it sings when it has noticed you; the song brings the unaware mutants near it; out of sight it breaks off
+      Rt.Reset(); var cdef = MutantDatabase.Wards["Choir"]; var c = new Mutant(cdef.Name, px - 5, py, cdef) { IsAggroed = true }; c.X = px - 5; c.Y = py; p.X = px; p.Y = py;
+      var mk = MutantDatabase.Tiers["tier1"].Keys.First(); var near = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); near.X = px - 5; near.Y = py + 5; var far = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); far.X = px + 60; far.Y = py;
+      EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(new[] { c, near, far }); near.PatrolTarget = null; far.PatrolTarget = null;
+      Check(MutantAttack.Has(c) && MutantAttack.Anim("Choir", "grab")?.Frames == 8 && MutantAttack.RuleSet["Choir"].MeleeA == "grab" && MutantAttack.RuleSet["Choir"].MeleeB == null, "Choir: its one attack is the grab clip (8 pictures)");
+      Check(ChoirSong.Tick(c, p) && ChoirSong.Singing(c), "Choir: it has noticed you and sees you: it stands and sings");
+      UnityEngine.Time.time += 2f; Check(ChoirSong.Tick(c, p) && Math.Abs(ChoirSong.Progress(c) - 0.5f) < 0.02f, "Choir: half way through the song the ring is half full");
+      UnityEngine.Time.time += 2.1f; bool stands = ChoirSong.Tick(c, p);
+      Check(!stands && !ChoirSong.Singing(c) && near.PatrolTarget.HasValue && !far.PatrolTarget.HasValue, "Choir: the song ends: the unaware mutant within 20 tiles comes to you, the far one does not hear it");
+      ChoirSong.Reset(); Check(ChoirSong.Tick(c, p) && ChoirSong.Singing(c), "Choir: (sings again)");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px - 2, y, TileType.Solid);
+      UnityEngine.Time.time += 0.5f; Check(!ChoirSong.Tick(c, p) && !ChoirSong.Singing(c), "Choir: a wall between you breaks the song off");
+      for (int y = py - 2; y <= py + 2; y++) TerrainMap.SetTileType(px - 2, y, TileType.Empty);
+      {
+      // co-op: the Ferryman's phase and the Choir's song reach a client's mirrors
+      ChoirSong.Reset(); Lurker.Reset(); UnityEngine.Time.time += 30f; ChoirSong.Tick(c, p); UnityEngine.Time.time += 1f;
+      f.X = px + 4; f.Y = py; EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(new[] { f, c }); f.IsAggroed = true; Lurker.LanternHit(f); UnityEngine.Time.time += 0.5f;
+      Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); Lurker.Reset(); ChoirSong.Reset(); GameLog.Target = log;
+      Net.OnSnapshot(snap);
+      var mf = EncounterState.Enemies.FirstOrDefault(e => Lurker.Is(e)); var mc = EncounterState.Enemies.FirstOrDefault(e => ChoirSong.Is(e));
+      Check(snap.Length < NetWorld.Packet && mf != null && mf.Db == fdef && mc != null && mc.Db == cdef, $"Co-op Ferryman/Choir: a client builds mirrors of both from the snapshot (placed mutants ride it now; {snap.Length} bytes)");
+      Check(mf != null && Lurker.PhaseOf(mf) == Lurker.Phase.Blind && !Lurker.Submerged(mf), "Co-op Ferryman: the client's mirror is up and blind (drawn surfaced: Lurker.Frame cell 3)");
+      Check(mc != null && ChoirSong.Singing(mc) && Math.Abs(ChoirSong.Progress(mc) - 0.375f) < 0.03f, $"Co-op Choir: the client's mirror is singing, its ring 1.5 s of 4 full ({(mc == null ? -1f : ChoirSong.Progress(mc)):0.00})");
+      Net.Reset(); GameLog.Target = log;
+      }
+      // the places (DungeonLairs): the Fishing Village's Ferrymen on water, the Choirs on their landmarks
+      Rt.On = false;
+      foreach (var (z, kind, n) in new[] { ("marshes", "Ferryman", 3), ("dried_lake", "Ferryman", 2), ("flooded_bunker", "Ferryman", 2), ("pumping_basement", "Ferryman", 1), ("drydock_tunnels", "Ferryman", 2), ("valley_mine", "Choir", 2), ("chapel_crypt", "Choir", 1), ("crusher_pit", "Choir", 1), ("maintenance_tunnels", "Choir", 1), ("siege_catacombs", "Choir", 1) }) {
+        MacroState.Current.StoryFlags.Clear(); EncounterState.Enemies.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(MacroMapDatabase.Find(z).MapId ?? z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); EncounterState.Enemies.Clear();
+        DungeonLairs.OnEnterZone(MacroMapDatabase.Find(z));
+        var got = EncounterState.Enemies.Where(e => e.Db?.Name == kind).ToList();
+        Check(got.Count == n && got.All(e => kind != "Ferryman" || Lurker.Water(e.X, e.Y)) && got.All(e => !e.IsAggroed), $"Lairs {z}: {n} {kind} placed, unaware{(kind == "Ferryman" ? ", each on water" : "")} ({got.Count})");
+      }
+      Check(MutantDatabase.Wards["Choir (crypt)"].Tier == 1 && DungeonLairs.PlacedOf("marshes").All(l => l.kind == "Ferryman (marsh)"), "Lairs: the Tier 1 places get the weak keys");
+      MacroState.Current.StoryFlags.Clear(); EncounterState.Enemies.Clear();
+    } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; }
+  }
 
   // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
   // Co-op: F parries with the slotted blade - the parry/guard effect carries that blade (not the gun in hand) to a friend's client

@@ -32,6 +32,7 @@ namespace GameCore
             ["Ward Wretch"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 4, PounceCd = 8f },     // 2026-11-22: the morgue's room mutants (Yan's sheet): a clawing melee, the Wretch and the Crawler also leap
             ["Ward Hulk"] = new Rules { MeleeA = "melee", MeleeB = null },                                      // no leap (Yan: "remove lunge from brute")
             ["Ward Crawler"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 5, PounceCd = 7f },
+            ["Choir"] = new Rules { MeleeA = "grab", MeleeB = null },                                            // 2026-12-16: one slow long-armed grab (its song is ChoirSong.cs)
             ["Elder Gaunt"] = new Rules { MeleeA = "claw", MeleeB = null },                                                                                   // 2026-11-16: a long-armed claw lash (ArtSource/make_gaunt_anims.py); the rest of its fighting is Gaunt.cs
             ["Blind Maw"] = new Rules { ChargeMin = 4, ChargeMax = 6, ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd = 8f, PounceEffect = "bleed" },     // the Maw does not leap: it CHARGES in a straight line (Yan, 2026-11-12)
         };
@@ -367,7 +368,7 @@ namespace GameCore
         }
 
         // ---- co-op (2026-11-12): the host sends each mutant's attack as a code, the seconds since it began (20 ms steps) and two small tile deltas; a joined player's mirror replays it ----
-        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw";
+        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw|grab|melee";   // (appended only: a code that rides the snapshot keeps its meaning)
         /// <summary>For a snapshot: (attack code 0..5, elapsed in 20 ms steps, d1, d2). d = (from tile - landing tile) for a pounce, (target tile - this tile) for a spit.</summary>
         public static (byte code, byte t20, sbyte d1, sbyte d2) NetState(Mutant m, float now)
         {
