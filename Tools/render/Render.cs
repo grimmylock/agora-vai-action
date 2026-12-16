@@ -150,6 +150,12 @@ static class RenderMain {
       BitConverter.GetBytes(w).CopyTo(bytes, 4); BitConverter.GetBytes(h).CopyTo(bytes, 8);
       for (int i = 0; i < px.Length; i++) { bytes[12 + i * 4] = px[i].r; bytes[13 + i * 4] = px[i].g; bytes[14 + i * 4] = px[i].b; bytes[15 + i * 4] = px[i].a; }
       System.IO.File.WriteAllBytes($"{art}/render_{id}.raw", bytes);
+      if (Environment.GetEnvironmentVariable("GROWTHFRAMES") == "1")   // 2026-12-16: the ground growth's other two loop frames -> render_<id>_f1/_f2.raw (the game's own StepGrowth)
+        for (int k = 1; k < GroundGrowth.Frames; k++) {
+          WorldArt.StepGrowth(px, k * 0.45f + 0.01f, out _, out _);
+          for (int i = 0; i < px.Length; i++) { bytes[12 + i * 4] = px[i].r; bytes[13 + i * 4] = px[i].g; bytes[14 + i * 4] = px[i].b; }
+          System.IO.File.WriteAllBytes($"{art}/render_{id}_f{k}.raw", bytes);
+        }
       // labels: landmarks and exits in tile coords
       var sb = new System.Text.StringBuilder();
       if (MapLayoutDatabase.All.TryGetValue(id, out var lay) && lay.Anchors != null) foreach (var kv in lay.Anchors) sb.AppendLine($"A\t{kv.Value.x}\t{kv.Value.y}\t{kv.Key}");

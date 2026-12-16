@@ -221,6 +221,8 @@ namespace GameCore
                 TerrainMap.DirtyTiles.Clear();
                 MarkMapDirty();
             }
+            if (_world && _bandDirty != null && _mapPx != null && WorldArt.StepGrowth(_mapPx, Time.unscaledTime, out int gRow0, out int gRow1))   // the growth's loop (cosmetic, so each peer runs its own clock)
+                for (int b = gRow0 / _bandH; b <= System.Math.Min(MapBands - 1, gRow1 / _bandH); b++) _bandDirty[b] = true;
             UploadBands(1);
 
             SlideProps(); TickDoors();

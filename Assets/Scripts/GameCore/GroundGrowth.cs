@@ -11,11 +11,12 @@ namespace GameCore
 {
     public static class GroundGrowth
     {
-        public struct Mat { public uint Edge, Dark, Mid, Light, Vein, Wet; }   // 0xRRGGBB
-        public static readonly Mat Flesh = new Mat { Edge = 0x3a1218, Dark = 0x5a1d27, Mid = 0x7c2a35, Light = 0x9a3f48, Vein = 0x2e0c14, Wet = 0xd98a8a };
-        public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Vein = 0x240606, Wet = 0xb04040 };
-        public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Vein = 0x22120a, Wet = 0xb8763c };
-        public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Vein = 0x3e5f70, Wet = 0xffffff };
+        public const int Frames = 3;   // the loop: 3 shadings of the same carpet
+        public struct Mat { public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
+        public static readonly Mat Flesh = new Mat { Edge = 0x3a1218, Dark = 0x5a1d27, Mid = 0x7c2a35, Light = 0x9a3f48, Pale = 0xc27a78, Bruise = 0x4a1a3a, Vein = 0x2e0c14, Wet = 0xd98a8a };
+        public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
+        public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
+        public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };
 
         public class Profile
         {
@@ -27,7 +28,9 @@ namespace GameCore
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
-        public class Result { public uint[] Px; public int W, H; public List<(string kind, int x, int y)> Decals = new List<(string, int, int)>(); public uint Hash() { uint h = 2166136261; foreach (var v in Px) h = (h ^ v) * 16777619; return h; } }
+        public class Result { public uint[] Px; public int W, H; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
+            /// <summary>Writes frame k into a layer the size of Px (only the animated pixels change).</summary>
+            public void SetFrame(int k, uint[] layer) { for (int i = 0; i < AnimIdx.Length; i++) layer[AnimIdx[i]] = AnimCol[i * Frames + k]; } public List<(string kind, int x, int y)> Decals = new List<(string, int, int)>(); public uint Hash() { uint h = 2166136261; foreach (var v in Px) h = (h ^ v) * 16777619; return h; } }
 
         // --- tiny deterministic noise (no UnityEngine, no System.Random state shared with the game)
         static uint Mix(uint h) { h ^= h >> 16; h *= 0x7feb352d; h ^= h >> 15; h *= 0x846ca68b; h ^= h >> 16; return h; }
@@ -86,7 +89,7 @@ namespace GameCore
                 float field = F(gx, gy), n = Fbm(gx, gy, 28, seed + 1);
                 float v = field * 0.95f + (n - 0.5f) * 0.8f; float dep = v - thr; if (dep <= 0f) continue; cover[gy * W + gx] = dep;
             }
-            Mat m = p.Look; var rnd = new Random(seed ^ 0x9e3b);
+            Mat m = p.Look; var anim = new List<int>(); var animC = new List<uint>();
             // 3. decals (before shading, so veins and mounds sit in the same layer): candidates in row-major order, rules decide
             var lanes = new List<(float x, float y)>();   // door-to-centre lines (a door = a gap in the room's border walls)
             foreach (var r in p.Rooms)
@@ -135,29 +138,69 @@ namespace GameCore
                         }
                     }
                 }
-            // 4. colour: depth picks Edge / Dark / Mid / Light, a ridged noise makes veins, rare wet glints; mounds add a highlight from the north-west
+            // 4. thickness lip: 3 px of shaded underside below the carpet's south edge (3/4 view: the mass has height)
+            var lip = new byte[W * H];
+            for (int gy = 1; gy < H; gy++) for (int gx = 0; gx < W; gx++)
+            {
+                if (cover[gy * W + gx] > 0f) continue; int t = (gy / px) * w + gx / px; if (solid[t] || !floor[t]) continue;
+                for (int j = 1; j <= 3 && gy - j >= 0; j++) if (cover[(gy - j) * W + gx] > 0f && dome[(gy - j) * W + gx] <= 0f) { lip[gy * W + gx] = (byte)j; break; }
+            }
+            // 5. colour, once per animation frame: the carpet's shape never changes, only its shading (a slow wave of brightness crawling out from the walls, pulsing veins, bubbles that swell, new glints)
+            float Cov(int xx, int yy) => xx < 0 || yy < 0 || xx >= W || yy >= H ? 0f : cover[yy * W + xx];
+            float DomeAt(int xx, int yy) => xx < 0 || yy < 0 || xx >= W || yy >= H ? 0f : dome[yy * W + xx];
+            var cols = new uint[Frames];
             for (int gy = 0; gy < H; gy++) for (int gx = 0; gx < W; gx++)
             {
-                float dep = cover[gy * W + gx]; if (dep <= 0f) continue; int t = (gy / px) * w + gx / px; if (solid[t] || !floor[t]) continue;
-                uint c; float dm = dome[gy * W + gx];
-                if (dm > 0f)   // a raised decal: lit from the north-west, dark outline, a wet glint on the lit side
+                int ix = gy * W + gx; float dep = cover[ix]; int t = (gy / px) * w + gx / px;
+                if (dep <= 0f && lip[ix] == 0 || solid[t] || !floor[t]) continue;
+                float dm = dome[ix], fF = F(gx, gy), nn = Fbm(gx, gy, 40, seed + 90);
+                float fib = Val(gx * 0.45f, gy * 1.3f, 5, seed + 91), n9 = Fbm(gx, gy, 9, seed + 40);
+                float dith = (((gx & 1) + ((gy & 1) << 1)) * 0.25f - 0.375f) * 0.07f;
+                float ridge = Math.Abs(Fbm(gx, gy, 26, seed + 60) - 0.5f), ridge2 = Math.Abs(Fbm(gx, gy, 12, seed + 62) - 0.5f);
+                float lit = Cov(gx, gy - 2) <= 0f ? 1f : 0f;   // open ground to the north: this is a lit rim
+                for (int k = 0; k < Frames; k++)
                 {
-                    float DAt(int xx, int yy) => xx < 0 || yy < 0 || xx >= W || yy >= H ? 0f : dome[yy * W + xx];
-                    float gr = DAt(gx - 2, gy - 2) - DAt(gx + 2, gy + 2);   // positive = the NW neighbour is higher: this pixel is in shade
-                    c = dm < 0.06f ? m.Edge : gr > 0.06f ? m.Dark : gr < -0.06f ? m.Light : m.Mid;
-                    if (dm > 0.3f && gr < -0.12f && Hs(gx, gy, seed + 80) < 0.07f) c = m.Wet;
-                    if (dm > 0.06f && Math.Abs(Fbm(gx, gy, 14, seed + 81) - 0.5f) < 0.02f) c = m.Vein;
-                    res.Px[gy * W + gx] = 0xff000000u | c; continue;
+                    float ph = k / (float)Frames, tw = 6.2832f; uint c;
+                    float wave = (float)Math.Sin(tw * (fF * 5f - ph) + nn * 5f);
+                    if (dep <= 0f) c = lip[ix] == 1 ? m.Dark : m.Edge;
+                    else if (dm > 0f)   // a raised decal: lit from the north-west, dark outline, wrinkle rings, a wet glint on the lit side
+                    {
+                        float gr = DomeAt(gx - 2, gy - 2) - DomeAt(gx + 2, gy + 2) + 0.04f * (float)Math.Sin(tw * ph);
+                        float sh = 0.5f - gr * 3.5f + dith + (fib - 0.5f) * 0.12f;
+                        c = dm < 0.06f ? m.Edge : sh < 0.3f ? m.Dark : sh < 0.55f ? m.Mid : sh < 0.8f ? m.Light : m.Pale;
+                        if (dm > 0.3f && Math.Sin(dm * 28f + nn * 6f) > 0.9f) c = m.Dark;
+                        if (dm > 0.3f && gr < -0.1f && Hs(gx, gy, seed + 80 + k) < 0.05f) c = m.Wet;
+                        if (dm > 0.06f && Math.Abs(Fbm(gx, gy, 14, seed + 81) - 0.5f) < 0.018f) c = (float)Math.Sin(tw * (dm * 3f - ph)) > 0.6f ? m.Light : m.Vein;
+                    }
+                    else
+                    {
+                        float sh = fib * 0.30f + n9 * 0.30f + dep * 0.55f + 0.13f * wave + dith;
+                        if (ridge < 0.03f) sh -= 0.12f;                      // the shade round a vein
+                        c = dep < 0.05f ? m.Edge : sh < 0.50f ? m.Dark : sh < 0.72f ? m.Mid : sh < 0.95f ? m.Light : m.Pale;
+                        if (dep < 0.11f && dep >= 0.05f) c = lit > 0f ? m.Light : m.Dark;   // rim: lit on the north side, shaded elsewhere
+                        if (dep > 0.12f && Hs(gx / 5, gy / 5, seed + 95) < 0.06f && n9 > 0.55f) c = m.Bruise;   // bruised patches
+                        if (dep > 0.12f && ridge < 0.012f) c = (float)Math.Sin(tw * (fF * 7f - ph)) > 0.55f ? m.Light : m.Vein;     // blood pumping along the veins
+                        else if (dep > 0.2f && ridge2 < 0.007f) c = m.Vein;                                                         // fine capillaries
+                        // bubbles: a 6 px cell may hold one that swells and shrinks with the phase
+                        if (dep > 0.15f)
+                        {
+                            int cx6 = gx / 6, cy6 = gy / 6; float hb = Hs(cx6, cy6, seed + 96);
+                            if (hb < 0.09f)
+                            {
+                                float bx = cx6 * 6 + 1.5f + Hs(cx6, cy6, seed + 97) * 3f, by = cy6 * 6 + 1.5f + Hs(cx6, cy6, seed + 98) * 3f;
+                                float rr = 1.7f + 0.6f * (float)Math.Sin(tw * (ph + hb * 11f)), ddx = gx - bx, ddy = gy - by, dd = (float)Math.Sqrt(ddx * ddx + ddy * ddy);
+                                if (dd < rr) c = dd < rr * 0.5f && ddx < 0.5f && ddy < 0.5f ? m.Wet : dd > rr - 0.9f ? m.Dark : m.Pale;
+                            }
+                        }
+                        if (dep > 0.3f && Hs(gx, gy, seed + 70 + k) < 0.006f) c = m.Wet;   // a new glint every frame
+                    }
+                    cols[k] = 0xff000000u | c;
                 }
-                float shade = Fbm(gx, gy, 9, seed + 40) * 0.5f + dep * 0.7f;
-                if (dep < 0.05f) c = m.Edge;
-                else if (dep < 0.11f) c = m.Dark;
-                else c = shade < 0.62f ? m.Dark : shade < 0.95f ? m.Mid : m.Light;
-                float ridge = Math.Abs(Fbm(gx, gy, 26, seed + 60) - 0.5f);
-                if (dep > 0.12f && ridge < 0.014f) c = m.Vein;
-                if (dep > 0.3f && Hs(gx / 2, gy / 2, seed + 70) < 0.012f) c = m.Wet;
-                res.Px[gy * W + gx] = 0xff000000u | c;
+                res.Px[ix] = cols[0];
+                if (cols[1] != cols[0] || cols[2] != cols[0]) { anim.Add(ix); animC.Add(cols[0]); animC.Add(cols[1]); animC.Add(cols[2]); }
             }
+            res.AnimIdx = anim.ToArray(); res.AnimCol = animC.ToArray();
+            if (anim.Count > 0) { res.RowLo = anim[0] / W; res.RowHi = anim[anim.Count - 1] / W; }
             return res;
         }
         static bool Bare(string l) => l == null || l == "grime" || l == "oil" || l == "papers" || l == "glass" || l == "bones" || l == "blood" || l == "splat" || l == "bloodtrail" || l == "litter" || l == "scorch" || l == "puddle";   // floor litter the growth may cover; anything else is a prop
