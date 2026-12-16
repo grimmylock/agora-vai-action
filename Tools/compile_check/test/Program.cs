@@ -7575,7 +7575,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Lurker.Reset(); ChoirSong.Reset(); GameLog.Target = log; UnityEngine.Time.time += 10f;   // (never back in time: other checks keep absolute cooldowns)
       for (int y = py - 4; y <= py + 4; y++) for (int x = px + 2; x <= px + 8; x++) { TerrainMap.SetTileType(x, y, TileType.Difficult); TerrainMap.Tiles[y, x].Ground = GroundType.Water; }
       var fdef = MutantDatabase.Wards["Ferryman"]; var f = new Mutant(fdef.Name, px + 6, py, fdef); f.X = px + 6; f.Y = py; EncounterState.Enemies.Add(f);
-      Check(Lurker.Is(f) && fdef.Behavior == "lurk" && fdef.Ward && MutantDatabase.Wards["Ferryman (marsh)"].Name == "Ferryman" && MutantDatabase.Wards["Ferryman (marsh)"].Hp < fdef.Hp && new[] { "mutant_hd_ferryman.png", "mutant_hd_choir.png", "anim/ferryman_lurk.bytes", "anim/choir_walk.bytes", "anim/choir_grab.bytes" }.All(n => File.Exists("../../Assets/Resources/Sprites/Mutants/" + n)),
+      Check(Lurker.Is(f) && fdef.Behavior == "lurk" && fdef.Ward && MutantDatabase.Wards["Ferryman (marsh)"].Name == "Ferryman" && MutantDatabase.Wards["Ferryman (marsh)"].Hp < fdef.Hp && new[] { "mutant_hd_ferryman.png", "mutant_hd_choir.png", "anim/ferryman_lurk.bytes", "anim/choir_walk.bytes", "anim/choir_grab.bytes", "anim/choir_sing.bytes", "anim/choir_death.bytes" }.All(n => File.Exists("../../Assets/Resources/Sprites/Mutants/" + n)),
         "Ferryman/Choir: placed-only mutants (never rolled), a weak Tier 1 key under the same name, both have their art");
       var grid = GameServices.Grid;
       Check(!grid.AttemptMove(f, px + 1, py) && Lurker.Water(px + 5, py) && grid.AttemptMove(f, px + 5, py) && f.X == px + 5, "Ferryman: it will not step onto land; it swims in water");
@@ -7593,7 +7593,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Rt.Reset(); var cdef = MutantDatabase.Wards["Choir"]; var c = new Mutant(cdef.Name, px - 5, py, cdef) { IsAggroed = true }; c.X = px - 5; c.Y = py; p.X = px; p.Y = py;
       var mk = MutantDatabase.Tiers["tier1"].Keys.First(); var near = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); near.X = px - 5; near.Y = py + 5; var far = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); far.X = px + 60; far.Y = py;
       EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(new[] { c, near, far }); near.PatrolTarget = null; far.PatrolTarget = null;
-      Check(MutantAttack.Has(c) && MutantAttack.Anim("Choir", "grab")?.Frames == 8 && MutantAttack.RuleSet["Choir"].MeleeA == "grab" && MutantAttack.RuleSet["Choir"].MeleeB == null, "Choir: its one attack is the grab clip (8 pictures)");
+      Check(MutantAttack.Has(c) && MutantAttack.Anim("Choir", "grab")?.Frames == 13 && MutantAttack.RuleSet["Choir"].MeleeA == "grab" && MutantAttack.RuleSet["Choir"].MeleeB == null, "Choir: its one attack is the grab clip (the boss grasp, 13 pictures)");
       Check(ChoirSong.Tick(c, p) && ChoirSong.Singing(c), "Choir: it has noticed you and sees you: it stands and sings");
       UnityEngine.Time.time += 2f; Check(ChoirSong.Tick(c, p) && Math.Abs(ChoirSong.Progress(c) - 0.5f) < 0.02f, "Choir: half way through the song the ring is half full");
       UnityEngine.Time.time += 2.1f; bool stands = ChoirSong.Tick(c, p);

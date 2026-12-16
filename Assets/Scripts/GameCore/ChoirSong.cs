@@ -12,7 +12,7 @@ namespace GameCore
     {
         public const string Name = "Choir";
         public const float SongSeconds = 4f, Again = 25f, BrokenWait = 6f; public const int CallTiles = 20, SingFrom = 14;
-        class S { public float SingAt = -1f, NextSong; }
+        class S { public float SingAt = -1f, NextSong, DeadAt = -1f; }
         static readonly Dictionary<Mutant, S> States = new Dictionary<Mutant, S>();
         static S Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new S(); return s; }
 
@@ -44,6 +44,25 @@ namespace GameCore
             if (!m.IsAggroed || !sees || now < s.NextSong || CombatantUtil.Distance(m, p) > SingFrom || CombatantUtil.IsAdjacent(m, p)) return false;   // (right next to you it fights instead)
             s.SingAt = now; GameLog.Write($"The {Name} begins to sing - every mouth at once.");
             return true;
+        }
+
+        // ---- the pictures (ArtSource/choir_build.py, from the boss's own clips): the song is the boss "note" (every mouth opens), its open frames looped; the death clip ----
+        static readonly Vector2 Pivot = new Vector2(0.5f, 16f / 62f);
+        static readonly float[] NoteMs = { 110, 140, 170, 200, 80, 126, 133, 140, 146, 153, 160, 166, 173 }, DeathMs = { 124, 128, 132, 137, 141, 145, 150, 154, 158, 162, 167, 171, 175 };
+        static int At(float[] ms, float t) { float acc = 0f; for (int i = 0; i < ms.Length; i++) { acc += ms[i] / 1000f; if (t < acc) return i; } return -1; }
+        public static Sprite Frame(Mutant m)
+        {
+            if (!Singing(m)) return null;
+            var cells = UnitSprites.HDFx("choir_sing", 13, Pivot); if (cells == null) return null;
+            float t = Time.time - States[m].SingAt; int i = At(NoteMs, t);
+            return cells[i >= 0 ? i : 5 + (int)((t * 1000f) / 140f) % 7];                // past the clip: loop the mouths-open frames 5-11
+        }
+        public static Sprite DeathFrame(Mutant m)
+        {
+            if (!Is(m) || m.IsAlive()) return null;
+            var cells = UnitSprites.HDFx("choir_death", 13, Pivot); if (cells == null) return null;
+            var s = Of(m); if (s.DeadAt < 0f) s.DeadAt = Time.time;
+            int i = At(DeathMs, Time.time - s.DeadAt); return cells[i >= 0 ? i : 12];
         }
 
         // ---- co-op: code 1 = singing, and how long ago it began in 1/20 s (NetWorld's pose slot) ----

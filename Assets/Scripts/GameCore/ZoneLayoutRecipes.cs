@@ -149,16 +149,15 @@ namespace GameCore
             c.Scatter(ScatterCover, 0.02f, Empty, 0, "debris");
             // 2026-12-15/16 (Yan's Calm Voice arena sketch, story/calm_voice_arena_sketch.png, measured: the room is 295x192 px, so 15x10 here = 45x30 tiles after the 3x upscale; the left corridor is 133 px long and 20 thick
             // (7 x 1 here), the right one 100 long and 16 thick (5 x 1), the left one starts 54 px (3 rows) below the top wall and the right one 112 px (6 rows); the opening in the top wall is 70x54 px (4x3 here),
-            // centred; nothing else: no pillars, no caves, plain dead-end corridors). Yan's first read of the 12-15 build: "doesn't follow my drawing". The only addition is the way in: a short door at the room's NE corner
-            // (the sketch has none) fed by a passage from the Turbine Hall, because the map needs one. Carved after the Cooling Tunnels' walks and the debris scatter; the harness floods the map to prove it is sealed.
+            // centred; nothing else: no pillars, no caves, plain dead-end corridors). Yan's first read of the 12-15 build: "doesn't follow my drawing". The only addition is the way in (Yan, 12-16: "the sketch is the room only, the way in can be a corridor with a door through the bottom"). Carved after the Cooling Tunnels' walks and the debris scatter; the harness floods the map to prove it is sealed.
             c.Rect(74, 86, 15, 10, Empty);                                     // the room
             c.Rect(80, 83, 4, 3, Empty);                                       // the opening in the top wall (the Giant Door)
             c.Rect(67, 89, 7, 1, Empty);                                       // the west corridor (the higher one)
             c.Rect(89, 92, 5, 1, Empty);                                       // the east corridor (the lower one)
-            c.Line(91, 64, 91, 88, 2, Empty); c.Rect(89, 87, 3, 2, Empty);     // the way in: down from the Turbine Hall, a door at the room's NE corner
-            c.Paint(74, 86, 15, 10, GroundType.Concrete); c.Paint(80, 83, 4, 3, GroundType.Concrete); c.Paint(67, 89, 7, 1, GroundType.Concrete); c.Paint(89, 92, 5, 1, GroundType.Concrete); c.Paint(89, 87, 3, 2, GroundType.Concrete);
+            c.Rect(81, 96, 1, 2, Empty); c.Rect(81, 97, 16, 1, Empty); c.Rect(95, 64, 2, 34, Empty); c.Rect(92, 62, 5, 2, Empty);   // the way in (Yan: a corridor with a door through the bottom): a stub below the room, along the bottom, up the east side to the Turbine Hall
+            c.Paint(74, 86, 15, 10, GroundType.Concrete); c.Paint(80, 83, 4, 3, GroundType.Concrete); c.Paint(67, 89, 7, 1, GroundType.Concrete); c.Paint(89, 92, 5, 1, GroundType.Concrete); c.Paint(81, 96, 1, 2, GroundType.Concrete); c.Paint(81, 97, 16, 1, GroundType.Concrete); c.Paint(95, 64, 2, 34, GroundType.Concrete); c.Paint(92, 62, 5, 2, GroundType.Concrete);
             c.Landmark("Calm Arena", 81, 91).Landmark("Giant Door", 81, 84).Landmark("Gun West", 74, 89).Landmark("Gun East", 88, 92).Landmark("Horde West", 68, 89).Landmark("Horde East", 92, 92);
-            c.Landmark("The Last Gate", 91, 76);
+            c.Landmark("The Last Gate", 95, 72);
             c.Exit("hospital", 0, 48);
             return c.ToMapLayout();
         }
