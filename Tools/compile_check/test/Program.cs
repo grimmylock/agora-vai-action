@@ -360,6 +360,7 @@ static class Program {
     PlayerThrowChecks();
     BodyGridChecks();
     LocChecks();
+    LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
     NetChecks();
@@ -9535,6 +9536,63 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int ss = 0; var sw = System.Diagnostics.Stopwatch.StartNew(); Mutant.ChaseSearches = 0; var far = new Mutant(def.Name, px + 3, py + 3, def); EncounterState.Enemies.Add(far); far.ChaseToward(px, py); ss = Mutant.ChaseSearches;
     Check(ss == 0 && sw.ElapsedMilliseconds < 50, "chase: with no search budget left a mutant in the open still steps (no A*) and the budget is never negative");
     EncounterState.Enemies.Clear(); Rt.On = false; Mutant.ChaseSearches = 2;
+  }
+  // 2026-12-16 (Yan: "if there is no harness check that fails on a missing pt-BR key, add one"): every literal line the game sends to the player through the log, a talk, the journal, an
+  // objective, the radio or a boss splash (Assets/Scripts, by source scan) must have a pt-BR line. A "+" join or a $"{...}" hole becomes a {} piece, matched against the table like Loc does.
+  // Lines that were already missing on 2026-12-16 are listed in Tools/compile_check/loc_untranslated.txt (a ratchet: a NEW missing line fails; LOCBASELINE=1 rewrites the list).
+  static readonly (string sink, int[] args)[] LocSinks = { ("GameLog.Event(", new[] { 0 }), ("GameLog.Write(", new[] { 0 }), ("Story.Talk(", new[] { 1, 2 }), ("Story.Journal(", new[] { 0 }), ("Story.SetObjective(", new[] { 1 }), ("Story.Radio(", new[] { 1 }), ("Boss.Splash(", new[] { 0, 1 }) };
+  static List<string> LocSplit(string s, char sep) {   // top-level split, strings and brackets respected
+    var parts = new List<string>(); int depth = 0; bool str = false; var cur = new System.Text.StringBuilder();
+    for (int i = 0; i < s.Length; i++) { char c = s[i];
+      if (str) { cur.Append(c); if (c == '\\' && i + 1 < s.Length) { cur.Append(s[++i]); continue; } if (c == '"') str = false; continue; }
+      if (c == '"') { str = true; cur.Append(c); continue; }
+      if (c == '(' || c == '[' || c == '{') depth++; else if (c == ')' || c == ']' || c == '}') depth--;
+      if (c == sep && depth == 0) { parts.Add(cur.ToString()); cur.Clear(); continue; }
+      cur.Append(c); }
+    parts.Add(cur.ToString()); return parts;
+  }
+  static string LocArgs(string src, int at) {          // the text between the call's parentheses
+    int depth = 0; bool str = false;
+    for (int i = at; i < src.Length; i++) { char c = src[i];
+      if (str) { if (c == '\\') { i++; continue; } if (c == '"') str = false; continue; }
+      if (c == '"') str = true; else if (c == '(' || c == '[' || c == '{') depth++; else if (c == ')' || c == ']' || c == '}') { if (depth == 0) return src.Substring(at, i - at); depth--; } }
+    return "";
+  }
+  static string LocLine(string expr) {                  // one argument -> its line, holes as {}; null when it has no literal
+    var lit = new System.Text.RegularExpressions.Regex("^\\s*(\\$?)\"((?:[^\"\\\\]|\\\\.)*)\"\\s*$"); var sb = new System.Text.StringBuilder(); bool any = false;
+    foreach (var op in LocSplit(expr, '+')) { var m = lit.Match(op);
+      if (!m.Success) { if (sb.Length < 2 || sb.ToString(sb.Length - 2, 2) != "{}") sb.Append("{}"); continue; }
+      string t = m.Groups[2].Value; if (m.Groups[1].Value == "$") { string prev; do { prev = t; t = System.Text.RegularExpressions.Regex.Replace(t, "\\{[^{}]*\\}", "{}"); } while (t != prev); }
+      sb.Append(t.Replace("\\n", "\n").Replace("\\\"", "\"").Replace("\\\\", "\\")); any = true; }
+    return any ? sb.ToString() : null;
+  }
+  static void LocCoverageChecks() {
+    string root = null; foreach (var cand in new[] { "../../Assets", System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../Assets"), "/home/user/agora-vai-action/Assets", "Assets" }) if (System.IO.Directory.Exists(System.IO.Path.Combine(cand, "Scripts"))) { root = cand; break; }
+    if (root == null) { Check(false, "pt-BR coverage: Assets folder not found"); return; }
+    var table = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Resources/Lang/pt-BR.txt")); Loc.LoadTable(table); var oldLang = Loc.Lang; Loc.Lang = Loc.Portuguese;
+    var keys = new List<string>(); foreach (var l in table.Split('\n')) { int tab = l.IndexOf('\t'); if (l.Length > 0 && l[0] != '#' && tab > 0 && l.Length > tab + 1) keys.Add(l.Substring(0, tab).Replace("\\n", "\n").Trim()); }
+    var keySet = new HashSet<string>(keys, StringComparer.OrdinalIgnoreCase);
+    bool Covered(string s) {
+      if (!s.Contains("{}")) return Loc.T(s) != s || Loc.Text(s) != s;
+      if (keySet.Contains(s.Trim())) return true;
+      var parts = s.Trim().Split(new[] { "{}" }, StringSplitOptions.None); var rx = new System.Text.RegularExpressions.Regex("^" + string.Join("(.+?)", parts.Select(System.Text.RegularExpressions.Regex.Escape)) + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+      return keys.Any(k => rx.IsMatch(k)) || Loc.T(s.Replace("{}", "7")) != s.Replace("{}", "7");
+    }
+    var miss = new SortedSet<string>(StringComparer.Ordinal);
+    foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Scripts"), "*.cs", System.IO.SearchOption.AllDirectories)) {
+      if (file.Replace('\\', '/').Contains("/Editor/")) continue; string src = System.IO.File.ReadAllText(file);
+      foreach (var (sink, idx) in LocSinks) for (int at = src.IndexOf(sink); at >= 0; at = src.IndexOf(sink, at + 1)) {
+        var args = LocSplit(LocArgs(src, at + sink.Length), ',');
+        foreach (int k in idx) { if (k >= args.Count) continue; string a = args[k].Trim(); var items = new List<string>();
+          if (a.StartsWith("new")) { int b = a.IndexOf('{'), e = a.LastIndexOf('}'); if (b >= 0 && e > b) items.AddRange(LocSplit(a.Substring(b + 1, e - b - 1), ',')); } else items.Add(a);
+          foreach (var it in items) { var line = LocLine(it); if (line == null || System.Text.RegularExpressions.Regex.Matches(line.Replace("{}", ""), "[A-Za-z]").Count < 3) continue; if (!Covered(line)) miss.Add(line); } } } }
+    Loc.Lang = oldLang;
+    string basePath = System.IO.Path.Combine(root, "../Tools/compile_check/loc_untranslated.txt");
+    if (Environment.GetEnvironmentVariable("LOCBASELINE") != null) { System.IO.File.WriteAllLines(basePath, new[] { "# pt-BR lines missing on " + DateTime.Now.ToString("yyyy-MM-dd") + " (LocCoverageChecks ratchet; translate them, then remove the line). \\n = a line break." }.Concat(miss.Select(m => m.Replace("\n", "\\n")))); Console.WriteLine($"LOCBASELINE: wrote {miss.Count} lines"); }
+    var known = System.IO.File.Exists(basePath) ? new HashSet<string>(System.IO.File.ReadAllLines(basePath).Where(l => !l.StartsWith("#")).Select(l => l.Replace("\\n", "\n"))) : new HashSet<string>();
+    var fresh = miss.Where(m => !known.Contains(m)).ToList();
+    Check(fresh.Count == 0, $"pt-BR coverage: every player-facing log / talk / journal / objective / radio / splash line has a pt-BR line ({fresh.Count} new missing: {string.Join(" | ", fresh.Take(6))})");
+    Check(miss.Count <= known.Count, $"pt-BR coverage: the list of old missing lines only shrinks ({miss.Count} missing, {known.Count} listed)");
   }
   // 2026-11-18: the pt-BR translation (Loc.cs, Assets/Resources/Lang/pt-BR.txt)
   static void LocChecks() {

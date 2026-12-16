@@ -1,0 +1,134 @@
+# pt-BR lines missing on 2026-12-16 (LocCoverageChecks ratchet; translate them, then remove the line). \n = a line break.
+  Attack/AC modifier {}.
+  Complication (d6 = {}): {}
+  Two ways to finish: turn in to the {}, or take it to the {} instead.
+"There's a way into {} from here. I swear it." (F to search for it)
+(Fight)
+(Leave)
+...She's shy.
+A Barrier watchtower collapses in a cloud of dust!
+ADRENALINE SURGE! +200 temporary HP.
+Cannot travel from {} to {}: Not connected or undiscovered.
+Closed-Breathing protects against the radiation pocket. No damage taken.
+Co-op: disconnected from the host.
+Consumable not recognized.
+Cross
+Destroy it.
+EXPOSED
+GameBootstrap: Core services initialized.
+Generated {} hidden anomalies on the grid.
+In the {}: nothing worth taking.
+In the {}: {} RU.
+In the {}: {} rounds.
+Invalid artifact selected.
+Invalid artifact slot.
+Load failed - save file could not be read, see the console for details.
+Load failed - save file is corrupt or empty.
+Melee weapon: {}. F parries with it.
+No armor found for {}/{}.
+No room in your pack: {} falls to the ground.
+No second or melee weapon.
+No weapon found for {}/{}.
+None taken.
+Not yet.
+Pyre crit destroys one {} from your inventory.
+Quest complete: {} - you sold it to the {} (+{} RU). The {} won't forget.
+Raiders at the Chokepoint Bridge take their 200 RU toll.
+Rask is gone. His room's empty. His terminal was wiped this morning.{}
+Second wind: the bleeding holds off.
+Selected item is not an artifact.
+Some taken.
+Target obscured - No Line of Sight
+The Barrier: the Preacher's core is the countermeasure's missing piece.{}
+The ammo box is empty. It fills slowly.
+The armory is barred from the inside. Garrison still holds the Siege Ward.
+The bleeding clots.
+The bracing on your {} takes the hit.
+The collapsing tower throws you out for {} damage!
+The note has three digits on it, underlined twice: {}. The keypad safe will open now.
+The synthesizer swallows the {}, whines, and spits out {} rail cells.
+The technician shakes his head: upgrade #{} needs {}.
+The toxin runs its course.
+The {} is empty.
+The {} leaves you hungrier, thirstier and drowsier (-{} each).
+They'll hit our barrier at dawn. I need every gun. Even yours.{}
+Under the junk there's a heavy key on a wire tag - it opens the {}.
+Unknown detector.
+Unknown mod.
+Upgrade #{} costs {} RU - not enough.
+With who?
+You can't pay the Raiders' bridge toll. They come for you.
+You climb back down.
+You climb up and take the machine gun. E to leave it.
+You don't own that detector.
+You step into the Perimeter: a Rookie {} with {} Ru. P shows your character, W the state of the Zone.
+Your riot shield breaks!
+Your {} is now {}.
+Zone {} does not exist.
+[DEV] 2D lights: {}
+[DEV] E failed: {}
+[DEV] HUD: {}.
+[DEV] Lighting v2 turned itself off: {}
+[DEV] The new HUD failed ({}): back to the old one.
+[DEV] The new HUD failed to build ({}): back to the old one. F4 tries again.
+[DEV] execution '{}' on {}
+[DEV] no custom execution in executions.json (the editor's New button makes one)
+[DEV] no human enemy within 9 tiles (Testing Ground spawns one)
+[DEV] {}
+[DEV] {} {}
+[FACTION] {} achieve their goal! {}
+[FACTION] {}: "{}" {}
+[LEGEND] Voices below, and a sound like a capacitor charging. {} runs this place.
+[MOVEMENT] {} squad migrates from {} to {}.
+[PERSIST] Failed to load offline squads: {}
+[PERSIST] Failed to save offline squads: {}
+[PERSIST] Loaded {} offline squad(s) from disk.
+[QUEST] Signs point {} - what you're after is that way.
+[QUEST] The giver shorts you - you're nobody to the {}. Half pay.
+[QUEST] The giver starts to short you, then thinks better of crossing a friend of the {}. Full pay.
+[QUEST] Word is someone else wanted this job, but nobody could get there.
+[QUEST] You're not the only one on this job - a {} crew is on its way to {} for the same thing.
+[QUEST] Your target leads a {} crew, last seen in {}. They go about their business; find them.
+[QUEST] Your targets for "{}" are {}
+[RADIO] Gunfire next door. {}
+[RAID] Sirens wail across the Siege Ward. Garrison is calling every man in the base to arms.
+[RAID] The Siege Ward falls quiet. The armory door hangs open.
+[RAID] The base has nobody left to send.
+[RAID] You pulled out of the Siege Ward. Garrison locks the base down again.
+[RAID] You strip the Garrison armory:
+[SQUAD] {} ({}) has made {}.
+[SURVIVAL] {}. The first wave comes in {} s.
+[TESTING GROUND] Ammo topped up.
+[TESTING GROUND] Back on the range.
+[TESTING GROUND] E at the armory crate: any gear, free. E at the spawner terminal: any enemy, on the pad or near you.
+[TESTING GROUND] Hospital Morgue, the west end of the long corridor. The Orderly is loose and patrols it: use the rooms off it to hide, the chase corridor and the big room are east. Main menu > Testing Ground to come back.
+[TESTING GROUND] Patched up.
+[TESTING GROUND] Range cleared.
+[TESTING GROUND] Respawned at the arena.
+[TESTING GROUND] Respawned.
+[TESTING GROUND] Secret Lab Alpha, the vat room. Walk up to it. Main menu > Testing Ground to come back.
+[TESTING GROUND] Sub-Station Depths, level {}: deep water and the eel, which hunts you across the catwalks. Run the pump to drain it. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Coil Hall. The Mind Weaver hangs in the middle of the hall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Door Under the Dock: {}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Elder Gaunt: the arena{}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Great Bell (the Choir): the Clock Tower in the Abandoned City{}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Loading Annex: the lab behind the door (read the papers, find the vault code, take the table to Osei).
+[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.
+[TESTING GROUND] The abandoned cathedral: you at the doors, the Verger coming down the nave from the altar. Main menu > Testing Ground to come back.
+[TESTING GROUND] The cathedral job, short contract ({} Husks, then the Verger). E at the Bell Rope. Main menu > Testing Ground to come back.
+[TESTING GROUND] Tier 2, "Taken": the Scrapyard at the Gatehouse, the grab starts now. Your guns go in the Garrison's box and come back at the top of the hatch. Main menu > Testing Ground to come back.
+[TESTING GROUND] Tier 4, the Barrier: the siege has started. The towers' machine guns are in the yard behind the wall (E to man one). Main menu > Testing Ground to come back; the entry again starts over.
+[TESTING GROUND] Two pistols: left button fires the right-hand gun, right button the left. R reloads both.
+[TESTING GROUND] {} Dying restarts it; pause menu > BACK TO RANGE to leave.
+[ZONE EVENT] The air ripples - the anomalies around you have shifted. Searched anomalies can be searched again.
+[ZONE EVENT] The {} are pushing for {}.
+[ZONE EVENT] Word reaches you from someone you know: {} wants to talk.
+{} Temporary health, Focus refilled.
+{} anomaly has been revealed.
+{} cannot move: blocked by solid obstacle.
+{} does not have enough rounds for {} fire ({} required).
+{} has been defeated.
+{} needs {} first.
+{} shoots at the barrel next to {}!
+{}'s artifact automatically dodges the anomaly hazard.
+{}'s {} clicks empty. They throw it aside.
