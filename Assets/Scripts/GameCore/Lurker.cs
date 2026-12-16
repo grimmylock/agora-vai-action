@@ -12,9 +12,16 @@ namespace GameCore
     public static class Lurker
     {
         public const string Name = "Ferryman";
-        public const float TellSeconds = 0.8f, RiseSeconds = 0.36f, BiteSeconds = 0.18f, DragSeconds = 0.45f, SinkSeconds = 0.3f, BlindSeconds = 3f, BiteEvery = 3.5f, SwimStep = 0.38f, DragTiles = 2f;
+        // The pictures are the boss's own Pixel Lab clips cut at the water line (ArtSource/ferryman_lurk_build.py, ferryman_anims.json): the bite clip's wind-up is the bite's, played at 0.7 x.
+        public const float TellSeconds = 0.6f, RiseSeconds = 0.3f, SinkSeconds = 0.3f, BlindSeconds = 3f, BiteEvery = 3.5f, SwimStep = 0.38f, DragTiles = 2f, BiteSpeed = 0.7f;
+        static readonly float[] BiteMs = { 110, 122, 135, 148, 161, 174, 187, 200, 80, 132, 144, 156, 168 }, HurtMs = { 126, 132, 138, 144, 150, 156, 162, 168, 174 }, DeathMs = { 124, 128, 132, 137, 141, 145, 150, 154, 158, 162, 167, 171, 175 };
+        public const int BiteContact = 8;                                                       // the bite clip's frame where the jaws close
+        public static readonly float BiteSeconds = Sum(BiteMs, 0, BiteContact) * BiteSpeed / 1000f, DragSeconds = Sum(BiteMs, BiteContact, BiteMs.Length) * BiteSpeed / 1000f;
+        static float Sum(float[] a, int from, int to) { float t = 0f; for (int i = from; i < to; i++) t += a[i]; return t; }
+        /// <summary>The frame of a clip `t` seconds in (ms per frame scaled by `speed`); holds the last.</summary>
+        static int At(float[] ms, float t, float speed) { float acc = 0f; for (int i = 0; i < ms.Length; i++) { acc += ms[i] * speed / 1000f; if (t < acc) return i; } return ms.Length - 1; }
         public enum Phase { Under, Tell, Rise, Bite, Drag, Sink, Blind }
-        class S { public Phase Ph; public float At, NextBite, NextStep; public int Hp = -1; public (int x, int y)? Goal; public bool Mirror; }
+        class S { public Phase Ph; public float At, NextBite, NextStep, DeadAt = -1f; public int Hp = -1; public (int x, int y)? Goal; public bool Mirror; }
         static readonly Dictionary<Mutant, S> States = new Dictionary<Mutant, S>();
         static S Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new S(); return s; }
 
@@ -129,22 +136,33 @@ namespace GameCore
             GameLog.Write($"The {Name} drags you toward the deep water!");
         }
 
-        // ---- the pictures (the view, host and client alike): ArtSource/lurker_choir_build.py's 9-cell strip ----
-        static readonly Vector2 Pivot = new Vector2(0.5f, 16f / 40f);   // (anims.json: the strip is 108 x 40, the ripple on the bottom rows)
+        // ---- the pictures (the view, host and client alike): ArtSource/ferryman_lurk_build.py's strip, 46 cells of 95 x 54:
+        //      sub 0 | rise 1-2 | idle 3-10 | bite 11-23 | hurt 24-32 | death 33-45 ----
+        const int Cells = 46, Idle = 3, Bite = 11, Hurt = 24, Death = 33;
+        static readonly Vector2 Pivot = new Vector2(0.5f, 16f / 54f);
+        static Sprite[] Strip() => UnitSprites.HDFx("ferryman_lurk", Cells, Pivot);
         public static Sprite Frame(Mutant m)
         {
             if (!Is(m) || !m.IsAlive()) return null;
-            var cells = UnitSprites.HDFx("ferryman_rise", 9, Pivot); if (cells == null) return null;
+            var cells = Strip(); if (cells == null) return null;
             var s = Of(m); float t = Time.time - s.At;
             switch (s.Ph)
             {
-                case Phase.Rise: return cells[1 + Mathf.Clamp((int)(t / RiseSeconds * 3f), 0, 2)];
-                case Phase.Bite: return cells[t < BiteSeconds * 0.5f ? 4 : 5];
-                case Phase.Drag: return cells[6];
-                case Phase.Sink: return cells[7 + Mathf.Clamp((int)(t / SinkSeconds * 2f), 0, 1)];
-                case Phase.Blind: return cells[3];
+                case Phase.Rise: { int k = (int)(t / RiseSeconds * 3f); return cells[k <= 0 ? 1 : k == 1 ? 2 : Idle]; }
+                case Phase.Bite: return cells[Bite + At(BiteMs, t, BiteSpeed)];
+                case Phase.Drag: return cells[Bite + At(BiteMs, t + BiteSeconds, BiteSpeed)];
+                case Phase.Sink: { int k = (int)(t / SinkSeconds * 3f); return cells[k <= 0 ? Idle : k == 1 ? 2 : 1]; }
+                case Phase.Blind: return t < Sum(HurtMs, 0, HurtMs.Length) / 1000f ? cells[Hurt + At(HurtMs, t, 1f)] : cells[Idle + (int)(t / 0.15f) % 8];
                 default: return cells[0];
             }
+        }
+        /// <summary>Its death: the boss's death clip, sinking, then its lantern floats (the view; from when it was first drawn dead, host and client alike).</summary>
+        public static Sprite DeathFrame(Mutant m)
+        {
+            if (!Is(m) || m.IsAlive()) return null;
+            var cells = Strip(); if (cells == null) return null;
+            var s = Of(m); if (s.DeadAt < 0f) s.DeadAt = Time.time;
+            return cells[Death + At(DeathMs, Time.time - s.DeadAt, 1f)];
         }
 
         static readonly List<(float x, float y, float r, float k)> _mine = new List<(float, float, float, float)>();
