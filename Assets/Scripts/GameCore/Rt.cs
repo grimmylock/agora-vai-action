@@ -683,7 +683,7 @@ namespace GameCore
             if (s.Rolling)                                                   // the roll: low, squashed, one full turn along the dive
             {
                 float u = 1f - (s.RollUntil - now) / RollTime, sgn = s.DiveX >= 0f ? -1f : 1f;
-                return new Pose { Active = true, Tilt = sgn * 360f * Mathf.Clamp01(u), SquashX = 1.1f, SquashY = 0.8f, Shadow = 0.9f };
+                return new Pose { Active = true, Tilt = sgn * (90f + 270f * Mathf.Clamp01(u)), SquashX = 1.1f, SquashY = 0.8f, Shadow = 0.9f };
             }
             if (s.Diving)
             {
