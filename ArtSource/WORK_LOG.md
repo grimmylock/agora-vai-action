@@ -8958,3 +8958,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 - 2026-12-16 Visor "Line dash" (RT 9nc): KingHammer.cs `vdash` (Lane reused, aim lock 0.6 s, widens 0.25 -> 1 tile, he rushes to the line end at the bright frame), Boss.Visor move, harness checks (lane, widening, client round trip, dash). Preview: `dotnet /tmp/test.dll visordash out.json` + Tools/render/king_slam.py. Full harness green, not run in Unity.
 
 - 2026-12-16 Visor line dash, Yan: line max 0.5 (was 1), lock 0.8 s (was 0.6), wind 1.1.
+
+- 2026-12-16 previews (Tools/render/king_slam.py) now draw hazards with the game's own recipe (soft sprites, ember red, alpha caps), not outlined shapes.

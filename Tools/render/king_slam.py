@@ -2,7 +2,7 @@
 dodging bots and dumps every frame (30 fps): his position and Boss.AirOf lift, the players, every hazard with its state.
   cd Tools/compile_check && bash runtest.sh ../../Assets/Scripts only NoSuchCheck ; dotnet /tmp/test.dll kingslam /tmp/kingslam.json
   python3 Tools/render/king_slam.py /tmp/kingslam.json maps/renders/king_slam/king_slam.gif
-Not Unity: flat test floor (the hammer is drawn from the real HeldPoseMath frame, as in crown_duel.py), no lighting; discs follow the Hazards view's recipe (CombatFxView.Hazards.cs: grows 35 % -> 100 % while pale, bright, then grey)."""
+Not Unity: flat test floor (the hammer is drawn from the real HeldPoseMath frame, as in crown_duel.py), no lighting; hazards use CombatFxView.Hazards.cs's own recipe (the soft round / lane sprites, ember tint, alpha and growth; 2026-12-16)."""
 import sys, os, json, math
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Sprites')
@@ -55,22 +55,34 @@ DUST = Image.open(f'{R}/Fx/px_king_slam.png').convert('RGBA'); DS = DUST.height;
 dust_at = [(fr['t'], e[1], e[2]) for fr in d['frames'] for e in fr['ev'] if e[0] == 'dust']; shake_at = [fr['t'] for fr in d['frames'] for e in fr['ev'] if e[0] == 'shake']
 import random; rnd = random.Random(3)
 TITLE = 'The Visor - Line dash' if VIS else 'The Scrap King - Jump slam'
+import numpy as np
+def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def _disc():      # CombatFxView.SoftRound(0): 64 px, the rim wobbling a little with the angle
+    y, x = np.mgrid[0:64, 0:64]; dx, dy = x - 31.5, y - 31.5; dd = np.sqrt(dx * dx + dy * dy) / 31.5; ang = np.arctan2(dy, dx); rim = 0.94 + 0.03 * np.sin(ang * 5 + 1.3) + 0.02 * np.sin(ang * 11)
+    return Image.fromarray((255 * np.clip(1 - sstep(rim - 0.22, rim, dd), 0, 1)).astype(np.uint8), 'L')
+def _lane():      # CombatFxView.LaneSprite: solid along its length, fading out across its width
+    y = np.arange(32); e = np.abs(y - 15.5) / 15.5; col = (255 * (1 - sstep(0.55, 1, e))).astype(np.uint8); return Image.fromarray(np.tile(col[:, None], (1, 32)), 'L')
+soft_disc, lane = _disc(), _lane(); rec_seen = {}
 frames = []; live = [i for i, f in enumerate(d['frames']) if f['hz']]; keep = lambda i: any(abs(i - j) <= 12 for j in live)   # skip the dead time between the two slams
 for i, fr in enumerate(d['frames']):
     if i % 2 or not keep(i): continue
     im = floor.copy().convert('RGBA'); ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
     for shape, ax, ay, r, st, u, disc, bx, by, wd in fr['hz']:
-        if shape == 0:      # a lane: a capsule A-B, Width wide (Hazards.Overlaps)
-            col, edge = ((255, 150, 60, 80), (255, 190, 90, 230)) if st == 'telegraph' else ((255, 70, 30, 190), (255, 230, 150, 255)) if st == 'danger' else ((120, 120, 120, 50), (140, 140, 140, 120))
-            (x1, y1), (x2, y2) = px(ax, ay), px(bx, by); hw = wd * S / 2; L = math.hypot(x2 - x1, y2 - y1) or 1; nx, ny = -(y2 - y1) / L * hw, (x2 - x1) / L * hw
-            od.polygon([(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)], fill=col, outline=edge); od.ellipse([x2 - hw, y2 - hw, x2 + hw, y2 + hw], fill=col)
-            continue
-        if shape != 1: continue
-        cx, cy = px(ax, ay)
-        if st == 'telegraph': rr = r * (0.35 + 0.65 * u); col = (255, 150, 60, 70); edge = (255, 190, 90, 220)
-        elif st == 'danger': rr = r; col = (255, 70, 30, 170); edge = (255, 220, 120, 255)
-        else: rr = r; col = (120, 120, 120, 50); edge = (140, 140, 140, 120)
-        od.ellipse([cx - rr * S, cy - rr * S, cx + rr * S, cy + rr * S], fill=col); od.ellipse([cx - r * S, cy - r * S, cx + r * S, cy + r * S], outline=edge, width=2)
+        if shape not in (0, 1): continue
+        # CombatFxView.Hazards.cs DrawHazards, style B: "ember" tint (1, .25, .2); telegraph alpha .05 + .11u, danger .22, boosted x2.6 and capped at .6 for ember; recovery grey .55 at .15 x fade
+        key = (shape, round(ax), round(ay)); first = rec_seen.setdefault(key, fr['t']) if st == 'recovery' else None
+        fade = max(0.0, 1 - (fr['t'] - first) / 0.8) if first is not None else 1.0
+        if st == 'telegraph': rgb, a = (255, 64, 51), min(0.6, (0.05 + 0.11 * u) * 2.6)
+        elif st == 'danger': rgb, a = (255, 64, 51), min(0.6, 0.22 * 2.6)
+        else: rgb, a = (140, 140, 140), 0.15 * fade
+        if a <= 0: continue
+        if shape == 1:      # the soft round sprite, drawn at R x 1.06 (growing 35 % -> 100 % while telegraphing)
+            rad = r * (0.35 + 0.65 * u if st == 'telegraph' else 1) * 1.06; n = max(4, int(2 * rad * S)); m = soft_disc.resize((n, n), Image.BILINEAR)
+            lay = Image.new('RGBA', (n, n), rgb + (0,)); lay.putalpha(m.point(lambda v: int(v * a))); cx, cy = px(ax, ay); ov.alpha_composite(lay, (int(cx - n / 2), int(cy - n / 2)))
+        else:               # a lane: the 1x1 sprite that fades across its width, stretched along A-B, 1.25 x the width
+            (x1, y1), (x2, y2) = px(ax, ay), px(bx, by); L = max(2, int(math.hypot(x2 - x1, y2 - y1))); wpx = max(2, int(wd * 1.25 * S)); m = lane.resize((L, wpx), Image.BILINEAR)
+            lay = Image.new('RGBA', (L, wpx), rgb + (0,)); lay.putalpha(m.point(lambda v: int(v * a))); lay = lay.rotate(-math.degrees(math.atan2(y2 - y1, x2 - x1)), expand=True, resample=Image.BICUBIC)
+            ov.alpha_composite(lay, (int((x1 + x2) / 2 - lay.width / 2), int((y1 + y2) / 2 - lay.height / 2)))
     im = Image.alpha_composite(im, ov); dr = ImageDraw.Draw(im)
     kx, ky, air = fr['k']; sx, sy = px(kx, ky)
     dr.ellipse([sx - S * (0.5 - 0.12 * air), sy - 6, sx + S * (0.5 - 0.12 * air), sy + 6], fill=(0, 0, 0, 110))      # the shadow stays on the ground
