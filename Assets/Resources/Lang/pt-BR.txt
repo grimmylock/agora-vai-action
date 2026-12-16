@@ -3173,3 +3173,296 @@ The Choir's song breaks off.	O canto do Coro se interrompe.
 The Choir's song echoes down the tunnels. Nothing answers.	O canto do Coro ecoa pelos túneis. Nada responde.
 The Choir begins to sing - every mouth at once.	O Coro começa a cantar - todas as bocas de uma vez.
 Scratched into the Headman's door frame: "Lights on the water at night. Don't follow them. Three nets lost, two boys."	Riscado no batente da porta do Chefe: "Luzes na água à noite. Não sigam. Três redes perdidas, dois garotos."
+# 2026-12-16: pt-BR catch-up for the lines added 2026-12-10 .. 12-16 (Tiers 5-7 story, the Array Commander, the Marshal, the Calm Voice, Gamma, the bullet hazards, stats lines, landmarks)
+THREE MINUTES	TRÊS MINUTOS
+The black sphere between his hands is the size of a car.	A esfera negra entre as mãos dele é do tamanho de um carro.
+THE SONG PEAKS	O CANTO ATINGE O ÁPICE
+BROADCAST {}:{}	TRANSMISSÃO {1}:{2}
+SHIELD: KILL HIS GUARDS	ESCUDO: MATEM OS GUARDAS DELE
+every mind from here to the Reactor	cada mente daqui até o Reator
+A control hall. The array hums so loud it shakes dust from the ceiling. A man in grey, his skin veined violet, a black sphere growing between his hands.	Um salão de controle. A antena zumbe tão alto que faz cair poeira do teto. Um homem de cinza, a pele riscada de veias roxas, uma esfera negra crescendo entre as mãos.
+You carried our engineer across three regions. Do you know what you have cost us? Nothing. We have time. We are very patient.	Vocês carregaram nosso engenheiro por três regiões. Sabem quanto isso nos custou? Nada. Nós temos tempo. Somos muito pacientes.
+(Fight.)	(Lutar.)
+...Marchuk. Still alive. Still drinking, I would guess. Still doing nothing.	...Marchuk. Ainda vivo. Ainda bebendo, imagino. Ainda sem fazer nada.
+The broadcast has started. Three minutes.	A transmissão começou. Três minutos.
+A shimmering shield closes in front of him. His guards come out of the dark. Nothing touches him while they live.	Um escudo cintilante se fecha na frente dele. Os guardas saem do escuro. Nada encosta nele enquanto eles estiverem vivos.
+He lifts a hand. More of them, and the shield is back.	Ele ergue a mão. Mais deles, e o escudo volta.
+Kneel.	Ajoelhem.
+More.	Mais.
+Gertrude! Full power! (a crash) Hello! Sorry I'm late! I followed the screaming!	Gertrude! Potência máxima! (um estrondo) Olá! Desculpa o atraso! Eu segui a gritaria!
+Gotcha! Hold him - hold him - NOW!	Peguei! Segura ele - segura - AGORA!
+Tolik slams into the commander. The shield flickers out. He is down: hit him.	Tolik se joga em cima do comandante. O escudo pisca e apaga. Ele caiu: batam nele.
+The array screams. Something far off answers, and then everything near you does.	A antena grita. Algo lá longe responde, e depois tudo perto de vocês também.
+The song cuts out. Silence. Dust settling.	O canto corta. Silêncio. A poeira assentando.
+The Array: the array is dead. The converted Obelisk stay converted - but "those" have lost their leash.	A Antena: a antena morreu. Os do Obelisco convertidos continuam convertidos - mas "aqueles" perderam a coleira.
+On the commander's collar, a small brass key: the broadcast key.	Na gola do comandante, uma chavinha de latão: a chave da transmissão.
+Broadcast Key	Chave da Transmissão
+Preacher's Core	Núcleo do Pregador
+Something lands on you	Algo cai em cima de você
+A shard hits you	Um estilhaço te acerta
+A bullet of the Zone hits you	Uma bala da Zona te acerta
+The blood on the floor soaks into you	O sangue no chão se infiltra em você
+Grates grind open down both corridors. Something is coming.	As grades se abrem rangendo nos dois corredores. Alguma coisa está vindo.
+Let them come first.	Deixem eles virem primeiro.
+He does not curse you. The gate behind him grinds open.	Ele não amaldiçoa vocês. O portão atrás dele se abre rangendo.
+The Calm Voice: he held the leash and would not put it down. The Last Gate is open.	A Voz Calma: ele segurava a coleira e não quis largar. O Último Portão está aberto.
+The eel's skin crawls with a blue shield. Shots do nothing. When it rears back to bite, parry (F) as it lunges, then mash F to shut its jaws: you slam its head into the nearest pole.	A pele da enguia formiga com um escudo azul. Tiros não fazem nada. Quando ela recuar pra morder, apare (F) no bote, depois martele o F pra fechar a mandíbula: você esmaga a cabeça dela no poste mais próximo.
+You catch its jaws! Mash the parry key to shut them.	Você segura a mandíbula! Martele a tecla de aparar pra fechar.
+The jaws slam shut. You drive its head into the pole.	A mandíbula fecha com tudo. Você enfia a cabeça dela no poste.
+Phys-DR {}   Anom-DR {}   head 0% (no helmet)	RD-Fís {1}   RD-Anom {2}   cabeça 0% (sem capacete)
+Phys-DR {}   Anom-DR {}   head {}% · deflect {}%	RD-Fís {1}   RD-Anom {2}   cabeça {3}% · desvio {4}%
+The black water opens under you and the thing comes up through it.	A água preta se abre embaixo de você e a coisa sobe por ela.
+damage {}	dano {1}
+damage {} · {} rpm · reload {}s	dano {1} · {2} tpm · recarga {3}s
+damage {} · {} rpm auto · reload {}s	dano {1} · {2} tpm auto · recarga {3}s
+reach {} · spread {}° steadied · kick {}°	alcance {1} · dispersão {2}° firme · coice {3}°
+fans the hammer from the hip: {} rpm	abana o cão no quadril: {1} tpm
+levers from the hip: {} rpm	alavanca no quadril: {1} tpm
+head 0% (no helmet)	cabeça 0% (sem capacete)
+head {}% · deflect {}%	cabeça {1}% · desvio {2}%
+{} · cylinder {}	{1} · tambor {2}
+armor {}% · anomaly {}% · head 0% (no helmet) · belt {} · mods {}	armadura {1}% · anomalia {2}% · cabeça 0% (sem capacete) · cinto {3} · mods {4}
+armor {}% · anomaly {}% · head {}% · deflect {}% · belt {} · mods {}	armadura {1}% · anomalia {2}% · cabeça {3}% · desvio {4}% · cinto {5} · mods {6}
+Researcher's Notes	Anotações do Pesquisador
+A bound notebook on the archive desk, a four-digit number circled on every page.	Um caderno encadernado na mesa do arquivo, um número de quatro dígitos circulado em todas as páginas.
+[GAMMA] "It learned the carrier frequency." And below it, circled: the records passage's keypad code.	[GAMMA] "Ele aprendeu a frequência portadora." E embaixo, circulado: o código do teclado da passagem dos registros.
+[GAMMA] The generators wind up. Down the Middle Arm a dead door wakes, and something in the Signal Room starts to hum.	[GAMMA] Os geradores pegam embalo. No fim do Braço do Meio uma porta morta desperta, e alguma coisa na Sala do Sinal começa a zumbir.
+Hold the line. Up the line knows what it's doing.	Segurem a linha. O comando lá em cima sabe o que tá fazendo.
+Scavengers. In my hospital. Hold the line.	Catadores. No meu hospital. Segurem a linha.
+Oles was a good soldier. You shot him.	O Oles era um bom soldado. Vocês atiraram nele.
+Rifles up!	Fuzis em posição!
+Second line, forward!	Segunda linha, avançar!
+Soldiers pour in through the side doors and the pillars turn into cover for them.	Soldados entram aos montes pelas portas laterais e as colunas viram cobertura pra eles.
+More of them. He has not stopped giving orders.	Mais deles. Ele não parou de dar ordens.
+A stick of dynamite takes you	Uma banana de dinamite te pega
+Light it up.	Manda bala.
+Fan!	Abana!
+(On one knee, the rifle line gone quiet around him.) Finish it. I won't beg a scavenger.	(De joelhos, a linha de fuzis calada em volta dele.) Termina logo. Não vou implorar pra um catador.
+(Execute.)	(Executar.)
+Go down. The stair is behind the desk. Whatever the eggheads built down there, my men were guarding it and nobody told us what for.	Desçam. A escada fica atrás da mesa. Seja lá o que os cabeçudos construíram lá embaixo, meus homens estavam guardando e ninguém nunca disse pra quê.
+The Marshal: Varga was never told who he guarded the hospital for. You let him live.	O Marechal: nunca disseram ao Varga pra quem ele guardava o hospital. Vocês deixaram ele viver.
+You spared him? ...Good. A Garrison that learns it was used is worth more than one more dead Marshal.	Vocês pouparam ele? ...Ótimo. Uma Garrison que descobre que foi usada vale mais que mais um Marechal morto.
+Behind the desk: the Admissions Hall cache, and a stair going down.	Atrás da mesa: o esconderijo do Salão de Admissão, e uma escada descendo.
+The Marshal: Varga is dead. The stair behind his desk leads down.	O Marechal: Varga está morto. A escada atrás da mesa dele desce.
+Mutant Part (Tier {})	Parte de Mutante (Nível {1})
+It is running now.	Agora ela está correndo.
+It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it, and the sawing comes faster.	Ela engancha o trilho das lâmpadas com uma lâmina de serra e arranca do teto. A luz vai junto, e o serrar fica mais rápido.
+The melee slot takes a blade, a club or an axe.	O espaço corpo a corpo aceita uma lâmina, um porrete ou um machado.
+The Control Bunker: the Array Commander. Kill his guards, wait for Tolik, you have 3 minutes.	O Bunker de Controle: o Comandante da Antena. Matem os guardas dele, esperem o Tolik, vocês têm 3 minutos.
+The Mutant Den: the Pallid Elder stands up (he never walks except to hop: weave the acid, mind the pools that eat the cover, shoot the brood).	O Covil dos Mutantes: o Ancião Pálido se levanta (ele nunca anda, só pula: desviem do ácido, cuidado com as poças que comem a cobertura, atirem na ninhada).
+Secret Lab Gamma's Signal Room: the Specimen, grown, with its eye (it never moves except to hop: weave the bullets, shoot the eye off its cord).	A Sala do Sinal do Laboratório Secreto Gamma: o Espécime, crescido, com o olho (ele nunca se move, só pula: desviem das balas, arranquem o olho do cordão a tiro).
+<color=#ff5a3a>BOSS</color> The Array Commander - Tier 5 Control Bunker (shield while his guards live, Tolik tackles, 3-minute broadcast)	<color=#ff5a3a>CHEFE</color> O Comandante da Antena - Bunker de Controle do Nível 5 (escudo enquanto os guardas vivem, o Tolik derruba, transmissão de 3 minutos)
+<color=#ff5a3a>BOSS</color> Pallid Elder - tall, rooted, spits acid (goes to the Mutant Den; weave the jet, the pools eat cover, the den answers)	<color=#ff5a3a>CHEFE</color> Ancião Pálido - alto, enraizado, cospe ácido (vai pro Covil dos Mutantes; desviem do jato, as poças comem a cobertura, o covil responde)
+Blow the Hangar Door on the bunker's side	Explodam a Porta do Hangar na lateral do bunker
+The Bunker Door: a machine gun holds the front corridor. The hangar door on the side wall is steel, but charges will open it.	A Porta do Bunker: uma metralhadora segura o corredor da frente. A porta do hangar na parede lateral é de aço, mas cargas vão abrir.
+The Array: the console is burning. The song has stopped.	A Antena: o console está pegando fogo. O canto parou.
+Leave the bunker	Saiam do bunker
+That's the sound. Nine years and it's still the same sound.	É esse o som. Nove anos e ainda é o mesmo som.
+A machine gun holds the front corridor. Nothing gets past the corner. We need another way in - that hangar door on the side.	Uma metralhadora segura o corredor da frente. Nada passa da esquina. A gente precisa de outra entrada - aquela porta do hangar na lateral.
+The array screams, then goes silent. Dust settles. Above, the chanting has stopped.	A antena grita, depois silencia. A poeira assenta. Lá em cima, a cantoria parou.
+Bosch's crew is down. The charges were in a locker under the cabin: oilcloth, a tag, BOSCH.	A turma do Bosch caiu. As cargas estavam num armário debaixo da cabine: oleado, uma etiqueta, BOSCH.
+Reach the Control Hall	Cheguem ao Salão de Controle
+The Hangar: the guards are down. The Grey Heavy carried thermite.	O Hangar: os guardas caíram. O Pesado Cinza carregava termite.
+The Grey Heavy goes down. A thermite charge, still clipped to his belt.	O Pesado Cinza cai. Uma carga de termite, ainda presa no cinto.
+Burn the console	Queimem o console
+The Array Commander is down. His projector no longer covers the console: a six-inch gap glows.	O Comandante da Antena caiu. O projetor dele não cobre mais o console: uma fresta de quinze centímetros brilha.
+What the fitters sealed: a crate and a dock plan. Take them up to Bosch.	O que os montadores lacraram: um caixote e uma planta da doca. Levem pro Bosch.
+Cross the Quarry Basin to the North Rim	Atravessem a Bacia da Pedreira até a Borda Norte
+The countermeasure's built round the Preacher's core. Plug it into their console and it should cancel the array from inside. If it fails - thermite. Always bring thermite.	A contramedida foi montada em volta do núcleo do Pregador. Pluguem no console deles e ela deve anular a antena por dentro. Se falhar - termite. Sempre levem termite.
+...I'm sorry I can't come. ...Sorry.	...Desculpa não poder ir. ...Desculpa.
+I'm sorry I can't come. I'd only slow you down. I'll be on the radio. I'll be... very present.	Desculpa não poder ir. Eu só ia atrasar vocês. Vou estar no rádio. Vou estar... muito presente.
+Ask Bosch at Captain's Row for breach charges	Peçam cargas de arrombamento ao Bosch na Captain's Row
+The bunker is blast-rated. We need charges, and the salvage crew in the Ship Graveyard cut hulls for a living.	O bunker aguenta explosão. A gente precisa de cargas, e a turma de sucata do Cemitério de Navios corta casco pra viver.
+The Dug Basin: the road winds up in switchbacks with sandbags at every turn. Charges first - Bosch's crew, Captain's Row.	A Bacia Escavada: a estrada sobe em zigue-zague com sacos de areia em cada curva. Primeiro as cargas - a turma do Bosch, Captain's Row.
+Bosch's crew stays and sells Tier 5 stock.	A turma do Bosch fica e vende mercadoria de Nível 5.
+We'll pay instead. ({} Ru)	A gente paga, então. ({1} Ru)
+Then pay like it's your bunker. Because it is. (You need {} Ru.)	Então paguem como se o bunker fosse de vocês. Porque é. (Vocês precisam de {1} Ru.)
+Bring up what the fitters sealed in the Sluice Chamber	Tragam o que os montadores lacraram na Câmara da Comporta
+The Charges: Bosch wants what the fitters sealed under the dry dock.	As Cargas: o Bosch quer o que os montadores lacraram debaixo da doca seca.
+Paid. The crew stays, at full price.	Pago. A turma fica, a preço cheio.
+Take the charges from Bosch's crew	Tomem as cargas da turma do Bosch
+Climb the road to the Bunker Apron	Subam a estrada até o Pátio do Bunker
+The Charges: the group has breach charges. Bosch's crew is down. The charges were in a locker under the cabin: oilcloth, a tag, BOSCH.	As Cargas: o grupo tem cargas de arrombamento. A turma do Bosch caiu. As cargas estavam num armário debaixo da cabine: oleado, uma etiqueta, BOSCH.
+The Charges: the group has breach charges. Bosch's crew stays and sells Tier 5 stock.	As Cargas: o grupo tem cargas de arrombamento. A turma do Bosch fica e vende mercadoria de Nível 5.
+The Charges: the group has breach charges. Paid. The crew stays, at full price.	As Cargas: o grupo tem cargas de arrombamento. Pago. A turma fica, a preço cheio.
+Good. Now the road - quiet if you can.	Bom. Agora a estrada - em silêncio, se der.
+The ditch at the second bend - nobody watches a ditch.	A vala na segunda curva - ninguém vigia uma vala.
+Overheard: "Tell your deacon the song goes out at full strength tonight. The whole valley will hear it." - "And they will be still?" - "They will listen. That is what we need from them."	Ouvido por acaso: "Diga ao seu diácono que o canto sai com força total hoje à noite. O vale inteiro vai ouvir." - "E eles vão ficar quietos?" - "Eles vão escutar. É disso que precisamos deles."
+One of them. Giving the Obelisk orders.	Um deles. Dando ordens pro Obelisco.
+The Serpentine Road: a grey figure gave the Obelisk orders. The deacon went into the bunker.	A Estrada Serpenteante: uma figura cinza deu ordens pro Obelisco. O diácono entrou no bunker.
+The charges are already set.	As cargas já estão armadas.
+The charges take you	As cargas te pegam
+Charges set on the Hangar Door. Five seconds. Get clear.	Cargas armadas na Porta do Hangar. Cinco segundos. Saiam de perto.
+The console rejects it. The array's pitch climbs. The gap! Burn it!	O console rejeita. O tom da antena sobe. A fresta! Queimem!
+Clear the Hangar	Limpem o Hangar
+The Bunker Door: the hangar door is open. Crates stencilled GARRISON SUPPLY. Nobody here wears Garrison colours.	A Porta do Bunker: a porta do hangar está aberta. Caixotes estampados SUPRIMENTO GARRISON. Ninguém aqui usa as cores da Garrison.
+The door goes. Crates in the hangar, stencilled GARRISON SUPPLY. Nobody here wears Garrison colours.	A porta vai abaixo. Caixotes no hangar, estampados SUPRIMENTO GARRISON. Ninguém aqui usa as cores da Garrison.
+The hangar. A big grey figure unclips a silver cylinder. The air around it bends.	O hangar. Uma figura cinza enorme solta um cilindro prateado. O ar em volta se curva.
+The air folds shut on you	O ar se dobra e se fecha em você
+The air folds. Everything loose slides toward a point in the middle of the room.	O ar se dobra. Tudo que está solto desliza pra um ponto no meio da sala.
+End it.	Acabem com isso.
+Leave him.	Deixem ele.
+The countermeasure is still uploading.	A contramedida ainda está carregando.
+Plug it in. Hold it steady. Ten seconds. I'm watching the handshake.	Pluguem. Segurem firme. Dez segundos. Tô vendo a conexão.
+You plug the countermeasure into the console.	Você pluga a contramedida no console.
+Among the slow, wrong figures on the Bone Circle: a man who keeps saying "back by spring".	Entre as figuras lentas e erradas no Círculo de Ossos: um homem que fica repetindo "volto na primavera".
+Every mutant in view has stopped. They are not lost. They are listening for something that isn't us.	Todo mutante à vista parou. Eles não estão perdidos. Estão escutando alguma coisa que não somos nós.
+Nothing stirs. The whole field is listening.	Nada se mexe. O campo inteiro está escutando.
+They're not facing you. They're all facing north. They're listening for something that isn't us.	Eles não estão virados pra vocês. Estão todos virados pro norte. Escutando alguma coisa que não somos nós.
+Where did the song go? Who will tell us to be still? - a deacon, somewhere, weeping.	Pra onde foi o canto? Quem vai nos dizer pra ficar quietos? - um diácono, em algum lugar, chorando.
+Miro: Bring that gravity thing to us. Something like that holds a barrier forever.	Miro: Tragam aquela coisa da gravidade pra nós. Um troço daqueles segura uma barreira pra sempre.
+Osei: Bring it to me. If I can learn how they built it, I can learn how to undo what it does.	Osei: Tragam pra mim. Se eu entender como construíram, posso aprender a desfazer o que ela faz.
+The Array is dead. Tier 6 is open.	A Antena morreu. O Nível 6 está aberto.
+A Garrison patrol is crossing from the hospital side. They have not seen you yet.	Uma patrulha da Garrison está atravessando do lado do hospital. Ainda não viram vocês.
+Behind the reception desk barricade, a man in a clean greatcoat stands up. His rifle line settles round him.	Atrás da barricada do balcão da recepção, um homem de sobretudo limpo se levanta. A linha de fuzis se ajeita em volta dele.
+Through the glass: a ring of machines, robed figures, a shimmering rip in the air. Rask is among them.	Pelo vidro: um anel de máquinas, figuras de manto, um rasgo cintilante no ar. O Rask está entre elas.
+The wall is not a wall. It is tissue, laced with wiring, and it pulses on a slow beat.	A parede não é parede. É tecido, trançado de fiação, e pulsa num ritmo lento.
+The rip folds shut behind you like a lid.	O rasgo se fecha atrás de vocês feito uma tampa.
+Take the Admissions Hall	Tomem o Salão de Admissão
+The Siege Ward: the Garrison hold the hospital's front yard. The Marshal is in the Admissions Hall.	A Ala do Cerco: a Garrison segura o pátio da frente do hospital. O Marechal está no Salão de Admissão.
+Open the Gallery Door	Abram a Porta da Galeria
+The Siege Ward: the Marshal is done. Behind his desk a stair goes down to a gallery with a very quiet door.	A Ala do Cerco: o Marechal já era. Atrás da mesa dele uma escada desce até uma galeria com uma porta muito quieta.
+Go to Osei at the Sub-Station House	Vão até a Osei na Casa da Subestação
+Come to the House. Rask's room is empty and his terminal was wiped this morning.	Venham pra Casa. O quarto do Rask está vazio e o terminal dele foi apagado hoje de manhã.
+The Fallback: Rask is gone with the array's decrypted logs. Osei wants everyone at the Sub-Station.	A Retirada: o Rask sumiu com os registros decifrados da antena. A Osei quer todo mundo na Subestação.
+Konrad was cleared. I'll say it before he does: his radio is a supply racket and a sister in the Hub. But there is that radio, in the drawer. Konrad - tell them.	O Konrad foi inocentado. Vou falar antes dele: o rádio dele é um esquema de suprimentos e uma irmã no Hub. Mas tem aquele rádio, na gaveta. Konrad - conta pra eles.
+But there is that radio, in the drawer. Konrad - tell them.	Mas tem aquele rádio, na gaveta. Konrad - conta pra eles.
+We believe you, Konrad.	A gente acredita em você, Konrad.
+(Open the drawer anyway.)	(Abrir a gaveta mesmo assim.)
+...Well. That's a first. I told everyone. Nobody listens to the supply man.	...Bem. Essa é nova. Eu contei pra todo mundo. Ninguém escuta o cara dos suprimentos.
+(Letters. All to the same name. All ending "still alive, don't worry".) Satisfied? Good. Close it. Please.	(Cartas. Todas pro mesmo nome. Todas terminando em "ainda vivo, não se preocupa".) Satisfeitos? Ótimo. Fecha. Por favor.
+Rask took the decrypted array logs. Whatever they do next, they'll do it knowing what we know. They'll go where they feel safe: the hospital. The Garrison sit on it like dogs on a porch. They guard it for "those" and they've never once asked who pays them.	O Rask levou os registros decifrados da antena. O que eles fizerem agora, vão fazer sabendo o que a gente sabe. Vão pra onde se sentem seguros: o hospital. A Garrison fica em cima dele feito cachorro na varanda. Guardam aquilo pra "aqueles" e nunca perguntaram uma vez quem paga eles.
+Cross the Abandoned City to the Ward Bridge	Atravessem a Cidade Abandonada até a Ponte da Ala
+The Fallback: Rask is at the Siege Ward Hospital, guarded by a Garrison who never ask who pays them.	A Retirada: o Rask está no Hospital da Ala do Cerco, guardado por uma Garrison que nunca pergunta quem paga eles.
+Stop the patrol on the Ward Bridge	Parem a patrulha na Ponte da Ala
+Don't - don't shoot! I'll talk!	Não - não atira! Eu falo!
+The last soldier throws his rifle down and his hands up.	O último soldado joga o fuzil no chão e levanta as mãos.
+Reach the Ward Gate	Cheguem ao Portão da Ala
+The Ward Bridge: the patrol is down. A note on the sergeant's body: twenty inside, the eggheads in the basement, "a door to somewhere that isn't here".	A Ponte da Ala: a patrulha caiu. Um bilhete no corpo do sargento: vinte lá dentro, os cabeçudos no porão, "uma porta pra um lugar que não é aqui".
+There's twenty in there, maybe more. And the eggheads. The grey eggheads. They don't eat with us. They don't talk to us. They build things in the basement. The sergeant calls it a door.	Tem uns vinte lá dentro, talvez mais. E os cabeçudos. Os cabeçudos cinzas. Não comem com a gente. Não falam com a gente. Constroem coisas no porão. O sargento chama de porta.
+A door to somewhere that isn't here. And they've got a new one down there - thin, keeps saying sorry.	Uma porta pra um lugar que não é aqui. E tem um novo lá embaixo - magrinho, vive pedindo desculpa.
+(Shoot him.)	(Atirar nele.)
+The sergeant goes down. On his collar, a dog tag: OLES.	O sargento cai. Na gola, uma plaqueta: OLES.
+The Ward Bridge: the sergeant told you what is inside the hospital.	A Ponte da Ala: o sargento contou o que tem dentro do hospital.
+The sergeant bolts for the ambulances the moment the first shot cracks.	O sargento dispara pras ambulâncias no instante em que estala o primeiro tiro.
+Husk on a gurney	Casca numa maca
+(Shipping lists: patients, "transferred north", every one stamped by the same office.)	(Listas de embarque: pacientes, "transferidos pro norte", todos carimbados pelo mesmo escritório.)
+(Through the glass.) Stabilising. Thirty seconds. The first team goes through on my mark.	(Pelo vidro.) Estabilizando. Trinta segundos. A primeira equipe atravessa no meu sinal.
+[A] Wait for the first one, then shoot the console.	[A] Esperar o primeiro, depois atirar no console.
+[B] Shoot Rask now.	[B] Atirar no Rask agora.
+[C] Push through!	[C] Forçar a passagem!
+The first robe steps in and the console bursts. The rip swallows half the room and slams shut. The survivors run for the only door: yours.	O primeiro manto entra e o console estoura. O rasgo engole metade da sala e se fecha com tudo. Os sobreviventes correm pra única porta: a de vocês.
+Rask drops. Someone keys the portal early. The rip flares and too many get through. A young tech is left behind.	O Rask cai. Alguém aciona o portal antes da hora. O rasgo explode em luz e gente demais passa. Um técnico jovem fica pra trás.
+Barricade the Gallery Door	Barriquem a Porta da Galeria
+The barricade is going up. Hold the door.	A barricada está subindo. Segurem a porta.
+You drag everything that moves against the door. Something heavy hits the far side.	Você arrasta tudo que se mexe contra a porta. Alguma coisa pesada bate do outro lado.
+The door bursts at you	A porta explode em cima de você
+A mortar shell takes you	Um tiro de morteiro te pega
+A mortar coughs behind the trenches.	Um morteiro tosse atrás das trincheiras.
+(Through the door.) You don't understand. You never did. The Zone kills everyone. We were going to make it stop.	(Através da porta.) Vocês não entendem. Nunca entenderam. A Zona mata todo mundo. A gente ia fazer isso parar.
+(Through the door, shaking.) It's not a weapon. It was never a weapon. He said it's a leash. He said someone has to hold it, or it holds us.	(Através da porta, tremendo.) Não é uma arma. Nunca foi uma arma. Ele disse que é uma coleira. Disse que alguém tem que segurar, senão ela segura a gente.
+(Lev, quietly:) Let him go.	(Lev, baixinho:) Deixa ele ir.
+Varga's pass: the city checkpoints will let you through.	O passe do Varga: os postos de controle da cidade vão deixar vocês passarem.
+The cage drops. Green fog climbs the bars. The lights flicker and water drips through the roof.	A gaiola despenca. Uma névoa verde sobe pelas grades. As luzes piscam e pinga água pelo teto.
+The shaft ends. Nobody speaks. This lift will not go back up.	O poço acaba. Ninguém fala. Esse elevador não vai subir de volta.
+A robed figure sits on the gate's step, a long blade across his knees. He has been waiting.	Uma figura de manto está sentada no degrau do portão, uma lâmina comprida sobre os joelhos. Ele estava esperando.
+He rises, sheathes the blade and steps aside. The gate grinds open.	Ele se levanta, embainha a lâmina e sai da frente. O portão se abre rangendo.
+Rows of crated transmitters, stencilled for shipping. A loading crane. Lamps blink in a slow rhythm.	Fileiras de transmissores encaixotados, estampados pra embarque. Um guindaste de carga. Lâmpadas piscam num ritmo lento.
+Stencils: SCAVENGER'S HUB. NORTH CORRIDOR. EXPORT.	Estampas: SCAVENGER'S HUB. CORREDOR NORTE. EXPORTAÇÃO.
+Find the guide at the Service Door	Encontrem o guia na Porta de Serviço
+The Reactor's under that hospital. Look for a steel door in the north wall. Somebody will be waiting.	O Reator fica debaixo daquele hospital. Procurem uma porta de aço na parede norte. Alguém vai estar esperando.
+The Descent: Rask's logs and the portal agree. Under the Siege Ward is the Reactor, and something at the bottom of it.	A Descida: os registros do Rask e o portal batem. Debaixo da Ala do Cerco fica o Reator, e alguma coisa no fundo dele.
+The Garrison at the yard see you coming. One of them waves you through.	A Garrison do pátio vê vocês chegando. Um deles acena pra vocês passarem.
+Hale's crate at the door: gas hoods, one each. A note: "Come back. I'll have coffee. Better than Emil's."	O caixote do Hale na porta: capuzes de gás, um pra cada. Um bilhete: "Voltem. Vou ter café. Melhor que o do Emil."
+Hale's crate at the door: bandages, a flask, nothing else.	O caixote do Hale na porta: ataduras, um cantil, mais nada.
+Ride the freight lift down	Desçam no elevador de carga
+The Descent: a freight lift under the hospital goes down to the Reactor. It only goes down.	A Descida: um elevador de carga debaixo do hospital desce até o Reator. Ele só desce.
+The cage takes everyone or no one. Get them all inside.	A gaiola leva todo mundo ou ninguém. Ponham todos lá dentro.
+This is where I walked out. Nine years ago. Up this shaft. I swore I'd never come back down. ...Funny what you'll swear when you're scared.	Foi por aqui que eu saí. Nove anos atrás. Subindo esse poço. Jurei que nunca mais ia descer. ...Engraçado o que a gente jura quando tá com medo.
+Cross the Cooling Tunnels	Atravessem os Túneis de Resfriamento
+A wire across the airlock, at ankle height. Somebody wanted visitors. (E cuts it. Walking into it does not end well.)	Um arame atravessando a eclusa, na altura do tornozelo. Alguém queria visitas. (E corta. Passar por cima não acaba bem.)
+The Descent: the lift is gone. The Cooling Tunnels are fog and gas, and the airlock is wired.	A Descida: o elevador se foi. Os Túneis de Resfriamento são névoa e gás, e a eclusa tem uma armadilha de arame.
+You hold your breath and cut the wire. The airlock stays open: the short way.	Você prende a respiração e corta o arame. A eclusa fica aberta: o caminho curto.
+Movement on the plant's north side. Obelisk, and a lot of grey. They're heading for the gate. So are you.	Movimento no lado norte da usina. Obelisco, e muito cinza. Estão indo pro portão. Vocês também.
+The song is still singing below. Somebody else is hurrying toward it.	O canto continua cantando lá embaixo. Tem mais alguém correndo na direção dele.
+Meet the one at The Last Gate	Encontrem quem espera no Último Portão
+Reach The Last Gate before they do	Cheguem ao Último Portão antes deles
+The gas burns your lungs	O gás queima seus pulmões
+(Lower your weapon and wait.)	(Abaixar a arma e esperar.)
+Lower your weapons. All of you. Hold fire for one full beat.	Abaixem as armas. Todos vocês. Segurem o fogo por uma batida inteira.
+Look inside the Containment Hall	Olhem dentro do Salão de Contenção
+The Last Gate: the gate is open. Beyond it, the Containment Hall.	O Último Portão: o portão está aberto. Depois dele, o Salão de Contenção.
+Go down to the bottom (STAND-IN)	Desçam até o fundo (PROVISÓRIO)
+It's the beat. It's so loud here. Don't be afraid of it. I'm not. I'm not.	É a batida. É tão alta aqui. Não tenham medo dela. Eu não tenho. Eu não tenho.
+[TO BE CONTINUED] The Mind and the ending are not built yet.	[CONTINUA] A Mente e o final ainda não foram feitos.
+The Bottom: the Mind is down here. TO BE CONTINUED.	O Fundo: a Mente está aqui embaixo. CONTINUA.
+TO BE CONTINUED	CONTINUA
+(Stand-in.) Under the sump the beat is the only sound. The Mind, the Stillness and the three holds are not built yet: Yan has not decided how it ends.	(Provisório.) Debaixo do poço a batida é o único som. A Mente, a Quietude e os três porões ainda não foram feitos: o Yan ainda não decidiu como acaba.
+He is behind you. Your neck cracks.	Ele está atrás de você. Seu pescoço estala.
+Threads fall from the dark onto the dead. They twitch.	Fios caem do escuro sobre os mortos. Eles se contorcem.
+She reaches for the dead, but none are left lying.	Ela procura os mortos, mas não sobrou nenhum caído.
+The string parts. The husk drops where it stood, dead again.	O fio se parte. A casca cai onde estava, morta de novo.
+Vault Shelf	Prateleira do Cofre
+Storage Locker	Armário do Depósito
+Mess Locker	Armário do Refeitório
+Prep Drawer	Gaveta de Preparo
+Workshop Bench	Bancada da Oficina
+Archive Shelf	Prateleira do Arquivo
+Obelisk Prayer Card	Cartão de Oração do Obelisco
+A board by the fire stuck full of notes: jobs, warnings, and who owes whom (J for jobs).	Um mural perto do fogo cheio de bilhetes: trabalhos, avisos, e quem deve pra quem (J pra trabalhos).
+A fire and a stack of ration crates outside the compound's south gate, where the supply carts wait.	Uma fogueira e uma pilha de caixas de ração do lado de fora do portão sul do complexo, onde as carroças de suprimento esperam.
+A tent and a fire in a gutted shop on the town's east side, smoke hidden by the broken roof.	Uma barraca e uma fogueira numa loja destripada no lado leste da cidade, a fumaça escondida pelo telhado quebrado.
+A tent and a fire in a back alley south of the school, a mattress dragged out of a flat.	Uma barraca e uma fogueira num beco ao sul da escola, um colchão arrastado de um apartamento.
+A tent and a fire beside a charcoal pit gone cold. The woodcutters' axes are still in the stumps.	Uma barraca e uma fogueira do lado de uma carvoaria apagada. Os machados dos lenhadores ainda estão nos tocos.
+A tent and a fire in the lee of a hollow trunk, the bark carved with tally marks.	Uma barraca e uma fogueira ao abrigo de um tronco oco, a casca riscada com marcas de contagem.
+A tent and a fire off the north track. Snares hang in the branches, some of them sprung.	Uma barraca e uma fogueira fora da trilha norte. Laços pendurados nos galhos, alguns disparados.
+A fire where the old road sinks below the roots, just north of the town. Someone keeps it lit.	Uma fogueira onde a estrada velha afunda sob as raízes, logo ao norte da cidade. Alguém mantém ela acesa.
+A tent and a fire at the east edge of the woods. The ground is black for ten paces round.	Uma barraca e uma fogueira na borda leste do bosque. O chão está preto por dez passos em volta.
+A tent and a fire between the summer camp and the trench line, a two-man saw leaning on a stump.	Uma barraca e uma fogueira entre o acampamento de verão e a linha de trincheiras, um serrote de dois homens encostado num toco.
+A cold fire by a rail spur that ends in the trees. Rust and bones.	Uma fogueira fria junto a um ramal de trilho que termina nas árvores. Ferrugem e ossos.
+A tent and a fire where a tramway once ran south of the compound, the rails long since stripped.	Uma barraca e uma fogueira onde antes passava um bonde ao sul do complexo, os trilhos arrancados faz tempo.
+The north edge of the Quarry Basin, looking up the switchback road to the bunker.	A borda norte da Bacia da Pedreira, olhando a estrada em zigue-zague que sobe até o bunker.
+A fire on the sand south of the dry dock, with a heap of salvage sorted by weight.	Uma fogueira na areia ao sul da doca seca, com um monte de sucata separado por peso.
+A tent and a fire south-west of the pit, a drill bit as tall as a man lying in the gravel.	Uma barraca e uma fogueira a sudoeste da cava, uma broca da altura de um homem caída no cascalho.
+A tent and a fire east of the blast shack, far enough from it to feel safe.	Uma barraca e uma fogueira a leste do barracão de explosivos, longe o bastante pra parecer seguro.
+A cold fire at the foot of the spoil heaps. The pit's waste has buried half of it.	Uma fogueira fria no pé dos montes de rejeito. O entulho da cava enterrou metade dela.
+A tent and a fire beside a quarry road, a dump truck on its side behind it.	Uma barraca e uma fogueira ao lado de uma estrada da pedreira, um caminhão basculante tombado atrás.
+A tent and a fire between the hulks, a bucket of pitch gone hard beside it.	Uma barraca e uma fogueira entre os cascos, um balde de piche endurecido ao lado.
+A tent and a fire on the sand behind Captain's Row, nets spread on the ribs of a boat.	Uma barraca e uma fogueira na areia atrás da Captain's Row, redes estendidas nas costelas de um barco.
+A tent and a fire by a mast with its winch cable cut. The gang left in a hurry.	Uma barraca e uma fogueira junto a um mastro com o cabo do guincho cortado. O bando saiu com pressa.
+A tent and a fire under the northern masts, a dish on the ground facing nowhere.	Uma barraca e uma fogueira debaixo dos mastros do norte, uma antena parabólica no chão apontando pra lugar nenhum.
+A fire on the east side of the field where the cable runs ended. Drums of wire, half unrolled.	Uma fogueira no lado leste do campo onde os cabos terminavam. Bobinas de fio, meio desenroladas.
+A tent and a fire by the transformer field's fence, humming faintly.	Uma barraca e uma fogueira junto à cerca do campo de transformadores, zumbindo de leve.
+A tent and a fire between the relay station and the pit, ceramic insulators stacked like plates.	Uma barraca e uma fogueira entre a estação repetidora e a cava, isoladores de cerâmica empilhados feito pratos.
+The concrete in front of the bunker's shuttered main door. A machine gun covers the corridor behind it.	O concreto na frente da porta principal trancada do bunker. Uma metralhadora cobre o corredor atrás dela.
+A blast-rated steel door in the bunker's side wall.	Uma porta de aço à prova de explosão na parede lateral do bunker.
+The bunker's hangar: crates stencilled GARRISON SUPPLY.	O hangar do bunker: caixotes estampados SUPRIMENTO GARRISON.
+The bunker's control hall. The array hums so loud it shakes dust from the ceiling.	O salão de controle do bunker. A antena zumbe tão alto que faz cair poeira do teto.
+The array's console. A shield projector covers its casing.	O console da antena. Um projetor de escudo cobre a carcaça.
+The first sandbagged bend of the road up to the bunker.	A primeira curva com sacos de areia da estrada que sobe pro bunker.
+The second bend. A drainage ditch runs beside it.	A segunda curva. Uma vala de drenagem corre do lado.
+A ditch under the second bend. Nobody watches a ditch.	Uma vala debaixo da segunda curva. Ninguém vigia uma vala.
+The last bend before the bunker apron, held by the Obelisk.	A última curva antes do pátio do bunker, tomada pelo Obelisco.
+A plank-and-girder crossing in the wall's gap. A Garrison patrol uses it to reach the city.	Uma passagem de tábuas e vigas na brecha do muro. Uma patrulha da Garrison usa ela pra chegar à cidade.
+The hospital's front yard gate, sandbagged, the Trenches behind it.	O portão do pátio da frente do hospital, com sacos de areia, as Trincheiras atrás.
+A side gate by the ambulances, wide enough for a stretcher.	Um portão lateral junto às ambulâncias, largo o bastante pra uma maca.
+The ward block's reception: a desk turned into a barricade and a Garrison rifle line behind it.	A recepção do bloco das alas: um balcão virado em barricada e uma linha de fuzis da Garrison atrás.
+A heavy door at the end of a quiet gallery. Behind the glass, machines hum.	Uma porta pesada no fim de uma galeria silenciosa. Atrás do vidro, máquinas zumbem.
+A ring of machines and a shimmer in the air that should not be there.	Um anel de máquinas e um tremeluzir no ar que não devia estar ali.
+A steel door in the hospital's north wall, no sign on it. Beyond it a stair, and a freight cage.	Uma porta de aço na parede norte do hospital, sem placa. Depois dela uma escada, e uma gaiola de carga.
+A freight cage over a black shaft. The lever is clean; somebody oils it.	Uma gaiola de carga sobre um poço preto. A alavanca está limpa; alguém lubrifica.
+A laboratory hall under a huge opening in its roof. Scorch marks and old blood on the floor: somebody was taught to fight here.	Um salão de laboratório debaixo de uma abertura enorme no teto. Marcas de queimado e sangue velho no chão: alguém foi ensinado a lutar aqui.
+A tall opening in the hall's top wall, black inside. Something large has been looking out of it for a very long time.	Uma abertura alta na parede de cima do salão, preta por dentro. Alguma coisa grande está olhando lá de dentro faz muito tempo.
+A belt-fed machine gun on a floor mount, pointed down the west corridor.	Uma metralhadora de fita num suporte de chão, apontada pro corredor oeste.
+A belt-fed machine gun on a floor mount, pointed down the east corridor.	Uma metralhadora de fita num suporte de chão, apontada pro corredor leste.
+The cave at the end of the west corridor. Grates in the floor, and a smell.	A caverna no fim do corredor oeste. Grades no chão, e um cheiro.
+The cave at the end of the east corridor. Grates in the floor, and a smell.	A caverna no fim do corredor leste. Grades no chão, e um cheiro.
+The cage's landing, green fog pooling at the floor. The way back up is a rope and a prayer.	O patamar da gaiola, névoa verde empoçando no chão. O caminho de volta pra cima é uma corda e uma reza.
+A cooling-tunnel airlock, one door open. Something thin is strung across the sill.	Uma eclusa do túnel de resfriamento, uma porta aberta. Alguma coisa fina está esticada na soleira.
+The long way round the airlock: a pipe run that smells of rotten eggs.	O caminho longo em volta da eclusa: uma tubulação com cheiro de ovo podre.
+A two-storey lobby round the lift core: a taped-over map, the security arm north, the plant south, a card door east.	Um saguão de dois andares em volta do poço do elevador: um mapa coberto de fita, a ala de segurança ao norte, a usina ao sul, uma porta de cartão a leste.
+A duty desk and a wall of monitors, a locker with a badge on a lanyard.	Uma mesa de plantão e uma parede de monitores, um armário com um crachá num cordão.
+Three holding tanks, their glass smashed outward, a wet trail leading east.	Três tanques de contenção, o vidro estourado pra fora, um rastro molhado indo pro leste.
+Tanks and pipes that still drip, a pump stopped mid-stroke.	Tanques e canos que ainda pingam, uma bomba parada no meio do curso.
+Blood across the tiles and an observation window cracked from inside.	Sangue pelos azulejos e uma janela de observação trincada por dentro.
+To be continued.	Continua.
