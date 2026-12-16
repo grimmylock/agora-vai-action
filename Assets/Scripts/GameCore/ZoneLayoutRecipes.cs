@@ -147,18 +147,18 @@ namespace GameCore
             c.Landmark("Freight Lift Bottom", 12, 50).Landmark("Airlock", 30, 64).Landmark("Gas Bend", 58, 66);   // 2026-12-14 (Tier 7 story, Tier7Story.cs)
             c.Border(Solid, 1, 2, "concrete");
             c.Scatter(ScatterCover, 0.02f, Empty, 0, "debris");
-            // 2026-12-15 (Yan's Calm Voice arena sketch, story/calm_voice_arena_sketch.png): the Gate is now a big laboratory (15x9 here, 45x27 tiles after the 3x upscale) south of the Turbine Hall, with a tall alcove
-            // in its top wall (the Giant Door), a long corridor out of each side ending in a cave (where the hordes are called from) and the way in from the Hall down the east side. The Gate landmark is the threshold.
-            // Carved after the Cooling Tunnels' walks and the debris scatter (the arena has no random clutter), and kept two rows clear of them: the only way in is the east passage (the harness floods the map to prove it).
-            c.Line(88, 64, 88, 92, 3, Empty);
-            c.Rect(71, 87, 15, 9, Empty);                                      // the arena
-            c.Rect(79, 81, 5, 6, Empty);                                       // the alcove in the top wall
-            c.Rect(64, 89, 7, 3, Empty); c.Rect(59, 86, 5, 9, Empty);          // west corridor (the higher one) and its cave
-            c.Rect(86, 91, 8, 3, Empty); c.Rect(94, 88, 5, 9, Empty);          // east corridor (the lower one) and its cave
-            c.Paint(71, 87, 15, 9, GroundType.Concrete); c.Paint(79, 81, 5, 6, GroundType.Concrete); c.Paint(64, 89, 7, 3, GroundType.Concrete); c.Paint(86, 91, 8, 3, GroundType.Concrete); c.Paint(59, 86, 5, 9, GroundType.Concrete); c.Paint(94, 88, 5, 9, GroundType.Concrete);
-            c.Put(73, 88, Solid, "concrete").Put(83, 88, Solid, "concrete").Put(73, 94, Solid, "concrete").Put(83, 94, Solid, "concrete");   // four pillars of cover at the corners, the middle stays clear
-            c.Landmark("Calm Arena", 78, 91).Landmark("Giant Door", 81, 83).Landmark("Gun West", 71, 90).Landmark("Gun East", 85, 92).Landmark("Horde West", 61, 90).Landmark("Horde East", 96, 92);
-            c.Landmark("The Last Gate", 88, 86);
+            // 2026-12-15/16 (Yan's Calm Voice arena sketch, story/calm_voice_arena_sketch.png, measured: the room is 295x192 px, so 15x10 here = 45x30 tiles after the 3x upscale; the left corridor is 133 px long and 20 thick
+            // (7 x 1 here), the right one 100 long and 16 thick (5 x 1), the left one starts 54 px (3 rows) below the top wall and the right one 112 px (6 rows); the opening in the top wall is 70x54 px (4x3 here),
+            // centred; nothing else: no pillars, no caves, plain dead-end corridors). Yan's first read of the 12-15 build: "doesn't follow my drawing". The only addition is the way in: a short door at the room's NE corner
+            // (the sketch has none) fed by a passage from the Turbine Hall, because the map needs one. Carved after the Cooling Tunnels' walks and the debris scatter; the harness floods the map to prove it is sealed.
+            c.Rect(74, 86, 15, 10, Empty);                                     // the room
+            c.Rect(80, 83, 4, 3, Empty);                                       // the opening in the top wall (the Giant Door)
+            c.Rect(67, 89, 7, 1, Empty);                                       // the west corridor (the higher one)
+            c.Rect(89, 92, 5, 1, Empty);                                       // the east corridor (the lower one)
+            c.Line(91, 64, 91, 88, 2, Empty); c.Rect(89, 87, 3, 2, Empty);     // the way in: down from the Turbine Hall, a door at the room's NE corner
+            c.Paint(74, 86, 15, 10, GroundType.Concrete); c.Paint(80, 83, 4, 3, GroundType.Concrete); c.Paint(67, 89, 7, 1, GroundType.Concrete); c.Paint(89, 92, 5, 1, GroundType.Concrete); c.Paint(89, 87, 3, 2, GroundType.Concrete);
+            c.Landmark("Calm Arena", 81, 91).Landmark("Giant Door", 81, 84).Landmark("Gun West", 74, 89).Landmark("Gun East", 88, 92).Landmark("Horde West", 68, 89).Landmark("Horde East", 92, 92);
+            c.Landmark("The Last Gate", 91, 76);
             c.Exit("hospital", 0, 48);
             return c.ToMapLayout();
         }
