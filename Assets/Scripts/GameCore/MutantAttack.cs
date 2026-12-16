@@ -404,6 +404,14 @@ namespace GameCore
             }
         }
 
+        /// <summary>2026-12-16: the clip and the frame of it drawn now (as Frame picks it), for the hit outline (Ballistics.FramedNow); false when no table clip plays (walking, a charge, the Gaunts' combos).</summary>
+        public static bool FrameNow(Mutant m, out string kind, out int frame)
+        {
+            kind = null; frame = 0;
+            if (!Rt.On || m == null || !States.TryGetValue(m, out var st) || st.Kind == null || st.Kind == "charge") return false;
+            var a = Anim(m.Db?.Name, st.Kind); if (a == null || a is ElderClips.ComboAnim || a.Ms == null) return false;
+            kind = st.Kind; frame = Mathf.Clamp(FrameIndexAt(a.Ms, (Time.time - st.Start) * 1000f), 0, a.Frames - 1); return true;
+        }
         /// <summary>The attack frame to draw for this mutant now, or null (walk or stand-still sprite).</summary>
         public static Sprite Frame(Mutant m, string name, float now)
         {

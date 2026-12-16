@@ -379,7 +379,7 @@ static class Program {
     ChaseChecks();
     PerfBudgetChecks();
     PopulationChecks();
-    LurkerChoirChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
+    LurkerChoirChecks(); MutantFrameOutlineChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
 
     RadiantChecks();
     GauntChecks();
@@ -7644,6 +7644,29 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     } finally { GameLog.Target = null; Net.Reset(); Net.Link = null; Rt.On = false; }
   }
 
+  // 2026-12-16 (Yan: "ok, apply the fixes"): while a mutant plays an attack clip it is hit on the outline of the frame drawn now (HitProfiles.AttackFrames), here through the client's mirror path (MutantAttack.Mirror)
+  static void MutantFrameOutlineChecks() {
+    try {
+      GameServices.Grid = new TacticalGridSystem(); var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); MutantAttack.Reset(); UnityEngine.Time.time += 10f; string part;
+      float At(Mutant m, string key, float h, float x) { float s = Ballistics.OutlineFlipped(m) ? -1f : 1f; return Ballistics.OutlineHit(m, key, h, 0f, 1f, -x * s, 0f, out part) ? 1f : 0f; }
+      float StartOf(string n, string kind, int f) { var a = MutantAttack.Anim(n, kind); float t = 0f; for (int i = 0; i < f; i++) t += a.Ms[i]; return t / 1000f + 0.01f; }
+      float Mid(string key, string kind, int f, float h) { var r = GameData.HitProfiles.FrameRunsAt(key, kind, f, h); return r == null || r.Length < 2 ? 99f : (r[0] + r[1]) * 0.5f; }
+      // a Ward Wretch in the air (pounce frame 6, its feet over a tile up): the ground under it is empty, its drawn body is hit
+      var wd = MutantDatabase.Wards["Ward Wretch"]; var w = new Mutant(wd.Name, px + 5, py, wd); w.X = px + 5; w.Y = py; EncounterState.Enemies.Add(w);
+      bool standLow = At(w, wd.Name, 0.3f, 0f) > 0f;
+      MutantAttack.Mirror(w, 3, StartOf(wd.Name, "pounce", 6), 2, 0, UnityEngine.Time.time);
+      bool framed = Ballistics.FramedNow(w, wd.Name, out var wk, out int wf); float bodyX = Mid(wd.Name, "pounce", 6, 1.3f);
+      Check(standLow && framed && wk == "pounce" && wf == 6 && At(w, wd.Name, 0.3f, 0f) == 0f && bodyX < 90f && At(w, wd.Name, 1.3f, bodyX) > 0f, $"Mutant outlines: a Ward Wretch mid-leap is hit where it is drawn in the air (1.3 tiles up), not on the ground under it ({standLow} {framed} {wk}{wf})");
+      // a Veil Prowler's second bite (frame 4, head thrown forward): a round at the head out front hits; standing, the same spot is empty
+      var vd = MutantDatabase.Tiers.Values.SelectMany(t => t.Values).First(d => d.Name == "Veil Prowler"); var v = new Mutant(vd.Name, px + 5, py + 3, vd); v.X = px + 5; v.Y = py + 3; EncounterState.Enemies.Add(v);
+      float bestH = 0f, front = 0f; var sr = 0f;
+      for (float h = 0.05f; h < 1f; h += 1f / 32f) { var fr = GameData.HitProfiles.FrameRunsAt(vd.Name, "bite2", 4, h); var st = GameData.HitProfiles.RunsAt(vd.Name, h); if (fr == null || fr.Length < 2) continue; float fx = fr[fr.Length - 1], sx = st == null || st.Length < 2 ? 0f : st[st.Length - 1]; if (fx - sx > front - sr) { front = fx; sr = sx; bestH = h; } }
+      float probe = (front + sr) * 0.5f + 0.05f; bool calm = At(v, vd.Name, bestH, probe) > 0f;
+      MutantAttack.Mirror(v, 2, StartOf(vd.Name, "bite2", 4), 0, 0, UnityEngine.Time.time);
+      Check(front - sr > 0.15f && !calm && At(v, vd.Name, bestH, probe) > 0f, $"Mutant outlines: a Veil Prowler's lunging head is hit out in front while it bites ({front:0.00} vs standing {sr:0.00} tiles at {bestH:0.00})");
+      MutantAttack.Mirror(v, 0, 0f, 0, 0, UnityEngine.Time.time); Check(!Ballistics.FramedNow(v, vd.Name, out _, out _) && At(v, vd.Name, bestH, probe) == 0f, "Mutant outlines: when the clip ends it is the standing outline again");
+    } finally { MutantAttack.Reset(); EncounterState.Enemies.Clear(); Rt.On = false; }
+  }
   // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
   // Co-op: F parries with the slotted blade - the parry/guard effect carries that blade (not the gun in hand) to a friend's client
   static void NetWorldParry(FakeLink link) {

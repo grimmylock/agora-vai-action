@@ -828,3 +828,9 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Co-op: a client sees the Ferryman face the same way as the host (pose code bit 4).
 - [ ] Choir: the grab starts from 2 tiles away (its arms), and the arms are part of its hit outline while it grabs.
 - Render: `maps/renders/lurker_choir_hitboxes.png`.
+
+## Mutant attack hitboxes per frame (2026-12-16, RT 9nm; harness only, never run in Unity)
+- [ ] While a mutant plays an attack clip it is hit on the outline of the picture drawn right now: a leaping Prowler / Ward Wretch / Ward Crawler is hit in the air (the ground under it is empty), a lunging head is hit out in front. F6 shows it frame by frame.
+- [ ] When the clip ends it is the standing outline again. Not changed: walking/running (the walk union), a charge, the Gaunts' combo clips (ElderClips; still the old union).
+- [ ] Co-op: a client's mirror uses the same frame (the clip and its age ride the snapshot already).
+- Render: `maps/renders/mutant_hitboxes_attacks.png` (blue = the outline used for that frame).

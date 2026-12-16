@@ -122,6 +122,25 @@ def make_runs(name, stand, frames, ppt, mirror=False, pivot=False):
 
 # 2026-11-22 (Yan: 'the Gaunt hitbox should also include the arm in attacks'): while a clip plays, the outline of ITS frames is added to the body's. ATTACK_RUNS["<mutant>|<kind>"]: the union of the frames around the contact (the generated attack table) or of every cell of the clip (the Gaunts' own strips).
 ATTACK_RUNS = {}
+# 2026-12-16 (Yan: "ok, apply the fixes"): ATTACK_FRAMES["<mutant>|<kind>"] = per frame of the clip, the outline of THAT picture as the game draws it: rows from the ground line (the clip's pivot, PivotY * H, is 16 px above the feet line, as for
+# the stand sprite), NOT dropped to the frame's lowest pixel, so a leaping body is hit in the air and the ground under it is empty. While a clip plays the game uses this instead of the standing outline (Ballistics.FramedNow).
+ATTACK_FRAMES = {}
+def frame_runs(f, ppt, ground_from_bottom, gap=4, minw=3):
+    H, W = f.shape; m = _core(f); cx = W / 2.0; gy = H - ground_from_bottom; rows = []
+    ys = np.where(m[:gy].any(1))[0]
+    if not len(ys): return []
+    for y in range(gy - 1, ys.min() - 1, -1):
+        xs = np.where(m[y])[0]; rs = []
+        if len(xs):
+            st = xs[0]; pr = xs[0]
+            for x in xs[1:]:
+                if x - pr - 1 > gap: rs.append((st, pr)); st = x
+                pr = x
+            rs.append((st, pr)); rs = [(a_, b_) for a_, b_ in rs if b_ - a_ + 1 >= minw]
+        rows.append([((a_ - cx) / ppt, (b_ + 1 - cx) / ppt) for a_, b_ in rs])
+    for i in range(1, len(rows) - 1):                                                # a one-row hole inside the body is closed from below (the air under a leap stays empty)
+        if not rows[i] and rows[i - 1] and rows[i + 1]: rows[i] = rows[i - 1]
+    return rows
 def make_attack_runs(name, kind, frames, ppt, body_key_frames):
     if not frames: return
     W = max([f.shape[1] for f in frames] + [body_key_frames[0]]) + 4; H = max([f.shape[0] for f in frames] + [body_key_frames[1]]) + 2
@@ -134,9 +153,11 @@ def collect_attacks(name, k, ppt, stand_shape):
         fn = f'{R}/Mutants/anim/{k}_{kind}.bytes'
         if not os.path.exists(fn): continue
         st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
-        m = _re2.search(r'\["%s"\] = new Dictionary.*?\["%s"\] = new AttackAnim \{ Frames = (\d+), W = \d+, H = \d+, Contact = (\d+)' % (_re2.escape(name), kind), atab, _re2.S)
+        m = _re2.search(r'\["%s"\] = new Dictionary.*?\["%s"\] = new AttackAnim \{ Frames = (\d+), W = \d+, H = (\d+), Contact = (\d+), ContactMs = \d+, TotalMs = \d+, PivotY = ([\d.]+)f' % (_re2.escape(name), kind), atab, _re2.S)
         cells = None
-        if m: n, c = int(m.group(1)), int(m.group(2)); idx = range(max(0, c - 1), min(n, c + 2))
+        if m:
+            n, c = int(m.group(1)), int(m.group(3)); idx = range(max(0, c - 1), min(n, c + 2))
+            if st.shape[1] % n == 0: w_ = st.shape[1] // n; gfb = int(round(int(m.group(2)) * float(m.group(4)))) - 16; ATTACK_FRAMES[name + '|' + kind] = [frame_runs(st[:, i * w_:(i + 1) * w_], ppt, gfb) for i in range(n)]
         else:                                                                         # the Gaunts' own clips: Cells from ElderClips.Data / .Small, every cell
             ed = open(os.path.join(ROOT, 'Assets/Scripts/GameCore/ElderClips.%s.cs' % ('Data' if name == 'Elder Gaunt' else 'Small'))).read()
             mm = _re2.search(r'\["%s"\] = new Clip \{ Cells = (\d+)' % kind, ed)
@@ -266,7 +287,19 @@ for _k, _id in HUMAN_SHAPES.items():
 _hum += ['        };', '', '        /// <summary>The runs of a suit\'s outline in a body state, `height` tiles above the feet: null above the crown or for an unknown suit/state.</summary>', '        public static float[] HumanRunsAt(string suit, string state, float height)', '        {',
          '            if (height < 0f || suit == null || !HumanIndex.TryGetValue(suit + "|" + state, out var id) || !HumanShapes.TryGetValue(id, out var rows)) return null;', '            int row = (int)(height * 32f); return row >= rows.Length ? null : rows[row];', '        }', '',
          '        public static bool HasHumanRuns(string suit) => suit != null && HumanIndex.ContainsKey(suit + "|stand");', '']
-_extra += _runs_txt + _att_txt + _hum
+_frm_txt = ['        /// <summary>2026-12-16: per frame of a clip, the outline of that picture as drawn (rows from the ground line up; a leap\'s empty air rows are empty): key "<mutant>|<kind>". While the clip plays it REPLACES the standing outline (Ballistics.FramedNow).</summary>',
+            '        public static readonly Dictionary<string, float[][][]> AttackFrames = new Dictionary<string, float[][][]>', '        {']
+for _n, _frames in ATTACK_FRAMES.items():
+    _frm_txt.append(f'            ["{_n}"] = new float[][][]'); _frm_txt.append('            {')
+    for _rows in _frames: _frm_txt.append('                new float[][] { ' + ' '.join(('new[] { ' + ', '.join(f'{v:.3f}f' for ab in _r for v in ab) + ' },') if _r else 'new float[0],' for _r in _rows) + ' },')
+    _frm_txt.append('            },')
+_frm_txt += ['        };', '', '        public static bool HasFrame(string key, string kind, int frame) => key != null && kind != null && AttackFrames.TryGetValue(key + "|" + kind, out var f) && frame >= 0 && frame < f.Length;',
+             '        /// <summary>The runs of frame `frame` of the clip at `height` tiles above the ground line, or null above the picture\'s top.</summary>',
+             '        public static float[] FrameRunsAt(string key, string kind, int frame, float height)', '        {',
+             '            if (height < 0f || !HasFrame(key, kind, frame) || !All.TryGetValue(key, out var p)) return null;',
+             '            var r = AttackFrames[key + "|" + kind][frame]; int row = (int)(height * p.ppt); return row >= r.Length ? null : r[row];', '        }',
+             '        public static float FrameHeight(string key, string kind, int frame) => HasFrame(key, kind, frame) && All.TryGetValue(key, out var p) ? AttackFrames[key + "|" + kind][frame].Length / (float)p.ppt : 0f;', '']
+_extra += _runs_txt + _att_txt + _frm_txt + _hum
 _txt = _txt.replace("        /// <summary>The silhouette's height in tiles (feet to crown)", '\n'.join(_extra) + "\n        /// <summary>The silhouette's height in tiles (feet to crown)", 1)
 open(os.path.join(ROOT, 'Assets/Scripts/GameData/HitProfiles.cs'), 'w').write(_txt)
 for n, (p, ppt) in E_.items(): print(f'{n:16s} {len(p)} rows ({len(p)/ppt:.2f} tiles) half {p.min():.2f}..{p.max():.2f}')

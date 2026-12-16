@@ -840,7 +840,7 @@ namespace GameCore
                 // the crosshair is over the SPRITE's own pixels' reach (HitProfiles: the width of the row of the sprite at that height); a body without a silhouette (the bosses) keeps the old box
                 if (Ballistics.OutlineKey(u) is string okey)                                  // 2026-11-22: a mutant or creature boss is under the crosshair where its drawn OUTLINE is
                 {
-                    float oh = uy + Ballistics.Feet(u) - y; var oruns = GameData.HitProfiles.RunsAt(okey, oh); var oatk = Ballistics.AttackRunsNow(u, okey, oh); if (oruns == null && oatk == null) continue;
+                    float oh = uy + Ballistics.Feet(u) - y; var oruns = Ballistics.BodyRunsAt(u, okey, oh); var oatk = Ballistics.AttackRunsNow(u, okey, oh); if (oruns == null && oatk == null) continue;
                     bool ofl = Ballistics.OutlineFlipped(u), onit = false;
                     for (int op = 0; op < 2 && !onit; op++) { var orr = op == 0 ? oruns : oatk; for (int oi = 0; orr != null && oi + 1 < orr.Length && !onit; oi += 2) { float ra = ofl ? -orr[oi + 1] : orr[oi], rb = ofl ? -orr[oi] : orr[oi + 1]; onit = x - ux >= ra && x - ux <= rb; } }
                     if (!onit) continue;

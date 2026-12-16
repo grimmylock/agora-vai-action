@@ -84,8 +84,12 @@ namespace GameCore
             if (u is Mutant m) { string k = Lurker.HitKey(m) ?? m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }   // (2026-12-16: a Ferryman under water is only its lantern; biting, its head is out in front)
             return null;
         }
+        /// <summary>2026-12-16 (Yan: "ok, apply the fixes"): while a mutant plays an attack clip that has per-frame outlines (HitProfiles.AttackFrames), it is hit on the outline of the frame drawn NOW (a leap in the air, a lunge out in front), not its standing one.</summary>
+        public static bool FramedNow(ICombatant u, string key, out string kind, out int frame) { kind = null; frame = 0; return u is Mutant m && !(u is HumanEnemy) && MutantAttack.FrameNow(m, out kind, out frame) && GameData.HitProfiles.HasFrame(key, kind, frame); }
+        /// <summary>The outline's runs `height` tiles above the feet: the frame drawn now during an attack clip, else the standing outline.</summary>
+        public static float[] BodyRunsAt(ICombatant u, string key, float height) => FramedNow(u, key, out var fk, out int fi) ? GameData.HitProfiles.FrameRunsAt(key, fk, fi, height) : GameData.HitProfiles.RunsAt(key, height);
         /// <summary>2026-11-22 (Yan: "the Gaunt hitbox should also include the arm in attacks"): the extra outline of the clip a mutant is playing right now (HitProfiles.AttackRuns), or null.</summary>
-        public static float[] AttackRunsNow(ICombatant u, string key, float height) => u is HumanEnemy hb ? (Boss.Of(hb) is Boss.Fight bf && BossArt.AttackNow(bf) is string bk ? GameData.HitProfiles.AttackRunsAt(key, bk, height) : null) : u is Mutant m && MutantAttack.KindOf(m) is string kind ? GameData.HitProfiles.AttackRunsAt(key, kind, height) : null;
+        public static float[] AttackRunsNow(ICombatant u, string key, float height) => FramedNow(u, key, out _, out _) ? null : u is HumanEnemy hb ? (Boss.Of(hb) is Boss.Fight bf && BossArt.AttackNow(bf) is string bk ? GameData.HitProfiles.AttackRunsAt(key, bk, height) : null) : u is Mutant m && MutantAttack.KindOf(m) is string kind ? GameData.HitProfiles.AttackRunsAt(key, kind, height) : null;
         /// <summary>2026-11-23 (Yan: "humans frame hitboxes ... they retain the headshot hitbox"): the suit whose OUTLINE a human is hit on (HitProfiles.HumanRuns: stand, crouch, lying, plus the swing poses while he strikes), or null (a mutant, a boss, an unknown suit).</summary>
         public static string HumanSuit(ICombatant u)
         {
@@ -152,11 +156,11 @@ namespace GameCore
                 if (OutlineHit(u, key, h, dx, dy, side, pad, out part, false)) return true;
                 part = "Body";
                 if (!ScreenOffsets(h, dx, dy, side, out float sox, out float srow)) return false;
-                var sr = GameData.HitProfiles.RunsAt(key, srow); if (sr == null) return false; bool fl = OutlineFlipped(u);
+                var sr = BodyRunsAt(u, key, srow); if (sr == null) return false; bool fl = OutlineFlipped(u);
                 for (int i = 0; i + 1 < sr.Length; i += 2) { float a = fl ? -sr[i + 1] : sr[i], b = fl ? -sr[i] : sr[i + 1]; if (sox >= a - pad && sox <= b + pad) return true; }
                 return false;
             }
-            part = "Body"; var runs = GameData.HitProfiles.RunsAt(key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
+            part = "Body"; var runs = BodyRunsAt(u, key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
             if ((key == "boss:orderly" || key == OrderlyFrame.Name) && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
             bool flip = OutlineFlipped(u); float cap = System.Math.Min(GameData.HitProfiles.DepthCap(key), 0.9f), adx = System.Math.Abs(dx);
             for (int pass = 0; pass < 2; pass++)
@@ -185,10 +189,10 @@ namespace GameCore
         {
             if (OutlineKey(u) is string okb && u != null && u.IsAlive())                  // the outline: one band per row pair, one box per run
             {
-                var lo2 = new List<(float, float, float, string, float)>(); float ht2 = GameData.HitProfiles.Height(okb); bool fl = OutlineFlipped(u);
+                var lo2 = new List<(float, float, float, string, float)>(); float ht2 = FramedNow(u, okb, out var bfk, out int bfi) ? GameData.HitProfiles.FrameHeight(okb, bfk, bfi) : GameData.HitProfiles.Height(okb); bool fl = OutlineFlipped(u);
                 for (float y = 0f; y < ht2 - 0.001f; y += 2f / 32f)
                 {
-                    var runs = GameData.HitProfiles.RunsAt(okb, y + 1f / 32f);
+                    var runs = BodyRunsAt(u, okb, y + 1f / 32f);
                     for (int i = 0; runs != null && i + 1 < runs.Length; i += 2) { float ra = fl ? -runs[i + 1] : runs[i], rb = fl ? -runs[i] : runs[i + 1]; lo2.Add((y / BodyTiles, System.Math.Min(ht2, y + 2f / 32f) / BodyTiles, (rb - ra) * 0.5f, "Body", (ra + rb) * 0.5f)); }
                     var ar = AttackRunsNow(u, okb, y + 1f / 32f); for (int i = 0; ar != null && i + 1 < ar.Length; i += 2) { float ra = fl ? -ar[i + 1] : ar[i], rb = fl ? -ar[i] : ar[i + 1]; lo2.Add((y / BodyTiles, System.Math.Min(ht2, y + 2f / 32f) / BodyTiles, (rb - ra) * 0.5f, "Body", (ra + rb) * 0.5f)); }
                 }
