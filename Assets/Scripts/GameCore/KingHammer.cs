@@ -3,9 +3,11 @@
 //   kpound   the ground pound: a ring round him, hurts the band 2.6-4.2 tiles out (stand close, or out of it, or dive it)
 //   kscrap   the scrap throw: a lane toward you (tracks until 0.3 s before it goes bright), for people who keep their distance
 //   kjump    the jump slam (2026-12-16): he leaps and lands on you, a disc grows where he will land and LOCKS 1.0 s before he lands (he jumps 0.7 s before). Phase 1: one slam; phase 2: one slam per standing player, each a different player, one after the other
+//   snet     Spool's wire net (2026-12-16): crossing wire lines through you, an X (phase 2: a 3-line star, one net per player), locked 1.0 s before bright
 //   khammer  phase 2: the hammer spun out to where you stand and back: a path lane shows the route, a disc travels it
 // The hammer itself: the disc is kind "spin"; CombatFxView.TickMelee draws his sledgehammer spinning on it (host and clients alike, the hazard block carries it) and HeldWeaponView hides it in his hands while it is away (Away).
 using UnityEngine;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace GameCore
@@ -41,7 +43,7 @@ namespace GameCore
         }
         public const float SlamR = 2.5f, SlamGap = 1.5f, SlamLock = 1.0f, SlamAir = 0.7f, SlamDanger = 0.25f;   // SlamLock: the disc stops following you this long before it goes bright (1.0 s - 0.3 s reaction at 4.4 tiles/s clears 2.5 R + 0.3 foot); SlamAir = the move's Leap, he jumps then
         static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
-        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash" || fx == "vzig";
+        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash" || fx == "vzig" || fx == "snet";
         internal static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
@@ -74,6 +76,7 @@ namespace GameCore
                 };
             }
             else if (fx == "vzig") Zig(f, m, now, tele, t0, mult);
+            else if (fx == "snet") WireNet(f, now, tele, t0, mult);
             else if (fx == "kjump")
             {
                 _slam.Clear(); _slam.Add(t0);
@@ -98,7 +101,7 @@ namespace GameCore
                 var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); CombatFx.PxAt("king_slam", f.Unit.X, f.Unit.Y);
                 foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.28f; sh.Now = true; }
                 Sfx.Play("bucket_slam", at, 1f, 0.03f, 0.9f); Boss.HitStop(0.08f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
-            if (fx == "vdash" || fx == "vzig") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
+            if (fx == "vdash" || fx == "vzig" || fx == "snet") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
         }
 
@@ -159,6 +162,34 @@ namespace GameCore
                 if ((z.Owner != null && z.Owner != f) || Hazards.SegDist(ux, uy, z.Ax, z.Ay, z.Bx, z.By) > 6f || z.TautAt >= best) continue;      // mirrors on a client carry no owner: nearness stands in best = z.TautAt; pick = z;
             }
             if (pick == null) return false; world = new Vector3(pick.Bx, -pick.By, 0f); return true;
+        }
+
+        /// <summary>2026-12-16 (Yan, on Spool: "try number 1"): the WIRE NET. He flings the coil and it comes down as crossing wire lines through you (an X of two; phase 2: a three-line star, and every other standing player gets an X of their own, nearest first).
+        /// Each net follows its target until NetLock s before it goes bright, then it is fixed: the wedges between the arms (and anywhere past NetHalf tiles out) are safe. The lines thin-to-wide as they come, stop at walls, and a player standing on several of them is hit once.</summary>
+        public const float NetHalf = 4.5f, NetLock = 1.0f, NetWidth = 0.5f;
+        static void WireNet(Boss.Fight f, float now, float tele, Player t0, float mult)
+        {
+            var targets = new List<Player> { t0 }; if (f.Phase == 2) foreach (var q in Player.All.Where(q => q != t0 && q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(f.Unit, q))) targets.Add(q);
+            int arms = f.Phase == 2 ? 3 : 2; float base0 = Random.value * 180f;
+            foreach (var tg in targets)
+            {
+                var (cx0, cy0) = Ballistics.Pos(tg); float[] c = { cx0, cy0 }; var once = new HashSet<Player>(); var blow = Blow(f, mult, 0.3f);
+                for (int k = 0; k < arms; k++)
+                {
+                    float a = (base0 + k * 180f / arms) * Mathf.Deg2Rad, dx = Mathf.Cos(a), dy = Mathf.Sin(a);
+                    var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, 0.25f, 0, f); z.Width = 0.15f; z.Hit = (th, q) => { if (once.Add(q)) blow(th, q); };
+                    z.Upd = (th, n) =>
+                    {
+                        if (n < th.TautAt - NetLock) { var (x, y) = Ballistics.Pos(tg); c[0] = x; c[1] = y; }
+                        th.Width = n < th.TautAt ? Mathf.Lerp(0.15f, NetWidth, Mathf.Clamp01((n - th.Born) / (th.TautAt - th.Born))) : NetWidth;
+                        float lo = 0f, hi = 0f;      // each half runs out from the centre and stops at a wall
+                        for (; lo < NetHalf; lo += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(c[0] - dx * lo), Mathf.FloorToInt(c[1] - dy * lo)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                        for (; hi < NetHalf; hi += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(c[0] + dx * hi), Mathf.FloorToInt(c[1] + dy * hi)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                        th.Ax = c[0] - dx * lo; th.Ay = c[1] - dy * lo; th.Bx = c[0] + dx * hi; th.By = c[1] + dy * hi;
+                    };
+                    z.Upd(z, now);
+                }
+            }
         }
 
         internal static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit, float aimLock = 0.3f)

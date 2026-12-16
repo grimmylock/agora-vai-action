@@ -235,7 +235,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
     if (args.Length > 3 && args[0] == "poseframes") { PoseFrames(args[1], args[2], args[3]); return 0; }   // 2026-12-16: dumps every pose of a style, wound up and struck, facing right: for Tools/render/pose_sheet.py
-    if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash" || args[0] == "vergerzig")) { KingSlamFrames(args[1], args[0] == "visordash", args[0] == "vergerzig"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
+    if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash" || args[0] == "vergerzig" || args[0] == "spoolnet")) { KingSlamFrames(args[1], args[0] == "visordash", args[0] == "vergerzig", args[0] == "spoolnet"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "beatcheck") { BeatCheck(); return 0; }
@@ -1832,18 +1832,18 @@ static class Program {
     }
     sb.Append("],\"ck\":[\"" + gl.cuff + "\",\"" + gl.glove + "\"]}"); File.WriteAllText(path, sb.ToString()); Console.WriteLine("poses -> " + path);
   }
-  static void KingSlamFrames(string path, bool visor = false, bool verger = false) {
+  static void KingSlamFrames(string path, bool visor = false, bool verger = false, bool spool = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); Body.Reset();
     for (int y = py - 9; y <= py + 9; y++) for (int x = px - 12; x <= px + 12; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
     UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; Melee.Now = -1f;
-    var f = Boss.Spawn(verger ? Boss.Verger : visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
+    var f = Boss.Spawn(spool ? Boss.Spool : verger ? Boss.Verger : visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (spool ? "Wire net" : verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
     string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)},{(h.FlipBlade ? 1 : 0)}]";
-    var gk = WeaponArt.GripOf("melee", verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[verger ? "Verger Coat" : visor ? "Black Visor Suit" : "The Scrap King"];
-    var sb = new System.Text.StringBuilder("{\"visor\":" + (verger ? 2 : visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
+    var gk = WeaponArt.GripOf("melee", spool ? "BarbedWireBat" : verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[spool ? "Barbwire Coat" : verger ? "Verger Coat" : visor ? "Black Visor Suit" : "The Scrap King"];
+    var sb = new System.Text.StringBuilder("{\"visor\":" + (spool ? 3 : verger ? 2 : visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
     float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
     for (float t = 0f; t < 18f; t += dt, n++) {
       UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; float now = UnityEngine.Time.time; 
@@ -1861,7 +1861,7 @@ static class Program {
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
       var ev = new List<string>(); foreach (var e in CombatFx.Pending) { if (e.Kind == "px" && e.Px == "king_slam") ev.Add("[\"dust\"," + e.FromX + "," + e.FromY + "]"); else if (e.Kind == "camshake") ev.Add("[\"shake\"," + F(e.Seconds) + "]"); } CombatFx.Pending.Clear();
       var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg; if (KingHammer.DashAim(f, out var dw)) aw = UnityEngine.Mathf.Atan2(dw.y + uy, dw.x - ux) * UnityEngine.Mathf.Rad2Deg;      // the view aims the weapon along the dash
-        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); bool rest = verger && !(c.SwingFrom >= 0f || (c.Since(now) >= 0f && c.Since(now) < HeldPoseMath.SwingLength)); kfr = kfr.TrimEnd(']') + "," + (rest ? 1 : 0) + "]"; }
+        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (spool ? "BarbedWireBat" : verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); bool rest = verger && !(c.SwingFrom >= 0f || (c.Since(now) >= 0f && c.Since(now) < HeldPoseMath.SwingLength)); kfr = kfr.TrimEnd(']') + "," + (rest ? 1 : 0) + "]"; }
       var hz = new List<string>();
       foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)},{F(z.Bx)},{F(z.By)},{F(z.Width)}]");
       for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
@@ -5103,6 +5103,16 @@ static class Program {
         }
         Hazards.Reset(); Player.All.Remove(q2);
       }
+      { // 2026-12-16 Spool's wire net: an X of two lines on you (phase 2: a star of three, one net per player), locked before it goes bright, one hit for standing on several, reaches a client
+        var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var q2 = Player.Join(); q2.X = px - 4; q2.Y = py + 5; Rt.SetOffset(q2, 0f, 0f); var sm = Boss.Spool.Moves.First(x => x.Name == "Wire net"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count == 2 && Hazards.All.All(z => z.Shape == HazardShape.Line), "Spool wire net: two crossing lines in phase 1");
+        var n0 = Hazards.All[0]; var n1 = Hazards.All[1]; UnityEngine.Time.time = n0.TautAt - 1.2f; Hazards.Tick(0.01f); float cxa = (n0.Ax + n0.Bx) / 2f; Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - (n1.Ax + n1.Bx) / 2f) < 0.1f && System.Math.Abs(n0.Width - 0.5f) > 0.1f, "Spool wire net: the lines cross on one centre and start thin");
+        p.X = px - 3; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = n0.TautAt - 0.5f; Hazards.Tick(0.01f); Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - cxa) < 0.1f, "Spool wire net: the net is fixed in its last second");
+        var sms = new System.IO.MemoryStream(); var sbw = new System.IO.BinaryWriter(sms); NetWorld.WriteHazards(sbw); sbw.Flush(); sms.Position = 0; var srd = NetWorld.ReadHazards(new System.IO.BinaryReader(sms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(srd); Net.Mode = Net.Role.Host;
+        Check(Hazards.All.Count == 2, "Spool wire net co-op: the lines reach a client");
+        Hazards.Reset(); fsn.Doing = null; fsn.Phase = 2; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f); Check(Hazards.All.Count == 3 + 3 || Hazards.All.Count == 6, "Spool wire net phase 2: a 3-line star each, one net per player");
+        Hazards.Reset(); Player.All.Remove(q2); Boss.Reset(); EncounterState.Enemies.Clear();
+      }
       { // 2026-12-16 the Visor's line dash: a lane, it widens, he rushes down it, it reaches a client
         var fvz = Boss.Spawn(Boss.Visor, px + 6, py); var vh = fvz.Unit; var mv = Boss.Visor.Moves.First(x => x.Name == "Line dash"); Hazards.Reset(); fvz.Doing = null; fvz.OpenUntil = -1f; Rt.SetOffset(vh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Boss.Begin(fvz, mv, UnityEngine.Time.time, 1f);
         Check(Hazards.All.Count == 1 && Hazards.All[0].Shape == HazardShape.Line, "Visor line dash: one lane, telegraphed first");
@@ -6488,8 +6498,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void SpoolChecks() {   // 2026-11-19: Boss 4, Spool in the Dog Kennels (Tier 2)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
     try {
-      Check(Boss.Spool.Moves.Length == 8 && Boss.Spool.Moves.Count(m => m.Hits >= 3) == 3 && !Boss.Spool.Moves.Any(m => m.Drag > 0f), "Spool: three new combos, no pull");
-      Check(Boss.Spool.Hp == 24400 && Boss.Spool.Moves.Count(m => m.Danger) == 2 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
+      Check(Boss.Spool.Moves.Length == 9 && Boss.Spool.Moves.Count(m => m.Hits >= 3) == 3 && !Boss.Spool.Moves.Any(m => m.Drag > 0f), "Spool: three new combos, no pull");
+      Check(Boss.Spool.Hp == 24400 && Boss.Spool.Moves.Count(m => m.Danger) == 3 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
       var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit;
       Check(h.Faction == "Outcasts" && h.EquippedWeapon?.Db?.Name == "Barbed Wire Bat" && h.EquippedArmor?.Name == "Barbwire Coat" && h.Unkillable && h.MaxHp == 24400, "Spool: spawns with the bat and his barbwire coat, holds at 1 HP until executed");
       Boss.Fights.Clear(); EncounterState.Enemies.Clear();

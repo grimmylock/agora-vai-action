@@ -196,6 +196,8 @@ namespace GameCore
                 // 2026-12-11 (Yan: "some more combos would be okay, no pull, he already has the jump/slam"): strings of his own three poses
                 new Move { Name = "Barb combo", Wind = 0.8f, Hits = 3, Gaps = new[] { 0.5f, 0.7f }, Mult = 0.55f, Weight = 2, Poses = new[] { 1, 2, 1 }, Open = 2.0f },
                 new Move { Name = "Swing and slam", Wind = 0.9f, Hits = 2, Gap = 0.65f, Mult = 0.8f, Weight = 2, Poses = new[] { 1, 0 }, Open = 2.2f },
+                // 2026-12-16 (Yan): a special, the wire net (KingHammer.WireNet): crossing wire lines locked on you, step into a wedge; phase 2 a three-line star and one net per player
+                new Move { Name = "Wire net", Wind = 1.5f, Danger = true, MinDist = 0f, MaxDist = 12f, Effects = new[] { "snet" }, Mult = 0.9f, Weight = 2, Cooldown = 13f, NoCounter = true, Poses = new[] { 0 }, Open = 2.2f },
                 new Move { Name = "Wire flurry", Wind = 0.7f, Hits = 4, Gaps = new[] { 0.4f, 0.4f, 0.8f }, Mult = 0.45f, Weight = 2, Phase2Only = true, Poses = new[] { 1, 2, 1, 2 }, Open = 2.0f },
             }, 1f),
         };
