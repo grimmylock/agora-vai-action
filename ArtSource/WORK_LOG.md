@@ -8946,3 +8946,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 ### Roll Out, changes (2026-12-16, Yan: "it should give invulnerability otherwise it's useless, make it so it auto-unlocks upon reaching the third rank tier")
 - No perk any more: `Rt.CanRoll` = rank index >= 2 (Professional). The first `RollIFrames` (0.15 s) of the roll are untouchable (`Rt.Untouchable`); 15 stamina keeps it from chaining. Harness: rank gate + i-frame check; perk count back to 24. Harness green.
 - Sprite per armor: the roll is `Rt.PoseOf` (turn + squash on the drawn unit, `TacticalGridView` 694/735), so it already applies to every armor and to the held gun. No art made or bought. NOT checked in Unity how each armor looks mid-spin.
+
+- 2026-12-16 jump slam retuned after the preview bot got hit: disc locks 1.0 s before bright (SlamLock), he jumps 0.7 s before (SlamAir), R 2.5, gap 1.5 s. Preview: `dotnet /tmp/test.dll kingslam out.json` + Tools/render/king_slam.py (flat floor, no hammer in hands). Full harness green.
