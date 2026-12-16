@@ -97,10 +97,11 @@ namespace GameCore
             {
                 if (n < th.TautAt - SlamLock) { var (x, y) = Ballistics.Pos(q); th.Ax = x; th.Ay = y; return; }     // locked from here on
                 if (jumped || f.Finished || f.Broken || n < th.TautAt - SlamAir) return; jumped = true;
-                int cx = Mathf.FloorToInt(th.Ax), cy = Mathf.FloorToInt(th.Ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the free tile beside the centre nearest to where he stands
+                int cx = Mathf.FloorToInt(th.Ax), cy = Mathf.FloorToInt(th.Ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the centre tile (or the nearest free one)
                 for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
                 {
-                    int tx = cx + dx, ty = cy + dy, d = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)); if (d == 0 || !TerrainMap.CanEnterTile(tx, ty) || TerrainMap.UnitAt(tx, ty, f.Unit) != null) continue;
+                    int tx = cx + dx, ty = cy + dy, d = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)); if (!TerrainMap.CanEnterTile(tx, ty)) continue;
+                    var on = TerrainMap.UnitAt(tx, ty, f.Unit); if (on != null && !(on is Player)) continue;      // the centre itself (the hammer lands in the middle, even on a player); any other body blocks it
                     int sc = d * 10 + System.Math.Max(System.Math.Abs(tx - f.Unit.X), System.Math.Abs(ty - f.Unit.Y)); if (sc < bd) { bd = sc; bx = tx; by = ty; }
                 }
                 f.Unit.X = bx; f.Unit.Y = by;   // Rt.Glide draws it as a slide, the air arc lifts it

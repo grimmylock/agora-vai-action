@@ -273,7 +273,7 @@ namespace GameCore
                 ((-150f, -2f, -7f, 10f), (95f, 3f, 2f, -10f)),       // 0 slam
                 ((-130f, -4f, -1f, 6f), (-280f, 5f, -1f, -10f)),     // 1 wide sweep
                 ((160f, -2f, 3f, -2f), (-60f, 4f, -5f, 8f)),         // 2 rising swing
-                ((-205f, -1f, -14f, 17f), (110f, 4f, 6f, -17f)),     // 3 ground pound: the hammer stretched high over his head, him arched back on it, then the whole weight driven into the floor
+                ((-70f, -1f, -14f, 17f), (110f, 4f, 6f, -17f)),      // 3 ground pound: the hammer stretched high over his head, head UP and tipped back (2026-12-16: off -205 turned it to point straight down), him arched back on it, then the whole weight driven into the floor
                 ((150f, -4f, 4f, 13f), (-70f, 7f, -7f, -15f)),       // 4 scrap throw: the head scooped low behind his hip like a shovel, then heaved up and out at full stretch
                 ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 5 hammer spin: held out and spun about the grip, a continuous turn (IsWhirl); the head leaves his hands as the disc goes out
             },

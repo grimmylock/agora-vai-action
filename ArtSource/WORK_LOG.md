@@ -8952,3 +8952,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 
 - 2026-12-16 jump slam landing: dust (px_king_slam), camshake per player, bucket_slam sound; preview now draws the real hammer frames. Full harness green.
 - 2026-12-16 correction (Yan: "the hands should follow the body, a held gun spins together with the character"): my hide-the-hands change above rested on a wrong claim. Every held part is a child of the body marker (`HeldWeaponView.Child`, `HeldWeapon.cs:1248`), and `TacticalGridView.PoseBody` turns and squashes that marker, so gun and gloves already spin with the body (as in the dive). Hiding removed again; the roll still blocks fire for 0.3 s because the muzzle points off the aim while it spins. NOT checked in Unity (how a long gun looks under the non-uniform squash mid-spin).
+
+- 2026-12-16 jump slam, Yan: sledge pointed DOWN while charging (pose 3 off -205 -> -70, also fixes the ground pound), he lands on the circle centre tile (players do not block it), the dust is now 0.55x and the preview draws dust + shake from the real effect list.

@@ -49,6 +49,9 @@ floor = Image.new('RGBA', (W * S, H * S), (58, 52, 46, 255)); fd = ImageDraw.Dra
 for i in range(W + 1): fd.line([(i * S, 0), (i * S, H * S)], fill=(66, 60, 53, 255))
 for j in range(H + 1): fd.line([(0, j * S), (W * S, j * S)], fill=(66, 60, 53, 255))
 def px(x, y): return ((x - X0) * S, (y - Y0) * S)
+DUST = Image.open(f'{R}/Fx/px_king_slam.png').convert('RGBA'); DS = DUST.height; DN = DUST.width // DS     # 15 fps strip, 32 px a tile like the game's px strips
+dust_at = [(fr['t'], e[1], e[2]) for fr in d['frames'] for e in fr['ev'] if e[0] == 'dust']; shake_at = [fr['t'] for fr in d['frames'] for e in fr['ev'] if e[0] == 'shake']
+import random; rnd = random.Random(3)
 frames = []; live = [i for i, f in enumerate(d['frames']) if f['hz']]; keep = lambda i: any(abs(i - j) <= 12 for j in live)   # skip the dead time between the two slams
 for i, fr in enumerate(d['frames']):
     if i % 2 or not keep(i): continue
@@ -67,6 +70,11 @@ for i, fr in enumerate(d['frames']):
     for j, (qx, qy) in enumerate(fr['p']):
         a, b = px(qx, qy); im.alpha_composite(P2 if j else PL, (int(a - S / 2), int(b - S + 2)))
         dr.text((a - 6, b - S - 14), f'P{j + 1}', font=FN, fill=(255, 255, 255, 255))
+    for t0, ex, ey in dust_at:       # the puff: CombatFxView plays the px strip at 15 fps on the tile
+        k = int((fr['t'] - t0) * 15)
+        if 0 <= k < DN: cx, cy = px(ex + 0.5, ey + 0.5); im.alpha_composite(DUST.crop((k * DS, 0, (k + 1) * DS, DS)), (int(cx - DS / 2), int(cy - DS / 2)))
+    sh = max([0.28 * (1 - (fr['t'] - t0) / 0.15) for t0 in shake_at if 0 <= fr['t'] - t0 < 0.15] or [0])      # camshake 0.28 tiles, over 0.15 s (CombatFxView.ShakeTime)
+    if sh > 0: sx0, sy0 = int(rnd.uniform(-1, 1) * sh * S), int(rnd.uniform(-1, 1) * sh * S); base = Image.new('RGBA', im.size, (20, 18, 16, 255)); base.alpha_composite(im, (sx0, sy0)); im = base; dr = ImageDraw.Draw(im)
     dr.text((8, 6), f'The Scrap King - Jump slam   phase {fr["ph"]}   t={fr["t"]:.1f}s', font=FN, fill=(255, 235, 200, 255))
     frames.append(im.convert('P', palette=Image.ADAPTIVE))
 frames[0].save(out, save_all=True, append_images=frames[1:], duration=66, loop=0, disposal=2); print(out, len(frames), 'frames', os.path.getsize(out) // 1024, 'KB')

@@ -100,6 +100,7 @@ MAX_W = 16384
 CAPS = {}   # (elder_stream had a 9 px rounded cap on its flat end; 2026-12-11 the flamethrower tapers to a point instead: "taper")   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
 MIRROR = {"weaver_hit2", "ord_slash", "ferry_land"}   # one-sided effects made symmetric: each frame laid over its left-right flip
+SCALE = {"king_slam": 0.55}
 TRIM = {"king_slam": 18}   # frames kept (15 fps): a little puff is over in 1.2 s; the last 6 fade out (below)
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
@@ -157,6 +158,8 @@ def export(name, fid, opts, lift):
     if name in MIRROR:
         for i in range(len(pick)):
             f = strip.crop((i * S, 0, (i + 1) * S, S)); strip.alpha_composite(f.transpose(Image.FLIP_LEFT_RIGHT), (i * S, 0))
+    if name in SCALE:    # a smaller copy of the same effect (nearest): the Scrap King's "little puff"
+        k = SCALE[name]; S2 = int(S * k); strip = strip.resize((S2 * len(pick), S2), Image.NEAREST); S = S2
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)
