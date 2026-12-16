@@ -7051,7 +7051,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         float pre = early ? 0.1f : Rt.DiveTime - 0.2f; UnityEngine.Time.time += pre; Rt.PlayerTick(p, new Rt.Input { Jump = true });
         UnityEngine.Time.time += 0.6f - pre; Rt.PlayerTick(p, new Rt.Input());
         bool rolled = s0.Rolling && s0.ProneUntil < UnityEngine.Time.time && Math.Abs(s0.Stamina - (100f - Rt.DiveStamina - Rt.RollStamina)) < 0.5f;
-        if (rolled) { s0.FiredAt = -99f; Rt.PlayerTick(p, new Rt.Input { FireDown = true, Fire = true }); Check(s0.FiredAt < 0f, "Roll Out: no firing during the roll (gun and hands are tucked)"); Check(Rt.Untouchable(p), "Roll Out: the first moments of the roll are untouchable"); UnityEngine.Time.time += 0.2f; Check(!Rt.Untouchable(p), "Roll Out: the i-frames are short"); UnityEngine.Time.time -= 0.2f; }
+        if (rolled) { s0.FiredAt = -99f; Rt.PlayerTick(p, new Rt.Input { FireDown = true, Fire = true }); Check(s0.FiredAt < 0f, "Roll Out: no firing during the roll (the gun spins with the body)"); Check(Rt.Untouchable(p), "Roll Out: the first moments of the roll are untouchable"); UnityEngine.Time.time += 0.2f; Check(!Rt.Untouchable(p), "Roll Out: the i-frames are short"); UnityEngine.Time.time -= 0.2f; }
         Check(perk && !early ? rolled : !s0.Rolling && s0.ProneUntil > UnityEngine.Time.time - 0.01f, $"Roll Out: professional={perk} early={early} -> {(rolled ? "roll" : "prone")}");
         if (perk && !early) { var e2 = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(); Check(e2.RollLeft > 0f && Rt.PoseOf(p).Active, "Roll Out: the roll travels in the snapshot and has a pose"); }
       }
