@@ -154,7 +154,7 @@ namespace GameCore
             for (int i = 0; i < Hazards.All.Count; i++)
             {
                 var z = Hazards.All[i]; if (z.Shape != HazardShape.Line || z.Kind != "lane" || z.Width > 0.8f || now < z.TautAt - 0.5f || now > z.TautAt + 0.15f) continue;
-                if (Hazards.SegDist(ux, uy, z.Ax, z.Ay, z.Bx, z.By) > 1.8f || z.TautAt >= best) continue; best = z.TautAt; pick = z;
+                if ((z.Owner != null && z.Owner != f) || Hazards.SegDist(ux, uy, z.Ax, z.Ay, z.Bx, z.By) > 6f || z.TautAt >= best) continue;      // mirrors on a client carry no owner: nearness stands in best = z.TautAt; pick = z;
             }
             if (pick == null) return false; world = new Vector3(pick.Bx, -pick.By, 0f); return true;
         }

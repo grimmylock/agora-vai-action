@@ -267,8 +267,8 @@ namespace GameCore
                 ((65f, -6f, 1f, 9f), (65f, 11f, -1f, -14f)),         // 11 thrust (2026-12-02, Yan): the scythe held level and pointing straight at you, the hand drawn back at his hip, then the whole arm driven out along the line (the blade's point leads; a longer reach than the cuts)
                 ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
                 ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
-                ((-95f, -5f, -9f, 16f), (105f, 8f, 0f, -14f)),       // 14 dash slash (2026-12-16, Yan: raised, then "a wider arc ... more fluid", his drawing: back over the top, down the front and along the floor ahead): from behind the shoulder through 200 degrees, over 0.3 s eased (ChopOf)
-                ((150f, -4f, 4f, 10f), (-70f, 6f, -6f, -12f)),       // 15 dash rise (2026-12-16, Yan: the zigzag's middle leg "flipped and moves from down to up"): the scythe low and ahead, swept up in front of him and over, 0.3 s eased; the blade turned over (FlipsBlade)
+                ((-110f, -4f, -15f, 18f), (115f, 9f, 7f, -18f)),       // 14 dash slash (2026-12-16, Yan: raised, then "a wider arc ... more fluid", his drawing: back over the top, down the front and along the floor ahead): from behind the shoulder through 200 degrees, over 0.3 s eased (ChopOf)
+                ((125f, 9f, 7f, -18f), (-100f, -4f, -15f, 18f)),       // 15 dash rise (2026-12-16, Yan: the zigzag's middle leg "flipped and moves from down to up"): the scythe low and ahead, swept up in front of him and over, 0.3 s eased; the blade turned over (FlipsBlade)
             },
             // 2026-12-15 (Yan: the King's ground pound, scrap throw and hammer spin all reused the Smash pose): 0-2 are the heavy set (slam, wide sweep, rising), then his own three.
             new[] {
@@ -310,7 +310,8 @@ namespace GameCore
         {
             var s = Stances[(int)st]; var m = Moves[(int)st][Wrap(st, move)];
             if (t < 0f || t >= SwingLength) return s;
-            var start = from >= 0f ? Chop(from, st, move - 1) : s;
+            int pv = st == Style.Verger && Wrap(st, move) == 14 ? 15 : st == Style.Verger && Wrap(st, move) == 15 ? 14 : move - 1;      // the zig chains 14,15,14
+            var start = from >= 0f ? Chop(from, st, pv) : s;
             float Sm(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
             (float, float, float, float) L((float off, float hx, float hy, float lean) p, (float off, float hx, float hy, float lean) q, float k, bool near)
             {
