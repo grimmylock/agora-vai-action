@@ -234,7 +234,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
-    if (args.Length > 1 && args[0] == "kingslam") { KingSlamFrames(args[1]); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
+    if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash")) { KingSlamFrames(args[1], args[0] == "visordash"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "beatcheck") { BeatCheck(); return 0; }
@@ -1817,18 +1817,18 @@ static class Program {
   // Visor 2: the Visor's whole moveset, one move after another, through the real Boss.Begin / Boss.Tick (glint, held wind-up,
   // each hit's pose) against a player who just stands there (healed every frame) -> Tools/render/melee_moves.py
   // 2026-11-19 (Yan: "give me a preview of the duel, animations and all"): the Nest's duel through the real CrownJob.DuelTick / DuelFinish and the real held-weapon poses -> Tools/render/crown_duel.py
-  static void KingSlamFrames(string path) {
+  static void KingSlamFrames(string path, bool visor = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); Body.Reset();
     for (int y = py - 9; y <= py + 9; y++) for (int x = px - 12; x <= px + 12; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
     UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; Melee.Now = -1f;
-    var f = Boss.Spawn(Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
+    var f = Boss.Spawn(visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = Boss.King.Moves.First(x => x.Name == "Jump slam");
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (visor ? "Line dash" : "Jump slam"));
     string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
-    var gk = WeaponArt.GripOf("melee", "Sledgehammer"); var uk = UnitSprites.UniqueGloves["The Scrap King"];
-    var sb = new System.Text.StringBuilder("{\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
+    var gk = WeaponArt.GripOf("melee", visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[visor ? "Black Visor Suit" : "The Scrap King"];
+    var sb = new System.Text.StringBuilder("{\"visor\":" + (visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
     float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
     for (float t = 0f; t < 18f; t += dt, n++) {
       UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; float now = UnityEngine.Time.time; 
@@ -1836,7 +1836,9 @@ static class Program {
       if (si < 2 && t >= starts[si]) { f.Phase = si + 1; f.Doing = null; f.OpenUntil = -1f; Boss.Begin(f, m, now, 1f); si++; }
       Hazards.Tick(dt);
       for (int i = 0; i < 2; i++) {
-        var (cx, cy) = pos[i]; foreach (var z in Hazards.All) if (z.Kind == "disc" && now >= z.TautAt - KingHammer.SlamLock + 0.3f && now < z.SlackAt) {
+        var (cx, cy) = pos[i]; foreach (var z in Hazards.All) if (z.Shape == HazardShape.Line && now >= z.TautAt - 0.6f + 0.3f && now < z.SlackAt) {      // a lane: step off it sideways
+          float lx = z.Bx - z.Ax, ly = z.By - z.Ay, ll = (float)System.Math.Sqrt(lx * lx + ly * ly); if (ll > 0.01f && Hazards.SegDist(cx, cy, z.Ax, z.Ay, z.Bx, z.By) < z.Width * 0.5f + 0.7f) { float nx = -ly / ll, ny = lx / ll; if ((cx - z.Ax) * nx + (cy - z.Ay) * ny < 0f) { nx = -nx; ny = -ny; } cx += nx * Hazards.PlayerSpeed * dt; cy += ny * Hazards.PlayerSpeed * dt; } }
+        foreach (var z in Hazards.All) if (z.Kind == "disc" && now >= z.TautAt - KingHammer.SlamLock + 0.3f && now < z.SlackAt) {
           float dx = cx - z.Ax, dy = cy - z.Ay, d = (float)System.Math.Sqrt(dx * dx + dy * dy); if (d < z.R + 0.4f) { if (d < 0.01f) dx = 1f; else { dx /= d; dy /= d; } cx += dx * Hazards.PlayerSpeed * dt; cy += dy * Hazards.PlayerSpeed * dt; }
         }
         cx = UnityEngine.Mathf.Clamp(cx, px - 11f, px + 11f); cy = UnityEngine.Mathf.Clamp(cy, py - 8f, py + 8f); pos[i] = (cx, cy); ps[i].X = (int)System.Math.Floor(cx); ps[i].Y = (int)System.Math.Floor(cy); Rt.SetOffset(ps[i], cx - ps[i].X - 0.5f, cy - ps[i].Y - 0.5f);
@@ -1844,9 +1846,9 @@ static class Program {
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
       var ev = new List<string>(); foreach (var e in CombatFx.Pending) { if (e.Kind == "px" && e.Px == "king_slam") ev.Add("[\"dust\"," + e.FromX + "," + e.FromY + "]"); else if (e.Kind == "camshake") ev.Add("[\"shake\"," + F(e.Seconds) + "]"); } CombatFx.Pending.Clear();
       var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg;
-        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? "Sledgehammer", c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
+        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
       var hz = new List<string>();
-      foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)}]");
+      foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)},{F(z.Bx)},{F(z.By)},{F(z.Width)}]");
       for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
       sb.Append((n > 0 ? "," : "") + "{\"t\":" + F(t) + ",\"k\":[" + F(kx) + "," + F(ky) + "," + F(Boss.AirOf(k)) + "],\"ev\":[" + string.Join(",", ev.Distinct()) + "],\"kf\":" + kfr + ",\"p\":[[" + F(pos[0].Item1) + "," + F(pos[0].Item2) + "],[" + F(pos[1].Item1) + "," + F(pos[1].Item2) + "]],\"ph\":" + f.Phase + ",\"hz\":[" + string.Join(",", hz) + "]}");
     }
@@ -5085,6 +5087,13 @@ static class Program {
           Check(Hazards.All.Count == host, "King jump slam co-op: the discs reach a client");
         }
         Hazards.Reset(); Player.All.Remove(q2);
+      }
+      { // 2026-12-16 the Visor's line dash: a lane, it widens, he rushes down it, it reaches a client
+        var fvz = Boss.Spawn(Boss.Visor, px + 6, py); var vh = fvz.Unit; var mv = Boss.Visor.Moves.First(x => x.Name == "Line dash"); Hazards.Reset(); fvz.Doing = null; fvz.OpenUntil = -1f; Rt.SetOffset(vh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Boss.Begin(fvz, mv, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count == 1 && Hazards.All[0].Shape == HazardShape.Line, "Visor line dash: one lane, telegraphed first");
+        var vz = Hazards.All[0]; UnityEngine.Time.time = vz.Born + 0.1f; Hazards.Tick(0.01f); float vw0 = vz.Width; UnityEngine.Time.time = vz.TautAt - 0.05f; Hazards.Tick(0.01f); Check(vz.Width > vw0 + 0.2f, "Visor line dash: the line widens as it comes");
+        var vms = new System.IO.MemoryStream(); var vbw = new System.IO.BinaryWriter(vms); NetWorld.WriteHazards(vbw); vbw.Flush(); vms.Position = 0; var vrd = NetWorld.ReadHazards(new System.IO.BinaryReader(vms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(vrd); Net.Mode = Net.Role.Host;
+        Check(Hazards.All.Count == 1, "Visor line dash co-op: the lane reaches a client"); Hazards.Reset(); Hazards.All.Add(vz); int vx0 = vh.X; UnityEngine.Time.time = vz.TautAt + 0.05f; Hazards.Tick(0.01f); Check(System.Math.Abs(vh.X - vx0) >= 3, "Visor line dash: he dashes down the line"); Hazards.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
       }
       // trickle
       Boss.Reset(); EncounterState.Enemies.Clear(); BossTrickle.Reset();

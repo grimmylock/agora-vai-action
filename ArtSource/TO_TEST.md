@@ -791,3 +791,6 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Phase 1: one slam. Below 50%: one slam per standing player, nearest first, 1.3 s apart, each disc on a different player. With two machines, does the client see the discs and him jumping?
 - [ ] Disc radius 2.5 and damage (x1.3 hammer blow, knockdown) are guesses; he lands on a free tile beside the disc centre (can he land inside walls or look like he teleports?).
 - [ ] Jump slam landing (2026-12-16, Yan: "a little puff of dust + a little screen shake + sound effect"): new strip px_king_slam (pixelfx impacts/ground-slam, rust palette, 18 frames, ArtSource/fx/export_strips.py), camshake 0.28 on every player's own screen, bucket_slam + hit_hard. Is the puff small enough/readable, is the shake too much with the hit-stop? Does the hammer follow the jump (raised in the air, chop on landing; Tools/render/king_slam.py shows the poses)?
+
+## Visor line dash (2026-12-16, never run in Unity)
+- [ ] Testing Ground > BOSS The Visor: "Line dash" (3-10 tiles away, 9 s cooldown, red). A thin line grows from him toward you and widens to 1 tile; it follows you until 0.6 s before it goes bright, then he dashes down it and stabs (Parry.Unparryable, dive passes through). Is 0.6 s of lock enough to sidestep, does the dash look like a rush (Rt.Glide) and does the thrust pose (3) sell it?

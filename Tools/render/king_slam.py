@@ -13,7 +13,9 @@ def cell(n): return Image.open(f'{R}/{n}').convert('RGBA').crop((0, 0, 16, 16)).
 KING = Image.open(f'{R}/armor_unique_the_scrap_king.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
 PL = Image.open(f'{R}/armor_unique_the_runner.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
 Z = 2
-HAMMER = Image.open(f'{R}/Weapons/weapon_Sledgehammer.png').convert('RGBA')
+VIS = d.get('visor', 0)
+HAMMER = Image.open(f'{R}/Weapons/weapon_{"SerratedTrenchKnife" if VIS else "Sledgehammer"}.png').convert('RGBA')
+BODY = Image.open(f'{R}/armor_unique_{"black_visor_suit" if VIS else "the_scrap_king"}.png').convert('RGBA').crop((0, 0, 16, 16))
 def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 def glove(cuff, gl, big=True):
     g = hexc(gl); lit = tuple(min(255, int(v * 1.45)) for v in g[:3]) + (255,); dark = tuple(int(v * 0.65) for v in g[:3]) + (255,)
@@ -52,11 +54,17 @@ def px(x, y): return ((x - X0) * S, (y - Y0) * S)
 DUST = Image.open(f'{R}/Fx/px_king_slam.png').convert('RGBA'); DS = DUST.height; DN = DUST.width // DS     # 15 fps strip, 32 px a tile like the game's px strips
 dust_at = [(fr['t'], e[1], e[2]) for fr in d['frames'] for e in fr['ev'] if e[0] == 'dust']; shake_at = [fr['t'] for fr in d['frames'] for e in fr['ev'] if e[0] == 'shake']
 import random; rnd = random.Random(3)
+TITLE = 'The Visor - Line dash' if VIS else 'The Scrap King - Jump slam'
 frames = []; live = [i for i, f in enumerate(d['frames']) if f['hz']]; keep = lambda i: any(abs(i - j) <= 12 for j in live)   # skip the dead time between the two slams
 for i, fr in enumerate(d['frames']):
     if i % 2 or not keep(i): continue
     im = floor.copy().convert('RGBA'); ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
-    for shape, ax, ay, r, st, u, disc in fr['hz']:
+    for shape, ax, ay, r, st, u, disc, bx, by, wd in fr['hz']:
+        if shape == 0:      # a lane: a capsule A-B, Width wide (Hazards.Overlaps)
+            col, edge = ((255, 150, 60, 80), (255, 190, 90, 230)) if st == 'telegraph' else ((255, 70, 30, 190), (255, 230, 150, 255)) if st == 'danger' else ((120, 120, 120, 50), (140, 140, 140, 120))
+            (x1, y1), (x2, y2) = px(ax, ay), px(bx, by); hw = wd * S / 2; L = math.hypot(x2 - x1, y2 - y1) or 1; nx, ny = -(y2 - y1) / L * hw, (x2 - x1) / L * hw
+            od.polygon([(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)], fill=col, outline=edge); od.ellipse([x2 - hw, y2 - hw, x2 + hw, y2 + hw], fill=col)
+            continue
         if shape != 1: continue
         cx, cy = px(ax, ay)
         if st == 'telegraph': rr = r * (0.35 + 0.65 * u); col = (255, 150, 60, 70); edge = (255, 190, 90, 220)
@@ -66,7 +74,7 @@ for i, fr in enumerate(d['frames']):
     im = Image.alpha_composite(im, ov); dr = ImageDraw.Draw(im)
     kx, ky, air = fr['k']; sx, sy = px(kx, ky)
     dr.ellipse([sx - S * (0.5 - 0.12 * air), sy - 6, sx + S * (0.5 - 0.12 * air), sy + 6], fill=(0, 0, 0, 110))      # the shadow stays on the ground
-    L, o = unit(Image.open(f'{R}/armor_unique_the_scrap_king.png').convert('RGBA').crop((0, 0, 16, 16)), d['gk'], fr['kf'], KG, KS); im.alpha_composite(L, (int(sx - S / 2 - o), int(sy - S + 2 - air * S - o)))
+    L, o = unit(BODY, d['gk'], fr['kf'], KG, KS); im.alpha_composite(L, (int(sx - S / 2 - o), int(sy - S + 2 - air * S - o)))
     for j, (qx, qy) in enumerate(fr['p']):
         a, b = px(qx, qy); im.alpha_composite(P2 if j else PL, (int(a - S / 2), int(b - S + 2)))
         dr.text((a - 6, b - S - 14), f'P{j + 1}', font=FN, fill=(255, 255, 255, 255))
@@ -75,6 +83,6 @@ for i, fr in enumerate(d['frames']):
         if 0 <= k < DN: cx, cy = px(ex + 0.5, ey + 0.5); im.alpha_composite(DUST.crop((k * DS, 0, (k + 1) * DS, DS)), (int(cx - DS / 2), int(cy - DS / 2)))
     sh = max([0.28 * (1 - (fr['t'] - t0) / 0.15) for t0 in shake_at if 0 <= fr['t'] - t0 < 0.15] or [0])      # camshake 0.28 tiles, over 0.15 s (CombatFxView.ShakeTime)
     if sh > 0: sx0, sy0 = int(rnd.uniform(-1, 1) * sh * S), int(rnd.uniform(-1, 1) * sh * S); base = Image.new('RGBA', im.size, (20, 18, 16, 255)); base.alpha_composite(im, (sx0, sy0)); im = base; dr = ImageDraw.Draw(im)
-    dr.text((8, 6), f'The Scrap King - Jump slam   phase {fr["ph"]}   t={fr["t"]:.1f}s', font=FN, fill=(255, 235, 200, 255))
+    dr.text((8, 6), f'{TITLE}   phase {fr["ph"]}   t={fr["t"]:.1f}s', font=FN, fill=(255, 235, 200, 255))
     frames.append(im.convert('P', palette=Image.ADAPTIVE))
 frames[0].save(out, save_all=True, append_images=frames[1:], duration=66, loop=0, disposal=2); print(out, len(frames), 'frames', os.path.getsize(out) // 1024, 'KB')

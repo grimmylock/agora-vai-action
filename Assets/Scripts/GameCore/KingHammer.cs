@@ -41,8 +41,8 @@ namespace GameCore
         }
         public const float SlamR = 2.5f, SlamGap = 1.5f, SlamLock = 1.0f, SlamAir = 0.7f, SlamDanger = 0.25f;   // SlamLock: the disc stops following you this long before it goes bright (1.0 s - 0.3 s reaction at 4.4 tiles/s clears 2.5 R + 0.3 foot); SlamAir = the move's Leap, he jumps then
         static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
-        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump";
-        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
+        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash";
+        internal static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
             if (needSight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(h.X, h.Y, q.X, q.Y)) return;   // the ring and the spinning hammer do not reach through walls (the lane already stops at them)
@@ -61,6 +61,18 @@ namespace GameCore
                 z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
             }
             else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
+            else if (fx == "vdash")       // 2026-12-16 (Yan, on the Visor): a thin line that widens a little, then he dashes down it stabbing; tracks you until 0.6 s before it goes bright (0.3 s to react + a sidestep clears the 1-tile line), so a step to the side beats it
+            {
+                var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float reach = Mathf.Min(10f, Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)) + 3f);   // ends just past you
+                var z = Lane(f, now, tele, 0.2f, reach, 1f, "lane", t0, Blow(f, mult, 0.4f), 0.6f); var aim = z.Upd; bool dashed = false;
+                z.Upd = (th, n) =>
+                {
+                    if (!dashed) aim(th, n);      // (after the dash the line stays where it was: it must not follow him)
+                    th.Width = n < th.TautAt ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01((n - th.Born) / (th.TautAt - th.Born))) : 1f;    // thin, then a bit wider
+                    if (dashed || n < th.TautAt || f.Finished || f.Broken) return; dashed = true;
+                    int ex = Mathf.FloorToInt(th.Bx), ey = Mathf.FloorToInt(th.By); if (TerrainMap.CanEnterTile(ex, ey) && TerrainMap.UnitAt(ex, ey, f.Unit) == null) { f.Unit.X = ex; f.Unit.Y = ey; }   // Rt.Glide draws it as a rush
+                };
+            }
             else if (fx == "kjump")
             {
                 _slam.Clear(); _slam.Add(t0);
@@ -85,6 +97,7 @@ namespace GameCore
                 var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); CombatFx.PxAt("king_slam", f.Unit.X, f.Unit.Y);
                 foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.28f; sh.Now = true; }
                 Sfx.Play("bucket_slam", at, 1f, 0.03f, 0.9f); Boss.HitStop(0.08f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
+            if (fx == "vdash") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
         }
 
@@ -108,12 +121,12 @@ namespace GameCore
             };
         }
 
-        static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit)
+        internal static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit, float aimLock = 0.3f)
         {
             var z = Hazards.Add(HazardShape.Line, kind, "ember", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
             z.Upd = (th, n) =>
             {
-                var (x0, y0) = Ballistics.Pos(f.Unit); if (n < th.TautAt - 0.3f && t0 != null) { var (tx, ty) = Ballistics.Pos(t0); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
+                var (x0, y0) = Ballistics.Pos(f.Unit); if (n < th.TautAt - aimLock && t0 != null) { var (tx, ty) = Ballistics.Pos(t0); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
                 float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
                 for (; l < len; l += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x0 + dx * l), Mathf.FloorToInt(y0 + dy * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
                 th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
