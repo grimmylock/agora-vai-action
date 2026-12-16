@@ -11303,6 +11303,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     Check(n(GroundGrowth.Build(P(0.2f), w, h, solid, look, floor, 16, 1234)) < n(r1) && n(r1) < n(GroundGrowth.Build(P(1f), w, h, solid, look, floor, 16, 1234)), "ground growth: more amount grows more");
     bool badSolid = false; for (int gy = 0; gy < r1.H; gy++) for (int gx = 0; gx < r1.W; gx++) if (r1.Px[gy * r1.W + gx] != 0 && solid[(gy / 16) * w + gx / 16]) badSolid = true;
     Check(!badSolid && n(r1) > 0 && r1.Decals.Count > 0, "ground growth: nothing grows inside walls, and the room is grown with decals");
+    // the 3-frame loop: coverage never changes (every animated pixel is lit in all frames), frames differ, and stepping 0 -> 1 -> 2 -> 0 returns the exact base layer
+    var lay = (uint[])r1.Px.Clone(); uint h0 = r1.Hash(); r1.SetFrame(1, lay); uint h1 = 2166136261; foreach (var v in lay) h1 = (h1 ^ v) * 16777619; r1.SetFrame(2, lay); r1.SetFrame(0, lay); uint h3 = 2166136261; foreach (var v in lay) h3 = (h3 ^ v) * 16777619;
+    bool covered = true; for (int i = 0; i < r1.AnimIdx.Length; i++) for (int k = 0; k < GroundGrowth.Frames; k++) if (r1.AnimCol[i * GroundGrowth.Frames + k] >> 24 != 0xff) covered = false;
+    Check(r1.AnimIdx.Length > 0 && r1.AnimIdx.Length < n(r1) && h1 != h0 && h3 == h0 && covered, "ground growth: the 3-frame loop animates part of the carpet, never its shape, and returns to frame 0");
     bool onProp = false; foreach (var (k, x, y) in r1.Decals) if (look[y * w + x] != null || solid[y * w + x]) onProp = true;
     Check(!onProp, "ground growth: no decal starts on a prop or wall");
   }

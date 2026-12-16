@@ -298,10 +298,24 @@ namespace GameCore
             {
                 var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
                 for (int i = 0; i < gs.Length; i++) { var t = TileAt(i % _w, i / _w); gs[i] = t.Type == TileType.Solid; gl[i] = t.Look; gf[i] = _ground[i] != GroundType.Water && !_buried[i]; }
-                _growth = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed).Px;
+                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0;
             }
         }
-        private static uint[] _growth;
+        private static uint[] _growth; private static GroundGrowth.Result _growthRes; private static int _growthFrame;
+        /// <summary>2026-12-16: the growth's 3-frame loop. Rewrites only the animated pixels of the baked ground in place (and in the layer a re-bake reads), and only where a later pass (shadow, flat) has not changed them since the last frame. Returns the buffer rows touched so the caller re-uploads those bands.</summary>
+        public static bool StepGrowth(Color32[] px, float time, out int rowLo, out int rowHi)
+        {
+            rowLo = rowHi = 0; var r = _growthRes; if (r == null || px == null || r.AnimIdx.Length == 0 || px.Length != r.Px.Length) return false;
+            int k = (int)(time / 0.45f) % GroundGrowth.Frames; if (k < 0) k += GroundGrowth.Frames; if (k == _growthFrame) return false;
+            int W = r.W, H = r.H, prev = _growthFrame; _growthFrame = k;
+            for (int i = 0; i < r.AnimIdx.Length; i++)
+            {
+                int ix = r.AnimIdx[i], row = (H - 1 - ix / W) * W + ix % W; uint o = r.AnimCol[i * GroundGrowth.Frames + prev], n = r.AnimCol[i * GroundGrowth.Frames + k];
+                _growth[ix] = n;
+                var c = px[row]; if (c.r == (byte)(o >> 16) && c.g == (byte)(o >> 8) && c.b == (byte)o) px[row] = new Color32((byte)(n >> 16), (byte)(n >> 8), (byte)n, 255);
+            }
+            rowLo = H - 1 - r.RowHi; rowHi = H - 1 - r.RowLo; return true;
+        }
 
         // Batch 97 (Yan: "walls look too neat for a decaying building"): the open air, flooded from outdoor ground through
         // gaps (not through walls or doors, open or shut). A house wall with no closed room on either side stands in a
