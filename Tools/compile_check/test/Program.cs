@@ -234,6 +234,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
+    if (args.Length > 3 && args[0] == "poseframes") { PoseFrames(args[1], args[2], args[3]); return 0; }   // 2026-12-16: dumps every pose of a style, wound up and struck, facing right: for Tools/render/pose_sheet.py
     if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash" || args[0] == "vergerzig")) { KingSlamFrames(args[1], args[0] == "visordash", args[0] == "vergerzig"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
@@ -1817,6 +1818,20 @@ static class Program {
   // Visor 2: the Visor's whole moveset, one move after another, through the real Boss.Begin / Boss.Tick (glint, held wind-up,
   // each hit's pose) against a player who just stands there (healed every frame) -> Tools/render/melee_moves.py
   // 2026-11-19 (Yan: "give me a preview of the duel, animations and all"): the Nest's duel through the real CrownJob.DuelTick / DuelFinish and the real held-weapon poses -> Tools/render/crown_duel.py
+  static void PoseFrames(string path, string weapon, string poseKey) {   // PoseFrames out.json VergerScythe @Verger
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var g = WeaponArt.GripOf("melee", weapon);
+    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
+    var sb = new System.Text.StringBuilder("{\"g\":[" + string.Join(",", g.Select(F)) + "],\"poses\":["); var gl = UnitSprites.UniqueGloves[poseKey == HeldPoseMath.VergerPoses ? "Verger Coat" : poseKey == HeldPoseMath.KingPoses ? "The Scrap King" : "Black Visor Suit"];
+    int n = poseKey == HeldPoseMath.VergerPoses ? 15 : poseKey == HeldPoseMath.KingPoses ? 6 : 9;
+    for (int m = 0; m < n; m++) {
+      var wind = HeldPoseMath.Frame("melee", g, 0f, 0f, 0f, 0f, 99f, 1f, "none", 1, null, 0.3f, -1f, 99f, poseKey, m, -1f, 99f, 99f, 0f);
+      var mid = HeldPoseMath.Frame("melee", g, 0f, 0f, 0f, 0f, HeldPoseMath.WindUp + HeldPoseMath.ChopTime * 0.5f, 1f, "none", 1, null, -1f, -1f, 99f, poseKey, m, -1f, 99f, 99f, 0f);
+      var end = HeldPoseMath.Frame("melee", g, 0f, 0f, 0f, 0f, HeldPoseMath.WindUp + HeldPoseMath.ChopTime + 0.02f, 1f, "none", 1, null, -1f, -1f, 99f, poseKey, m, -1f, 99f, 99f, 0f);
+      sb.Append((m > 0 ? "," : "") + "[" + Fr(wind) + "," + Fr(mid) + "," + Fr(end) + "]");
+    }
+    sb.Append("],\"ck\":[\"" + gl.cuff + "\",\"" + gl.glove + "\"]}"); File.WriteAllText(path, sb.ToString()); Console.WriteLine("poses -> " + path);
+  }
   static void KingSlamFrames(string path, bool visor = false, bool verger = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); Body.Reset();
@@ -5221,7 +5236,7 @@ static class Program {
     try {
       var V = Boss.Verger;
       Check(V.Hp == 95200 && V.Change == null && V.PoseKey == HeldPoseMath.VergerPoses && !V.Vanishes && V.Moves.All(m => m.Clip == null), "Verger: 112000 HP, no change (the beast is parked), his own scythe poses, no beast clips, keeps his body");
-      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 14 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 14, "Verger: fourteen scythe poses (eight cuts, the whirl, the throw, the catch, the thrust, the bash and the reverse slash), each with its hit shape, and every move uses only those");
+      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 15 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 15, "Verger: fifteen scythe poses (eight cuts, the whirl, the throw, the catch, the thrust, the bash, the reverse slash and the dash slash), each with its hit shape, and every move uses only those");
       Check(V.Moves.Count(m => !m.Phase2Only) >= 6 && V.Moves.Count(m => !m.Phase1Only) >= 11 && V.Moves.Count(m => m.Phase2Only) >= 6, $"Verger: a full moveset ({V.Moves.Count(m => !m.Phase2Only)} in phase 1, {V.Moves.Count(m => !m.Phase1Only)} in phase 2)");
       Check(V.Moves.Where(m => m.Hits > 1).All(m => (m.Gaps == null || m.Gaps.Length == m.Hits - 1) && (m.Mults == null || m.Mults.Length == m.Hits) && (m.RedHits == null || m.RedHits.Length == m.Hits)), "Verger: every combo has one pause per gap, one damage and one colour per blow");
       Check(Boss.GlintLead < Parry.Window && Boss.GlintLead > Parry.Window * 0.5f && Rt.DiveTime > Boss.GlintLead && Boss.GlintLead - 0.22f <= Parry.Perfect, $"Boss: the glint comes {Boss.GlintLead:0.00} s before the blow, inside the parry window ({Parry.Window:0.00} s): a press as soon as you see it parries, and a press after a normal reaction (~0.2 s) is perfect; a dive pressed at the glint (lasts {Rt.DiveTime:0.00} s) covers the blow");

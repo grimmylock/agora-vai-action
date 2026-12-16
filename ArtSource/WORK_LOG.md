@@ -8962,3 +8962,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 - 2026-12-16 previews (Tools/render/king_slam.py) now draw hazards with the game's own recipe (soft sprites, ember red, alpha caps), not outlined shapes.
 
 - 2026-12-16 Verger "Reaper's Zig" (RT 9nd): KingHammer.Zig (`vzig`): three hazard lanes in a Z, one aim shared (locks 0.8 s before leg 1), dash per leg 0.6 s apart, thrust pose 11; harness checks (three legs, joined, turn, staggered, client round trip); preview `dotnet /tmp/test.dll vergerzig out.json`. Full harness green, not run in Unity.
+
+- 2026-12-16 Verger zig, Yan: scythe lowered during the dash. New Verger pose 14 "dash slash" (raised over the shoulder, cut forward at the strike; Melee.Shapes has its entry; harness expects 15 poses); the Zig uses it. Tools/render/pose_sheet.py + `poseframes` dump any pose set.

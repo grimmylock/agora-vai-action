@@ -267,6 +267,7 @@ namespace GameCore
                 ((65f, -6f, 1f, 9f), (65f, 11f, -1f, -14f)),         // 11 thrust (2026-12-02, Yan): the scythe held level and pointing straight at you, the hand drawn back at his hip, then the whole arm driven out along the line (the blade's point leads; a longer reach than the cuts)
                 ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
                 ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
+                ((-40f, -4f, -9f, 15f), (60f, 8f, -2f, -12f)),       // 14 dash slash (2026-12-16, Yan: "he lowers it instead of raising it and slashing during the dashes"): the scythe held UP over the back shoulder (as the throw's wind-up), then cut down and out ahead of him as he rushes
             },
             // 2026-12-15 (Yan: the King's ground pound, scrap throw and hammer spin all reused the Smash pose): 0-2 are the heavy set (slam, wide sweep, rising), then his own three.
             new[] {
