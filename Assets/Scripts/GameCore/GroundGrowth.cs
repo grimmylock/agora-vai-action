@@ -11,7 +11,7 @@ namespace GameCore
 {
     public static class GroundGrowth
     {
-        public const int Frames = 3;   // the loop: 3 shadings of the same carpet
+        public const int Frames = 8; public const float FrameTime = 0.15f;   // the loop: 8 shadings of the same carpet, 1.2 s round (Yan: 3 frames looked abrupt)
         public struct Mat { public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
         public static readonly Mat Flesh = new Mat { Edge = 0x3a1218, Dark = 0x5a1d27, Mid = 0x7c2a35, Light = 0x9a3f48, Pale = 0xc27a78, Bruise = 0x4a1a3a, Vein = 0x2e0c14, Wet = 0xd98a8a };
         public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
@@ -28,7 +28,7 @@ namespace GameCore
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
-        public class Result { public uint[] Px; public int W, H; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
+        public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
             /// <summary>Writes frame k into a layer the size of Px (only the animated pixels change).</summary>
             public void SetFrame(int k, uint[] layer) { for (int i = 0; i < AnimIdx.Length; i++) layer[AnimIdx[i]] = AnimCol[i * Frames + k]; } public List<(string kind, int x, int y)> Decals = new List<(string, int, int)>(); public uint Hash() { uint h = 2166136261; foreach (var v in Px) h = (h ^ v) * 16777619; return h; } }
 
@@ -199,11 +199,28 @@ namespace GameCore
                 res.Px[ix] = cols[0];
                 if (cols[1] != cols[0] || cols[2] != cols[0]) { anim.Add(ix); animC.Add(cols[0]); animC.Add(cols[1]); animC.Add(cols[2]); }
             }
+            res.Field = f; res.Tiles = w; res.Look = m;
             res.AnimIdx = anim.ToArray(); res.AnimCol = animC.ToArray();
             if (anim.Count > 0) { res.RowLo = anim[0] / W; res.RowHi = anim[anim.Count - 1] / W; }
             return res;
         }
         static bool Bare(string l) => l == null || l == "grime" || l == "oil" || l == "papers" || l == "glass" || l == "bones" || l == "blood" || l == "splat" || l == "bloodtrail" || l == "litter" || l == "scorch" || l == "puddle";   // floor litter the growth may cover; anything else is a prop
+        /// <summary>One pixel of flesh creeping up a wall face from its foot, or 0 for bare wall. f = the field at the wall's foot (0..1), wx = world pixel x, hy = pixels above the foot, faceH = the face's height. Same palette and phase as the floor, so they pulse together.</summary>
+        public static uint WallPx(Mat m, float f, int wx, int hy, int faceH, int seed, int k)
+        {
+            float ph = k / (float)Frames, tw = 6.2832f;
+            float reach = faceH * Math.Min(0.7f, f * 0.8f) * (0.45f + 1.0f * Fbm(wx, 0, 9, seed + 110)) + (Val(wx, 0, 3, seed + 111) - 0.5f) * 5f;   // ragged top edge with drips
+            if (hy >= reach) return 0;
+            float left = reach - hy;
+            if (left < 1.5f) return 0xff000000u | m.Edge;
+            float fib = Val(wx * 0.5f, hy * 1.1f, 5, seed + 112), n9 = Fbm(wx, hy, 8, seed + 113);
+            float dith = (((wx & 1) + ((hy & 1) << 1)) * 0.25f - 0.375f) * 0.07f;
+            float sh = fib * 0.35f + n9 * 0.3f + Math.Min(left / faceH, 0.5f) * 0.5f + 0.12f * (float)Math.Sin(tw * (f * 5f - ph) + hy * 0.25f) + dith;
+            uint c = left < 3.5f ? m.Dark : sh < 0.45f ? m.Dark : sh < 0.68f ? m.Mid : sh < 0.9f ? m.Light : m.Pale;
+            if (Math.Abs(Fbm(wx, hy, 12, seed + 114) - 0.5f) < 0.02f && left > 4f) c = (float)Math.Sin(tw * (hy * 0.12f - ph)) > 0.5f ? m.Light : m.Vein;
+            if (left > 6f && Hs(wx, hy, seed + 115 + k) < 0.006f) c = m.Wet;
+            return 0xff000000u | c;
+        }
         static void Stamp(float[] cover, int W, int H, int x, int y, float v) { if (x >= 0 && y >= 0 && x < W && y < H && cover[y * W + x] < v) cover[y * W + x] = v; }
         static void AddLane(List<(float, float)> l, int x, int y, float cx, float cy) { for (int s = 0; s <= 12; s++) l.Add((x + (cx - x) * s / 12f, y + (cy - y) * s / 12f)); }
     }

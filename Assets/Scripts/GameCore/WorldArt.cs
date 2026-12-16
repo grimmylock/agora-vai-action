@@ -298,15 +298,42 @@ namespace GameCore
             {
                 var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
                 for (int i = 0; i < gs.Length; i++) { var t = TileAt(i % _w, i / _w); gs[i] = t.Type == TileType.Solid; gl[i] = t.Look; gf[i] = _ground[i] != GroundType.Water && !_buried[i]; }
-                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0;
+                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0; _grownWalls.Clear(); _grownPx.Clear();
+                if (ForceGrowthFrame > 0) { _growthRes.SetFrame(ForceGrowthFrame, _growth); _growthFrame = ForceGrowthFrame; }   // the harness renders one loop frame at a time
             }
         }
         private static uint[] _growth; private static GroundGrowth.Result _growthRes; private static int _growthFrame;
+        public static int GrowthFrame => _growthFrame; public static int ForceGrowthFrame = -1;
+        private static readonly Dictionary<string, Color32[][]> _grownPx = new Dictionary<string, Color32[][]>();   // top-down pixels per frame, for the harness Blit
+        private static readonly Dictionary<string, Sprite[]> _grownWalls = new Dictionary<string, Sprite[]>();
+        /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
+        public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;
+        /// <summary>A plain wall in the growth's reach becomes a synthetic sprite "g:x,y:name" with one picture per loop frame; the original is returned when the growth does not touch it.</summary>
+        private static Spr GrownWall(Spr s, int x, int y)
+        {
+            var r = _growthRes; if (r == null || s.S != 1 || s.H <= Px || AtlasTexture == null) return s;
+            float f = r.Field[y * _w + x]; if (f < 0.12f) return s;
+            string key = "g:" + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
+            if (_grownWalls.ContainsKey(key)) return spr;
+            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = new Color32[GroundGrowth.Frames][]; int face = s.H - Px;   // the cap (top 16 rows) stays bare
+            for (int k = 0; k < strip.Length; k++)
+            {
+                var px = (Color32[])basePx.Clone();
+                for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
+                {
+                    if (px[j * s.W + i].a == 0) continue;
+                    uint u = GroundGrowth.WallPx(r.Look, f, x * Px + i, s.H - 1 - j, face, _seed, k);
+                    if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
+                }
+                strip[k] = Bake(px, s); pxs[k] = px;
+            }
+            _grownPx[key] = pxs; _grownWalls[key] = strip; _sprites[key] = strip[_growthFrame]; return spr;
+        }
         /// <summary>2026-12-16: the growth's 3-frame loop. Rewrites only the animated pixels of the baked ground in place (and in the layer a re-bake reads), and only where a later pass (shadow, flat) has not changed them since the last frame. Returns the buffer rows touched so the caller re-uploads those bands.</summary>
         public static bool StepGrowth(Color32[] px, float time, out int rowLo, out int rowHi)
         {
             rowLo = rowHi = 0; var r = _growthRes; if (r == null || px == null || r.AnimIdx.Length == 0 || px.Length != r.Px.Length) return false;
-            int k = (int)(time / 0.45f) % GroundGrowth.Frames; if (k < 0) k += GroundGrowth.Frames; if (k == _growthFrame) return false;
+            int k = (int)(time / GroundGrowth.FrameTime) % GroundGrowth.Frames; if (k < 0) k += GroundGrowth.Frames; if (k == _growthFrame) return false;
             int W = r.W, H = r.H, prev = _growthFrame; _growthFrame = k;
             for (int i = 0; i < r.AnimIdx.Length; i++)
             {
@@ -517,6 +544,7 @@ namespace GameCore
                     ox = (int)((H01(x, y, 4) - 0.5f) * (patch ? 12 : 8)); oy = -(int)(H01(x, y, 5) * (patch ? 5 : 3));
                 }
             }
+            if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
             if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture
             if (s == null) return false;
             st = new Standing
@@ -1071,13 +1099,14 @@ namespace GameCore
         private static void Blit(Color32[] px, Spr s, int left, int top, int gx0, int gy0, int gx1, int gy1)
         {
             int W = _w * Px, H = _h * Px;
+            Color32[] gpx = s.Name.StartsWith("g:") && _grownPx.TryGetValue(s.Name, out var gp) ? gp[_growthFrame] : null;   // a wall the growth crept up
             for (int y = 0; y < s.MH; y++)
             {
                 int gy = top + y; if (gy < gy0 || gy >= gy1) continue;
                 for (int x = 0; x < s.MW; x++)
                 {
                     int gx = left + x; if (gx < gx0 || gx >= gx1) continue;
-                    var c = AtM(s, x, y); if (c.a == 0) continue;
+                    var c = gpx != null ? gpx[y * s.W + x] : AtM(s, x, y); if (c.a == 0) continue;
                     int i = (H - 1 - gy) * W + gx;
                     px[i] = Over(px[i], c);
                 }

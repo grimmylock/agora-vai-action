@@ -94,6 +94,7 @@ namespace GameCore
         private bool _world;
         private Transform _standingRoot;
         private readonly Dictionary<int, (WorldArt.Standing st, SpriteRenderer sr)> _standing = new Dictionary<int, (WorldArt.Standing, SpriteRenderer)>();
+        private readonly HashSet<int> _grown = new HashSet<int>();   // wall cells the ground growth has crept up (WorldArt.GrownStrip)
         private readonly HashSet<int> _fires = new HashSet<int>();   // standing cells drawn with the animated bonfire
         private readonly HashSet<SpriteRenderer> _faded = new HashSet<SpriteRenderer>();
         private readonly Dictionary<SpriteRenderer, Vector3> _lifeLast = new Dictionary<SpriteRenderer, Vector3>();
@@ -546,6 +547,8 @@ namespace GameCore
         private void AnimateFires()
         {
             // Batch 68: campfires burn with the Pyre's flame (ArtSource/make_bonfire.py), offset per tile
+            int gf = WorldArt.GrowthFrame;   // the growth's walls pulse with the floor (cosmetic, local clock)
+            foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
             var bf = BonfireFrames();
             if (bf == null) return;
             foreach (int k in _fires)
@@ -594,7 +597,7 @@ namespace GameCore
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
@@ -998,7 +1001,7 @@ namespace GameCore
             if (!has)
             {
                 if (old.sr != null) { _faded.Remove(old.sr); Destroy(old.sr.gameObject); }
-                _standing.Remove(key); _fires.Remove(key);
+                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key);
                 return;
             }
             var sr = old.sr;
@@ -1014,6 +1017,7 @@ namespace GameCore
             sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
+            if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
