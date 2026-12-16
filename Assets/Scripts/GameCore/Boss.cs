@@ -214,7 +214,7 @@ namespace GameCore
                 new Move { Name = "Ground pound", Wind = 1.2f, Danger = true, MinDist = 0f, MaxDist = 4f, Effects = new[] { "kpound" }, Mult = 1.2f, Weight = 2, Cooldown = 6f, Poses = new[] { 3 }, Open = 2.2f },
                 new Move { Name = "Scrap throw", Wind = 1.0f, MinDist = 4f, MaxDist = 10f, Effects = new[] { "kscrap" }, Mult = 0.8f, Weight = 3, Cooldown = 5f, Poses = new[] { 4 }, Open = 1.6f },
                 // 2026-12-16 (Yan): the jump slam, a special: a locked disc, he leaps onto it. Phase 2: one slam per player (Hits = the most players; KingHammer sets HitsLeft)
-                new Move { Name = "Jump slam", Wind = 1.6f, Danger = true, Leap = KingHammer.SlamLock, Hits = 4, Gap = KingHammer.SlamGap, MinDist = 0f, MaxDist = 12f, Effects = new[] { "kjump" }, Mult = 1.3f, Weight = 2, Cooldown = 14f, NoCounter = true, Poses = new[] { 3 }, Open = 2.6f },
+                new Move { Name = "Jump slam", Wind = 1.6f, Danger = true, Leap = KingHammer.SlamAir, Hits = 4, Gap = KingHammer.SlamGap, MinDist = 0f, MaxDist = 12f, Effects = new[] { "kjump" }, Mult = 1.3f, Weight = 2, Cooldown = 14f, NoCounter = true, Poses = new[] { 3 }, Open = 2.6f },
                 new Move { Name = "Hammer spin", Wind = 1.3f, Danger = true, MinDist = 3f, MaxDist = 10f, Effects = new[] { "khammer" }, Mult = 1.1f, Weight = 2, Phase2Only = true, Cooldown = 12f, NoCounter = true, Poses = new[] { 5 }, Open = 2.6f },
             }, 1f),
         };

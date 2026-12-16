@@ -234,6 +234,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
+    if (args.Length > 1 && args[0] == "kingslam") { KingSlamFrames(args[1]); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "beatcheck") { BeatCheck(); return 0; }
@@ -1816,6 +1817,37 @@ static class Program {
   // Visor 2: the Visor's whole moveset, one move after another, through the real Boss.Begin / Boss.Tick (glint, held wind-up,
   // each hit's pose) against a player who just stands there (healed every frame) -> Tools/render/melee_moves.py
   // 2026-11-19 (Yan: "give me a preview of the duel, animations and all"): the Nest's duel through the real CrownJob.DuelTick / DuelFinish and the real held-weapon poses -> Tools/render/crown_duel.py
+  static void KingSlamFrames(string path) {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); Body.Reset();
+    for (int y = py - 9; y <= py + 9; y++) for (int x = px - 12; x <= px + 12; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; Melee.Now = -1f;
+    var f = Boss.Spawn(Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
+    var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
+    foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = Boss.King.Moves.First(x => x.Name == "Jump slam");
+    var sb = new System.Text.StringBuilder("{\"origin\":[" + px + "," + py + "],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
+    float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
+    for (float t = 0f; t < 18f; t += dt, n++) {
+      UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; float now = UnityEngine.Time.time; CombatFx.Pending.Clear();
+      if (f.Doing == null) { f.NextMoveAt = now + 100f; f.OpenUntil = -1f; f.BreatherUntil = -1f; }
+      if (si < 2 && t >= starts[si]) { f.Phase = si + 1; f.Doing = null; f.OpenUntil = -1f; Boss.Begin(f, m, now, 1f); si++; }
+      Hazards.Tick(dt);
+      for (int i = 0; i < 2; i++) {
+        var (cx, cy) = pos[i]; foreach (var z in Hazards.All) if (z.Kind == "disc" && now >= z.TautAt - KingHammer.SlamLock + 0.3f && now < z.SlackAt) {
+          float dx = cx - z.Ax, dy = cy - z.Ay, d = (float)System.Math.Sqrt(dx * dx + dy * dy); if (d < z.R + 0.4f) { if (d < 0.01f) dx = 1f; else { dx /= d; dy /= d; } cx += dx * Hazards.PlayerSpeed * dt; cy += dy * Hazards.PlayerSpeed * dt; }
+        }
+        cx = UnityEngine.Mathf.Clamp(cx, px - 11f, px + 11f); cy = UnityEngine.Mathf.Clamp(cy, py - 8f, py + 8f); pos[i] = (cx, cy); ps[i].X = (int)System.Math.Floor(cx); ps[i].Y = (int)System.Math.Floor(cy); Rt.SetOffset(ps[i], cx - ps[i].X - 0.5f, cy - ps[i].Y - 0.5f);
+      }
+      var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
+      var (kx, ky) = Ballistics.Pos(k); var hz = new List<string>();
+      foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)}]");
+      for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
+      sb.Append((n > 0 ? "," : "") + "{\"t\":" + F(t) + ",\"k\":[" + F(kx) + "," + F(ky) + "," + F(Boss.AirOf(k)) + "],\"p\":[[" + F(pos[0].Item1) + "," + F(pos[0].Item2) + "],[" + F(pos[1].Item1) + "," + F(pos[1].Item2) + "]],\"ph\":" + f.Phase + ",\"hz\":[" + string.Join(",", hz) + "]}");
+    }
+    sb.Append("]}"); File.WriteAllText(path, sb.ToString()); Console.WriteLine($"king slam -> {path}: {n} frames, bots hit {hits} times");
+    Rt.On = false; Boss.Reset(); Hazards.Reset(); Player.All.Remove(q2); EncounterState.Enemies.Clear();
+  }
   static void CrownDuelFrames(string path) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); Melee.Now = -1f; Boss.Reset(); CrownJob.Reset();

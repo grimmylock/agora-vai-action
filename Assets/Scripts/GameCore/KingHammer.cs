@@ -2,7 +2,7 @@
 // kit (Hazards.cs) so they follow its grammar (pale = coming, bright = hurts, grey = over) and ride the hazard block of the snapshot to every co-op client with no extra wire format.
 //   kpound   the ground pound: a ring round him, hurts the band 2.6-4.2 tiles out (stand close, or out of it, or dive it)
 //   kscrap   the scrap throw: a lane toward you (tracks until 0.3 s before it goes bright), for people who keep their distance
-//   kjump    the jump slam (2026-12-16): he leaps and lands on you, a disc grows where he will land and LOCKS 0.7 s before he lands (he jumps then, so the airtime is the dodge window). Phase 1: one slam; phase 2: one slam per standing player, each a different player, one after the other
+//   kjump    the jump slam (2026-12-16): he leaps and lands on you, a disc grows where he will land and LOCKS 1.0 s before he lands (he jumps 0.7 s before). Phase 1: one slam; phase 2: one slam per standing player, each a different player, one after the other
 //   khammer  phase 2: the hammer spun out to where you stand and back: a path lane shows the route, a disc travels it
 // The hammer itself: the disc is kind "spin"; CombatFxView.TickMelee draws his sledgehammer spinning on it (host and clients alike, the hazard block carries it) and HeldWeaponView hides it in his hands while it is away (Away).
 using UnityEngine;
@@ -39,7 +39,7 @@ namespace GameCore
             float age = (x >> 4) * 0.02f; mc.Move = (x & 7) - 1; mc.From = -1f;
             if ((x & 8) != 0) mc.SwingFrom = now - age; else { mc.SwingFrom = -1f; mc.SwungAt = now - age; }
         }
-        public const float SlamR = 3.0f, SlamGap = 1.3f, SlamLock = 0.7f, SlamDanger = 0.25f;   // SlamLock = the move's Leap: the disc stops following him and he is in the air for that long
+        public const float SlamR = 2.5f, SlamGap = 1.5f, SlamLock = 1.0f, SlamAir = 0.7f, SlamDanger = 0.25f;   // SlamLock: the disc stops following you this long before it goes bright (1.0 s - 0.3 s reaction at 4.4 tiles/s clears 2.5 R + 0.3 foot); SlamAir = the move's Leap, he jumps then
         static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
         public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump";
         static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
@@ -92,7 +92,7 @@ namespace GameCore
             z.Upd = (th, n) =>
             {
                 if (n < th.TautAt - SlamLock) { var (x, y) = Ballistics.Pos(q); th.Ax = x; th.Ay = y; return; }     // locked from here on
-                if (jumped || f.Finished || f.Broken) return; jumped = true;
+                if (jumped || f.Finished || f.Broken || n < th.TautAt - SlamAir) return; jumped = true;
                 int cx = Mathf.FloorToInt(th.Ax), cy = Mathf.FloorToInt(th.Ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the free tile beside the centre nearest to where he stands
                 for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
                 {
