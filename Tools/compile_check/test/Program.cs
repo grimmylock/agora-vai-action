@@ -248,6 +248,7 @@ static class Program {
     if (args.Length > 0 && args[0] == "accuracy") { AccuracyProbe(); return 0; }
     if (args.Length > 0 && args[0] == "ttkprobe") { TtkProbe(); return 0; }
     if (args.Length > 0 && args[0] == "rtprobe") { RtLoadoutProbe(args.Length > 1 ? int.Parse(args[1]) : 30); return 0; }
+    if (args.Length > 1 && args[0] == "rollframes") { DiveFrames(args[1], 1f, 0f, true); return 0; }
     if (args.Length > 1 && args[0] == "diveframes") { DiveFrames(args[1], args.Length > 3 ? float.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 1f, args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 0f); return 0; }
     if (args.Length > 1 && args[0] == "gunslingframes") { GunslingFrames(args[1], args.Length > 2 && args[2] != "-" ? args[2] : "", args.Length > 3 ? args[3] : "PSh18Pchela"); return 0; }
     if (args.Contains("dungeons")) { DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); Console.WriteLine(fails == 0 ? "DUNGEON CHECKS PASSED" : $"{fails} FAILURES"); return fails; }   // only the lock-and-key dungeons (quick: `dotnet /tmp/test.dll dungeons`)
@@ -7043,12 +7044,12 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
 
   // RT 7z (Yan: "lowers himself to build momentum before jumping ... no sense of momentum or height"): the dive crouches, rises
   // and lands flat, then gets up; it still covers the same ground; a friend's dive and aim travel in the snapshot
-  static List<(float t, float x, float y, Rt.Pose pose, bool slow)> DiveRun(Player p, float frame, float dx = 1f, float dy = 0f) {
+  static List<(float t, float x, float y, Rt.Pose pose, bool slow)> DiveRun(Player p, float frame, float dx = 1f, float dy = 0f, bool roll = false) {
     var run = new List<(float, float, float, Rt.Pose, bool)>();
     Rt.Of(p).Focus = 100f; Rt.PlayerTick(p, new Rt.Input { X = dx, Y = dy, Jump = true });
     for (float t = 0f; t < Rt.DiveTime + Rt.ProneTime + 0.1f; t += frame) {
       var (x, y) = Ballistics.Pos(p); run.Add((t, x, y, Rt.PoseOf(p), Rt.SlowMo));
-      UnityEngine.Time.time += frame; UnityEngine.Time.deltaTime = frame; Rt.PlayerTick(p, default);
+      UnityEngine.Time.time += frame; UnityEngine.Time.deltaTime = frame; Rt.PlayerTick(p, roll && t + frame >= Rt.DiveTime - 0.2f && t < Rt.DiveTime - 0.2f + frame ? new Rt.Input { Jump = true } : default);
     }
     return run;
   }
@@ -7082,16 +7083,17 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         float pre = early ? 0.1f : Rt.DiveTime - 0.2f; UnityEngine.Time.time += pre; Rt.PlayerTick(p, new Rt.Input { Jump = true });
         UnityEngine.Time.time += 0.6f - pre; Rt.PlayerTick(p, new Rt.Input());
         bool rolled = s0.Rolling && s0.ProneUntil < UnityEngine.Time.time && Math.Abs(s0.Stamina - (100f - Rt.DiveStamina - Rt.RollStamina)) < 0.5f;
-        if (rolled) { Check(Rt.Untouchable(p), "Roll Out: the first moments of the roll are untouchable"); UnityEngine.Time.time += 0.2f; Check(!Rt.Untouchable(p), "Roll Out: the i-frames are short"); UnityEngine.Time.time -= 0.2f; }
+        if (rolled) { s0.FiredAt = -99f; Rt.PlayerTick(p, new Rt.Input { FireDown = true, Fire = true }); Check(s0.FiredAt < 0f, "Roll Out: no firing during the roll (gun and hands are tucked)"); Check(Rt.Untouchable(p), "Roll Out: the first moments of the roll are untouchable"); UnityEngine.Time.time += 0.2f; Check(!Rt.Untouchable(p), "Roll Out: the i-frames are short"); UnityEngine.Time.time -= 0.2f; }
         Check(perk && !early ? rolled : !s0.Rolling && s0.ProneUntil > UnityEngine.Time.time - 0.01f, $"Roll Out: professional={perk} early={early} -> {(rolled ? "roll" : "prone")}");
         if (perk && !early) { var e2 = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(); Check(e2.RollLeft > 0f && Rt.PoseOf(p).Active, "Roll Out: the roll travels in the snapshot and has a pose"); }
       }
     } finally { Rt.On = false; Rt.SetSlow(false); }
   }
-  static void DiveFrames(string path, float dx = 1f, float dy = 0f) {
+  static void DiveFrames(string path, float dx = 1f, float dy = 0f, bool roll = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 7000f; Rt.SetOffset(p, 0f, 0f);
-    var run = DiveRun(p, 1f / 60f, dx, dy);
+    if (roll) { p.Rank = "Professional"; Rt.Of(p).Stamina = 100f; }
+    var run = DiveRun(p, 1f / 60f, dx, dy, roll);
     var sb = new System.Text.StringBuilder("[");
     for (int i = 0; i < run.Count; i++) { var r = run[i];
       sb.Append(FormattableString.Invariant($"{(i > 0 ? "," : "")}[{r.t:0.0000},{r.x - run[0].x:0.0000},{r.y - run[0].y:0.0000},{r.pose.Lift:0.0000},{r.pose.Tilt:0.00},{r.pose.SquashX:0.0000},{r.pose.SquashY:0.0000},{r.pose.Shadow:0.0000},{(r.slow ? 1 : 0)}]")); }
