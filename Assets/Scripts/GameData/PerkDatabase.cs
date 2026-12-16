@@ -41,7 +41,6 @@ namespace GameData
             ["Haggler"] = P("Survival", "Haggler", "Buy 15% cheaper, sell 15% higher."),
             ["CrownOfScrap"] = P("Story", "Crown of Scrap", "The Scrap King's crown: a tenth of the melee damage you take is dealt back to whoever hit you."),   // 2026-11-19: the reward of "The Crown" (CrownJob.cs); not in the perk list you buy from
             ["Tumbler"] = P("Survival", "Tumbler", "After a dive you're back on your feet faster (0.35 s prone instead of 0.6)."),   // real-time fork
-            ["RollOut"] = new PerkDef { Group = "Survival", Name = "Roll Out", Requires = "Tumbler", Description = "Needs Tumbler. Press Space again just before landing from a dive to roll out of it: no prone, a short roll you can fire from (15 stamina)." },   // 2026-12-15
             ["ColdBlood"] = P("Survival", "Cold Blood", "Rounds that just miss you fill twice the Focus."),   // real-time fork
         };
     }

@@ -7031,12 +7031,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Math.Abs(e.DiveT - (Rt.DiveTime - 0.3f)) < 0.01f && e.DiveX == 1f && e.HasAim && e.AimX == 3f, "RT 7z: a friend's dive and aim travel in the snapshot");
       // 2026-12-15 Roll Out: Space in the dive's last 0.3 s with the perk rolls instead of going prone; too early, no perk or no stamina: prone
       foreach (var perk in new[] { true, false }) foreach (var early in new[] { false, true }) {
-        UnityEngine.Time.time += 3f; var s0 = Rt.Of(p); s0.Stamina = 100f; s0.ProneUntil = -1f; s0.RollUntil = -1f; p.ActivePerks.Remove("RollOut"); if (perk) p.ActivePerks.Add("RollOut");
+        UnityEngine.Time.time += 3f; var s0 = Rt.Of(p); s0.Stamina = 100f; s0.ProneUntil = -1f; s0.RollUntil = -1f; p.Rank = perk ? "Professional" : "Experienced";
         Rt.PlayerTick(p, new Rt.Input { X = 1f, Jump = true });
         float pre = early ? 0.1f : Rt.DiveTime - 0.2f; UnityEngine.Time.time += pre; Rt.PlayerTick(p, new Rt.Input { Jump = true });
         UnityEngine.Time.time += 0.6f - pre; Rt.PlayerTick(p, new Rt.Input());
         bool rolled = s0.Rolling && s0.ProneUntil < UnityEngine.Time.time && Math.Abs(s0.Stamina - (100f - Rt.DiveStamina - Rt.RollStamina)) < 0.5f;
-        Check(perk && !early ? rolled : !s0.Rolling && s0.ProneUntil > UnityEngine.Time.time - 0.01f, $"Roll Out: perk={perk} early={early} -> {(rolled ? "roll" : "prone")}");
+        if (rolled) { Check(Rt.Untouchable(p), "Roll Out: the first moments of the roll are untouchable"); UnityEngine.Time.time += 0.2f; Check(!Rt.Untouchable(p), "Roll Out: the i-frames are short"); UnityEngine.Time.time -= 0.2f; }
+        Check(perk && !early ? rolled : !s0.Rolling && s0.ProneUntil > UnityEngine.Time.time - 0.01f, $"Roll Out: professional={perk} early={early} -> {(rolled ? "roll" : "prone")}");
         if (perk && !early) { var e2 = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(); Check(e2.RollLeft > 0f && Rt.PoseOf(p).Active, "Roll Out: the roll travels in the snapshot and has a pose"); }
       }
     } finally { Rt.On = false; Rt.SetSlow(false); }
@@ -10347,7 +10348,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int before = ShopSystem.GetBuyPrice(item); pl.TakePerk("Haggler"); int after = ShopSystem.GetBuyPrice(item);
     Check(after < before, $"haggler {before}->{after}");
     pl.EquipWeapon("heavy", WeaponDatabase.Categories["heavy"].Keys.First());
-    Check(PerkDatabase.All.Count == 25, "perk count (37 less the 15 perks that only worked with turns, AP, MP or the 2d10 roll, plus the story's Crown of Scrap and Shield Wall) " + PerkDatabase.All.Count);
+    Check(PerkDatabase.All.Count == 24, "perk count (37 less the 15 perks that only worked with turns, AP, MP or the 2d10 roll, plus the story's Crown of Scrap and Shield Wall) " + PerkDatabase.All.Count);
     // Gunslinger: two PMms, one action fires both
     GameBootstrap.StartNewGame(new CharacterSpec { Perk = "Gunslinger" });
     Check(!CombatantUtil.HasPerk(Player.Current, "Gunslinger"), "gunslinger needs point-blank first");   // Batch 80
