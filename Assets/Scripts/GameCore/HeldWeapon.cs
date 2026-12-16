@@ -233,6 +233,7 @@ namespace GameCore
                 ((-150f, -2f, -7f, 10f), (95f, 3f, 2f, -10f)),       // overhead slam
                 ((-130f, -4f, -1f, 6f), (-280f, 5f, -1f, -10f)),     // wide sweep
                 ((160f, -2f, 3f, -2f), (-60f, 4f, -5f, 8f)),         // rising swing from the floor
+                ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 3 whirl (2026-12-16, Spool: "like a beyblade"): the bat held out and spun about him, as the Verger's whirl (IsWhirl draws the spin)
             },
             // Visor 2 (Yan: "build the visor's own moveset, he can have some different animation combos"): a reverse-grip knife
             // fighter. Boss.Move.Poses strings these into his combos.
@@ -283,7 +284,7 @@ namespace GameCore
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
         public const float WhirlDegPerSec = 1300f;      // 2026-12-02 (Yan: the Whirlwind "plays very slow, I can't really see it"): the whirl pose is a CONTINUOUS spin, a function of the clock and not of the swing's own time (a swing restarts with every hit and the pace halves its clock): about 3.6 turns a second without a pause
         public static float GhostLag;                   // set by the view while it draws a ghost of the blade: the spin is evaluated that long ago
-        public static bool IsWhirl(Style st, int move) => (st == Style.Verger && Wrap(st, move) == 8) || (st == Style.King && Wrap(st, move) == 5);
+        public static bool IsWhirl(Style st, int move) => (st == Style.Verger && Wrap(st, move) == 8) || (st == Style.Heavy && Wrap(st, move) == 3) || (st == Style.King && Wrap(st, move) == 5);
         public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6 || m == 15; }       // 14: the dash slash comes over the top, so the sprite is turned the other way than the reap's (Yan, 2026-12-16: "wields it the wrong way around")
         /// <summary>How long a strike takes: 0.08 s for everything, 0.3 s eased for the Verger's dash slash (a rush needs a swing you can see; no follow-through, a longer recovery).</summary>
         public static float ChopOf(Style st, int move) => st == Style.Verger && (Wrap(st, move) == 14 || Wrap(st, move) == 15) ? 0.3f : ChopTime;

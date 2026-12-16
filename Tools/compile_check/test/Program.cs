@@ -1840,7 +1840,7 @@ static class Program {
     var f = Boss.Spawn(spool ? Boss.Spool : verger ? Boss.Verger : visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (spool ? "Wire net" : verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (spool ? "Beyblade" : verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
     string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)},{(h.FlipBlade ? 1 : 0)}]";
     var gk = WeaponArt.GripOf("melee", spool ? "BarbedWireBat" : verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[spool ? "Barbwire Coat" : verger ? "Verger Coat" : visor ? "Black Visor Suit" : "The Scrap King"];
     var sb = new System.Text.StringBuilder("{\"visor\":" + (spool ? 3 : verger ? 2 : visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
@@ -5103,15 +5103,15 @@ static class Program {
         }
         Hazards.Reset(); Player.All.Remove(q2);
       }
-      { // 2026-12-16 Spool's wire net: an X of two lines on you (phase 2: a star of three, one net per player), locked before it goes bright, one hit for standing on several, reaches a client
-        var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var q2 = Player.Join(); q2.X = px - 4; q2.Y = py + 5; Rt.SetOffset(q2, 0f, 0f); var sm = Boss.Spool.Moves.First(x => x.Name == "Wire net"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
-        Check(Hazards.All.Count == 3 && Hazards.All.Count(z => z.Shape == HazardShape.Line) == 2 && Hazards.All.Count(z => z.Shape == HazardShape.Disc) == 1, "Spool wire net: two crossing lines and the spin disc in phase 1");
-        var n0 = Hazards.All.First(z => z.Shape == HazardShape.Line); var n1 = Hazards.All.Last(z => z.Shape == HazardShape.Line); UnityEngine.Time.time = n0.TautAt - 1.2f; Hazards.Tick(0.01f); float cxa = (n0.Ax + n0.Bx) / 2f; Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - (n1.Ax + n1.Bx) / 2f) < 0.1f && System.Math.Abs(n0.Width - 0.5f) > 0.1f, "Spool wire net: the lines cross on one centre and start thin");
-        p.X = px - 3; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = n0.TautAt - 0.5f; Hazards.Tick(0.01f); Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - cxa) < 0.1f, "Spool wire net: the net is fixed in its last second");
+      { // 2026-12-16 Spool's beyblade: a disc on him, he spins and drifts toward you, it reaches a client
+        var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var sm = Boss.Spool.Moves.First(x => x.Name == "Beyblade"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count == 1 && Hazards.All[0].Shape == HazardShape.Disc && !Hazards.All[0].Once && System.Math.Abs(Hazards.All[0].R - KingHammer.SpinR) < 0.01f, "Spool beyblade: one repeating disc round him");
+        var sz = Hazards.All[0]; UnityEngine.Time.time = sz.TautAt + 0.1f; Hazards.Tick(0.01f); var (sbx, sby) = Ballistics.Pos(sh); Check(System.Math.Abs(sz.Ax - sbx) < 0.01f && System.Math.Abs(sz.Ay - sby) < 0.01f, "Spool beyblade: the disc stays on him");
+        int sx0 = sh.X; UnityEngine.Time.time = sz.TautAt + 1.0f; Hazards.Tick(0.01f); Check(sh.X < sx0, "Spool beyblade: he drifts toward you while he spins");
         var sms = new System.IO.MemoryStream(); var sbw = new System.IO.BinaryWriter(sms); NetWorld.WriteHazards(sbw); sbw.Flush(); sms.Position = 0; var srd = NetWorld.ReadHazards(new System.IO.BinaryReader(sms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(srd); Net.Mode = Net.Role.Host;
-        Check(Hazards.All.Count == 3, "Spool wire net co-op: the lines and the spin reach a client");
-        Hazards.Reset(); fsn.Doing = null; fsn.Phase = 2; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f); Check(Hazards.All.Count == 7, "Spool wire net phase 2: a 3-line star each, one net per player, one spin");
-        Hazards.Reset(); Player.All.Remove(q2); Boss.Reset(); EncounterState.Enemies.Clear();
+        Check(Hazards.All.Count == 1, "Spool beyblade co-op: the disc reaches a client");
+        Check(HeldPoseMath.IsWhirl(HeldPoseMath.Style.Heavy, 3) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Heavy) == 4, "Spool beyblade: the bat's spin is a whirl pose");
+        Hazards.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
       }
       { // 2026-12-16 the Visor's line dash: a lane, it widens, he rushes down it, it reaches a client
         var fvz = Boss.Spawn(Boss.Visor, px + 6, py); var vh = fvz.Unit; var mv = Boss.Visor.Moves.First(x => x.Name == "Line dash"); Hazards.Reset(); fvz.Doing = null; fvz.OpenUntil = -1f; Rt.SetOffset(vh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Boss.Begin(fvz, mv, UnityEngine.Time.time, 1f);
