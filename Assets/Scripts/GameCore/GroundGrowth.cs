@@ -197,7 +197,8 @@ namespace GameCore
                     cols[k] = 0xff000000u | c;
                 }
                 res.Px[ix] = cols[0];
-                if (cols[1] != cols[0] || cols[2] != cols[0]) { anim.Add(ix); animC.Add(cols[0]); animC.Add(cols[1]); animC.Add(cols[2]); }
+                bool differs = false; for (int k = 1; k < Frames; k++) if (cols[k] != cols[0]) differs = true;
+                if (differs) { anim.Add(ix); for (int k = 0; k < Frames; k++) animC.Add(cols[k]); }
             }
             res.Field = f; res.Tiles = w; res.Look = m;
             res.AnimIdx = anim.ToArray(); res.AnimCol = animC.ToArray();
