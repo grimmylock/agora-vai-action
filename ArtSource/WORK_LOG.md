@@ -8960,3 +8960,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 - 2026-12-16 Visor line dash, Yan: line max 0.5 (was 1), lock 0.8 s (was 0.6), wind 1.1.
 
 - 2026-12-16 previews (Tools/render/king_slam.py) now draw hazards with the game's own recipe (soft sprites, ember red, alpha caps), not outlined shapes.
+
+- 2026-12-16 Verger "Reaper's Zig" (RT 9nd): KingHammer.Zig (`vzig`): three hazard lanes in a Z, one aim shared (locks 0.8 s before leg 1), dash per leg 0.6 s apart, thrust pose 11; harness checks (three legs, joined, turn, staggered, client round trip); preview `dotnet /tmp/test.dll vergerzig out.json`. Full harness green, not run in Unity.

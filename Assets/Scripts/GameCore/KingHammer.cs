@@ -41,7 +41,7 @@ namespace GameCore
         }
         public const float SlamR = 2.5f, SlamGap = 1.5f, SlamLock = 1.0f, SlamAir = 0.7f, SlamDanger = 0.25f;   // SlamLock: the disc stops following you this long before it goes bright (1.0 s - 0.3 s reaction at 4.4 tiles/s clears 2.5 R + 0.3 foot); SlamAir = the move's Leap, he jumps then
         static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
-        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash";
+        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash" || fx == "vzig";
         internal static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
@@ -73,6 +73,7 @@ namespace GameCore
                     int ex = Mathf.FloorToInt(th.Bx), ey = Mathf.FloorToInt(th.By); if (TerrainMap.CanEnterTile(ex, ey) && TerrainMap.UnitAt(ex, ey, f.Unit) == null) { f.Unit.X = ex; f.Unit.Y = ey; }   // Rt.Glide draws it as a rush
                 };
             }
+            else if (fx == "vzig") Zig(f, m, now, tele, t0, mult);
             else if (fx == "kjump")
             {
                 _slam.Clear(); _slam.Add(t0);
@@ -97,7 +98,7 @@ namespace GameCore
                 var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); CombatFx.PxAt("king_slam", f.Unit.X, f.Unit.Y);
                 foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.28f; sh.Now = true; }
                 Sfx.Play("bucket_slam", at, 1f, 0.03f, 0.9f); Boss.HitStop(0.08f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
-            if (fx == "vdash") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
+            if (fx == "vdash" || fx == "vzig") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
         }
 
@@ -119,6 +120,30 @@ namespace GameCore
                 }
                 f.Unit.X = bx; f.Unit.Y = by;   // Rt.Glide draws it as a slide, the air arc lifts it
             };
+        }
+
+
+        /// <summary>2026-12-16 (Yan, on the Verger: "similar to the Visor, line shapes, but his dash is a little slower and has more movement, like he zigzags"): three lines laid out at once as a Z (forward, back across at ZigTurn degrees, forward again) and he dashes down each in turn, ZigGap s apart.
+        /// Only the first leg aims (at you, until ZigLock s before it goes bright); the others are drawn from it, so the whole path locks at once. Legs stop at walls. Hits = 3 on the move; each leg's strike frame is one Land.</summary>
+        public const float ZigGap = 0.6f, ZigLock = 0.8f, ZigTurn = 110f, ZigWidth = 0.5f;
+        static void Zig(Boss.Fight f, Boss.Move m, float now, float tele, Player t0, float mult)
+        {
+            var (sx, sy) = Ballistics.Pos(f.Unit); float[] ang = { 0f }; var (tx, ty) = Ballistics.Pos(t0); ang[0] = Mathf.Atan2(ty - sy, tx - sx) * Mathf.Rad2Deg;
+            float first = Mathf.Min(8f, Mathf.Sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy)) + 2f); float side = Random.value < 0.5f ? 1f : -1f;
+            float[] len = { first, 5f, 6f }; float[] turn = { 0f, side * ZigTurn, -side * ZigTurn };      // cumulative: forward, back across, forward again (a Z)
+            for (int k = 0; k < 3; k++)
+            {
+                int leg = k; var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele + k * ZigGap * f.MoveSpeed, 0.2f, 0, f); z.Width = ZigWidth; z.Hit = Blow(f, mult, 0.4f); bool dashed = false; float t1 = now + tele;      // t1 = leg 0's bright moment: the one the aim locks against
+                z.Upd = (th, n) =>
+                {
+                    if (n < t1 - ZigLock) { var (qx, qy) = Ballistics.Pos(t0); ang[0] = Mathf.Atan2(qy - sy, qx - sx) * Mathf.Rad2Deg; }
+                    float x = sx, y = sy, a = ang[0]; for (int j = 0; j <= leg; j++) { a += turn[j]; float r = a * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f; if (j == leg) th.Ax = x; if (j == leg) th.Ay = y; for (; l < len[j]; l += 0.25f) { var tl = TerrainMap.GetTile(Mathf.FloorToInt(x + dx * l), Mathf.FloorToInt(y + dy * l)); if (tl == null || tl.Type == TileType.Solid || tl.Type == TileType.Door) break; } x += dx * l; y += dy * l; }
+                    th.Bx = x; th.By = y;
+                    if (dashed || n < th.TautAt || f.Finished || f.Broken) return; dashed = true;
+                    int ex = Mathf.FloorToInt(x), ey = Mathf.FloorToInt(y); if (TerrainMap.CanEnterTile(ex, ey) && TerrainMap.UnitAt(ex, ey, f.Unit) == null) { f.Unit.X = ex; f.Unit.Y = ey; }
+                };
+                z.Upd(z, now);
+            }
         }
 
         internal static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit, float aimLock = 0.3f)

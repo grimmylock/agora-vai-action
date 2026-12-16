@@ -234,7 +234,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "vergermoves") { VisorMoves(args[1], false, true); return 0; }
     if (args.Length > 1 && args[0] == "kingmoves") { VisorMoves(args[1], false, false, true); return 0; }
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
-    if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash")) { KingSlamFrames(args[1], args[0] == "visordash"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
+    if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash" || args[0] == "vergerzig")) { KingSlamFrames(args[1], args[0] == "visordash", args[0] == "vergerzig"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "beatcheck") { BeatCheck(); return 0; }
@@ -1817,18 +1817,18 @@ static class Program {
   // Visor 2: the Visor's whole moveset, one move after another, through the real Boss.Begin / Boss.Tick (glint, held wind-up,
   // each hit's pose) against a player who just stands there (healed every frame) -> Tools/render/melee_moves.py
   // 2026-11-19 (Yan: "give me a preview of the duel, animations and all"): the Nest's duel through the real CrownJob.DuelTick / DuelFinish and the real held-weapon poses -> Tools/render/crown_duel.py
-  static void KingSlamFrames(string path, bool visor = false) {
+  static void KingSlamFrames(string path, bool visor = false, bool verger = false) {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); Body.Reset();
     for (int y = py - 9; y <= py + 9; y++) for (int x = px - 12; x <= px + 12; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
     UnityEngine.Time.time = 40000f; UnityEngine.Time.unscaledTime = 40000f; UnityEngine.Time.timeScale = 1f; Melee.Now = -1f;
-    var f = Boss.Spawn(visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
+    var f = Boss.Spawn(verger ? Boss.Verger : visor ? Boss.Visor : Boss.King, px + 8, py); var k = f.Unit; k.IsAggroed = true; var q2 = Player.Join(); var ps = new[] { p, q2 };
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
-    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (visor ? "Line dash" : "Jump slam"));
+    var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
     string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
-    var gk = WeaponArt.GripOf("melee", visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[visor ? "Black Visor Suit" : "The Scrap King"];
-    var sb = new System.Text.StringBuilder("{\"visor\":" + (visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
+    var gk = WeaponArt.GripOf("melee", verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[verger ? "Verger Coat" : visor ? "Black Visor Suit" : "The Scrap King"];
+    var sb = new System.Text.StringBuilder("{\"visor\":" + (verger ? 2 : visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
     float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
     for (float t = 0f; t < 18f; t += dt, n++) {
       UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; float now = UnityEngine.Time.time; 
@@ -1846,7 +1846,7 @@ static class Program {
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
       var ev = new List<string>(); foreach (var e in CombatFx.Pending) { if (e.Kind == "px" && e.Px == "king_slam") ev.Add("[\"dust\"," + e.FromX + "," + e.FromY + "]"); else if (e.Kind == "camshake") ev.Add("[\"shake\"," + F(e.Seconds) + "]"); } CombatFx.Pending.Clear();
       var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg;
-        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
+        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
       var hz = new List<string>();
       foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)},{F(z.Bx)},{F(z.By)},{F(z.Width)}]");
       for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
@@ -5094,6 +5094,15 @@ static class Program {
         var vz = Hazards.All[0]; UnityEngine.Time.time = vz.Born + 0.1f; Hazards.Tick(0.01f); float vw0 = vz.Width; UnityEngine.Time.time = vz.TautAt - 0.05f; Hazards.Tick(0.01f); Check(vz.Width > vw0 + 0.15f, "Visor line dash: the line widens as it comes");
         var vms = new System.IO.MemoryStream(); var vbw = new System.IO.BinaryWriter(vms); NetWorld.WriteHazards(vbw); vbw.Flush(); vms.Position = 0; var vrd = NetWorld.ReadHazards(new System.IO.BinaryReader(vms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(vrd); Net.Mode = Net.Role.Host;
         Check(Hazards.All.Count == 1, "Visor line dash co-op: the lane reaches a client"); Hazards.Reset(); Hazards.All.Add(vz); int vx0 = vh.X; UnityEngine.Time.time = vz.TautAt + 0.05f; Hazards.Tick(0.01f); Check(System.Math.Abs(vh.X - vx0) >= 3, "Visor line dash: he dashes down the line"); Hazards.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
+      }
+      { // 2026-12-16 the Verger's zigzag: three legs in a Z, a dash down each, they reach a client
+        var fvg = Boss.Spawn(Boss.Verger, px + 6, py); var gh = fvg.Unit; var mg = Boss.Verger.Moves.First(x => x.Name == "Reaper's Zig"); Hazards.Reset(); fvg.Doing = null; fvg.OpenUntil = -1f; Rt.SetOffset(gh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Boss.Begin(fvg, mg, UnityEngine.Time.time, 1f);
+        Check(Hazards.All.Count == 3 && fvg.HitsLeft == 3, "Verger zig: three legs, one hit each");
+        var gz = Hazards.All.ToList(); UnityEngine.Time.time = gz[0].Born + 0.05f; Hazards.Tick(0.01f); bool joined = true; for (int q = 1; q < 3; q++) joined &= System.Math.Abs(gz[q].Ax - gz[q - 1].Bx) < 0.01f && System.Math.Abs(gz[q].Ay - gz[q - 1].By) < 0.01f;
+        Check(joined, "Verger zig: each leg starts where the last ends"); float turnDeg = UnityEngine.Mathf.Abs(UnityEngine.Mathf.DeltaAngle(UnityEngine.Mathf.Atan2(gz[0].By - gz[0].Ay, gz[0].Bx - gz[0].Ax) * 57.29578f, UnityEngine.Mathf.Atan2(gz[1].By - gz[1].Ay, gz[1].Bx - gz[1].Ax) * 57.29578f)); Check(turnDeg > 60f, $"Verger zig: the second leg turns back ({turnDeg:0} deg)");
+        Check(gz[1].TautAt > gz[0].TautAt + 0.4f && gz[2].TautAt > gz[1].TautAt + 0.4f, "Verger zig: the legs go bright one after another");
+        var gms = new System.IO.MemoryStream(); var gbw = new System.IO.BinaryWriter(gms); NetWorld.WriteHazards(gbw); gbw.Flush(); gms.Position = 0; var grd = NetWorld.ReadHazards(new System.IO.BinaryReader(gms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(grd); Net.Mode = Net.Role.Host;
+        Check(Hazards.All.Count == 3, "Verger zig co-op: all three legs reach a client"); Hazards.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
       }
       // trickle
       Boss.Reset(); EncounterState.Enemies.Clear(); BossTrickle.Reset();

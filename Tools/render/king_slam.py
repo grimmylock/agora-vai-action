@@ -13,9 +13,9 @@ def cell(n): return Image.open(f'{R}/{n}').convert('RGBA').crop((0, 0, 16, 16)).
 KING = Image.open(f'{R}/armor_unique_the_scrap_king.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
 PL = Image.open(f'{R}/armor_unique_the_runner.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
 Z = 2
-VIS = d.get('visor', 0)
-HAMMER = Image.open(f'{R}/Weapons/weapon_{"SerratedTrenchKnife" if VIS else "Sledgehammer"}.png').convert('RGBA')
-BODY = Image.open(f'{R}/armor_unique_{"black_visor_suit" if VIS else "the_scrap_king"}.png').convert('RGBA').crop((0, 0, 16, 16))
+VIS = d.get('visor', 0)      # 0 King, 1 Visor, 2 Verger
+HAMMER = Image.open(f'{R}/Weapons/weapon_{["Sledgehammer", "SerratedTrenchKnife", "VergerScythe"][VIS]}.png').convert('RGBA')
+BODY = Image.open(f'{R}/armor_unique_{["the_scrap_king", "black_visor_suit", "verger_coat"][VIS]}.png').convert('RGBA').crop((0, 0, 16, 16))
 def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 def glove(cuff, gl, big=True):
     g = hexc(gl); lit = tuple(min(255, int(v * 1.45)) for v in g[:3]) + (255,); dark = tuple(int(v * 0.65) for v in g[:3]) + (255,)
@@ -54,7 +54,7 @@ def px(x, y): return ((x - X0) * S, (y - Y0) * S)
 DUST = Image.open(f'{R}/Fx/px_king_slam.png').convert('RGBA'); DS = DUST.height; DN = DUST.width // DS     # 15 fps strip, 32 px a tile like the game's px strips
 dust_at = [(fr['t'], e[1], e[2]) for fr in d['frames'] for e in fr['ev'] if e[0] == 'dust']; shake_at = [fr['t'] for fr in d['frames'] for e in fr['ev'] if e[0] == 'shake']
 import random; rnd = random.Random(3)
-TITLE = 'The Visor - Line dash' if VIS else 'The Scrap King - Jump slam'
+TITLE = ['The Scrap King - Jump slam', 'The Visor - Line dash', "The Verger - Reaper's Zig"][VIS]
 import numpy as np
 def sstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def _disc():      # CombatFxView.SoftRound(0): 64 px, the rim wobbling a little with the angle

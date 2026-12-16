@@ -794,3 +794,6 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 
 ## Visor line dash (2026-12-16, never run in Unity)
 - [ ] Testing Ground > BOSS The Visor: "Line dash" (3-10 tiles away, 9 s cooldown, red). A thin line grows from him toward you and widens to 0.5 tile (Yan: half the first width); it follows you until 0.8 s before it goes bright, then he dashes down it and stabs (Parry.Unparryable, dive passes through). Is 0.8 s of lock enough to sidestep, does the dash look like a rush (Rt.Glide) and does the thrust pose (3) sell it?
+
+## Verger "Reaper's Zig" (2026-12-16, never run in Unity)
+- [ ] Testing Ground > BOSS The Verger: "Reaper's Zig" (3-10 tiles away, 12 s cooldown, three red hits). Three thin lines laid out as a Z at once (forward at you, back across at 110 degrees, forward again), the first tracks you until 0.8 s before it goes bright, then the whole path locks; he dashes down each leg 0.6 s apart. Is the path readable (not a wall of lines), is 0.6 s between legs a fair rhythm to the sidestep, do the legs stop at walls and look right near them? The star version is NOT built (maybe for phase 2 if the Z reads well).
