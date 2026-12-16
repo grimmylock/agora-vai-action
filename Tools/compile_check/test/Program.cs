@@ -127,7 +127,7 @@ static class Program {
           for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (!h.Harmless && now < h.SlackAt && Hazards.Overlaps(h, nx, ny, 0.45f)) best = System.Math.Min(best, -1f); }
           float sc = best - 0.03f * System.Math.Abs((float)System.Math.Sqrt((bx - nx) * (bx - nx) + (by - ny) * (by - ny)) - 8f); if (sc > bs) { bs = sc; bdx = dx * l; bdy = dy * l; } }
         return (bdx, bdy); }
-      var plan = new (float at, int ph, string[] bag)[] { (0f, 0, new[] { "spit", "hose", "slick", "dribble" }), (11f, 1, new[] { "brood", "hose", "slick" }), (22f, 2, new[] { "drool", "retch", "hose", "slick" }), (33f, 3, new[] { "crossfire", "downpour", "slick", "hose" }) }; int pi = 0; float t0 = UnityEngine.Time.time, total = 46f;
+      var plan = new (float at, int ph, string[] bag)[] { (0f, 0, new[] { "spit", "hop", "hose", "slick", "hop", "dribble" }), (11f, 1, new[] { "brood", "hop", "hose", "slick" }), (22f, 2, new[] { "drool", "hop", "retch", "hose", "slick" }), (33f, 3, new[] { "crossfire", "hop", "downpour", "slick", "hose" }) }; int pi = 0; float t0 = UnityEngine.Time.time, total = 46f;
       for (float t = 0f; t < total; t += dt, n++) {
         if (pi < plan.Length && t >= plan[pi].at) { var pl = plan[pi++]; if (pl.ph > 0) { su.Hp = MotherHollow.MaxHp * (4 - pl.ph) / 4 - 10; Boss.OnDamaged(su); } sf.Bag.Clear(); sf.Bag.AddRange(pl.bag); sf.Next = UnityEngine.Time.time + (pl.ph > 0 ? 2.5f : 1f); }
         var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt);
