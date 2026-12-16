@@ -184,6 +184,11 @@ namespace GameCore
                     var z = Hazards.All[zi]; if (z.Kind != "spin" || Time.time < z.TautAt || Time.time >= z.SlackAt) continue;
                     for (int fi = 0; fi < Boss.Fights.Count; fi++) { var kf = Boss.Fights[fi]; if (kf.Def != Boss.King || kf.Unit.EquippedWeapon == null) continue; Show(z, Melee.ItemOf(kf.Unit.EquippedWeapon), z.Ax, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f, (Time.time * 1100f) % 360f, TacticalGridView.SortAt(-z.Ay) + 20); break; }
                 }
+            for (int fi = 0; fi < Boss.Fights.Count; fi++)      // 2026-12-16: the Visor's and the Verger's weapon follows the line he dashes down (KingHammer.DashAim)
+            {
+                var df = Boss.Fights[fi]; if (df.Unit == null || !KingHammer.DashAim(df, out var dpt)) continue;
+                var dm = _markerOf(df.Unit); if (dm != null) _heldOf(dm)?.Use(df.Unit.EquippedWeapon)?.AimAt(dpt, Time.time + 0.1f);
+            }
             foreach (var l in Melee.InCover) Show(l, l.Item, l.Wx, -l.Wy + 0.1f, l.Deg, TacticalGridView.SortAt(-l.Wy) + 6);
             foreach (var b in Melee.InBodies)
             {

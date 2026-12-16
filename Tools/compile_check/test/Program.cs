@@ -1823,7 +1823,7 @@ static class Program {
     var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var g = WeaponArt.GripOf("melee", weapon);
     string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)},{(h.FlipBlade ? 1 : 0)}]";
     var sb = new System.Text.StringBuilder("{\"g\":[" + string.Join(",", g.Select(F)) + "],\"poses\":["); var gl = UnitSprites.UniqueGloves[poseKey == HeldPoseMath.VergerPoses ? "Verger Coat" : poseKey == HeldPoseMath.KingPoses ? "The Scrap King" : "Black Visor Suit"];
-    int n = poseKey == HeldPoseMath.VergerPoses ? 15 : poseKey == HeldPoseMath.KingPoses ? 6 : 9;
+    int n = poseKey == HeldPoseMath.VergerPoses ? 16 : poseKey == HeldPoseMath.KingPoses ? 6 : 9;
     for (int m = 0; m < n; m++) {
       var wind = HeldPoseMath.Frame("melee", g, 0f, 0f, 0f, 0f, 99f, 1f, "none", 1, null, 0.3f, -1f, 99f, poseKey, m, -1f, 99f, 99f, 0f);
       var mid = HeldPoseMath.Frame("melee", g, 0f, 0f, 0f, 0f, HeldPoseMath.WindUp + HeldPoseMath.ChopTime * 0.5f, 1f, "none", 1, null, -1f, -1f, 99f, poseKey, m, -1f, 99f, 99f, 0f);
@@ -1860,7 +1860,7 @@ static class Program {
       }
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
       var ev = new List<string>(); foreach (var e in CombatFx.Pending) { if (e.Kind == "px" && e.Px == "king_slam") ev.Add("[\"dust\"," + e.FromX + "," + e.FromY + "]"); else if (e.Kind == "camshake") ev.Add("[\"shake\"," + F(e.Seconds) + "]"); } CombatFx.Pending.Clear();
-      var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg;
+      var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg; if (KingHammer.DashAim(f, out var dw)) aw = UnityEngine.Mathf.Atan2(dw.y + uy, dw.x - ux) * UnityEngine.Mathf.Rad2Deg;      // the view aims the weapon along the dash
         kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); bool rest = verger && !(c.SwingFrom >= 0f || (c.Since(now) >= 0f && c.Since(now) < HeldPoseMath.SwingLength)); kfr = kfr.TrimEnd(']') + "," + (rest ? 1 : 0) + "]"; }
       var hz = new List<string>();
       foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)},{F(z.Bx)},{F(z.By)},{F(z.Width)}]");
@@ -4969,7 +4969,7 @@ static class Program {
   }
   static void WeaponSpringChecks() {
     { var V = HeldPoseMath.Style.Verger; var fl = new System.Collections.Generic.List<int>(); for (int m = 0; m < HeldPoseMath.MoveCount(V); m++) if (HeldPoseMath.FlipsBlade(V, m)) fl.Add(m);
-      Check(string.Join(",", fl) == "2,6,14" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut, the backhand and the dash slash only (" + string.Join(",", fl) + ")");
+      Check(string.Join(",", fl) == "2,6,14,15" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut, the backhand and the two dash slashes only (" + string.Join(",", fl) + ")");
       var fr = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 2, -1f, 99f, 99f, 0f); var fr0 = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 1, -1f, 99f, 99f, 0f);
       Check(fr.FlipBlade && !fr0.FlipBlade, "Verger: the flip rides the pose (rising cut flipped, sweep not)"); }
     var sp = WeaponSpring.For("VergerScythe").Value; var st = new WeaponSpring.State(); WeaponSpring.Step(ref st, 0f, 1f / 60f, sp.w, sp.z, sp.max);
@@ -5236,7 +5236,7 @@ static class Program {
     try {
       var V = Boss.Verger;
       Check(V.Hp == 95200 && V.Change == null && V.PoseKey == HeldPoseMath.VergerPoses && !V.Vanishes && V.Moves.All(m => m.Clip == null), "Verger: 112000 HP, no change (the beast is parked), his own scythe poses, no beast clips, keeps his body");
-      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 15 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 15, "Verger: fifteen scythe poses (eight cuts, the whirl, the throw, the catch, the thrust, the bash, the reverse slash and the dash slash), each with its hit shape, and every move uses only those");
+      Check(V.Moves.All(m => m.Poses.All(q => q >= 0 && q < HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger))) && HeldPoseMath.MoveCount(HeldPoseMath.Style.Verger) == 16 && Melee.Shapes[(int)HeldPoseMath.Style.Verger].Length == 16, "Verger: sixteen scythe poses (eight cuts, the whirl, the throw, the catch, the thrust, the bash, the reverse slash and the dash slash and rise), each with its hit shape, and every move uses only those");
       Check(V.Moves.Count(m => !m.Phase2Only) >= 6 && V.Moves.Count(m => !m.Phase1Only) >= 11 && V.Moves.Count(m => m.Phase2Only) >= 6, $"Verger: a full moveset ({V.Moves.Count(m => !m.Phase2Only)} in phase 1, {V.Moves.Count(m => !m.Phase1Only)} in phase 2)");
       Check(V.Moves.Where(m => m.Hits > 1).All(m => (m.Gaps == null || m.Gaps.Length == m.Hits - 1) && (m.Mults == null || m.Mults.Length == m.Hits) && (m.RedHits == null || m.RedHits.Length == m.Hits)), "Verger: every combo has one pause per gap, one damage and one colour per blow");
       Check(Boss.GlintLead < Parry.Window && Boss.GlintLead > Parry.Window * 0.5f && Rt.DiveTime > Boss.GlintLead && Boss.GlintLead - 0.22f <= Parry.Perfect, $"Boss: the glint comes {Boss.GlintLead:0.00} s before the blow, inside the parry window ({Parry.Window:0.00} s): a press as soon as you see it parries, and a press after a normal reaction (~0.2 s) is perfect; a dive pressed at the glint (lasts {Rt.DiveTime:0.00} s) covers the blow");

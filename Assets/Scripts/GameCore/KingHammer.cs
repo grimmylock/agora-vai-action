@@ -146,6 +146,19 @@ namespace GameCore
             }
         }
 
+        /// <summary>2026-12-16 (Yan: "the slashes need to follow the motion"): while a Visor/Verger dash lane is about to go bright (0.5 s before) or has just (0.15 s after), the world point at the lane's end, in the units' own space; the held weapon is aimed at it, so each leg's cut runs along the dash. Hazards ride the snapshot, so a client's mirror does the same.</summary>
+        public static bool DashAim(Boss.Fight f, out Vector3 world)
+        {
+            world = default; if (f == null || f.Unit == null || (f.Def != Boss.Visor && f.Def != Boss.Verger)) return false;
+            float now = Time.time, best = float.MaxValue; var (ux, uy) = Ballistics.Pos(f.Unit); Hazard pick = null;
+            for (int i = 0; i < Hazards.All.Count; i++)
+            {
+                var z = Hazards.All[i]; if (z.Shape != HazardShape.Line || z.Kind != "lane" || z.Width > 0.8f || now < z.TautAt - 0.5f || now > z.TautAt + 0.15f) continue;
+                if (Hazards.SegDist(ux, uy, z.Ax, z.Ay, z.Bx, z.By) > 1.8f || z.TautAt >= best) continue; best = z.TautAt; pick = z;
+            }
+            if (pick == null) return false; world = new Vector3(pick.Bx, -pick.By, 0f); return true;
+        }
+
         internal static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit, float aimLock = 0.3f)
         {
             var z = Hazards.Add(HazardShape.Line, kind, "ember", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
