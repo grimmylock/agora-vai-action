@@ -247,7 +247,7 @@ namespace GameCore
             PoseBody(_playerMarker, player, downNow);
             Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose
             UseOf(Held(_playerMarker), player);
-            Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
+            Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow && !Rt.Of(player).Rolling, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
             UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
             EelGrip(Held(_playerMarker), player);
             DrawFriends();
@@ -772,7 +772,7 @@ namespace GameCore
                 PoseBody(m, p, down);
                 UseOf(Held(m), p);
                 Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
-                Held(m).Show(Execution.ShownWeapon(p, p.EquippedWeapon), p.EquippedArmor, m.transform.position, AimPoint(p, m), up && !down, Away(m), p.Gunslinging ? p.OffhandWeapon : null);
+                Held(m).Show(Execution.ShownWeapon(p, p.EquippedWeapon), p.EquippedArmor, m.transform.position, AimPoint(p, m), up && !down && !Rt.Of(p).Rolling, Away(m), p.Gunslinging ? p.OffhandWeapon : null);
                 UnitParts.Apply(m, Held(m).ScriptBeat, Held(m).ScriptLeft);
                 EelGrip(Held(m), p);
             }
