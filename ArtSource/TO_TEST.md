@@ -821,3 +821,10 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Always on in Gamma for now (not tied to the brain's escape) so a client needs no extra flag; story-gating needs one bit in the snapshot.
 - [ ] Ground growth v2 (2026-12-16): more detail (fibres, veins that pulse, bubbles that swell, a thick underside lip, wrinkled mounds) and a 3-frame loop (0.45 s a frame, `WorldArt.StepGrowth` called from `TacticalGridView` before `UploadBands`). Check in Gamma's Signal Room: it visibly moves without flicker, no hitch every 0.45 s (look for a `[PERF] ground band upload` line), shadows and props are not overwritten by the animation, the carpet still looks right after the sun re-bake. Co-op: cosmetic only, each peer runs its own clock.
 - [ ] Ground growth v3 (2026-12-16): the loop is now 8 frames at 0.15 s (was 3 at 0.45 s: "abrupt"), and the flesh creeps up plain walls (`GroundGrowth.WallPx`, `WorldArt.GrownWall`; each wall tile in reach gets its own 8-picture sprite strip, swapped in `TacticalGridView.AnimateFires` so walls pulse with the floor). Check in Gamma: walls still read as walls (top stays bare, doors/windows untouched), no hitch on entering the room (strips are built when the cells are first placed), memory fine. If the loop is still jerky, raise `Frames`.
+
+## Ferryman / Choir hitboxes (2026-12-16, RT 9nl; harness only, never run in Unity)
+- [ ] Ferryman under water: only shots on the lantern hit (it surfaces blind); shots where its body would be pass through. F6 shows the lantern outline only.
+- [ ] Ferryman bite: it swims to the water level with you, 1-2 tiles to the side, faces you, and its jaws reach about 1.7 tiles in front of it; standing behind it or two tiles above/below is safe. While biting, its lunge (head out in front) is hittable.
+- [ ] Co-op: a client sees the Ferryman face the same way as the host (pose code bit 4).
+- [ ] Choir: the grab starts from 2 tiles away (its arms), and the arms are part of its hit outline while it grabs.
+- Render: `maps/renders/lurker_choir_hitboxes.png`.

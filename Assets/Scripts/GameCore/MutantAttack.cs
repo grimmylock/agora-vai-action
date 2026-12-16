@@ -21,7 +21,8 @@ namespace GameCore
         public const float BoulderSpeed = 9f, BoulderShare = 0.4f, BoulderOutSeconds = 5f; public const int BoulderHitRadius = 1;
         public const float BiteBShare = 0.4f, SpitSpeed = 10f, KnockdownSeconds = 0.9f, SpitDamageShare = 0.6f, RecloakSeconds = 3f, RecloakDistance = 3, CloakFadeSeconds = 0.35f;
 
-        public class Rules { public int PounceMin = 2, PounceMax; public float PounceCd; public string PounceEffect; public int SpitMin = 3, SpitMax; public float SpitCd, SpitShare = SpitDamageShare; public bool PounceFromCloak; public int ChargeMin, ChargeMax; public float ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd; public string MeleeA = "bite", MeleeB = "bite2"; public float SlamCd; public int BoulderMin, BoulderMax; }
+        public class Rules { public int Reach = 1, PounceMin = 2, PounceMax;   // Reach (2026-12-16): tiles its melee clip reaches (the Choir's arms: 2)
+         public float PounceCd; public string PounceEffect; public int SpitMin = 3, SpitMax; public float SpitCd, SpitShare = SpitDamageShare; public bool PounceFromCloak; public int ChargeMin, ChargeMax; public float ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd; public string MeleeA = "bite", MeleeB = "bite2"; public float SlamCd; public int BoulderMin, BoulderMax; }
         public static readonly Dictionary<string, Rules> RuleSet = new Dictionary<string, Rules>
         {
             ["Veil Prowler"] = new Rules { PounceMax = 4, PounceCd = 6f, PounceFromCloak = true },
@@ -32,7 +33,7 @@ namespace GameCore
             ["Ward Wretch"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 4, PounceCd = 8f },     // 2026-11-22: the morgue's room mutants (Yan's sheet): a clawing melee, the Wretch and the Crawler also leap
             ["Ward Hulk"] = new Rules { MeleeA = "melee", MeleeB = null },                                      // no leap (Yan: "remove lunge from brute")
             ["Ward Crawler"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 5, PounceCd = 7f },
-            ["Choir"] = new Rules { MeleeA = "grab", MeleeB = null },                                            // 2026-12-16: one slow long-armed grab (its song is ChoirSong.cs)
+            ["Choir"] = new Rules { MeleeA = "grab", MeleeB = null, Reach = 2 },                                            // 2026-12-16: one slow long-armed grab (its song is ChoirSong.cs)
             ["Elder Gaunt"] = new Rules { MeleeA = "claw", MeleeB = null },                                                                                   // 2026-11-16: a long-armed claw lash (ArtSource/make_gaunt_anims.py); the rest of its fighting is Gaunt.cs
             ["Blind Maw"] = new Rules { ChargeMin = 4, ChargeMax = 6, ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd = 8f, PounceEffect = "bleed" },     // the Maw does not leap: it CHARGES in a straight line (Yan, 2026-11-12)
         };
@@ -118,8 +119,8 @@ namespace GameCore
                 else if (now - st.RecloakFrom >= RecloakSeconds && CombatantUtil.Distance(m, p) >= RecloakDistance) { m.IsCloaked = true; st.Recloak = false; }
             }
             var rules = RuleSet[m.Db.Name]; int d = CombatantUtil.Distance(m, p);
-            if (d > 1) st.AdjSince = -1f;
-            if (d <= 1)
+            if (d > rules.Reach) st.AdjSince = -1f;
+            if (d <= rules.Reach)
             {
                 st.OutSince = -1f;
                 if (st.AdjSince < 0f) st.AdjSince = now;
@@ -285,6 +286,8 @@ namespace GameCore
             return false;
         }
 
+        /// <summary>How many tiles its melee clip reaches (Rules.Reach; 1 = the tiles next to it).</summary>
+        public static int ReachOf(Mutant m) => m?.Db != null && RuleSet.TryGetValue(m.Db.Name, out var r) ? r.Reach : 1;
         public const float ComboHitShare = 0.7f;
         /// <summary>One strike of the Elder's combo: a claw (or the lunge) for 70 % of its blow at whoever is next to it, and the last hit of the 4-hit combo is the slam (the ring of GauntBoss.Slam).</summary>
         static void ComboHit(Mutant m, Player p, ElderClips.ComboAnim ca, int i)
@@ -310,7 +313,7 @@ namespace GameCore
                 float dist = Mathf.Sqrt((st.SpitTx - m.X) * (st.SpitTx - m.X) + (st.SpitTy - m.Y) * (st.SpitTy - m.Y));
                 st.SpitArrive = now + dist / SpitSpeed; return;                      // the glob is drawn by the view from GlobAt()
             }
-            if (!CombatantUtil.IsAdjacent(m, p) || Body.Down(p)) return;              // the target stepped away: the bite finds nothing
+            if (CombatantUtil.Distance(m, p) > ReachOf(m) || Body.Down(p)) return;   // the target stepped away: the bite finds nothing
             bool hit = Strike(m, p, 1f, false);
             if (hit && st.Kind == "pounce") Effect(m, p, RuleSet[m.Db.Name].PounceEffect);
         }

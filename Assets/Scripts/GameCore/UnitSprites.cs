@@ -129,6 +129,7 @@ namespace GameCore
             int? tx = m.IsAggroed && p != null ? p.X : m.PatrolTarget?.x;
             if (m.IsAlive() && tx.HasValue && tx.Value != m.X) box.Value = (tx.Value < m.X) != DrawnLeft(nm);
             if (MutantAttack.FaceOverride(m, out bool throwLeft)) box.Value = throwLeft;
+            if (Lurker.FaceOverride(m, out bool biteLeft)) box.Value = biteLeft;            // 2026-12-16: a Ferryman faces the one it bites (host-decided, rides the snapshot)
             return box.Value;
         }
         public static bool DrawnLeft(string name) => name != null && name.StartsWith("Ward ");

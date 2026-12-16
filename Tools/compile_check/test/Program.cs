@@ -1432,13 +1432,13 @@ static class Program {
         for (float hh = 0.1613f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(key, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.12f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(bx + px0, by + Ballistics.Feet(ub) - hh) != ub) missed.Add(def.Name + " h" + hh.ToString("0.00") + " x" + px0.ToString("0.000") + " flip " + fl + " runs [" + string.Join(" ", rr.Select(v => v.ToString("0.000"))) + "] under " + (Rt.UnitUnder(bx + px0, by + Ballistics.Feet(ub) - hh)?.Name ?? "nobody") + " oh " + ((by + Ballistics.Feet(ub)) - (by + Ballistics.Feet(ub) - hh)).ToString("0.00000") + " vs " + hh.ToString("0.00000") + " runs2 [" + string.Join(" ", (GameData.HitProfiles.RunsAt(key, (by + Ballistics.Feet(ub)) - (by + Ballistics.Feet(ub) - hh)) ?? new float[0]).Select(v => v.ToString("0.000"))) + "] ux " + Ballistics.Pos(ub).Item1.ToString("0.000") + " bx " + bx.ToString("0.000") + " vis " + Vision.Shows(ub)); } } }
         Boss.Reset(); EncounterState.Enemies.Clear(); }
       foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
-        EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; EncounterState.Enemies.Add(mm); Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
+        EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; Lurker.LanternHit(mm); EncounterState.Enemies.Add(mm);   /* (a Ferryman surfaced: its whole body; under water it is the lantern, LurkerChoirChecks) */ Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
           for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(def.Name, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.1f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(mx + px0, my + Ballistics.FeetBelow - hh) != mm) missed.Add(def.Name + (fl ? " flipped" : "") + " h" + hh.ToString("0.0")); } } }
           EncounterState.Enemies.Clear(); } }
       Vision.Spotlight = null; pp2.X = pp2.X;
       { int shotsOk = 0, shotsBad = 0; var badShots = new List<string>(); pp2.X = apx0; pp2.Y = apy0; for (int yy = pp2.Y - 9; yy <= pp2.Y + 9; yy++) for (int xx = pp2.X - 9; xx <= pp2.X + 12; xx++) TerrainMap.SetTileType(xx, yy, TileType.Empty);   // rounds up the screen: through the middle of the outline = a hit, half a tile past its far edge = a miss
         foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
-          EncounterState.Enemies.Clear(); var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; EncounterState.Enemies.Add(mm); Vision.Spotlight = mm; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
+          EncounterState.Enemies.Clear(); var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; Lurker.LanternHit(mm); EncounterState.Enemies.Add(mm);   /* (a Ferryman surfaced: its whole body; under water it is the lantern, LurkerChoirChecks) */ Vision.Spotlight = mm; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
           foreach (float hh in new[] { 0.3f * ht, 0.6f * ht }) { float onx = OnSprite(def.Name, hh, fl); var tr = Ballistics.Trace(pp2, mx + onx, my - 6f, 0f, 1f, 12f, hh / Ballistics.BodyTiles, new ICombatant[] { mm }); if (tr.Unit == mm) shotsOk++; else { shotsBad++; badShots.Add(def.Name + " through its middle at h" + hh.ToString("0.0") + $" [onx {onx:0.00} flip {fl} wall {tr.Wall}@{tr.CoverX},{tr.CoverY} from {mx + onx:0.0},{my - 6f:0.0} runs {string.Join("/", (GameData.HitProfiles.RunsAt(def.Name, hh) ?? new float[0]).Select(v => v.ToString("0.00")))}]"); }
             var rr = GameData.HitProfiles.RunsAt(def.Name, hh); float far = 0f; for (int i = 0; i + 1 < rr.Length; i++) far = Math.Max(far, Math.Abs(rr[i])); var tm = Ballistics.Trace(pp2, mx + far + 0.5f, my - 6f, 0f, 1f, 12f, hh / Ballistics.BodyTiles, new ICombatant[] { mm }); if (tm.Unit == null) shotsOk++; else { shotsBad++; badShots.Add(def.Name + " half a tile past its edge at h" + hh.ToString("0.0")); } }
           EncounterState.Enemies.Clear(); }
@@ -7590,10 +7590,25 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(rose && bit && f.X == px + 2 && shove > 0.5f && Math.Abs(shoveLen - Lurker.DragTiles) < 0.01f && Lurker.PhaseOf(f) == Lurker.Phase.Drag, $"Ferryman: it swims to the water next to you, tells, rises, bites ({php - p.Hp}) and drags you toward the deep water (shove {shove:0.0} tiles east)");
       for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 0.05f; Lurker.Tick(f, p); }
       Check(Lurker.Submerged(f) && f.X > px + 2, "Ferryman: then it sinks and swims off before it comes again");
+      {
+      // 2026-12-16 hitboxes: under water only the lantern takes a round; the bite reaches in front of its head, never behind or above it
+      Lurker.Reset(); f.X = px + 4; f.Y = py; f.IsAggroed = false; float fs = Ballistics.OutlineFlipped(f) ? -1f : 1f; string part;
+      bool lantern = Ballistics.OutlineHit(f, Ballistics.OutlineKey(f), 1f / 32f, 0f, 1f, -0.7f * fs, 0f, out part), back = Ballistics.OutlineHit(f, Ballistics.OutlineKey(f), 1f / 32f, 0f, 1f, 0.3f * fs, 0f, out part);
+      Check(Ballistics.OutlineKey(f) == "Ferryman|sub" && lantern && !back && Ballistics.OutlineHit(f, "Ferryman", 1f / 32f, 0f, 1f, 0.3f * fs, 0f, out part), "Ferryman hitbox: under water it is hit on the lantern's outline only (a round through where its back would be goes on; surfaced it would hit)");
+      p.X = px + 3; p.Y = py; bool front = Lurker.InBite(f, p, -1), behind = Lurker.InBite(f, p, 1); p.X = px + 4; p.Y = py - 2; bool above = Lurker.InBite(f, p, -1);
+      Check(front && !behind && !above, "Ferryman bite: it reaches a tile in front of its head, not behind it or two tiles above it");
+      Lurker.Reset(); f.X = px + 6; f.Y = py; p.X = px + 7; p.Y = py; bool fb = false, faced = false;
+      for (int i = 0; i < 160 && !fb; i++) { UnityEngine.Time.time += 0.05f; Lurker.Tick(f, p); if (Lurker.PhaseOf(f) == Lurker.Phase.Bite) { fb = true; faced = !UnitSprites.Flipped(f) && Ballistics.OutlineKey(f) == "Ferryman|bite"; } }
+      Check(fb && faced && f.X < p.X, $"Ferryman bite: it comes at you from the side it is on and faces you as it bites (on its lunge outline) ({f.X - px} vs {p.X - px})");
+      var (fc, _) = Lurker.NetPose(f); Check((fc & 16) == 0 && (fc & 15) == (int)Lurker.Phase.Bite + 1, "Co-op Ferryman: its facing rides the pose code (bit 4)");
+      }
       // the Choir: it sings when it has noticed you; the song brings the unaware mutants near it; out of sight it breaks off
       Rt.Reset(); var cdef = MutantDatabase.Wards["Choir"]; var c = new Mutant(cdef.Name, px - 5, py, cdef) { IsAggroed = true }; c.X = px - 5; c.Y = py; p.X = px; p.Y = py;
       var mk = MutantDatabase.Tiers["tier1"].Keys.First(); var near = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); near.X = px - 5; near.Y = py + 5; var far = new Mutant(mk, px - 5, py + 5, MutantDatabase.Get("tier1", mk)); far.X = px + 60; far.Y = py;
       EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(new[] { c, near, far }); near.PatrolTarget = null; far.PatrolTarget = null;
+      { MutantAttack.Reset(); float ns = 0f; var cg = new Mutant(cdef.Name, px - 2, py, cdef) { IsAggroed = true }; cg.X = px - 2; cg.Y = py; bool g = false;
+        for (int i = 0; i < 60 && !g; i++) { UnityEngine.Time.time += 0.05f; g = MutantAttack.Update(cg, p, UnityEngine.Time.time, ref ns) && MutantAttack.KindOf(cg) == "grab"; }
+        Check(g && MutantAttack.ReachOf(cg) == 2 && GameData.HitProfiles.AttackRuns.ContainsKey("Choir|grab"), "Choir: its arms reach 2 tiles: the grab starts from two tiles off (and its arms have their own hit outline)"); MutantAttack.Reset(); }
       Check(MutantAttack.Has(c) && MutantAttack.Anim("Choir", "grab")?.Frames == 13 && MutantAttack.RuleSet["Choir"].MeleeA == "grab" && MutantAttack.RuleSet["Choir"].MeleeB == null, "Choir: its one attack is the grab clip (the boss grasp, 13 pictures)");
       Check(ChoirSong.Tick(c, p) && ChoirSong.Singing(c), "Choir: it has noticed you and sees you: it stands and sings");
       UnityEngine.Time.time += 2f; Check(ChoirSong.Tick(c, p) && Math.Abs(ChoirSong.Progress(c) - 0.5f) < 0.02f, "Choir: half way through the song the ring is half full");
@@ -8186,13 +8201,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         if (t == null || t.Type != TileType.Empty) continue; float s = Score(nx, ny); if (s > bs) { bs = s; bdx = dx * l; bdy = dy * l; } }
       Rt.MoveBy(p, bdx * v * dt, bdy * v * dt);
     }
-    Console.WriteLine("BULLET DENSITY PROBE (a dodging bot, 60 s a phase). Reference, not asserted: the real brain in the same room:");
+    Console.WriteLine("BULLET DENSITY PROBE (a dodging bot, 60 s a phase). Reference, not asserted: the real brain in the same room (180 s a phase):");
     var brainThreat = new float[4];
     { var keep = BossFrame.Current; BossFrame.Current = null; EncounterState.Enemies.Remove(f.Unit); MacroState.Current.StoryFlags.Remove("f:" + BrainBoss.Escaped);
       for (int ph = 0; ph <= 3; ph++) {
         BrainBoss.Reset(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); var bf = BrainBoss.Spawn(px, py - 5); bf.Started = true; bf.Phase = ph; bf.Unit.Hp = BrainBoss.MaxHp * (4 - ph) / 4 - 10; bf.Next = 0f;
         int hits = 0, frames = 0, threat = 0; int hp = p.Hp;
-        for (float t = 0; t < 60f; t += dt) { Bot(); UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; BrainBoss.Tick(dt); frames++; if (p.Hp < hp) hits++; p.Hp = p.MaxHp; hp = p.Hp;
+        for (float t = 0; t < 180f; t += dt) { Bot(); UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; BrainBoss.Tick(dt); frames++; if (p.Hp < hp) hits++; p.Hp = p.MaxHp; hp = p.Hp;   // (180 s, was 60: the reference swung 31-35 % with unrelated changes upstream, as much as the Elder gate's margin; 2026-12-16)
           var (x, y) = Ballistics.Pos(p); bool th = false; for (float tau = 0f; tau <= 1f && !th; tau += 0.1f) th = Hot(x, y, tau); if (th) threat++; }
         brainThreat[ph] = threat / (float)frames; Console.WriteLine($"  brain phase {ph}: {hits} hits, threatened {threat / (float)frames:P0} of the time, {BrainBoss.Orbs.Count} orbs up at the end");
       }

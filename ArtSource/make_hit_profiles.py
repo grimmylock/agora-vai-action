@@ -130,7 +130,7 @@ def make_attack_runs(name, kind, frames, ppt, body_key_frames):
     ATTACK_RUNS[name + '|' + kind] = _runs_of(m, ppt)
 def collect_attacks(name, k, ppt, stand_shape):
     atab = _ATT
-    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4'):
+    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
         fn = f'{R}/Mutants/anim/{k}_{kind}.bytes'
         if not os.path.exists(fn): continue
         st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
@@ -147,6 +147,13 @@ def collect_attacks(name, k, ppt, stand_shape):
 at = np.array(Image.open(f'{R}/armor_atlas_x2.png').convert('RGBA'))[..., 3] > 0; E_['human'] = profile(at[0:32, 0:32], 32, tight=False)
 for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler'), ('ferryman', 'Ferryman'), ('choir', 'Choir')]:
     E_[n] = union_profile(k, n, 43 if k in ('gaunt', 'elder_gaunt') else 32)   # 2026-11-17: the Gaunts are drawn at 32/43 of their art (Gaunt.ArtScale)
+# 2026-12-16 (Yan: "ok, fix it"): the Ferryman's other outlines (Lurker.HitKey picks them): under water only its lantern can be hit, and while it bites its head is out in front
+# (cells of anim/ferryman_lurk.bytes, ArtSource/ferryman_lurk_build.py: 0 = the lantern on the water, 18-23 = the lunge and the drag). Same canvas as the stand, so the same ground line.
+_fl = np.array(Image.open(f'{R}/Mutants/anim/ferryman_lurk.bytes').convert('RGBA'))[..., 3] > 0; _fw = _fl.shape[1] // 46
+for _n, _cells in (('Ferryman|sub', [0]), ('Ferryman|bite', range(18, 24))):
+    _u = np.zeros((_fl.shape[0], _fw), bool)
+    for _i in _cells: _u |= _fl[:, _i * _fw:(_i + 1) * _fw]
+    E_[_n] = profile(_u, 32, tight=False); RUNS[_n] = _runs_of(_u, 32, minw=1)
 ma = np.array(Image.open(f'{R}/mutant_atlas.png').convert('RGBA'))[..., 3] > 0
 for i, n in {2: 'Swarm', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
 # 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the Mind Weaver is drawn from boss_weaver.png (six 240x320 cast frames, 32 px a tile, the pivot (the unit's tile middle) 8 px above the cell's bottom:

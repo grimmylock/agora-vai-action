@@ -81,7 +81,7 @@ namespace GameCore
         public static string OutlineKey(ICombatant u)
         {
             if (u is HumanEnemy hb) return BossArt.HitKey(hb) is string bk && GameData.HitProfiles.HasRuns(bk) ? bk : null;
-            if (u is Mutant m) { string k = m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }
+            if (u is Mutant m) { string k = Lurker.HitKey(m) ?? m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }   // (2026-12-16: a Ferryman under water is only its lantern; biting, its head is out in front)
             return null;
         }
         /// <summary>2026-11-22 (Yan: "the Gaunt hitbox should also include the arm in attacks"): the extra outline of the clip a mutant is playing right now (HitProfiles.AttackRuns), or null.</summary>

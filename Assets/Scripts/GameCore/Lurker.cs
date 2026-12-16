@@ -21,7 +21,7 @@ namespace GameCore
         /// <summary>The frame of a clip `t` seconds in (ms per frame scaled by `speed`); holds the last.</summary>
         static int At(float[] ms, float t, float speed) { float acc = 0f; for (int i = 0; i < ms.Length; i++) { acc += ms[i] * speed / 1000f; if (t < acc) return i; } return ms.Length - 1; }
         public enum Phase { Under, Tell, Rise, Bite, Drag, Sink, Blind }
-        class S { public Phase Ph; public float At, NextBite, NextStep, DeadAt = -1f; public int Hp = -1; public (int x, int y)? Goal; public bool Mirror; }
+        class S { public Phase Ph; public float At, NextBite, NextStep, DeadAt = -1f; public int Hp = -1, Dir = 1; public (int x, int y)? Goal; public bool Mirror; }   // Dir: +1 bites to the right, -1 to the left
         static readonly Dictionary<Mutant, S> States = new Dictionary<Mutant, S>();
         static S Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new S(); return s; }
 
@@ -35,6 +35,19 @@ namespace GameCore
         public static Phase PhaseOf(Mutant m) => States.TryGetValue(m, out var s) ? s.Ph : Phase.Under;
         /// <summary>Under the surface: only the lantern shows and it cannot be hurt.</summary>
         public static bool Submerged(Mutant m) => Is(m) && m.IsAlive() && (PhaseOf(m) == Phase.Under || PhaseOf(m) == Phase.Tell);
+
+        /// <summary>2026-12-16 (Yan: "ok, fix it"): the outline it is hit on is what is drawn (HitProfiles, ArtSource/make_hit_profiles.py): under water only the lantern; biting, the lunge with its head out in front.</summary>
+        public static string HitKey(Mutant m) { if (!Is(m) || !m.IsAlive()) return null; var ph = PhaseOf(m); return ph == Phase.Under || ph == Phase.Tell ? "Ferryman|sub" : ph == Phase.Bite || ph == Phase.Drag ? "Ferryman|bite" : null; }
+        /// <summary>From the rise to the sinking it faces the one it bites (UnitSprites.Flipped; the art faces right).</summary>
+        public static bool FaceOverride(Mutant m, out bool left) { left = false; if (!Is(m) || !States.TryGetValue(m, out var s) || s.Ph == Phase.Under) return false; left = s.Dir < 0; return true; }
+        /// <summary>Its jaws reach BiteFrom..BiteTo tiles out in front of its centre (body centres) (where the drawn head lunges to), BiteSide either side of that line; nothing behind it.</summary>
+        public const float BiteFrom = 0.2f, BiteTo = 1.7f, BiteSide = 0.9f;   // (the lunge outline reaches 1.4 tiles out: a body a tile in front is in it, two tiles is not)
+        public static bool InBite(Mutant m, Player p, int dir)
+        {
+            if (p == null) return false; var (mx, my) = Ballistics.Pos(m); var (px, py) = Ballistics.Pos(p); float fwd = (px - mx) * dir;
+            return fwd >= BiteFrom && fwd <= BiteTo && Mathf.Abs(py - my) <= BiteSide;
+        }
+        static int DirTo(Mutant m, Player p) => Ballistics.Pos(p).x < Ballistics.Pos(m).x ? -1 : 1;
 
         /// <summary>Gunplay: a round found it. Under water that is a lantern hit (true: the round is spent, no damage) and it comes up blind.</summary>
         public static bool LanternHit(ICombatant u)
@@ -64,9 +77,9 @@ namespace GameCore
                 case Phase.Bite:
                     if (t < BiteSeconds) return true;
                     Set(s, Phase.Drag, now);
-                    if (p != null && p.IsAlive() && !Body.Down(p) && CombatantUtil.IsAdjacent(m, p))
+                    if (p != null && p.IsAlive() && !Body.Down(p) && InBite(m, p, s.Dir))
                     {
-                        m.LastHit = false; m.NoParry = true; m.Attack(p); m.NoParry = false;     // jaws from below: no parry, a dive still slips it (Mutant.Attack)
+                        m.LastHit = false; m.NoParry = true; bool ir = m.IgnoreRange; m.IgnoreRange = true; m.Attack(p); m.IgnoreRange = ir; m.NoParry = false;   // (InBite already measured the reach)     // jaws from below: no parry, a dive still slips it (Mutant.Attack)
                         if (m.LastHit && p.IsAlive()) Drag(m, p);
                     }
                     return true;
@@ -76,16 +89,16 @@ namespace GameCore
                     Set(s, Phase.Under, now); s.NextBite = now + BiteEvery; s.Goal = Away(m, p); return true;
                 case Phase.Tell:
                     if (t < TellSeconds) return true;
-                    if (p != null && CombatantUtil.IsAdjacent(m, p)) Set(s, Phase.Rise, now);           // still over it: up
+                    if (p != null && InBite(m, p, s.Dir)) Set(s, Phase.Rise, now);                      // still in front of its jaws: up
                     else Set(s, Phase.Under, now);                                                      // it stepped off: back under, keep hunting
                     return true;
             }
             // under water: swim toward the water tile next to the target, or away after a bite
             if (p == null || !p.IsAlive() || Body.Down(p)) return true;
-            if (now >= s.NextBite && CombatantUtil.IsAdjacent(m, p)) { Set(s, Phase.Tell, now); var tell = CombatFx.Push("glint", m, null); tell.Now = true; return true; }
+            if (now >= s.NextBite && InBite(m, p, DirTo(m, p))) { s.Dir = DirTo(m, p); Set(s, Phase.Tell, now); var tell = CombatFx.Push("glint", m, null); tell.Now = true; return true; }
             if (now < s.NextStep) return true;
             s.NextStep = now + SwimStep;
-            var goal = now < s.NextBite && s.Goal.HasValue ? s.Goal.Value : (p.X, p.Y);
+            var goal = now < s.NextBite && s.Goal.HasValue ? s.Goal.Value : BiteSpot(m, p);
             Swim(m, goal.Item1, goal.Item2);
             return true;
         }
@@ -103,6 +116,14 @@ namespace GameCore
                     float d = (x - tx) * (x - tx) + (y - ty) * (y - ty); if (d < best) { best = d; bx = x; by = y; }
                 }
             if (bx != m.X || by != m.Y) { m.Facing = (bx - m.X, by - m.Y); m.X = bx; m.Y = by; }
+        }
+
+        /// <summary>Where it swims to bite: a water tile level with the target, one or two tiles to the side it comes from (the jaws reach forward, not up or down); the target's own tile if none.</summary>
+        static (int x, int y) BiteSpot(Mutant m, Player p)
+        {
+            int near = m.X <= p.X ? -1 : 1;                                                    // the side it comes from first
+            for (int i = 0; i < 2; i++) for (int k = 1; k <= 2; k++) for (int dy = 0; dy < 3; dy++) { int x = p.X + (i == 0 ? near : -near) * k, y = p.Y + (dy == 0 ? 0 : dy == 1 ? -1 : 1); if (Water(x, y)) return (x, y); }
+            return (p.X, p.Y);
         }
 
         /// <summary>After a bite it swims 3-5 tiles off before it comes again.</summary>
@@ -179,16 +200,16 @@ namespace GameCore
             }
         }
 
-        // ---- co-op: the phase (code = phase + 1) and its age in 1/20 s, in the snapshot's pose slot (NetWorld) ----
+        // ---- co-op: the phase (code bits 0-3 = phase + 1, bit 4 = it faces left) and its age in 1/20 s, in the snapshot's pose slot (NetWorld) ----
         public static (byte code, byte t20) NetPose(Mutant m)
         {
             if (!Is(m) || !States.TryGetValue(m, out var s)) return (0, 0);
-            return ((byte)((int)s.Ph + 1), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.At) * 20f), 0, 255));
+            return ((byte)((int)s.Ph + 1 | (s.Dir < 0 ? 16 : 0)), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.At) * 20f), 0, 255));
         }
         public static void Mirror(Mutant m, int code, float age)
         {
             if (!Is(m) || code <= 0) return;
-            var s = Of(m); s.Mirror = true; var ph = (Phase)System.Math.Min(code - 1, (int)Phase.Blind);
+            var s = Of(m); s.Mirror = true; s.Dir = (code & 16) != 0 ? -1 : 1; var ph = (Phase)System.Math.Min((code & 15) - 1, (int)Phase.Blind);
             if (s.Ph != ph || System.Math.Abs((Time.time - s.At) - age) > 0.15f) s.At = Time.time - age;
             s.Ph = ph;
         }
