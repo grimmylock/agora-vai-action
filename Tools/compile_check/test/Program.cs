@@ -5023,7 +5023,7 @@ static class Program {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.unscaledTime = 99000f;
     try {
       var f = Boss.Spawn(Boss.King, px + 3, py); var h = f.Unit; h.IsAggroed = true; p.Hp = p.MaxHp = 1000000;
-      foreach (var nm in new[] { "Ground pound", "Scrap throw", "Hammer spin" }) {
+      foreach (var nm in new[] { "Ground pound", "Scrap throw", "Jump slam", "Hammer spin" }) {
         var m = Boss.King.Moves.First(x => x.Name == nm); Hazards.Reset(); f.Phase = 2; f.Doing = null; f.OpenUntil = -1f; f.BreatherUntil = -1f; h.X = px + 3; h.Y = py; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, m, UnityEngine.Time.time, 1f);
         Check(Hazards.All.Count >= 1 && Hazards.All.All(z => z.Tint == "ember"), $"King: {nm} shows its hazard, telegraphed first ({Hazards.All.Count})");
         { var mcK = Melee.ChargeOf(h); int want = m.Poses[0]; var K = HeldPoseMath.Style.King; var st0 = HeldPoseMath.Chop(HeldPoseMath.WindUp + HeldPoseMath.ChopTime, K, 0); var st1 = HeldPoseMath.Chop(HeldPoseMath.WindUp + HeldPoseMath.ChopTime, K, want);
@@ -5033,6 +5033,20 @@ static class Program {
         Check(Hazards.All.Count == host, $"King co-op: {nm} reaches a client ({Hazards.All.Count}/{host})");
         if (nm == "Hammer spin") { Check(Hazards.All.Any(z => z.Kind == "spin"), "King co-op: the client's hazard is still the \"spin\" kind (its view draws the hammer on it)"); var sp = Hazards.All.First(z => z.Kind == "spin"); UnityEngine.Time.time = sp.TautAt + 0.1f; Check(KingHammer.Away(h.EquippedWeapon), "King: while the spin is bright his hammer is away from his hands (host and client)"); UnityEngine.Time.time = sp.GoneAt + 1f; Check(!KingHammer.Away(h.EquippedWeapon), "King: and back in his hands after"); }
         Hazards.Reset();
+      }
+      { // 2026-12-16 the jump slam: phase 1 one disc; phase 2 one slam per standing player, each a different one; the disc locks, he lands beside it; each slam reaches a client
+        var m = Boss.King.Moves.First(x => x.Name == "Jump slam"); var q2 = Player.Join(); q2.X = px - 6; q2.Y = py; Rt.SetOffset(q2, 0f, 0f); q2.Hp = q2.MaxHp = 1000000;
+        foreach (int ph in new[] { 1, 2 }) {
+          Hazards.Reset(); f.Phase = ph; f.Doing = null; f.OpenUntil = -1f; f.BreatherUntil = -1f; h.X = px + 3; h.Y = py; Rt.SetOffset(h, 0f, 0f); float t0 = UnityEngine.Time.time; Boss.Begin(f, m, t0, 1f);
+          Check(f.HitsLeft == (ph == 1 ? 1 : 2) && Hazards.All.Count == 1, $"King jump slam: phase {ph} plans {f.HitsLeft} slam(s)");
+          var z = Hazards.All[0]; UnityEngine.Time.time = z.TautAt - KingHammer.SlamLock - 0.05f; Hazards.Tick(0.01f); float ax = z.Ax, ay = z.Ay;
+          p.X += 3; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = z.TautAt - 0.3f; Hazards.Tick(0.01f); p.X -= 3; Rt.SetOffset(p, 0f, 0f);
+          Check(z.Ax == ax && z.Ay == ay && (h.X != px + 3 || h.Y != py), "King jump slam: the disc is locked before he lands and he has jumped");
+          if (ph == 2) { UnityEngine.Time.time = z.TautAt; Boss.Tick(f, p); Check(Hazards.All.Count == 2 && System.Math.Abs(Hazards.All[1].Ax - ax) + System.Math.Abs(Hazards.All[1].Ay - ay) > 3f, "King jump slam: phase 2's second disc is on the other player"); }
+          var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
+          Check(Hazards.All.Count == host, "King jump slam co-op: the discs reach a client");
+        }
+        Hazards.Reset(); Player.All.Remove(q2);
       }
       // trickle
       Boss.Reset(); EncounterState.Enemies.Clear(); BossTrickle.Reset();

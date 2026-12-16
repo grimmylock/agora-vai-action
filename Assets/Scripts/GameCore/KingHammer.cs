@@ -2,6 +2,7 @@
 // kit (Hazards.cs) so they follow its grammar (pale = coming, bright = hurts, grey = over) and ride the hazard block of the snapshot to every co-op client with no extra wire format.
 //   kpound   the ground pound: a ring round him, hurts the band 2.6-4.2 tiles out (stand close, or out of it, or dive it)
 //   kscrap   the scrap throw: a lane toward you (tracks until 0.3 s before it goes bright), for people who keep their distance
+//   kjump    the jump slam (2026-12-16): he leaps and lands on you, a disc grows where he will land and LOCKS 0.7 s before he lands (he jumps then, so the airtime is the dodge window). Phase 1: one slam; phase 2: one slam per standing player, each a different player, one after the other
 //   khammer  phase 2: the hammer spun out to where you stand and back: a path lane shows the route, a disc travels it
 // The hammer itself: the disc is kind "spin"; CombatFxView.TickMelee draws his sledgehammer spinning on it (host and clients alike, the hazard block carries it) and HeldWeaponView hides it in his hands while it is away (Away).
 using UnityEngine;
@@ -38,7 +39,9 @@ namespace GameCore
             float age = (x >> 4) * 0.02f; mc.Move = (x & 7) - 1; mc.From = -1f;
             if ((x & 8) != 0) mc.SwingFrom = now - age; else { mc.SwingFrom = -1f; mc.SwungAt = now - age; }
         }
-        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer";
+        public const float SlamR = 3.0f, SlamGap = 1.3f, SlamLock = 0.7f, SlamDanger = 0.25f;   // SlamLock = the move's Leap: the disc stops following him and he is in the air for that long
+        static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
+        public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump";
         static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, bool needSight = false) => (z, q) =>
         {
             var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return;
@@ -58,6 +61,12 @@ namespace GameCore
                 z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
             }
             else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
+            else if (fx == "kjump")
+            {
+                _slam.Clear(); _slam.Add(t0);
+                if (f.Phase == 2) foreach (var q in Player.All.Where(q => q != t0 && q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(f.Unit, q))) _slam.Add(q);   // one each, nearest first
+                f.HitsLeft = _slam.Count; Slam(f, now, f.StrikeAt - now);
+            }
             else if (fx == "khammer")
             {
                 var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float dx = tx - x0, dy = ty - y0, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
@@ -71,7 +80,27 @@ namespace GameCore
         /// <summary>The strike frame: the hazards already did their work; he only needs the weight of it.</summary>
         public static void Land(Boss.Fight f, string fx)
         {
+            if (fx == "kjump") { Boss.HitStop(0.08f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
+        }
+
+        /// <summary>One slam: a disc on the next target, growing for `tele` s (Hazards view), following until SlamLock before it goes bright; then he jumps (Boss.AirOf lifts him) to the tile beside it. The disc is the hit; he only needs to land.</summary>
+        static void Slam(Boss.Fight f, float now, float tele)
+        {
+            var q = _slam[0]; _slam.RemoveAt(0); var (qx, qy) = Ballistics.Pos(q);
+            var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, SlamDanger, 0, f); z.R = SlamR; z.Once = true; z.Ax = qx; z.Ay = qy; z.Hit = Blow(f, Boss.MultOf(f.Doing, 0), 0.7f); bool jumped = false;
+            z.Upd = (th, n) =>
+            {
+                if (n < th.TautAt - SlamLock) { var (x, y) = Ballistics.Pos(q); th.Ax = x; th.Ay = y; return; }     // locked from here on
+                if (jumped || f.Finished || f.Broken) return; jumped = true;
+                int cx = Mathf.FloorToInt(th.Ax), cy = Mathf.FloorToInt(th.Ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the free tile beside the centre nearest to where he stands
+                for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
+                {
+                    int tx = cx + dx, ty = cy + dy, d = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)); if (d == 0 || !TerrainMap.CanEnterTile(tx, ty) || TerrainMap.UnitAt(tx, ty, f.Unit) != null) continue;
+                    int sc = d * 10 + System.Math.Max(System.Math.Abs(tx - f.Unit.X), System.Math.Abs(ty - f.Unit.Y)); if (sc < bd) { bd = sc; bx = tx; by = ty; }
+                }
+                f.Unit.X = bx; f.Unit.Y = by;   // Rt.Glide draws it as a slide, the air arc lifts it
+            };
         }
 
         static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit)
