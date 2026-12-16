@@ -52,10 +52,10 @@ namespace GameData
                 ["melee"] = new AttackAnim { Frames = 13, W = 96, H = 80, Contact = 3, ContactMs = 465, TotalMs = 1760, PivotY = 0.28750f, Ms = new[] { 110, 155, 200, 80, 115, 120, 125, 130, 135, 140, 145, 150, 155 }, Travel = new[] { 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f } },
                 ["pounce"] = new AttackAnim { Frames = 13, W = 112, H = 80, Contact = 10, ContactMs = 1550, TotalMs = 1899, PivotY = 0.28750f, Ms = new[] { 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 80, 126, 143 }, Travel = new[] { 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.17f, 0.33f, 0.50f, 0.67f, 0.83f, 1.00f, 1.00f, 1.00f } },
             },
-            // 2026-12-16: the Choir's long-armed grab (ArtSource/lurker_choir_build.py, anims.json)
+            // 2026-12-16: the Choir's grab
             ["Choir"] = new Dictionary<string, AttackAnim>
             {
-                ["grab"] = new AttackAnim { Frames = 8, W = 156, H = 55, Contact = 4, ContactMs = 490, TotalMs = 1020, PivotY = 0.29091f, Ms = new[] { 120, 140, 160, 70, 90, 180, 140, 120 }, Travel = new[] { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+                ["grab"] = new AttackAnim { Frames = 13, W = 109, H = 62, Contact = 6, ContactMs = 930, TotalMs = 1907, PivotY = 0.25806f, Ms = new[] { 110, 128, 146, 164, 182, 200, 80, 128, 137, 145, 154, 162, 171 }, Travel = new float[13] },   // the boss's own grasp (ArtSource/choir_build.py)
             },
             ["Ward Hulk"] = new Dictionary<string, AttackAnim>
             {
