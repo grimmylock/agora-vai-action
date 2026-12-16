@@ -399,7 +399,7 @@ namespace GameCore
             if (s.Slow && (s.Focus -= SlowDrain * Time.unscaledDeltaTime) <= 0f) { s.Focus = 0f; s.Slow = false; UpdateSlow(); }
             if (!down && i.Jump && !s.Diving && !s.Vaulting && Time.time >= s.ProneUntil && s.UsingId == null && !TryVault(p, ix, iy, i.Mouse) && !Execution.TryDodgeKill(p, i.Mouse))
                 TryDive(p, ix, iy, i.Mouse);                          // Space at low cover vaults it; anywhere else it dives
-            if (!down && i.Jump && s.Diving && s.DiveUntil - Time.time <= RollWindow && s.Stamina >= RollStamina && CombatantUtil.HasPerk(p, "RollOut")) s.RollQueued = true;
+            if (!down && i.Jump && s.Diving && s.DiveUntil - Time.time <= RollWindow && s.Stamina >= RollStamina && CanRoll(p)) s.RollQueued = true;
             if (s.Vaulting) { s.Moving = 0; TickVault(p, dt); }
             else if (s.Rolling) { s.Moving = 0; MoveBy(p, s.DiveX * RollSpeed * dt, s.DiveY * RollSpeed * dt); }
             else if (s.Diving)
@@ -649,10 +649,10 @@ namespace GameCore
         public const int SlowReach = 40;
         public const float DiveStamina = 30f, SlowDrain = 25f, SlowMin = 10f;
         public const float DiveSpeed = 4.5f, DiveTime = 0.55f, ProneTime = 0.6f, SlowScale = 0.3f, FocusMax = 100f;
-        // 2026-12-15 (Yan: more room for creative boss attacks without being unfair): the Roll Out perk (needs Tumbler). Space in the
-        // last RollWindow of the dive turns the landing into a RollTime roll along the dive: no prone, you can fire, no i-frames,
-        // RollStamina. Too early or without the stamina it does nothing; boss knockdowns still floor you.
-        public const float RollWindow = 0.3f, RollTime = 0.3f, RollStamina = 15f, RollSpeed = 3.5f;
+        // 2026-12-15 (Yan: more room for creative boss attacks without being unfair): Roll Out, unlocked at Professional. Space in the
+        // last RollWindow of the dive turns the landing into a RollTime roll along the dive: no prone, you can fire, the first RollIFrames are untouchable (Yan, 2026-12-16: "it should give invulnerability otherwise it's useless"; short, and RollStamina keeps it from chaining). Too early or without the stamina it does nothing; boss knockdowns still floor you.
+        public const float RollWindow = 0.3f, RollTime = 0.3f, RollStamina = 15f, RollSpeed = 3.5f, RollIFrames = 0.15f;
+        public static bool CanRoll(Player p) => CombatRules.RankIndex(p.Rank) >= 2;   // Yan: unlocks by itself at the third rank tier (Professional)
         const float DiveSpeedFloor = 1f;                              // moved slower than this (tiles/s): hit a wall, land now
         public static bool SlowMo;                                    // ponytail: one time scale for everyone - step 4 makes it per fight
 
@@ -761,7 +761,7 @@ namespace GameCore
         }
 
         /// <summary>RT 9: nothing touches a diving player (rounds, blades, blasts); the prone landing is fair game.</summary>
-        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).Diving || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
+        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).Diving || Of(p).Rolling && Of(p).RollUntil - Time.time > RollTime - RollIFrames || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
 
         static void ToggleSlow(Player p)
         {

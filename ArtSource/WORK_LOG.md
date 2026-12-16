@@ -8943,3 +8943,6 @@ Yan (2026-12-15): two-stage Calm Voice: a Verger-level parry duel in a lab with 
 
 ## RT 9nb - Scrap King jump slam (2026-12-16)
 Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player. KingHammer.cs `kjump` + Boss.King move "Jump slam": disc hazard (kind "disc", rides the hazard block, no new wire format) per target, locks SlamLock=0.7 s before landing, he jumps (Leap) onto a free tile beside it; Hits=4 on the move, HitsLeft set to the number of slams. Harness: KingTrickleChecks (plans, lock, jump, second disc on the other player, round trip). Full harness green. Not run in Unity. Shadow/scale of the jump is the existing Boss.AirOf lift only.
+### Roll Out, changes (2026-12-16, Yan: "it should give invulnerability otherwise it's useless, make it so it auto-unlocks upon reaching the third rank tier")
+- No perk any more: `Rt.CanRoll` = rank index >= 2 (Professional). The first `RollIFrames` (0.15 s) of the roll are untouchable (`Rt.Untouchable`); 15 stamina keeps it from chaining. Harness: rank gate + i-frame check; perk count back to 24. Harness green.
+- Sprite per armor: the roll is `Rt.PoseOf` (turn + squash on the drawn unit, `TacticalGridView` 694/735), so it already applies to every armor and to the held gun. No art made or bought. NOT checked in Unity how each armor looks mid-spin.
