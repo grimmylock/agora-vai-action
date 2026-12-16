@@ -101,8 +101,22 @@ namespace GameCore
                 var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); CombatFx.PxAt("king_slam", f.Unit.X, f.Unit.Y);
                 foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.28f; sh.Now = true; }
                 Sfx.Play("bucket_slam", at, 1f, 0.03f, 0.9f); Boss.HitStop(0.08f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
-            if (fx == "vdash" || fx == "vzig" || fx == "snet") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
+            if (fx == "vdash" || fx == "vzig") { Boss.HitStop(0.05f); Sfx.Play("swing", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 1.2f); return; }
+            if (fx == "snet") { var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); Boss.HitStop(0.07f); Sfx.Play("swing", at, 1f, 0.03f, 0.8f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.9f); foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.18f; sh.Now = true; } return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
+        }
+
+        /// <summary>He comes down on the tile at (ax, ay), or the nearest free one within 2 (a Player on the centre does not block it; any other body does).</summary>
+        static void LeapTo(Boss.Fight f, float ax, float ay)
+        {
+            int cx = Mathf.FloorToInt(ax), cy = Mathf.FloorToInt(ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the centre tile (or the nearest free one)
+                for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
+                {
+                    int tx = cx + dx, ty = cy + dy, d = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)); if (!TerrainMap.CanEnterTile(tx, ty)) continue;
+                    var on = TerrainMap.UnitAt(tx, ty, f.Unit); if (on != null && !(on is Player)) continue;      // the centre itself (the hammer lands in the middle, even on a player); any other body blocks it
+                    int sc = d * 10 + System.Math.Max(System.Math.Abs(tx - f.Unit.X), System.Math.Abs(ty - f.Unit.Y)); if (sc < bd) { bd = sc; bx = tx; by = ty; }
+                }
+            f.Unit.X = bx; f.Unit.Y = by;
         }
 
         /// <summary>One slam: a disc on the next target, growing for `tele` s (Hazards view), following until SlamLock before it goes bright; then he jumps (Boss.AirOf lifts him) to the tile beside it. The disc is the hit; he only needs to land.</summary>
@@ -114,14 +128,7 @@ namespace GameCore
             {
                 if (n < th.TautAt - SlamLock) { var (x, y) = Ballistics.Pos(q); th.Ax = x; th.Ay = y; return; }     // locked from here on
                 if (jumped || f.Finished || f.Broken || n < th.TautAt - SlamAir) return; jumped = true;
-                int cx = Mathf.FloorToInt(th.Ax), cy = Mathf.FloorToInt(th.Ay), bx = f.Unit.X, by = f.Unit.Y, bd = int.MaxValue;     // he comes down on the centre tile (or the nearest free one)
-                for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++)
-                {
-                    int tx = cx + dx, ty = cy + dy, d = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)); if (!TerrainMap.CanEnterTile(tx, ty)) continue;
-                    var on = TerrainMap.UnitAt(tx, ty, f.Unit); if (on != null && !(on is Player)) continue;      // the centre itself (the hammer lands in the middle, even on a player); any other body blocks it
-                    int sc = d * 10 + System.Math.Max(System.Math.Abs(tx - f.Unit.X), System.Math.Abs(ty - f.Unit.Y)); if (sc < bd) { bd = sc; bx = tx; by = ty; }
-                }
-                f.Unit.X = bx; f.Unit.Y = by;   // Rt.Glide draws it as a slide, the air arc lifts it
+                LeapTo(f, th.Ax, th.Ay);   // Rt.Glide draws it as a slide, the air arc lifts it
             };
         }
 
@@ -164,20 +171,23 @@ namespace GameCore
             if (pick == null) return false; world = new Vector3(pick.Bx, -pick.By, 0f); return true;
         }
 
-        /// <summary>2026-12-16 (Yan, on Spool: "try number 1"): the WIRE NET. He flings the coil and it comes down as crossing wire lines through you (an X of two; phase 2: a three-line star, and every other standing player gets an X of their own, nearest first).
+        /// <summary>2026-12-16 (Yan, on Spool: "try number 1"): the WIRE NET. He leaps onto you and whirls the bat; the wire lashes out as crossing lines through you (an X of two; phase 2: a three-line star, and every other standing player gets an X of their own, nearest first).
         /// Each net follows its target until NetLock s before it goes bright, then it is fixed: the wedges between the arms (and anywhere past NetHalf tiles out) are safe. The lines thin-to-wide as they come, stop at walls, and a player standing on several of them is hit once.</summary>
-        public const float NetHalf = 4.5f, NetLock = 1.0f, NetWidth = 0.5f;
+        public const float NetHalf = 4.5f, NetLock = 1.0f, NetAir = 0.5f, NetSpin = 0.8f, NetSpinR = 2.2f, NetWidth = 0.5f;
         static void WireNet(Boss.Fight f, float now, float tele, Player t0, float mult)
         {
             var targets = new List<Player> { t0 }; if (f.Phase == 2) foreach (var q in Player.All.Where(q => q != t0 && q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(f.Unit, q))) targets.Add(q);
             int arms = f.Phase == 2 ? 3 : 2; float base0 = Random.value * 180f;
+            var once = new HashSet<Player>(); var blow = Blow(f, mult, 0.3f); System.Action<Hazard, Player> hit = (th, q) => { if (once.Add(q)) blow(th, q); };      // one hit in all, whichever wire or the spin catches you first
+            var sp = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, NetSpin, 0, f); sp.R = NetSpinR; sp.Hit = hit;      // the beyblade: the bat whirled round him, bright as the lines are
+            sp.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; }; sp.Upd(sp, now);
             foreach (var tg in targets)
             {
-                var (cx0, cy0) = Ballistics.Pos(tg); float[] c = { cx0, cy0 }; var once = new HashSet<Player>(); var blow = Blow(f, mult, 0.3f);
+                var (cx0, cy0) = Ballistics.Pos(tg); float[] c = { cx0, cy0 }; bool lead = tg == t0, jumped = false;
                 for (int k = 0; k < arms; k++)
                 {
-                    float a = (base0 + k * 180f / arms) * Mathf.Deg2Rad, dx = Mathf.Cos(a), dy = Mathf.Sin(a);
-                    var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, 0.25f, 0, f); z.Width = 0.15f; z.Hit = (th, q) => { if (once.Add(q)) blow(th, q); };
+                    bool first = k == 0; float a = (base0 + k * 180f / arms) * Mathf.Deg2Rad, dx = Mathf.Cos(a), dy = Mathf.Sin(a);
+                    var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, 0.25f, 0, f); z.Width = 0.15f; z.Hit = hit;
                     z.Upd = (th, n) =>
                     {
                         if (n < th.TautAt - NetLock) { var (x, y) = Ballistics.Pos(tg); c[0] = x; c[1] = y; }
@@ -186,6 +196,7 @@ namespace GameCore
                         for (; lo < NetHalf; lo += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(c[0] - dx * lo), Mathf.FloorToInt(c[1] - dy * lo)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
                         for (; hi < NetHalf; hi += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(c[0] + dx * hi), Mathf.FloorToInt(c[1] + dy * hi)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
                         th.Ax = c[0] - dx * lo; th.Ay = c[1] - dy * lo; th.Bx = c[0] + dx * hi; th.By = c[1] + dy * hi;
+                        if (lead && first && !jumped && n >= th.TautAt - NetAir && !f.Finished && !f.Broken) { jumped = true; LeapTo(f, c[0], c[1]); }      // he leaps onto the centre of his net and whirls the bat there
                     };
                     z.Upd(z, now);
                 }

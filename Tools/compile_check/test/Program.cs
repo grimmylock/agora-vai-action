@@ -5105,12 +5105,12 @@ static class Program {
       }
       { // 2026-12-16 Spool's wire net: an X of two lines on you (phase 2: a star of three, one net per player), locked before it goes bright, one hit for standing on several, reaches a client
         var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var q2 = Player.Join(); q2.X = px - 4; q2.Y = py + 5; Rt.SetOffset(q2, 0f, 0f); var sm = Boss.Spool.Moves.First(x => x.Name == "Wire net"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
-        Check(Hazards.All.Count == 2 && Hazards.All.All(z => z.Shape == HazardShape.Line), "Spool wire net: two crossing lines in phase 1");
-        var n0 = Hazards.All[0]; var n1 = Hazards.All[1]; UnityEngine.Time.time = n0.TautAt - 1.2f; Hazards.Tick(0.01f); float cxa = (n0.Ax + n0.Bx) / 2f; Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - (n1.Ax + n1.Bx) / 2f) < 0.1f && System.Math.Abs(n0.Width - 0.5f) > 0.1f, "Spool wire net: the lines cross on one centre and start thin");
+        Check(Hazards.All.Count == 3 && Hazards.All.Count(z => z.Shape == HazardShape.Line) == 2 && Hazards.All.Count(z => z.Shape == HazardShape.Disc) == 1, "Spool wire net: two crossing lines and the spin disc in phase 1");
+        var n0 = Hazards.All.First(z => z.Shape == HazardShape.Line); var n1 = Hazards.All.Last(z => z.Shape == HazardShape.Line); UnityEngine.Time.time = n0.TautAt - 1.2f; Hazards.Tick(0.01f); float cxa = (n0.Ax + n0.Bx) / 2f; Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - (n1.Ax + n1.Bx) / 2f) < 0.1f && System.Math.Abs(n0.Width - 0.5f) > 0.1f, "Spool wire net: the lines cross on one centre and start thin");
         p.X = px - 3; Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = n0.TautAt - 0.5f; Hazards.Tick(0.01f); Check(System.Math.Abs((n0.Ax + n0.Bx) / 2f - cxa) < 0.1f, "Spool wire net: the net is fixed in its last second");
         var sms = new System.IO.MemoryStream(); var sbw = new System.IO.BinaryWriter(sms); NetWorld.WriteHazards(sbw); sbw.Flush(); sms.Position = 0; var srd = NetWorld.ReadHazards(new System.IO.BinaryReader(sms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(srd); Net.Mode = Net.Role.Host;
-        Check(Hazards.All.Count == 2, "Spool wire net co-op: the lines reach a client");
-        Hazards.Reset(); fsn.Doing = null; fsn.Phase = 2; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f); Check(Hazards.All.Count == 3 + 3 || Hazards.All.Count == 6, "Spool wire net phase 2: a 3-line star each, one net per player");
+        Check(Hazards.All.Count == 3, "Spool wire net co-op: the lines and the spin reach a client");
+        Hazards.Reset(); fsn.Doing = null; fsn.Phase = 2; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f); Check(Hazards.All.Count == 7, "Spool wire net phase 2: a 3-line star each, one net per player, one spin");
         Hazards.Reset(); Player.All.Remove(q2); Boss.Reset(); EncounterState.Enemies.Clear();
       }
       { // 2026-12-16 the Visor's line dash: a lane, it widens, he rushes down it, it reaches a client
@@ -6498,7 +6498,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   static void SpoolChecks() {   // 2026-11-19: Boss 4, Spool in the Dog Kennels (Tier 2)
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); UnityEngine.Time.time = 90000f; UnityEngine.Time.unscaledTime = 90000f;
     try {
-      Check(Boss.Spool.Moves.Length == 9 && Boss.Spool.Moves.Count(m => m.Hits >= 3) == 3 && !Boss.Spool.Moves.Any(m => m.Drag > 0f), "Spool: three new combos, no pull");
+      Check(Boss.Spool.Moves.Length == 9 && Boss.Spool.Moves.Count(m => m.Hits >= 3) == 4 && !Boss.Spool.Moves.Any(m => m.Drag > 0f), "Spool: three new combos, no pull");
       Check(Boss.Spool.Hp == 24400 && Boss.Spool.Moves.Count(m => m.Danger) == 3 && Boss.Spool.Moves.Any(m => m.Phase2Only) && Boss.Spool.Faction == "Outcasts" && !Boss.Spool.Vanishes, "Spool: 28700 HP, two red moves, phase 2 moves, an Outcast who keeps his body");
       var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit;
       Check(h.Faction == "Outcasts" && h.EquippedWeapon?.Db?.Name == "Barbed Wire Bat" && h.EquippedArmor?.Name == "Barbwire Coat" && h.Unkillable && h.MaxHp == 24400, "Spool: spawns with the bat and his barbwire coat, holds at 1 HP until executed");
