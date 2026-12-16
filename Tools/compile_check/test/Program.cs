@@ -1821,7 +1821,7 @@ static class Program {
   static void PoseFrames(string path, string weapon, string poseKey) {   // PoseFrames out.json VergerScythe @Verger
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var g = WeaponArt.GripOf("melee", weapon);
-    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
+    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)},{(h.FlipBlade ? 1 : 0)}]";
     var sb = new System.Text.StringBuilder("{\"g\":[" + string.Join(",", g.Select(F)) + "],\"poses\":["); var gl = UnitSprites.UniqueGloves[poseKey == HeldPoseMath.VergerPoses ? "Verger Coat" : poseKey == HeldPoseMath.KingPoses ? "The Scrap King" : "Black Visor Suit"];
     int n = poseKey == HeldPoseMath.VergerPoses ? 15 : poseKey == HeldPoseMath.KingPoses ? 6 : 9;
     for (int m = 0; m < n; m++) {
@@ -1841,7 +1841,7 @@ static class Program {
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
     var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = f.Def.Moves.First(x => x.Name == (verger ? "Reaper's Zig" : visor ? "Line dash" : "Jump slam"));
-    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
+    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)},{(h.FlipBlade ? 1 : 0)}]";
     var gk = WeaponArt.GripOf("melee", verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"); var uk = UnitSprites.UniqueGloves[verger ? "Verger Coat" : visor ? "Black Visor Suit" : "The Scrap King"];
     var sb = new System.Text.StringBuilder("{\"visor\":" + (verger ? 2 : visor ? 1 : 0) + ",\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
     float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
@@ -1861,7 +1861,7 @@ static class Program {
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
       var ev = new List<string>(); foreach (var e in CombatFx.Pending) { if (e.Kind == "px" && e.Px == "king_slam") ev.Add("[\"dust\"," + e.FromX + "," + e.FromY + "]"); else if (e.Kind == "camshake") ev.Add("[\"shake\"," + F(e.Seconds) + "]"); } CombatFx.Pending.Clear();
       var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg;
-        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
+        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? (verger ? "VergerScythe" : visor ? "SerratedTrenchKnife" : "Sledgehammer"), c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); bool rest = verger && !(c.SwingFrom >= 0f || (c.Since(now) >= 0f && c.Since(now) < HeldPoseMath.SwingLength)); kfr = kfr.TrimEnd(']') + "," + (rest ? 1 : 0) + "]"; }
       var hz = new List<string>();
       foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)},{F(z.Bx)},{F(z.By)},{F(z.Width)}]");
       for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
@@ -4969,7 +4969,7 @@ static class Program {
   }
   static void WeaponSpringChecks() {
     { var V = HeldPoseMath.Style.Verger; var fl = new System.Collections.Generic.List<int>(); for (int m = 0; m < HeldPoseMath.MoveCount(V); m++) if (HeldPoseMath.FlipsBlade(V, m)) fl.Add(m);
-      Check(string.Join(",", fl) == "2,6" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut and the backhand only (" + string.Join(",", fl) + ")");
+      Check(string.Join(",", fl) == "2,6,14" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut, the backhand and the dash slash only (" + string.Join(",", fl) + ")");
       var fr = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 2, -1f, 99f, 99f, 0f); var fr0 = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 1, -1f, 99f, 99f, 0f);
       Check(fr.FlipBlade && !fr0.FlipBlade, "Verger: the flip rides the pose (rising cut flipped, sweep not)"); }
     var sp = WeaponSpring.For("VergerScythe").Value; var st = new WeaponSpring.State(); WeaponSpring.Step(ref st, 0f, 1f / 60f, sp.w, sp.z, sp.max);

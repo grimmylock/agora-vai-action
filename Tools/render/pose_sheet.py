@@ -17,12 +17,12 @@ def glove(cuff, gl, big=True):
     return img.resize((img.width * Z, img.height * Z), Image.NEAREST)
 KG, KS = glove(*d['ck']), glove(*d['ck'], False)
 def unit(g, fr):
-    gx, gy, deg, hx, hy, sx, sy, sup, left, lean, hdeg, length = fr[:12]
+    gx, gy, deg, hx, hy, sx, sy, sup, left, lean, hdeg, length = fr[:12]; flip = left ^ (fr[12] if len(fr) > 12 else 0)
     L = Image.new('RGBA', (64 * Z, 64 * Z)); o = 24 * Z; L.alpha_composite(BODY.resize((16 * Z, 16 * Z), Image.NEAREST), (o, o))
-    s = HAMMER.transpose(Image.FLIP_TOP_BOTTOM) if left else HAMMER
+    s = HAMMER.transpose(Image.FLIP_TOP_BOTTOM) if flip else HAMMER
     if length < 0.99: s = s.resize((max(1, round(s.width * length)), s.height), Image.NEAREST)
     s = s.resize((s.width * Z // 2, s.height * Z // 2), Image.NEAREST)
-    pvx, pvy = g[0] * length * Z / 2, ((HAMMER.height - g[1]) if left else g[1]) * Z / 2
+    pvx, pvy = g[0] * length * Z / 2, ((HAMMER.height - g[1]) if flip else g[1]) * Z / 2
     big = Image.new('RGBA', (64 * Z, 64 * Z)); big.alpha_composite(s, (int(32 * Z - pvx), int(32 * Z - pvy))); big = big.rotate(deg, resample=Image.NEAREST, center=(32 * Z, 32 * Z))
     L.alpha_composite(big, (int(o + gx * Z - 32 * Z), int(o + gy * Z - 32 * Z)))
     fz = (KG.transpose(Image.FLIP_LEFT_RIGHT) if left else KG).rotate(hdeg, expand=True, resample=Image.NEAREST); L.alpha_composite(fz, (int(o + hx * Z - fz.width / 2), int(o + hy * Z - fz.height / 2)))

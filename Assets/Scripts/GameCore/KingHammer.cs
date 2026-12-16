@@ -125,7 +125,7 @@ namespace GameCore
 
         /// <summary>2026-12-16 (Yan, on the Verger: "similar to the Visor, line shapes, but his dash is a little slower and has more movement, like he zigzags"): three lines laid out at once as a Z (forward, back across at ZigTurn degrees, forward again) and he dashes down each in turn, ZigGap s apart.
         /// Only the first leg aims (at you, until ZigLock s before it goes bright); the others are drawn from it, so the whole path locks at once. Legs stop at walls. Hits = 3 on the move; each leg's strike frame is one Land.</summary>
-        public const float ZigGap = 0.6f, ZigLock = 0.8f, ZigTurn = 110f, ZigWidth = 0.5f;
+        public const float ZigGap = 0.6f, ZigLock = 0.8f, ZigTurn = 110f, ZigWidth = 0.5f, ZigRush = 0.3f;
         static void Zig(Boss.Fight f, Boss.Move m, float now, float tele, Player t0, float mult)
         {
             var (sx, sy) = Ballistics.Pos(f.Unit); float[] ang = { 0f }; var (tx, ty) = Ballistics.Pos(t0); ang[0] = Mathf.Atan2(ty - sy, tx - sx) * Mathf.Rad2Deg;
@@ -139,7 +139,7 @@ namespace GameCore
                     if (n < t1 - ZigLock) { var (qx, qy) = Ballistics.Pos(t0); ang[0] = Mathf.Atan2(qy - sy, qx - sx) * Mathf.Rad2Deg; }
                     float x = sx, y = sy, a = ang[0]; for (int j = 0; j <= leg; j++) { a += turn[j]; float r = a * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f; if (j == leg) th.Ax = x; if (j == leg) th.Ay = y; for (; l < len[j]; l += 0.25f) { var tl = TerrainMap.GetTile(Mathf.FloorToInt(x + dx * l), Mathf.FloorToInt(y + dy * l)); if (tl == null || tl.Type == TileType.Solid || tl.Type == TileType.Door) break; } x += dx * l; y += dy * l; }
                     th.Bx = x; th.By = y;
-                    if (dashed || n < th.TautAt || f.Finished || f.Broken) return; dashed = true;
+                    if (dashed || n < th.TautAt - ZigRush || f.Finished || f.Broken) return; dashed = true;      // he sets off ZigRush early, so he arrives (and the scythe lands) as the leg goes bright
                     int ex = Mathf.FloorToInt(x), ey = Mathf.FloorToInt(y); if (TerrainMap.CanEnterTile(ex, ey) && TerrainMap.UnitAt(ex, ey, f.Unit) == null) { f.Unit.X = ex; f.Unit.Y = ey; }
                 };
                 z.Upd(z, now);
