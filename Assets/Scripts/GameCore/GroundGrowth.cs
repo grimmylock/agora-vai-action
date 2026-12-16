@@ -13,7 +13,7 @@ namespace GameCore
     {
         public const int Frames = 8; public const float FrameTime = 0.15f;   // the loop: 8 shadings of the same carpet, 1.2 s round (Yan: 3 frames looked abrupt)
         public struct Mat { public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
-        public static readonly Mat Flesh = new Mat { Edge = 0x3a1218, Dark = 0x5a1d27, Mid = 0x7c2a35, Light = 0x9a3f48, Pale = 0xc27a78, Bruise = 0x4a1a3a, Vein = 0x2e0c14, Wet = 0xd98a8a };
+        public static readonly Mat Flesh = new Mat { Edge = 0x200a0e, Dark = 0x33121a, Mid = 0x4a1a22, Light = 0x5e2830, Pale = 0x7a4448, Bruise = 0x2a1024, Vein = 0x1a070c, Wet = 0x9a6064 };
         public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
         public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
         public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };

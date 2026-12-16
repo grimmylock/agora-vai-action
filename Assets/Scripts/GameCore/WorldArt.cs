@@ -9,6 +9,7 @@
 // face sits on its own cell and its cap rises H px above, over the cell behind it.
 // Art: Resources/Sprites/world_atlas.bytes (png) + world_atlas_meta.txt (ArtSource/world/pack.py).
 // No atlas = TacticalGridView keeps the old TerrainArt path.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -309,20 +310,20 @@ namespace GameCore
         /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
         public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;
         /// <summary>A plain wall in the growth's reach becomes a synthetic sprite "g:x,y:name" with one picture per loop frame; the original is returned when the growth does not touch it.</summary>
-        private static Spr GrownWall(Spr s, int x, int y)
+        private static Spr GrownWall(Spr s, int x, int y, bool prop = false)
         {
-            var r = _growthRes; if (r == null || s.S != 1 || s.H <= Px || AtlasTexture == null) return s;
-            float f = r.Field[y * _w + x]; if (f < 0.12f) return s;
-            string key = "g:" + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
+            var r = _growthRes; if (r == null || s.S != 1 || s.H <= (prop ? 4 : Px) || AtlasTexture == null) return s;
+            float f = r.Field[y * _w + x]; if (f < (prop ? 0.2f : 0.12f)) return s;
+            string key = (prop ? "g:p" : "g:") + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
             if (_grownWalls.ContainsKey(key)) return spr;
-            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = new Color32[GroundGrowth.Frames][]; int face = s.H - Px;   // the cap (top 16 rows) stays bare
+            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = new Color32[GroundGrowth.Frames][]; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
             for (int k = 0; k < strip.Length; k++)
             {
                 var px = (Color32[])basePx.Clone();
                 for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
                 {
-                    if (px[j * s.W + i].a == 0) continue;
-                    uint u = GroundGrowth.WallPx(r.Look, f, x * Px + i, s.H - 1 - j, face, _seed, k);
+                    if (px[j * s.W + i].a == 0 && (prop || j < s.H - 3)) continue;   // a wall sprite may leave its last 3 rows clear: the grey ground showed as a line, so the growth fills them
+                    uint u = GroundGrowth.WallPx(r.Look, prop ? Math.Min(1f, f * 1.3f) : f, x * Px + i, s.H - 1 - j, face, _seed, k);
                     if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
                 }
                 strip[k] = Bake(px, s); pxs[k] = px;
@@ -544,6 +545,7 @@ namespace GameCore
                     ox = (int)((H01(x, y, 4) - 0.5f) * (patch ? 12 : 8)); oy = -(int)(H01(x, y, 5) * (patch ? 5 : 3));
                 }
             }
+            if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
             if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
             if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture
             if (s == null) return false;
