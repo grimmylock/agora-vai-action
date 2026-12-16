@@ -261,8 +261,8 @@ namespace GameCore
             int k = 0; foreach (var q in Player.All) { var (x, y) = TerrainMap.FindNearestEnterable(th.X - 5 + k % 3, th.Y + 5 + k / 3); q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); k++; }
             _again = () => OrderlyFight(Player.Current, true);
             OrderlyBoss.Tick(0f); OrderlyBoss.Tick(0f);                   // it appears, sees you in the theatre: the stalk ends
-            var of = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
-            if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.Unit.X = ox; of.Unit.Y = oy; Rt.SetOffset(of.Unit, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
+            var of = OrderlyFrame.Current?.Unit;                          // (2026-12-16: the finale is the frame boss now)
+            if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.X = ox; of.Y = oy; Rt.SetOffset(of, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
             ArenaLog("The Autopsy Theatre: the Orderly.");
         }
 

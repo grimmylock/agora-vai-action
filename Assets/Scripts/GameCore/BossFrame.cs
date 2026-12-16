@@ -27,10 +27,14 @@ namespace GameCore
         public string[][] BagByPhase = { new string[0] };
         public float GapBase = 2.2f, GapStep = 0.3f, PulseWind = 1.1f, HopOut = 0.7f, HopIn = 0.5f; public int TwinFrom = 2;
         public System.Func<string, bool> Heavy = k => k == "laser" || k == "hop";
+        public System.Func<string, bool> Solo = k => k == "hop";   // goes alone (never twinned): a hop, the Orderly's rail saw (it moves him)
         public System.Func<string, float> Wind = k => 0.65f;
         public System.Action<BossFrame, Move, Player, float> Act;
         public System.Action<BossFrame, Move, Player> Telegraph;      // host: a move has just begun its wind-up (a boss that marks the floor for it does it here)
         public System.Action<BossFrame> OnDrained, OnStart;
+        public System.Func<BossFrame, Player, float, bool> Roam;      // opt-in walking (the Orderly): called every frame while no move is on; it walks the unit and returns true once it is in position to attack. Null = rooted
+        public bool Moving, MMoving;                                  // walking now (the picture shows it; the mirror gets it from the snapshot)
+        public bool MovingNow => IsMirror ? MMoving : Moving;
         public readonly List<Move> Moves = new List<Move>();
         public readonly List<string> Bag = new List<string>();
         static readonly List<Player> _buf = new List<Player>();
@@ -53,7 +57,7 @@ namespace GameCore
 
         public (float x, float y) Emitter() { var (x, y) = Ballistics.Pos(Unit); return (x + (FaceLeft ? -EmitDx : EmitDx), y + EmitDy); }
         /// <summary>The art key of a frame boss's body (host or mirror): the view scales it by this.</summary>
-        public static string ArtKeyOf(ICombatant u) => !Is(u) ? null : ((Mutant)u).Db == MotherHollow.Def ? MotherHollow.ArtKey : SpecimenGrown.ArtKey;
+        public static string ArtKeyOf(ICombatant u) => !Is(u) ? null : ((Mutant)u).Db == MotherHollow.Def ? MotherHollow.ArtKey : ((Mutant)u).Db == OrderlyFrame.Def ? OrderlyFrame.ArtKey : SpecimenGrown.ArtKey;
         int PhaseOf(int hp) => hp > MaxHp * 3 / 4 ? 0 : hp > MaxHp / 2 ? 1 : hp > MaxHp / 4 ? 2 : 3;
         float Gap => GapBase - GapStep * Phase;
 
@@ -86,7 +90,8 @@ namespace GameCore
             }
             if (f.Drained) return;
             if (f.HopUntil >= 0f) { if (now < f.HopUntil) return; f.Land(now); }
-            if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }   // rooted: nothing walks it off its spot
+            if (f.Roam != null) { f.HomeX = f.Unit.X; f.HomeY = f.Unit.Y; }                       // a walker: its spot is wherever it stands (it stands still while a move is on)
+            else if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }   // rooted: nothing walks it off its spot
             if (f.LandUntil >= 0f) { if (now < f.LandUntil) return; f.LandUntil = -1f; }
             if (f.PulseAt >= 0f)
             {
@@ -98,12 +103,13 @@ namespace GameCore
             Player target = players[0]; for (int i = 1; i < players.Count; i++) if (CombatantUtil.Distance(players[i], f.Unit) < CombatantUtil.Distance(target, f.Unit)) target = players[i];
             for (int i = 0; i < f.Moves.Count; i++) { var m = f.Moves[i]; if (now >= m.DoneAt) f.Release(m, target, now); }
             f.Moves.RemoveAll(m => m.Finished);
-            if (f.Moves.Count > 0 || now < f.Next || BeamsUp()) return;
+            bool inPos = f.Roam == null || f.Moves.Count > 0 || f.Roam(f, target, now); f.Moving = f.Roam != null && !inPos;      // (it walks in the gaps and stops where it can attack)
+            if (f.Moves.Count > 0 || now < f.Next || BeamsUp() || !inPos) return;
             for (int i = 0; i < (f.Phase >= f.TwinFrom ? 2 : 1); i++)
             {
                 var k = f.Pick(); if (k == null) break;
                 float w = now + f.Wind(k); var mv = new Move { Kind = k, WindUntil = w, DoneAt = w }; f.Moves.Add(mv); f.Telegraph?.Invoke(f, mv, target);
-                if (k == "hop") break;                                                         // a hop goes alone
+                if (f.Solo(k)) break;                                                          // a solo move goes alone
             }
             if (f.FaceTarget) f.FaceLeft = Ballistics.Pos(target).x < Ballistics.Pos(f.Unit).x;
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
@@ -156,7 +162,7 @@ namespace GameCore
         }
         bool Fits(string k)
         {
-            if (k == "hop") return Moves.Count == 0;                                       // a hop goes alone
+            if (Solo(k)) return Moves.Count == 0;                                          // a hop goes alone
             for (int i = 0; i < Moves.Count; i++) if (Moves[i].Kind == k || Heavy(Moves[i].Kind) && Heavy(k)) return false;
             return !(Heavy(k) && BeamsUp());
         }

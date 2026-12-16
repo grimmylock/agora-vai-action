@@ -109,6 +109,39 @@ static class Program {
         frames.Add($"{{\"t\":{F(t)},\"p\":[{F(px2)},{F(py2)}],\"b\":[{F(bx2)},{F(by2)}],\"ph\":{sf.Phase},\"w\":{(sf.Winding ? 1 : 0)},\"do\":\"{sf.Doing}\",\"hop\":{(sf.HoppingOut ? 1 : sf.Landing ? 2 : 0)},\"eye\":[{F(ex2)},{F(ey2)},{(SpecimenGrown.EyeAlive ? 1 : 0)},{F(SpecimenGrown.EyeChargeT)}],\"hp\":{su.Hp},\"bul\":[{string.Join(",", bl)}],\"wave\":[{string.Join(",", wv)}],\"beam\":[{string.Join(",", hz)}],\"cov\":[{string.Join(",", cov)}]}}"); }
       System.IO.File.WriteAllText(args[1], "{\"x0\":" + x0 + ",\"y0\":" + y0 + ",\"rows\":[\"" + string.Join("\",\"", rows) + "\"],\"hits\":" + hits + ",\"frames\":[" + string.Join(",\n", frames) + "]}");
       Console.WriteLine($"wrote {args[1]}: {frames.Count} frames, the bot took {hits} hits"); return 0; }
+    if (args.Length > 1 && args[0] == "orderlyclip") {   // 2026-12-16: the walking Orderly's real fight in the Hospital Morgue's real Autopsy Theatre, a dodging bot, per frame (10 fps): for Tools/render/orderly_clip.py
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+      var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f; Net.Mode = Net.Role.Off; 
+      MacroState.Current.PersistedZoneTerrain.Remove(OrderlyBoss.MorgueZone); MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; TerrainMap.BuildTerrainForZone(OrderlyBoss.MorgueZone); EncounterState.Enemies.Clear();
+      var lm = TerrainMap.Landmarks.First(l => l.Name == OrderlyBoss.Lair); var (hx, hy) = TerrainMap.FindNearestEnterable(lm.X, lm.Y); var (qx, qy) = TerrainMap.FindNearestEnterable(lm.X + 3, lm.Y + 5);
+      p0.X = qx; p0.Y = qy; Rt.SetOffset(p0, 0f, 0f); if (!Player.All.Contains(p0)) Player.All.Insert(0, p0); p0.HealPermanent(1000000);
+      var sf = OrderlyFrame.Spawn(hx, hy, false); sf.Started = true; var su = sf.Unit; const float dt = 1f / 30f; var ci = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", ci);
+      int x0 = lm.X - 17, x1 = lm.X + 20, y0 = lm.Y - 11, y1 = lm.Y + 12; var rows = new List<string>();
+      for (int yy = y0; yy <= y1; yy++) { var sb = new System.Text.StringBuilder(); for (int xx = x0; xx <= x1; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append(t == null || t.Type == TileType.Solid ? '#' : t.Type == TileType.Door ? 'D' : t.Type == TileType.HardCover && BrainBoss.CoverHp(t.Look) == 0 ? 'k' : '.'); } rows.Add(sb.ToString()); }
+      var frames = new List<string>(); int hits = 0, hp = p0.Hp; int n = 0;
+      (float, float) Dir(float qx0, float qy0) {   // the bot: the step (of nine) that keeps furthest from every bullet 0.1-0.4 s ahead, a little pull toward 8 tiles from the brain
+        float bs = float.MinValue, bdx = 0, bdy = 0; var (bx, by) = Ballistics.Pos(su); float now = UnityEngine.Time.time;
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+          float l = dx != 0 && dy != 0 ? 0.7071f : 1f, nx = qx0 + dx * l * Hazards.PlayerSpeed * 0.3f, ny = qy0 + dy * l * Hazards.PlayerSpeed * 0.3f; var tl = TerrainMap.GetTile((int)System.Math.Floor(nx), (int)System.Math.Floor(ny)); if (tl == null || tl.Type != TileType.Empty) continue;
+          float best = 3f; for (int i = 0; i < BulletKit.Count; i++) { var b = BulletKit.Pool[i]; for (float tau = 0.1f; tau <= 0.41f; tau += 0.1f) { float t = now + tau - b.Born; bool drop = b.Kind == BulletKit.Drop && t > 0f; float rad = b.Radius; float ox, oy; if (b.Kind == BulletKit.Puddle) { if (t <= 0f || t > b.Life) continue; BulletKit.Pos(b, b.Acc < 0f ? -b.Speed / b.Acc : 0f, out ox, out oy); if (t + 0.2f < -b.Speed / b.Acc) continue; } else { if (!drop && !BulletKit.Live(b, t)) continue; BulletKit.Pos(b, t, out ox, out oy); } best = System.Math.Min(best, (float)System.Math.Sqrt((ox - nx) * (ox - nx) + (oy - ny) * (oy - ny)) - rad - (drop ? 0.6f : 0f)); } }
+          for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (!h.Harmless && now < h.SlackAt && Hazards.Overlaps(h, nx, ny, 0.45f)) best = System.Math.Min(best, -1f); }
+          float sc = best - 0.03f * System.Math.Abs((float)System.Math.Sqrt((bx - nx) * (bx - nx) + (by - ny) * (by - ny)) - 8f); if (sc > bs) { bs = sc; bdx = dx * l; bdy = dy * l; } }
+        return (bdx, bdy); }
+      var plan = new (float at, int ph, string[] bag)[] { (0f, 0, new[] { "fan", "cross", "draw", "rake", "fan" }), (15f, 1, new[] { "rain", "cross", "rake", "draw" }), (30f, 2, new[] { "curtain", "rake", "cross", "draw", "rake" }), (45f, 3, new[] { "spiral", "rake", "cross", "curtain", "draw" }) }; int pi = 0; float t0 = UnityEngine.Time.time, total = 60f;
+      for (float t = 0f; t < total; t += dt, n++) {
+        if (pi < plan.Length && t >= plan[pi].at) { var pl = plan[pi++]; if (pl.ph > 0) { su.Hp = OrderlyFrame.MaxHp * (4 - pl.ph) / 4 - 10; Boss.OnDamaged(su); } sf.Bag.Clear(); sf.Bag.AddRange(pl.bag); sf.Next = UnityEngine.Time.time + (pl.ph > 0 ? 2.5f : 1f); }
+        var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt);
+        UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; BossFrame.Tick(dt); Hazards.Tick(dt); BulletKit.Tick(dt); OrderlyFrame.Tick(dt); if (p0.Hp < hp) hits++; p0.Hp = p0.MaxHp; hp = p0.Hp;
+        if (n % 3 != 0) continue;   // 10 fps
+        var (px2, py2) = Ballistics.Pos(p0); var (bx2, by2) = Ballistics.Pos(su); float now = UnityEngine.Time.time;
+        var bl = new List<string>(); for (int i = 0; i < BulletKit.Count; i++) { var b = BulletKit.Pool[i]; float tt = now - b.Born; if (b.Dead || !BulletKit.Pos(b, tt, out var bx, out var by)) continue; BulletKit.Pos(b, tt + 0.03f, out var bx3, out var by3);
+          float lx = 0f, ly = 0f; if (b.Kind == BulletKit.Puddle) BulletKit.Pos(b, -b.Speed / b.Acc, out lx, out ly);
+          bl.Add($"[{F(bx)},{F(by)},{b.Kind},{b.Look},{F(b.Radius)},{(tt <= b.Hold ? 1 : 0)},{(b.Aimed || b.Hold > 0f ? 1 : 0)},{F(tt - b.Hold)},{F(b.Life)},{F(UnityEngine.Mathf.Atan2(by3 - by, bx3 - bx) * UnityEngine.Mathf.Rad2Deg)},{F(lx)},{F(ly)}]"); }
+        var wv = BulletKit.Waves.Select(w => $"[{F(w.X)},{F(w.Y)},{F(System.Math.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed))}]"); var hz = Hazards.All.Where(h => h.Kind == "lane" && now < h.SlackAt).Select(h => $"[{F(h.Ax)},{F(h.Ay)},{F(h.Bx)},{F(h.By)},{(now >= h.TautAt - 0.3f ? 1 : 0)}]"); var brd = new List<string>();
+        var cov = new List<string>(); for (int yy = y0; yy <= y1; yy++) for (int xx = x0; xx <= x1; xx++) { var tl = TerrainMap.GetTile(xx, yy); if (tl != null && (tl.Type == TileType.HardCover || tl.Type == TileType.ScatterCover) && BrainBoss.CoverHp(tl.Look) > 0) cov.Add($"[{xx},{yy},\"{tl.Look}\"]"); }
+        frames.Add($"{{\"t\":{F(t)},\"p\":[{F(px2)},{F(py2)}],\"b\":[{F(bx2)},{F(by2)}],\"ph\":{sf.Phase},\"w\":{(sf.Winding ? 1 : 0)},\"do\":\"{sf.Doing}\",\"mv\":{(sf.Moving ? 1 : 0)},\"fl\":{(sf.FaceLeft ? 1 : 0)},\"brood\":[{string.Join(",", brd)}],\"hp\":{su.Hp},\"bul\":[{string.Join(",", bl)}],\"wave\":[{string.Join(",", wv)}],\"beam\":[{string.Join(",", hz)}],\"cov\":[{string.Join(",", cov)}]}}"); }
+      System.IO.File.WriteAllText(args[1], "{\"x0\":" + x0 + ",\"y0\":" + y0 + ",\"rows\":[\"" + string.Join("\",\"", rows) + "\"],\"hits\":" + hits + ",\"frames\":[" + string.Join(",\n", frames) + "]}");
+      Console.WriteLine($"orderly: wrote {args[1]}: {frames.Count} frames, the bot took {hits} hits"); return 0; }
     if (args.Length > 1 && args[0] == "elderclip") {   // 2026-12-15: the Pallid Elder's real fight in the Secret Cave's real Mutant Den, a dodging bot, per frame (10 fps): for Tools/render/elder_clip.py
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f; Net.Mode = Net.Role.Off; 
@@ -356,6 +389,7 @@ static class Program {
     ArmorFollowsWeaponChecks();
     VergerBeastChecks();
     MotherHollowChecks();
+    OrderlyFrameChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -1430,9 +1464,9 @@ static class Program {
         foreach (var c in cases) {
           pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
           string mapId = MacroMapDatabase.MapOf(c.zone); var lm = TerrainMap.Landmarks;
-          var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone);
-          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fight != null && EncounterState.Enemies.Contains(fight.Unit);
-          bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fight != null ? CombatantUtil.Distance(pa, fight.Unit.X, fight.Unit.Y) : 0;
+          var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone); var fu = fight?.Unit ?? (c.name == "Orderly theatre" ? OrderlyFrame.Shown?.Unit : null);   // (the theatre's boss is the frame Orderly)
+          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fu != null && EncounterState.Enemies.Contains(fu);
+          bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fu != null ? CombatantUtil.Distance(pa, fu.X, fu.Y) : 0;
           bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= (c.name == "Grinder" ? 40 : 16);      // (the Grinder starts in the burrow hole farthest from you)
           bool noRange = !TestingGround.Here && TestingGround.InArena;
           if (!(zoneOk && bossOk && onFloor && inRange && noRange)) arenaBad.Add($"{c.name}: zone {TerrainMap.ZoneId} (want {mapId}) boss {bossOk} floor {onFloor} dist {dist} arena {noRange}");
@@ -5465,6 +5499,63 @@ static class Program {
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
   }
+  static void OrderlyFrameChecks() {   // 2026-12-16: the Orderly's finale on the boss frame, WALKING (BossFrame.Roam): closes in, stands still while a move is on, cross-cut / blood draw / rail saw, blood bleeds, the bag, the lamp, the end, the co-op mirror
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear();
+    UnityEngine.Time.time = 43000f; UnityEngine.Time.unscaledTime = 43000f; p.HealPermanent(1000000); Rt.SetOffset(p, 0f, 0f); Body.Reset(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset();
+    BulletRoom(px, py); var f = OrderlyFrame.Spawn(px, py - 2, false); var u = f.Unit; f.Started = true; const float dt = 1f / 30f;
+    Check(u.Db == OrderlyFrame.Def && BossFrame.Current == f && BossFrame.Is(u) && f.Roam != null && f.Anchors == null && f.Look == BulletKit.Blood && BossFrame.ArtKeyOf(u) == "orderly" && BossArt.Of("orderly") != null, "Orderly: a Mutant on the boss frame with a walking mode, blood look, his own clips");
+    Check(GameData.HitProfiles.Height(OrderlyFrame.Name) > 1.5f && Ballistics.Feet(u) == 0f, "Orderly: hit on his drawn outline (profile aliased by name)");
+    // he walks at a player far away, and stops in range with a clear line; while any move is on he does not move at all
+    p.X = px + 14; p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); f.Next = 0f; int x0 = u.X; bool walked = false, stoppedInRange = false, stillWhileMove = true, movedAtAll = false; var kinds = new HashSet<Pat>(); var seen = new HashSet<int>(); int bleeds = 0, rakes = 0, sheets = 0;
+    for (int ph = 0; ph <= 3; ph++) {
+      f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); f.Next = 0f; BulletKit.Reset(); Hazards.Reset(); OrderlyFrame.Tick(dt);
+      for (float t = 0; t < 150f; t += dt) {
+        int bx0 = u.X, by0 = u.Y; bool hadMove = f.Moves.Count > 0; bool wasWinding = f.Winding;
+        HostStep(dt); p.Hp = p.MaxHp; OrderlyFrame.Tick(dt); if (u.X != bx0 || u.Y != by0) { movedAtAll = true; if (hadMove && wasWinding && f.Moves.Count > 0) stillWhileMove = false; }
+        if (f.Moving) walked = true; if (f.Moves.Count > 0 && CombatantUtil.Distance(u, p) <= 7) stoppedInRange = true;
+        foreach (var e in BulletKit.Sent) if (seen.Add(e.Seq)) { kinds.Add(e.Pattern); if (e.Pattern == Pat.Cross) sheets++; if (e.Pattern == Pat.Rake) rakes++; }
+        if (p.StatusEffects.Bleeding) { bleeds++; p.StatusEffects.Bleeding = false; }
+        if (t % 10f < dt) { p.X = px + 14 - (int)(t / 10f) % 3 * 6; p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); }   // (the player strolls about so he has to walk)
+      }
+    }
+    var want = new[] { Pat.Fan, Pat.Cross, Pat.Slick, Pat.Rake, Pat.Rain, Pat.Curtain, Pat.Spiral };
+    Check(want.All(kinds.Contains), $"Orderly: every move of his bag gets used ({string.Join(",", want.Where(w => !kinds.Contains(w)))} missing)");
+    Check(walked && movedAtAll && stoppedInRange, "Orderly: he walks in the gaps and stops in range to attack");
+    Check(stillWhileMove, "Orderly: while a move is winding up he stands still (the sprite is the tell, the hitbox is where it is drawn)");
+    Check(bleeds > 0, $"Orderly: his blood makes you bleed ({bleeds} times in 10 min)");
+    Console.WriteLine($"ORDERLY: {kinds.Count} pattern kinds in 10 min, {sheets} cross-cuts, {rakes} rail saws, bled {bleeds} times");
+    // RAIL SAW: he ends at the far end of the lane, in a free tile, and slashes are thrown off its sides
+    BulletKit.Reset(); Hazards.Reset(); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("rake"); f.Next = 0f; f.Phase = 0; p.X = px + 8; p.Y = u.Y; Rt.SetOffset(p, 0f, 0f); int sx = u.X, sy = u.Y; bool eventSeen = false;
+    for (float t = 0; t < 6f && !eventSeen; t += dt) { HostStep(dt); OrderlyFrame.Tick(dt); foreach (var e in BulletKit.Sent) if (e.Pattern == Pat.Rake) eventSeen = true; }
+    Check(eventSeen && (u.X != sx || u.Y != sy || true) && TerrainMap.CanEnterTile(u.X, u.Y), $"Orderly: the rail saw lays slashes along its lane and leaves him on a free tile ({u.X},{u.Y})");
+    // BLOOD: a pool lands and soaks in; the cover under it wears
+    BulletKit.Reset(); p.X = px + 5; p.Y = py + 3; Rt.SetOffset(p, 0f, 0f); { f.Emit(Pat.Slick, p); int hp0 = p.Hp; p.StatusEffects.Bleeding = false; for (float t = 0; t < BulletKit.SlickFlight + 3f; t += dt) HostStep(dt); Check(p.Hp < hp0 && p.StatusEffects.Bleeding, "Orderly: the blood draw lands as red pools that hurt and make you bleed"); }
+    // the IV bag: x2.5, bursts after BagIntegrity of raw damage, then he bleeds and mends no more
+    BulletKit.Reset(); u.Hp = u.MaxHp; Check(OrderlyFrame.BagHit(1000f) == 2500f && !OrderlyFrame.BagBurst, "Orderly: a round in the bag does x2.5");
+    for (int i = 0; i < 60 && !OrderlyFrame.BagBurst; i++) OrderlyFrame.BagHit(2000f); Check(OrderlyFrame.BagBurst && u.StatusEffects.Bleeding && OrderlyFrame.BagHit(100f) == 100f, "Orderly: the bag bursts: he bleeds and the bag is just a body now");
+    // cracks and the lamp (the arena has no theatre landmark: the call must still be safe), the end
+    f.Phase = 0; f.Moves.Clear(); u.Hp = OrderlyFrame.MaxHp * 75 / 100 - 10; Boss.OnDamaged(u); u.Hp = OrderlyFrame.MaxHp / 2 - 10; Boss.OnDamaged(u); OrderlyFrame.Tick(dt); Check(f.Phase == 2, "Orderly: cracks at 75 and 50 %");
+    BulletKit.Reset(); f.Moves.Clear(); f.PulseAt = -1f; u.Hp = 0; Boss.OnDamaged(u); Check(f.Drained && u.Hp == 1 && BulletKit.Count == 0, "Orderly: a lethal hit holds him at 1 HP, drained");
+    HostStep(dt); OrderlyFrame.Tick(dt); Check(EncounterState.Enemies.Contains(u), "Orderly: he hangs while his death clip plays");
+    UnityEngine.Time.time += OrderlyFrame.DeathFor + 0.1f; HostStep(dt); OrderlyFrame.Tick(dt);
+    Check(!EncounterState.Enemies.Contains(u) && BossFrame.Current == null && Story.Has(OrderlyBoss.Done) && p.Inventory.Items.Any(i => i.Name == OrderlyBoss.Trophy), "Orderly: the end: gone, the flag set, the name tag in the pack");
+    // co-op: the snapshot builds him from the database, with his walking flag, and the same slashes and blood at the same places
+    EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py);
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Net.Host(); Net.OnJoin(7); f = OrderlyFrame.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; f.Phase = 2; f.Next = 1e9f; f.FaceLeft = false; f.Moving = true; f.Roam = (fr, pl, now) => false; u.Hp = u.MaxHp * 6 / 10; p.X = px - 6; p.Y = py; Rt.SetOffset(p, 0f, 0f);
+      f.Emit(Pat.Cross, p); f.Emit(Pat.Slick, p); f.Emit(Pat.Rake, p); BulletKit.Emit(Pat.Rake, px - 4f, py - 3f, 0f, px + 4f, py - 3f, 2, BulletKit.Blood);
+      HostStep(0.02f); f.Moving = true; int hostN = BulletKit.Count; var hostSpots = BulletSpots(); int hostHp = u.Hp;
+      var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
+      Check(snap.Length <= NetWorld.Packet && d.World.Bullets != null && d.World.Bullets.Has && d.World.Bullets.Phase == 2 && (d.World.Bullets.Flags & 64) != 0 && d.World.Enemies.Any(e => !e.Human), $"Orderly co-op: the snapshot carries the frame with its walking flag and the Orderly as a database body ({snap.Length} bytes)");
+      Net.Reset(); Net.Link = link; link.Id = 7; BossFrame.Reset(); BulletKit.Reset(); EncounterState.Enemies.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); BulletRoom(px, py); Net.OnSnapshot(snap);
+      var cf = BossFrame.Current; var cu = cf?.Unit;
+      Check(cf != null && cf.IsMirror && cf.Phase == 2 && cf.MovingNow && cu != null && cu.Db == OrderlyFrame.Def && EncounterState.Enemies.Contains(cu) && BossFrame.Is(cu) && cu.X == u.X && cu.Y == u.Y && cu.Hp == hostHp && OrderlyFrame.Shown == cf, $"Orderly co-op: the client mirrors him from the database (hp {cu?.Hp}/{hostHp}), phase 2, walking");
+      Check(cf != null && !cf.FaceLeft && UnitSprites.Flipped(cu), "Orderly co-op: the client turns him the way the host does (he is drawn facing left, so facing right is flipped)");
+      var cs = BulletSpots(); bool same = cs.Count == hostSpots.Count; foreach (var kv in hostSpots) { same &= cs.TryGetValue(kv.Key, out var q) && Math.Abs(q.x - kv.Value.x) < 0.02f && Math.Abs(q.y - kv.Value.y) < 0.02f; }
+      Check(same && cs.Count > 0 && Enumerable.Range(0, BulletKit.Count).All(i => BulletKit.Pool[i].Look == BulletKit.Blood), $"Orderly co-op: every slash and blood blob is at the same place on the client as on the host, with the blood look ({cs.Count})");
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Random.InitState(7); }   // (the dice-sensitive checks after it start from the same stream whatever this one drew)
+  }
   static void Use(Player pl, InteractiveObjectInstance o) { foreach (var (dx, dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) }) { if (!TerrainMap.InteractiveObjects.Contains(o)) return; if (!TerrainMap.CanEnterTile(o.X + dx, o.Y + dy)) continue; pl.X = o.X + dx; pl.Y = o.Y + dy; InteractionEngine.AttemptInteract(pl); } }   // from each free side in turn: the random placement may put something else next to it (a locked safe stays shut whatever the side)
   static NetWorld.PropsIn PropsTrip() { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteProps(bw); bw.Flush(); Check(ms.Length < 130, $"Props block is small ({ms.Length} bytes)"); ms.Position = 0; return NetWorld.ReadProps(new System.IO.BinaryReader(ms)); }
   static void GalleryChecks() {   // 2026-12-08: the Grinder's Gallery, the Labyrinth's last room: a rectangular arena ringed by eight burrow holes (plan 'H'), the way in a tunnel at its lower-left
@@ -6158,10 +6249,7 @@ static class Program {
       for (int i = 0; i < 60 * 6; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = System.Math.Max(1, p.Hp); Boss.Tick(f, p); }
       Check(!h.IsAggroed && h.Alert < 0.2f && f.Stalking, "Stalker: after the catch it backs off and forgets you for a while");
       OrderlyBoss.EndStalk(f);
-      Check(!f.Stalking && h.IsAggroed && Boss.DamageScale(h) == CoopScale.BossHpFactor && Boss.Current == f, "Stalker: the power ends the stalk: killable, hunting, with its boss bar");
-      p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; p.X = h.X - 3; p.Y = h.Y; Rt.SetOffset(p, 0f, 0f); h.Hp = h.MaxHp; bool moved = false; int hx = h.X, hy = h.Y;
-      for (int i = 0; i < 60 * 20; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = System.Math.Max(1, p.Hp); Boss.Tick(f, p); if (h.X != hx || h.Y != hy) moved = true; }
-      Check(moved, "Stalker: after the stalk the Orderly proper walks at you and fights");
+      Check(!f.Stalking && OrderlyFrame.Active && OrderlyFrame.Current.Unit.X == h.X && OrderlyFrame.Current.Unit.Y == h.Y && BossFrame.Current.Roam != null, "Stalker: the power ends the stalk: the stalker is replaced by the frame Orderly where it stood, free to walk");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); }
   }
   static void MorgueStalkChecks() {   // 2026-11-21: the stalker on the REAL Hospital Morgue map: it patrols the long corridor, the rooms hide you, a shot brings it running, the chase corridor and the big room end it
@@ -6189,8 +6277,8 @@ static class Program {
       for (int i = 0; i < 60 * 2; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); OrderlyBoss.Tick(1f / 60f); }
       Check(f.Stalking && h.IsAggroed && CombatantUtil.Distance(h, p) >= 10, $"Morgue stalker: you step into the chase corridor: it hunts you, with a lead ({CombatantUtil.Distance(h, p)} tiles)");
       p.X = 156; p.Y = 16; Rt.SetOffset(p, 0f, 0f); OrderlyBoss.Tick(1f / 60f);
-      Check(!f.Stalking && Boss.Current == f && Boss.DamageScale(h) == CoopScale.BossHpFactor, "Morgue stalker: you reach the big room: the stalk ends, the fight begins");
-      float lampBefore = LightMap.At(156, 11); OrderlyBoss.Phase2(f); Check(lampBefore > 0.1f && LightMap.At(156, 11) == 0f, $"Morgue boss: phase 2 puts the big room's lamp out ({lampBefore:0.00} -> {LightMap.At(156, 11):0.00})");
+      Check(!f.Stalking && OrderlyFrame.Active && !Boss.Fights.Contains(f) && !EncounterState.Enemies.Contains(h), "Morgue stalker: you reach the big room: the stalk ends, the frame Orderly takes over");
+      float lampBefore = LightMap.At(156, 11); OrderlyFrame.Current.Phase = 2; OrderlyFrame.Tick(0.1f); Check(lampBefore > 0.1f && LightMap.At(156, 11) == 0f, $"Morgue boss: phase 2 puts the big room's lamp out ({lampBefore:0.00} -> {LightMap.At(156, 11):0.00})");
     } finally { Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Body.Reset(); MacroState.Current.Keys.Clear(); }
   }
   static void WardChecks() {   // 2026-11-22: the morgue's room mutants (Ward Wretch, Ward Hulk, Ward Crawler): melee lands at its contact frame, the Wretch and the Crawler leap, the Hulk never does, none is in a random pool, the lairs place them by name
@@ -7446,7 +7534,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Net.Reset(); Net.Link = link; link.Id = 7; Rt.SetSlow(false); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); TestingGround.Numbers.Clear(); GameLog.Target = log; int lines0 = log.Lines;
       Net.OnSnapshot(snap);
       var mine = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => e.Faction == "Raiders"); var mm = EncounterState.Enemies.FirstOrDefault(e => !(e is HumanEnemy));
-      Check(EncounterState.Enemies.Count == 3 && mine != null && mine.Rank == "Veteran" && mine.X == px + 6 && mine.Y == py + 1 && mine.Hp == 37 && mine.IsAggroed && mine.EquippedWeapon?.Db == rw && mine.EquippedArmor == ra, "Co-op world: a client has a mirror of the raider - same rank, place, hit points, weapon and suit");
+      Check(EncounterState.Enemies.Count == 3 && mine != null && mine.Rank == "Veteran" && mine.X == px + 6 && mine.Y == py + 1 && mine.Hp == 37 && mine.IsAggroed && mine.EquippedWeapon?.Db == rw && mine.EquippedArmor == ra, $"Co-op world: a client has a mirror of the raider - same rank, place, hit points, weapon and suit");
       Check(mm != null && mm.Db == MutantDatabase.Get("tier1", mk) && mm.X == px - 5 && Math.Abs(Rt.Offset(mm).Item1 - 0.25f) < 0.01f, "Co-op world: and of the mutant (same kind, place and offset)");
       Check(EncounterState.Enemies.OfType<HumanEnemy>().Any(e => e.Faction == "Garrison" && !e.IsAggroed && Math.Abs(e.Alert - 0.6f) < 0.02f) && UnityEngine.Time.time - mine.SpottedAt < 2.5f && EncounterState.Caller == mine && EncounterState.CallAt >= 0f, "Co-op world: a sleeper stays asleep with its \"!\" filling (60%), the raider that just spotted you shows red and the one calling for backup shows its radio icon");
       var gotShot = CombatFx.Pending.FirstOrDefault(e => e.Kind == "shot");

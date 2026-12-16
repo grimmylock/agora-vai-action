@@ -101,6 +101,7 @@ namespace GameCore
                     return ForArmor(h.EquippedArmor);
                 case Mutant m:
                     string name = m.Db?.Name ?? m.Name;
+                    if (name == OrderlyFrame.Name) return OrderlyFrame.Sprite();      // 2026-12-16: the Orderly's finale on the boss frame
                     if (name == MotherHollow.Name) return MotherHollow.Sprite();      // 2026-12-15: the Pallid Elder on the boss frame
                     if (name == SpecimenGrown.Name) return SpecimenGrown.BrainSprite();      // 2026-12-15: the grown Specimen on the boss frame (its clips: the tell is the sprite)
                     if (name == SpecimenGrown.EyeName) return SpecimenGrown.EyeSprite();      // 2026-11-21: the grown Specimen's eye on its cord (BossArt "specimen_eye")
@@ -123,7 +124,7 @@ namespace GameCore
         public static bool Flipped(Mutant m)
         {
             if (m == null) return false;
-            if (BossFrame.Is(m)) return BossFrame.Current.FaceLeft;                       // 2026-12-15: a frame boss turns only between volleys (the hit outline and the drawing read the same)
+            if (BossFrame.Is(m)) return BossFrame.Current.FaceLeft != (m.Db == OrderlyFrame.Def);   // (the Orderly is drawn facing LEFT: flipped when he faces right)                       // 2026-12-15: a frame boss turns only between volleys (the hit outline and the drawing read the same)
             var box = _flip.GetOrCreateValue(m); var p = Player.Current; string nm = m.Db?.Name ?? m.Name;
             int? tx = m.IsAggroed && p != null ? p.X : m.PatrolTarget?.x;
             if (m.IsAlive() && tx.HasValue && tx.Value != m.X) box.Value = (tx.Value < m.X) != DrawnLeft(nm);

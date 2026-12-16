@@ -157,7 +157,7 @@ namespace GameCore
                 return false;
             }
             part = "Body"; var runs = GameData.HitProfiles.RunsAt(key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
-            if (key == "boss:orderly" && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
+            if ((key == "boss:orderly" || key == OrderlyFrame.Name) && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
             bool flip = OutlineFlipped(u); float cap = System.Math.Min(GameData.HitProfiles.DepthCap(key), 0.9f), adx = System.Math.Abs(dx);
             for (int pass = 0; pass < 2; pass++)
             {

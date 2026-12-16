@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Slick, Hose, Pop = 255 }
+    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Slick, Hose, Cross, Rake, Pop = 255 }
 
     public struct Bullet
     {
@@ -32,6 +32,7 @@ namespace GameCore
 
     public static class BulletKit
     {
+        public const byte Blood = 3;                                                                            // Look 3 (the Orderly): red slashes and blood; its hits make you bleed
         public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4, Puddle = 5;                       // kinds (how it hurts); Look is the boss's skin for the view
         public static readonly int[] KindDamage = { 100, 130, 90, 170, 100, 55 };
         public const float Step = 1f / 30f, Grace = 0.25f, ResendFor = 1.0f, HitR = 0.3f;
@@ -178,6 +179,22 @@ namespace GameCore
                         for (int k = 0; k < n; k++) if (k < gap || k >= gap + 5) New(k * 0.07f, e.Ox, e.Oy, aim + dir * (-27.5f + k * 55f / (n - 1)), 5.4f, Bolt);
                     }
                     break;
+                case Pat.Cross:                                                               // the Orderly's cross-cut: two sheets of slashes (a row of bolts side by side) sweep in at +-28 degrees and cross on the target, 0.35 s apart; each sheet has a 2-bolt gap; a third straight one from phase 2
+                    {
+                        float[] arms = ph >= 2 ? new[] { 28f, -28f, 0f } : new[] { 28f, -28f }; int n = 9;
+                        for (int a = 0; a < arms.Length; a++)
+                        {
+                            float ang = aim + arms[a], rad = ang * Mathf.Deg2Rad, px = -Mathf.Sin(rad), py = Mathf.Cos(rad); int gap = 1 + (int)(Rnd() * (n - 3));
+                            for (int k = 0; k < n; k++) if (k < gap || k > gap + 1) { float o = (k - n / 2) * 0.55f; New(a * 0.35f, e.Ox + px * o, e.Oy + py * o, ang, 4.4f, Bolt); }
+                        }
+                    }
+                    break;
+                case Pat.Rake:                                                                // a blade dragged along the lane (Ox,Oy to Tx,Ty): slashes thrown off both sides of it, one pair every 0.1 s as he passes
+                    {
+                        float len = Mathf.Max(1f, Mathf.Sqrt((e.Tx - e.Ox) * (e.Tx - e.Ox) + (e.Ty - e.Oy) * (e.Ty - e.Oy))), ux = (e.Tx - e.Ox) / len, uy = (e.Ty - e.Oy) / len; int n = 6 + ph;
+                        for (int k = 1; k <= n; k++) { float d = len * k / n, x = e.Ox + ux * d, y = e.Oy + uy * d, a = Mathf.Atan2(uy, ux) * Mathf.Rad2Deg; New(k * 0.1f, x, y, a + 90f, 4.8f, Bolt); New(k * 0.1f, x, y, a - 90f, 4.8f, Bolt); }
+                    }
+                    break;
                 case Pat.Curl:                                                                // a fountain of arcing tears, half curling each way
                     for (int k = 0; k < 10 + 2 * ph; k++) { ref var b = ref New(k * 0.09f, e.Ox, e.Oy, e.Angle + k * 31f, 3.6f, Orb); b.Turn = (k % 2 == 0 ? 1f : -1f) * 36f; b.Life = 4f; }
                     break;
@@ -271,7 +288,7 @@ namespace GameCore
                     var (px, py) = Ballistics.Pos(p); float rr = b.Radius + HitR;
                     if ((px - x) * (px - x) + (py - y) * (py - y) > rr * rr) continue;
                     int id = b.Id; b.Dead = true;
-                    BrainBoss.Hurt(p, KindDamage[b.Kind], b.Kind == Shard ? "A shard hits you" : "A bullet of the Zone hits you");
+                    BrainBoss.Hurt(p, KindDamage[b.Kind], b.Kind == Shard ? "A shard hits you" : "A bullet of the Zone hits you"); if (b.Look == Blood) p.StatusEffects.Bleeding = true;
                     Sent.Add(new PatternEvent { Seq = ++_seq, Pattern = Pat.Pop, Start = now, PopId = id });
                     break;
                 }
@@ -289,7 +306,7 @@ namespace GameCore
             if (t < flight) return true;
             if (!b.Landed) { b.Landed = true; b.Next = now + PoolTick; if (host) { HurtIn(players, x, y, 1.0f, PoolSplash, "Acid lands on you"); CombatFx.PxAt("acid_splash", Mathf.FloorToInt(x), Mathf.FloorToInt(y)); } }
             while (b.Worn < 5 && t - flight >= b.Worn * 1.2f) { b.Worn++; WearCover(x, y, PoolR, 1); }   // 1 a 1.2 s: a crate (3) is gone in 3.6 s, a table (6) outlasts a pool
-            if (host) for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); if (now >= b.Next && !Rt.Untouchable(p) && (px - x) * (px - x) + (py - y) * (py - y) <= (PoolR + HitR) * (PoolR + HitR)) { b.Next = now + PoolTick; BrainBoss.Hurt(p, KindDamage[Puddle], "The acid burns you"); } }
+            if (host) for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); if (now >= b.Next && !Rt.Untouchable(p) && (px - x) * (px - x) + (py - y) * (py - y) <= (PoolR + HitR) * (PoolR + HitR)) { b.Next = now + PoolTick; BrainBoss.Hurt(p, KindDamage[Puddle], b.Look == Blood ? "The blood on the floor soaks into you" : "The acid burns you"); if (b.Look == Blood) p.StatusEffects.Bleeding = true; } }
             return true;
         }
         static void WearCover(float x, float y, float r, int by)

@@ -725,7 +725,7 @@ namespace GameCore
                 for (int i = 0; i < BulletKit.Count; i++)
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
-                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid;
+                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
                     {
                         float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f;
@@ -733,10 +733,10 @@ namespace GameCore
                         {
                             BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
                             if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
-                            sr.sprite = AcidSprite(); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 1.2f; continue;
+                            sr.sprite = AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 1.2f; continue;
                         }
                         float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
-                        sr.sprite = PoolSprite(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
+                        sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
                         sr.transform.localScale = new Vector3(1f, 0.8f, 1f) * (b.Radius / 1.2f) * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;
                     }
                     if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
@@ -754,8 +754,8 @@ namespace GameCore
                     if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = ac ? AcidTint : fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
                     if (b.Kind == BulletKit.Bolt && !held)
                     {
-                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
-                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = bl ? White() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = bl ? BloodTint : fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = bl ? new Vector3(1.6f, 0.28f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
                     }
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));

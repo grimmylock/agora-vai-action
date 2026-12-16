@@ -66,7 +66,7 @@ namespace GameCore
             if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; _spawnedHere = false; _st.Clear(); _wps.Clear(); }
             Boss.Fights.RemoveAll(f => f.Def == Def && !f.Finished && !EncounterState.Enemies.Contains(f.Unit));
             foreach (var f in Boss.Fights.Where(f => f.Def == Def && f.Stalking && !f.Gone).ToList()) if (Player.All.Any(InTheatre)) EndStalk(f);   // you reached the big room: the finale
-            if (TerrainMap.ZoneId != MorgueZone || _spawnedHere || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
+            if (TerrainMap.ZoneId != MorgueZone || _spawnedHere || OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
             if (!Player.All.Any(p => p.IsAlive())) return;
             BuildWaypoints();
             SpawnStalker(); _spawnedHere = true;
@@ -116,9 +116,10 @@ namespace GameCore
         /// <summary>The finale: it stops roaming. The Orderly proper (killable, its own moves) comes for the nearest player.</summary>
         public static void EndStalk(Boss.Fight f)
         {
-            f.Stalking = false; f.Unit.IsAggroed = true; f.Unit.Alert = 1f; f.NextMoveAt = Time.time + 2.0f; f.Doing = null; _st.Remove(f);
+            f.Stalking = false; int x = f.Unit.X, y = f.Unit.Y; Boss.Fights.Remove(f); EncounterState.Enemies.Remove(f.Unit); _st.Remove(f);      // 2026-12-16: the stalker's work is done; the finale is the frame boss OrderlyFrame (its Def and Moves below are only the stalker's now: the catch)
             Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
             GameLog.Event("The door at the foot of the corridor swings shut behind you, and the room goes quiet. Then the sawing starts, and it is very close, and there is nowhere left to run.");
+            OrderlyFrame.Spawn(x, y, false);
         }
 
         /// <summary>Noise.Make: a shot or blast. A stalker within hearing goes to look (unless it is hunting or retreating).</summary>
