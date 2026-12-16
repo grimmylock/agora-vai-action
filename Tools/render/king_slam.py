@@ -2,7 +2,7 @@
 dodging bots and dumps every frame (30 fps): his position and Boss.AirOf lift, the players, every hazard with its state.
   cd Tools/compile_check && bash runtest.sh ../../Assets/Scripts only NoSuchCheck ; dotnet /tmp/test.dll kingslam /tmp/kingslam.json
   python3 Tools/render/king_slam.py /tmp/kingslam.json maps/renders/king_slam/king_slam.gif
-Not Unity: flat test floor, no hammer in his hands (poses not dumped), no lighting; discs follow the Hazards view's recipe (CombatFxView.Hazards.cs: grows 35 % -> 100 % while pale, bright, then grey)."""
+Not Unity: flat test floor (the hammer is drawn from the real HeldPoseMath frame, as in crown_duel.py), no lighting; discs follow the Hazards view's recipe (CombatFxView.Hazards.cs: grows 35 % -> 100 % while pale, bright, then grey)."""
 import sys, os, json, math
 from PIL import Image, ImageDraw, ImageFont
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Resources', 'Sprites')
@@ -12,6 +12,36 @@ FN = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 
 def cell(n): return Image.open(f'{R}/{n}').convert('RGBA').crop((0, 0, 16, 16)).resize((S * 2 // 2 * 1, S * 1), Image.NEAREST).resize((S, S), Image.NEAREST)
 KING = Image.open(f'{R}/armor_unique_the_scrap_king.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
 PL = Image.open(f'{R}/armor_unique_the_runner.png').convert('RGBA').crop((0, 0, 16, 16)).resize((S, S), Image.NEAREST)
+Z = 2
+HAMMER = Image.open(f'{R}/Weapons/weapon_Sledgehammer.png').convert('RGBA')
+def hexc(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+def glove(cuff, gl, big=True):
+    g = hexc(gl); lit = tuple(min(255, int(v * 1.45)) for v in g[:3]) + (255,); dark = tuple(int(v * 0.65) for v in g[:3]) + (255,)
+    rows = ['.KKK.', 'KcllK', 'KcgdK', '.KKK.'] if big else ['.KK.', 'KcgK', '.KK.']
+    img = Image.new('RGBA', (len(rows[0]), len(rows))); col = {'K': hexc('#141617'), 'c': hexc(cuff), 'l': lit, 'g': g, 'd': dark}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.': img.putpixel((x, y), col[ch])
+    return img.resize((img.width * Z, img.height * Z), Image.NEAREST)
+KG, KS = glove(*d['ck']), glove(*d['ck'], False)
+def unit(bod, g, fr, fist, free):
+    """crown_duel.py's unit(): body, weapon turned round its grip, fists; returns the layer and the body's offset in it"""
+    gx, gy, deg, hx, hy, sx, sy, sup, left, lean, hdeg, length = fr[:12]
+    L = Image.new('RGBA', (64 * Z, 64 * Z)); o = 24 * Z
+    L.alpha_composite(bod.resize((16 * Z, 16 * Z), Image.NEAREST), (o, o))
+    s = HAMMER.transpose(Image.FLIP_TOP_BOTTOM) if left else HAMMER
+    if length < 0.99: s = s.resize((max(1, round(s.width * length)), s.height), Image.NEAREST)
+    s = s.resize((s.width * Z // 2, s.height * Z // 2), Image.NEAREST)
+    pvx, pvy = g[0] * length * Z / 2, ((HAMMER.height - g[1]) if left else g[1]) * Z / 2
+    big = Image.new('RGBA', (64 * Z, 64 * Z)); big.alpha_composite(s, (int(32 * Z - pvx), int(32 * Z - pvy)))
+    big = big.rotate(deg, resample=Image.NEAREST, center=(32 * Z, 32 * Z))
+    L.alpha_composite(big, (int(o + gx * Z - 32 * Z), int(o + gy * Z - 32 * Z)))
+    fz = (fist.transpose(Image.FLIP_LEFT_RIGHT) if left else fist).rotate(hdeg, expand=True, resample=Image.NEAREST)
+    L.alpha_composite(fz, (int(o + hx * Z - fz.width / 2), int(o + hy * Z - fz.height / 2)))
+    if sup:
+        fr_ = free.transpose(Image.FLIP_LEFT_RIGHT) if not left else free
+        L.alpha_composite(fr_, (int(o + sx * Z - fr_.width / 2), int(o + sy * Z - fr_.height / 2)))
+    return L.rotate(lean, center=(o + 8 * Z, o + 8 * Z), resample=Image.NEAREST), o
 def tint(im, c):
     r, g, b, a = im.split(); return Image.merge('RGBA', (r.point(lambda v: v * c[0] // 255), g.point(lambda v: v * c[1] // 255), b.point(lambda v: v * c[2] // 255), a))
 P2 = tint(PL, (150, 200, 255))
@@ -33,7 +63,7 @@ for i, fr in enumerate(d['frames']):
     im = Image.alpha_composite(im, ov); dr = ImageDraw.Draw(im)
     kx, ky, air = fr['k']; sx, sy = px(kx, ky)
     dr.ellipse([sx - S * (0.5 - 0.12 * air), sy - 6, sx + S * (0.5 - 0.12 * air), sy + 6], fill=(0, 0, 0, 110))      # the shadow stays on the ground
-    im.alpha_composite(KING, (int(sx - S / 2), int(sy - S + 2 - air * S)))
+    L, o = unit(Image.open(f'{R}/armor_unique_the_scrap_king.png').convert('RGBA').crop((0, 0, 16, 16)), d['gk'], fr['kf'], KG, KS); im.alpha_composite(L, (int(sx - S / 2 - o), int(sy - S + 2 - air * S - o)))
     for j, (qx, qy) in enumerate(fr['p']):
         a, b = px(qx, qy); im.alpha_composite(P2 if j else PL, (int(a - S / 2), int(b - S + 2)))
         dr.text((a - 6, b - S - 14), f'P{j + 1}', font=FN, fill=(255, 255, 255, 255))

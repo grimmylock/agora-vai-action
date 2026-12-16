@@ -80,7 +80,11 @@ namespace GameCore
         /// <summary>The strike frame: the hazards already did their work; he only needs the weight of it.</summary>
         public static void Land(Boss.Fight f, string fx)
         {
-            if (fx == "kjump") { Boss.HitStop(0.08f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
+            if (fx == "kjump")
+            {   // the hammer lands: dust puff at his feet (a px strip rides the effect list to clients), a short shake on every player's own screen (camshake names its player), the yard rings
+                var at = TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y); CombatFx.PxAt("king_slam", f.Unit.X, f.Unit.Y);
+                foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = 0.28f; sh.Now = true; }
+                Sfx.Play("bucket_slam", at, 1f, 0.03f, 0.9f); Boss.HitStop(0.08f); Sfx.Play("hit_hard", at, 1f, 0.03f, 0.7f); if (_slam.Count > 0) Slam(f, Time.time, SlamGap * f.MoveSpeed); return; }
             if (fx == "kpound") { Boss.HitStop(0.06f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f, 0.6f); }
         }
 

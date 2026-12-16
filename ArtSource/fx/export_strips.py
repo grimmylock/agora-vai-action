@@ -15,6 +15,7 @@ FIRE = ["#1a1210", "#3a2218", "#6a3a20", "#9a5a2a", "#c4823a", "#dcae62", "#eed6
 GUN = {"palette": FIRE, "light": 0.4}
 SMOKE = ["#121314", "#1f2122", "#2e3132", "#43474a", "#5c6164", "#7c8184", "#a2a6a8"]
 DUST = ["#1c1813", "#3a3229", "#5a4f40", "#7d7052", "#a0936f", "#cfc4a4", "#efe8d4"]
+RUST = ["#1c1210", "#3a2218", "#5e3a26", "#8a5a38", "#b4895a", "#d6b88a", "#efe0c0", "#fbf4e4"]   # the Scrap King: rust-brown yard dust
 GOLD = ["#2a1a08", "#5a3a12", "#8a6020", "#b88c3a", "#dcb862", "#efdca0", "#fbf4dc"]
 ACID = ["#0e1a08", "#1e3a0c", "#3a6a14", "#6aa020", "#a4d42e", "#d4f060", "#f0fba0"]
 VIOLET = ["#0f0a18", "#1f1433", "#38225a", "#5a3a8c", "#8660bd", "#b894e6", "#dcc4fa", "#f6ecff"]
@@ -64,6 +65,7 @@ RENDERS = {
     "weaver_snap2": ("shadow/hex-sigil", {"palette": VIOLET}, 0),                                       # the Weaver's cracks and closing snares
     "weaver_hit2": ("melee/dagger-flurry", {"palette": VIOLET, "noActor": True}, 0),                   # a thread lands on or cuts you
     "grind_slam": ("impacts/heavy-landing", {"palette": DUST, "stone": "#6b5a40", "noActor": True}, 0),   # the Grinder's Dig-Slam
+    "king_slam": ("impacts/ground-slam", {"palette": RUST, "stone": "#5a4a3a", "reach": 50, "noActor": True}, 0),   # 2026-12-16 the Scrap King's jump slam: a small rusty dust puff with shock crescents (reach 50 of 104: about his 2.5-tile disc)
     "grind_rocks": ("ice/icicle-fall", {"palette": DUST}, 0),                                          # the Scoop's rubble comes down on each 1.2-tile spot (2026-12-10: the rolling boulder ran 6 tiles one way)
     "eel_shield": ("scifi/force-field", {"palette": VOLT, "sparks": ["#ffffff", "#c4e8ff", "#7cc4f0", "#3e94d4"], "noActor": True}, 0),   # the eel's shield going up
     "eel_torn": ("lightning/lightning-strike", {"palette": VOLT}, 0),                                 # a pole torn loose: a strike onto its one sparking tile (the chain lightning ran 6 tiles one way)
@@ -98,6 +100,7 @@ MAX_W = 16384
 CAPS = {}   # (elder_stream had a 9 px rounded cap on its flat end; 2026-12-11 the flamethrower tapers to a point instead: "taper")   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
 MIRROR = {"weaver_hit2", "ord_slash", "ferry_land"}   # one-sided effects made symmetric: each frame laid over its left-right flip
+TRIM = {"king_slam": 18}   # frames kept (15 fps): a little puff is over in 1.2 s; the last 6 fade out (below)
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 def export(name, fid, opts, lift):
@@ -110,7 +113,7 @@ def export(name, fid, opts, lift):
     frames = [sheet.crop((f["frame"]["x"], f["frame"]["y"], f["frame"]["x"] + fw, f["frame"]["y"] + fh)) for f in meta["frames"]]
     step = 2
     while True:
-        pick = frames[::step]
+        pick = frames[::step][:TRIM.get(name, 999)]
         boxes = [f.getbbox() for f in pick if f.getbbox()]
         x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes); x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
         half = max(ox - x0, x1 - ox, oy - y0, y1 - oy) + 1
@@ -132,6 +135,9 @@ def export(name, fid, opts, lift):
                 src = f[idx[0], idx[1]]
                 f[closed] = src[closed]; f[closed, 3] = 230
         strip = Image.fromarray(arr)
+    if name in TRIM:     # fade the last 6 frames to nothing so the cut is not seen
+        for i in range(max(0, len(pick) - 6), len(pick)):
+            f = strip.crop((i * S, 0, (i + 1) * S, S)); a = f.split()[3].point(lambda v, k=(len(pick) - 1 - i) / 6.0: int(v * k)); f.putalpha(a); strip.paste(f, (i * S, 0))
     if name in CLIP:
         cx, cy = CLIP[name]; a = strip.split()[3]; px = a.load()
         for i in range(len(pick)):

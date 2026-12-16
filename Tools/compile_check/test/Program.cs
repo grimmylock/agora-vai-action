@@ -1826,7 +1826,9 @@ static class Program {
     var pos = new[] { (px - 6f + 0.5f, py - 2f + 0.5f), (px - 6f + 0.5f, py + 3f + 0.5f) };
     foreach (var q in ps) q.Hp = q.MaxHp = 1000000;
     var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv); var m = Boss.King.Moves.First(x => x.Name == "Jump slam");
-    var sb = new System.Text.StringBuilder("{\"origin\":[" + px + "," + py + "],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
+    string Fr(HeldFrame h) => $"[{F(h.GunX)},{F(h.GunY)},{F(h.GunDeg)},{F(h.GripX)},{F(h.GripY)},{F(h.SupX)},{F(h.SupY)},{(h.HasSupport ? 1 : 0)},{(h.Left ? 1 : 0)},{F(h.Lean)},{F(h.HandDeg)},{F(h.Length > 0f ? h.Length : 1f)}]";
+    var gk = WeaponArt.GripOf("melee", "Sledgehammer"); var uk = UnitSprites.UniqueGloves["The Scrap King"];
+    var sb = new System.Text.StringBuilder("{\"origin\":[" + px + "," + py + "],\"gk\":[" + string.Join(",", gk.Select(F)) + "],\"ck\":[\"" + uk.cuff + "\",\"" + uk.glove + "\"],\"frames\":["); const float dt = 1f / 30f; int n = 0, hits = 0; var hp = ps.Select(q => q.Hp).ToArray();
     float[] starts = { 1f, 9f }; int si = 0; float t0 = UnityEngine.Time.time;
     for (float t = 0f; t < 18f; t += dt, n++) {
       UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; float now = UnityEngine.Time.time; CombatFx.Pending.Clear();
@@ -1840,10 +1842,12 @@ static class Program {
         cx = UnityEngine.Mathf.Clamp(cx, px - 11f, px + 11f); cy = UnityEngine.Mathf.Clamp(cy, py - 8f, py + 8f); pos[i] = (cx, cy); ps[i].X = (int)System.Math.Floor(cx); ps[i].Y = (int)System.Math.Floor(cy); Rt.SetOffset(ps[i], cx - ps[i].X - 0.5f, cy - ps[i].Y - 0.5f);
       }
       var tgt = ps.OrderBy(q => CombatantUtil.Distance(k, q)).First(); Boss.Tick(f, tgt); Rt.Glide(dt);
-      var (kx, ky) = Ballistics.Pos(k); var hz = new List<string>();
+      var (kx, ky) = Ballistics.Pos(k); string kfr; { var c = Melee.ChargeOf(k); var (ux, uy) = Ballistics.Pos(k); var (ox2, oy2) = Ballistics.Pos(tgt); float aw = UnityEngine.Mathf.Atan2(-(oy2 - uy), ox2 - ux) * UnityEngine.Mathf.Rad2Deg;
+        kfr = Fr(HeldPoseMath.Frame("melee", gk, aw, 0f, 0f, 0f, c.Since(now), 1f, "none", 1, null, c.SwingFrom >= 0f ? now - c.SwingFrom : -1f, -1f, 99f, c.PoseKey ?? "Sledgehammer", c.Move, c.From, now - c.GuardAt, now - c.BrokenAt, c.OpenK(now))); }
+      var hz = new List<string>();
       foreach (var z in Hazards.All) hz.Add($"[{(int)z.Shape},{F(z.Ax)},{F(z.Ay)},{F(z.R)},\"{z.StateAt(now)}\",{F(UnityEngine.Mathf.Clamp01((now - z.Born) / (z.TautAt - z.Born)))},{(z.Kind == "disc" ? 1 : 0)}]");
       for (int i = 0; i < 2; i++) if (ps[i].Hp < hp[i]) { hits++; hp[i] = ps[i].Hp; }
-      sb.Append((n > 0 ? "," : "") + "{\"t\":" + F(t) + ",\"k\":[" + F(kx) + "," + F(ky) + "," + F(Boss.AirOf(k)) + "],\"p\":[[" + F(pos[0].Item1) + "," + F(pos[0].Item2) + "],[" + F(pos[1].Item1) + "," + F(pos[1].Item2) + "]],\"ph\":" + f.Phase + ",\"hz\":[" + string.Join(",", hz) + "]}");
+      sb.Append((n > 0 ? "," : "") + "{\"t\":" + F(t) + ",\"k\":[" + F(kx) + "," + F(ky) + "," + F(Boss.AirOf(k)) + "],\"kf\":" + kfr + ",\"p\":[[" + F(pos[0].Item1) + "," + F(pos[0].Item2) + "],[" + F(pos[1].Item1) + "," + F(pos[1].Item2) + "]],\"ph\":" + f.Phase + ",\"hz\":[" + string.Join(",", hz) + "]}");
     }
     sb.Append("]}"); File.WriteAllText(path, sb.ToString()); Console.WriteLine($"king slam -> {path}: {n} frames, bots hit {hits} times");
     Rt.On = false; Boss.Reset(); Hazards.Reset(); Player.All.Remove(q2); EncounterState.Enemies.Clear();

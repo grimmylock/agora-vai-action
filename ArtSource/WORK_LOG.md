@@ -8949,3 +8949,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 
 - 2026-12-16 jump slam retuned after the preview bot got hit: disc locks 1.0 s before bright (SlamLock), he jumps 0.7 s before (SlamAir), R 2.5, gap 1.5 s. Preview: `dotnet /tmp/test.dll kingslam out.json` + Tools/render/king_slam.py (flat floor, no hammer in hands). Full harness green.
 - 2026-12-16 (Yan: "I'm just worried about the hands ... floating hands"): the held gun and floating gloves are placed at the unit's position and do not turn with the body, so a spinning body would leave them hanging. While `Rolling`, `TacticalGridView` hides gun and hands (`Held.Show(visible: false)`, local player and friends) and `Rt.PlayerTick` ignores fire/aim for the roll's 0.3 s. The dive itself is unchanged (hands still show over the lying body). NOT checked in Unity.
+
+- 2026-12-16 jump slam landing: dust (px_king_slam), camshake per player, bucket_slam sound; preview now draws the real hammer frames. Full harness green.
