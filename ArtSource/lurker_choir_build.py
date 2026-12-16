@@ -33,7 +33,7 @@ def save_bytes(im, name): os.makedirs(ANIM, exist_ok=True); im.save(os.path.join
 
 
 # ------------------------------------------------------------------ the Ferryman
-F = load("ferryman"); FH0, FW0 = F.shape[:2]; PADX, PADT = 8, 3
+F = load("ferryman"); FH0, FW0 = F.shape[:2]; PADX, PADT = 12, 3
 WL = PADT + int(FH0 * 0.74)                                                        # the water line (canvas row): below it the body is under water
 FW, FH = FW0 + 2 * PADX, WL + 3                                                    # the canvas ends under the ripple: its bottom row is the ground line the pivot counts from
 glow = (F[..., 1].astype(int) > F[..., 0].astype(int) + 45) & (F[..., 3] > 0)
@@ -62,13 +62,13 @@ def ferry_cell(k, dx=0, head_drop=0, lantern_only=False, seed=0):
     return c
 
 
-FERRY = [ferry_cell(0, lantern_only=True), ferry_cell(0.35, seed=1), ferry_cell(0.7, seed=2), ferry_cell(1.0, seed=0), ferry_cell(1.0, dx=3, head_drop=1, seed=1),
-         ferry_cell(1.0, dx=6, head_drop=2, seed=2), ferry_cell(1.0, dx=5, head_drop=1, seed=0), ferry_cell(0.6, seed=1), ferry_cell(0.25, seed=2)]
+FERRY = [ferry_cell(0, lantern_only=True), ferry_cell(0.35, seed=1), ferry_cell(0.7, seed=2), ferry_cell(1.0, seed=0), ferry_cell(1.0, dx=4, head_drop=1, seed=1),
+         ferry_cell(1.0, dx=9, head_drop=3, seed=2), ferry_cell(1.0, dx=8, head_drop=2, seed=0), ferry_cell(0.6, seed=1), ferry_cell(0.25, seed=2)]
 FERRY_MS = [0, 110, 110, 140, 90, 70, 260, 120, 120]                                   # (the game times its phases itself: Lurker.cs; these are the preview's)
 
 # ------------------------------------------------------------------ the Choir
-C = load("choir"); CH0, CW0 = C.shape[:2]; CPX, CPT = 2, 3; CW, CH = CW0 + 2 * CPX, CH0 + CPT
-LEGS = CH0 - 9                                                                    # rows below this are legs
+C = load("choir"); CH0, CW0 = C.shape[:2]; CPX, CPT = 3, 3; CW, CH = CW0 + 2 * CPX, CH0 + CPT
+LEGS = CH0 - 14                                                                   # rows below this are legs
 def piece(x0, x1, top):
     p = np.zeros_like(C); p[top:, x0:x1] = C[top:, x0:x1]; return p
 FRONT, BACK = piece(CW0 // 2, CW0, LEGS), piece(0, CW0 // 2, LEGS)
@@ -86,7 +86,7 @@ ys, xs = np.where(C[..., 3] > 0); FLESH = tuple(int(v) for v in np.percentile(C[
 FLESH_DK = tuple(int(v * 0.62) for v in FLESH[:3]) + (255,)
 def draw_arm(c, ox, k):
     """The long arm: from the front shoulder (40 % up the body, its front edge) out along the ground; k = 0..1 of its reach."""
-    sx = ox + int(xs.max() * 0.86); sy = CPT + int(CH0 * 0.55); hx = sx + int(round(4 + 14 * k)); hy = CH - 3
+    sx = ox + int(xs.max() * 0.86); sy = CPT + int(CH0 * 0.55); hx = sx + int(round(6 + 21 * k)); hy = CH - 3
     n = max(abs(hx - sx), abs(hy - sy)); pts = [(int(round(sx + (hx - sx) * t / n)), int(round(sy + (hy - sy) * t / n))) for t in range(n + 1)]
     for (x, y) in pts:                                                              # the outline first, then the arm 2 px thick over it
         for ddx in (-1, 0, 1, 2):
@@ -102,9 +102,9 @@ def draw_arm(c, ox, k):
 
 
 WALK = [choir_cell(*v) for v in [(0, 0, 0), (-1, -1, 0), (-1, -2, 0), (0, -1, 0), (0, 0, 0), (-1, 0, -1), (-1, 0, -2), (0, 0, -1)]]
-GW = CW + 2 * 18
-GRAB = [choir_cell(0, 0, 0, 0, GW), choir_cell(0, 0, 0, -1, GW), choir_cell(-1, 0, 0, -2, GW), choir_cell(0, -1, 0, 1, GW, 0.5), choir_cell(0, 0, 0, 2, GW, 1.0),
-        choir_cell(0, 0, 0, 2, GW, 1.0), choir_cell(0, 0, 0, 1, GW, 0.45), choir_cell(0, 0, 0, 0, GW)]
+GW = CW + 2 * 27
+GRAB = [choir_cell(0, 0, 0, 0, GW), choir_cell(0, 0, 0, -1, GW), choir_cell(-1, 0, 0, -3, GW), choir_cell(0, -1, 0, 1, GW, 0.5), choir_cell(0, 0, 0, 3, GW, 1.0),
+        choir_cell(0, 0, 0, 3, GW, 1.0), choir_cell(0, 0, 0, 1, GW, 0.45), choir_cell(0, 0, 0, 0, GW)]
 GRAB_MS = [120, 140, 160, 70, 90, 180, 140, 120]; GRAB_CONTACT = 4
 
 

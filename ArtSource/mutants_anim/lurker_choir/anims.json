@@ -1,20 +1,20 @@
 {
  "ferryman_rise": {
   "cells": 9,
-  "W": 70,
-  "H": 28,
-  "pivotY": 0.5714285714285714,
-  "waterRow": 25
+  "W": 108,
+  "H": 40,
+  "pivotY": 0.4,
+  "waterRow": 37
  },
  "choir_walk": {
   "cells": 8,
-  "W": 66,
-  "H": 37
+  "W": 102,
+  "H": 55
  },
  "choir_grab": {
   "cells": 8,
-  "W": 102,
-  "H": 37,
+  "W": 156,
+  "H": 55,
   "ms": [
    120,
    140,
@@ -28,6 +28,6 @@
   "contact": 4,
   "contactMs": 490,
   "totalMs": 1020,
-  "pivotY": 0.43243
+  "pivotY": 0.29091
  }
 }

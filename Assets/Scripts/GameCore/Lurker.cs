@@ -130,7 +130,7 @@ namespace GameCore
         }
 
         // ---- the pictures (the view, host and client alike): ArtSource/lurker_choir_build.py's 9-cell strip ----
-        static readonly Vector2 Pivot = new Vector2(0.5f, 16f / 28f);   // (anims.json: the strip is 70 x 28, the ripple on the bottom rows)
+        static readonly Vector2 Pivot = new Vector2(0.5f, 16f / 40f);   // (anims.json: the strip is 108 x 40, the ripple on the bottom rows)
         public static Sprite Frame(Mutant m)
         {
             if (!Is(m) || !m.IsAlive()) return null;

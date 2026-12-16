@@ -55,7 +55,7 @@ namespace GameData
             // 2026-12-16: the Choir's long-armed grab (ArtSource/lurker_choir_build.py, anims.json)
             ["Choir"] = new Dictionary<string, AttackAnim>
             {
-                ["grab"] = new AttackAnim { Frames = 8, W = 102, H = 37, Contact = 4, ContactMs = 490, TotalMs = 1020, PivotY = 0.43243f, Ms = new[] { 120, 140, 160, 70, 90, 180, 140, 120 }, Travel = new[] { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+                ["grab"] = new AttackAnim { Frames = 8, W = 156, H = 55, Contact = 4, ContactMs = 490, TotalMs = 1020, PivotY = 0.29091f, Ms = new[] { 120, 140, 160, 70, 90, 180, 140, 120 }, Travel = new[] { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
             },
             ["Ward Hulk"] = new Dictionary<string, AttackAnim>
             {

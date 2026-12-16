@@ -4,7 +4,7 @@
 #   2. each cell of the new grid is the average of the body pixels under it (area resampling: no muddy noise), contrast lifted, a 12-colour palette;
 #   3. features the average would lose are found in the drawing itself and stamped back: dark pockets inside the body (mouths, eye holes) and the brightest highlights (teeth, bone);
 #   4. the lantern's green wins any cell it shows in; a dark outline closes the shape. Flipped to face right like every mutant.
-#   python3 ArtSource/lurker_choir_recover.py  ->  mutants_anim/lurker_choir/<name>_stand.png  (ferryman 54 px wide, choir 62 px wide)
+#   python3 ArtSource/lurker_choir_recover.py  ->  mutants_anim/lurker_choir/<name>_stand.png  (ferryman 84 px wide, choir 96 px wide)
 import os, numpy as np, cv2
 from PIL import Image
 from collections import deque
@@ -64,5 +64,5 @@ def recover(name, width, ncol=12, dark_lum=45, light_pct=93):
 
 
 if __name__ == "__main__":
-    recover("ferryman", 54)
-    recover("choir", 62)
+    recover("ferryman", 84)        # 2026-12-16 (Yan: "try that one"): 54/62 px was unreadable; at 84/96 the lantern arc, the mouths and the legs read
+    recover("choir", 96)
