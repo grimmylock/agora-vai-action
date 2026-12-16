@@ -267,8 +267,8 @@ namespace GameCore
                 ((65f, -6f, 1f, 9f), (65f, 11f, -1f, -14f)),         // 11 thrust (2026-12-02, Yan): the scythe held level and pointing straight at you, the hand drawn back at his hip, then the whole arm driven out along the line (the blade's point leads; a longer reach than the cuts)
                 ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
                 ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
-                ((-110f, -4f, -15f, 18f), (115f, 9f, 7f, -18f)),       // 14 dash slash (2026-12-16, Yan: raised, then "a wider arc ... more fluid", his drawing: back over the top, down the front and along the floor ahead): from behind the shoulder through 200 degrees, over 0.3 s eased (ChopOf)
-                ((125f, 9f, 7f, -18f), (-100f, -4f, -15f, 18f)),       // 15 dash rise (2026-12-16, Yan: the zigzag's middle leg "flipped and moves from down to up"): the scythe low and ahead, swept up in front of him and over, 0.3 s eased; the blade turned over (FlipsBlade)
+                ((-130f, -4f, -1f, 6f), (-285f, 5f, -1f, -10f)),       // 14 dash slash = the sweep's values (2026-12-16 Yan: "a swipe, as if cutting crops"; older: , Yan: raised, then "a wider arc ... more fluid", his drawing: back over the top, down the front and along the floor ahead): from behind the shoulder through 200 degrees, over 0.3 s eased (ChopOf)
+                ((-285f, 5f, -1f, -6f), (-130f, -4f, -1f, 8f)),       // 15 dash rise (2026-12-16, Yan: the zigzag's middle leg "flipped and moves from down to up"): the scythe low and ahead, swept up in front of him and over, 0.3 s eased; the blade turned over (FlipsBlade)
             },
             // 2026-12-15 (Yan: the King's ground pound, scrap throw and hammer spin all reused the Smash pose): 0-2 are the heavy set (slam, wide sweep, rising), then his own three.
             new[] {
@@ -284,7 +284,7 @@ namespace GameCore
         public const float WhirlDegPerSec = 1300f;      // 2026-12-02 (Yan: the Whirlwind "plays very slow, I can't really see it"): the whirl pose is a CONTINUOUS spin, a function of the clock and not of the swing's own time (a swing restarts with every hit and the pace halves its clock): about 3.6 turns a second without a pause
         public static float GhostLag;                   // set by the view while it draws a ghost of the blade: the spin is evaluated that long ago
         public static bool IsWhirl(Style st, int move) => (st == Style.Verger && Wrap(st, move) == 8) || (st == Style.King && Wrap(st, move) == 5);
-        public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6 || m == 14 || m == 15; }       // 14: the dash slash comes over the top, so the sprite is turned the other way than the reap's (Yan, 2026-12-16: "wields it the wrong way around")
+        public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6 || m == 15; }       // 14: the dash slash comes over the top, so the sprite is turned the other way than the reap's (Yan, 2026-12-16: "wields it the wrong way around")
         /// <summary>How long a strike takes: 0.08 s for everything, 0.3 s eased for the Verger's dash slash (a rush needs a swing you can see; no follow-through, a longer recovery).</summary>
         public static float ChopOf(Style st, int move) => st == Style.Verger && (Wrap(st, move) == 14 || Wrap(st, move) == 15) ? 0.3f : ChopTime;
         public const string VisorPoses = "@Visor";             // Melee.Charge.PoseKey: his poses instead of his knife's
@@ -300,7 +300,7 @@ namespace GameCore
         // the start of the follow-through. Read from the pose math at those times, so it's the same at any frame rate.
         public const float SmearStep = 0.025f; public const int SmearCount = 4;
         public static bool Striking(float sinceSwing, float swingHold) => swingHold < 0f && sinceSwing >= WindUp && sinceSwing < WindUp + ChopTime + Follow * 0.6f;   // px the fist travels on its arc per radian-ish of swing; how much of the turn the wrist takes
-        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 : st == Style.King ? Wrap(st, move) is 1 or 5 : st != Style.Knife && Wrap(st, move) == 1;
+        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 or 14 or 15 : st == Style.King ? Wrap(st, move) is 1 or 5 : st != Style.Knife && Wrap(st, move) == 1;
         static int Wrap(Style st, int move) => ((move % MoveCount(st)) + MoveCount(st)) % MoveCount(st);
 
         /// <summary>A swing at `t` s of move `move` (any number: it wraps) for this style; outside a swing, the stance. In a combo

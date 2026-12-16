@@ -4969,7 +4969,7 @@ static class Program {
   }
   static void WeaponSpringChecks() {
     { var V = HeldPoseMath.Style.Verger; var fl = new System.Collections.Generic.List<int>(); for (int m = 0; m < HeldPoseMath.MoveCount(V); m++) if (HeldPoseMath.FlipsBlade(V, m)) fl.Add(m);
-      Check(string.Join(",", fl) == "2,6,14,15" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut, the backhand and the two dash slashes only (" + string.Join(",", fl) + ")");
+      Check(string.Join(",", fl) == "2,6,15" && !HeldPoseMath.FlipsBlade(HeldPoseMath.Style.Visor, 2), "Verger: the scythe is turned over for the rising cut, the backhand and the two dash slashes only (" + string.Join(",", fl) + ")");
       var fr = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 2, -1f, 99f, 99f, 0f); var fr0 = HeldPoseMath.Frame("melee", new float[] { 2f, 5f }, 0f, 0f, 0f, 0f, 0.3f, 1f, "none", 1, null, -1f, -1f, 99f, HeldPoseMath.VergerPoses, 1, -1f, 99f, 99f, 0f);
       Check(fr.FlipBlade && !fr0.FlipBlade, "Verger: the flip rides the pose (rising cut flipped, sweep not)"); }
     var sp = WeaponSpring.For("VergerScythe").Value; var st = new WeaponSpring.State(); WeaponSpring.Step(ref st, 0f, 1f / 60f, sp.w, sp.z, sp.max);
