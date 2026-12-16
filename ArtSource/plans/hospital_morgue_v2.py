@@ -110,6 +110,9 @@ for x0 in (157, 161, 165):
 for x0 in (157, 165):
     for x, l in zip((x0, x0 + 1, x0 + 2), ('pew_l', 'pew_m', 'pew_r')): d.D(l, 24, (x,))
 d.D('bench', 12, (156,)); d.D('bench', 20, (170,)); d.D('medcabinet', 6, (158, 168)); d.D('ivstand', 7, (170,))
+# 2026-12-16 (Yan: the theatre's floor "is too clean"): a room where something has been taking people apart for years. Props hug the walls and the table (the centre lane x160..166 y10..16 stays open for the Orderly fight), decals go on bare floor only.
+d.D('gurney', 13, (171,)); d.D('gurney', 14, (171,)); d.D('gurney', 21, (155,)); d.D('bodybag', 9, (155,)); d.D('bodybag', 10, (155,)); d.D('bodybag', 22, (171,)); d.D('bodybag', 23, (170,))
+d.D('wheelchair', 22, (160,)); d.D('cleantable', 18, (160,)); d.D('cleantable', 19, (166,)); d.D('debris', 13, (158,)); d.D('debris', 22, (166,)); d.D('trash', 25, (156, 171))
 d.room('Autopsy Theatre', 154, 6, 172, 26, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 19 x 21")
 for (x, y) in [(156, 11), (170, 11), (156, 21), (170, 21)]: put(x, y, 'i')
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
@@ -128,6 +131,16 @@ for x, y in [(34, 11), (40, 9), (82, 11), (85, 12), (84, 24), (22, 10)]: decal(x
 for x, y in [(97, 5), (98, 9), (104, 6)]: decal(x, y, ':')
 for x in range(116, 152, 5): decal(x, 16, '&')
 for x, y in [(3, 21), (11, 24), (7, 23)]: decal(x, y, ';')
+# 2026-12-16 theatre decals (after the floor and the props, bare floor only): blood round the table, drag marks to the door and across the room, glass under the cabinets, grime and oil round the drains, bones, papers
+for x, y in [(160, 17), (161, 17), (165, 17), (166, 18), (161, 20), (162, 20), (163, 20), (164, 20), (165, 20), (160, 18), (166, 20), (162, 17), (164, 17), (163, 17), (161, 21), (165, 21)]: decal(x, y, '*')
+for x in range(155, 162): decal(x, 16, '~')
+for x, y in [(161, 17), (160, 16), (159, 15), (158, 14), (166, 16), (167, 15), (168, 14), (169, 13), (165, 22), (164, 23), (163, 24), (162, 25)]: decal(x, y, '~')
+for x, y in [(159, 20), (167, 19), (162, 22), (164, 14), (160, 11), (168, 17), (157, 18), (169, 21)]: decal(x, y, "'")
+for x, y in [(157, 7), (158, 7), (159, 7), (167, 7), (168, 7), (169, 8)]: decal(x, y, ':')
+for x, y in [(160, 22), (161, 22), (160, 23), (166, 12), (167, 12), (166, 11), (156, 15), (170, 25), (158, 18), (168, 22), (156, 8), (171, 17), (159, 10), (165, 9)]: decal(x, y, '%')
+for x, y in [(163, 22), (164, 22), (167, 23), (159, 25), (170, 9)]: decal(x, y, ';')
+for x, y in [(157, 12), (162, 9), (168, 11), (160, 25), (170, 16)]: decal(x, y, '"')
+for x, y in [(165, 23), (158, 21), (169, 20)]: decal(x, y, '&')
 
 # ---- checks
 E = d.at('E'); K0, K1, K2, K3 = set(), {'staff'}, {'staff', 'lever1'}, {'staff', 'lever1', 'power'}
