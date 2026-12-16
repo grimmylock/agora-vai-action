@@ -105,11 +105,11 @@ d.room('Laundry', 30, 32, 41, 34, 'machine goodsshelf boxstack')
 # ---- the Autopsy Theatre: a central table, three pew rows, benches, 4 free tiles round the table
 for x in (162, 163, 164):
     for y in (18, 19): put(x, y, 'a')
-for x0 in (157, 161, 165):
-    for x, l in zip((x0, x0 + 1, x0 + 2), ('pew_l', 'pew_m', 'pew_r')): d.D(l, 8, (x,))
-for x0 in (157, 165):
-    for x, l in zip((x0, x0 + 1, x0 + 2), ('pew_l', 'pew_m', 'pew_r')): d.D(l, 24, (x,))
-d.D('bench', 12, (156,)); d.D('bench', 20, (170,)); d.D('medcabinet', 6, (158, 168)); d.D('ivstand', 7, (170,))
+# 2026-12-16: the props now come from ArtSource/plans/AutopsyTheatre.plan (Yan lays them out in Tools/editor/plan_editor.html; 21 x 23 = x153..173, y5..27). The plan's '7' block is the table's stand-in (the real table is the 'a' tiles above) and is skipped.
+import os
+for j, row in enumerate(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'AutopsyTheatre.plan'), encoding='utf8').read().split('\nrows\n')[1].split('\nend')[0].split('\n')):
+    for i, ch in enumerate(row):
+        if ch not in '.#D7' and 154 <= 153 + i <= 172 and 6 <= 5 + j <= 26: d.dput(153 + i, 5 + j, ch)
 d.room('Autopsy Theatre', 154, 6, 172, 26, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 19 x 21")
 for (x, y) in [(156, 11), (170, 11), (156, 21), (170, 21)]: put(x, y, 'i')
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
