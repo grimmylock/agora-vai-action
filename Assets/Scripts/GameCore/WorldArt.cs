@@ -293,7 +293,15 @@ namespace GameCore
             _buried = new bool[_w * _h]; _core = new bool[_w * _h]; _slab = new bool[_w * _h];
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) { _buried[y * _w + x] = Buried(x, y); _core[y * _w + x] = MassCore(x, y); _slab[y * _w + x] = Slab(x, y); }
             FindOutside();
+            _growth = null; var gp = GroundGrowth.For(zoneId);   // 2026-12-16: procedural ground growth (GroundGrowth.cs), a pure function of the map so every co-op peer bakes the same
+            if (gp != null)
+            {
+                var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
+                for (int i = 0; i < gs.Length; i++) { var t = TileAt(i % _w, i / _w); gs[i] = t.Type == TileType.Solid; gl[i] = t.Look; gf[i] = _ground[i] != GroundType.Water && !_buried[i]; }
+                _growth = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed).Px;
+            }
         }
+        private static uint[] _growth;
 
         // Batch 97 (Yan: "walls look too neat for a decaying building"): the open air, flooded from outdoor ground through
         // gaps (not through walls or doors, open or shut). A house wall with no closed room on either side stands in a
@@ -790,6 +798,7 @@ namespace GameCore
                                 c = Lerp(Mul(c, _interior ? 0.78f : 0.88f), Grime, k);
                             }
                             if (hgt != 0) c = Lerp(c, hCol, hShade);
+                            if (_growth != null) { uint gv = _growth[gy * W + gx]; if (gv != 0) c = new Color32((byte)(gv >> 16), (byte)(gv >> 8), (byte)gv, 255); }
                             px[row + gx] = c;
                         }
                     }

@@ -320,7 +320,7 @@ static class Program {
     SoakTest();
     Batch72Checks();
     RaidChecks();
-    RtChecks(); SunMeshChecks();
+    RtChecks(); GrowthChecks(); SunMeshChecks();
     ThreadChecks();
     DungeonReach(Environment.GetEnvironmentVariable("REACH") != null);
     LockGateChecks();
@@ -11288,6 +11288,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
   static void ItemsBefore(HumanEnemy h) { if (h.EquippedWeapon != null) h.EquippedWeapon.CurrentMagazine = Math.Max(1, h.EquippedWeapon.CurrentMagazine); }
   class ListLog : IGameLogTarget { public System.Collections.Generic.List<string> L = new System.Collections.Generic.List<string>(); public void AppendLine(string s) => L.Add(s); }
+
+  // 2026-12-16: procedural ground growth (GroundGrowth.cs): same map + seed = same pixels on every peer (co-op sends nothing), rules hold, the amount knob works.
+  static void GrowthChecks() {
+    int w = 40, h = 30; var solid = new bool[w * h]; var look = new string[w * h]; var floor = new bool[w * h];
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { solid[y * w + x] = x == 0 || y == 0 || x == w - 1 || y == h - 1 || (x == 20 && y != 15); floor[y * w + x] = !solid[y * w + x]; }
+    look[10 * w + 10] = "tank"; look[12 * w + 12] = "desk";
+    GroundGrowth.Profile P(float a) => new GroundGrowth.Profile { Zone = "t", Rooms = new[] { (1, 1, 38, 28) }, Amount = a, SourceLooks = new[] { "tank" } };
+    var r1 = GroundGrowth.Build(P(0.6f), w, h, solid, look, floor, 16, 1234);
+    new Random(99).Next(); var r2 = GroundGrowth.Build(P(0.6f), w, h, (bool[])solid.Clone(), (string[])look.Clone(), (bool[])floor.Clone(), 16, 1234);   // a "second peer" rebuilding from its own copy of the map
+    Check(r1.Hash() == r2.Hash() && r1.Decals.Count == r2.Decals.Count, "ground growth: two peers baking the same map get the same pixels and decals");
+    Check(GroundGrowth.Build(P(0.6f), w, h, solid, look, floor, 16, 777).Hash() != r1.Hash(), "ground growth: another zone seed grows differently");
+    int n(GroundGrowth.Result r) { int c = 0; foreach (var v in r.Px) if (v != 0) c++; return c; }
+    Check(n(GroundGrowth.Build(P(0.2f), w, h, solid, look, floor, 16, 1234)) < n(r1) && n(r1) < n(GroundGrowth.Build(P(1f), w, h, solid, look, floor, 16, 1234)), "ground growth: more amount grows more");
+    bool badSolid = false; for (int gy = 0; gy < r1.H; gy++) for (int gx = 0; gx < r1.W; gx++) if (r1.Px[gy * r1.W + gx] != 0 && solid[(gy / 16) * w + gx / 16]) badSolid = true;
+    Check(!badSolid && n(r1) > 0 && r1.Decals.Count > 0, "ground growth: nothing grows inside walls, and the room is grown with decals");
+    bool onProp = false; foreach (var (k, x, y) in r1.Decals) if (look[y * w + x] != null || solid[y * w + x]) onProp = true;
+    Check(!onProp, "ground growth: no decal starts on a prop or wall");
+  }
 
   static void HazardChecks() {
     var log = new ConsoleLog(); GameLog.Target = log;

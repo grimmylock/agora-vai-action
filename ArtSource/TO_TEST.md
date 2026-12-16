@@ -815,3 +815,7 @@ Real game sprites: `mutant_hd_ferryman.png`, `mutant_hd_choir.png`, the strips `
 - [ ] Co-op: a joined friend sees the lantern / the rise / blind and the Choir's ring (they ride the snapshot's pose slot; the harness checks the round trip). The placed morgue Wards now reach a client too (they were in no table before).
 - [ ] Tier 1 note: walk up to the Headman's House: one log line, "lights on the water" (pt-BR line added).
 - [ ] Known gaps: no death strips (the stand picture darkens), no Ferryman walk (it swims as the lantern), the Stranded Ferry has no water (no Ferryman there), the Tier 3 lake shore is dry (the Water Works tanks instead), Siege Catacombs (T6) and the Dry Dock (T5) get the Tier 2-3 strength.
+
+## Ground growth (2026-12-16, GroundGrowth.cs; harness only, never run in Unity)
+- [ ] Secret Lab Gamma: the Signal Room (and a little of the corridors round it) is grown over with flesh: patchy organic edge, mounds, pustules, tendrils, no tile squares. Renders only so far (`Tools/render/render.sh secret_lab_gamma`). Check: colour/brightness under the lab lighting, props and doors still readable on top, no stutter on entering (the layer is built once in `WorldArt.Begin`), co-op client sees the same pattern (nothing is sent; it is a pure function of the map).
+- [ ] Always on in Gamma for now (not tied to the brain's escape) so a client needs no extra flag; story-gating needs one bit in the snapshot.
