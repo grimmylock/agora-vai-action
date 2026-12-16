@@ -139,3 +139,10 @@ OpenGameArt pages read with curl; images downloaded to `reference/doors/` (not t
 | Pack | Author | Licence (read on the page) | What it gives | Class |
 |-|-|-|-|-|
 | Book Animation, https://opengameart.org/content/book-animation -> `to-be-altered/book_animation_stagnation/` (`Book.gif` 42 frames of 28x35, `Booksheet.gif`; supplied by Yan) | Stagnation | **CC-BY 3.0: credit required** ("Book Animation by Stagnation, opengameart.org, CC-BY 3.0, recoloured and upscaled") - not CC0: Yan chose it | closed book, cover opening, page turns, turn back, closing, a spin | `to-be-altered` (the Ledger; `ArtSource/ledger/ledger_test.py`) |
+
+## Handwriting fonts for the Ledger (2026-12-16; Yan: "can we use a font that looks written?")
+| Font | Author | Licence (read in the file) | Class |
+|-|-|-|-|
+| Caveat, https://github.com/google/fonts/tree/main/ofl/caveat -> `to-use/fonts/Caveat.ttf` | The Caveat Project Authors | SIL Open Font License 1.1 (`to-use/fonts/OFL_caveat.txt`): use, embed and ship in a game allowed; the font itself may not be sold alone | `to-use` |
+| Patrick Hand, https://github.com/google/fonts/tree/main/ofl/patrickhand -> `to-use/fonts/PatrickHand-Regular.ttf` | Patrick Wagesreiter | SIL OFL 1.1 (`OFL_patrickhand.txt`) | `to-use` |
+| Kalam, https://github.com/google/fonts/tree/main/ofl/kalam -> `to-use/fonts/Kalam-Regular.ttf` | Indian Type Foundry | SIL OFL 1.1 (`OFL_kalam.txt`) | `to-use` |

@@ -1,0 +1,33 @@
+{
+ "ferryman_rise": {
+  "cells": 9,
+  "W": 70,
+  "H": 28,
+  "pivotY": 0.5714285714285714,
+  "waterRow": 25
+ },
+ "choir_walk": {
+  "cells": 8,
+  "W": 66,
+  "H": 37
+ },
+ "choir_grab": {
+  "cells": 8,
+  "W": 102,
+  "H": 37,
+  "ms": [
+   120,
+   140,
+   160,
+   70,
+   90,
+   180,
+   140,
+   120
+  ],
+  "contact": 4,
+  "contactMs": 490,
+  "totalMs": 1020,
+  "pivotY": 0.43243
+ }
+}

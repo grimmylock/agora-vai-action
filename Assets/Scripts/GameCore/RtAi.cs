@@ -65,6 +65,7 @@ namespace GameCore
             float now = Time.time;
             if (m.StatusEffects.Prone) return;
             if (Gaunt.Busy(m)) return;                                                                     // a Gaunt mid-call stands and screams
+            if (Lurker.Tick(m, p) || ChoirSong.Tick(m, p)) return;                                       // 2026-12-16: the Ferryman runs its own water hunt; a singing Choir stands
             bool clips = MutantAttack.Has(m);
             if (!clips && s.StrikeAt >= 0f)                                                                  // 2026-11-22 (Yan: "hitting me without the animations playing, without any cooldown"): a mutant with no attack clips winds up first (the white tell: parry it), stands still, and strikes only if you are still in reach
             {

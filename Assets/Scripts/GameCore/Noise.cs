@@ -44,5 +44,19 @@ namespace GameCore
                 if (pack > standing) e.PatrolTarget = spot;
             }
         }
+    
+        /// <summary>2026-12-16: the Choir's song finished (ChoirSong): every unaware mutant within `radius` tiles of the singer heads for where its target stands (as Smell sends them to a body). Returns how many.</summary>
+        public static int Song(int x, int y, int radius, ICombatant target)
+        {
+            if (target == null) return 0;
+            var spot = TerrainMap.FindNearestEnterable(target.X, target.Y); int n = 0;
+            for (int i = 0; i < EncounterState.Enemies.Count; i++)
+            {
+                var e = EncounterState.Enemies[i];
+                if (e is HumanEnemy || !e.IsAlive() || e.IsAggroed || ChoirSong.Is(e) || System.Math.Max(System.Math.Abs(e.X - x), System.Math.Abs(e.Y - y)) > radius) continue;
+                e.PatrolTarget = spot; e.Alert = System.Math.Max(e.Alert, 0.5f); n++;
+            }
+            return n;
+        }
     }
 }

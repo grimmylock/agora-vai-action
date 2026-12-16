@@ -3164,3 +3164,12 @@ The acid burns you	O ácido queima você
 Acid lands on you	O ácido cai sobre você
 PHASE 4	FASE 4
 The dark niches are open.	Os nichos escuros estão abertos.
+Ferryman	Barqueiro
+Choir	Coro
+The Ferryman's lantern bursts with light - it thrashes up out of the water, blind!	A lanterna do Barqueiro explode em luz - ele se debate para fora da água, cego!
+The Ferryman drags you toward the deep water!	O Barqueiro arrasta você para a água funda!
+The Choir's song breaks off.	O canto do Coro se interrompe.
+[ALERT] The Choir's song carries down the tunnels. Something answers.	[ALERTA] O canto do Coro ecoa pelos túneis. Algo responde.
+The Choir's song echoes down the tunnels. Nothing answers.	O canto do Coro ecoa pelos túneis. Nada responde.
+The Choir begins to sing - every mouth at once.	O Coro começa a cantar - todas as bocas de uma vez.
+Scratched into the Headman's door frame: "Lights on the water at night. Don't follow them. Three nets lost, two boys."	Riscado no batente da porta do Chefe: "Luzes na água à noite. Não sigam. Três redes perdidas, dois garotos."
