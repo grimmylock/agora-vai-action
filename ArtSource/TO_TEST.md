@@ -785,3 +785,8 @@ Testing Ground > BOSS the Specimen (Secret Lab Gamma's Signal Room). Console fir
 - [ ] Fight the Calm Voice: after 15 s and then every 45 s, "Grates grind open", mutants (Blind Maws, Pallid/Veil/Dread Prowlers) run out of both caves at you. Alone he steps back (untouchable, 25 s) while they come; with 2+ players he keeps fighting. Horde = 3 a player a cave (alone 6, four players 24). Too many/few? Can one gunner hold a corridor?
 - [ ] Co-op (two machines): a friend's E at a gun mans it (never worked for joined players on the Barrier either: fixed the same way); the friend sees the horde and the withdrawn boss; their gun fire is the host's.
 - [ ] Known gaps: the gunner holds a plain LMG (no tripod sprite), the client's own HUD ammo does not show the belt, hordes are not saved mid-fight, the Giant Door / corruption / giant (steps 3-4) and the duel rework (step 2) are not built.
+
+## Scrap King jump slam (2026-12-16, never run in Unity)
+- [ ] Testing Ground > BOSS The Scrap King: "Jump slam" (about 1 in 7 moves, 14 s cooldown). A disc grows on you, follows you, LOCKS 0.7 s before it goes bright; he leaps then and lands beside it. Is 0.7 s of airtime enough to dodge, and does the leap read (Boss.AirOf arc, no shadow scaling yet)?
+- [ ] Phase 1: one slam. Below 50%: one slam per standing player, nearest first, 1.3 s apart, each disc on a different player. With two machines, does the client see the discs and him jumping?
+- [ ] Disc radius 3.0 and damage (x1.3 hammer blow, knockdown) are guesses; he lands on a free tile beside the disc centre (can he land inside walls or look like he teleports?).
