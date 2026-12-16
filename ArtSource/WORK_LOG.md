@@ -8956,3 +8956,5 @@ Yan: Scrap King as a test; phase 1 a single slam, below 50% one slam per player.
 - 2026-12-16 jump slam, Yan: sledge pointed DOWN while charging (pose 3 off -205 -> -70, also fixes the ground pound), he lands on the circle centre tile (players do not block it), the dust is now 0.55x and the preview draws dust + shake from the real effect list.
 
 - 2026-12-16 Visor "Line dash" (RT 9nc): KingHammer.cs `vdash` (Lane reused, aim lock 0.6 s, widens 0.25 -> 1 tile, he rushes to the line end at the bright frame), Boss.Visor move, harness checks (lane, widening, client round trip, dash). Preview: `dotnet /tmp/test.dll visordash out.json` + Tools/render/king_slam.py. Full harness green, not run in Unity.
+
+- 2026-12-16 Visor line dash, Yan: line max 0.5 (was 1), lock 0.8 s (was 0.6), wind 1.1.

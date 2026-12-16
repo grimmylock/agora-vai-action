@@ -175,7 +175,7 @@ namespace GameCore
                 new Move { Name = "Stitch", Wind = 0.45f, Hits = 4, Gap = 0.22f, Mult = 0.6f, Weight = 2, Poses = new[] { 6, 7, 6, 7 }, Open = 1.6f },
                 new Move { Name = "Cross-cut", Wind = 0.6f, Hits = 2, Gap = 0.25f, Mult = 0.8f, Delays = new[] { 0f, 0.3f }, Weight = 2, Poses = new[] { 0, 1 }, Open = 1.4f },
                 // 2026-12-16 (Yan: the Visor "could be a thin line that expands a bit to the sides and he dashes through it stabbing in that direction"): KingHammer.cs, a hazard lane + a rush; the thrust pose
-                new Move { Name = "Line dash", Wind = 0.9f, Danger = true, MinDist = 3f, MaxDist = 10f, Effects = new[] { "vdash" }, Mult = 1.2f, Weight = 2, Cooldown = 9f, NoCounter = true, Poses = new[] { 3 }, Open = 1.8f },
+                new Move { Name = "Line dash", Wind = 1.1f, Danger = true, MinDist = 3f, MaxDist = 10f, Effects = new[] { "vdash" }, Mult = 1.2f, Weight = 2, Cooldown = 9f, NoCounter = true, Poses = new[] { 3 }, Open = 1.8f },
                 new Move { Name = "Slip and stab", Wind = 0.55f, Hits = 2, Gap = 0.3f, Mult = 0.8f, RedHits = new[] { false, true }, Weight = 2, Phase2Only = true, Poses = new[] { 0, 3 }, Open = 1.7f },
             }, VisorDamage),
         };

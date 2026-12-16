@@ -61,14 +61,14 @@ namespace GameCore
                 z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
             }
             else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
-            else if (fx == "vdash")       // 2026-12-16 (Yan, on the Visor): a thin line that widens a little, then he dashes down it stabbing; tracks you until 0.6 s before it goes bright (0.3 s to react + a sidestep clears the 1-tile line), so a step to the side beats it
+            else if (fx == "vdash")       // 2026-12-16 (Yan, on the Visor): a thin line that widens a little, then he dashes down it stabbing; tracks you until 0.8 s before it goes bright (0.3 s to react + a sidestep clears the half-tile line), so a step to the side beats it
             {
                 var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float reach = Mathf.Min(10f, Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)) + 3f);   // ends just past you
-                var z = Lane(f, now, tele, 0.2f, reach, 1f, "lane", t0, Blow(f, mult, 0.4f), 0.6f); var aim = z.Upd; bool dashed = false;
+                var z = Lane(f, now, tele, 0.2f, reach, 0.5f, "lane", t0, Blow(f, mult, 0.4f), 0.8f); var aim = z.Upd; bool dashed = false;
                 z.Upd = (th, n) =>
                 {
                     if (!dashed) aim(th, n);      // (after the dash the line stays where it was: it must not follow him)
-                    th.Width = n < th.TautAt ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01((n - th.Born) / (th.TautAt - th.Born))) : 1f;    // thin, then a bit wider
+                    th.Width = n < th.TautAt ? Mathf.Lerp(0.15f, 0.5f, Mathf.Clamp01((n - th.Born) / (th.TautAt - th.Born))) : 0.5f;    // thin (0.15), then a bit wider (0.5)
                     if (dashed || n < th.TautAt || f.Finished || f.Broken) return; dashed = true;
                     int ex = Mathf.FloorToInt(th.Bx), ey = Mathf.FloorToInt(th.By); if (TerrainMap.CanEnterTile(ex, ey) && TerrainMap.UnitAt(ex, ey, f.Unit) == null) { f.Unit.X = ex; f.Unit.Y = ey; }   // Rt.Glide draws it as a rush
                 };

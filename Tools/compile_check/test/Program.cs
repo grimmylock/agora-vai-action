@@ -1836,7 +1836,7 @@ static class Program {
       if (si < 2 && t >= starts[si]) { f.Phase = si + 1; f.Doing = null; f.OpenUntil = -1f; Boss.Begin(f, m, now, 1f); si++; }
       Hazards.Tick(dt);
       for (int i = 0; i < 2; i++) {
-        var (cx, cy) = pos[i]; foreach (var z in Hazards.All) if (z.Shape == HazardShape.Line && now >= z.TautAt - 0.6f + 0.3f && now < z.SlackAt) {      // a lane: step off it sideways
+        var (cx, cy) = pos[i]; foreach (var z in Hazards.All) if (z.Shape == HazardShape.Line && now >= z.TautAt - 0.8f + 0.3f && now < z.SlackAt) {      // a lane: step off it sideways
           float lx = z.Bx - z.Ax, ly = z.By - z.Ay, ll = (float)System.Math.Sqrt(lx * lx + ly * ly); if (ll > 0.01f && Hazards.SegDist(cx, cy, z.Ax, z.Ay, z.Bx, z.By) < z.Width * 0.5f + 0.7f) { float nx = -ly / ll, ny = lx / ll; if ((cx - z.Ax) * nx + (cy - z.Ay) * ny < 0f) { nx = -nx; ny = -ny; } cx += nx * Hazards.PlayerSpeed * dt; cy += ny * Hazards.PlayerSpeed * dt; } }
         foreach (var z in Hazards.All) if (z.Kind == "disc" && now >= z.TautAt - KingHammer.SlamLock + 0.3f && now < z.SlackAt) {
           float dx = cx - z.Ax, dy = cy - z.Ay, d = (float)System.Math.Sqrt(dx * dx + dy * dy); if (d < z.R + 0.4f) { if (d < 0.01f) dx = 1f; else { dx /= d; dy /= d; } cx += dx * Hazards.PlayerSpeed * dt; cy += dy * Hazards.PlayerSpeed * dt; }
@@ -5091,7 +5091,7 @@ static class Program {
       { // 2026-12-16 the Visor's line dash: a lane, it widens, he rushes down it, it reaches a client
         var fvz = Boss.Spawn(Boss.Visor, px + 6, py); var vh = fvz.Unit; var mv = Boss.Visor.Moves.First(x => x.Name == "Line dash"); Hazards.Reset(); fvz.Doing = null; fvz.OpenUntil = -1f; Rt.SetOffset(vh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); Boss.Begin(fvz, mv, UnityEngine.Time.time, 1f);
         Check(Hazards.All.Count == 1 && Hazards.All[0].Shape == HazardShape.Line, "Visor line dash: one lane, telegraphed first");
-        var vz = Hazards.All[0]; UnityEngine.Time.time = vz.Born + 0.1f; Hazards.Tick(0.01f); float vw0 = vz.Width; UnityEngine.Time.time = vz.TautAt - 0.05f; Hazards.Tick(0.01f); Check(vz.Width > vw0 + 0.2f, "Visor line dash: the line widens as it comes");
+        var vz = Hazards.All[0]; UnityEngine.Time.time = vz.Born + 0.1f; Hazards.Tick(0.01f); float vw0 = vz.Width; UnityEngine.Time.time = vz.TautAt - 0.05f; Hazards.Tick(0.01f); Check(vz.Width > vw0 + 0.15f, "Visor line dash: the line widens as it comes");
         var vms = new System.IO.MemoryStream(); var vbw = new System.IO.BinaryWriter(vms); NetWorld.WriteHazards(vbw); vbw.Flush(); vms.Position = 0; var vrd = NetWorld.ReadHazards(new System.IO.BinaryReader(vms)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(vrd); Net.Mode = Net.Role.Host;
         Check(Hazards.All.Count == 1, "Visor line dash co-op: the lane reaches a client"); Hazards.Reset(); Hazards.All.Add(vz); int vx0 = vh.X; UnityEngine.Time.time = vz.TautAt + 0.05f; Hazards.Tick(0.01f); Check(System.Math.Abs(vh.X - vx0) >= 3, "Visor line dash: he dashes down the line"); Hazards.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
       }
