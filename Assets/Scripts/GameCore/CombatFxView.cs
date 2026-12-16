@@ -182,6 +182,12 @@ namespace GameCore
                 for (int zi = 0; zi < Hazards.All.Count; zi++)
                 {
                     var z = Hazards.All[zi]; if (z.Kind != "spin" || Time.time < z.TautAt || Time.time >= z.SlackAt) continue;
+                    for (int fi = 0; fi < Boss.Fights.Count; fi++)      // 2026-12-16: Spool's bat orbits him like a thrown hammer (hammer-throw), the bright disc is on him
+                    {
+                        var orbF = Boss.Fights[fi]; if (orbF.Def != Boss.Spool || orbF.Unit.EquippedWeapon == null) continue; var (orbUx, orbUy) = Ballistics.Pos(orbF.Unit); if (Mathf.Abs(orbUx - z.Ax) + Mathf.Abs(orbUy - z.Ay) > 1.5f) continue;
+                        float orbTh = Time.time * KingHammer.OrbitDps * Mathf.Deg2Rad, orbC = Mathf.Cos(orbTh), orbS = Mathf.Sin(orbTh);
+                        Show(z, Melee.ItemOf(orbF.Unit.EquippedWeapon), z.Ax + KingHammer.OrbitR * orbC, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f + KingHammer.OrbitR * 0.65f * orbS, orbTh * Mathf.Rad2Deg, TacticalGridView.SortAt(-z.Ay) + (orbS < 0f ? 8 : -8));
+                    }
                     for (int fi = 0; fi < Boss.Fights.Count; fi++) { var kf = Boss.Fights[fi]; if (kf.Def != Boss.King || kf.Unit.EquippedWeapon == null) continue; Show(z, Melee.ItemOf(kf.Unit.EquippedWeapon), z.Ax, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f, (Time.time * 1100f) % 360f, TacticalGridView.SortAt(-z.Ay) + 20); break; }
                 }
             for (int fi = 0; fi < Boss.Fights.Count; fi++)      // 2026-12-16: the Visor's and the Verger's weapon follows the line he dashes down (KingHammer.DashAim)

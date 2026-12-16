@@ -20,7 +20,7 @@ namespace GameCore
         public static bool Away(Weapon w)
         {
             if (w == null || !Spinning()) return false;
-            for (int i = 0; i < Boss.Fights.Count; i++) { var f = Boss.Fights[i]; if (f.Def == Boss.King && f.Unit.EquippedWeapon == w) return true; }
+            for (int i = 0; i < Boss.Fights.Count; i++) { var f = Boss.Fights[i]; if ((f.Def == Boss.King || f.Def == Boss.Spool) && f.Unit.EquippedWeapon == w) return true; }
             return false;
         }
         /// <summary>The bright spin hazard's position for the view, if any.</summary>
@@ -173,11 +173,11 @@ namespace GameCore
 
         /// <summary>2026-12-16 (Yan, on Spool: "make it so he spins around himself like a beyblade, no jumping"): he spins on the spot, the bat whirling round him (the Verger's whirl pose, drawn as a continuous spin), a disc the size of the swing on him hurting everything inside it every 0.6 s, and he drifts toward the nearest player one tile at a time like a top that wanders.
         /// Phase 2: a longer, wider spin. Host only; the disc rides the hazard block, the spin pose comes from his swing state.</summary>
-        public const float SpinR = 2.3f, SpinR2 = 2.8f, SpinDrift = 0.45f;
+        public const float SpinR = 2.3f, SpinR2 = 2.8f, SpinDrift = 0.45f, OrbitR = 1.3f, OrbitDps = 720f;      // the bat circles him on OrbitR tiles, two turns a second (CombatFxView draws it on the bright "spin" disc: hammer-throw style, the bat leaves his hands)
         static void Spin(Boss.Fight f, Boss.Move m, float now, float tele, float mult)
         {
             float run = m.Hits * m.Gap * f.MoveSpeed, nextStep = now + tele;
-            var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, run, 0, f); z.R = f.Phase == 2 ? SpinR2 : SpinR; z.Hit = Blow(f, mult, 0.3f);
+            var z = Hazards.Add(HazardShape.Disc, "spin", "ember", now, tele, run, 0, f); z.R = f.Phase == 2 ? SpinR2 : SpinR; z.Hit = Blow(f, mult, 0.3f);
             z.Upd = (th, n) =>
             {
                 if (n >= nextStep && n < th.SlackAt && !f.Finished && !f.Broken) Drift(f); if (n >= nextStep) nextStep = n + SpinDrift;      // the top wanders toward you
