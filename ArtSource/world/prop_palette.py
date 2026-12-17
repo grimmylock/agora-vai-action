@@ -51,7 +51,7 @@ def _rgb2lab(c):
     f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
     return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
 
-def grade(rgb, fs, fv):
+def _grade(rgb, fs, fv):
     hsv = _rgb2hsv(rgb); hsv[:, 1] = np.clip(hsv[:, 1] * fs, 0, 1); hsv[:, 2] = np.clip(hsv[:, 2] * fv, 0, 1); return _hsv2rgb(hsv)
 
 _cfg = None
@@ -61,15 +61,15 @@ def _load():
         d = json.load(open(JSON)); d["lab"] = np.array(d["lab"]); d["rgb"] = np.array(d["rgb"], np.uint8); d["src"] = sources(); _cfg = d
     return _cfg
 
-def apply(name, im):
+def apply(name, im, grade=True):
     """The prop picture `name` (props.PROPS key) in the shared palette; unchanged with NO_PROP_PALETTE=1 or without prop_palette.json."""
     if os.environ.get("NO_PROP_PALETTE") or not os.path.exists(JSON): return im
     c = _load(); s = c["src"].get(name, "old")
     if s not in c["grade"]: return im                                                  # a set added after the palette was made (the Pixel Lab trees) is drawn as it is
-    fs, fv = c["grade"][s]
+    fs, fv = c["grade"][s] if grade else (1.0, 1.0)
     a = np.array(im.convert("RGBA")); m = a[..., 3] > 0
     if not m.any(): return im
-    lab = _rgb2lab(grade(a[m][:, :3].astype(float) / 255, fs, fv))
+    lab = _rgb2lab(_grade(a[m][:, :3].astype(float) / 255, fs, fv))
     idx = ((lab[:, None, :] - c["lab"][None]) ** 2).sum(-1).argmin(1)
     if s in SMOOTH_SETS:
         I = np.full(m.shape, -1); I[m] = idx; J = I.copy(); H, W = m.shape
@@ -97,7 +97,7 @@ def build():
     gradef = {s: (cap((tS / h[:, 1].mean()) ** STRENGTH), cap((tV / h[:, 2].mean()) ** STRENGTH)) for s, h in hs.items()}
     rng = np.random.default_rng(1); samp = []
     for s, p in sets.items():
-        p = p[rng.choice(len(p), min(len(p), 6000), replace=False)]; samp.append(_rgb2lab(grade(p, *gradef[s])))
+        p = p[rng.choice(len(p), min(len(p), 6000), replace=False)]; samp.append(_rgb2lab(_grade(p, *gradef[s])))
     X = np.concatenate(samp)
     # k-means (plain numpy, fixed seed): 48 centres in CIELAB
     C = X[rng.choice(len(X), NCOL, replace=False)]
@@ -105,7 +105,7 @@ def build():
         lab_idx = ((X[:, None, :] - C[None]) ** 2).sum(-1).argmin(1)
         C = np.stack([X[lab_idx == k].mean(0) if (lab_idx == k).any() else C[k] for k in range(NCOL)])
     # back to sRGB for the stored colours: the palette entry is the sampled pixel nearest each centre (an exact colour that was drawn)
-    rgb_all = np.concatenate([grade(sets[s][rng.choice(len(sets[s]), min(len(sets[s]), 6000), replace=False)], *gradef[s]) for s in sets])
+    rgb_all = np.concatenate([_grade(sets[s][rng.choice(len(sets[s]), min(len(sets[s]), 6000), replace=False)], *gradef[s]) for s in sets])
     lab_all = _rgb2lab(rgb_all); near = ((lab_all[:, None, :] - C[None]) ** 2).sum(-1).argmin(0)
     rgb = (rgb_all[near] * 255).round().astype(int); lab = _rgb2lab(rgb / 255)
     json.dump({"ncol": NCOL, "strength": STRENGTH, "grade": {s: [round(a, 4), round(b, 4)] for s, (a, b) in gradef.items()},

@@ -879,3 +879,8 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - Also check whether any other 1-damage case remains (armour, parry window, guard); if so, send the log line.
 - Orderly fx direction B (Yan picked, 2026-12-17, never run in Unity): blood bolts use ord_slash frames 1-2 (red blade sliver, rotated ang+21, scale capped 1.3) instead of the reap crescent. Check it points the way it flies and reads as blood. CombatFxView.cs DrawBullets.
 - Orderly rescale + slide fix (2026-12-17, Yan approved; never run in Unity): drawn at 0.6 (was 0.85; BossArt.Scales), his hit profiles regenerated for 0.6 (only the boss:orderly blocks of HitProfiles.cs; other stale ones left), blood bolt skin at 38 px a tile (scale cap 0.8), walk/run frame now driven by distance walked (OrderlyFrame.Sprite, strides 1.6/2.4 tiles are guesses). Check: size next to the Elder/Gaunt, feet don't skate walking up/down, hits land on the smaller body, rake reach and the theatre still feel right.
+
+## Weathered code-drawn props (2026-12-17, RT 9ns; atlas repacked, never run in Unity)
+- [ ] The code-drawn props (crates, desks, cabinets, lockers, consoles, lab gear, vehicles, the watchtower...) look muted and dirty like the Pixel Lab furniture (`maps/renders/props_weathered.png`, `props_weathered_ingame.png`).
+- [ ] Screens and warning lights still glow; the red barrels and toolboxes are a dark rusty red, not pink.
+- [ ] Trees, bushes, rocks: unchanged.
