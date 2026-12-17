@@ -742,7 +742,7 @@ namespace GameCore
             float tilt = down ? (UnitSprites.Pose(p, "lying", false) != null ? 0f : 90f) : pose.Active ? pose.Tilt : Held(marker).Lean + (_lifeTilted.Contains(marker) && _lifeTilt.TryGetValue(marker, out var lt0) ? lt0 : 0f);   // (2026-11-23: UnitLife's lean from the frame before - this line used to overwrite it with 0 for the player) Poses: the lying frame instead of turning the body
             marker.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
             if (!down && pose.Active) marker.transform.localScale = new Vector3(marker.transform.localScale.x * pose.SquashX, marker.transform.localScale.y * pose.SquashY, 1f);
-            bool flying = !down && pose.Active && pose.Lift > 0.01f;
+            bool flying = !down && pose.Active;   // 2026-12-16 (Yan: the shadow "flips with him when he jumps"): the whole dive (crouch, roll, landing) uses the ground copy, not only the airborne part - the child shadow turned with the rolling body
             if (_shadows.TryGetValue(marker, out var own) && own != null) own.enabled = !flying;
             if (!_groundShadows.TryGetValue(marker, out var g) || g == null)
             {
@@ -755,7 +755,7 @@ namespace GameCore
             g.enabled = flying;
             if (!flying) return;
             var c = marker.transform.position;
-            g.transform.position = new Vector3(c.x, c.y - pose.Lift - 7f / TerrainArt.Px * Mathf.Cos(pose.Tilt * Mathf.Deg2Rad), 0f);
+            g.transform.position = new Vector3(c.x, c.y - pose.Lift - 7f / TerrainArt.Px * Mathf.Abs(Mathf.Cos(pose.Tilt * Mathf.Deg2Rad)), 0f);   // (Abs: upside down mid-roll it stays under him, not above)
             g.transform.localScale = new Vector3(pose.Shadow, pose.Shadow, 1f);
             g.sortingOrder = SortAt(c.y - pose.Lift) - 1;
         }

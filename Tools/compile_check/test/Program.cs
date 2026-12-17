@@ -7673,6 +7673,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     if (art != null && UnityEngine.Resources.Hook == null) UnityEngine.Resources.Hook = (path, type) =>
       path == "Sprites/world_atlas" ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") } : path == "Sprites/world_atlas_meta" ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") } : null;
     if (!WorldArt.Ready) { Console.WriteLine("  (floor bake check skipped: no world atlas; run Tools/render/render.sh once to pack it)"); return; }
+    { // 2026-12-16 (Yan: Testing Ground fights went to a black screen): a map with ground growth left its growth result behind, and the next map's bake read it with the old map's size (GrownWall: IndexOutOfRange)
+      string err = null;
+      try { foreach (var z in new[] { "secret_lab_gamma", "stranded_ferry", "hospital_morgue", "secret_lab_alpha" }) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); WorldArt.Begin(z); WorldArt.ComposeGround(); } }
+      catch (Exception e) { err = e.GetType().Name + " " + e.Message; }
+      Check(err == null, $"Ground bake: going from a map with ground growth to another map bakes without an error ({err})"); }
     foreach (var z in new[] { "secret_lab_alpha", "maintenance_tunnels", "secret_cave" }) {
       MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z);
       WorldArt.Begin(z); var a = (UnityEngine.Color32[])WorldArt.ComposeGround().Clone();
@@ -7682,6 +7687,31 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int changed = 0; for (int i = 0; i < a.Length; i++) if (a[i].r != old[i].r || a[i].g != old[i].g || a[i].b != old[i].b) changed++;
       Check(a.Length == b.Length && diff == 0 && changed > a.Length / 50, $"Floors {z}: two bakes are identical pixel for pixel ({diff} differ) and the continuous floors are drawn ({changed * 100 / a.Length} % differs from the old textures)");
     }
+  }
+  // dev (2026-12-16, Yan: "some of the fights in the testing grounds are completely bugged, black screen"): every Testing Ground entry, where it leaves you. dotnet /tmp/test.dll only TgAudit
+  static void TgAudit() {
+    var acts = new (string name, Action<Player> go)[] {
+      ("Scrap King", p => TestingGround.KingDuel(p)), ("Array Commander", p => TestingGround.ArrayDuel(p)), ("Cathedral job", p => TestingGround.CathedralJobTest(p)),
+      ("Orderly corridor", p => TestingGround.OrderlyFight(p)), ("Orderly theatre", p => TestingGround.OrderlyFight(p, true)), ("Grinder", p => TestingGround.ExcavatorFight(p)),
+      ("Specimen grown", p => TestingGround.SpecimenGrownFight(p)), ("Ferryman", p => TestingGround.FerrymanFight(p)), ("Gallery Choir", p => TestingGround.SingerFight(p)),
+      ("Pallid Elder", p => TestingGround.MotherHollowFight(p)), ("Verger", p => TestingGround.VergerDuel(p)), ("Spool", p => TestingGround.SpoolDuel(p)), ("Visor", p => TestingGround.VisorDuel(p)),
+      ("Mind Weaver", p => TestingGround.WeaverFight(p)), ("Brain", p => TestingGround.BrainFight(p)), ("Eel platform 1", p => TestingGround.EelPlatformFight(p, 1)), ("Eel platform 2", p => TestingGround.EelPlatformFight(p, 2)),
+      ("Eel", p => TestingGround.EelFight(p)), ("Elder Gaunt", p => Tier3Annex.StartBossTest()), ("T3 tunnels", p => Tier3Annex.StartForTest(0)), ("T3 door", p => Tier3Annex.StartForTest(1)), ("T3 cavern", p => Tier3Annex.StartForTest(2)),
+      ("T4 barrier", p => Tier4Story.StartForTest()), ("T2 taken", p => TestingGround.TakenMission(p)) };
+    var outp = new System.Text.StringBuilder();
+    foreach (var a in acts) {
+      string err = "";
+      try { TestingGround.Start(); Rt.On = true; var p = Player.Current; a.go(p); } catch (Exception e) { err = "START " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim(); }
+      if (err == "") {   // 20 s of the fight as PlayerController.RealTime runs it, the player standing still
+        int f = 0;
+        try { for (f = 0; f < 600; f++) { UnityEngine.Time.time += 1f / 30f; UnityEngine.Time.deltaTime = 1f / 30f; UnityEngine.Time.unscaledTime += 1f / 30f; Cine.Tick(UnityEngine.Time.time, true); var pp = Player.Current; if (pp.IsAlive()) Rt.PlayerTick(pp, default); Rt.WorldTick(pp); } }
+        catch (Exception e) { err = $"FRAME {f} " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " @ " + string.Join(" < ", (e.StackTrace ?? "").Split('\n').Take(3).Select(z => z.Trim())); }
+      }
+      var q = Player.Current; var t = TerrainMap.GetTile(q.X, q.Y); var look = Atmosphere.Look();
+      string line = $"{a.name,-18} zone {MacroState.Current.CurrentZoneId}/{TerrainMap.ZoneId} {TerrainMap.Width}x{TerrainMap.Height} you ({q.X},{q.Y}) {t.Type}/{t.Look} night {look.Night:0.00} light {LightMap.At(q.X, q.Y):0.00} enemies {EncounterState.Enemies.Count} {err}";
+      Console.WriteLine(line); outp.AppendLine(line + $"\t{q.X}\t{q.Y}");
+    }
+    System.IO.File.WriteAllText("/tmp/tg_audit.txt", outp.ToString());
   }
   // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
   // Co-op: F parries with the slotted blade - the parry/guard effect carries that blade (not the gun in hand) to a friend's client

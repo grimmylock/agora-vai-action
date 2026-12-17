@@ -842,3 +842,8 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Two built floors meeting (a lab room and a corridor) meet on a slightly ragged line; a grate keeps its straight frame.
 - [ ] Load time of a lab map: harness ground bake went ~40 -> ~80 ms on Secret Lab Alpha (other maps about the same). Watch the Console `[PERF]` line on load.
 - [ ] Co-op: host and client floors look the same (same map seed; harness checks two bakes are identical when the atlas is packed).
+
+## Testing Ground black screen + dive shadow (2026-12-16, RT 9no; harness only, never run in Unity)
+- [ ] Testing Ground: run a fight on a map with ground growth (Specimen grown in Lab Gamma, the Orderly in the morgue, Maintenance Tunnels), then another fight (the Array Commander, the Ferryman...): the new map shows (it was a black screen: the next map's ground bake threw).
+- [ ] Every Testing Ground entry once: the map shows, you stand on the floor near the boss. The harness put all 24 entries through 20 s of the fight each with no error (dev command `dotnet /tmp/test.dll only TgAudit`; area renders: `TGAUDIT=all Tools/render/render.sh`).
+- [ ] Dive (V): the blob shadow stays flat on the ground under you through the crouch, the roll and the landing (it turned with the body before).
