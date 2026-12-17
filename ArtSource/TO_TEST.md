@@ -876,3 +876,4 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - Cause: a boss in breather/stalk/phase change has Boss.DamageScale 0, but the 1-damage floor turned raw 0 into 1 per hit. Now 0 in = 0 out.
 - Unity: shoot and melee a human boss during his breather / Verger phase change / stalk: no HP lost, no stray "hits for 1" in the log. Normal hits still never below 1.
 - Also check whether any other 1-damage case remains (armour, parry window, guard); if so, send the log line.
+- Orderly fx direction B (Yan picked, 2026-12-17, never run in Unity): blood bolts use ord_slash frames 1-2 (red blade sliver, rotated ang+21, scale capped 1.3) instead of the reap crescent. Check it points the way it flies and reads as blood. CombatFxView.cs DrawBullets.

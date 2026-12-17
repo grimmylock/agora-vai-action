@@ -740,7 +740,7 @@ namespace GameCore
                 int ph = Mathf.Clamp(BossFrame.Current?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
                 var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f)); var boltF = Strip("Sprites/Fx/boss_brain_bolt" + pn, 4, PxFull, new Vector2(0.75f, 0.5f));
                 var ringF = Strip("Sprites/Fx/boss_brain_ring" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); int anim = (int)(now * 12f) % 4;
-                var reapF = KitPx("ord_reap", 64f); var blobF = KitPx("elder_blob", 40f); var pOrb = KitPx("brain_orb", 64f); var pShot = KitPx("brain_shot", 40f); var pBolt = KitPx("brain_bolt", 40f); var pDisc = KitPx("brain_disc", 64f);   // 2026-12-17 pixelfx skins (Yan: the code-drawn bullets looked bad); each falls back to the old sprite if its strip is missing
+                var reapF = KitPx("ord_slash", 64f); var blobF = KitPx("elder_blob", 40f); var pOrb = KitPx("brain_orb", 64f); var pShot = KitPx("brain_shot", 40f); var pBolt = KitPx("brain_bolt", 40f); var pDisc = KitPx("brain_disc", 64f);   // 2026-12-17 pixelfx skins (Yan: the code-drawn bullets looked bad); each falls back to the old sprite if its strip is missing
                 for (int i = 0; i < BulletKit.Count; i++)
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
@@ -775,7 +775,7 @@ namespace GameCore
                     if (b.Kind == BulletKit.Bolt && !held)
                     {
                         BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); float ang = Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg, bs = Mathf.Max(0.5f, b.Radius / 0.3f);
-                        if (bl && reapF != null) { sr.sprite = KitFrame(reapF, t, 5, 12); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang + 90f); sr.transform.localScale = Vector3.one * bs; continue; }   // the reap crescent bulges the way it flies
+                        if (bl && reapF != null) { sr.sprite = KitFrame(reapF, t, 1, 2); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang + 21f); sr.transform.localScale = Vector3.one * Mathf.Min(bs, 1.3f); continue; }   // Yan picked direction B (blood-first): the red blade sliver of ord_slash frames 1-2 (it points 21 deg below +x in the strip, head at the lower right)
                         if (ac && blobF != null) { sr.sprite = KitFrame(blobF, t); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one * bs; continue; }
                         if (!bl && !ac && pBolt != null) { sr.sprite = KitFrame(pBolt, t); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one; continue; }
                         sr.sprite = bl ? SlashSprite() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
