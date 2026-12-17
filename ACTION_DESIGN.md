@@ -354,6 +354,18 @@ No jumps ("he's too heavy"). Art: Yan's own AI-generated pose sheet (`ArtSource/
 - Co-op: new attack codes 6 slam, 7 swipe, 8 throw in `MutantAttack.NetState/Mirror`; the rock and the dust are drawn from the same state on clients.
 - My numbers (not Yan's): boulder speed 9 tiles/s, range 2-10, 40 % damage, hit radius 1, throw/slam/swipe timings. Never run in Unity.
 
+## The hound (Yan's idea, 2026-12-17 - NOT BUILT, working name)
+
+Yan: "i actually envisioned it helping out solo players in bossfights, having it be found as a pup mutant dog/prowler somewhere at tier 1, then at tier 2 it grew and can acompany you, we would also be able to feed it different mutant parts and have it grow. My dream idea is it's final evolution having a bladed tail (like blade wolf from metal gear rising or Glavenus from monster hunter) and it being able to duel parry bosses a bit for the player to deal with adds/heal. Might be a bit too much but it would be cool."
+(The two named creatures are references for the look only; nothing in the game may use their names - rule 1.)
+
+- **Tier 1: the pup.** Found somewhere in Tier 1 (a suggestion: in the Pallid Elder's den after that fight - it is a Prowler pup). It stays at Bonfire Village; it does not fight yet.
+- **Tier 2: grown, it comes with you.** Follows, bites, keeps mutants busy. Builds on the companion code that exists (`Companion.cs`: the hired Wanderer and Pavel follow, hold, fight your target).
+- **Feeding: mutant parts make it grow.** Parts dropped by mutants are fed to it; what it eats shapes how it grows (needs a parts drop system: mutants drop none today).
+- **Final form: the bladed tail.** It can hold a boss for a while: takes the boss's attention and parries its telegraphed blows (the parry system the human bosses use, `Parry.cs` / `Boss.cs`), so a solo player can deal with the adds and heal. Meant for solo play first.
+- Existing pieces: `Companion.cs`; Prowler sprites and run/bite/pounce animations (`ArtSource/canine_cutout.py`, `make_canine_anims.py`); boss parry windows. Missing: the pup and the bladed adult as art, part drops, growth, a boss that can fight a companion (bosses only target players today: `Rt.TargetOf`), co-op rules for it.
+- Open (Yan): one hound per player in co-op, or solo only? Can it die, and is that permanent? Which parts do what? Where exactly is the pup found? Art: code-drawn or Pixel Lab (cost)?
+
 ## Later list
 
 - **The Grinder's body (Yan, 2026-12-10; BUILT, not run in Unity):** a 45-tile ringed body (30% over the eel), code-drawn rings with the old sprite's mouth; it lives in tunnels behind the Gallery's 8 holes and every move comes out of one (Bite, Dig-Slam, Scoop, Burrow, and the Cross: hole to hole across the room, then it lies 4 s as a low wall you vault - my pick, Yan was unsure - and pulls through). Body hits: half damage. Crew targets removed. `GrinderBody.cs`, WORK_LOG RT 9ml.
