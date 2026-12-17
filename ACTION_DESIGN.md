@@ -361,10 +361,13 @@ Yan: "i actually envisioned it helping out solo players in bossfights, having it
 
 - **Tier 1: the pup.** Found somewhere in Tier 1 (a suggestion: in the Pallid Elder's den after that fight - it is a Prowler pup). It stays at Bonfire Village; it does not fight yet.
 - **Tier 2: grown, it comes with you.** Follows, bites, keeps mutants busy. Builds on the companion code that exists (`Companion.cs`: the hired Wanderer and Pavel follow, hold, fight your target).
-- **Feeding: mutant parts make it grow.** Parts dropped by mutants are fed to it; what it eats shapes how it grows (needs a parts drop system: mutants drop none today).
+- **Feeding: mutant parts make it grow.** Mutants already drop parts (`MutantLootSystem.GrantDrop`: one "Mutant Part (Tier N)" per kill, two from a Named one; since 2026-12-10 each part keeps the creature it came from in `Key`, e.g. `pallid_prowler`). Feeding parts grows it; WHICH creatures' parts it ate steer the branch it grows into.
+- **Stages (Yan, 2026-12-17): pup -> mutated dog -> evolved (a branch, from what it was fed) -> final stage (also from what it was fed).** The bladed tail is one final form.
 - **Final form: the bladed tail.** It can hold a boss for a while: takes the boss's attention and parries its telegraphed blows (the parry system the human bosses use, `Parry.cs` / `Boss.cs`), so a solo player can deal with the adds and heal. Meant for solo play first.
-- Existing pieces: `Companion.cs`; Prowler sprites and run/bite/pounce animations (`ArtSource/canine_cutout.py`, `make_canine_anims.py`); boss parry windows. Missing: the pup and the bladed adult as art, part drops, growth, a boss that can fight a companion (bosses only target players today: `Rt.TargetOf`), co-op rules for it.
-- Open (Yan): one hound per player in co-op, or solo only? Can it die, and is that permanent? Which parts do what? Where exactly is the pup found? Art: code-drawn or Pixel Lab (cost)?
+- Existing pieces: `Companion.cs`; mutant part drops with their source creature; Prowler sprites and run/bite/pounce animations (`ArtSource/canine_cutout.py`, `make_canine_anims.py`) as placeholders; boss parry windows. Missing: the stage sprites, growth by feeding, a boss that can fight a companion (bosses only target players today: `Rt.TargetOf`), co-op rules for it.
+- **Downed, it does not die: it retreats for some time** (Yan), then comes back.
+- **Art: Yan supplies the sprites** (Yan: "i'll get the sprites from somwhere, probably gemini"). Placeholders until then.
+- Open (Yan): one hound per player in co-op, or solo only ("not sure yet")? Which parts steer which branch, and what the branches are besides the bladed tail? Where exactly the pup is found.
 
 ## Later list
 
