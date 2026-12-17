@@ -294,7 +294,7 @@ namespace GameCore
             _buried = new bool[_w * _h]; _core = new bool[_w * _h]; _slab = new bool[_w * _h];
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) { _buried[y * _w + x] = Buried(x, y); _core[y * _w + x] = MassCore(x, y); _slab[y * _w + x] = Slab(x, y); }
             FindOutside();
-            _growth = null; var gp = GroundGrowth.For(zoneId);   // 2026-12-16: procedural ground growth (GroundGrowth.cs), a pure function of the map so every co-op peer bakes the same
+            _growth = null; _growthRes = null; var gp = GroundGrowth.For(zoneId);   // 2026-12-16: procedural ground growth (GroundGrowth.cs), a pure function of the map so every co-op peer bakes the same
             if (gp != null)
             {
                 var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
