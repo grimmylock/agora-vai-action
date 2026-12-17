@@ -111,7 +111,7 @@ namespace GameCore
                 case "Dart": dr *= 0.5f; break;
             }
             dr *= 1f - ignorePercent;
-            return System.Math.Max(1, (int)System.Math.Ceiling(dmg * (1f - dr)));
+            return dmg <= 0f ? 0 : System.Math.Max(1, (int)System.Math.Ceiling(dmg * (1f - dr)));   // 2026-12-17: zero in = zero out (a boss in its breather/stalk takes nothing, it used to take the 1-damage floor)
         }
 
         /// <summary>Physical damage of a round of a given load (AmmoDatabase): the load multiplies the damage, hollow loads follow the hollow-point rule, DrMult scales the armor.</summary>
@@ -122,12 +122,12 @@ namespace GameCore
             if (load.Hollow) { if (dr <= 0f) dmg *= 1.25f; else if (dr >= 0.20f) dmg *= 0.5f; }
             dr *= load.DrMult;
             dr *= 1f - ignorePercent;
-            return System.Math.Max(1, (int)System.Math.Ceiling(dmg * (1f - dr)));
+            return dmg <= 0f ? 0 : System.Math.Max(1, (int)System.Math.Ceiling(dmg * (1f - dr)));   // 2026-12-17: zero in = zero out (a boss in its breather/stalk takes nothing, it used to take the 1-damage floor)
         }
 
         /// <summary>Anomaly / psi damage: only Anom-DR applies.</summary>
         public static int AnomalousDamage(float rawDamage, float targetAnomDR) =>
-            System.Math.Max(1, (int)System.Math.Ceiling(rawDamage * (1f - Mathf.Min(DrCap, Mathf.Max(0f, targetAnomDR)))));
+            rawDamage <= 0f ? 0 : System.Math.Max(1, (int)System.Math.Ceiling(rawDamage * (1f - Mathf.Min(DrCap, Mathf.Max(0f, targetAnomDR)))));
 
         public static bool IsHuman(ICombatant u) => u is Player || u is HumanEnemy;
 

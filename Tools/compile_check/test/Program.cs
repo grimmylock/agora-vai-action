@@ -4595,7 +4595,9 @@ static class Program {
       Check(v.Hp < vhp, "Boss 1: while he's staggered, they land");
       v.Hp = Boss.Visor.Hp / 2; f.StaggerUntil = -1f; f.NextMoveAt = 0f; UnityEngine.Time.time += 0.1f; Boss.Tick(f, p);
       Check(f.Phase == 2 && Boss.SplashTitle == "PHASE 2", "Boss 1: half health - phase 2");
-      Check(f.BreatherUntil > UnityEngine.Time.time && Boss.DamageScale(v) == 0f, "Boss 1: the phase change gives a breather: he stops and takes nothing"); f.BreatherUntil = -1f; f.ChangeUntil = -1f;
+      Check(f.BreatherUntil > UnityEngine.Time.time && Boss.DamageScale(v) == 0f, "Boss 1: the phase change gives a breather: he stops and takes nothing");
+      f.StaggerUntil = UnityEngine.Time.time + 1f; vhp = v.Hp; Melee.Strike(p, p.EquippedWeapon, v, "Torso", 0f);
+      Check(v.Hp == vhp && CombatRules.PhysicalDamage(0f, "Standard", 0f) == 0, "2026-12-17: a hit during the breather does 0, not the 1-damage floor"); f.StaggerUntil = -1f; f.BreatherUntil = -1f; f.ChangeUntil = -1f;
       v.Hp = 10; f.StaggerUntil = UnityEngine.Time.time + 1f; p.X = v.X - 1; p.Y = v.Y;
       Melee.Strike(p, p.EquippedWeapon, v, "Torso", 0f);
       Check(f.Broken && v.IsAlive() && v.Hp == 1 && Boss.SplashTitle == "EXECUTE", "Boss 1: at 0 he doesn't die - he breaks, EXECUTE");
