@@ -834,3 +834,10 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] When the clip ends it is the standing outline again. Not changed: walking/running (the walk union), a charge, the Gaunts' combo clips (ElderClips; still the old union).
 - [ ] Co-op: a client's mirror uses the same frame (the clip and its age ride the snapshot already).
 - Render: `maps/renders/mutant_hitboxes_attacks.png` (blue = the outline used for that frame).
+
+## Continuous floors (2026-12-16, RT 9nn, `WorldArt.Floors.cs`; renders only, never run in Unity)
+- [ ] Lab lino, lab concrete, flagstone, kitchen tile, planks, grating, steel plate and the Pixel Lab cave floor/rock read as one surface: no repeat every 4 tiles, no seam on every tile (renders `maps/renders/floors_1..4.png`).
+- [ ] The ground growth (flesh/rust) still draws on top of the new floors (Secret Lab Gamma).
+- [ ] Two built floors meeting (a lab room and a corridor) meet on a slightly ragged line; a grate keeps its straight frame.
+- [ ] Load time of a lab map: harness ground bake went ~40 -> ~80 ms on Secret Lab Alpha (other maps about the same). Watch the Console `[PERF]` line on load.
+- [ ] Co-op: host and client floors look the same (same map seed; harness checks two bakes are identical when the atlas is packed).

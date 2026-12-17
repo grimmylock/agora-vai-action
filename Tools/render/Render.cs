@@ -10,6 +10,7 @@ static class RenderMain {
     GameServices.Grid = new TacticalGridSystem();
     if (Environment.GetEnvironmentVariable("GROWTH_FRAME") is string gfr) WorldArt.ForceGrowthFrame = int.Parse(gfr);   // 2026-12-16: which loop frame of the ground growth to draw
     WorldArt.NoRoofs = Environment.GetEnvironmentVariable("NOROOF") == "1";
+    WorldArt.MacroFloors = Environment.GetEnvironmentVariable("FLOORS") != "0";   // 2026-12-16: FLOORS=0 = the old repeating floor textures (before/after)
     GameServices.Combat = new CombatResolver();
     if (Environment.GetEnvironmentVariable("RENDER_HOUR") is string rh) MacroState.Current.Hour = float.Parse(rh, System.Globalization.CultureInfo.InvariantCulture);
     else MacroState.Current.Hour = 13f;
