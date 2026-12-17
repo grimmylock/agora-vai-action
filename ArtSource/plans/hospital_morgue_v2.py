@@ -36,7 +36,7 @@ fill(154, 6, 184, 32)
 # 2026-12-17 Incinerator Wing (swarm run between the chase and the hive): control room off the chase, east hall, Crematorium Hall, Body Store, south hall, hive door
 fill(142, 6, 151, 13); fill(146, 14, 147, 14, 'D')
 fill(148, 20, 152, 28); fill(147, 23, 147, 25, 'D'); fill(122, 21, 146, 28); fill(121, 24, 121, 26, 'D'); fill(108, 21, 120, 28)
-fill(113, 29, 115, 29, 'D'); fill(108, 30, 152, 34); fill(153, 30, 153, 32, '7')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
+fill(113, 29, 115, 29, 'D'); fill(108, 30, 152, 34); fill(153, 30, 153, 32, 'D')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
 # ---- marks and key things
 put(96, 17, 'E'); put(111, 16, 'C'); put(169, 17, 'A')
 for (n, x0, x1, xd, mk) in NORTH + EAST:

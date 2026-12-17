@@ -63,7 +63,7 @@ namespace GameCore
         }
 
         // The Morgue run, host side (the clients only see the swarm, the door and the fuel through the snapshot): 0 = waiting, 1 = the swarm is out, 2 = sealed (the Theatre).
-        // Crossing the power door wakes the swarm (no torch yet: run); the torch lies on the control room's desk (LabLocks 'R': whoever opens it, the nearest player carries it: ONE flamethrower; the hive door stays locked until it is taken); when every living player is inside the Theatre the
+        // Crossing the power door wakes the swarm (no torch yet: run); the torch lies on the control room's desk (LabLocks 'R': whoever opens it, the nearest player carries it: ONE flamethrower; ); when every living player is inside the Theatre the
         // hive door is shut (DoorAnim carries it to the clients), the swarm stays behind it, and the finale starts.
         // shortcut: the shut door wears the dead power door's art, and OrderlyFrame is still the finale until the hive is built.
         static int _stage; static bool _torch;
