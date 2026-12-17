@@ -77,6 +77,7 @@ namespace GameCore
             ["Ranger P8"] = (1.00f, 0.59f),
             ["Karusel-5"] = (1.00f, 0.57f),
             ["Bayou Pump"] = (1.00f, 0.51f),
+            ["Morgue Torch"] = (1.00f, 0.51f),
             ["Sever-34 O/U"] = (1.00f, 0.81f),
             ["Tambour-12"] = (1.00f, 0.38f),
             ["SP-14 Warden"] = (1.00f, 0.37f),
@@ -168,6 +169,7 @@ namespace GameCore
             ["Ranger P8"]               = (80, false, 2.8f, 1.2f, 0.50f, 6.0f),
             ["Karusel-5"]               = (130, false, 2.4f, 1.3f, 0.50f, 6.0f),   // five shots from a cylinder: faster than a pump, a wider spread
             ["Bayou Pump"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
+            ["Morgue Torch"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
             ["Sever-34 O/U"]            = (150, false, 2.2f, 1.0f, 0.50f, 7.0f),
             ["Tambour-12"]              = (180, false, 4.0f, 1.5f, 0.60f, 6.5f),
             ["SP-14 Warden"]            = (200, false, 3.2f, 1.3f, 0.55f, 5.5f),

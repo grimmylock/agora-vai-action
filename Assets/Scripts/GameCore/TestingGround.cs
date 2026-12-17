@@ -273,9 +273,10 @@ namespace GameCore
             Story.Set(OrderlyBoss.Done); Story.Clear("orderly_stalking");                                   // (no stalker: only the swarm)
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
             var (sx, sy) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x, OrderlyBoss.PatrolStart.y); var (x, y) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x + 14, OrderlyBoss.PatrolStart.y);
-            EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); Swarm.Give(q); }
+            EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }
+            var torch = new ShopItemDef { Id = "weapon_shotgun_MorgueTorch", Name = "Morgue Torch", Price = 0, WeightKg = 4.2f, Type = "weapon", Category = "shotgun", Key = "MorgueTorch", Tier = 5 }; Take(Player.All[0], torch, true); Swarm.Give(Player.All[0]);   // Yan: ONE flamethrower (the first player); the others keep their own guns for the Orderlies that break off
             Swarm.StartHost(sx, sy, 300);
-            GameLog.Write("[TESTING GROUND] Hospital Morgue corridor: a swarm of small Orderlies streams in from the west end. Hold the left button: the flamethrower (fuel is limited and every player has their own). Main menu > Testing Ground to come back.");
+            GameLog.Write("[TESTING GROUND] Hospital Morgue corridor: a swarm of small Orderlies streams in from the west end. Hold the left button: the flamethrower (fuel is limited and the first player carries the only one, the others keep their guns for the Orderlies that break off). Main menu > Testing Ground to come back.");
         }
 
         /// <summary>2026-11-23 (Yan: "add a testing ground entry to the orderly dungeon, spawning right at the beginning of the corridor"): the Hospital Morgue with the Orderly's story fresh, you standing at the WEST END of the long patrol corridor (Yan, 2026-11-23: "i meant the long patrol one"): the stalker is loose and patrolling it, the chase corridor and the big room lie east.</summary>

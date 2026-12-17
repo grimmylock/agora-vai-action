@@ -702,7 +702,7 @@ namespace GameCore
             ["RL44"] = 5.52f,
             ["NA94Yenisei"] = 5.74f,
             ["VKM"] = 5.76f,
-            ["CorvanBattleRifle"] = 5.64f, ["BayouPump"] = 5.90f, ["CorvanGnatPDW"] = 6.79f,
+            ["CorvanBattleRifle"] = 5.64f, ["BayouPump"] = 5.90f, ["MorgueTorch"] = 5.75f, ["CorvanGnatPDW"] = 6.79f,
         };
         // 2026-11-23 (Yan: "the scythe looked better in the mini version ... make it bigger in hand" / "make all melees a bit bigger and match their reach and hitbox to it"): every melee weapon is drawn 1.15x in the hand (the scythe 1.4x), and Melee.Shape scales its reach by the same factor; the Verger's scythe is its mini picture again (blade straightened: ArtSource/weapons/scythe_straighten.py), drawn bigger in the hand: the
         // sprite and its cutting point scale about the grip, so the hand stays on the snath.
@@ -762,6 +762,7 @@ namespace GameCore
             ["Hound13"] = new[] { 12.7f, 4f, 28.5f, 2.7f, 40.7f, 2.0f },
             ["RangerP8"] = new[] { 12f, 5.2f, 29.5f, 3.6f, 41.7f, 1.5f },
             ["BayouPump"] = new[] { 12.2f, 4.1f, 29.8f, 2.9f, 42.7f, 2.0f },
+            ["MorgueTorch"] = new[] { 3.3f, 5.6f, 21.2f, 2.3f, 36f, 2.1f },   // 2026-12-17: grip in the glove under the receiver, the support hand on the heat-guarded barrel, the muzzle at the nozzle (207 px picture + 4 px margin at k 5.75)
             ["Sever34"] = new[] { 13.8f, 4.4f, 25f, 2.4f, 42.7f, 1.8f },
             ["Tambour12"] = new[] { 16.6f, 6f, 33.2f, 5f, 38.8f, 2.5f },
             ["SP14Warden"] = new[] { 12f, 4.7f, 28f, 4f, 40.7f, 3.2f },
