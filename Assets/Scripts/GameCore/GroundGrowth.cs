@@ -23,12 +23,14 @@ namespace GameCore
         {
             public string Zone; public (int x0, int y0, int x1, int y1)[] Rooms; public Mat Look = Flesh;
             public float Reach = 0f, Bias = 0f;              // Reach > 0 overrides the spread (tiles); Bias raises the threshold (patchier)
-            public bool Decals = true;                        // false: just the carpet (rust, oil)
+            public bool Decals = true, WallFeet = true;      // WallFeet false: only the SourceLooks feed it (local patches)
+            public float Pick = 1f;                           // the share of source props that actually grow (by hash, so every peer picks the same)                        // false: just the carpet (rust, oil)
             public float Amount = 0.6f;                       // THE knob: 0 = a little at the walls, 1 = most of the room and the corridors round it
             public string[] SourceLooks = new string[0];      // props that also feed it (a tank)
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
-        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };
+        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
+            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.5f, Amount = 0.3f, Reach = 2.2f, Bias = 0.05f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
@@ -58,8 +60,8 @@ namespace GameCore
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
             {
                 if (solid[y * w + x] || !floor[y * w + x]) continue;
-                bool src = InRoom(x, y) && (S(x + 1, y) || S(x - 1, y) || S(x, y + 1) || S(x, y - 1));
-                if (!src && look[y * w + x] != null && Array.IndexOf(p.SourceLooks, look[y * w + x]) >= 0 && InRoom(x, y)) src = true;
+                bool src = p.WallFeet && InRoom(x, y) && (S(x + 1, y) || S(x - 1, y) || S(x, y + 1) || S(x, y - 1));
+                if (!src && look[y * w + x] != null && Array.IndexOf(p.SourceLooks, look[y * w + x]) >= 0 && InRoom(x, y) && Hs(x, y, seed + 120) < p.Pick) src = true;
                 if (src) { d[y * w + x] = 0; q.Enqueue(y * w + x); }
             }
             while (q.Count > 0)   // relaxation, 8 neighbours (diagonals cost 1.4): fine for dungeon-sized maps

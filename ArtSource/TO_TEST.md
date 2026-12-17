@@ -842,3 +842,4 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Two built floors meeting (a lab room and a corridor) meet on a slightly ragged line; a grate keeps its straight frame.
 - [ ] Load time of a lab map: harness ground bake went ~40 -> ~80 ms on Secret Lab Alpha (other maps about the same). Watch the Console `[PERF]` line on load.
 - [ ] Co-op: host and client floors look the same (same map seed; harness checks two bakes are identical when the atlas is packed).
+- [ ] Ground growth, sparse mode (2026-12-17; render only): Hospital Morgue gets blood pools only round a half of its body bags, gurneys and existing blood marks (`Profile.WallFeet=false`, `Pick`). Check it reads natural and costs nothing noticeable.
