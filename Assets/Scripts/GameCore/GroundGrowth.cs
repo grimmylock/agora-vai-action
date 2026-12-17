@@ -30,7 +30,7 @@ namespace GameCore
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.6f, Amount = 0.3f, Reach = 2.2f, Bias = 0.1f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
+            new Profile { Zone = "hospital_morgue", Rooms = new[] { (154, 6, 184, 32) }, Amount = 0.85f } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
