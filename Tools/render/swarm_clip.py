@@ -30,8 +30,8 @@ def frame(i, fr):
     d.text((8, 4), 'PROTOTYPE preview: real Swarm.cs sim + real Orderly walk sprite. Big pair = size reference only (not in the game yet). Player = box.', fill=(240, 240, 200))
     for (x, y, vx, vy, fire, ph, rt) in sorted(bugs, key=lambda q: q[1]):
         up = -vy; tilt = max(-15, min(15, up * 4)) * (1 if rt else -1); im = bug(ph, rt, tilt, fire); sx, sy = (x - x0) * TP, (y - y0) * TP
-        fl_ = abs(math.sin(ph)); wy = sy - (0.25 + 0.06 * fl_) * TP; wl = 0.14 * TP; wh = (0.02 + 0.07 * fl_) * TP   # the wing smear over the back: it beats open and shut
-        d.ellipse((sx - wl, wy - wh, sx + wl, wy + wh), fill=(200, 196, 165) if fire <= 0 else (150, 90, 40))
+        fl_ = math.sin(ph); ang = math.radians((35 + 40 * fl_) * (1 if rt else -1) * -1); wl = 0.15 * TP; wx, wy = sx + (-0.08 if rt else 0.08) * TP, sy - 0.4 * TP * 0.6
+        d.line((wx - math.cos(ang) * wl, wy + math.sin(ang) * wl, wx + math.cos(ang) * wl, wy - math.sin(ang) * wl), fill=(120, 120, 108) if fire <= 0 else (150, 90, 40), width=2)   # the wing blade, behind the body
         b.paste(im, (int(sx - im.width / 2), int(sy - im.height / 2)), im)
     if ZOOM:
         for k, (ox, oy) in enumerate(((-5.5, -2.0), (-4.0, 2.2), (-7.0, 0.3))):

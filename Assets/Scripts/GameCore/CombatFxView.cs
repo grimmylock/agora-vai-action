@@ -749,10 +749,9 @@ namespace GameCore
                     bool rt = Swarm.Right[i]; float up = -Swarm.VY[i], tilt = Mathf.Clamp(up * 4f, -15f, 15f) * (rt ? 1f : -1f);   // side-on art: it faces left or right and leans a little up or down, never upside down
                     sr.flipX = rt; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
                     sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);
-                    var wr = Pooled(_wings, nw++, "Wing", 9); if (wr == null) continue; float fl = Mathf.Abs(Mathf.Sin(Swarm.Ph[i]));   // two wing smears over the back that beat at 22 rad/s of phase
-                    wr.sprite = White(); wr.color = new Color(0.92f, 0.9f, 0.78f, burn ? 0.2f : 0.55f); wr.transform.position = W(x + (rt ? 0.05f : -0.05f), y, 0.42f + 0.06f * fl); wr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
-                    wr.transform.localScale = new Vector3(0.28f, 0.03f + 0.13f * fl, 1f);
-                    wr.flipX = false;
+                    var wr = Pooled(_wings, nw++, "Wing", 7); if (wr == null) continue; float fl = Mathf.Sin(Swarm.Ph[i]);   // a thin translucent wing blade BEHIND the body that swings up and down (22 rad/s of phase): flutter, not a blob
+                    wr.sprite = White(); wr.color = new Color(0.85f, 0.85f, 0.8f, burn ? 0.15f : 0.4f); wr.transform.position = W(x + (rt ? -0.08f : 0.08f), y, 0.4f); wr.transform.rotation = Quaternion.Euler(0f, 0f, tilt + (rt ? -1f : 1f) * (35f + 40f * fl));
+                    wr.transform.localScale = new Vector3(0.3f, 0.025f, 1f); wr.flipX = false;
                 }
             }
             HideFrom(_bugs, n); HideFrom(_wings, nw);
