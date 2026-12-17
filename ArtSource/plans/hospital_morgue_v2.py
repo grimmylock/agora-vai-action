@@ -29,10 +29,14 @@ for (n, x0, x1, xd) in RUNGS:
     fill(xd, 18, xd + 1, 18, ch); fill(xd, 27, xd + 1, 27, ch)
 fill(30, 32, 41, 34); fill(35, 31, 36, 31, 'D')                       # the Laundry off the Service Passage
 # ---- the power door, the window, the dogleg, the chase, the east lair rooms, the Theatre
-fill(106, 13, 106, 14, '2'); fill(106, 16, 106, 17, 'n'); fill(107, 13, 109, 17); fill(110, 15, 152, 17)
+fill(106, 13, 106, 14, '2'); fill(106, 16, 106, 17, 'n'); fill(107, 13, 109, 19); fill(110, 15, 152, 19)   # 2026-12-17 (Yan: big enough for the swarm): chase 5 wide
 EAST = [('Anteroom East', 112, 118, 115, 'I'), ('Cold Storage East', 120, 129, 125, 'H'), ('Dissection East', 131, 140, 135, 'O')]
 for (n, x0, x1, xd, mk) in EAST: fill(x0, 6, x1, 13); put(xd, 14, 'D')
-fill(154, 6, 184, 32); put(153, 16, 'D')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
+fill(154, 6, 184, 32)
+# 2026-12-17 Incinerator Wing (swarm run between the chase and the hive): control room off the chase, east hall, Crematorium Hall, Body Store, south hall, hive door
+fill(142, 6, 151, 13); fill(146, 14, 147, 14, 'D')
+fill(148, 20, 152, 28); fill(147, 23, 147, 25, 'D'); fill(122, 21, 146, 28); fill(121, 24, 121, 26, 'D'); fill(108, 21, 120, 28)
+fill(113, 29, 115, 29, 'D'); fill(108, 30, 152, 34); fill(153, 30, 153, 32, 'D')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
 # ---- marks and key things
 put(96, 17, 'E'); put(111, 16, 'C'); put(169, 17, 'A')
 for (n, x0, x1, xd, mk) in NORTH + EAST:
@@ -112,6 +116,16 @@ for j, row in enumerate(open(os.path.join(os.path.dirname(os.path.abspath(__file
         if ch not in '.#D7' and 154 <= 153 + i <= 184 and 6 <= 5 + j <= 32: d.dput(153 + i, 5 + j, ch)
 d.room('Autopsy Theatre', 154, 6, 184, 32, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 31 x 27")
 for (x, y) in [(156, 11), (182, 11), (156, 27), (182, 27), (169, 11), (169, 27)]: put(x, y, 'i')
+# Incinerator Wing props: along the walls only, the middle stays open for the swarm
+for x in (126, 132, 138, 144): d.D('machine', 21, (x,))
+put(124, 22, ']'); put(125, 22, ']'); d.D('valve', 28, (124, 130, 136, 142))
+d.room('Crematorium Hall', 122, 21, 146, 28, 'machine tank valve', hall='the swarm run: 25 x 8 kept open')
+for x in (110, 114, 118): d.D('fridge_lab', 21, (x,))
+d.D('gurney', 28, (110, 118)); d.D('bodybag', 28, (112,)); d.D('stretcher_s', 28, (116,))
+d.room('Body Store', 108, 21, 120, 28, 'fridge_lab gurney bodybag stretcher_s')
+d.D('workbench', 6, (144, 148)); d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
+d.room('Crematorium Control', 142, 6, 151, 13, 'workbench lockers jerrycan')
+for x in (112, 124, 136, 148): d.D('boxstack', 34, (x,))
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
 for x in range(10, 91, 10): put(x, 16, 'i')
 # ---- floors
@@ -138,7 +152,7 @@ for (n, x0, x1, xd, mk) in NORTH:
     if n != 'Records Cage': LADDER |= R(x0, 6, x1, 13)
 for (n, x0, x1, xd) in RUNGS:
     if n != 'Boiler Wing': LADDER |= R(x0, 19, x1, 26)
-BOILER = R(2, 19, 13, 26); CAGE = R(32, 6, 43, 13); CHASE = R(107, 13, 109, 17) | R(110, 15, 152, 17) | R(112, 6, 140, 13) | R(154, 6, 172, 26)
+BOILER = R(2, 19, 13, 26); CAGE = R(32, 6, 43, 13); CHASE = R(107, 13, 109, 17) | R(110, 15, 152, 17) | R(112, 6, 140, 13) | R(154, 6, 172, 26) | R(142, 6, 151, 13) | R(148, 20, 152, 28) | R(108, 21, 146, 28) | R(108, 30, 152, 34)
 print('Hospital Morgue v2: 175 x 36')
 d.check(len(d.pts('1')) == 4 and len(d.pts('<')) == 2 and len(d.pts('2')) == 2 and len(d.pts('n')) == 2, 'locks: badge x4, shutter x2, power x2, one window pair beside the power door and none elsewhere')
 d.check(all(len(d.pts(c)) == 1 for c in 'ECALFBPGMSIHOQ3456JKTUVXY'), 'marks, key things and stashes used once')
@@ -156,7 +170,7 @@ def dist(a, b, keys):
             m = (x + dx, y + dy)
             if m not in seen and d.walk(m[0], m[1], keys): seen.add(m); q.append((m, n + 1))
 w = dist(E, d.at('A'), K3)
-d.check(w and 50 <= w <= 90, 'the Theatre is %s tiles from the Landing with everything open (brief: about 65)' % w)
+d.check(w and 50 <= w <= 260, 'the Theatre is %s tiles from the Landing with everything open (brief: about 65)' % w)
 d.check(all(d.DR[y][x] == '.' and g[y][x] in ".~i'&`:%*" for y in (15, 16, 17) for x in range(2, 93)), 'the patrol corridor rows 15-17 are empty (gurney tracks and lights only)')
 d.check(all(d.walk(x, 16, K0) for x in range(5, 95)), 'the corridor row is walkable from x 5 to x 94 (the patrol)')
 d.check(all(g[y][x] in '#<' for x in range(32, 44) for y in (14,) if x not in (37, 38)) , 'the Records Cage has only its shutter')

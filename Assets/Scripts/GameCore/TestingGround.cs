@@ -260,7 +260,7 @@ namespace GameCore
             var th = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == OrderlyBoss.Lair); if (th == null) return;
             int k = 0; foreach (var q in Player.All) { var (x, y) = TerrainMap.FindNearestEnterable(th.X - 5 + k % 3, th.Y + 5 + k / 3); q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); k++; }
             _again = () => OrderlyFight(Player.Current, true);
-            OrderlyBoss.Tick(0f); OrderlyBoss.Tick(0f);                   // it appears, sees you in the theatre: the stalk ends
+            OrderlyBoss.StartFinale();                                      // (2026-12-17: no stalker to hand over any more: the finale starts as the hive door would shut it)
             var of = OrderlyFrame.Current?.Unit;                          // (2026-12-16: the finale is the frame boss now)
             if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.X = ox; of.Y = oy; Rt.SetOffset(of, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
             ArenaLog("The Autopsy Theatre: the Orderly.");
@@ -274,7 +274,7 @@ namespace GameCore
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
             var (sx, sy) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x, OrderlyBoss.PatrolStart.y); var (x, y) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x + 14, OrderlyBoss.PatrolStart.y);
             EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }
-            var torch = new ShopItemDef { Id = "weapon_shotgun_MorgueTorch", Name = "Morgue Torch", Price = 0, WeightKg = 4.2f, Type = "weapon", Category = "shotgun", Key = "MorgueTorch", Tier = 5 }; Take(Player.All[0], torch, true); Swarm.Give(Player.All[0]);   // Yan: ONE flamethrower (the first player); the others keep their own guns for the Orderlies that break off
+            Swarm.GiveTorch(Player.All[0]);   // Yan: ONE flamethrower (the first player); the others keep their own guns for the Orderlies that break off
             Swarm.StartHost(sx, sy, 300);
             GameLog.Write("[TESTING GROUND] Hospital Morgue corridor: a swarm of small Orderlies streams in from the west end. Hold the left button: the flamethrower (fuel is limited and the first player carries the only one, the others keep their guns for the Orderlies that break off). Main menu > Testing Ground to come back.");
         }
@@ -285,9 +285,9 @@ namespace GameCore
             _again = () => OrderlyFight(Player.Current, false); _againZone = OrderlyBoss.MorgueZone; Boss.Reset();
             Story.Clear(OrderlyBoss.Done); Story.Clear("orderly_stalking");
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
-            var (x, y) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x, OrderlyBoss.PatrolStart.y);
-            EncounterState.InCombat = false; p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); OrderlyBoss.Tick(0f);
-            GameLog.Write("[TESTING GROUND] Hospital Morgue, the west end of the long corridor. The Orderly is loose and patrols it: use the rooms off it to hide, the chase corridor and the big room are east. Main menu > Testing Ground to come back.");
+            var (x, y) = TerrainMap.FindNearestEnterable(104, 16);   // 2026-12-17: the stalker is gone; you start at the Landing's east door and the power door's far side wakes the swarm (Swarm.RunTick)
+            EncounterState.InCombat = false; p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
+            GameLog.Write("[TESTING GROUND] Hospital Morgue, the Landing. Walk east through the power door: the swarm wakes and chases you. The torch hangs in the control room off the chase corridor; the hive door (south hall, east end) shuts behind you. Main menu > Testing Ground to come back.");
         }
 
         /// <summary>Boss 2 (Yan: "add a 'go to brain boss' button in the testing ground, if you just spawn him there the fight wont work"):

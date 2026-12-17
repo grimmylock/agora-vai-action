@@ -52,7 +52,7 @@ namespace GameCore
         // modes: 0 patrol, 1 investigate, 2 hunt, 3 retreat
         static readonly Dictionary<Boss.Fight, St> _st = new Dictionary<Boss.Fight, St>();
         static readonly List<(int x, int y)> _wps = new List<(int, int)>();
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
+        public static void OnEnterZone(string zoneId) { Swarm.Reset(); _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
 
         static (int x, int y)? Lm(string name) { var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == name); return l == null ? ((int, int)?)null : (l.X, l.Y); }
         /// <summary>Past the locked door: the chase corridor (horizontal: from the landmark at its west end eastward, six tiles either side).</summary>
@@ -67,7 +67,7 @@ namespace GameCore
             Boss.Fights.RemoveAll(f => f.Def == Def && !f.Finished && !EncounterState.Enemies.Contains(f.Unit));
             foreach (var f in Boss.Fights.Where(f => f.Def == Def && f.Stalking && !f.Gone).ToList()) if (Player.All.Any(InTheatre)) EndStalk(f);   // you reached the big room: the finale
             if (TerrainMap.ZoneId != MorgueZone || _spawnedHere || OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
-            if (!Player.All.Any(p => p.IsAlive())) return;
+            if (!StalkerOn || !Player.All.Any(p => p.IsAlive())) return;
             BuildWaypoints();
             SpawnStalker(); _spawnedHere = true;
         }
@@ -114,6 +114,17 @@ namespace GameCore
         static St State(Boss.Fight f) { if (!_st.TryGetValue(f, out var st)) { st = new St { WaitUntil = Time.time + 3f }; _st[f] = st; } return st; }
 
         /// <summary>The finale: it stops roaming. The Orderly proper (killable, its own moves) comes for the nearest player.</summary>
+        /// <summary>2026-12-17 (Yan: the big stalker goes; the swarm is the chase, see Swarm.RunTick): off. The code stays until Yan OKs deleting it (Boss.cs duel moves are dead code too).</summary>
+        public static bool StalkerOn = false;
+        /// <summary>The hive door has shut (Swarm.RunTick): the finale starts in the Theatre. Interim: OrderlyFrame, until the hive fight replaces it.</summary>
+        public static void StartFinale()
+        {
+            var l = Lm(Lair); var (x, y) = TerrainMap.FindNearestEnterable(l?.x ?? 170, (l?.y ?? 19) - 8);
+            Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
+            GameLog.Event("Then the sawing starts, and it is very close, and there is nowhere left to run.");
+            OrderlyFrame.Spawn(x, y, false);
+        }
+
         public static void EndStalk(Boss.Fight f)
         {
             f.Stalking = false; int x = f.Unit.X, y = f.Unit.Y; Boss.Fights.Remove(f); EncounterState.Enemies.Remove(f.Unit); _st.Remove(f);      // 2026-12-16: the stalker's work is done; the finale is the frame boss OrderlyFrame (its Def and Moves below are only the stalker's now: the catch)

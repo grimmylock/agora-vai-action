@@ -415,7 +415,7 @@ static class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
-    SwarmChecks();
+    SwarmChecks(); SwarmRunChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -424,7 +424,7 @@ static class Program {
     LateBossChecks(); { var ed = EelDodge.Run(10); Check(ed.Fails.Count == 0 && ed.WorstMargin >= 0.25f, $"eel: no attack is unavoidable on the cement core ({ed.Cases} cases, worst margin {ed.WorstMargin:0.00} tiles at {ed.WorstWhere}; first fails: {string.Join(" | ", ed.Fails.Distinct().Take(3))})"); }
     EelDeckChecks(); EelArenaChecks(); EelNetChecks(); EelSlideChecks();
     StalkerChecks();
-    MorgueStalkChecks();
+    OrderlyBoss.StalkerOn = true; MorgueStalkChecks(); OrderlyBoss.StalkerOn = false;   // (the stalker is off in the game since 2026-12-17; its code is still checked until Yan OKs deleting it)
     WardChecks();
     CreatureBossClipChecks();
     BossHitboxChecks();
@@ -1478,7 +1478,7 @@ static class Program {
           bl.Add($"{def.Name} {bestClip}: {(before ? "ALREADY on the body" : "off before")}, {(during ? "on during" : "NOT on during")}"); Boss.Reset(); EncounterState.Enemies.Clear(); }
         Console.WriteLine("  " + string.Join(" | ", bl)); Check(bdone >= 4 && bl.All(x => x.EndsWith("on during") && !x.Contains("ALREADY")), "bosses: the far reach of an attack clip is under the crosshair only while the clip plays (" + string.Join(" | ", bl) + ")"); }
       { var pt = Player.Current; TestingGround.OrderlyChase(pt); var chaseF = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
-        Check(TerrainMap.ZoneId == OrderlyBoss.MorgueZone && Math.Abs(pt.X - OrderlyBoss.PatrolStart.x) <= 3 && Math.Abs(pt.Y - OrderlyBoss.PatrolStart.y) <= 3 && chaseF != null && chaseF.Stalking && !OrderlyBoss.InChase(pt), "Testing Ground: the Orderly morgue entry puts you at the west end of the long patrol corridor with the stalker loose"); }
+        Check(TerrainMap.ZoneId == OrderlyBoss.MorgueZone && pt.X >= 95 && pt.X <= 106 && chaseF == null && !Swarm.On, "Testing Ground: the Orderly morgue entry puts you at the Landing's east door, no stalker, the swarm still asleep"); }
       { // 2026-12-07 (Yan: "every option for testing a boss sends the player to its arena"): each entry lands you on the boss's real map, near its lair, with the boss in place; Respawn restarts it; BACK TO RANGE returns
         var pa = Player.Current; Rt.On = true; TestingGround.Session = true; var arenaBad = new List<string>();
         var cases = new (string name, Action go, string zone, Boss.Def def)[] {
@@ -1491,7 +1491,7 @@ static class Program {
           pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
           string mapId = MacroMapDatabase.MapOf(c.zone); var lm = TerrainMap.Landmarks;
           var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone); var fu = fight?.Unit ?? (c.name == "Orderly theatre" ? OrderlyFrame.Shown?.Unit : null);   // (the theatre's boss is the frame Orderly)
-          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fu != null && EncounterState.Enemies.Contains(fu);
+          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.name == "Orderly corridor" || (c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fu != null && EncounterState.Enemies.Contains(fu));   // (the corridor entry has no boss since the stalker went: the swarm wakes at the power door)
           bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fu != null ? CombatantUtil.Distance(pa, fu.X, fu.Y) : 0;
           bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= (c.name == "Grinder" ? 40 : 16);      // (the Grinder starts in the burrow hole farthest from you)
           bool noRange = !TestingGround.Here && TestingGround.InArena;
@@ -5566,6 +5566,29 @@ static class Program {
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); } double ms1 = sw.Elapsed.TotalMilliseconds / 200;
     Check(ms1 < 1.5, $"Swarm: 320 bugs cost {ms1:0.00} ms a tick on the harness"); Swarm.Reset(); UnityEngine.Random.InitState(7);
+  }
+  static void SwarmRunChecks() {   // 2026-12-17: the Morgue run (Swarm.RunTick): power door wakes it, ring spawn behind you, torch in the control room, hive door seals, co-op bit
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset(); Boss.Reset();
+      OrderlyBoss.OnEnterZone("hospital_morgue"); p.X = 100; p.Y = 16; Rt.SetOffset(p, 0f, 0f);
+      OrderlyBoss.Tick(dt); Check(!Boss.Fights.Any(f => f.Def == OrderlyBoss.Def), "Morgue run: no stalker spawns any more");
+      Swarm.RunTick(dt); Check(!Swarm.On, "Morgue run: the swarm sleeps while you are west of the power door");
+      p.X = 110; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(Swarm.On && Swarm.Run, "Morgue run: past the power door the swarm wakes, in run mode");
+      for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+      int west = 0, ok = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i]) { ok++; if (Swarm.X[i] < p.X) west++; }
+      Console.WriteLine($"  swarm run: {ok} bugs after 5 s, {west} behind the player");
+      Check(ok >= 250 && west * 10 >= ok * 5, $"Morgue run: it refills to the target and most of it is behind you, away from the hive ({west}/{ok})");
+      for (int k = 0; k < 40; k++) { var fl = Swarm.Flames; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = -1f, DY = 0f, T = UnityEngine.Time.time }); UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+      Check(Swarm.Alive >= 200, "Morgue run: burning bugs does not end it, new ones keep coming (infinite)");
+      var w = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(w); NetWorld.WriteSwarm(bw); bw.Flush(); var wbytes = w.ToArray(); var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(wbytes)));
+      Check(rd.On && rd.Run && wbytes.Length <= 95, $"Morgue run: the run bit rides the snapshot ({wbytes.Length} bytes)");
+      p.X = 146; p.Y = 10; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(Swarm.Fuel.ContainsKey(p), "Morgue run: the control room hands over the Morgue Torch");
+      p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
+      Check(!Swarm.On && TerrainMap.GetTile(153, 31).Type == TileType.Solid && !TerrainMap.CanEnterTile(153, 31), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
+      Check(OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == OrderlyBoss.Def) || OrderlyFrame.Shown != null, "Morgue run: the sealed door starts the finale");
+    } finally { Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
   }
   static void OrderlyFrameChecks() {   // 2026-12-16: the Orderly's finale on the boss frame, WALKING (BossFrame.Roam): closes in, stands still while a move is on, cross-cut / blood draw / rail saw, blood bleeds, the bag, the lamp, the end, the co-op mirror
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear();
