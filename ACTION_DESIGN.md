@@ -366,7 +366,20 @@ Yan: "i actually envisioned it helping out solo players in bossfights, having it
 - **Final form: the bladed tail.** It can hold a boss for a while: takes the boss's attention and parries its telegraphed blows (the parry system the human bosses use, `Parry.cs` / `Boss.cs`), so a solo player can deal with the adds and heal. Meant for solo play first.
 - Existing pieces: `Companion.cs`; mutant part drops with their source creature; Prowler sprites and run/bite/pounce animations (`ArtSource/canine_cutout.py`, `make_canine_anims.py`) as placeholders; boss parry windows. Missing: the stage sprites, growth by feeding, a boss that can fight a companion (bosses only target players today: `Rt.TargetOf`), co-op rules for it.
 - **Only canine parts count (Yan, 2026-12-17: "probably only mutant parts from the other prowlers since they're dog-like as well, maybe have one variation of the hound for each combination, like 2 pallid's = stronger ranged pallid prowler. Pallid + blind maw = SOMETHING i don't know. But i would get the sprites for each and tell gemini to ''fuse'' them").** The four canines: Pallid Prowler (T1, acid spit, toxic bite), Blind Maw (T1, straight-line charge, bleed), Veil Prowler (T2, cloak, pounce from cloak, throat cut), Dread Prowler (T4, berserk, long leap, knockdown). A form = the two kinds it ate most: 4 pure + 6 mixed = 10 combinations. Yan makes each form's sprite by fusing the two parents' sprites.
-  - Proposal, not decided (what each combination does): Pallid+Pallid = ranged acid spitter; Maw+Maw = charger that bowls over and bleeds; Veil+Veil = cloaked ambusher, throat cuts; Dread+Dread = berserk leaper, knockdowns; Pallid+Maw = charges and leaves an acid trail; Pallid+Veil = spits from cloak; Pallid+Dread = leap that splashes acid on landing; Maw+Veil = charges out of cloak; Maw+Dread = the heavy tank, knockdown charge; Veil+Dread = cloaked leaper. Sprites: the pup, the mutated dog, and the 10 evolved forms (12 sets).
+  - **The 10 evolved forms (Yan, 2026-12-17):**
+    | Fed | Role |
+    |-|-|
+    | Pallid + Pallid | keeps at range |
+    | Pallid + Veil | dodges, and range |
+    | Pallid + Dread | bladed bone tail + acid |
+    | Pallid + Maw | tanks, heals on its attacks, bleeds |
+    | Veil + Veil | dodges |
+    | Veil + Maw | tanks, heals on its attacks, applies bleed |
+    | Veil + Dread | bladed bone scythe tail |
+    | Maw + Maw | tanky, heals on its attacks, bleeds |
+    | Maw + Dread | tankiest, bone armour |
+    | Dread + Dread | most damaging, larger bladed tail |
+    Sprites: the pup, the mutated dog, and these 10 (12 sets).
 - **Downed, it does not die: it retreats for some time** (Yan), then comes back.
 - **Art: Yan supplies the sprites** (Yan: "i'll get the sprites from somwhere, probably gemini"). Placeholders until then.
 - Open (Yan): one hound per player in co-op, or solo only ("not sure yet")? Which parts steer which branch, and what the branches are besides the bladed tail? Where exactly the pup is found.
