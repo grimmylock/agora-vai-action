@@ -94,6 +94,12 @@ RENDERS = {
     "weaver_arc": ("lightning/spark-arc", {}, 0),
     "weaver_cut": ("impacts/crit-hit", {"palette": VIOLET}, 20),                                        # a melee swing parts a thread
                                                        # a coil arcing (the pull's second hazard, phase 3)
+    # 2026-12-17 (Yan: the code-drawn bullets look bad; picked from boss_fx/projectile_candidates_2026-12-17.png): the bullet kit's own skins, one per look
+    "ord_reap": ("melee/scythe-reap", {"palette": BLOOD, "noActor": True}, 25),                          # the Orderly's thrown slash (BulletKit Look 3), a crescent that tears into droplets
+    "brain_orb": ("arcane/arcane-orb", {"palette": VIOLET}, 53),                                          # orbs (Look 0 and the Specimen's, which tints it flesh)
+    "brain_shot": ("projectiles/plasma-shot", {"palette": VIOLET}, 0),                                   # aimed orbs, faces right
+    "brain_bolt": ("projectiles/laser-bolt", {"palette": VIOLET}, 0),                                    # bolts, faces right
+    "brain_disc": ("projectiles/energy-disc", {"palette": VIOLET, "noActor": True}, 0),                  # shards
     "thunderclap": ("lightning/thunderclap", {}, 0),                                                    # the electrified water (no trigger yet)
 }
 MAX_W = 16384

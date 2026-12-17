@@ -859,3 +859,9 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] He no longer teleports: Rt.Glide let a frame boss snap after 2.5 tiles (the rail saw is up to 11) and his run (3.3 t/s) outran the slide (1.8*1.15) so the lag built up and then snapped. Now frame bosses slide up to 30 tiles, the rail saw is a dash of up to 14 t/s, and his steps follow `BossFrame.SpeedOf` (walk 3.0, run 4.2 from the 50 % crack).
 - [ ] Shadow: a boss's shadow is now as wide as its drawing (TacticalGridView.UnitShadow, bosses only: BossFrame / BossArt.Drawn), flatter. Check the Orderly and another creature boss.
 - [ ] The Autopsy Theatre is 31 x 27 (was 19 x 21), map 188 wide. The Morgue's theatre props come from ArtSource/plans/AutopsyTheatre.plan (33 x 29, regenerated; any layout saved in the plan editor from the old 21 x 23 plan is lost).
+
+## Boss bullets as pixelfx skins (2026-12-17, never run in Unity; co-op = view only, the bullet events already carry Look/Kind)
+- [ ] Orderly slash = `px_ord_reap` (scythe-reap, blood), crescent bulging the way it flies (rotation = travel angle + 90). Right size / direction / does it read?
+- [ ] Pallid Elder blob, bolts and the lob in flight = `px_elder_blob` (acid fireball) rotated along the path; landing still the old puddle sprite.
+- [ ] Brain and the grown Specimen (flesh tint): held orbs `px_brain_orb`, thrown/aimed `px_brain_shot`, bolts `px_brain_bolt`, shards `px_brain_disc` (Specimen shards keep the old red bit). Sizes use ppu 64/40/40/64 and `b.Radius/0.3` - tune if too big or small.
+- Old code-drawn sprites remain as fallback if a strip is missing. Unused still: SporeSprite, PoolSprite.

@@ -9058,3 +9058,6 @@ Yan: "are the orderly's attacks supposed to look like red rectangles? Also his a
 - Teleport: Rt.Glide's snap limit (2.5 tiles) applied to frame bosses, and his run step (0.3 s/tile = 3.3 t/s) was faster than the slide (RtAi.Speed 1.8 x 1.15), so the lag grew until it snapped. Fix: frame bosses glide up to 30 tiles, rail saw dash <= 14 t/s, steps paced by `BossFrame.SpeedOf` (OrderlyFrame.WalkSpeed 3.0 / RunSpeed 4.2). Harness: `maxJump` <= 0.7 tiles per frame over a 10-minute fight.
 - Slashes: `CombatFxView.SlashSprite` (code-drawn crescent). Shadow: `TacticalGridView.UnitShadow` scales to the boss's drawn width.
 - Arena: Autopsy Theatre x154..184, y6..32 (31 x 27); Morgue map 188 x 36; landmark A (169,17); InTheatre/lamp tear radii widened; AutopsyTheatre.plan regenerated 33 x 29. Harness green. Not run in Unity.
+
+### 2026-12-17 Boss bullets: pixelfx skins (Yan: code-drawn bullets look bad, picked from boss_fx/projectile_candidates_2026-12-17.png)
+- `export_strips.py` gained ord_reap, brain_orb, brain_shot, brain_bolt, brain_disc; `CombatFxView.DrawBullets` uses them (+ the existing px_elder_blob) via `KitPx`/`KitFrame`, falling back to the old sprites. No paid art. Compile checked with the harness build only; not run in Unity.

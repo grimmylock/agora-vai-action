@@ -729,6 +729,9 @@ namespace GameCore
                 sr.transform.position = W(l.X + dx + 0.5f, l.Y + dy + 0.5f, 0.2f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * (1.6f + 0.5f * pulse);
             }
         }
+        static Sprite[] KitPx(string n, float ppu) { var f = Strip("Sprites/Fx/px_" + n, 0, ppu, new Vector2(0.5f, 0.5f)); return f != null && f.Length > 0 ? f : null; }
+        /// <summary>A pixelfx strip as a looping skin at 15 fps; lo..hi picks the frames that loop (a one-shot's body).</summary>
+        static Sprite KitFrame(Sprite[] f, float t, int lo = 0, int hi = -1) { if (hi < 0 || hi >= f.Length) hi = f.Length - 1; lo = Mathf.Min(lo, hi); return f[lo + (int)(Mathf.Max(0f, t) * PxFps) % (hi - lo + 1)]; }
         void DrawBullets()
         {
             int n = 0; float now = Time.time; ElderGlows(ref n);
@@ -737,6 +740,7 @@ namespace GameCore
                 int ph = Mathf.Clamp(BossFrame.Current?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
                 var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f)); var boltF = Strip("Sprites/Fx/boss_brain_bolt" + pn, 4, PxFull, new Vector2(0.75f, 0.5f));
                 var ringF = Strip("Sprites/Fx/boss_brain_ring" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); int anim = (int)(now * 12f) % 4;
+                var reapF = KitPx("ord_reap", 64f); var blobF = KitPx("elder_blob", 40f); var pOrb = KitPx("brain_orb", 64f); var pShot = KitPx("brain_shot", 40f); var pBolt = KitPx("brain_bolt", 40f); var pDisc = KitPx("brain_disc", 64f);   // 2026-12-17 pixelfx skins (Yan: the code-drawn bullets looked bad); each falls back to the old sprite if its strip is missing
                 for (int i = 0; i < BulletKit.Count; i++)
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
@@ -748,7 +752,7 @@ namespace GameCore
                         {
                             BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
                             if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
-                            sr.sprite = AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 1.2f; continue;
+                            BulletKit.Pos(b, t + 0.03f, out var bx2, out var by2); sr.sprite = !bl && blobF != null ? KitFrame(blobF, t) : AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = !bl && blobF != null ? Quaternion.Euler(0f, 0f, Mathf.Atan2(-(by2 - y), bx2 - x) * Mathf.Rad2Deg) : Quaternion.identity; sr.transform.localScale = Vector3.one * (!bl && blobF != null ? 1f : 1.2f); continue;
                         }
                         float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
                         sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
@@ -766,11 +770,22 @@ namespace GameCore
                         sr.sprite = SporeSprite(); sr.color = t > b.Life - 0.45f && (int)(now * 16f) % 2 == 0 ? new Color(1f, 0.85f, 0.8f) : Color.white; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 40f + i * 17f);
                         sr.transform.localScale = Vector3.one * (0.8f + 0.7f * k) * pulse * (b.Radius / 0.4f); continue;
                     }
+                    if (b.Kind == BulletKit.Shard && pDisc != null && !ac && !fl) { sr.sprite = KitFrame(pDisc, t + i * 0.07f); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 0.7f; continue; }   // (the disc spins itself)
                     if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = ac ? AcidTint : fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
                     if (b.Kind == BulletKit.Bolt && !held)
                     {
-                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = bl ? SlashSprite() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
-                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = bl ? new Vector3(1.4f, 1.4f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); float ang = Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg, bs = Mathf.Max(0.5f, b.Radius / 0.3f);
+                        if (bl && reapF != null) { sr.sprite = KitFrame(reapF, t, 5, 12); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang + 90f); sr.transform.localScale = Vector3.one * bs; continue; }   // the reap crescent bulges the way it flies
+                        if (ac && blobF != null) { sr.sprite = KitFrame(blobF, t); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one * bs; continue; }
+                        if (!bl && !ac && pBolt != null) { sr.sprite = KitFrame(pBolt, t); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one; continue; }
+                        sr.sprite = bl ? SlashSprite() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = bl ? new Vector3(1.4f, 1.4f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
+                    }
+                    if (ac && blobF != null || !ac && !bl && (b.Aimed ? pShot : pOrb) != null)    // acid: the blob flying; violet/flesh: the arcane orb, or the plasma shot when it is thrown at you
+                    {
+                        BulletKit.Pos(b, t + 0.03f, out var ox2, out var oy2); bool fly = !held && b.Speed > 0f && (ox2 != x || oy2 != y); float oa = Mathf.Atan2(-(oy2 - y), ox2 - x) * Mathf.Rad2Deg;
+                        sr.sprite = ac ? KitFrame(blobF, t) : fly && b.Aimed ? KitFrame(pShot, t) : KitFrame(pOrb, t + i * 0.13f); sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);
+                        sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = (ac || fly && b.Aimed) ? Quaternion.Euler(0f, 0f, oa) : Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Max(0.5f, Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f))); continue;
                     }
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
