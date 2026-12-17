@@ -38,6 +38,7 @@ namespace GameData
         {
             ["Ward Wretch"] = new MutantDef { Name = "Ward Wretch", Tier = 5, Hp = 700, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 4, Ac = 12, AttackDamage = 340, AgilityMod = 1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
             ["Ward Hulk"] = new MutantDef { Name = "Ward Hulk", Tier = 5, Hp = 10000, PhysDR = 0.2f, AnomDR = 0.2f, Ap = 3, Mp = 2, Ac = 11, AttackDamage = 520, AgilityMod = -1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
+            ["Orderly"] = new MutantDef { Name = "Orderly", Tier = 6, Hp = 900, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 5, Ac = 13, AttackDamage = 280, AgilityMod = 1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },   // 2026-12-17 (the swarm prototype, Swarm.cs): the little-Gaunt-size breakaway of the Orderly swarm (art: ArtSource/make_orderly_bug.py)
             ["Ward Crawler"] = new MutantDef { Name = "Ward Crawler", Tier = 5, Hp = 600, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 5, Ac = 13, AttackDamage = 300, AgilityMod = 2, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
             // 2026-12-16 (Yan's brief: the retired Ferryman and Choir bosses become ordinary mutants, placed by DungeonLairs, never rolled). Two strengths share each name (and so its art and rules):
             // the Tier 1 ones (the Fishing Village's lake, the Flooded Bunker, the Pumping Basement, the Chapel Crypt) are the weak keys.

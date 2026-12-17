@@ -12,3 +12,12 @@ cw, ch = bb[2] - bb[0], bb[3] - bb[1]; s = 44.0 / max(cw, ch); out = Image.new('
 for i, f in enumerate(fr):
     c = f.crop(bb); c = c.resize((max(1, round(cw * s)), max(1, round(ch * s))), Image.LANCZOS); out.paste(c, (i * 48 + (48 - c.width) // 2, (48 - c.height) // 2), c)
 out.save(f'{R}/Fx/px_orderly_bug.png'); print(len(fr), 'frames', out.size)
+# the real breakaway Orderly (MutantDatabase.Wards "Orderly"): little-Gaunt size = 2 tiles wide, 64 px cells at 32 px a tile, drawn facing RIGHT like the other mutants (the boss art faces left: mirrored here),
+# feet on the bottom row: Sprites/Mutants/mutant_hd_orderly.png (stand) and Sprites/Mutants/anim/orderly_walk.bytes (8 frames)
+from PIL import ImageOps
+W = 60.0 / cw; cells = []
+for f in fr:
+    c = f.crop(bb).resize((round(cw * W), round(ch * W)), Image.LANCZOS); c = ImageOps.mirror(c); cell = Image.new('RGBA', (64, 64)); cell.paste(c, ((64 - c.width) // 2, 64 - 2 - c.height), c); cells.append(cell)
+cells[0].save(f'{R}/Mutants/mutant_hd_orderly.png'); strip = Image.new('RGBA', (64 * len(cells), 64))
+for i, c in enumerate(cells): strip.paste(c, (i * 64, 0))
+strip.save(f'{R}/Mutants/anim/orderly_walk.bytes', format='PNG'); print('orderly mutant art', strip.size)

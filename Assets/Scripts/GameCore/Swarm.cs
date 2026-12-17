@@ -30,7 +30,7 @@ namespace GameCore
             for (int i = 0; i < Target / 2; i++) Spawn();                                    // half is there at once, the rest streams in
         }
         public static void StartHost(float x, float y, int target) => Start(x, y, target, (int)(Time.time * 1000f) & 0x7FFFFFFF, (Epoch + 1) & 255);
-        public static void Stop() { On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
+        public static void Stop() { for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
         public static void Reset() { Stop(); Epoch = 0; _empty = false; }
 
         static void Spawn()
@@ -41,6 +41,22 @@ namespace GameCore
             }
         }
 
+        // ---- the real ones (Yan: "the ones that break off from the swarm attack with normal weapons; more players = more orderlys; when one dies another spawns from the swarm"): ordinary Mutants ("Orderly", MutantDatabase.Wards, little-Gaunt size),
+        // PerPlayer of them for each living player, made out of a bug that is 7-16 tiles from the nearest player. Host only (they ride the normal enemy mirror).
+        public const int PerPlayer = 3; public const float BreakEvery = 2f;
+        public static readonly List<Mutant> Real = new List<Mutant>(); static float _nextBreak; public static int Broke;
+        static void Breakaway(float now)
+        {
+            int alive = 0; for (int p = 0; p < Player.All.Count; p++) if (Player.All[p].IsAlive()) alive++;
+            for (int k = Real.Count - 1; k >= 0; k--) if (!Real[k].IsAlive() || !EncounterState.Enemies.Contains(Real[k])) Real.RemoveAt(k);
+            if (alive == 0 || Real.Count >= PerPlayer * alive || now < _nextBreak || !GameData.MutantDatabase.Wards.TryGetValue("Orderly", out var def)) return;
+            for (int i = 0; i < Max; i++)
+            {
+                if (!Live[i] || Fire[i] > 0f) continue; float bd = 1e9f; for (int p = 0; p < Player.All.Count; p++) { var pl = Player.All[p]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl); float d = (px - X[i]) * (px - X[i]) + (py - Y[i]) * (py - Y[i]); if (d < bd) bd = d; }
+                if (bd < 49f || bd > 256f) continue; int bx = Mathf.FloorToInt(X[i]), by = Mathf.FloorToInt(Y[i]); if (!TerrainMap.CanEnterTile(bx, by)) continue;
+                var m = new Mutant(def.Name, bx, by, def) { IsAggroed = true }; EncounterState.Enemies.Add(m); Real.Add(m); Live[i] = false; Alive--; Broke++; _nextBreak = now + BreakEvery; return;
+            }
+        }
         static bool Free(float x, float y) => TerrainMap.CanEnterTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y));
 
         public static void Tick(float dt)
@@ -70,6 +86,7 @@ namespace GameCore
                 if (Free(nx, ny)) { X[i] = nx; Y[i] = ny; } else if (Free(nx, by)) X[i] = nx; else if (Free(bx, ny)) Y[i] = ny; else { VX[i] = -VX[i] * 0.5f; VY[i] = -VY[i] * 0.5f; }
             }
             if (Net.Client) return;                                                       // the bites are the host's
+            Breakaway(now);
             for (int p = 0; p < Player.All.Count; p++)
             {
                 var pl = Player.All[p]; if (!pl.IsAlive() || Rt.Untouchable(pl)) continue; var (px, py) = Ballistics.Pos(pl); int n = 0;

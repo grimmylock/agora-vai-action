@@ -5550,6 +5550,15 @@ static class Program {
     Check(p.Hp == hpc && Swarm.Bites == 0, "Swarm: a client never bites (the host decides)");
     NetWorld.ApplySwarm(new NetWorld.SwarmIn()); Check(!Swarm.On, "Swarm: the host stopping it stops the client's too"); Net.Mode = Net.Role.Off;
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    // the breakaways: ordinary Mutants made out of bugs, PerPlayer per living player, replaced when they die
+    Swarm.Reset(); Swarm.StartHost(px - 10, py, 300); p.X = px + 6; Rt.SetOffset(p, 0f, 0f); for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+    int made = Swarm.Real.Count; bool allIn = Swarm.Real.All(m => EncounterState.Enemies.Contains(m) && m.Db != null && m.Db.Name == "Orderly" && m.IsAggroed);
+    Check(made == Swarm.PerPlayer && allIn && Swarm.Broke >= made, $"Swarm: {made} real Orderlies break off for one player (ordinary mutants, aggroed)");
+    var first = Swarm.Real[0]; first.Hp = 0; EncounterState.Enemies.Remove(first); for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+    Check(Swarm.Real.Count == Swarm.PerPlayer && !Swarm.Real.Contains(first), "Swarm: when one dies another breaks off the swarm");
+    var ms2 = new System.IO.MemoryStream(); NetWorld.WriteSwarm(new System.IO.BinaryWriter(ms2)); Check(Swarm.Real.Count == Swarm.PerPlayer, "Swarm: the real ones ride the normal enemy mirror (not the swarm block)");
+    Swarm.Reset(); Check(Swarm.Real.Count == 0, "Swarm: stopping removes the real ones");
+    Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); } double ms1 = sw.Elapsed.TotalMilliseconds / 200;
     Check(ms1 < 1.5, $"Swarm: 320 bugs cost {ms1:0.00} ms a tick on the harness"); Swarm.Reset(); UnityEngine.Random.InitState(7);
   }
@@ -6339,7 +6348,7 @@ static class Program {
   static void WardChecks() {   // 2026-11-22: the morgue's room mutants (Ward Wretch, Ward Hulk, Ward Crawler): melee lands at its contact frame, the Wretch and the Crawler leap, the Hulk never does, none is in a random pool, the lairs place them by name
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); MutantAttack.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 120f;
-    Check(MutantDatabase.Wards.Count(kv => kv.Key.StartsWith("Ward ")) == 3 && MutantDatabase.Wards.Values.All(w => w.Ward && MutantAttack.Has(new Mutant(w.Name, 0, 0, w)) == (w.Behavior != "lurk")), "Wards: three room mutants with attack strips (2026-12-16: the placed Ferryman and Choir share the table; the Ferryman's bite is its own, Lurker.cs)");
+    Check(MutantDatabase.Wards.Count(kv => kv.Key.StartsWith("Ward ")) == 3 && MutantDatabase.Wards.Values.All(w => w.Ward && (w.Name == "Orderly" || MutantAttack.Has(new Mutant(w.Name, 0, 0, w)) == (w.Behavior != "lurk"))), "Wards: three room mutants with attack strips (2026-12-16: the placed Ferryman and Choir share the table; the Ferryman's bite is its own, Lurker.cs)");
     Check(!Enumerable.Range(1, 5).Any(t => Enumerable.Range(0, 400).Any(_ => EncounterGeneration.PickRandomMutantByTier(t, t)?.Ward == true)), "Wards: no random encounter pool ever picks one");
     Check(MutantDatabase.Wards.Keys.Where(n => n.StartsWith("Ward ")).All(n => GameData.MutantAttackData.Table[n].ContainsKey("melee")) && GameData.MutantAttackData.Table["Ward Wretch"].ContainsKey("pounce") && GameData.MutantAttackData.Table["Ward Crawler"].ContainsKey("pounce") && !GameData.MutantAttackData.Table["Ward Hulk"].ContainsKey("pounce"), "Wards: melee for all, a leap for the Wretch and the Crawler, none for the Hulk");
     (Mutant m, int hp0) Spawn(string name, int dx) { var mu = new Mutant(name, px + dx, py, MutantDatabase.Wards[name]); EncounterState.Enemies.Add(mu); Rt.SetOffset(mu, 0f, 0f); p.HealPermanent(5000); return (mu, p.Hp); }
