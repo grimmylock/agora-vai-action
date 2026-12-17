@@ -15,6 +15,7 @@ namespace GameCore
         public struct Mat { public bool Flat; public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
         public static readonly Mat Flesh = new Mat { Edge = 0x200a0e, Dark = 0x33121a, Mid = 0x4a1a22, Light = 0x5e2830, Pale = 0x7a4448, Bruise = 0x2a1024, Vein = 0x1a070c, Wet = 0x9a6064 };
         public static readonly Mat Blood = new Mat { Flat = true, Edge = 0x2a0a0a, Dark = 0x3a0b0b, Mid = 0x501212, Light = 0x6a1a1a, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
+        public static readonly Mat Resin = new Mat { Edge = 0x2a1a08, Dark = 0x4a2e0e, Mid = 0x6e4a18, Light = 0x92681f, Pale = 0xc79a3a, Bruise = 0x3a2410, Vein = 0x1c1004, Wet = 0xe0b860 };   // 2026-12-17: the Orderly's hive (amber, not the Specimen's red flesh)
         public static readonly Mat Moss = new Mat { Edge = 0x101a0c, Dark = 0x1c2c14, Mid = 0x2c4220, Light = 0x41602c, Pale = 0x6a8a48, Bruise = 0x2a3418, Vein = 0x0c1408, Wet = 0x9ab87a };
         public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
         public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };
@@ -30,7 +31,7 @@ namespace GameCore
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Rooms = new[] { (154, 6, 184, 32) }, Amount = 0.85f } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
+            new Profile { Zone = "hospital_morgue", Look = Resin, Rooms = new[] { (154, 6, 184, 10) }, Amount = 0.5f } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
