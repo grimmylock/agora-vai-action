@@ -745,7 +745,7 @@ namespace GameCore
                 {
                     if (!Swarm.Live[i]) continue; float x = Swarm.X[i], y = Swarm.Y[i]; if (Mathf.Abs(x - cx) > 16f || Mathf.Abs(y - cy) > 11f) continue;
                     var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
-                    sr.sprite = fr[((int)(Swarm.Ph[i] * 0.5f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
+                    sr.sprite = fr[((int)(Swarm.Ph[i] * 0.8f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
                     bool rt = Swarm.Right[i]; float up = -Swarm.VY[i], tilt = Mathf.Clamp(up * 4f, -15f, 15f) * (rt ? 1f : -1f);   // side-on art: it faces left or right and leans a little up or down, never upside down
                     sr.flipX = rt; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
                     sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);

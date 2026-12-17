@@ -31,4 +31,5 @@ for f in fr:
     c = f.crop(bb).resize((round(cw * W), round(ch * W)), Image.LANCZOS); c = ImageOps.mirror(c); cell = Image.new('RGBA', (64, 64)); cell.paste(c, ((64 - c.width) // 2, 64 - 2 - c.height), c); cells.append(cell)
 cells[0].save(f'{R}/Mutants/mutant_hd_orderly.png'); strip = Image.new('RGBA', (64 * len(cells), 64))
 for i, c in enumerate(cells): strip.paste(c, (i * 64, 0))
-strip.save(f'{R}/Mutants/anim/orderly_walk.bytes', format='PNG'); print('orderly mutant art', strip.size)
+strip.save(f'{R}/Mutants/anim/orderly_walk.bytes', format='PNG'); strip.save(f'{R}/Mutants/anim/orderly_run.bytes', format='PNG')   # the same 8 frames as the run strip: an aggroed mutant plays the run strip at 0.08 s a frame (MutantWalk.RunFrameSeconds), i.e. the walk sped up
+print('orderly mutant art', strip.size)
