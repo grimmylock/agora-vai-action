@@ -416,7 +416,7 @@ static class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
-    SwarmChecks(); SwarmRunChecks();
+    SwarmChecks(); SwarmRunChecks(); HiveChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -1492,7 +1492,7 @@ static class Program {
           pa.HealPermanent(pa.MaxHp * 2); pa.Hp = pa.MaxHp; c.go();
           string mapId = MacroMapDatabase.MapOf(c.zone); var lm = TerrainMap.Landmarks;
           var fight = c.def == null ? null : Boss.Fights.FirstOrDefault(f => f.Def == c.def && !f.Gone); var fu = fight?.Unit ?? (c.name == "Orderly theatre" ? OrderlyFrame.Shown?.Unit : null);   // (the theatre's boss is the frame Orderly)
-          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.name == "Orderly corridor" || (c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fu != null && EncounterState.Enemies.Contains(fu));   // (the corridor entry has no boss since the stalker went: the swarm wakes at the power door)
+          bool zoneOk = TerrainMap.ZoneId == mapId, bossOk = c.name == "Orderly corridor" || (c.name == "Orderly theatre" && Hive.Active) || (c.def == null ? EncounterState.Enemies.Any(e => e.Name.Contains("black armour")) : fu != null && EncounterState.Enemies.Contains(fu));   // (the corridor entry has no boss since the stalker went: the swarm wakes at the power door)
           bool onFloor = TerrainMap.GetTile(pa.X, pa.Y).Type != TileType.Solid; int dist = fu != null ? CombatantUtil.Distance(pa, fu.X, fu.Y) : 0;
           bool inRange = c.name == "Visor" || (c.name == "Orderly corridor") || dist <= (c.name == "Grinder" ? 40 : 16);      // (the Grinder starts in the burrow hole farthest from you)
           bool noRange = !TestingGround.Here && TestingGround.InArena;
@@ -5604,6 +5604,25 @@ static class Program {
       Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear();
     }
   }
+  static void HiveChecks() {   // 2026-12-17: the hive (Hive.cs): five rooted hatcheries on the wall, they hatch real Orderlies, the flame burns them, a dead one refuels the torch, all dead = done
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99500f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset(); Boss.Reset();
+      OrderlyBoss.OnEnterZone("hospital_morgue"); p.X = 169; p.Y = 20; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(1000000); Swarm.GiveTorch(p);
+      Hive.Start(); Check(Hive.Active && Hive.Sacs.Count == 5 && Hive.Sacs.All(m => EncounterState.Enemies.Contains(m) && MutantDatabase.Wards.ContainsKey(m.Name)), "Hive: five hatcheries are placed along the wall and ride the enemy list");
+      var xs0 = Hive.Sacs.Select(m => (m.X, m.Y)).ToList(); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; RtAi.TickMutant(Hive.Sacs[i % 5], p); }
+      Check(Hive.Sacs.Select(m => (m.X, m.Y)).SequenceEqual(xs0), "Hive: the hatcheries never move");
+      for (int i = 0; i < 600; i++) { UnityEngine.Time.time += dt; Hive.Tick(UnityEngine.Time.time); }
+      Check(Swarm.Real.Count >= 4 && Swarm.Real.Count <= Hive.PerPlayerCap * 1, $"Hive: they hatch real Orderlies, capped per player ({Swarm.Real.Count})");
+      var s0 = Hive.Sacs[0]; var (sx, sy) = Ballistics.Pos(s0); p.X = s0.X; p.Y = s0.Y + 4; Rt.SetOffset(p, 0f, 0f); Swarm.StartHost(sx, sy + 8, 10, true); float fuel0 = Swarm.Fuel[p];
+      for (int i = 0; i < 400 && s0.IsAlive(); i++) { UnityEngine.Time.time += dt; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = 0f, DY = -1f, T = UnityEngine.Time.time }); Swarm.Tick(dt); p.HealPermanent(1000000); }
+      Check(!s0.IsAlive(), "Hive: the torch's flame burns a hatchery down");
+      Hive.Tick(UnityEngine.Time.time); Check(Hive.Sacs.Count == 4 && Swarm.Fuel[p] > fuel0 - 1f, "Hive: a dead hatchery leaves four and refuels the torch");
+      foreach (var m in Hive.Sacs.ToList()) m.Hp = 0; Hive.Tick(UnityEngine.Time.time);
+      Check(!Hive.Active && Story.Has(OrderlyBoss.Done) && Swarm.Real.Count == 0 && p.Inventory.Items.Any(i => i.Id == "orderly_tag"), "Hive: all five dead ends it (done flag, the name tag, the Orderlies stop)");
+    } finally { Hive.Reset(); Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
+  }
   static void SwarmRunChecks() {   // 2026-12-17: the Morgue run (Swarm.RunTick): power door wakes it, ring spawn behind you, torch in the control room, hive door seals, co-op bit
     GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
     var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
@@ -5626,7 +5645,7 @@ static class Program {
       Check(Swarm.Fuel.ContainsKey(p), "Morgue run: the desk's key hands over the Morgue Torch");
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
       Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
-      Check(OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == OrderlyBoss.Def) || OrderlyFrame.Shown != null, "Morgue run: the sealed door starts the finale");
+      Check(Hive.Active && Hive.Sacs.Count == 5, "Morgue run: the sealed door starts the hive (five hatcheries)");
       { Swarm.Reset(); p.X = 105; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.StartHost(105, 16, 300, true); float px = 105f;   // Yan: ~120% of your speed until 4 tiles away, then a slow creep
         float Near() { var (qx, qy) = Ballistics.Pos(p); float b = 1e9f; for (int k = 0; k < Swarm.Max; k++) if (Swarm.Live[k]) b = Math.Min(b, (Swarm.X[k] - qx) * (Swarm.X[k] - qx) + (Swarm.Y[k] - qy) * (Swarm.Y[k] - qy)); return (float)Math.Sqrt(b); }
         for (int i = 0; i < 60; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }   // (it gathers while you stand)

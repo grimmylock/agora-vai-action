@@ -63,7 +63,7 @@ namespace GameCore
         {
             var s = Of(m);
             float now = Time.time;
-            if (m.StatusEffects.Prone) return;
+            if (m.StatusEffects.Prone || Hive.Is(m)) return;                                              // 2026-12-17: a hatchery never moves or strikes (Hive.cs)
             if (Gaunt.Busy(m)) return;                                                                     // a Gaunt mid-call stands and screams
             if (Lurker.Tick(m, p) || ChoirSong.Tick(m, p)) return;                                       // 2026-12-16: the Ferryman runs its own water hunt; a singing Choir stands
             bool clips = MutantAttack.Has(m);

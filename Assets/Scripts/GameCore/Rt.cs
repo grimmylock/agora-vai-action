@@ -887,7 +887,7 @@ namespace GameCore
             var grid = GameServices.Grid;
             if (grid == null) return;
             Death.Tick();                                                          // co-op: the dead penalty, once
-            Swarm.RunTick(Time.deltaTime); Swarm.Tick(Time.deltaTime);                                           // 2026-12-17: the swarm prototype (a client runs the same sim for the look)
+            Swarm.RunTick(Time.deltaTime); Hive.Tick(Time.time); Swarm.Tick(Time.deltaTime);                                           // 2026-12-17: the swarm prototype (a client runs the same sim for the look)
             if (TestingGround.Here) TestingGround.Tick();                         // dummies and damage numbers
             Survival.Tick(local);                                                  // Survival: the waves
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out

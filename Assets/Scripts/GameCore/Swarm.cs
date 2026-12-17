@@ -32,7 +32,7 @@ namespace GameCore
         }
         public static void StartHost(float x, float y, int target, bool run = false) => Start(x, y, target, (int)(Time.time * 1000f) & 0x7FFFFFFF, (Epoch + 1) & 255, run);
         public static void Stop() { Run = false; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); _scorch.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
-        public static void Reset() { _pv.Clear(); Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
+        public static void Reset() { _pv.Clear(); Hive.Reset(); Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
 
         // Run mode speed (Yan, 2026-12-17): the swarm closes at ~120% of the target's own speed (walk, sprint, whatever he does, at least walking pace) until it is 4 tiles from him, then it only creeps in.
         public const float RunChase = 1.2f, RunClose = 4f, RunCreep = 0.9f; const float RunCloseSq = RunClose * RunClose;
@@ -126,9 +126,9 @@ namespace GameCore
         static readonly Dictionary<Mutant, float> _scorch = new Dictionary<Mutant, float>();
         static void Scorch(float now)
         {
-            for (int k = 0; k < Real.Count; k++)
+            for (int k = 0; k < Real.Count + Hive.Sacs.Count; k++)                       // (the hatcheries burn like the real Orderlies)
             {
-                var m = Real[k]; if (!m.IsAlive()) continue; var (mx, my) = Ballistics.Pos(m); _scorch.TryGetValue(m, out var next); if (now < next) continue;
+                var m = k < Real.Count ? Real[k] : Hive.Sacs[k - Real.Count]; if (!m.IsAlive()) continue; var (mx, my) = Ballistics.Pos(m); _scorch.TryGetValue(m, out var next); if (now < next) continue;
                 for (int f = 0; f < Flames.Count; f++)
                 {
                     var c = Flames[f]; float fx = mx - c.X, fy = my - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange || (fx * c.DX + fy * c.DY) / fd < FlameCos - 0.12f) continue;

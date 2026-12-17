@@ -52,7 +52,7 @@ namespace GameCore
         // modes: 0 patrol, 1 investigate, 2 hunt, 3 retreat
         static readonly Dictionary<Boss.Fight, St> _st = new Dictionary<Boss.Fight, St>();
         static readonly List<(int x, int y)> _wps = new List<(int, int)>();
-        public static void OnEnterZone(string zoneId) { Swarm.Reset(); _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
+        public static void OnEnterZone(string zoneId) { Swarm.Reset(); Hive.Reset(); _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
 
         static (int x, int y)? Lm(string name) { var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == name); return l == null ? ((int, int)?)null : (l.X, l.Y); }
         /// <summary>Past the locked door: the chase corridor (horizontal: from the landmark at its west end eastward, six tiles either side).</summary>
@@ -120,10 +120,13 @@ namespace GameCore
         public static void StartFinale()
         {
             var l = Lm(Lair); var (x, y) = TerrainMap.FindNearestEnterable(l?.x ?? 170, (l?.y ?? 19) - 8);
+            if (UseHive) { Hive.Start(); return; }
             Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
             GameLog.Event("Then the sawing starts, and it is very close, and there is nowhere left to run.");
             OrderlyFrame.Spawn(x, y, false);
         }
+        /// <summary>2026-12-17: the finale is the hive (Hive.cs). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
+        public static bool UseHive = true;
 
         public static void EndStalk(Boss.Fight f)
         {
