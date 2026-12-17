@@ -27,11 +27,13 @@ namespace GameCore
             public bool Decals = true, WallFeet = true;      // WallFeet false: only the SourceLooks feed it (local patches)
             public float Pick = 1f;                           // the share of source props that actually grow (by hash, so every peer picks the same)                        // false: just the carpet (rust, oil)
             public float Amount = 0.6f;                       // THE knob: 0 = a little at the walls, 1 = most of the room and the corridors round it
+            public (float x, float y, float ang, float len)[] Strands;   // 2026-12-17 (Yan's sketch): tendrils that cross the room, each a wobbling path from a start tile (angle in radians, 0 = east, pi/2 = south) for len tiles, tapering; pure function like the rest
             public string[] SourceLooks = new string[0];      // props that also feed it (a tank)
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Resin, Rooms = new[] { (154, 6, 184, 10) }, Amount = 0.5f } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
+            new Profile { Zone = "hospital_morgue", Look = Resin, Rooms = new[] { (154, 6, 184, 10) }, Amount = 0.5f,
+                Strands = new[] { (158f, 9f, 1.95f, 30f), (163f, 9f, 1.6f, 30f), (171f, 9f, 1.25f, 32f), (174f, 9f, 1.9f, 28f), (180f, 9f, 1.65f, 30f), (183f, 9f, 1.45f, 27f) } } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
@@ -78,6 +80,22 @@ namespace GameCore
             for (int i = 0; i < f.Length; i++) f[i] = d[i] == float.MaxValue ? 0f : 1f - d[i] / reach;
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)   // a wall takes its floor neighbours' best, so the blend at the wall foot does not fade to 0
                     if (solid[y * w + x]) { float best = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && !solid[ny * w + nx]) best = Math.Max(best, f[ny * w + nx]); } f[y * w + x] = best; }
+            if (p.Strands != null) for (int si = 0; si < p.Strands.Length; si++)   // tendrils: a path of tile-sized steps, the field peaks on it and fades 1.6 tiles away, thinner towards the tip
+            {
+                var st = p.Strands[si]; float sx = st.x, sy = st.y, a = st.ang;
+                for (float u = 0f; u < st.len; u += 0.5f)
+                {
+                    a += (Val(sx * 0.9f, sy * 0.9f, 3, seed + 300 + si) - 0.5f) * 0.3f; sx += (float)Math.Cos(a) * 0.5f; sy += (float)Math.Sin(a) * 0.5f;
+                    int cx = (int)Math.Floor(sx), cy = (int)Math.Floor(sy); if (cx < 0 || cy < 0 || cx >= w || cy >= h || solid[cy * w + cx]) break;
+                    float peak = 1.1f - 0.15f * (u / st.len), rad = 1.5f - 0.35f * (u / st.len);
+                    for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
+                    {
+                        int nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h || solid[ny * w + nx] || !floor[ny * w + nx]) continue;
+                        float dd = (float)Math.Sqrt((nx + 0.5f - sx) * (nx + 0.5f - sx) + (ny + 0.5f - sy) * (ny + 0.5f - sy)); if (dd >= rad) continue;
+                        float val = peak * (1f - dd / rad); if (val > f[ny * w + nx]) f[ny * w + nx] = val;
+                    }
+                }
+            }
             float F(float gx, float gy)   // bilinear over tile centres
             {
                 float fx = gx / px - 0.5f, fy = gy / px - 0.5f; int ix = (int)Math.Floor(fx), iy = (int)Math.Floor(fy); float tx = fx - ix, ty = fy - iy;
