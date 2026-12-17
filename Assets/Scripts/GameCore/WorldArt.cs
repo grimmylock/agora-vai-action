@@ -23,7 +23,7 @@ namespace GameCore
 
         public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
-            public int S = 1; public int MW => W / S; public int MH => H / S; }
+            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; }   // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
 
         /// <summary>One standing sprite: its pivot (ground contact) in map pixels, y down.</summary>
         public struct Standing
@@ -568,7 +568,7 @@ namespace GameCore
         // Value noise on a hashed lattice. The lattices are cached per zone (Begin clears them): composing a
         // 200x200-tile ground samples them tens of millions of times, so no hashing in the inner loop,
         // and the hot loop holds the Lat objects directly (no dictionary lookups per pixel).
-        private sealed class Lat
+        internal sealed class Lat
         {
             public float[] G; public int W, H, Cell;
             public float At(float x, float y)
@@ -602,7 +602,8 @@ namespace GameCore
         {
             int cx = Mathf.Clamp(gx / Px, 0, _w - 1), cy = Mathf.Clamp(gy / Px, 0, _h - 1);
             var own = _ground[cy * _w + cx];
-            if (Crisp(own) || _uniform[cy * _w + cx]) return own;
+            if (Crisp(own)) return CrispEdge(gx, gy, own, out var edge) ? edge : own;     // 2026-12-16: two built floors meet on a wandering line (WorldArt.Floors.cs)
+            if (_uniform[cy * _w + cx]) return own;
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             float ox = (_wx1.At(gx, gy) * 0.65f + _wx2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
             float oy = (_wy1.At(gx, gy) * 0.65f + _wy2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
@@ -752,6 +753,7 @@ namespace GameCore
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
             foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
+            PrimeFloors(tex, rockTex);
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -783,14 +785,14 @@ namespace GameCore
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
                             Color32 c;
                             var g = own;
-                            if (core) c = coreStyle == RockTop && rockTex != null ? At(rockTex, gx % rockTex.W, gy % rockTex.H) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
+                            if (core) c = coreStyle == RockTop && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
                             else
                             {
                                 if (!uni) g = GroundPx(gx, gy);
                                 var style = Styles[(int)g];
                                 var s = tex[(int)g];
                                 c = style != null && !texFirst[(int)g] ? Procedural(style, (int)g, gx, gy)
-                                  : s != null ? At(s, gx % s.W, gy % s.H) : new Color32(60, 60, 56, 255);
+                                  : s != null ? TexFloor(s, gx, gy) : new Color32(60, 60, 56, 255);
                                 if (!uni && Soft(g))                            // 2026-11-11 (the world look-over: dark mud on pale sand met in a hard stair-step line): where two kinds of loose ground meet, a ragged fringe a few pixels wide of half-and-half pixels
                                 {
                                     int jx = (int)((H01(gx, gy, 71) - 0.5f) * 9f), jy = (int)((H01(gx, gy, 72) - 0.5f) * 9f);
@@ -798,7 +800,7 @@ namespace GameCore
                                     if (g2 != g && Soft(g2))
                                     {
                                         var st2 = Styles[(int)g2]; var s2 = tex[(int)g2];
-                                        var c2 = st2 != null && !texFirst[(int)g2] ? Procedural(st2, (int)g2, gx, gy) : s2 != null ? At(s2, gx % s2.W, gy % s2.H) : c;
+                                        var c2 = st2 != null && !texFirst[(int)g2] ? Procedural(st2, (int)g2, gx, gy) : s2 != null ? TexFloor(s2, gx, gy) : c;
                                         c = Lerp(c, c2, H01(gx, gy, 73) < 0.5f ? 0.5f : 0.8f);
                                     }
                                 }
@@ -818,7 +820,7 @@ namespace GameCore
                                 float macro = macroLat.At(gx, gy) - 0.5f;                     // big soft light/dark patches
                                 c = Lerp(c, macro > 0 ? White : Black, Mathf.Abs(macro) * 0.07f);
                             }
-                            if (g == GroundType.Concrete && !core && ((gx & 31) == 0 || (gy & 31) == 0)) c = Mul(c, 0.84f);   // slab joints
+                            if (g == GroundType.Concrete && !core && ConcreteJoint(gx, gy)) c = Mul(c, 0.84f);   // slab joints
                             if (kerb)
                             {
                                 int e = System.Math.Min(System.Math.Min(kN ? py : 99, kS ? Px - 1 - py : 99), System.Math.Min(kW ? pxl : 99, kE ? Px - 1 - pxl : 99));

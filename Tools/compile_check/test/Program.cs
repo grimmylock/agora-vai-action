@@ -379,7 +379,7 @@ static class Program {
     ChaseChecks();
     PerfBudgetChecks();
     PopulationChecks();
-    LurkerChoirChecks(); MutantFrameOutlineChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
+    LurkerChoirChecks(); MutantFrameOutlineChecks(); FloorBakeChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
 
     RadiantChecks();
     GauntChecks();
@@ -7666,6 +7666,22 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(front - sr > 0.15f && !calm && At(v, vd.Name, bestH, probe) > 0f, $"Mutant outlines: a Veil Prowler's lunging head is hit out in front while it bites ({front:0.00} vs standing {sr:0.00} tiles at {bestH:0.00})");
       MutantAttack.Mirror(v, 0, 0f, 0, 0, UnityEngine.Time.time); Check(!Ballistics.FramedNow(v, vd.Name, out _, out _) && At(v, vd.Name, bestH, probe) == 0f, "Mutant outlines: when the clip ends it is the standing outline again");
     } finally { MutantAttack.Reset(); EncounterState.Enemies.Clear(); Rt.On = false; }
+  }
+  // 2026-12-16: the built floors are drawn from the map's seed (WorldArt.Floors.cs): two bakes of the same map give the same pixels (every co-op player bakes his own ground), and they are not the old repeating textures
+  static void FloorBakeChecks() {
+    string art = Environment.GetEnvironmentVariable("ART_DIR") ?? (System.IO.File.Exists("../render/_render/world_atlas.raw") ? "../render/_render" : null);   // the atlas Tools/render/render.sh packs
+    if (art != null && UnityEngine.Resources.Hook == null) UnityEngine.Resources.Hook = (path, type) =>
+      path == "Sprites/world_atlas" ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") } : path == "Sprites/world_atlas_meta" ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") } : null;
+    if (!WorldArt.Ready) { Console.WriteLine("  (floor bake check skipped: no world atlas; run Tools/render/render.sh once to pack it)"); return; }
+    foreach (var z in new[] { "secret_lab_alpha", "maintenance_tunnels", "secret_cave" }) {
+      MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z);
+      WorldArt.Begin(z); var a = (UnityEngine.Color32[])WorldArt.ComposeGround().Clone();
+      WorldArt.Begin(z); var b = WorldArt.ComposeGround();
+      int diff = 0; for (int i = 0; i < a.Length; i++) if (a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b) diff++;
+      WorldArt.MacroFloors = false; WorldArt.Begin(z); var old = WorldArt.ComposeGround(); WorldArt.MacroFloors = true;
+      int changed = 0; for (int i = 0; i < a.Length; i++) if (a[i].r != old[i].r || a[i].g != old[i].g || a[i].b != old[i].b) changed++;
+      Check(a.Length == b.Length && diff == 0 && changed > a.Length / 50, $"Floors {z}: two bakes are identical pixel for pixel ({diff} differ) and the continuous floors are drawn ({changed * 100 / a.Length} % differs from the old textures)");
+    }
   }
   // 2026-12-03 (rule 9): a scripted execution the host plays shows on a client - the same kind, the same poses from the same age, the same facing, the head-off finisher and the camera shake
   // Co-op: F parries with the slotted blade - the parry/guard effect carries that blade (not the gun in hand) to a friend's client
