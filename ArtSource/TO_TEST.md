@@ -877,3 +877,4 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - Superseded by Yan (2026-12-17: "just remove those windows"): breather and Verger phase-2 cutscene no longer block damage (Boss.DamageScale); stalkers (not yet in the fight) still take 0.
 - Unity: hit a human boss during his breather / Verger phase change: normal damage lands, no stray 1s.
 - Also check whether any other 1-damage case remains (armour, parry window, guard); if so, send the log line.
+- Orderly fx direction B (Yan picked, 2026-12-17, never run in Unity): blood bolts use ord_slash frames 1-2 (red blade sliver, rotated ang+21, scale capped 1.3) instead of the reap crescent. Check it points the way it flies and reads as blood. CombatFxView.cs DrawBullets.
