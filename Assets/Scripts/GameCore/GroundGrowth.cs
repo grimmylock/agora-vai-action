@@ -14,7 +14,7 @@ namespace GameCore
         public const int Frames = 8; public const float FrameTime = 0.15f;   // the loop: 8 shadings of the same carpet, 1.2 s round (Yan: 3 frames looked abrupt)
         public struct Mat { public bool Flat; public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
         public static readonly Mat Flesh = new Mat { Edge = 0x200a0e, Dark = 0x33121a, Mid = 0x4a1a22, Light = 0x5e2830, Pale = 0x7a4448, Bruise = 0x2a1024, Vein = 0x1a070c, Wet = 0x9a6064 };
-        public static readonly Mat Blood = new Mat { Flat = true, Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
+        public static readonly Mat Blood = new Mat { Flat = true, Edge = 0x2a0a0a, Dark = 0x3a0b0b, Mid = 0x501212, Light = 0x6a1a1a, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
         public static readonly Mat Moss = new Mat { Edge = 0x101a0c, Dark = 0x1c2c14, Mid = 0x2c4220, Light = 0x41602c, Pale = 0x6a8a48, Bruise = 0x2a3418, Vein = 0x0c1408, Wet = 0x9ab87a };
         public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
         public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };
@@ -30,7 +30,7 @@ namespace GameCore
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.5f, Amount = 0.3f, Reach = 2.2f, Bias = 0.05f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
+            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.7f, Amount = 0.3f, Reach = 2.2f, Bias = -0.02f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
@@ -92,7 +92,8 @@ namespace GameCore
             {
                 int t = (gy / px) * w + gx / px; if (solid[t] || !floor[t] || f[t] <= 0f && F(gx, gy) <= 0f) continue;
                 float field = F(gx, gy), n = Fbm(gx, gy, 28, seed + 1);
-                float v = field * 0.95f + (n - 0.5f) * 0.8f; float dep = v - thr; if (dep <= 0f) continue; cover[gy * W + gx] = dep;
+                float v = field * 0.95f + (n - 0.5f) * 0.8f;
+                if (p.Look.Flat) v += (Hs(gx, gy, seed + 141) - 0.5f) * 0.3f * (1f - Math.Min(1f, Math.Max(0f, v - thr) * 5f)) + (Val(gx * 0.35f, gy * 1.1f, 6, seed + 142) - 0.5f) * 0.35f;   // a spray: ragged speckled edge and streaks, not a solid blob float dep = v - thr; if (dep <= 0f) continue; cover[gy * W + gx] = dep;
             }
             Mat m = p.Look; var anim = new List<int>(); var animC = new List<uint>();
             // 3. decals (before shading, so veins and mounds sit in the same layer): candidates in row-major order, rules decide
@@ -171,10 +172,9 @@ namespace GameCore
                     else if (m.Flat)   // a liquid: a dark pooled core fading to a thin lighter rim, a glossy sheen on the north-west, a few lit flecks
                     {
                         float core = Math.Min(1f, dep * 3.2f), sheen = Val(gx * 0.8f, gy * 0.8f, 7, seed + 130);
-                        c = dep < 0.04f ? m.Edge : core < 0.35f ? m.Mid : core < 0.75f ? m.Dark : m.Edge;
-                        if (core > 0.3f && core < 0.8f && Cov(gx - 2, gy - 2) > 0f && Cov(gx - 3, gy - 3) <= 0.12f) c = m.Light;   // the wet edge catching the light
-                        if (core > 0.45f && sheen > 0.8f && ((gx + gy) & 1) == 0) c = m.Pale;                                       // gloss
-                        if (core > 0.5f && Hs(gx, gy, seed + 131) < 0.004f) c = m.Wet;
+                        c = core < 0.45f ? m.Mid : m.Dark;
+                        if (core > 0.5f && sheen > 0.78f && Cov(gx - 2, gy - 2) > 0f) c = m.Light;   // the wet catching the light
+                                                if (core > 0.5f && Hs(gx, gy, seed + 131) < 0.004f) c = m.Wet;
                     }
                     else if (dm > 0f)   // a raised decal: lit from the north-west, dark outline, wrinkle rings, a wet glint on the lit side
                     {
