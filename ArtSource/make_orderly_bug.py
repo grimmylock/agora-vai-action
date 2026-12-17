@@ -5,6 +5,17 @@ from PIL import Image
 R = os.path.join(os.path.dirname(__file__), '..', 'Assets', 'Resources', 'Sprites')
 w = Image.open(f'{R}/Mutants/anim/boss_orderly_walk.bytes').convert('RGBA'); fw = 276
 fr = [w.crop((i * fw, 0, i * fw + fw, w.height)) for i in range(w.width // fw)]
+# 2026-12-17 (Yan: "cut up the wings in the sprite itself and make them go up and down a bit"): the dark wing mass on his back (a box of the 276 px cell, dark pixels only) is cut out, rotated about its root
+# per frame (4 flaps per 8-frame cycle) and laid back over the body; the hole it leaves is filled with the body's dark so the back stays solid.
+import math
+import numpy as np
+WBOX = (150, 50, 218, 122); PIV = (158, 104); DARK = (34, 28, 30, 255)
+def flutter(f, k):
+    a = np.array(f); lum = a[..., :3].astype(int).sum(2) / 3; m = np.zeros(lum.shape, bool); x0, y0, x1, y1 = WBOX; m[y0:y1, x0:x1] = (lum[y0:y1, x0:x1] < 62) & (a[y0:y1, x0:x1, 3] > 40)
+    wing = np.zeros_like(a); wing[m] = a[m]; base = a.copy(); base[m] = DARK
+    ang = 16 * (1 if k % 2 == 0 else -1)   # (the wings snap between up and down every frame: 4 flaps a walk cycle); w = Image.fromarray(wing).rotate(ang, center=PIV, resample=Image.NEAREST)
+    out = Image.fromarray(base); out.alpha_composite(w); return out
+fr = [flutter(f, k) for k, f in enumerate(fr)]
 bb = fr[0].getchannel('A').getbbox()
 for f in fr[1:]:
     b = f.getchannel('A').getbbox(); bb = (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
