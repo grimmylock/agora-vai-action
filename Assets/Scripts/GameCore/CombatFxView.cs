@@ -680,6 +680,21 @@ namespace GameCore
         }
         static Sprite _acidBlob, _puddle;
         /// <summary>The Pallid Elder's acid blob (drawn in code, 24 px at 20 a tile): a dark green core, a lime body, a bright highlight and a small drip nub underneath.</summary>
+        static Sprite _slash;
+        /// <summary>2026-12-17 (Yan: "are the orderly's attacks supposed to look like red rectangles?"): a blade's slash, drawn in code (no art): a crescent 22 x 16 px at 20 a tile, its bright edge leading to the right, dark blood-red body fading to two thin tips behind. Rotated by its heading.</summary>
+        static Sprite SlashSprite()
+        {
+            if (_slash != null) return _slash; const int W = 22, H = 16; var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[W * H];
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                float ox = x + 0.5f - 7f, oy = y + 0.5f - H / 2f, od = Mathf.Sqrt(ox * ox + oy * oy);       // the outer disc (r 14, centred a little left)
+                float ix = x + 0.5f - 2f, iy = oy, id = Mathf.Sqrt(ix * ix + iy * iy);                       // the bite taken out of it (r 12.5): what is left is a crescent
+                Color32 c = new Color32(0, 0, 0, 0);
+                if (od <= 14f && id > 12.5f) { float edge = 14f - od; c = edge < 1.2f ? new Color32(255, 225, 215, 255) : edge < 2.4f ? new Color32(235, 60, 60, 255) : new Color32(150, 14, 26, 255); }
+                px[y * W + x] = c;
+            }
+            tex.SetPixels32(px); tex.Apply(); return _slash = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 20f);
+        }
         static Sprite AcidSprite()
         {
             if (_acidBlob != null) return _acidBlob; const int N = 24; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
@@ -754,8 +769,8 @@ namespace GameCore
                     if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = ac ? AcidTint : fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
                     if (b.Kind == BulletKit.Bolt && !held)
                     {
-                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = bl ? White() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = bl ? BloodTint : fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
-                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = bl ? new Vector3(1.6f, 0.28f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); sr.sprite = bl ? SlashSprite() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg); sr.transform.localScale = bl ? new Vector3(1.4f, 1.4f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
                     }
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));

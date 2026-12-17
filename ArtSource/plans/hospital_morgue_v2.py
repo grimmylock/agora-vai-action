@@ -1,13 +1,13 @@
 """Hospital Morgue v2 (T6), from handoff/dungeon_briefs/results/batch3_6/hospital_morgue.md + .rooms (brief v2, the room program; approved 2026-12-09): 175 x 36, a ladder.
 Upper rail: the Mortuary Corridor x2..92 y15..17 (the Orderly's patrol row y16; rows 15-17 stay empty), rooms north y6..13 (door row y14). Lower rail: the Service Passage x2..100 y28..30, rungs y19..26 (door rows
 y18 and y27), the Laundry south (y32..34). The Landing x94..105 y12..19 (Chapel of Rest above, the Lift Link x98..100 down to the passage). East: the power door '2' (x106 y13..14), a 2-tile window beside it, the dogleg
-x107..109, the Chase Corridor x110..152 y15..17 (three lair rooms north), the Autopsy Theatre x154..172 y6..26.
+x107..109, the Chase Corridor x110..152 y15..17 (three lair rooms north), the Autopsy Theatre x154..184 y6..32 (31 x 27).
 Locks (LabLocks prefix 'morgue'): badge doors '1' on the Boiler Wing (2 + 2 tiles; morgue_staff = the duty drawer '3' in Cold Storage Middle), red shutter '<' x2 on the Records Cage (morgue_lever1 = the red lever '6' in the
 Boiler Wing), power door '2' x2 (morgue_power = the boiler switch '5', needs morgue_fuse = the porters' spares box '4' in the Washroom).
 Run: python3 hospital_morgue_v2.py [--write]"""
 from dress_lib import Dun
 
-d = Dun('hospital_morgue', 175, 36, 'Morgue')
+d = Dun('hospital_morgue', 188, 36, 'Morgue')
 g, put, fill, dput, dall, D = d.g, d.put, d.fill, d.dput, d.dall, d.D
 
 # ---- the two rails, the Landing, the Lift Link
@@ -32,9 +32,9 @@ fill(30, 32, 41, 34); fill(35, 31, 36, 31, 'D')                       # the Laun
 fill(106, 13, 106, 14, '2'); fill(106, 16, 106, 17, 'n'); fill(107, 13, 109, 17); fill(110, 15, 152, 17)
 EAST = [('Anteroom East', 112, 118, 115, 'I'), ('Cold Storage East', 120, 129, 125, 'H'), ('Dissection East', 131, 140, 135, 'O')]
 for (n, x0, x1, xd, mk) in EAST: fill(x0, 6, x1, 13); put(xd, 14, 'D')
-fill(154, 6, 172, 26); put(153, 16, 'D')
+fill(154, 6, 184, 32); put(153, 16, 'D')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
 # ---- marks and key things
-put(96, 17, 'E'); put(111, 16, 'C'); put(163, 16, 'A')
+put(96, 17, 'E'); put(111, 16, 'C'); put(169, 17, 'A')
 for (n, x0, x1, xd, mk) in NORTH + EAST:
     if mk: put(xd + 1, 10, mk)
 put(6, 24, 'Q')                                                        # the Boiler Wing
@@ -103,15 +103,15 @@ for x in (31, 32, 33): put(x, 32, 'm')                                 # Laundry
 d.D('goodsshelf', 32, (39, 40)); d.D('boxstack', 34, (40,)); d.D('basin_s', 32, (41,))
 d.room('Laundry', 30, 32, 41, 34, 'machine goodsshelf boxstack')
 # ---- the Autopsy Theatre: a central table, three pew rows, benches, 4 free tiles round the table
-for x in (162, 163, 164):
+for x in (168, 169, 170):
     for y in (18, 19): put(x, y, 'a')
-# 2026-12-16: the props now come from ArtSource/plans/AutopsyTheatre.plan (Yan lays them out in Tools/editor/plan_editor.html; 21 x 23 = x153..173, y5..27). The plan's '7' block is the table's stand-in (the real table is the 'a' tiles above) and is skipped.
+# 2026-12-16: the props now come from ArtSource/plans/AutopsyTheatre.plan (Yan lays them out in Tools/editor/plan_editor.html; 33 x 29 = x153..185, y5..33). The plan's '7' block is the table's stand-in (the real table is the 'a' tiles above) and is skipped.
 import os
 for j, row in enumerate(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'AutopsyTheatre.plan'), encoding='utf8').read().split('\nrows\n')[1].split('\nend')[0].split('\n')):
     for i, ch in enumerate(row):
-        if ch not in '.#D7' and 154 <= 153 + i <= 172 and 6 <= 5 + j <= 26: d.dput(153 + i, 5 + j, ch)
-d.room('Autopsy Theatre', 154, 6, 172, 26, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 19 x 21")
-for (x, y) in [(156, 11), (170, 11), (156, 21), (170, 21)]: put(x, y, 'i')
+        if ch not in '.#D7' and 154 <= 153 + i <= 184 and 6 <= 5 + j <= 32: d.dput(153 + i, 5 + j, ch)
+d.room('Autopsy Theatre', 154, 6, 184, 32, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 31 x 27")
+for (x, y) in [(156, 11), (182, 11), (156, 27), (182, 27), (169, 11), (169, 27)]: put(x, y, 'i')
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
 for x in range(10, 91, 10): put(x, 16, 'i')
 # ---- floors

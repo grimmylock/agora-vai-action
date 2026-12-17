@@ -106,7 +106,7 @@ namespace GameCore
         private static Sprite _shadowSprite;
 
         /// <summary>A soft ellipse under a standing unit's feet (same colour as the props' baked shadows).</summary>
-        private void UnitShadow(SpriteRenderer marker, bool on)
+        private void UnitShadow(SpriteRenderer marker, bool on, ICombatant u = null)
         {
             if (!_shadows.TryGetValue(marker, out var s) || s == null)
             {
@@ -137,7 +137,9 @@ namespace GameCore
             float kx = 0f, ky = 0f; bool sun = _world && WorldArt.Sun(out kx, out ky);
             float lean = sun ? kx : 0f;
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px, 0f);
-            s.transform.localScale = new Vector3(1f + Mathf.Abs(lean) * 0.9f, 1f, 1f);
+            float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
+            if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
+            s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly HashSet<SpriteRenderer> _fadeNow = new HashSet<SpriteRenderer>();
         // Batch 31: time of day, weather and line of sight are drawn by AtmosphereView
@@ -898,7 +900,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             _motion.SyncStains(u, marker, !down);
-            UnitShadow(marker, !down);
+            UnitShadow(marker, !down, u);
             if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;

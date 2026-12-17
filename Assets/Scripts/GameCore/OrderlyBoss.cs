@@ -58,7 +58,7 @@ namespace GameCore
         /// <summary>Past the locked door: the chase corridor (horizontal: from the landmark at its west end eastward, six tiles either side).</summary>
         public static bool InChase(Player p) { var l = Lm("Chase Corridor"); return l != null && p.IsAlive() && p.X >= l.Value.x - 1 && System.Math.Abs(p.Y - l.Value.y) <= 6; }
         /// <summary>In the big room: the Autopsy Theatre's landmark is its middle.</summary>
-        public static bool InTheatre(Player p) { var l = Lm(Lair); return l != null && p.IsAlive() && System.Math.Abs(p.X - l.Value.x) <= 9 && System.Math.Abs(p.Y - l.Value.y) <= 10; }
+        public static bool InTheatre(Player p) { var l = Lm(Lair); return l != null && p.IsAlive() && System.Math.Abs(p.X - l.Value.x) <= 15 && System.Math.Abs(p.Y - l.Value.y) <= 14; }   // (the theatre is 31 x 27 since 2026-12-17)
 
         public static void Tick(float dt)
         {

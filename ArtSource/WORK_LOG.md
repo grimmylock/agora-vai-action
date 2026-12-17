@@ -9052,3 +9052,9 @@ Yan: "can you do a consistency check on the games props? ... I feel like we got 
 - Fix chosen by Yan: colour only. `ArtSource/world/prop_palette.py` + `prop_palette.json` (the approved palette): each prop set graded 85 % toward the average saturation/brightness, every prop pixel snapped to 48 shared colours (CIELAB), the settled-place set's speckle smoothed (a pixel takes its 3x3 majority colour when close). `pack.py` applies it to every prop (`NO_PROP_PALETTE=1` = as drawn). Atlas repacked into `Assets/Resources/Sprites/world_atlas.bytes`: same layout and meta, only prop pixels differ (~500 k px), no alpha change.
 - Not done (not asked): the 16 px props, the duplicates, the doors.
 - Harness: one failure that is not this batch's - "ground growth: more amount grows more" fails on the current branch without these changes too (the growth session's latest commits). Everything else passes. Not run in Unity.
+
+## RT 9nb (2026-12-17): Orderly after Yan's Unity test (thread "Remake the Orderly boss fight")
+Yan: "are the orderly's attacks supposed to look like red rectangles? Also his arena is too small and he teleports around. Also his shadow is just a normal shadow."
+- Teleport: Rt.Glide's snap limit (2.5 tiles) applied to frame bosses, and his run step (0.3 s/tile = 3.3 t/s) was faster than the slide (RtAi.Speed 1.8 x 1.15), so the lag grew until it snapped. Fix: frame bosses glide up to 30 tiles, rail saw dash <= 14 t/s, steps paced by `BossFrame.SpeedOf` (OrderlyFrame.WalkSpeed 3.0 / RunSpeed 4.2). Harness: `maxJump` <= 0.7 tiles per frame over a 10-minute fight.
+- Slashes: `CombatFxView.SlashSprite` (code-drawn crescent). Shadow: `TacticalGridView.UnitShadow` scales to the boss's drawn width.
+- Arena: Autopsy Theatre x154..184, y6..32 (31 x 27); Morgue map 188 x 36; landmark A (169,17); InTheatre/lamp tear radii widened; AutopsyTheatre.plan regenerated 33 x 29. Harness green. Not run in Unity.

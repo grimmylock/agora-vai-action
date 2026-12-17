@@ -3,7 +3,7 @@
 them). No move is scripted here; only the bag's order is preset per crack so every signature move shows.
     cd Tools/compile_check && bash runtest.sh ../../Assets/Scripts only NoSuchCheck ; dotnet /tmp/test.dll orderlyclip /tmp/orderly.json
     NOROOF=1 bash Tools/render/render.sh hospital_morgue ; python3 Tools/render/orderly_clip.py /tmp/orderly.json out/orderly_ingame.gif
-REAL: the map (game's own renderer), every Orderly frame, his walking, the order and timing of every move and bullet. STAND-INS: the blood slashes (a red bar), the blood blobs / pools (red discs), the lane marker, the player dot, the HUD strip.
+REAL: the map (game's own renderer), every Orderly frame, his walking, the order and timing of every move and bullet. STAND-INS: the shadow ellipse, the blood blobs / pools (red discs), the lane marker, the player dot, the HUD strip.
 """
 import sys, os, json, math
 from PIL import Image, ImageDraw, ImageFont
@@ -68,6 +68,16 @@ WIND = {'drip': 1.4, 'rake': 1.0, 'cross': .9, 'curtain': .9, 'draw': .8}
 CLIP = {'fan': 'saw', 'cross': 'chop', 'draw': 'drip', 'rake': 'saw', 'rain': 'grab', 'curtain': 'chop', 'spiral': 'saw', 'drip': 'drip'}
 NAMES = {'fan': 'SLASH FAN', 'cross': 'CROSS-CUT *', 'draw': 'BLOOD DRAW *', 'rake': 'RAIL SAW *', 'rain': 'BLOOD RAIN', 'curtain': 'CURTAIN OF SLASHES', 'spiral': 'SPIRAL', 'drip': 'DRIP (mends)'}
 BLOOD = (200, 18, 30)
+def slash_sprite():
+    """CombatFxView.SlashSprite, pixel for pixel (22 x 16, bright edge leading right)"""
+    W_, H_ = 22, 16; im = Image.new('RGBA', (W_, H_)); px = im.load()
+    for y in range(H_):
+        for x in range(W_):
+            ox, oy = x + .5 - 7, y + .5 - H_ / 2; od = math.hypot(ox, oy); ix = x + .5 - 2; idd = math.hypot(ix, oy)
+            if od <= 14 and idd > 12.5:
+                e = 14 - od; px[x, y] = (255, 225, 215, 255) if e < 1.2 else (235, 60, 60, 255) if e < 2.4 else (150, 14, 26, 255)
+    return im
+SLASH = slash_sprite()
 wind_from, last_w, clip, wlen = -99.0, False, 'saw', .6
 imgs = []
 for fr in frames:
@@ -83,7 +93,7 @@ for fr in frames:
                 px, py = P(x, y); r = rad * S * min(1, .5 + (age - FLIGHT) * 4); a = int(max(0, min(1, (life - age - FLIGHT) / 1.2)) * 215); d.ellipse((px - r, py - r * .75, px + r, py + r * .75), fill=(120, 6, 14, a))
         elif k == 3:
             px, py = P(x, y); r = rad * S * (1.4 if age > 0 else .6 + .4 * min(1, max(0, 1 + age))); d.ellipse((px - r, py - r * .75, px + r, py + r * .75), outline=BLOOD + (230,), width=2)
-    bx, by = P(*fr['b']); d.ellipse((bx - 40, by - 9, bx + 40, by + 9), fill=(0, 0, 0, 90))
+    bx, by = P(*fr['b']); sw_ = 276 * .85 * S / 32 * .5 * .5; d.ellipse((bx - sw_, by - sw_ * .22, bx + sw_, by + sw_ * .22), fill=(0, 0, 0, 90))   # the shadow now follows his drawn width (TacticalGridView.UnitShadow)
     w = fr['w']; dd = fr['do']
     if w and not last_w: wind_from = t; clip = CLIP.get(dd, 'saw'); wlen = WIND.get(dd, .65) if dd != '' else 1.1
     last_w = w
@@ -98,8 +108,8 @@ for fr in frames:
     for i, bl in enumerate(fr['bul']):
         x, y, k, look, rad, held, aimed, age, life, ang, lx, ly = bl; px, py = P(x, y)
         if k == 3 or k == 5: continue
-        if k == 1 and not held:                                    # a slash: a red bar along its heading (stand-in for the crescent art)
-            L = 22; a = math.radians(ang); d.line((px - math.cos(a) * L / 2, py - 4 + math.sin(a) * L / 2 * .75, px + math.cos(a) * L / 2, py - 4 - math.sin(a) * L / 2 * .75), fill=(235, 30, 40, 255), width=4); continue
+        if k == 1 and not held:                                    # a slash: the game's crescent (code-drawn), rotated to its heading, 1.4 x
+            sp = SLASH.resize((int(22 * 1.4 * S / 20), int(16 * 1.4 * S / 20)), Image.NEAREST).rotate(ang, expand=True, resample=Image.NEAREST); paste_c(img, sp, px, py - 4, 1); continue
         r = max(3, rad * S * .6); d.ellipse((px - r, py - 4 - r, px + r, py - 4 + r), fill=(210, 20, 34, 255), outline=(255, 150, 150, 255))
     pp = P(*fr['p']); d.ellipse((pp[0] - 7, pp[1] - 7, pp[0] + 7, pp[1] + 7), fill=(250, 235, 120, 255), outline=(20, 20, 20, 255), width=2)
     d.rectangle((0, 0, W, 33), fill=(10, 10, 14, 255)); mv = NAMES.get(dd, '')

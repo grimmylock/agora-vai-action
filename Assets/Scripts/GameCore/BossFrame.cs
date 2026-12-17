@@ -46,6 +46,9 @@ namespace GameCore
         public bool HoppingOut => HopUntil >= 0f; public bool Landing => LandUntil >= 0f;
         bool AnyWinding() { float now = Time.time; for (int i = 0; i < Moves.Count; i++) if (now < Moves[i].WindUntil) return true; return false; }
 
+        /// <summary>How fast a walking frame boss's body is drawn catching up with its tile steps (0 = the usual mutant speed): Rt.Glide, host and client mirror alike.</summary>
+        public static float SpeedOf(ICombatant u) => Current != null && Current.Unit == u && u is Mutant m && m.Db == OrderlyFrame.Def ? (Current.Phase >= 2 ? OrderlyFrame.RunSpeed : OrderlyFrame.WalkSpeed) : 0f;
+
         public static BossFrame Begin(Mutant unit, int maxHp)
         {
             BulletKit.Reset(); Hazards.Reset();

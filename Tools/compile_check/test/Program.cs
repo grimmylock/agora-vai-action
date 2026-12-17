@@ -113,10 +113,10 @@ static class Program {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f; Net.Mode = Net.Role.Off; 
       MacroState.Current.PersistedZoneTerrain.Remove(OrderlyBoss.MorgueZone); MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; TerrainMap.BuildTerrainForZone(OrderlyBoss.MorgueZone); EncounterState.Enemies.Clear();
-      var lm = TerrainMap.Landmarks.First(l => l.Name == OrderlyBoss.Lair); var (hx, hy) = TerrainMap.FindNearestEnterable(lm.X, lm.Y); var (qx, qy) = TerrainMap.FindNearestEnterable(lm.X + 3, lm.Y + 5);
+      var lm = TerrainMap.Landmarks.First(l => l.Name == OrderlyBoss.Lair); var (hx, hy) = TerrainMap.FindNearestEnterable(lm.X, lm.Y); var (qx, qy) = TerrainMap.FindNearestEnterable(lm.X + 3, lm.Y + 6);
       p0.X = qx; p0.Y = qy; Rt.SetOffset(p0, 0f, 0f); if (!Player.All.Contains(p0)) Player.All.Insert(0, p0); p0.HealPermanent(1000000);
       var sf = OrderlyFrame.Spawn(hx, hy, false); sf.Started = true; var su = sf.Unit; const float dt = 1f / 30f; var ci = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", ci);
-      int x0 = lm.X - 17, x1 = lm.X + 20, y0 = lm.Y - 11, y1 = lm.Y + 12; var rows = new List<string>();
+      int x0 = lm.X - 17, x1 = lm.X + 16, y0 = lm.Y - 12, y1 = lm.Y + 16; var rows = new List<string>();
       for (int yy = y0; yy <= y1; yy++) { var sb = new System.Text.StringBuilder(); for (int xx = x0; xx <= x1; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append(t == null || t.Type == TileType.Solid ? '#' : t.Type == TileType.Door ? 'D' : t.Type == TileType.HardCover && BrainBoss.CoverHp(t.Look) == 0 ? 'k' : '.'); } rows.Add(sb.ToString()); }
       var frames = new List<string>(); int hits = 0, hp = p0.Hp; int n = 0;
       (float, float) Dir(float qx0, float qy0) {   // the bot: the step (of nine) that keeps furthest from every bullet 0.1-0.4 s ahead, a little pull toward 8 tiles from the brain
@@ -130,7 +130,7 @@ static class Program {
       var plan = new (float at, int ph, string[] bag)[] { (0f, 0, new[] { "fan", "cross", "draw", "rake", "fan" }), (15f, 1, new[] { "rain", "cross", "rake", "draw" }), (30f, 2, new[] { "curtain", "rake", "cross", "draw", "rake" }), (45f, 3, new[] { "spiral", "rake", "cross", "curtain", "draw" }) }; int pi = 0; float t0 = UnityEngine.Time.time, total = 60f;
       for (float t = 0f; t < total; t += dt, n++) {
         if (pi < plan.Length && t >= plan[pi].at) { var pl = plan[pi++]; if (pl.ph > 0) { su.Hp = OrderlyFrame.MaxHp * (4 - pl.ph) / 4 - 10; Boss.OnDamaged(su); } sf.Bag.Clear(); sf.Bag.AddRange(pl.bag); sf.Next = UnityEngine.Time.time + (pl.ph > 0 ? 2.5f : 1f); }
-        var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt);
+        var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt); Rt.Glide(dt);
         UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; BossFrame.Tick(dt); Hazards.Tick(dt); BulletKit.Tick(dt); OrderlyFrame.Tick(dt); if (p0.Hp < hp) hits++; p0.Hp = p0.MaxHp; hp = p0.Hp;
         if (n % 3 != 0) continue;   // 10 fps
         var (px2, py2) = Ballistics.Pos(p0); var (bx2, by2) = Ballistics.Pos(su); float now = UnityEngine.Time.time;
@@ -146,10 +146,10 @@ static class Program {
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f; Net.Mode = Net.Role.Off; 
       MacroState.Current.PersistedZoneTerrain.Remove(MotherHollow.Zone); MacroState.Current.CurrentZoneId = MotherHollow.Zone; TerrainMap.BuildTerrainForZone(MotherHollow.Zone); EncounterState.Enemies.Clear();
-      var lm = TerrainMap.Landmarks.First(l => l.Name == MotherHollow.Lair); var (hx, hy) = TerrainMap.FindNearestEnterable(lm.X, lm.Y); var (qx, qy) = TerrainMap.FindNearestEnterable(lm.X + 3, lm.Y + 5);
+      var lm = TerrainMap.Landmarks.First(l => l.Name == MotherHollow.Lair); var (hx, hy) = TerrainMap.FindNearestEnterable(lm.X, lm.Y); var (qx, qy) = TerrainMap.FindNearestEnterable(lm.X + 3, lm.Y + 6);
       p0.X = qx; p0.Y = qy; Rt.SetOffset(p0, 0f, 0f); if (!Player.All.Contains(p0)) Player.All.Insert(0, p0); p0.HealPermanent(1000000);
       var sf = MotherHollow.Spawn(hx, hy, false); sf.Started = true; var su = sf.Unit; const float dt = 1f / 30f; var ci = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", ci);
-      int x0 = lm.X - 17, x1 = lm.X + 20, y0 = lm.Y - 11, y1 = lm.Y + 12; var rows = new List<string>();
+      int x0 = lm.X - 17, x1 = lm.X + 16, y0 = lm.Y - 12, y1 = lm.Y + 16; var rows = new List<string>();
       for (int yy = y0; yy <= y1; yy++) { var sb = new System.Text.StringBuilder(); for (int xx = x0; xx <= x1; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append(t == null || t.Type == TileType.Solid ? '#' : t.Type == TileType.Door ? 'D' : t.Type == TileType.HardCover && BrainBoss.CoverHp(t.Look) == 0 ? 'k' : '.'); } rows.Add(sb.ToString()); }
       var frames = new List<string>(); int hits = 0, hp = p0.Hp; int n = 0;
       (float, float) Dir(float qx0, float qy0) {   // the bot: the step (of nine) that keeps furthest from every bullet 0.1-0.4 s ahead, a little pull toward 8 tiles from the brain
@@ -163,7 +163,7 @@ static class Program {
       var plan = new (float at, int ph, string[] bag)[] { (0f, 0, new[] { "spit", "hop", "hose", "slick", "hop", "dribble" }), (11f, 1, new[] { "brood", "hop", "hose", "slick" }), (22f, 2, new[] { "drool", "hop", "retch", "hose", "slick" }), (33f, 3, new[] { "crossfire", "hop", "downpour", "slick", "hose" }) }; int pi = 0; float t0 = UnityEngine.Time.time, total = 46f;
       for (float t = 0f; t < total; t += dt, n++) {
         if (pi < plan.Length && t >= plan[pi].at) { var pl = plan[pi++]; if (pl.ph > 0) { su.Hp = MotherHollow.MaxHp * (4 - pl.ph) / 4 - 10; Boss.OnDamaged(su); } sf.Bag.Clear(); sf.Bag.AddRange(pl.bag); sf.Next = UnityEngine.Time.time + (pl.ph > 0 ? 2.5f : 1f); }
-        var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt);
+        var (mdx, mdy) = Dir(Ballistics.Pos(p0).Item1, Ballistics.Pos(p0).Item2); Rt.MoveBy(p0, mdx * Hazards.PlayerSpeed * dt, mdy * Hazards.PlayerSpeed * dt); Rt.Glide(dt);
         UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; BossFrame.Tick(dt); Hazards.Tick(dt); BulletKit.Tick(dt); MotherHollow.Tick(dt); if (p0.Hp < hp) hits++; p0.Hp = p0.MaxHp; hp = p0.Hp;
         if (n % 3 != 0) continue;   // 10 fps
         var (px2, py2) = Ballistics.Pos(p0); var (bx2, by2) = Ballistics.Pos(su); float now = UnityEngine.Time.time;
@@ -4050,9 +4050,9 @@ static class Program {
     var start = Lm("Morgue Landing"); var theatre = Lm("Autopsy Theatre"); var chase = Lm("Chase Corridor"); var cage = Lm("Records Cage"); var boiler = Lm("Boiler Wing");
     var badge = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_staff"); var fuse = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_fuse");
     var sw = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_power"); var lever = TerrainMap.InteractiveObjects.FirstOrDefault(o => o.GrantsKey == "morgue_lever1");
-    Check(start != null && theatre != null && chase != null && cage != null && boiler != null && badge != null && fuse != null && sw != null && lever != null && sw.Requires == "morgue_fuse" && TerrainMap.Width == 175 && TerrainMap.Height == 36
+    Check(start != null && theatre != null && chase != null && cage != null && boiler != null && badge != null && fuse != null && sw != null && lever != null && sw.Requires == "morgue_fuse" && TerrainMap.Width == 188 && TerrainMap.Height == 36
       && Count(TileType.Door, "door_badge") == 4 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "portcullis_a") == 2 && TerrainMap.Exits.Count(e => e.TargetZoneId == "hospital") == 1,
-      $"Morgue v2: 175 x 36, the landing, the Boiler Wing, the Records Cage, the chase and the theatre; badge x4, power x2, shutter x2; the duty drawer, the fuse box, the boiler switch (needs the fuse), the red lever ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "portcullis_a")})");
+      $"Morgue v2: 188 x 36, the landing, the Boiler Wing, the Records Cage, the chase and the theatre; badge x4, power x2, shutter x2; the duty drawer, the fuse box, the boiler switch (needs the fuse), the red lever ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "portcullis_a")})");
     if (start == null || theatre == null || chase == null || cage == null || boiler == null || badge == null || fuse == null || sw == null || lever == null) { keys.Clear(); Rt.On = false; return; }
     var names = new[] { "Anteroom West", "Anteroom East", "Cold Storage West", "Cold Storage Middle", "Cold Storage East", "Dissection West", "Dissection Middle", "Dissection East", "Washroom" };
     var west = names.Where(n => !n.EndsWith("East")).ToArray();
@@ -5520,12 +5520,12 @@ static class Program {
     Check(u.Db == OrderlyFrame.Def && BossFrame.Current == f && BossFrame.Is(u) && f.Roam != null && f.Anchors == null && f.Look == BulletKit.Blood && BossFrame.ArtKeyOf(u) == "orderly" && BossArt.Of("orderly") != null, "Orderly: a Mutant on the boss frame with a walking mode, blood look, his own clips");
     Check(GameData.HitProfiles.Height(OrderlyFrame.Name) > 1.5f && Ballistics.Feet(u) == 0f, "Orderly: hit on his drawn outline (profile aliased by name)");
     // he walks at a player far away, and stops in range with a clear line; while any move is on he does not move at all
-    p.X = px + 14; p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); f.Next = 0f; int x0 = u.X; bool walked = false, stoppedInRange = false, stillWhileMove = true, movedAtAll = false; var kinds = new HashSet<Pat>(); var seen = new HashSet<int>(); int bleeds = 0, rakes = 0, sheets = 0;
+    p.X = px + 14; p.Y = py + 4; Rt.SetOffset(p, 0f, 0f); f.Next = 0f; int x0 = u.X; bool walked = false, stoppedInRange = false, stillWhileMove = true, movedAtAll = false; var kinds = new HashSet<Pat>(); var seen = new HashSet<int>(); int bleeds = 0, rakes = 0, sheets = 0; float maxJump = 0f; Rt.Glide(dt);   // (the world's Glide has seen him since he spawned)
     for (int ph = 0; ph <= 3; ph++) {
       f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); f.Next = 0f; BulletKit.Reset(); Hazards.Reset(); OrderlyFrame.Tick(dt);
       for (float t = 0; t < 150f; t += dt) {
-        int bx0 = u.X, by0 = u.Y; bool hadMove = f.Moves.Count > 0; bool wasWinding = f.Winding;
-        HostStep(dt); p.Hp = p.MaxHp; OrderlyFrame.Tick(dt); if (u.X != bx0 || u.Y != by0) { movedAtAll = true; if (hadMove && wasWinding && f.Moves.Count > 0) stillWhileMove = false; }
+        int bx0 = u.X, by0 = u.Y; bool hadMove = f.Moves.Count > 0; bool wasWinding = f.Winding; var (dx0, dy0) = Ballistics.Pos(u);
+        HostStep(dt); p.Hp = p.MaxHp; OrderlyFrame.Tick(dt); Rt.Glide(dt); { var (dx1, dy1) = Ballistics.Pos(u); maxJump = Math.Max(maxJump, (float)Math.Sqrt((dx1 - dx0) * (dx1 - dx0) + (dy1 - dy0) * (dy1 - dy0))); } if (u.X != bx0 || u.Y != by0) { movedAtAll = true; if (hadMove && wasWinding && f.Moves.Count > 0) stillWhileMove = false; }
         if (f.Moving) walked = true; if (f.Moves.Count > 0 && CombatantUtil.Distance(u, p) <= 7) stoppedInRange = true;
         foreach (var e in BulletKit.Sent) if (seen.Add(e.Seq)) { kinds.Add(e.Pattern); if (e.Pattern == Pat.Cross) sheets++; if (e.Pattern == Pat.Rake) rakes++; }
         if (p.StatusEffects.Bleeding) { bleeds++; p.StatusEffects.Bleeding = false; }
@@ -5537,6 +5537,7 @@ static class Program {
     Check(walked && movedAtAll && stoppedInRange, "Orderly: he walks in the gaps and stops in range to attack");
     Check(stillWhileMove, "Orderly: while a move is winding up he stands still (the sprite is the tell, the hitbox is where it is drawn)");
     Check(bleeds > 0, $"Orderly: his blood makes you bleed ({bleeds} times in 10 min)");
+    Check(maxJump <= 0.7f, $"Orderly: he never teleports: the most he is drawn to move in one frame is {maxJump:0.00} tiles (walk, run and the 11-tile rail saw all glide)");
     Console.WriteLine($"ORDERLY: {kinds.Count} pattern kinds in 10 min, {sheets} cross-cuts, {rakes} rail saws, bled {bleeds} times");
     // RAIL SAW: he ends at the far end of the lane, in a free tile, and slashes are thrown off its sides
     BulletKit.Reset(); Hazards.Reset(); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("rake"); f.Next = 0f; f.Phase = 0; p.X = px + 8; p.Y = u.Y; Rt.SetOffset(p, 0f, 0f); int sx = u.X, sy = u.Y; bool eventSeen = false;

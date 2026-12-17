@@ -1,30 +1,36 @@
-# The Autopsy Theatre (Hospital Morgue finale room, the Orderly fight): 21 x 23 with its walls. Place props the way you want the room dressed.
+# The Autopsy Theatre (Hospital Morgue finale room, the Orderly fight): 33 x 29 with its walls (the room is 31 x 27; enlarged 2026-12-17, Yan: "too small"). Place props the way you want the room dressed.
 # FIXED, do not move: the 3x2 workbench block in the middle stands for the autopsy table (the game puts the real labtable there), and the door D on the west wall is the only way in.
-# Keep the middle lane open (x 7..13, y 5..11 here); the Orderly walks and fights in this room. Floor decals (blood, grime, drag marks) are added by Claude afterwards from where you put things.
+# Keep the middle open: the Orderly walks and fights in this room. Floor decals (blood, grime, drag marks) are added by Claude afterwards from where you put things.
 plan AutopsyTheatre
 floor t
 rows
-#####################
-#....H.........H....#
-#................Δ..#
-#...>?~.>?~.>?~.....#
-#...................#
-#...................#
-#...................#
-#..B................#
-#...................#
-#...................#
-#...................#
-D...................#
-#...................#
-#........777........#
-#........777........#
-#................B..#
-#...................#
-#...................#
-#...................#
-#...>?~.....>?~.....#
-#...................#
-#...................#
-#####################
+#################################
+#....H.....................H....#
+#............................Δ..#
+#.....>?~.>?~.>?~.>?~.>?~.......#
+#...............................#
+#...............................#
+#...............................#
+#..B............................#
+#...............................#
+#...............................#
+#...............................#
+D...............................#
+#...............................#
+#..............777..............#
+#..............777..............#
+#............................B..#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#...............................#
+#.....>?~.............>?~.......#
+#...............................#
+#...............................#
+#################################
 end

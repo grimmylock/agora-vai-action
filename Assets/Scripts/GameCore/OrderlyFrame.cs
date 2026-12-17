@@ -21,7 +21,7 @@ namespace GameCore
     {
         public const string Name = "The Orderly", ArtKey = "orderly";
         public const int MaxHp = 130000;
-        public const float DeathFor = 2.6f, BagMult = 2.5f, BagIntegrity = 38500f, DripHeal = 0.06f, DripBreak = 0.03f, WalkStep = 0.5f, RunStep = 0.3f, RakeLen = 11f, RakeWidth = 1.4f, GiveUp = 6f; public const int DripMax = 3;
+        public const float DeathFor = 2.6f, BagMult = 2.5f, BagIntegrity = 38500f, DripHeal = 0.06f, DripBreak = 0.03f, WalkSpeed = 3.0f, RunSpeed = 4.2f, RakeLen = 11f, RakeWidth = 1.4f, GiveUp = 6f; public const int DripMax = 3;
 
         public static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 6, Hp = MaxHp, PhysDR = 0.0f, AnomDR = 0.0f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
         static OrderlyFrame()   // he is hit on his drawn outline (HitProfiles are keyed by the art; a Mutant is keyed by its def's name)
@@ -67,7 +67,7 @@ namespace GameCore
             if (d <= want && seen || _roamSince >= 0f && now - _roamSince > GiveUp) { _roamSince = -1f; return true; }
             if (_roamSince < 0f) _roamSince = now;
             f.FaceLeft = t.X < u.X;
-            if (now >= _nextStep) { _nextStep = now + (f.Phase >= 2 ? RunStep : WalkStep); u.MoveToward(t.X, t.Y); }
+            if (now >= _nextStep) { _nextStep = now + 1f / (f.Phase >= 2 ? RunSpeed : WalkSpeed); u.MoveToward(t.X, t.Y); }   // a tile every 1/speed s: the slide (Rt.Glide) keeps pace, so he walks smoothly and never lags then snaps
             return false;
         }
 
@@ -145,7 +145,7 @@ namespace GameCore
         {
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == OrderlyBoss.Lair); if (l == null) return;
             for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);
-            LightMap.Snuff(l.X - 12, l.Y - 12, l.X + 12, l.Y + 12); Boss.Splash("PHASE 3", "It is running now."); Sfx.Play("saw_scrape", null, 1f, 0f, 0.8f);
+            LightMap.Snuff(l.X - 17, l.Y - 15, l.X + 17, l.Y + 15); Boss.Splash("PHASE 3", "It is running now."); Sfx.Play("saw_scrape", null, 1f, 0f, 0.8f);
             GameLog.Event("It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it, and the sawing comes faster.");
         }
 
