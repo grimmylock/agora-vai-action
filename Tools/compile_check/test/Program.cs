@@ -300,6 +300,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "bossframes") { BossFrames(args[1], args.Length > 2 ? args[2] : "visor"); return 0; }
     if (args.Length > 0 && args[0] == "bosshit") { BossHitProbe(); return 0; }
     if (args.Length > 0 && args[0] == "bossaudit") { BossAudit(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 150); return 0; }
+    if (args.Length > 0 && args[0] == "swarmwalk") { SwarmWalk(); return 0; }
     if (args.Length > 0 && args[0] == "bossprobe") { BossProbe(args.Length > 1 ? args[1] : "all", args.Length > 2 ? int.Parse(args[2]) : 3); return 0; }
     if (args.Length > 1 && args[0] == "brainframes") { BrainFrames(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "accuracy") { AccuracyProbe(); return 0; }
@@ -5566,6 +5567,42 @@ static class Program {
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); } double ms1 = sw.Elapsed.TotalMilliseconds / 200;
     Check(ms1 < 1.5, $"Swarm: 320 bugs cost {ms1:0.00} ms a tick on the harness"); Swarm.Reset(); UnityEngine.Random.InitState(7);
+  }
+  // 2026-12-17 (Yan: "use the bot and simulate it doing the dungeon walkthrough"): `dotnet /tmp/test.dll swarmwalk`. A bot walks the real route from the power door to the hive door through the real map
+  // (position set along waypoints, the swarm sim and the flame are the real ones). Policies: SPRINT (4.4 t/s, burns only what is within 3 tiles ahead of it), GREEDY (walks 2.6 t/s, burns whenever any bug is within 6 tiles),
+  // CAREFUL (sprints, burns bugs within 4.5 tiles but only when it stands still). Reports fuel used, bites, damage, time. Not a check: numbers for tuning.
+  static void SwarmWalk() {
+    foreach (var policy in new[] { "SPRINT", "GREEDY", "CAREFUL" }) {
+      GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+      var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
+      MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset(); Boss.Reset();
+      OrderlyBoss.OnEnterZone("hospital_morgue");
+      var wp = new (float x, float y, bool torch)[] { (108, 16, false), (146, 17, false), (147, 14, false), (148.5f, 8, true), (147, 14, false), (150, 18, false), (150, 22, false), (148, 24, false), (135, 24, false), (122, 24, false), (121, 25, false), (114, 25, false), (114, 29, false), (114, 32, false), (150, 32, false), (153, 31, false), (165, 26, false) };
+      float x = 107, y = 16; p.X = 107; p.Y = 16; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(1000000); int hp0 = p.Hp; var tk = LabLocks.Key("torch"); float t = 0f, fuelUsed = 0f, fired = 0f; int bites0 = 0, shots = 0, wi = 0; float dmg = 0f; bool gaveTorch = false; float tTorch = 0f, tHall = 0f, tHive = 0f; float startFuel = 0f; int maxNear = 0;
+      Swarm.RunTick(dt);
+      for (int step = 0; step < 30 * 400; step++) {
+        t += dt; UnityEngine.Time.time += dt; var (px, py) = (x, y);
+        // nearest bug and how many are in flame range
+        int near6 = 0, near4 = 0, near3 = 0; float nd = 1e9f, nx = 0, ny = 0; if (Swarm.On) for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i]) { float dx = Swarm.X[i] - px, dy = Swarm.Y[i] - py, d = (float)Math.Sqrt(dx * dx + dy * dy); if (d < 6f) near6++; if (d < 4.5f) near4++; if (d < 3f) near3++; if (d < nd) { nd = d; nx = Swarm.X[i]; ny = Swarm.Y[i]; } }
+        maxNear = Math.Max(maxNear, near6);
+        bool hasTorch = Swarm.Fuel.ContainsKey(p) && Swarm.Fuel[p] > 0f;
+        bool fire = hasTorch && (policy == "GREEDY" ? near6 > 0 : policy == "SPRINT" ? near3 > 0 : near4 > 0);
+        float sp = fire ? Rt.Walk * Rt.AimSlow : (policy == "GREEDY" ? Rt.Walk : Rt.Sprint);
+        if (policy == "CAREFUL" && fire) sp = 0f;
+        var w = wp[wi]; float ddx = w.x - x, ddy = w.y - y, dist = (float)Math.Sqrt(ddx * ddx + ddy * ddy);
+        if (dist < 0.5f) { if (w.torch && !gaveTorch) { MacroState.Current.Keys.Add(tk); LabLocks.Granted(tk, false); gaveTorch = true; tTorch = t; startFuel = Swarm.FuelMax; } wi++; if (wi >= wp.Length) break; if (wi == 8) tHall = t; if (wi == 15) tHive = t; continue; }
+        float stepLen = Math.Min(dist, sp * dt); x += ddx / dist * stepLen; y += ddy / dist * stepLen; p.X = (int)x; p.Y = (int)y; Rt.SetOffset(p, x - p.X, y - p.Y);
+        float fuelBefore = Swarm.Fuel.ContainsKey(p) ? Swarm.Fuel[p] : 0f;
+        var inp = new Rt.Input { Fire = fire, FireDown = fire, Mouse = fire ? (nx, ny) : ((float, float)?)null };
+        if (fire) { shots++; Swarm.PlayerTick(p, inp, dt); fired += dt; }
+        fuelUsed += Math.Max(0f, fuelBefore - (Swarm.Fuel.ContainsKey(p) ? Swarm.Fuel[p] : 0f));
+        int hpB = p.Hp; Swarm.RunTick(dt); Swarm.Tick(dt); dmg += Math.Max(0, hpB - p.Hp); p.HealPermanent(1000000);
+        if (fire && near6 == 0) { }
+      }
+      float fuelLeft = Swarm.Fuel.ContainsKey(p) ? Swarm.Fuel[p] : 0f;
+      Console.WriteLine($"  [{policy}] reached x={x:0} y={y:0} (waypoint {wi}/{wp.Length}) in {t:0.0}s; torch taken at {tTorch:0.0}s, hall at {tHall:0.0}s, hive door at {tHive:0.0}s; fired {fired:0.0}s, fuel used {fuelUsed:0} of {startFuel:0}, left {fuelLeft:0}; bites {Swarm.Bites}, damage {dmg:0} (of {p.MaxHp} max HP), burned {Swarm.Burned}, real Orderlies made {Swarm.Broke}, most bugs within 6 tiles {maxNear}");
+      Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear();
+    }
   }
   static void SwarmRunChecks() {   // 2026-12-17: the Morgue run (Swarm.RunTick): power door wakes it, ring spawn behind you, torch in the control room, hive door seals, co-op bit
     GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;

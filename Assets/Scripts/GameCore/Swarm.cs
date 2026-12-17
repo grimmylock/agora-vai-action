@@ -11,7 +11,7 @@ namespace GameCore
     public static class Swarm
     {
         public const int Max = 320;
-        public const float FlameRange = 6f, FlameCos = 0.88f, ScareCos = 0.55f, Speed = 3.4f, BiteReach = 0.55f, BiteEvery = 0.45f, FlameLife = 0.15f, FuelMax = 100f, FuelPerSec = 12f;
+        public const float FlameRange = 6f, FlameCos = 0.88f, ScareCos = 0.55f, Speed = 3.4f, BiteReach = 0.55f, BiteEvery = 0.45f, FlameLife = 0.15f, FuelMax = 100f, FuelPerSec = 5f;
         public struct Flame { public float X, Y, DX, DY, T; }
         public static bool On, Run; public static int Epoch, Target, Seed; public static float OX, OY; static float _hx, _hy;   // Run: the Morgue run (infinite swarm that pushes you toward the hive), see RunTick
         public static readonly float[] X = new float[Max], Y = new float[Max], VX = new float[Max], VY = new float[Max], Ph = new float[Max], Fire = new float[Max];   // Fire > 0: burning, seconds left
