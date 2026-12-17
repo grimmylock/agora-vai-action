@@ -848,3 +848,8 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Testing Ground: run a fight on a map with ground growth (Specimen grown in Lab Gamma, the Orderly in the morgue, Maintenance Tunnels), then another fight (the Array Commander, the Ferryman...): the new map shows (it was a black screen: the next map's ground bake threw).
 - [ ] Every Testing Ground entry once: the map shows, you stand on the floor near the boss. The harness put all 24 entries through 20 s of the fight each with no error (dev command `dotnet /tmp/test.dll only TgAudit`; area renders: `TGAUDIT=all Tools/render/render.sh`).
 - [ ] Dive (V): the blob shadow stays flat on the ground under you through the crouch, the roll and the landing (it turned with the body before).
+
+## One prop palette (2026-12-16, RT 9np; atlas repacked, never run in Unity)
+- [ ] Props across the game look like one set: the Pixel Lab settled-place furniture (beds, bar, stoves, stalls) without its speckle, the code-drawn props a little less saturated (`maps/renders/props_palette_48.png`, the approved look).
+- [ ] Nothing else changed: walls, floors, units, the UI (only prop pixels differ in the new atlas; the layout is identical).
+- [ ] Coloured details that must stay readable still are: screens, warning lights, the lever knobs (red / yellow / blue), the red fuel barrel and toolbox, blood on the morgue props.
