@@ -9061,3 +9061,9 @@ Yan: "are the orderly's attacks supposed to look like red rectangles? Also his a
 
 ### 2026-12-17 Boss bullets: pixelfx skins (Yan: code-drawn bullets look bad, picked from boss_fx/projectile_candidates_2026-12-17.png)
 - `export_strips.py` gained ord_reap, brain_orb, brain_shot, brain_bolt, brain_disc; `CombatFxView.DrawBullets` uses them (+ the existing px_elder_blob) via `KitPx`/`KitFrame`, falling back to the old sprites. No paid art. Compile checked with the harness build only; not run in Unity.
+
+## RT 9nq (2026-12-16): the Pixel Lab trees
+Yan, on the old props: the tank, the watchtower, the trees and the console are "some of the worst ofenders"; of the unused Pixel Lab trial trees (gen_pl/, generated and paid 2026-11-21): "Pl birch 21 and 22 + PL deadtree 22 fit the game the rest doesnt"; on the first try: "theres too many of them and not enough variation, lets say 70% mini-sized and 30% full sized, also make some variations of them".
+- `ArtSource/world/props_trees_pl.py` (new; pictures copied to `trees_pl/`): "tree" and "deadtree" are now ten variants each from those three pictures - 3 full size (16 px a tile, as tall as before) and 7 mini (32 px a tile, half as tall; WorldArt picks a variant uniformly, so ~70 % mini). Variants are recolours/prunes/mirrors, never resampled: bark lighter/darker, leaves yellow/orange/rust/pale/gone, half the leaves dropped, the grass tuft at the foot dried or gone. No outline pass, no palette pass (prop_palette now skips sets it was not built from).
+- Atlas repacked into Resources. No credits spent. Full harness: ALL CHECKS PASSED. Not run in Unity.
+- Not done: the pines and bushes (old drawings), the tank, watchtower and console (need new Pixel Lab generations: Yan has not said yes to the cost), fewer trees on the maps (placement unchanged).

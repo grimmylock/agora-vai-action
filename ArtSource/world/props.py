@@ -1221,6 +1221,13 @@ try:
 except ImportError:
     pass
 
+# 2026-12-16: the leafy tree and the dead tree from Pixel Lab (props_trees_pl.py; Yan picked birch 21, 22 and dead tree 22)
+try:
+    import props_trees_pl as _pt
+    PROPS.update(_pt.NEW); VARIANTS.update(_pt.VARIANTS)
+except ImportError:
+    pass
+
 # 2026-11-24 (Yan, 'yes, to keep the artstyle consistent': every prop, not only furniture) - first: (Yan: "the artstyle is not consistent on the furniture, some have hard black outlines and others don't, all of them should"): the older furniture drew a soft outline in a darkened version of its own colour; every piece of furniture now has the same hard
 # near-black outline as the settled-place props (props_settle_pl). The outline is the outermost ring of the sprite (a pixel with an empty 4-neighbour): it is recoloured, nothing is added, so sizes and pivots do not change.
 def _hard_ring(fn):
@@ -1245,7 +1252,7 @@ def _hard_ring(fn):
         a[edge & has_inner] = (20, 22, 23, 255)     # a line one pixel thick (a dead branch, a reed) has no inside: left as drawn
         p.im = Image.fromarray(a, "RGBA"); return p
     return g
-_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle"}      # overhead lights and things lying flat on the floor: no outline round them
+_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tree", "deadtree"}      # (the Pixel Lab trees keep their own edges)      # overhead lights and things lying flat on the floor: no outline round them
 for _k in list(PROPS):
     if _k in _NO_RING: continue
     if _k in PROPS: PROPS[_k] = _hard_ring(PROPS[_k])

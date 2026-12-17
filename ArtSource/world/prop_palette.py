@@ -18,7 +18,7 @@ NCOL, STRENGTH, SMOOTH_SETS, SMOOTH_DIST = 48, 0.85, ("settle",), 12.0
 
 # which source set each prop name comes from: the last module in props.py's update chain that defines it
 CHAIN = [("props_v2", "NEW", "v2"), ("props_x2", "ALL", "x2"), ("props_barrier", "NEW", "barrier"), ("props_lab", "NEW", "lab"), ("props_cathedral", "NEW", "cathedral"),
-         ("props_morgue", "NEW", "morgue"), ("props_office_pl", "NEW", "office"), ("props_settle_pl", "NEW", "settle")]
+         ("props_morgue", "NEW", "morgue"), ("props_office_pl", "NEW", "office"), ("props_settle_pl", "NEW", "settle"), ("props_trees_pl", "NEW", "trees_pl")]
 
 def sources():
     import props
@@ -64,7 +64,9 @@ def _load():
 def apply(name, im):
     """The prop picture `name` (props.PROPS key) in the shared palette; unchanged with NO_PROP_PALETTE=1 or without prop_palette.json."""
     if os.environ.get("NO_PROP_PALETTE") or not os.path.exists(JSON): return im
-    c = _load(); s = c["src"].get(name, "old"); fs, fv = c["grade"].get(s, (1.0, 1.0))
+    c = _load(); s = c["src"].get(name, "old")
+    if s not in c["grade"]: return im                                                  # a set added after the palette was made (the Pixel Lab trees) is drawn as it is
+    fs, fv = c["grade"][s]
     a = np.array(im.convert("RGBA")); m = a[..., 3] > 0
     if not m.any(): return im
     lab = _rgb2lab(grade(a[m][:, :3].astype(float) / 255, fs, fv))

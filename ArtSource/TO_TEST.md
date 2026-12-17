@@ -865,3 +865,9 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Pallid Elder blob, bolts and the lob in flight = `px_elder_blob` (acid fireball) rotated along the path; landing still the old puddle sprite.
 - [ ] Brain and the grown Specimen (flesh tint): held orbs `px_brain_orb`, thrown/aimed `px_brain_shot`, bolts `px_brain_bolt`, shards `px_brain_disc` (Specimen shards keep the old red bit). Sizes use ppu 64/40/40/64 and `b.Radius/0.3` - tune if too big or small.
 - Old code-drawn sprites remain as fallback if a strip is missing. Unused still: SporeSprite, PoolSprite.
+
+## Pixel Lab trees (2026-12-16, RT 9nq; atlas repacked, never run in Unity)
+- [ ] The leafy tree and the dead tree are the Pixel Lab birches and dead tree Yan picked, ten variants each: about 3 in 10 full size, 7 in 10 mini (`maps/renders/trees_pl_variants.png`).
+- [ ] A mini tree still blocks and fades like a tree (the tile and the fade are unchanged; only the picture is smaller). Check you are not stopped by an invisible trunk next to a small one.
+- [ ] Units standing behind a full-size tree still fade it; shadows under the trees look right in daylight.
+- [ ] The pines and bushes are still the old drawings (not picked).
