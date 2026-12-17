@@ -97,6 +97,7 @@ namespace GameCore
                         case '(': c.Put(x, y, Door, "blast"); c.Paint(x, y, 1, 1, floor); continue;   // a heavy blast door (hazard lintel, valve wheel): the bunker's way in
                         case '!': c.Put(x, y, Door, "metal"); c.Paint(x, y, 1, 1, floor); continue;   // 2026-11-10 (Yan: "all doors are wooden doors, even a blast door"): a steel blast door; 'D' stays a wooden door
                         case '1': c.Put(x, y, Door, "door_badge"); c.Paint(x, y, 1, 1, floor); continue;   // Boss 2: a lock you need the staff badge for (LabLocks)
+                        case '7': c.Put(x, y, Door, "door_hive"); c.Paint(x, y, 1, 1, floor); continue;   // 2026-12-17: the Morgue's hive door (LabLocks: the Morgue Torch unlocks it, Swarm.RunTick shuts it for good)
                         case '2': c.Put(x, y, Door, "door_power"); c.Paint(x, y, 1, 1, floor); continue;   // dead until the generator's on
                         case '{': c.Put(x, y, Door, "door_keypad"); c.Paint(x, y, 1, 1, floor); continue;   // 2026-11-11: a keypad door (LabLocks: the code opens it)
                         case '}': c.Put(x, y, Door, "door_steam"); c.Paint(x, y, 1, 1, floor); continue;    // a pressure door leaking steam (LabLocks: the coolant valve clears it)

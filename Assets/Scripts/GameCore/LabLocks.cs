@@ -180,6 +180,9 @@ namespace GameCore
             // Hospital Morgue (Tier 6), REDONE 2026-11-21 (Yan's sketch): one lock. The duty officer's desk in the office off the long corridor holds the key to the locked door at the corridor's east end; beyond it the chase corridor and the big room.
             ["hospital_morgue"] = new Dictionary<char, Thing>
             {
+                // 2026-12-17: the Morgue Torch lies on the control room's desk (Swarm.RunTick hands the flamethrower to the nearest player once this key is held; the hive door's lock asks for it too)
+                ['R'] = new Thing { Name = "Crematorium Desk", Look = "stash_toolbox", Kind = "torch", Desc = "A steel desk in the crematorium control room, a flamethrower laid across it, the tank still full.",
+                                    Says = "[MORGUE] A flamethrower, tank full, a HOT WORK tag on its trigger guard. It will cut the seal on the hive door." },
                 // 2026-12-09 rebuild: the duty drawer's badge opens the Boiler Wing (red lever = the Records Cage shutter, boiler switch = the power door onto the chase); the porters' spares box in the Washroom holds the fuse the switch needs
                 ['3'] = new Thing { Name = "Duty Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.",
                                     Says = "[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it." },
@@ -307,6 +310,8 @@ namespace GameCore
         public static string Key(string kind) => KeyIn(Zone, kind);
         /// <summary>Has this flooded level's pump run (its water is gone)?</summary>
         public static bool Drained(string zone) => Has(KeyIn(zone, WaterKind(zone)));
+        /// <summary>Does the world hold this kind of key on this map (the Morgue Torch)?</summary>
+        public static bool HasKind(string kind) => Has(Key(kind));
         static bool Has(string key) => key != null && MacroState.Current != null && MacroState.Current.Keys.Contains(key);
 
         public static bool Is(string key) => key != null && Prefix.Values.Any(p => key.StartsWith(p + "_"));
@@ -315,7 +320,7 @@ namespace GameCore
         /// 2026-11-11: + the keypad door (the code), the steam door (the coolant valve), three lever gates (portcullis a/b/c: lever1/2/3).</summary>
         static readonly Dictionary<string, string> LockKinds = new Dictionary<string, string>
         {
-            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power",
+            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power", ["door_hive"] = "torch", ["door_hive_shut"] = "hive",
             ["door_keypad"] = "code", ["door_steam"] = "coolant", ["portcullis_a"] = "lever1", ["portcullis_b"] = "lever2", ["portcullis_c"] = "lever3",
         };
         static bool IsBarrier(string look) => look != null && !look.StartsWith("door_") && !look.StartsWith("dx_");
@@ -334,6 +339,8 @@ namespace GameCore
 /// <summary>A dungeon's own line for a lock's look ("zone:look"), where the default line (an iron gate's guard post...) does not fit the place.</summary>
         static readonly Dictionary<string, string> Nags = new Dictionary<string, string>
         {
+            ["hospital_morgue:door_hive"] = "The hive door is sealed with a crematorium tag: HOT WORK ONLY. Whatever cuts it will have to be fire.",
+            ["hospital_morgue:door_hive_shut"] = "The hive door is shut, and something heavy is leaning on the other side.",
             ["siege_catacombs:irongate"] = "An iron gate, older than the war. The sexton will have kept its key close to the bones he tended.",
             ["siege_catacombs:sealslab"] = "The crypt's slab, a dial of four rings sunk in it. The burial roll would have the numbers.",
             ["taken_tunnels:door_badge"] = "The door is locked. The reader blinks blue and wants a card - not the one the Garrison put in your hand: a real one, from whoever answers that scream.",

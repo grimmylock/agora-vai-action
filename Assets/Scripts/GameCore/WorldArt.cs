@@ -421,7 +421,7 @@ namespace GameCore
         /// <summary>Which face a door wears: an ordinary one, a blast door, or Boss 2's lab locks (blue badge readers, hazard-striped power doors,
         /// each lit green once unlocked - LabLocks).</summary>
         static string DoorFace(string look) => look != null && look.StartsWith("dx_") ? "x_" + look.Substring(3) : look == "blast" ? "blastdoor" : look == "metaldoor" ? "metaldoor" : look == "door_badge" ? "badgedoor" : look == "door_badge_on" ? "badgedoor_on"
-            : look == "door_power" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
+            : look == "door_power" || look == "door_hive" || look == "door_hive_shut" ? "powerdoor" : look == "door_power_on" || look == "door_hive_on" ? "powerdoor_on"
             : look == "door_keypad" ? "keypaddoor" : look == "door_keypad_on" ? "keypaddoor_on" : look == "door_steam" ? "steamdoor" : look == "door_steam_on" ? "steamdoor_on" : "door";
 
         static readonly Dictionary<string, Sprite[]> _doorFrames = new Dictionary<string, Sprite[]>();

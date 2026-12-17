@@ -4079,7 +4079,8 @@ static class Program {
     keys.Add("morgue_fuse"); LabLocks.Granted("morgue_fuse"); Check(!Stashes.Blocked(sw), "Morgue v2: with the fuse the boiler switch throws");
     keys.Add("morgue_power"); LabLocks.Granted("morgue_power");
     var s3 = Flood(start.X, start.Y);
-    Check(Count(TileType.Door, "door_power") == 0 && s3.Contains((chase.X, chase.Y)) && s3.Contains((theatre.X, theatre.Y)), "Morgue v2: power on - the door opens onto the chase corridor and the theatre");
+    Check(Count(TileType.Door, "door_power") == 0 && s3.Contains((chase.X, chase.Y)) && !s3.Contains((theatre.X, theatre.Y)), "Morgue v2: power on - the door opens onto the chase corridor; the theatre waits behind the torch-locked hive door");
+    keys.Add("morgue_torch"); LabLocks.Granted("morgue_torch"); Check(Flood(start.X, start.Y).Contains((theatre.X, theatre.Y)), "Morgue v2: with the Morgue Torch the hive door opens onto the theatre");
     Check(DungeonLairs.LandmarksOf(Z).Count(n => names.Contains(n)) == 9, "Morgue: nine room mutants (2 + 3 + 3 + 1)");
     Check(WorldArtMissing(Z) == "", $"{Z}: every look on the map has art ({WorldArtMissing(Z)})");
     keys.Clear(); Rt.On = false;
@@ -5584,9 +5585,12 @@ static class Program {
       Check(Swarm.Alive >= 200, "Morgue run: burning bugs does not end it, new ones keep coming (infinite)");
       var w = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(w); NetWorld.WriteSwarm(bw); bw.Flush(); var wbytes = w.ToArray(); var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(wbytes)));
       Check(rd.On && rd.Run && wbytes.Length <= 95, $"Morgue run: the run bit rides the snapshot ({wbytes.Length} bytes)");
-      p.X = 146; p.Y = 10; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(Swarm.Fuel.ContainsKey(p), "Morgue run: the control room hands over the Morgue Torch");
+      Check(LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: the hive door is locked until the torch is taken");
+      p.X = 146; p.Y = 10; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(!Swarm.Fuel.ContainsKey(p), "Morgue run: standing in the control room is not enough, the torch lies on the desk");
+      var tk = LabLocks.Key("torch"); MacroState.Current.Keys.Add(tk); LabLocks.Granted(tk, false); Swarm.RunTick(dt);
+      Check(Swarm.Fuel.ContainsKey(p) && !LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: the desk's key hands over the Morgue Torch and unlocks the hive door");
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
-      Check(!Swarm.On && TerrainMap.GetTile(153, 31).Type == TileType.Solid && !TerrainMap.CanEnterTile(153, 31), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
+      Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
       Check(OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == OrderlyBoss.Def) || OrderlyFrame.Shown != null, "Morgue run: the sealed door starts the finale");
     } finally { Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
   }

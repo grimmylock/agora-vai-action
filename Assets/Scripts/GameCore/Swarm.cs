@@ -63,23 +63,27 @@ namespace GameCore
         }
 
         // The Morgue run, host side (the clients only see the swarm, the door and the fuel through the snapshot): 0 = waiting, 1 = the swarm is out, 2 = sealed (the Theatre).
-        // Crossing the power door wakes the swarm (no torch yet: run); the control room holds the Morgue Torch (the first player in takes it: ONE flamethrower); when every living player is inside the Theatre the
-        // hive door is shut (tiles turned solid, DoorAnim carries it to the clients), the swarm stays behind it, and the finale starts.
-        // shortcut: the torch is handed over on entering the control room (no crate to open), the shut door is a plain wall tile, and OrderlyFrame is still the finale until the hive is built.
+        // Crossing the power door wakes the swarm (no torch yet: run); the torch lies on the control room's desk (LabLocks 'R': whoever opens it, the nearest player carries it: ONE flamethrower; the hive door stays locked until it is taken); when every living player is inside the Theatre the
+        // hive door is shut (DoorAnim carries it to the clients), the swarm stays behind it, and the finale starts.
+        // shortcut: the shut door wears the dead power door's art, and OrderlyFrame is still the finale until the hive is built.
         static int _stage; static bool _torch;
         public static void RunTick(float dt)
         {
             if (Net.Client || TerrainMap.ZoneId != OrderlyBoss.MorgueZone || Story.Has(OrderlyBoss.Done) || OrderlyFrame.Active || Player.All.Count == 0) return;
+            if (!_torch && LabLocks.HasKind("torch"))                                  // the desk's key is held: the flamethrower goes to whoever stands nearest the desk
+            {
+                Player best = null; float bd = 1e9f; for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (!q.IsAlive()) continue; float d = (q.X - 148) * (q.X - 148) + (q.Y - 7) * (q.Y - 7); if (d < bd) { bd = d; best = q; } }
+                if (best != null) { GiveTorch(best); _torch = true; }
+            }
             if (_stage == 0)
             {
                 for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 107 && p.X <= 152 && p.Y >= 13 && p.Y <= 19) { StartHost(p.X, p.Y, 300, true); _stage = 1; GameLog.Event("The power door's lamp turns amber, and the whole dark behind you starts to move."); return; } }
                 return;
             }
             if (_stage != 1) return;
-            if (!_torch) for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 142 && p.X <= 151 && p.Y >= 6 && p.Y <= 13) { GiveTorch(p); _torch = true; GameLog.Event("A flamethrower hangs on the crematorium rack, still full. You take it."); break; } }
             int alive = 0, inside = 0; for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (!p.IsAlive()) continue; alive++; if (p.X >= 155) inside++; }
             if (alive == 0 || inside < alive) return;
-            _stage = 2; for (int y = 30; y <= 32; y++) TerrainMap.SetTileType(153, y, TileType.Solid);
+            _stage = 2; for (int y = 30; y <= 32; y++) TerrainMap.SetTileType(153, y, TileType.Door, "door_hive_shut");   // (a closed door: DoorAnim swings it shut on every screen)
             Stop(); GameLog.Event("The hive door slams behind you. On the far side the swarm piles against the steel, and then it goes quiet."); OrderlyBoss.StartFinale();
         }
         /// <summary>The Morgue Torch (one per fight): into the player's hands with a full tank. Shared by the Testing Ground entries and the Morgue run.</summary>

@@ -36,7 +36,7 @@ fill(154, 6, 184, 32)
 # 2026-12-17 Incinerator Wing (swarm run between the chase and the hive): control room off the chase, east hall, Crematorium Hall, Body Store, south hall, hive door
 fill(142, 6, 151, 13); fill(146, 14, 147, 14, 'D')
 fill(148, 20, 152, 28); fill(147, 23, 147, 25, 'D'); fill(122, 21, 146, 28); fill(121, 24, 121, 26, 'D'); fill(108, 21, 120, 28)
-fill(113, 29, 115, 29, 'D'); fill(108, 30, 152, 34); fill(153, 30, 153, 32, 'D')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
+fill(113, 29, 115, 29, 'D'); fill(108, 30, 152, 34); fill(153, 30, 153, 32, '7')      # 2026-12-17 (Yan: the arena is too small): 31 x 27, was 19 x 21
 # ---- marks and key things
 put(96, 17, 'E'); put(111, 16, 'C'); put(169, 17, 'A')
 for (n, x0, x1, xd, mk) in NORTH + EAST:
@@ -123,8 +123,8 @@ d.room('Crematorium Hall', 122, 21, 146, 28, 'machine tank valve', hall='the swa
 for x in (110, 114, 118): d.D('fridge_lab', 21, (x,))
 d.D('gurney', 28, (110, 118)); d.D('bodybag', 28, (112,)); d.D('stretcher_s', 28, (116,))
 d.room('Body Store', 108, 21, 120, 28, 'fridge_lab gurney bodybag stretcher_s')
-d.D('workbench', 6, (144, 148)); d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
-d.room('Crematorium Control', 142, 6, 151, 13, 'workbench lockers jerrycan')
+d.D('workbench', 6, (144,)); d.D('officedesk', 6, (148,)); put(149, 6, 'R'); d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
+d.room('Crematorium Control', 142, 6, 151, 13, 'workbench officedesk lockers jerrycan')
 for x in (112, 124, 136, 148): d.D('boxstack', 34, (x,))
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
 for x in range(10, 91, 10): put(x, 16, 'i')
@@ -144,7 +144,7 @@ for x in range(116, 152, 5): decal(x, 16, '&')
 for x, y in [(3, 21), (11, 24), (7, 23)]: decal(x, y, ';')
 
 # ---- checks
-E = d.at('E'); K0, K1, K2, K3 = set(), {'staff'}, {'staff', 'lever1'}, {'staff', 'lever1', 'power'}
+E = d.at('E'); K0, K1, K2, K3 = set(), {'staff'}, {'staff', 'lever1'}, {'staff', 'lever1', 'power', 'torch'}
 F0, F1, F2, F3 = d.flood(E, K0), d.flood(E, K1), d.flood(E, K2), d.flood(E, K3)
 R = d.region; op = lambda s, k: {p for p in s if d.walk(p[0], p[1], k)}
 LADDER = R(2, 15, 92, 17) | R(2, 28, 100, 30) | R(94, 3, 105, 19) | R(98, 20, 100, 27) | R(30, 32, 41, 34)
