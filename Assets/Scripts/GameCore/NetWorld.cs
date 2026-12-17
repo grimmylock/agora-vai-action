@@ -124,6 +124,7 @@ namespace GameCore
             WriteProps(w);
             WriteHazards(w);
             WriteBullets(w);
+            WriteSwarm(w);
             WriteEel(w);
             WriteExecs(w, execs);
             Cine.Write(w);                                                                      // 2026-12-07: which cutscene plays and how far in (3 bytes)
@@ -402,7 +403,7 @@ namespace GameCore
         static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone", "spin", "stick" };
         public static void WriteHazards(BinaryWriter w)
         {
-            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180 - 90; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
             var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 17))).ToList(); w.Write((byte)hs.Count);
             short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
             foreach (var h in hs)
@@ -419,11 +420,33 @@ namespace GameCore
         // hopping out 8, landing 16), the move. Then the pattern events of the last BulletKit.ResendFor s, the newest that fit, oldest first: seq, pattern, age (ms), and 18 bytes of origin, angle, target, seed,
         // phase, look (a Pop: the bullet id). Clients expand the events themselves (BulletKit.Apply) and fast-forward by the age; they never hurt anyone (the host does and sends Pops).
         public class BulletsIn { public bool Has; public int Id, Phase, Flags; public string Doing = ""; public List<PatternEvent> Events = new List<PatternEvent>(), Pulses = new List<PatternEvent>(); }
+        // ---- 2026-12-17: the swarm prototype (Swarm.cs). Start (source, count, seed, epoch) + the flame cones of the last 0.15 s; the client runs the same cheap sim for the look.
+        public class SwarmIn { public bool On; public byte Epoch; public float X, Y; public ushort Target; public int Seed; public List<Swarm.Flame> Flames = new List<Swarm.Flame>(); }
+        public static void WriteSwarm(BinaryWriter w)
+        {
+            w.Write(Swarm.On); if (!Swarm.On) return;
+            w.Write((byte)Swarm.Epoch); w.Write(Swarm.OX); w.Write(Swarm.OY); w.Write((ushort)Swarm.Target); w.Write(Swarm.Seed);
+            float now = Time.time; var fl = Swarm.Flames; int n = 0; for (int i = fl.Count - 1; i >= 0 && n < 4; i--) if (now - fl[i].T <= Swarm.FlameLife) n++;
+            w.Write((byte)n); for (int i = fl.Count - 1, k = 0; i >= 0 && k < n; i--) if (now - fl[i].T <= Swarm.FlameLife) { var c = fl[i]; w.Write(c.X); w.Write(c.Y); w.Write(c.DX); w.Write(c.DY); k++; }
+        }
+        public static SwarmIn ReadSwarm(BinaryReader r)
+        {
+            var o = new SwarmIn { On = r.ReadBoolean() }; if (!o.On) return o;
+            o.Epoch = r.ReadByte(); o.X = r.ReadSingle(); o.Y = r.ReadSingle(); o.Target = r.ReadUInt16(); o.Seed = r.ReadInt32(); int n = r.ReadByte();
+            for (int i = 0; i < n; i++) o.Flames.Add(new Swarm.Flame { X = r.ReadSingle(), Y = r.ReadSingle(), DX = r.ReadSingle(), DY = r.ReadSingle(), T = Time.time });
+            return o;
+        }
+        public static void ApplySwarm(SwarmIn o)
+        {
+            if (o == null || !o.On) { if (Swarm.On) Swarm.Stop(); return; }
+            if (!Swarm.On || Swarm.Epoch != o.Epoch) Swarm.Start(o.X, o.Y, o.Target, o.Seed, o.Epoch);
+            Swarm.NetFlames.Clear(); Swarm.NetFlames.AddRange(o.Flames);
+        }
         public static void WriteBullets(BinaryWriter w)
         {
             float now = Time.time; var f = BossFrame.Current; bool has = f != null && !f.IsMirror && f.Unit != null && EncounterState.Enemies.Contains(f.Unit); w.Write(has);
             if (has) { w.Write((ushort)IdOf(f.Unit)); w.Write((byte)f.Phase); w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0) | (f.Winding ? 4 : 0) | (f.HoppingOut ? 8 : 0) | (f.Landing ? 16 : 0) | (f.FaceLeft ? 32 : 0) | (f.Moving ? 64 : 0))); w.Write(f.Doing ?? ""); }
-            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180;                 // (the eel's block and the executions follow, as for the hazards)
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180 - 90;                 // (the swarm block (<= 85 bytes), the eel's block and the executions follow, as for the hazards)
             var s = BulletKit.Sent; int n = 0, used = 0;
             for (int i = s.Count - 1; i >= 0 && n < BulletKit.NetCap; i--) { int sz = s[i].Pattern == Pat.Pop ? 11 : 29; if (used + sz > room) break; used += sz; n++; }   // shortcut: the newest win when the packet is full; an older event the client never got is lost (it can't be resent past ResendFor)
             w.Write((byte)n);
@@ -496,7 +519,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<DoorAnim.In> Doors; public byte T5; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -521,6 +544,7 @@ namespace GameCore
             o.Props = ReadProps(r);
             o.Hazards = ReadHazards(r);
             o.Bullets = ReadBullets(r);
+            o.Swarm = ReadSwarm(r);
             o.Eel = ReadEel(r);
             o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16();
             return o;
@@ -559,7 +583,7 @@ namespace GameCore
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); ApplyHazards(o.Hazards); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
+            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

@@ -355,6 +355,7 @@ namespace GameCore
             Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
             if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = i.Reload = i.Throw = false; }   // locked in it (and untouchable: Rt.Untouchable)
             if (s.Rolling) i.Fire = i.FireDown = i.Fire2Down = i.Aim = false;                  // 2026-12-16 (Yan: the floating hands): gun and hands are children of the body (HeldWeapon.cs Child) and spin with it, so the muzzle points off the aim: nothing fires for the roll's 0.3 s
+            if (Swarm.PlayerTick(p, i, dt)) i.Fire = i.FireDown = i.Fire2Down = false;   // 2026-12-17: the flamethrower takes the trigger (Swarm.cs)
             ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
             if (i.Parry) Parry.Press(p);                                                       // Boss 1
             TickThrow(p, s, ref i);                                                            // grenades, flashbangs and smokes: T takes one out, left click throws it
@@ -886,6 +887,7 @@ namespace GameCore
             var grid = GameServices.Grid;
             if (grid == null) return;
             Death.Tick();                                                          // co-op: the dead penalty, once
+            Swarm.Tick(Time.deltaTime);                                           // 2026-12-17: the swarm prototype (a client runs the same sim for the look)
             if (TestingGround.Here) TestingGround.Tick();                         // dummies and damage numbers
             Survival.Tick(local);                                                  // Survival: the waves
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out

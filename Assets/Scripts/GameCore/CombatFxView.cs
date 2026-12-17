@@ -343,7 +343,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
+            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
             DrawRing();
             DrawDeckFx();
             DrawEelBody();
@@ -732,6 +732,29 @@ namespace GameCore
         static Sprite[] KitPx(string n, float ppu) { var f = Strip("Sprites/Fx/px_" + n, 0, ppu, new Vector2(0.5f, 0.5f)); return f != null && f.Length > 0 ? f : null; }
         /// <summary>A pixelfx strip as a looping skin at 15 fps; lo..hi picks the frames that loop (a one-shot's body).</summary>
         static Sprite KitFrame(Sprite[] f, float t, int lo = 0, int hi = -1) { if (hi < 0 || hi >= f.Length) hi = f.Length - 1; lo = Mathf.Min(lo, hi); return f[lo + (int)(Mathf.Max(0f, t) * PxFps) % (hi - lo + 1)]; }
+        // 2026-12-17 (the swarm prototype, Swarm.cs): each bug is one small Orderly walk frame (the real sprite, scaled down, turned the way it crawls) with two flapping wing smears over it (code flutter, no art).
+        // Only bugs near the local player are drawn (a cap of Swarm.Max renderers is too many in the Editor). Burning bugs tint and flicker.
+        readonly List<SpriteRenderer> _bugs = new List<SpriteRenderer>(), _wings = new List<SpriteRenderer>(); public const float BugScale = 0.136f;   // 0.136 x the 188 px body = 0.8 tile (the real attacking Orderlies would be about 2 tiles, little-Gaunt size = scale 0.34)
+        void DrawSwarm()
+        {
+            int n = 0, nw = 0; var baked = Swarm.On ? KitPx("orderly_bug", 55f) : null; var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
+            if (fr != null && fr.Length > 0 && Player.Current != null)
+            {
+                var (cx, cy) = Ballistics.Pos(Player.Current); float now = Time.time;
+                for (int i = 0; i < Swarm.Max; i++)
+                {
+                    if (!Swarm.Live[i]) continue; float x = Swarm.X[i], y = Swarm.Y[i]; if (Mathf.Abs(x - cx) > 16f || Mathf.Abs(y - cy) > 11f) continue;
+                    var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
+                    sr.sprite = fr[((int)(Swarm.Ph[i] * 0.5f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
+                    float head = Mathf.Atan2(-Swarm.VY[i], Swarm.VX[i]) * Mathf.Rad2Deg; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, head - 180f);   // (the art faces left)
+                    sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);
+                    var wr = Pooled(_wings, nw++, "Wing", 9); if (wr == null) continue; float fl = Mathf.Sin(Swarm.Ph[i]);   // the wings beat at ~3.5 Hz of sin per unit phase: 22 rad/s
+                    wr.sprite = White(); wr.color = new Color(0.9f, 0.88f, 0.75f, burn ? 0.2f : 0.45f); wr.transform.position = W(x, y, 0.45f); wr.transform.rotation = Quaternion.Euler(0f, 0f, head + 90f);
+                    wr.transform.localScale = new Vector3(0.5f * (0.35f + 0.65f * Mathf.Abs(fl)), 0.16f, 1f);
+                }
+            }
+            HideFrom(_bugs, n); HideFrom(_wings, nw);
+        }
         void DrawBullets()
         {
             int n = 0; float now = Time.time; ElderGlows(ref n);

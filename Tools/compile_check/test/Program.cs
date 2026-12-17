@@ -109,6 +109,17 @@ static class Program {
         frames.Add($"{{\"t\":{F(t)},\"p\":[{F(px2)},{F(py2)}],\"b\":[{F(bx2)},{F(by2)}],\"ph\":{sf.Phase},\"w\":{(sf.Winding ? 1 : 0)},\"do\":\"{sf.Doing}\",\"hop\":{(sf.HoppingOut ? 1 : sf.Landing ? 2 : 0)},\"eye\":[{F(ex2)},{F(ey2)},{(SpecimenGrown.EyeAlive ? 1 : 0)},{F(SpecimenGrown.EyeChargeT)}],\"hp\":{su.Hp},\"bul\":[{string.Join(",", bl)}],\"wave\":[{string.Join(",", wv)}],\"beam\":[{string.Join(",", hz)}],\"cov\":[{string.Join(",", cov)}]}}"); }
       System.IO.File.WriteAllText(args[1], "{\"x0\":" + x0 + ",\"y0\":" + y0 + ",\"rows\":[\"" + string.Join("\",\"", rows) + "\"],\"hits\":" + hits + ",\"frames\":[" + string.Join(",\n", frames) + "]}");
       Console.WriteLine($"wrote {args[1]}: {frames.Count} frames, the bot took {hits} hits"); return 0; }
+    if (args.Length > 1 && args[0] == "swarmclip") {   // 2026-12-17: the swarm prototype's real Swarm.cs sim in an open test room, a bot burning the thickest bunch in bursts: per frame (15 fps) for Tools/render/swarm_clip.py
+      GameServices.Grid = new TacticalGridSystem(); var pp = Arena(out int spx, out int spy); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); UnityEngine.Time.time = 45000f; pp.HealPermanent(1000000); Rt.SetOffset(pp, 0f, 0f); BulletRoom(spx, spy);
+      Swarm.Reset(); Swarm.StartHost(spx - 10, spy, 300); Swarm.Give(pp); const float cdt = 1f / 30f; var cc = System.Globalization.CultureInfo.InvariantCulture; string CF(float v) => v.ToString("0.##", cc); var fr = new List<string>();
+      for (int i = 0; i < 30 * 16; i++) {
+        UnityEngine.Time.time += cdt; bool burst = i > 90 && (i / 30) % 3 != 2; var cin = new Rt.Input();
+        if (burst) { float sx = 0, sy = 0; int n = 0; for (int b = 0; b < Swarm.Max; b++) if (Swarm.Live[b] && Math.Abs(Swarm.X[b] - spx) < 8 && Math.Abs(Swarm.Y[b] - spy) < 8) { sx += Swarm.X[b]; sy += Swarm.Y[b]; n++; } if (n > 0) cin = new Rt.Input { Fire = true, Mouse = (sx / n, sy / n) }; }
+        Swarm.PlayerTick(pp, cin, cdt); Swarm.Tick(cdt); pp.HealPermanent(1000000);
+        if (i % 2 == 0) { var sb = new System.Text.StringBuilder(); sb.Append("[["); bool first = true; for (int b = 0; b < Swarm.Max; b++) if (Swarm.Live[b]) { if (!first) sb.Append(','); first = false; sb.Append($"[{CF(Swarm.X[b])},{CF(Swarm.Y[b])},{CF(Swarm.VX[b])},{CF(Swarm.VY[b])},{CF(Swarm.Fire[b])},{CF(Swarm.Ph[b])}]"); } sb.Append("],"); var fl = Swarm.Flames.Count > 0 && UnityEngine.Time.time - Swarm.Flames[Swarm.Flames.Count - 1].T < 0.1f ? Swarm.Flames[Swarm.Flames.Count - 1] : default; bool on = fl.T > 0f; sb.Append(on ? $"[{CF(fl.DX)},{CF(fl.DY)}]" : "null"); sb.Append($",{CF(Swarm.Fuel[pp])},{Swarm.Bites}]"); fr.Add(sb.ToString()); }
+      }
+      File.WriteAllText(args[1], "{\"room\":[" + (spx - 13) + "," + (spy - 11) + "," + (spx + 13) + "," + (spy + 11) + "],\"player\":[" + spx + "," + spy + "],\"frames\":[" + string.Join(",", fr) + "]}"); Console.WriteLine("swarmclip: " + fr.Count + " frames"); return 0;
+    }
     if (args.Length > 1 && args[0] == "orderlyclip") {   // 2026-12-16: the walking Orderly's real fight in the Hospital Morgue's real Autopsy Theatre, a dodging bot, per frame (10 fps): for Tools/render/orderly_clip.py
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f; Net.Mode = Net.Role.Off; 
@@ -404,6 +415,7 @@ static class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
+    SwarmChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -5514,6 +5526,32 @@ static class Program {
       Check(same && cs.Count > 0, $"Pallid Elder co-op: every bullet (slick blobs, hose bolts) is at the same place on the client as on the host ({cs.Count})");
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
+  }
+  static void SwarmChecks() {   // 2026-12-17: the Orderly swarm prototype (Swarm.cs): crowds in, bites (host), burns in the flame cone, fuel, the co-op block, cost
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear();
+    UnityEngine.Time.time = 44000f; p.HealPermanent(1000000); Rt.SetOffset(p, 0f, 0f); Body.Reset(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); Swarm.Reset(); const float dt = 1f / 30f;
+    Swarm.StartHost(px - 10, py, 300); Check(Swarm.On && Swarm.Alive == 150, $"Swarm: half the bugs are there at the start ({Swarm.Alive})");
+    for (int i = 0; i < 120; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    Check(Swarm.Alive == 300, $"Swarm: the rest streams in from the source ({Swarm.Alive})");
+    var (cx, cy) = Ballistics.Pos(p); int near = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i] && Math.Abs(Swarm.X[i] - cx) < 3f && Math.Abs(Swarm.Y[i] - cy) < 3f) near++;
+    int hp0 = p.Hp; for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    Check(near > 10 && Swarm.Bites > 0 && p.Hp < hp0, $"Swarm: it crowds the player and bites on the host ({near} within 3 tiles at 3 s, {Swarm.Bites} bites, {hp0 - p.Hp} damage)");
+    Swarm.Give(p); float fuel0 = Swarm.Fuel[p]; int burned0 = Swarm.Burned; bool took = false; var inp = new Rt.Input { Fire = true, Mouse = (px - 8f, (float)py) };
+    for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; took |= Swarm.PlayerTick(p, inp, dt); Swarm.Tick(dt); p.HealPermanent(1000000); }
+    Check(took && Swarm.Fuel[p] < fuel0 - 20f && Swarm.Burned - burned0 > 20, $"Swarm: the flame takes the trigger, uses fuel ({fuel0 - Swarm.Fuel[p]:0}) and burns bugs ({Swarm.Burned - burned0})");
+    int fb = Swarm.Flames.Count; Swarm.Fuel[p] = 0f; UnityEngine.Time.time += 1f; bool tookEmpty = Swarm.PlayerTick(p, inp, dt); Check(tookEmpty && Swarm.Flames.Count == fb, "Swarm: out of fuel the trigger is still the flame's but no cone is made");
+    Swarm.Give(p); UnityEngine.Time.time += 1f; Swarm.PlayerTick(p, inp, dt);
+    // co-op: the host's block, a client mirror runs the same sim for the look, bites stay on the host
+    var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteSwarm(bw); bw.Flush(); int bytes = (int)ms.Length; var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
+    Check(rd.On && rd.Epoch == Swarm.Epoch && rd.Seed == Swarm.Seed && rd.Target == 300 && rd.Flames.Count >= 1 && bytes <= 90, $"Swarm: the snapshot block round-trips (epoch {rd.Epoch}, {rd.Flames.Count} cones, {bytes} bytes)");
+    int ep = Swarm.Epoch; Swarm.Stop(); Net.Mode = Net.Role.Client; NetWorld.ApplySwarm(rd); int hpc = p.Hp;
+    Check(Swarm.On && Swarm.Epoch == ep && Swarm.Alive == 150 && Swarm.NetFlames.Count == rd.Flames.Count, "Swarm: a client builds the same swarm from the block");
+    for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    Check(p.Hp == hpc && Swarm.Bites == 0, "Swarm: a client never bites (the host decides)");
+    NetWorld.ApplySwarm(new NetWorld.SwarmIn()); Check(!Swarm.On, "Swarm: the host stopping it stops the client's too"); Net.Mode = Net.Role.Off;
+    Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); } double ms1 = sw.Elapsed.TotalMilliseconds / 200;
+    Check(ms1 < 1.5, $"Swarm: 320 bugs cost {ms1:0.00} ms a tick on the harness"); Swarm.Reset(); UnityEngine.Random.InitState(7);
   }
   static void OrderlyFrameChecks() {   // 2026-12-16: the Orderly's finale on the boss frame, WALKING (BossFrame.Roam): closes in, stands still while a move is on, cross-cut / blood draw / rail saw, blood bleeds, the bag, the lamp, the end, the co-op mirror
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear();

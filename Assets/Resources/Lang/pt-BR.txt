@@ -3466,3 +3466,5 @@ Three holding tanks, their glass smashed outward, a wet trail leading east.	Trê
 Tanks and pipes that still drip, a pump stopped mid-stroke.	Tanques e canos que ainda pingam, uma bomba parada no meio do curso.
 Blood across the tiles and an observation window cracked from inside.	Sangue pelos azulejos e uma janela de observação trincada por dentro.
 To be continued.	Continua.
+The flamethrower sputters: out of fuel.	O lança-chamas engasga: sem combustível.
+[TESTING GROUND] Hospital Morgue corridor: a swarm of small Orderlies streams in from the west end. Hold the left button: the flamethrower (fuel is limited and every player has their own). Main menu > Testing Ground to come back.	[CAMPO DE TESTES] Corredor do Necrotério: um enxame de pequenos Orderlies entra pela ponta oeste. Segure o botão esquerdo: o lança-chamas (o combustível é limitado e cada jogador tem o seu). Menu principal > Campo de Testes para voltar.
