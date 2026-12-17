@@ -889,3 +889,6 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] The leafy tree ("tree") is now 12 code-drawn variants (birch, broad, aspen; green, olive, yellow, rust) with leaves of single dots (`maps/renders/trees_code_dots.png`). The dead tree stays the Pixel Lab one; pines and bushes are the old drawings.
 - [ ] A tree still blocks its tile and fades when you walk behind it; its ground shadow sits under the trunk.
 - [ ] Does the colour sit with the ground, or should the leaves be more muted? Too dense?
+
+## Wider flashlight (2026-12-17, RT 9nu; never run in Unity)
+- [ ] At night / in a dungeon the flashlight beam is 50 % wider (about 104 degrees instead of 69), both the light drawn and what counts as seen.
