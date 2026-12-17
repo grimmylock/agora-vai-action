@@ -11,13 +11,14 @@ st = Image.open(f'{R}/Fx/px_flame_stream.png').convert('RGBA'); SF = [st.crop((i
 bug_s = TP / 55.0
 mk = Image.open(f'{R}/Mutants/anim/orderly_walk.bytes').convert('RGBA'); MF = [mk.crop((i * 64, 0, i * 64 + 64, 64)) for i in range(mk.width // 64)]   # the real breakaway Orderly strip (64 px cells = 2 tiles, faces right); big_s = 0.34 * TP / 32
 cache = {}
-def bug(ph, ang, burn):
-    k = (int(ph * 0.5) % len(WF), int(ang // 15), burn > 0)
+def bug(ph, rt, tilt, burn):
+    k = (int(ph * 0.5) % len(BF), rt, int(tilt // 5), burn > 0)
     if k not in cache:
-        im = BF[k[0] % len(BF)]; im = im.resize((max(1, int(im.width * bug_s)), max(1, int(im.height * bug_s))), Image.BILINEAR)
+        im = BF[k[0]]; im = im.resize((max(1, int(im.width * bug_s)), max(1, int(im.height * bug_s))), Image.BILINEAR)
+        if rt: im = ImageOps.mirror(im)                                          # (the art faces left)
         if burn > 0:
             px = im.load(); [px.__setitem__((x, y), (255, 130, 30, px[x, y][3])) for x in range(im.width) for y in range(im.height) if px[x, y][3]]
-        cache[k] = im.rotate(k[1] * 15, expand=True, resample=Image.NEAREST)   # (the art faces left: angle = heading - 180 in the view; here the image y is down so the sign flips)
+        cache[k] = im.rotate(k[2] * 5, expand=True, resample=Image.BILINEAR)
     return cache[k]
 def frame(i, fr):
     b = Image.new('RGB', (W, H), (44, 46, 42)); d = ImageDraw.Draw(b)
@@ -27,11 +28,10 @@ def frame(i, fr):
     for ox in () if ZOOM else (-4, 4):                                                       # size reference: the real attacking Orderlies would be about this big (little-Gaunt size, 2 tiles)
         im = WF[(i // 3) % len(WF)]; im = ImageOps.mirror(im).resize((int(276 * big_s), int(178 * big_s)), Image.NEAREST); b.paste(im, (int(cx + ox * TP - im.width / 2), int(2 * TP)), im)
     d.text((8, 4), 'PROTOTYPE preview: real Swarm.cs sim + real Orderly walk sprite. Big pair = size reference only (not in the game yet). Player = box.', fill=(240, 240, 200))
-    for (x, y, vx, vy, fire, ph) in sorted(bugs, key=lambda q: q[1]):
-        ang = math.degrees(math.atan2(-vy, vx)) - 180; im = bug(ph, ang, fire); sx, sy = (x - x0) * TP, (y - y0) * TP
-        # the wings: two smears across the body that beat with the phase
-        a = math.radians(-ang + 90); fl_ = abs(math.sin(ph)); L = 0.25 * TP * (0.35 + 0.65 * fl_)
-        d.line((sx - math.cos(a) * L, sy - math.sin(a) * L, sx + math.cos(a) * L, sy + math.sin(a) * L), fill=(190, 185, 150) if fire <= 0 else (150, 90, 40), width=2)
+    for (x, y, vx, vy, fire, ph, rt) in sorted(bugs, key=lambda q: q[1]):
+        up = -vy; tilt = max(-15, min(15, up * 4)) * (1 if rt else -1); im = bug(ph, rt, tilt, fire); sx, sy = (x - x0) * TP, (y - y0) * TP
+        fl_ = abs(math.sin(ph)); wy = sy - (0.25 + 0.06 * fl_) * TP; wl = 0.14 * TP; wh = (0.02 + 0.07 * fl_) * TP   # the wing smear over the back: it beats open and shut
+        d.ellipse((sx - wl, wy - wh, sx + wl, wy + wh), fill=(200, 196, 165) if fire <= 0 else (150, 90, 40))
         b.paste(im, (int(sx - im.width / 2), int(sy - im.height / 2)), im)
     if ZOOM:
         for k, (ox, oy) in enumerate(((-5.5, -2.0), (-4.0, 2.2), (-7.0, 0.3))):

@@ -746,11 +746,13 @@ namespace GameCore
                     if (!Swarm.Live[i]) continue; float x = Swarm.X[i], y = Swarm.Y[i]; if (Mathf.Abs(x - cx) > 16f || Mathf.Abs(y - cy) > 11f) continue;
                     var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
                     sr.sprite = fr[((int)(Swarm.Ph[i] * 0.5f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
-                    float head = Mathf.Atan2(-Swarm.VY[i], Swarm.VX[i]) * Mathf.Rad2Deg; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, head - 180f);   // (the art faces left)
+                    bool rt = Swarm.Right[i]; float up = -Swarm.VY[i], tilt = Mathf.Clamp(up * 4f, -15f, 15f) * (rt ? 1f : -1f);   // side-on art: it faces left or right and leans a little up or down, never upside down
+                    sr.flipX = rt; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
                     sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);
-                    var wr = Pooled(_wings, nw++, "Wing", 9); if (wr == null) continue; float fl = Mathf.Sin(Swarm.Ph[i]);   // the wings beat at ~3.5 Hz of sin per unit phase: 22 rad/s
-                    wr.sprite = White(); wr.color = new Color(0.9f, 0.88f, 0.75f, burn ? 0.2f : 0.45f); wr.transform.position = W(x, y, 0.45f); wr.transform.rotation = Quaternion.Euler(0f, 0f, head + 90f);
-                    wr.transform.localScale = new Vector3(0.5f * (0.35f + 0.65f * Mathf.Abs(fl)), 0.16f, 1f);
+                    var wr = Pooled(_wings, nw++, "Wing", 9); if (wr == null) continue; float fl = Mathf.Abs(Mathf.Sin(Swarm.Ph[i]));   // two wing smears over the back that beat at 22 rad/s of phase
+                    wr.sprite = White(); wr.color = new Color(0.92f, 0.9f, 0.78f, burn ? 0.2f : 0.55f); wr.transform.position = W(x + (rt ? 0.05f : -0.05f), y, 0.42f + 0.06f * fl); wr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+                    wr.transform.localScale = new Vector3(0.28f, 0.03f + 0.13f * fl, 1f);
+                    wr.flipX = false;
                 }
             }
             HideFrom(_bugs, n); HideFrom(_wings, nw);
