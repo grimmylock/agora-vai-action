@@ -163,6 +163,7 @@ namespace GameCore
         static string V(string clip, Dictionary<string, VergerBoss.Clip> cs) => _burst && cs.ContainsKey(clip + "_b") ? clip + "_b" : clip;
         /// <summary>His picture this frame: the death clip once drained; the walk (the run from the second crack) while he closes in; while winding up the clip of what he is about to do, its lead-up stretched to the wind-up so the
         /// release lands on its hit frame; else the idle loop. The burst-bag copies once the bag is gone.</summary>
+        static float _walked, _lx, _ly; static bool _lok;
         public static Sprite Sprite()
         {
             var a = BossArt.Of(ArtKey); var f = Shown; if (a == null || f == null) return null; float now = Time.time; var cs = a.Clips;
@@ -172,7 +173,8 @@ namespace GameCore
                 int di = cs[dn].IndexAt(now - _deadAt); return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
             }
             _deadAt = -1f;
-            if (f.MovingNow) { string wn = V(f.Phase >= 2 ? "run" : "walk", cs); var ws = BossArt.Frames(a, wn); if (ws != null) return ws[Mathf.Clamp(cs[wn].IndexAt(now), 0, ws.Length - 1)]; }
+            var (wx, wy) = Ballistics.Pos(f.Unit); float wd = Mathf.Sqrt((wx - _lx) * (wx - _lx) + (wy - _ly) * (wy - _ly)); if (_lok && wd < 3f) _walked += wd; _lx = wx; _ly = wy; _lok = true;   // (distance walked, so a step up or down the screen moves the feet as much as one sideways)
+            if (f.MovingNow) { string wn = V(f.Phase >= 2 ? "run" : "walk", cs); var ws = BossArt.Frames(a, wn); if (ws != null) return ws[BossArt.WalkIndex(_walked, (f.Phase >= 2 ? 2.4f : 1.6f) * BossArt.ScaleOf(ArtKey), ws.Length)]; }   // shortcut: stride lengths are guesses (1.6 / 2.4 tiles at full size), tune if the feet skate
             bool w = f.Winding;
             if (w && !_wasWinding) { _windFrom = now; string d = f.Doing; _windLen = d == "" ? f.PulseWind : WindOf(d); _clip = d != "" && Clips.TryGetValue(d, out var cn) ? cn : "hurt"; }
             _wasWinding = w;
