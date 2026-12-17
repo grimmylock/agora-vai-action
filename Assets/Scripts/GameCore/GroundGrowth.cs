@@ -30,7 +30,7 @@ namespace GameCore
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
         public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.7f, Amount = 0.3f, Reach = 2.2f, Bias = -0.02f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
+            new Profile { Zone = "hospital_morgue", Look = Blood, WallFeet = false, SourceLooks = new[] { "bodybag", "gurney", "stretcher_s", "blood" }, Pick = 0.6f, Amount = 0.3f, Reach = 2.2f, Bias = 0.1f, Decals = false } };   // sparse blood: a few pools round the beds and body bags
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
@@ -94,6 +94,7 @@ namespace GameCore
                 float field = F(gx, gy), n = Fbm(gx, gy, 28, seed + 1);
                 float v = field * 0.95f + (n - 0.5f) * 0.8f;
                 if (p.Look.Flat) v += (Hs(gx, gy, seed + 141) - 0.5f) * 0.3f * (1f - Math.Min(1f, Math.Max(0f, v - thr) * 5f)) + (Val(gx * 0.35f, gy * 1.1f, 6, seed + 142) - 0.5f) * 0.35f;   // a spray: ragged speckled edge and streaks, not a solid blob float dep = v - thr; if (dep <= 0f) continue; cover[gy * W + gx] = dep;
+                float dep = v - thr; if (dep <= 0f) continue; cover[gy * W + gx] = dep;
             }
             Mat m = p.Look; var anim = new List<int>(); var animC = new List<uint>();
             // 3. decals (before shading, so veins and mounds sit in the same layer): candidates in row-major order, rules decide
