@@ -884,3 +884,8 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] The code-drawn props (crates, desks, cabinets, lockers, consoles, lab gear, vehicles, the watchtower...) look muted and dirty like the Pixel Lab furniture (`maps/renders/props_weathered.png`, `props_weathered_ingame.png`).
 - [ ] Screens and warning lights still glow; the red barrels and toolboxes are a dark rusty red, not pink.
 - [ ] Trees, bushes, rocks: unchanged.
+
+## Code-drawn leafy trees (2026-12-17, RT 9nt; atlas repacked, never run in Unity)
+- [ ] The leafy tree ("tree") is now 12 code-drawn variants (birch, broad, aspen; green, olive, yellow, rust) with leaves of single dots (`maps/renders/trees_code_dots.png`). The dead tree stays the Pixel Lab one; pines and bushes are the old drawings.
+- [ ] A tree still blocks its tile and fades when you walk behind it; its ground shadow sits under the trunk.
+- [ ] Does the colour sit with the ground, or should the leaves be more muted? Too dense?

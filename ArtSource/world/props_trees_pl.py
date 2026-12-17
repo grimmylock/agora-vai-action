@@ -63,3 +63,12 @@ def _family(spec):
     return lambda s: (lambda fn, sc, kw: _prop(_variant(fn, **kw), sc))(*spec[((s - 1000) // 77) % len(spec)])
 
 NEW = {"tree": _family(TREE), "deadtree": _family(DEAD)}; VARIANTS = {"tree": len(TREE), "deadtree": len(DEAD)}
+
+# 2026-12-17 (Yan: "can you try making some in code so we don't waste credits?" ... "make them with little pixeled dots like the blood effects"): code-drawn leafy trees (trees_code.py), 32 px a tile, as the "tree" family
+import trees_code
+CODE = [("birch", "summer"), ("birch", "late"), ("birch", "autumn"), ("broad", "summer"), ("broad", "late"), ("broad", "rust"), ("aspen", "summer"), ("aspen", "autumn"),
+        ("birch", "summer"), ("broad", "summer"), ("birch", "late"), ("broad", "autumn")]
+def _code(s):
+    i = ((s - 1000) // 77) % len(CODE); k, se = CODE[i]; im, piv = trees_code.tree(i + 11, k, se)
+    return Prop(im, piv, (max(8, im.width // 4), 4, 0, 0), True, scale=2)
+if os.environ.get("TREES_CODE", "1") == "1": NEW["tree"] = _code; VARIANTS["tree"] = len(CODE)   # 2026-12-17 (Yan: "looks better, lets try them in-game"): the default; TREES_CODE=0 = the Pixel Lab birches
