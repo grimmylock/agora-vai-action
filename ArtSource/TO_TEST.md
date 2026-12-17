@@ -834,3 +834,4 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] When the clip ends it is the standing outline again. Not changed: walking/running (the walk union), a charge, the Gaunts' combo clips (ElderClips; still the old union).
 - [ ] Co-op: a client's mirror uses the same frame (the clip and its age ride the snapshot already).
 - Render: `maps/renders/mutant_hitboxes_attacks.png` (blue = the outline used for that frame).
+- [ ] Ground growth rollout, first pass (2026-12-17; renders only): Hospital Morgue (blood), Flooded Bunker (moss), Maintenance Tunnels (rust). Whole-map profiles (`Rooms == null`) use `Reach`/`Bias` to stay in bands at wall feet. Awaiting Yan's verdict on the renders before more zones; decals are still flesh-shaped (off for blood/rust).

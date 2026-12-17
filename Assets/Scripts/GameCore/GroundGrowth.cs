@@ -15,17 +15,23 @@ namespace GameCore
         public struct Mat { public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
         public static readonly Mat Flesh = new Mat { Edge = 0x200a0e, Dark = 0x33121a, Mid = 0x4a1a22, Light = 0x5e2830, Pale = 0x7a4448, Bruise = 0x2a1024, Vein = 0x1a070c, Wet = 0x9a6064 };
         public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
+        public static readonly Mat Moss = new Mat { Edge = 0x101a0c, Dark = 0x1c2c14, Mid = 0x2c4220, Light = 0x41602c, Pale = 0x6a8a48, Bruise = 0x2a3418, Vein = 0x0c1408, Wet = 0x9ab87a };
         public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
         public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };
 
         public class Profile
         {
             public string Zone; public (int x0, int y0, int x1, int y1)[] Rooms; public Mat Look = Flesh;
+            public float Reach = 0f, Bias = 0f;              // Reach > 0 overrides the spread (tiles); Bias raises the threshold (patchier)
+            public bool Decals = true;                        // false: just the carpet (rust, oil)
             public float Amount = 0.6f;                       // THE knob: 0 = a little at the walls, 1 = most of the room and the corridors round it
             public string[] SourceLooks = new string[0];      // props that also feed it (a tank)
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
-        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };
+        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
+            new Profile { Zone = "hospital_morgue", Look = Blood, Amount = 0.3f, Reach = 3f, Bias = 0.12f, Decals = false, SourceLooks = new[] { "table", "drain" } },   // whole map: wall feet and tables
+            new Profile { Zone = "flooded_bunker", Look = Moss, Amount = 0.3f, Reach = 3.5f, Bias = 0.1f },
+            new Profile { Zone = "maintenance_tunnels", Look = Rust, Amount = 0.3f, Reach = 2.5f, Bias = 0.12f, Decals = false } };
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
@@ -48,8 +54,8 @@ namespace GameCore
         public static Result Build(Profile p, int w, int h, bool[] solid, string[] look, bool[] floor, int px, int seed)
         {
             // 1. the field: 0 at a source, growing with walking distance; f = 1 - d/reach (reach grows with Amount)
-            float reach = 4f + 12f * p.Amount; var d = new float[w * h]; for (int i = 0; i < d.Length; i++) d[i] = float.MaxValue;
-            bool InRoom(int x, int y) { foreach (var r in p.Rooms) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true; return false; }
+            float reach = p.Reach > 0f ? p.Reach : 4f + 12f * p.Amount; var d = new float[w * h]; for (int i = 0; i < d.Length; i++) d[i] = float.MaxValue;
+            bool InRoom(int x, int y) { if (p.Rooms == null) return true; foreach (var r in p.Rooms) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true; return false; }
             bool S(int x, int y) => x < 0 || y < 0 || x >= w || y >= h || solid[y * w + x];
             var q = new Queue<int>();
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
@@ -82,7 +88,7 @@ namespace GameCore
 
             // 2. the carpet, per pixel: field + noise over a threshold, edge rim, shade, veins, wet speckle
             int W = w * px, H = h * px; var res = new Result { Px = new uint[W * H], W = W, H = H }; var cover = new float[W * H]; var dome = new float[W * H];   // cover = depth over the threshold (>0 = grown)
-            float thr = 0.5f - 0.18f * p.Amount;
+            float thr = 0.5f - 0.18f * p.Amount + p.Bias;
             for (int gy = 0; gy < H; gy++) for (int gx = 0; gx < W; gx++)
             {
                 int t = (gy / px) * w + gx / px; if (solid[t] || !floor[t] || f[t] <= 0f && F(gx, gy) <= 0f) continue;
@@ -92,7 +98,7 @@ namespace GameCore
             Mat m = p.Look; var anim = new List<int>(); var animC = new List<uint>();
             // 3. decals (before shading, so veins and mounds sit in the same layer): candidates in row-major order, rules decide
             var lanes = new List<(float x, float y)>();   // door-to-centre lines (a door = a gap in the room's border walls)
-            foreach (var r in p.Rooms)
+            if (p.Rooms != null) foreach (var r in p.Rooms)
             {
                 float cx = (r.x0 + r.x1) / 2f, cy = (r.y0 + r.y1) / 2f;
                 for (int x = r.x0; x <= r.x1; x++) foreach (int y in new[] { r.y0, r.y1 }) if (!S(x, y) && floor[y * w + x] && S(x - 1, y) && S(x + 1, y)) AddLane(lanes, x, y, cx, cy);
@@ -111,7 +117,7 @@ namespace GameCore
                 return true;
             }
             var kinds = new[] { ("mound", 2, 0.5f, 0.03f), ("pustule", 1, 0.4f, 0.08f), ("tendril", 1, 0.25f, 0.05f) };   // kind, tile radius, min field, chance per candidate tile
-            foreach (var (kind, rad, minF, chance) in kinds)
+            foreach (var (kind, rad, minF, chance) in p.Decals ? kinds : new (string, int, float, float)[0])
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 {
                     if (solid[y * w + x] || f[y * w + x] < minF || Hs(x, y, seed + (int)kind[0]) > chance * (kind == "tendril" ? 2f : 1f)) continue;
