@@ -12,9 +12,9 @@ namespace GameCore
     public static class GroundGrowth
     {
         public const int Frames = 8; public const float FrameTime = 0.15f;   // the loop: 8 shadings of the same carpet, 1.2 s round (Yan: 3 frames looked abrupt)
-        public struct Mat { public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
+        public struct Mat { public bool Flat; public uint Edge, Dark, Mid, Light, Pale, Bruise, Vein, Wet; }   // 0xRRGGBB
         public static readonly Mat Flesh = new Mat { Edge = 0x200a0e, Dark = 0x33121a, Mid = 0x4a1a22, Light = 0x5e2830, Pale = 0x7a4448, Bruise = 0x2a1024, Vein = 0x1a070c, Wet = 0x9a6064 };
-        public static readonly Mat Blood = new Mat { Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
+        public static readonly Mat Blood = new Mat { Flat = true, Edge = 0x2a0a0a, Dark = 0x4a0e0e, Mid = 0x621414, Light = 0x7d1d1d, Pale = 0xa03030, Bruise = 0x300a1a, Vein = 0x240606, Wet = 0xb04040 };
         public static readonly Mat Moss = new Mat { Edge = 0x101a0c, Dark = 0x1c2c14, Mid = 0x2c4220, Light = 0x41602c, Pale = 0x6a8a48, Bruise = 0x2a3418, Vein = 0x0c1408, Wet = 0x9ab87a };
         public static readonly Mat Rust = new Mat { Edge = 0x2e1a10, Dark = 0x4a2a18, Mid = 0x6b3b20, Light = 0x8a5230, Pale = 0xb27a48, Bruise = 0x3a2a30, Vein = 0x22120a, Wet = 0xb8763c };
         public static readonly Mat Ice = new Mat { Edge = 0x4a6a7a, Dark = 0x6f95a8, Mid = 0x93bccb, Light = 0xbfe0ea, Pale = 0xe8f6fa, Bruise = 0x5a7a9a, Vein = 0x3e5f70, Wet = 0xffffff };
@@ -157,7 +157,7 @@ namespace GameCore
             for (int gy = 0; gy < H; gy++) for (int gx = 0; gx < W; gx++)
             {
                 int ix = gy * W + gx; float dep = cover[ix]; int t = (gy / px) * w + gx / px;
-                if (dep <= 0f && lip[ix] == 0 || solid[t] || !floor[t]) continue;
+                if (dep <= 0f && (m.Flat || lip[ix] == 0) || solid[t] || !floor[t]) continue;
                 float dm = dome[ix], fF = F(gx, gy), nn = Fbm(gx, gy, 40, seed + 90);
                 float fib = Val(gx * 0.45f, gy * 1.3f, 5, seed + 91), n9 = Fbm(gx, gy, 9, seed + 40);
                 float dith = (((gx & 1) + ((gy & 1) << 1)) * 0.25f - 0.375f) * 0.07f;
@@ -168,6 +168,14 @@ namespace GameCore
                     float ph = k / (float)Frames, tw = 6.2832f; uint c;
                     float wave = (float)Math.Sin(tw * (fF * 5f - ph) + nn * 5f);
                     if (dep <= 0f) c = lip[ix] == 1 ? m.Dark : m.Edge;
+                    else if (m.Flat)   // a liquid: a dark pooled core fading to a thin lighter rim, a glossy sheen on the north-west, a few lit flecks
+                    {
+                        float core = Math.Min(1f, dep * 3.2f), sheen = Val(gx * 0.8f, gy * 0.8f, 7, seed + 130);
+                        c = dep < 0.04f ? m.Edge : core < 0.35f ? m.Mid : core < 0.75f ? m.Dark : m.Edge;
+                        if (core > 0.3f && core < 0.8f && Cov(gx - 2, gy - 2) > 0f && Cov(gx - 3, gy - 3) <= 0.12f) c = m.Light;   // the wet edge catching the light
+                        if (core > 0.45f && sheen > 0.8f && ((gx + gy) & 1) == 0) c = m.Pale;                                       // gloss
+                        if (core > 0.5f && Hs(gx, gy, seed + 131) < 0.004f) c = m.Wet;
+                    }
                     else if (dm > 0f)   // a raised decal: lit from the north-west, dark outline, wrinkle rings, a wet glint on the lit side
                     {
                         float gr = DomeAt(gx - 2, gy - 2) - DomeAt(gx + 2, gy + 2) + 0.04f * (float)Math.Sin(tw * ph);
