@@ -52,9 +52,9 @@ namespace GameCore
             _loaded = true;
             var png = Resources.Load<TextAsset>("Sprites/world_atlas");
             var meta = Resources.Load<TextAsset>("Sprites/world_atlas_meta");
-            if (png == null || meta == null) return;
+            if (png == null || meta == null) { Debug.LogError($"[WorldArt] world art OFF (flat fallback): Resources/Sprites/world_atlas{(png == null ? ".bytes" : "_meta.txt")} did not load - reimport Assets/Resources/Sprites"); return; }   // 2026-12-16 (Yan's flat-looking menu): say why, once
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!tex.LoadImage(png.bytes)) return;
+            if (!tex.LoadImage(png.bytes)) { Debug.LogError($"[WorldArt] world art OFF (flat fallback): world_atlas.bytes ({png.bytes.Length} bytes) is not a readable PNG - reimport Assets/Resources/Sprites"); return; }
             tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
             _atlas = tex.GetPixels32(); _aw = tex.width; _ah = tex.height;
             AtlasTexture = tex;
