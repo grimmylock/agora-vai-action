@@ -362,7 +362,7 @@ Yan: "i actually envisioned it helping out solo players in bossfights, having it
 - **Tier 1: the pup.** Found somewhere in Tier 1 (a suggestion: in the Pallid Elder's den after that fight - it is a Prowler pup). It stays at Bonfire Village; it does not fight yet.
 - **Tier 2: grown, it comes with you.** Follows, bites, keeps mutants busy. Builds on the companion code that exists (`Companion.cs`: the hired Wanderer and Pavel follow, hold, fight your target).
 - **Feeding: mutant parts make it grow.** Mutants already drop parts (`MutantLootSystem.GrantDrop`: one "Mutant Part (Tier N)" per kill, two from a Named one; since 2026-12-10 each part keeps the creature it came from in `Key`, e.g. `pallid_prowler`). Feeding parts grows it; WHICH creatures' parts it ate steer the branch it grows into.
-- **Stages (Yan, 2026-12-17): pup -> mutated dog -> evolved; no final stage** (Yan: "maybe we skip the final form thing and have only the evolved, so pup - mutated - evolved"). The evolved form is one of the 10 combinations below and is the last one. Where the bladed tail and the boss holding go now: open.
+- **Stages (Yan, 2026-12-17): pup -> mutated dog -> evolved; no final stage** (Yan: "maybe we skip the final form thing and have only the evolved, so pup - mutated - evolved"). The evolved form is one of the 10 combinations below and is the last one. The bladed tail went to the Dread mixes; every form holds bosses (below).
 - **Final form: the bladed tail.** It can hold a boss for a while: takes the boss's attention and parries its telegraphed blows (the parry system the human bosses use, `Parry.cs` / `Boss.cs`), so a solo player can deal with the adds and heal. Meant for solo play first.
 - Existing pieces: `Companion.cs`; mutant part drops with their source creature; Prowler sprites and run/bite/pounce animations (`ArtSource/canine_cutout.py`, `make_canine_anims.py`) as placeholders; boss parry windows. Missing: the stage sprites, growth by feeding, a boss that can fight a companion (bosses only target players today: `Rt.TargetOf`), co-op rules for it.
 - **Only canine parts count (Yan, 2026-12-17: "probably only mutant parts from the other prowlers since they're dog-like as well, maybe have one variation of the hound for each combination, like 2 pallid's = stronger ranged pallid prowler. Pallid + blind maw = SOMETHING i don't know. But i would get the sprites for each and tell gemini to ''fuse'' them").** The four canines: Pallid Prowler (T1, acid spit, toxic bite), Blind Maw (T1, straight-line charge, bleed), Veil Prowler (T2, cloak, pounce from cloak, throat cut), Dread Prowler (T4, berserk, long leap, knockdown). A form = the two kinds it ate most: 4 pure + 6 mixed = 10 combinations. Yan makes each form's sprite by fusing the two parents' sprites.
@@ -372,14 +372,15 @@ Yan: "i actually envisioned it helping out solo players in bossfights, having it
     | Pallid + Pallid | keeps at range |
     | Pallid + Veil | dodges, and range |
     | Pallid + Dread | bladed bone tail + acid |
-    | Pallid + Maw | tanks, heals on its attacks, bleeds |
+    | Pallid + Maw | tanks, heals on its attacks, bleeds; its bites also leave acid on the target |
     | Veil + Veil | dodges |
-    | Veil + Maw | tanks, heals on its attacks, applies bleed |
+    | Veil + Maw | tanks, heals on its attacks, applies bleed; now and then dodges a hit |
     | Veil + Dread | bladed bone scythe tail |
-    | Maw + Maw | tanky, heals on its attacks, bleeds |
+    | Maw + Maw | tanky, heals on its attacks, bleeds; the pure version: the most healing, the heaviest bleed |
     | Maw + Dread | tankiest, bone armour |
     | Dread + Dread | most damaging, larger bladed tail |
     Sprites: the pup, the mutated dog, and these 10 (12 sets).
+  - **Every evolved form can hold a boss off for a solo player, each its own way (Yan, 2026-12-17: "all of them can, they just do it in the different ways, by dodging/tanking or parrying"):** the bladed tails (Pallid+Dread, Veil+Dread, Dread+Dread) parry, the Maw lines and Maw+Dread tank (soak and heal), the Veil and Pallid lines dodge and keep it busy from range.
 - **Downed, it does not die: it retreats for some time** (Yan), then comes back.
 - **Art: Yan supplies the sprites** (Yan: "i'll get the sprites from somwhere, probably gemini"). Placeholders until then.
 - Open (Yan): one hound per player in co-op, or solo only ("not sure yet")? Which parts steer which branch, and what the branches are besides the bladed tail? Where exactly the pup is found.
