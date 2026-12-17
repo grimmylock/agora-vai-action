@@ -4595,9 +4595,9 @@ static class Program {
       Check(v.Hp < vhp, "Boss 1: while he's staggered, they land");
       v.Hp = Boss.Visor.Hp / 2; f.StaggerUntil = -1f; f.NextMoveAt = 0f; UnityEngine.Time.time += 0.1f; Boss.Tick(f, p);
       Check(f.Phase == 2 && Boss.SplashTitle == "PHASE 2", "Boss 1: half health - phase 2");
-      Check(f.BreatherUntil > UnityEngine.Time.time && Boss.DamageScale(v) == 0f, "Boss 1: the phase change gives a breather: he stops and takes nothing");
+      Check(f.BreatherUntil > UnityEngine.Time.time && Boss.DamageScale(v) > 0f, "Boss 1: the phase change gives a breather: he stops but takes full damage (2026-12-17)");
       f.StaggerUntil = UnityEngine.Time.time + 1f; vhp = v.Hp; Melee.Strike(p, p.EquippedWeapon, v, "Torso", 0f);
-      Check(v.Hp == vhp && CombatRules.PhysicalDamage(0f, "Standard", 0f) == 0, "2026-12-17: a hit during the breather does 0, not the 1-damage floor"); f.StaggerUntil = -1f; f.BreatherUntil = -1f; f.ChangeUntil = -1f;
+      Check(v.Hp < vhp && CombatRules.PhysicalDamage(0f, "Standard", 0f) == 0, "2026-12-17: a hit in the breather does full damage (no immunity); zero raw damage stays 0, not the 1 floor"); f.StaggerUntil = -1f; f.BreatherUntil = -1f; f.ChangeUntil = -1f;
       v.Hp = 10; f.StaggerUntil = UnityEngine.Time.time + 1f; p.X = v.X - 1; p.Y = v.Y;
       Melee.Strike(p, p.EquippedWeapon, v, "Torso", 0f);
       Check(f.Broken && v.IsAlive() && v.Hp == 1 && Boss.SplashTitle == "EXECUTE", "Boss 1: at 0 he doesn't die - he breaks, EXECUTE");
@@ -5082,7 +5082,7 @@ static class Program {
       var f = Boss.Spawn(Boss.Spool, px + 2, py); var h = f.Unit; Rt.SetOffset(h, 0f, 0f); p.Hp = p.MaxHp; f.Strings = 2; f.NextMoveAt = 0f; var sw = Boss.Spool.Moves.First(m => m.Name == "Swing");
       UnityEngine.Time.time += 1f; Boss.Begin(f, sw, UnityEngine.Time.time, 1f); for (int i = 0; i < 400 && f.Doing != null; i++) { UnityEngine.Time.time += 1f / 60f; Boss.Tick(f, p); p.Hp = System.Math.Max(1, p.Hp); }
       Check(f.Strings == 3 && f.BreatherUntil > UnityEngine.Time.time - 3f && f.BreatherUntil - f.OpenUntil > 3.9f && f.NextMoveAt > f.BreatherUntil, $"Boss: after his third string he stops for {Boss.BreatherSeconds:0} s after the opening (breather until {f.BreatherUntil - UnityEngine.Time.time:0.0} s ahead)");
-      UnityEngine.Time.time = f.BreatherUntil - 0.5f; Check(Boss.DamageScale(h) == 0f, "Boss: nothing hurts him during the breather"); f.Broken = false;
+      UnityEngine.Time.time = f.BreatherUntil - 0.5f; Check(Boss.DamageScale(h) > 0f, "Boss: the breather is no immunity (2026-12-17)"); f.Broken = false;
       { UnityEngine.Time.time = f.BreatherUntil - Boss.BreatherSeconds - 0.3f; Check(Boss.Breathing(h) && !Boss.Heaving(h), "Boss: before the breather proper (the opening) he is not yet heaving");
         UnityEngine.Time.time = f.BreatherUntil - 2f; Boss.BreatherCues(h); Check(Boss.Heaving(h) && f.CueFrom > 0f && !f.InhaleDone, "Boss: he slumps and wheezes at the start of the rest");
         UnityEngine.Time.time = f.BreatherUntil - 0.4f; Boss.BreatherCues(h); Check(f.InhaleDone, "Boss: the sharp inhale comes just before he resumes");
@@ -5329,7 +5329,7 @@ static class Program {
       Rt.Of(p).ShoveFrom = -1f; p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; f.Doing = null; f.OpenUntil = -1f;
       // phase 2: no change, the same man, quicker, the long combos
       h.X = p.X + 1; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); h.Hp = V.Hp / 2 - 10; UnityEngine.Time.time += 5f; f.NextMoveAt = UnityEngine.Time.time + 9f; Boss.Tick(f, p);
-      Check(VergerPhase2.Active(f) && f.Phase == 2 && Boss.DamageScale(h) == 0f && Story.Letterbox && Story.CamLock != null && h.EquippedArmor?.Name == "Verger Coat", "Verger: at half health the cutscene starts (camera locked, letterbox, takes nothing, hat still on)");
+      Check(VergerPhase2.Active(f) && f.Phase == 2 && Boss.DamageScale(h) > 0f && Story.Letterbox && Story.CamLock != null && h.EquippedArmor?.Name == "Verger Coat", "Verger: at half health the cutscene starts (camera locked, letterbox, takes nothing, hat still on)");
       {   // the rite: hat off, glow up, the flash, then the quick-time; mashing wins (staggered), not mashing loses (knocked down)
         float t0 = UnityEngine.Time.time; bool hatOff = false, qte = false, ember = false; float glowMax = 0f; int guard = 0;
         CombatFx.Pending.Clear();
@@ -5981,7 +5981,7 @@ static class Program {
       Net.Reset(); Net.Link = link; Net.Host(); Boss.Reset(); Emplacement.Reset(); CalmVoiceBoss.Reset(); EncounterState.Enemies.Clear(); Player.All.RemoveAll(x => x != Player.Current); UnityEngine.Time.time = 11200f;
       p = Player.Current; ca = L(CalmArena.Centre); if (ca == null) { MacroState.Current.PersistedZoneTerrain.Remove("reactor_core"); TerrainMap.BuildTerrainForZone("reactor_core"); ca = L(CalmArena.Centre); }
       p.X = ca.X - 4; p.Y = ca.Y; p.Hp = p.MaxHp; f = CalmVoiceBoss.Spawn(ca.X + 3, ca.Y); f.Started = UnityEngine.Time.time; f.Doing = null; CalmArena.Tick(0.1f); UnityEngine.Time.time += CalmArena.FirstCall + 1f; CalmArena.Tick(0.1f);
-      Check(Boss.Breathing(f.Unit) && Boss.DamageScale(f.Unit) == 0f && hordeNow() == 2 * CalmArena.PerCavePerPlayer, $"Calm arena: alone he withdraws for the call (untouchable) and the horde is smaller ({hordeNow()}; on {CalmArena.On}, zone {TerrainMap.ZoneId}, cur {CalmVoiceBoss.Current != null}, calls {CalmArena.Calls}, players {Player.All.Count}, mode {Net.Mode})");
+      Check(Boss.Breathing(f.Unit) && Boss.DamageScale(f.Unit) > 0f && hordeNow() == 2 * CalmArena.PerCavePerPlayer, $"Calm arena: alone he withdraws for the call (untouchable) and the horde is smaller ({hordeNow()}; on {CalmArena.On}, zone {TerrainMap.ZoneId}, cur {CalmVoiceBoss.Current != null}, calls {CalmArena.Calls}, players {Player.All.Count}, mode {Net.Mode})");
       var wsnap = Net.EncodeSnapshot(); Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 11300f; Net.OnSnapshot(wsnap);
       var mf = Boss.Fights.FirstOrDefault(x => x.Mirror); Check(mf != null && Boss.Breathing(mf.Unit), "Calm arena co-op: the client's mirror shows him withdrawn (the breather flag)");
     } finally { Boss.Reset(); Emplacement.Reset(); CalmVoiceBoss.Reset(); Rt.On = rtWas; }

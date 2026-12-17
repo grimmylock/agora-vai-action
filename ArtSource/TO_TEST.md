@@ -874,5 +874,6 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 
 ## 2026-12-17 Boss "1 damage" bug (CombatRules.PhysicalDamage)
 - Cause: a boss in breather/stalk/phase change has Boss.DamageScale 0, but the 1-damage floor turned raw 0 into 1 per hit. Now 0 in = 0 out.
-- Unity: shoot and melee a human boss during his breather / Verger phase change / stalk: no HP lost, no stray "hits for 1" in the log. Normal hits still never below 1.
+- Superseded by Yan (2026-12-17: "just remove those windows"): breather and Verger phase-2 cutscene no longer block damage (Boss.DamageScale); stalkers (not yet in the fight) still take 0.
+- Unity: hit a human boss during his breather / Verger phase change: normal damage lands, no stray 1s.
 - Also check whether any other 1-damage case remains (armour, parry window, guard); if so, send the log line.
