@@ -5543,13 +5543,18 @@ static class Program {
     Swarm.Give(p); UnityEngine.Time.time += 1f; Swarm.PlayerTick(p, inp, dt);
     // co-op: the host's block, a client mirror runs the same sim for the look, bites stay on the host
     var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteSwarm(bw); bw.Flush(); int bytes = (int)ms.Length; var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
-    Check(rd.On && rd.Epoch == Swarm.Epoch && rd.Seed == Swarm.Seed && rd.Target == 300 && rd.Flames.Count >= 1 && bytes <= 90, $"Swarm: the snapshot block round-trips (epoch {rd.Epoch}, {rd.Flames.Count} cones, {bytes} bytes)");
+    Check(rd.On && rd.Epoch == Swarm.Epoch && rd.Seed == Swarm.Seed && rd.Target == 300 && rd.Flames.Count >= 1 && rd.FuelWho == 0 && rd.Fuel > 0 && bytes <= 90, $"Swarm: the snapshot block round-trips (epoch {rd.Epoch}, {rd.Flames.Count} cones, {bytes} bytes)");
     int ep = Swarm.Epoch; Swarm.Stop(); Net.Mode = Net.Role.Client; NetWorld.ApplySwarm(rd); int hpc = p.Hp;
     Check(Swarm.On && Swarm.Epoch == ep && Swarm.Alive == 150 && Swarm.NetFlames.Count == rd.Flames.Count, "Swarm: a client builds the same swarm from the block");
     for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     Check(p.Hp == hpc && Swarm.Bites == 0, "Swarm: a client never bites (the host decides)");
     NetWorld.ApplySwarm(new NetWorld.SwarmIn()); Check(!Swarm.On, "Swarm: the host stopping it stops the client's too"); Net.Mode = Net.Role.Off;
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
+    // the flame burns the real ones too
+    Swarm.Reset(); Swarm.StartHost(px - 10, py, 300); Swarm.Give(p); p.X = px + 6; Rt.SetOffset(p, 0f, 0f); for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+    var vic = Swarm.Real.Count > 0 ? Swarm.Real[0] : null; int vhp = vic?.Hp ?? 0;
+    if (vic != null) { vic.X = px + 2; vic.Y = py; Rt.SetOffset(vic, 0f, 0f); var burnIn = new Rt.Input { Fire = true, Mouse = (px + 2f, (float)py) }; for (int i = 0; i < 90 && vic.IsAlive(); i++) { UnityEngine.Time.time += dt; Swarm.PlayerTick(p, burnIn, dt); Swarm.Tick(dt); p.HealPermanent(1000000); } }
+    Check(vic != null && vic.Hp < vhp, $"Swarm: the flame burns a real Orderly in the cone ({vhp} -> {vic?.Hp})");
     // the breakaways: ordinary Mutants made out of bugs, PerPlayer per living player, replaced when they die
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 300); p.X = px + 6; Rt.SetOffset(p, 0f, 0f); for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
     int made = Swarm.Real.Count; bool allIn = Swarm.Real.All(m => EncounterState.Enemies.Contains(m) && m.Db != null && m.Db.Name == "Orderly" && m.IsAggroed);

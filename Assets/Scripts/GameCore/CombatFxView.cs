@@ -734,7 +734,7 @@ namespace GameCore
         static Sprite KitFrame(Sprite[] f, float t, int lo = 0, int hi = -1) { if (hi < 0 || hi >= f.Length) hi = f.Length - 1; lo = Mathf.Min(lo, hi); return f[lo + (int)(Mathf.Max(0f, t) * PxFps) % (hi - lo + 1)]; }
         // 2026-12-17 (the swarm prototype, Swarm.cs): each bug is one small Orderly walk frame (the real sprite, scaled down, turned the way it crawls) (its wings flutter inside the baked strip).
         // Only bugs near the local player are drawn (a cap of Swarm.Max renderers is too many in the Editor). Burning bugs tint and flicker.
-        readonly List<SpriteRenderer> _bugs = new List<SpriteRenderer>(), _wings = new List<SpriteRenderer>(); public const float BugScale = 0.136f;   // 0.136 x the 188 px body = 0.8 tile (the real attacking Orderlies would be about 2 tiles, little-Gaunt size = scale 0.34)
+        readonly List<SpriteRenderer> _bugs = new List<SpriteRenderer>(), _wings = new List<SpriteRenderer>(), _fuel = new List<SpriteRenderer>(); public const float BugScale = 0.136f;   // 0.136 x the 188 px body = 0.8 tile (the real attacking Orderlies would be about 2 tiles, little-Gaunt size = scale 0.34)
         void DrawSwarm()
         {
             int n = 0, nw = 0; var baked = Swarm.On ? KitPx("orderly_bug", 55f) : null; var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
@@ -752,6 +752,15 @@ namespace GameCore
                     // (the wing flutter is in the strip itself now: the dark wings on his back are cut out and swing up and down, ArtSource/make_orderly_bug.py)
                 }
             }
+            int nb = 0;                                                                                  // the flamethrower carrier's fuel: a small bar over their head
+            if (Swarm.On) foreach (var kv in Swarm.Fuel)
+            {
+                if (kv.Key == null || !kv.Key.IsAlive()) continue; var (bx, by) = Ballistics.Pos(kv.Key); float fr0 = Mathf.Clamp01(kv.Value / Swarm.FuelMax);
+                var back = Pooled(_fuel, nb++, "FuelBack", 40); var fill = Pooled(_fuel, nb++, "FuelFill", 41); if (back == null || fill == null) continue;
+                back.sprite = White(); back.color = new Color(0.05f, 0.05f, 0.05f, 0.8f); back.transform.position = W(bx, by, 1.45f); back.transform.rotation = Quaternion.identity; back.transform.localScale = new Vector3(0.9f, 0.14f, 1f);
+                fill.sprite = White(); fill.color = fr0 > 0.25f ? new Color(1f, 0.6f, 0.15f) : new Color(1f, 0.2f, 0.1f); fill.transform.position = W(bx - 0.43f * (1f - fr0), by, 1.45f); fill.transform.rotation = Quaternion.identity; fill.transform.localScale = new Vector3(0.86f * fr0, 0.1f, 1f);
+            }
+            HideFrom(_fuel, nb);
             HideFrom(_bugs, n); HideFrom(_wings, nw);
         }
         void DrawBullets()
@@ -1000,6 +1009,7 @@ namespace GameCore
             if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
             var to = new Vector3(e.EndX, -e.EndY, 0f);
             if (PxMouth.Contains(e.Px)) from += e.Px == "elder_blob" ? new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.LobDX, MotherHollow.LobDY, 0f) : new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth (the mortar: the mouth thrown up, MotherHollow.LobMouth)
+            if (e.Px == "flame_stream") { float ddx = to.x - from.x, ddy = to.y - from.y, dl = Mathf.Sqrt(ddx * ddx + ddy * ddy); if (dl > 0.1f) from += new Vector3(ddx / dl * 0.95f, ddy / dl * 0.95f, 0f); }   // 2026-12-17: the jet starts at the Morgue Torch's nozzle, about a tile out along the aim (the origin tile is the player's)
             if (PxFly.TryGetValue(e.Px, out var fly))
             {
                 var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;

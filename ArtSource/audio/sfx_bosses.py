@@ -129,9 +129,21 @@ def weaver_crack():          # a phase change: the whole web shudders, a deep pl
     place(out, lp(noise(.5), 200) * env(.5, 0, .2) * .8, 0)
     return tail(out, .6, 1500, .35)
 
+def swarm_buzz():            # 2026-12-17 (the Orderly swarm): a heavy insect drone, a roach/beetle wing beat: stacked detuned buzz tones, a fast beat on them, a wash of dry wing noise; ends where it starts so it can repeat
+    rs.seed(4301); sec = .9; x = t(sec); beat = .55 + .45 * np.abs(np.sin(2 * np.pi * 47 * x))
+    tones = sum(np.sign(np.sin(2 * np.pi * f * x + rs.rand() * 6)) * .5 + np.sin(2 * np.pi * f * x) * .5 for f in (96, 101.5, 124, 131, 187)) / 5
+    wash = bp(noise(sec), 900, 3200) * .5 * (.6 + .4 * np.sin(2 * np.pi * 13 * x))
+    y = lp((tones * .8 + wash * .5) * beat, 2600); f = int(SR * .08); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f); return y
+
+def flame_burst():           # the Morgue Torch: a soft gas whoosh with a low roar, a short crackle on top
+    rs.seed(4302); sec = .32; x = t(sec); e = np.clip(x / .03, 0, 1) * np.exp(-x / .2)
+    roar = lp(noise(sec), 700) * 1.0 + bp(noise(sec), 1500, 5000) * .35
+    crack = (rs.rand(len(x)) > .985) * rs.uniform(-1, 1, len(x)) * 1.2
+    return (roar * e + crack * e * .5)
+
 SOUNDS = {"mother_howl": (mother_howl, .85), "acid_spit": (acid_spit, .7), "singer_note": (singer_note, .9), "lantern_flare": (lantern_flare, .75), "drowned_hands": (drowned_hands, .8),
           "bucket_slam": (bucket_slam, .95), "diesel": (diesel, .7), "saw_scrape": (saw_scrape, .6), "drip_squeeze": (drip_squeeze, .6),
-          "weaver_throw": (weaver_throw, .7), "weaver_taut": (weaver_taut, .75), "weaver_snap": (weaver_snap, .8), "weaver_hum": (weaver_hum, .65), "weaver_crack": (weaver_crack, .85)}
+          "weaver_throw": (weaver_throw, .7), "weaver_taut": (weaver_taut, .75), "weaver_snap": (weaver_snap, .8), "weaver_hum": (weaver_hum, .65), "weaver_crack": (weaver_crack, .85), "swarm_buzz": (swarm_buzz, .7), "flame_burst": (flame_burst, .7)}
 
 def main(d):
     os.makedirs(d, exist_ok=True)
