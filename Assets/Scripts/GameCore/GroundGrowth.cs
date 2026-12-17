@@ -28,10 +28,7 @@ namespace GameCore
             public string[] SourceLooks = new string[0];      // props that also feed it (a tank)
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
-        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Blood, Amount = 0.3f, Reach = 3f, Bias = 0.12f, Decals = false, SourceLooks = new[] { "table", "drain" } },   // whole map: wall feet and tables
-            new Profile { Zone = "flooded_bunker", Look = Moss, Amount = 0.3f, Reach = 3.5f, Bias = 0.1f },
-            new Profile { Zone = "maintenance_tunnels", Look = Rust, Amount = 0.3f, Reach = 2.5f, Bias = 0.12f, Decals = false } };
+        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
