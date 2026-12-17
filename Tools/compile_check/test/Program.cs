@@ -5590,9 +5590,15 @@ static class Program {
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
       Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
       Check(OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == OrderlyBoss.Def) || OrderlyFrame.Shown != null, "Morgue run: the sealed door starts the finale");
-      { Swarm.Reset(); p.X = 110; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.StartHost(110, 16, 300, true); var bites0 = Swarm.Bites; float px = 110f;   // report only: an unarmed player SPRINTING east at 5 tiles/s for 8 s (does the swarm catch him?)
-        for (int i = 0; i < 240; i++) { px += 5f * dt; p.X = (int)px; Rt.SetOffset(p, px - p.X, 0f); UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); if (p.X > 150) break; }
-        Console.WriteLine($"  swarm run: a player sprinting 5 tiles/s unarmed took {Swarm.Bites - bites0} bites over {(int)(px - 110)} tiles (reported, not asserted)"); }
+      { Swarm.Reset(); p.X = 105; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.StartHost(105, 16, 300, true); float px = 105f;   // Yan: ~120% of your speed until 4 tiles away, then a slow creep
+        float Near() { var (qx, qy) = Ballistics.Pos(p); float b = 1e9f; for (int k = 0; k < Swarm.Max; k++) if (Swarm.Live[k]) b = Math.Min(b, (Swarm.X[k] - qx) * (Swarm.X[k] - qx) + (Swarm.Y[k] - qy) * (Swarm.Y[k] - qy)); return (float)Math.Sqrt(b); }
+        for (int i = 0; i < 60; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }   // (it gathers while you stand)
+        var bites0 = Swarm.Bites; float dRun = 0f;
+        for (int i = 0; i < 180; i++) { px += 4.4f * dt; p.X = (int)px; Rt.SetOffset(p, px - p.X, 0f); UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); if (i >= 90) dRun = Near(); }   // 6 s sprint east
+        Console.WriteLine($"  swarm run: sprinting 6 s: nearest bug {dRun:0.0} tiles behind, {Swarm.Bites - bites0} bites");
+        Check(dRun > 2f && dRun < 8f && Swarm.Bites - bites0 <= 2, "Morgue run: a sprinter is kept at the edge, the swarm hovers ~4 tiles back and does not catch him");
+        int b1 = Swarm.Bites; for (int i = 0; i < 450; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }   // 15 s standing still, no torch
+        Check(Swarm.Bites > b1, $"Morgue run: stand still without the torch and the swarm creeps in and bites ({Swarm.Bites - b1} bites)"); }
     } finally { Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
   }
   static void OrderlyFrameChecks() {   // 2026-12-16: the Orderly's finale on the boss frame, WALKING (BossFrame.Roam): closes in, stands still while a move is on, cross-cut / blood draw / rail saw, blood bleeds, the bag, the lamp, the end, the co-op mirror

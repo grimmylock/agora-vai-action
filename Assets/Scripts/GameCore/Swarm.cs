@@ -32,8 +32,21 @@ namespace GameCore
         }
         public static void StartHost(float x, float y, int target, bool run = false) => Start(x, y, target, (int)(Time.time * 1000f) & 0x7FFFFFFF, (Epoch + 1) & 255, run);
         public static void Stop() { Run = false; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); _scorch.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
-        public static void Reset() { Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
+        public static void Reset() { _pv.Clear(); Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
 
+        // Run mode speed (Yan, 2026-12-17): the swarm closes at ~120% of the target's own speed (walk, sprint, whatever he does, at least walking pace) until it is 4 tiles from him, then it only creeps in.
+        public const float RunChase = 1.2f, RunClose = 4f, RunCreep = 0.9f; const float RunCloseSq = RunClose * RunClose;
+        static readonly Dictionary<Player, (float x, float y, float v)> _pv = new Dictionary<Player, (float, float, float)>();
+        static void TrackSpeeds(float dt)
+        {
+            for (int p = 0; p < Player.All.Count; p++)
+            {
+                var pl = Player.All[p]; var (px, py) = Ballistics.Pos(pl);
+                if (_pv.TryGetValue(pl, out var o)) { float s = Mathf.Sqrt((px - o.x) * (px - o.x) + (py - o.y) * (py - o.y)) / Mathf.Max(dt, 0.001f); _pv[pl] = (px, py, o.v + (Mathf.Min(s, 8f) - o.v) * Mathf.Min(1f, 6f * dt)); }
+                else _pv[pl] = (px, py, 0f);
+            }
+        }
+        static float Speed1(Player pl) => _pv.TryGetValue(pl, out var o) ? o.v : 0f;
         static int _ring;
         static void Spawn()
         {
@@ -130,7 +143,7 @@ namespace GameCore
         public static void Tick(float dt)
         {
             if (!On || dt <= 0f) return;
-            float now = Time.time; var fl = Net.Client ? NetFlames : Flames;
+            float now = Time.time; var fl = Net.Client ? NetFlames : Flames; if (Run) TrackSpeeds(dt);
             for (int k = fl.Count - 1; k >= 0; k--) if (now - fl[k].T > FlameLife) fl.RemoveAt(k);
             _fill += 40f * dt; while (_fill >= 1f) { _fill -= 1f; if (Alive < Target) Spawn(); }           // the stream from the source
             for (int i = 0; i < Max; i++)
@@ -138,11 +151,12 @@ namespace GameCore
                 if (!Live[i]) continue;
                 float bx = X[i], by = Y[i]; Ph[i] += dt * 22f;
                 if (Fire[i] > 0f) { Fire[i] -= dt; if (Fire[i] <= 0f) { Live[i] = false; Alive--; Burned++; continue; } }
-                float tx = bx, ty = by, bd = 1e9f; bool any = false;
-                for (int p = 0; p < Player.All.Count; p++) { var pl = Player.All[p]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl); float d = (px - bx) * (px - bx) + (py - by) * (py - by); if (d < bd) { bd = d; tx = px; ty = py; any = true; } }
+                float tx = bx, ty = by, bd = 1e9f, tsp = Rt.Walk; bool any = false;
+                for (int p = 0; p < Player.All.Count; p++) { var pl = Player.All[p]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl); float d = (px - bx) * (px - bx) + (py - by) * (py - by); if (d < bd) { bd = d; tx = px; ty = py; any = true; if (Run) tsp = Mathf.Max(Rt.Walk, Speed1(pl)); } }
                 float dx = tx - bx, dy = ty - by, len = Mathf.Sqrt(dx * dx + dy * dy) + 0.0001f; dx /= len; dy /= len;
                 float w = Mathf.Sin(Ph[i] * 0.37f + i) * 0.5f; float ax = dx - dy * w, ay = dy + dx * w; if (!any) { ax = ay = 0f; }       // a crawling wobble toward you
                 float sp = Speed * (0.8f + 0.4f * Mathf.Sin(i * 1.7f));
+                if (Run) sp = (bd > RunCloseSq ? RunChase * tsp : RunCreep) * (0.92f + 0.16f * Mathf.Sin(i * 1.7f));   // Yan: ~120% of the player's own speed until it is 4 tiles away, then a slow creep (the torch keeps it off)
                 for (int f = 0; f < fl.Count; f++)
                 {
                     var c = fl[f]; float fx = bx - c.X, fy = by - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange + 1.5f) continue;
