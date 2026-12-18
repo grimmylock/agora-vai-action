@@ -25,7 +25,7 @@ namespace GameCore
 
         class Pending { public ICombatant Thrower; public ConsumableDef Def; public int X, Y; public float At; }
         static readonly List<Pending> Fuses = new List<Pending>();
-        public static void Reset() { Fuses.Clear(); }
+        public static void Reset() { Fuses.Clear(); FirePools.Reset(); }
         /// <summary>Grenades in the air or burning their fuse (the harness and the HUD can look).</summary>
         public static int InFlight => Fuses.Count;
 
@@ -60,6 +60,7 @@ namespace GameCore
                 case "frag": Blast(x, y, ThrowRadius, 400, thrower, "frag blast"); break;
                 case "smoke": CombatFx.PxAt("smoke_bomb", x, y); TerrainMap.AddSmoke(x, y, ThrowRadius, 3); GameLog.Write("Thick smoke blocks sight through the area."); break;
                 case "flash": Flash(x, y, FlashRadius); break;
+                case "fire": Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.5f, 0.1f); FirePools.Add(x + 0.5f, y + 0.5f, thrower as Player); GameLog.Write("The bottle breaks and the ground catches fire."); break;   // 2026-12-18: the molotov (FirePools.cs)
             }
         }
 

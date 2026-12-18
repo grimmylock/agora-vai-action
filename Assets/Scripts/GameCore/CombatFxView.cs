@@ -752,6 +752,14 @@ namespace GameCore
                     _puffs.Add(new JetPuff { X = c.X + c.DX * 0.9f, Y = c.Y + c.DY * 0.9f, VX = Mathf.Cos(a) * sp, VY = Mathf.Sin(a) * sp, Age = 0f, Life = 0.55f + UnityEngine.Random.value * 0.25f, Size = 0.3f });
                 }
             }
+            for (int q = 0; q < FirePools.All.Count && _puffs.Count < 500; q++)                      // a molotov pool: licks of flame rising from inside it, a few a frame
+            {
+                var fp = FirePools.All[q]; for (int j = 0; j < 2; j++)
+                {
+                    float a = UnityEngine.Random.value * 6.2832f, rr = Mathf.Sqrt(UnityEngine.Random.value) * FirePools.Radius;
+                    _puffs.Add(new JetPuff { X = fp.X + Mathf.Cos(a) * rr, Y = fp.Y + Mathf.Sin(a) * rr, VX = 0f, VY = -1.4f - UnityEngine.Random.value, Age = 0f, Life = 0.4f + UnityEngine.Random.value * 0.3f, Size = 0.35f });
+                }
+            }
             _puffSeen = newest; int n = 0;
             for (int i = _puffs.Count - 1; i >= 0; i--)
             {

@@ -123,7 +123,8 @@ d.room('Crematorium Hall', 122, 21, 146, 28, 'machine tank valve', hall='the swa
 for x in (110, 114, 118): d.D('fridge_lab', 21, (x,))
 d.D('gurney', 28, (110, 118)); d.D('bodybag', 28, (112,)); d.D('stretcher_s', 28, (116,))
 d.room('Body Store', 108, 21, 120, 28, 'fridge_lab gurney bodybag stretcher_s')
-d.D('workbench', 6, (144,)); d.D('officedesk', 6, (148,)); put(149, 6, 'R'); d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
+d.D('workbench', 6, (144,)); d.D('officedesk', 6, (148,)); put(149, 6, 'R'); put(118, 19, '7'); put(127, 28, '8'); put(130, 34, '9');   # 2026-12-18: three fuel caches on the run (LabLocks 'Fuel Cache')
+d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
 d.room('Crematorium Control', 142, 6, 151, 13, 'workbench officedesk lockers jerrycan')
 for x in (112, 124, 136, 148): d.D('boxstack', 34, (x,))
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
@@ -155,7 +156,7 @@ for (n, x0, x1, xd) in RUNGS:
 BOILER = R(2, 19, 13, 26); CAGE = R(32, 6, 43, 13); CHASE = R(107, 13, 109, 17) | R(110, 15, 152, 17) | R(112, 6, 140, 13) | R(154, 6, 172, 26) | R(142, 6, 151, 13) | R(148, 20, 152, 28) | R(108, 21, 146, 28) | R(108, 30, 152, 34)
 print('Hospital Morgue v2: 175 x 36')
 d.check(len(d.pts('1')) == 4 and len(d.pts('<')) == 2 and len(d.pts('2')) == 2 and len(d.pts('n')) == 2, 'locks: badge x4, shutter x2, power x2, one window pair beside the power door and none elsewhere')
-d.check(all(len(d.pts(c)) == 1 for c in 'ECALFBPGMSIHOQ3456JKTUVXY'), 'marks, key things and stashes used once')
+d.check(all(len(d.pts(c)) == 1 for c in 'ECALFBPGMSIHOQ3456JKTUVXY789'), 'marks, key things and stashes used once')
 d.check(op(LADDER, K0) <= F0 and d.at('3') in F0 and d.at('4') in F0 and not (F0 & (BOILER | CAGE | CHASE)), 'no key: the whole ladder (badge and fuse inside) is open; the Boiler Wing, the Records Cage and the chase side are shut')
 d.check(op(BOILER, K1) <= F1 and d.at('5') in F1 and d.at('6') in F1 and not (F1 & (CAGE | CHASE)), 'badge: the Boiler Wing (lever and switch) opens; the Cage and the chase stay shut')
 d.check(op(CAGE, K2) <= F2 and d.at('X') in F2 and not (F2 & CHASE), 'badge + red lever: the Records Cage opens; the chase stays shut')

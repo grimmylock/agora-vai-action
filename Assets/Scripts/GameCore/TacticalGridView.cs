@@ -455,8 +455,8 @@ namespace GameCore
             _throwRing.gameObject.SetActive(show); _throwDot.gameObject.SetActive(show); _throwLine.gameObject.SetActive(show);
             if (!show) return;
             var (lx, ly) = Rt.ThrowLanding(player, mt.Value); var def = GameData.ConsumableDatabase.All[player.ArmedThrowable];
-            float radius = def.Throwable == "flash" ? Explosions.FlashRadius : Explosions.ThrowRadius + 0.5f;
-            var col = def.Throwable == "frag" ? new Color(1f, 0.3f, 0.2f) : def.Throwable == "flash" ? new Color(1f, 0.9f, 0.3f) : new Color(0.75f, 0.78f, 0.8f);
+            float radius = def.Throwable == "flash" ? Explosions.FlashRadius : def.Throwable == "fire" ? FirePools.Radius : Explosions.ThrowRadius + 0.5f;
+            var col = def.Throwable == "fire" ? new Color(1f, 0.55f, 0.1f) : def.Throwable == "frag" ? new Color(1f, 0.3f, 0.2f) : def.Throwable == "flash" ? new Color(1f, 0.9f, 0.3f) : new Color(0.75f, 0.78f, 0.8f);
             var to = new Vector3(lx + 0.5f, -(ly + 0.5f), 0f); var (px, py) = Ballistics.Pos(player); var from = new Vector3(px, -py, 0f);
             _throwRing.transform.position = to; _throwRing.transform.localScale = new Vector3(radius, radius, 1f); _throwRing.color = new Color(col.r, col.g, col.b, 0.8f);
             _throwDot.transform.position = to; _throwDot.transform.localScale = new Vector3(4f / 16f, 4f / 16f, 1f); _throwDot.color = col;

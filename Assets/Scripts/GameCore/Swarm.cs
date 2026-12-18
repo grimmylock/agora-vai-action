@@ -33,6 +33,8 @@ namespace GameCore
         }
         public static void StartHost(float x, float y, int target, bool run = false) => Start(x, y, target, (int)(Time.time * 1000f) & 0x7FFFFFFF, (Epoch + 1) & 255, run);
         public static void Stop() { Run = false; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); _scorch.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
+        /// <summary>The hive door shut (2026-12-18): the bugs are gone but the swarm stays ON (Target 0) so the torch, its fuel and its cones keep working and keep riding the snapshot; Hive.End stops it for good.</summary>
+        public static void Quiet() { Run = false; Target = 0; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); for (int i = 0; i < Max; i++) Live[i] = false; Alive = 0; }
         public static void Reset() { _pv.Clear(); Hive.Reset(); Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
 
         // Run mode speed (Yan, 2026-12-17): the swarm closes at ~120% of the target's own speed (walk, sprint, whatever he does, at least walking pace) until it is 4 tiles from him, then it only creeps in.
@@ -98,7 +100,7 @@ namespace GameCore
             int alive = 0, inside = 0; for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (!p.IsAlive()) continue; alive++; if (p.X >= 155) inside++; }
             if (alive == 0 || inside < alive) return;
             _stage = 2; for (int y = 30; y <= 32; y++) TerrainMap.SetTileType(153, y, TileType.Door, "door_hive_shut");   // (a closed door: DoorAnim swings it shut on every screen)
-            Stop(); GameLog.Event("The hive door slams behind you. On the far side the swarm piles against the steel, and then it goes quiet."); OrderlyBoss.StartFinale();
+            Quiet(); GameLog.Event("The hive door slams behind you. On the far side the swarm piles against the steel, and then it goes quiet."); OrderlyBoss.StartFinale();
         }
         /// <summary>The Morgue Torch (one per fight): into the player's hands with a full tank. Shared by the Testing Ground entries and the Morgue run.</summary>
         public static void GiveTorch(Player p)
@@ -134,17 +136,32 @@ namespace GameCore
                 for (int f = 0; f < Flames.Count; f++)
                 {
                     var c = Flames[f]; float fx = mx - c.X, fy = my - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange || (fx * c.DX + fy * c.DY) / fd < FlameCos - 0.12f) continue;
-                    _scorch[m] = now + ScorchEvery; m.Hp = Mathf.Max(0, m.Hp - ScorchDamage); m.StatusEffects.Bleeding = false; Boss.OnDamaged(m);
-                    if (!m.IsAlive()) { var kf = CombatFx.Push("kill", null, m); kf.FromX = Mathf.RoundToInt(c.X); kf.FromY = Mathf.RoundToInt(c.Y); kf.Killed = true; kf.Overkill = 99; Weapon.OnTargetKilled(killer ?? (Player.All.Count > 0 ? Player.All[0] : null), m); }
+                    _scorch[m] = now + ScorchEvery; Burn(m, ScorchDamage, killer, c.X, c.Y);
                     break;
                 }
             }
+        }
+        /// <summary>Fire damage to one enemy (host): the torch's cone and a molotov's pool both come here. A hatchery only takes this kind; a kill gets its picture and the credit.</summary>
+        public static void Burn(Mutant m, int dmg, Player by, float fromX, float fromY)
+        {
+            if (Hive.Is(m)) Hive.Burned(m, dmg); else m.Hp = Mathf.Max(0, m.Hp - dmg);
+            m.StatusEffects.Bleeding = false; Boss.OnDamaged(m);
+            if (!m.IsAlive()) { var kf = CombatFx.Push("kill", null, m); kf.FromX = Mathf.RoundToInt(fromX); kf.FromY = Mathf.RoundToInt(fromY); kf.Killed = true; kf.Overkill = 99; Weapon.OnTargetKilled(by ?? (Player.All.Count > 0 ? Player.All[0] : null), m); }
+        }
+        /// <summary>A fuel cache on the run (LabLocks) or the hive door: every torch tank +60 (full = a full tank) and every living player gets molotovs (the ones without the torch need an answer too).</summary>
+        public const float CacheFuel = 60f;
+        public static void Resupply(bool full = false)
+        {
+            foreach (var p in new List<Player>(Fuel.Keys)) Fuel[p] = full ? FuelMax : Mathf.Min(FuelMax, Fuel[p] + CacheFuel); _empty = false;
+            foreach (var p in Player.All) if (p.IsAlive()) p.AddItem(new InventoryItem { Id = "molotov", Name = "Molotov", Type = "consumable", Qty = full ? 3 : 2, WeightKg = 0.5f, Price = 120 });
+            GameLog.Write(full ? "A porters' crate by the door: fire bottles, and the torch's tank topped up." : "A fuel cache: the torch's tank fills, and there are fire bottles in the crate.");
         }
         static bool Free(float x, float y) => TerrainMap.CanEnterTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y));
 
         public static void Tick(float dt)
         {
             if (!On || dt <= 0f) return;
+            if (Target <= 0 && Alive > 0) { for (int i = 0; i < Max; i++) Live[i] = false; Alive = 0; }   // (a client told the swarm went quiet)
             float now = Time.time; var fl = Net.Client ? NetFlames : Flames; if (Run) TrackSpeeds(dt);
             for (int k = fl.Count - 1; k >= 0; k--) if (now - fl[k].T > FlameLife) fl.RemoveAt(k);
             _fill += (Run ? 90f : 40f) * dt; while (_fill >= 1f) { _fill -= 1f; if (Alive < Target) Spawn(); }           // the stream from the source
@@ -164,6 +181,11 @@ namespace GameCore
                     var c = fl[f]; float fx = bx - c.X, fy = by - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange + 1.5f) continue;
                     float cos = (fx * c.DX + fy * c.DY) / fd;
                     if (cos > ScareCos) { ax = fx / fd; ay = fy / fd; sp *= 1.6f; if (cos > FlameCos && fd <= FlameRange && Fire[i] <= 0f) Fire[i] = 0.5f; }   // the wide cone scares them, the middle burns them
+                }
+                for (int q = 0; q < FirePools.All.Count; q++)
+                {
+                    var pl2 = FirePools.All[q]; float fx = bx - pl2.X, fy = by - pl2.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FirePools.Radius + 1f) continue;
+                    ax = fx / fd; ay = fy / fd; sp *= 1.4f; if (fd <= FirePools.Radius && Fire[i] <= 0f) Fire[i] = 0.5f;           // a pool scares them off its rim and burns what is in it
                 }
                 if (VX[i] > 0.6f) Right[i] = true; else if (VX[i] < -0.6f) Right[i] = false;
                 if (VX[i] * VX[i] + VY[i] * VY[i] > 0.16f) { float ha = Mathf.Atan2(VY[i], VX[i]), dh = ha - Hd[i]; while (dh > 3.1416f) dh -= 6.2832f; while (dh < -3.1416f) dh += 6.2832f; Hd[i] += dh * Mathf.Min(1f, 14f * dt); }
@@ -193,7 +215,7 @@ namespace GameCore
         {
             if (!Fuel.TryGetValue(p, out var f) || !i.Fire || p.EquippedWeaponKey != "MorgueTorch") return false;   // 2026-12-18 (Yan: "my knife was throwing fire"): only the torch in hand breathes fire; any other weapon fires as itself
             if (f <= 0f || i.Mouse == null) { if (f <= 0f && !_empty) { _empty = true; GameLog.Write("The flamethrower sputters: out of fuel."); } return true; }
-            Fuel[p] = f - FuelPerSec * dt; var (px, py) = Ballistics.Pos(p); var m = i.Mouse.Value; float dx = m.x - px, dy = m.y - py, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return true; dx /= l; dy /= l;
+            Fuel[p] = f - (Hive.Active ? Hive.FuelPerSec : FuelPerSec) * dt; var (px, py) = Ballistics.Pos(p); var m = i.Mouse.Value; float dx = m.x - px, dy = m.y - py, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return true; dx /= l; dy /= l;
             float now = Time.time; _cone.TryGetValue(p, out var last);
             if (now - last >= 0.05f) { _cone[p] = now; Flames.Add(new Flame { X = px, Y = py, DX = dx, DY = dy, T = now }); }   // (a cone every 1/20 s per player, each lives 0.15 s: no allocation, a few cones)
             if (now - _fx > 0.1f) { _fx = now; Sfx.Play("flame_burst", null, 0.7f, 0.08f); }   // (2026-12-18: the jet is drawn from the cones by CombatFxView.DrawJet, no stamped strip any more)

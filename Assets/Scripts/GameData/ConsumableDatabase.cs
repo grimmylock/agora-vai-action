@@ -45,6 +45,7 @@ namespace GameData
             ["fragGrenade"] = new ConsumableDef { Id = "fragGrenade", Name = "Frag Grenade", Throwable = "frag", Price = 250, Description = "400 damage at the centre of a 3x3 blast, half at the edge; everyone caught is knocked down. Wrecks light cover. It flies, then burns a short fuse: run or dive." },
             ["smokeGrenade"] = new ConsumableDef { Id = "smokeGrenade", Name = "Smoke Grenade", Throwable = "smoke", Price = 150, Description = "Blocks line of sight through a 3x3 area for about 12 seconds." },
             ["flashbang"] = new ConsumableDef { Id = "flashbang", Name = "Flashbang", Throwable = "flash", Price = 200, Description = "Everyone within 4 tiles who can see it is blinded for 3 seconds (no damage)." },
+            ["molotov"] = new ConsumableDef { Id = "molotov", Name = "Molotov", Throwable = "fire", Price = 120, Description = "A bottle of burning spirit. It breaks where it lands and leaves a patch of fire (4 tiles across) that burns every enemy in it for about 7 seconds and scares off swarms. It does not hurt you." },
             ["fieldRepairKit"] = new ConsumableDef { Id = "fieldRepairKit", Name = "Field Repair Kit", RepairKit = true, Price = 300, Description = "Out of combat: +1 Condition step to your weapon (or armor), never above Dirty." },
             ["energyDrink"] = new ConsumableDef { Id = "energyDrink", Name = "Energy Drink", HealingTemp = 100, Description = "Restores 100 temporary HP." },
         };

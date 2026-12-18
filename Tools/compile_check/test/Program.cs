@@ -416,7 +416,7 @@ static class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
-    SwarmChecks(); SwarmRunChecks(); HiveChecks();
+    SwarmChecks(); SwarmRunChecks(); HiveChecks(); HiveFireChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -5623,6 +5623,50 @@ static class Program {
       Check(!Hive.Active && Story.Has(OrderlyBoss.Done) && Swarm.Real.Count == 0 && p.Inventory.Items.Any(i => i.Id == "orderly_tag"), "Hive: all five dead ends it (done flag, the name tag, the Orderlies stop)");
     } finally { Hive.Reset(); Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
   }
+  static void HiveFireChecks() {   // 2026-12-18 (Yan): hatcheries on two walls and fire-only (~10 s of torch), 1 hatch / 3 s falling to 1 / s, plenty of fuel, fuel caches, molotovs (FirePools) and their co-op bytes
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
+    var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); FirePools.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99500f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset();
+      OrderlyBoss.OnEnterZone("hospital_morgue"); p.X = 169; p.Y = 20; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(1000000); Swarm.StartHost(p.X, p.Y, 10, true); Swarm.GiveTorch(p); Swarm.Quiet(); Swarm.Fuel[p] = 10f;   // (what the door does: the swarm goes quiet but stays on, with the torch)
+      Hive.Start();
+      Check(Hive.Sacs.Count(m => m.Y < 19) == 3 && Hive.Sacs.Count(m => m.Y > 19) == 2, "Hive: the five hatcheries stand on two walls (3 north, 2 south)");
+      Check(Swarm.Fuel[p] >= Swarm.FuelMax - 0.01f && p.Inventory.Items.Any(i => i.Id == "molotov" && i.Qty >= 3), "Hive: the door's crate tops the torch up and hands out molotovs");
+      var s0 = Hive.Sacs[0]; s0.Hp -= 3000; Hive.Tick(UnityEngine.Time.time); Check(s0.Hp == (int)Hive.HatcheryHp, "Hive: bullets do nothing to a hatchery, only fire does");
+      var (sx, sy) = Ballistics.Pos(s0); p.X = s0.X; p.Y = s0.Y + 4; Rt.SetOffset(p, 0f, 0f); float t0 = UnityEngine.Time.time; int tk = 0;
+      for (; tk < 900 && s0.IsAlive(); tk++) { UnityEngine.Time.time += dt; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = 0f, DY = -1f, T = UnityEngine.Time.time }); Swarm.Tick(dt); p.HealPermanent(1000000); }
+      float burn = UnityEngine.Time.time - t0; Console.WriteLine($"  hive: one hatchery burned down in {burn:0.0} s of torching");
+      Check(!s0.IsAlive() && burn >= 8f && burn <= 12.5f, $"Hive: about 10 s of torching kills a hatchery ({burn:0.0} s)");
+      Swarm.Flames.Clear(); Hive.Tick(UnityEngine.Time.time);
+      // the hatch rate: all five alive = one every 3 s, one left = one every second
+      Swarm.Real.Clear(); foreach (var o in EncounterState.Enemies.Where(e => e.Name == "Orderly").ToList()) EncounterState.Enemies.Remove(o); Hive.Reset(); Hive.Start(); Swarm.Fuel[p] = 10f;
+      int Hatches(float secs) { int n = 0; for (float t = 0f; t < secs; t += dt) { UnityEngine.Time.time += dt; Hive.Tick(UnityEngine.Time.time); n += Swarm.Real.Count; foreach (var o in Swarm.Real) EncounterState.Enemies.Remove(o); Swarm.Real.Clear(); } return n; }
+      int slow = Hatches(30f); for (int k = 0; k < 4; k++) Hive.Sacs[k].Hp = 0; Hive.Tick(UnityEngine.Time.time); int fast = Hatches(30f);
+      Console.WriteLine($"  hive: hatches in 30 s with five sacs {slow}, with one left {fast}");
+      Check(slow >= 8 && slow <= 11 && fast >= 24 && fast <= 31, $"Hive: one hatch every 3 s with five alive ({slow} in 30 s), one a second with one left ({fast} in 30 s)");
+      Hive.Reset(); Swarm.Reset(); foreach (var o in EncounterState.Enemies.Where(e => e.Name == "Orderly").ToList()) EncounterState.Enemies.Remove(o);
+      // molotov: it flies, then the pool burns every enemy in it, never a player; a hatchery takes it too
+      p.X = 169; p.Y = 20; Rt.SetOffset(p, 0f, 0f); p.AddItem(new InventoryItem { Id = "molotov", Name = "Molotov", Type = "consumable", Qty = 1, WeightKg = 0.5f, Price = 120 });
+      var (fx, fy) = TerrainMap.FindNearestEnterable(165, 24); var foe = new Mutant("Blind Maw", fx, fy, MutantDatabase.Tiers["tier1"].Values.First()) { IsAggroed = true }; EncounterState.Enemies.Add(foe); Rt.SetOffset(foe, 0f, 0f); int hp0 = foe.Hp; int php = p.Hp;
+      Explosions.Throw(p, GameData.ConsumableDatabase.All["molotov"], fx, fy); Check(FirePools.All.Count == 0 && Explosions.InFlight == 1, "Molotov: the bottle is in the air first, no fire yet");
+      for (int i = 0; i < 40 && FirePools.All.Count == 0; i++) { UnityEngine.Time.time += dt; Explosions.Tick(); }
+      Check(FirePools.All.Count == 1, "Molotov: it breaks where it lands and leaves a pool of fire");
+      p.X = fx; p.Y = fy; Rt.SetOffset(p, 0f, 0f);
+      var w = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(w); NetWorld.WriteSwarm(bw); bw.Flush(); var wb = w.ToArray(); var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(wb)));
+      Check(!rd.On && rd.Pools != null && rd.Pools.Count == 1 && Math.Abs(rd.Pools[0].X - FirePools.All[0].X) < 0.01f && rd.Pools[0].Until > UnityEngine.Time.time + 5f && wb.Length <= 12, $"Molotov: the pool rides the snapshot with no swarm running ({wb.Length} bytes)");
+      for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; FirePools.Tick(UnityEngine.Time.time); }
+      Check(foe.Hp < hp0 && p.Hp == php, $"Molotov: the pool burns the enemy standing in it ({hp0} -> {foe.Hp}) and spares the player");
+      for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; FirePools.Tick(UnityEngine.Time.time); }
+      Check(FirePools.All.Count == 0, "Molotov: the fire goes out after a few seconds");
+      FirePools.ApplyNet(rd.Pools); Check(FirePools.All.Count == 1, "Molotov: a client takes the host's pool list"); FirePools.ApplyNet(null); Check(FirePools.All.Count == 0, "Molotov: an empty list clears it");
+      // a fuel cache on the run
+      EncounterState.Enemies.Clear(); Swarm.Reset(); Swarm.Give(p); Swarm.Fuel[p] = 20f; int mol0 = p.Inventory.Items.Where(i => i.Id == "molotov").Sum(i => i.Qty);
+      var ck = LabLocks.Key("fuel1"); Check(ck != null && LabLocks.KeysOf("hospital_morgue").Contains(ck), "Fuel cache: its key is in the morgue's list (co-op mask)");
+      MacroState.Current.Keys.Add(ck); LabLocks.Granted(ck);
+      Check(Math.Abs(Swarm.Fuel[p] - 80f) < 0.5f && p.Inventory.Items.Where(i => i.Id == "molotov").Sum(i => i.Qty) == mol0 + 2, "Fuel cache: +60 fuel and two molotovs");
+      Check(LabLocks.KeysOf("hospital_morgue").Count() <= 16, "Fuel cache: the morgue's keys still fit the 16-bit mask");
+    } finally { Hive.Reset(); Swarm.Reset(); FirePools.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
+  }
   static void SwarmRunChecks() {   // 2026-12-17: the Morgue run (Swarm.RunTick): power door wakes it, ring spawn behind you, torch in the control room, hive door seals, co-op bit
     GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player;
     var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 99000f; UnityEngine.Time.deltaTime = 1f / 30f; const float dt = 1f / 30f;
@@ -5648,7 +5692,7 @@ static class Program {
       { var key0 = p.EquippedWeaponKey; p.EquippedWeaponKey = "Knife"; bool took = Swarm.PlayerTick(p, new Rt.Input { Fire = true, Mouse = (p.X + 5f, (float)p.Y) }, dt); p.EquippedWeaponKey = key0;
         Check(!took && Swarm.Flames.Count == 0 || !took, "Morgue run: with a knife in hand the trigger is the knife's, not the flame's"); }
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
-      Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
+      Check(!Swarm.Run && Swarm.Alive == 0 && Swarm.Target == 0 && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
       Check(Hive.Active && Hive.Sacs.Count == 5, "Morgue run: the sealed door starts the hive (five hatcheries)");
       { Swarm.Reset(); Swarm.StartHost(p.X, p.Y, 10, true); { Swarm.Give(p); p.EquippedWeaponKey = "MorgueTorch"; } var (hx, hy) = TerrainMap.FindNearestEnterable(165, 22); p.X = hx - 3; p.Y = hy; Rt.SetOffset(p, 0f, 0f); var foe = new Mutant("Blind Maw", hx, hy, MutantDatabase.Tiers["tier1"].Values.First()); EncounterState.Enemies.Add(foe); int hp0 = foe.Hp;
         for (int i = 0; i < 20; i++) { UnityEngine.Time.time += dt; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = 1f, DY = 0f, T = UnityEngine.Time.time }); Swarm.Tick(dt); p.HealPermanent(1000000); }
@@ -10824,7 +10868,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var ak = new InventoryItem { Type = "weapon", Category = "assault", Key = "VK74", Name = "VK-74" };
     Check(Economy.ValueOf(ak) == 1150, "VK-74 value " + Economy.ValueOf(ak));
     Check(Economy.RepairCost(new InventoryItem { Type = "weapon", Category = "assault", Key = "VK74", Condition = "Damaged" }) == 230, "repair cost");
-    Check(ShopDatabase.Items.Count(i => i.Baseline) == 13, "baseline count (16 less the four generic ammo boxes: ammo is sold per caliber now, plus the riot shield) " + ShopDatabase.Items.Count(i => i.Baseline));
+    Check(ShopDatabase.Items.Count(i => i.Baseline) == 14, "baseline count (16 less the four generic ammo boxes: ammo is sold per caliber now, plus the riot shield, plus the molotov) " + ShopDatabase.Items.Count(i => i.Baseline));
     foreach (var b in ShopDatabase.Items.Where(i => i.Baseline && i.Type == "consumable")) Check(ConsumableDatabase.All.ContainsKey(b.Id), "baseline consumable missing def " + b.Id);
   }
 

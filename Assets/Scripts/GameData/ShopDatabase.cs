@@ -60,6 +60,7 @@ namespace GameData
                 new ShopItemDef { Id = "energyDrink", Name = "Energy Drink", Price = 40, WeightKg = 0.3f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "fragGrenade", Name = "Frag Grenade", Price = 250, WeightKg = 0.5f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "smokeGrenade", Name = "Smoke Grenade", Price = 150, WeightKg = 0.5f, Type = "consumable", Baseline = true },
+                new ShopItemDef { Id = "molotov", Name = "Molotov", Price = 120, WeightKg = 0.5f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "flashbang", Name = "Flashbang", Price = 200, WeightKg = 0.5f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "fieldRepairKit", Name = "Field Repair Kit", Price = 300, WeightKg = 1.0f, Type = "consumable", Baseline = true },
                 new ShopItemDef { Id = "riot_shield", Name = "Riot Shield", Price = 900, WeightKg = 6f, Type = "shield", Baseline = true },

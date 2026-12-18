@@ -184,6 +184,10 @@ namespace GameCore
                 ['R'] = new Thing { Name = "Crematorium Desk", Look = "stash_toolbox", Kind = "torch", Desc = "A steel desk in the crematorium control room, a flamethrower laid across it, the tank still full.",
                                     Says = "[MORGUE] A flamethrower, tank full, a HOT WORK tag on its trigger guard. It will burn through anything in the way." },
                 // 2026-12-09 rebuild: the duty drawer's badge opens the Boiler Wing (red lever = the Records Cage shutter, boiler switch = the power door onto the chase); the porters' spares box in the Washroom holds the fuse the switch needs
+                // 2026-12-18 (Yan: "fuel canisters along the way"): three caches on the run (the chase corridor, the Crematorium Hall, the south hall). Granted refuels the torch and hands out molotovs (Swarm.Resupply, host only)
+                ['7'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel1", Desc = "A porter's cart shoved against the corridor wall, red jerrycans strapped to it.", Says = "[MORGUE] Red jerrycans marked FUEL, and a crate of spirit bottles with rags stuffed in their necks." },
+                ['8'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel2", Desc = "A steel tank cage by the cremator doors, jerrycans stacked inside.", Says = "[MORGUE] Jerrycans of burner fuel behind a steel cage, and a crate of spirit bottles with rags stuffed in their necks." },
+                ['9'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel3", Desc = "A crate at the south hall's end, a jerrycan on its lid.", Says = "[MORGUE] One last jerrycan, still sloshing, and a crate of spirit bottles with rags stuffed in their necks." },
                 ['3'] = new Thing { Name = "Duty Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.",
                                     Says = "[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it." },
                 ['4'] = new Thing { Name = "Porters' Spares Box", Look = "stash_toolbox", Kind = "fuse", Desc = "A tin box of porters' spares on the washroom shelf, a fuse rattling loose in it.",
@@ -378,6 +382,7 @@ bool any = false;
             foreach (var kv in LockKinds) if (key == Key(kv.Value)) { Relight(kv.Key); any = true; }
             if (any && key != Key("staff")) Sfx.Play("explosion", null, 0.4f, 0.05f, 0.25f);
             Thrown(key);
+            if (say && !Net.Client && thing.v != null && thing.v.Kind.StartsWith("fuel") && Zone == "hospital_morgue") Swarm.Resupply();   // a cache on the run
             if (key != null && key == KeyIn(Boss.VisorLab, "wall")) Boss.OpenWall();   // Beta's Cracked Wall: a world key, so a client's copy of the map opens it too
             if (key == Key(WaterKind(Zone))) { Sfx.Play("explosion", null, 0.35f, 0.05f, 0.2f); Whirlpools(key); Drain(); }
         }

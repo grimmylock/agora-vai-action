@@ -472,7 +472,7 @@ namespace GameCore
 
         // ---- thrown grenades (2026-11-18, Yan: "let the player throw grenades, flashbangs and smokes too") ----
         public const float ThrowRange = 14f, ThrowCooldown = 0.8f;
-        static readonly string[] Throwables = { "fragGrenade", "flashbang", "smokeGrenade" };
+        static readonly string[] Throwables = { "fragGrenade", "flashbang", "smokeGrenade", "molotov" };
         static int Have(Player p, string id) => p.Inventory.Items.Where(it => it.Id == id && it.Type == "consumable").Sum(it => it.Qty);
 
         /// <summary>Where a grenade thrown at the cursor lands: along the line from the player, at most ThrowRange tiles, stopping short of a wall (the preview circle in TacticalGridView uses the same).</summary>
@@ -887,7 +887,7 @@ namespace GameCore
             var grid = GameServices.Grid;
             if (grid == null) return;
             Death.Tick();                                                          // co-op: the dead penalty, once
-            Swarm.RunTick(Time.deltaTime); Hive.Tick(Time.time); Swarm.Tick(Time.deltaTime);                                           // 2026-12-17: the swarm prototype (a client runs the same sim for the look)
+            Swarm.RunTick(Time.deltaTime); Hive.Tick(Time.time); FirePools.Tick(Time.time); Swarm.Tick(Time.deltaTime);                                           // 2026-12-17: the swarm prototype (a client runs the same sim for the look)
             if (TestingGround.Here) TestingGround.Tick();                         // dummies and damage numbers
             Survival.Tick(local);                                                  // Survival: the waves
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out
