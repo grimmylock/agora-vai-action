@@ -19,7 +19,7 @@ namespace GameCore
         public static bool PackOpen;
         public static int PackClosedFrame = -1;          // the ESC that closed it doesn't also pause (PlayerController)
         const float Cell = 56f;
-        RectTransform _pack, _bagRect, _outRect; GameObject _packBox; readonly RectTransform[] _slots = new RectTransform[5]; TextMeshProUGUI _packInfo, _packHint;
+        RectTransform _pack, _bagRect, _outRect; GameObject _packBox; readonly RectTransform[] _slots = new RectTransform[5], _quick = new RectTransform[Player.QuickCount]; TextMeshProUGUI _packInfo, _packHint;
         HumanEnemy _loot; RectTransform _lootRect; GameObject _lootBox; bool _dragBody;   // the body being looted (CorpseLootUI), its grid, its box; _dragBody: the item in the hand lies on the body
         string _packStamp; bool _beside;   // _beside: the pack is open next to a loot panel (CorpseLootUI), on the left
         InventoryItem _drag; bool _dragRot; int _dragDx, _dragDy; Image _dragImg;
@@ -140,7 +140,7 @@ namespace GameCore
             if (_packBox != null) Destroy(_packBox);
             EnsureDim();
             var bag = Pack.Bag(p);
-            float bw = bag.Cols * Cell, bh = bag.Rows * Cell, W = bw + 48f + 420f, H = Mathf.Max(bh + 48f + 150f, 640f);
+            float bw = bag.Cols * Cell, bh = bag.Rows * Cell, W = bw + 48f + 420f, H = Mathf.Max(bh + 48f + 150f, 720f);
             _pack = Box(_root.transform, "Pack", new Vector2(_beside ? 0.3f : 0.5f, 0.5f), Vector2.zero, new Vector2(W, H));   // centred (left of the loot panel while looting) (Rect's pivot is its anchor)
             _packBox = _pack.parent.gameObject;
             Txt(_pack, "Title", new Vector2(18, -12), new Vector2(600, 30), (bag.Id == "none" ? "POCKETS" : bag.Name.Split('(')[0].Trim().ToUpperInvariant()), true, 20, Cream);
@@ -175,7 +175,14 @@ namespace GameCore
                 Txt(_pack, "SlotName", new Vector2(rx + 160, y - 6), new Vector2(260, 20), eq[i].slot, true, 12, Dim);
                 Txt(_pack, "SlotItem", new Vector2(rx + 160, y - 28), new Vector2(260, 24), eq[i].item?.Name ?? "-", false, 15, Cream);
             }
-            _packInfo = Txt(_pack, "Info", new Vector2(rx, -420), new Vector2(400, 110), "", false, 15, Cream);
+            Txt(_pack, "QuickTitle", new Vector2(rx, -402), new Vector2(400, 20), "QUICK SLOTS 1-6   (drag a consumable here, right-click clears)", true, 11, Dim);
+            for (int i = 0; i < Player.QuickCount; i++)
+            {
+                var q = Img(_pack, "Quick" + i, new Vector2(0, 1), new Vector2(rx + i * 64, -422), new Vector2(60, 50), new Color(0, 0, 0, 0.3f)); _quick[i] = q.rectTransform;
+                Txt(q.transform, "K", new Vector2(3, -1), new Vector2(14, 14), (i + 1).ToString(), true, 10, Dim);
+                if (p.QuickId(i) is string qid && p.Inventory.Items.FirstOrDefault(x => x.Id == qid) is InventoryItem qi) { var im = Img(q.transform, "Icon", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56, 44), Color.white); im.sprite = Icon(qi); im.preserveAspect = true; Center(im.rectTransform); }
+            }
+            _packInfo = Txt(_pack, "Info", new Vector2(rx, -480), new Vector2(400, 110), "", false, 15, Cream);
             _packInfo.enableWordWrapping = true;
             _packHint = Txt(_pack, "Hint", new Vector2(rx, -H + 84), new Vector2(400, 80), "DRAG to move, onto a slot to equip, out of a slot to unequip    R turn\nRIGHT-CLICK use / equip / unequip    X drop    sights: onto the gun slot, C / V off    I close", true, 11, Dim);
             _packHint.enableWordWrapping = true;
@@ -333,8 +340,9 @@ namespace GameCore
                 }
                 if (m.leftButton.wasReleasedThisFrame)
                 {
-                    int slot = SlotAt(screen);
-                    if (_dragSlot >= 0)                                                       // out of a slot: into the bag = unequip
+                    int slot = SlotAt(screen), qs = QuickAt(screen);
+                    if (qs >= 0 && _dragSlot < 0 && _drag.Type == "consumable") p.SetQuick(qs, _drag.Id);    // onto a quick slot: that key uses it
+                    else if (_dragSlot >= 0)                                                       // out of a slot: into the bag = unequip
                     {
                         if (slot >= 0 && slot < 3 && _dragSlot < 3 && slot != _dragSlot) p.SwapSlots(_dragSlot, slot);   // slot onto slot: trade places, no trip through the pack
                         else if (slot != _dragSlot && (inBag || slot < 0)) Unequip(p, _dragSlot, inBag ? c : null);
@@ -349,6 +357,7 @@ namespace GameCore
                 }
                 return;
             }
+            if (m.rightButton.wasPressedThisFrame && QuickAt(screen) is int qc && qc >= 0) { p.QuickIds[qc] = null; _packStamp = null; return; }   // clears to automatic
             int over = SlotAt(screen);
             if (over >= 0 && hover == null)                                                   // an equipped slot: drag it out or right-click to unequip
             {
@@ -384,6 +393,12 @@ namespace GameCore
         void DropDrag() { _drag = null; _dragBody = false; _dragSlot = -1; if (_dragImg != null) Destroy(_dragImg.transform.parent.gameObject); _dragImg = null; }
 
         /// <summary>Which equipped slot (0 weapon, 1 second, 2 melee, 3 armor, 4 backpack) the mouse is over, or -1.</summary>
+        int QuickAt(Vector2 screen)
+        {
+            for (int i = 0; i < _quick.Length; i++)
+                if (_quick[i] != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(_quick[i], screen, null, out var l) && l.x >= 0 && l.x <= 60 && l.y <= 0 && l.y >= -50) return i;
+            return -1;
+        }
         int SlotAt(Vector2 screen)
         {
             for (int i = 0; i < _slots.Length; i++)

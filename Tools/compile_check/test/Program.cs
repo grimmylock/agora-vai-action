@@ -371,6 +371,7 @@ static class Program {
     GrenadeChecks();
     SquadFightChecks();
     PlayerThrowChecks();
+    QuickSlotChecks();
     BodyGridChecks();
     LocChecks();
     LocCoverageChecks();
@@ -9538,6 +9539,22 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); NpcFights.Reset(); Rt.On = false; Rt.Reset();
   }
   // 2026-11-18: the player throws grenades, flashbangs and smokes (T takes one out, left click throws, right click puts it away)
+  static void QuickSlotChecks() {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); p.Inventory.Items.RemoveAll(it => it.Type == "consumable");
+    foreach (var (id, nm) in new[] { ("fragGrenade", "Frag Grenade"), ("flashbang", "Flashbang"), ("smokeGrenade", "Smoke Grenade") }) p.AddItem(new InventoryItem { Id = id, Name = nm, Type = "consumable", Qty = 2, WeightKg = 0.4f });
+    Check(p.QuickId(0) == "fragGrenade" && p.QuickId(4) == "fragGrenade" && p.QuickId(5) == "flashbang", "quick: automatic order (keys 1-4 first kinds, 5-6 first throwables)");
+    p.SetQuick(5, "smokeGrenade"); p.SetQuick(4, "smokeGrenade");
+    Check(p.QuickId(4) == "smokeGrenade" && p.QuickIds[5] == null, "quick: drop a kind on a key moves it off its old key");
+    var back = new Player(); back.QuickIds = (string[])p.QuickIds.Clone(); Check(back.QuickIds[4] == "smokeGrenade", "quick: picks survive a copy (save field)");
+    Rt.PlayerTick(p, new Rt.Input { Quick = 5 });
+    Check(p.ArmedThrowable == "smokeGrenade", "quick: key 5 takes out the chosen grenade");
+    p.ArmedThrowable = null; p.Inventory.Items.RemoveAll(it => it.Id == "smokeGrenade");
+    Check(p.QuickId(4) == "fragGrenade", "quick: a pick no longer carried falls back to automatic");
+    var wire = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Quick = 6, Fire = true, Mouse = (1f, 2f) }));
+    Check(wire.Quick == 6 && wire.Fire && wire.Mouse.HasValue, "quick: the key rides the Input packet (co-op)");
+    Rt.Remote[p] = new Rt.Input { Quick = 3 }; var taken = Net.TakeInput(p); Check(taken.Quick == 3 && Net.TakeInput(p).Quick == 0, "quick: a joined player's press is spent after one tick");
+    Rt.On = false; Rt.Reset();
+  }
   static void PlayerThrowChecks() {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); p.HealPermanent(5000); EncounterState.Enemies.Clear(); Rt.SetOffset(p, 0f, 0f); UnityEngine.Time.time = 1200f; UnityEngine.Time.deltaTime = 0.02f;
     for (int y = py - 8; y <= py + 8; y++) for (int x = px - 8; x <= px + 20; x++) if (x > 0 && y > 0 && x < TerrainMap.Width - 1 && y < TerrainMap.Height - 1) TerrainMap.SetTileType(x, y, TileType.Empty);

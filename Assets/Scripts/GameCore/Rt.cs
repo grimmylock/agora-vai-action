@@ -150,6 +150,7 @@ namespace GameCore
             public bool Skip;                                         // 2026-12-07: ESC held (skips a cutscene when everyone holds, Cine.cs)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space
+            public int Quick;                                          // quick slot key pressed, 1-6 (0 = none): uses Player.QuickId(Quick-1)
             public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
         }
         public static Input Read(Keyboard k, Mouse m) => new Input
@@ -162,6 +163,7 @@ namespace GameCore
             Parry = Keybinds.Pressed(k, Keybinds.Parry), Throw = Keybinds.Pressed(k, Keybinds.Throw),
             BulletTime = Keybinds.Pressed(k, Keybinds.Slow),
             Mode = k.xKey.wasPressedThisFrame,
+            Quick = GameState.Current.ModalOpen ? 0 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : k.digit4Key.wasPressedThisFrame ? 4 : k.digit5Key.wasPressedThisFrame ? 5 : k.digit6Key.wasPressedThisFrame ? 6 : 0,
             Mouse = MouseTile(m),
             Ping = m != null && m.middleButton.wasPressedThisFrame, Order = SquadWheel.TakeOrder(),
         };
@@ -354,6 +356,7 @@ namespace GameCore
         {
             float dt = Time.deltaTime;
             var s = Of(p);
+            if (i.Quick > 0 && p.QuickId(i.Quick - 1) is string qid) p.UseConsumable(qid);     // keys 1-6, per player (a joined player sends it in the packet)
             Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
             if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = i.Reload = i.Throw = false; }   // locked in it (and untouchable: Rt.Untouchable)
             if (s.Rolling) i.Fire = i.FireDown = i.Fire2Down = i.Aim = false;                  // 2026-12-16 (Yan: the floating hands): gun and hands are children of the body (HeldWeapon.cs Child) and spin with it, so the muzzle points off the aim: nothing fires for the roll's 0.3 s

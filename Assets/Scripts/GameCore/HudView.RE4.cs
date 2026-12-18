@@ -112,8 +112,8 @@ namespace GameCore
 
             // ---- quick slots, a diamond left of the ammo ----
             var q = Rect(_re4Root.transform, "Quick", BR, new Vector2(-470, 60), new Vector2(190, 190)); _gQuick = q.gameObject.AddComponent<CanvasGroup>();
-            var offs = new[] { new Vector2(0, 66), new Vector2(66, 0), new Vector2(0, -66), new Vector2(-66, 0) };    // keys 1 (up), 2 (right), 3 (down), 4 (left)
-            for (int i = 0; i < 4; i++)
+            var offs = new[] { new Vector2(0, 66), new Vector2(66, 0), new Vector2(0, -66), new Vector2(-66, 0), new Vector2(66, 66), new Vector2(-66, 66) };    // keys 1 (up), 2 (right), 3 (down), 4 (left), 5 and 6 (grenades and such: the upper corners)
+            for (int i = 0; i < Player.QuickCount; i++)
             {
                 var c = new Vector2(95, 95) + offs[i];
                 var s = Img(q, "Slot" + i, A, c - new Vector2(30, 30), new Vector2(60, 60), new Color(0, 0, 0, 0f)); _rSlotBack.Add(s);
@@ -200,7 +200,11 @@ namespace GameCore
             }
 
             // ---- quick slots ----
-            if (textDue) for (int i = 0; i < 4; i++) { _rSlot[i].text = _belt.Count > i ? _belt[i].text : ""; _rSlotBack[i].color = Color.clear; }
+            if (textDue) for (int i = 0; i < Player.QuickCount; i++)
+            {
+                var qi = _beltIds.Count > i && _beltIds[i] != null ? p.Inventory.Items.FirstOrDefault(x => x.Id == _beltIds[i]) : null;
+                _rSlot[i].text = qi == null ? "" : $"{Short(qi.Name)}\n<size=11>x{qi.Qty}</size>"; _rSlotBack[i].color = Color.clear;
+            }
             if (textDue) { var arts = new List<string>(); foreach (var t in _arts) if (t != null && !string.IsNullOrEmpty(t.text) && !t.text.Contains("X</color>")) arts.Add(t.text); _rArts.text = string.Join(" ", arts); }
 
             // ---- place and alert ----

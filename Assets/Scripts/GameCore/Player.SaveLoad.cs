@@ -49,7 +49,7 @@ namespace GameCore
                 HiddenNodeCleared = HiddenNodeCleared, MainStoryAct3Done = MainStoryAct3Done, MainStoryFinaleDone = MainStoryFinaleDone,
                 BonusMaxHp = BonusMaxHp,
                 ActivePerks = new List<string>(ActivePerks), Past = Past,
-                Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness,
+                Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness, QuickIds = (string[])QuickIds.Clone(),
                 Ru = Ru,
                 ActiveQuests = new List<ActiveQuest>(ActiveQuests),
                 CompletedQuestIds = new List<string>(CompletedQuestIds),
@@ -177,6 +177,7 @@ namespace GameCore
             if (d.ActivePerks != null) ActivePerks.AddRange(d.ActivePerks);
 
             Hunger = d.Hunger; Thirst = d.Thirst; Tiredness = d.Tiredness;
+            QuickIds = new string[QuickCount]; if (d.QuickIds != null) for (int q = 0; q < QuickCount && q < d.QuickIds.Length; q++) QuickIds[q] = d.QuickIds[q];
             Ru = d.Ru;
 
             Reputation.Clear();

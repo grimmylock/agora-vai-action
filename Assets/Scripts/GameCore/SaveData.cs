@@ -81,6 +81,7 @@ namespace GameCore
         public List<string> ActivePerks = new List<string>();
 
         public float Hunger, Thirst, Tiredness;
+        public string[] QuickIds;
         public int Ru;
         public List<StringIntPair> Reputation = new List<StringIntPair>();
 
