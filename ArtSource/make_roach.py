@@ -21,8 +21,9 @@ def frame(k):
     # antennae
     for side in (-1, 1):
         a = math.sin(t + side) * 2.0; d.line((cx + side * 1.5, 6, cx + side * (5 + a), 2, cx + side * (9 + a * 1.5), 0 + (1 if side > 0 else 0)), fill=LEG, width=1)
-    d.ellipse((cx - 4, 3, cx + 4, 12), fill=EDGE); d.ellipse((cx - 3, 4, cx + 3, 11), fill=HI)                # head: a pale skull
-    d.rectangle((cx - 2, 6, cx - 1, 7), fill=JAW); d.rectangle((cx + 1, 6, cx + 2, 7), fill=JAW); d.ellipse((cx - 1, 8, cx + 1, 10), fill=JAW)   # eye sockets and an open mouth
+    d.ellipse((cx - 4, 3, cx + 4, 12), fill=EDGE); d.ellipse((cx - 3, 4, cx + 3, 11), fill=(196, 170, 150, 255))   # head: a little pale face
+    d.point((cx - 2, 7), fill=EDGE); d.point((cx + 2, 7), fill=EDGE); d.point((cx - 1, 7), fill=EDGE); d.point((cx + 1, 7), fill=EDGE)   # two small dark eyes
+    d.line((cx - 1, 9, cx + 1, 9), fill=BLOOD, width=1)                                                           # a tiny bloody mouth
     d.ellipse((cx - 5, 9, cx + 5, 17), fill=EDGE); d.ellipse((cx - 4, 10, cx + 4, 16), fill=SHELL)             # thorax (pronotum)
     for x0 in (-2, 0, 2): d.line((cx + x0, 10, cx + x0 + 1, 16), fill=BLOOD, width=1)                      # blood-red veins
     d.ellipse((cx - 3, 11, cx + 1, 13), fill=HI)
