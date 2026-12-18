@@ -68,7 +68,7 @@ corridor([(81, 10), (86, 10)], 3)
 # the arena's south mouth opens onto the Black Reach (deep water, drained later)
 rect(52, 32, 55, 48, 'W')
 # hard cover in the den (boulders, a clear 14+ tile line across): spaced by hand
-for (x, y) in [(47, 17), (62, 17), (49, 26), (60, 26)]: put(x, y, 'k')
+for (x, y) in [(47, 17), (62, 17), (49, 26), (60, 26), (49, 21), (59, 21), (54, 25)]: put(x, y, 'k')   # 2026-12-18: +3 so the cover acid can't eat is never short
 # 2026-12-15 (Pallid Elder remake): six crates the den's tenants dragged in. Boulders never break; crates are the cover his acid and each crack's pulse wear away (BrainBoss.CoverHp)
 for (x, y) in [(44, 21), (64, 21), (54, 15), (54, 29), (51, 25), (57, 19)]: put(x, y, 'c')
 

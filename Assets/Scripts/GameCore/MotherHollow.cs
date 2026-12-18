@@ -21,7 +21,7 @@ namespace GameCore
         public const float WakeRange = 10f, BroodMinDistance = 9f, DeathFor = 2.4f;
         public const float MouthDX = 1.5f, MouthDY = 1.25f;           // tiles from his feet to his mouth, forward and up (the jet leaves from there)
         public const float LobDX = 0.8f, LobDY = 2.5f, LobSeconds = BulletKit.SlickFlight;   // the howl pose: head thrown up (measured on boss_pallid_elder_howl frame 4 at his 0.8 scale); lobs leave from here
-        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4, MaxHp = 30800;
+        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4, MaxHp = 30800; public const float HpPerExtra = 0.6f;   // co-op: +60 % HP and +1 brood per extra living player (counted when the fight starts / when the howl runs)
         public const float LaneWidth = 1.4f, ChargeStep = 1f / 6f, BroodRunSeconds = 0.22f * (BroodPhase2 - 1) + 14f * ChargeStep + 0.3f;
         public static readonly List<Mutant> Brood = new List<Mutant>();
 
@@ -70,12 +70,12 @@ namespace GameCore
         {
             var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0;
             var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid";
-            f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.EmitDy = -1f; f.GapBase = 2.6f; f.GapStep = 0.3f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
+            f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 2.6f; f.GapStep = 0.3f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
             f.Heavy = k => k == "hose" || k == "slick" || k == "brood" || k == "crossfire" || k == "hop"; f.BagByPhase = Bag; f.Wind = WindOf;
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
             f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;
             f.Telegraph = Telegraph; f.Act = Act;
-            f.OnStart = fr => { Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
+            f.OnStart = fr => { int n = LivingPlayers(); if (n > 1) fr.Unit.Hp = fr.Unit.MaxHp = fr.MaxHp = Mathf.RoundToInt(MaxHp * (1f + HpPerExtra * (n - 1))); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
             f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); Lanes.Clear(); Later.Clear(); Charges.Clear(); foreach (var b in Brood) if (b.IsAlive()) b.IsAggroed = false; GameLog.Event("Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters."); };
             if (intro)
             {
@@ -85,6 +85,8 @@ namespace GameCore
             return f;
         }
 
+        static int LivingPlayers() { int n = 0; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) n++; return System.Math.Max(1, n); }
+        public static int Cap => BroodCap + LivingPlayers() - 1;
         static List<Player> Targets(BossFrame f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
         /// <summary>The three burrow mouths on the den's edge (tile centres): the den's mark + MouthAt (the dark niches' tunnels open there).</summary>
         static List<(int x, int y)> Mouths(BossFrame f)
@@ -131,7 +133,7 @@ namespace GameCore
         static void SendBrood(BossFrame f, float now)
         {
             var mine = Lanes.ToList(); Lanes.Clear();
-            int want = Mathf.Min(f.Phase >= 1 ? BroodPhase2 : BroodPhase1, BroodCap - Brood.Count);
+            int want = Mathf.Min(f.Phase >= 1 ? BroodPhase2 : BroodPhase1, Cap - Brood.Count);
             if (mine.Count == 0 || want <= 0) { GameLog.Write("He howls. Nothing more is left in the dark to answer."); return; }
             for (int k = 0; k < want; k++) { var l = mine[k % mine.Count]; Later.Add((now + 0.22f * k, () => SpawnCharger(f, l.h, l.mx, l.my))); }
             GameLog.Write($"The den answers: {want} pale shapes come down the lane.");
@@ -139,7 +141,7 @@ namespace GameCore
 
         static void SpawnCharger(BossFrame f, Hazard lane, int nx, int ny)
         {
-            if (f.Drained || Brood.Count >= BroodCap) return;
+            if (f.Drained || Brood.Count >= Cap) return;
             var db = MutantDatabase.Tiers["tier1"]["PallidProwler"]; var (x, y) = TerrainMap.FindNearestEnterable(nx, ny); if (TerrainMap.UnitAt(x, y, null) != null) return;
             var m = EncounterGeneration.CreateMutantFromDb(db, x, y); m.IsAggroed = true; Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); Brood.Add(m);
             Charges.Add(new Charge { M = m, Path = TilesAlong(lane.Ax, lane.Ay, lane.Bx, lane.By), Next = Time.time });

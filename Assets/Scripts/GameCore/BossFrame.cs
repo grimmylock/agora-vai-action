@@ -16,10 +16,10 @@ namespace GameCore
     {
         public static BossFrame Current;                          // one rooted boss fight at a time
 
-        public sealed class Move { public string Kind; public float WindUntil, DoneAt, A; public int Count, Dir; public bool Finished; }
+        public sealed class Move { public Player Target; public string Kind; public float WindUntil, DoneAt, A; public int Count, Dir; public bool Finished; }
 
         public Mutant Unit; public int MaxHp; public byte Look; public float EmitDy = -1f, EmitDx;   // where bullets come from: the unit's spot + EmitDy (tile space, y down) and EmitDx tiles toward where it faces
-        public bool FaceLeft, FaceTarget;                          // a side-on boss (art drawn facing right): FaceTarget turns it to its target when a volley begins, never mid-move; the mirror gets FaceLeft from the snapshot
+        public bool FaceLeft, FaceTarget, RotateTargets, Swivel; int _rot;                          // a side-on boss (art drawn facing right): FaceTarget turns it to its target when a volley begins, never mid-move; the mirror gets FaceLeft from the snapshot
         public int Phase; public bool Started, Drained, IsMirror;
         public float Next, PulseAt = -1f, HopUntil = -1f, LandUntil = -1f, WakeReach = 9f;
         public int HomeX, HomeY, At = -1;
@@ -104,17 +104,18 @@ namespace GameCore
             }
             if (players.Count == 0) return;
             Player target = players[0]; for (int i = 1; i < players.Count; i++) if (CombatantUtil.Distance(players[i], f.Unit) < CombatantUtil.Distance(target, f.Unit)) target = players[i];
-            for (int i = 0; i < f.Moves.Count; i++) { var m = f.Moves[i]; if (now >= m.DoneAt) f.Release(m, target, now); }
+            for (int i = 0; i < f.Moves.Count; i++) { var m = f.Moves[i]; if (now >= m.DoneAt) f.Release(m, m.Target != null && players.Contains(m.Target) ? m.Target : target, now); }
             f.Moves.RemoveAll(m => m.Finished);
+            if (f.Swivel && f.Moves.Count == 0) f.FaceLeft = Ballistics.Pos(target).x < Ballistics.Pos(f.Unit).x;   // between moves he swivels to the nearest player, so flanking him is never free
             bool inPos = f.Roam == null || f.Moves.Count > 0 || f.Roam(f, target, now); f.Moving = f.Roam != null && !inPos;      // (it walks in the gaps and stops where it can attack)
             if (f.Moves.Count > 0 || now < f.Next || BeamsUp() || !inPos) return;
             for (int i = 0; i < (f.Phase >= f.TwinFrom ? 2 : 1); i++)
             {
                 var k = f.Pick(); if (k == null) break;
-                float w = now + f.Wind(k); var mv = new Move { Kind = k, WindUntil = w, DoneAt = w }; f.Moves.Add(mv); f.Telegraph?.Invoke(f, mv, target);
+                float w = now + f.Wind(k); var mv = new Move { Kind = k, WindUntil = w, DoneAt = w, Target = f.RotateTargets ? players[f._rot++ % players.Count] : target }; f.Moves.Add(mv); f.Telegraph?.Invoke(f, mv, mv.Target);
                 if (f.Solo(k)) break;                                                          // a solo move goes alone
             }
-            if (f.FaceTarget) f.FaceLeft = Ballistics.Pos(target).x < Ballistics.Pos(f.Unit).x;
+            if (f.FaceTarget) f.FaceLeft = Ballistics.Pos(f.Moves[0].Target ?? target).x < Ballistics.Pos(f.Unit).x;
             CombatFx.Push("charge", f.Unit, target, null).Now = true;
         }
 

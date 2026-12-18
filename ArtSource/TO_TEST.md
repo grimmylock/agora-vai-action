@@ -914,3 +914,7 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 - [ ] Pack (I): a QUICK SLOTS row of six cells under the equipped slots (the pack is a little taller). Drag a consumable onto a cell to put it on that key; right-click a cell to go back to automatic.
 - [ ] Keys 1-6 use the slot (5 and 6 default to the first two grenade kinds, molotov included). The RE4 HUD diamond shows 1-4 plus 5 and 6 in the upper corners: do they look right and not overlap?
 - [ ] Picks are saved with the character. Co-op: the key press rides the Input packet (`Rt.Input.Quick`), so joined players use their own slots; harness `QuickSlotChecks`. Not tried over a real connection.
+
+## Pallid Elder, co-op + cover pass (2026-12-18, Yan approved the designer review)
+- Den has 7 boulders now (3 new: (49,21), (59,21), (54,25)): acid never eats them. Does the HOSE still have cover late in the fight?
+- Co-op: HP +60 % and brood cap +1 per extra living player (counted at fight start / each howl); moves rotate between players; he swivels to the nearest player between moves. Test with 2 players on a real connection: is the extra HP fair, does the swivel read, do hose/slick feel fair when it targets the far player?

@@ -5569,6 +5569,20 @@ static class Program {
     HostStep(dt); MotherHollow.Tick(dt); Check(EncounterState.Enemies.Contains(u), "Pallid Elder: he hangs while his death clip plays");
     UnityEngine.Time.time += MotherHollow.DeathFor + 0.1f; HostStep(dt); MotherHollow.Tick(dt);
     Check(!EncounterState.Enemies.Contains(u) && BossFrame.Current == null && Story.Has(MotherHollow.Done) && p.Inventory.Items.Any(i => i.Name == MotherHollow.Trophy), "Pallid Elder: the end: gone, the flag set, the skull in the pack");
+    // 2026-12-18 co-op scaling: +60 % HP and +1 brood per extra living player, moves rotate among the players, he swivels to the nearest between moves
+    {
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
+      int solo = MotherHollow.Cap; var q2 = Player.Join(); q2.HealPermanent(1000000); p.HealPermanent(1000000); q2.X = px - 4; q2.Y = py; Rt.SetOffset(q2, 0f, 0f); p.X = px + 4; p.Y = py; Rt.SetOffset(p, 0f, 0f);
+      f = MotherHollow.Spawn(px, py - 5, false); u = f.Unit; f.OnStart(f); f.Started = true; f.Next = 0f;
+      Check(solo == MotherHollow.BroodCap - 0 && MotherHollow.Cap == solo + 1 && u.MaxHp == f.MaxHp && u.Hp == u.MaxHp && Math.Abs(u.MaxHp - MotherHollow.MaxHp * 1.6f) < 2f, $"Pallid Elder co-op scaling: two players = HP {u.MaxHp} (x1.6) and a brood cap of {MotherHollow.Cap}");
+      var seen = new HashSet<Player>(); for (float t = 0; t < 10f; t += dt) { HostStep(dt); foreach (var mv in f.Moves) if (mv.Target != null) seen.Add(mv.Target); }
+      Check(seen.Contains(p) && seen.Contains(q2), $"Pallid Elder co-op scaling: his moves aim at both players in turn, not only the nearest ({seen.Count} targeted)");
+      f.Moves.Clear(); f.Bag.Clear(); f.Next = 1e9f; f.HopUntil = f.LandUntil = -1f; var (ux, uy) = Ballistics.Pos(u);
+      q2.X = (int)ux + 3; q2.Y = (int)uy; p.X = (int)ux - 12; Rt.SetOffset(q2, 0f, 0f); Rt.SetOffset(p, 0f, 0f); HostStep(dt); bool right = !f.FaceLeft;
+      q2.X = (int)ux - 3; p.X = (int)ux + 12; Rt.SetOffset(q2, 0f, 0f); Rt.SetOffset(p, 0f, 0f); HostStep(dt);
+      Check(right && f.FaceLeft, "Pallid Elder co-op scaling: between moves he swivels to the nearest player");
+      Player.All.Remove(q2); EncounterState.Enemies.Remove(u); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
+    }
     // co-op: the host's snapshot builds the Elder mirror from the database, the frame, where he faces and the same bullets (a slick, a hose) at the same places on a client
     EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
     var link = new FakeLink(); Net.Link = link;

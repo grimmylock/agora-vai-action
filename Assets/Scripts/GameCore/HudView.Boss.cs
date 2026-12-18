@@ -74,7 +74,7 @@ namespace GameCore
             }
             else if (on && fb != null)
             {
-                float hp = Mathf.Clamp01(fb.Unit.Hp / (float)fb.MaxHp);
+                float hp = Mathf.Clamp01(fb.Unit.Hp / (float)fb.Unit.MaxHp);
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = fb.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
