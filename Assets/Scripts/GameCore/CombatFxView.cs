@@ -343,7 +343,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
+            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); DrawJet(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
             DrawRing();
             DrawDeckFx();
             DrawEelBody();
@@ -735,6 +735,37 @@ namespace GameCore
         // 2026-12-17 (the swarm prototype, Swarm.cs): each bug is one small Orderly walk frame (the real sprite, scaled down, turned the way it crawls) (its wings flutter inside the baked strip).
         // Only bugs near the local player are drawn (a cap of Swarm.Max renderers is too many in the Editor). Burning bugs tint and flicker.
         readonly List<SpriteRenderer> _bugs = new List<SpriteRenderer>(), _wings = new List<SpriteRenderer>(), _fuel = new List<SpriteRenderer>(); public const float BugScale = 0.136f;   // 0.136 x the 188 px body = 0.8 tile (the real attacking Orderlies would be about 2 tiles, little-Gaunt size = scale 0.34)
+        // 2026-12-18 (Yan: the flame "leaves sprites of fire instead of being a steam that shoots out and stops gradually and follows the aim"): a particle jet drawn from the flame cones. Each cone (Swarm.Flames
+        // on the host, NetFlames on a client) puffs a few particles out along ITS aim; a puff slows down (drag), grows, and goes white-yellow -> orange -> grey smoke, so the jet stops gradually when you let go and bends
+        // with the aim. View only (UnityEngine.Random is fine here); the damage cone is still Swarm's.
+        struct JetPuff { public float X, Y, VX, VY, Age, Life, Size; }
+        readonly List<JetPuff> _puffs = new List<JetPuff>(); readonly List<SpriteRenderer> _puffSr = new List<SpriteRenderer>(); float _puffSeen = -1f;
+        void DrawJet()
+        {
+            float now = Time.time, dt = Time.deltaTime; var src = Net.Client ? Swarm.NetFlames : Swarm.Flames; float newest = _puffSeen;
+            for (int k = 0; k < src.Count; k++)
+            {
+                var c = src[k]; if (c.T <= _puffSeen) continue; newest = Mathf.Max(newest, c.T);
+                for (int j = 0; j < 4 && _puffs.Count < 500; j++)
+                {
+                    float a = Mathf.Atan2(c.DY, c.DX) + (UnityEngine.Random.value - 0.5f) * 0.34f, sp = 8.5f + UnityEngine.Random.value * 3f;
+                    _puffs.Add(new JetPuff { X = c.X + c.DX * 0.9f, Y = c.Y + c.DY * 0.9f, VX = Mathf.Cos(a) * sp, VY = Mathf.Sin(a) * sp, Age = 0f, Life = 0.55f + UnityEngine.Random.value * 0.25f, Size = 0.3f });
+                }
+            }
+            _puffSeen = newest; int n = 0;
+            for (int i = _puffs.Count - 1; i >= 0; i--)
+            {
+                var p = _puffs[i]; p.Age += dt; if (p.Age >= p.Life) { _puffs.RemoveAt(i); continue; }
+                float drag = Mathf.Max(0f, 1f - 2.4f * dt); p.VX *= drag; p.VY *= drag; p.X += p.VX * dt; p.Y += p.VY * dt; _puffs[i] = p;
+            }
+            for (int i = 0; i < _puffs.Count; i++)
+            {
+                var p = _puffs[i]; float u = p.Age / p.Life; var sr = Pooled(_puffSr, n++, "Puff", 9); if (sr == null) continue; sr.sprite = White();
+                sr.color = u < 0.25f ? new Color(1f, 0.95f - u * 0.6f, 0.55f - u * 1.4f, 0.95f) : u < 0.6f ? new Color(1f, 0.62f - (u - 0.25f) * 0.9f, 0.08f, 0.85f - (u - 0.25f) * 0.4f) : new Color(0.28f, 0.2f, 0.17f, 0.55f * (1f - u) / 0.4f);
+                sr.transform.position = W(p.X, p.Y, 0.5f); sr.transform.rotation = Quaternion.Euler(0f, 0f, p.Age * 220f + i * 37f); sr.transform.localScale = Vector3.one * (p.Size + u * 0.95f);
+            }
+            HideFrom(_puffSr, n);
+        }
         void DrawSwarm()
         {
             int n = 0, nw = 0; var baked = Swarm.On ? KitPx("orderly_bug", 55f) : null; var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
@@ -744,6 +775,7 @@ namespace GameCore
                 for (int i = 0; i < Swarm.Max; i++)
                 {
                     if (!Swarm.Live[i]) continue; float x = Swarm.X[i], y = Swarm.Y[i]; if (Mathf.Abs(x - cx) > 16f || Mathf.Abs(y - cy) > 11f) continue;
+                    if (GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Player.Current.X, Player.Current.Y, (int)x, (int)y)) continue;   // 2026-12-18 (Yan: "the swarm also goes over walls"): a bug behind a wall is not drawn
                     var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
                     sr.sprite = fr[((int)(Swarm.Ph[i] * 0.8f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
                     bool rt = Swarm.Right[i]; float up = -Swarm.VY[i], tilt = Mathf.Clamp(up * 4f, -15f, 15f) * (rt ? 1f : -1f);   // side-on art: it faces left or right and leans a little up or down, never upside down

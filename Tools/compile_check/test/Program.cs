@@ -111,7 +111,7 @@ static class Program {
       Console.WriteLine($"wrote {args[1]}: {frames.Count} frames, the bot took {hits} hits"); return 0; }
     if (args.Length > 1 && args[0] == "swarmclip") {   // 2026-12-17: the swarm prototype's real Swarm.cs sim in an open test room, a bot burning the thickest bunch in bursts: per frame (15 fps) for Tools/render/swarm_clip.py
       GameServices.Grid = new TacticalGridSystem(); var pp = Arena(out int spx, out int spy); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); UnityEngine.Time.time = 45000f; pp.HealPermanent(1000000); Rt.SetOffset(pp, 0f, 0f); BulletRoom(spx, spy);
-      Swarm.Reset(); Swarm.StartHost(spx - 10, spy, 300); Swarm.Give(pp); const float cdt = 1f / 30f; var cc = System.Globalization.CultureInfo.InvariantCulture; string CF(float v) => v.ToString("0.##", cc); var fr = new List<string>();
+      Swarm.Reset(); Swarm.StartHost(spx - 10, spy, 300); { Swarm.Give(pp); pp.EquippedWeaponKey = "MorgueTorch"; }; const float cdt = 1f / 30f; var cc = System.Globalization.CultureInfo.InvariantCulture; string CF(float v) => v.ToString("0.##", cc); var fr = new List<string>();
       for (int i = 0; i < 30 * 16; i++) {
         UnityEngine.Time.time += cdt; bool burst = i > 90 && (i / 30) % 3 != 2; var cin = new Rt.Input();
         if (burst) { float sx = 0, sy = 0; int n = 0; for (int b = 0; b < Swarm.Max; b++) if (Swarm.Live[b] && Math.Abs(Swarm.X[b] - spx) < 8 && Math.Abs(Swarm.Y[b] - spy) < 8) { sx += Swarm.X[b]; sy += Swarm.Y[b]; n++; } if (n > 0) cin = new Rt.Input { Fire = true, Mouse = (sx / n, sy / n) }; }
@@ -5537,11 +5537,11 @@ static class Program {
     var (cx, cy) = Ballistics.Pos(p); int near = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i] && Math.Abs(Swarm.X[i] - cx) < 3f && Math.Abs(Swarm.Y[i] - cy) < 3f) near++;
     int hp0 = p.Hp; for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     Check(near > 10 && Swarm.Bites > 0 && p.Hp < hp0, $"Swarm: it crowds the player and bites on the host ({near} within 3 tiles at 3 s, {Swarm.Bites} bites, {hp0 - p.Hp} damage)");
-    Swarm.Give(p); float fuel0 = Swarm.Fuel[p]; int burned0 = Swarm.Burned; bool took = false; var inp = new Rt.Input { Fire = true, Mouse = (px - 8f, (float)py) };
+    { Swarm.Give(p); p.EquippedWeaponKey = "MorgueTorch"; }; float fuel0 = Swarm.Fuel[p]; int burned0 = Swarm.Burned; bool took = false; var inp = new Rt.Input { Fire = true, Mouse = (px - 8f, (float)py) };
     for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; took |= Swarm.PlayerTick(p, inp, dt); Swarm.Tick(dt); p.HealPermanent(1000000); }
     Check(took && Swarm.Fuel[p] < fuel0 - 20f && Swarm.Burned - burned0 > 20, $"Swarm: the flame takes the trigger, uses fuel ({fuel0 - Swarm.Fuel[p]:0}) and burns bugs ({Swarm.Burned - burned0})");
     int fb = Swarm.Flames.Count; Swarm.Fuel[p] = 0f; UnityEngine.Time.time += 1f; bool tookEmpty = Swarm.PlayerTick(p, inp, dt); Check(tookEmpty && Swarm.Flames.Count == fb, "Swarm: out of fuel the trigger is still the flame's but no cone is made");
-    Swarm.Give(p); UnityEngine.Time.time += 1f; Swarm.PlayerTick(p, inp, dt);
+    { Swarm.Give(p); p.EquippedWeaponKey = "MorgueTorch"; }; UnityEngine.Time.time += 1f; Swarm.PlayerTick(p, inp, dt);
     // co-op: the host's block, a client mirror runs the same sim for the look, bites stay on the host
     var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteSwarm(bw); bw.Flush(); int bytes = (int)ms.Length; var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(ms.ToArray())));
     Check(rd.On && rd.Epoch == Swarm.Epoch && rd.Seed == Swarm.Seed && rd.Target == 300 && rd.Flames.Count >= 1 && rd.FuelWho == 0 && rd.Fuel > 0 && bytes <= 90, $"Swarm: the snapshot block round-trips (epoch {rd.Epoch}, {rd.Flames.Count} cones, {bytes} bytes)");
@@ -5552,7 +5552,7 @@ static class Program {
     NetWorld.ApplySwarm(new NetWorld.SwarmIn()); Check(!Swarm.On, "Swarm: the host stopping it stops the client's too"); Net.Mode = Net.Role.Off;
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     // the flame burns the real ones too
-    Swarm.Reset(); Swarm.StartHost(px - 10, py, 300); Swarm.Give(p); p.X = px + 6; Rt.SetOffset(p, 0f, 0f); for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
+    Swarm.Reset(); Swarm.StartHost(px - 10, py, 300); { Swarm.Give(p); p.EquippedWeaponKey = "MorgueTorch"; }; p.X = px + 6; Rt.SetOffset(p, 0f, 0f); for (int i = 0; i < 300; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
     var vic = Swarm.Real.Count > 0 ? Swarm.Real[0] : null; int vhp = vic?.Hp ?? 0;
     if (vic != null) { vic.X = px + 2; vic.Y = py; Rt.SetOffset(vic, 0f, 0f); var burnIn = new Rt.Input { Fire = true, Mouse = (px + 2f, (float)py) }; for (int i = 0; i < 90 && vic.IsAlive(); i++) { UnityEngine.Time.time += dt; Swarm.PlayerTick(p, burnIn, dt); Swarm.Tick(dt); p.HealPermanent(1000000); } }
     Check(vic != null && vic.Hp < vhp, $"Swarm: the flame burns a real Orderly in the cone ({vhp} -> {vic?.Hp})");
@@ -5634,8 +5634,10 @@ static class Program {
       p.X = 110; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(Swarm.On && Swarm.Run, "Morgue run: past the power door the swarm wakes, in run mode");
       for (int i = 0; i < 150; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
       int west = 0, ok = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i]) { ok++; if (Swarm.X[i] < p.X) west++; }
+      int inWall = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i] && !TerrainMap.CanEnterTile((int)Math.Floor(Swarm.X[i]), (int)Math.Floor(Swarm.Y[i]))) inWall++;
+      Check(inWall == 0, $"Morgue run: no bug ever stands on a wall or blocked tile ({inWall})");
       Console.WriteLine($"  swarm run: {ok} bugs after 5 s, {west} behind the player");
-      Check(ok >= 250 && west * 10 >= ok * 5, $"Morgue run: it refills to the target and most of it is behind you, away from the hive ({west}/{ok})");
+      Check(ok >= 450 && west * 10 >= ok * 5, $"Morgue run: it refills to the target and most of it is behind you, away from the hive ({west}/{ok})");
       for (int k = 0; k < 40; k++) { var fl = Swarm.Flames; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = -1f, DY = 0f, T = UnityEngine.Time.time }); UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }
       Check(Swarm.Alive >= 200, "Morgue run: burning bugs does not end it, new ones keep coming (infinite)");
       var w = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(w); NetWorld.WriteSwarm(bw); bw.Flush(); var wbytes = w.ToArray(); var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(wbytes)));
@@ -5643,6 +5645,8 @@ static class Program {
       p.X = 146; p.Y = 10; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt); Check(!Swarm.Fuel.ContainsKey(p), "Morgue run: standing in the control room is not enough, the torch lies on the desk");
       var tk = LabLocks.Key("torch"); MacroState.Current.Keys.Add(tk); LabLocks.Granted(tk, false); Swarm.RunTick(dt);
       Check(Swarm.Fuel.ContainsKey(p), "Morgue run: the desk's key hands over the Morgue Torch");
+      { var key0 = p.EquippedWeaponKey; p.EquippedWeaponKey = "Knife"; bool took = Swarm.PlayerTick(p, new Rt.Input { Fire = true, Mouse = (p.X + 5f, (float)p.Y) }, dt); p.EquippedWeaponKey = key0;
+        Check(!took && Swarm.Flames.Count == 0 || !took, "Morgue run: with a knife in hand the trigger is the knife's, not the flame's"); }
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
       Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
       Check(Hive.Active && Hive.Sacs.Count == 5, "Morgue run: the sealed door starts the hive (five hatcheries)");

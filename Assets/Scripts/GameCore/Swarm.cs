@@ -10,7 +10,7 @@ namespace GameCore
 {
     public static class Swarm
     {
-        public const int Max = 320;
+        public const int Max = 640, RunTarget = 520;   // 2026-12-18 (Yan: "very thin"): twice the bugs in the run
         public const float FlameRange = 6f, FlameCos = 0.88f, ScareCos = 0.55f, Speed = 3.4f, BiteReach = 0.55f, BiteEvery = 0.45f, FlameLife = 0.15f, FuelMax = 100f, FuelPerSec = 5f;
         public struct Flame { public float X, Y, DX, DY, T; }
         public static bool On, Run; public static int Epoch, Target, Seed; public static float OX, OY; static float _hx, _hy;   // Run: the Morgue run (infinite swarm that pushes you toward the hive), see RunTick
@@ -90,7 +90,7 @@ namespace GameCore
             }
             if (_stage == 0)
             {
-                for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 107 && p.X <= 152 && p.Y >= 13 && p.Y <= 19) { StartHost(p.X, p.Y, 300, true); _stage = 1; GameLog.Event("The power door's lamp turns amber, and the whole dark behind you starts to move."); return; } }
+                for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 107 && p.X <= 152 && p.Y >= 13 && p.Y <= 19) { StartHost(p.X, p.Y, RunTarget, true); _stage = 1; GameLog.Event("The power door's lamp turns amber, and the whole dark behind you starts to move."); return; } }
                 return;
             }
             if (_stage != 1) return;
@@ -145,7 +145,7 @@ namespace GameCore
             if (!On || dt <= 0f) return;
             float now = Time.time; var fl = Net.Client ? NetFlames : Flames; if (Run) TrackSpeeds(dt);
             for (int k = fl.Count - 1; k >= 0; k--) if (now - fl[k].T > FlameLife) fl.RemoveAt(k);
-            _fill += 40f * dt; while (_fill >= 1f) { _fill -= 1f; if (Alive < Target) Spawn(); }           // the stream from the source
+            _fill += (Run ? 90f : 40f) * dt; while (_fill >= 1f) { _fill -= 1f; if (Alive < Target) Spawn(); }           // the stream from the source
             for (int i = 0; i < Max; i++)
             {
                 if (!Live[i]) continue;
@@ -154,7 +154,7 @@ namespace GameCore
                 float tx = bx, ty = by, bd = 1e9f, tsp = Rt.Walk; bool any = false;
                 for (int p = 0; p < Player.All.Count; p++) { var pl = Player.All[p]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl); float d = (px - bx) * (px - bx) + (py - by) * (py - by); if (d < bd) { bd = d; tx = px; ty = py; any = true; if (Run) tsp = Mathf.Max(Rt.Walk, Speed1(pl)); } }
                 float dx = tx - bx, dy = ty - by, len = Mathf.Sqrt(dx * dx + dy * dy) + 0.0001f; dx /= len; dy /= len;
-                float w = Mathf.Sin(Ph[i] * 0.37f + i) * 0.5f; float ax = dx - dy * w, ay = dy + dx * w; if (!any) { ax = ay = 0f; }       // a crawling wobble toward you
+                float w = Mathf.Sin(Ph[i] * 0.37f + i) * 0.5f; if (Run && bd > RunCloseSq) w += Mathf.Sin(i * 2.3f) * 0.45f; float ax = dx - dy * w, ay = dy + dx * w;   // (Run: each bug has its own approach angle, so the swarm fans across the whole corridor instead of queueing in one line) if (!any) { ax = ay = 0f; }       // a crawling wobble toward you
                 float sp = Speed * (0.8f + 0.4f * Mathf.Sin(i * 1.7f));
                 if (Run) sp = (bd > RunCloseSq ? RunChase * tsp : RunCreep) * (0.92f + 0.16f * Mathf.Sin(i * 1.7f));   // Yan: ~120% of the player's own speed until it is 4 tiles away, then a slow creep (the torch keeps it off)
                 for (int f = 0; f < fl.Count; f++)
@@ -188,12 +188,12 @@ namespace GameCore
         /// <summary>One player's trigger. True = the flame took it (the gun stays quiet). Host side for a joined friend too: the host ticks their Input.</summary>
         public static bool PlayerTick(Player p, Rt.Input i, float dt)
         {
-            if (!Fuel.TryGetValue(p, out var f) || !i.Fire) return false;
+            if (!Fuel.TryGetValue(p, out var f) || !i.Fire || p.EquippedWeaponKey != "MorgueTorch") return false;   // 2026-12-18 (Yan: "my knife was throwing fire"): only the torch in hand breathes fire; any other weapon fires as itself
             if (f <= 0f || i.Mouse == null) { if (f <= 0f && !_empty) { _empty = true; GameLog.Write("The flamethrower sputters: out of fuel."); } return true; }
             Fuel[p] = f - FuelPerSec * dt; var (px, py) = Ballistics.Pos(p); var m = i.Mouse.Value; float dx = m.x - px, dy = m.y - py, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return true; dx /= l; dy /= l;
             float now = Time.time; _cone.TryGetValue(p, out var last);
             if (now - last >= 0.05f) { _cone[p] = now; Flames.Add(new Flame { X = px, Y = py, DX = dx, DY = dy, T = now }); }   // (a cone every 1/20 s per player, each lives 0.15 s: no allocation, a few cones)
-            if (now - _fx > 0.1f) { _fx = now; Sfx.Play("flame_burst", null, 0.7f, 0.08f); CombatFx.PxAt("flame_stream", Mathf.RoundToInt(px), Mathf.RoundToInt(py), px + dx * FlameRange, py + dy * FlameRange); }
+            if (now - _fx > 0.1f) { _fx = now; Sfx.Play("flame_burst", null, 0.7f, 0.08f); }   // (2026-12-18: the jet is drawn from the cones by CombatFxView.DrawJet, no stamped strip any more)
             return true;
         }
         public static void Give(Player p) { Fuel[p] = FuelMax; _empty = false; }
