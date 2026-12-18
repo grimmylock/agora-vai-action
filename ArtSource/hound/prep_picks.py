@@ -17,6 +17,17 @@ def key(a):
     light=tint&((r+b)/2>140); out[light,3]=0       # faint magenta haze: drop
     out[tint&~light,:3]=(46,40,52)                  # darker haze (smoke edges): smoke grey
     return out
+OUTLINE=(18,18,22)   # the prowlers' outline colour
+def outline(arr):
+    """Hard 1-px dark outline like the prowlers: every transparent pixel touching (4-way) an opaque
+    pixel that is not already dark becomes outline. Edges that are already dark stay 1 px."""
+    arr=np.pad(arr,((1,1),(1,1),(0,0)))
+    op=arr[...,3]>0; lum=arr[...,:3].astype(int).sum(2)
+    light=op&(lum>60)                                  # opaque and not already black
+    near=np.zeros_like(op)
+    near[1:]|=light[:-1]; near[:-1]|=light[1:]; near[:,1:]|=light[:,:-1]; near[:,:-1]|=light[:,1:]
+    add=near&~op; arr[add,:3]=OUTLINE; arr[add,3]=255
+    ys,xs=np.where(arr[...,3]>0); return arr[ys.min():ys.max()+1,xs.min():xs.max()+1]
 def prep(path,out):
     k=key(np.array(Image.open(path).convert('RGB')))
     lab,n=ndimage.label(ndimage.binary_dilation(k[...,3]>0,iterations=12))
@@ -29,6 +40,7 @@ def prep(path,out):
     while (arr[-1,:,3]>0).mean()>0.55: arr=arr[:-1]   # a ground line Gemini drew under the feet
     while not arr[-1,:,3].any(): arr=arr[:-1]
     cols=np.where(arr[...,3].any(0))[0]; arr=arr[:,cols.min():cols.max()+1]
+    arr=outline(arr)
     Image.fromarray(arr,'RGBA').save(out); return arr.shape[1],arr.shape[0]
 if __name__=='__main__':
     for p in sorted(glob.glob(os.path.join(HERE,'picks/source/*'))):
