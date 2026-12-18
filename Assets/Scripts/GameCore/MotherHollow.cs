@@ -21,7 +21,7 @@ namespace GameCore
         public const float WakeRange = 10f, BroodMinDistance = 9f, DeathFor = 2.4f;
         public const float MouthDX = 1.5f, MouthDY = 1.25f;           // tiles from his feet to his mouth, forward and up (the jet leaves from there)
         public const float LobDX = 0.8f, LobDY = 2.5f, LobSeconds = BulletKit.SlickFlight;   // the howl pose: head thrown up (measured on boss_pallid_elder_howl frame 4 at his 0.8 scale); lobs leave from here
-        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4, MaxHp = 30800; public const float HpPerExtra = 0.6f;   // co-op: +60 % HP and +1 brood per extra living player (counted when the fight starts / when the howl runs)
+        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4, MaxHp = 30800;   // co-op: +1 brood per extra living player (counted when the fight starts / when the howl runs)
         public const float LaneWidth = 1.4f, ChargeStep = 1f / 6f, BroodRunSeconds = 0.22f * (BroodPhase2 - 1) + 14f * ChargeStep + 0.3f;
         public static readonly List<Mutant> Brood = new List<Mutant>();
 
@@ -75,7 +75,7 @@ namespace GameCore
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
             f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;
             f.Telegraph = Telegraph; f.Act = Act;
-            f.OnStart = fr => { int n = LivingPlayers(); if (n > 1) fr.Unit.Hp = fr.Unit.MaxHp = fr.MaxHp = Mathf.RoundToInt(MaxHp * (1f + HpPerExtra * (n - 1))); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
+            f.OnStart = fr => { int n = LivingPlayers(); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
             f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); Lanes.Clear(); Later.Clear(); Charges.Clear(); foreach (var b in Brood) if (b.IsAlive()) b.IsAggroed = false; GameLog.Event("Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters."); };
             if (intro)
             {
