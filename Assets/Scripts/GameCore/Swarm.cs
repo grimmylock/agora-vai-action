@@ -15,6 +15,7 @@ namespace GameCore
         public struct Flame { public float X, Y, DX, DY, T; }
         public static bool On, Run; public static int Epoch, Target, Seed; public static float OX, OY; static float _hx, _hy;   // Run: the Morgue run (infinite swarm that pushes you toward the hive), see RunTick
         public static readonly float[] X = new float[Max], Y = new float[Max], VX = new float[Max], VY = new float[Max], Ph = new float[Max], Fire = new float[Max];   // Fire > 0: burning, seconds left
+        public static readonly float[] Hd = new float[Max];   // heading (radians, tile space y down): the top-down roach turns to face where it scuttles (2026-12-18)
         public static readonly bool[] Live = new bool[Max], Right = new bool[Max];   // Right: faces right (the art faces left): flips only when it really moves sideways, so a bug never spins
         public static int Alive, Burned, Bites;
         public static readonly List<Flame> Flames = new List<Flame>(), NetFlames = new List<Flame>();   // Flames: the ones this machine's players fire; NetFlames: what the host last sent
@@ -165,6 +166,7 @@ namespace GameCore
                     if (cos > ScareCos) { ax = fx / fd; ay = fy / fd; sp *= 1.6f; if (cos > FlameCos && fd <= FlameRange && Fire[i] <= 0f) Fire[i] = 0.5f; }   // the wide cone scares them, the middle burns them
                 }
                 if (VX[i] > 0.6f) Right[i] = true; else if (VX[i] < -0.6f) Right[i] = false;
+                if (VX[i] * VX[i] + VY[i] * VY[i] > 0.16f) { float ha = Mathf.Atan2(VY[i], VX[i]), dh = ha - Hd[i]; while (dh > 3.1416f) dh -= 6.2832f; while (dh < -3.1416f) dh += 6.2832f; Hd[i] += dh * Mathf.Min(1f, 14f * dt); }
                 VX[i] += (ax * sp - VX[i]) * Mathf.Min(1f, 8f * dt); VY[i] += (ay * sp - VY[i]) * Mathf.Min(1f, 8f * dt);
                 float nx = bx + VX[i] * dt, ny = by + VY[i] * dt;
                 if (Free(nx, ny)) { X[i] = nx; Y[i] = ny; } else if (Free(nx, by)) X[i] = nx; else if (Free(bx, ny)) Y[i] = ny; else { VX[i] = -VX[i] * 0.5f; VY[i] = -VY[i] * 0.5f; }

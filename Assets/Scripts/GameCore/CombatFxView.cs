@@ -768,7 +768,8 @@ namespace GameCore
         }
         void DrawSwarm()
         {
-            int n = 0, nw = 0; var baked = Swarm.On ? KitPx("orderly_bug", 55f) : null; var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
+            int n = 0, nw = 0; var baked = Swarm.On ? KitPx("roach", 45f) : null;   // 2026-12-18 (Yan): small mutated cockroaches seen from above (ArtSource/make_roach.py), not mini-Orderlies
+             var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
             if (fr != null && fr.Length > 0 && Player.Current != null)
             {
                 var (cx, cy) = Ballistics.Pos(Player.Current); float now = Time.time;
@@ -778,8 +779,7 @@ namespace GameCore
                     if (GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Player.Current.X, Player.Current.Y, (int)x, (int)y)) continue;   // 2026-12-18 (Yan: "the swarm also goes over walls"): a bug behind a wall is not drawn
                     var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
                     sr.sprite = fr[((int)(Swarm.Ph[i] * 0.8f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
-                    bool rt = Swarm.Right[i]; float up = -Swarm.VY[i], tilt = Mathf.Clamp(up * 4f, -15f, 15f) * (rt ? 1f : -1f);   // side-on art: it faces left or right and leans a little up or down, never upside down
-                    sr.flipX = rt; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+                    sr.flipX = false; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, -Swarm.Hd[i] * Mathf.Rad2Deg - 90f);   // top-down art faces UP; the heading is in tile space (y down), the world flips y
                     sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);
                     // (the wing flutter is in the strip itself now: the dark wings on his back are cut out and swing up and down, ArtSource/make_orderly_bug.py)
                 }
