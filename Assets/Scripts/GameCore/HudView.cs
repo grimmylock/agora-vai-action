@@ -255,6 +255,7 @@ namespace GameCore
             UpdatePack();                                                             // Pack 1: I - the pack screen
             UpdateHurt();
             UpdateFade();                                                             // Story.Fade: the flashbang's white, the black before a load
+            UpdateSquadWheel(p);                                                      // 2026-12-18: the squad wheel on a held Z (HudView.Squad.cs)
             UpdateScope(p);                                                           // 2026-11-16: the scope overlay while you aim through one (HudView.Scope.cs)                                                             // getting hit: the red edge and flash
             if (k != null && !GameState.Current.ModalOpen)
             {

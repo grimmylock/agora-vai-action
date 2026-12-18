@@ -82,11 +82,12 @@ namespace GameCore
             var c = Current;
             if (c == null || !c.IsAlive()) return;
             c.IsAggroed = false;
-            var foe = EncounterState.InCombat
-                ? EncounterState.Enemies.Where(o => o != c && o.IsAlive() && o.IsAggroed && !(o is HumanEnemy h && EnemyAI.IsOut(h))
+            byte mode = Squad.ModeOf(p); bool onSight = mode == Squad.Attack;        // 2026-12-18: the squad wheel (Squad.cs): attack on sight also takes hostiles that aren't fighting you yet, Ignore holds fire
+            ICombatant foe = Squad.FocusOf(p);                                       // a pinged enemy comes first, whatever the order
+            if (foe == null && mode != Squad.Ignore && (EncounterState.InCombat || onSight))
+                foe = EncounterState.Enemies.Where(o => o != c && o.IsAlive() && !Is(o) && (o.IsAggroed || onSight && !EnemyAI.FriendlyToPlayer(o, p) && FactionDatabase.AreHostile(o.Faction, c.Faction)) && !(o is HumanEnemy h && EnemyAI.IsOut(h))
                         && CombatantUtil.Distance(c, o) <= c.VisionRange * 2 && grid.CheckLineOfSight(c.X, c.Y, o.X, o.Y))
-                    .OrderBy(o => CombatantUtil.Distance(c, o)).FirstOrDefault()
-                : null;
+                    .OrderBy(o => CombatantUtil.Distance(c, o)).FirstOrDefault();
             if (foe == null)
             {
                 for (int i = 0; i < 2 && CombatantUtil.Distance(c, p) > 2; i++) if (!c.MoveToward(p.X, p.Y)) break;

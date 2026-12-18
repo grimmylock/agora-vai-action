@@ -150,6 +150,7 @@ namespace GameCore
             public bool Skip;                                         // 2026-12-07: ESC held (skips a cutscene when everyone holds, Cine.cs)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space
+            public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
         }
         public static Input Read(Keyboard k, Mouse m) => new Input
         {
@@ -162,6 +163,7 @@ namespace GameCore
             BulletTime = Keybinds.Pressed(k, Keybinds.Slow),
             Mode = k.xKey.wasPressedThisFrame,
             Mouse = MouseTile(m),
+            Ping = m != null && m.middleButton.wasPressedThisFrame, Order = SquadWheel.TakeOrder(),
         };
         static float _round;
 
@@ -929,7 +931,7 @@ namespace GameCore
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
                 if (BrainBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
-                bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && EncounterState.InCombat;
+                bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && (EncounterState.InCombat || Squad.FocusOf(local) != null || Squad.ModeOf(local) == Squad.Attack);   // 2026-12-18: a pinged foe or 'attack on sight' sends your partner in outside a fight too
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e)) { using (Perf.Sec("rt.foe")) NpcFights.Real(e, grid); } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)
                 if (e is HumanEnemy rh && !Companion.Is(e)) { using (Perf.Sec("rt.ai.human")) RtAi.Tick(rh, p); }   // RT batch 4: walks and shoots every frame; thinks below

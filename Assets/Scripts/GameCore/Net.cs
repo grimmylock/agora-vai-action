@@ -109,7 +109,7 @@ namespace GameCore
         {
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
-            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
+            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
             Rt.Remote[p] = i;
             p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
         }
@@ -118,7 +118,7 @@ namespace GameCore
         public static Rt.Input TakeInput(Player p)
         {
             if (!Rt.Remote.TryGetValue(p, out var i)) return default;
-            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = false; held.Pick1 = 0;
+            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = held.Ping = false; held.Pick1 = 0; held.Order = 0;
             Rt.Remote[p] = held;
             return i;
         }
@@ -174,10 +174,10 @@ namespace GameCore
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
             w.Write(i.X); w.Write(i.Y);
             int bits = (i.Sneak ? 1 : 0) | (i.Sprint ? 2 : 0) | (i.Aim ? 4 : 0) | (i.Fire ? 8 : 0) | (i.FireDown ? 16 : 0) | (i.Jump ? 32 : 0)
-                     | (i.Reload ? 64 : 0) | (i.Use ? 128 : 0) | (i.Mouse.HasValue ? 256 : 0) | (i.Fire2Down ? 512 : 0) | (i.Parry ? 1024 : 0) | (i.BulletTime ? 2048 : 0) | (i.Mode ? 4096 : 0) | (i.Throw ? 8192 : 0) | (i.Skip ? 16384 : 0);
-            w.Write((short)bits);
+                     | (i.Reload ? 64 : 0) | (i.Use ? 128 : 0) | (i.Mouse.HasValue ? 256 : 0) | (i.Fire2Down ? 512 : 0) | (i.Parry ? 1024 : 0) | (i.BulletTime ? 2048 : 0) | (i.Mode ? 4096 : 0) | (i.Throw ? 8192 : 0) | (i.Skip ? 16384 : 0) | (i.Ping ? 32768 : 0);
+            w.Write(unchecked((short)bits));
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
-            w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom);
+            w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom); w.Write(i.Order);
             return ms.ToArray();
         }
 
@@ -187,9 +187,10 @@ namespace GameCore
             var i = new Rt.Input { X = r.ReadSingle(), Y = r.ReadSingle() };
             int b = r.ReadInt16();
             i.Sneak = (b & 1) != 0; i.Sprint = (b & 2) != 0; i.Aim = (b & 4) != 0; i.Fire = (b & 8) != 0; i.FireDown = (b & 16) != 0;
-            i.Jump = (b & 32) != 0; i.Reload = (b & 64) != 0; i.Use = (b & 128) != 0; i.Fire2Down = (b & 512) != 0; i.Parry = (b & 1024) != 0; i.BulletTime = (b & 2048) != 0; i.Mode = (b & 4096) != 0; i.Throw = (b & 8192) != 0; i.Skip = (b & 16384) != 0;
+            i.Jump = (b & 32) != 0; i.Reload = (b & 64) != 0; i.Use = (b & 128) != 0; i.Fire2Down = (b & 512) != 0; i.Parry = (b & 1024) != 0; i.BulletTime = (b & 2048) != 0; i.Mode = (b & 4096) != 0; i.Throw = (b & 8192) != 0; i.Skip = (b & 16384) != 0; i.Ping = (b & 32768) != 0;
             if ((b & 256) != 0) i.Mouse = (r.ReadSingle(), r.ReadSingle());
             i.PickSeq = r.ReadByte(); i.Pick1 = r.ReadByte(); i.ArmorIx = r.ReadUInt16(); i.Phys = r.ReadByte(); i.Anom = r.ReadByte();
+            if (r.BaseStream.Position < r.BaseStream.Length) i.Order = r.ReadByte();   // 2026-12-18: the squad wheel's pick
             return i;
         }
 

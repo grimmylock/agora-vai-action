@@ -2,7 +2,7 @@
 // "One per player" in co-op, "Yes, both at once" with a hired Wanderer or Pavel, and a downed hound is away "60s for now", then trots back.
 // A form is slot1_slot2 (pallid / maw / veil / dread): slot 1 gives the body, slot 2 the accents (the art, ArtSource/hound/export_game.py -> GameData.HoundArt).
 // It lives in EncounterState.Enemies like the human partner (Companion.Is covers it: never your target, never spotting you) but runs its own frame here (Rt.WorldTick):
-// it follows its owner, runs at whatever is fighting him within GuardRange (or a Testing Ground dummy, or anything hostile biting it) and bites with its strip, the damage
+// it follows its owner and fights by its owner's squad order (Squad.cs: a pinged enemy first; Attack on sight / Defend only / Ignore combat; 60 tiles max) and bites with its strip, the damage
 // on the contact frame. Host-side; a client sees it as a mirror (NetWorld "hound" table) that walks but does not play the bite.
 // NOT built yet: the pup and the mutated stage, feeding meat into the slots, each form's role (range, dodge, tank and heal, the bladed tails' parry), holding a boss.
 using System.Collections.Generic;
@@ -15,7 +15,8 @@ namespace GameCore
     {
         public const float AwaySeconds = 60f;                // Yan: "60s for now"
         public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, HoldWalk = 0.25f, PickEvery = 0.3f;
-        public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = 30;
+        public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = Squad.MaxRange;   // Yan, 2026-12-18: "make it 60 tiles range max"
+        public const float HurtMemory = 5f, HurtReach = 8f;   // Defend: for a few seconds after it is hurt, it answers hostiles this close to it
 
         public class Unit : Mutant
         {
@@ -24,7 +25,7 @@ namespace GameCore
             public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
         }
 
-        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
+        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f; public int LastHp; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { States.Clear(); _seen.Clear(); }
@@ -153,6 +154,7 @@ namespace GameCore
             if (!u.IsAlive()) { Downed(s); return; }
             u.IsAggroed = false;                                              // (your stray shot set it: it never turns on you)
             var p = u.Owner; float now = Time.time;
+            if (u.Hp < s.LastHp) s.HurtAt = now; s.LastHp = u.Hp;
             if (Rt.Sliding(u)) s.LastSlide = now;
             if (s.BiteStart >= 0f)
             {
@@ -168,7 +170,7 @@ namespace GameCore
             if (u.StatusEffects.Prone) return;
             int dOwner = CombatantUtil.Distance(u, p);
             if (dOwner > LeashRange) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 1, p.Y); u.X = x; u.Y = y; Rt.SetOffset(u, 0f, 0f); return; }   // lost: it finds you
-            if (now >= s.NextPick) { s.NextPick = now + PickEvery; s.Foe = PickFoe(u, p, s.Foe); }
+            if (now >= s.NextPick) { s.NextPick = now + PickEvery; s.Foe = PickFoe(u, p, s, s.Foe); }
             var foe = s.Foe;
             s.Running = foe != null || dOwner > RunDistance;
             if (foe != null)
@@ -189,27 +191,38 @@ namespace GameCore
             if (u.X != ox) s.FaceLeft = u.X < ox;
         }
 
-        /// <summary>What it goes for: whoever is fighting its owner within GuardRange of him (nearest to the hound), a Testing Ground dummy, or anything hostile already at its throat. Sticks to a foe it has.</summary>
-        static ICombatant PickFoe(Unit u, Player p, ICombatant keep)
+        /// <summary>What it goes for, by its owner's squad order (Squad.cs): a pinged enemy first, whatever the order; then Attack = any hostile it can see within Squad.MaxRange of its owner
+        /// (and Testing Ground dummies), Defend = whoever is fighting its owner within GuardRange of him, or hostiles close to it for HurtMemory s after it was hurt, Ignore = nothing. Sticks to a foe it has.</summary>
+        static ICombatant PickFoe(Unit u, Player p, State s, ICombatant keep)
         {
-            var grid = GameServices.Grid;
-            if (keep != null && Valid(u, p, keep, grid)) return keep;
+            var focus = Squad.FocusOf(p);
+            if (focus != null) return focus;
+            byte mode = Squad.ModeOf(p);
+            if (mode == Squad.Ignore) return null;
+            var grid = GameServices.Grid; bool hurt = Time.time - s.HurtAt < HurtMemory;
+            if (keep != null && Valid(u, p, keep, grid, mode, hurt)) return keep;
             ICombatant best = null; int bd = int.MaxValue;
             var list = EncounterState.Enemies;
             for (int i = 0; i < list.Count; i++)
             {
                 var e = list[i];
-                if (!Valid(u, p, e, grid)) continue;
+                if (!Valid(u, p, e, grid, mode, hurt)) continue;
                 int d = CombatantUtil.Distance(u, e); if (d < bd) { bd = d; best = e; }
             }
             return best;
         }
-        static bool Valid(Unit u, Player p, ICombatant c, IGridService grid)
+        static bool Valid(Unit u, Player p, ICombatant c, IGridService grid, byte mode, bool hurt)
         {
             if (!(c is Mutant e) || e == u || !e.IsAlive() || Companion.Is(e) || (e is HumanEnemy h && (EnemyAI.IsOut(h) || EnemyAI.FriendlyToPlayer(e, p)))) return false;
-            bool atThroat = CombatantUtil.Distance(u, e) <= 2 && FactionDatabase.AreHostile(e.Faction, u.Faction);
-            if (!(e.IsAggroed && EncounterState.IsActive(e) || TestingGround.IsDummy(e) || atThroat)) return false;
-            if (!atThroat && CombatantUtil.Distance(p, e) > GuardRange) return false;
+            if (CombatantUtil.Distance(p, e) > Squad.MaxRange) return false;
+            bool dummy = TestingGround.IsDummy(e), hostile = !dummy && FactionDatabase.AreHostile(e.Faction, u.Faction);
+            if (mode == Squad.Attack) { if (!dummy && !hostile && !e.IsAggroed) return false; }
+            else
+            {
+                bool fightingOwner = e.IsAggroed && EncounterState.IsActive(e) && CombatantUtil.Distance(p, e) <= GuardRange;
+                bool atThroat = hostile && CombatantUtil.Distance(u, e) <= (hurt ? HurtReach : 2);
+                if (!fightingOwner && !atThroat) return false;
+            }
             return grid == null || grid.CheckLineOfSight(u.X, u.Y, e.X, e.Y);
         }
 

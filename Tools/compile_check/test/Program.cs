@@ -1595,7 +1595,24 @@ static class Program {
     Player.All.Remove(other); Hound.Dismiss(other, false); Hound.Dismiss(p, false);
     Hound.Restore(p, "pallid_pallid"); Run(0.1f);
     Check(Hound.UnitOf(p)?.Form == "pallid_pallid", "hound: a loaded character's hound arrives on the first frame");
-    Hound.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false;
+    // 2026-12-18: the squad wheel's orders and the ping (Squad.cs)
+    Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Hound.Give(p, "dread_dread"); u = Hound.UnitOf(p);
+    Check(Squad.ModeOf(p) == Squad.Defend && Hound.LeashRange == 60 && SquadWheel.Sector(new UnityEngine.Vector2(0f, 80f)) == Squad.Attack && SquadWheel.Sector(new UnityEngine.Vector2(-80f, -40f)) == Squad.Defend
+      && SquadWheel.Sector(new UnityEngine.Vector2(80f, -40f)) == Squad.Ignore && SquadWheel.Sector(new UnityEngine.Vector2(5f, 5f)) == 0, "squad: Defend by default, 60 tiles, the wheel's three sectors and its dead zone");
+    var rt = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Ping = true, Order = Squad.Ignore, Mouse = (3f, 4f) }));
+    Check(rt.Ping && rt.Order == Squad.Ignore && rt.Mouse.HasValue, "squad: the ping and the order ride a joined player's Input packet");
+    var wolf = new Mutant("Blind Maw", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = false }; wolf.MaxHp = wolf.Hp = 50000; EncounterState.Enemies.Add(wolf); Rt.SetOffset(wolf, 0f, 0f);
+    Squad.Apply(p, new Rt.Input { Order = Squad.Ignore }); Run(5f);
+    Check(wolf.Hp == wolf.MaxHp && Squad.ModeOf(p) == Squad.Ignore, $"squad: 'ignore combat' - the hound leaves an unaware mutant alone ({wolf.Hp})");
+    Squad.Apply(p, new Rt.Input { Order = Squad.Defend }); Run(4f);
+    Check(wolf.Hp == wolf.MaxHp, "squad: 'defend only' - nor while it isn't attacking anyone");
+    Squad.Apply(p, new Rt.Input { Order = Squad.Ignore, Ping = true, Mouse = Ballistics.Pos(wolf) }); Run(6f);
+    Check(Squad.FocusOf(p) == wolf && wolf.Hp < wolf.MaxHp, $"squad: a pinged mutant is the hound's target even on 'ignore' ({wolf.Hp})");
+    Squad.Apply(p, new Rt.Input { Ping = true, Mouse = (px - 4.5f, py + 0.5f) }); int hp1 = wolf.Hp; Run(3f);
+    Check(Squad.FocusOf(p) == null && wolf.Hp >= hp1 - 600, "squad: a ping on empty ground drops the focus (it stops after the bite under way)");
+    wolf.Hp = wolf.MaxHp; Squad.Apply(p, new Rt.Input { Order = Squad.Attack }); Run(6f);
+    Check(wolf.Hp < wolf.MaxHp, $"squad: 'attack on sight' - it goes for a hostile mutant that isn't fighting you ({wolf.Hp})");
+    Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false;
   }
 
   static void HumanHits() {

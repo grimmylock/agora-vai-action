@@ -70,14 +70,15 @@ namespace GameCore
             if (!panel && k.escapeKey.wasPressedThisFrame && Time.frameCount != HudView.PackClosedFrame && (Rt.Paused || !HudView.CloseOldPanels())) { Rt.Paused = !Rt.Paused; Time.timeScale = Rt.Paused ? 0f : Rt.SlowMo ? Rt.SlowScale : 1f; }   // ESC pauses; nothing else does
             if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
+            if (panel || k == null) SquadWheel.Close(); else SquadWheel.Tick(k, m);              // 2026-12-18: Z held = the squad wheel, tapped = rest (below)
             var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
             using (Perf.Sec("Net.Tick")) Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
             if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
             if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)
-            if (player.IsAlive()) { using (Perf.Sec("Rt.PlayerTick")) Rt.PlayerTick(player, mine); }       // co-op: the local player's devices become one Input packet
+            if (player.IsAlive()) { Squad.Apply(player, mine); using (Perf.Sec("Rt.PlayerTick")) Rt.PlayerTick(player, mine); }   // 2026-12-18: your squad's order and ping       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
             {
-                var ji = Net.TakeInput(j); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
+                var ji = Net.TakeInput(j); Squad.Apply(j, ji); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
                 if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
                 if (edge && (Emplacement.TryInteract(j) || Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
                 if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) != null) { InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
@@ -112,7 +113,7 @@ namespace GameCore
             if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
             if (k.qKey.wasPressedThisFrame) { player.CycleAmmoType(); return; }
             if (k.yKey.wasPressedThisFrame) { player.CycleWeapons(); return; }
-            if (k.zKey.wasPressedThisFrame && !EncounterState.InCombat) { WorldDays.Rest(); return; }
+            if ((Rt.On ? SquadWheel.Tapped : k.zKey.wasPressedThisFrame) && !EncounterState.InCombat) { WorldDays.Rest(); return; }   // 2026-12-18: in real time a TAP of Z rests (held, it is the squad wheel)
             if (k.bKey.wasPressedThisFrame) { ShopUI.Toggle(); return; }
             if (k.pKey.wasPressedThisFrame) { CharacterUI.ShowSheet(); return; }
             if (k.mKey.wasPressedThisFrame) { WorldUI.Toggle(); return; }
