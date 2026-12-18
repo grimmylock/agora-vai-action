@@ -126,14 +126,15 @@ namespace GameCore
         static readonly Dictionary<Mutant, float> _scorch = new Dictionary<Mutant, float>();
         static void Scorch(float now)
         {
-            for (int k = 0; k < Real.Count + Hive.Sacs.Count; k++)                       // (the hatcheries burn like the real Orderlies)
+            Player killer = null; foreach (var kv in Fuel) { killer = kv.Key; break; }
+            for (int k = EncounterState.Enemies.Count - 1; k >= 0; k--)                  // 2026-12-18 (Yan: "the flamethrower doesn't damage other enemy types"): EVERY enemy in the cone burns (humans, mutants, bosses, the hatcheries and the swarm's own Orderlies); backwards, a kill may leave the list
             {
-                var m = k < Real.Count ? Real[k] : Hive.Sacs[k - Real.Count]; if (!m.IsAlive()) continue; var (mx, my) = Ballistics.Pos(m); _scorch.TryGetValue(m, out var next); if (now < next) continue;
+                if (k >= EncounterState.Enemies.Count) continue; var m = EncounterState.Enemies[k]; if (!m.IsAlive()) continue; var (mx, my) = Ballistics.Pos(m); _scorch.TryGetValue(m, out var next); if (now < next) continue;
                 for (int f = 0; f < Flames.Count; f++)
                 {
                     var c = Flames[f]; float fx = mx - c.X, fy = my - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange || (fx * c.DX + fy * c.DY) / fd < FlameCos - 0.12f) continue;
                     _scorch[m] = now + ScorchEvery; m.Hp = Mathf.Max(0, m.Hp - ScorchDamage); m.StatusEffects.Bleeding = false; Boss.OnDamaged(m);
-                    if (!m.IsAlive()) { var kf = CombatFx.Push("kill", null, m); kf.FromX = Mathf.RoundToInt(c.X); kf.FromY = Mathf.RoundToInt(c.Y); kf.Killed = true; kf.Overkill = 99; Weapon.OnTargetKilled(Player.All.Count > 0 ? Player.All[0] : null, m); }
+                    if (!m.IsAlive()) { var kf = CombatFx.Push("kill", null, m); kf.FromX = Mathf.RoundToInt(c.X); kf.FromY = Mathf.RoundToInt(c.Y); kf.Killed = true; kf.Overkill = 99; Weapon.OnTargetKilled(killer ?? (Player.All.Count > 0 ? Player.All[0] : null), m); }
                     break;
                 }
             }

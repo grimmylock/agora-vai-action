@@ -5650,6 +5650,9 @@ static class Program {
       p.X = 165; p.Y = 20; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
       Check(!Swarm.On && TerrainMap.GetTile(153, 31).Look == "door_hive_shut" && LabLocks.Locked(TerrainMap.GetTile(153, 31)), "Morgue run: all players inside the Theatre shuts the hive door and the swarm stays behind it");
       Check(Hive.Active && Hive.Sacs.Count == 5, "Morgue run: the sealed door starts the hive (five hatcheries)");
+      { Swarm.Reset(); Swarm.StartHost(p.X, p.Y, 10, true); { Swarm.Give(p); p.EquippedWeaponKey = "MorgueTorch"; } var (hx, hy) = TerrainMap.FindNearestEnterable(165, 22); p.X = hx - 3; p.Y = hy; Rt.SetOffset(p, 0f, 0f); var foe = new Mutant("Blind Maw", hx, hy, MutantDatabase.Tiers["tier1"].Values.First()); EncounterState.Enemies.Add(foe); int hp0 = foe.Hp;
+        for (int i = 0; i < 20; i++) { UnityEngine.Time.time += dt; Swarm.Flames.Add(new Swarm.Flame { X = p.X + 0.5f, Y = p.Y + 0.5f, DX = 1f, DY = 0f, T = UnityEngine.Time.time }); Swarm.Tick(dt); p.HealPermanent(1000000); }
+        Check(foe.Hp < hp0, $"Swarm flame: it burns any enemy in the cone, not only the swarm's own ({hp0} -> {foe.Hp})"); EncounterState.Enemies.Remove(foe); }
       { Swarm.Reset(); p.X = 105; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.StartHost(105, 16, 300, true); float px = 105f;   // Yan: ~120% of your speed until 4 tiles away, then a slow creep
         float Near() { var (qx, qy) = Ballistics.Pos(p); float b = 1e9f; for (int k = 0; k < Swarm.Max; k++) if (Swarm.Live[k]) b = Math.Min(b, (Swarm.X[k] - qx) * (Swarm.X[k] - qx) + (Swarm.Y[k] - qy) * (Swarm.Y[k] - qy)); return (float)Math.Sqrt(b); }
         for (int i = 0; i < 60; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); p.HealPermanent(1000000); }   // (it gathers while you stand)
