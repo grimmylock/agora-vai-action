@@ -243,5 +243,15 @@
 "frames": 26,
 "w": 156,
 "h": 89
+},
+"veil_veil_bite": {
+"frames": 26,
+"w": 113,
+"h": 61
+},
+"veil_pallid_bite": {
+"frames": 26,
+"w": 133,
+"h": 56
 }
 }
