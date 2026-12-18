@@ -17,16 +17,13 @@ def key(a):
     light=tint&((r+b)/2>140); out[light,3]=0       # faint magenta haze: drop
     out[tint&~light,:3]=(46,40,52)                  # darker haze (smoke edges): smoke grey
     return out
-OUTLINE=(18,18,22)   # the prowlers' outline colour
 def outline(arr):
-    """Hard 1-px dark outline like the prowlers: every transparent pixel touching (4-way) an opaque
-    pixel that is not already dark becomes outline. Edges that are already dark stay 1 px."""
-    arr=np.pad(arr,((1,1),(1,1),(0,0)))
-    op=arr[...,3]>0; lum=arr[...,:3].astype(int).sum(2)
-    light=op&(lum>60)                                  # opaque and not already black
-    near=np.zeros_like(op)
-    near[1:]|=light[:-1]; near[:-1]|=light[1:]; near[:,1:]|=light[:,:-1]; near[:,:-1]|=light[:,1:]
-    add=near&~op; arr[add,:3]=OUTLINE; arr[add,3]=255
+    """1-px outline in a darkened copy of the body colour it touches (Yan, 2026-12-17: option D,
+    "darkened body color seems best"), round the whole creature."""
+    arr=np.pad(arr,((1,1),(1,1),(0,0))); src=arr.copy(); op=src[...,3]>0
+    for dy,dx in((1,0),(-1,0),(0,1),(0,-1)):
+        sh=np.roll(src,(dy,dx),(0,1)); m=(~op)&(sh[...,3]>0)&(arr[...,3]==0)
+        arr[m,:3]=(sh[m,:3]*0.35).astype(np.uint8); arr[m,3]=255
     ys,xs=np.where(arr[...,3]>0); return arr[ys.min():ys.max()+1,xs.min():xs.max()+1]
 def prep(path,out):
     k=key(np.array(Image.open(path).convert('RGB')))
