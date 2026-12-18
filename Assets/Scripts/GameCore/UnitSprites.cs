@@ -129,12 +129,14 @@ namespace GameCore
             int? tx = m.IsAggroed && p != null ? p.X : m.PatrolTarget?.x;
             if (m.IsAlive() && tx.HasValue && tx.Value != m.X) box.Value = (tx.Value < m.X) != DrawnLeft(nm);
             if (MutantAttack.FaceOverride(m, out bool throwLeft)) box.Value = throwLeft;
-            if (Lurker.FaceOverride(m, out bool biteLeft)) box.Value = biteLeft;            // 2026-12-16: a Ferryman faces the one it bites (host-decided, rides the snapshot)
+            if (Lurker.FaceOverride(m, out bool biteLeft)) box.Value = biteLeft;
+            if (Hound.FaceOverride(m, out bool houndLeft)) box.Value = houndLeft;               // 2026-12-18: a hound faces its foe, or where it walks            // 2026-12-16: a Ferryman faces the one it bites (host-decided, rides the snapshot)
             return box.Value;
         }
         public static bool DrawnLeft(string name) => name != null && name.StartsWith("Ward ");
         public static Sprite HD(string name)
         {
+            if (Hound.StillByName(name) is Sprite hound) return hound;                     // 2026-12-18: the hound's 16 forms (Hound.cs)
             if (name == WeaverBoss.Name && WeaverBoss.Current != null) return WeaverFrame();   // Tier 5: the Mind Weaver, by what she is doing
             if (name == BrainBoss.Name) { var v = VatFrames(); return v == null ? null : v[BrainBoss.ArtRow * 8 + BrainBoss.ArtCol]; }   // Boss 2: the vat, by phase and moment
             if (_hd == null)

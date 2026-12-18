@@ -66,6 +66,7 @@ namespace GameCore
         public List<InventoryItemSave> InventoryItems = new List<InventoryItemSave>();
         public List<StringIntPair> AmmoReserve = new List<StringIntPair>();
         public string Backpack;
+        public string HoundForm;   // 2026-12-18: the hound's form (slot1_slot2), empty if none
         public string Companion;   // Batch 69: name|rank|weapon cat/key|armor tier/key|hp, empty if none
 
         public string Rank;

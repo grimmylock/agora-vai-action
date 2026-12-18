@@ -137,6 +137,7 @@ namespace GameCore
 
             foreach (var enemy in EncounterState.Enemies.ToList())
             {
+                if (Hound.Is(enemy)) continue;                                          // 2026-12-18: Hound.Tick moves it (real time)
                 if (Companion.Is(enemy)) Companion.Act(player, grid, false);   // Batch 69: follows you, holds fire while you sneak
                 else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Rt.TargetOf(enemy, player), grid);   // co-op: the nearest player
             }

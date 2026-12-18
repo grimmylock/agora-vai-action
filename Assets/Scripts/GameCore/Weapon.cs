@@ -136,6 +136,7 @@ namespace GameCore
         /// when `attacker` is the player.</summary>
         public static void OnTargetKilled(ICombatant attacker, ICombatant target)
         {
+            if (Hound.OnKilled(target)) return;   // 2026-12-18: a downed hound limps off and comes back (no loot, no kill)
             GameLog.Write($"{target.Name} has been defeated.");
             Noise.Smell(target.X, target.Y);   // blood: mutant packs nearby may come for it
             Companion.OnKilled(target);   // Batch 69

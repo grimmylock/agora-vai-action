@@ -365,6 +365,7 @@ static class Program {
     if (Environment.GetEnvironmentVariable("LMDUMP") != null) LandmarkDump();
     VisionLosChecks();
     TestingGroundChecks();
+    HoundChecks();
     OpticChecks();
     MutantParryChecks();
     GrenadeChecks();
@@ -1554,6 +1555,47 @@ static class Program {
     for (int k = 0; k < 60 * 12; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
       Contact.Spot(p); Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); if (CombatantUtil.IsAdjacent(h, p)) adj = true; }
     Check(adj, "melee rush: a steady raider with a knife walks up to a standing player without being given a goal (ended " + CombatantUtil.Distance(h, p) + " tiles away)");
+  }
+
+  // 2026-12-18: the hound (Hound.cs): one per player, it follows, runs down whatever is fighting its owner and bites it on the strip's contact frame,
+  // never counts as a target or a kill, limps off when downed and is back AwaySeconds later; the 16 forms are bodies with their own art table.
+  static void HoundChecks() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hound.Reset(); p.HealPermanent(1000000); p.Hp = p.MaxHp; Rt.SetOffset(p, 0f, 0f);
+    for (int y = py - 9; y <= py + 9; y++) for (int x = px - 9; x <= px + 14; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    EncounterState.Enemies.Clear();
+    Check(Hound.Defs.Count == 16 && GameData.HoundArt.Table.Values.All(t => t["bite"].Contact > 0 && t["bite"].Contact < t["bite"].Frames && t["walk"].Frames >= 6 && t["run"].Frames >= 6),
+      $"hound: 16 forms, each with a walk, a run and a bite whose contact frame is inside the clip ({Hound.Defs.Count})");
+    Hound.Give(p, "dread_maw"); var u = Hound.UnitOf(p);
+    Check(u != null && EncounterState.Enemies.Contains(u) && Companion.Is(u) && !u.IsAggroed && Hound.FormOf(p) == "dread_maw" && u.Name == "Hound (Dread / Maw)",
+      $"hound: given, it stands beside you as a partner ({u?.Name})");
+    void Run(float secs, System.Func<bool> stop = null) { for (int k = 0; k < (int)(secs * 60); k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+      Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); if (stop != null && stop()) return; } }
+    UnityEngine.Time.time = 3000f; UnityEngine.Time.unscaledTime = 3000f;   // (a low clock: 1/60 s steps added to 90000 lose time to float rounding)
+    u.X = px - 6; u.Y = py; Rt.SetOffset(u, 0f, 0f); Run(4f);
+    Check(CombatantUtil.Distance(u, p) <= Hound.FollowDistance + 1, $"hound: it walks back to you ({CombatantUtil.Distance(u, p)} tiles)");
+    var maw = new Mutant("Blind Maw", px + 6, py, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; maw.MaxHp = maw.Hp = 50000; EncounterState.Enemies.Add(maw); Rt.SetOffset(maw, 0f, 0f);
+    EncounterState.InCombat = true; Contact.Spot(p); int full = maw.Hp;
+    Run(8f);
+    Check(maw.Hp < full, $"hound: it runs down the mutant fighting you and bites it ({full} -> {maw.Hp}, {CombatantUtil.Distance(u, maw)} tiles apart)");
+    maw.Hp = 1; Run(6f, () => !maw.IsAlive());
+    Check(!maw.IsAlive() && u.IsAlive(), "hound: it finishes the mutant off");
+    var h = new HumanEnemy("Raider", px + 4, py + 2, "Raiders", "Veteran", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(h); Rt.SetOffset(h, 0f, 0f);
+    Check(Companion.TakesFire(h, p, GameServices.Grid) || CombatantUtil.Distance(h, u) >= CombatantUtil.Distance(h, p), "hound: an enemy closer to the hound than to you may go for it");
+    EncounterState.Enemies.Remove(h);
+    u.Hp = 0; Weapon.OnTargetKilled(h, u);
+    Check(!EncounterState.Enemies.Contains(u) && Hound.UnitOf(p) == null && Hound.FormOf(p) == "dread_maw", "hound: downed, it limps off (not a kill, no corpse) and stays yours");
+    Run(Hound.AwaySeconds - 5f);
+    Check(Hound.UnitOf(p) == null, "hound: still away before the minute is up");
+    Run(6f);
+    var back = Hound.UnitOf(p);
+    Check(back != null && back.IsAlive() && back.Hp == back.MaxHp && EncounterState.Enemies.Contains(back) && CombatantUtil.Distance(back, p) <= 3, $"hound: back about {Hound.AwaySeconds:0} s later, whole, beside you (back {back != null}, alive {back?.IsAlive()}, hp {back?.Hp}/{back?.MaxHp}, listed {back != null && EncounterState.Enemies.Contains(back)}, {(back == null ? -1 : CombatantUtil.Distance(back, p))} tiles, p alive {p.IsAlive()})");
+    var other = new Player(); Player.All.Add(other); other.X = px; other.Y = py + 3; Hound.Give(other, "veil_pallid");
+    Check(Hound.Units().Count == 2 && Hound.FormOf(other) == "veil_pallid" && Hound.FormOf(p) == "dread_maw", $"hound: co-op, one per player ({Hound.Units().Count}, {Hound.FormOf(other)})");
+    Player.All.Remove(other); Hound.Dismiss(other, false); Hound.Dismiss(p, false);
+    Hound.Restore(p, "pallid_pallid"); Run(0.1f);
+    Check(Hound.UnitOf(p)?.Form == "pallid_pallid", "hound: a loaded character's hound arrives on the first frame");
+    Hound.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false;
   }
 
   static void HumanHits() {

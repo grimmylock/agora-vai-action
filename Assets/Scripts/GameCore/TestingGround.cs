@@ -394,7 +394,7 @@ namespace GameCore
 
         public static void Clear()
         {
-            EncounterState.Enemies.RemoveAll(e => e != Companion.Current && !IsDummy(e));   // the dummies stay (the terminal adds more)
+            EncounterState.Enemies.RemoveAll(e => !Companion.Is(e) && !IsDummy(e));   // the dummies stay (the terminal adds more)
             EncounterState.InCombat = false;
             GameLog.Write("[TESTING GROUND] Range cleared.");
         }

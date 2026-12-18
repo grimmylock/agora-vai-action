@@ -41,6 +41,7 @@ namespace GameCore
                 ActiveDetectorKey = ActiveDetectorKey,
                 Backpack = Inventory.Backpack,
                 Companion = GameCore.Companion.Capture(),
+                HoundForm = GameCore.Hound.FormOf(this),
                 Rank = Rank, Exp = Exp, MilestonesDone = new System.Collections.Generic.List<string>(MilestonesDone),
                 DungeonsCleared = new System.Collections.Generic.List<string>(DungeonsCleared), NamedKilled = NamedKilled, Sneaking = Sneaking, FlashlightOff = !FlashlightOn,
                 MaxTierReached = MaxTierReached, QuestsCompleted = QuestsCompleted, MaxMutantTierKilled = MaxMutantTierKilled,
@@ -160,6 +161,7 @@ namespace GameCore
             Inventory.Backpack = d.Backpack;
             Pack.Settle(this);                                                     // Pack 1: an old save's items find their places
             GameCore.Companion.Restore(d.Companion, this);   // EnterZone places them beside you
+            GameCore.Hound.Restore(this, d.HoundForm);
 
             Rank = string.IsNullOrEmpty(d.Rank) ? "Rookie" : d.Rank;
             Sneaking = d.Sneaking; FlashlightOn = !d.FlashlightOff;

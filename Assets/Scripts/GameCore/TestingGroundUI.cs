@@ -93,8 +93,15 @@ namespace GameCore
                         ("Spawn", () => TestingGround.SpawnHumans(p, f, CombatRules.RankOrder[_rank], _count, _near, _aware)) }));
             }
             else
+            {
+                foreach (var form in HoundArt.Table.Keys)   // 2026-12-18: your hound, any of the 16 forms (slot 1 / slot 2)
+                {
+                    string f = form; bool mine = Hound.FormOf(p) == f;
+                    list.Add(($"<color=#9ad36a>HOUND</color> {Hound.Title(f)}   <color=#8a8f94>slot 1 / slot 2{(mine ? " - yours" : "")}</color>", new (string, System.Action)[] { mine ? ("Send home", () => Hound.Dismiss(p)) : ("Take", (System.Action)(() => Hound.Give(p, f))) }));
+                }
                 foreach (var m in TestingGround.AllMutants())
                     list.Add(($"{m.Name}   <color=#8a8f94>tier {m.Tier}</color>", new (string, System.Action)[] { ("Spawn", () => TestingGround.SpawnMutants(p, m, _count, _near, _aware)) }));
+            }
             return list;
         }
 

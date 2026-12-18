@@ -134,7 +134,7 @@ namespace GameCore
             MacroState.Current = new MacroState();
             FactionDeck.Reset(); GarrisonRaid.Reset();
             ResetSession();
-            Companion.Current = null;
+            Companion.Current = null; Hound.Reset();
             StorySystem.ResetWorld();
 
             new Player();

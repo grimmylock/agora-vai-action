@@ -17,7 +17,7 @@ namespace GameCore
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Current = null;
 
-        public static bool Is(ICombatant c) => c != null && c == Current;
+        public static bool Is(ICombatant c) => c != null && (c == Current || Hound.Is(c));   // 2026-12-18: the hounds are partners too (Hound.cs)
         public static bool Alive => Current != null && Current.IsAlive();
 
         static readonly string[] Names = { "Lyosha", "Tomas", "Dima", "Kostya", "Yarek", "Pavlo", "Senka", "Borya" };
@@ -99,8 +99,9 @@ namespace GameCore
         /// True if it did (so it doesn't also take its turn against you).</summary>
         public static bool TakesFire(Mutant enemy, Player p, IGridService grid)
         {
-            var c = Current;
-            if (c == null || !c.IsAlive() || !enemy.IsAggroed || enemy == c) return false;
+            Mutant c = Alive ? Current : null;
+            foreach (var hu in Hound.Units()) if (c == null || CombatantUtil.Distance(enemy, hu) < CombatantUtil.Distance(enemy, c)) c = hu;   // 2026-12-18: the nearest of your partner and the hounds
+            if (c == null || !c.IsAlive() || !enemy.IsAggroed || Is(enemy)) return false;
             if (!FactionDatabase.AreHostile(enemy.Faction, c.Faction)) return false;
             if (CombatantUtil.Distance(enemy, c) >= CombatantUtil.Distance(enemy, p) || !grid.CheckLineOfSight(enemy.X, enemy.Y, c.X, c.Y)) return false;
             if (enemy is HumanEnemy h && EnemyAI.IsOut(h)) return false;
@@ -124,7 +125,7 @@ namespace GameCore
 
         public static void OnKilled(ICombatant dead)
         {
-            if (!Is(dead)) return;
+            if (dead == null || dead != Current) return;   // (the hounds have their own: Hound.OnKilled)
             GameLog.Write($"[ALERT] {Current.Name} is down. Your partner is gone.");
             Current = null;
         }

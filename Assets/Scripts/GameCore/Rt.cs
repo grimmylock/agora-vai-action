@@ -922,8 +922,10 @@ namespace GameCore
             Gunplay.Fly(Time.deltaTime);                                           // RT 8: bullets fly
             Explosions.Tick();                                                     // thrown grenades: in the air, then the fuse
             Mutant.ChaseSearches = 2; Pathfinding.NewFrame();
+            Hound.TickAll();                                                       // 2026-12-18: hounds that were away come back
             using (Perf.Sec("rt.enemies")) foreach (var e in EncounterState.Enemies.ToList())
             {
+                if (Hound.Is(e)) { using (Perf.Sec("rt.hound")) Hound.Tick(e); continue; }   // 2026-12-18: a hound runs its own frame (and limps off when downed)
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
                 if (BrainBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them

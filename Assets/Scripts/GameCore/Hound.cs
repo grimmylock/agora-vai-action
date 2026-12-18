@@ -1,0 +1,279 @@
+// 2026-12-18 (Yan, ACTION_DESIGN.md "The hound"): the evolved hound, first slice. Yan's picks: "Evolved hound first" (taken from the Testing Ground, any of the 16 forms),
+// "One per player" in co-op, "Yes, both at once" with a hired Wanderer or Pavel, and a downed hound is away "60s for now", then trots back.
+// A form is slot1_slot2 (pallid / maw / veil / dread): slot 1 gives the body, slot 2 the accents (the art, ArtSource/hound/export_game.py -> GameData.HoundArt).
+// It lives in EncounterState.Enemies like the human partner (Companion.Is covers it: never your target, never spotting you) but runs its own frame here (Rt.WorldTick):
+// it follows its owner, runs at whatever is fighting him within GuardRange (or a Testing Ground dummy, or anything hostile biting it) and bites with its strip, the damage
+// on the contact frame. Host-side; a client sees it as a mirror (NetWorld "hound" table) that walks but does not play the bite.
+// NOT built yet: the pup and the mutated stage, feeding meat into the slots, each form's role (range, dodge, tank and heal, the bladed tails' parry), holding a boss.
+using System.Collections.Generic;
+using GameData;
+using UnityEngine;
+
+namespace GameCore
+{
+    public static class Hound
+    {
+        public const float AwaySeconds = 60f;                // Yan: "60s for now"
+        public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, HoldWalk = 0.25f, PickEvery = 0.3f;
+        public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = 30;
+
+        public class Unit : Mutant
+        {
+            public readonly Player Owner; public readonly string Form;
+            public Unit(Player owner, string form, int x, int y) : base(DefOf(form).Name, x, y, DefOf(form)) { Owner = owner; Form = form; }
+            public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
+        }
+
+        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
+        static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void Reset() { States.Clear(); _seen.Clear(); }
+
+        // ---- the 16 forms as mutant bodies: slot 1 counts 60 %, slot 2 40 % (ponytail: stats only; the roles are not built) ----
+        static readonly Dictionary<string, (string title, float hp, float dmg, float dr, int mp, bool toxic, float bleed)> LineStats = new Dictionary<string, (string, float, float, float, int, bool, float)>
+        {
+            ["pallid"] = ("Pallid", 1.0f, 0.9f, 0f, 8, true, 0f),
+            ["maw"] = ("Maw", 1.4f, 0.85f, 0.1f, 8, false, 0.1f),
+            ["veil"] = ("Veil", 0.85f, 1.0f, 0f, 9, false, 0.15f),
+            ["dread"] = ("Dread", 1.15f, 1.35f, 0.05f, 8, false, 0f),
+        };
+        public const int BaseHp = 2400, BaseDamage = 160;
+        static Dictionary<string, MutantDef> _defs; static Dictionary<string, string> _formOfName; static HashSet<MutantDef> _all;
+        public static Dictionary<string, MutantDef> Defs { get { Build(); return _defs; } }
+        static void Build()
+        {
+            if (_defs != null) return;
+            _defs = new Dictionary<string, MutantDef>(); _formOfName = new Dictionary<string, string>(); _all = new HashSet<MutantDef>();
+            foreach (var form in HoundArt.Table.Keys)
+            {
+                var parts = form.Split('_'); var a = LineStats[parts[0]]; var b = LineStats[parts[1]];
+                var d = new MutantDef
+                {
+                    Name = $"Hound ({a.title} / {b.title})", Tier = 2, Hp = Mathf.RoundToInt(BaseHp * (0.6f * a.hp + 0.4f * b.hp)), AttackDamage = Mathf.RoundToInt(BaseDamage * (0.6f * a.dmg + 0.4f * b.dmg)),
+                    PhysDR = 0.6f * a.dr + 0.4f * b.dr, AnomDR = 0.15f, Ap = 4, Mp = Mathf.RoundToInt(0.6f * a.mp + 0.4f * b.mp), Ac = 12, AgilityMod = 1, Behavior = "pack",
+                    ToxicBite = a.toxic || b.toxic, ThroatLacerationChance = 0.6f * a.bleed + 0.4f * b.bleed, PanicThreshold = 0f,   // (in no tier table: no random pool ever rolls it)
+                };
+                _defs[form] = d; _formOfName[d.Name] = form; _all.Add(d);
+            }
+        }
+        public static MutantDef DefOf(string form) => form != null && Defs.TryGetValue(form, out var d) ? d : null;
+        public static bool IsDef(MutantDef d) { Build(); return d != null && _all.Contains(d); }
+        public static bool Is(ICombatant c) => c is Mutant m && !(c is HumanEnemy) && IsDef(m.Db);
+        public static string Title(string form) { var d = DefOf(form); return d == null ? form : d.Name.Substring(7, d.Name.Length - 8); }   // "Pallid / Veil"
+
+        // ---- per player ----
+        public static string FormOf(Player p) => p != null && States.TryGetValue(p, out var s) ? s.Form : null;
+        public static Unit UnitOf(Player p) => p != null && States.TryGetValue(p, out var s) ? s.U : null;
+        static readonly List<Unit> _units = new List<Unit>();
+        /// <summary>The hounds on this map now (a reused list: read it, don't keep it).</summary>
+        public static List<Unit> Units() { _units.Clear(); foreach (var s in States.Values) if (s.U != null && s.U.IsAlive()) _units.Add(s.U); return _units; }
+
+        /// <summary>The Testing Ground: this player's hound becomes `form` (one per player; any old one goes home).</summary>
+        public static void Give(Player p, string form)
+        {
+            if (p == null || DefOf(form) == null) return;
+            Dismiss(p, false);
+            var s = States[p] = new State { Form = form };
+            Spawn(p, s, false);
+            GameLog.Write($"A hound ({Title(form)}) pads up beside you.");
+        }
+
+        public static void Dismiss(Player p, bool say = true)
+        {
+            if (p == null || !States.TryGetValue(p, out var s)) return;
+            if (s.U != null) EncounterState.Enemies.Remove(s.U);
+            States.Remove(p);
+            if (say) GameLog.Write("Your hound lopes off to camp.");
+        }
+
+        static void Spawn(Player p, State s, bool back)
+        {
+            s.U = new Unit(p, s.Form, p.X + 1, p.Y) { IsAggroed = false };
+            Rt.SetOffset(s.U, 0f, 0f);
+            EncounterState.Enemies.Add(s.U);
+            s.AwayUntil = -1f; s.BiteStart = -1f; s.Foe = null;
+            if (back) GameLog.Write("Your hound trots back, licking its wounds.");
+        }
+
+        /// <summary>Weapon.OnTargetKilled: it is not dead, it limps off and comes back AwaySeconds later. True if `dead` was a hound.</summary>
+        public static bool OnKilled(ICombatant dead)
+        {
+            if (!Is(dead)) return false;
+            foreach (var s in States.Values) if (s.U == dead) { Downed(s); break; }
+            return true;
+        }
+        static void Downed(State s)
+        {
+            if (s.U == null) return;
+            EncounterState.Enemies.Remove(s.U); s.U = null; s.Foe = null; s.BiteStart = -1f;
+            s.AwayUntil = Time.time + AwaySeconds;
+            GameLog.Write($"[ALERT] Your hound is down and limps away. It'll be back in about {AwaySeconds:0} seconds.");
+        }
+
+        /// <summary>A new map (ZoneTravel): every hound arrives beside its owner.</summary>
+        public static void OnEnterZone()
+        {
+            foreach (var kv in States)
+            {
+                var s = kv.Value; if (s.U == null) continue;
+                var (x, y) = TerrainMap.FindNearestEnterable(kv.Key.X + 1, kv.Key.Y);
+                s.U.X = x; s.U.Y = y; Rt.SetOffset(s.U, 0f, 0f); s.Foe = null; s.BiteStart = -1f;
+                if (!EncounterState.Enemies.Contains(s.U)) EncounterState.Enemies.Add(s.U);
+            }
+        }
+
+        // ---- save / load (the character file: Player.SaveLoad) ----
+        public static void Restore(Player p, string form)
+        {
+            if (p == null) return;
+            if (States.TryGetValue(p, out var old) && old.U != null) EncounterState.Enemies.Remove(old.U);
+            States.Remove(p);
+            if (DefOf(form) != null) States[p] = new State { Form = form, AwayUntil = 0f };   // arrives on the first frame (TickAll)
+        }
+
+        // ---- the frame (Rt.WorldTick) ----
+        /// <summary>Once a frame: hounds that were away come back; a hound left off the map's list (a cleared range, a reload) is put back next to its owner.</summary>
+        public static void TickAll()
+        {
+            float now = Time.time;
+            foreach (var kv in States)
+            {
+                var s = kv.Value; var p = kv.Key;
+                if (s.U == null) { if (s.AwayUntil >= 0f && now >= s.AwayUntil && p.IsAlive()) Spawn(p, s, s.AwayUntil > 0f); continue; }
+                if (s.U.IsAlive() && !EncounterState.Enemies.Contains(s.U)) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 1, p.Y); s.U.X = x; s.U.Y = y; Rt.SetOffset(s.U, 0f, 0f); EncounterState.Enemies.Add(s.U); }
+            }
+        }
+
+        /// <summary>One frame of one hound (Rt.WorldTick runs it in place of the enemy AI).</summary>
+        public static void Tick(Mutant m)
+        {
+            var u = m as Unit;
+            State s = u != null && States.TryGetValue(u.Owner, out var st) && st.U == u ? st : null;
+            if (s == null) { EncounterState.Enemies.Remove(m); return; }      // an orphan (its owner left or took another): gone
+            if (!u.IsAlive()) { Downed(s); return; }
+            u.IsAggroed = false;                                              // (your stray shot set it: it never turns on you)
+            var p = u.Owner; float now = Time.time;
+            if (Rt.Sliding(u)) s.LastSlide = now;
+            if (s.BiteStart >= 0f)
+            {
+                var b = HoundArt.Table[s.Form]["bite"];
+                if (!s.BiteHit && now >= s.BiteStart + BiteSeconds * b.Contact / b.Frames)
+                {
+                    s.BiteHit = true; var f = s.Foe;
+                    if (f != null && f.IsAlive() && CombatantUtil.IsAdjacent(u, f)) { u.Attack(f); if (!f.IsAlive() && !(f is HumanEnemy)) Weapon.OnTargetKilled(u, f); }   // (Mutant.Attack only reports human kills itself)
+                }
+                if (now < s.BiteStart + BiteSeconds) return;
+                s.BiteStart = -1f;
+            }
+            if (u.StatusEffects.Prone) return;
+            int dOwner = CombatantUtil.Distance(u, p);
+            if (dOwner > LeashRange) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 1, p.Y); u.X = x; u.Y = y; Rt.SetOffset(u, 0f, 0f); return; }   // lost: it finds you
+            if (now >= s.NextPick) { s.NextPick = now + PickEvery; s.Foe = PickFoe(u, p, s.Foe); }
+            var foe = s.Foe;
+            s.Running = foe != null || dOwner > RunDistance;
+            if (foe != null)
+            {
+                if (foe.X != u.X) s.FaceLeft = foe.X < u.X;
+                if (CombatantUtil.IsAdjacent(u, foe)) { if (now >= s.NextBite) { s.BiteStart = now; s.BiteHit = false; s.NextBite = now + BiteSeconds + BiteRest * Random.Range(0.85f, 1.2f); } return; }
+                Step(u, s, now, foe.X, foe.Y); return;
+            }
+            if (dOwner > FollowDistance) Step(u, s, now, p.X, p.Y);
+        }
+
+        static void Step(Unit u, State s, float now, int tx, int ty)
+        {
+            if (now < s.NextStep) return;
+            s.NextStep = now + 1f / RtAi.Speed(u) * (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            int ox = u.X;
+            u.ChaseToward(tx, ty);
+            if (u.X != ox) s.FaceLeft = u.X < ox;
+        }
+
+        /// <summary>What it goes for: whoever is fighting its owner within GuardRange of him (nearest to the hound), a Testing Ground dummy, or anything hostile already at its throat. Sticks to a foe it has.</summary>
+        static ICombatant PickFoe(Unit u, Player p, ICombatant keep)
+        {
+            var grid = GameServices.Grid;
+            if (keep != null && Valid(u, p, keep, grid)) return keep;
+            ICombatant best = null; int bd = int.MaxValue;
+            var list = EncounterState.Enemies;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var e = list[i];
+                if (!Valid(u, p, e, grid)) continue;
+                int d = CombatantUtil.Distance(u, e); if (d < bd) { bd = d; best = e; }
+            }
+            return best;
+        }
+        static bool Valid(Unit u, Player p, ICombatant c, IGridService grid)
+        {
+            if (!(c is Mutant e) || e == u || !e.IsAlive() || Companion.Is(e) || (e is HumanEnemy h && (EnemyAI.IsOut(h) || EnemyAI.FriendlyToPlayer(e, p)))) return false;
+            bool atThroat = CombatantUtil.Distance(u, e) <= 2 && FactionDatabase.AreHostile(e.Faction, u.Faction);
+            if (!(e.IsAggroed && EncounterState.IsActive(e) || TestingGround.IsDummy(e) || atThroat)) return false;
+            if (!atThroat && CombatantUtil.Distance(p, e) > GuardRange) return false;
+            return grid == null || grid.CheckLineOfSight(u.X, u.Y, e.X, e.Y);
+        }
+
+        // ---- the art: the still is UnitSprites.HD (so the view mirrors and tints it like any HD mutant); the walk, run and bite strips come from Frame ----
+        static readonly Dictionary<string, Sprite> _stills = new Dictionary<string, Sprite>();
+        static readonly Dictionary<string, Sprite[]> _strips = new Dictionary<string, Sprite[]>();
+        static readonly Dictionary<Mutant, float> _seen = new Dictionary<Mutant, float>();   // a mirror's last slide (a client has no State)
+
+        public static Sprite StillByName(string name)
+        {
+            if (name == null || !name.StartsWith("Hound (")) return null;
+            Build(); if (!_formOfName.TryGetValue(name, out var form)) return null;
+            if (_stills.TryGetValue(form, out var hit)) return hit;
+            Sprite sp = null; var tex = Load("Sprites/Hounds/" + form + "_still");
+            if (tex != null) sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 16f / tex.height), 32, 0, SpriteMeshType.FullRect);
+            return _stills[form] = sp;
+        }
+        static Sprite[] StripOf(string form, string kind)
+        {
+            string key = form + "_" + kind;
+            if (_strips.TryGetValue(key, out var hit)) return hit;
+            Sprite[] list = null; var tex = Load("Sprites/Hounds/" + key);
+            if (tex != null && HoundArt.Table.TryGetValue(form, out var t) && t.TryGetValue(kind, out var a) && tex.width == a.W * a.Frames)
+            {
+                list = new Sprite[a.Frames];
+                for (int i = 0; i < a.Frames; i++) list[i] = Sprite.Create(tex, new Rect(i * a.W, 0, a.W, tex.height), new Vector2(0.5f, 16f / tex.height), 32, 0, SpriteMeshType.FullRect);
+            }
+            return _strips[key] = list;
+        }
+        static Texture2D Load(string path)
+        {
+            var ta = Resources.Load<TextAsset>(path);
+            if (ta == null) return null;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!tex.LoadImage(ta.bytes)) return null;
+            tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp; return tex;
+        }
+
+        /// <summary>The picture for this hound now: its bite, its run or walk while it moves, else null (the still).</summary>
+        public static Sprite Frame(Mutant m, float now)
+        {
+            if (!Rt.On || m == null || !m.IsAlive() || !Is(m)) return null;
+            Build(); if (!_formOfName.TryGetValue(m.Db.Name, out var form)) return null;
+            State s = m is Unit u && States.TryGetValue(u.Owner, out var st) && st.U == u ? st : null;
+            if (s != null && s.BiteStart >= 0f)
+            {
+                var bite = StripOf(form, "bite");
+                if (bite != null) return bite[Mathf.Clamp((int)((now - s.BiteStart) / BiteSeconds * bite.Length), 0, bite.Length - 1)];
+            }
+            float last;
+            if (s != null) last = s.LastSlide;
+            else { if (Rt.Sliding(m)) _seen[m] = now; last = _seen.TryGetValue(m, out var l) ? l : -99f; }
+            if (now - last > HoldWalk) return null;
+            bool run = s != null && s.Running;
+            var fr = StripOf(form, run ? "run" : "walk");
+            return fr == null ? null : fr[Mathf.FloorToInt(now / (run ? RunFrame : WalkFrame)) % fr.Length];
+        }
+
+        /// <summary>UnitSprites.Flipped: it faces its foe in a fight and where it walks otherwise (host; a mirror falls back to the default).</summary>
+        public static bool FaceOverride(Mutant m, out bool left)
+        {
+            left = false;
+            if (!(m is Unit u) || !States.TryGetValue(u.Owner, out var s) || s.U != u) return false;
+            left = s.FaceLeft; return true;
+        }
+    }
+}
