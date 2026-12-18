@@ -1,7 +1,7 @@
 # Walk + run of all 16 hound forms, animated, 2x -> maps/renders/hound_walk_run_all16.gif (reads strips.json)
 from PIL import Image, ImageDraw
 import json
-M=json.load(open('strips.json')); names=sorted({k.rsplit('_',1)[0] for k in M})
+M=json.load(open('strips.json')); names=sorted(k[:-5] for k in M if k.endswith('_walk'))
 def cells(k):
     s=Image.open(k+'_strip.png').convert('RGBA'); m=M[k]
     return [s.crop((i*m['w'],0,(i+1)*m['w'],m['h'])) for i in range(m['frames'])]

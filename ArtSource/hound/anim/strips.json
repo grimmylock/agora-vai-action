@@ -158,5 +158,45 @@
 "frames": 16,
 "w": 107,
 "h": 64
+},
+"pallid_veil_bite": {
+"frames": 27,
+"w": 134,
+"h": 59
+},
+"dread_maw_bite": {
+"frames": 29,
+"w": 123,
+"h": 70
+},
+"dread_veil_bite": {
+"frames": 22,
+"w": 127,
+"h": 63
+},
+"dread_pallid_bite": {
+"frames": 28,
+"w": 139,
+"h": 58
+},
+"pallid_pallid_acid_spit": {
+"frames": 24,
+"w": 133,
+"h": 71
+},
+"pallid_dread_acid_throw": {
+"frames": 19,
+"w": 167,
+"h": 65
+},
+"maw_veil_bite": {
+"frames": 23,
+"w": 115,
+"h": 65
+},
+"maw_pallid_acid_vomit": {
+"frames": 25,
+"w": 118,
+"h": 57
 }
 }
