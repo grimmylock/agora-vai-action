@@ -2,7 +2,7 @@
 "dread_dread_run": {
 "frames": 7,
 "w": 138,
-"h": 76
+"h": 66
 },
 "dread_dread_walk": {
 "frames": 16,
@@ -11,8 +11,8 @@
 },
 "dread_maw_run": {
 "frames": 8,
-"w": 123,
-"h": 72
+"w": 122,
+"h": 71
 },
 "dread_maw_walk": {
 "frames": 17,
@@ -21,8 +21,8 @@
 },
 "dread_pallid_run": {
 "frames": 7,
-"w": 126,
-"h": 62
+"w": 124,
+"h": 61
 },
 "dread_pallid_walk": {
 "frames": 12,
@@ -32,7 +32,7 @@
 "dread_veil_run": {
 "frames": 14,
 "w": 128,
-"h": 101
+"h": 66
 },
 "dread_veil_walk": {
 "frames": 18,
@@ -41,7 +41,7 @@
 },
 "maw_dread_run": {
 "frames": 12,
-"w": 109,
+"w": 108,
 "h": 64
 },
 "maw_dread_walk": {
@@ -56,12 +56,12 @@
 },
 "maw_maw_walk": {
 "frames": 18,
-"w": 85,
+"w": 84,
 "h": 59
 },
 "maw_pallid_run": {
 "frames": 10,
-"w": 97,
+"w": 96,
 "h": 61
 },
 "maw_pallid_walk": {
@@ -71,7 +71,7 @@
 },
 "maw_veil_run": {
 "frames": 11,
-"w": 108,
+"w": 106,
 "h": 65
 },
 "maw_veil_walk": {
@@ -81,18 +81,18 @@
 },
 "pallid_dread_run": {
 "frames": 8,
-"w": 148,
+"w": 149,
 "h": 59
 },
 "pallid_dread_walk": {
 "frames": 19,
 "w": 135,
-"h": 63
+"h": 64
 },
 "pallid_maw_run": {
 "frames": 10,
 "w": 120,
-"h": 63
+"h": 62
 },
 "pallid_maw_walk": {
 "frames": 15,
@@ -106,13 +106,13 @@
 },
 "pallid_pallid_walk": {
 "frames": 14,
-"w": 102,
+"w": 101,
 "h": 74
 },
 "pallid_veil_run": {
 "frames": 9,
-"w": 128,
-"h": 61
+"w": 127,
+"h": 60
 },
 "pallid_veil_walk": {
 "frames": 22,
@@ -121,18 +121,18 @@
 },
 "veil_dread_run": {
 "frames": 9,
-"w": 108,
-"h": 84
+"w": 104,
+"h": 82
 },
 "veil_dread_walk": {
 "frames": 24,
 "w": 97,
-"h": 87
+"h": 86
 },
 "veil_maw_run": {
 "frames": 7,
 "w": 117,
-"h": 68
+"h": 67
 },
 "veil_maw_walk": {
 "frames": 13,
@@ -198,5 +198,50 @@
 "frames": 25,
 "w": 118,
 "h": 57
+},
+"maw_pallid_bite": {
+"frames": 18,
+"w": 104,
+"h": 59
+},
+"veil_maw_bite": {
+"frames": 25,
+"w": 120,
+"h": 67
+},
+"veil_dread_bite": {
+"frames": 24,
+"w": 113,
+"h": 96
+},
+"pallid_pallid_bite": {
+"frames": 26,
+"w": 119,
+"h": 76
+},
+"pallid_maw_bite": {
+"frames": 21,
+"w": 108,
+"h": 60
+},
+"pallid_dread_bite": {
+"frames": 23,
+"w": 152,
+"h": 60
+},
+"maw_maw_bite": {
+"frames": 23,
+"w": 88,
+"h": 58
+},
+"maw_dread_bite": {
+"frames": 22,
+"w": 113,
+"h": 62
+},
+"dread_dread_bite": {
+"frames": 26,
+"w": 156,
+"h": 89
 }
 }
