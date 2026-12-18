@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw
 G='ArtSource/hound/picks/game/'; M='Assets/Resources/Sprites/Mutants/mutant_hd_'
 K=['pallid','veil','maw','dread']; NM={'pallid':'Pallid','veil':'Veil','maw':'Maw','dread':'Dread'}
 REF={'pallid':'pallid_prowler','veil':'veil_prowler','maw':'blind_maw','dread':'dread_prowler'}
-S=3; CW=104; RH=66; LW=70; GR=(74,70,58)
+S=3; CW=128; RH=84; LW=80; GR=(74,70,58)
 img=Image.new('RGB',((LW+CW*5)*S,(RH*5+16)*S),GR); d=ImageDraw.Draw(img)
 def put(p,col,row):
     sp=Image.open(p).convert('RGBA'); sp=sp.resize((sp.width*S,sp.height*S),Image.NEAREST)

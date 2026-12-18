@@ -20,7 +20,7 @@ s=(P.TARGET_AREA/np.mean([a.sum() for a in al]))**0.5; W,H=round((x1-x0)*s),roun
 st=np.array(Image.open(still).convert('RGBA')); pal=np.unique(st[st[...,3]>0][:,:3],axis=0).astype(int)
 def small(k):
     import cv2
-    c=k[y0:y1,x0:x1]; rgb=cv2.medianBlur(np.ascontiguousarray(c[...,:3]),5)   # kill video noise, keep edges
+    c=k[y0:y1,x0:x1]; rgb=c[...,:3].copy(); rgb[c[...,3]==0]=0; rgb=cv2.medianBlur(np.ascontiguousarray(rgb),3)   # kill video noise, keep edges
     rgb=np.array(Image.fromarray(rgb).resize((W,H),Image.NEAREST)).astype(float)
     al=np.array(Image.fromarray(c[...,3]).resize((W,H),Image.BOX)); return rgb,al>127
 prev=None; res=[]

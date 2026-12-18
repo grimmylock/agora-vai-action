@@ -7,7 +7,7 @@ from PIL import Image
 from scipy import ndimage
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..')
 REF=os.path.join(ROOT,'Assets/Resources/Sprites/Mutants/mutant_hd_dread_prowler.png')
-TARGET_AREA=(np.array(Image.open(REF).convert('RGBA'))[...,3]>0).sum()*1.3
+TARGET_AREA=(np.array(Image.open(REF).convert('RGBA'))[...,3]>0).sum()*1.3*1.65   # ~95 px wide, Gemini's own pixel size (Yan, 2026-12-17: "lets go with your suggestion")
 def key(a):
     r,g,b=[a[...,i].astype(int) for i in range(3)]
     mag=(r>170)&(b>170)&(g<110)
@@ -31,8 +31,13 @@ def prep(path,out):
     if n>1: k[lab!=1+np.argmax(ndimage.sum(k[...,3]>0,lab,range(1,n+1))),3]=0
     ys,xs=np.where(k[...,3]>0); k=k[ys.min():ys.max()+1,xs.min():xs.max()+1]
     s=(TARGET_AREA/(k[...,3]>0).sum())**0.5
-    im=Image.fromarray(k,'RGBA').resize((max(1,round(k.shape[1]*s)),max(1,round(k.shape[0]*s))),Image.NEAREST)
-    arr=np.array(im); arr[...,:3]=np.array(Image.fromarray(arr[...,:3]).quantize(48,method=Image.Quantize.MAXCOVERAGE).convert('RGB'))
+    import cv2
+    W,H=max(1,round(k.shape[1]*s)),max(1,round(k.shape[0]*s))
+    rgb=k[...,:3].copy(); rgb[k[...,3]==0]=0                       # nothing magenta left to smear in
+    rgb=np.array(Image.fromarray(cv2.medianBlur(np.ascontiguousarray(rgb),3)).resize((W,H),Image.NEAREST))
+    al=np.array(Image.fromarray(k[...,3]).resize((W,H),Image.BOX))
+    arr=np.dstack([rgb,al]).astype(np.uint8); im=Image.fromarray(arr,'RGBA')
+    arr[...,:3]=np.array(Image.fromarray(arr[...,:3]).quantize(48,method=Image.Quantize.MAXCOVERAGE).convert('RGB'))
     arr[...,3]=np.where(arr[...,3]>=128,255,0)
     while (arr[-1,:,3]>0).mean()>0.55: arr=arr[:-1]   # a ground line Gemini drew under the feet
     while not arr[-1,:,3].any(): arr=arr[:-1]
