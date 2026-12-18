@@ -1,0 +1,162 @@
+{
+"dread_dread_run": {
+"frames": 7,
+"w": 138,
+"h": 76
+},
+"dread_dread_walk": {
+"frames": 16,
+"w": 102,
+"h": 77
+},
+"dread_maw_run": {
+"frames": 8,
+"w": 123,
+"h": 72
+},
+"dread_maw_walk": {
+"frames": 17,
+"w": 118,
+"h": 71
+},
+"dread_pallid_run": {
+"frames": 7,
+"w": 126,
+"h": 62
+},
+"dread_pallid_walk": {
+"frames": 12,
+"w": 122,
+"h": 60
+},
+"dread_veil_run": {
+"frames": 14,
+"w": 128,
+"h": 101
+},
+"dread_veil_walk": {
+"frames": 18,
+"w": 115,
+"h": 71
+},
+"maw_dread_run": {
+"frames": 12,
+"w": 109,
+"h": 64
+},
+"maw_dread_walk": {
+"frames": 17,
+"w": 100,
+"h": 62
+},
+"maw_maw_run": {
+"frames": 9,
+"w": 101,
+"h": 60
+},
+"maw_maw_walk": {
+"frames": 18,
+"w": 85,
+"h": 59
+},
+"maw_pallid_run": {
+"frames": 10,
+"w": 97,
+"h": 61
+},
+"maw_pallid_walk": {
+"frames": 19,
+"w": 83,
+"h": 60
+},
+"maw_veil_run": {
+"frames": 11,
+"w": 108,
+"h": 65
+},
+"maw_veil_walk": {
+"frames": 20,
+"w": 104,
+"h": 65
+},
+"pallid_dread_run": {
+"frames": 8,
+"w": 148,
+"h": 59
+},
+"pallid_dread_walk": {
+"frames": 19,
+"w": 135,
+"h": 63
+},
+"pallid_maw_run": {
+"frames": 10,
+"w": 120,
+"h": 63
+},
+"pallid_maw_walk": {
+"frames": 15,
+"w": 105,
+"h": 62
+},
+"pallid_pallid_run": {
+"frames": 9,
+"w": 110,
+"h": 77
+},
+"pallid_pallid_walk": {
+"frames": 14,
+"w": 102,
+"h": 74
+},
+"pallid_veil_run": {
+"frames": 9,
+"w": 128,
+"h": 61
+},
+"pallid_veil_walk": {
+"frames": 22,
+"w": 122,
+"h": 62
+},
+"veil_dread_run": {
+"frames": 9,
+"w": 108,
+"h": 84
+},
+"veil_dread_walk": {
+"frames": 24,
+"w": 97,
+"h": 87
+},
+"veil_maw_run": {
+"frames": 7,
+"w": 117,
+"h": 68
+},
+"veil_maw_walk": {
+"frames": 13,
+"w": 116,
+"h": 69
+},
+"veil_pallid_run": {
+"frames": 10,
+"w": 123,
+"h": 57
+},
+"veil_pallid_walk": {
+"frames": 18,
+"w": 121,
+"h": 57
+},
+"veil_veil_run": {
+"frames": 8,
+"w": 113,
+"h": 63
+},
+"veil_veil_walk": {
+"frames": 16,
+"w": 107,
+"h": 64
+}
+}
