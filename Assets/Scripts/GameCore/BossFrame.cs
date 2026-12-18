@@ -19,6 +19,7 @@ namespace GameCore
         public sealed class Move { public Player Target; public string Kind; public float WindUntil, DoneAt, A; public int Count, Dir; public bool Finished; }
 
         public Mutant Unit; public int MaxHp; public byte Look; public float EmitDy = -1f, EmitDx;   // where bullets come from: the unit's spot + EmitDy (tile space, y down) and EmitDx tiles toward where it faces
+        public byte CoverWear = BulletKit.PulseCover; public System.Func<BossFrame, int> PickAnchor;   // a boss may wear cover faster, and choose where it hops
         public bool FaceLeft, FaceTarget, RotateTargets, Swivel; int _rot;                          // a side-on boss (art drawn facing right): FaceTarget turns it to its target when a volley begins, never mid-move; the mirror gets FaceLeft from the snapshot
         public int Phase; public bool Started, Drained, IsMirror;
         public float Next, PulseAt = -1f, HopUntil = -1f, LandUntil = -1f, WakeReach = 9f;
@@ -100,7 +101,7 @@ namespace GameCore
             {
                 if (now < f.PulseAt) return;
                 f.PulseAt = -1f; f.Next = now + 1.6f; var (cx, cy) = f.Emitter();
-                BulletKit.Emit(Pat.Pulse, cx, cy, 0f, cx, cy, f.Phase, f.Look); CombatFx.Push("pulse", f.Unit, null, null).Now = true; return;
+                BulletKit.Emit(Pat.Pulse, cx, cy, 0f, cx, cy, f.CoverWear, f.Look); CombatFx.Push("pulse", f.Unit, null, null).Now = true; return;
             }
             if (players.Count == 0) return;
             Player target = players[0]; for (int i = 1; i < players.Count; i++) if (CombatantUtil.Distance(players[i], f.Unit) < CombatantUtil.Distance(target, f.Unit)) target = players[i];
@@ -147,7 +148,7 @@ namespace GameCore
         void Hop(float now)
         {
             if (Anchors == null || Anchors.Length < 2) return;
-            int to = (At + 1 + Random.Range(0, Anchors.Length - 1)) % Anchors.Length; if (to == At) to = (to + 1) % Anchors.Length;
+            int to = PickAnchor != null ? PickAnchor(this) : (At + 1 + Random.Range(0, Anchors.Length - 1)) % Anchors.Length; if (to == At) to = (to + 1) % Anchors.Length;
             At = to; HopUntil = now + HopOut;                                                  // the tell: it gathers, then goes
         }
         void Land(float now) { HopUntil = -1f; var a = Anchors[At]; HomeX = a.x; HomeY = a.y; Unit.X = a.x; Unit.Y = a.y; Rt.SetOffset(Unit, 0f, 0f); LandUntil = now + HopIn; }

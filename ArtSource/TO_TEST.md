@@ -918,3 +918,10 @@ Real game sprites, both made from the retired bosses' own Pixel Lab clips (no ne
 ## Pallid Elder, co-op + cover pass (2026-12-18, Yan approved the designer review)
 - Den has 7 boulders now (3 new: (49,21), (59,21), (54,25)): acid never eats them. Does the HOSE still have cover late in the fight?
 - Co-op: HP +60 % and brood cap +1 per extra living player (counted at fight start / each howl); moves rotate between players; he swivels to the nearest player between moves. Test with 2 players on a real connection: is the extra HP fair, does the swivel read, do hose/slick feel fair when it targets the far player?
+
+## 2026-12-18 Specimen grown: designer-review changes (RT 9nf; harness only, never run in Unity)
+- While the eye lives the brain takes 40 % of every blow (CoopScale.DamageTakenMult x SpecimenGrown.Guard): shoot the eye first. Check it reads clearly; there is only a log line, no bar marker yet.
+- Wind-ups per move: laser 1.4 s, curtain 1.15 s, closing ring 0.9 s, the rest 0.62 s. The brain's sprite holds its last wind-up frame until the release; check the held frame looks like a tell, not a freeze.
+- HP +60 % per extra living player (fixed when the fight starts, on top of CoopScale's damage-taken scaling, as the Elder); the eye shoots at a player other than the one the brain is on; moves rotate between players.
+- IT REMEMBERS YOU: in Lab Alpha (vat fight) each player is sampled twice a second; the bigger habit (next to cover, or >9 tiles from the vat; needs 40 % of >= 20 samples) sets a story flag. Cover habit: the cover pulse wears 6 instead of 3 here. Range habit: the brain hops to the anchor nearest you. Play Lab Alpha hugging a crate, then Gamma, and check the log line and the faster cover loss. Flags only set when the vat fight ends, so old saves have no habit.
+- Co-op: the pulse event now carries its wear on the wire (+1 byte per pulse); enemy HP for big bosses is sent as a fraction of their real max.

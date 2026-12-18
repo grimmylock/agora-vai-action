@@ -17,6 +17,6 @@ namespace GameCore
         public static float HpMultFor(ICombatant u) => 1f + (IsBoss(u) ? BossPerExtraPlayer : PerExtraPlayer) * Math.Max(0, Player.All.Count - 1);
         public static float HpMult => 1f + PerExtraPlayer * Math.Max(0, Player.All.Count - 1);
         /// <summary>The share of a blow a mutant or boss takes with the players on the map (a boss also takes 1 / BossHpShare = twice the blow); 1 for everything else (humans, the range's dummies).</summary>
-        public static float DamageTakenMult(ICombatant u) => IsBoss(u) ? 1f / (BossHpShare * HpMultFor(u)) : (u is Mutant m && !(m is HumanEnemy) && !TestingGround.IsDummy(m)) ? 1f / HpMultFor(u) : 1f;
+        public static float DamageTakenMult(ICombatant u) => IsBoss(u) ? SpecimenGrown.Guard(u) / (BossHpShare * HpMultFor(u)) : (u is Mutant m && !(m is HumanEnemy) && !TestingGround.IsDummy(m)) ? 1f / HpMultFor(u) : 1f;
     }
 }

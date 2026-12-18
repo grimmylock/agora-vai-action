@@ -20,7 +20,8 @@ namespace GameCore
     {
         static readonly List<Player> _standBuf = new List<Player>();
         public const string Lair = "Signal Room", Zone = "secret_lab_gamma", Done = "specimen_grown_done", Trophy = "Specimen Tissue", Name = "The Grown Specimen", EyeName = "The Specimen's Eye", ArtKey = "specimen_v2"; public const byte Flesh = 1;   // BulletKit Look 1: its own blood-and-flesh skin (CombatFxView.DrawBullets)
-        public const float WakeRange = 12f, BeamReach = 14f, CordLength = 3.2f, EyeOrbit = 45f, EyeLift = 1.1f, EyeCharge = 1.0f, EyeEvery = 5f, EyeEvery2 = 3.4f, BrainLift = 1.0f, DeathFor = 2.2f, WindFor = 0.62f;
+        public const float WakeRange = 12f, BeamReach = 14f, CordLength = 3.2f, EyeOrbit = 45f, EyeLift = 1.1f, EyeCharge = 1.0f, EyeEvery = 5f, EyeEvery2 = 3.4f, BrainLift = 1.0f, DeathFor = 2.2f, WindFor = 0.62f, EyeGuard = 0.4f, HpPerExtra = 0.6f;   // EyeGuard: while the eye lives the brain takes this share of a blow; HpPerExtra: +60 % HP per extra living player (as the Elder)
+        public const string HabitCover = "specimen_habit_cover", HabitRange = "specimen_habit_range";   // what the Lab Alpha fight taught it (story flags, saved with the world)
         public const int MaxHp = 91900, EyeHp = 27550, DeathRu = 1500;
 
         public static readonly MutantDef BrainDef = new MutantDef { Name = Name, Tier = 5, Hp = MaxHp, PhysDR = 0.0f, AnomDR = 0.5f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PsiBlast = true, PanicThreshold = 0f };
@@ -33,6 +34,32 @@ namespace GameCore
         static readonly Dictionary<string, Pat> Pats = new Dictionary<string, Pat> { ["ring"] = Pat.Ring, ["fan"] = Pat.Fan, ["wave"] = Pat.Wave, ["spiral"] = Pat.Spiral, ["gapring"] = Pat.GapRing, ["orbit"] = Pat.Orbit, ["split"] = Pat.Split, ["laser"] = Pat.Laser, ["close"] = Pat.Close, ["rain"] = Pat.Rain, ["spores"] = Pat.Spores, ["curtain"] = Pat.Curtain };
         public static readonly string[][] Bag = { new[] { "ring", "fan", "wave", "spores", "hop" }, new[] { "curtain", "gapring" }, new[] { "spiral", "split", "laser" }, new[] { "close", "rain", "orbit" } };
         static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-8, -3), (8, -3), (0, 4) };   // from the Signal Room's mark
+
+        /// <summary>Wind-up by move: the laser and the curtain are read for longer, the closing ring a little (the sprite holds its last wind-up frame, BrainSprite).</summary>
+        public static float WindOf(string k) => k == "laser" ? 1.4f : k == "curtain" ? 1.15f : k == "close" ? 0.9f : WindFor;
+        /// <summary>The share of a blow the brain takes: EyeGuard while its eye lives, so the eye is a real target (and a job to split in co-op); 1 for anything else.</summary>
+        public static float Guard(ICombatant u) { var f = Current; return f != null && u == f.Unit && EyeAlive ? EyeGuard : 1f; }
+        static int LivingPlayers() { int n = 0; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) n++; return System.Math.Max(1, n); }
+
+        // "IT REMEMBERS YOU": while the vat brain's fight runs (BrainBoss.Current, untouched) every 0.5 s each living player is sampled: next to cover, or far (> 9 tiles) from the vat. The bigger habit (>= 40 % of the samples, >= 20 samples) is kept as a story flag; here it is punished.
+        static float _habitAt; static int _hN, _hCover, _hRange;
+        static void Habit()
+        {
+            var b = BrainBoss.Current; bool on = b != null && b.Started && !b.Drained && !b.Gone && !Net.Client;
+            if (!on)
+            {
+                if (_hN >= 20) { if (_hCover >= _hRange && _hCover * 10 >= _hN * 4) Story.Set(HabitCover); else if (_hRange * 10 >= _hN * 4) Story.Set(HabitRange); }
+                _hN = _hCover = _hRange = 0; return;
+            }
+            if (Time.time < _habitAt) return; _habitAt = Time.time + 0.5f;
+            for (int i = 0; i < Player.All.Count; i++)
+            {
+                var p = Player.All[i]; if (!p.IsAlive()) continue; _hN++;
+                if (CombatantUtil.Distance(p, b.Unit) > 9f) _hRange++;
+                bool cov = false; for (int dy = -1; dy <= 1 && !cov; dy++) for (int dx = -1; dx <= 1 && !cov; dx++) { var t = TerrainMap.GetTile(p.X + dx, p.Y + dy); cov = t != null && BrainBoss.CoverHp(t.Look) > 0; }
+                if (cov) _hCover++;
+            }
+        }
 
         public static Mutant Eye; static float _eyeAngle, _eyeNext = -1f, _eyeFireAt = -1f, _eyeAimX, _eyeAimY, _dyingAt = -1f; static int _shots;
         public static BossFrame Current { get { var f = BossFrame.Current; return f != null && !f.IsMirror && f.Unit?.Db == BrainDef ? f : null; } }
@@ -55,6 +82,7 @@ namespace GameCore
 
         public static void Tick(float dt)
         {
+            Habit();
             var cur = Current;
             if (cur != null)
             {
@@ -72,11 +100,13 @@ namespace GameCore
         public static BossFrame Spawn(int x, int y, bool intro)
         {
             var u = new Mutant(Name, x, y, BrainDef) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f);
-            var f = BossFrame.Begin(u, MaxHp); f.WakeReach = WakeRange; f.EmitDy = -BrainLift; f.Look = Flesh; f.GapBase = 2.0f; f.GapStep = 0.42f; f.TwinFrom = 1; f.Heavy = k => k == "laser" || k == "hop" || k == "curtain"; f.BagByPhase = Bag; f.Wind = k => WindFor;
+            var f = BossFrame.Begin(u, MaxHp); f.WakeReach = WakeRange; f.EmitDy = -BrainLift; f.Look = Flesh; f.GapBase = 2.0f; f.GapStep = 0.42f; f.TwinFrom = 1; f.Heavy = k => k == "laser" || k == "hop" || k == "curtain"; f.BagByPhase = Bag; f.Wind = WindOf; f.RotateTargets = true; f.Swivel = false;
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
             f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;
             f.Act = (fr, m, t, now) => { fr.Emit(Pats[m.Kind], t); Sfx.Play("psi", TacticalGridView.GridToWorld(fr.Unit.X, fr.Unit.Y), 0.8f, 0.05f, 1.2f); fr.Done(m, now); };
-            f.OnStart = fr => { Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "IT REMEMBERS YOU"; Boss.SplashAt = Time.unscaledTime; };
+            if (Story.Has(HabitCover)) f.CoverWear = 6;                                                          // you hid behind the furniture in Lab Alpha: it wears twice as fast
+            else if (Story.Has(HabitRange)) f.PickAnchor = fr => { Player t = null; float bd = 1e9f; foreach (var q in Player.All) { if (!q.IsAlive()) continue; float d = CombatantUtil.Distance(q, fr.Unit); if (d < bd) { bd = d; t = q; } } int best = -1; float bb = 1e9f; for (int i = 0; i < fr.Anchors.Length; i++) { if (i == fr.At || t == null) continue; float d = (fr.Anchors[i].x - t.X) * (fr.Anchors[i].x - t.X) + (fr.Anchors[i].y - t.Y) * (fr.Anchors[i].y - t.Y); if (d < bb) { bb = d; best = i; } } return best < 0 ? (fr.At + 1) % fr.Anchors.Length : best; };   // you kited it from afar in Lab Alpha: it hops to the anchor nearest you
+            f.OnStart = fr => { int n = LivingPlayers(); if (n > 1) fr.Unit.Hp = fr.Unit.MaxHp = fr.MaxHp = Mathf.RoundToInt(MaxHp * (1f + HpPerExtra * (n - 1))); if (Story.Has(HabitCover)) GameLog.Event("It remembers how you hid behind the furniture. The cover will not last."); else if (Story.Has(HabitRange)) GameLog.Event("It remembers how you kept your distance. It will come to you."); GameLog.Write("While the eye lives the brain shrugs off most of what you do: break the eye first."); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "IT REMEMBERS YOU"; Boss.SplashAt = Time.unscaledTime; };
             f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); _eyeFireAt = -1f; GameLog.Event("Its eyes go dark one by one. The cord goes slack, and it hangs there, shaking."); };
             var (ex, ey) = TerrainMap.FindNearestEnterable(x + 2, y - 2);
             Eye = new Mutant(EyeName, ex, ey, EyeDef) { Hp = EyeHp, MaxHp = EyeHp, IsAggroed = true }; EncounterState.Enemies.Add(Eye); _eyeAngle = -45f; _eyeNext = Time.time + 3f; _eyeFireAt = -1f; EyeDiedAt = -99f; _dyingAt = -1f; _shots = 0;
@@ -98,7 +128,7 @@ namespace GameCore
             float r = _eyeAngle * Mathf.Deg2Rad, tx = bx + Mathf.Cos(r) * CordLength, ty = by + Mathf.Sin(r) * CordLength * 0.8f;
             int ix = Mathf.Clamp(Mathf.FloorToInt(tx), 1, TerrainMap.Width - 2), iy = Mathf.Clamp(Mathf.FloorToInt(ty), 1, TerrainMap.Height - 2);
             Eye.X = ix; Eye.Y = iy; Rt.SetOffset(Eye, tx - ix - 0.5f, ty - iy - 0.5f);
-            Player target = null; float bd = float.MaxValue; foreach (var p in players) { float d = CombatantUtil.Distance(Eye, p); if (d < bd) { bd = d; target = p; } } if (target == null) return;
+            Player brainT = f.Moves.Count > 0 ? f.Moves[0].Target : null; Player target = null; float bd = float.MaxValue; foreach (var p in players) { if (p == brainT && players.Count > 1) continue; float d = CombatantUtil.Distance(Eye, p); if (d < bd) { bd = d; target = p; } } if (target == null) return;      // (not the one the brain is on: co-op splits the room)
             if (_eyeFireAt < 0f && now >= _eyeNext && bd <= BeamReach)
             {
                 _eyeFireAt = now + EyeCharge; var (px, py) = Ballistics.Pos(target); _eyeAimX = px; _eyeAimY = py;      // where you stood when it began: move
@@ -133,7 +163,7 @@ namespace GameCore
 
         // ---------------- the picture (UnitSprites.For) ----------------
 
-        static float _windFrom = -99f, _deadAt = -1f; static bool _wasWinding; static string _clip = "mind";
+        static float _windFrom = -99f, _windEnd = -99f, _deadAt = -1f; static bool _wasWinding; static string _clip = "mind";
         /// <summary>The brain's picture this frame: the clip of what it is about to fire plays from the moment the wind-up begins (eyes shut, then the release frame as the bullets leave), the death clip when it is drained, else its idle loop.</summary>
         public static Sprite BrainSprite()
         {
@@ -144,9 +174,10 @@ namespace GameCore
                 int di = a.Clips["death"].IndexAt(now - _deadAt); return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
             }
             _deadAt = -1f; bool w = f.Winding;
-            if (w && !_wasWinding) { _windFrom = now; string d = f.Doing; _clip = d == "laser" ? "laser" : d == "ring" || d == "fan" || d == "wave" || d == "spiral" || d == "gapring" || d == "split" || d == "rain" ? "orbs" : "mind"; }
+            if (!w && _wasWinding) _windEnd = now; if (w && !_wasWinding) { _windFrom = now; string d = f.Doing; _clip = d == "laser" ? "laser" : d == "ring" || d == "fan" || d == "wave" || d == "spiral" || d == "gapring" || d == "split" || d == "rain" ? "orbs" : "mind"; }
             _wasWinding = w;
-            if (a.Clips.TryGetValue(_clip, out var c) && c.IndexAt(now - _windFrom) is int ci && ci >= 0) { var cs = BossArt.Frames(a, _clip); if (cs != null) return cs[Mathf.Min(ci, cs.Length - 1)]; }
+            float ct = w ? Mathf.Min(now - _windFrom, WindFor - 0.02f) : WindFor - 0.02f + (now - _windEnd);   // a long wind-up holds the last wind-up frame, the release plays when it fires
+            if (a.Clips.TryGetValue(_clip, out var c) && c.IndexAt(ct) is int ci && ci >= 0) { var cs = BossArt.Frames(a, _clip); if (cs != null) return cs[Mathf.Min(ci, cs.Length - 1)]; }
             var ids = BossArt.Frames(a, "idle"); if (ids == null) return null; return ids[Mathf.Clamp(a.Clips["idle"].IndexAt(now), 0, ids.Length - 1)];
         }
         /// <summary>1 while it stands; low while it gathers to hop (it flickers) and rising as it lands (TacticalGridView).</summary>

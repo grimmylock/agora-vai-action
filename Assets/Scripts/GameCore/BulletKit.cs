@@ -42,7 +42,7 @@ namespace GameCore
 
         public static readonly Bullet[] Pool = new Bullet[Cap];
         public static int Count;
-        public struct Wave { public float X, Y, Start, Done; }
+        public struct Wave { public float X, Y, Start, Done; public int Wear; }
         public static readonly List<Wave> Waves = new List<Wave>();
         public static readonly List<PatternEvent> Sent = new List<PatternEvent>();   // host: the events of the last ResendFor seconds
         public static readonly List<PatternEvent> Pulses = new List<PatternEvent>(); // every cover pulse of this fight (both sides): the snapshot resends them all, so a late or unlucky client wears the same cover
@@ -73,7 +73,7 @@ namespace GameCore
         public static void ApplyPulse(PatternEvent e)
         {
             for (int i = 0; i < Pulses.Count; i++) if (Pulses[i].Seq == e.Seq) return;
-            Pulses.Add(e); Waves.Add(new Wave { X = e.Ox, Y = e.Oy, Start = e.Start });
+            Pulses.Add(e); Waves.Add(new Wave { X = e.Ox, Y = e.Oy, Start = e.Start, Wear = e.Phase > 0 ? e.Phase : PulseCover });   // (a pulse event's Phase byte = how much cover it wears)
         }
 
         static void Kill(int id) { for (int i = 0; i < Count; i++) if (Pool[i].Id == id) { Pool[i].Dead = true; return; } }
@@ -346,7 +346,7 @@ namespace GameCore
                 {
                     float d = Mathf.Sqrt((x + 0.5f - w.X) * (x + 0.5f - w.X) + (y + 0.5f - w.Y) * (y + 0.5f - w.Y)); if (d <= w.Done || d > r) continue;
                     var t = TerrainMap.GetTile(x, y); if (t == null || BrainBoss.CoverHp(t.Look) <= 0) continue;
-                    t.Damage += PulseCover; if (t.Damage >= BrainBoss.CoverHp(t.Look)) TerrainMap.SetTileType(x, y, TileType.Empty, "papers");
+                    t.Damage += w.Wear > 0 ? w.Wear : PulseCover; if (t.Damage >= BrainBoss.CoverHp(t.Look)) TerrainMap.SetTileType(x, y, TileType.Empty, "papers");
                 }
                 if (players != null)
                     for (int k = 0; k < players.Count; k++)

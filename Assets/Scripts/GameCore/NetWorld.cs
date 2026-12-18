@@ -115,7 +115,7 @@ namespace GameCore
                 var (ox, oy) = Rt.Offset(e); bool alive = e.IsAlive() && e.Hp > 0;
                 bool spotted = now - e.SpottedAt < 2.5f, calling = EncounterState.Caller == e && EncounterState.CallAt >= 0f;      // the "!" over its head (yellow while it notices you, red when it spots you) and the radio icon
                 w.Write((ushort)IdOf(e)); w.Write((byte)((human ? 1 : 0) | (alive ? 2 : 0) | (e.IsAggroed ? 4 : 0) | (spotted ? 8 : 0) | (calling ? 16 : 0) | (e.IsCloaked ? 32 : 0) | (MutantAttack.NetState(e, now).code != 0 ? 64 : 0) | (Pose(e).code != 0 ? 128 : 0))); w.Write((ushort)a); w.Write((ushort)b); w.Write((byte)fr);
-                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 65535 ? Mathf.Clamp((int)(e.Hp * 65535L / e.Db.Hp), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
+                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
                 var at = MutantAttack.NetState(e, now); if (at.code != 0) { w.Write(at.code); w.Write(at.t20); w.Write(at.d1); w.Write(at.d2); }      // 2026-11-12: the canines' attack animation, only while one plays
                 var gp = Pose(e); if (gp.code != 0) { w.Write(gp.code); w.Write(gp.t20); }                                                 // 2026-11-16: the Gaunt's scream / point (1 / 2) and how long ago it began
             }
@@ -465,8 +465,8 @@ namespace GameCore
                 if (e.Pattern == Pat.Pop) { w.Write(e.PopId); continue; }
                 w.Write(e.Ox); w.Write(e.Oy); w.Write(e.Angle); w.Write(e.Tx); w.Write(e.Ty); w.Write(e.Seed); w.Write(e.Phase); w.Write(e.Look);
             }
-            int np = System.Math.Min(8, BulletKit.Pulses.Count); w.Write((byte)np);                 // every pulse so far (3 cracks a fight), 14 bytes each: a client that missed one still breaks the same cover
-            for (int i = BulletKit.Pulses.Count - np; i < BulletKit.Pulses.Count; i++) { var e = BulletKit.Pulses[i]; w.Write(e.Seq); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - e.Start) * 1000f), 0, 65535)); w.Write(e.Ox); w.Write(e.Oy); }
+            int np = System.Math.Min(8, BulletKit.Pulses.Count); w.Write((byte)np);                 // every pulse so far (3 cracks a fight), 15 bytes each: a client that missed one still breaks the same cover
+            for (int i = BulletKit.Pulses.Count - np; i < BulletKit.Pulses.Count; i++) { var e = BulletKit.Pulses[i]; w.Write(e.Seq); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((now - e.Start) * 1000f), 0, 65535)); w.Write(e.Ox); w.Write(e.Oy); w.Write(e.Phase); }
         }
         public static BulletsIn ReadBullets(BinaryReader r)
         {
@@ -480,7 +480,7 @@ namespace GameCore
                 else { e.Ox = r.ReadSingle(); e.Oy = r.ReadSingle(); e.Angle = r.ReadSingle(); e.Tx = r.ReadSingle(); e.Ty = r.ReadSingle(); e.Seed = r.ReadUInt16(); e.Phase = r.ReadByte(); e.Look = r.ReadByte(); }
                 o.Events.Add(e);
             }
-            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Pulses.Add(new PatternEvent { Seq = r.ReadInt32(), Pattern = Pat.Pulse, Start = r.ReadUInt16() / 1000f, Ox = r.ReadSingle(), Oy = r.ReadSingle() });
+            n = r.ReadByte(); for (int i = 0; i < n; i++) o.Pulses.Add(new PatternEvent { Seq = r.ReadInt32(), Pattern = Pat.Pulse, Start = r.ReadUInt16() / 1000f, Ox = r.ReadSingle(), Oy = r.ReadSingle(), Phase = r.ReadByte() });
             return o;
         }
         public static void ApplyBullets(BulletsIn o)
@@ -585,7 +585,7 @@ namespace GameCore
                     else { if (e.A >= _mut.Count) continue; var (tier, key) = _mut[e.A]; m = tier == "special" ? (key == "specimen" ? new Mutant(SpecimenGrown.Name, e.X, e.Y, SpecimenGrown.BrainDef) : key == "pallid_elder" ? new Mutant(MotherHollow.Name, e.X, e.Y, MotherHollow.Def) : key == "orderly" ? new Mutant(OrderlyFrame.Name, e.X, e.Y, OrderlyFrame.Def) : new Mutant(Gaunt.ElderName, e.X, e.Y, Gaunt.ElderDef)) : tier == "hound" ? new Mutant(Hound.DefOf(key).Name, e.X, e.Y, Hound.DefOf(key)) : tier == "ward" ? new Mutant(MutantDatabase.Wards[key].Name, e.X, e.Y, MutantDatabase.Wards[key]) : new Mutant(key, e.X, e.Y, MutantDatabase.Get(tier, key)); }
                     Mirror[e.Id] = m; EncounterState.Enemies.Add(m);
                 }
-                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 65535 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
+                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 20000 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }

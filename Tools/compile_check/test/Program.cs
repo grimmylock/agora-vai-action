@@ -8625,6 +8625,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     BulletRoom(px, py); var f = SpecimenGrown.Spawn(px, py - 5, false); var u = f.Unit; var eye = SpecimenGrown.Eye; f.Started = true; const float dt = 1f / 30f;
     Check(u.Db == SpecimenGrown.BrainDef && BossFrame.Current == f && BossFrame.Is(u) && f.Anchors.Length >= 3 && eye != null && SpecimenGrown.IsEye(eye) && EncounterState.Enemies.Contains(eye), $"Specimen: a Mutant on the boss frame with {f.Anchors.Length} anchors and an eye of its own");
     Check(GameData.HitProfiles.Height(SpecimenGrown.Name) > 2f && Ballistics.Feet(u) == 0f, "Specimen: the brain is hit on its drawn outline (profile aliased by name, pivot on the lowest ink row)");
+    { float full = CoopScale.DamageTakenMult(u);
+      int eh = eye.Hp; eye.Hp = 0; float open = CoopScale.DamageTakenMult(u); eye.Hp = eh;
+      Check(SpecimenGrown.EyeAlive && Math.Abs(full - open * SpecimenGrown.EyeGuard) < 1e-4f && SpecimenGrown.Guard(eye) == 1f, $"Specimen: while the eye lives the brain takes {SpecimenGrown.EyeGuard:0.##} of a blow ({full:0.###} vs {open:0.###} with the eye shot off), the eye takes it whole");
+      Check(f.Wind("laser") >= 1.2f && f.Wind("curtain") >= 1f && f.Wind("ring") == SpecimenGrown.WindFor && f.RotateTargets, $"Specimen: per-move wind-ups (laser {f.Wind("laser"):0.##} s, curtain {f.Wind("curtain"):0.##} s, ring {f.Wind("ring"):0.##} s)"); }
     // 3 minutes at each phase with the player standing still (healed): every move of the bag is fired; it only ever stands on an anchor; the eye shoots from its own spot
     var kinds = new HashSet<Pat>(); var spots = new HashSet<(int, int)>(); bool eyeFired = false; int anchorsOk = 0, frames = 0;
     for (int ph = 0; ph <= 3; ph++) {
@@ -8651,18 +8655,32 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     int ru0 = p.Ru; HostStep(dt); SpecimenGrown.Tick(dt); Check(EncounterState.Enemies.Contains(u), "Specimen: it hangs while its death clip plays");
     UnityEngine.Time.time += SpecimenGrown.DeathFor + 0.1f; HostStep(dt); SpecimenGrown.Tick(dt);
     Check(!EncounterState.Enemies.Contains(u) && BossFrame.Current == null && Story.Has(SpecimenGrown.Done) && p.Ru == ru0 + SpecimenGrown.DeathRu && p.Inventory.Items.Any(i => i.Id == "specimen_tissue"), "Specimen: its end: gone, the flag set, paid, the tissue in the pack");
+    // IT REMEMBERS YOU: the vat fight is sampled (cover / far from the vat), the bigger habit is flagged, and the rematch punishes it
+    { EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); MacroState.Current.StoryFlags.Clear(); SpecimenGrown.OnEnterZone(null);
+      var vat = new Mutant("vat", px, py - 14, BrainBoss.Def); EncounterState.Enemies.Add(vat); int hx = p.X, hy = p.Y; var hugs = TerrainMap.GetTile(hx + 1, hy); string oldLook = hugs.Look; hugs.Look = "crate";
+      BrainBoss.Current = new BrainBoss.Fight { Unit = vat, Started = true }; for (float t = 0; t < 30f; t += 0.1f) { UnityEngine.Time.time += 0.1f; SpecimenGrown.Tick(0.1f); }
+      BrainBoss.Current = null; SpecimenGrown.Tick(0.1f); hugs.Look = oldLook;
+      Check(Story.Has(SpecimenGrown.HabitCover) && !Story.Has(SpecimenGrown.HabitRange), "Specimen: a player who stood by cover all of the vat fight is remembered as a cover hugger");
+      var f2 = SpecimenGrown.Spawn(px, py - 5, false); f2.Started = true;
+      Check(f2.CoverWear == 6 && f2.PickAnchor == null, "Specimen: the cover hugger finds its cover wears twice as fast");
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); MacroState.Current.StoryFlags.Clear(); Story.Set(SpecimenGrown.HabitRange); f2 = SpecimenGrown.Spawn(px, py - 5, false); f2.Started = true;
+      p.X = f2.Anchors[f2.Anchors.Length - 1].x; p.Y = f2.Anchors[f2.Anchors.Length - 1].y; f2.At = 0;
+      Check(f2.CoverWear == 3 && f2.PickAnchor != null && f2.PickAnchor(f2) == f2.Anchors.Length - 1, "Specimen: the kiter finds it hops to the anchor nearest them");
+      p.X = hx; p.Y = hy;
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); MacroState.Current.StoryFlags.Clear(); }
     // co-op: the host's snapshot builds the brain mirror from the database, the frame, the eye and the same bullets on a client
     EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py);
     var link = new FakeLink(); Net.Link = link;
     try {
-      Net.Host(); Net.OnJoin(7); f = SpecimenGrown.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; f.Phase = 2; f.Next = 1e9f; u.Hp = u.MaxHp * 6 / 10; var ev = f.Emit(Pat.Orbit, p);
+      Net.Host(); Net.OnJoin(7); Story.Set(SpecimenGrown.HabitCover); f = SpecimenGrown.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; f.OnStart(f); Check(u.MaxHp == (int)Math.Round(SpecimenGrown.MaxHp * (1f + SpecimenGrown.HpPerExtra)) && f.MaxHp == u.MaxHp && f.CoverWear == 6, $"Specimen co-op: two players = +60 % HP ({u.MaxHp}), cover wear 6"); f.Phase = 2; f.Next = 1e9f; u.Hp = u.MaxHp * 6 / 10; BulletKit.Emit(Pat.Pulse, px, py - 5, 0f, px, py - 5, f.CoverWear, f.Look); var ev = f.Emit(Pat.Orbit, p);
       f.Bag.Clear(); f.Moves.Clear(); f.Moves.Add(new BossFrame.Move { Kind = "ring", WindUntil = UnityEngine.Time.time + 0.8f, DoneAt = UnityEngine.Time.time + 0.8f }); HostStep(0.02f); int hostN = BulletKit.Count; int hostHp = u.Hp;
       var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
       Check(snap.Length <= NetWorld.Packet && d.World.Bullets != null && d.World.Bullets.Has && d.World.Bullets.Phase == 2 && d.World.Enemies.Any(e => !e.Human), $"Specimen co-op: the snapshot carries the frame and the brain as a database body ({snap.Length} bytes)");
       Net.Reset(); Net.Link = link; link.Id = 7; BossFrame.Reset(); BulletKit.Reset(); EncounterState.Enemies.Clear(); SpecimenGrown.OnEnterZone(null); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
       var cf = BossFrame.Current; var cu = cf?.Unit;
-      Check(cf != null && cf.IsMirror && cf.Phase == 2 && cu != null && cu.Db == SpecimenGrown.BrainDef && EncounterState.Enemies.Contains(cu) && BossFrame.Is(cu) && cu.X == u.X && cu.Y == u.Y && cu.Hp == hostHp && SpecimenGrown.Shown == cf, $"Specimen co-op: the client mirrors the brain from the database (hp {cu?.Hp}/{hostHp}) on a mirror frame at phase 2");
+      Check(cf != null && cf.IsMirror && cf.Phase == 2 && cu != null && cu.Db == SpecimenGrown.BrainDef && EncounterState.Enemies.Contains(cu) && BossFrame.Is(cu) && cu.X == u.X && cu.Y == u.Y && Math.Abs(cu.Hp / (float)cu.MaxHp - hostHp / (float)u.MaxHp) < 0.002f && SpecimenGrown.Shown == cf, $"Specimen co-op: the client mirrors the brain from the database (hp {cu?.Hp}/{hostHp}) on a mirror frame at phase 2");
       Check(cf != null && cf.Winding && cf.Doing == "ring" && BulletKit.Count == hostN && hostN > 8, $"Specimen co-op: the client sees the wind-up and expands the same {hostN} bullets ({BulletKit.Count})");
+      Check(BulletKit.Waves.Count == 1 && BulletKit.Waves[0].Wear == 6, $"Specimen co-op: the client wears cover as fast as the host does ({BulletKit.Waves.Count} waves, wear {(BulletKit.Waves.Count > 0 ? BulletKit.Waves[0].Wear : -1)})");
       Check(SpecimenGrown.Eye != null && SpecimenGrown.Eye != cu && EncounterState.Enemies.Contains(SpecimenGrown.Eye) && SpecimenGrown.IsEye(SpecimenGrown.Eye), "Specimen co-op: the client has the eye");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); SpecimenGrown.OnEnterZone(null); EncounterState.Enemies.Clear(); }
   }

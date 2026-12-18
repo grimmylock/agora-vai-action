@@ -3492,3 +3492,6 @@ A crate at the south hall's end, a jerrycan on its lid.	Uma caixa no fim do sal�
 A porters' crate by the door: fire bottles, and the torch's tank topped up.	Uma caixa de maqueiros junto à porta: garrafas incendiárias, e o tanque do maçarico reabastecido.
 A fuel cache: the torch's tank fills, and there are fire bottles in the crate.	Um depósito de combustível: o tanque do maçarico enche, e há garrafas incendiárias na caixa.
 Five hatcheries on two walls	Cinco chocadeiras em duas paredes
+It remembers how you hid behind the furniture. The cover will not last.	Ele se lembra de como você se escondeu atrás dos móveis. A cobertura não vai durar.
+It remembers how you kept your distance. It will come to you.	Ele se lembra de como você manteve distância. Ele virá até você.
+While the eye lives the brain shrugs off most of what you do: break the eye first.	Enquanto o olho viver, o cérebro ignora quase tudo o que você faz: quebre o olho primeiro.
