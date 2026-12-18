@@ -258,9 +258,6 @@ namespace GameCore
             {
                 // (I opens the pack screen now - HudView.Pack.cs; the old text panels stay hidden)
                 if (k.f1Key.wasPressedThisFrame) Toggle("ControlsPanel");
-                var digits = new[] { k.digit1Key, k.digit2Key, k.digit3Key, k.digit4Key };
-                for (int i = 0; i < 4; i++)
-                    if (digits[i] != null && digits[i].wasPressedThisFrame && i < _beltIds.Count) p.UseConsumable(_beltIds[i]);
             }
 
             var m = MacroState.Current;
@@ -345,7 +342,7 @@ namespace GameCore
 
             // belt: the first four kinds of consumable; artifacts in the belt slots
             _beltIds.Clear();
-            foreach (var it in p.Inventory.Items.Where(i => i.Type == "consumable").Take(4)) _beltIds.Add(it.Id);
+            for (int i = 0; i < Player.QuickCount; i++) _beltIds.Add(p.QuickId(i));
             for (int i = 0; i < 4; i++)
             {
                 var it = i < _beltIds.Count ? p.Inventory.Items.FirstOrDefault(x => x.Id == _beltIds[i]) : null;

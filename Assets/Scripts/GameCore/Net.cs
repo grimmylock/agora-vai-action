@@ -109,7 +109,7 @@ namespace GameCore
         {
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
-            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; }
+            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; if (i.Quick == 0) i.Quick = prev.Quick; }
             Rt.Remote[p] = i;
         }
 
@@ -117,7 +117,7 @@ namespace GameCore
         public static Rt.Input TakeInput(Player p)
         {
             if (!Rt.Remote.TryGetValue(p, out var i)) return default;
-            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = false;
+            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = false; held.Quick = 0;
             Rt.Remote[p] = held;
             return i;
         }
@@ -176,6 +176,7 @@ namespace GameCore
                      | (i.Reload ? 64 : 0) | (i.Use ? 128 : 0) | (i.Mouse.HasValue ? 256 : 0) | (i.Fire2Down ? 512 : 0) | (i.Parry ? 1024 : 0) | (i.BulletTime ? 2048 : 0) | (i.Mode ? 4096 : 0) | (i.Throw ? 8192 : 0);
             w.Write((short)bits);
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
+            w.Write((byte)i.Quick);
             return ms.ToArray();
         }
 
@@ -187,6 +188,7 @@ namespace GameCore
             i.Sneak = (b & 1) != 0; i.Sprint = (b & 2) != 0; i.Aim = (b & 4) != 0; i.Fire = (b & 8) != 0; i.FireDown = (b & 16) != 0;
             i.Jump = (b & 32) != 0; i.Reload = (b & 64) != 0; i.Use = (b & 128) != 0; i.Fire2Down = (b & 512) != 0; i.Parry = (b & 1024) != 0; i.BulletTime = (b & 2048) != 0; i.Mode = (b & 4096) != 0; i.Throw = (b & 8192) != 0;
             if ((b & 256) != 0) i.Mouse = (r.ReadSingle(), r.ReadSingle());
+            i.Quick = r.ReadByte();
             return i;
         }
 

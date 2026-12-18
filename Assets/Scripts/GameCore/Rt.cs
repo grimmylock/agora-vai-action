@@ -137,6 +137,7 @@ namespace GameCore
             public bool Fire2Down;                                    // RT 7z-c: right mouse pressed - a Gunslinger's left-hand gun
             public bool Parry;                                        // Boss 1: the parry key pressed (F by default, Keybinds)
             public bool Throw;                                        // 2026-11-18: the throw key pressed (T by default, Keybinds): take out a grenade / the next kind / put it away
+            public int Quick;                                         // quick slot key pressed, 1-6 (0 = none): uses Player.QuickId(Quick-1)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space
         }
@@ -150,6 +151,7 @@ namespace GameCore
             Parry = Keybinds.Pressed(k, Keybinds.Parry), Throw = Keybinds.Pressed(k, Keybinds.Throw),
             BulletTime = Keybinds.Pressed(k, Keybinds.Slow),
             Mode = k.xKey.wasPressedThisFrame,
+            Quick = GameState.Current.ModalOpen ? 0 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : k.digit4Key.wasPressedThisFrame ? 4 : k.digit5Key.wasPressedThisFrame ? 5 : k.digit6Key.wasPressedThisFrame ? 6 : 0,
             Mouse = MouseTile(m),
         };
         static float _round;
@@ -323,6 +325,7 @@ namespace GameCore
         {
             float dt = Time.deltaTime;
             var s = Of(p); ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;
+            if (i.Quick > 0 && p.QuickId(i.Quick - 1) is string qid) p.UseConsumable(qid);     // keys 1-6, per player (a joined player sends it in the packet)
             if (i.Parry) Parry.Press(p);                                                       // Boss 1
             TickThrow(p, s, ref i);                                                            // grenades, flashbangs and smokes: T takes one out, left click throws it
 

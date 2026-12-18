@@ -73,6 +73,20 @@ namespace GameCore
         public string FireMode = "Single";      // toggled with X; Burst only on AR/SMG/heavy
         public int ArmorModMpBonus;             // set by ApplyArmorModsForPlayer: armor mods' +/- steps of move speed (MoveScale)
         public string ArmedThrowable;           // consumable id of a grenade waiting for a target click
+        public const int QuickCount = 6;
+        public string[] QuickIds = new string[QuickCount];   // keys 1-6: consumable ids the player chose in the pack (null = automatic)
+
+        /// <summary>What key n (0-5) uses: the pick if still carried, else automatic - keys 1-4 the first four consumable kinds, 5-6 the first two throwables.</summary>
+        public string QuickId(int n)
+        {
+            var own = QuickIds[n];
+            if (own != null && Inventory.Items.Any(i => i.Id == own && i.Type == "consumable")) return own;
+            var kinds = Inventory.Items.Where(i => i.Type == "consumable");
+            if (n < 4) return kinds.Skip(n).Select(i => i.Id).FirstOrDefault();
+            return kinds.Where(i => GameData.ConsumableDatabase.All.TryGetValue(i.Id, out var d) && d.Throwable != null).Skip(n - 4).Select(i => i.Id).FirstOrDefault();
+        }
+        /// <summary>Pack drag-drop: put a consumable on key n; the same kind leaves any other key.</summary>
+        public void SetQuick(int n, string id) { for (int k = 0; k < QuickCount; k++) if (QuickIds[k] == id) QuickIds[k] = null; QuickIds[n] = id; }
 
         public object ActiveDetector { get; set; } // DetectorDef once equipped; typed loosely to match JS's easy null-checks
         // New (Batch 8): which DetectorDatabase key ActiveDetector was equipped from - needed to
