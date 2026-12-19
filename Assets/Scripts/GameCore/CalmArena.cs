@@ -2,7 +2,9 @@
 // (Emplacement floor guns, E to man them) and during the fight hordes are called out of the two caves at the corridors' far ends. Horde size grows with the living players (PerCavePerPlayer each cave).
 // Yan: "Solo the boss retreats during horde sections, 2 players or more the boss stays during horde calls." The retreat is a withdrawal (Boss.Withdraw: untouchable, does nothing) for SoloRetreat seconds.
 // Co-op (built in): all of it runs on the host; the mutants reach clients as mirrors, the withdrawal rides the boss's breather flag, the guns are driven by a joined player's E (PlayerController) and their input; no wire byte of its own.
-// ponytail (NOT built): the Giant Door's other-self and the creeping corruption (steps 3-4), the duel's rework (step 2), a visible gate on the caves, the gun's art (you hold a normal LMG, no tripod), every number is a guess.
+// 2026-12-19 (step 3, "the cheap giant", co-op built in): the creeping corruption (slowing red patches on the floor from the first blow, MaxBlots at most) and, once he reaches his second phase, the giant skinless
+// other-self at the Giant Door: every GiantEvery s a FIST (a disc on up to 3 different players), an ARM (a lane from the door to a player) or the FACE (a cone from the door), all Hazards-kit markers (so they ride the hazard block to
+// every client; the harness checks the round trip). No sprite yet (the markers are the giant), no camera zoom. ponytail (NOT built): the giant's art and face/arm animation, the camera zoom, a visible gate on the caves, the gun's art (normal LMG), every number is a guess.
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -18,7 +20,12 @@ namespace GameCore
         static List<Emplacement.Gun> _guns = new List<Emplacement.Gun>(); static object _forMap; static float _next = -1f; static int _calls;
         public static int Calls => _calls;
 
-        public static void Reset() { _guns = new List<Emplacement.Gun>(); _forMap = null; _next = -1f; _calls = 0; }
+        public const float GiantEvery = 7f, GiantTele = 1.7f, FistR = 3.0f, ArmWidth = 2.4f, FaceReach = 20f, FaceSpan = 46f, BlotEvery = 12f, BlotLife = 70f, BlotR = 2.2f;
+        public const int MaxBlots = 8, FistDamage = 120, ArmDamage = 100, FaceDamage = 80;
+        static float _giantNext = -1f, _blotNext = -1f; static int _giantN; static bool _giantSaid;
+        public static int GiantAttacks => _giantN;
+
+        public static void Reset() { _guns = new List<Emplacement.Gun>(); _forMap = null; _next = -1f; _calls = 0; _giantNext = _blotNext = -1f; _giantN = 0; _giantSaid = false; }
 
         static LandmarkInstance Lm(string name) => TerrainMap.Landmarks?.FirstOrDefault(l => l.Name == name);
         /// <summary>The Reactor Core is loaded (it has the arena).</summary>
@@ -41,10 +48,43 @@ namespace GameCore
             if (Net.Client) return;
             var f = CalmVoiceBoss.Current;
             if (f == null || f.Mirror || f.Broken || f.Finished || f.Gone || !On) { _next = -1f; if (f == null) _calls = 0; return; }
-            float now = Time.time;
+            float now = Time.time; Corrupt(f, now); if (f.Phase >= 2) Giant(f, now);
             if (_next < 0f) _next = now + FirstCall;
             if (now < _next) return;
             _next = now + EveryCall; Call(f, now);
+        }
+
+        /// <summary>The creeping corruption: a red patch every BlotEvery s (at most MaxBlots at once), anywhere within the room; it slows whoever stands in it. Harmless to look at, a pest to cross.</summary>
+        static void Corrupt(Boss.Fight f, float now)
+        {
+            if (_blotNext < 0f) { _blotNext = now + 4f; return; }
+            if (now < _blotNext) return; _blotNext = now + BlotEvery;
+            var c = Lm(Centre); if (c == null) return;
+            int alive = 0; foreach (var h in Hazards.All) if (h.Owner == f && h.Slow > 0f && now < h.GoneAt) alive++;
+            if (alive >= MaxBlots) return;
+            var (bx, by) = TerrainMap.FindNearestEnterable(c.X + Random.Range(-14, 15), c.Y + Random.Range(-8, 9), 6);
+            var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, Hazards.MinTele, BlotLife, 0, f); z.R = BlotR; z.Ax = bx + 0.5f; z.Ay = by + 0.5f; z.Slow = 1.2f; z.Hit = (zz, pp) => { };
+            if (alive == 0) GameLog.Event("Red blotches seep up through the floor, spreading.");
+        }
+
+        /// <summary>Phase 2: the other-self's attacks through the Giant Door, one every GiantEvery s (fist, arm, face in turn); the fist goes for up to 3 different players, which is the co-op distraction.</summary>
+        static void Giant(Boss.Fight f, float now)
+        {
+            var door = Lm(Door); if (door == null) return;
+            if (!_giantSaid) { _giantSaid = true; _giantNext = now + 3f; GameLog.Event("Something huge pushes through the Giant Door: a red, skinless thing, wearing his face."); }
+            if (now < _giantNext) return; _giantNext = now + GiantEvery;
+            var alive = Hazards.Standing(new List<Player>()); if (alive.Count == 0) return;
+            float dx0 = door.X + 0.5f, dy0 = door.Y + 0.5f; int kind = _giantN++ % 3;
+            if (kind == 0)
+            {
+                foreach (var t in alive.OrderBy(_ => Random.value).Take(3)) { var (tx, ty) = Ballistics.Pos(t); var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, GiantTele, 0.35f, 0, f); z.R = FistR; z.Once = true; z.Ax = tx; z.Ay = ty; z.Hit = (zz, pp) => Hazards.HurtPhys(pp, FistDamage, "The giant's fist"); }
+            }
+            else
+            {
+                var t = alive[Random.Range(0, alive.Count)]; var (tx, ty) = Ballistics.Pos(t); float ang = Mathf.Atan2(ty - dy0, tx - dx0);
+                if (kind == 1) { var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, GiantTele, 0.4f, 0, f); z.Width = ArmWidth; z.Once = true; z.Ax = dx0; z.Ay = dy0; z.Bx = dx0 + Mathf.Cos(ang) * 30f; z.By = dy0 + Mathf.Sin(ang) * 30f; z.Hit = (zz, pp) => Hazards.HurtPhys(pp, ArmDamage, "The giant's arm"); }
+                else { var z = Hazards.Add(HazardShape.Cone, "cone", "ember", now, GiantTele + 0.3f, 0.5f, 0, f); z.R = FaceReach; z.Span = FaceSpan; z.Angle = ang * Mathf.Rad2Deg; z.Once = true; z.Ax = dx0; z.Ay = dy0; z.Hit = (zz, pp) => Hazards.HurtPhys(pp, FaceDamage, "The giant's scream"); }
+            }
         }
 
         /// <summary>A horde is called out of both caves; alone, he steps out of the way meanwhile.</summary>

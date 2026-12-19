@@ -87,7 +87,7 @@ namespace GameCore
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
                 _bossFill.color = fb.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
-                _bossName.text = fb.Unit.Name.ToUpperInvariant() + (fb.Phase >= 1 ? "  <color=#ff5a3a>" + new string('I', fb.Phase + 1) + "</color>" : ""); _bossState.text = "";
+                _bossName.text = fb.Unit.Name.ToUpperInvariant() + (fb.Phase >= 1 ? "  <color=#ff5a3a>" + new string('I', fb.Phase + 1) + "</color>" : ""); _bossState.text = SpecimenGrown.Guard(fb.Unit) < 1f ? "<color=#c070ff>EYE ALIVE: THE BRAIN TAKES 40 %</color>" : "";   // 2026-12-19: the eye's guard (the eye is mirrored, so a joined friend sees it too)
             }
             else if (on && cb != null)
             {
