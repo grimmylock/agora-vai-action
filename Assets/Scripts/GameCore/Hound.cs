@@ -14,7 +14,9 @@ namespace GameCore
     public static class Hound
     {
         public const float AwaySeconds = 60f;                // Yan: "60s for now"
-        public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, HoldWalk = 0.25f, PickEvery = 0.3f;
+        public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, IdleFrame = 0.1f, HoldWalk = 0.35f, PickEvery = 0.3f;
+        public const int PixelsPerTile = 48;   // Yan, 2026-12-19: "the pet prowlers look gigantic compared to other mutant dogs" - drawn at 2/3 of the HD mutants' 32 px a tile (like the Weaver), every pixel kept
+        public const int FollowStart = 3, FollowStop = 1;   // Yan, 2026-12-19: "their walk also moves them tile by tile": it sets off when you are 3 tiles away and keeps going until it is beside you, at your pace
         public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = Squad.MaxRange;   // Yan, 2026-12-18: "make it 60 tiles range max"
         public const float HurtMemory = 5f, HurtReach = 8f;   // Defend: for a few seconds after it is hurt, it answers hostiles this close to it
 
@@ -25,7 +27,7 @@ namespace GameCore
             public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
         }
 
-        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f; public int LastHp; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
+        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { States.Clear(); _seen.Clear(); }
@@ -179,13 +181,16 @@ namespace GameCore
                 if (CombatantUtil.IsAdjacent(u, foe)) { if (now >= s.NextBite) { s.BiteStart = now; s.BiteHit = false; s.NextBite = now + BiteSeconds + BiteRest * Random.Range(0.85f, 1.2f); } return; }
                 Step(u, s, now, foe.X, foe.Y); return;
             }
-            if (dOwner > FollowDistance) Step(u, s, now, p.X, p.Y);
+            if (dOwner >= FollowStart) s.Following = true; else if (dOwner <= FollowStop) s.Following = false;
+            if (s.Following) Step(u, s, now, p.X, p.Y);
         }
 
         static void Step(Unit u, State s, float now, int tx, int ty)
         {
             if (now < s.NextStep) return;
-            s.NextStep = now + 1f / RtAi.Speed(u) * (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            int d = CombatantUtil.Distance(u, u.Owner);   // walking with you: your walking pace (a touch faster so it catches up); running (a foe, or far behind): its own speed
+            s.Pace = (s.Running ? RtAi.Speed(u) : Mathf.Min(RtAi.Speed(u), Rt.Walk * (d > FollowStart ? 1.35f : 1.1f))) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            s.NextStep = now + 1f / s.Pace;
             int ox = u.X;
             u.ChaseToward(tx, ty);
             if (u.X != ox) s.FaceLeft = u.X < ox;
@@ -237,7 +242,7 @@ namespace GameCore
             Build(); if (!_formOfName.TryGetValue(name, out var form)) return null;
             if (_stills.TryGetValue(form, out var hit)) return hit;
             Sprite sp = null; var tex = Load("Sprites/Hounds/" + form + "_still");
-            if (tex != null) sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 16f / tex.height), 32, 0, SpriteMeshType.FullRect);
+            if (tex != null) sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 24f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
             return _stills[form] = sp;
         }
         static Sprite[] StripOf(string form, string kind)
@@ -248,7 +253,7 @@ namespace GameCore
             if (tex != null && HoundArt.Table.TryGetValue(form, out var t) && t.TryGetValue(kind, out var a) && tex.width == a.W * a.Frames)
             {
                 list = new Sprite[a.Frames];
-                for (int i = 0; i < a.Frames; i++) list[i] = Sprite.Create(tex, new Rect(i * a.W, 0, a.W, tex.height), new Vector2(0.5f, 16f / tex.height), 32, 0, SpriteMeshType.FullRect);
+                for (int i = 0; i < a.Frames; i++) list[i] = Sprite.Create(tex, new Rect(i * a.W, 0, a.W, tex.height), new Vector2(0.5f, 24f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
             }
             return _strips[key] = list;
         }
@@ -275,11 +280,18 @@ namespace GameCore
             float last;
             if (s != null) last = s.LastSlide;
             else { if (Rt.Sliding(m)) _seen[m] = now; last = _seen.TryGetValue(m, out var l) ? l : -99f; }
-            if (now - last > HoldWalk) return null;
+            if (now - last > HoldWalk)   // standing: its idle loop when the form has one (Yan, 2026-12-19: "they have no idle animation so it just snaps to the attack one"), else the still
+            {
+                var idle = StripOf(form, "idle");
+                return idle == null ? null : idle[Mathf.FloorToInt(now / IdleFrame) % idle.Length];
+            }
             bool run = s != null && s.Running;
             var fr = StripOf(form, run ? "run" : "walk");
             return fr == null ? null : fr[Mathf.FloorToInt(now / (run ? RunFrame : WalkFrame)) % fr.Length];
         }
+
+        /// <summary>Rt.Glide: the speed this hound's slide between tiles runs at (its stepping pace, so it never waits on the next tile), 0 = not a hound.</summary>
+        public static float PaceOf(Mutant m) => m is Unit u && States.TryGetValue(u.Owner, out var s) && s.U == u ? s.Pace : 0f;
 
         /// <summary>UnitSprites.Flipped: it faces its foe in a fight and where it walks otherwise (host; a mirror falls back to the default).</summary>
         public static bool FaceOverride(Mutant m, out bool left)

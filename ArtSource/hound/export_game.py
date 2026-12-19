@@ -12,7 +12,8 @@ lines = []
 for f in forms:
     shutil.copyfile(os.path.join(R, 'picks/game', f + '.png'), os.path.join(OUT, f + '_still.bytes'))
     ent = []
-    for kind in ('walk', 'run', 'bite'):
+    for kind in ('walk', 'run', 'bite', 'idle'):
+        if f + '_' + kind not in M: continue   # (idle: only the forms that have one yet)
         m = M[f + '_' + kind]; src = os.path.join(R, 'anim', f'{f}_{kind}_strip.png')
         a = np.array(Image.open(src).convert('RGBA'))
         assert a.shape[1] == m['w'] * m['frames'] and a.shape[0] == m['h'], (f, kind)
