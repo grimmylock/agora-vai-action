@@ -61,7 +61,8 @@ namespace GameCore
             var gb = f == null && !eel ? GauntBoss.Current : null;                                                                                                  // Tier 3: the Elder Gaunt in its cavern
             var cb = f == null && !eel && gb == null ? ChoirBoss.Current : null;                                                                                    // Tier 6: the Choir's Great Bell
             var fb = f == null && !eel && gb == null && cb == null && BossFrame.Current is BossFrame sfr && sfr.Unit != null && sfr.Started && !sfr.Drained ? sfr : null;   // 2026-12-15: a frame boss (the grown Specimen, the Pallid Elder)
-            bool on = (f != null || eel || gb != null || cb != null || fb != null) && !GameState.Current.ModalOpen;
+            bool pbar = f == null && !eel && gb == null && cb == null && fb == null && Preacher.BarOn(out _, out _, out _);       // 2026-12-19: the Preacher gets a bar with his core state
+            bool on = (f != null || eel || gb != null || cb != null || fb != null || pbar) && !GameState.Current.ModalOpen;
             _bossBar.gameObject.SetActive(on); _bossName.gameObject.SetActive(on); _bossState.gameObject.SetActive(on);
             if (on && gb != null)
             {
@@ -71,6 +72,14 @@ namespace GameCore
                 _bossFill.color = GauntBoss.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
                 _bossName.text = "THE ELDER GAUNT" + (GauntBoss.Phase >= 2 ? "  <color=#ff5a3a>III</color>" : GauntBoss.Phase == 1 ? "  <color=#ff5a3a>II</color>" : "");
                 _bossState.text = "";                                  // 2026-12-11: no captions - the shield tints the Elder, the slam and the scream have their ground markers
+            }
+            else if (on && pbar)
+            {
+                Preacher.BarOn(out float hp, out bool cracked, out bool shield);
+                _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
+                _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
+                _bossFill.color = shield ? Color.Lerp(C("3a7aff"), Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : C("b8302a");
+                _bossName.text = "THE PREACHER"; _bossState.text = cracked ? "CORE: <color=#ff6a50>CRACKED</color>" : "CORE: <color=#c070ff>INTACT</color>";
             }
             else if (on && fb != null)
             {

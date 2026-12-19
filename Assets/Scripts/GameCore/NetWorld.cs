@@ -132,6 +132,7 @@ namespace GameCore
             WriteScene(w);
             TalkBox.Write(w);                                                                   // 2026-12-07: a joined friend's open talk box
             DoorAnim.Write(w);                                                                  // 2026-12-14: door tiles that changed in the last 1.5 s (seq, x, y, type, look)
+            { byte pb = Preacher.NetBits(); w.Write(pb); if ((pb & 1) != 0) { var (px, py) = Preacher.NetPos(); w.Write(px); w.Write(py); } }   // 2026-12-19: the Preacher's bar (bits) and his tile
             w.Write(Tier5Story.NetBits());                                                      // 2026-12-14: the Tier 5 hangar door is blown (1 byte)
             w.Write(LabLocks.Mask());                                                           // 2026-12-08: the dungeon keys held (levers, gates, drains and the rest are keys), 2 bytes
             // forget the ids of enemies that are gone
@@ -528,7 +529,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -555,7 +556,7 @@ namespace GameCore
             o.Bullets = ReadBullets(r);
             o.Swarm = ReadSwarm(r);
             o.Eel = ReadEel(r);
-            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16();
+            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.PrB = r.ReadByte(); if ((o.PrB & 1) != 0) { o.PrX = r.ReadInt16(); o.PrY = r.ReadInt16(); } o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16();
             return o;
         }
 
@@ -592,7 +593,7 @@ namespace GameCore
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
+            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)
