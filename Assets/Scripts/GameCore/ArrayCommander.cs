@@ -18,7 +18,7 @@ namespace GameCore
     public static class ArrayCommander
     {
         public const string Lair = "Control Bunker", Done = "array_done", PeakFlag = "array_peak", KeyId = "story_broadcast_key";
-        public const float Broadcast = 180f, HallWake = 7f, TackleSeconds = 3f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, RingR = 4.6f, RingBand = 1.8f;
+        public const float Broadcast = 180f, HallWake = 7f, TackleSeconds = 3f, SphereR = 2.2f, SphereSeconds = 2.4f, SphereDrift = 1.4f, ShieldTimeout = 10f, ShieldHardCap = 60f, RingR = 4.6f, RingBand = 1.8f;
         public const int AddsPerWave = 6, AddsPerExtra = 3;
         static readonly float[] WaveAt = { 1.01f, 0.66f, 0.33f };       // share of his health at which each wave is called (the first at once)
 
@@ -36,31 +36,33 @@ namespace GameCore
         };
         static ArrayCommander() { Def.Defeated = Defeated; }
 
-        public static Boss.Fight Current; static int _wave; static float _startAt, _tackleUntil = -1f, _nextPeakSphere; static bool _shield, _peaked, _asking, _ended; static int _shieldHp;
+        public static Boss.Fight Current; static int _wave; static float _startAt, _tackleUntil = -1f, _nextPeakSphere, _timeoutAt = -1f, _shieldSince; static bool _shield, _peaked, _asking, _ended; static int _shieldHp;
         static readonly List<HumanEnemy> Adds = new List<HumanEnemy>();
         // a client's copy (NetExtra -> FromNet)
-        static bool _netShield, _netPeak; static float _netLeftAt = -1f;
+        static bool _netShield, _netPeak; static float _netLeftAt = -1f; static int _netGuards;
 
-        public static void Reset() { Current = null; _wave = 0; _startAt = 0f; _tackleUntil = -1f; _shield = _peaked = _asking = _ended = false; _shieldHp = 0; Adds.Clear(); _netShield = _netPeak = false; _netLeftAt = -1f; }
+        public static void Reset() { Current = null; _wave = 0; _startAt = 0f; _tackleUntil = -1f; _timeoutAt = -1f; _shield = _peaked = _asking = _ended = false; _shieldHp = 0; Adds.Clear(); _netShield = _netPeak = false; _netLeftAt = -1f; _netGuards = 0; }
         public static bool Is(string fx) => fx == "gsphere" || fx == "gring";
         public static bool Shielded(ICombatant u) => u != null && Current != null && ReferenceEquals(u, Current.Unit) && _shield;
         public static int Wave => _wave;
         /// <summary>Seconds of broadcast left (host: the clock; client: what the snapshot said); 0 once it has peaked or the song is cut.</summary>
         public static float Left(Boss.Fight f) { if (f == null || f.Def != Def) return 0f; if (f.Mirror) return _netLeftAt < 0f ? 0f : Mathf.Max(0f, _netLeftAt - Time.time); return Current == f && !_ended ? Mathf.Max(0f, _startAt + Broadcast - Time.time) : 0f; }
         public static bool ShieldUp(Boss.Fight f) => f != null && f.Def == Def && (f.Mirror ? _netShield : _shield);
+        /// <summary>Guards still alive (host: the list; client: the snapshot).</summary>
+        public static int Guards(Boss.Fight f) => f == null || f.Def != Def ? 0 : f.Mirror ? _netGuards : Adds.Count;
         public static bool Peaked(Boss.Fight f) => f != null && f.Def == Def && (f.Mirror ? _netPeak : _peaked);
         /// <summary>The line under the boss bar: the clock and what is up.</summary>
         public static string Caption(Boss.Fight f)
         {
             if (f == null || f.Def != Def || f.Broken || f.Finished) return ""; float l = Left(f); int s = Mathf.CeilToInt(l);
             string clock = Peaked(f) ? "<color=#c070ff>THE SONG PEAKS</color>" : $"BROADCAST {s / 60}:{s % 60:00}";
-            return clock + (ShieldUp(f) ? "   <color=#6aa8ff>SHIELD: KILL HIS GUARDS</color>" : "");
+            return clock + (ShieldUp(f) ? $"   <color=#6aa8ff>SHIELD: KILL HIS GUARDS   GUARDS {Guards(f)}</color>" : "");
         }
 
         // ---------------- the wire (NetWorld.WriteBosses / ApplyBosses) ----------------
-        /// <summary>One ushort per boss: bit 15 shield, bit 14 peaked, the low 13 bits the seconds of broadcast left (0 for any other boss).</summary>
-        public static ushort NetExtra(Boss.Fight f) => f == null || f.Def != Def ? (ushort)0 : (ushort)((_shield ? 0x8000 : 0) | (_peaked ? 0x4000 : 0) | Mathf.Clamp(Mathf.CeilToInt(Left(f)), 0, 0x1FFF));
-        public static void FromNet(Boss.Fight f, ushort x) { if (f == null || f.Def != Def) return; _netShield = (x & 0x8000) != 0; _netPeak = (x & 0x4000) != 0; _netLeftAt = Time.time + (x & 0x1FFF); }
+        /// <summary>One ushort per boss: bit 15 shield, bit 14 peaked, bits 8-13 the guards alive, the low 8 bits the seconds of broadcast left (max 180) (0 for any other boss).</summary>
+        public static ushort NetExtra(Boss.Fight f) => f == null || f.Def != Def ? (ushort)0 : (ushort)((_shield ? 0x8000 : 0) | (_peaked ? 0x4000 : 0) | (Mathf.Clamp(Adds.Count, 0, 63) << 8 & 0x3F00) | Mathf.Clamp(Mathf.CeilToInt(Left(f)), 0, 0xFF));
+        public static void FromNet(Boss.Fight f, ushort x) { if (f == null || f.Def != Def) return; _netShield = (x & 0x8000) != 0; _netPeak = (x & 0x4000) != 0; _netLeftAt = Time.time + (x & 0xFF); _netGuards = (x >> 8) & 0x3F; }
 
         // ---------------- the fight ----------------
         /// <summary>Rt.WorldTick: wake him when someone reaches the bunker, then run the shield, the waves, the clock.</summary>
@@ -76,7 +78,8 @@ namespace GameCore
             if (_shield)
             {
                 if (h.Hp < _shieldHp) h.Hp = _shieldHp;                                              // nothing gets through while his guards live
-                if (Adds.Count == 0) Tackle(f, now);
+                if (Adds.Count <= 2 && _timeoutAt < 0f) _timeoutAt = now + ShieldTimeout;      // Yan 2026-12-19: a straggler cannot stall the fight
+                if (Adds.Count == 0 || now >= _timeoutAt && _timeoutAt >= 0f || now >= _shieldSince + ShieldHardCap) Tackle(f, now);
             }
             else if (now >= _tackleUntil && _wave < WaveAt.Length && h.Hp <= h.MaxHp * WaveAt[_wave]) CallWave(f, now);
             if (!_peaked && now >= _startAt + Broadcast) OnPeak(f, now);
@@ -122,7 +125,7 @@ namespace GameCore
                 double ang = (i + 0.5) / n * System.Math.PI * 2, r = 5 + (i % 2) * 2; var (px, py) = TerrainMap.FindNearestEnterable(h.X + Mathf.RoundToInt((float)(System.Math.Cos(ang) * r)), h.Y + Mathf.RoundToInt((float)(System.Math.Sin(ang) * r)), 8);
                 m.X = px; m.Y = py; EncounterState.Enemies.Add(m); Adds.Add(m);
             }
-            _wave++; _shield = true; _shieldHp = h.Hp; _tackleUntil = -1f;
+            _wave++; _shield = true; _shieldHp = h.Hp; _tackleUntil = -1f; _timeoutAt = -1f; _shieldSince = now;
             CombatFx.PxAt("preach_shell", h.X, h.Y); Sfx.Play("boss_sting", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0f);       // a placeholder shell: no art of its own yet
             GameLog.Event(_wave == 1 ? "A shimmering shield closes in front of him. His guards come out of the dark. Nothing touches him while they live." : "He lifts a hand. More of them, and the shield is back.");
             Banter.Say(h, _wave == 1 ? "Kneel." : "More.", 2);
@@ -130,7 +133,7 @@ namespace GameCore
 
         static void Tackle(Boss.Fight f, float now)
         {
-            var h = f.Unit; _shield = false; _tackleUntil = now + TackleSeconds; f.Doing = null; f.StaggerUntil = now + TackleSeconds; f.OpenUntil = -1f; f.NextMoveAt = f.StaggerUntil + 0.6f;
+            var h = f.Unit; _shield = false; _timeoutAt = -1f; _tackleUntil = now + TackleSeconds; f.Doing = null; f.StaggerUntil = now + TackleSeconds; f.OpenUntil = -1f; f.NextMoveAt = f.StaggerUntil + 0.6f;
             Hazards.ClearOwner(f); Boss.HitStop(0.3f); Sfx.Play("hit_hard", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.03f, 0.5f); CombatFx.Push("stagger", h, null, null).Now = true;
             if (_wave < WaveAt.Length) Story.Radio("Tolik", "Gertrude! Full power! (a crash) Hello! Sorry I'm late! I followed the screaming!");
             else Story.Radio("Tolik", "Gotcha! Hold him - hold him - NOW!");

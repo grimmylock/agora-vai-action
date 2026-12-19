@@ -15,7 +15,8 @@ namespace GameCore
         static readonly HashSet<HumanEnemy> Adds = new HashSet<HumanEnemy>();
         public static void Reset() => Adds.Clear();
         public static int Cap(int players) => players < 2 ? 0 : PerExtraPlayer * (players - 1);
-        static bool Wants(Boss.Fight f) => f.Def == Boss.Verger || f.Def == Boss.King;
+        static int CapFor(Boss.Fight f, int players) => f.Def == ArrayCommander.Def ? 3 + PerExtraPlayer * (players - 1) : Cap(players);   // after the peak even a lone player gets a trickle
+        static bool Wants(Boss.Fight f) => f.Def == Boss.Verger || f.Def == Boss.King || f.Def == ArrayCommander.Def && ArrayCommander.Peaked(f);       // the Commander's door-fed Fanatics start when the song peaks
 
         /// <summary>Rt.TargetOf: a trickle add goes for the nearest player the boss is NOT hunting (the boss hunts the nearest one to him), so they keep the others busy; null for anyone else, or when only one player stands.</summary>
         public static Player Aim(ICombatant e)
@@ -36,7 +37,7 @@ namespace GameCore
             if (f.Mirror || Net.Client || !Wants(f) || f.Gone || f.Finished || f.Broken || f.Stalking) return;
             float now = Time.time; if (now < f.TrickleAt) return; f.TrickleAt = now + Every;
             if (now < f.BreatherUntil || now < f.ChangeUntil || now < f.StaggerUntil) return;
-            var players = Player.All.Where(q => q.IsAlive()).ToList(); int cap = Cap(players.Count); if (cap == 0) return;
+            var players = Player.All.Where(q => q.IsAlive()).ToList(); int cap = CapFor(f, players.Count); if (cap == 0) return;
             Adds.RemoveWhere(a => !a.IsAlive());
             int husks = f.Def == Boss.Verger ? EncounterState.Enemies.Count(e => Husk.Is(e) && e.IsAlive()) : Adds.Count; if (husks >= cap) return;
             var doors = VergerHusks.Entrances(f.Unit, players); int x = 0, y = 0; bool ok = false;
@@ -50,6 +51,11 @@ namespace GameCore
             if (!ok) return;
             HumanEnemy a;
             if (f.Def == Boss.Verger) { a = Husk.Make(f.Def.HuskTier, false); Husk.Shamble(a); }
+            else if (f.Def == ArrayCommander.Def)
+            {
+                var (w, _) = EncounterGeneration.PickFactionLoadout("Obelisk", "Expert", 5, false);
+                a = new HumanEnemy("Fanatic", 0, 0, "Obelisk", "Expert", w, ArmorDatabase.Get("tier5", "ArraySuit"));
+            }
             else
             {
                 var (_, armor) = EncounterGeneration.PickFactionLoadout("Raiders", "Experienced", 2, false);
