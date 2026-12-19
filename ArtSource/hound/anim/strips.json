@@ -10,14 +10,14 @@
 "h": 77
 },
 "dread_maw_run": {
-"frames": 8,
-"w": 122,
-"h": 71
+"frames": 11,
+"w": 126,
+"h": 69
 },
 "dread_maw_walk": {
 "frames": 17,
-"w": 118,
-"h": 71
+"w": 115,
+"h": 69
 },
 "dread_pallid_run": {
 "frames": 7,
@@ -165,9 +165,9 @@
 "h": 59
 },
 "dread_maw_bite": {
-"frames": 29,
-"w": 123,
-"h": 70
+"frames": 21,
+"w": 124,
+"h": 67
 },
 "dread_veil_bite": {
 "frames": 22,
