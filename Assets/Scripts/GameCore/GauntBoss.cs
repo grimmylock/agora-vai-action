@@ -8,6 +8,8 @@
 //  Phase 2 (75-40 %): faster scream (10 s), and the scream SHATTERS the boulders in its cone (cover to rubble).
 //  At 40 %: the second, bigger wave (about 30, 7 more per extra player) and the same hold; the Elder ENRAGES: a quarter faster for good, no more screams or calls; it hunts - and every 9 s, when you are within 4.5 tiles,
 //    it raises both fists (a second's warning) and SLAMS: a ring of 3.8 tiles, 200 damage, knocks you down (a dive clears it).
+//  2026-12-19 (game-designer review, Yan: apply all): after 40 % it also SHRIEKS every ~8 s at a target farther than 5 tiles, LUNGES along a marked lane at a target farther than 6 (dive through it), and every telegraphed slam
+//    sends a short ground wave toward the nearest player. All three are Hazards (pale), so clients see the marks through the hazard snapshot.
 //  Death: the call cuts off - every mutant in the cavern is held for three seconds and then loses its target (it scatters).
 // Co-op: the cone and the ring hit every player; waves scale with their number. Host-side like every enemy (clients do not see the poses yet).
 using System.Collections.Generic;
@@ -20,12 +22,13 @@ namespace GameCore
     {
         public static Mutant Current;                       // the Elder while the fight is on
         public const float ScreamRange = 13f, ScreamCone = 70f, SlamRadius = 3.8f, SlamNear = 4.5f;
-        public const int SlamDamage = 200;
+        public const int SlamDamage = 200, LungeDamage = 180, WaveDamage = 90; public const float LungeTele = 1.1f, LungeWidth = 1.6f, LungeMax = 12f, FarShriek = 5f, FarLunge = 6f, WaveLen = 7f;
+        static float _lungeAt = -1f, _nextLunge, _lungeX, _lungeY; static Hazard _lungeZ;
         static float _slamHitAt = -9f, _slamFrom; static int _phase; static bool _shield; static int _shieldHp; static float _shieldUntil, _nextScream, _nextSlam, _screamAt = -1f, _slamAt = -1f, _waveStart; static int _waveSize;
         static readonly List<Mutant> Wave = new List<Mutant>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { Current = null; _phase = 0; _shield = false; _screamAt = _slamAt = -1f; Wave.Clear(); }
+        public static void Reset() { Current = null; _phase = 0; _shield = false; _screamAt = _slamAt = _lungeAt = -1f; Wave.Clear(); }
 
         public static bool Owns(Mutant m) => m != null && m == Current;
         public static bool Shielded(ICombatant t) => _shield && t != null && t == Current;
@@ -52,7 +55,7 @@ namespace GameCore
         {
             if (Current == elder) return;
             Current = elder; _slamHitAt = -9f; _phase = 0; _shield = false; _screamAt = _slamAt = -1f; Wave.Clear();
-            float now = Time.time; _nextScream = now + ElderClips.Seconds("rise") + 0.4f; _nextSlam = now + 9f; _nextShriek = now + 4f; _shriekAt = -1f;
+            float now = Time.time; _nextScream = now + ElderClips.Seconds("rise") + 0.4f; _nextSlam = now + 9f; _nextShriek = now + 4f; _shriekAt = -1f; _lungeAt = -1f; _nextLunge = 0f;
             if (ElderClips.Get("rise") != null) { Gaunt.ForcePose(elder, "rise", ElderClips.Seconds("rise")); RtAi.Hold(elder, ElderClips.Seconds("rise")); }       // it stands up from its bone pile, then screams
         }
 
@@ -79,6 +82,13 @@ namespace GameCore
             if (_screamAt >= 0f && now >= _screamAt) { _screamAt = -1f; Scream(e, target); }
             if (_phase >= 2 && _slamAt < 0f && !_shield && now >= _nextSlam && Player.All.Any(p => p.IsAlive() && CombatantUtil.Distance(e, p) <= SlamNear))
             { _slamAt = SlamMark(e, now).TautAt; _nextSlam = now + 9f; RtAi.Hold(e, 1.0f); if (ElderClips.Get("slam") != null) Gaunt.ForcePose(e, "slam", ElderClips.Seconds("slam")); GameLog.Event("The Elder raises both fists over its head."); }
+            if (_phase >= 2 && !_shield)
+            {
+                ShriekTick(e, target, now);
+                if (_lungeAt < 0f && _slamAt < 0f && now >= _nextLunge && now >= _nextShriek - 6.5f && target != null && target.IsAlive() && !Body.Down(target)
+                    && CombatantUtil.Distance(e, target) > FarLunge && CombatantUtil.Distance(e, target) <= LungeMax + 3f) Lunge(e, target, now);
+            }
+            if (_lungeAt >= 0f && now >= _lungeAt) { _lungeAt = -1f; var (nx, ny) = TerrainMap.FindNearestEnterable(Mathf.FloorToInt(_lungeX), Mathf.FloorToInt(_lungeY)); e.X = nx; e.Y = ny; GameLog.Write("The Elder is on you before the sound arrives."); }
             if (_slamAt >= 0f && now >= _slamAt) { _slamAt = -1f; _slamHitAt = Time.time; SlamFx(e); }
         }
 
@@ -87,9 +97,10 @@ namespace GameCore
         static float _shriekAt = -1f, _nextShriek; public const float ShriekRange = 14f, ShriekCone = 28f; public const int ShriekDamage = 60;
         static void ShriekTick(Mutant e, Player target, float now)
         {
-            if (_shriekAt < 0f && now >= _nextShriek && target != null && target.IsAlive() && CombatantUtil.Distance(e, target) <= ShriekRange
+            bool far = _phase >= 2 && !_shield; int dist = target == null ? 0 : CombatantUtil.Distance(e, target);
+            if (_shriekAt < 0f && now >= _nextShriek && target != null && target.IsAlive() && dist <= ShriekRange && (!far || dist > FarShriek)
                 && (GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(e.X, e.Y, target.X, target.Y)))
-            { Gaunt.ForcePose(e, ElderClips.Get("shriek") != null ? "shriek" : "scream", ElderClips.Get("shriek") != null ? ElderClips.Seconds("shriek") : 0.9f); _shriekZ = Cone(e, target, now, 0.6f, 0.2f, ShriekRange, ShriekCone, ShriekHit); _shriekAt = _shriekZ.TautAt; _nextShriek = now + 6f; }
+            { Gaunt.ForcePose(e, ElderClips.Get("shriek") != null ? "shriek" : "scream", ElderClips.Get("shriek") != null ? ElderClips.Seconds("shriek") : 0.9f); _shriekZ = Cone(e, target, now, 0.6f, 0.2f, ShriekRange, ShriekCone, ShriekHit); _shriekAt = _shriekZ.TautAt; _nextShriek = now + (far ? 8f : 6f); }
             if (_shriekAt >= 0f && now >= _shriekAt) { _shriekAt = -1f; Shriek(e); }
         }
         static Hazard _shriekZ, _screamZ;
@@ -123,8 +134,30 @@ namespace GameCore
             Rt.Knockdown(p, CombatantUtil.HasPerk(p, "Tumbler") ? 0.5f : 1.0f); CombatFx.PxAt("gaunt_stun", p.X, p.Y);          // and they go down for a second
             GameLog.Write("The scream hits you like a wall: you stagger and lose your aim.");
         }
+        /// <summary>The marked lane: it tracks the target until the last AimLock, then the Elder crosses it at once; whoever stands in it takes the blow, a dive goes through.</summary>
+        static void Lunge(Mutant e, Player t, float now)
+        {
+            var (ex, ey) = Ballistics.Pos(e); var z = Hazards.Add(HazardShape.Line, "lane", "pale", now, LungeTele, 0.3f, 0, e); z.Width = LungeWidth; z.Once = true; z.Sight = true; _lungeZ = z;
+            z.Hit = (h, p) => { p.TakeDamage(LungeDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The Elder rakes you in passing for {LungeDamage} damage."); };
+            float ang = 0f, d = LungeMax;
+            z.Upd = (h, n) =>
+            {
+                if (n < h.TautAt - Hazards.AimLock && t.IsAlive()) { var (tx, ty) = Ballistics.Pos(t); ang = Mathf.Atan2(ty - ey, tx - ex); d = Mathf.Min(LungeMax, Mathf.Sqrt((tx - ex) * (tx - ex) + (ty - ey) * (ty - ey))); }
+                h.Ax = ex; h.Ay = ey; h.Bx = ex + Mathf.Cos(ang) * d; h.By = ey + Mathf.Sin(ang) * d; _lungeX = h.Bx - Mathf.Cos(ang) * 1.2f; _lungeY = h.By - Mathf.Sin(ang) * 1.2f;
+            };
+            z.Upd(z, now); _lungeAt = z.TautAt; _nextLunge = now + 11f; RtAi.Hold(e, LungeTele); GameLog.Event("The Elder drops low, eyes on you.");
+        }
+        /// <summary>The slam's ground wave: a short lane toward the nearest player, same warning as the ring.</summary>
+        static void GroundWave(Mutant e, float now)
+        {
+            Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q)) continue; int d = CombatantUtil.Distance(e, q); if (d < bd) { bd = d; t = q; } }
+            if (t == null) return; var (ex, ey) = Ballistics.Pos(e); var (tx, ty) = Ballistics.Pos(t); float ang = Mathf.Atan2(ty - ey, tx - ex);
+            var z = Hazards.Add(HazardShape.Line, "lane", "pale", now, 1.0f, 0.3f, 0, e); z.Width = 1.4f; z.Once = true; z.Sight = true; z.Ax = ex; z.Ay = ey; z.Bx = ex + Mathf.Cos(ang) * WaveLen; z.By = ey + Mathf.Sin(ang) * WaveLen;
+            z.Hit = (h, p) => { p.TakeDamage(WaveDamage); Rt.Knockdown(p, 0.4f); GameLog.Write($"The slam's wave runs through you for {WaveDamage} damage."); };
+        }
         static Hazard SlamMark(Mutant e, float now)
         {
+            GroundWave(e, now);
             var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, 1.0f, 0.3f, 0, e); z.R = SlamRadius; z.Sight = true; z.Once = true;
             z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; };
             z.Hit = (h, p) => { p.TakeDamage(SlamDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The slam catches you for {SlamDamage} damage."); };
@@ -203,7 +236,7 @@ namespace GameCore
         /// <summary>The call cuts off for good: every mutant in the cavern is held for three seconds and then loses its target.</summary>
         static void OnDeath(Mutant e)
         {
-            Current = null; _shield = false; _screamAt = _slamAt = -1f; Hazards.ClearOwner(e);
+            Current = null; _shield = false; _screamAt = _slamAt = _lungeAt = -1f; Hazards.ClearOwner(e);
             int n = 0;
             foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m != e && m.IsAlive())) { RtAi.Hold(m, 3f); RtAi.Pin(m, 3f); m.IsAggroed = false; n++; }
             if (n > 0) GameLog.Event("The scream cuts off mid-breath. Everything it was driving drops, shudders, and scatters into the dark.");
