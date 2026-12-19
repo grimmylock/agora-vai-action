@@ -105,6 +105,8 @@ namespace GameCore
                     {
                         float hk = now * 6f; for (int h2 = 0; h2 < 2; h2++) { float an = hk + h2 * 2.2f; Seg(bx, by, bx + Mathf.Cos(an) * 0.35f, by + Mathf.Sin(an) * 0.35f, 0.09f, new Color(1f, 0.9f, 0.85f, 1f), 10); }
                     }
+                    if (st == "taut" && (t.Kind == "web" || t.Kind == "snare" || t.Kind == "pull" || t.Kind == "cord"))   // 2026-12-19: a cuttable thread wears a cyan halo (the hint says: blade through the cyan)
+                        Seg(ax, ay, bx, by, 0.3f, new Color(0.35f, 1f, 0.95f, 0.14f + 0.08f * Mathf.Sin(now * 6f + ax)), 9);
                     if (st != "slack" && st != "residue" && t.Kind != "ghost") { Color kc = st == "taut" ? new Color(1f, 0.85f, 0.9f, 0.9f) : new Color(0.85f, 0.75f, 1f, 0.5f); Seg(ax - 0.08f, ay, ax + 0.08f, ay, 0.16f, kc, 10); Seg(bx - 0.08f, by, bx + 0.08f, by, 0.16f, kc, 10); }
                 }
             HideFrom(_thr, n);

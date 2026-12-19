@@ -51,7 +51,8 @@ namespace GameCore
         /// <summary>2 for the 0.8 s after her pull cord is cut (she staggers: Boss.DamageScale).</summary>
         public static float DamageMult(ICombatant u) => Is(u) && Time.time < Current.OpenUntil ? 2f : 1f;
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
-        public static void Reset() { Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); SnareShut.Clear(); Bodies.Clear(); Raising.Clear(); }
+        public static bool Hinted { get => _hinted; } static bool _hinted;
+        public static void Reset() { _hinted = false; Current = null; Threads.Clear(); Hooks.Clear(); Puppets.Clear(); SnareShut.Clear(); Bodies.Clear(); Raising.Clear(); }
         /// <summary>Boss fx pass (2026-12-10): when each snare will have closed, and where, so its burst plays then (skipped if it was cut first).</summary>
         static readonly List<(float at, Group g, int x, int y)> SnareShut = new List<(float, Group, int, int)>();
         /// <summary>The floor point under her raised hand on the side she is throwing to (the sprite's arms reach ~2.6 tiles out and ~3.8 tiles above her base).</summary>
@@ -187,6 +188,7 @@ namespace GameCore
             for (int i = 0; i < Threads.Count; i++)
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
+                if (!_hinted && t.Cuttable != null && t.Kind != "residue" && t.Kind != "cord" && t.StateAt(now) == "taut") { _hinted = true; GameLog.Event("The glowing cyan threads can be cut: swing a blade through them. A bullet only parts the grey sticky leftovers."); }   // 2026-12-19: one-time hint
                 if (t.Cuttable != null && t.Cuttable.Cut && t.Kind == "heart" && now >= f.HeartCool) { f.OpenUntil = now + HeartWindow; f.HeartCool = now + HeartCooldown; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y); GameLog.Event("A strand to her hands parts. She sags, open."); }
                 if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = t.Kind == "residue" ? now : now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
                 if (t.Residue && t.Kind != "residue" && now >= t.SlackAt && now < t.GoneAt) Leave(t, now);
@@ -596,6 +598,26 @@ namespace GameCore
                     BrainBoss.Hurt(p, t.Damage, t.Kind == "snare" ? "The loop closes on you" : "A taut thread cuts across you"); CombatFx.PxAt("weaver_hit2", p.X, p.Y);
                 }
             }
+        }
+
+        /// <summary>2026-12-19 (review: guns had no say): a player's round that crosses a grey sticky leftover (residue) takes its one hit off, so it parts. Everything else needs a blade.</summary>
+        public static bool CutByShot(ICombatant by, float ex, float ey)
+        {
+            if (Current == null || Current.Gone || !(by is Player) || Net.Client) return false;
+            var (sx, sy) = Ballistics.Pos(by); float vx = ex - sx, vy = ey - sy, vl = Mathf.Max(0.01f, vx * vx + vy * vy), now = Time.time; bool any = false;
+            foreach (var t in Threads)
+            {
+                if (t.Kind != "residue" || t.Cuttable == null || t.Cuttable.Cut || now >= t.GoneAt) continue;
+                float len = Mathf.Sqrt((t.Bx - t.Ax) * (t.Bx - t.Ax) + (t.By - t.Ay) * (t.By - t.Ay)); int steps = Mathf.Max(1, Mathf.CeilToInt(len / 0.25f));
+                for (int i = 0; i <= steps; i++)
+                {
+                    float x = Mathf.Lerp(t.Ax, t.Bx, i / (float)steps), y = Mathf.Lerp(t.Ay, t.By, i / (float)steps), u = Mathf.Clamp01(((x - sx) * vx + (y - sy) * vy) / vl), dx = sx + vx * u - x, dy = sy + vy * u - y;
+                    if (dx * dx + dy * dy > 0.3f * 0.3f) continue;
+                    if (--t.Cuttable.Hp <= 0) { t.Cuttable.Cut = true; Sfx.Play("weaver_snap", TacticalGridView.GridToWorld(Mathf.RoundToInt(x), Mathf.RoundToInt(y)), 0.7f, 0.05f); CombatFx.PxAt("weaver_cut", Mathf.RoundToInt(x), Mathf.RoundToInt(y)); }
+                    any = true; break;
+                }
+            }
+            return any;
         }
 
         /// <summary>Called by Melee.Swing for a player's swing: a cuttable thread with a point inside the swing's reach and arc loses one hit. Returns true if anything was hit.</summary>
