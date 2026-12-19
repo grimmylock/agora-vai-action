@@ -268,5 +268,55 @@
 "frames": 24,
 "w": 121,
 "h": 70
+},
+"veil_maw_idle": {
+"frames": 30,
+"w": 108,
+"h": 67
+},
+"dread_dread_idle": {
+"frames": 30,
+"w": 107,
+"h": 80
+},
+"dread_pallid_idle": {
+"frames": 30,
+"w": 126,
+"h": 58
+},
+"dread_veil_idle": {
+"frames": 30,
+"w": 114,
+"h": 73
+},
+"maw_dread_idle": {
+"frames": 30,
+"w": 102,
+"h": 62
+},
+"maw_veil_idle": {
+"frames": 30,
+"w": 108,
+"h": 66
+},
+"pallid_dread_idle": {
+"frames": 30,
+"w": 148,
+"h": 74
+},
+"pallid_maw_idle": {
+"frames": 30,
+"w": 110,
+"h": 60
+},
+"pallid_pallid_idle": {
+"frames": 30,
+"w": 115,
+"h": 74
+},
+"veil_dread_idle": {
+"frames": 30,
+"w": 93,
+"h": 90
 }
 }
