@@ -323,5 +323,10 @@
 "frames": 30,
 "w": 75,
 "h": 58
+},
+"maw_pallid_idle": {
+"frames": 30,
+"w": 75,
+"h": 58
 }
 }
