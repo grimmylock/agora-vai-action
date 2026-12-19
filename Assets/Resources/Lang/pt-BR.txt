@@ -3506,3 +3506,75 @@ The glowing cyan threads can be cut: swing a blade through them. A bullet only p
 A hound ({}) pads up beside you.	Um cão ({1}) se aproxima de você.
 Your hound lopes off to camp.	Seu cão volta trotando para o acampamento.
 Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own.	Ninguém aterrou. O escudo se apaga, e a enguia arranca um poste sozinha.
+Your hound trots back, licking its wounds.	Seu cão volta trotando, lambendo as feridas.
+[ALERT] Your hound is down and limps away. It'll be back in about {} seconds.	[ALERTA] Seu cão caiu e se afasta mancando. Ele volta em cerca de {1} segundos.
+"There's a way into {} from here. I swear it." (F to search for it)	"Tem um jeito de entrar em {1} daqui. Eu juro." (F para procurar)
+(Fight)	(Lutar)
+(Leave)	(Sair)
+...She's shy.	...Ela é tímida.
+A Barrier watchtower collapses in a cloud of dust!	Uma torre de vigia da Barreira desaba numa nuvem de poeira!
+ADRENALINE SURGE! +200 temporary HP.	DESCARGA DE ADRENALINA! +200 de vida temporária.
+Closed-Breathing protects against the radiation pocket. No damage taken.	A respiração fechada protege contra o bolsão de radiação. Sem dano.
+Co-op: disconnected from the host.	Co-op: desconectado do anfitrião.
+Consumable not recognized.	Consumível não reconhecido.
+Cross	Cruz
+Destroy it.	Destrua.
+EXPOSED	EXPOSTO
+Invalid artifact selected.	Artefato selecionado inválido.
+Invalid artifact slot.	Compartimento de artefato inválido.
+Load failed - save file could not be read, see the console for details.	Falha ao carregar - não foi possível ler o arquivo de save, veja o console.
+Load failed - save file is corrupt or empty.	Falha ao carregar - o arquivo de save está corrompido ou vazio.
+Melee weapon: {}. F parries with it.	Arma corpo a corpo: {1}. F aparra com ela.
+No room in your pack: {} falls to the ground.	Sem espaço na mochila: {1} cai no chão.
+No second or melee weapon.	Sem segunda arma nem arma corpo a corpo.
+None taken.	Nenhum pego.
+Not yet.	Ainda não.
+Second wind: the bleeding holds off.	Segundo fôlego: o sangramento diminui.
+Selected item is not an artifact.	O item selecionado não é um artefato.
+Some taken.	Alguns pegos.
+Target obscured - No Line of Sight	Alvo encoberto - sem linha de visão
+The ammo box is empty. It fills slowly.	A caixa de munição está vazia. Ela enche devagar.
+The bleeding clots.	O sangramento estanca.
+The bracing on your {} takes the hit.	O reforço do seu {1} absorve o golpe.
+The collapsing tower throws you out for {} damage!	A torre desabando te arremessa para fora e causa {1} de dano!
+The toxin runs its course.	A toxina passa.
+The {} is empty.	{1} está vazio.
+The {} leaves you hungrier, thirstier and drowsier (-{} each).	{1} te deixa mais faminto, com mais sede e sonolento (-{2} cada).
+Unknown detector.	Detector desconhecido.
+Unknown mod.	Modificação desconhecida.
+Upgrade #{} costs {} RU - not enough.	A melhoria #{1} custa {2} RU - não é suficiente.
+With who?	Com quem?
+You can't pay the Raiders' bridge toll. They come for you.	Você não pode pagar o pedágio dos Saqueadores na ponte. Eles vêm atrás de você.
+Raiders at the Chokepoint Bridge take their 200 RU toll.	Os Saqueadores da Ponte do Gargalo cobram o pedágio de 200 RU.
+You climb back down.	Você desce de volta.
+You climb up and take the machine gun. E to leave it.	Você sobe e assume a metralhadora. E para largá-la.
+You don't own that detector.	Você não tem esse detector.
+Your riot shield breaks!	Seu escudo antimotim quebra!
+Zone {} does not exist.	A zona {1} não existe.
+[FACTION] {} achieve their goal! {}	[FACÇÃO] {1} alcançam o objetivo! {2}
+[FACTION] {}: "{}" {}	[FACÇÃO] {1}: "{2}" {3}
+[LEGEND] Voices below, and a sound like a capacitor charging. {} runs this place.	[LENDA] Vozes lá embaixo, e um som como de um capacitor carregando. {1} manda aqui.
+[MOVEMENT] {} squad migrates from {} to {}.	[MOVIMENTO] O esquadrão {1} migra de {2} para {3}.
+[QUEST] Signs point {} - what you're after is that way.	[MISSÃO] Os sinais apontam para {1} - o que você procura está nessa direção.
+[QUEST] The giver shorts you - you're nobody to the {}. Half pay.	[MISSÃO] O contratante te passa a perna - você não é ninguém para {1}. Metade do pagamento.
+[QUEST] The giver starts to short you, then thinks better of crossing a friend of the {}. Full pay.	[MISSÃO] O contratante começa a te passar a perna, mas pensa melhor em enganar um amigo de {1}. Pagamento integral.
+[QUEST] Word is someone else wanted this job, but nobody could get there.	[MISSÃO] Dizem que outra pessoa queria este serviço, mas ninguém conseguiu chegar lá.
+[QUEST] You're not the only one on this job - a {} crew is on its way to {} for the same thing.	[MISSÃO] Você não é o único neste serviço - um grupo de {1} está indo para {2} atrás da mesma coisa.
+[QUEST] Your target leads a {} crew, last seen in {}. They go about their business; find them.	[MISSÃO] Seu alvo lidera um grupo de {1}, visto pela última vez em {2}. Eles seguem a rotina; encontre-os.
+[QUEST] Your targets for "{}" are {}	[MISSÃO] Seus alvos de "{1}" são {2}
+[RAID] Sirens wail across the Siege Ward. Garrison is calling every man in the base to arms.	[INVASÃO] Sirenes uivam por todo o Distrito do Cerco. A Guarnição convoca todos os homens da base às armas.
+[RAID] The Siege Ward falls quiet. The armory door hangs open.	[INVASÃO] O Distrito do Cerco fica em silêncio. A porta do arsenal está aberta.
+[RAID] The base has nobody left to send.	[INVASÃO] A base não tem mais ninguém para enviar.
+[RAID] You pulled out of the Siege Ward. Garrison locks the base down again.	[INVASÃO] Você saiu do Distrito do Cerco. A Guarnição tranca a base de novo.
+[RAID] You strip the Garrison armory:	[INVASÃO] Você esvazia o arsenal da Guarnição:
+[SQUAD] {} ({}) has made {}.	[ESQUADRÃO] {1} ({2}) fez {3}.
+[ZONE EVENT] The air ripples - the anomalies around you have shifted. Searched anomalies can be searched again.	[EVENTO DA ZONA] O ar ondula - as anomalias ao seu redor mudaram. Anomalias já vasculhadas podem ser vasculhadas de novo.
+[ZONE EVENT] The {} are pushing for {}.	[EVENTO DA ZONA] {1} avançam sobre {2}.
+[ZONE EVENT] Word reaches you from someone you know: {} wants to talk.	[EVENTO DA ZONA] Chega a notícia de alguém que você conhece: {1} quer conversar.
+{} Temporary health, Focus refilled.	{1} Vida temporária, Foco recuperado.
+{} anomaly has been revealed.	A anomalia {1} foi revelada.
+{} has been defeated.	{1} foi derrotado.
+{} needs {} first.	{1} precisa de {2} primeiro.
+{} shoots at the barrel next to {}!	{1} atira no barril ao lado de {2}!
+{}'s artifact automatically dodges the anomaly hazard.	O artefato de {1} desvia sozinho do perigo da anomalia.
+{}'s {} clicks empty. They throw it aside.	{2} de {1} faz clique - vazio. Joga a arma de lado.

@@ -30,7 +30,7 @@ namespace GameCore
         class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { States.Clear(); _seen.Clear(); }
+        public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); }
 
         // ---- the 16 forms as mutant bodies: slot 1 counts 60 %, slot 2 40 % (ponytail: stats only; the roles are not built) ----
         static readonly Dictionary<string, (string title, float hp, float dmg, float dr, int mp, bool toxic, float bleed)> LineStats = new Dictionary<string, (string, float, float, float, int, bool, float)>
@@ -272,10 +272,11 @@ namespace GameCore
             if (!Rt.On || m == null || !m.IsAlive() || !Is(m)) return null;
             Build(); if (!_formOfName.TryGetValue(m.Db.Name, out var form)) return null;
             State s = m is Unit u && States.TryGetValue(u.Owner, out var st) && st.U == u ? st : null;
-            if (s != null && s.BiteStart >= 0f)
+            float biteAt = s != null ? s.BiteStart : _biteAt.TryGetValue(m, out var ba) && now - ba < BiteSeconds ? ba : -1f;   // (a mirror: the start the host sent)
+            if (biteAt >= 0f)
             {
                 var bite = StripOf(form, "bite");
-                if (bite != null) return bite[Mathf.Clamp((int)((now - s.BiteStart) / BiteSeconds * bite.Length), 0, bite.Length - 1)];
+                if (bite != null) return bite[Mathf.Clamp((int)((now - biteAt) / BiteSeconds * bite.Length), 0, bite.Length - 1)];
             }
             float last;
             if (s != null) last = s.LastSlide;
@@ -289,6 +290,22 @@ namespace GameCore
             var fr = StripOf(form, run ? "run" : "walk");
             return fr == null ? null : fr[Mathf.FloorToInt(now / (run ? RunFrame : WalkFrame)) % fr.Length];
         }
+
+        // ---- co-op: code 1 = biting and how long ago it began in 1/20 s, in the snapshot's pose slot (NetWorld.Pose); the client plays the bite strip from it ----
+        static readonly Dictionary<Mutant, float> _biteAt = new Dictionary<Mutant, float>();
+        public static (byte code, byte t20) NetPose(Mutant m)
+        {
+            if (!(m is Unit u) || !States.TryGetValue(u.Owner, out var s) || s.U != u || s.BiteStart < 0f) return (0, 0);
+            return (1, (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.BiteStart) * 20f), 0, 255));
+        }
+        public static void Mirror(Mutant m, int code, float age)
+        {
+            if (!Is(m)) return;
+            if (code == 0) { _biteAt.Remove(m); return; }
+            float at = Time.time - age; if (!_biteAt.TryGetValue(m, out var old) || System.Math.Abs(old - at) > 0.15f) _biteAt[m] = at;
+        }
+        /// <summary>Is this mirror (or hound) mid-bite right now? (the harness's round trip reads it)</summary>
+        public static bool Biting(Mutant m) => _biteAt.TryGetValue(m, out var at) && Time.time - at < BiteSeconds;
 
         /// <summary>Rt.Glide: the speed this hound's slide between tiles runs at (its stepping pace, so it never waits on the next tile), 0 = not a hound.</summary>
         public static float PaceOf(Mutant m) => m is Unit u && States.TryGetValue(u.Owner, out var s) && s.U == u ? s.Pace : 0f;

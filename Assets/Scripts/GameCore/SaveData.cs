@@ -66,6 +66,7 @@ namespace GameCore
         public List<InventoryItemSave> InventoryItems = new List<InventoryItemSave>();
         public List<StringIntPair> AmmoReserve = new List<StringIntPair>();
         public string Backpack;
+        public int SquadOrder;     // 2026-12-19: the squad wheel's order (1 attack, 2 defend, 3 ignore), 0 = default
         public string HoundForm;   // 2026-12-18: the hound's form (slot1_slot2), empty if none
         public string Companion;   // Batch 69: name|rank|weapon cat/key|armor tier/key|hp, empty if none
 

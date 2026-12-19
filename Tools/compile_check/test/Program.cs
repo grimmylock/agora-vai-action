@@ -1587,6 +1587,9 @@ static class Program {
     EncounterState.InCombat = true; Contact.Spot(p); int full = maw.Hp;
     Run(8f);
     Check(maw.Hp < full, $"hound: it runs down the mutant fighting you and bites it ({full} -> {maw.Hp}, {CombatantUtil.Distance(u, maw)} tiles apart)");
+    Run(4f, () => Hound.NetPose(u).code == 1); var bp = Hound.NetPose(u);
+    var mir = new Mutant(u.Name, u.X, u.Y, u.Db); Hound.Mirror(mir, 0, 0f); bool before = Hound.Biting(mir); Hound.Mirror(mir, bp.code, bp.t20 * 0.05f); bool during = Hound.Biting(mir); Hound.Mirror(mir, 0, 0f);
+    Check(bp.code == 1 && !before && during && !Hound.Biting(mir), $"co-op hound: a bite rides the pose slot (code {bp.code}) and a mirror plays it, then stops");
     maw.Hp = 1; Run(6f, () => !maw.IsAlive());
     Check(!maw.IsAlive() && u.IsAlive(), "hound: it finishes the mutant off");
     var h = new HumanEnemy("Raider", px + 4, py + 2, "Raiders", "Veteran", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(h); Rt.SetOffset(h, 0f, 0f);
@@ -1604,8 +1607,9 @@ static class Program {
     Player.All.Remove(other); Hound.Dismiss(other, false); Hound.Dismiss(p, false);
     Hound.Restore(p, "pallid_pallid"); Run(0.1f);
     Check(Hound.UnitOf(p)?.Form == "pallid_pallid", "hound: a loaded character's hound arrives on the first frame");
+    Squad.Apply(p, new Rt.Input { Order = Squad.Ignore }); Check(p.CaptureSaveData().SquadOrder == Squad.Ignore, "squad: the order is saved with the character"); Squad.Reset();
     // 2026-12-18: the squad wheel's orders and the ping (Squad.cs)
-    Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Hound.Give(p, "dread_dread"); u = Hound.UnitOf(p);
+    Hound.Reset(); Squad.Reset(); Vision.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Hound.Give(p, "dread_dread"); u = Hound.UnitOf(p);   // (Vision.Reset: a stale sight grid from earlier checks hid the wolf from the solo ping)
     Check(Squad.ModeOf(p) == Squad.Defend && Hound.LeashRange == 60 && SquadWheel.Sector(new UnityEngine.Vector2(0f, 80f)) == Squad.Attack && SquadWheel.Sector(new UnityEngine.Vector2(-80f, -40f)) == Squad.Defend
       && SquadWheel.Sector(new UnityEngine.Vector2(80f, -40f)) == Squad.Ignore && SquadWheel.Sector(new UnityEngine.Vector2(5f, 5f)) == 0, "squad: Defend by default, 60 tiles, the wheel's three sectors and its dead zone");
     var rt = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Ping = true, Order = Squad.Ignore, Mouse = (3f, 4f) }));
