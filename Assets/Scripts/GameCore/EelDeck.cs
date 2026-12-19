@@ -52,6 +52,7 @@ namespace GameCore
             float dx = tx - HomeX, dy = ty - HomeYNow, d = (float)Math.Sqrt(dx * dx + dy * dy), step = SlideSpeed * dt;
             if (d <= step || d < 1e-4f) { HomeX = tx; HomeYNow = ty; } else { HomeX += dx / d * step; HomeYNow += dy / d * step; }
         }
+        public const float ShieldMax = 25f; float _heldAt = -1f;      // 2026-12-19 (review): a shield nobody grounds drops by itself after 25 s: the eel tears the nearest pole off in its thrash
         public float LastSlamAt = -99f, LastSlamX, LastSlamY, DeadAt = -99f; public int LastSlamKind;      // for the view: when and where the last head (1) or tail (2) slam landed, when it died
         /// <summary>A client's mirror (NetWorld.ApplyEel): the serpentine run state the host sent.</summary>
         public void NetRun(bool on, float x, float centre, float phase) { running = on; runX = x; runCentre = centre; runPhase = phase; }
@@ -194,6 +195,8 @@ namespace GameCore
                 if (InGrid != null ? InGrid(p) : !p.OnCore) { Hurt(p, RingDps * dt, "ring", now); if (p.StunUntil < now - 1f) p.StunUntil = now + RingStun; }
                 else foreach (var h in Hazards) if (h.until > now && (int)p.X == h.x && (int)p.Y == h.y) Hurt(p, HazardDps * dt, "hazard", now);
             }
+            if (Shielded) { if (_heldAt < 0f) _heldAt = now; else if (now - _heldAt >= ShieldMax && Poles.Count > 0) { Pinned = true; Held = false; PinnedPole = Array.IndexOf(EelFightSpec.Poles, Poles[0]); PinUntil = now; Cur = null; running = false; Events.Add(new Ev("shield_timeout")); } }
+            else _heldAt = -1f;
             if (Pinned)
             {
                 if (now < PinUntil) return;

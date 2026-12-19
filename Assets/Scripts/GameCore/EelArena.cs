@@ -136,6 +136,8 @@ namespace GameCore
                 case "tell:bite": if (c != null) MarkHead(e.X, e.Y, tele); break;
                 case "tell:tail": if (c != null) MarkTail(c, tele); break;
                 case "tell:serp": case "tell:serp2": if (c != null) MarkSerp(c, tele); break;
+                case "shield_timeout": GameLog.Event("Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own."); break;
+                case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
                 case "ring": case "hazard": case "head": case "tail": case "bite":
                     if (p == null) break; int dmg = Mathf.Max(1, Mathf.RoundToInt(e.Dmg * 10f));         // the deck's numbers are per 100 HP; the game's players have 1000
                     string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : "The tail sweeps you";

@@ -17,7 +17,7 @@ namespace GameCore
         const float EelPpu = 32f; const int EelBodyW = 1120, EelBodyH = 80, EelSliceW = 6, EelSub = 2, EelN = 140, EelHeadW = 117, EelHeadH = 92;
         static readonly Sprite[][] EelSlices = new Sprite[4][]; static readonly Sprite[] EelHeads = new Sprite[4]; static Sprite[] _eelPinned, _eelPierced;
         readonly List<SpriteRenderer> _eelBody = new List<SpriteRenderer>(); SpriteRenderer _eelHeadSr, _eelClipSr;
-        Vector2 _eelHeadSm; bool _eelHeadInit; float _eelCoil, _eelCoilGoal, _eelFace = -1f; Vector2 _eelTailSm; float _eelSide = -1f, _eelHomeX = -6.5f, _eelHomeY = 6.5f;      // _eelSide: which side of the deck it rests on (-1 west, +1 east)
+        Vector2 _eelHeadSm, _eelHeadV; bool _eelHeadInit; float _eelCoil, _eelCoilGoal, _eelFace = -1f; Vector2 _eelTailSm; float _eelSide = -1f, _eelHomeX = -6.5f, _eelHomeY = 6.5f;      // _eelSide: which side of the deck it rests on (-1 west, +1 east)
 
         static Sprite[] EelBodySlices(int stage)
         {
@@ -244,7 +244,11 @@ namespace GameCore
             }
             if (!_eelHeadInit) { _eelHeadSm = head; _eelTailSm = tail; _eelHeadInit = true; }
             float follow = (c != null && (c.Kind == "head" || c.Kind == "bite")) || sinceSlam < 0.1f || dk.IsRunning || pinned || dying ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f);                    // the attacks move on their own curves; the rest is eased
-            _eelHeadSm = Vector2.Lerp(_eelHeadSm, head, follow); _eelTailSm = Vector2.Lerp(_eelTailSm, tail, (c != null && c.Kind == "tail") ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f));
+            // 2026-12-19 (review: stiff): the head is a spring-damper (zeta 0.6, 20 rad/s) after its own windup curve, so a strike overshoots its mark and settles; the run, the pin and the death stay exact
+            if (dying || pinned || dk.IsRunning || !_eelHeadInit) { _eelHeadSm = head; _eelHeadV = Vector2.zero; }
+            else { float h3 = Mathf.Min(Time.deltaTime, 0.033f) / 3f; for (int s3 = 0; s3 < 3; s3++) { _eelHeadV += ((head - _eelHeadSm) * 420f - _eelHeadV * 24.6f) * h3; _eelHeadSm += _eelHeadV * h3; } }
+            amp *= 1f + 0.6f * Mathf.Min(1f, _eelHeadV.magnitude / 12f);                                       // the ripple along the body swells while the head moves fast
+            _eelTailSm = Vector2.Lerp(_eelTailSm, tail, (c != null && c.Kind == "tail") ? 1f : 1f - Mathf.Exp(-Time.deltaTime * 10f));
             _eelCoil = Mathf.Lerp(_eelCoil, _eelCoilGoal, 1f - Mathf.Exp(-Time.deltaTime * (_eelCoilGoal < _eelCoil ? 18f : 6f)));   // winds up slowly, snaps straight on the strike
             var gnd = new List<Vector3>(); var key = EelSpineKeys(dk, _eelHeadSm, headZ, _eelTailSm, tailZ, home, t, amp, gnd);
             var sp = EelResample(key); var gr = EelResampleAux(key, gnd); var tmp = new Vector3[EelN];
