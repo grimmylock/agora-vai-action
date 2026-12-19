@@ -302,7 +302,7 @@ namespace GameCore
         /// <summary>The bodies a round can hit: you and everyone on the map.</summary>
         /// <summary>What a shot or a blade from `shooter` can hit. Yan: "turn friendly fire off for now for players, make it so bullets
         /// go through allied players" - a player's rounds, swings and throws pass through the other players.</summary>
-        public static IEnumerable<ICombatant> Targets(ICombatant shooter) => shooter is Player ? Bodies().Where(u => !(u is Player)) : Bodies();
+        public static IEnumerable<ICombatant> Targets(ICombatant shooter) => shooter is Player ? Bodies().Where(u => !(u is Player) && !Hound.Is(u)) : Bodies();   // (Yan, 2026-12-19: "im able to hit them myself": no player's round or blade touches a hound, any player's)
 
         /// <summary>On the same side: players together; people of one faction or of factions at peace.</summary>
         public static bool Allies(ICombatant a, ICombatant b) =>

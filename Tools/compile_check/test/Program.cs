@@ -1583,6 +1583,16 @@ static class Program {
     UnityEngine.Time.time = 3000f; UnityEngine.Time.unscaledTime = 3000f;   // (a low clock: 1/60 s steps added to 90000 lose time to float rounding)
     u.X = px - 6; u.Y = py; Rt.SetOffset(u, 0f, 0f); Run(4f);
     Check(CombatantUtil.Distance(u, p) <= Hound.FollowDistance + 1, $"hound: it walks back to you ({CombatantUtil.Distance(u, p)} tiles)");
+    { // Yan, 2026-12-19: they "don't run with the player", "especially when going up and down": you sprint straight down for 2 s, it stays with you, running, and glides without lunges
+      for (int y = py; y <= py + 20; y++) for (int x = px - 4; x <= px + 4; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+      int far = 0, sx0 = p.X, sy0 = p.Y; bool ran = false; float worst = 0f; var w0 = Ballistics.Pos(u);
+      for (int k = 0; k < 120; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        Rt.PlayerTick(p, new Rt.Input { Y = 1f, Sprint = true }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
+        far = System.Math.Max(far, CombatantUtil.Distance(u, p)); ran |= Hound.PaceOf(u) > Rt.Sprint; var w1 = Ballistics.Pos(u); worst = System.Math.Max(worst, (float)System.Math.Sqrt((w1.x - w0.x) * (w1.x - w0.x) + (w1.y - w0.y) * (w1.y - w0.y))); w0 = w1; }
+      Check(p.Y - sy0 >= 7 && far <= Hound.RunDistance && ran && worst < 0.2f, $"hound: it keeps up when you sprint down ({p.Y - sy0} tiles run, at most {far} behind, paced past a sprint {ran}, biggest jump in a frame {worst:0.00} tiles)");
+      Check(!Gunplay.Targets(p).Contains(u) && Gunplay.Targets(new HumanEnemy("Raider", px, py, "Raiders", "Veteran", null, null)).Contains(u), "hound: your rounds and blades pass it by; an enemy's still hit it");
+      p.X = sx0; p.Y = sy0; Rt.SetOffset(p, 0f, 0f); u.X = px - 2; u.Y = py; Rt.SetOffset(u, 0f, 0f); Run(1f);
+    }
     var maw = new Mutant("Blind Maw", px + 6, py, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; maw.MaxHp = maw.Hp = 50000; EncounterState.Enemies.Add(maw); Rt.SetOffset(maw, 0f, 0f);
     EncounterState.InCombat = true; Contact.Spot(p); int full = maw.Hp;
     Run(8f);

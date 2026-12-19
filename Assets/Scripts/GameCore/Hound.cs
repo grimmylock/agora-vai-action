@@ -174,7 +174,8 @@ namespace GameCore
             if (dOwner > LeashRange) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 1, p.Y); u.X = x; u.Y = y; Rt.SetOffset(u, 0f, 0f); return; }   // lost: it finds you
             if (now >= s.NextPick) { s.NextPick = now + PickEvery; s.Foe = PickFoe(u, p, s, s.Foe); }
             var foe = s.Foe;
-            s.Running = foe != null || dOwner > RunDistance;
+            bool sprinting = Rt.Of(p).Moving == 2;   // Yan, 2026-12-19: they "don't run with the player": it runs (art and pace) whenever you sprint
+            s.Running = foe != null || dOwner > RunDistance || sprinting && dOwner >= FollowStop;
             if (foe != null)
             {
                 if (foe.X != u.X) s.FaceLeft = foe.X < u.X;
@@ -188,8 +189,9 @@ namespace GameCore
         static void Step(Unit u, State s, float now, int tx, int ty)
         {
             if (now < s.NextStep) return;
-            int d = CombatantUtil.Distance(u, u.Owner);   // walking with you: your walking pace (a touch faster so it catches up); running (a foe, or far behind): its own speed
-            s.Pace = (s.Running ? RtAi.Speed(u) : Mathf.Min(RtAi.Speed(u), Rt.Walk * (d > FollowStart ? 1.35f : 1.1f))) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            int d = CombatantUtil.Distance(u, u.Owner);   // with you: your pace, walking or sprinting (a touch faster so it catches up); at a foe: its own speed, never slower than a sprint
+            float yours = Rt.Of(u.Owner).Moving == 2 ? Rt.Sprint : Rt.Walk;
+            s.Pace = (tx == u.Owner.X && ty == u.Owner.Y ? (d > RunDistance ? Mathf.Max(yours * 1.3f, Rt.Sprint * 1.05f) : yours * (d > FollowStart ? 1.3f : 1.08f)) : Mathf.Max(RtAi.Speed(u), Rt.Sprint * 1.05f)) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
             s.NextStep = now + 1f / s.Pace;
             int ox = u.X;
             u.ChaseToward(tx, ty);
