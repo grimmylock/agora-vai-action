@@ -3495,3 +3495,14 @@ Five hatcheries on two walls	Cinco chocadeiras em duas paredes
 It remembers how you hid behind the furniture. The cover will not last.	Ele se lembra de como você se escondeu atrás dos móveis. A cobertura não vai durar.
 It remembers how you kept your distance. It will come to you.	Ele se lembra de como você manteve distância. Ele virá até você.
 While the eye lives the brain shrugs off most of what you do: break the eye first.	Enquanto o olho viver, o cérebro ignora quase tudo o que você faz: quebre o olho primeiro.
+The Elder drops low, eyes on you.	O Ancião se abaixa, de olho em você.
+The Elder is on you before the sound arrives.	O Ancião está em cima de você antes de o som chegar.
+The Elder rakes you in passing for {} damage.	O Ancião te rasga de passagem: {1} de dano.
+The slam's wave runs through you for {} damage.	A onda da pancada passa por você: {1} de dano.
+The blast cracks the violet sphere on his back.	A explosão racha a esfera violeta nas costas dele.
+Keep the core whole. Don't blow him up.	Mantenha o núcleo inteiro. Não exploda ele.
+Not the grenades! Keep the core whole!	Granadas não! Mantenha o núcleo inteiro!
+The glowing cyan threads can be cut: swing a blade through them. A bullet only parts the grey sticky leftovers.	Os fios ciano brilhantes podem ser cortados: passe uma lâmina por eles. Uma bala só rompe os restos cinzentos e grudentos.
+A hound ({}) pads up beside you.	Um cão ({1}) se aproxima de você.
+Your hound lopes off to camp.	Seu cão volta trotando para o acampamento.
+Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own.	Ninguém aterrou. O escudo se apaga, e a enguia arranca um poste sozinha.

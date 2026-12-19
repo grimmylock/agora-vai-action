@@ -1512,6 +1512,14 @@ static class Program {
         UnityEngine.Time.time += 16f; Preacher.Tick(0.1f); bool ends = !Preacher.Shielded(pr9); pr9.Hp = 330; Preacher.Tick(0.1f); bool on2 = Preacher.Shielded(pr9);
         UnityEngine.Time.time += 16f; Preacher.Tick(0.1f); pr9.Hp = 200; Preacher.Tick(0.1f); bool no3 = !Preacher.Shielded(pr9);
         Check(normalHp && off1 && on1 && holds && ends && on2 && no3, $"Preacher: a human's 1000 HP, a 15 s force field at 67% and at 34% that nothing gets through ({normalHp} {off1} {on1} {holds} {ends} {on2} {no3})"); Preacher.Reset(); EncounterState.Enemies.Remove(pr9); }
+      { // 2026-12-19: the Preacher's core state: bar bits ride the snapshot byte, a blast cracks the core and plays its sound
+        Preacher.Reset(); Rt.On = true; var pr = Preacher.Spawn(pp2.X + 8, pp2.Y); UnityEngine.Time.time = 150000f;
+        byte b0 = Preacher.NetBits(); Check((b0 & 1) != 0 && (b0 & 2) == 0 && (b0 >> 3) == 31, $"Preacher: bar byte on, core intact, full health ({b0})");
+        Preacher.OnBlast(pr); pr.Hp = pr.MaxHp / 2; byte b1 = Preacher.NetBits(); Check((b1 & 2) != 0 && Preacher.Exploded, "Preacher: a blast cracks the core and the byte says so");
+        var pms = new MemoryStream(); var pbw = new BinaryWriter(pms); var (ppx, ppy) = Preacher.NetPos(); pbw.Write(b1); pbw.Write(ppx); pbw.Write(ppy); pbw.Flush(); pms.Position = 0; var prd = new BinaryReader(pms); byte rb = prd.ReadByte(); short rx = prd.ReadInt16(), ry = prd.ReadInt16();
+        Net.Mode = Net.Role.Client; Preacher.ApplyNet(rb, rx, ry); bool on = Preacher.BarOn(out float chp, out bool cr, out bool sh); bool core = Preacher.IsCore(pr);
+        Check(on && cr && !sh && System.Math.Abs(chp - 0.5f) < 0.05f && core, $"Preacher co-op: a client reads the bar (hp {chp:0.00}, cracked {cr}) and finds the core carrier");
+        Net.Mode = Net.Role.Off; Preacher.Reset(); EncounterState.Enemies.Clear(); Rt.On = false; }
       { // humans: the outline of the suit in the pose (2026-11-23), the head / torso / legs parts kept, a swing widens it
         GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out int apxh, out int apyh); pp2 = Player.Current; Rt.On = true; EncounterState.Enemies.Clear(); pp2.X = apxh; pp2.Y = apyh; for (int yy = pp2.Y - 9; yy <= pp2.Y + 9; yy++) for (int xx = pp2.X - 9; xx <= pp2.X + 12; xx++) TerrainMap.SetTileType(xx, yy, TileType.Empty);
         var hm = new HumanEnemy("Raider", pp2.X + 6, pp2.Y, "Raiders", "Veteran", null, null); EncounterState.Enemies.Add(hm); Vision.Spotlight = hm; var (hx3, hy3) = Ballistics.Pos(hm); string suit = Ballistics.HumanSuit(hm);
@@ -3368,6 +3376,14 @@ static class Program {
       Check(f.OpenUntil == opened, "Weaver: a second heart strand inside the 25 s cooldown opens nothing");
       var w0d = (w0.Ax, w0.Ay, w0.Bx, w0.By); UnityEngine.Time.time += WeaverBoss.ReStringEvery + 0.5f; Tick(2); Check(!WeaverBoss.Threads.Any(th => th.Kind == "web" && th.Cuttable != null && (th.Ax, th.Ay, th.Bx, th.By) == w0d), "Weaver (W1): a cut strand is not strung again across where you stand"); Check(WeaverBoss.Threads.Count(th => th.Kind == "heart" && th.Cuttable != null) == 3 && WeaverBoss.Threads.Count(th => th.Kind == "web" && th.Cuttable != null) >= webBefore - 1, "Weaver: after 20 s the cut strands creep back (hearts first)");
     }
+    { // 2026-12-19: a round that crosses a grey sticky leftover parts it; a taut web strand needs a blade and shows the one-time hint
+      var (sx0, sy0) = Ballistics.Pos(p); float now0 = UnityEngine.Time.time; var rs = new WeaverBoss.Thread { Kind = "residue", Ax = sx0 + 3f, Ay = sy0 - 1.5f, Bx = sx0 + 3f, By = sy0 + 1.5f, TautAt = now0, SlackAt = now0, GoneAt = now0 + 9f, Cuttable = new WeaverBoss.Group { Hp = 1 } };
+      var wb = new WeaverBoss.Thread { Kind = "web", Ax = sx0 + 5f, Ay = sy0 - 1.5f, Bx = sx0 + 5f, By = sy0 + 1.5f, TautAt = now0, SlackAt = float.MaxValue, GoneAt = float.MaxValue, Cuttable = new WeaverBoss.Group { Hp = 4 } };
+      WeaverBoss.Threads.Add(rs); WeaverBoss.Threads.Add(wb);
+      bool missed = WeaverBoss.CutByShot(p, sx0 + 2f, sy0 + 4f); Check(!missed && !rs.Cuttable.Cut, "Weaver: a round that misses the leftover line does nothing");
+      bool shot = WeaverBoss.CutByShot(p, sx0 + 8f, sy0); Check(shot && rs.Cuttable.Cut && wb.Cuttable.Hp == 4 && !wb.Cuttable.Cut, "Weaver: a round across a grey leftover parts it and leaves the web strand alone");
+      Tick(2); Check(WeaverBoss.Hinted, "Weaver: the cut-the-cyan hint has played once a cuttable thread is taut"); WeaverBoss.Threads.Remove(wb); WeaverBoss.Threads.Remove(rs);
+    }
     b.Hp = 1; Boss.OnDamaged(b); Check(f.Drained && b.Hp >= 1 && !f.Gone, "Weaver: at 0 she holds at 1 and hangs");
     { // co-op (2026-12-07): the snapshot carries her pose and threads; a client's dormant copy draws them
       WeaverBoss.Reset(); var fN = WeaverBoss.Spawn(36, 23); Rt.SetOffset(fN.Unit, 0f, 0f); fN.Started = true; fN.Unit.IsAggroed = true; fN.Unit.Hp = WeaverBoss.MaxHp * 6 / 10; Boss.OnDamaged(fN.Unit); fN.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fN.Unit);   // a fresh fight (two cracks: one phase per hit, W5) at 40 %: the web is strung
@@ -4862,6 +4878,14 @@ static class Program {
         Check(spikes, "GauntBoss: the slam plays the Gaunt's ice spikes");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
         p.Hp = p.MaxHp;
+        // 2026-12-19: after 40 % it lunges along a marked lane at a far target (the lane rides the hazard snapshot)
+        Hazards.Reset(); Net.Mode = Net.Role.Host; { int bx = elder.X, by = elder.Y; foreach (var (ox, oy) in new[] { (9, 0), (-9, 0), (0, 9), (0, -9), (8, 4), (-8, -4) }) { p.X = bx + ox; p.Y = by + oy; if (GameServices.Grid.CheckLineOfSight(bx, by, p.X, p.Y)) break; } }
+        { Hazard lz = null; for (int i = 0; i < 200 && lz == null; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); lz = Hazards.All.FirstOrDefault(h => h.Owner == elder && h.Shape == HazardShape.Line && h.Width > 1.5f); }
+          Check(lz != null && lz.Tint == "pale", "GauntBoss: past 40 % a far target gets a marked lunge lane");
+          if (lz != null) { var lms = new MemoryStream(); var lbw = new BinaryWriter(lms); NetWorld.WriteHazards(lbw); lbw.Flush(); lms.Position = 0; var lrd = NetWorld.ReadHazards(new BinaryReader(lms)); int hn = Hazards.All.Count; Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(lrd);
+            Check(Hazards.All.Any(h => h.Shape == HazardShape.Line && h.Width > 1.5f), "GauntBoss co-op: the lunge lane reaches a client"); Net.Mode = Net.Role.Host;
+            int d0 = CombatantUtil.Distance(elder, p); UnityEngine.Time.time = lz.TautAt + 0.05f; GauntBoss.Tick(0.05f); Check(CombatantUtil.Distance(elder, p) < d0, "GauntBoss: the lunge closes the gap"); } }
+        Hazards.Reset(); p.Hp = p.MaxHp;
         // 2026-12-11: the Gaunt's scream is a Hazards-kit cone marker (hit area = marker), and it round-trips the hazard snapshot
         Hazards.Reset(); Net.Mode = Net.Role.Host; { int bx = elder.X, by = elder.Y; foreach (var (ox, oy) in new[] { (-6, 0), (6, 0), (0, 6), (0, -6), (-5, 3), (5, -3), (4, 4), (-4, -4) }) { p.X = bx + ox; p.Y = by + oy; if (GameServices.Grid.CheckLineOfSight(bx, by, p.X, p.Y)) break; } } p.Hp = p.MaxHp; GauntBoss.Reset(); elder.Hp = elder.MaxHp; GauntBoss.Begin(elder); int hpg = p.Hp; Hazard cz = null;
         for (int i = 0; i < 400 && cz == null; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); cz = Hazards.All.FirstOrDefault(h => h.Owner == elder && h.Shape == HazardShape.Cone); }
@@ -5998,6 +6022,11 @@ static class Program {
       // co-op scaling
       { var q2 = Player.Join(); q2.X = px + 1; q2.Y = py; int before = EncounterState.Enemies.Count; foreach (var e in EncounterState.Enemies.OfType<HumanEnemy>().Where(e => e != h).ToList()) e.Hp = 0; ArrayCommander.Tick(0.1f); UnityEngine.Time.time += 11f; h.Hp = (int)(h.MaxHp * 0.3f); ArrayCommander.Tick(0.1f);
         Check(ArrayCommander.Wave == 3 && EncounterState.Enemies.OfType<HumanEnemy>().Count(e => e != h && e.IsAlive()) >= ArrayCommander.AddsPerWave + ArrayCommander.AddsPerExtra, "Array co-op: a second player brings extra guards"); }
+      // 2026-12-19: shield timeout: two stragglers get 10 s, then the tackle plays anyway; the guard count rides the wire
+      { var gs = EncounterState.Enemies.OfType<HumanEnemy>().Where(e => e != h && e.IsAlive()).ToList(); foreach (var e in gs.Skip(2)) e.Hp = 0; ArrayCommander.Tick(0.1f);
+        Check(ArrayCommander.Shielded(h) && ArrayCommander.Guards(f) == 2, "Array: two guards left, the shield still holds");
+        ushort wx = ArrayCommander.NetExtra(f); Check(((wx >> 8) & 0x3F) == 2 && (wx & 0x8000) != 0 && (wx & 0xFF) > 0, "Array co-op: the guard count rides the boss word");
+        UnityEngine.Time.time += ArrayCommander.ShieldTimeout + 1f; ArrayCommander.Tick(0.1f); Check(!ArrayCommander.Shielded(h), "Array: after 10 s with two guards left Tolik tackles anyway"); }
       // his blows are hazards and they ride the hazard block
       foreach (var nm in new[] { "Gravity sphere", "Shockwave" }) {
         var m = ArrayCommander.Def.Moves.First(x => x.Name == nm); Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; h.X = px + 5; h.Y = py; Rt.SetOffset(h, 0f, 0f); Boss.Begin(f, m, UnityEngine.Time.time, 1f);
@@ -6007,6 +6036,7 @@ static class Program {
       }
       // the clock runs out: the song peaks, nobody is wiped, the fight goes on
       UnityEngine.Time.time += 200f; ArrayCommander.Tick(0.1f); Check(ArrayCommander.Peaked(f) && Story.Has(ArrayCommander.PeakFlag) && p.IsAlive() && !f.Finished, "Array: when the 3 minutes run out the song peaks (flag set, no wipe, the fight goes on)");
+      { BossTrickle.Reset(); f.TrickleAt = 0f; f.BreatherUntil = f.ChangeUntil = f.StaggerUntil = -1f; int c0 = EncounterState.Enemies.Count(e => e.IsAlive()); BossTrickle.Tick(f); Check(EncounterState.Enemies.Count(e => e.IsAlive()) == c0 + 1 && BossTrickle.Alive() == 1, "Array: after the peak a Fanatic comes in through a door"); }
       // breaking him ends the broadcast
       f.Broken = true; ArrayCommander.Tick(0.1f); Check(ArrayCommander.Left(f) == 0f && ArrayCommander.Caption(f) == "", "Array: breaking him cuts the song");
       var hh = (HumanEnemy)h; ArrayCommander.Def.Defeated(p, hh); Check(Story.Has(ArrayCommander.Done) && hh.Inventory.Items.Any(i => i.Id == ArrayCommander.KeyId), "Array: his execution sets array_done and drops the broadcast key");
@@ -6600,6 +6630,9 @@ static class Program {
   Check(d.Shielded && d.Hp == 500, "eel deck: a pin that drained it to the next threshold sends it straight into the next shield");
   { var dc = new EelDeck(1000, 4); dc.Start(0f); var Pc = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pc[0].Hp = 1e9f; dc.Damage(100000, 0); dc.Pin(0, 0); for (int i = 0; i < 60; i++) dc.Tick(0.1f, Pc); Check(dc.Hazards.Any(h => h.cable), "eel deck: the cable is there");
     for (int i = 0; i < (int)(EelFightSpec.CableLife * 10f) + 20; i++) { dc.Tick(0.1f, Pc); Pc[0].Hp = 1e9f; } Check(!dc.Hazards.Any(h => h.cable), "eel deck: the cable has gone out by itself"); }
+  { var dt = new EelDeck(1000, 3); dt.Start(0f); var Pt = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 9.5f) }; Pt[0].Hp = 1e9f; dt.Damage(100000, 0f); bool up20 = false; var kt = new HashSet<string>();
+    for (int i = 0; i < 300; i++) { dt.Tick(0.1f, Pt); Pt[0].Hp = 1e9f; foreach (var e in dt.Events) kt.Add(e.Kind); dt.Events.Clear(); if (i == 190) up20 = dt.Shielded; }
+    Check(up20 && dt.PoleUsed == 1 && !dt.Shielded && kt.Contains("shield_timeout"), $"eel deck: a shield nobody grounds drops after 25 s and the eel tears a pole loose (still up at 19 s {up20}, poles used {dt.PoleUsed})"); }
   // the ring hurts off the core, with a stun
   var ringP = new DeckPlayer(2, -1f, 5f); var Q = new List<DeckPlayer> { ringP }; float h0 = ringP.Hp; d.Tick(1f, Q); Check(ringP.Hp < h0 && ringP.StunUntil > d.Now, "eel deck: ring damages and stuns");
   // a standing player is hit by the slams over a long fight, and a bitten one is thrown onto the core
@@ -6644,8 +6677,8 @@ static class Program {
     var Pb0 = new DeckPlayer(1, 3.5f, 3.5f); var db = BiteDeck(17, Pb0); Check(db.Shielded, "eel bite: shield up");
     var rb = BiteRun(db, Pb0, true, 0.1f); Check(rb.parried && rb.pinned && rb.pole == db.NearestPole(3.5f, 3.5f) || rb.pinned && rb.pole == 0, $"eel bite: parry the lunge, mash, and its head is slammed into the nearest pole: pinned (pinned {rb.pinned}, pole {rb.pole}, parried {rb.parried})");
     var hp = db.HitPos(db.Now); Check(hp.kind == 3, $"eel bite: pinned, the hit target is at the pole ({hp.x:0.0},{hp.y:0.0} kind {hp.kind})");
-    { var Pn = new DeckPlayer(1, 10.5f, 6.5f); var dn = BiteDeck(18, Pn); var rn = BiteRun(dn, Pn, false, 0f, 30f); Check(!rn.pinned && rn.hp < 1000f, $"eel bite: no parry, the bite lands and nothing is pinned ({rn.hp})"); }
-    { var Ps = new DeckPlayer(1, 10.5f, 6.5f); var ds = BiteDeck(19, Ps); var rs = BiteRun(ds, Ps, true, 1.0f, 30f); Check(rs.parried && !rs.pinned && rs.hp < 1000f, $"eel bite: parried but mashed too slowly, the jaws spring and it bites ({rs.hp})"); }
+    { var Pn = new DeckPlayer(1, 10.5f, 6.5f); var dn = BiteDeck(18, Pn); var rn = BiteRun(dn, Pn, false, 0f, 22f); Check(!rn.pinned && rn.hp < 1000f, $"eel bite: no parry, the bite lands and nothing is pinned ({rn.hp})"); }
+    { var Ps = new DeckPlayer(1, 10.5f, 6.5f); var ds = BiteDeck(19, Ps); var rs = BiteRun(ds, Ps, true, 1.0f, 22f); Check(rs.parried && !rs.pinned && rs.hp < 1000f, $"eel bite: parried but mashed too slowly, the jaws spring and it bites ({rs.hp})"); }
     { var Pk = new DeckPlayer(1, 3.5f, 3.5f); var dk2 = BiteDeck(20, Pk); bool headAtPole = false; for (int i = 0; i < 1200 && !dk2.Pinned; i++) { dk2.Tick(0.05f, new List<DeckPlayer> { Pk }); if (dk2.Cur != null && dk2.Cur.Kind == "head" && dk2.Cur.Pole >= 0) headAtPole = true; dk2.Events.Clear(); Pk.Hp = 1000f; Pk.Dragged = false; }
       Check(!headAtPole && !dk2.Pinned, "eel bite: the pole bait is gone (head slams never go for a pole, nothing pins without a parry)"); }
     // exposed windows: a slam leaves the head lying on the spot for Expose seconds (full damage, hit target there), then the water takes it back
@@ -6728,7 +6761,7 @@ static void EelArenaChecks()
   Check(EelArena.Unit.Hp == EelArena.MaxHp + EelArena.Cushion && EelArena.Hp == EelArena.MaxHp, "eel arena: the unit carries a cushion above the deck's HP");
   { var (ux0, uy0) = Ballistics.Pos(EelArena.Unit); var (hx0, hy0, hk0) = EelArena.Deck.HitPos(EelArena.Deck.Now); Check(hk0 == 0 && System.Math.Abs(ux0 - (EelArena.Origin.x + hx0)) < 0.6f && System.Math.Abs(uy0 - (EelArena.Origin.y + hy0)) < 0.6f , $"eel arena: the hit target rests in the water beside the deck, not on the gantry ({ux0:0.0},{uy0:0.0})"); }
   EelArena.Unit.Hp -= 8000; EelArena.Tick(0.05f);       // 8000 off the unit while the eel rests in the water: a quarter of it counts
-  Check(EelArena.Hp == EelArena.MaxHp - 2000 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts a quarter ({EelArena.Hp})");
+  Check(EelArena.Hp == EelArena.MaxHp - 2400 && !EelArena.Deck.Shielded, $"eel arena: a hit on the resting eel counts 30 % ({EelArena.Hp})");
   EelArena.Unit.Hp -= 100000; EelArena.Tick(0.05f);
   Check(EelArena.Hp == (int)System.Math.Ceiling(EelArena.MaxHp * 0.75) && EelArena.Deck.Shielded && EelArena.Unit.IsAlive(), $"eel arena: shots take it only to 75 % and the shield goes up; the unit lives ({EelArena.Hp})");
   Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "eel_shield"), "eel fx: the shield going up shows its force field");
