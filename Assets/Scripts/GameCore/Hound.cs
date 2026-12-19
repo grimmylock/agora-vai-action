@@ -284,7 +284,9 @@ namespace GameCore
             if (now - last > HoldWalk)   // standing: its idle loop when the form has one (Yan, 2026-12-19: "they have no idle animation so it just snaps to the attack one"), else the still
             {
                 var idle = StripOf(form, "idle");
-                return idle == null ? null : idle[Mathf.FloorToInt(now / IdleFrame) % idle.Length];
+                if (idle == null) return null;
+                int n = idle.Length, k = n < 2 ? 0 : Mathf.FloorToInt(now / IdleFrame) % (2 * n - 2);   // forward then back: Gemini's loops never close exactly, a ping-pong never jumps
+                return idle[k < n ? k : 2 * n - 2 - k];
             }
             bool run = s != null && s.Running;
             var fr = StripOf(form, run ? "run" : "walk");

@@ -253,5 +253,20 @@
 "frames": 26,
 "w": 133,
 "h": 56
+},
+"veil_veil_idle": {
+"frames": 21,
+"w": 104,
+"h": 63
+},
+"veil_pallid_idle": {
+"frames": 27,
+"w": 126,
+"h": 67
+},
+"pallid_veil_idle": {
+"frames": 24,
+"w": 121,
+"h": 70
 }
 }
