@@ -317,8 +317,7 @@ namespace GameCore
             {
                 var idle = StripOf(form, "idle");
                 if (idle == null) return null;
-                int n = idle.Length, k = n < 2 ? 0 : Mathf.FloorToInt(now / IdleFrame) % (2 * n - 2);   // forward then back: Gemini's loops never close exactly, a ping-pong never jumps
-                return idle[k < n ? k : 2 * n - 2 - k];
+                return idle[Mathf.FloorToInt(now / IdleFrame) % idle.Length];   // forward in a loop (Yan, 2026-12-19: forward then back made the smoke sink back into the body); export_game.py cut each strip where it closes best, or dissolved the seam
             }
             bool run = s != null && s.Running;
             var fr = StripOf(form, run ? "run" : "walk");

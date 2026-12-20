@@ -19,6 +19,17 @@ def half(img, colours=40, keep=2):
         out[..., :3] = np.array(q); out[~m] = 0; im = Image.fromarray(out)
     return im
 
+def shrink(img, k, colours=40):
+    """Any scale k < 1: area-average (premultiplied, so clear pixels don't darken the edges), opaque where half the area is, `colours` colours. k = 0.5 is `half`."""
+    a = np.array(img.convert('RGBA')).astype(np.float32); al = (a[..., 3:] > 127).astype(np.float32)
+    W, H = max(1, round(img.width * k)), max(1, round(img.height * k))
+    def rs(ch): return np.array(Image.fromarray(ch.astype(np.float32), 'F').resize((W, H), Image.BOX))
+    A = rs(al[..., 0]); rgb = np.stack([rs(a[..., c] * al[..., 0]) for c in range(3)], -1) / np.maximum(A, 1e-3)[..., None]
+    out = np.zeros((H, W, 4), np.uint8); m = A >= 0.5; out[..., :3] = np.clip(rgb, 0, 255); out[..., 3] = np.where(m, 255, 0)
+    if colours:
+        q = Image.fromarray(out[..., :3]).quantize(colours, method=Image.Quantize.MAXCOVERAGE).convert('RGB'); out[..., :3] = np.array(q); out[~m] = 0
+    return Image.fromarray(out)
+
 def rim(img, k=0.45):
     """The outline Yan picked for the hounds (2026-12: "darkened body color"): every opaque pixel touching a clear one, darkened."""
     a = np.array(img.convert('RGBA')); m = a[..., 3] > 0; p = np.pad(m, 1)

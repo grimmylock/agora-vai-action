@@ -9,6 +9,21 @@ R = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.
 OUT = os.path.join(ROOT, 'Assets/Resources/Sprites/Hounds'); os.makedirs(OUT, exist_ok=True)
 M = json.load(open(os.path.join(R, 'anim/strips.json')))
 forms = sorted(k[:-5] for k in M if k.endswith('_walk'))
+def loop_idle(img, n, fade=6, least=16):
+    """Yan, 2026-12-19: idles loop forward. Keeps the stretch (at least `least` frames) whose last frame leads best back into its first; when even that jump is
+    bigger than an ordinary step, the last `fade` frames dissolve pixel by pixel into the first one (a fixed noise per pixel, so each pixel switches once)."""
+    a = np.array(img.convert('RGBA')).astype(int); w = a.shape[1] // n; fr = [a[:, i * w:(i + 1) * w] for i in range(n)]
+    def d(x, y): return (np.abs(x - y).sum(2) > 60).mean()
+    step = np.mean([d(fr[i], fr[i + 1]) for i in range(n - 1)])
+    gap, i, j = min((d(fr[j], fr[i]), i, j) for i in range(n) for j in range(i + least, n))   # frame j looks most like frame i: play i..j-1, then i again (as j would come)
+    cut = fr[i:j]
+    if d(cut[-1], cut[0]) > 1.2 * step:   # (the real jump, last to first)
+        noise = np.random.default_rng(7).random(cut[0].shape[:2]); k = min(fade, len(cut) - 1)
+        for q in range(1, k + 1):
+            c = cut[len(cut) - 1 - k + q].copy(); sw = noise < q / (k + 1); c[sw] = cut[0][sw]; cut[len(cut) - 1 - k + q] = c
+    s = np.concatenate(cut, 1).astype(np.uint8)
+    return Image.fromarray(s), len(cut)
+
 lines = []
 for f in forms:
     rim(half(Image.open(os.path.join(R, 'picks/game', f + '.png')))).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
@@ -18,7 +33,10 @@ for f in forms:
         m = M[f + '_' + kind]; src = os.path.join(R, 'anim', f'{f}_{kind}_strip.png')
         a = np.array(Image.open(src).convert('RGBA'))
         assert a.shape[1] == m['w'] * m['frames'] and a.shape[0] == m['h'], (f, kind)
-        hs, hw, hh = half_strip(Image.open(src), m['frames']); hs.save(os.path.join(OUT, f'{f}_{kind}.bytes'), format='PNG')
+        img, frames = Image.open(src), m['frames']
+        if kind == 'idle': img, frames = loop_idle(img, frames)   # played forward in a loop (Yan: the smoke "rises and goes back into the body" when played forward then back)
+        hs, hw, hh = half_strip(img, frames); hs.save(os.path.join(OUT, f'{f}_{kind}.bytes'), format='PNG')
+        m = dict(m, frames=frames)
         contact = 0
         if kind == 'bite':   # the frame furthest from the start pose: the jaws at full reach
             al = a[..., 3] > 0; cells = [al[:, i * m['w']:(i + 1) * m['w']] for i in range(m['frames'])]
