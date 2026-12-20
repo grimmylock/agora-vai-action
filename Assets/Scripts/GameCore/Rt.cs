@@ -81,8 +81,8 @@ namespace GameCore
                     Was[e] = (bx, by);
                 }
                 float len = Mathf.Sqrt(sx * sx + sy * sy), fs = Hound.Is(e) ? Hound.PaceOf(e) : BossFrame.SpeedOf(e), spd = fs > 0f ? fs : RtAi.Speed(e), rush = BossFrame.Is(e) ? Mathf.Max(RushTimeBoss, len / 14f) : e is HumanEnemy && Boss.Of(e) != null ? RushTimeBoss : RushTime;   // (a walking frame boss glides at its own pace; its rail saw is a dash of up to 14 tiles a second, never a snap)
-                float step = Hound.Is(e) && len <= 2.4f ? spd * Mathf.Max(1.1f, len) * dt   // a hound never lunges on a follow step (a diagonal step is 1.4 tiles: it rushed, Yan: "tile-by-tile ... especially when going up and down"); a longer slide just goes faster
-                    : Mathf.Max(spd * 1.15f, len > 1.2f ? len / rush : 0f) * dt;   // a lunge rushes (game time: bullet time slows it too)
+                if (Hound.Is(e)) { float keep = Mathf.Exp(-HoundEase * spd * dt); if (len * keep < 0.005f || !e.IsAlive()) { sx = 0f; sy = 0f; } else { sx *= keep; sy *= keep; } Slide[e] = (sx, sy); continue; }   // Yan, 2026-12-19: the hound "following horizontal and vertical lines": an eased glide always heading for where it is now rounds off the zigzag of its tile steps
+                float step = Mathf.Max(spd * 1.15f, len > 1.2f ? len / rush : 0f) * dt;   // a lunge rushes (game time: bullet time slows it too)
                 if (len <= step || !e.IsAlive()) { sx = 0f; sy = 0f; } else { sx *= (len - step) / len; sy *= (len - step) / len; }
                 Slide[e] = (sx, sy);
             }
@@ -93,6 +93,7 @@ namespace GameCore
         public const float StaminaMax = 100f, SprintDrain = 18f, StaminaRegen = 14f;
         public const float Radius = 0.22f;
         public const float NpcTurnSeconds = 3f, RoundSeconds = 6f;
+        public const float HoundEase = 2.5f;   // a hound's glide closes this many times its pace of the gap a second (it trails its tile by ~0.4 tile while walking)
         public const float RushTimeBoss = 0.32f;                      // 2026-11-22: a boss's lunge is drawn as a rush you can see (3 tiles in a third of a second), not a snap
         public const float RushTime = 0.12f;                          // Glide: a jump of more than 1.2 tiles (a lunge) closes in about this long   // a human enemy re-thinks its plan every ~3 s (RtAi acts in between)
 
@@ -938,7 +939,9 @@ namespace GameCore
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && (EncounterState.InCombat || Squad.FocusOf(local) != null || Squad.ModeOf(local) == Squad.Attack);   // 2026-12-18: a pinged foe or 'attack on sight' sends your partner in outside a fight too
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e)) { using (Perf.Sec("rt.foe")) NpcFights.Real(e, grid); } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)
-                if (e is HumanEnemy rh && !Companion.Is(e)) { using (Perf.Sec("rt.ai.human")) RtAi.Tick(rh, p); }   // RT batch 4: walks and shoots every frame; thinks below
+                var cfoe = Companion.Is(e) ? null : Companion.FoeOf(e);   // 2026-12-19: going for a partner or a hound: it fights that one every frame
+                if (cfoe != null) { using (Perf.Sec("rt.ai.vsally")) { if (e is HumanEnemy fh) RtAi.TickSquadFight(fh, cfoe); else RtAi.TickMutantSquadFight(e, cfoe); } }
+                else if (e is HumanEnemy rh && !Companion.Is(e)) { using (Perf.Sec("rt.ai.human")) RtAi.Tick(rh, p); }   // RT batch 4: walks and shoots every frame; thinks below
                 else if (!(e is HumanEnemy)) { using (Perf.Sec("rt.ai.mutant")) RtAi.TickMutant(e, p); }              // RT batch 5: mutants too
                 if (!NextTurn.TryGetValue(e, out var at)) { NextTurn[e] = now + Random.Range(0.5f, 1.3f); continue; }   // reaction time
                 if (now < at) continue;

@@ -952,3 +952,4 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - **Hound size:** now drawn at 64 px a tile (was 48): about the Veil Prowler's size, smaller than a Dread Prowler (`maps/renders/hound_scale_64.png`).
 - **Mutants vs the hound:** a prowler that goes for your hound plays its bite and only hurts it on the bite's contact frame (before: hits with no animation).
 - **Mutant vs squad fights:** watch a prowler pack fight raiders on your map: each bite plays its animation before the raider is hurt.
+- **Enemies vs your hound / partner:** a mutant next to your hound (and further from you) goes for the hound and keeps at it; humans shoot it with their normal bursts. **Hound path:** walking diagonally or turning, it should move in smooth curves, not straight H/V/diagonal hops.

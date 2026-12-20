@@ -1613,10 +1613,12 @@ static class Program {
     { // Yan, 2026-12-19: "they seem to trigger some kind of bug in enemies where they hit it without actually attacking it" - a mutant going for the hound plays its bite first
       var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
       int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
-      Check(MutantAttack.Has(dog) && took && u.Hp == hp0 && MutantAttack.Playing(dog), $"hound: a mutant going for it starts its bite instead of hitting at once (clips {MutantAttack.Has(dog)}, took {took}, hp {hp0} -> {u.Hp}, playing {MutantAttack.Playing(dog)})");
-      MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
-      int ph = prey.Hp; float t0 = UnityEngine.Time.time; RtAi.TickMutantSquadFight(dog, prey); bool startNoHit = prey.Hp == ph && MutantAttack.Playing(dog);
-      for (int k = 0; k < 180; k++) { UnityEngine.Time.time += 1f / 60f; RtAi.TickMutantSquadFight(dog, prey); }
+      bool marked = Companion.FoeOf(dog) == u && u.Hp == hp0; bool bitOnScreen = false; int pHp = p.Hp;
+      Run(3f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return false; });
+      Check(MutantAttack.Has(dog) && took && marked && bitOnScreen && u.Hp < hp0, $"hound: a mutant that picks it fights it every frame with its bite clip (took {took}, marked {marked}, clip {bitOnScreen}, hound {hp0} -> {u.Hp}, you {pHp} -> {p.Hp})");
+      Companion.ResetFights(); MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
+      int ph = prey.Hp; bool startNoHit = true, seen = false;
+      for (int k = 0; k < 240; k++) { UnityEngine.Time.time += 1f / 60f; int hpb = prey.Hp; RtAi.TickMutantSquadFight(dog, prey); if (prey.Hp < hpb && !seen) startNoHit = false; seen |= MutantAttack.Playing(dog); }
       Check(startNoHit && prey.Hp < ph, $"squad fight: a mutant bites another with its clip, the hit later (start {startNoHit}, {ph} -> {prey.Hp})");
       EncounterState.Enemies.Remove(prey);
       EncounterState.Enemies.Remove(dog); MutantAttack.Reset(); u.Hp = u.MaxHp;
