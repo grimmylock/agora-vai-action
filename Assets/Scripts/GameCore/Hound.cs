@@ -41,6 +41,51 @@ namespace GameCore
             ["dread"] = ("Dread", 1.15f, 1.35f, 0.05f, 8, false, 0f),
         };
         public const int BaseHp = 2400, BaseDamage = 160;
+
+        // ---- roles (Yan, 2026-12-17: dodging / tanking / parrying; 2026-12-20: "lets not add specials for now, lets try focusing on the dodge/tank/parry mechanics"):
+        // dodge = a hit (bite or round) misses and it sidesteps (Veil most, Pallid some); parry = a blow (not a round) is turned by the bladed tail and the attacker
+        // staggers (Dread); guard = less damage taken, leech = heals a share of the damage its bites deal (Maw). Slot 1 counts 60 %, slot 2 40 %, as the stats.
+        static readonly Dictionary<string, (float dodge, float parry, float guard, float leech)> RoleStats = new Dictionary<string, (float, float, float, float)>
+        {
+            ["pallid"] = (0.15f, 0f, 0f, 0f),
+            ["maw"] = (0f, 0f, 0.25f, 0.35f),
+            ["veil"] = (0.35f, 0f, 0f, 0f),
+            ["dread"] = (0.05f, 0.45f, 0.05f, 0f),
+        };
+        public static (float dodge, float parry, float guard, float leech) RoleOf(string form)
+        {
+            if (form == null) return default; var parts = form.Split('_'); if (parts.Length != 2 || !RoleStats.ContainsKey(parts[0]) || !RoleStats.ContainsKey(parts[1])) return default;
+            var a = RoleStats[parts[0]]; var b = RoleStats[parts[1]];
+            return (0.6f * a.dodge + 0.4f * b.dodge, 0.6f * a.parry + 0.4f * b.parry, 0.6f * a.guard + 0.4f * b.guard, 0.6f * a.leech + 0.4f * b.leech);
+        }
+        static string FormOfUnit(ICombatant c) { if (!(c is Mutant m) || !Is(c)) return null; Build(); return _formOfName.TryGetValue(m.Db.Name, out var f) ? f : null; }
+        public static System.Func<float> Roll = () => Random.value;   // (the harness pins it)
+
+        /// <summary>Mutant.Attack, before damage: a hound turns the blow (parry: the attacker staggers) or slips it (dodge). True = nothing lands.</summary>
+        public static bool Defends(ICombatant attacker, ICombatant target)
+        {
+            var r = RoleOf(FormOfUnit(target)); if (r.parry <= 0f && r.dodge <= 0f) return false;
+            if (r.parry > 0f && Roll() < r.parry)
+            {
+                var fx = CombatFx.Push("parry", target, attacker, null); fx.Now = true; fx.Hit = false;
+                if (attacker is Mutant am) { MutantAttack.Interrupt(am); CombatFx.Push("stagger", am, null, null).Now = true; }
+                return true;
+            }
+            return Slips(attacker, target, r.dodge);
+        }
+        /// <summary>Gunplay.Resolve, a round about to land on a hound: only a dodge helps (a blade does not turn a round).</summary>
+        public static bool DodgesShot(ICombatant shooter, ICombatant target) => Is(target) && Slips(shooter, target, RoleOf(FormOfUnit(target)).dodge);
+        static bool Slips(ICombatant attacker, ICombatant target, float chance)
+        {
+            if (chance <= 0f || Roll() >= chance) return false;
+            CombatFx.Push("dodge", target, attacker, null).Now = true;
+            if (target is Mutant hm && attacker != null) { var (ax, ay) = Rt.Centre(attacker); var (hx, hy) = Rt.Centre(hm); float dx = hx - ax, dy = hy - ay, l = Mathf.Sqrt(dx * dx + dy * dy); if (l > 0.01f) { float sg = Roll() < 0.5f ? 1f : -1f; Rt.WalkFree(hm, -dy / l * sg, dx / l * sg, 0.6f); } }   // a quick sidestep off the line
+            return true;
+        }
+        /// <summary>Mutant.Attack, the damage a hound takes after its guard (Maw: thick hide).</summary>
+        public static int Guarded(ICombatant target, int damage) { var g = RoleOf(FormOfUnit(target)).guard; return g > 0f ? Mathf.Max(1, Mathf.RoundToInt(damage * (1f - g))) : damage; }
+        /// <summary>Mutant.Attack, after a hound's bite landed: Maw lines heal a share of it.</summary>
+        public static void Leech(ICombatant attacker, int dealt) { var l = RoleOf(FormOfUnit(attacker)).leech; if (l > 0f && dealt > 0 && attacker is Mutant m && m.IsAlive()) m.Hp = Mathf.Min(m.MaxHp, m.Hp + Mathf.Max(1, Mathf.RoundToInt(dealt * l))); }
         static Dictionary<string, MutantDef> _defs; static Dictionary<string, string> _formOfName; static HashSet<MutantDef> _all;
         public static Dictionary<string, MutantDef> Defs { get { Build(); return _defs; } }
         static void Build()

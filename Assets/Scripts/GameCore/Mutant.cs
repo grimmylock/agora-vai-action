@@ -353,13 +353,16 @@ namespace GameCore
             if (target is Player diver && Rt.Of(diver).Diving) { GameLog.Write($"You dive under {Name}'s strike."); return; }
             if (target is Player held && Rt.Untouchable(held)) return;                                  // 2026-12-02: mid-execution, nothing lands
             if (!psi && !NoParry && target is Player par && Parry.Try(par, this) != Parry.Result.None) { fx.Hit = false; return; }   // 2026-11-17 (Yan): a bite, claw, swipe or slam can be parried like a blade: perfect = it staggers
+            if (!psi && Hound.Is(target) && Hound.Defends(this, target)) { fx.Hit = false; return; }   // 2026-12-20: a hound dodges or parries (Hound roles)
             // real time: no dice - in reach when it strikes = hit
             float raw = AttackDamage * DamageMult;
             int damage = psi
                 ? CombatRules.AnomalousDamage(raw, target.AnomDR)
                 : CombatRules.PhysicalDamage(raw, "Standard", target.PhysDR, Db?.ArmorPierce ?? 0f);
+            if (Hound.Is(target)) damage = Hound.Guarded(target, damage);   // a Maw hound's hide
             int hpBefore = target.Hp;
             target.Hp = System.Math.Max(0, target.Hp - damage);
+            if (Hound.Is(this)) Hound.Leech(this, hpBefore - target.Hp);   // a Maw hound heals on its bites
             if (!psi && target is Player cp) CrownJob.Reprisal(this, cp, damage);          // the Crown of Scrap: a tenth of a bite or claw goes back
             fx.Hit = true; LastHit = true; fx.Killed = !target.IsAlive(); fx.Overkill = damage - hpBefore;
             GameLog.Write($"{Name} hits {who} for {damage} {(psi ? "psi " : "")}damage. {who} HP is now {target.Hp}.");

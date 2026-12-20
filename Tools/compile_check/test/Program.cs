@@ -1662,6 +1662,20 @@ static class Program {
     Check(Squad.FocusOf(p) == null && wolf.Hp >= hp1 - 600, "squad: a ping on empty ground drops the focus (it stops after the bite under way)");
     wolf.Hp = wolf.MaxHp; Squad.Apply(p, new Rt.Input { Order = Squad.Attack }); Run(6f);
     Check(wolf.Hp < wolf.MaxHp, $"squad: 'attack on sight' - it goes for a hostile mutant that isn't fighting you ({wolf.Hp})");
+    { // Yan, 2026-12-20: the roles - Dread parries blows (the attacker staggers), Veil dodges bites and rounds, Maw takes less and heals on its bites
+      Hound.Reset(); EncounterState.Enemies.Clear(); MutantAttack.Reset(); var roll = 0.1f; Hound.Roll = () => roll;
+      Mutant Dog(string f) { Hound.Give(p, f); var h = Hound.UnitOf(p); h.X = p.X + 2; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); h.Hp = h.MaxHp; return h; }
+      var foe = new Mutant("Blind Maw", p.X + 3, p.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(foe);
+      var dd = Dog("dread_dread"); int hp0 = dd.Hp; foe.Attack(dd); bool parried = dd.Hp == hp0;
+      roll = 0.9f; foe.Attack(dd); bool landed = dd.Hp < hp0; roll = 0.1f;
+      var vv = Dog("veil_veil"); int v0 = vv.Hp; foe.Attack(vv); bool dodged = vv.Hp == v0 && Hound.DodgesShot(foe, vv);
+      roll = 0.9f; var mm = Dog("maw_maw"); int m0 = mm.Hp; foe.Attack(mm); int took = m0 - mm.Hp;
+      Hound.Give(p, "pallid_pallid"); var pp = Hound.UnitOf(p); pp.X = p.X + 2; pp.Y = p.Y; pp.Hp = pp.MaxHp; int p0 = pp.Hp; foe.Attack(pp); int tookPlain = p0 - pp.Hp;
+      mm = Dog("maw_maw"); mm.Hp = mm.MaxHp / 2; int mh = mm.Hp; foe.Hp = foe.MaxHp = 50000; mm.Attack(foe); bool healed = mm.Hp > mh;
+      var r = Hound.RoleOf("veil_dread"); bool order = r.dodge > Hound.RoleOf("dread_veil").dodge && r.parry < Hound.RoleOf("dread_veil").parry;
+      Check(parried && landed && dodged && took > 0 && took < tookPlain && healed && order, $"hound roles: Dread parries ({parried}, past the roll it lands {landed}), Veil dodges bites and rounds ({dodged}), Maw takes {took} where a Pallid takes {tookPlain} and heals on its bite ({healed}), slot 1 weighs more ({order})");
+      Hound.Roll = () => UnityEngine.Random.value; EncounterState.Enemies.Remove(foe); Hound.Reset(); MutantAttack.Reset();
+    }
     { // Yan, 2026-12-19: free walking for the mutants too (a Gaunt: it walks to the spot its brain picks)
       Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); MutantAttack.Reset(); p.Hp = p.MaxHp;
       var cm = new Mutant("Gaunt", p.X + 9, p.Y + 5, MutantDatabase.Get("tier3", "Gaunt")) { IsAggroed = true }; cm.MaxHp = cm.Hp = 50000; EncounterState.Enemies.Add(cm); Rt.SetOffset(cm, 0f, 0f);

@@ -527,6 +527,7 @@ namespace GameCore
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
             }
             var target = hit.Unit;
+            if (target != null && Hound.DodgesShot(shooter, target)) { fx.Landed = false; CombatFx.Add(fx); return; }   // 2026-12-20: a Veil/Pallid hound slips the round
             if (target is Player shp && hit.Part == "Shield")                              // riot shield: the round is spent on the plate
             {
                 Shield.Absorb(shp, RoundDamage(w, "Torso", hit.Dist, pellets) * hit.Through * (CombatRules.IsShotgun(w) ? Shield.ShotgunMul : 1f));
