@@ -25,11 +25,12 @@ def loop_idle(img, n, fade=6, least=16):
     s = np.concatenate(cut, 1).astype(np.uint8)
     return Image.fromarray(s), len(cut)
 
+NO_IDLE = {'pallid_pallid'}   # Yan, 2026-12-20: "pallid + pallid's tail grows in the middle of the idle animation" (frames 0-12): stands on its still until a new idle
 lines = []
 for f in forms:
     rim(shrink(Image.open(os.path.join(R, 'picks/game', f + '.png')), SCALE)).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
     ent = []
-    for kind in ('walk', 'run', 'bite', 'idle'):
+    for kind in (("walk", "run", "bite") if f in NO_IDLE else ("walk", "run", "bite", "idle")):
         if f + '_' + kind not in M: continue   # (idle: only the forms that have one yet)
         m = M[f + '_' + kind]; src = os.path.join(R, 'anim', f'{f}_{kind}_strip.png')
         a = np.array(Image.open(src).convert('RGBA'))
