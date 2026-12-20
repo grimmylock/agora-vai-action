@@ -953,3 +953,4 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - **Mutants vs the hound:** a prowler that goes for your hound plays its bite and only hurts it on the bite's contact frame (before: hits with no animation).
 - **Mutant vs squad fights:** watch a prowler pack fight raiders on your map: each bite plays its animation before the raider is hurt.
 - **Enemies vs your hound / partner:** a mutant next to your hound (and further from you) goes for the hound and keeps at it; humans shoot it with their normal bursts. **Hound path:** walking diagonally or turning, it should move in smooth curves, not straight H/V/diagonal hops.
+- **Hound walks freely:** on open ground it walks to you / its target in straight lines (any angle), around walls it still steps by tiles. Walk straight at it: it steps aside. Watch for it getting stuck on cover corners.

@@ -27,7 +27,7 @@ namespace GameCore
             public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
         }
 
-        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running; public ICombatant Foe; }
+        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); }
@@ -180,23 +180,65 @@ namespace GameCore
             {
                 if (foe.X != u.X) s.FaceLeft = foe.X < u.X;
                 if (CombatantUtil.IsAdjacent(u, foe)) { if (now >= s.NextBite) { s.BiteStart = now; s.BiteHit = false; s.NextBite = now + BiteSeconds + BiteRest * Random.Range(0.85f, 1.2f); } return; }
-                Step(u, s, now, foe.X, foe.Y); return;
+                Step(u, s, now, foe); return;
             }
+            { var (cx, cy) = Centre(p); float mx = cx - s.OwnX, my = cy - s.OwnY; s.OwnX = cx; s.OwnY = cy; if (mx * mx + my * my > 1e-6f && mx * mx + my * my < 1f) { s.OwnDx = mx; s.OwnDy = my; } }
+            if (Rt.Of(p).Moving > 0 && GiveWay(u, s, p)) return;
             bool youMove = Rt.Of(p).Moving > 0;   // Yan, 2026-12-19 (2nd video, "still stutters ... especially up and down"): it stood until you were 3 tiles off, rushed back, stopped beside you, again and again; now it keeps trotting 2 behind while you move
             if (dOwner >= FollowStart || youMove && dOwner >= FollowDistance) s.Following = true; else if (dOwner <= FollowStop || !youMove && dOwner <= FollowDistance) s.Following = false;
-            if (s.Following) Step(u, s, now, p.X, p.Y);
+            if (s.Following) Step(u, s, now, p);
         }
 
-        static void Step(Unit u, State s, float now, int tx, int ty)
+        /// <summary>Yan, 2026-12-19: "can't they move 'freely' like human npcs?" - with a clear line to you or its foe it walks there in a straight line at its pace, anywhere
+        /// inside the tiles like a player (Rt.Offset), not tile to tile; only round walls and cover does it fall back to the tile route (ChaseToward + the eased glide).</summary>
+        static void Step(Unit u, State s, float now, ICombatant t)
         {
-            if (now < s.NextStep) return;
+            bool owner = t == u.Owner;
             int d = CombatantUtil.Distance(u, u.Owner);   // with you: your pace, walking or sprinting (a touch faster so it catches up); at a foe: its own speed, never slower than a sprint
             float yours = Rt.Of(u.Owner).Moving == 2 ? Rt.Sprint : Rt.Walk;
-            s.Pace = (tx == u.Owner.X && ty == u.Owner.Y ? (d > RunDistance ? Mathf.Max(yours * 1.3f, Rt.Sprint * 1.05f) : yours * (d > FollowStart ? 1.3f : d > FollowDistance ? 1.12f : 1f)) : Mathf.Max(RtAi.Speed(u), Rt.Sprint * 1.05f)) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            s.Pace = (owner ? (d > RunDistance ? Mathf.Max(yours * 1.3f, Rt.Sprint * 1.05f) : yours * (d > FollowStart ? 1.3f : d > FollowDistance ? 1.12f : 1f)) : Mathf.Max(RtAi.Speed(u), Rt.Sprint * 1.05f)) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            var (ux, uy) = Centre(u); var (gx, gy) = Centre(t);
+            float dx = gx - ux, dy = gy - uy, dist = Mathf.Sqrt(dx * dx + dy * dy), stop = owner ? FreeStop : 0.9f;
+            if (dist <= stop && s.Free) return;
+            var grid = GameServices.Grid;
+            if (dist > stop && grid != null && grid.CheckLineOfSight(u.X, u.Y, t.X, t.Y) && FreeMove(u, dx / dist, dy / dist, Mathf.Min(s.Pace * Time.deltaTime, dist - stop)))
+            {
+                s.Free = true; s.LastSlide = now; if (Mathf.Abs(dx) > 0.05f) s.FaceLeft = dx < 0f; s.NextStep = now + 0.5f / s.Pace; return;
+            }
+            if (s.Free) { s.Free = false; Rt.ReleaseSlide(u); }
+            if (now < s.NextStep) return;
             s.NextStep = now + 1f / s.Pace;
             int ox = u.X;
-            u.ChaseToward(tx, ty);
+            u.ChaseToward(t.X, t.Y);
             if (u.X != ox) s.FaceLeft = u.X < ox;
+        }
+        /// <summary>You walk at it: it steps aside (it stands on tiles you cannot walk through), off your line on the side it already leans to.</summary>
+        static bool GiveWay(Unit u, State s, Player p)
+        {
+            float hl = Mathf.Sqrt(s.OwnDx * s.OwnDx + s.OwnDy * s.OwnDy); if (hl < 1e-4f) return false;
+            float hx = s.OwnDx / hl, hy = s.OwnDy / hl;
+            var (ux, uy) = Centre(u); var (px, py) = Centre(p); float rx = ux - px, ry = uy - py, along = rx * hx + ry * hy, side = rx * -hy + ry * hx;
+            if (along <= 0f || along > 2.6f || Mathf.Abs(side) > 1.1f) return false;
+            float sg = side >= 0f ? 1f : -1f, step = Mathf.Max(Rt.Of(p).Moving == 2 ? Rt.Sprint : Rt.Walk, 2.6f) * 1.2f * Time.deltaTime;
+            bool moved = FreeMove(u, -hy * sg, hx * sg, step) || FreeMove(u, hy * sg, -hx * sg, step);   // that side, else the other
+            if (moved) { s.Free = true; s.LastSlide = Time.time; if (Mathf.Abs(hy) > 0.05f) s.FaceLeft = -hy * sg < 0f; }
+            return moved;
+        }
+        public const float FreeStop = 1.4f;   // it stops this far from your middle (tiles)
+        static (float x, float y) Centre(ICombatant c) { var (ox, oy) = Rt.Offset(c); return (c.X + 0.5f + ox, c.Y + 0.5f + oy); }
+        static bool Open(Unit u, int x, int y) => x == u.X && y == u.Y || TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, u) == null;
+        /// <summary>Moves its middle by (nx, ny) * len, one axis at a time like Rt.MoveBy (walls, cover and bodies stop that axis); true if it got anywhere.</summary>
+        static bool FreeMove(Unit u, float nx, float ny, float len)
+        {
+            var (x, y) = Centre(u); bool moved = false;
+            Rt.SetSlide(u, 0f, 0f);   // a glide still running is folded into where it stands, and held: Rt.Glide leaves a freely walking hound alone
+            float x2 = x + nx * len; int tx = Mathf.FloorToInt(x2);
+            if (Mathf.Abs(nx * len) > 1e-4f && Open(u, tx, u.Y)) { x = x2; u.X = tx; moved = true; }
+            float y2 = y + ny * len; int ty = Mathf.FloorToInt(y2);
+            if (Mathf.Abs(ny * len) > 1e-4f && Open(u, u.X, ty)) { y = y2; u.Y = ty; moved = true; }
+            Rt.SetOffset(u, x - u.X - 0.5f, y - u.Y - 0.5f);
+            if (!moved) Rt.ReleaseSlide(u);   // stuck: back to tile steps, which glide
+            return moved;
         }
 
         /// <summary>What it goes for, by its owner's squad order (Squad.cs): a pinged enemy first, whatever the order; then Attack = any hostile it can see within Squad.MaxRange of its owner

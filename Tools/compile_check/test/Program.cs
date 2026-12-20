@@ -1591,6 +1591,15 @@ static class Program {
         far = System.Math.Max(far, CombatantUtil.Distance(u, p)); ran |= Hound.PaceOf(u) >= Rt.Sprint * 0.99f; var w1 = Ballistics.Pos(u); worst = System.Math.Max(worst, (float)System.Math.Sqrt((w1.x - w0.x) * (w1.x - w0.x) + (w1.y - w0.y) * (w1.y - w0.y))); w0 = w1; }
       Check(p.Y - sy0 >= 7 && far <= Hound.RunDistance && ran && worst < 0.2f, $"hound: it keeps up when you sprint down ({p.Y - sy0} tiles run, at most {far} behind, at a sprint {ran}, biggest jump in a frame {worst:0.00} tiles)");
       Check(!Gunplay.Targets(p).Contains(u) && Gunplay.Targets(new HumanEnemy("Raider", px, py, "Raiders", "Veteran", null, null)).Contains(u), "hound: your rounds and blades pass it by; an enemy's still hit it");
+      { int y0 = p.Y; u.X = p.X; u.Y = p.Y - 2; Rt.SetOffset(u, 0f, 0f); Rt.ReleaseSlide(u);   // you walk straight at it: it gives way and you get past
+        for (int k = 0; k < 120; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; Rt.PlayerTick(p, new Rt.Input { Y = -1f }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); }
+        Check(y0 - p.Y >= 3, $"hound: walking into it, it steps aside and lets you through ({y0 - p.Y} tiles)"); }
+      { u.X = p.X - 6; u.Y = p.Y - 3; Rt.SetOffset(u, 0f, 0f); Rt.ReleaseSlide(u); var (sx1, sy1) = Ballistics.Pos(u); var pts = new List<(float x, float y)>();   // Yan: "can't they move 'freely'": an open walk to you is one straight line, not tile hops
+        for (int k = 0; k < 150; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt; Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); pts.Add(Ballistics.Pos(u)); }
+        var (ex, ey) = pts[pts.Count - 1]; float lx = ex - sx1, ly = ey - sy1, ll = (float)System.Math.Sqrt(lx * lx + ly * ly), dev = 0f;
+        foreach (var q in pts) dev = System.Math.Max(dev, System.Math.Abs((q.x - sx1) * ly - (q.y - sy1) * lx) / System.Math.Max(ll, 0.01f));
+        Check(ll > 3.5f && dev < 0.2f, $"hound: on open ground it walks to you in a straight line ({ll:0.0} tiles, off the line by at most {dev:0.00})"); }
+      u.X = p.X; u.Y = p.Y + 2; Rt.SetOffset(u, 0f, 0f);
       int still = 0; var q0 = Ballistics.Pos(u); var hist = new List<(float x, float y)>();   // ... and walking down it trots along without stop-go (no quarter second standing after the first second)
       for (int k = 0; k < 150; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
         Rt.PlayerTick(p, new Rt.Input { Y = -1f }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); hist.Add(Ballistics.Pos(u));
