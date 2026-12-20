@@ -38,7 +38,42 @@ namespace GameCore
         /// <summary>Is this body still sliding to catch up with a tile jump (Glide)? That is what 'walking' looks like on screen, for NPCs and for co-op mirrors alike.</summary>
         /// <summary>2026-12-11: put a unit on a tile with no slide: a teleport, not a rush (the Visor's smoke step).</summary>
         public static void Teleport(ICombatant u, int x, int y) { if (u == null) return; u.X = x; u.Y = y; SetOffset(u, 0f, 0f); Slide[u] = (0f, 0f); Was[u] = (x + 0.5f, y + 0.5f); }
-        public static bool Sliding(ICombatant u) => u != null && Slide.TryGetValue(u, out var sl) && (sl.x != 0f || sl.y != 0f);
+        public static bool Sliding(ICombatant u) => u != null && (Slide.TryGetValue(u, out var sl) && (sl.x != 0f || sl.y != 0f) || WalkedAt.TryGetValue(u, out var wt) && Time.time - wt < 0.1f);   // (a free walk counts as moving: MutantWalk plays its strip)
+
+        // ---- free walking for NPCs (Yan, 2026-12-19: "can't they move 'freely' like human npcs?" - first the hound, then the mutants): a body walks anywhere inside the tiles like a player (Offset),
+        // one axis at a time so walls, cover and bodies stop that axis (as MoveBy); its tile (X, Y) is wherever its middle is. Held from the glide while it does (the glide would ease every small move into a lag).
+        static readonly Dictionary<ICombatant, float> WalkedAt = new Dictionary<ICombatant, float>();
+        public static (float x, float y) Centre(ICombatant c) { var (ox, oy) = Offset(c); return (c.X + 0.5f + ox, c.Y + 0.5f + oy); }
+        static bool OpenFor(ICombatant u, int x, int y) => x == u.X && y == u.Y || TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, u) == null;
+        /// <summary>Moves its middle by (nx, ny) * len; true if it got anywhere. Stuck: back to tile steps (released to the glide).</summary>
+        public static bool WalkFree(Mutant u, float nx, float ny, float len)
+        {
+            var (x, y) = Centre(u); bool moved = false;
+            SetSlide(u, 0f, 0f);   // a glide still running is folded into where it stands (SetOffset below), and held
+            float x2 = x + nx * len; int tx = Mathf.FloorToInt(x2);
+            if (Mathf.Abs(nx * len) > 1e-4f && OpenFor(u, tx, u.Y)) { x = x2; u.X = tx; moved = true; }
+            float y2 = y + ny * len; int ty = Mathf.FloorToInt(y2);
+            if (Mathf.Abs(ny * len) > 1e-4f && OpenFor(u, u.X, ty)) { y = y2; u.Y = ty; moved = true; }
+            SetOffset(u, x - u.X - 0.5f, y - u.Y - 0.5f);
+            if (moved) WalkedAt[u] = Time.time; else ReleaseSlide(u);
+            return moved;
+        }
+        /// <summary>Walks toward `t` at `speed` tiles a second this frame when it has a clear line to it, stopping `stop` tiles from its middle; true if it walked.</summary>
+        public static bool WalkFreeTo(Mutant u, ICombatant t, float speed, float stop)
+        {
+            if (t == null) return false;
+            var (gx, gy) = Centre(t); return WalkFreeTo(u, gx, gy, t.X, t.Y, speed, stop);
+        }
+        /// <summary>The same toward a point (gx, gy) in tile (tx, ty): a tile goal's middle.</summary>
+        public static bool WalkFreeTo(Mutant u, float gx, float gy, int tx, int ty, float speed, float stop)
+        {
+            var grid = GameServices.Grid; if (grid == null) return false;
+            var (ux, uy) = Centre(u); float dx = gx - ux, dy = gy - uy, d = Mathf.Sqrt(dx * dx + dy * dy);
+            if (d <= stop || !grid.CheckLineOfSight(u.X, u.Y, tx, ty)) return false;
+            if (!WalkFree(u, dx / d, dy / d, Mathf.Min(speed * Time.deltaTime, d - stop))) return false;
+            if (Mathf.Abs(dx) > 0.05f) u.FaceToward(tx, u.Y);
+            return true;
+        }
 
         // 2026-11-12: a pounce carries the body across by the animation's own travel curve (MutantAttack), so Glide leaves a held body alone and only follows where its tile is
         static readonly HashSet<ICombatant> Held = new HashSet<ICombatant>();

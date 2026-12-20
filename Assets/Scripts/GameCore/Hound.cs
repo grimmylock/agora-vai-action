@@ -225,21 +225,8 @@ namespace GameCore
             return moved;
         }
         public const float FreeStop = 1.4f;   // it stops this far from your middle (tiles)
-        static (float x, float y) Centre(ICombatant c) { var (ox, oy) = Rt.Offset(c); return (c.X + 0.5f + ox, c.Y + 0.5f + oy); }
-        static bool Open(Unit u, int x, int y) => x == u.X && y == u.Y || TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, u) == null;
-        /// <summary>Moves its middle by (nx, ny) * len, one axis at a time like Rt.MoveBy (walls, cover and bodies stop that axis); true if it got anywhere.</summary>
-        static bool FreeMove(Unit u, float nx, float ny, float len)
-        {
-            var (x, y) = Centre(u); bool moved = false;
-            Rt.SetSlide(u, 0f, 0f);   // a glide still running is folded into where it stands, and held: Rt.Glide leaves a freely walking hound alone
-            float x2 = x + nx * len; int tx = Mathf.FloorToInt(x2);
-            if (Mathf.Abs(nx * len) > 1e-4f && Open(u, tx, u.Y)) { x = x2; u.X = tx; moved = true; }
-            float y2 = y + ny * len; int ty = Mathf.FloorToInt(y2);
-            if (Mathf.Abs(ny * len) > 1e-4f && Open(u, u.X, ty)) { y = y2; u.Y = ty; moved = true; }
-            Rt.SetOffset(u, x - u.X - 0.5f, y - u.Y - 0.5f);
-            if (!moved) Rt.ReleaseSlide(u);   // stuck: back to tile steps, which glide
-            return moved;
-        }
+        static (float x, float y) Centre(ICombatant c) => Rt.Centre(c);
+        static bool FreeMove(Unit u, float nx, float ny, float len) => Rt.WalkFree(u, nx, ny, len);
 
         /// <summary>What it goes for, by its owner's squad order (Squad.cs): a pinged enemy first, whatever the order; then Attack = any hostile it can see within Squad.MaxRange of its owner
         /// (and Testing Ground dummies), Defend = whoever is fighting its owner within GuardRange of him, or hostiles close to it for HurtMemory s after it was hurt, Ignore = nothing. Sticks to a foe it has.</summary>

@@ -1662,6 +1662,18 @@ static class Program {
     Check(Squad.FocusOf(p) == null && wolf.Hp >= hp1 - 600, "squad: a ping on empty ground drops the focus (it stops after the bite under way)");
     wolf.Hp = wolf.MaxHp; Squad.Apply(p, new Rt.Input { Order = Squad.Attack }); Run(6f);
     Check(wolf.Hp < wolf.MaxHp, $"squad: 'attack on sight' - it goes for a hostile mutant that isn't fighting you ({wolf.Hp})");
+    { // Yan, 2026-12-19: free walking for the mutants too (a Gaunt: it walks to the spot its brain picks)
+      Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); MutantAttack.Reset(); p.Hp = p.MaxHp;
+      var cm = new Mutant("Gaunt", p.X + 9, p.Y + 5, MutantDatabase.Get("tier3", "Gaunt")) { IsAggroed = true }; cm.MaxHp = cm.Hp = 50000; EncounterState.Enemies.Add(cm); Rt.SetOffset(cm, 0f, 0f);
+      EncounterState.InCombat = true; Contact.Spot(p); var (ax, ay) = Ballistics.Pos(cm); var pts = new List<(float x, float y)>(); bool walked = false;
+      for (int k = 0; k < 240; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); if (CombatantUtil.Distance(cm, p) <= 1) break; if (RtAi.WalkingFree(cm)) { pts.Add(Ballistics.Pos(cm)); walked = true; } }
+      if (pts.Count == 0) pts.Add((ax, ay)); (ax, ay) = pts[0];
+      var (bx, by) = pts[pts.Count - 1]; float lx = bx - ax, ly = by - ay, ll = (float)System.Math.Sqrt(lx * lx + ly * ly), dev = 0f;
+      foreach (var q in pts) dev = System.Math.Max(dev, System.Math.Abs((q.x - ax) * ly - (q.y - ay) * lx) / System.Math.Max(ll, 0.01f));
+      Check(walked && ll > 2f && dev < 0.3f, $"mutants: on open ground it walks in a straight line to where it is going, not tile to tile ({cm.Db?.Name}, free {walked}, {ll:0.0} tiles, off the line by {dev:0.00})");
+      EncounterState.Enemies.Remove(cm); EncounterState.InCombat = false; MutantAttack.Reset();
+    }
     Hound.Reset(); Squad.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false;
   }
 

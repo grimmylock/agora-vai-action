@@ -24,7 +24,7 @@ namespace GameCore
         class Mind
         {
             public (int x, int y)? Goal;
-            public bool Flee, Chasing;
+            public bool Flee, Chasing, Free; public int Stance = 2;   // Free: walking freely this frame (Rt.WalkFree); Stance: the pack stance last picked (MutantAttack.Stance)
             public float StrikeAt = -1f, NextStep, NextShot, ReloadUntil = -1f, PinnedUntil = -1f, MovedAt = -9f;
             public int BurstLeft;
             public float ClearAt = -9f, MoveForShotAt = -9f; public bool Clear = true;   // the round's path to the target is open (re-traced every 0.25 s); when it is not he stops firing and looks for a tile with a clear line
@@ -74,10 +74,19 @@ namespace GameCore
                 else { s.StrikeAt = -1f; s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); m.Attack(p); return; }
             }
             if (!s.Flee && clips && MutantAttack.Update(m, p, now, ref s.NextShot)) return;   // 2026-11-12: a canine plays its attack animation (no walking, the strike lands on its contact frame)
-            if (now >= s.NextStep)
+            if (s.Chasing && !s.Flee && (s.Stance == 1 || s.Stance == 2) && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)
+                && Rt.WalkFreeTo(m, p, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), FreeStop)   // Yan, 2026-12-19: closing in on open ground it walks straight at you, not tile to tile; round walls it keeps the tile route
+                || !s.Chasing && !s.Flee && s.Goal.HasValue && Rt.WalkFreeTo(m, s.Goal.Value.x + 0.5f, s.Goal.Value.y + 0.5f, s.Goal.Value.x, s.Goal.Value.y, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), 0.05f))   // and to the spot its brain picked (EnemyAI.MutantTurn's goal)
             {
+                s.Free = true;
+                if (now >= s.NextStep) { s.NextStep = now + 1f / Speed(m); s.Stance = MutantAttack.Stance(m, p, now); }   // (the pack stance is still re-picked at the step rate)
+            }
+            else if (now >= s.NextStep)
+            {
+                if (s.Free) { s.Free = false; Rt.ReleaseSlide(m); }
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 int stance = s.Chasing && !s.Flee ? MutantAttack.Stance(m, p, now) : 2;      // a canine in a pack keeps its own distance (MutantAttack.Stance)
+                s.Stance = stance;
                 if (s.Flee) m.MoveAwayFrom(p);
                 else if (stance == 1) m.ChaseToward(p.X, p.Y);
                 else if (stance == -1) m.MoveAwayFrom(p);
@@ -91,6 +100,8 @@ namespace GameCore
             float wind = (Ballistics.MutantSize(m) >= 2f || m.Db?.Behavior == "ranged") ? 0.7f : 0.45f;
             s.StrikeAt = now + wind; s.NextShot = s.StrikeAt + 2f; var tell = CombatFx.Push("glint", m, null); tell.Now = true;
         }
+        public static bool WalkingFree(Mutant m) => Minds.TryGetValue(m, out var s) && s.Free;
+        public const float FreeStop = 0.9f;   // a freely walking mutant stops this far from its target's middle (tile reach decides the bite)
         public static void MarkDry(Mutant m) { Of(m).Dry = true; }   // (harness: a human out of rounds, fighting with fists and the butt)
         public static int FallbackStrikes;   // (kept for the harness: now always 0)
 
@@ -195,8 +206,10 @@ namespace GameCore
             var s = Of(m); float now = Time.time;
             if (m.StatusEffects.Prone || Gaunt.Busy(m)) return;
             if (MutantAttack.Update(m, null, now, ref s.NextShot)) return;   // a bite at another squad plays out (MutantAttack.BiteAt below)
-            if (now >= s.NextStep)
+            if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe) && Rt.WalkFreeTo(m, foe, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), FreeStop)) { s.Free = true; s.NextStep = now + 1f / Speed(m); }
+            else if (now >= s.NextStep)
             {
+                if (s.Free) { s.Free = false; Rt.ReleaseSlide(m); }
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe)) m.MoveToward(foe.X, foe.Y);
             }
