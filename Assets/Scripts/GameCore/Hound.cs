@@ -81,6 +81,13 @@ namespace GameCore
             GameLog.Write($"A hound ({Title(form)}) pads up beside you.");
         }
 
+        /// <summary>Z tapped (Yan, 2026-12-20: "Z uses it on command"): the hound's special. shortcut: the specials are not built yet (animations being made), so it only says so.</summary>
+        public static void OrderSpecial(Player p)
+        {
+            var u = UnitOf(p); if (u == null || p != Player.Current) return;
+            GameLog.Write(u.IsAlive() ? "Your hound has no special move yet." : "Your hound is away.");
+        }
+
         public static void Dismiss(Player p, bool say = true)
         {
             if (p == null || !States.TryGetValue(p, out var s)) return;

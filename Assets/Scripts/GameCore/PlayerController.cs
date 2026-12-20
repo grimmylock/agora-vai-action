@@ -113,7 +113,7 @@ namespace GameCore
             if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
             if (k.qKey.wasPressedThisFrame) { player.CycleAmmoType(); return; }
             if (k.yKey.wasPressedThisFrame) { player.CycleWeapons(); return; }
-            if ((Rt.On ? SquadWheel.Tapped : k.zKey.wasPressedThisFrame) && !EncounterState.InCombat) { WorldDays.Rest(); return; }   // 2026-12-18: in real time a TAP of Z rests (held, it is the squad wheel)
+            if (!Rt.On && k.zKey.wasPressedThisFrame && !EncounterState.InCombat) { WorldDays.Rest(); return; }   // turn-based only; in real time Z is the squad (hold: the wheel, tap: the hound's special; Yan, 2026-12-20: "unbind rest from Z") - rest has no key in real time yet
             if (k.bKey.wasPressedThisFrame) { ShopUI.Toggle(); return; }
             if (k.pKey.wasPressedThisFrame) { CharacterUI.ShowSheet(); return; }
             if (k.mKey.wasPressedThisFrame) { WorldUI.Toggle(); return; }

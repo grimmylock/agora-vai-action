@@ -28,7 +28,7 @@ namespace GameCore
             "G: search anomaly / area / quest (F/G: Options)\n" +
             "Q: switch ammo   U: flashlight\n" +
             "T: take out a grenade (left click throws)\n" +
-            "Z: tap to rest (safe zone/campfire), hold for the squad wheel   Middle mouse: ping (an enemy = focus it)   B: shop\n" +
+            "Z: tap = hound special, hold = squad wheel   Middle mouse: ping (an enemy = focus it)   B: shop\n" +
             "J: quests  M: the Zone  P: character  I: pack\n" +
             "Mouse wheel: zoom   ESC: pause\n" +
             "F5: save / F9: load";

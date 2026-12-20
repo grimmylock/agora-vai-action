@@ -35,6 +35,7 @@ namespace GameCore
         {
             if (p == null) return;
             if (i.Order >= Attack && i.Order <= Ignore && ModeOf(p) != i.Order) { Modes[p] = i.Order; Say(p, "Squad: " + Names[i.Order].ToLowerInvariant() + "."); }
+            if (i.Order == SquadWheel.Special) Hound.OrderSpecial(p);
             if (i.Ping && i.Mouse.HasValue) Ping(p, i.Mouse.Value.x, i.Mouse.Value.y);
         }
 
@@ -64,6 +65,7 @@ namespace GameCore
     public static class SquadWheel
     {
         public const float HoldSeconds = 0.22f, DeadZone = 30f;   // pixels the mouse must move from where the wheel opened before an option lights
+        public const byte Special = 9;   // the order a tap of Z sends (Rt.Input.Order, so a joined player's tap reaches the host too)
         public static bool Open, Tapped; public static byte Hover; public static Vector2 Center;
         static bool _down; static float _at; static byte _pending;
 
@@ -74,7 +76,7 @@ namespace GameCore
             if (z && !_down) { _down = true; _at = Time.unscaledTime; Center = mp; Hover = 0; }
             if (_down && z && !Open && Time.unscaledTime - _at >= HoldSeconds) { Open = true; Center = mp; }
             if (Open) Hover = Sector(mp - Center);
-            if (_down && !z) { _down = false; if (Open) { _pending = Hover; Open = false; } else Tapped = true; }
+            if (_down && !z) { _down = false; if (Open) { _pending = Hover; Open = false; } else { Tapped = true; _pending = Special; } }   // Yan, 2026-12-20: "unbind rest from Z, Z uses it on command": a tap orders the hound's special
         }
         /// <summary>Up = Attack, lower left = Defend, lower right = Ignore (the wheel's layout); 0 inside the dead zone.</summary>
         public static byte Sector(Vector2 d)
