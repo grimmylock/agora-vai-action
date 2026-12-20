@@ -120,7 +120,8 @@ namespace GameCore
             for (int shot = 0; shot < 2 && foe.IsAlive(); shot++)
             {
                 if (h != null) { if (h.EquippedWeapon != null && !h.EquippedWeapon.IsLoaded) h.EquippedWeapon.Reload(); h.Attack(foe, "Single"); }
-                else u.Attack(foe);
+                else if (MutantAttack.BiteAt(u, foe, UnityEngine.Time.time)) break;   // real time: its bite clip, the hit on the contact frame
+                else u.Attack(foe);   // shortcut: a mutant with no attack clips still hits at once, give it a wind-up if that shows
             }
         }
 

@@ -1588,9 +1588,14 @@ static class Program {
       int far = 0, sx0 = p.X, sy0 = p.Y; bool ran = false; float worst = 0f; var w0 = Ballistics.Pos(u);
       for (int k = 0; k < 120; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
         Rt.PlayerTick(p, new Rt.Input { Y = 1f, Sprint = true }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear();
-        far = System.Math.Max(far, CombatantUtil.Distance(u, p)); ran |= Hound.PaceOf(u) > Rt.Sprint; var w1 = Ballistics.Pos(u); worst = System.Math.Max(worst, (float)System.Math.Sqrt((w1.x - w0.x) * (w1.x - w0.x) + (w1.y - w0.y) * (w1.y - w0.y))); w0 = w1; }
-      Check(p.Y - sy0 >= 7 && far <= Hound.RunDistance && ran && worst < 0.2f, $"hound: it keeps up when you sprint down ({p.Y - sy0} tiles run, at most {far} behind, paced past a sprint {ran}, biggest jump in a frame {worst:0.00} tiles)");
+        far = System.Math.Max(far, CombatantUtil.Distance(u, p)); ran |= Hound.PaceOf(u) >= Rt.Sprint * 0.99f; var w1 = Ballistics.Pos(u); worst = System.Math.Max(worst, (float)System.Math.Sqrt((w1.x - w0.x) * (w1.x - w0.x) + (w1.y - w0.y) * (w1.y - w0.y))); w0 = w1; }
+      Check(p.Y - sy0 >= 7 && far <= Hound.RunDistance && ran && worst < 0.2f, $"hound: it keeps up when you sprint down ({p.Y - sy0} tiles run, at most {far} behind, at a sprint {ran}, biggest jump in a frame {worst:0.00} tiles)");
       Check(!Gunplay.Targets(p).Contains(u) && Gunplay.Targets(new HumanEnemy("Raider", px, py, "Raiders", "Veteran", null, null)).Contains(u), "hound: your rounds and blades pass it by; an enemy's still hit it");
+      int still = 0; var q0 = Ballistics.Pos(u); var hist = new List<(float x, float y)>();   // ... and walking down it trots along without stop-go (no quarter second standing after the first second)
+      for (int k = 0; k < 150; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        Rt.PlayerTick(p, new Rt.Input { Y = -1f }); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); hist.Add(Ballistics.Pos(u));
+        if (k >= 75) { var a0 = hist[k - 15]; var a1 = hist[k]; if (System.Math.Abs(a1.x - a0.x) + System.Math.Abs(a1.y - a0.y) < 0.2f) still++; } }
+      Check(still == 0, $"hound: walking with you it never stands a quarter second ({still} frames standing)");
       p.X = sx0; p.Y = sy0; Rt.SetOffset(p, 0f, 0f); u.X = px - 2; u.Y = py; Rt.SetOffset(u, 0f, 0f); Run(1f);
     }
     var maw = new Mutant("Blind Maw", px + 6, py, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; maw.MaxHp = maw.Hp = 50000; EncounterState.Enemies.Add(maw); Rt.SetOffset(maw, 0f, 0f);
@@ -1605,6 +1610,12 @@ static class Program {
     var h = new HumanEnemy("Raider", px + 4, py + 2, "Raiders", "Veteran", null, null) { IsAggroed = true }; EncounterState.Enemies.Add(h); Rt.SetOffset(h, 0f, 0f);
     Check(Companion.TakesFire(h, p, GameServices.Grid) || CombatantUtil.Distance(h, u) >= CombatantUtil.Distance(h, p), "hound: an enemy closer to the hound than to you may go for it");
     EncounterState.Enemies.Remove(h);
+    { // Yan, 2026-12-19: "they seem to trigger some kind of bug in enemies where they hit it without actually attacking it" - a mutant going for the hound plays its bite first
+      var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
+      int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
+      Check(MutantAttack.Has(dog) && took && u.Hp == hp0 && MutantAttack.Playing(dog), $"hound: a mutant going for it starts its bite instead of hitting at once (clips {MutantAttack.Has(dog)}, took {took}, hp {hp0} -> {u.Hp}, playing {MutantAttack.Playing(dog)})");
+      EncounterState.Enemies.Remove(dog); MutantAttack.Reset(); u.Hp = u.MaxHp;
+    }
     u.Hp = 0; Weapon.OnTargetKilled(h, u);
     Check(!EncounterState.Enemies.Contains(u) && Hound.UnitOf(p) == null && Hound.FormOf(p) == "dread_maw", "hound: downed, it limps off (not a kill, no corpse) and stays yours");
     Run(Hound.AwaySeconds - 5f);

@@ -43,6 +43,7 @@ namespace GameCore
             public string Kind; public float Start; public bool Hit, Launched; public int Hits, Marks;
             public int FromX, FromY, ToX, ToY; public float AdjSince = -1f, CoolUntil, NextPounce, NextSpit, NextSlam, OutSince = -1f, DustStart = -99f; public bool ThrowFaceLeft;
             public float SpitArrive = -1f; public int SpitTx, SpitTy; public bool SpitDone; public float SplatStart = -99f; public bool Mirror; public float DisengageUntil; public float NextCharge, ChargeRunStart = -1f, ChargeDx, ChargeDy, ChargeX0, ChargeY0, ChargeDist, ChargeLast, ChargeEnd = -1f; public bool Recloak; public float RecloakFrom; public int RecloakHp;
+            public ICombatant Other;   // a bite at someone other than a player (a hound: BiteAt)
         }
         static readonly Dictionary<Mutant, State> States = new Dictionary<Mutant, State>();
         static State Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new State(); return s; }
@@ -163,7 +164,7 @@ namespace GameCore
 
         static void Begin(Mutant m, State st, string kind, float now)
         {
-            st.Kind = kind; st.Start = now; st.Hit = false; st.Launched = false; st.Recloak = false; st.Hits = 0; st.Marks = 0;
+            st.Kind = kind; st.Start = now; st.Hit = false; st.Other = null; st.Launched = false; st.Recloak = false; st.Hits = 0; st.Marks = 0;
             if (m.ActiveCamouflage && m.IsCloaked) m.IsCloaked = false;                      // the Veil shows itself as it strikes (the dissolve plays out in the view)
         }
 
@@ -298,8 +299,18 @@ namespace GameCore
             Strike(m, p, ComboHitShare, false);
         }
 
+        /// <summary>Yan, 2026-12-19 ("they hit it without actually attacking it"): a mutant going for a hound plays its bite; the hound is hit on the contact frame if still in reach (Companion.Engage).</summary>
+        public static bool BiteAt(Mutant m, ICombatant target, float now)
+        {
+            if (!Rt.On || !Has(m) || target == null) return false;
+            var st = Of(m);
+            if (st.Kind != null || now < st.CoolUntil) return true;
+            Begin(m, st, RuleSet.TryGetValue(m.Db.Name, out var r) ? r.MeleeA : "bite", now); st.Other = target; return true;
+        }
+
         static void Contact(Mutant m, Player p, State st, float now)
         {
+            if (st.Other != null) { var o = st.Other; if (o.IsAlive() && CombatantUtil.Distance(m, o) <= ReachOf(m)) m.Attack(o); return; }
             if (st.Kind == "slam")                                                    // the big fist lands: everyone next to it is hit and knocked down (co-op: every player, not only the target)
             {
                 st.DustStart = now;

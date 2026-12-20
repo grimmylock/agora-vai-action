@@ -15,7 +15,7 @@ namespace GameCore
     {
         public const float AwaySeconds = 60f;                // Yan: "60s for now"
         public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, IdleFrame = 0.1f, HoldWalk = 0.35f, PickEvery = 0.3f;
-        public const int PixelsPerTile = 48;   // Yan, 2026-12-19: "the pet prowlers look gigantic compared to other mutant dogs" - drawn at 2/3 of the HD mutants' 32 px a tile (like the Weaver), every pixel kept
+        public const int PixelsPerTile = 64;   // Yan, 2026-12-19: "the pet prowlers look gigantic compared to other mutant dogs", then at 48 "still huge in comparison to the other prowlers": half the HD mutants' 32 px a tile (a hound pixel is half a prowler pixel), every pixel kept; about 1.4x a Pallid Prowler
         public const int FollowStart = 3, FollowStop = 1;   // Yan, 2026-12-19: "their walk also moves them tile by tile": it sets off when you are 3 tiles away and keeps going until it is beside you, at your pace
         public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = Squad.MaxRange;   // Yan, 2026-12-18: "make it 60 tiles range max"
         public const float HurtMemory = 5f, HurtReach = 8f;   // Defend: for a few seconds after it is hurt, it answers hostiles this close to it
@@ -182,7 +182,8 @@ namespace GameCore
                 if (CombatantUtil.IsAdjacent(u, foe)) { if (now >= s.NextBite) { s.BiteStart = now; s.BiteHit = false; s.NextBite = now + BiteSeconds + BiteRest * Random.Range(0.85f, 1.2f); } return; }
                 Step(u, s, now, foe.X, foe.Y); return;
             }
-            if (dOwner >= FollowStart) s.Following = true; else if (dOwner <= FollowStop) s.Following = false;
+            bool youMove = Rt.Of(p).Moving > 0;   // Yan, 2026-12-19 (2nd video, "still stutters ... especially up and down"): it stood until you were 3 tiles off, rushed back, stopped beside you, again and again; now it keeps trotting 2 behind while you move
+            if (dOwner >= FollowStart || youMove && dOwner >= FollowDistance) s.Following = true; else if (dOwner <= FollowStop || !youMove && dOwner <= FollowDistance) s.Following = false;
             if (s.Following) Step(u, s, now, p.X, p.Y);
         }
 
@@ -191,7 +192,7 @@ namespace GameCore
             if (now < s.NextStep) return;
             int d = CombatantUtil.Distance(u, u.Owner);   // with you: your pace, walking or sprinting (a touch faster so it catches up); at a foe: its own speed, never slower than a sprint
             float yours = Rt.Of(u.Owner).Moving == 2 ? Rt.Sprint : Rt.Walk;
-            s.Pace = (tx == u.Owner.X && ty == u.Owner.Y ? (d > RunDistance ? Mathf.Max(yours * 1.3f, Rt.Sprint * 1.05f) : yours * (d > FollowStart ? 1.3f : 1.08f)) : Mathf.Max(RtAi.Speed(u), Rt.Sprint * 1.05f)) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
+            s.Pace = (tx == u.Owner.X && ty == u.Owner.Y ? (d > RunDistance ? Mathf.Max(yours * 1.3f, Rt.Sprint * 1.05f) : yours * (d > FollowStart ? 1.3f : d > FollowDistance ? 1.12f : 1f)) : Mathf.Max(RtAi.Speed(u), Rt.Sprint * 1.05f)) / (u.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
             s.NextStep = now + 1f / s.Pace;
             int ox = u.X;
             u.ChaseToward(tx, ty);

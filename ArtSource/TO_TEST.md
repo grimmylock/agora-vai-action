@@ -948,3 +948,6 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 ## 2026-12-19 Hound follow + friendly fire (HoundChecks pass; full harness not run; not run in Unity)
 - **Keeps up when you sprint:** sprint in a straight line (up/down and left/right): the hound runs (run art) at your pace and stays within a few tiles; no stop-go hops, especially going up/down.
 - **Can't hit it:** shoot and swing at your own hound (and another player's): nothing lands. Enemies' shots still hit it.
+- **(2026-12-19, 3rd round) Hound trots along:** walk up/down/sideways: it keeps moving ~2 tiles behind you instead of standing, then rushing, then stopping. Stop: it stops beside you.
+- **Hound size:** now drawn at 64 px a tile (was 48): about the Veil Prowler's size, smaller than a Dread Prowler (`maps/renders/hound_scale_64.png`).
+- **Mutants vs the hound:** a prowler that goes for your hound plays its bite and only hurts it on the bite's contact frame (before: hits with no animation).
