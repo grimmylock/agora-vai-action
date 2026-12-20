@@ -213,9 +213,17 @@ namespace GameCore
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe)) m.MoveToward(foe.X, foe.Y);
             }
+            bool clips = MutantAttack.Has(m);
+            if (s.StrikeAt >= 0f && !MutantAttack.Playing(m))   // 2026-12-20 (Yan: enemies used "just the little nudge" on his hound): a clip-less mutant winds up with the white tell and stands, exactly as against a player (TickMutant)
+            {
+                if (!foe.IsAlive() || !m.IsInEngageRange(foe)) s.StrikeAt = -1f;
+                else if (now < s.StrikeAt) return;
+                else { s.StrikeAt = -1f; s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); m.Attack(foe); return; }
+            }
             if (now < s.NextShot || !foe.IsAlive() || !m.IsInEngageRange(foe)) return;
-            s.NextShot = Gunplay.Next(s.NextShot, (Ballistics.MutantSize(m) >= 2f ? 1.6f : 1.0f) * Random.Range(0.85f, 1.2f));
-            if (!MutantAttack.BiteAt(m, foe, now)) m.Attack(foe);   // 2026-12-19: with clips it bites on screen and hits on the contact frame (was an instant hit with no animation, like the hound bug); shortcut: clip-less mutants still hit at once
+            if (clips && MutantAttack.BiteAt(m, foe, now)) { s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); return; }   // its own attack clip, the hit on the contact frame
+            float wind = (Ballistics.MutantSize(m) >= 2f || m.Db?.Behavior == "ranged") ? 0.7f : 0.45f;
+            s.StrikeAt = now + wind; s.NextShot = s.StrikeAt + 2f; CombatFx.Push("glint", m, null).Now = true;
         }
 
         /// <summary>The shooting half of a frame: his own gun's rules (bursts, rpm, magazine and reload time, jams, the fair-shot reach, a friend in the line). `pl` = the target as a Player (the fair-shot vision rules), null for a mutant.</summary>

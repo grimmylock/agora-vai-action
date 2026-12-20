@@ -1629,6 +1629,12 @@ static class Program {
       int ph = prey.Hp; bool startNoHit = true, seen = false;
       for (int k = 0; k < 240; k++) { UnityEngine.Time.time += 1f / 60f; int hpb = prey.Hp; RtAi.TickMutantSquadFight(dog, prey); if (prey.Hp < hpb && !seen) startNoHit = false; seen |= MutantAttack.Playing(dog); }
       Check(startNoHit && prey.Hp < ph, $"squad fight: a mutant bites another with its clip, the hit later (start {startNoHit}, {ph} -> {prey.Hp})");
+      { // 2026-12-20 (Yan: enemies gave his hound "just the little nudge"): a Gaunt going for another body stabs or swipes with its own clip, as at a player (it asked for a "bite" clip it does not have)
+        MutantAttack.Reset(); var gd = MutantDatabase.Get("tier2", "Gaunt") ?? MutantDatabase.Get("tier3", "Gaunt"); var ga = new Mutant(gd.Name, prey.X, prey.Y - 1, gd) { IsAggroed = true };
+        bool began = MutantAttack.BiteAt(ga, prey, UnityEngine.Time.time); string kind = MutantAttack.KindOf(ga);
+        Check(began && (kind == "stab" || kind == "swipe"), $"squad fight: a Gaunt attacks another body with its stab/swipe clip (began {began}, clip {kind})");
+        MutantAttack.Reset();
+      }
       EncounterState.Enemies.Remove(prey);
       EncounterState.Enemies.Remove(dog); MutantAttack.Reset(); u.Hp = u.MaxHp;
     }

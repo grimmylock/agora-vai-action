@@ -30,7 +30,7 @@ namespace GameCore
         class State { public string Form; public Unit U; public ICombatant BitWho; public float BitAt = -99f; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); }
+        public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); _anim.Clear(); }
 
         // ---- the 16 forms as mutant bodies: slot 1 counts 60 %, slot 2 40 % (ponytail: stats only; the roles are not built) ----
         static readonly Dictionary<string, (string title, float hp, float dmg, float dr, int mp, bool toxic, float bleed)> LineStats = new Dictionary<string, (string, float, float, float, int, bool, float)>
@@ -389,21 +389,30 @@ namespace GameCore
             if (biteAt >= 0f)
             {
                 var bite = StripOf(form, "bite");
-                if (bite != null) return bite[Mathf.Clamp((int)((now - biteAt) / BiteSeconds * bite.Length), 0, bite.Length - 1)];
+                if (bite != null) { int bi = Mathf.Clamp((int)((now - biteAt) / BiteSeconds * bite.Length), 0, bite.Length - 1); Showing(m, "bite", bi, now, 0f); return bite[bi]; }
             }
             float last;
             if (s != null) last = s.LastSlide;
             else { if (Rt.Sliding(m)) _seen[m] = now; last = _seen.TryGetValue(m, out var l) ? l : -99f; }
-            if (now - last > HoldWalk)   // standing: its idle loop when the form has one (Yan, 2026-12-19: "they have no idle animation so it just snaps to the attack one"), else the still
+            string clip = now - last > HoldWalk ? "idle" : s != null && s.Running ? "run" : "walk";   // standing: its idle loop (Yan, 2026-12-19: "they have no idle animation so it just snaps to the attack one")
+            var fr = StripOf(form, clip);
+            if (fr == null) return null;
+            float dur = clip == "idle" ? IdleFrame : clip == "run" ? RunFrame : WalkFrame;
+            var a = Of(m);
+            if (a.Clip != clip)   // Yan, 2026-12-20: "attacking and stuff snaps them": a new strip picks up at its frame most like the one on screen (HoundArt From, export_game.py pose_diff), not where the clock says
             {
-                var idle = StripOf(form, "idle");
-                if (idle == null) return null;
-                return idle[Mathf.FloorToInt(now / IdleFrame) % idle.Length];   // forward in a loop (Yan, 2026-12-19: forward then back made the smoke sink back into the body); export_game.py cut each strip where it closes best, or dissolved the seam
+                int start = 0;
+                if (a.Clip != null && GameData.HoundArt.Table.TryGetValue(form, out var tab) && tab.TryGetValue(clip, out var hs) && hs.From != null && hs.From.TryGetValue(a.Clip, out var map) && map.Length > 0)
+                    start = Mathf.Clamp(map[Mathf.Clamp(a.Shown, 0, map.Length - 1)], 0, fr.Length - 1);
+                a.Clip = clip; a.T0 = now - start * dur;
             }
-            bool run = s != null && s.Running;
-            var fr = StripOf(form, run ? "run" : "walk");
-            return fr == null ? null : fr[Mathf.FloorToInt(now / (run ? RunFrame : WalkFrame)) % fr.Length];
+            a.Shown = Mathf.FloorToInt((now - a.T0) / dur) % fr.Length;   // idle, walk and run loop forward (export_game.py cut each where it closes best)
+            return fr[a.Shown];
         }
+        sealed class Anim { public string Clip; public float T0; public int Shown; }
+        static readonly Dictionary<Mutant, Anim> _anim = new Dictionary<Mutant, Anim>();
+        static Anim Of(Mutant m) { if (!_anim.TryGetValue(m, out var a)) _anim[m] = a = new Anim(); return a; }
+        static void Showing(Mutant m, string clip, int frame, float now, float dur) { var a = Of(m); a.Clip = clip; a.Shown = frame; a.T0 = now; }   // (a bite: only for what comes after it)
 
         // ---- co-op: code 1 = biting and how long ago it began in 1/20 s, in the snapshot's pose slot (NetWorld.Pose); the client plays the bite strip from it ----
         static readonly Dictionary<Mutant, float> _biteAt = new Dictionary<Mutant, float>();

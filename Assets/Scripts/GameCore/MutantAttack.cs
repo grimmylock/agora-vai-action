@@ -305,7 +305,10 @@ namespace GameCore
             if (!Rt.On || !Has(m) || target == null) return false;
             var st = Of(m);
             if (st.Kind != null || now < st.CoolUntil) return true;
-            Begin(m, st, RuleSet.TryGetValue(m.Db.Name, out var r) ? r.MeleeA : "bite", now); st.Other = target; return true;
+            string k = !RuleSet.TryGetValue(m.Db.Name, out var r) ? "bite" : m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null ? (Random.value < 0.5f ? "stab" : "swipe")   // the same pick as at a player (Update): a Gaunt stabs or swipes,
+                : r.MeleeB != null && Random.value < BiteBShare ? r.MeleeB : r.MeleeA;                                                                                                          // the others their A or B melee
+            if (Anim(m.Db.Name, k) == null) return false;   // (no clip for it: the caller strikes the plain way)
+            Begin(m, st, k, now); st.Other = target; return true;
         }
 
         static void Contact(Mutant m, Player p, State st, float now)
