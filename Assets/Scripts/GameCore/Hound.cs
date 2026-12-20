@@ -15,7 +15,7 @@ namespace GameCore
     {
         public const float AwaySeconds = 60f;                // Yan: "60s for now"
         public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, IdleFrame = 0.1f, HoldWalk = 0.35f, PickEvery = 0.3f;
-        public const int PixelsPerTile = 64;   // Yan, 2026-12-19: "the pet prowlers look gigantic compared to other mutant dogs", then at 48 "still huge in comparison to the other prowlers": half the HD mutants' 32 px a tile (a hound pixel is half a prowler pixel), every pixel kept; about 1.4x a Pallid Prowler
+        public const int PixelsPerTile = 32;   // the HD mutants' 32 px a tile (feet half a tile up, as theirs). Yan, 2026-12-19: at 48, then 64 px a tile the hounds looked "gigantic", then "way more detailed" than the Dread Prowler beside them: the art itself is now halved (ArtSource/hound/half.py, export_game.py), so a hound pixel is a prowler pixel
         public const int FollowStart = 3, FollowStop = 1;   // Yan, 2026-12-19: "their walk also moves them tile by tile": it sets off when you are 3 tiles away and keeps going until it is beside you, at your pace
         public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = Squad.MaxRange;   // Yan, 2026-12-18: "make it 60 tiles range max"
         public const float HurtMemory = 5f, HurtReach = 8f;   // Defend: for a few seconds after it is hurt, it answers hostiles this close to it
@@ -287,7 +287,7 @@ namespace GameCore
             Build(); if (!_formOfName.TryGetValue(name, out var form)) return null;
             if (_stills.TryGetValue(form, out var hit)) return hit;
             Sprite sp = null; var tex = Load("Sprites/Hounds/" + form + "_still");
-            if (tex != null) sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 24f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
+            if (tex != null) sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, PixelsPerTile * 0.5f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
             return _stills[form] = sp;
         }
         static Sprite[] StripOf(string form, string kind)
@@ -298,7 +298,7 @@ namespace GameCore
             if (tex != null && HoundArt.Table.TryGetValue(form, out var t) && t.TryGetValue(kind, out var a) && tex.width == a.W * a.Frames)
             {
                 list = new Sprite[a.Frames];
-                for (int i = 0; i < a.Frames; i++) list[i] = Sprite.Create(tex, new Rect(i * a.W, 0, a.W, tex.height), new Vector2(0.5f, 24f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
+                for (int i = 0; i < a.Frames; i++) list[i] = Sprite.Create(tex, new Rect(i * a.W, 0, a.W, tex.height), new Vector2(0.5f, PixelsPerTile * 0.5f / tex.height), PixelsPerTile, 0, SpriteMeshType.FullRect);
             }
             return _strips[key] = list;
         }
