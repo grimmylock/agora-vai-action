@@ -24,6 +24,7 @@ namespace GameCore
         public int Damage; public bool Once; public float Slow;       // Once: hurts a body one time only. Slow: x for this long after a touch (0 = none)
         public System.Action<Hazard, float> Upd; public System.Action<Hazard, Player> Hit;
         public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
+        public readonly Dictionary<Mutant, float> HoundHitAt = new Dictionary<Mutant, float>();   // 2026-12-20: hounds caught in it (Hound.TakeBlow)
         public bool Sight;                      // host-only: needs a clear line from A to the body (a wall or pillar between = safe); set by bosses whose blow starts at their own body
         public bool Snapped;                    // the "it just went bright" effect has played
         public string Say = "You are caught";
@@ -104,6 +105,16 @@ namespace GameCore
                     h.HitAt[p] = now;
                     if (h.Slow > 0f) Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + h.Slow);
                     if (h.Hit != null) h.Hit(h, p); else BrainBoss.Hurt(p, h.Damage, h.Say);
+                }
+                if (h.Damage <= 0) continue;   // (a custom Hit with no Damage number: the hounds are spared, shortcut)
+                var hounds = Hound.Units();   // 2026-12-20 (Yan): the hounds stand in boss fights too - caught, they dodge, parry a blow from the boss's body, or take it after their guard
+                for (int k = 0; k < hounds.Count; k++)
+                {
+                    var u = hounds[k];
+                    if (h.HoundHitAt.TryGetValue(u, out var at) && (h.Once || now - at < Lockout)) continue;
+                    var (ux, uy) = Ballistics.Pos(u); if (!Overlaps(h, ux, uy, HalfFoot)) continue;
+                    if (h.Sight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), Mathf.FloorToInt(ux), Mathf.FloorToInt(uy))) continue;
+                    h.HoundHitAt[u] = now; Hound.TakeBlow(u, h.Damage, h.Sight);
                 }
             }
         }

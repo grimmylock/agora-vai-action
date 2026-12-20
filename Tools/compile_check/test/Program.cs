@@ -1674,6 +1674,12 @@ static class Program {
       mm = Dog("maw_maw"); mm.Hp = mm.MaxHp / 2; int mh = mm.Hp; foe.Hp = foe.MaxHp = 50000; mm.Attack(foe); bool healed = mm.Hp > mh;
       var r = Hound.RoleOf("veil_dread"); bool order = r.dodge > Hound.RoleOf("dread_veil").dodge && r.parry < Hound.RoleOf("dread_veil").parry;
       Check(parried && landed && dodged && took > 0 && took < tookPlain && healed && order, $"hound roles: Dread parries ({parried}, past the roll it lands {landed}), Veil dodges bites and rounds ({dodged}), Maw takes {took} where a Pallid takes {tookPlain} and heals on its bite ({healed}), slot 1 weighs more ({order})");
+      { // boss hazards: a hound caught in one takes it (guard counts), a Dread parries a blow from the boss's body, a Veil slips it
+        Hazards.Reset(); float T = UnityEngine.Time.time;
+        int Caught(string f, float rl, bool blow) { roll = rl; var h = Dog(f); h.X = p.X + 6; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); int hp = h.Hp; var z = Hazards.Add(HazardShape.Disc, "slam", "acid", T - 2f, 0.6f, 5f, 400); z.Ax = h.X + 0.5f; z.Ay = h.Y + 0.5f; z.R = 1.5f; z.Sight = blow; Hazards.Tick(0.016f); Hazards.Reset(); return hp - h.Hp; }
+        int plain = Caught("pallid_pallid", 0.9f, false), turned = Caught("dread_dread", 0.1f, true), noParryArea = Caught("dread_dread", 0.3f, false), slipped = Caught("veil_veil", 0.1f, false);
+        Check(plain > 0 && turned == 0 && noParryArea > 0 && slipped == 0, $"hound in a boss hazard: takes it ({plain}), parries a body blow (dealt {turned}), not an area ({noParryArea}), dodges ({slipped})");
+      }
       Hound.Roll = () => UnityEngine.Random.value; EncounterState.Enemies.Remove(foe); Hound.Reset(); MutantAttack.Reset();
     }
     { // Yan, 2026-12-19: free walking for the mutants too (a Gaunt: it walks to the spot its brain picks)

@@ -79,9 +79,25 @@ namespace GameCore
         {
             if (chance <= 0f || Roll() >= chance) return false;
             CombatFx.Push("dodge", target, attacker, null).Now = true;
+            if (target is Mutant hr && attacker == null) { float an = Roll() * 6.2832f; Rt.WalkFree(hr, Mathf.Cos(an), Mathf.Sin(an), 0.6f); }   // (a hazard: any way out)
             if (target is Mutant hm && attacker != null) { var (ax, ay) = Rt.Centre(attacker); var (hx, hy) = Rt.Centre(hm); float dx = hx - ax, dy = hy - ay, l = Mathf.Sqrt(dx * dx + dy * dy); if (l > 0.01f) { float sg = Roll() < 0.5f ? 1f : -1f; Rt.WalkFree(hm, -dy / l * sg, dx / l * sg, 0.6f); } }   // a quick sidestep off the line
             return true;
         }
+        /// <summary>A boss hazard caught a hound (Hazards.Tick, 2026-12-20: hounds take part in boss fights): a blow from the boss's own body (Hazard.Sight) can be parried,
+        /// any can be dodged, the rest lands after its guard. Returns the damage dealt.</summary>
+        public static int TakeBlow(Mutant u, int damage, bool blow)
+        {
+            if (u == null || !u.IsAlive() || damage <= 0) return 0;
+            var r = RoleOf(FormOfUnit(u));
+            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, null, null); fx.Now = true; fx.Hit = false; return 0; }
+            if (Slips(null, u, r.dodge)) return 0;
+            int dealt = CombatRules.PhysicalDamage(Guarded(u, damage), "Standard", u.PhysDR); u.Hp = Mathf.Max(0, u.Hp - dealt);
+            CombatFx.Push("stagger", u, null, null).Now = true; HurtBy(u);
+            if (!u.IsAlive()) OnKilled(u);
+            return dealt;
+        }
+        static void HurtBy(Mutant u) { foreach (var s in States.Values) if (s.U == u) s.HurtAt = Time.time; }
+
         /// <summary>Mutant.Attack, the damage a hound takes after its guard (Maw: thick hide).</summary>
         public static int Guarded(ICombatant target, int damage) { var g = RoleOf(FormOfUnit(target)).guard; return g > 0f ? Mathf.Max(1, Mathf.RoundToInt(damage * (1f - g))) : damage; }
         /// <summary>Mutant.Attack, after a hound's bite landed: Maw lines heal a share of it.</summary>
