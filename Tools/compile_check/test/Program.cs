@@ -1680,6 +1680,14 @@ static class Program {
         int plain = Caught("pallid_pallid", 0.9f, false), turned = Caught("dread_dread", 0.1f, true), noParryArea = Caught("dread_dread", 0.3f, false), slipped = Caught("veil_veil", 0.1f, false);
         Check(plain > 0 && turned == 0 && noParryArea > 0 && slipped == 0, $"hound in a boss hazard: takes it ({plain}), parries a body blow (dealt {turned}), not an area ({noParryArea}), dodges ({slipped})");
       }
+      { // who a boss goes for (BossAggro): no hound = the players by distance as before; a hound nearer than you, or biting it, draws it
+        Hound.Reset(); var me = Player.All[0]; var boss = new Mutant("Blind Maw", me.X + 8, me.Y, MutantDatabase.Get("tier1", "BlindMaw"));
+        var t1 = BossAggro.Targets(boss); bool same = t1.Count == 1 && t1[0] == me;
+        roll = 0.9f; var dog = Dog("maw_maw"); dog.X = me.X + 4; dog.Y = me.Y; bool near = BossAggro.Pick(boss) == dog;
+        dog.X = me.X - 2; bool far = BossAggro.Pick(boss) == me;
+        var kn = p.MakeWeapon("melee", "HuntingKnife"); var bh = new HumanEnemy("Raider", dog.X + 1, dog.Y, "Raiders", "Veteran", null, null); bh.EquippedWeapon = kn; kn.Owner = bh; int hb = dog.Hp; Hound.TakeWeaponBlow(dog, bh, false); bool weapon = dog.Hp < hb;
+        Check(same && near && far && weapon, $"bosses: with no hound the old target ({same}), a hound nearer draws it ({near}), one behind you does not ({far}), a weapon-blow hazard lands on it ({hb} -> {dog.Hp})");
+      }
       Hound.Roll = () => UnityEngine.Random.value; EncounterState.Enemies.Remove(foe); Hound.Reset(); MutantAttack.Reset();
     }
     { // Yan, 2026-12-19: free walking for the mutants too (a Gaunt: it walks to the spot its brain picks)

@@ -29,7 +29,7 @@ namespace GameCore
         static bool Here => TerrainMap.ZoneId == Zone;
         /// <summary>TacticalGridSystem.AttemptMove: the Ferryman never steps off the car deck (he would follow you into the 3-wide trunk, where no lane can be dodged).</summary>
         public static bool Barred(ICombatant u, int x, int y) => Here && !OnDeckTile(x, y) && Boss.Of(u) is Boss.Fight f && f.Def == Def;
-        static bool OnDeck(Player q) => !Here || OnDeckTile(q.X, q.Y);
+        static bool OnDeck(ICombatant q) => !Here || OnDeckTile(q.X, q.Y);
         /// <summary>The wrecks on the deck: the dry islands (a tide goes round a car).</summary>
         static List<(int x, int y)> _wrecks;
         public static List<(int x, int y)> Wrecks()
@@ -115,7 +115,7 @@ namespace GameCore
         }
 
         public const float BiteReach = 6f, BiteWidth = 1.8f, ClawReach = 4.5f, ClawWidth = 1.3f, ReelReach = 10f, ReelWidth = 1.4f, LampLift = 0.9f, ConeSpan = 100f, SweepDeg = 60f, FlareSeconds = 1.7f, ReelHaul = 4.5f;
-        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        static List<ICombatant> Targets(Boss.Fight f) => BossAggro.Targets(f.Unit);   // 2026-12-20: players and hounds, nearest first (a hound biting it pulls it on); no hound = the old order
         /// <summary>Where the lantern is (tile space, the drawing height taken off).</summary>
         public static (float x, float y) Lamp(Boss.Fight f)
         {
@@ -133,7 +133,7 @@ namespace GameCore
             if (knock > 0f) Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? knock * 0.5f : knock); extra?.Invoke(q);
         };
         /// <summary>A lane from the body toward the target (tracks until 0.3 s before it goes bright), stopped by walls.</summary>
-        public static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit)
+        public static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, ICombatant t0, System.Action<Hazard, Player> hit)
         {
             var z = Hazards.Add(HazardShape.Line, kind, "lantern", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
             z.Upd = (th, n) =>
@@ -182,7 +182,7 @@ namespace GameCore
 
         static (float x, float y) _pounceTo = (-1f, -1f); static bool _whiffed;
         /// <summary>The Pounce: a lane across the deck toward the nearest player (tracks until 0.3 s before it goes bright, then frozen); when it goes bright he is at its far end and everyone on it is hit. Sidestep or dive.</summary>
-        static void Pounce(Boss.Fight f, float now, float tele, Player t0, float mult)
+        static void Pounce(Boss.Fight f, float now, float tele, ICombatant t0, float mult)
         {
             var z = Hazards.Add(HazardShape.Line, "rush", "lantern", now, tele, 0.35f, 0, f); z.Width = 1.6f; z.Hit = Blow(f, mult, 0.8f); bool frozen = false; float ang = 0f;
             z.Upd = (th, n) =>
@@ -199,7 +199,7 @@ namespace GameCore
 
         /// <summary>The tide: a 3-tile band of water washes along the deck (it starts 16 tiles to one side of the nearest player and runs past him; phase 2: a second one comes from the other side). Whoever it catches, unless dry in the lee of a
         /// wreck or diving, is hurt a little and slowed 3 s, and a hand comes up under them (a disc with its own tell). The path is marked (dashed) 1.5 s before.</summary>
-        static void Tide(Boss.Fight f, float now, float tele, Player t0)
+        static void Tide(Boss.Fight f, float now, float tele, ICombatant t0)
         {
             float tx = Ballistics.Pos(t0).x, dir = Random.value < 0.5f ? 1f : -1f, lo = DeckX0 + 1.5f, hi = DeckX1 - 0.5f;
             float a = Mathf.Clamp(tx - dir * 16f, lo, hi), b = Mathf.Clamp(tx + dir * 16f, lo, hi);
@@ -225,7 +225,7 @@ namespace GameCore
 
         static List<Hazard> Floods(Boss.Fight f) { var l = new List<Hazard>(); float now = Time.time; foreach (var z in Hazards.All) if (z.Owner == f && z.Tint == "flood" && now < z.SlackAt) l.Add(z); return l; }
         /// <summary>RISE: 2 (phase 2: 3) zones. The first rises beside the nearest player (its edge 1 tile off him), the rest at random 14+ tiles from each other. Wading slows; the lee of a wreck is dry.</summary>
-        static void Rise(Boss.Fight f, float now, float tele, Player t0)
+        static void Rise(Boss.Fight f, float now, float tele, ICombatant t0)
         {
             float lo = DeckX0 + 4f, hi = DeckX1 - 4f, tx = Ballistics.Pos(t0).x; var cs = new List<float> { Mathf.Clamp(tx + (Random.value < 0.5f ? -1f : 1f) * (FloodW / 2f + 1f), lo, hi) };
             for (int g = 0; cs.Count < (f.Phase == 2 ? 3 : 2) && g < 40; g++) { float c = Random.Range(lo, hi); if (cs.TrueForAll(x => Mathf.Abs(x - c) >= FloodW + 2f)) cs.Add(c); }
@@ -237,7 +237,7 @@ namespace GameCore
             Sfx.Play("drowned_hands", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 0.8f, 0.04f);
         }
         /// <summary>The surfacing: a disc under the nearest player (tracks until AimLock before it goes bright, then frozen); he glides toward it under the water (the lantern is his tell) and arrives when it goes bright.</summary>
-        static void Emerge(Boss.Fight f, float now, float tele, Player t0, float mult)
+        static void Emerge(Boss.Fight f, float now, float tele, ICombatant t0, float mult)
         {
             var z = Hazards.Add(HazardShape.Disc, "disc", "tide", now, tele, 0.35f, 0, f); z.R = EmergeR; z.Once = true; var (x0, y0) = Ballistics.Pos(t0); z.Ax = x0; z.Ay = y0; float last = now;
             z.Hit = Blow(f, mult, 1.0f, q => GameLog.Write("The black water opens under you and the thing comes up through it."));

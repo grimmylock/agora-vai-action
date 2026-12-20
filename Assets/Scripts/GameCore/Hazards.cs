@@ -106,7 +106,8 @@ namespace GameCore
                     if (h.Slow > 0f) Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + h.Slow);
                     if (h.Hit != null) h.Hit(h, p); else BrainBoss.Hurt(p, h.Damage, h.Say);
                 }
-                if (h.Damage <= 0) continue;   // (a custom Hit with no Damage number: the hounds are spared, shortcut)
+                var bossUnit = h.Damage > 0 ? null : (h.Owner as Boss.Fight)?.Unit;   // a blow with the boss's weapon (Hit set, no Damage number)
+                if (h.Damage <= 0 && bossUnit?.EquippedWeapon == null) continue;    // (any other custom Hit: the hounds are spared, shortcut)
                 var hounds = Hound.Units();   // 2026-12-20 (Yan): the hounds stand in boss fights too - caught, they dodge, parry a blow from the boss's body, or take it after their guard
                 for (int k = 0; k < hounds.Count; k++)
                 {
@@ -114,7 +115,7 @@ namespace GameCore
                     if (h.HoundHitAt.TryGetValue(u, out var at) && (h.Once || now - at < Lockout)) continue;
                     var (ux, uy) = Ballistics.Pos(u); if (!Overlaps(h, ux, uy, HalfFoot)) continue;
                     if (h.Sight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), Mathf.FloorToInt(ux), Mathf.FloorToInt(uy))) continue;
-                    h.HoundHitAt[u] = now; Hound.TakeBlow(u, h.Damage, h.Sight);
+                    h.HoundHitAt[u] = now; if (h.Damage > 0) Hound.TakeBlow(u, h.Damage, h.Sight); else Hound.TakeWeaponBlow(u, bossUnit, h.Sight || h.Kind == "lane" || h.Kind == "rush");   // (a lane or rush from its body is a blow too)
                 }
             }
         }

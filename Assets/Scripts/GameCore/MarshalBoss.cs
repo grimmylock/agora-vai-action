@@ -65,7 +65,7 @@ namespace GameCore
         /// <summary>2026-12-14 (Yan: "his grenade should be dynamites"): three sticks land round the nearest player, one on them and two 2.4 tiles off, fuses 1.5 / 1.8 / 2.1 s (a disc fills for each, then it blows).</summary>
         static void Dynamite(Boss.Fight f, float now)
         {
-            Player t = null; int bd = 99; foreach (var q in Player.All) if (q.IsAlive() && !Body.Down(q)) { int d = CombatantUtil.Distance(f.Unit, q); if (d < bd) { bd = d; t = q; } }
+            var t = BossAggro.Pick(f.Unit);   // 2026-12-20: nearest player or hound (a hound biting him pulls the sticks onto itself)
             if (t == null) return; var (tx, ty) = Ballistics.Pos(t); float a0 = Random.value * 6.2832f;
             for (int k = 0; k < 3; k++)
             {

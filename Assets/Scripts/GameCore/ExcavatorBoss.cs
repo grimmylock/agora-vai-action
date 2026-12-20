@@ -125,7 +125,7 @@ namespace GameCore
             GrinderBody.MoveTo(GrinderBody.HoleAt(to.x, to.y), px, py, GrinderBody.Idle); _movesHere = 0;   // 2026-12-10: the body: down its hole, up out of the new one (CombatFxView.GrinderBody.cs draws it)
             return true;
         }
-        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        static List<ICombatant> Targets(Boss.Fight f) => BossAggro.Targets(f.Unit);   // 2026-12-20: players and hounds, nearest first (a hound biting it pulls it on); no hound = the old order
         static float Dir(Boss.Fight f) { var ts = Targets(f); return ts.Count > 0 && Ballistics.Pos(ts[0]).x < Ballistics.Pos(f.Unit).x ? -1f : 1f; }
         public static (float x, float y) Head(Boss.Fight f)
         {

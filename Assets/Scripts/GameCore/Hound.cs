@@ -27,7 +27,7 @@ namespace GameCore
             public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
         }
 
-        class State { public string Form; public Unit U; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
+        class State { public string Form; public Unit U; public ICombatant BitWho; public float BitAt = -99f; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); }
@@ -95,6 +95,19 @@ namespace GameCore
             CombatFx.Push("stagger", u, null, null).Now = true; HurtBy(u);
             if (!u.IsAlive()) OnKilled(u);
             return dealt;
+        }
+        /// <summary>BossAggro: this hound bit `who` within the last `seconds`.</summary>
+        public static bool Harrying(ICombatant hound, ICombatant who, float seconds) { foreach (var s in States.Values) if (s.U == hound) return s.BitWho == who && Time.time - s.BitAt <= seconds; return false; }
+        /// <summary>The same for a boss hazard that hits with the boss's own weapon (Hazard.Hit = a blow, Damage 0: most of them): the swing lands on the hound (Melee.HitUnit), its guard gives part back.</summary>
+        public static void TakeWeaponBlow(Mutant u, HumanEnemy boss, bool blow)
+        {
+            if (u == null || !u.IsAlive() || boss?.EquippedWeapon == null) return;
+            var r = RoleOf(FormOfUnit(u));
+            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, boss, null); fx.Now = true; fx.Hit = false; return; }
+            if (Slips(boss, u, r.dodge)) return;
+            int before = u.Hp; Parry.Unparryable = true; try { Melee.HitUnit(boss, boss.EquippedWeapon, u, 1f); } finally { Parry.Unparryable = false; }
+            int lost = before - u.Hp; if (lost > 0 && r.guard > 0f && u.IsAlive()) u.Hp = Mathf.Min(u.MaxHp, u.Hp + Mathf.RoundToInt(lost * r.guard));
+            HurtBy(u); if (!u.IsAlive()) OnKilled(u);
         }
         static void HurtBy(Mutant u) { foreach (var s in States.Values) if (s.U == u) s.HurtAt = Time.time; }
 
@@ -232,7 +245,7 @@ namespace GameCore
                 if (!s.BiteHit && now >= s.BiteStart + BiteSeconds * b.Contact / b.Frames)
                 {
                     s.BiteHit = true; var f = s.Foe;
-                    if (f != null && f.IsAlive() && CombatantUtil.IsAdjacent(u, f)) { u.Attack(f); if (!f.IsAlive() && !(f is HumanEnemy)) Weapon.OnTargetKilled(u, f); }   // (Mutant.Attack only reports human kills itself)
+                    if (f != null && f.IsAlive() && CombatantUtil.IsAdjacent(u, f)) { s.BitWho = f; s.BitAt = Time.time; u.Attack(f); if (!f.IsAlive() && !(f is HumanEnemy)) Weapon.OnTargetKilled(u, f); }   // (Mutant.Attack only reports human kills itself)
                 }
                 if (now < s.BiteStart + BiteSeconds) return;
                 s.BiteStart = -1f;

@@ -103,7 +103,7 @@ namespace GameCore
         public static bool IsLamp(ICombatant u) { if (Lamps.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Lamps.Count; i++) if (Lamps[i].U == m) return true; return false; }
         public static bool LampDown(int i) => i >= 0 && i < Lamps.Count && Lamps[i].Down;
         static (float x, float y) Mouth(Boss.Fight f, int i, float tx) { var (hx, hy) = Ballistics.Pos(f.Unit); float dir = tx >= hx ? 1f : -1f; return (hx + MouthDX[i] * dir, hy - MouthDY); }
-        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        static List<ICombatant> Targets(Boss.Fight f) => BossAggro.Targets(f.Unit);   // 2026-12-20: players and hounds, nearest first (a hound biting it pulls it on); no hound = the old order
 
         static System.Action<Hazard, Player> BlowHit(Boss.Fight f, float mult, System.Func<Hazard, Player, bool> sees, bool knock)
         {
