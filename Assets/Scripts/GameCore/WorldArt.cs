@@ -306,6 +306,10 @@ namespace GameCore
         private static uint[] _growth; private static GroundGrowth.Result _growthRes; private static int _growthFrame;
         public static int GrowthFrame => _growthFrame; public static int ForceGrowthFrame = -1;
         private static readonly Dictionary<string, Color32[][]> _grownPx = new Dictionary<string, Color32[][]>();   // top-down pixels per frame, for the harness Blit
+        /// <summary>Harness render only (Tools/render): keep each grown wall's pixels for Blit. Off in the game.</summary>
+        public static bool KeepGrownPx;
+        private static Color32[] _grownScratch;
+        private static Color32[] Scratch(Color32[] from) { if (_grownScratch == null || _grownScratch.Length != from.Length) _grownScratch = new Color32[from.Length]; System.Array.Copy(from, _grownScratch, from.Length); return _grownScratch; }
         private static readonly Dictionary<string, Sprite[]> _grownWalls = new Dictionary<string, Sprite[]>();
         /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
         public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;
@@ -316,19 +320,19 @@ namespace GameCore
             float f = r.Field[y * _w + x]; if (f < (prop ? 0.2f : 0.12f)) return s;
             string key = (prop ? "g:p" : "g:") + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
             if (_grownWalls.ContainsKey(key)) return spr;
-            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = new Color32[GroundGrowth.Frames][]; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
+            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = KeepGrownPx ? new Color32[GroundGrowth.Frames][] : null; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
             for (int k = 0; k < strip.Length; k++)
             {
-                var px = (Color32[])basePx.Clone();
+                var px = KeepGrownPx ? (Color32[])basePx.Clone() : _grownScratch = Scratch(basePx);   // 2026-12-20: Bake copies, so Unity needs no per-wall array kept (3 per wall cell = the heap growth on a big map)
                 for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
                 {
                     if (px[j * s.W + i].a == 0 && (prop || j < s.H - 3)) continue;   // a wall sprite may leave its last 3 rows clear: the grey ground showed as a line, so the growth fills them
                     uint u = GroundGrowth.WallPx(r.Look, prop ? Math.Min(1f, f * 1.3f) : f, x * Px + i, s.H - 1 - j, face, _seed, k);
                     if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
                 }
-                strip[k] = Bake(px, s); pxs[k] = px;
+                strip[k] = Bake(px, s); if (pxs != null) pxs[k] = px;
             }
-            _grownPx[key] = pxs; _grownWalls[key] = strip; _sprites[key] = strip[_growthFrame]; return spr;
+            if (pxs != null) _grownPx[key] = pxs; _grownWalls[key] = strip; _sprites[key] = strip[_growthFrame]; return spr;
         }
         /// <summary>2026-12-16: the growth's 3-frame loop. Rewrites only the animated pixels of the baked ground in place (and in the layer a re-bake reads), and only where a later pass (shadow, flat) has not changed them since the last frame. Returns the buffer rows touched so the caller re-uploads those bands.</summary>
         public static bool StepGrowth(Color32[] px, float time, out int rowLo, out int rowHi)

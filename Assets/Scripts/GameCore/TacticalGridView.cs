@@ -255,7 +255,7 @@ namespace GameCore
             Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
             UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
             EelGrip(Held(_playerMarker), player);
-            DrawFriends();
+            using (Perf.Sec("DrawFriends")) DrawFriends();
             // Batch 123: while someone on the map talks to you, the camera frames you both (above the dialog panel) and a
             // chevron bobs over the speaker
             var speaker = ChoiceUI.Speaker; var spm = speaker != null && speaker != player ? MarkerOf(speaker) : null;
@@ -417,7 +417,8 @@ namespace GameCore
             for (int i = smoked; i < _smokePool.Count; i++) _smokePool[i].gameObject.SetActive(false);
 
             FrameDebug.Cursor = FrameDebug.On ? MouseWorld() : null;
-            _fx.Tick(); _beats?.Tick();
+            using (Perf.Sec("CombatFxView.Tick")) _fx.Tick();
+            using (Perf.Sec("BossBeats.Tick")) _beats?.Tick();
             _motion.PruneGone(u => u is Player || (EncounterState.Enemies.Contains(u as Mutant) && !u.IsAlive()));   // (2026-12-10: a body the Weaver strings up stands again: its ragdoll goes)
             _motion.TickRagdolls();
             _fx.ApplyTo(player, _playerMarker);
@@ -565,7 +566,7 @@ namespace GameCore
             if (!MenuBackdrop.Ready) MenuBackdrop.Prepare();
             if (!_built || _builtZoneId != "menu" || !ReferenceEquals(TerrainMap.Tiles, _builtTiles))
             {
-                Rebuild();
+                using (Perf.Sec("TacticalGridView.Rebuild(menu)")) Rebuild();   // 2026-12-20: was the one unmeasured rebuild (a 7.5 s hitch showed only as "Update")
                 _built = true; _builtZoneId = "menu"; _lookZone = null;
             }
             if (_root == null) return;
@@ -619,8 +620,9 @@ namespace GameCore
             _world = WorldArt.Ready;
             _bake = null;                                         // an unfinished re-bake belongs to the old map
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
-            if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }
-            else _mapPx = TerrainArt.Compose(mapId);
+            using (Perf.Sec("Rebuild.ground"))
+            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }
+              else _mapPx = TerrainArt.Compose(mapId); }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
@@ -640,8 +642,8 @@ namespace GameCore
             {
                 _standingRoot = new GameObject("Standing").transform;
                 _standingRoot.SetParent(_root.transform, false);
-                for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y);
-                _roofs = new RoofView(_root.transform);
+                using (Perf.Sec("Rebuild.standing")) for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y);
+                using (Perf.Sec("Rebuild.roofs")) _roofs = new RoofView(_root.transform);
             }
             else _roofs = null;
             HideStrayTexts();
