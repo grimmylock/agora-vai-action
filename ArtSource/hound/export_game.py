@@ -3,7 +3,8 @@
 # and Assets/Scripts/GameData/HoundArt.cs (frame counts, cell sizes, the bite's contact frame). Run from the repo root: python3 ArtSource/hound/export_game.py
 import json, os, shutil, sys, numpy as np
 from PIL import Image
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from half import half, rim, half_strip   # 2026-12-19: halved for the game (a hound pixel = an HD mutant pixel, 32 px a tile)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from half import shrink, rim, half_strip   # 2026-12-19: shrunk for the game: Yan picked 3/4 of the art ("middle 3/4"), 48 px a tile (Hound.PixelsPerTile)
+SCALE = 0.75
 
 R = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(R, '..', '..'))
 OUT = os.path.join(ROOT, 'Assets/Resources/Sprites/Hounds'); os.makedirs(OUT, exist_ok=True)
@@ -26,7 +27,7 @@ def loop_idle(img, n, fade=6, least=16):
 
 lines = []
 for f in forms:
-    rim(half(Image.open(os.path.join(R, 'picks/game', f + '.png')))).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
+    rim(shrink(Image.open(os.path.join(R, 'picks/game', f + '.png')), SCALE)).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
     ent = []
     for kind in ('walk', 'run', 'bite', 'idle'):
         if f + '_' + kind not in M: continue   # (idle: only the forms that have one yet)
@@ -35,7 +36,7 @@ for f in forms:
         assert a.shape[1] == m['w'] * m['frames'] and a.shape[0] == m['h'], (f, kind)
         img, frames = Image.open(src), m['frames']
         if kind == 'idle': img, frames = loop_idle(img, frames)   # played forward in a loop (Yan: the smoke "rises and goes back into the body" when played forward then back)
-        hs, hw, hh = half_strip(img, frames); hs.save(os.path.join(OUT, f'{f}_{kind}.bytes'), format='PNG')
+        hs, hw, hh = half_strip(img, frames, k=SCALE); hs.save(os.path.join(OUT, f'{f}_{kind}.bytes'), format='PNG')
         m = dict(m, frames=frames)
         contact = 0
         if kind == 'bite':   # the frame furthest from the start pose: the jaws at full reach

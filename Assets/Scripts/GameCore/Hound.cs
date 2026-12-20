@@ -15,7 +15,7 @@ namespace GameCore
     {
         public const float AwaySeconds = 60f;                // Yan: "60s for now"
         public const float BiteSeconds = 0.9f, BiteRest = 1.1f, WalkFrame = 0.1f, RunFrame = 0.07f, IdleFrame = 0.1f, HoldWalk = 0.35f, PickEvery = 0.3f;
-        public const int PixelsPerTile = 32;   // the HD mutants' 32 px a tile (feet half a tile up, as theirs). Yan, 2026-12-19: at 48, then 64 px a tile the hounds looked "gigantic", then "way more detailed" than the Dread Prowler beside them: the art itself is now halved (ArtSource/hound/half.py, export_game.py), so a hound pixel is a prowler pixel
+        public const int PixelsPerTile = 48;   // feet half a tile up, as the HD mutants. Yan, 2026-12-19: at 48, then 64 px a tile the hounds looked "gigantic", then "way more detailed" than the Dread Prowler beside them; halved (32) they "lost a bit too much detail", and he picked "middle 3/4": the art is shrunk to 3/4 (export_game.py SCALE) and drawn at 48 px a tile, same size on screen
         public const int FollowStart = 3, FollowStop = 1;   // Yan, 2026-12-19: "their walk also moves them tile by tile": it sets off when you are 3 tiles away and keeps going until it is beside you, at your pace
         public const int FollowDistance = 2, RunDistance = 5, GuardRange = 8, LeashRange = Squad.MaxRange;   // Yan, 2026-12-18: "make it 60 tiles range max"
         public const float HurtMemory = 5f, HurtReach = 8f;   // Defend: for a few seconds after it is hurt, it answers hostiles this close to it

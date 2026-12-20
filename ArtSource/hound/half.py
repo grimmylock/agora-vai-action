@@ -36,9 +36,9 @@ def rim(img, k=0.45):
     edge = m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
     a[edge, :3] = (a[edge, :3] * k).astype(np.uint8); return Image.fromarray(a)
 
-def half_strip(img, frames, colours=40):
-    """Each cell halved on its own (cells stay aligned); returns (strip, cell w, cell h)."""
-    w = img.width // frames; cells = [half(img.crop((i * w, 0, i * w + w, img.height)), 0) for i in range(frames)]
+def half_strip(img, frames, colours=40, k=0.5):
+    """Each cell shrunk to k on its own (cells stay aligned); returns (strip, cell w, cell h)."""
+    w = img.width // frames; cells = [(half(c, 0) if k == 0.5 else shrink(c, k, 0)) for c in (img.crop((i * w, 0, i * w + w, img.height)) for i in range(frames))]
     cw, ch = cells[0].size; s = Image.new('RGBA', (cw * frames, ch))
     for i, c in enumerate(cells): s.paste(c, (i * cw, 0))
     a = np.array(s); m = a[..., 3] > 0
