@@ -194,6 +194,7 @@ namespace GameCore
         {
             var s = Of(m); float now = Time.time;
             if (m.StatusEffects.Prone || Gaunt.Busy(m)) return;
+            if (MutantAttack.Update(m, null, now, ref s.NextShot)) return;   // a bite at another squad plays out (MutantAttack.BiteAt below)
             if (now >= s.NextStep)
             {
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
@@ -201,7 +202,7 @@ namespace GameCore
             }
             if (now < s.NextShot || !foe.IsAlive() || !m.IsInEngageRange(foe)) return;
             s.NextShot = Gunplay.Next(s.NextShot, (Ballistics.MutantSize(m) >= 2f ? 1.6f : 1.0f) * Random.Range(0.85f, 1.2f));
-            m.Attack(foe);
+            if (!MutantAttack.BiteAt(m, foe, now)) m.Attack(foe);   // 2026-12-19: with clips it bites on screen and hits on the contact frame (was an instant hit with no animation, like the hound bug); shortcut: clip-less mutants still hit at once
         }
 
         /// <summary>The shooting half of a frame: his own gun's rules (bursts, rpm, magazine and reload time, jams, the fair-shot reach, a friend in the line). `pl` = the target as a Player (the fair-shot vision rules), null for a mutant.</summary>

@@ -951,3 +951,4 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - **(2026-12-19, 3rd round) Hound trots along:** walk up/down/sideways: it keeps moving ~2 tiles behind you instead of standing, then rushing, then stopping. Stop: it stops beside you.
 - **Hound size:** now drawn at 64 px a tile (was 48): about the Veil Prowler's size, smaller than a Dread Prowler (`maps/renders/hound_scale_64.png`).
 - **Mutants vs the hound:** a prowler that goes for your hound plays its bite and only hurts it on the bite's contact frame (before: hits with no animation).
+- **Mutant vs squad fights:** watch a prowler pack fight raiders on your map: each bite plays its animation before the raider is hurt.

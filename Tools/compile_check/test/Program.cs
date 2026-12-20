@@ -1614,6 +1614,11 @@ static class Program {
       var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
       int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
       Check(MutantAttack.Has(dog) && took && u.Hp == hp0 && MutantAttack.Playing(dog), $"hound: a mutant going for it starts its bite instead of hitting at once (clips {MutantAttack.Has(dog)}, took {took}, hp {hp0} -> {u.Hp}, playing {MutantAttack.Playing(dog)})");
+      MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
+      int ph = prey.Hp; float t0 = UnityEngine.Time.time; RtAi.TickMutantSquadFight(dog, prey); bool startNoHit = prey.Hp == ph && MutantAttack.Playing(dog);
+      for (int k = 0; k < 180; k++) { UnityEngine.Time.time += 1f / 60f; RtAi.TickMutantSquadFight(dog, prey); }
+      Check(startNoHit && prey.Hp < ph, $"squad fight: a mutant bites another with its clip, the hit later (start {startNoHit}, {ph} -> {prey.Hp})");
+      EncounterState.Enemies.Remove(prey);
       EncounterState.Enemies.Remove(dog); MutantAttack.Reset(); u.Hp = u.MaxHp;
     }
     u.Hp = 0; Weapon.OnTargetKilled(h, u);
