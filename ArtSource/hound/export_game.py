@@ -11,14 +11,14 @@ OUT = os.path.join(ROOT, 'Assets/Resources/Sprites/Hounds'); os.makedirs(OUT, ex
 M = json.load(open(os.path.join(R, 'anim/strips.json')))
 forms = sorted(k[:-5] for k in M if k.endswith('_walk'))
 def loop_idle(img, n, fade=6, least=16):
-    """Yan, 2026-12-19: idles loop forward. Keeps the stretch (at least `least` frames) whose last frame leads best back into its first; when even that jump is
-    bigger than an ordinary step, the last `fade` frames dissolve pixel by pixel into the first one (a fixed noise per pixel, so each pixel switches once)."""
+    """Yan, 2026-12-19: idles loop forward. Keeps the stretch (at least `least` frames) whose next frame looks most like its first: 14 of 16 then jump no more than
+    1.3x an ordinary step; dread_veil and veil_veil (drifting smoke) jump ~2x and need a new Gemini loop. (A pixel dissolve over the seam was tried and read as noise.)"""
     a = np.array(img.convert('RGBA')).astype(int); w = a.shape[1] // n; fr = [a[:, i * w:(i + 1) * w] for i in range(n)]
     def d(x, y): return (np.abs(x - y).sum(2) > 60).mean()
     step = np.mean([d(fr[i], fr[i + 1]) for i in range(n - 1)])
     gap, i, j = min((d(fr[j], fr[i]), i, j) for i in range(n) for j in range(i + least, n))   # frame j looks most like frame i: play i..j-1, then i again (as j would come)
     cut = fr[i:j]
-    if d(cut[-1], cut[0]) > 1.2 * step:   # (the real jump, last to first)
+    if False:   # the pixel dissolve read as noise (Yan, 2026-12-20: "the loop bugs a bit"): off; kept for reference
         noise = np.random.default_rng(7).random(cut[0].shape[:2]); k = min(fade, len(cut) - 1)
         for q in range(1, k + 1):
             c = cut[len(cut) - 1 - k + q].copy(); sw = noise < q / (k + 1); c[sw] = cut[0][sw]; cut[len(cut) - 1 - k + q] = c
