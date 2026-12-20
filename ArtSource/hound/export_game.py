@@ -25,7 +25,7 @@ def loop_idle(img, n, fade=6, least=16):
     s = np.concatenate(cut, 1).astype(np.uint8)
     return Image.fromarray(s), len(cut)
 
-NO_IDLE = {'pallid_pallid'}   # Yan, 2026-12-20: "pallid + pallid's tail grows in the middle of the idle animation" (frames 0-12): stands on its still until a new idle
+NO_IDLE = set()   # forms that stand on their still (none now; pallid_pallid's grown-tail idle was replaced by v3, 2026-12-20)
 lines = []
 for f in forms:
     rim(shrink(Image.open(os.path.join(R, 'picks/game', f + '.png')), SCALE)).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
