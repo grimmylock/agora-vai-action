@@ -285,7 +285,7 @@ namespace GameCore
                 if (tx == lastX && ty == lastY) continue;
                 lastX = tx; lastY = ty;
                 if (tx < 0 || ty < 0 || tx >= TerrainMap.Width || ty >= TerrainMap.Height) { stop = t; hit.Wall = true; break; }
-                if (TerrainMap.BlocksSight(tx, ty))
+                if (TerrainMap.BlocksSight(tx, ty) && !(best != null && InBodyReach(best, px, py)))   // 2026-12-21 (Yan: mutants hugging a wall can't be hit): free walking lets a body's middle stand right at a wall's edge, so a round aimed at the wall side of its sprite runs through the wall tile before the body. A wall tile inside the body's own footprint never shields it (shortcut: a 1-tile wall clipped by a corner within BodyReach of the middle lets a round through)
                 {
                     if (TerrainMap.CoverAcAt(tx, ty) > 0 && h > LowCover) continue;   // a window frame: over the sill
                     stop = t; hit.Wall = true; hit.CoverX = tx; hit.CoverY = ty; break;
@@ -304,6 +304,9 @@ namespace GameCore
             if (best != null && stop >= bestT) { hit.Unit = best; hit.Part = bestPart; hit.Side = bestSide; }
             return hit;
         }
+
+        public const float BodyReach = 0.5f;
+        static bool InBodyReach(ICombatant u, float px, float py) { var (ux, uy) = Pos(u); return (px - ux) * (px - ux) + (py - uy) * (py - uy) <= BodyReach * BodyReach; }
 
         /// <summary>Damage share per part (ponytail: a multiplier on one HP pool until limb health lands, RT batch 2).</summary>
         public static float PartMult(string part) => part switch { "Head" => 1.3f, "Arm" => 0.6f, "Legs" => 0.7f, _ => 1f };

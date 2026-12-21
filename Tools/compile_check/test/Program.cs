@@ -391,7 +391,7 @@ static class Program {
     ArenaSizeChecks();
     TakenTestingGroundChecks();
     ChaseChecks();
-    PerfBudgetChecks();
+    WallHugOffset(); PerfBudgetChecks();
     PopulationChecks();
     LurkerChoirChecks(); MutantFrameOutlineChecks(); FloorBakeChecks();   // (after the bullet density probe: that probe compares two noisy fights and moves with any state upstream, seed or not)
 
@@ -1078,6 +1078,23 @@ static class Program {
     LakeEel.Plan(251, 136, new Random(3), out var ax, out var ay, out var bx, out var by); LakeEel.Begin(ax, ay, bx, by, 0f);
     Console.WriteLine($"PATH {ax} {ay} {bx} {by}"); var buf = new LakeEel.Seg[26];
     foreach (float tt in new[] { 2.5f, 5f, 7.5f, 10f }) { if (!LakeEel.Compute(tt, buf)) continue; foreach (var s in buf) if (s.On) Console.WriteLine($"SEG {tt} {s.X} {s.Y} {s.Ang} {s.Sx} {s.Sy} {s.A}"); }
+  }
+
+
+
+  // 2026-12-21 (Yan: mutants hugging a wall can't be hit): free walking puts a body's middle right at a wall's edge; rounds aimed at the wall side of its sprite must still land
+  static void WallHugOffset() {
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove("taken_tunnels"); MacroState.Current.CurrentZoneId = "taken_tunnels"; TerrainMap.BuildTerrainForZone("taken_tunnels");
+    var foe = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], 60, 21); foe.IsAggroed = true; foe.Hp = foe.MaxHp = 100000000; EncounterState.Enemies.Add(foe);
+    foreach (float oy in new[] { 0f, 0.3f, 0.45f, 0.49f }) { int n = 0, hits = 0;
+      Rt.SetOffset(foe, 0f, oy); var (ux, uy) = Ballistics.Pos(foe);
+      for (int sx = 45; sx <= 55; sx++) for (int sy = 17; sy <= 20; sy++) for (float mxo = -0.25f; mxo <= 0.25f; mxo += 0.05f) {
+        float px0 = sx + 0.5f, py0 = sy + 0.5f, mx = ux + mxo, my = uy + Ballistics.Feet(foe) - 0.5f * Ballistics.MutantHeight(foe); float h = Ballistics.AimHeight(foe, my); float dx = mx - px0, dy = uy - py0, l = (float)System.Math.Sqrt(dx * dx + dy * dy);
+        var hit = Ballistics.Trace(p, px0, py0, dx / l, dy / l, l + 4f, h, new ICombatant[] { foe }, false, -1f, 0.05f, true); n++; if (hit.Unit == foe) hits++; }
+      Check(n > 100 && hits == n, $"Ballistics: a mutant standing at a wall's edge (middle {oy:0.00} into the tile) takes every round aimed across its sprite ({hits}/{n})"); }
+    Rt.On = false; EncounterState.Enemies.Clear();
   }
   static Player Arena(out int px, out int py) {
     GameBootstrap.StartNewGame();
