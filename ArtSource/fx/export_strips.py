@@ -110,6 +110,47 @@ SCALE = {"king_slam": 0.55}
 TRIM = {"king_slam": 18}   # frames kept (15 fps): a little puff is over in 1.2 s; the last 6 fade out (below)
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
+# 2026-12-21 (Yan: make the effects fit the game's pixels; report ArtSource/.. project files pixelfx_fit/REPORT.md). pixelfx draws soft glows (73-96 % half-transparent pixels, thousands of colours) at 13-64 px a tile;
+# the game's sprites are hard-edged, 15-40 colours, 32 px a tile. FIT: "hard" = alpha cut at 50 % and 24 colours (sparks, slashes, hits, bolts), "soft" = alpha in 4 steps, colours kept (smoke, dust, water, glows).
+# SHRINK: strips pixelfx drew finer than 32 px a tile are shrunk to the game grid (k = 32 / the ppu CombatFxView.PxPpu used to draw them at); PxPpu now says 32 for them. Run after every other step.
+HARD = {"muzzle_pistol", "muzzle_smg", "muzzle_shotgun", "hit_spark", "ricochet", "bullet_impact", "parry", "blunt_hit", "zap_hit", "weaver_hit2", "weaver_cut", "weaver_snap2", "weaver_arc", "weaver_charge", "weaver_rune",
+        "prowler_bite", "ord_slash", "ord_chop", "ord_reap", "ord_saw", "ord_lash", "ferry_bite", "ferry_claw", "gaunt_stun", "eel_torn", "spec_spark", "brain_bolt", "brain_shot", "brain_disc", "brain_orb", "thunderclap", "king_slam", "elder_stream", "elder_blob", "flame_stream"}
+SOFT = {"small_explosion", "smoke_bomb", "elder_slam", "elder_howl", "elder_stage", "acid_splash", "grind_dive", "grind_erupt", "grind_rocks", "grind_slam", "gaunt_shriek", "gaunt_slam", "splash", "ripples", "whirlpool",
+        "ferry_land", "ferry_hands", "ferry_lure", "ferry_reel", "spec_pulse", "spec_pull", "spec_blink", "ord_bag", "ord_lamp", "preach_tell", "preach_wave", "preach_shell", "eel_shield", "anomaly_livewire", "void_pull", "void_escape"}
+SHRINK = {"elder_slam": 32 / 64, "prowler_bite": 32 / 47, "weaver_snap2": 32 / 53, "weaver_hit2": 32 / 64, "weaver_cut": 32 / 64, "spec_spark": 32 / 64, "grind_dive": 32 / 64,
+          "grind_erupt": 32 / (32 * 3.95 / 2.4), "grind_rocks": 32 / (32 * 2.05 / 1.2), "ferry_hands": 32 / (32 * 2.2 / 1.5), "ferry_land": 32 / 54}
+
+def fit_strip(strip, S, n, name):
+    """frames of S x S -> (strip, S) shrunk to the game grid and cut to hard pixels; unchanged when the name is in none of the tables"""
+    import numpy as np
+    mode = "hard" if name in HARD else "soft" if name in SOFT else None; k = SHRINK.get(name, 1.0)
+    if mode is None and k == 1.0: return strip, S
+    S2 = max(2, round(S * k) // 2 * 2) if k != 1.0 else S; frames = []
+    for i in range(n):
+        f = strip.crop((i * S, 0, (i + 1) * S, S))
+        if k != 1.0:
+            a = np.asarray(f).astype(np.float32); al = a[..., 3:] / 255.0
+            rs = lambda ch: np.asarray(Image.fromarray(np.ascontiguousarray(ch), "F").resize((S2, S2), Image.BOX))
+            A = rs(al[..., 0]); rgb = np.stack([rs(a[..., c] * al[..., 0]) for c in range(3)], -1) / np.maximum(A, 1e-3)[..., None]
+            o = np.zeros((S2, S2, 4), np.float32); o[..., :3] = rgb; o[..., 3] = A * 255; f = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8))
+        frames.append(f)
+    arr = np.stack([np.asarray(f) for f in frames]).copy(); al = arr[..., 3] / 255.0
+    if mode == "hard":
+        m = al >= 0.5; px = arr[m][:, :3]
+        if len(px):
+            pal = np.array(Image.fromarray(px.reshape(1, -1, 3)).quantize(24, method=Image.Quantize.MAXCOVERAGE).getpalette()[:72]).reshape(-1, 3)
+            rgb = arr[..., :3].astype(np.int32); idx = ((rgb[..., None, :] - pal) ** 2).sum(-1).argmin(-1); arr[..., :3] = pal[idx]
+        arr[..., 3] = np.where(m, 255, 0)
+    elif mode == "soft":
+        arr[..., 3] = (np.round(al * 4) / 4 * 255).astype(np.uint8); m = arr[..., 3] > 0; px = arr[m][:, :3]
+        if len(px):   # 64 colours over the whole strip keeps the hues (12-24 dragged smoke toward brown)
+            pal = np.array(Image.fromarray(px.reshape(1, -1, 3)).quantize(64, method=Image.Quantize.MAXCOVERAGE).getpalette()[:192]).reshape(-1, 3)
+            rgb = arr[..., :3].astype(np.int32); idx = ((rgb[..., None, :] - pal) ** 2).sum(-1).argmin(-1); arr[..., :3] = pal[idx]
+    arr[arr[..., 3] == 0] = 0
+    out = Image.new("RGBA", (S2 * n, S2))
+    for i in range(n): out.paste(Image.fromarray(arr[i]), (i * S2, 0))
+    return out, S2
+
 def export(name, fid, opts, lift):
     opts = dict(opts); na = opts.pop("noActor", False)       # (2026-12-10) "noActor": render without pixelfx's stand-in character
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)] + (["--no-actor"] if na else []), cwd=PFX, check=True, capture_output=True)
@@ -166,6 +207,7 @@ def export(name, fid, opts, lift):
             f = strip.crop((i * S, 0, (i + 1) * S, S)); strip.alpha_composite(f.transpose(Image.FLIP_LEFT_RIGHT), (i * S, 0))
     if name in SCALE:    # a smaller copy of the same effect (nearest): the Scrap King's "little puff"
         k = SCALE[name]; S2 = int(S * k); strip = strip.resize((S2 * len(pick), S2), Image.NEAREST); S = S2
+    strip, S = fit_strip(strip, S, len(pick), name)
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

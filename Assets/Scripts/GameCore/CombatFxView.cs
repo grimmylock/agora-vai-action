@@ -1034,16 +1034,17 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         // 2026-12-10 (Yan: "check all the effects ... and make them match the hitboxes"): a boss strip is drawn at the size of what it stands for (maps/renders/boss_fx_reach.png).
+        // 2026-12-21: the finer strips (elder_slam, prowler_bite, weaver_*, spec_spark, grind_*, ferry_hands/land) were shrunk to the 32 px a tile grid by export_strips.py (SHRINK) at the same on-screen size, so their entry is 32.
         // PxPpu: pixels per tile, = the strip's measured reach in px / the move's reach in tiles (plain strips are 32 px a tile, aimed ones 16). Kept within 2x either way (more and the pixels swim). Drawn as a transform scale of the cached strip.
         // PxStretch: aimed strips whose length (px) is laid from the caster to the aim point, so a swing or a lash ends where it really ends. Only px EVENTS use these, not other callers of PxFx.
         static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float>
         {
             ["preach_wave"] = 117f / Preacher.Radius,                   // the wave's ring 9 tiles (117 px); the shriek's blast 14 tiles (161 px)
-            ["elder_slam"] = 64f, ["prowler_bite"] = 47f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
-            ["weaver_snap2"] = 53f, ["weaver_hit2"] = 64f, ["weaver_cut"] = 64f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
-            ["spec_spark"] = 64f,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
-            ["grind_erupt"] = 32f * 3.95f / ExcavatorBoss.EruptRadius, ["grind_dive"] = 64f, ["grind_rocks"] = 32f * 2.05f / ExcavatorBoss.RockRadius,   // the burrow 2.4; the dive half size; each rock 1.2
-            ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f * 2.2f / 1.5f, ["ferry_land"] = 54f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
+            ["elder_slam"] = 32f, ["prowler_bite"] = 32f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
+            ["weaver_snap2"] = 32f, ["weaver_hit2"] = 32f, ["weaver_cut"] = 32f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
+            ["spec_spark"] = 32f,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
+            ["grind_erupt"] = 32f, ["grind_dive"] = 32f, ["grind_rocks"] = 32f,   // the burrow 2.4; the dive half size; each rock 1.2
+            ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f, ["ferry_land"] = 32f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
         };
         static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f, ["ferry_bite"] = 139f, ["ferry_claw"] = 84f, ["ferry_reel"] = 157f };
         void PxAimed(FxEvent e, Vector3 from)
