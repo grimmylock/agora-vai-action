@@ -25,9 +25,9 @@
 "h": 61
 },
 "dread_pallid_walk": {
-"frames": 12,
-"w": 122,
-"h": 60
+"frames": 22,
+"w": 134,
+"h": 58
 },
 "dread_veil_run": {
 "frames": 14,
@@ -35,9 +35,9 @@
 "h": 66
 },
 "dread_veil_walk": {
-"frames": 18,
-"w": 115,
-"h": 71
+"frames": 20,
+"w": 130,
+"h": 64
 },
 "maw_dread_run": {
 "frames": 12,
@@ -255,14 +255,14 @@
 "h": 56
 },
 "veil_veil_idle": {
-"frames": 21,
-"w": 104,
-"h": 63
+"frames": 30,
+"w": 101,
+"h": 61
 },
 "veil_pallid_idle": {
-"frames": 27,
-"w": 126,
-"h": 67
+"frames": 30,
+"w": 121,
+"h": 60
 },
 "pallid_veil_idle": {
 "frames": 24,
@@ -272,7 +272,7 @@
 "veil_maw_idle": {
 "frames": 30,
 "w": 108,
-"h": 67
+"h": 69
 },
 "dread_dread_idle": {
 "frames": 30,
@@ -301,18 +301,18 @@
 },
 "pallid_dread_idle": {
 "frames": 30,
-"w": 148,
-"h": 74
+"w": 123,
+"h": 56
 },
 "pallid_maw_idle": {
 "frames": 30,
-"w": 110,
-"h": 60
+"w": 99,
+"h": 62
 },
 "pallid_pallid_idle": {
 "frames": 30,
-"w": 102,
-"h": 76
+"w": 103,
+"h": 74
 },
 "veil_dread_idle": {
 "frames": 30,

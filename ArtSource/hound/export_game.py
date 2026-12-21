@@ -16,7 +16,9 @@ def loop_idle(img, n, fade=6, least=16):
     a = np.array(img.convert('RGBA')).astype(int); w = a.shape[1] // n; fr = [a[:, i * w:(i + 1) * w] for i in range(n)]
     def d(x, y): return (np.abs(x - y).sum(2) > 60).mean()
     step = np.mean([d(fr[i], fr[i + 1]) for i in range(n - 1)])
-    gap, i, j = min((d(fr[j], fr[i]), i, j) for i in range(n) for j in range(i + least, n))   # frame j looks most like frame i: play i..j-1, then i again (as j would come)
+    steps = [d(fr[k], fr[k + 1]) for k in range(n - 1)]
+    def score(i, j): return d(fr[j - 1], fr[i]) / max(1e-6, float(np.mean(steps[i:j - 1])))   # the jump back (last -> first) against this stretch's own ordinary step
+    gap, i, j = min((score(i, j), i, j) for i in range(n) for j in range(i + least, n + 1))   # 2026-12-20: play i..j-1, then i again; the whole clip counts too (j = n)
     cut = fr[i:j]
     if False:   # the pixel dissolve read as noise (Yan, 2026-12-20: "the loop bugs a bit"): off; kept for reference
         noise = np.random.default_rng(7).random(cut[0].shape[:2]); k = min(fade, len(cut) - 1)
