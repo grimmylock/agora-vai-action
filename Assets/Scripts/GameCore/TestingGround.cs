@@ -269,24 +269,17 @@ namespace GameCore
         /// <summary>2026-12-17 (the swarm prototype, ORDERLY_SWARM_PLAN.md): the Morgue corridor, a flamethrower in every player's hands, a swarm of small Orderlies streaming in from the west end. Hold the left button to burn them off; the fuel runs out. Prototype: no real (shootable) Orderlies yet.</summary>
         public static void OrderlySwarm(Player p)
         {
-            _again = () => OrderlySwarm(Player.Current); _againZone = OrderlyBoss.MorgueZone; Boss.Reset(); Swarm.Reset();
-            Story.Set(OrderlyBoss.Done); Story.Clear("orderly_stalking");                                   // (no stalker: only the swarm)
-            MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
-            var (sx, sy) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x, OrderlyBoss.PatrolStart.y); var (x, y) = TerrainMap.FindNearestEnterable(OrderlyBoss.PatrolStart.x + 14, OrderlyBoss.PatrolStart.y);
-            EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }
-            Swarm.GiveTorch(Player.All[0]);   // Yan: ONE flamethrower (the first player); the others keep their own guns for the Orderlies that break off
-            Swarm.StartHost(sx, sy, 300);
-            GameLog.Write("[TESTING GROUND] Hospital Morgue corridor: a swarm of small Orderlies streams in from the west end. Hold the left button: the flamethrower (fuel is limited and the first player carries the only one, the others keep their guns for the Orderlies that break off). Main menu > Testing Ground to come back.");
+            OrderlyChase(p); _again = () => OrderlySwarm(Player.Current);   // 2026-12-21 (Yan): starts like a real run, at the Landing; the torch is on the control-room desk, not in your hands
         }
 
         /// <summary>2026-11-23 (Yan: "add a testing ground entry to the orderly dungeon, spawning right at the beginning of the corridor"): the Hospital Morgue with the Orderly's story fresh, you standing at the WEST END of the long patrol corridor (Yan, 2026-11-23: "i meant the long patrol one"): the stalker is loose and patrolling it, the chase corridor and the big room lie east.</summary>
         public static void OrderlyChase(Player p)
         {
-            _again = () => OrderlyFight(Player.Current, false); _againZone = OrderlyBoss.MorgueZone; Boss.Reset();
+            _again = () => OrderlyFight(Player.Current, false); _againZone = OrderlyBoss.MorgueZone; Boss.Reset(); Swarm.Reset();
             Story.Clear(OrderlyBoss.Done); Story.Clear("orderly_stalking");
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
             var (x, y) = TerrainMap.FindNearestEnterable(104, 16);   // 2026-12-17: the stalker is gone; you start at the Landing's east door and the power door's far side wakes the swarm (Swarm.RunTick)
-            EncounterState.InCombat = false; p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f);
+            EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }   // co-op: everyone starts together
             GameLog.Write("[TESTING GROUND] Hospital Morgue, the Landing. Walk east through the power door: the swarm wakes and chases you. The torch hangs in the control room off the chase corridor; the hive door (south hall, east end) shuts behind you. Main menu > Testing Ground to come back.");
         }
 

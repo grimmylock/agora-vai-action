@@ -964,3 +964,6 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 
 ## 2026-12-21 Scrap King "Scrap throw" now throws the hammer (harness green; NOT run in Unity)
 - **Scrap throw (4-10 tiles):** the red lane is only the telegraph now. After it goes bright his sledgehammer visibly flies down it (0.8 s, one way, spinning, drawn on the "spin" hazard like the Hammer spin) and hurts on arrival; it used to hit the whole lane instantly. Check: it reads, a sidestep still beats it, the hammer leaves his hands and is back after, the other co-op player sees the same flight.
+
+## 2026-12-21 Testing Ground "Orderly swarm" starts like a real run (NOT run in Unity, harness not run)
+- The entry now calls `OrderlyChase`: every player spawns together at the Morgue Landing's east door (104,16), no torch given. Check: walking east through the power door wakes the swarm, the torch comes from the control-room desk (nearest player carries it), the hive door shuts, and Restart/BACK TO RANGE re-enter the same way. Co-op: all players spawn on the same tile (before, only the local one moved on the Chase entry).
