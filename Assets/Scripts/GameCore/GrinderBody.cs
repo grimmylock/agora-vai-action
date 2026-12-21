@@ -14,7 +14,8 @@ namespace GameCore
 {
     public static class GrinderBody
     {
-        public const float Length = 45f, HalfWidth = 1.62f, Idle = 2.5f, LieSeconds = 4f, PullSeconds = 1.5f, BodyShare = 0.5f, ProxyGap = 2.5f, MouthOut = 2.5f;
+        public const float Length = 45f, HalfWidth = 2f, Idle = 2.5f, LieSeconds = 4f, PullSeconds = 1.5f, BodyShare = 0.5f, ProxyGap = 2.5f, MouthOut = 2.5f;
+        public const float TrainSpeed = 12f, TrainPull = 26f;
         public const int MaxProxies = 16, ProxyHp = 1000000;
         public const string ProxyName = "Grinder Body";
         public static readonly MutantDef ProxyDef = new MutantDef { Name = ProxyName, Tier = 5, Hp = ProxyHp, PhysDR = 0f, AnomDR = 0f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
@@ -24,6 +25,7 @@ namespace GameCore
         public static int HoleA = -1, HoleB = -1;              // the hole the path starts in / ends in (-1: none: it starts out of the floor at (FromX, FromY), or ends at (ToX, ToY))
         public static float FromX, FromY, ToX, ToY;              // tile space (y down)
         public static float HeadS, TailS, HeadGoal, TailGoal, HeadSpeed = 8f, TailSpeed = 8f;
+        static bool _train;     // a TRAIN: hole to hole at TrainSpeed with no lying (a Cross is the attack)
         static float _lieUntil = -1f, _thenAt = -1f, _thenGoal, _thenSpeed;
         public static float PathLen => _len;
 
@@ -35,7 +37,7 @@ namespace GameCore
         public static void Reset()
         {
             foreach (var p in Proxies) EncounterState.Enemies.Remove(p); Proxies.Clear(); ClearCover();
-            _pend.On = false; Active = Lying = Dead = false; HoleA = HoleB = -1; HeadS = TailS = HeadGoal = TailGoal = 0f; _lieUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
+            _pend.On = false; _train = false; Active = Lying = Dead = false; HoleA = HoleB = -1; HeadS = TailS = HeadGoal = TailGoal = 0f; _lieUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
         }
 
         // ---- the holes: the 'H' cells of the Labyrinth's plan, and each one's mouth (2.5 tiles out into the room, along the axis that points in) ----
@@ -101,7 +103,7 @@ namespace GameCore
         /// <summary>Out of hole i (its head comes up out of the hole and stops `out` tiles past the mouth, looking at (gx, gy)).</summary>
         public static void Emerge(int i, float gx, float gy, float outTiles, float speed = 9f)
         {
-            Active = true; Lying = false; ClearCover(); HoleA = i; HoleB = -1; var (mx, my) = Mouth(i);
+            Active = true; Lying = false; _train = false; ClearCover(); HoleA = i; HoleB = -1; var (mx, my) = Mouth(i);
             if (i < 0) { (mx, my) = (FromX, FromY); }
             float dx = gx - mx, dy = gy - my, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.5f) { dx = 0f; dy = 1f; l = 1f; }
             ToX = mx + dx / l * 14f; ToY = my + dy / l * 14f; Rebuild();
@@ -139,10 +141,18 @@ namespace GameCore
         /// <summary>Hole A to hole B (or, with no holes, along the lane to (ex, ey)): the head runs it in `seconds`; stopped at `stopS` when it drives into rubble.</summary>
         public static void Cross(int a, int b, float sx, float sy, float ex, float ey, float seconds, float stopS = -1f)
         {
-            _pend.On = false; Active = true; Lying = false; ClearCover(); HoleA = a; HoleB = b; if (a < 0) { FromX = sx; FromY = sy; } ToX = ex; ToY = ey; Rebuild();
+            _pend.On = false; _train = false; Active = true; Lying = false; ClearCover(); HoleA = a; HoleB = b; if (a < 0) { FromX = sx; FromY = sy; } ToX = ex; ToY = ey; Rebuild();
             HeadS = a >= 0 ? MouthOut : 0f; TailS = 0f; TailGoal = 0f; HeadGoal = stopS > 0f ? Mathf.Min(stopS, _len) : _len; HeadSpeed = Mathf.Max(6f, (HeadGoal - HeadS) / Mathf.Max(0.1f, seconds)); _thenAt = -1f;
             _lieUntil = Time.time + seconds + LieSeconds;
         }
+        /// <summary>2026-12-21 (Yan: "like a train on tracks in between the holes"): from where it is out of hole a, the head runs the track mouth to mouth into hole b and the body streams after it (no lying, no wall);
+        /// Tick pulls the tail through and the head comes up in b. Returns the seconds the whole shift takes.</summary>
+        public static float Shift(int a, int b)
+        {
+            float keep = HeadS; Cross(a, b, 0f, 0f, 0f, 0f, 1f); _train = true; HeadS = Mathf.Min(Mathf.Max(HeadS, keep), _len); HeadSpeed = TrainSpeed;
+            float secs = (_len - HeadS) / TrainSpeed; _lieUntil = Time.time + secs; return secs + _len / TrainPull;
+        }
+        public static bool Shifting => Active && _train && HoleB >= 0;
         /// <summary>Up out of the floor at (x, y) (the Burrow): the body rears `height` tiles up the screen out of a hole in the ground.</summary>
         public static void FromFloor(float x, float y, float height)
         {
@@ -174,8 +184,8 @@ namespace GameCore
                 if (_pend.On && HeadS <= 0.01f) Arrive();
                 if (HoleB >= 0 && _lieUntil > 0f)
                 {   // a Cross: when the head is in hole B, the body lies across as a low wall until it pulls through
-                    if (!Lying && HeadS >= HeadGoal - 0.01f && now < _lieUntil) { Lying = true; LayCover(); }
-                    if (now >= _lieUntil) { if (Lying) { Lying = false; } TailGoal = _len; TailSpeed = Mathf.Max(8f, _len / PullSeconds); _lieUntil = -1f; }
+                    if (!_train && !Lying && HeadS >= HeadGoal - 0.01f && now < _lieUntil) { Lying = true; LayCover(); }
+                    if (now >= _lieUntil) { if (Lying) { Lying = false; } TailGoal = _len; TailSpeed = _train ? TrainPull : Mathf.Max(8f, _len / PullSeconds); _lieUntil = -1f; }
                 }
                 else if (HoleB < 0 && _lieUntil > 0f)
                 {   // a Cross with nowhere to go (no hole there, or stalled in rubble): it lies, then backs out the way it came

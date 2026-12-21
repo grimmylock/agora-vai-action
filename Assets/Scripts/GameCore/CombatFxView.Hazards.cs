@@ -87,6 +87,7 @@ namespace GameCore
                         break;
                     case HazardShape.Disc:
                         Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f) * 1.06f, col);   // the blob comes down: the fill grows to its size
+                        if (h.Kind == "erupt" && st != "recovery") Round(RingSprite(), h.Ax, h.Ay, h.R * 1.08f, st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.9f) : new Color(tint.r, tint.g, tint.b, 0.3f + 0.5f * u), 4);   // 2026-12-21 (Yan): the Grinder's eruption is warned by an OUTLINE of the spot, tracking you until just before it lands
                         if (h.Kind == "stick" && st != "recovery" && StickSprite() is Sprite stk) Round(stk, h.Ax, h.Ay, 0.9f, st == "danger" ? new Color(1f, 0.8f, 0.5f, 1f) : Color.white, 9);   // 2026-12-14 the Marshal's dynamite: the stick lies in its fuse circle until it goes off
                         break;
                     case HazardShape.Ring:

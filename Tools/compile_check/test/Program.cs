@@ -202,6 +202,7 @@ static class Program {
       var hz = Hazards.Add(HazardShape.Line, "lane", "amber", UnityEngine.Time.time, 0.6f, 0.3f, 0, f); var (mx, my) = GrinderBody.Mouth(GrinderBody.HoleA); hz.Ax = mx; hz.Ay = my; float dx = p0.X + 0.5f - mx, dy = p0.Y + 0.5f - my, dl = (float)System.Math.Sqrt(dx * dx + dy * dy); hz.Bx = mx + dx / dl * ExcavatorBoss.BiteReach; hz.By = my + dy / dl * ExcavatorBoss.BiteReach;
       GrinderBody.Aim(hz.Bx, hz.By, GrinderBody.HeadS, 40f); GrinderBody.Go(GrinderBody.SAt(hz.Bx, hz.By), 45f); T(0.5f); shots.Add(Snap("the Bite, at full reach (10 tiles)")); Hazards.Reset();
       int a0 = GrinderBody.HoleA, b0 = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(1.2f); shots.Add(Snap("lying across after a Cross (low wall)"));
+      GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int ta = GrinderBody.CurrentHole, tb = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); p0.X = 0; p0.Y = 0; GrinderBody.Shift(ta, tb); T(0.6f); shots.Add(Snap("the train: head running the track to the next hole (0.6 s)")); T(1.0f); shots.Add(Snap("the train: 1.6 s in, the body streaming out of the hole behind the head"));
       var holes = GrinderBody.Holes().Select(q => "[" + q.x + "," + q.y + "]");
       System.IO.File.WriteAllText(args[1], "{\"lair\":[" + g.X + "," + g.Y + "],\"player\":[" + p0.X + "," + p0.Y + "],\"holes\":[" + string.Join(",", holes) + "],\"shots\":[" + string.Join(",", shots) + "]}");
       Console.WriteLine("wrote " + args[1]); return 0; }
@@ -6029,9 +6030,22 @@ static class Program {
         Check(GrinderBody.CoverCount == 0 && GrinderBody.HoleA == b0 && !GrinderBody.Lying, $"Grinder body: it pulls through into hole {b0}, the wall opens, and it lives there now ({GrinderBody.CoverCount} left)");
         GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int stay = 0, h0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f);
         for (int k = 0; k < 6 && GrinderBody.CurrentHole == h0; k++) { if (!ExcavatorBoss.Travel(f)) stay++; }
-        float d0 = GrinderBody.HeadS; bool down = GrinderBody.Changing; T(0.1f); bool sinking = GrinderBody.HeadS < d0; T(0.8f);
-        Check(stay >= 1 && down && sinking && !GrinderBody.Changing && GrinderBody.HoleA != h0 && GrinderBody.HeadS > 3f,
-          $"Grinder body: it strikes from a hole more than once ({stay} stays), then its head goes down that hole and comes up out of another (no jump)");
+        bool ran = GrinderBody.Shifting; float nm = f.NextMoveAt - UnityEngine.Time.time; var far0 = GrinderBody.HeadS; T(0.3f); bool moving = GrinderBody.HeadS > far0 && GrinderBody.HoleB >= 0 && GrinderBody.CoverCount == 0 && !GrinderBody.Lying;
+        bool noStack = !ExcavatorBoss.Travel(f); T(nm + 0.5f);
+        Check(stay >= 1 && ran && nm > 0.5f && moving && noStack && !GrinderBody.Shifting && GrinderBody.HoleA != h0 && GrinderBody.HeadS > 3f,
+          $"Grinder train: it strikes from a hole more than once ({stay} stays), then runs hole to hole like a train (no lying, no jump, {nm:0.0} s) and comes up out of the next one");
+        { // co-op: a client mid-run gets the same body from the props block (HeadS/TailS/holes), no extra wire
+          GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int c0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); for (int k = 0; k < 8 && !GrinderBody.Shifting; k++) ExcavatorBoss.Travel(f); T(0.6f);
+          var pin2 = PropsTrip(); float h1 = GrinderBody.HeadS, t1 = GrinderBody.TailS; int a1 = GrinderBody.HoleA, b1 = GrinderBody.HoleB; GrinderBody.Active = false; GrinderBody.Reset(); GrinderBody.Apply(pin2.Grinder);
+          Check(GrinderBody.Active && GrinderBody.HoleA == a1 && GrinderBody.HoleB == b1 && System.Math.Abs(GrinderBody.HeadS - h1) < 0.1f && System.Math.Abs(GrinderBody.TailS - t1) < 0.1f, "Grinder train co-op: a client mid-run gets the same body (holes, head and tail) from the snapshot");
+        }
+        { // the eruption's outline: its own hazard kind (rides the wire) that follows you until 0.45 s before it lands
+          GrinderBody.Reset(); Hazards.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); var bm = D.Moves.First(m => m.Name == "Burrow"); f.StrikeAt = UnityEngine.Time.time + 1.5f;
+          ExcavatorBoss.Telegraph(f, bm, UnityEngine.Time.time); var ez = Hazards.All.FirstOrDefault(z => z.Owner == f && z.Kind == "erupt"); float ex0 = ez == null ? 0 : ez.Ax;
+          p.X = g.X + 3; UnityEngine.Time.time += 0.5f; Hazards.Tick(0.016f); float ex1 = ez == null ? 0 : ez.Ax; p.X = g.X - 2; UnityEngine.Time.time += 0.7f; Hazards.Tick(0.016f); float ex2 = ez == null ? 0 : ez.Ax;
+          Check(ez != null && System.Math.Abs(ex1 - ex0 - 3f) < 0.01f && System.Math.Abs(ex2 - ex1) < 0.01f, $"Grinder eruption: the outline follows you ({ex0:0.0} -> {ex1:0.0}) and locks 0.45 s before it lands ({ex2:0.0})");
+          Check(Array.IndexOf(NetWorld.HazardKinds, "erupt") > 0, "Grinder eruption: its hazard kind is in the wire table");
+        }
         GrinderBody.Reset();
       }
       done:;

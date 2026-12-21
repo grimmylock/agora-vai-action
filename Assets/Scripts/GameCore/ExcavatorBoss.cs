@@ -114,12 +114,21 @@ namespace GameCore
         }
         public static bool Travel(Boss.Fight f, bool far = false)
         {
-            var hs = Holes(); var ts = Targets(f); if (hs.Count == 0 || ts.Count == 0 || Net.Client) return false; var h = f.Unit; var (px, py) = Ballistics.Pos(ts[0]);
+            var hs = Holes(); var ts = Targets(f); if (hs.Count == 0 || ts.Count == 0 || Net.Client || GrinderBody.Shifting) return false; var h = f.Unit; var (px, py) = Ballistics.Pos(ts[0]);
             float D((int x, int y) q) => Mathf.Sqrt((q.x + 0.5f - px) * (q.x + 0.5f - px) + (q.y + 0.5f - py) * (q.y + 0.5f - py));
             // 2026-12-11 (playtest: "teleporting around"): it stays in its hole for 2-3 moves while you are 5-14 tiles from it; it changes hole when you are too close, too far, or it has struck enough from here
             int curI = GrinderBody.CurrentHole; if (!far && curI >= 0 && curI < hs.Count && GrinderBody.Active && !GrinderBody.Dead) { float dc = D(hs[curI]); _movesHere++; if (dc >= 5f && dc <= 14f && _movesHere < _stayFor) return false; _stayFor = Random.Range(2, 4); }
             var cur = GrinderBody.CurrentHole >= 0 && GrinderBody.CurrentHole < hs.Count ? hs[GrinderBody.CurrentHole] : (h.X, h.Y); var pool = hs.Where(q => q != cur).ToList(); var near = pool.Where(q => D(q) >= 5f && D(q) <= 14f).ToList(); if (near.Count == 0) near = pool.Where(q => D(q) >= 5f).ToList(); if (near.Count > 0) pool = near;
+            // 2026-12-21: a train runs mouth to mouth along a straight track; it picks a hole whose track keeps 3 tiles clear of every player (any hole if none does)
+            bool Clear((int x, int y) q) { if (curI < 0 || curI >= hs.Count) return true; var (ax, ay) = GrinderBody.Mouth(curI); var (bx, by) = GrinderBody.Mouth(GrinderBody.HoleAt(q.x, q.y)); float lx = bx - ax, ly = by - ay, l2 = Mathf.Max(0.01f, lx * lx + ly * ly);
+                return ts.All(t => { var (tx, ty) = Ballistics.Pos(t); float k = Mathf.Clamp01(((tx - ax) * lx + (ty - ay) * ly) / l2); return Dist(tx, ty, ax + lx * k, ay + ly * k) >= 3f; }); }
+            if (!far && GrinderBody.Out && !GrinderBody.Dead && curI >= 0) { var cl = pool.Where(Clear).ToList(); if (cl.Count > 0) pool = cl; }
             var to = far ? pool.OrderByDescending(D).First() : pool[Random.Range(0, pool.Count)];
+            if (!far && GrinderBody.Out && !GrinderBody.Dead && curI >= 0 && curI < hs.Count)
+            {   // out of its hole: it does not vanish, it RUNS to the next one; the fight waits until it is up there
+                var hd0 = GrinderBody.Head; CombatFx.PxAt("grind_dive", Mathf.FloorToInt(hd0.x), Mathf.FloorToInt(hd0.y)); Sfx.Play("diesel", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f);
+                f.NextMoveAt = Time.time + GrinderBody.Shift(curI, GrinderBody.HoleAt(to.x, to.y)) + 0.3f; _movesHere = 0; return true;
+            }
             if (!far) { var hd = GrinderBody.Out ? GrinderBody.Head : GrinderBody.HoleA >= 0 ? new Vector2(GrinderBody.Mouth(GrinderBody.HoleA).x, GrinderBody.Mouth(GrinderBody.HoleA).y) : new Vector2(h.X + 0.5f, h.Y + 0.5f); CombatFx.PxAt("grind_dive", Mathf.FloorToInt(hd.x), Mathf.FloorToInt(hd.y)); }   // (boss fx pass: the floor rips where he goes under, dirt bursts where he comes up)
             h.X = to.x; h.Y = to.y; Rt.SetOffset(h, 0f, 0f); var (mx, my) = GrinderBody.Mouth(GrinderBody.HoleAt(to.x, to.y)); CombatFx.PxAt("grind_erupt", Mathf.FloorToInt(mx), Mathf.FloorToInt(my)); Sfx.Play("diesel", TacticalGridView.GridToWorld(to.x, to.y), 0.7f, 0.03f);
             GrinderBody.MoveTo(GrinderBody.HoleAt(to.x, to.y), px, py, GrinderBody.Idle); _movesHere = 0;   // 2026-12-10: the body: down its hole, up out of the new one (CombatFxView.GrinderBody.cs draws it)
@@ -183,7 +192,8 @@ namespace GameCore
             else if (fx == "grburrow")
             {
                 var (px, py) = aim(); var rip = Hazards.Add(HazardShape.Line, "lane", "amber", now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
-                var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
+                var z = Hazards.Add(HazardShape.Disc, "erupt", "amber", now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
+                z.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); th.Ax = tx; th.Ay = ty; rip.Bx = tx; rip.By = ty; } };   // the outline follows you, then locks
             }
         }
 
@@ -223,7 +233,7 @@ namespace GameCore
             else if (fx == "grrush") StartRush(f, now);
             else if (fx == "grburrow")
             {
-                var z = Hazards.All.Where(q => q.Owner == f && q.Kind == "disc").OrderBy(q => Mathf.Abs(q.TautAt - now)).FirstOrDefault(); if (z == null) return;
+                var z = Hazards.All.Where(q => q.Owner == f && q.Kind == "erupt").OrderBy(q => Mathf.Abs(q.TautAt - now)).FirstOrDefault(); if (z == null) return;
                 int x = h.X, y = h.Y; { float bd = 1e9f; for (int ox = -2; ox <= 2; ox++) for (int oy = -2; oy <= 2; oy++) { int cx = Mathf.FloorToInt(z.Ax) + ox, cy = Mathf.FloorToInt(z.Ay) + oy; if (!TerrainMap.CanEnterTile(cx, cy) || TerrainMap.UnitAt(cx, cy, h) != null) continue; float d = ox * ox + oy * oy + (ox == 0 && oy == 0 ? 0f : 0.5f); if (d < bd) { bd = d; x = cx; y = cy; } } } h.X = x; h.Y = y; Rt.SetOffset(h, 0f, 0f);
                 CombatFx.PxAt("grind_erupt", x, y); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(x, y), 1f, 0.03f); Boss.HitStopPublic(0.08f); f.ExposedFrom = now; f.ExposedUntil = now + 2f;
                 GrinderBody.FromFloor(x + 0.5f, y + 0.5f, 3f); GrinderBody.Go(3f, 14f, 2f, 0f, 6f);     // it rears up out of the floor, and sinks again when the window shuts

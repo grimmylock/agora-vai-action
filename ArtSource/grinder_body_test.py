@@ -64,7 +64,7 @@ def body_strip(length_px):
 PAL = [(6, 5, 8), (33, 24, 24), (68, 50, 48), (107, 93, 82), (146, 128, 111), (188, 171, 150), (214, 200, 180)]   # stand.png, dark to light
 RUST = [(60, 34, 24), (103, 61, 44), (127, 87, 67)]
 
-def procedural_strip(length_px, H=104, seed=7):
+def procedural_strip(length_px, H=128, seed=7):   # 2026-12-21: 128 px tall (4 tiles): the ringed body is 2.66 tiles of it, so the spikes have room (they were clipped to hairlines at the strip's edge)
     """B: the body drawn in code at full game resolution (no scaling), in stand.png's colours: overlapping rings (each lip throws a shadow on the next),
     bowed and uneven, fibrous streaks across each ring, grime, rust and old-blood stains, a dark outline, knobbed edges and rusted spikes; it tapers to the tail."""
     rng = np.random.default_rng(seed); W = int(length_px); img = np.zeros((H, W, 4), np.uint8); r = H / 2
@@ -76,7 +76,7 @@ def procedural_strip(length_px, H=104, seed=7):
     streak = rng.random((len(E), H)); grime = rng.random((H, W)); blotS = soft(9); bloodS = soft(13); streakLen = rng.random((len(E), H))
     knob = rng.uniform(0.0, 0.07, len(E))
     def radius(x):
-        k = x / W; return r * (1.0 if k < 0.76 else 1 - (k - 0.76) / 0.24 * 0.82)
+        k = x / W; return 0.83 * r * (1.0 if k < 0.76 else 1 - (k - 0.76) / 0.24 * 0.82)
     for x in range(W):
         rr = radius(x)
         for y in range(H):
@@ -100,7 +100,7 @@ def procedural_strip(length_px, H=104, seed=7):
             img[y, x, :3] = c; img[y, x, 3] = 255
     for i in range(1, len(E) - 1):                                                                   # rusted spikes out of some ring joins, both sides
         if rng.random() > 0.5: continue
-        e = E[i]; rr = radius(e); side = rng.choice([-1, 1]); ln = int(rng.integers(18, 44) * rr / r); lean = rng.uniform(-0.9, 0.3); w0 = 3 if ln > 22 else 2
+        e = E[i]; rr = radius(e); side = rng.choice([-1, 1]); ln = int(rng.integers(9, 12) * min(1.0, rr / (0.83 * r)) + 0.5); lean = rng.uniform(-0.9, 0.3); w0 = 3 if ln > 22 else 2
         for t in range(ln):
             y = int(r + side * (rr - 5 + t)); wd = max(1, int(round(w0 * (1 - t / ln))))
             for dx in range(-1, wd + 1):
