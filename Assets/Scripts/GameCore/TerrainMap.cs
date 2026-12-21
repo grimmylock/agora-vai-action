@@ -508,7 +508,7 @@ namespace GameCore
                                 sx0 = qx; sy0 = qy; found = 1; break;
                             }
                     if (LabLocks.Spawn(name, sx0, sy0)) continue;   // Boss 2: Secret Lab Alpha's badge locker, fuse crate and generator switch
-                    string look = name.Contains("Footlocker") ? "stash_footlocker" : new[] { "stash_cache", "stash_chest", "stash_duffel" }[StableIndex(name, 3)];
+                    string look = name.Contains("Footlocker") ? "stash_footlocker" : name.EndsWith("Safe") ? "stash_safe" : new[] { "stash_cache", "stash_chest", "stash_duffel" }[StableIndex(name, 3)];
                     Put(sx0, sy0, InteractiveObjectDatabase.All["Footlocker"], look, name, "Somebody hid this here on purpose.", StashKeys.TryGetValue(name, out var k) ? k : null);
                 }
             Stashes.Roll();   // Batch 126: about 8 per map in all, most of them locked, moved every 7 days
