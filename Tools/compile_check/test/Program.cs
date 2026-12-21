@@ -5321,6 +5321,15 @@ static class Program {
         var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.WriteHazards(bw); bw.Flush(); ms.Position = 0; var rd = NetWorld.ReadHazards(new System.IO.BinaryReader(ms)); int host = Hazards.All.Count; Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd); Net.Mode = Net.Role.Host;
         Check(Hazards.All.Count == host, $"King co-op: {nm} reaches a client ({Hazards.All.Count}/{host})");
         if (nm == "Hammer spin") { Check(Hazards.All.Any(z => z.Kind == "spin"), "King co-op: the client's hazard is still the \"spin\" kind (its view draws the hammer on it)"); var sp = Hazards.All.First(z => z.Kind == "spin"); UnityEngine.Time.time = sp.TautAt + 0.1f; Check(KingHammer.Away(h.EquippedWeapon), "King: while the spin is bright his hammer is away from his hands (host and client)"); UnityEngine.Time.time = sp.GoneAt + 1f; Check(!KingHammer.Away(h.EquippedWeapon), "King: and back in his hands after"); }
+        if (nm == "Scrap throw") {   // 2026-12-21: the hammer flies down the lane and the hit lands on arrival, on a client too
+          Hazards.Reset(); f.Doing = null; Boss.Begin(f, m, UnityEngine.Time.time, 1f);   // (the loop above left the client's mirror: a mirror has no Hit)
+          var sd = Hazards.All.First(z => z.Kind == "spin"); var sl = Hazards.All.First(z => z.Kind == "lane"); Check(sl.Harmless && !sd.Harmless, "King scrap throw: the lane is only a marker, the flying hammer carries the hit");
+          UnityEngine.Time.time = sd.TautAt + 0.05f; sd.Upd(sd, UnityEngine.Time.time); float d1 = Hazards.SegDist(sd.Ax, sd.Ay, sl.Ax, sl.Ay, sl.Ax, sl.Ay);
+          UnityEngine.Time.time = sd.TautAt + KingHammer.ScrapSeconds * 0.99f; sd.Upd(sd, UnityEngine.Time.time); float d2 = Hazards.SegDist(sd.Ax, sd.Ay, sl.Ax, sl.Ay, sl.Ax, sl.Ay);
+          Check(d1 < 1f && d2 > 0.8f * KingHammer.ScrapReach * 0.5f, $"King scrap throw: the hammer travels ({d1:F1} -> {d2:F1} tiles from his hand), it does not hit the whole lane at once");
+          var ms2 = new System.IO.MemoryStream(); var bw2 = new System.IO.BinaryWriter(ms2); NetWorld.WriteHazards(bw2); bw2.Flush(); ms2.Position = 0; var rd2 = NetWorld.ReadHazards(new System.IO.BinaryReader(ms2)); Hazards.Reset(); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(rd2); Net.Mode = Net.Role.Host;
+          Check(Hazards.All.Any(z => z.Kind == "spin") && Hazards.All.Any(z => z.Kind == "lane"), "King scrap throw co-op: the client gets the lane and the flying hammer");
+        }
         Hazards.Reset();
       }
       { // 2026-12-16 the jump slam: phase 1 one disc; phase 2 one slam per standing player, each a different one; the disc locks, he lands beside it; each slam reaches a client

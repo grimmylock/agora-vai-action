@@ -14,7 +14,7 @@ namespace GameCore
 {
     public static class KingHammer
     {
-        public const float PoundR = 3.4f, PoundBand = 1.6f, ScrapReach = 10f, ScrapWidth = 1.0f, HammerR = 1.1f, HammerSeconds = 1.5f, HammerRange = 9f;
+        public const float PoundR = 3.4f, PoundBand = 1.6f, ScrapReach = 10f, ScrapWidth = 1.0f, HammerR = 1.1f, HammerSeconds = 1.5f, HammerRange = 9f, ScrapSeconds = 0.8f;   // ScrapSeconds: the one-way throw takes this long over ScrapReach tiles (12 tiles/s: readable, a sidestep still beats it)
 
         /// <summary>The King's weapon is in the air: a "spin" hazard is bright and this is his hammer. Read by the views on the host and on a client.</summary>
         public static bool Away(Weapon w)
@@ -62,7 +62,12 @@ namespace GameCore
                 var z = Hazards.Add(HazardShape.Ring, "ring", "ember", now, tele, 0.3f, 0, f); z.R = PoundR; z.Width = PoundBand; z.Hit = Blow(f, mult, 0.7f, true);
                 z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; };
             }
-            else if (fx == "kscrap") Lane(f, now, tele, 0.3f, ScrapReach, ScrapWidth, "lane", t0, Blow(f, mult, 0f));
+            else if (fx == "kscrap")      // 2026-12-21 (Yan: "red telegraph but he doesn't throw his hammer, it hits instantly"): the lane is only the telegraph now; his hammer ("spin" disc, drawn by CombatFxView) flies down it and the hit lands on arrival
+            {
+                var lane = Lane(f, now, tele, ScrapSeconds, ScrapReach, 2f * HammerR, "lane", t0, null);     // no Hit: a marker, it never hurts
+                var d = Hazards.Add(HazardShape.Disc, "spin", "ember", now, tele, ScrapSeconds, 0, f); d.R = HammerR; d.Once = true; d.Hit = Blow(f, mult, 0f); d.Ax = lane.Ax; d.Ay = lane.Ay;
+                d.Upd = (th, n) => { float k = Mathf.Clamp01((n - th.TautAt) / ScrapSeconds); th.Ax = lane.Ax + (lane.Bx - lane.Ax) * k; th.Ay = lane.Ay + (lane.By - lane.Ay) * k; };
+            }
             else if (fx == "vdash")       // 2026-12-16 (Yan, on the Visor): a thin line that widens a little, then he dashes down it stabbing; tracks you until 0.8 s before it goes bright (0.3 s to react + a sidestep clears the half-tile line), so a step to the side beats it
             {
                 var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0); float reach = Mathf.Min(10f, Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)) + 3f);   // ends just past you
