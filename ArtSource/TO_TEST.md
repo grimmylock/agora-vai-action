@@ -967,3 +967,6 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 
 ## 2026-12-21 Testing Ground "Orderly swarm" starts like a real run (NOT run in Unity, harness not run)
 - The entry now calls `OrderlyChase`: every player spawns together at the Morgue Landing's east door (104,16), no torch given. Check: walking east through the power door wakes the swarm, the torch comes from the control-room desk (nearest player carries it), the hive door shuts, and Restart/BACK TO RANGE re-enter the same way. Co-op: all players spawn on the same tile (before, only the local one moved on the Chase entry).
+
+## 2026-12-21 Elder Gaunt: ice moves, scream cone and lunge removed (harness green; NOT run in Unity)
+- Removed (Yan: "don't fit", "teleports around in the last phase"): the scream cone that knocked everyone down, the ranged shriek, the lunge (it moved the Elder to the end of its lane: that was the teleport), boulder shattering, the ice-spike slam effect. Left: claw combos, horde calls at 75/40 % (it points, the wave runs out), enraged hunt, the telegraphed slam + ground wave. Check in Unity: phase 1 is only claws + horde (maybe too empty?), no cones, no jumps past 40 %, the horde-scene scream (Tier3Annex cutscene) still plays.

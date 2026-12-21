@@ -4961,29 +4961,15 @@ static class Program {
         EncounterState.Enemies.RemoveAll(m => m != elder && !m.IsAlive()); int e1 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.39f); GauntBoss.Tick(0.1f);
         Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count - e1 >= 30 && GauntBoss.Shielded(elder), $"GauntBoss: at 40% the bigger wave ({EncounterState.Enemies.Count - e1}), the Elder enraged and sealed");
         foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f);
-        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); Hazards.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam"); }
-        Check(spikes, "GauntBoss: the slam plays the Gaunt's ice spikes");
+        p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); Hazards.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam" || e.Px == "gaunt_shriek" || e.Px == "gaunt_stun"); }
+        Check(!spikes, "GauntBoss: no ice effects any more (2026-12-21)");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
         p.Hp = p.MaxHp;
-        // 2026-12-19: after 40 % it lunges along a marked lane at a far target (the lane rides the hazard snapshot)
-        Hazards.Reset(); Net.Mode = Net.Role.Host; { int bx = elder.X, by = elder.Y; foreach (var (ox, oy) in new[] { (9, 0), (-9, 0), (0, 9), (0, -9), (8, 4), (-8, -4) }) { p.X = bx + ox; p.Y = by + oy; if (GameServices.Grid.CheckLineOfSight(bx, by, p.X, p.Y)) break; } }
-        { Hazard lz = null; for (int i = 0; i < 200 && lz == null; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); lz = Hazards.All.FirstOrDefault(h => h.Owner == elder && h.Shape == HazardShape.Line && h.Width > 1.5f); }
-          Check(lz != null && lz.Tint == "pale", "GauntBoss: past 40 % a far target gets a marked lunge lane");
-          if (lz != null) { var lms = new MemoryStream(); var lbw = new BinaryWriter(lms); NetWorld.WriteHazards(lbw); lbw.Flush(); lms.Position = 0; var lrd = NetWorld.ReadHazards(new BinaryReader(lms)); int hn = Hazards.All.Count; Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(lrd);
-            Check(Hazards.All.Any(h => h.Shape == HazardShape.Line && h.Width > 1.5f), "GauntBoss co-op: the lunge lane reaches a client"); Net.Mode = Net.Role.Host;
-            int d0 = CombatantUtil.Distance(elder, p); UnityEngine.Time.time = lz.TautAt + 0.05f; GauntBoss.Tick(0.05f); Check(CombatantUtil.Distance(elder, p) < d0, "GauntBoss: the lunge closes the gap"); } }
+        // 2026-12-21 (Yan): no lunge / teleport, no scream cone, no shriek: 20 s of enraged hunting past 40 % creates no cone or lane except the slam's, and the Elder never jumps to a far target
+        Hazards.Reset(); Net.Mode = Net.Role.Host; GauntBoss.Reset(); elder.Hp = (int)(elder.MaxHp * 0.3f); GauntBoss.Begin(elder); GauntBoss.Tick(0.1f); foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GauntBoss.Tick(0.1f);
+        { int ex0 = elder.X, ey0 = elder.Y; p.X = ex0 + 9; p.Y = ey0; bool odd = false; for (int i = 0; i < 400; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); odd |= Hazards.All.Any(h => h.Owner == elder && (h.Shape == HazardShape.Cone || (h.Shape == HazardShape.Line && h.Width > 1.5f))); if (System.Math.Abs(elder.X - ex0) + System.Math.Abs(elder.Y - ey0) > 3) break; }
+          Check(!odd, "GauntBoss: no scream cone and no lunge lane at range, and it does not jump (position, no teleport)"); }
         Hazards.Reset(); p.Hp = p.MaxHp;
-        // 2026-12-11: the Gaunt's scream is a Hazards-kit cone marker (hit area = marker), and it round-trips the hazard snapshot
-        Hazards.Reset(); Net.Mode = Net.Role.Host; { int bx = elder.X, by = elder.Y; foreach (var (ox, oy) in new[] { (-6, 0), (6, 0), (0, 6), (0, -6), (-5, 3), (5, -3), (4, 4), (-4, -4) }) { p.X = bx + ox; p.Y = by + oy; if (GameServices.Grid.CheckLineOfSight(bx, by, p.X, p.Y)) break; } } p.Hp = p.MaxHp; GauntBoss.Reset(); elder.Hp = elder.MaxHp; GauntBoss.Begin(elder); int hpg = p.Hp; Hazard cz = null;
-        for (int i = 0; i < 400 && cz == null; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); cz = Hazards.All.FirstOrDefault(h => h.Owner == elder && h.Shape == HazardShape.Cone); }
-        Check(cz != null && cz.Tint == "pale" && cz.StateAt(UnityEngine.Time.time) == "telegraph" && p.Hp == hpg && System.Math.Abs(cz.R - GauntBoss.ScreamRange) < 1e-3f && System.Math.Abs(cz.Span - GauntBoss.ScreamCone) < 1e-3f, $"GauntBoss: the scream shows a pale cone marker (reach 13, 70 deg) and nothing hurts during its telegraph (los {GameServices.Grid.CheckLineOfSight(elder.X, elder.Y, p.X, p.Y)}, alive {elder.IsAlive()} target {Rt.TargetOf(elder, p) != null}, cz {(cz==null?"none":cz.Tint+" "+cz.StateAt(UnityEngine.Time.time)+" R"+cz.R+" S"+cz.Span)}, hp {p.Hp}/{hpg}, phase {GauntBoss.Phase}, dist {CombatantUtil.Distance(elder,p)})");
-        if (cz != null) {
-          UnityEngine.Time.time = cz.TautAt + 0.05f; Hazards.Tick(0.05f); Check(Rt.Of(p).ProneUntil > UnityEngine.Time.time, "GauntBoss: once the cone is bright it knocks down a player standing in it");
-          var wms = new MemoryStream(); var wbw = new BinaryWriter(wms); NetWorld.WriteHazards(wbw); wbw.Flush(); wms.Position = 0; var wrd = NetWorld.ReadHazards(new BinaryReader(wms)); float ang0 = cz.Angle; Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(wrd);
-          var cz2 = Hazards.All.FirstOrDefault(h => h.Shape == HazardShape.Cone); Check(cz2 != null && cz2.Tint == "pale" && System.Math.Abs(cz2.R - 13f) < 0.1f && System.Math.Abs(cz2.Span - 70f) < 1.5f && System.Math.Abs(UnityEngine.Mathf.DeltaAngle(cz2.Angle, ang0)) < 1.5f, "GauntBoss: the cone marker round-trips the hazard snapshot (tint, reach, span, angle)");
-          Net.Mode = Net.Role.Host;
-        }
-        Hazards.Reset();
         // 2026-12-11: the combo's blows get their own markers (claw disc 1.5, the 4th combo's slam 3.8), laid ahead of each contact, harmless, and the claw hits whoever stands in its disc
         { Hazards.Reset(); Net.Mode = Net.Role.Host; float t0 = UnityEngine.Time.time + GauntBoss.ComboLead; var cts = new[] { 500, 910, 1430, 2480 }; int made = 0; var seen = new List<(float, float, float)>();
           for (float t = UnityEngine.Time.time; t < t0 + 3.2f; t += 0.02f) { GauntBoss.ComboMarks(elder, t0, cts, true, ref made, t); foreach (var h in Hazards.All) if (h.Owner == elder && !seen.Any(x => x.Item1 == h.TautAt)) seen.Add((h.TautAt, h.R, h.Damage)); }
