@@ -258,7 +258,7 @@ namespace GameCore
                     Hurt(p, HeadDmg, "head", now);
                 }
                 Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); LastSlamAt = now; LastSlamX = c.X; LastSlamY = c.Y; LastSlamKind = 1;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); Homing(c.X > EelFightSpec.CoreW / 2f ? 1 : -1, c.Y); } c.Hit = now + EelFightSpec.HeadTelegraph(Phase); Events.Add(new Ev("tell:head") { X = c.X, Y = c.Y }); return; }      // the next slam is aimed where the player is when ITS telegraph starts
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; Snap(c, "head"); Homing(c.X > EelFightSpec.CoreW / 2f ? 1 : -1, c.Y); } c.Start = now; c.Hit = now + EelFightSpec.HeadTelegraph(Phase); Events.Add(new Ev("tell:head") { X = c.X, Y = c.Y }); return; }      // the next slam is aimed where the player is when ITS telegraph starts
             }
             else if (c.Kind == "tail")
             {
@@ -269,8 +269,8 @@ namespace GameCore
                     float along = horiz ? (c.Side == 0 ? p.X : EelFightSpec.CoreW - p.X) : (c.Side == 2 ? p.Y : EelFightSpec.CoreH - p.Y);
                     if (along <= EelFightSpec.TailLength + EelFightSpec.PlayerRadius) Hurt(p, TailDmg, "tail", now);
                 }
-                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now); LastSlamAt = now; LastSlamKind = 2; LastSlamX = c.Side == 0 ? EelFightSpec.TailLength * 0.85f : c.Side == 1 ? EelFightSpec.CoreW - EelFightSpec.TailLength * 0.85f : c.X; LastSlamY = c.Side == 2 ? EelFightSpec.TailLength * 0.85f : c.Side == 3 ? EelFightSpec.CoreH - EelFightSpec.TailLength * 0.85f : c.Y;
-                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); Snap(c, "tail"); Homing(c.Side == 1 ? 1 : -1, c.Y); c.Hit = now + EelFightSpec.TailTelegraph(Phase); Events.Add(new Ev("tell:tail") { X = c.X, Y = c.Y }); return; }
+                Events.Add(new Ev("slam") { X = c.X, Y = c.Y }); Splash(ps, now); LastSlamAt = now; LastSlamKind = 2; LastSlamX = c.Side == 0 ? EelFightSpec.TailLength * 0.95f : c.Side == 1 ? EelFightSpec.CoreW - EelFightSpec.TailLength * 0.95f : c.X; LastSlamY = c.Side == 2 ? EelFightSpec.TailLength * 0.95f : c.Side == 3 ? EelFightSpec.CoreH - EelFightSpec.TailLength * 0.95f : c.Y;
+                if (++c.Done < c.Hits) { var t = Target(ps); if (t != null) { c.X = t.X; c.Y = t.Y; } c.Side = R.Next(4); Snap(c, "tail"); Homing(c.Side == 1 ? 1 : -1, c.Y); c.Start = now; c.Hit = now + EelFightSpec.TailTelegraph(Phase); Events.Add(new Ev("tell:tail") { X = c.X, Y = c.Y }); return; }
             }
             else
             {   // serpentine (or the double): the telegraph is over, the head runs the band west to east
