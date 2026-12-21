@@ -5767,6 +5767,12 @@ static class Program {
     Check(Swarm.Real.Count == Swarm.PerPlayer && !Swarm.Real.Contains(first), "Swarm: when one dies another breaks off the swarm");
     var ms2 = new System.IO.MemoryStream(); NetWorld.WriteSwarm(new System.IO.BinaryWriter(ms2)); Check(Swarm.Real.Count == Swarm.PerPlayer, "Swarm: the real ones ride the normal enemy mirror (not the swarm block)");
     Swarm.Reset(); Check(Swarm.Real.Count == 0, "Swarm: stopping removes the real ones");
+    // 2026-12-21 (Yan: the armory torch fired shotgun shells): a torch with no tank, no swarm running (Testing Ground armory, a shop), still breathes fire, burns any enemy, and rides the snapshot
+    { Swarm.Reset(); EncounterState.Enemies.Clear(); p.EquippedWeaponKey = "MorgueTorch"; p.X = px; Rt.SetOffset(p, 0f, 0f); var def = GameData.MutantDatabase.Wards["Orderly"]; var tv = new Mutant(def.Name, px + 2, py, def); EncounterState.Enemies.Add(tv); int tv0 = tv.Hp;
+      var ti = new Rt.Input { Fire = true, Mouse = (px + 2f, (float)py) }; bool tt = false; for (int i = 0; i < 60; i++) { UnityEngine.Time.time += dt; tt |= Swarm.PlayerTick(p, ti, dt); Swarm.Tick(dt); p.HealPermanent(1000000); }
+      Check(tt && Swarm.On && Swarm.Fuel.ContainsKey(p) && tv.Hp < tv0, $"Swarm: a torch with no run going fills its tank on the first pull, takes the trigger and burns an enemy ({tv0} -> {tv.Hp})");
+      var ms3 = new System.IO.MemoryStream(); var bw3 = new System.IO.BinaryWriter(ms3); NetWorld.WriteSwarm(bw3); bw3.Flush(); var rd3 = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(ms3.ToArray())));
+      Check(rd3.On && rd3.Flames.Count >= 1 && rd3.FuelWho == 0, "Swarm: the torch outside the run rides the snapshot (cones + fuel) for clients"); EncounterState.Enemies.Clear(); }
     Swarm.Reset(); Swarm.StartHost(px - 10, py, 320); for (int i = 0; i < 90; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); }
     var sw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) { UnityEngine.Time.time += dt; Swarm.Tick(dt); } double ms1 = sw.Elapsed.TotalMilliseconds / 200;
     Check(ms1 < 1.5, $"Swarm: 320 bugs cost {ms1:0.00} ms a tick on the harness"); Swarm.Reset(); UnityEngine.Random.InitState(7);

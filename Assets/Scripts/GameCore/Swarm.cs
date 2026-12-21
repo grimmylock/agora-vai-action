@@ -213,7 +213,9 @@ namespace GameCore
         /// <summary>One player's trigger. True = the flame took it (the gun stays quiet). Host side for a joined friend too: the host ticks their Input.</summary>
         public static bool PlayerTick(Player p, Rt.Input i, float dt)
         {
-            if (!Fuel.TryGetValue(p, out var f) || !i.Fire || p.EquippedWeaponKey != "MorgueTorch") return false;   // 2026-12-18 (Yan: "my knife was throwing fire"): only the torch in hand breathes fire; any other weapon fires as itself
+            if (!i.Fire || p.EquippedWeaponKey != "MorgueTorch") return false;
+            if (!Fuel.ContainsKey(p)) { if (Net.Client) return false; EnsureOn(p); Give(p); }   // 2026-12-21 (Yan: the torch fired shotgun shells outside the run): a torch from the armory / a shop / a drop has no tank yet; the first trigger pull fills it and keeps the swarm sim on (no bugs) so cones, scorch and the snapshot work anywhere
+            var f = Fuel[p];   // 2026-12-18 (Yan: "my knife was throwing fire"): only the torch in hand breathes fire; any other weapon fires as itself
             if (f <= 0f || i.Mouse == null) { if (f <= 0f && !_empty) { _empty = true; GameLog.Write("The flamethrower sputters: out of fuel."); } return true; }
             Fuel[p] = f - (Hive.Active ? Hive.FuelPerSec : FuelPerSec) * dt; var (px, py) = Ballistics.Pos(p); var m = i.Mouse.Value; float dx = m.x - px, dy = m.y - py, l = Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return true; dx /= l; dy /= l;
             float now = Time.time; _cone.TryGetValue(p, out var last);
@@ -221,6 +223,8 @@ namespace GameCore
             if (now - _fx > 0.1f) { _fx = now; Sfx.Play("flame_burst", null, 0.7f, 0.08f); }   // (2026-12-18: the jet is drawn from the cones by CombatFxView.DrawJet, no stamped strip any more)
             return true;
         }
+        /// <summary>The flame's machinery on with no bugs (Target 0): Tick, Scorch and the snapshot only run while On.</summary>
+        public static void EnsureOn(Player p) { if (On) return; var (x, y) = Ballistics.Pos(p); StartHost(x, y, 1); Quiet(); }
         public static void Give(Player p) { Fuel[p] = FuelMax; _empty = false; }
     }
 }
