@@ -6757,6 +6757,9 @@ static class Program {
 {
   var P = new List<DeckPlayer> { new DeckPlayer(1, 3.5f, 6.5f) };
   var d = new EelDeck(1000, 5); d.Start(0f);
+  { var dm = new EelDeck(1000, 8); dm.Start(0f); dm.Damage(100000, 0f); var Pm = new List<DeckPlayer> { new DeckPlayer(1, 10.5f, 6.5f) }; EelDeck.Tell cm = null; float st0 = 0f; bool restarted = false;
+    for (int i = 0; i < 1500 && !restarted; i++) { dm.Tick(0.05f, Pm); Pm[0].Hp = 1e9f; if (dm.Cur != null && dm.Cur.Kind == "head" && dm.Cur.Hits > 1) { if (cm != dm.Cur) { cm = dm.Cur; st0 = cm.Start; } else if (cm.Done == 1) restarted = cm.Start > st0 + 0.5f && cm.Start >= dm.Now - 0.06f; } }
+    Check(restarted, "eel deck: the second slam of a combo restarts its windup clock (the head rises again toward the new outline)"); }
   { var k1 = new HashSet<string>(); int heads1 = 0; for (int i = 0; i < 400; i++) { d.Tick(0.1f, P); foreach (var e in d.Events) { k1.Add(e.Kind); if (e.Kind == "tell:head") heads1++; } d.Events.Clear(); P[0].Hp = 1e9f; }
     Check(d.Phase == 1 && heads1 >= 5 && !k1.Contains("tell:tail") && !k1.Contains("tell:serp") && !k1.Contains("juvenile_launch"), $"eel deck: phase 1 is single head slams only ({heads1} slams, {string.Join(",", k1)})"); }
   d.Damage(400, d.Now); Check(d.Hp > 800, $"eel deck: a shot at the eel in the water counts a quarter ({d.Hp})");
