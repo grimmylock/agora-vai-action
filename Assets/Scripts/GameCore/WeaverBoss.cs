@@ -184,7 +184,7 @@ namespace GameCore
                 if (Time.time < f.IntroUntil) return;                                      // the camera is still on her
                 if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= Wake || InHall(p.X, p.Y))) Start(f); else return;
             }
-            if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }
+            if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; Rt.SetOffset(f.Unit, 0f, 0f); }
             for (int i = 0; i < Threads.Count; i++)
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
@@ -232,7 +232,7 @@ namespace GameCore
             }
             return null;
         }
-        static float Gap(Fight f) => 3.6f - 0.4f * f.Phase;     // 2026-12-11 (Yan: the attacks come too often): was 2.2 - 0.3 per phase
+        static float Gap(Fight f) => 7.2f - 0.8f * f.Phase;     // 2026-12-22 (Yan: still waaay too often, double): was 3.6 - 0.4 per phase (2026-12-11, was 2.2 - 0.3)
         static void Done(Fight f, Move mv, float now) { mv.Finished = true; f.Next = System.Math.Max(f.Next, now + Gap(f)); }
 
         static void Act(Fight f, Move mv, Player target, List<Player> players, float now)

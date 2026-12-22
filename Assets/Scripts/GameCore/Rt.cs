@@ -972,7 +972,7 @@ namespace GameCore
                 if (Hound.Is(e)) { using (Perf.Sec("rt.hound")) Hound.Tick(e); continue; }   // 2026-12-18: a hound runs its own frame (and limps off when downed)
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
-                if (BrainBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
+                if (BrainBoss.Is(e) || WeaverBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && (EncounterState.InCombat || Squad.FocusOf(local) != null || Squad.ModeOf(local) == Squad.Attack);   // 2026-12-18: a pinged foe or 'attack on sight' sends your partner in outside a fight too
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e)) { using (Perf.Sec("rt.foe")) NpcFights.Real(e, grid); } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)

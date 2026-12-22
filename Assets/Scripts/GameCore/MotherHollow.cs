@@ -70,7 +70,7 @@ namespace GameCore
         {
             var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0;
             var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid";
-            f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 2.6f; f.GapStep = 0.3f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
+            f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 5.2f; f.GapStep = 0.6f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
             f.Heavy = k => k == "hose" || k == "slick" || k == "brood" || k == "crossfire" || k == "hop"; f.BagByPhase = Bag; f.Wind = WindOf;
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
             f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;

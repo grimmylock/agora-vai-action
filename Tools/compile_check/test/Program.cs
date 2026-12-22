@@ -8862,7 +8862,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     UnityEngine.Time.time += SpecimenGrown.DeathFor + 0.1f; HostStep(dt); SpecimenGrown.Tick(dt);
     Check(!EncounterState.Enemies.Contains(u) && BossFrame.Current == null && Story.Has(SpecimenGrown.Done) && p.Ru == ru0 + SpecimenGrown.DeathRu && p.Inventory.Items.Any(i => i.Id == "specimen_tissue"), "Specimen: its end: gone, the flag set, paid, the tissue in the pack");
     // IT REMEMBERS YOU: the vat fight is sampled (cover / far from the vat), the bigger habit is flagged, and the rematch punishes it
-    { EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); MacroState.Current.StoryFlags.Clear(); SpecimenGrown.OnEnterZone(null);
+    { EncounterState.Enemies.Clear(); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); BossFrame.Reset(); BulletKit.Reset(); MacroState.Current.StoryFlags.Clear(); SpecimenGrown.OnEnterZone(null);
       var vat = new Mutant("vat", px, py - 14, BrainBoss.Def); EncounterState.Enemies.Add(vat); int hx = p.X, hy = p.Y; var hugs = TerrainMap.GetTile(hx + 1, hy); string oldLook = hugs.Look; hugs.Look = "crate";
       BrainBoss.Current = new BrainBoss.Fight { Unit = vat, Started = true }; for (float t = 0; t < 30f; t += 0.1f) { UnityEngine.Time.time += 0.1f; SpecimenGrown.Tick(0.1f); }
       BrainBoss.Current = null; SpecimenGrown.Tick(0.1f); hugs.Look = oldLook;

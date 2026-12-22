@@ -136,3 +136,5 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] **[2P]** Hive: when the torch carrier dies for good, the nearest friend standing gets the torch with what was left in the tank.
   - [ ] **[2P]** Any boss: you dive under a swing while a friend stands in it: it hits the friend, not you.
 - Orderly sprite: strips baked to 166x107 (Lanczos, ArtSource/bake_orderly_small.py) instead of a runtime Point shrink at 0.6; `UnitSprites.HDFx(fullH)` keeps the world size. Check: Orderly in Testing Ground is crisp, same size as before, feet still anchored.
+
+- 2026-12-22 Mind Weaver: she no longer jitters (the mutant AI used to walk her and Tick snapped her back; Rt.cs skip) and her hitbox stays on her sprite; shoot her from the side and from below and tell me if side shots still miss. Her attack gap and the Pallid Elder's are doubled (Weaver 7.2 - 0.8/phase, Elder 5.2 - 0.6/phase).

@@ -49,7 +49,7 @@ namespace GameCore
             if (!on)
             {
                 if (_hN >= 20) { if (_hCover >= _hRange && _hCover * 10 >= _hN * 4) Story.Set(HabitCover); else if (_hRange * 10 >= _hN * 4) Story.Set(HabitRange); }
-                _hN = _hCover = _hRange = 0; return;
+                _hN = _hCover = _hRange = 0; _habitAt = 0f; return;   // (a clock that ran back must not hold the next fight's sampling)
             }
             if (Time.time < _habitAt) return; _habitAt = Time.time + 0.5f;
             for (int i = 0; i < Player.All.Count; i++)
