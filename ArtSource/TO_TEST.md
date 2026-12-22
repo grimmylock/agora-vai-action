@@ -1001,3 +1001,5 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - [ ] 2026-12-22 Light2DRig.Rebucket window rewrite: no IndexOutOfRange in the Console on map switches; shadows from props/walls still appear around you as you walk (Casters.scan time in [PERF] should drop).
 
 - [ ] 2026-12-22 Sliced map load: New Game / entering a tier or dungeon shows LOADING, the Console has no red from RebuildSteps, the map ends up complete (props, roofs, exits, landmarks, player marker), enemies do not move or shoot during the load, ESC to menu mid-load and New Game again works, worst frame in [PERF] HITCH should drop to roughly the ground paint (~1.5 s) with the other parts under 100 ms each.
+
+- [ ] 2026-12-22 (side branch claude/map-load-pool-paint) ground paint on a pool thread: no "can only be called from the main thread" in the Console on any map; hospital_morgue / secret_lab_gamma / boss specimen / boss orderly finish loading; grown walls still animate; an opened locker still shows open after a sun step.

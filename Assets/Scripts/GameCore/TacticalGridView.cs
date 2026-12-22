@@ -644,11 +644,18 @@ namespace GameCore
             _builtTiles = TerrainMap.Tiles;
 
             _world = WorldArt.Ready;
-            _bake = null;                                         // an unfinished re-bake belongs to the old map
+            var oldBake = _bake; _bake = null;                    // an unfinished re-bake belongs to the old map: let it finish before Begin() replaces the state it reads (a TileAt IndexOutOfRange in the Unity check)
+            while (oldBake != null && !oldBake.IsCompleted) yield return null;
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
             using (Perf.Sec("Rebuild.ground"))
-            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }   // main thread: the paint makes Textures (grown walls) and reads Unity state, a pool thread threw 1539 errors (2026-12-22)
+            { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
               else _mapPx = TerrainArt.Compose(mapId); }
+            if (_world)   // 2026-12-22: the ground paints on the thread pool, all cores, while the veil keeps drawing. The paint calls no Unity API (grown walls and opened furniture only keep pixels, WorldArt.GrownStrip / SpriteOf make the sprites on the main thread)
+            {
+                var paint = System.Threading.Tasks.Task.Run(WorldArt.ComposeGround);
+                while (!paint.IsCompleted) yield return null;
+                _mapPx = paint.Result;   // a thrown paint rethrows here: RebuildSteps' driver logs it and retries (3 times at most)
+            }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
