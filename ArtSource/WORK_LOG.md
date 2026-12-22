@@ -9203,3 +9203,8 @@ Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes
 - `Perf.HitchLine` merges the previous Frame() call's sections: Frame runs mid-frame, so the slow frame's earlier sections (Rebuild) used to be missing and the line said "outside any section".
 - Co-op: a joined client that loads a map stops sending input and a host stops sending snapshots until its own load ends (same as the old frozen frame, just longer). Not tried over a connection.
 - NOT run in Unity. Ground paint (1.5-1.8 s) is still one blocking step under the veil; `Time.realtimeSinceStartup` added to the harness stub.
+
+## 2026-12-22 - co-op while a map loads (thread "Fix map-load freezes")
+- Host still loading: it stops ticking and sending snapshots (`PlayerController.RealTime` returns on `TacticalGridView.Loading`). The client has no snapshot timeout in `Net.cs` (checked: none), so it just shows the last picture; the Netcode link itself is not driven by our game loop. Not tried over a real connection.
+- Client loading while the host runs: before this the client sent nothing and its body, on the host, was shootable and held its last input. Now the client keeps sending Input packets with `Loading = true` (new trailing byte, old packets still decode), the host sets `Rt.State.LoadingUntil` (now + 3 s, refreshed by every packet) and `Rt.Untouchable` covers it, so rounds, blades and blasts pass the loading friend; if they vanish it lapses after 3 s. Enemies can still walk up to the body.
+- Harness: four "Loading co-op" checks (packet round trip, untouchable while loading, touchable after, lapse after 3 s). NOT run in Unity or over a connection.
