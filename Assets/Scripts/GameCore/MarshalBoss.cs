@@ -143,10 +143,12 @@ namespace GameCore
             return true;
         }
         static void EndFan(Boss.Fight f, float now) { _fanT0 = -1f; _fanZ = null; if (_mode == 3) { Holster(f); f.NextMoveAt = now + 0.5f; } else _nextShot = now + ShotGap; }
+        /// <summary>The revolver is in his hand, so the knife is not there to swat rounds (Boss.Deflects). Read from the held weapon, which a client mirrors.</summary>
+        public static bool Drawn(HumanEnemy h) => h.EquippedWeapon != null && Gun() != null && h.EquippedWeapon.Name == Gun().Name;
         /// <summary>The pose the unit's hands and body should show: 0 none, 1 gunslinger stance (gun out: leaning back), 2 the quickdraw (t = seconds in), 3 fanning (t = seconds in).</summary>
         public static int StageOf(HumanEnemy h, out float t)
         {
-            t = 0f; if (!(Boss.Of(h) is Boss.Fight f) || f.Def != Def || f.Finished || f.Broken || h.EquippedWeapon == null || Gun() == null || h.EquippedWeapon.Name != Gun().Name) return 0;
+            t = 0f; if (!(Boss.Of(h) is Boss.Fight f) || f.Def != Def || f.Finished || f.Broken || !Drawn(h)) return 0;
             float now = Time.time; foreach (var z in Hazards.All)
             {
                 if (z.Shape != HazardShape.Cone || z.Kind != "cone" || z.Tint != "amber" || (z.Owner != null && z.Owner != f)) continue;

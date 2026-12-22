@@ -12,10 +12,10 @@ namespace GameCore
     {
         public const string Name = "Hatchery";
         public const int PerPlayerCap = 8; public const float SlowEvery = 3f, FastEvery = 1f, FuelBack = 40f, FuelPerSec = 2f, HatcheryHp = 8000f;
-        // 2026-12-18 (Yan): split over two walls (3 north, 2 south); FIRE only (the torch's 800 dps = about 10 s, a molotov pool is slower), bullets are undone every frame; ONE hatch every 3 s that falls to one a second as they die; plenty of fuel in here (2/s, +40 per sac, a full tank at the door).
+        // 2026-12-18 (Yan): split over two walls (3 north, 2 south); FIRE only (the torch's 800 dps = about 10 s, a molotov pool is slower), bullets are undone every frame; ONE hatch every 3 s that falls to one a second as they die; plenty of fuel in here (2/s, +40 per sac, a full tank at the door; an empty tank fills back to Swarm.Reserve with the trigger up).
         static readonly int[] Xs = { 161, 169, 177, 166, 174 }, Ys = { 7, 7, 7, 31, 31 };
         static readonly Dictionary<Mutant, int> FireHp = new Dictionary<Mutant, int>();
-        public static readonly List<Mutant> Sacs = new List<Mutant>(); public static bool Active; static float _next; static int _dead;
+        public static readonly List<Mutant> Sacs = new List<Mutant>(); public static bool Active; static float _next, _last; static int _dead;
         public static bool Is(Mutant m) => m != null && m.Name == Name;
 
         public static void Reset() { for (int k = 0; k < Sacs.Count; k++) EncounterState.Enemies.Remove(Sacs[k]); Sacs.Clear(); FireHp.Clear(); Active = false; _dead = 0; }
@@ -27,13 +27,14 @@ namespace GameCore
             Reset(); if (!GameData.MutantDatabase.Wards.TryGetValue(Name, out var def)) return;
             for (int k = 0; k < Xs.Length; k++) { var (bx, by) = TerrainMap.FindNearestEnterable(Xs[k], Ys[k]); var m = new Mutant(Name, bx, by, def) { IsAggroed = true }; m.Hp = (int)HatcheryHp; Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); Sacs.Add(m); FireHp[m] = m.Hp; }
             if (!Net.Client) Swarm.Resupply(true);
-            Active = true; _next = Time.time + 4f; Boss.NameCard("THE HIVE", "Five hatcheries on two walls"); Sfx.Play("boss_sting", null, 1f, 0f);
+            Active = true; _last = Time.time; _next = Time.time + 4f; Boss.NameCard("THE HIVE", "Five hatcheries on two walls"); Sfx.Play("boss_sting", null, 1f, 0f);
             GameLog.Event("The hive door slams behind you. Along the north and south walls, five amber sacs swell and split, and something small and grey climbs out of each.");
         }
 
         public static void Tick(float now)
         {
             if (!Active || Net.Client || TerrainMap.ZoneId != OrderlyBoss.MorgueZone) return;
+            float dt = Mathf.Min(0.2f, now - _last); _last = now; Swarm.PassTorch(); for (int p = 0; p < Player.All.Count; p++) Swarm.FillReserve(Player.All[p], now, dt);
             for (int k = 0; k < Sacs.Count; k++) if (FireHp.TryGetValue(Sacs[k], out var fh) && Sacs[k].Hp > 0 && Sacs[k].Hp < fh) Sacs[k].Hp = fh;   // a bullet does nothing: only fire counts
             for (int k = Sacs.Count - 1; k >= 0; k--)
                 if (!Sacs[k].IsAlive() || !EncounterState.Enemies.Contains(Sacs[k]))

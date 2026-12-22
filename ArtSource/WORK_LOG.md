@@ -9243,3 +9243,12 @@ Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes
 
 ### RT 9nq - Elder Gaunt slam fix (2026-12-22, boss review)
 - Below 40 % the telegraphed slam no longer starts inside a claw combo (`GauntBoss.Tick` waits for `MutantAttack.Playing` to end), and both slams and the ground wave count armour (`Hazards.HurtPhys`, they used raw `TakeDamage`). Harness check: 60 s next to him, no slam mid-combo; armour lowers the slam. Not run in Unity.
+## 2026-12-22 - five boss fixes from the review (thread "Find improvements for every bossfight")
+- Yan picked six findings of the boss review ("fix the six of them"); the Elder Gaunt slam is done in the thread that builds his new fight, the other five are here.
+- **Calm Voice, solo horde call**: he took full damage while withdrawn, because since 12-17 the breather's flags no longer block damage. `Boss.Withdraw` has its own flag now (`Fight.AwayUntil`): rounds deflect, blades ring off, and his HP is held against fire, blasts and bleeding. He comes back as soon as the called horde is dead (`Boss.Return`), 25 s at most. Clients get it in the boss block's Extra (`CalmArena.NetExtra`).
+- **Calm Voice, floor patches**: they only slow, so they no longer use the red "ember" tint of real blows ("web", violet).
+- **Marshal Varga**: `Boss.Deflects` ignored which weapon he holds; with the revolver out he no longer swats rounds. Simulated 120 s: bulletproof 91 s before, 37 s after.
+- **Scrap King, scrap throw**: `Danger` was missing, so an unparryable blow glinted white. Red now, no string counter, like the hammer spin.
+- **Hive**: a dry torch in the shut room could not be won. `Swarm.FillReserve` fills a tank under 25 back to 25 at 2 a second while the trigger is up (a hatchery costs 20 and gives 40). `Swarm.PassTorch`: a carrier who is dead (not just downed) or gone hands the torch to the nearest friend standing. Still not droppable.
+- **Dives in co-op**: a red swing was cancelled for everybody when its target dived. It now goes on and spares only the diver; `Melee.Swing` also skips an untouchable body, so a chop does not stop at a diver and spare the friend behind. This holds for every NPC swing, not only bosses.
+- Checks added for each, with the co-op round trips (withdrawal, torch carrier). Full harness green. NOT run in Unity. The reserve, its speed and the Marshal's HP (unchanged, although he is easier to shoot now) are for Yan to judge.

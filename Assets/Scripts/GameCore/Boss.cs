@@ -98,6 +98,7 @@ namespace GameCore
             public float Started;
             public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
+            public float AwayUntil = -1f; public int AwayHp;   // 2026-12-22: withdrawn (Boss.Withdraw): nothing hurts him until then, his HP is held at AwayHp
             public float GuardUntil = -1f, GuardCool; public float TrickleAt, FocusUntil, SnapCool; public Player Focus; public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
@@ -217,7 +218,7 @@ namespace GameCore
                 new Move { Name = "Rubble", Wind = 0.7f, Hits = 3, Gaps = new[] { 0.9f, 0.45f }, Mult = 0.5f, Weight = 2, Phase2Only = true, Poses = new[] { 1, 1, 2 }, Open = 1.9f },
                 // 2026-12-11 (Yan): the ground pound, the scrap throw (kiting does not beat him) and, in phase 2, the hammer spun out and back; KingHammer.cs (hazards: they ride the snapshot's hazard block)
                 new Move { Name = "Ground pound", Wind = 1.2f, Danger = true, MinDist = 0f, MaxDist = 4f, Effects = new[] { "kpound" }, Mult = 1.2f, Weight = 2, Cooldown = 6f, Poses = new[] { 3 }, Open = 2.2f },
-                new Move { Name = "Scrap throw", Wind = 1.0f, MinDist = 4f, MaxDist = 10f, Effects = new[] { "kscrap" }, Mult = 0.8f, Weight = 3, Cooldown = 5f, Poses = new[] { 4 }, Open = 1.6f },
+                new Move { Name = "Scrap throw", Wind = 1.0f, MinDist = 4f, MaxDist = 10f, Danger = true, NoCounter = true, Effects = new[] { "kscrap" }, Mult = 0.8f, Weight = 3, Cooldown = 5f, Poses = new[] { 4 }, Open = 1.6f },
                 // 2026-12-16 (Yan): the jump slam, a special: a locked disc, he leaps onto it. Phase 2: one slam per player (Hits = the most players; KingHammer sets HitsLeft)
                 new Move { Name = "Jump slam", Wind = 1.6f, Danger = true, Leap = KingHammer.SlamAir, Hits = 4, Gap = KingHammer.SlamGap, MinDist = 0f, MaxDist = 12f, Effects = new[] { "kjump" }, Mult = 1.3f, Weight = 2, Cooldown = 14f, NoCounter = true, Poses = new[] { 3 }, Open = 2.6f },
                 new Move { Name = "Hammer spin", Wind = 1.3f, Danger = true, MinDist = 3f, MaxDist = 10f, Effects = new[] { "khammer" }, Mult = 1.1f, Weight = 2, Phase2Only = true, Cooldown = 12f, NoCounter = true, Poses = new[] { 5 }, Open = 2.6f },
@@ -338,6 +339,7 @@ namespace GameCore
             if (f.Doing == null) mc.SwingFrom = -1f;
             else if (mc.SwingFrom >= 0f && now >= f.StrikeAt - HeldPoseMath.ChopOf(HeldPoseMath.StyleOf(mc.PoseKey), mc.Move) / mc.Pace) { float held = now - mc.SwingFrom; mc.SwingFrom = -1f; mc.SwungAt = now - Mathf.Min(held, HeldPoseMath.WindUp) / mc.Pace; }
             if (f.Doing != null && f.GlintDue >= 0f && now >= f.GlintDue) { f.GlintDue = -1f; Glint(f, Red(f.Doing, f.Doing.Hits - f.HitsLeft)); }
+            if (Away(h)) h.Hp = f.AwayHp;
             if (!f.Broken && !f.Finished && h.Hp <= 1) OnDamaged(h);              // bled (or blown) down to the break
             if (f.Broken && !f.Finished && f.Def.Hazard && f.EndAt > 0f && now >= f.EndAt) { DeathScene(f); return; }   // a hazard boss ends by itself
             if (f.Broken || f.Finished || !h.IsAlive() || p == null) return;
@@ -457,11 +459,16 @@ namespace GameCore
             if (f.Def.BreatherBarks != null && f.Def.BreatherBarks.Length > 0) Banter.Say(h, f.Def.BreatherBarks[Random.Range(0, f.Def.BreatherBarks.Length)], 1, Mathf.Max(0f, from - Time.time) + 0.2f);
             if (phase) GameLog.Write("He draws breath. You have a moment."); else GameLog.Write("He steps back and resets. A moment to breathe.");
         }
-        /// <summary>2026-12-15 (the Calm Voice, solo, Yan: "the boss retreats during horde sections"): he steps out of the fight for `seconds`: untouchable, does nothing (the breather's flags, so clients see it too).</summary>
+        /// <summary>2026-12-15 (the Calm Voice, solo, Yan: "the boss retreats during horde sections"): he steps out of the fight for `seconds`: untouchable, does nothing. 2026-12-22: his own flag (AwayUntil); the breather's flags alone stopped blocking damage on 12-17.</summary>
         public static void Withdraw(Fight f, float seconds, float now)
         {
             f.BreatherUntil = now + seconds; f.ChangeUntil = System.Math.Max(f.ChangeUntil, f.BreatherUntil); f.NextMoveAt = f.BreatherUntil + 0.4f; f.Doing = null; f.StrikeAt = f.BreatherUntil + 99f;
+            f.AwayUntil = f.BreatherUntil; f.AwayHp = f.Unit.Hp; f.OpenUntil = f.StaggerUntil = -1f;
         }
+        /// <summary>He comes back before his time is up.</summary>
+        public static void Return(Fight f, float now) { f.AwayUntil = f.BreatherUntil = f.ChangeUntil = now; f.NextMoveAt = now + 1f; }
+        /// <summary>He has withdrawn: rounds and blades ring off him and nothing else costs him HP.</summary>
+        public static bool Away(ICombatant u) => Of(u) is Fight f && Time.time < f.AwayUntil && !f.Broken && !f.Finished;
         static void OpenUp(Fight f, float seconds, float now)
         {
             f.OpenUntil = now + seconds * f.Def.OpenScale;
@@ -470,7 +477,7 @@ namespace GameCore
         /// <summary>2026-12-11 (Yan: the 3 s breather "is not very well communicated, they just stand there"): true while a boss is in his breather; the HUD says it and a breath cloud floats over his head (TacticalGridView). A mirror gets it from the snapshot (NetWorld flag 128).</summary>
         public static bool Breathing(ICombatant u) => Of(u) is Fight f && Time.time < f.BreatherUntil && !f.Broken && !f.Finished;
         /// <summary>2026-12-11 (Yan: no text labels, show it): true while he is actually resting, from the end of the opening to the end of the breather: he slumps and heaves (TacticalGridView) and wheezes, then inhales sharply 0.5 s before he resumes (BreatherCues).</summary>
-        public static bool Heaving(ICombatant u) => Of(u) is Fight f && Breathing(u) && Time.time >= f.BreatherUntil - BreatherSeconds;
+        public static bool Heaving(ICombatant u) => Of(u) is Fight f && Breathing(u) && !Away(u) && Time.time >= f.BreatherUntil - BreatherSeconds;
         /// <summary>The sounds of the breather, run each frame from the view (so a client's mirror plays them too): a heavy wheeze as he sinks, a sharp inhale just before he moves again.</summary>
         public static void BreatherCues(ICombatant u)
         {
@@ -488,7 +495,7 @@ namespace GameCore
         /// <summary>A player's melee blow lands on a guarding boss: it rings off (the parry spark between you), and your arm is thrown up and the next swing waits.</summary>
         public static bool GuardBlocks(ICombatant by, ICombatant target)
         {
-            if (!(by is Player) || !Guarding(target)) return false;
+            if (!(by is Player) || !Guarding(target) && !Away(target)) return false;
             var fx = CombatFx.Push("parry", target, by, null); fx.Now = true; fx.Hit = false; Melee.ChargeOf(by).BrokenAt = Melee.T; Melee.Lock(by, 0.9f); return true;
         }
         /// <summary>A round is swatted away: the boss raises the guard pose too, so the swat can be seen (at most once a second).</summary>
@@ -566,7 +573,7 @@ namespace GameCore
             OrderlyBoss.StrikeFx(f, p);   // after the step-in: the saw/chop strip is laid out to the blade's real reach
             var anim = CombatFx.Push("melee", h, p, h.EquippedWeapon); anim.Now = true;
             int hi = m.Hits - f.HitsLeft; bool red = Red(m, hi);
-            if (red && Rt.Of(p).Diving) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; if (m.Drag > 0f && hi == 0) { var mf = CombatFx.Push("hookchain", h, p, null); mf.Now = true; mf.Hit = false; } return; }   // 2026-11-23: the chain is thrown (and misses) even when you dive   // the dive goes under it
+            if (red && Rt.Of(p).Diving) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; if (m.Drag > 0f && hi == 0) { var mf = CombatFx.Push("hookchain", h, p, null); mf.Now = true; mf.Hit = false; return; } }   // 2026-11-23: the chain is thrown (and misses) even when you dive   // the dive goes under it; 2026-12-22: the swing still comes for a friend in its arc (Melee.Strike spares the diver)
             if (h.EquippedWeapon == null) return;
             Parry.Unparryable = red; int hp0 = p.Hp, par0 = Parry.Count;
             try { if (chainShot) { if (CombatantUtil.Distance(h, p) <= m.Lunge) Melee.HitUnit(h, h.EquippedWeapon, p, MultOf(m, hi)); } else Melee.Swing(h, h.EquippedWeapon, dx / len, dy / len, 0.45f, MultOf(m, hi)); }      // the Verger's chain reaches as far as the move says (Lunge), from where he stands
@@ -684,7 +691,7 @@ namespace GameCore
         public static bool Staggered(ICombatant u) => Of(u) is Fight f && Time.time < f.StaggerUntil;
 
         /// <summary>Rounds glance off him unless he's staggered (or already broken).</summary>
-        public static bool Deflects(ICombatant u) => Of(u) is Fight f && !f.Def.Hazard && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil && !(f.Def == King && KingHammer.Away(f.Unit.EquippedWeapon));      // 2026-12-15 (audit): the King's hammer is in the air in the spin, so there is nothing in his hands to swat a round with      // (mid-change rounds land, at a tenth)
+        public static bool Deflects(ICombatant u) => Away(u) || Of(u) is Fight f && !f.Def.Hazard && !f.Broken && !f.Finished && Time.time >= f.StaggerUntil && Time.time >= f.OpenUntil && Time.time >= f.ChangeUntil && !(f.Def == King && KingHammer.Away(f.Unit.EquippedWeapon)) && !(f.Def == MarshalBoss.Def && MarshalBoss.Drawn(f.Unit));      // 2026-12-22: nor has the Marshal while the revolver is in his hand      // 2026-12-15 (audit): the King's hammer is in the air in the spin, so there is nothing in his hands to swat a round with      // (mid-change rounds land, at a tenth)
 
         /// <summary>After any damage (Gunplay.Resolve, Melee.Strike): a boss at 0 doesn't die, he breaks.</summary>
         public static void OnDamaged(ICombatant u)
@@ -694,6 +701,7 @@ namespace GameCore
             WeaverBoss.OnDamaged(u);                                       // Tier 5: the Mind Weaver, cracks at 70 / 40 %
             BossFrame.OnDamaged(u);                                        // 2026-12-15: a remade mutant boss on the frame: cracks, no death at 0
             var f = Of(u);
+            if (Away(u)) u.Hp = f.AwayHp;                                  // fire, blasts, bleeding: whatever got past the deflection
             if (f != null && !f.Finished && !f.Broken && u.Hp > 1) BossArt.Hurt(f);       // 2026-11-21: a creature boss flinches (its hurt clip)
             if (f == null || f.Finished || f.Broken || u.Hp > 1) return;   // Unkillable holds him at 1: that's the break
             f.Broken = true; f.Doing = null;

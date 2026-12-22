@@ -128,3 +128,10 @@ Host and client must be on the same build (the snapshot format changed several t
 ## Added since the sort
 (new lines from other threads go here, newest last)
 - [ ] Elder Gaunt below 40 %: the two-fist slam starts only after a claw combo is over, and heavier armour takes less from it.
+- [ ] **Boss fixes, 2026-12-22** (harness only; the first five solo):
+  - [ ] **Calm Voice**: at each horde call he stands untouchable (rounds and blades ring off) until the horde is dead, 25 s at most, then says "Enough. My turn." Is it clear that he cannot be hurt? The slowing floor patches are violet now, not red: can you still see them on that floor?
+  - [ ] **Marshal Varga**: rounds hit him whenever the revolver is in his hand (cover trips and the hammer fan). He was bulletproof 76 % of the fight, now about 31 %. Too easy with a rifle?
+  - [ ] **Scrap King**: the hammer throw glints red and he shouts its name, like his other unblockable moves.
+  - [ ] **Hive**: run the torch dry, let go of the trigger: the tank fills back to a quarter in about 12 s, enough for one hatchery. Too generous or too slow?
+  - [ ] **[2P]** Hive: when the torch carrier dies for good, the nearest friend standing gets the torch with what was left in the tank.
+  - [ ] **[2P]** Any boss: you dive under a swing while a friend stands in it: it hits the friend, not you.
