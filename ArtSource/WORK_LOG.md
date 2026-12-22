@@ -9230,3 +9230,8 @@ Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes
 
 ## 2026-12-22 - roof pixels painted on the thread pool (side branch claude/map-load-roofs)
 - reactor_core's 1.8 s roofs step was most likely one huge building's `RoofView.Paint` (a per-pixel loop over ~a million pixels). `FindSteps` now collects the buildings and paints them all together with `Parallel.ForEach` on the pool after the flood fill (Paint reads the map, writes only its own building, no Unity call); the paint is tracked with `WorldArt.TrackPaint`, so `BuildTerrainForZone` waits for it like for the ground paint. Harness green, NOT run in Unity. abandoned_city's 1.1 s frame has no section named: not explained.
+
+## 2026-12-22 - map-load freezes, final state (thread "Fix map-load freezes")
+- Merged into realtime-proto and Unity-checked (automatic check on Yan's PC, 54 of 54 maps/arenas load, no errors, forced mid-load map switches clean): maps built on first use (`MapLayoutSet`), loading veil, `TacticalGridView.RebuildSteps` in slices (props 30 ms, roofs per building), ground paint and roof paint on the thread pool with no Unity call (`WorldArt.PaintAsync/TrackPaint/WaitPaint`, `GrownStrip`/`SpriteOf` make the sprites on the main thread), `BuildTerrainForZone` waits for a running paint, `Light2DRig` window scan, co-op: loading client untouchable on the host (`Net.LoadingGrace` 10 s), grown-wall texture leak freed.
+- Worst frame after a map load: reactor_core 0.88 s, abandoned_city 0.56 s, the other maps lower (before: 2-11 s). What is left is mostly Unity editor time; revisit only after Yan has played.
+- Unplayed by Yan; see the 2026-12-22 entries in TO_TEST.md.

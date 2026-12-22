@@ -1004,3 +1004,5 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 
 - [ ] 2026-12-22 AutoCheck tooling (Assets/Scripts/Editor/AutoCheck.cs, Tools/autocheck/run.ps1): run run.ps1 with Unity closed on this clone; report lands in Tools/autocheck/_out/<time>/report.md. Built and run in batch mode only; screenshots are world-only (no HUD).
 - [ ] 2026-12-22 (side branch claude/map-load-pool-paint) ground paint on a pool thread: no "can only be called from the main thread" in the Console on any map; hospital_morgue / secret_lab_gamma / boss specimen / boss orderly finish loading; grown walls still animate; an opened locker still shows open after a sun step.
+
+- [ ] 2026-12-22 Map-load freezes, summary for Yan: New Game and each tier / dungeon / boss arena shows LOADING and then plays, no frozen window longer than about a second, enemies do not act during the load, the ground, roofs, grown walls (Gamma, morgue) and opened lockers look right afterwards, a co-op friend loading a map cannot be hurt until done. Not tried over a real connection.
