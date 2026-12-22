@@ -76,7 +76,7 @@ public static class AutoCheck
     static void Dump(string label)
     {
         int last = ProfilerDriver.lastFrameIndex; HierarchyFrameDataView best = null;
-        for (int f = Math.Max(ProfilerDriver.firstFrameIndex, last - 40); f <= last; f++)
+        for (int f = Math.Max(ProfilerDriver.firstFrameIndex, last - 400); f <= last; f++)
         {
             var v = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
             if (v == null || !v.valid) { v?.Dispose(); continue; }
@@ -109,16 +109,18 @@ public static class AutoCheck
     static IEnumerator Case(string kind, string id, Action load, int settle = 20)
     {
         var only = Environment.GetEnvironmentVariable("AUTOCHECK_ONLY"); if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(id)) yield break;   // e.g. AUTOCHECK_ONLY=reactor_core,spool
-        _case = kind + " " + id; var sw = Stopwatch.StartNew(); string err = null;
+        _case = kind + " " + id; ProfilerDriver.ClearAllFrames(); var sw = Stopwatch.StartNew(); string err = null;
         try { load(); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; Errors.Add($"[{kind} {id}] " + e); }
         double loadMs = sw.Elapsed.TotalMilliseconds;
-        bool dumped = false; double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
-        while (Time.frameCount < end) { yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
+        bool dumped = false; double worst = 0, readyMs = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle; bool waited = false;
+        while (Time.frameCount < end || TacticalGridView.Loading || !waited) {
+            if (Time.frameCount >= end && !waited) waited = true;   // the sliced map build starts one frame after the load call
+            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 180000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
         try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
         if (worst >= HitchMs) Hitches.Add($"{kind} {id}: a frame took {worst:F0} ms after load");
-        Rows.Add($"| {kind} | {id} | {loadMs:F0} | {worst:F0} | {(File.Exists(shot) ? "yes" : "NO")} | {err ?? ""} |");
+        Rows.Add($"| {kind} | {id} | {loadMs:F0} | {readyMs:F0} | {worst:F0} | {(File.Exists(shot) ? "yes" : "NO")} | {err ?? ""} |");
     }
 
     static IEnumerator Main()
@@ -157,7 +159,7 @@ public static class AutoCheck
             sb.Append("\n## Console errors (grouped)\n");
             foreach (var g in Errors.GroupBy(e => e.Split('\n')[0]).OrderByDescending(g => g.Count())) sb.Append($"- x{g.Count()} {g.Key}\n  {g.First().Split('\n').Last()}\n");
             sb.Append("\n## Profiler: the slow frames\n" + string.Join("\n", Prof) + "\n");
-            sb.Append("\n## Every case\n| kind | id | load ms | worst frame ms | screenshot | exception |\n|-|-|-|-|-|-|\n" + string.Join("\n", Rows) + "\n");
+            sb.Append("\n## Every case\n| kind | id | load ms | until ready ms | worst frame ms | screenshot | exception |\n|-|-|-|-|-|-|-|\n" + string.Join("\n", Rows) + "\n");
         }
         File.WriteAllText(Path.Combine(_out, "report.md"), sb.ToString());
         EditorApplication.Exit(code);
