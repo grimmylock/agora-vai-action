@@ -127,7 +127,7 @@ Host and client must be on the same build (the snapshot format changed several t
 
 ## Added since the sort
 (new lines from other threads go here, newest last)
-- [ ] Elder Gaunt below 40 %: the two-fist slam starts only after a claw combo is over, and heavier armour takes less from it.
+- [ ] Elder Gaunt below 40 %: the two-fist slam (now the double ring) starts only after a claw combo is over, and heavier armour takes less from it.
 - [ ] **Boss fixes, 2026-12-22** (harness only; the first five solo):
   - [ ] **Calm Voice**: at each horde call he stands untouchable (rounds and blades ring off) until the horde is dead, 25 s at most, then says "Enough. My turn." Is it clear that he cannot be hurt? The slowing floor patches are violet now, not red: can you still see them on that floor?
   - [ ] **Marshal Varga**: rounds hit him whenever the revolver is in his hand (cover trips and the hammer fan). He was bulletproof 76 % of the fight, now about 31 %. Too easy with a rifle?
@@ -135,3 +135,12 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] **Hive**: run the torch dry, let go of the trigger: the tank fills back to a quarter in about 12 s, enough for one hatchery. Too generous or too slow?
   - [ ] **[2P]** Hive: when the torch carrier dies for good, the nearest friend standing gets the torch with what was left in the tank.
   - [ ] **[2P]** Any boss: you dive under a swing while a friend stands in it: it hits the friend, not you.
+- [ ] **Elder Gaunt, the new fight, 2026-12-22** (Testing Ground > BOSS The Elder Gaunt; also from 75 % / 40 %):
+  - [ ] Phase 1: Bone Rake. Can you see the gap between the three lanes in time, and do the bone shards look right on that floor? A boulder must stop a lane.
+  - [ ] Phase 1-2: the ground bubbles near you, then Prowlers climb out. Fair warning, or annoying?
+  - [ ] Phase 2: he coils and charges. Hiding behind a boulder must get you hurt; the boulder is gone after it. Does the sped-up walk pass for a run?
+  - [ ] Phase 2: claw marks open a second later where you stood. Readable among the claw discs?
+  - [ ] Phase 3: bait the charge into the cavern wall: he kneels 1.8 s. Long enough to be worth it?
+  - [ ] Phase 3: both fists, twice. Out of the first ring, back in for the second. Does his second pound match the second ring?
+  - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
+  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.

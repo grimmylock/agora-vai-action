@@ -22,6 +22,7 @@ namespace GameCore
         /// <summary>Called by TerrainMap.SetTileType with the old and new state of a tile.</summary>
         public static void Changed(int x, int y, TileType ot, string ol, TileType nt, string nl)
         {
+            if (nl == "rubble" && ol == "rock") { Log(x, y, (byte)nt, nl); return; }   // 2026-12-22: a boulder the Elder Gaunt (or a blast) breaks is broken on every screen
             if (!IsDoor(ot) && !IsDoor(nt)) return;
             float now = Time.time;
             Log(x, y, (byte)nt, nl ?? "");

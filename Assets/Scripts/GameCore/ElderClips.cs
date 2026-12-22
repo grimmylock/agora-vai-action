@@ -3,6 +3,7 @@
 // its arc forwards and then backwards, the combos list the cell of every step). The combos are also registered as attack animations so MutantAttack can play them: Contacts are the ms at which a hit lands,
 // the last combo4 contact is the slam's ring.
 using System.Collections.Generic;
+using System.Linq;
 using GameData;
 using UnityEngine;
 
@@ -10,11 +11,23 @@ namespace GameCore
 {
     public static partial class ElderClips
     {
-        public class Clip { public int Cells; public int[] Step, Ms, Contacts; public int TotalMs; }
+        public class Clip { public string Src; public int Cells; public int[] Step, Ms, Contacts; public int TotalMs; }
         public class ComboAnim : AttackAnim { public int[] Contacts; public bool SlamLast; public Clip Clip; }
 
+        /// <summary>2026-12-22 (the new Elder fight): the moves' poses, cut from the cells of the strips he already has (Src), so no new art. A property: static fields of the two halves of this class have no fixed order.</summary>
+        static Dictionary<string, Clip> _moves;
+        public static Dictionary<string, Clip> Moves => _moves ??= new Dictionary<string, Clip>
+        {
+            ["rake"] = Cut("combo2", new[] { 0, 1, 2, 3, 4, 5, 6, 11, 12 }, new[] { 120, 140, 200, 640, 120, 160, 160, 160, 160 }),                                                  // the arm drawn back and held, let go at 1.1 s (GauntBoss.RakeTele)
+            ["crouch"] = Cut("combo3", new[] { 11, 12, 13 }, new[] { 150, 200, 750 }),                                                                                           // coils before a charge (GauntBoss.ChargeTele)
+            ["run"] = Cut("walk", Enumerable.Range(0, 64).Select(i => i % 8).ToArray(), Enumerable.Repeat(40, 64).ToArray()),                            // the walk at almost three times its pace, tipped forward (GauntBoss.Lean)
+            ["crash"] = Cut("death", new[] { 2, 4, 5, 6, 5, 4, 2, 0 }, new[] { 80, 90, 110, 1000, 160, 140, 120, 100 }),                                                          // into the wall: down on one knee, then up again
+            ["smash"] = Cut("slam", new[] { 4, 5, 6, 7, 8 }, new[] { 80, 80, 240, 200, 200 }),                                                                                   // through a boulder, or a lane that ran out
+            ["pound"] = Cut("slam", new[] { 0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 6, 7, 8 }, new[] { 140, 240, 300, 420, 100, 80, 140, 80, 400, 100, 80, 250, 200, 250 }),            // both fists twice: 1.2 s and 2 s (GauntBoss.PoundTele, RingGap)
+        };
+        static Clip Cut(string src, int[] step, int[] ms) => new Clip { Src = src, Cells = All[src].Cells, Step = step, Ms = ms, Contacts = new int[0], TotalMs = ms.Sum() };
         static Dictionary<string, Clip> Table(string who) => who == Gaunt.ElderName ? All : who == Gaunt.Name ? Small : null;
-        public static Clip Get(string who, string clip) => clip != null && Table(who) is Dictionary<string, Clip> t && t.TryGetValue(clip, out var c) ? c : null;
+        public static Clip Get(string who, string clip) => clip != null && Table(who) is Dictionary<string, Clip> t && t.TryGetValue(clip, out var c) ? c : who == Gaunt.ElderName && clip != null && Moves.TryGetValue(clip, out var mv) ? mv : null;
         public static Clip Get(string clip) => Get(Gaunt.ElderName, clip);
         /// <summary>The cell to show `tMs` after the clip began (the last step holds), or -1.</summary>
         public static int CellAt(Clip c, float tMs)
@@ -27,11 +40,11 @@ namespace GameCore
         public static Sprite Sprite(string who, string clip, float tMs)
         {
             var c = Get(who, clip); if (c == null) return null;
-            var frames = UnitSprites.GauntAnim(who, clip, c.Cells); if (frames == null) return null;
+            var frames = UnitSprites.GauntAnim(who, c.Src ?? clip, c.Cells); if (frames == null) return null;
             return frames[Mathf.Clamp(CellAt(c, tMs), 0, frames.Length - 1)];
         }
         public static Sprite Sprite(string clip, float tMs) => Sprite(Gaunt.ElderName, clip, tMs);
-        public static bool Has(string who, string clip) => Get(who, clip) != null && UnitSprites.GauntAnim(who, clip, Get(who, clip).Cells) != null;
+        public static bool Has(string who, string clip) => Get(who, clip) is Clip hc && UnitSprites.GauntAnim(who, hc.Src ?? clip, hc.Cells) != null;
         public static bool Has(string clip) => Has(Gaunt.ElderName, clip);
         public static float Seconds(string who, string clip) => (Get(who, clip)?.TotalMs ?? 0) / 1000f;
         public static float Seconds(string clip) => Seconds(Gaunt.ElderName, clip);

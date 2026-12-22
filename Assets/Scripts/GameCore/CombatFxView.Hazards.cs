@@ -64,6 +64,19 @@ namespace GameCore
                 var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
                 sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
             }
+            // 2026-12-22 the Elder Gaunt's Bone Rake: three gouges are torn along the lane while it comes (they grow from his claw outward); then a bone shard stabs up every 0.8 tile, one after the other, and crumbles.
+            void DrawRake(Hazard h, string st, float u, float fade)
+            {
+                float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.25f + 0.45f * u : 0.7f * fade;
+                for (int k = -1; k <= 1; k++) { float ox = -dy * k * h.Width * 0.32f, oy = dx * k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.94f); Quad(h.Ax + ox, h.Ay + oy, h.Ax + ox + dx * l, h.Ay + oy + dy * l, 0.07f, new Color(0.93f, 0.88f, 0.74f, al), 3); }
+                if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
+                float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
+                for (int k = 0; k * 0.8f + 0.9f < len; k++)
+                {
+                    float d = k * 0.8f + 0.9f, age = now - (h.TautAt + run * d / len); int f = Mathf.FloorToInt(age * PxFps); if (age < 0f || f >= shard.Length) continue; float off = (k % 2 == 0 ? 0.16f : -0.16f) * h.Width;
+                    var sr = Pooled(_hz, n++, "Hazard", 9); if (sr == null) return; sr.sortingOrder = WorldArt.SortTop + 9; sr.sprite = shard[f]; sr.color = Color.white; sr.transform.position = W(h.Ax + dx * d - dy * off, h.Ay + dy * d + dx * off, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one;
+                }
+            }
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
             {
@@ -76,6 +89,7 @@ namespace GameCore
                     if (st != "recovery") for (int k = 0; k < 6; k++) { float yy = h.Ay + (k + 0.5f) * (h.By - h.Ay) / 6f, sway = Mathf.Sin(now * 1.3f + k * 1.7f) * 1.5f; Quad(h.Ax - 3.5f + sway, yy, h.Ax + 3.5f + sway, yy, 0.12f, new Color(0.6f, 0.9f, 0.95f, wa * 0.8f), 3); }
                     continue;
                 }
+                if (h.Kind == "rake") { DrawRake(h, st, u, fade); continue; }
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
                 Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
@@ -83,10 +97,25 @@ namespace GameCore
                 switch (h.Shape)
                 {
                     case HazardShape.Line:
+                        if (h.Kind == "charge" && st != "recovery")      // 2026-12-22 the Elder Gaunt's charge: arrowheads run down the lane while he coils; as he runs only the part still ahead of him stays lit
+                        {
+                            float cl = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)), cx = (h.Bx - h.Ax) / Mathf.Max(0.01f, cl), cy = (h.By - h.Ay) / Mathf.Max(0.01f, cl), from = h.FrontAt(now), hw = h.Width * 0.42f;
+                            Quad(h.Ax + cx * from, h.Ay + cy * from, h.Bx, h.By, h.Width * 1.25f, new Color(tint.r, tint.g, tint.b, st == "danger" ? 0.26f : 0.08f + 0.12f * u), 3, true);
+                            for (float d = (now * 7f) % 2.4f; d < cl; d += 2.4f)
+                            {
+                                if (d < from) continue; float tx = h.Ax + cx * d, ty = h.Ay + cy * d, bx = tx - cx * 0.5f, by = ty - cy * 0.5f; var ac = new Color(1f, 0.95f, 0.82f, st == "danger" ? 0.7f : 0.15f + 0.5f * u);
+                                Quad(bx - cy * hw, by + cx * hw, tx, ty, 0.09f, ac, 4); Quad(bx + cy * hw, by - cx * hw, tx, ty, 0.09f, ac, 4);
+                            }
+                            break;
+                        }
                         Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width * 1.25f, col, 3, true);      // the soft rim takes ~a fifth of the width, so draw a bit wider to keep the solid part on the hit band
                         break;
                     case HazardShape.Disc:
                         Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f) * 1.06f, col);   // the blob comes down: the fill grows to its size
+                        if (h.Kind == "echo" && st != "recovery") for (int k = -1; k <= 1; k++)      // 2026-12-22 the Elder Gaunt's echo: three claw cuts open in the ground, top to bottom, and flash as they land
+                        { float ex0 = h.Ax + (k * 0.45f + 0.3f) * h.R, ey0 = h.Ay - 0.8f * h.R, ex1 = h.Ax + (k * 0.45f - 0.3f) * h.R, ey1 = h.Ay + 0.8f * h.R, g = st == "danger" ? 1f : u; Quad(ex0, ey0, ex0 + (ex1 - ex0) * g, ey0 + (ey1 - ey0) * g, st == "danger" ? 0.16f : 0.08f, st == "danger" ? new Color(1f, 0.97f, 0.86f, 0.95f) : new Color(0.93f, 0.88f, 0.74f, 0.25f + 0.5f * u), 4); }
+                        if (h.Kind == "burrow" && h.R > 0f && st == "telegraph") for (int k = 0; k < 14; k++)      // the ground about to open (or a boulder about to burst): clods jump inside the circle, more and higher as it nears
+                        { float a = k * 2.399f, r = h.R * Mathf.Sqrt((k + 0.5f) / 14f), hop = Mathf.Abs(Mathf.Sin(now * 11f + k * 1.9f)) * 0.3f * u, qx = h.Ax + Mathf.Cos(a) * r, qy = h.Ay + Mathf.Sin(a) * r - hop, qs = 0.07f + 0.02f * (k % 3); Quad(qx - qs, qy, qx + qs, qy, qs * 2f, new Color(0.42f, 0.35f, 0.26f, 0.35f + 0.6f * u), 4); }
                         if (h.Kind == "erupt" && st != "recovery") Round(RingSprite(), h.Ax, h.Ay, h.R * 1.08f, st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.9f) : new Color(tint.r, tint.g, tint.b, 0.3f + 0.5f * u), 4);   // 2026-12-21 (Yan): the Grinder's eruption is warned by an OUTLINE of the spot, tracking you until just before it lands
                         if (h.Kind == "stick" && st != "recovery" && StickSprite() is Sprite stk) Round(stk, h.Ax, h.Ay, 0.9f, st == "danger" ? new Color(1f, 0.8f, 0.5f, 1f) : Color.white, 9);   // 2026-12-14 the Marshal's dynamite: the stick lies in its fuse circle until it goes off
                         break;

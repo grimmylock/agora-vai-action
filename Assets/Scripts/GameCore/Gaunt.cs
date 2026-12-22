@@ -26,7 +26,7 @@ namespace GameCore
         // the wild Gaunt calls a smaller, shorter drive; the Elder drives a whole horde (range tiles, drive seconds, speed factor, seconds between calls)
         static (float range, float drive, float haste, float every) Kit(Mutant m) => IsElder(m) ? (22f, 12f, 1.45f, 10f) : (12f, 7f, 1.3f, 16f);
 
-        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, ShieldUntil = -1f, RageUntil = -1f; public Player Target; public string Pose; public bool WasAlive = true; }
+        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, ShieldUntil = -1f, RageUntil = -1f; public Player Target; public string Pose; public bool? Left; public bool WasAlive = true; }
         static readonly Dictionary<Mutant, State> States = new Dictionary<Mutant, State>();
         static readonly Dictionary<Mutant, (float until, Player target, float haste)> Driven = new Dictionary<Mutant, (float, Player, float)>();
 
@@ -93,16 +93,21 @@ namespace GameCore
         /// <summary>A mutant is driven (hurried, aimed at `target`) for `seconds` - the boss module hurries its waves and itself.</summary>
         public static void Haste(Mutant m, float seconds, float factor, Player target) => Driven[m] = (Time.time + seconds, target, factor);
 
-        public static void ForcePose(Mutant m, string pose, float seconds) { var s = Of(m); if (s.Pose != pose || Time.time >= s.PoseUntil) s.PoseAt = Time.time; s.Pose = pose; s.PoseUntil = Time.time + seconds; }
+        /// <summary>`left`: which way it faces for the whole pose (a charge must not turn round as it runs past you); null = toward its target as usual.</summary>
+        public static void ForcePose(Mutant m, string pose, float seconds, bool? left = null) { var s = Of(m); s.Left = left; if (s.Pose != pose || Time.time >= s.PoseUntil) s.PoseAt = Time.time; s.Pose = pose; s.PoseUntil = Time.time + seconds; }
         static State Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new State(); return s; }
 
+        public static bool FaceOverride(Mutant m, out bool left) { left = false; if (Pose(m) == null || !(States[m].Left is bool l)) return false; left = l; return true; }
+
         // ---- co-op: the host sends the pose and its age (in 1/20 s); a client's mirror plays it the same way (NetWorld) ----
+        // code: bit 0 a pose plays, bit 1 it faces left (only the poses from FirstFaced on), bit 2 the horde shield, bit 3 enraged, bits 4-7 which pose (2026-12-22; before, a client saw the scream for all of them)
+        static readonly string[] NetPoses = { "scream", "roar", "rise", "slam", "shriek", "rake", "crouch", "run", "crash", "smash", "pound" }; const int FirstFaced = 5;   // (appended only, 16 at most)
         public static (byte code, byte t20) NetPose(Mutant e)       // code: bit 0 = a pose plays, bit 2 (4) = the Elder's horde shield is up (2026-12-11: it tints the body, so a client has to know)
         {
             if (!Is(e)) return (0, 0);
             byte sh = (byte)((GauntBoss.Shielded(e) ? 4 : 0) | (GauntBoss.Enraged(e) ? 8 : 0));   // bit 3 (8) = enraged (phase 3 tint, 2026-12-14)
             if (!(Pose(e) is string p) || !States.TryGetValue(e, out var s)) return (sh, 0);
-            return ((byte)(1 | sh), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.PoseAt) * 20f), 0, 255));
+            return ((byte)(1 | sh | (s.Left == true ? 2 : 0) | System.Math.Max(0, System.Array.IndexOf(NetPoses, p)) << 4), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.PoseAt) * 20f), 0, 255));
         }
         /// <summary>The Elder's shield is up (host: the fight's flag; a client's mirror: what the snapshot said last).</summary>
         /// <summary>Enraged tint: the host's phase, or (a client's mirror) what the snapshot said last.</summary>
@@ -114,7 +119,7 @@ namespace GameCore
             if (code == 0) { if (States.TryGetValue(m, out var s0)) { s0.PoseUntil = -1f; s0.ShieldUntil = -1f; s0.RageUntil = -1f; } return; }
             var s = Of(m); s.ShieldUntil = (code & 4) != 0 ? Time.time + 0.3f : -1f; s.RageUntil = (code & 8) != 0 ? Time.time + 0.3f : -1f;
             if ((code & 1) == 0) { s.PoseUntil = -1f; return; }
-            s.Pose = "scream"; s.PoseAt = Time.time - age; s.PoseUntil = Time.time + 0.3f;       // renewed every snapshot while the host still shows it
+            int pi = Mathf.Min(code >> 4, NetPoses.Length - 1); s.Pose = NetPoses[pi]; s.Left = pi >= FirstFaced ? (code & 2) != 0 : (bool?)null; s.PoseAt = Time.time - age; s.PoseUntil = Time.time + 0.3f;       // renewed every snapshot while the host still shows it
         }
 
         /// <summary>Begins the call: it plants itself and screams; the call lands CallEffectAt later (Tick), unless it dies first.</summary>

@@ -105,7 +105,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve() - GauntMarks(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -402,10 +402,12 @@ namespace GameCore
 
         // ------------------------------------------------------------------ 2026-12-07: the hazard kit (Hazards.cs): every boss's telegraphs and dangers in one block. Per hazard 17 bytes: shape (low 2 bits) and the kind (index in HazardKinds) in one byte, the tint in its own (2026-12-10),
         // A and B as 1/16 tiles (DISC: R in B.x; RING: R in B.x; CONE: reach in B.x and angle in B.y), width or span as a byte (x20 / half degrees), age, time to bright and time to grey (1/100 s). The client's copy only draws.
-        public static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone", "spin", "stick", "erupt" };
+        public static readonly string[] HazardKinds = { "", "beam", "disc", "lane", "rush", "ring", "cone", "spin", "stick", "erupt", "rake", "charge", "echo", "burrow" };
+        /// <summary>2026-12-22: the Elder Gaunt's marks go before the far end of his horde. The enemy list fills the packet, so with 30 mutants on the map a friend saw no marks at all; during his fight (no eel, no executions there) the enemies leave room for them.</summary>
+        static int GauntMarks() => GauntBoss.Current == null ? 0 : 17 * System.Math.Min(Hazards.NetCap, Hazards.All.Count);
         public static void WriteHazards(BinaryWriter w)
         {
-            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110 - 180 - 90; float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
+            w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - (GauntBoss.Current != null ? 30 + TalkBox.NetReserve() + DoorAnim.NetReserve() : 110 + 180 + 90); float now = Time.time;      // (the eel's block (<= 170 bytes) and the executions follow)
             var hs = Hazards.All.Where(h => now < h.GoneAt).Take(System.Math.Max(0, System.Math.Min(Hazards.NetCap, room / 17))).ToList(); w.Write((byte)hs.Count);
             short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
             foreach (var h in hs)
@@ -502,7 +504,7 @@ namespace GameCore
             var l = new List<HazardIn>(); int n = r.ReadByte();
             for (int i = 0; i < n; i++)
             {
-                int b0 = r.ReadByte(); var o = new HazardIn { Shape = b0 & 3, Kind = (b0 >> 2) & 7, Tint = r.ReadByte() }; o.Ax = r.ReadInt16() / 16f; o.Ay = r.ReadInt16() / 16f; float c = r.ReadInt16() / 16f, d = r.ReadInt16() / 16f;
+                int b0 = r.ReadByte(); var o = new HazardIn { Shape = b0 & 3, Kind = b0 >> 2, Tint = r.ReadByte() }; o.Ax = r.ReadInt16() / 16f; o.Ay = r.ReadInt16() / 16f; float c = r.ReadInt16() / 16f, d = r.ReadInt16() / 16f;
                 if (o.Shape == (int)HazardShape.Line) { o.Bx = c; o.By = d; } else { o.R = c; o.Angle = d * 16f; }
                 o.Param = r.ReadByte(); o.Age = r.ReadUInt16() / 100f; o.Taut = r.ReadInt16() / 100f; o.Slack = r.ReadInt16() / 100f; l.Add(o);
             }

@@ -3,6 +3,7 @@
 // No hit without a tell: Add() never lets a telegraph be shorter than MinTele (0.6 s); the default is 0.9 s. A hazard expires on its own (the Weaver's cuttable cords are her own verb: WeaverBoss keeps its Thread class).
 // Shapes: LINE (a lane or a beam: a capsule round A-B, Width wide), DISC (centre A, radius R), RING (centre A, radius R, Width thick), CONE (apex A, aimed at Angle degrees, Span wide, reach R).
 // A hazard may move (Upd runs every frame on the host with the clock) and does its damage through Hit (default BrainBoss.Hurt: Damage, reduced by anomaly resistance; a boss passes its own, e.g. a weapon blow).
+// SWEEP (a LINE): hurts only at a front that runs down it (the Elder Gaunt's Bone Rake and charge); the warning still shows the whole lane.
 // Per boss colour: Tint is a key (Tints below, the view maps it to a colour); the shapes are shared. Colours are placeholders until Yan picks them.
 // Co-op: the HOST ticks and hurts (Player.All, every body it knows); a client only draws the mirror NetWorld.WriteHazards/ApplyHazards fills (cap NetCap). Pure logic, no Unity types except Time/Player,
 // so the harness can run FairnessProbe over any pattern (the idea of EelDodge made generic).
@@ -25,6 +26,14 @@ namespace GameCore
         public System.Action<Hazard, float> Upd; public System.Action<Hazard, Player> Hit;
         public readonly Dictionary<Player, float> HitAt = new Dictionary<Player, float>();
         public readonly Dictionary<Mutant, float> HoundHitAt = new Dictionary<Mutant, float>();   // 2026-12-20: hounds caught in it (Hound.TakeBlow)
+        public float Sweep;                     // LINE, > 0 (2026-12-22): it hurts only at a front this long that runs from A to B over the danger window (shards bursting up along a lane, a body charging down it)
+        /// <summary>How far along the lane the front is at `now` (tiles from A).</summary>
+        public float FrontAt(float now) { float dx = Bx - Ax, dy = By - Ay; return Mathf.Sqrt(dx * dx + dy * dy) * Mathf.Clamp01((now - TautAt) / Mathf.Max(0.01f, SlackAt - TautAt)); }
+        public bool SweepMisses(float px, float py, float foot, float now)
+        {
+            if (Sweep <= 0f) return false; float dx = Bx - Ax, dy = By - Ay, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), along = ((px - Ax) * dx + (py - Ay) * dy) / len, f = FrontAt(now);
+            return along > f + foot || along < f - Sweep - foot;
+        }
         public bool Sight;                      // host-only: needs a clear line from A to the body (a wall or pillar between = safe); set by bosses whose blow starts at their own body
         public bool Snapped;                    // the "it just went bright" effect has played
         public string Say = "You are caught";
@@ -100,7 +109,7 @@ namespace GameCore
                 {
                     if (Rt.Untouchable(p)) continue;                                  // the dive goes through it
                     if (h.HitAt.TryGetValue(p, out var at) && (h.Once || now - at < Lockout)) continue;
-                    var (px, py) = Ballistics.Pos(p); if (!Overlaps(h, px, py, HalfFoot)) continue;
+                    var (px, py) = Ballistics.Pos(p); if (!Overlaps(h, px, py, HalfFoot) || h.SweepMisses(px, py, HalfFoot, now)) continue;
                     if (h.Sight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), Mathf.FloorToInt(px), Mathf.FloorToInt(py))) continue;
                     h.HitAt[p] = now;
                     if (h.Slow > 0f) Rt.Of(p).SlowUntil = Mathf.Max(Rt.Of(p).SlowUntil, now + h.Slow);
@@ -113,7 +122,7 @@ namespace GameCore
                 {
                     var u = hounds[k];
                     if (h.HoundHitAt.TryGetValue(u, out var at) && (h.Once || now - at < Lockout)) continue;
-                    var (ux, uy) = Ballistics.Pos(u); if (!Overlaps(h, ux, uy, HalfFoot)) continue;
+                    var (ux, uy) = Ballistics.Pos(u); if (!Overlaps(h, ux, uy, HalfFoot) || h.SweepMisses(ux, uy, HalfFoot, now)) continue;
                     if (h.Sight && GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), Mathf.FloorToInt(ux), Mathf.FloorToInt(uy))) continue;
                     h.HoundHitAt[u] = now; if (h.Damage > 0) Hound.TakeBlow(u, h.Damage, h.Sight); else Hound.TakeWeaponBlow(u, bossUnit, h.Sight || h.Kind == "lane" || h.Kind == "rush");   // (a lane or rush from its body is a blow too)
                 }

@@ -385,7 +385,7 @@ namespace GameCore
         }
 
         // ---- co-op (2026-11-12): the host sends each mutant's attack as a code, the seconds since it began (20 ms steps) and two small tile deltas; a joined player's mirror replays it ----
-        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw|grab|melee";   // (appended only: a code that rides the snapshot keeps its meaning)
+        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw|grab|melee|claw|stab|combo2|combo3|combo4";   // (appended only: a code that rides the snapshot keeps its meaning)
         /// <summary>For a snapshot: (attack code 0..5, elapsed in 20 ms steps, d1, d2). d = (from tile - landing tile) for a pounce, (target tile - this tile) for a spit.</summary>
         public static (byte code, byte t20, sbyte d1, sbyte d2) NetState(Mutant m, float now)
         {

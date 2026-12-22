@@ -23,6 +23,7 @@ PSY = ["#0c0614", "#1e0c34", "#3a1660", "#5e2490", "#8a3ec4", "#b870ec", "#e0b4f
 BLOOD = ["#120406", "#2a080c", "#4a0e14", "#721820", "#9a2228", "#c43a34", "#e8705c", "#ffc4b0"]   # the Orderly
 VOLT = ["#06101e", "#0c2240", "#163e6e", "#2466a4", "#3e94d4", "#7cc4f0", "#c4e8ff", "#ffffff"]   # the deck eel
 BONE = ["#0a0e12", "#18222a", "#2c3a44", "#4a5c66", "#74868c", "#a6b2b0", "#d4dad2", "#f4f6ee"]   # the Gaunt: cold bone and frost
+MARROW = ["#1a1510", "#3a3026", "#665844", "#94846a", "#c2b494", "#e6dcc0", "#fbf6e6"]   # the Gaunt since 2026-12-22 (Yan: "the ice moves don't fit"): dry bone and grave dirt
 LILAC = ["#0e0a14", "#241c32", "#3e3456", "#62587e", "#8e86aa", "#bcb6d2", "#e4e0f0", "#ffffff"]   # the Preacher: white robe, pale violet core
 BLACKBLOOD = ["#050304", "#120808", "#220c0e", "#381216", "#521a1e", "#722428", "#9a3a36", "#c4645a"]   # the Orderly's bag ("black fluid")
 FERRY = ["#03080a", "#0a1a1c", "#12302e", "#1c4a42", "#2a6a58", "#4a9a6e", "#8acc86", "#d8f8b0"]   # the Ferryman: drowned teal, lantern green
@@ -75,6 +76,9 @@ RENDERS = {
     "gaunt_shriek": ("ice/frost-breath", {"palette": BONE, "noActor": True}, 0),                       # the Elder's shriek, aimed down its cone
     "gaunt_stun": ("status/stunned", {"palette": BONE}, 0),                                            # the Elder's scream staggers you
     "gaunt_slam": ("ice/frost-nova", {"palette": BONE}, 0),                                            # the Elder's slam: the ring is ~3.9 tiles at half pixels = its 3.8-tile hit circle (GauntBoss.SlamRadius)
+    "gaunt_spike": ("nature/earth-spike", {"palette": MARROW, "stone": "#5a5248", "noActor": True}, 0),      # 2026-12-22 the new Elder Gaunt fight: Bone Rake, a bone shard stabbing up (drawn along the lane by CombatFxView.Hazards, one every 0.8 tile)
+    "gaunt_pound": ("melee/hammer-smash", {"palette": MARROW, "stone": "#5a5248", "noActor": True}, 0),      # both fists come down (the double ring); the hammer's own frames are cut (START)
+    "gaunt_rock": ("nature/boulder", {"palette": MARROW, "stone": "#6b6a60", "noActor": True}, 0),           # a boulder bursts, he hits the wall, a pack breaks out of the ground; the flight is cut (START)
     "preach_tell": ("arcane/magic-circle-cast", {"palette": LILAC}, 0),                                # the Preacher raises his arms
     "preach_wave": ("holy/heal-aoe", {"palette": LILAC}, 0),                                           # his wave rolls out
     "preach_shell": ("holy/divine-shield", {"palette": LILAC, "noActor": True}, 0),                    # his shell closes
@@ -106,16 +110,18 @@ MAX_W = 16384
 CAPS = {}   # (elder_stream had a 9 px rounded cap on its flat end; 2026-12-11 the flamethrower tapers to a point instead: "taper")   # px of rounded cap on the stream's end (Yan: keep the little tip that goes up, fix the cut-off before it)
 FADE = {}
 MIRROR = {"weaver_hit2", "ord_slash", "ferry_land"}   # one-sided effects made symmetric: each frame laid over its left-right flip
-SCALE = {"king_slam": 0.55}
-TRIM = {"king_slam": 18}   # frames kept (15 fps): a little puff is over in 1.2 s; the last 6 fade out (below)
+START = {"gaunt_spike": 5, "gaunt_pound": 3, "gaunt_rock": 8}   # frames dropped at the front (15 fps): the wind-up is the boss's own
+SHIFT = {"gaunt_rock": 112}   # px the origin moves right: where the thrown boulder bursts
+SCALE = {"king_slam": 0.55, "gaunt_spike": 0.6}
+TRIM = {"king_slam": 18, "gaunt_spike": 16, "gaunt_rock": 20}   # frames kept (15 fps): a little puff is over in 1.2 s; the last 6 fade out (below)
 CLIP = {}   # past dx=82 drop everything above y=-15 (the curl-into-smoke hook); then the jet itself tapers out   # the flamethrower's curl-into-smoke tip starts about 88 px out: Yan, 'weird cut-off at the end'
 
 # 2026-12-21 (Yan: make the effects fit the game's pixels; report ArtSource/.. project files pixelfx_fit/REPORT.md). pixelfx draws soft glows (73-96 % half-transparent pixels, thousands of colours) at 13-64 px a tile;
 # the game's sprites are hard-edged, 15-40 colours, 32 px a tile. FIT: "hard" = alpha cut at 50 % and 24 colours (sparks, slashes, hits, bolts), "soft" = alpha in 4 steps, colours kept (smoke, dust, water, glows).
 # SHRINK: strips pixelfx drew finer than 32 px a tile are shrunk to the game grid (k = 32 / the ppu CombatFxView.PxPpu used to draw them at); PxPpu now says 32 for them. Run after every other step.
-HARD = {"muzzle_pistol", "muzzle_smg", "muzzle_shotgun", "hit_spark", "ricochet", "bullet_impact", "parry", "blunt_hit", "zap_hit", "weaver_hit2", "weaver_cut", "weaver_snap2", "weaver_arc", "weaver_charge", "weaver_rune",
+HARD = {"gaunt_spike", "muzzle_pistol", "muzzle_smg", "muzzle_shotgun", "hit_spark", "ricochet", "bullet_impact", "parry", "blunt_hit", "zap_hit", "weaver_hit2", "weaver_cut", "weaver_snap2", "weaver_arc", "weaver_charge", "weaver_rune",
         "prowler_bite", "ord_slash", "ord_chop", "ord_reap", "ord_saw", "ord_lash", "ferry_bite", "ferry_claw", "gaunt_stun", "eel_torn", "spec_spark", "brain_bolt", "brain_shot", "brain_disc", "brain_orb", "thunderclap", "king_slam", "elder_stream", "elder_blob", "flame_stream"}
-SOFT = {"small_explosion", "smoke_bomb", "elder_slam", "elder_howl", "elder_stage", "acid_splash", "grind_dive", "grind_erupt", "grind_rocks", "grind_slam", "gaunt_shriek", "gaunt_slam", "splash", "ripples", "whirlpool",
+SOFT = {"gaunt_pound", "gaunt_rock", "small_explosion", "smoke_bomb", "elder_slam", "elder_howl", "elder_stage", "acid_splash", "grind_dive", "grind_erupt", "grind_rocks", "grind_slam", "gaunt_shriek", "gaunt_slam", "splash", "ripples", "whirlpool",
         "ferry_land", "ferry_hands", "ferry_lure", "ferry_reel", "spec_pulse", "spec_pull", "spec_blink", "ord_bag", "ord_lamp", "preach_tell", "preach_wave", "preach_shell", "eel_shield", "anomaly_livewire", "void_pull", "void_escape"}
 SHRINK = {"elder_slam": 32 / 64, "prowler_bite": 32 / 47, "weaver_snap2": 32 / 53, "weaver_hit2": 32 / 64, "weaver_cut": 32 / 64, "spec_spark": 32 / 64, "grind_dive": 32 / 64,
           "grind_erupt": 32 / (32 * 3.95 / 2.4), "grind_rocks": 32 / (32 * 2.05 / 1.2), "ferry_hands": 32 / (32 * 2.2 / 1.5), "ferry_land": 32 / 54}
@@ -156,12 +162,12 @@ def export(name, fid, opts, lift):
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)] + (["--no-actor"] if na else []), cwd=PFX, check=True, capture_output=True)
     base = fid.split("/")[1]
     meta = json.load(open(os.path.join(PFX, "records", fid, base + ".json")))
-    px = meta["meta"]["pixelfx"]; fw, fh = px["frameSize"]; ox, oy = px["pivot"]; oy -= lift
+    px = meta["meta"]["pixelfx"]; fw, fh = px["frameSize"]; ox, oy = px["pivot"]; oy -= lift; ox += SHIFT.get(name, 0)
     sheet = Image.open(os.path.join(PFX, "records", fid, base + ".png")).convert("RGBA")
     frames = [sheet.crop((f["frame"]["x"], f["frame"]["y"], f["frame"]["x"] + fw, f["frame"]["y"] + fh)) for f in meta["frames"]]
     step = 2
     while True:
-        pick = frames[::step][:TRIM.get(name, 999)]
+        pick = frames[::step][START.get(name, 0):][:TRIM.get(name, 999)]
         boxes = [f.getbbox() for f in pick if f.getbbox()]
         x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes); x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
         half = max(ox - x0, x1 - ox, oy - y0, y1 - oy) + 1
