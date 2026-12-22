@@ -715,6 +715,11 @@ namespace GameCore
         /// <summary>The whole ground layer (Unity row order: row 0 = bottom). Call Begin first.</summary>
         static bool Walled(int x, int y) => x < 0 || y < 0 || x >= _w || y >= _h || TileAt(x, y).Type == TileType.Solid;
 
+        static volatile System.Threading.Tasks.Task _paintTask;
+        /// <summary>Start a ground paint on the thread pool. WaitPaint (called before TerrainMap swaps its tiles) lets it finish first: the paint reads the live map.</summary>
+        public static System.Threading.Tasks.Task<Color32[]> PaintAsync(System.Func<Color32[]> paint) { var t = System.Threading.Tasks.Task.Run(paint); _paintTask = t; return t; }
+        /// <summary>Block until a running ground paint is done (no-op when none): call before replacing the map the paint reads.</summary>
+        public static void WaitPaint() { var t = _paintTask; if (t != null && !t.IsCompleted) { try { t.Wait(); } catch (System.Exception) { } } }
         public static Color32[] ComposeGround()
         {
             lock (Gate)

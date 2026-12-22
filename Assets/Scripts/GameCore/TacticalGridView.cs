@@ -165,7 +165,7 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
-        private int _loadWait, _loadFails; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private long _heap0;
+        private int _loadWait, _loadFails; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private object _rebuildTiles; private long _heap0;
         /// <summary>A map is being built (the loading veil is up): the world stands still (PlayerController.RealTime).</summary>
         public static bool Loading;
         private void OnGUI()
@@ -187,7 +187,8 @@ namespace GameCore
             {
                 Loading = true;
                 if (_rebuild == null && _loadWait < 2) { _loadWait++; return; }   // the loading veil is drawn for two frames before the work starts
-                if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _loadWait = 0; }
+                if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _rebuildTiles = TerrainMap.Tiles; _loadWait = 0; }
+                if (!ReferenceEquals(_rebuildTiles, TerrainMap.Tiles) && _rebuildTiles != null) { _rebuild = null; _loadWait = 2; return; }   // the map was swapped under a half-built view (the paint of the old one is never shown): start again
                 bool more;
                 try { using (Perf.Sec("TacticalGridView.Rebuild")) more = _rebuild.MoveNext(); }
                 catch (System.Exception ex)
@@ -560,7 +561,7 @@ namespace GameCore
         /// <summary>The sun moved (or the weather cleared / clouded over): re-bake the ground off the main thread.</summary>
         private void BakeTick()
         {
-            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
+            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = WorldArt.PaintAsync(WorldArt.ComposeGroundBackground); }
             if (_bake != null && _bake.IsCompleted)
             {
                 if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; MarkMapDirty(); }
@@ -652,7 +653,7 @@ namespace GameCore
               else _mapPx = TerrainArt.Compose(mapId); }
             if (_world)   // 2026-12-22: the ground paints on the thread pool, all cores, while the veil keeps drawing. The paint calls no Unity API (grown walls and opened furniture only keep pixels, WorldArt.GrownStrip / SpriteOf make the sprites on the main thread)
             {
-                var paint = System.Threading.Tasks.Task.Run(WorldArt.ComposeGround);
+                var paint = WorldArt.PaintAsync(WorldArt.ComposeGround);
                 while (!paint.IsCompleted) yield return null;
                 _mapPx = paint.Result;   // a thrown paint rethrows here: RebuildSteps' driver logs it and retries (3 times at most)
             }
