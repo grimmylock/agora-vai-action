@@ -50,10 +50,13 @@ public static class AutoCheck
     }
     static double ParseMs(string m) { var p = m.Split(' '); for (int i = 1; i < p.Length; i++) if (p[i] == "ms" && double.TryParse(p[i - 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v; return 0; }
 
+    static readonly Stopwatch _gap = Stopwatch.StartNew(); static int _gapDumps;
     static void Tick()
     {
         if (Time.frameCount == _lastFrame) return;   // step only when the game has drawn a new frame
         _lastFrame = Time.frameCount;
+        double gap = _gap.Elapsed.TotalMilliseconds; _gap.Restart();
+        if (gap >= 500 && _gapDumps < 10) { _gapDumps++; try { Dump($"{_case}: {gap:F0} ms between two frames"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } }   // right after the slow frame, while the Profiler still holds it
         try { if (!Step()) Finish(0); }
         catch (Exception e) { Errors.Add("[AutoCheck crashed] " + e); Finish(1); }
     }
@@ -116,7 +119,7 @@ public static class AutoCheck
         bool dumped = false; double worst = 0, readyMs = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle; bool waited = false;
         while (Time.frameCount < end || TacticalGridView.Loading || !waited) {
             if (Time.frameCount >= end && !waited) waited = true;   // the sliced map build starts one frame after the load call
-            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 60000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
+            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 60000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 500 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
         try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
@@ -155,6 +158,7 @@ public static class AutoCheck
             try { TestingGround.Clear(); } catch { }
         }
         yield return Compare();
+        yield return Roofs();
         yield return Races();
         yield return LowLighting();
     }
@@ -176,12 +180,38 @@ public static class AutoCheck
         }
     }
 
+
+    // Roofs: a hash of every roof's pixels per map (equal hashes = same roofs on two commits), then the player walks into the biggest building: its roof must open, the others stay shut.
+    static IEnumerator Roofs()
+    {
+        foreach (var z in new[] { "reactor_core", "abandoned_city", "scrapyard", "perimeter" })
+        {
+            _case = "roofs " + z; Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f;
+            Go(z); yield return Idle(30); yield return Frames(60);
+            var bs = RoofView.Buildings; ulong h = 1469598103934665603UL; int n = 0;
+            foreach (var b in bs) { n++; if (b.Base == null) continue; foreach (var c in b.Base) h = (h ^ (ulong)(c.r | c.g << 8 | c.b << 16 | c.a << 24)) * 1099511628211UL; }
+            RoofView.Building big = null; int tx = -1, ty = -1;
+            foreach (var b in bs.OrderByDescending(b => b.W * b.H))   // the biggest building that has a free tile inside
+            {
+                for (int y = b.Y0; y <= b.Y1 && tx < 0; y++) for (int x = b.X0; x <= b.X1; x++) if (RoofView.IdMap[y * TerrainMap.Width + x] == b.Id && !TileRules.BlocksMovement(TerrainMap.Tiles[y, x].Type)) { tx = x; ty = y; break; }
+                if (tx >= 0) { big = b; break; }
+            }
+            if (big == null) { Prof.Add($"roofs {z}: no building with a free tile ({n} roofs)"); continue; }
+            var pl = Player.Current; float before = big.Alpha; pl.X = tx; pl.Y = ty; Rt.SetOffset(pl, 0f, 0f);
+            yield return Frames(90);
+            int others = 0; float maxOther = 0; foreach (var b in bs) if (b != big) { others++; if (b.Alpha > maxOther) maxOther = b.Alpha; }
+            bool ok = big.Alpha < 0.05f && before > 0.9f;
+            Prof.Add($"roofs {z}: {n} roofs, pixel hash {h:X16}; biggest building {big.W}x{big.H} alpha {before:F2} -> {big.Alpha:F2} after walking in ({(ok ? "ok" : "FAILED")})");
+            try { Shot(Path.Combine(_out, "shots", "roofin_" + z + ".png")); } catch (Exception e) { Errors.Add("[roof shot] " + e.Message); }
+        }
+    }
+
     // Enter a zone 1, 5 and 10 frames after the previous load started, big to small and back, and right after New Game: no error, no hang, the right map at the end.
     static IEnumerator Races()
     {
         var pairs = new[] { ("reactor_core", "testing_ground"), ("abandoned_city", "chapel_crypt"), ("scrapyard", "pumping_basement"), ("testing_ground", "reactor_core"), ("reactor_core", "abandoned_city") };
         int bad = 0, n = 0;
-        foreach (int delay in new[] { 1, 5, 10 })
+        foreach (int delay in new[] { 1, 5, 10, 40, 100, 200, 400 })
             foreach (var (a, b) in pairs)
             {
                 _case = $"race {a}->{b} after {delay} frames"; n++;
