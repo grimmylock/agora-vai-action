@@ -138,6 +138,7 @@ namespace GameCore
         public class State
         {
             public bool Slow;                                         // RT 9: this player has bullet time on (its own key, drains Focus)
+            public float LoadingUntil = -1f;                           // 2026-12-22: a joined friend is loading a map (their last input said so): nothing touches the body until then
             public float SlowUntil = -1f;                              // the Mind Weaver's residue: x0.55 walking speed until then
             public float Stamina = StaminaMax, StaminaRest, Focus, DiveUntil = -1f, ProneUntil = -1f, RollUntil = -1f, PinnedUntil = -1f, DiveX, DiveY;
             public float VaultFrom = -1f, VaultLen, VaultX, VaultY, VaultDist, UseDone, UseFrom;
@@ -187,6 +188,7 @@ namespace GameCore
             public bool Skip;                                         // 2026-12-07: ESC held (skips a cutscene when everyone holds, Cine.cs)
             public bool BulletTime;                                   // RT 9: the bullet-time key pressed (V by default, Keybinds)
             public (float x, float y)? Mouse;                         // the crosshair, tile space
+            public bool Loading;                                      // 2026-12-22: this machine is building a map (TacticalGridView.Loading): the host keeps its body untouchable meanwhile
             public int Quick;                                          // quick slot key pressed, 1-6 (0 = none): uses Player.QuickId(Quick-1)
             public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
         }
@@ -806,7 +808,7 @@ namespace GameCore
         }
 
         /// <summary>RT 9: nothing touches a diving player (rounds, blades, blasts); the prone landing is fair game.</summary>
-        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).Diving || Of(p).Rolling && Of(p).RollUntil - Time.time > RollTime - RollIFrames || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
+        public static bool Untouchable(ICombatant u) => On && u is Player p && (Of(p).LoadingUntil > Time.time || Of(p).Diving || Of(p).Rolling && Of(p).RollUntil - Time.time > RollTime - RollIFrames || Execution.Active(p));   // 2026-12-02: nothing touches you while you execute either (Execution.cs)
 
         static void ToggleSlow(Player p)
         {
