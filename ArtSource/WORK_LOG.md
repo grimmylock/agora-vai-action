@@ -9195,3 +9195,11 @@ Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes
 - Boss-fight start freezes (spool/king/orderly/specimen) are the arena's tier map loading (`TestingGround.EnterArena` -> `ZoneTravel.EnterZone` -> Rebuild), so they share the map-load cause and the loading veil from the earlier commit; nothing boss-specific found.
 - taken_tunnels / industrial_basin FATAL: `MacroMapDatabase.cs:235` already accepts a hidden link as the back link (commit 0ee6c903, 2026-12-08); the one-way hatch is intended (story-only). Not changed; the check probably ran an older build or reads another log line.
 - NOT done: the Rebuild itself (ground paint, standing props, roofs) is not faster; no per-section split yet to say which dominates. Needs the [PERF] Rebuild.ground / Rebuild.standing / Rebuild.roofs numbers from a Unity run.
+
+## 2026-12-22 - map rebuild in slices behind the loading veil (thread "Fix map-load freezes")
+- Unity Profiler (Yan's PC): the map-load frame was `TacticalGridView.Rebuild`, 3.6 s perimeter (ground 1.8, standing 1.0, roofs 0.4), 6.9 s reactor_core (standing 2.6, roofs 2.3, ground 1.5), 788 MB allocated.
+- `TacticalGridView.RebuildSteps()` is now an iterator driven from `UpdateView`: veil for two frames, then the ground paint (still one step), then the standing props 30 ms of rows per frame, then the roofs one building at a time (`RoofView.Build`, ctor arg `build`), `Rebuild()` runs it all at once for the menu backdrop. `TacticalGridView.Loading` is true meanwhile: `PlayerController.RealTime` returns, so the world (enemies, clock, net snapshots from this machine) stands still on a half-built map. A failed step is logged and retried next frame; leaving for the menu mid-load resets it.
+- Map band and roof sprites use `SpriteMeshType.FullRect` (no TraceShape).
+- `Perf.HitchLine` merges the previous Frame() call's sections: Frame runs mid-frame, so the slow frame's earlier sections (Rebuild) used to be missing and the line said "outside any section".
+- Co-op: a joined client that loads a map stops sending input and a host stops sending snapshots until its own load ends (same as the old frozen frame, just longer). Not tried over a connection.
+- NOT run in Unity. Ground paint (1.5-1.8 s) is still one blocking step under the veil; `Time.realtimeSinceStartup` added to the harness stub.

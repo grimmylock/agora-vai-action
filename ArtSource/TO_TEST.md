@@ -999,3 +999,5 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - [ ] 2026-12-22 Map-load freezes: main menu start (no multi-second hitch? check [PERF] lines), New Game -> Tier 1 load shows "LOADING..." black screen briefly, entering a dungeon/other tier shows it too, nothing in the Console red when a map is first asked for (lazy MapLayoutSet), repeated visits to Secret Lab Gamma don't grow memory.
 
 - [ ] 2026-12-22 Light2DRig.Rebucket window rewrite: no IndexOutOfRange in the Console on map switches; shadows from props/walls still appear around you as you walk (Casters.scan time in [PERF] should drop).
+
+- [ ] 2026-12-22 Sliced map load: New Game / entering a tier or dungeon shows LOADING, the Console has no red from RebuildSteps, the map ends up complete (props, roofs, exits, landmarks, player marker), enemies do not move or shoot during the load, ESC to menu mid-load and New Game again works, worst frame in [PERF] HITCH should drop to roughly the ground paint (~1.5 s) with the other parts under 100 ms each.

@@ -64,6 +64,7 @@ namespace GameCore
         {
             bool panel = GameState.Current.ModalOpen || Story.InCutscene;   // a panel (or a cutscene) is up: you stand still, everything else runs
             Cine.LocalSkip = k != null && k.escapeKey.isPressed; using (Perf.Sec("Cine.Tick")) Cine.Tick(Time.time, !Net.Client);      // 2026-12-07: the scene runner, on every machine
+            if (TacticalGridView.Loading) return;   // 2026-12-22: the map view is being built a slice per frame: the world stands still until it is done
             if (k == null && !panel) return;
             if (k != null && k.eKey.wasPressedThisFrame && (panel || Rt.Paused || !player.IsAlive() || Body.Down(player)))   // 2026-11-29 (Yan: E did nothing): say why, once per press
             { string why = panel ? "a panel or cutscene is open (ModalOpen=" + GameState.Current.ModalOpen + ", cutscene=" + Story.InCutscene + ")" : Rt.Paused ? "the game is paused" : !player.IsAlive() ? "you are dead" : "you are down"; Debug.Log("[INPUT] E ignored: " + why); }

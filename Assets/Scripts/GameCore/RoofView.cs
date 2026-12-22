@@ -500,11 +500,17 @@ namespace GameCore
         readonly Transform _root;
         int _seenVersion = -1, _lastInside = -2;
 
-        public RoofView(Transform root)
+        public RoofView(Transform root, bool build = true)
         {
             _root = root; _live = this;
             Find();
-            int P = TerrainArt.Px;
+            if (build) { var e = Build(); while (e.MoveNext()) { } }
+        }
+
+        /// <summary>The roofs' textures and sprites, one building per step (the caller yields between steps when it has used its frame's time). 2026-12-22: FullRect, no mesh tracing.</summary>
+        public System.Collections.IEnumerator Build()
+        {
+            int P = TerrainArt.Px; var root = _root; float t0 = Time.realtimeSinceStartup;
             foreach (var b in Buildings)
             {
                 b.Tex = new Texture2D(b.TW, b.TH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -513,9 +519,10 @@ namespace GameCore
                 go.transform.SetParent(root, false);
                 go.transform.position = new Vector3(b.X0 - 1, -(b.Y0 - 1) + b.Lift / (float)P, 0f);       // top-left (margin cell), lifted to wall height
                 b.Sr = go.AddComponent<SpriteRenderer>();
-                b.Sr.sprite = Sprite.Create(b.Tex, new Rect(0, 0, b.TW, b.TH), new Vector2(0f, 1f), P);
+                b.Sr.sprite = Sprite.Create(b.Tex, new Rect(0, 0, b.TW, b.TH), new Vector2(0f, 1f), P, 0, SpriteMeshType.FullRect);
                 // just under the building's south wall: over everything inside, under everything in front of it
                 b.Sr.sortingOrder = SortOf(b);
+                if (Time.realtimeSinceStartup - t0 > 0.03f) { yield return null; t0 = Time.realtimeSinceStartup; }
             }
         }
 

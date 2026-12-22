@@ -165,10 +165,12 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
-        private int _loadWait;   // frames the loading veil has been up before a map rebuild
+        private int _loadWait; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private long _heap0;
+        /// <summary>A map is being built (the loading veil is up): the world stands still (PlayerController.RealTime).</summary>
+        public static bool Loading;
         private void OnGUI()
         {
-            if (_loadWait == 0) return;
+            if (!Loading) return;
             var prev = GUI.color; GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = prev;
             GUI.Label(new Rect(0, Screen.height * 0.5f - 20f, Screen.width, 40f), "LOADING...", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, normal = { textColor = Color.white } });
         }
@@ -177,21 +179,26 @@ namespace GameCore
         {
             CineProps(); BeaconProps(); LampProps();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
-            if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
+            if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { if (Loading) { Loading = false; _rebuild = null; _loadWait = 0; _built = false; } TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
 
-            if (tactical && (!_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
+            if (tactical && (_rebuild != null || !_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
                 || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
-                if (_loadWait < 2) { _loadWait++; return; }   // 2026-12-22: draw the loading veil for two frames first, the rebuild below blocks the main thread for seconds
-                _loadWait = 0;
-                long heap0 = System.GC.GetTotalMemory(false);
-                using (Perf.Sec("TacticalGridView.Rebuild")) Rebuild();
-                UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
+                Loading = true;
+                if (_rebuild == null && _loadWait < 2) { _loadWait++; return; }   // the loading veil is drawn for two frames before the work starts
+                if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _loadWait = 0; }
+                bool more;
+                try { using (Perf.Sec("TacticalGridView.Rebuild")) more = _rebuild.MoveNext(); }
+                catch (System.Exception ex) { UnityEngine.Debug.LogException(ex); _rebuild = null; _loadWait = 2; return; }   // as before: a failed rebuild is tried again next frame
+                if (more) return;
+                _rebuild = null; Loading = false;
+                UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + _heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
                 _built = true;
                 _builtZoneId = zoneId;
             }
 
+            else if (Loading) { Loading = false; _rebuild = null; _loadWait = 0; _built = false; }   // left the game mid-load: start over next time
             if (_root != null) _root.SetActive(tactical);
             if (!tactical && _root != null) Sfx.StopAmbient();
             if (!tactical) return;
@@ -599,7 +606,11 @@ namespace GameCore
             cam.orthographicSize = 9f;
         }
 
-        private void Rebuild()
+        private void Rebuild() { var e = RebuildSteps(); while (e.MoveNext()) { } }   // all at once (the menu backdrop)
+
+        // 2026-12-22 (Unity check: the map load was one 3-7 s frame, standing props 1-2.6 s, roofs up to 2.3 s, ground up to 1.8 s): the game drives this a slice per frame behind the loading veil
+        // (UpdateView), the ground paint stays one step. The world stands still while it runs (PlayerController.RealTime returns on Loading), so nothing can hurt a player on a half-built map.
+        private System.Collections.IEnumerator RebuildSteps()
         {
             LoadSpritesOnce();
             SetupCamera(); // grid size is per-zone now (TerrainMap.Width/Height), reframe each time
@@ -645,14 +656,25 @@ namespace GameCore
                 var bandGo = new GameObject("MapBand" + i); bandGo.transform.SetParent(mapGo.transform, false);
                 // pivot top-left; band i holds texture rows [i * h, (i + 1) * h), so its top edge is (H - (i + 1) * h) px below the map's top: grid (x,y) still lands exactly where GridToWorld puts it
                 float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
-                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
+                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu, 0, SpriteMeshType.FullRect); bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
             }
             if (_world)
             {
                 _standingRoot = new GameObject("Standing").transform;
                 _standingRoot.SetParent(_root.transform, false);
-                using (Perf.Sec("Rebuild.standing")) for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y);
-                using (Perf.Sec("Rebuild.roofs")) _roofs = new RoofView(_root.transform);
+                yield return null;
+                for (int y = 0; y < TerrainMap.Height;)
+                {
+                    using (Perf.Sec("Rebuild.standing"))
+                    {
+                        float t0 = Time.realtimeSinceStartup;
+                        while (y < TerrainMap.Height && Time.realtimeSinceStartup - t0 < 0.03f) { for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y); y++; }
+                    }
+                    yield return null;
+                }
+                using (Perf.Sec("Rebuild.roofs")) { _roofs = new RoofView(_root.transform, false); }
+                var rb = _roofs.Build();
+                while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }
             }
             else _roofs = null;
             HideStrayTexts();
