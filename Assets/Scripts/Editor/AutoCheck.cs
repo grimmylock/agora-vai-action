@@ -44,7 +44,7 @@ public static class AutoCheck
         {
             if (msg.Contains("SearchDatabase") || stack.Contains("SearchDatabase")) return;   // Unity's own indexer, not the game
             if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert)
-                Errors.Add($"[{t}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
+                Errors.Add($"[{t}] [{_case}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
             else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add($"[{_case}] " + msg);
         }
     }
@@ -116,7 +116,7 @@ public static class AutoCheck
         bool dumped = false; double worst = 0, readyMs = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle; bool waited = false;
         while (Time.frameCount < end || TacticalGridView.Loading || !waited) {
             if (Time.frameCount >= end && !waited) waited = true;   // the sliced map build starts one frame after the load call
-            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 180000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
+            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 60000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
         try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
@@ -136,6 +136,11 @@ public static class AutoCheck
             if (MacroMapDatabase.Find(id) == null || !seen.Add(MacroMapDatabase.MapOf(id))) continue;   // a tier map is one map for all its regions
             var z = id;
             yield return Case("map", z, () => { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); });
+            if (z == "hospital_morgue" || z == "secret_lab_gamma")   // the sun re-bake runs the ground paint again when the hour moves
+            {
+                int k0 = 0; yield return Case("sun", z, () => { k0 = WorldArt.BakeKey(); MacroState.Current.Hour = (MacroState.Current.Hour + 3f) % 24f; }, 150);
+                Prof.Add($"sun step on {z}: GpuSun {WorldArt.GpuSun}, BakeKey {k0} -> {WorldArt.BakeKey()}, hour now {MacroState.Current.Hour:F1}");
+            }
         }
         var bosses = new List<(string, Action<Player>)> {
             ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
