@@ -223,6 +223,21 @@ namespace GameCore
             if (now - _fx > 0.1f) { _fx = now; Sfx.Play("flame_burst", null, 0.7f, 0.08f); }   // (2026-12-18: the jet is drawn from the cones by CombatFxView.DrawJet, no stamped strip any more)
             return true;
         }
+        // 2026-12-22 (boss review: an empty tank in the shut hive could not be won): a tank under Reserve fills back to it while the trigger is up. Reserve = a little more than the 20 fuel one hatchery costs (which gives 40 back).
+        public const float Reserve = 25f, ReservePerSec = 2f;
+        public static void FillReserve(Player p, float now, float dt)
+        {
+            if (!Fuel.TryGetValue(p, out var f) || f >= Reserve || _cone.TryGetValue(p, out var last) && now - last < 1f) return;
+            Fuel[p] = Mathf.Min(Reserve, Mathf.Max(0f, f) + ReservePerSec * dt); if (Fuel[p] >= Reserve) _empty = false;
+        }
+        /// <summary>The one torch must stay in play: when its carrier is dead for good or gone, the nearest player still standing takes it up, with what was left in the tank.</summary>
+        public static void PassTorch()
+        {
+            Player lost = null; foreach (var kv in Fuel) { if (kv.Key.IsAlive() && Player.All.Contains(kv.Key)) return; lost = kv.Key; }
+            if (lost == null) return; Player best = null; int bd = int.MaxValue;
+            for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (!q.IsAlive() || Body.Down(q)) continue; int d = CombatantUtil.Distance(q, lost); if (d < bd) { bd = d; best = q; } }
+            if (best == null) return; float left = Fuel[lost]; Fuel.Remove(lost); GiveTorch(best); Fuel[best] = left; GameLog.Event("The torch is picked up off the tiles. It is still lit.");
+        }
         /// <summary>The flame's machinery on with no bugs (Target 0): Tick, Scorch and the snapshot only run while On.</summary>
         public static void EnsureOn(Player p) { if (On) return; var (x, y) = Ballistics.Pos(p); StartHost(x, y, 1); Quiet(); }
         public static void Give(Player p) { Fuel[p] = FuelMax; _empty = false; }

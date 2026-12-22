@@ -236,7 +236,7 @@ namespace GameCore
             var inside = new List<(ICombatant u, float d)>();
             foreach (var u in Gunplay.Targets(by))
             {
-                if (u == null || u == by || !u.IsAlive() || Body.Down(u)) continue;
+                if (u == null || u == by || !u.IsAlive() || Body.Down(u) || Rt.Untouchable(u)) continue;   // 2026-12-22: a swing passes a diver, it does not stop at them and spare the friend behind
                 var (ux, uy) = Ballistics.Pos(u);
                 float ex = ux - px, ey = uy - py, d = Mathf.Sqrt(ex * ex + ey * ey);
                 float slack = by is Player ? PlayerReachSlack : 0f;                           // 2026-11-19 (Yan: "melee ... attacks barely land"): YOUR swing counts the reach to the enemy's edge, not its middle, and forgives a little aim (the swing flies where you pointed when you started it; they keep moving)

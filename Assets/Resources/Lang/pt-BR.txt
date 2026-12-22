@@ -3579,7 +3579,9 @@ Zone {} does not exist.	A zona {1} não existe.
 {}'s artifact automatically dodges the anomaly hazard.	O artefato de {1} desvia sozinho do perigo da anomalia.
 {}'s {} clicks empty. They throw it aside.	{2} de {1} faz clique - vazio. Joga a arma de lado.
 EYE ALIVE: THE BRAIN TAKES 40 %	OLHO VIVO: O CÉREBRO SÓ SOFRE 40 %
-Red blotches seep up through the floor, spreading.	Manchas vermelhas brotam do chão e se espalham.
+Violet blotches seep up through the floor. They drag at your feet.	Manchas violeta brotam do chão. Elas prendem os seus pés.
+Enough. My turn.	Chega. Minha vez.
+The torch is picked up off the tiles. It is still lit.	O lança-chamas é recolhido do chão. Ainda está aceso.
 Something huge pushes through the Giant Door: a red, skinless thing, wearing his face.	Algo enorme força a Porta Gigante: uma coisa vermelha, sem pele, com o rosto dele.
 The giant's fist	O punho do gigante
 The giant's arm	O braço do gigante
