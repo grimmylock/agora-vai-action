@@ -10,13 +10,16 @@ using System.Text;
 using GameCore;
 using GameData;
 using UnityEditor;
+using UnityEditor.Profiling;
+using UnityEditorInternal;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 public static class AutoCheck
 {
-    static string _out; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
+    static string _out, _case = "startup"; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
+    static readonly List<string> Prof = new List<string>();
     static readonly List<string> Errors = new List<string>(), Hitches = new List<string>(), Rows = new List<string>();
     static readonly object Lock = new object();
     const double HitchMs = 250;
@@ -26,6 +29,7 @@ public static class AutoCheck
         _out = Path.GetFullPath(Path.Combine("Tools", "autocheck", "_out", DateTime.Now.ToString("yyyyMMdd_HHmmss")));
         Directory.CreateDirectory(Path.Combine(_out, "shots"));
         Application.logMessageReceivedThreaded += OnLog;
+        UnityEngine.Profiling.Profiler.enabled = true; ProfilerDriver.profileEditor = false; ProfilerDriver.enabled = true; ProfilerDriver.ClearAllFrames();
         EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
         EditorApplication.playModeStateChanged += s =>
         {
@@ -41,7 +45,7 @@ public static class AutoCheck
             if (msg.Contains("SearchDatabase") || stack.Contains("SearchDatabase")) return;   // Unity's own indexer, not the game
             if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert)
                 Errors.Add($"[{t}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
-            else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add(msg);
+            else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add($"[{_case}] " + msg);
         }
     }
     static double ParseMs(string m) { var p = m.Split(' '); for (int i = 1; i < p.Length; i++) if (p[i] == "ms" && double.TryParse(p[i - 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v; return 0; }
@@ -68,6 +72,28 @@ public static class AutoCheck
 
     static IEnumerator Frames(int n) { int end = Time.frameCount + n; while (Time.frameCount < end) yield return null; }
 
+    // The Unity Profiler's own record of the slow frame: the samples with the most self time, whole-frame GC allocation, where in the frame they sit.
+    static void Dump(string label)
+    {
+        int last = ProfilerDriver.lastFrameIndex; HierarchyFrameDataView best = null;
+        for (int f = Math.Max(ProfilerDriver.firstFrameIndex, last - 40); f <= last; f++)
+        {
+            var v = ProfilerDriver.GetHierarchyFrameDataView(f, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
+            if (v == null || !v.valid) { v?.Dispose(); continue; }
+            if (best == null || v.frameTimeMs > best.frameTimeMs) { best?.Dispose(); best = v; } else v.Dispose();
+        }
+        if (best == null) { Prof.Add(label + ": no profiler frame"); return; }
+        var rows = new List<(float self, float total, float gc, string path)>(); var stack = new Stack<int>(); stack.Push(best.GetRootItemID()); var kids = new List<int>();
+        while (stack.Count > 0)
+        {
+            int id = stack.Pop(); kids.Clear(); best.GetItemChildren(id, kids);
+            foreach (var k in kids) { stack.Push(k); rows.Add((best.GetItemColumnDataAsFloat(k, HierarchyFrameDataView.columnSelfTime), best.GetItemColumnDataAsFloat(k, HierarchyFrameDataView.columnTotalTime), best.GetItemColumnDataAsFloat(k, HierarchyFrameDataView.columnGcMemory), best.GetItemPath(k))); }
+        }
+        var sb = new StringBuilder($"### {label}: profiler frame {best.frameIndex}, cpu {best.frameTimeMs:F0} ms, gpu {best.frameGpuTimeMs:F0} ms\n| self ms | total ms | GC KB | path |\n|-|-|-|-|\n");
+        foreach (var r in rows.OrderByDescending(r => r.self).Take(14)) sb.Append($"| {r.self:F0} | {r.total:F0} | {r.gc / 1024:F0} | {r.path} |\n");
+        Prof.Add(sb.ToString()); best.Dispose();
+    }
+
     // Batchmode has no Game view, so ScreenCapture gives nothing: render the cameras into a texture instead (world only, no HUD).
     static void Shot(string path)
     {
@@ -82,11 +108,12 @@ public static class AutoCheck
     // Loads something (timed), lets it run a bit, and screenshots it. A frame that takes >HitchMs is a freeze.
     static IEnumerator Case(string kind, string id, Action load, int settle = 20)
     {
-        var sw = Stopwatch.StartNew(); string err = null;
+        var only = Environment.GetEnvironmentVariable("AUTOCHECK_ONLY"); if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(id)) yield break;   // e.g. AUTOCHECK_ONLY=reactor_core,spool
+        _case = kind + " " + id; var sw = Stopwatch.StartNew(); string err = null;
         try { load(); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; Errors.Add($"[{kind} {id}] " + e); }
         double loadMs = sw.Elapsed.TotalMilliseconds;
-        double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
-        while (Time.frameCount < end) { yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; }
+        bool dumped = false; double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
+        while (Time.frameCount < end) { yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
         try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
@@ -129,6 +156,7 @@ public static class AutoCheck
             foreach (var h in Hitches.Distinct()) sb.Append("- " + h + "\n");
             sb.Append("\n## Console errors (grouped)\n");
             foreach (var g in Errors.GroupBy(e => e.Split('\n')[0]).OrderByDescending(g => g.Count())) sb.Append($"- x{g.Count()} {g.Key}\n  {g.First().Split('\n').Last()}\n");
+            sb.Append("\n## Profiler: the slow frames\n" + string.Join("\n", Prof) + "\n");
             sb.Append("\n## Every case\n| kind | id | load ms | worst frame ms | screenshot | exception |\n|-|-|-|-|-|-|\n" + string.Join("\n", Rows) + "\n");
         }
         File.WriteAllText(Path.Combine(_out, "report.md"), sb.ToString());
