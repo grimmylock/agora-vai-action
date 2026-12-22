@@ -165,7 +165,7 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
-        private int _loadWait; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private long _heap0;
+        private int _loadWait, _loadFails; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private long _heap0;
         /// <summary>A map is being built (the loading veil is up): the world stands still (PlayerController.RealTime).</summary>
         public static bool Loading;
         private void OnGUI()
@@ -190,7 +190,13 @@ namespace GameCore
                 if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _loadWait = 0; }
                 bool more;
                 try { using (Perf.Sec("TacticalGridView.Rebuild")) more = _rebuild.MoveNext(); }
-                catch (System.Exception ex) { UnityEngine.Debug.LogException(ex); _rebuild = null; _loadWait = 2; return; }   // as before: a failed rebuild is tried again next frame
+                catch (System.Exception ex)
+                {
+                    UnityEngine.Debug.LogException(ex); _rebuild = null; _loadWait = 2;
+                    if (++_loadFails < 3) return;   // tried again next frame, as before
+                    UnityEngine.Debug.LogError("[LOAD] the map view failed 3 times: giving up and playing on what was built"); _loadFails = 0; Loading = false; _built = true; _builtZoneId = zoneId; return;   // never stay on the loading screen for good
+                }
+                _loadFails = 0;
                 if (more) return;
                 _rebuild = null; Loading = false;
                 UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + _heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
@@ -641,14 +647,8 @@ namespace GameCore
             _bake = null;                                         // an unfinished re-bake belongs to the old map
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
             using (Perf.Sec("Rebuild.ground"))
-            { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
+            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }   // main thread: the paint makes Textures (grown walls) and reads Unity state, a pool thread threw 1539 errors (2026-12-22)
               else _mapPx = TerrainArt.Compose(mapId); }
-            if (_world)   // 2026-12-22: the ground paints on the thread pool, all cores, while the loading veil keeps drawing (sliced region paints leave faint seams: checked, ~0.2 % of pixels differ)
-            {
-                var paint = System.Threading.Tasks.Task.Run(WorldArt.ComposeGround);
-                while (!paint.IsCompleted) yield return null;
-                _mapPx = paint.Result;
-            }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
