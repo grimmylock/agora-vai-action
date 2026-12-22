@@ -1,0 +1,137 @@
+// Automatic Unity check (2026-12-21): opens the game, loads every map and boss fight, saves a screenshot of each and writes a report
+// of console errors and freezes. Run with Tools/autocheck/run.ps1 (Unity batchmode WITH graphics: -nographics cannot take screenshots).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using GameCore;
+using GameData;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+public static class AutoCheck
+{
+    static string _out; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
+    static readonly List<string> Errors = new List<string>(), Hitches = new List<string>(), Rows = new List<string>();
+    static readonly object Lock = new object();
+    const double HitchMs = 250;
+
+    public static void Run()
+    {
+        _out = Path.GetFullPath(Path.Combine("Tools", "autocheck", "_out", DateTime.Now.ToString("yyyyMMdd_HHmmss")));
+        Directory.CreateDirectory(Path.Combine(_out, "shots"));
+        Application.logMessageReceivedThreaded += OnLog;
+        EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
+        EditorApplication.playModeStateChanged += s =>
+        {
+            if (s == PlayModeStateChange.EnteredPlayMode) { _stack.Push(Main()); EditorApplication.update += Tick; }
+        };
+        EditorApplication.EnterPlaymode();
+    }
+
+    static void OnLog(string msg, string stack, LogType t)
+    {
+        lock (Lock)
+        {
+            if (msg.Contains("SearchDatabase") || stack.Contains("SearchDatabase")) return;   // Unity's own indexer, not the game
+            if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert)
+                Errors.Add($"[{t}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
+            else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add(msg);
+        }
+    }
+    static double ParseMs(string m) { var p = m.Split(' '); for (int i = 1; i < p.Length; i++) if (p[i] == "ms" && double.TryParse(p[i - 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v; return 0; }
+
+    static void Tick()
+    {
+        if (Time.frameCount == _lastFrame) return;   // step only when the game has drawn a new frame
+        _lastFrame = Time.frameCount;
+        try { if (!Step()) Finish(0); }
+        catch (Exception e) { Errors.Add("[AutoCheck crashed] " + e); Finish(1); }
+    }
+
+    // Runs nested coroutines: a yielded IEnumerator is run to its end before the parent goes on.
+    static bool Step()
+    {
+        while (_stack.Count > 0)
+        {
+            if (!_stack.Peek().MoveNext()) { _stack.Pop(); continue; }
+            if (_stack.Peek().Current is IEnumerator inner) { _stack.Push(inner); continue; }
+            return true;
+        }
+        return false;
+    }
+
+    static IEnumerator Frames(int n) { int end = Time.frameCount + n; while (Time.frameCount < end) yield return null; }
+
+    // Batchmode has no Game view, so ScreenCapture gives nothing: render the cameras into a texture instead (world only, no HUD).
+    static void Shot(string path)
+    {
+        var rt = RenderTexture.GetTemporary(1280, 720, 24);
+        foreach (var cam in Camera.allCameras.OrderBy(c => c.depth)) { var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = old; }
+        var prev = RenderTexture.active; RenderTexture.active = rt;
+        var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply();
+        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(path, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+    }
+
+    // Loads something (timed), lets it run a bit, and screenshots it. A frame that takes >HitchMs is a freeze.
+    static IEnumerator Case(string kind, string id, Action load, int settle = 20)
+    {
+        var sw = Stopwatch.StartNew(); string err = null;
+        try { load(); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; Errors.Add($"[{kind} {id}] " + e); }
+        double loadMs = sw.Elapsed.TotalMilliseconds;
+        double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
+        while (Time.frameCount < end) { yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; }
+        string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
+        try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
+        if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
+        if (worst >= HitchMs) Hitches.Add($"{kind} {id}: a frame took {worst:F0} ms after load");
+        Rows.Add($"| {kind} | {id} | {loadMs:F0} | {worst:F0} | {(File.Exists(shot) ? "yes" : "NO")} | {err ?? ""} |");
+    }
+
+    static IEnumerator Main()
+    {
+        yield return Frames(30);
+        GameBootstrap.StartNewGame(new CharacterSpec(), null, false);
+        yield return Frames(10);
+        var seen = new HashSet<string>();
+        foreach (var id in MapLayoutDatabase.All.Keys.ToList())
+        {
+            if (MacroMapDatabase.Find(id) == null || !seen.Add(MacroMapDatabase.MapOf(id))) continue;   // a tier map is one map for all its regions
+            var z = id;
+            yield return Case("map", z, () => { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); });
+        }
+        var bosses = new List<(string, Action<Player>)> {
+            ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
+            ("mother_hollow", TestingGround.MotherHollowFight), ("singer", TestingGround.SingerFight), ("ferryman", TestingGround.FerrymanFight),
+            ("specimen", TestingGround.SpecimenGrownFight), ("excavator", TestingGround.ExcavatorFight), ("orderly", p => TestingGround.OrderlyFight(p)),
+            ("king", TestingGround.KingDuel), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
+            ("eel_platform1", p => TestingGround.EelPlatformFight(p, 1)), ("eel_platform2", p => TestingGround.EelPlatformFight(p, 2)) };
+        foreach (var (name, fight) in bosses)
+        {
+            var f = fight;
+            yield return Case("boss", name, () => { TestingGround.Start(); f(Player.Current); }, 90);
+            try { TestingGround.Clear(); } catch { }
+        }
+    }
+
+    static void Finish(int code)
+    {
+        var sb = new StringBuilder("# Auto check report\n\n");
+        lock (Lock)
+        {
+            sb.Append($"Console errors: {Errors.Count} | freezes: {Hitches.Count}\n\n## Freezes\n");
+            foreach (var h in Hitches.Distinct()) sb.Append("- " + h + "\n");
+            sb.Append("\n## Console errors (grouped)\n");
+            foreach (var g in Errors.GroupBy(e => e.Split('\n')[0]).OrderByDescending(g => g.Count())) sb.Append($"- x{g.Count()} {g.Key}\n  {g.First().Split('\n').Last()}\n");
+            sb.Append("\n## Every case\n| kind | id | load ms | worst frame ms | screenshot | exception |\n|-|-|-|-|-|-|\n" + string.Join("\n", Rows) + "\n");
+        }
+        File.WriteAllText(Path.Combine(_out, "report.md"), sb.ToString());
+        EditorApplication.Exit(code);
+    }
+}
