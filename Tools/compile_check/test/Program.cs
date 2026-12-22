@@ -7875,7 +7875,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var lw = Net.DecodeInput(Net.EncodeInput(new Rt.Input { Loading = true })); Check(lw.Loading && !Net.DecodeInput(Net.EncodeInput(new Rt.Input())).Loading, "Loading co-op: the flag survives the input packet");
       UnityEngine.Time.time = 500f; Net.OnInput(7, Net.EncodeInput(new Rt.Input { Loading = true })); Check(Rt.Untouchable(q), "Loading co-op: the host's body of a loading friend is untouchable");
       Net.OnInput(7, Net.EncodeInput(new Rt.Input())); Check(!Rt.Untouchable(q), "Loading co-op: and touchable again when they say they are done");
-      Net.OnInput(7, Net.EncodeInput(new Rt.Input { Loading = true })); UnityEngine.Time.time = 504f; Check(!Rt.Untouchable(q), "Loading co-op: a friend who vanishes mid-load is touchable after 3 s"); }
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { Loading = true })); UnityEngine.Time.time = 500f + Net.LoadingGrace - 1f; Check(Rt.Untouchable(q), "Loading co-op: a friend in a long blocking step (just under the grace) is still untouchable"); UnityEngine.Time.time = 500f + Net.LoadingGrace + 1f; Check(!Rt.Untouchable(q), "Loading co-op: a friend who vanishes mid-load is touchable after the grace"); }
     { // 2026-12-15 armor in co-op: the friend's own armor reaches the host's body of them, and a hazard blast (Marshal's dynamite) is cut by Phys-DR
       var arm = ArmorDatabase.Get("tier5", "WandererExoskeleton"); q.Hp = q.MaxHp;
       Net.OnInput(7, Net.EncodeInput(new Rt.Input { ArmorIx = NetWorld.ArmorWire(arm), Phys = (byte)(0.7f * 200f), Anom = (byte)(0.25f * 200f) }));

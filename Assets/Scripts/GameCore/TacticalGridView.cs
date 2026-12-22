@@ -641,8 +641,14 @@ namespace GameCore
             _bake = null;                                         // an unfinished re-bake belongs to the old map
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
             using (Perf.Sec("Rebuild.ground"))
-            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }
+            { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
               else _mapPx = TerrainArt.Compose(mapId); }
+            if (_world)   // 2026-12-22: the ground paints on the thread pool, all cores, while the loading veil keeps drawing (sliced region paints leave faint seams: checked, ~0.2 % of pixels differ)
+            {
+                var paint = System.Threading.Tasks.Task.Run(WorldArt.ComposeGround);
+                while (!paint.IsCompleted) yield return null;
+                _mapPx = paint.Result;
+            }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
@@ -672,7 +678,14 @@ namespace GameCore
                     }
                     yield return null;
                 }
-                using (Perf.Sec("Rebuild.roofs")) { _roofs = new RoofView(_root.transform, false); }
+                var rf = RoofView.FindSteps(); float tr = Time.realtimeSinceStartup;
+                while (true)
+                {
+                    bool more; using (Perf.Sec("Rebuild.roofs")) more = rf.MoveNext();
+                    if (!more) break;
+                    if (Time.realtimeSinceStartup - tr > 0.03f) { yield return null; tr = Time.realtimeSinceStartup; }
+                }
+                _roofs = new RoofView(_root.transform, false);
                 var rb = _roofs.Build();
                 while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }
             }

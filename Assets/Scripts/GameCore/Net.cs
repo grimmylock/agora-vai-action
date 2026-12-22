@@ -105,12 +105,13 @@ namespace GameCore
 
         /// <summary>An Input packet arrived. Held keys and the stick take the newest; a press (fire, jump, reload) is kept until a
         /// tick has used it, so a press between two host frames is never lost.</summary>
+        public const float LoadingGrace = 10f;
         public static void OnInput(ulong owner, byte[] data)
         {
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
             if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
-            Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + 3f : -1f;   // 2026-12-22: a friend building a map keeps sending this; if they vanish, it lapses in 3 s
+            Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + LoadingGrace : -1f;   // 2026-12-22: a friend building a map sends this every frame, but one blocking step (the ground paint) can run seconds on a slow PC: if they vanish, it lapses after LoadingGrace
             p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
         }
 

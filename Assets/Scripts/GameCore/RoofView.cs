@@ -68,7 +68,11 @@ namespace GameCore
         }
 
         /// <summary>Finds the buildings of the current map and paints their roofs (no Unity objects: testable).</summary>
-        public static void Find()
+        static readonly (int, int)[] Dir4 = { (1, 0), (-1, 0), (0, 1), (0, -1) };   // 2026-12-22: was a new array per flood-fill step (garbage by the hundred MB)
+        public static void Find() { var e = FindSteps(); while (e.MoveNext()) { } }
+
+        /// <summary>Find, one building per step (the map load slices it, TacticalGridView.RebuildSteps).</summary>
+        public static System.Collections.IEnumerator FindSteps()
         {
             _w = TerrainMap.Width; _h = TerrainMap.Height;
             int W = _w, H = _h;
@@ -77,7 +81,7 @@ namespace GameCore
                 // underground there is no sky to roof over: a crypt or bunker is all "indoors" and must stay visible
                 IdMap = new int[W * H]; for (int i = 0; i < IdMap.Length; i++) IdMap[i] = -1;
                 Buildings = new List<Building>();
-                return;
+                yield break;
             }
             var outside = new bool[W * H]; var q = new Queue<int>();
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
@@ -85,7 +89,7 @@ namespace GameCore
             while (q.Count > 0)
             {
                 int i = q.Dequeue(), x = i % W, y = i / W;
-                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                foreach (var (dx, dy) in Dir4)
                 {
                     int nx = x + dx, ny = y + dy, n = ny * W + nx;
                     if (nx < 0 || ny < 0 || nx >= W || ny >= H || outside[n] || WallAt(nx, ny)) continue;
@@ -115,7 +119,7 @@ namespace GameCore
                     {
                         int i = q.Dequeue(), cx = i % W, cy = i / W; cells.Add(i);
                         x0 = System.Math.Min(x0, cx); x1 = System.Math.Max(x1, cx); y0 = System.Math.Min(y0, cy); y1 = System.Math.Max(y1, cy);
-                        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                        foreach (var (dx, dy) in Dir4)
                         {
                             int nx = cx + dx, ny = cy + dy;
                             if (nx < 0 || ny < 0 || nx >= W || ny >= H || IdMap[ny * W + nx] >= 0 || !Roof(nx, ny)) continue;
@@ -136,7 +140,7 @@ namespace GameCore
                         while (rq.Count > 0)
                         {
                             int c = rq.Dequeue(), cx = c % b.W, cy = c / b.W;
-                            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                            foreach (var (dx, dy) in Dir4)
                             {
                                 int nx = cx + dx, ny = cy + dy, n = ny * b.W + nx;
                                 if (nx < 0 || ny < 0 || nx >= b.W || ny >= b.H || !b.Cell[n] || b.Room[n] >= 0 || WallAt(x0 + nx, y0 + ny)) continue;
@@ -176,6 +180,7 @@ namespace GameCore
                     Choose(b, cells.Count == b.W * b.H);
                     Paint(b);
                     Buildings.Add(b);
+                    yield return null;
                 }
         }
 
@@ -503,8 +508,7 @@ namespace GameCore
         public RoofView(Transform root, bool build = true)
         {
             _root = root; _live = this;
-            Find();
-            if (build) { var e = Build(); while (e.MoveNext()) { } }
+            if (build) { Find(); var e = Build(); while (e.MoveNext()) { } }
         }
 
         /// <summary>The roofs' textures and sprites, one building per step (the caller yields between steps when it has used its frame's time). 2026-12-22: FullRect, no mesh tracing.</summary>
