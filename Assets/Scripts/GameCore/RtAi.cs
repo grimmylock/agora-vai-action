@@ -24,7 +24,7 @@ namespace GameCore
         class Mind
         {
             public (int x, int y)? Goal;
-            public bool Flee, Chasing;
+            public bool Flee, Chasing, Free; public int Stance = 2;   // Free: walking freely this frame (Rt.WalkFree); Stance: the pack stance last picked (MutantAttack.Stance)
             public float StrikeAt = -1f, NextStep, NextShot, ReloadUntil = -1f, PinnedUntil = -1f, MovedAt = -9f;
             public int BurstLeft;
             public float ClearAt = -9f, MoveForShotAt = -9f; public bool Clear = true;   // the round's path to the target is open (re-traced every 0.25 s); when it is not he stops firing and looks for a tile with a clear line
@@ -63,8 +63,9 @@ namespace GameCore
         {
             var s = Of(m);
             float now = Time.time;
-            if (m.StatusEffects.Prone) return;
+            if (m.StatusEffects.Prone || Hive.Is(m)) return;                                              // 2026-12-17: a hatchery never moves or strikes (Hive.cs)
             if (Gaunt.Busy(m)) return;                                                                     // a Gaunt mid-call stands and screams
+            if (Lurker.Tick(m, p) || ChoirSong.Tick(m, p)) return;                                       // 2026-12-16: the Ferryman runs its own water hunt; a singing Choir stands
             bool clips = MutantAttack.Has(m);
             if (!clips && s.StrikeAt >= 0f)                                                                  // 2026-11-22 (Yan: "hitting me without the animations playing, without any cooldown"): a mutant with no attack clips winds up first (the white tell: parry it), stands still, and strikes only if you are still in reach
             {
@@ -73,16 +74,25 @@ namespace GameCore
                 else { s.StrikeAt = -1f; s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); m.Attack(p); return; }
             }
             if (!s.Flee && clips && MutantAttack.Update(m, p, now, ref s.NextShot)) return;   // 2026-11-12: a canine plays its attack animation (no walking, the strike lands on its contact frame)
-            if (now >= s.NextStep)
+            if (s.Chasing && !s.Flee && (s.Stance == 1 || s.Stance == 2) && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)
+                && Rt.WalkFreeTo(m, p, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), FreeStop)   // Yan, 2026-12-19: closing in on open ground it walks straight at you, not tile to tile; round walls it keeps the tile route
+                || !s.Chasing && !s.Flee && s.Goal.HasValue && Rt.WalkFreeTo(m, s.Goal.Value.x + 0.5f, s.Goal.Value.y + 0.5f, s.Goal.Value.x, s.Goal.Value.y, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), 0.05f))   // and to the spot its brain picked (EnemyAI.MutantTurn's goal)
             {
+                s.Free = true;
+                if (now >= s.NextStep) { s.NextStep = now + 1f / Speed(m); s.Stance = MutantAttack.Stance(m, p, now); }   // (the pack stance is still re-picked at the step rate)
+            }
+            else if (now >= s.NextStep)
+            {
+                if (s.Free) { s.Free = false; Rt.ReleaseSlide(m); }
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 int stance = s.Chasing && !s.Flee ? MutantAttack.Stance(m, p, now) : 2;      // a canine in a pack keeps its own distance (MutantAttack.Stance)
+                s.Stance = stance;
                 if (s.Flee) m.MoveAwayFrom(p);
-                else if (stance == 1) m.MoveToward(p.X, p.Y);
+                else if (stance == 1) m.ChaseToward(p.X, p.Y);
                 else if (stance == -1) m.MoveAwayFrom(p);
                 else if (stance == 0) { }
-                else if (stance == 3) { if (MutantAttack.FlankGoal(m, p, out int fgx, out int fgy)) m.MoveToward(fgx, fgy); }      // level with the target before a lunge (profile sprites)
-                else if (s.Chasing && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)) m.MoveToward(p.X, p.Y);
+                else if (stance == 3) { if (MutantAttack.FlankGoal(m, p, out int fgx, out int fgy)) m.ChaseToward(fgx, fgy); }      // level with the target before a lunge (profile sprites)
+                else if (s.Chasing && !CombatantUtil.IsAdjacent(m, p) && !m.IsInEngageRange(p)) { using (Perf.Sec("m.move")) m.ChaseToward(p.X, p.Y); }
                 else if (s.Goal.HasValue && (m.X, m.Y) != s.Goal.Value && !m.MoveToward(s.Goal.Value.x, s.Goal.Value.y)) s.Goal = null;
             }
             if (s.Flee || now < s.NextShot || Body.Down(p) || !p.IsAlive() || !m.IsInEngageRange(p)) return;
@@ -90,6 +100,8 @@ namespace GameCore
             float wind = (Ballistics.MutantSize(m) >= 2f || m.Db?.Behavior == "ranged") ? 0.7f : 0.45f;
             s.StrikeAt = now + wind; s.NextShot = s.StrikeAt + 2f; var tell = CombatFx.Push("glint", m, null); tell.Now = true;
         }
+        public static bool WalkingFree(Mutant m) => Minds.TryGetValue(m, out var s) && s.Free;
+        public const float FreeStop = 0.9f;   // a freely walking mutant stops this far from its target's middle (tile reach decides the bite)
         public static void MarkDry(Mutant m) { Of(m).Dry = true; }   // (harness: a human out of rounds, fighting with fists and the butt)
         public static int FallbackStrikes;   // (kept for the harness: now always 0)
 
@@ -135,8 +147,11 @@ namespace GameCore
             if (s.PinnedUntil >= 0f && now >= s.PinnedUntil) { s.PinnedUntil = -1f; h.StatusEffects.Suppressed = false; }
             bool husk = Husk.Is(h);
             if (husk) { h.Morale = "Steady"; s.Flee = false; if (!Barrier.Controls(h)) s.Goal = (p.X, p.Y); }   // (the Barrier's wall sends the horde to it first)   // Husks never break and always close in, whatever they hold
+            // Yan, 2026-12-10: blade and fist men rush. The tile picker (EnemyAI.PickTile) scored cover and flank tiles at a distance as well as contact, so they hung back; a steady man with a melee weapon walks at you.
+            if (!husk && !s.Flee && h.Morale == "Steady" && (h.EquippedWeapon == null || CombatRules.IsMelee(h.EquippedWeapon) || s.Dry) && Contact.Knows(h, p) && !CombatantUtil.IsAdjacent(h, p)) s.Goal = (p.X, p.Y);
             if (h.Morale == "Surrendered" || h.StatusEffects.Prone) return;
             if (Melee.Busy(h)) return;                                             // RT 7a: wrenching a blade out of himself
+            if (WeaverBoss.Stunned(h)) return;                                     // a puppet whose cord was cut stands stunned
 
             // ---- walking ----
             if (now >= s.NextStep && !Pinned(h))
@@ -145,7 +160,7 @@ namespace GameCore
                 bool moved = false;
                 int bx = h.X, by = h.Y;
                 if (s.Flee) h.MoveAwayFrom(p);
-                else if (s.Goal.HasValue && (h.X, h.Y) != s.Goal.Value && !h.MoveToward(s.Goal.Value.x, s.Goal.Value.y)) s.Goal = null;
+                else if (s.Goal.HasValue && (h.X, h.Y) != s.Goal.Value && !h.MoveToward(s.Goal.Value.x, s.Goal.Value.y) && (!Rt.On || Pathfinding.PoolLeft > 0)) s.Goal = null;   // (a spent A* pool is not 'no way there': keep the goal, try next step)
                 moved = h.X != bx || h.Y != by;
                 if (moved) s.MovedAt = now;
                 if (moved && Rt.Ledge(h.X, h.Y)) s.NextStep += StepSeconds;   // climbing over low cover, as you do (Rt.TryVault)
@@ -190,14 +205,25 @@ namespace GameCore
         {
             var s = Of(m); float now = Time.time;
             if (m.StatusEffects.Prone || Gaunt.Busy(m)) return;
-            if (now >= s.NextStep)
+            if (MutantAttack.Update(m, null, now, ref s.NextShot)) return;   // a bite at another squad plays out (MutantAttack.BiteAt below)
+            if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe) && Rt.WalkFreeTo(m, foe, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), FreeStop)) { s.Free = true; s.NextStep = now + 1f / Speed(m); }
+            else if (now >= s.NextStep)
             {
+                if (s.Free) { s.Free = false; Rt.ReleaseSlide(m); }
                 s.NextStep = now + 1f / Speed(m) * (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f);
                 if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe)) m.MoveToward(foe.X, foe.Y);
             }
+            bool clips = MutantAttack.Has(m);
+            if (s.StrikeAt >= 0f && !MutantAttack.Playing(m))   // 2026-12-20 (Yan: enemies used "just the little nudge" on his hound): a clip-less mutant winds up with the white tell and stands, exactly as against a player (TickMutant)
+            {
+                if (!foe.IsAlive() || !m.IsInEngageRange(foe)) s.StrikeAt = -1f;
+                else if (now < s.StrikeAt) return;
+                else { s.StrikeAt = -1f; s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); m.Attack(foe); return; }
+            }
             if (now < s.NextShot || !foe.IsAlive() || !m.IsInEngageRange(foe)) return;
-            s.NextShot = Gunplay.Next(s.NextShot, (Ballistics.MutantSize(m) >= 2f ? 1.6f : 1.0f) * Random.Range(0.85f, 1.2f));
-            m.Attack(foe);
+            if (clips && MutantAttack.BiteAt(m, foe, now)) { s.NextShot = Gunplay.Next(s.NextShot, MutantAttack.BiteCooldown(m, Random.value)); return; }   // its own attack clip, the hit on the contact frame
+            float wind = (Ballistics.MutantSize(m) >= 2f || m.Db?.Behavior == "ranged") ? 0.7f : 0.45f;
+            s.StrikeAt = now + wind; s.NextShot = s.StrikeAt + 2f; CombatFx.Push("glint", m, null).Now = true;
         }
 
         /// <summary>The shooting half of a frame: his own gun's rules (bursts, rpm, magazine and reload time, jams, the fair-shot reach, a friend in the line). `pl` = the target as a Player (the fair-shot vision rules), null for a mutant.</summary>

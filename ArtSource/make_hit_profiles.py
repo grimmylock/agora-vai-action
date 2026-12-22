@@ -82,10 +82,11 @@ def union_profile(k, name, ppt):
 # 2026-11-22 (Yan, with a drawing: 'make the hitboxes actually circle the enemies'): the hit shape is the sprite's own OUTLINE: per pixel row (from the feet up) the runs [a, b] of opaque pixels (tiles from the unit's centre, picture facing right), small gaps closed and hairs
 # dropped, from the stand picture plus every pixel that is there in 3 of the 16 walk and run pictures (a swinging limb counts, a one-frame flick does not). Bosses: their idle picture, as drawn.
 RUNS = {}
-def _align(a, W, H):
+def _align(a, W, H, pivot=False):
+    if pivot: a = np.vstack([a, np.zeros((0, a.shape[1]), bool)])   # the array's own bottom row is the ground line (a floating body keeps its gap)
     ys = np.where(a.any(1))[0]; xs = np.where(a.any(0))[0]
     if not len(ys): return np.zeros((H, W), bool)
-    crop = a[ys.min():ys.max() + 1, :]; out = np.zeros((H, W), bool); fw = a.shape[1]; x0 = int(round(W / 2.0 - fw / 2.0)); h = crop.shape[0]
+    crop = a[ys.min():(a.shape[0] if pivot else ys.max() + 1), :]; out = np.zeros((H, W), bool); fw = a.shape[1]; x0 = int(round(W / 2.0 - fw / 2.0)); h = crop.shape[0]
     for y in range(h):
         row = crop[y]; yy = H - h + y
         if 0 <= yy < H:
@@ -110,10 +111,10 @@ def _runs_of(m, ppt, gap=4, minw=3):
     for i in range(len(rows) - 1, -1, -1):
         if not rows[i] and i + 1 < len(rows): rows[i] = rows[i + 1]
     return rows
-def make_runs(name, stand, frames, ppt, mirror=False):
+def make_runs(name, stand, frames, ppt, mirror=False, pivot=False):
     W = max([stand.shape[1]] + [f.shape[1] for f in frames]) + 4; H = max([stand.shape[0]] + [f.shape[0] for f in frames]) + 2
-    base = _core(_align(stand, W, H)); cnt = np.zeros((H, W), int)
-    for f in frames: cnt += _core(_align(f, W, H)).astype(int)
+    base = _core(_align(stand, W, H, pivot)); cnt = np.zeros((H, W), int)
+    for f in frames: cnt += _core(_align(f, W, H, pivot)).astype(int)
     m = base | (cnt >= 3)
     rows = _runs_of(m, ppt)
     if mirror: rows = [sorted([(-b_, -a_) for a_, b_ in r]) for r in rows]
@@ -121,6 +122,25 @@ def make_runs(name, stand, frames, ppt, mirror=False):
 
 # 2026-11-22 (Yan: 'the Gaunt hitbox should also include the arm in attacks'): while a clip plays, the outline of ITS frames is added to the body's. ATTACK_RUNS["<mutant>|<kind>"]: the union of the frames around the contact (the generated attack table) or of every cell of the clip (the Gaunts' own strips).
 ATTACK_RUNS = {}
+# 2026-12-16 (Yan: "ok, apply the fixes"): ATTACK_FRAMES["<mutant>|<kind>"] = per frame of the clip, the outline of THAT picture as the game draws it: rows from the ground line (the clip's pivot, PivotY * H, is 16 px above the feet line, as for
+# the stand sprite), NOT dropped to the frame's lowest pixel, so a leaping body is hit in the air and the ground under it is empty. While a clip plays the game uses this instead of the standing outline (Ballistics.FramedNow).
+ATTACK_FRAMES = {}
+def frame_runs(f, ppt, ground_from_bottom, gap=4, minw=3):
+    H, W = f.shape; m = _core(f); cx = W / 2.0; gy = H - ground_from_bottom; rows = []
+    ys = np.where(m[:gy].any(1))[0]
+    if not len(ys): return []
+    for y in range(gy - 1, ys.min() - 1, -1):
+        xs = np.where(m[y])[0]; rs = []
+        if len(xs):
+            st = xs[0]; pr = xs[0]
+            for x in xs[1:]:
+                if x - pr - 1 > gap: rs.append((st, pr)); st = x
+                pr = x
+            rs.append((st, pr)); rs = [(a_, b_) for a_, b_ in rs if b_ - a_ + 1 >= minw]
+        rows.append([((a_ - cx) / ppt, (b_ + 1 - cx) / ppt) for a_, b_ in rs])
+    for i in range(1, len(rows) - 1):                                                # a one-row hole inside the body is closed from below (the air under a leap stays empty)
+        if not rows[i] and rows[i - 1] and rows[i + 1]: rows[i] = rows[i - 1]
+    return rows
 def make_attack_runs(name, kind, frames, ppt, body_key_frames):
     if not frames: return
     W = max([f.shape[1] for f in frames] + [body_key_frames[0]]) + 4; H = max([f.shape[0] for f in frames] + [body_key_frames[1]]) + 2
@@ -129,13 +149,15 @@ def make_attack_runs(name, kind, frames, ppt, body_key_frames):
     ATTACK_RUNS[name + '|' + kind] = _runs_of(m, ppt)
 def collect_attacks(name, k, ppt, stand_shape):
     atab = _ATT
-    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4'):
+    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
         fn = f'{R}/Mutants/anim/{k}_{kind}.bytes'
         if not os.path.exists(fn): continue
         st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
-        m = _re2.search(r'\["%s"\] = new Dictionary.*?\["%s"\] = new AttackAnim \{ Frames = (\d+), W = \d+, H = \d+, Contact = (\d+)' % (_re2.escape(name), kind), atab, _re2.S)
+        m = _re2.search(r'\["%s"\] = new Dictionary.*?\["%s"\] = new AttackAnim \{ Frames = (\d+), W = \d+, H = (\d+), Contact = (\d+), ContactMs = \d+, TotalMs = \d+, PivotY = ([\d.]+)f' % (_re2.escape(name), kind), atab, _re2.S)
         cells = None
-        if m: n, c = int(m.group(1)), int(m.group(2)); idx = range(max(0, c - 1), min(n, c + 2))
+        if m:
+            n, c = int(m.group(1)), int(m.group(3)); idx = range(max(0, c - 1), min(n, c + 2))
+            if st.shape[1] % n == 0: w_ = st.shape[1] // n; gfb = int(round(int(m.group(2)) * float(m.group(4)))) - 16; ATTACK_FRAMES[name + '|' + kind] = [frame_runs(st[:, i * w_:(i + 1) * w_], ppt, gfb) for i in range(n)]
         else:                                                                         # the Gaunts' own clips: Cells from ElderClips.Data / .Small, every cell
             ed = open(os.path.join(ROOT, 'Assets/Scripts/GameCore/ElderClips.%s.cs' % ('Data' if name == 'Elder Gaunt' else 'Small'))).read()
             mm = _re2.search(r'\["%s"\] = new Clip \{ Cells = (\d+)' % kind, ed)
@@ -144,10 +166,24 @@ def collect_attacks(name, k, ppt, stand_shape):
         if st.shape[1] % n: continue
         w = st.shape[1] // n; make_attack_runs(name, kind, [st[:, i * w:(i + 1) * w] for i in idx if st[:, i * w:(i + 1) * w].any()], ppt, stand_shape)
 at = np.array(Image.open(f'{R}/armor_atlas_x2.png').convert('RGBA'))[..., 3] > 0; E_['human'] = profile(at[0:32, 0:32], 32, tight=False)
-for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler')]:
+for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler'), ('ferryman', 'Ferryman'), ('choir', 'Choir')]:
     E_[n] = union_profile(k, n, 43 if k in ('gaunt', 'elder_gaunt') else 32)   # 2026-11-17: the Gaunts are drawn at 32/43 of their art (Gaunt.ArtScale)
+# 2026-12-16 (Yan: "ok, fix it"): the Ferryman's other outlines (Lurker.HitKey picks them): under water only its lantern can be hit, and while it bites its head is out in front
+# (cells of anim/ferryman_lurk.bytes, ArtSource/ferryman_lurk_build.py: 0 = the lantern on the water, 18-23 = the lunge and the drag). Same canvas as the stand, so the same ground line.
+_fl = np.array(Image.open(f'{R}/Mutants/anim/ferryman_lurk.bytes').convert('RGBA'))[..., 3] > 0; _fw = _fl.shape[1] // 46
+for _n, _cells in (('Ferryman|sub', [0]), ('Ferryman|bite', range(18, 24))):
+    _u = np.zeros((_fl.shape[0], _fw), bool)
+    for _i in _cells: _u |= _fl[:, _i * _fw:(_i + 1) * _fw]
+    E_[_n] = profile(_u, 32, tight=False); RUNS[_n] = _runs_of(_u, 32, minw=1)
 ma = np.array(Image.open(f'{R}/mutant_atlas.png').convert('RGBA'))[..., 3] > 0
-for i, n in {2: 'Swarm', 7: 'Mind Weaver', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
+for i, n in {2: 'Swarm', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
+# 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the Mind Weaver is drawn from boss_weaver.png (six 240x320 cast frames, 32 px a tile, the pivot (the unit's tile middle) 8 px above the cell's bottom:
+# UnitSprites.WeaverFrame), not the old 16 px atlas cell her profile used to come from (0.75 tile tall). Her silhouette is the union of the six frames; the model's ground line is 16 px under the pivot, so 8 blank rows go under the cell (as for the brain's vat).
+_wv = np.array(Image.open(f'{R}/Mutants/boss_weaver.png').convert('RGBA'))[..., 3] > 0; _wv = _wv[:312]; _wf = [_wv[:, i * 240:(i + 1) * 240] for i in range(_wv.shape[1] // 240)]
+_wu = np.zeros(_wv.shape[0])
+for f in _wf:                                                                     # profile() rows run from a frame's own lowest opaque row up; she floats in some frames, so shift each by the gap above the pivot
+    x = profile(f, 48)[0]; gap = f.shape[0] - 1 - np.where(f.any(1))[0].max(); x = np.concatenate([np.full(gap, x[0]), x]); _wu[:len(x)] = np.maximum(_wu[:len(x)], x)
+E_['Mind Weaver'] = (_wu[:np.where(_wu > 0)[0].max() + 1], 48); make_runs('Mind Weaver', _wf[5], _wf, 48, pivot=True)
 # bosses (2026-11-14): the brain in its vat (the sheet's first frame; the sprite's bottom is 10 px under the tile's middle, the model's ground line 16 px, so 6 base rows are added) and the eel's body: the thickness of
 # the baked body strip (boss_eel_body_s0.png, 8 px a spine sample, 32 px a tile) per spine sample, half of it = the column's radius; the head zone is the head picture's height.
 vat = np.array(Image.open(f'{R}/Mutants/boss_brain_vat.png').convert('RGBA'))[..., 3] > 0; p_, ppt_ = profile(vat[0:160, 0:128], 32); E_['The Specimen'] = (np.concatenate([np.full(6, p_[0]), p_]), ppt_)
@@ -251,7 +287,19 @@ for _k, _id in HUMAN_SHAPES.items():
 _hum += ['        };', '', '        /// <summary>The runs of a suit\'s outline in a body state, `height` tiles above the feet: null above the crown or for an unknown suit/state.</summary>', '        public static float[] HumanRunsAt(string suit, string state, float height)', '        {',
          '            if (height < 0f || suit == null || !HumanIndex.TryGetValue(suit + "|" + state, out var id) || !HumanShapes.TryGetValue(id, out var rows)) return null;', '            int row = (int)(height * 32f); return row >= rows.Length ? null : rows[row];', '        }', '',
          '        public static bool HasHumanRuns(string suit) => suit != null && HumanIndex.ContainsKey(suit + "|stand");', '']
-_extra += _runs_txt + _att_txt + _hum
+_frm_txt = ['        /// <summary>2026-12-16: per frame of a clip, the outline of that picture as drawn (rows from the ground line up; a leap\'s empty air rows are empty): key "<mutant>|<kind>". While the clip plays it REPLACES the standing outline (Ballistics.FramedNow).</summary>',
+            '        public static readonly Dictionary<string, float[][][]> AttackFrames = new Dictionary<string, float[][][]>', '        {']
+for _n, _frames in ATTACK_FRAMES.items():
+    _frm_txt.append(f'            ["{_n}"] = new float[][][]'); _frm_txt.append('            {')
+    for _rows in _frames: _frm_txt.append('                new float[][] { ' + ' '.join(('new[] { ' + ', '.join(f'{v:.3f}f' for ab in _r for v in ab) + ' },') if _r else 'new float[0],' for _r in _rows) + ' },')
+    _frm_txt.append('            },')
+_frm_txt += ['        };', '', '        public static bool HasFrame(string key, string kind, int frame) => key != null && kind != null && AttackFrames.TryGetValue(key + "|" + kind, out var f) && frame >= 0 && frame < f.Length;',
+             '        /// <summary>The runs of frame `frame` of the clip at `height` tiles above the ground line, or null above the picture\'s top.</summary>',
+             '        public static float[] FrameRunsAt(string key, string kind, int frame, float height)', '        {',
+             '            if (height < 0f || !HasFrame(key, kind, frame) || !All.TryGetValue(key, out var p)) return null;',
+             '            var r = AttackFrames[key + "|" + kind][frame]; int row = (int)(height * p.ppt); return row >= r.Length ? null : r[row];', '        }',
+             '        public static float FrameHeight(string key, string kind, int frame) => HasFrame(key, kind, frame) && All.TryGetValue(key, out var p) ? AttackFrames[key + "|" + kind][frame].Length / (float)p.ppt : 0f;', '']
+_extra += _runs_txt + _att_txt + _frm_txt + _hum
 _txt = _txt.replace("        /// <summary>The silhouette's height in tiles (feet to crown)", '\n'.join(_extra) + "\n        /// <summary>The silhouette's height in tiles (feet to crown)", 1)
 open(os.path.join(ROOT, 'Assets/Scripts/GameData/HitProfiles.cs'), 'w').write(_txt)
 for n, (p, ppt) in E_.items(): print(f'{n:16s} {len(p)} rows ({len(p)/ppt:.2f} tiles) half {p.min():.2f}..{p.max():.2f}')

@@ -64,16 +64,18 @@ namespace GameCore
         // Melee 2c (Yan chose "option 1": each swing its own hit shape, each weapon its own reach). Reach in tiles from your middle,
         // per kind of weapon (Tactical Hatchet: its own, Table); per move: reach x, arc (degrees in front), every body in it or only
         // the nearest, damage x. Same order as HeldPoseMath.Moves.
-        static readonly float[] BaseReach = { 1.3f, 1.45f, 1.75f, 1.3f, 1.75f };    // knife, one-handed, two-handed, the Visor, the Verger
+        static readonly float[] BaseReach = { 1.3f, 1.45f, 1.75f, 1.3f, 1.75f, 1.75f };    // knife, one-handed, two-handed, the Visor, the Verger, the King
         public static readonly (float reach, float arc, bool all, float dmg)[][] Shapes =
         {
             new[] { (1.2f, 40f, false, 1.1f), (1f, 100f, false, 1f), (1f, 100f, false, 1f) },        // stab: long, narrow; the slashes
             new[] { (1f, 70f, false, 1.15f), (0.95f, 150f, true, 0.85f) },                           // chop: narrow, harder; sweep: wide, all
-            new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f) },     // slam; wide sweep; rising swing
+            new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f), (1f, 360f, true, 1f) },     // slam; wide sweep; rising swing; whirl (all round)
             // the Visor (damage stays his Boss.Move.Mult: x1): backhand, rising, ice-pick, thrust (long), spin (all round him), execution
             new[] { (1f, 120f, false, 1f), (1f, 100f, false, 1f), (1f, 70f, false, 1f), (1.25f, 40f, false, 1f), (1f, 360f, true, 1f), (1.1f, 80f, false, 1f), (1.15f, 40f, false, 1f), (1f, 110f, false, 1f), (1f, 80f, false, 1f) },   // + jab (short, narrow), cross, feint
             // 2026-11-21 the Verger (damage stays his Boss.Move.Mult): reap (narrow), sweep (wide, all), rising, hook (long, narrow), danse (all round him), ankle reap (wide, all), backhand (wide, all), impale (long)
-            new[] { (1f, 60f, false, 1f), (1f, 160f, true, 1f), (1f, 90f, false, 1f), (1.15f, 40f, false, 1f), (0.95f, 360f, true, 1f), (1.05f, 170f, true, 1f), (1f, 160f, true, 1f), (1.1f, 50f, false, 1f), (1f, 360f, true, 1f), (0.1f, 10f, false, 0f), (0.1f, 10f, false, 0f), (1.3f, 30f, false, 1f), (0.9f, 110f, false, 1f), (1.05f, 150f, false, 1f) },      // + whirl (all round him), throw and catch (no blow of their own: the scythe flies and comes home), thrust (long, narrow), shoulder bash (short, wide), reverse slash (a rising arc)
+            new[] { (1f, 60f, false, 1f), (1f, 160f, true, 1f), (1f, 90f, false, 1f), (1.15f, 40f, false, 1f), (0.95f, 360f, true, 1f), (1.05f, 170f, true, 1f), (1f, 160f, true, 1f), (1.1f, 50f, false, 1f), (1f, 360f, true, 1f), (0.1f, 10f, false, 0f), (0.1f, 10f, false, 0f), (1.3f, 30f, false, 1f), (0.9f, 110f, false, 1f), (1.05f, 150f, false, 1f), (1.1f, 50f, false, 1f), (1.1f, 50f, false, 1f) },      // + whirl (all round him), throw and catch (no blow of their own: the scythe flies and comes home), thrust (long, narrow), shoulder bash (short, wide), reverse slash (a rising arc)
+            // 2026-12-15 the King: slam, wide sweep, rising (as the heavy set); ground pound, scrap throw, hammer spin do their damage as hazards (KingHammer), so these three only matter if a swing ever lands
+            new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f), (1f, 360f, true, 1f), (1f, 60f, false, 1f), (1f, 360f, true, 1f) },
         };
         public static (float reach, float arc, bool all, float dmg) Shape(Weapon w, int move, ICombatant by = null)
         {
@@ -131,6 +133,7 @@ namespace GameCore
         public const float ComboGap = 0.4f;                    // click again within this of the last swing ending: the next move
         static readonly Dictionary<ICombatant, Charge> Charges = new Dictionary<ICombatant, Charge>();
         /// <summary>2026-11-23: a blow of his is under way (the body shows a lunge, lean or stagger pose): the hit outline of a human widens to those poses.</summary>
+        internal static void Lock(ICombatant u, float seconds) { float t = T + seconds; if (!NextSwing.TryGetValue(u, out var ns) || ns < t) NextSwing[u] = t; }
         public static bool Swinging(ICombatant u) => u != null && Charges.TryGetValue(u, out var c) && T - c.SwungAt < HeldPoseMath.SwingLength + 0.2f && T >= c.SwungAt;
         public static Charge ChargeOf(ICombatant u) { if (!Charges.TryGetValue(u, out var c)) Charges[u] = c = new Charge(); return c; }
         public const float FullSwingCharge = 1f, MaxSwingBonus = 0.75f;   // held a second past the wind-up: x1.75 damage
@@ -229,6 +232,7 @@ namespace GameCore
         {
             var sh = Shape(w, ChargeOf(by).Move, by);                                         // Melee 2c: this swing's shape
             var (px, py) = Ballistics.Pos(by);
+            if (by is Player) WeaverBoss.CutByMelee(by, px, py, dx, dy, sh.reach, sh.arc);       // Tier 5: a swing cuts the Mind Weaver's cuttable threads (melee only, Yan 2026-12-06)
             var inside = new List<(ICombatant u, float d)>();
             foreach (var u in Gunplay.Targets(by))
             {
@@ -277,6 +281,8 @@ namespace GameCore
             float dx = tx - ox, dy = ty - oy, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
             Pending.Add((now + HitDelay, by, w, dx, dy, 0.45f, 1f));
         }
+        /// <summary>2026-12-11: every pending NPC swing and how long until it lands (BossBeatsView draws the rhythm mark; reused list, no allocation).</summary>
+        public static void NpcBeats(List<(ICombatant by, float inSec)> into) { into.Clear(); float now = T; for (int i = 0; i < Pending.Count; i++) { var q = Pending[i]; if (!(q.by is Player) && q.at >= now) into.Add((q.by, q.at - now)); } }
         /// <summary>Melee 2c: how long until a pending NPC swing from `by` lands (the bot in the duel sim reads it like a player reads
         /// the wind-up), or -1.</summary>
         public static float LandsIn(ICombatant by) { float now = T, best = -1f; foreach (var q in Pending) if (q.by == by && (best < 0f || q.at - now < best)) best = q.at - now; return best; }
@@ -286,6 +292,8 @@ namespace GameCore
         public static void Strike(ICombatant by, Weapon w, ICombatant target, string part, float side, FxEvent fx = null, float mult = 1f)
         {
             if (Rt.Untouchable(target)) { if (fx != null) fx.Hit = false; return; }   // RT 9: dived clear
+            if (by is Player) VisorFocus.Shot(target, by);                                   // 2026-12-11: a blade in the back of the Visor (a player he is not hunting) brings him round behind them too
+            if (Boss.GuardBlocks(by, target)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-11: a human boss's guard
             if (target is Player ip && Execution.TryIntercept(ip, by, w)) { if (fx != null) fx.Hit = false; return; }   // 2026-12-02: no melee weapon in hand: he may catch the arm and use the weapon on its owner (Execution.cs)
             if (target is Player tp && Parry.Try(tp, by) != Parry.Result.None) { if (fx != null) fx.Hit = false; return; }   // Boss 1: parried or blocked
             var st = For(w);
@@ -303,8 +311,8 @@ namespace GameCore
             if (fx != null) { fx.Killed = !target.IsAlive(); fx.Overkill = dmg - before; }   // the view plays blood, the fall, gibs
             GameLog.Write(Ballistics.OnePart(target) ? $"{(by is Player ? "You hit" : by.Name + " hits")} {target.Name} for {dmg}." : $"{(by is Player ? "You hit" : by.Name + " hits")} {(target is Player ? "you" : target.Name)} in the {(part ?? "body").ToLowerInvariant()} for {dmg}.");
             TestingGround.Note(target, dmg, Ballistics.OnePart(target) ? null : part ?? "Torso");
-            if (target is Mutant tm && !TestingGround.IsDummy(tm)) { tm.IsAggroed = true; }
-            if (by is Player && target is HumanEnemy he && !TestingGround.IsDummy(he)) foreach (var o in EnemyAI.Squad(he)) if (o.IsAlive()) o.IsAggroed = true;
+            if (target is Mutant tm && !TestingGround.IsDummy(tm) && !EnemyAI.SparedHit(by, tm)) { tm.IsAggroed = true; }
+            if (by is Player && target is HumanEnemy he && !TestingGround.IsDummy(he) && !EnemyAI.SparedHit(by, he)) foreach (var o in EnemyAI.Squad(he)) if (o.IsAlive()) o.IsAggroed = true;
             if (target.IsAlive())
             {
                 Body.Hit(target, part ?? "Torso", side, dmg, "Standard");

@@ -39,8 +39,34 @@ namespace GameData
         public bool FullSize;      // authored at final scale: no MapUpscaler pass
     }
 
+    /// <summary>The map layouts by id, each built on first use (the build is seconds for the tier maps). Reads like a dictionary; enumerating builds them all.</summary>
+    public class MapLayoutSet : IEnumerable<KeyValuePair<string, MapLayout>>
+    {
+        readonly Dictionary<string, MapLayout> _built = new Dictionary<string, MapLayout>();
+        readonly Dictionary<string, System.Func<MapLayout>> _make = new Dictionary<string, System.Func<MapLayout>>();
+        public void Add(string id, System.Func<MapLayout> make) { _make[id] = make; _built.Remove(id); }
+        public IEnumerable<string> Keys { get { foreach (var k in _make.Keys) yield return k; foreach (var k in _built.Keys) if (!_make.ContainsKey(k)) yield return k; } }
+        public bool ContainsKey(string id) => id != null && (_built.ContainsKey(id) || _make.ContainsKey(id));
+        public bool TryGetValue(string id, out MapLayout layout)
+        {
+            layout = null;
+            if (id == null) return false;
+            if (_built.TryGetValue(id, out layout)) return true;
+            if (!_make.TryGetValue(id, out var make)) return false;
+            layout = _built[id] = make(); _make.Remove(id);
+            return true;
+        }
+        public MapLayout this[string id]
+        {
+            get { if (TryGetValue(id, out var l)) return l; throw new KeyNotFoundException(id); }
+            set { _make.Remove(id); _built[id] = value; }
+        }
+        public IEnumerator<KeyValuePair<string, MapLayout>> GetEnumerator() { foreach (var k in new List<string>(Keys)) yield return new KeyValuePair<string, MapLayout>(k, this[k]); }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     public static class MapLayoutDatabase
     {
-        public static readonly Dictionary<string, MapLayout> All = GameCore.ZoneLayoutRecipes.BuildAll();
+        public static readonly MapLayoutSet All = GameCore.ZoneLayoutRecipes.BuildAll();
     }
 }

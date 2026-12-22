@@ -16,6 +16,7 @@ namespace GameData
             ["SteppeEagle"] = new[] { 61f, 8f, 91f, 34f },
             ["SperlingS96"] = new[] { 50f, 7f, 82f, 17f },
             ["HaldenServiceRevolver"] = new[] { 52f, 6f, 107f, 16f },
+            ["VargaRevolver"] = new[] { 52f, 6f, 107f, 16f },   // boss-only (Unique): the Halden's mount, never shown
             ["RinaldiR6"] = new[] { 66f, 8f, 100f, 35f },
             ["RK12Kuvalda"] = new[] { 72f, 7f, 111f, 36f },
             ["CorvanHornet45"] = new[] { 135f, 10f, 213f, 30f },
@@ -59,6 +60,7 @@ namespace GameData
             ["SteppeEagle"] = new[] { "reddot", "laser" },
             ["SperlingS96"] = new[] { "reddot", "laser" },
             ["HaldenServiceRevolver"] = new[] { "reddot", "laser" },
+            ["VargaRevolver"] = new[] { "reddot", "laser" },
             ["RinaldiR6"] = new[] { "reddot", "laser" },
             ["RK12Kuvalda"] = new[] { "reddot", "laser" },
             ["CorvanHornet45"] = new[] { "reddot", "laser" },

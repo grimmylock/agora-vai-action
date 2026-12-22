@@ -28,16 +28,18 @@ namespace GameCore
 
         public static readonly Boss.Def Def = new Boss.Def
         {
-            Name = "The Orderly", Title = "HE IS STILL ON SHIFT", Weapon = "OrderlySaw", Armor = null, Hp = 257600, Faction = "Mutants", Rank = "Legend", DoneFlag = Done, Vanishes = false,
-            Art = "orderly", Creature = true, StepSeconds = 0.45f, Recover = 1.0f, Phase2Line = "It tears the drip out of its back. What runs out of the tube is black.",
+            Name = "The Orderly", Title = "HE IS STILL ON SHIFT", Weapon = "OrderlySaw", Armor = null, Hp = 257600, Faction = "Mutants", Rank = "Legend", DoneFlag = Done, Vanishes = false, Hazard = true,
+            Art = "orderly", Creature = true, Pursues = true, StepSeconds = 0.45f, Recover = 1.0f, Phase2Line = "It tears the drip out of its back. What runs out of the tube is black.",
             Moves = new[]
             {
-                new Boss.Move { Name = "Saw", Wind = 0.9f, MaxDist = 2f, Mult = 1.0f, Weight = 3, Poses = new[] { 1 }, Open = 1.4f, Clip = "saw" },
-                new Boss.Move { Name = "Chop", Wind = 1.1f, Danger = true, MaxDist = 2f, Mult = 1.6f, Weight = 2, Poses = new[] { 0 }, Open = 2.0f, Clip = "chop" },
-                new Boss.Move { Name = "Grab", Wind = 1.0f, Danger = true, MaxDist = 2f, Mult = 1.1f, Effects = new[] { "slab" }, Weight = 2, Open = 1.8f, Clip = "grab" },
-                new Boss.Move { Name = "Tube Lash", Wind = 1.15f, Danger = true, MinDist = 3f, MaxDist = LashRange, Mult = 0.9f, Effects = new[] { "lash" }, Weight = 3, Open = 1.5f, Clip = "grab" },   // 2026-11-22: ends free kiting
-                new Boss.Move { Name = "Drip", Wind = 1.6f, MaxDist = 20f, Effects = new[] { "drip" }, Weight = 1, Open = 0.8f, Phase1Only = true, Clip = "drip" },
-                new Boss.Move { Name = "Saw Rush", Wind = 1.0f, Hits = 3, Danger = true, Lunge = 6f, Gaps = new[] { 0.85f, 0.7f }, Mults = new[] { 0.8f, 0.9f, 1.2f }, RedHits = new[] { true, true, true }, Weight = 2, Poses = new[] { 1, 0, 1 }, Open = 2.2f, Phase2Only = true, Clips = new[] { "saw", "chop", "lamp_tear" } },   // 2026-11-22 (Yan: "use the saw, chop and lamp tear to make the saw rush, he just does them in succession")
+                // 2026-12-14 (Yan: "area attacks like the hazard fights"): every blow is a hazard on the floor (HAZARD kit: no parry, body always hittable, x2 in its windows, a death scene); the Saw sweeps a cone, the Chop falls on a disc in front of him, the Grab is a lane that hauls you in
+                new Boss.Move { Name = "Saw", Wind = 0.9f, Danger = true, MaxDist = 3.2f, Mult = 1.0f, Effects = new[] { "osaw" }, Weight = 3, Open = 1.4f, Clip = "saw" },
+                new Boss.Move { Name = "Chop", Wind = 1.1f, Danger = true, MaxDist = 3.5f, Mult = 1.6f, Effects = new[] { "ochop" }, Weight = 2, Open = 2.0f, Clip = "chop" },
+                new Boss.Move { Name = "Grab", Wind = 1.0f, Danger = true, MaxDist = 3.5f, Mult = 1.1f, Effects = new[] { "oslab" }, Weight = 2, Open = 1.8f, Clip = "grab" },
+                new Boss.Move { Name = "Tube Lash", Wind = 1.15f, Danger = true, MinDist = 3.5f, MaxDist = LashRange, Mult = 0.9f, Effects = new[] { "olash" }, Weight = 3, Open = 1.5f, Clip = "grab" },   // 2026-11-22: ends free kiting
+                new Boss.Move { Name = "Drip", Wind = 1.6f, MaxDist = 20f, Effects = new[] { "drip" }, Weight = 1, Open = 0.8f, Phase1Only = true, Cooldown = 25f, Clip = "drip" },
+                new Boss.Move { Name = "Pounce", Wind = 1.0f, Danger = true, MinDist = 4, MaxDist = 14, Hits = 1, Mult = 1.0f, Effects = new[] { "orush" }, Weight = 4, Open = 1.6f, Clip = "saw" },   // 2026-12-15: the answer to a player who kites at range (video: he stood and dripped while shot): a lane lunge that carries him in
+                new Boss.Move { Name = "Saw Rush", Wind = 1.0f, Hits = 3, Danger = true, Gaps = new[] { 0.9f, 0.75f }, Mults = new[] { 0.8f, 0.9f, 1.2f }, Effects = new[] { "orush", "ochop", "osaw" }, Weight = 2, Open = 2.2f, Phase2Only = true, Clips = new[] { "saw", "chop", "lamp_tear" } },   // the rush lane carries him in, then the chop disc, then the saw cone (each hazard is laid when the last one lands: gaps x0.8 in phase 2 stay over the 0.6 s floor)
             },
         };
         static OrderlyBoss() { Def.Defeated = Defeated; }
@@ -50,13 +52,13 @@ namespace GameCore
         // modes: 0 patrol, 1 investigate, 2 hunt, 3 retreat
         static readonly Dictionary<Boss.Fight, St> _st = new Dictionary<Boss.Fight, St>();
         static readonly List<(int x, int y)> _wps = new List<(int, int)>();
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
+        public static void OnEnterZone(string zoneId) { Swarm.Reset(); Hive.Reset(); _spawnedHere = false; _drip.Clear(); _bag.Clear(); _st.Clear(); _wps.Clear(); }
 
         static (int x, int y)? Lm(string name) { var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == name); return l == null ? ((int, int)?)null : (l.X, l.Y); }
         /// <summary>Past the locked door: the chase corridor (horizontal: from the landmark at its west end eastward, six tiles either side).</summary>
         public static bool InChase(Player p) { var l = Lm("Chase Corridor"); return l != null && p.IsAlive() && p.X >= l.Value.x - 1 && System.Math.Abs(p.Y - l.Value.y) <= 6; }
         /// <summary>In the big room: the Autopsy Theatre's landmark is its middle.</summary>
-        public static bool InTheatre(Player p) { var l = Lm(Lair); return l != null && p.IsAlive() && System.Math.Abs(p.X - l.Value.x) <= 9 && System.Math.Abs(p.Y - l.Value.y) <= 10; }
+        public static bool InTheatre(Player p) { var l = Lm(Lair); return l != null && p.IsAlive() && System.Math.Abs(p.X - l.Value.x) <= 15 && System.Math.Abs(p.Y - l.Value.y) <= 14; }   // (the theatre is 31 x 27 since 2026-12-17)
 
         public static void Tick(float dt)
         {
@@ -64,8 +66,8 @@ namespace GameCore
             if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; _spawnedHere = false; _st.Clear(); _wps.Clear(); }
             Boss.Fights.RemoveAll(f => f.Def == Def && !f.Finished && !EncounterState.Enemies.Contains(f.Unit));
             foreach (var f in Boss.Fights.Where(f => f.Def == Def && f.Stalking && !f.Gone).ToList()) if (Player.All.Any(InTheatre)) EndStalk(f);   // you reached the big room: the finale
-            if (TerrainMap.ZoneId != MorgueZone || _spawnedHere || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
-            if (!Player.All.Any(p => p.IsAlive())) return;
+            if (TerrainMap.ZoneId != MorgueZone || _spawnedHere || OrderlyFrame.Active || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
+            if (!StalkerOn || !Player.All.Any(p => p.IsAlive())) return;
             BuildWaypoints();
             SpawnStalker(); _spawnedHere = true;
         }
@@ -89,7 +91,7 @@ namespace GameCore
         public static Boss.Fight SpawnStalker()
         {
             var p = Player.Current; (int x, int y) best = _wps.Count > 0 ? _wps[0] : (p.X + 12, p.Y);
-            int bd = -1; foreach (var w in _wps) { int d = CombatantUtil.Distance(p, w.x, w.y); if (d > bd) { bd = d; best = w; } }   // the farthest room from you
+            int bd = -1; foreach (var w in _wps) { int d = int.MaxValue; foreach (var q in Player.All) d = System.Math.Min(d, CombatantUtil.Distance(q, w.x, w.y)); if (Player.All.Count == 0) d = CombatantUtil.Distance(p, w.x, w.y); if (d > bd) { bd = d; best = w; } }   // the room farthest from every player (2026-12-10, review B7: was the host only)
             var (x2, y2) = TerrainMap.FindNearestEnterable(best.x, best.y);
             var f = Boss.Spawn(Def, x2, y2, true); f.Stalking = true; Rt.SetOffset(f.Unit, 0f, 0f); f.Unit.Alert = 0f;
             _st[f] = new St { Mode = 0, WaitUntil = Time.time + 6f, NextStep = Time.time };
@@ -112,11 +114,26 @@ namespace GameCore
         static St State(Boss.Fight f) { if (!_st.TryGetValue(f, out var st)) { st = new St { WaitUntil = Time.time + 3f }; _st[f] = st; } return st; }
 
         /// <summary>The finale: it stops roaming. The Orderly proper (killable, its own moves) comes for the nearest player.</summary>
+        /// <summary>2026-12-17 (Yan: the big stalker goes; the swarm is the chase, see Swarm.RunTick): off. The code stays until Yan OKs deleting it (Boss.cs duel moves are dead code too).</summary>
+        public static bool StalkerOn = false;
+        /// <summary>The hive door has shut (Swarm.RunTick): the finale starts in the Theatre. Interim: OrderlyFrame, until the hive fight replaces it.</summary>
+        public static void StartFinale()
+        {
+            var l = Lm(Lair); var (x, y) = TerrainMap.FindNearestEnterable(l?.x ?? 170, (l?.y ?? 19) - 8);
+            if (UseHive) { Hive.Start(); return; }
+            Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
+            GameLog.Event("Then the sawing starts, and it is very close, and there is nowhere left to run.");
+            OrderlyFrame.Spawn(x, y, false);
+        }
+        /// <summary>2026-12-17: the finale is the hive (Hive.cs). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
+        public static bool UseHive = true;
+
         public static void EndStalk(Boss.Fight f)
         {
-            f.Stalking = false; f.Unit.IsAggroed = true; f.Unit.Alert = 1f; f.NextMoveAt = Time.time + 2.0f; f.Doing = null; _st.Remove(f);
+            f.Stalking = false; int x = f.Unit.X, y = f.Unit.Y; Boss.Fights.Remove(f); EncounterState.Enemies.Remove(f.Unit); _st.Remove(f);      // 2026-12-16: the stalker's work is done; the finale is the frame boss OrderlyFrame (its Def and Moves below are only the stalker's now: the catch)
             Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
             GameLog.Event("The door at the foot of the corridor swings shut behind you, and the room goes quiet. Then the sawing starts, and it is very close, and there is nowhere left to run.");
+            OrderlyFrame.Spawn(x, y, false);
         }
 
         /// <summary>Noise.Make: a shot or blast. A stalker within hearing goes to look (unless it is hunting or retreating).</summary>
@@ -207,36 +224,99 @@ namespace GameCore
         public static float BagHit(Boss.Fight f, float raw)
         {
             if (f.Broken || f.Finished || f.Stalking) return raw; _drip.TryGetValue(f, out var d); if (d.burst) return raw;
-            float left = (_bag.TryGetValue(f, out var b) ? b : BagIntegrity) - raw; _bag[f] = left; CombatFx.PxAt("acid_splash", f.Unit.X, f.Unit.Y);
+            float left = (_bag.TryGetValue(f, out var b) ? b : BagIntegrity) - raw; _bag[f] = left;
             if (left <= 0f) BurstBag(f, "Your round tears the IV bag open. Black fluid sprays across the tiles and it screams.");
             return raw * BagMult;
         }
         static void BurstBag(Boss.Fight f, string line)
         {
             _drip.TryGetValue(f, out var d); _drip[f] = (f.Unit.Hp, d.used, true); f.Unit.StatusEffects.Bleeding = true; f.StaggerUntil = Time.time + 2.5f; f.Doing = null; f.OpenUntil = f.StaggerUntil;
-            CombatFx.PxAt("acid_splash", f.Unit.X, f.Unit.Y); Sfx.Play("hit_hard", null, 1f, 0.03f, 0.7f); GameLog.Event(line);
+            Sfx.Play("hit_hard", null, 1f, 0.03f, 0.7f); GameLog.Event(line);
         }
         public static bool BagBurst(Boss.Fight f) => _drip.TryGetValue(f, out var d) && d.burst;
 
         /// <summary>Phase 2 begins: it rips the room's lamp off the rail. Every placed light within the theatre goes out: you need the flashlight to read its telegraphs.</summary>
+        /// <summary>Boss fx pass (2026-12-10, Yan: "the orderly needs some blood/slash like effects"): the Saw sweeps (aimed at you), the Chop cleaves where you stand. Called from Boss.Land.</summary>
+        /// 2026-12-10 (Yan: make the effects match the hitboxes): called after his step-in, laid from him to the end of the blade's real reach (Melee.Shape) toward you, not onto you wherever you stand.
+        public static void StrikeFx(Boss.Fight f, Player p, string kind = null)
+        {
+            if (f.Def != Def || p == null || f.Doing == null || f.Unit.EquippedWeapon == null) return; var h = f.Unit; kind ??= f.Doing.Name == "Chop" ? "Chop" : "Saw";
+            if (f.Doing.Name != "Saw" && f.Doing.Name != "Saw Rush" && f.Doing.Name != "Chop") return;
+            var (hx, hy) = Ballistics.Pos(h); var (px, py) = Ballistics.Pos(p); float dx = px - hx, dy = py - hy, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy));
+            float reach = Melee.Shape(h.EquippedWeapon, 0, h).reach;
+            CombatFx.PxAt(kind == "Chop" ? "ord_chop" : "ord_saw", h.X, h.Y, hx + dx / l * reach, hy + dy / l * reach);
+        }
         public static void Phase2(Boss.Fight f)
         {
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); if (l == null) { return; }
-            BossArt.Play(f, "lamp_tear"); for (int k = 0; k < 4; k++) CombatFx.PxAt(k % 2 == 0 ? "parry" : "blunt_hit", l.X + (k - 2) * 2, l.Y - 1 + (k % 2));   // the blade bites the lamp rail: sparks along it
+            BossArt.Play(f, "lamp_tear"); for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);   // (boss fx pass: the lamp sprays sparks)   // the blade bites the lamp rail: sparks along it
             LightMap.Snuff(l.X - 12, l.Y - 12, l.X + 12, l.Y + 12); Sfx.Play("saw_scrape", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0f, 0.8f);
             GameLog.Event("It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it.");
         }
 
-        /// <summary>The Tube Lash's blow: the IV tubes whip out across the room: whoever it can see within LashRange who is not diving is hit (red: unparryable), and if it cuts, hauled LashDrag tiles toward it.</summary>
-        public static void Lash(Boss.Fight f, Player p, Boss.Move m, int hi)
+        // ---- 2026-12-14 the hazard kit (Hazards.cs): the blow's floor marker appears at the wind-up, goes bright at the strike
+        public const float SawReach = 3.4f, SawSpan = 120f, ChopAhead = 1.8f, ChopR = 1.9f, SlabLen = 3.8f, RushLen = 6f;
+        static (float x, float y) _rushTo = (-1f, -1f);
+        static List<Player> Targets(Boss.Fight f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        static System.Action<Hazard, Player> Blow(Boss.Fight f, float mult, float knock, System.Action<Player> extra = null) => (z, q) =>
         {
-            var h = f.Unit; if (p == null || h.EquippedWeapon == null) return; int d = CombatantUtil.Distance(h, p); Sfx.Play("drip_squeeze", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.05f, 0.7f);
-            var cf = CombatFx.Push("tubelash", h, p, null); cf.Now = true;
-            if (d > LashRange + 1 || GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(h.X, h.Y, p.X, p.Y)) { GameLog.Write("The tubes whip across the room and strike the wall."); return; }
-            if (Rt.Of(p).Diving || Rt.Untouchable(p)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; return; }
-            int hp0 = p.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, p, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
-            bool caught = p.Hp < hp0; cf.Hit = caught;
-            if (caught) { Boss.DragTo(h, p, LashDrag); GameLog.Write("The tubes lash round your legs and haul you across the floor."); }
+            var h = f.Unit; if (h.EquippedWeapon == null || f.Finished || f.Broken) return; int hp0 = q.Hp;
+            Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
+            if (q.Hp >= hp0) return; if (knock > 0f) Rt.Knockdown(q, CombatantUtil.HasPerk(q, "Tumbler") ? knock * 0.5f : knock); extra?.Invoke(q);
+        };
+        static float AngTo(Boss.Fight f, Player t) { var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t); return Mathf.Atan2(ty - y0, tx - x0); }
+        /// <summary>A lane from him toward the target (tracks until AimLock before it goes bright), stopped by walls.</summary>
+        static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float len, float width, string kind, Player t0, System.Action<Hazard, Player> hit, bool rush = false)
+        {
+            var z = Hazards.Add(HazardShape.Line, kind, "pale", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = AngTo(f, t0); bool frozen = false;
+            z.Upd = (th, n) =>
+            {
+                if (frozen) return; var (x0, y0) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(t0);
+                if (n < th.TautAt - Hazards.AimLock) ang = Mathf.Atan2(ty - y0, tx - x0); else frozen = true;
+                float dx = Mathf.Cos(ang), dy = Mathf.Sin(ang), want = rush ? Mathf.Min(len, Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)) + 1.5f) : len, l = 0f;
+                for (; l < want; l += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x0 + dx * l), Mathf.FloorToInt(y0 + dy * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; }
+                th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l; if (rush && frozen) _rushTo = (th.Bx, th.By);
+            };
+            z.Upd(z, now); return z;
+        }
+
+        /// <summary>Boss.Begin: the blow's hazards appear now and the wind-up is their telegraph.</summary>
+        public static void Telegraph(Boss.Fight f, Boss.Move m, float now)
+        {
+            if (f.Mirror || Net.Client) return; string fx = m.Effects[0];
+            if (fx == "drip") { f.ExposedFrom = now; f.ExposedUntil = f.StrikeAt + 0.4f; return; }      // squeezing the bag: he is open (x2) the whole time: the player's chance to burst it
+            if (fx == "slab") return;                                                                   // the stalker's Catch stays instant (Slab)
+            var ts = Targets(f); if (ts.Count == 0) return; Lay(f, fx, m, 0, now, Mathf.Max(0f, f.StrikeAt - now), ts[0]);
+        }
+        static void Lay(Boss.Fight f, string fx, Boss.Move m, int hi, float now, float tele, Player t0)
+        {
+            float mult = Boss.MultOf(m, hi); var h = f.Unit;
+            if (fx == "osaw")
+            {
+                var (hx, hy) = Ballistics.Pos(h); var z = Hazards.Add(HazardShape.Cone, "cone", "pale", now, tele, 0.3f, 0, f); z.Span = SawSpan; z.R = SawReach; z.Sight = true; z.Hit = Blow(f, mult, 0f); float a = AngTo(f, t0) * Mathf.Rad2Deg;
+                z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); th.Ax = x; th.Ay = y; if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = Ballistics.Pos(t0); a = Mathf.Atan2(ty - y, tx - x) * Mathf.Rad2Deg; } th.Angle = a; };
+                z.Upd(z, now); _ = hx; _ = hy;
+            }
+            else if (fx == "ochop")
+            {
+                var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, tele, 0.35f, 0, f); z.R = ChopR; z.Sight = true; z.Hit = Blow(f, mult, 0.6f); float a = AngTo(f, t0);
+                z.Upd = (th, n) => { var (x, y) = Ballistics.Pos(f.Unit); if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = Ballistics.Pos(t0); a = Mathf.Atan2(ty - y, tx - x); } th.Ax = x + Mathf.Cos(a) * ChopAhead; th.Ay = y + Mathf.Sin(a) * ChopAhead; };
+                z.Upd(z, now);
+            }
+            else if (fx == "oslab") Lane(f, now, tele, 0.3f, SlabLen, 1.5f, "lane", t0, Blow(f, mult, 1.2f, q => { CombatFx.PxAt("ord_slash", q.X, q.Y); Boss.DragTo(h, q, 1.5f); Sfx.Play("hit_hard", null, 1f, 0.03f); GameLog.Write("Thin grey legs close on you, lift you and slam you down on the tiles."); }));
+            else if (fx == "olash") Lane(f, now, tele, 0.3f, LashRange + 1f, 1.1f, "lane", t0, Blow(f, mult, 0f, q => { Boss.DragTo(h, q, LashDrag); GameLog.Write("The tubes lash round your legs and haul you across the floor."); }));
+            else if (fx == "orush") { _rushTo = (-1f, -1f); Lane(f, now, tele, 0.35f, RushLen, 1.7f, "rush", t0, Blow(f, mult, 0f), true); }
+        }
+
+        /// <summary>Boss.Land: the sounds and strips; the blow itself is the hazard going bright. A string lays its next hazard here.</summary>
+        public static void Land(Boss.Fight f, Boss.Move m, string fx, int hi)
+        {
+            if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit; var ts = Targets(f); var t = ts.Count > 0 ? ts[0] : null;
+            if (fx == "olash") { Sfx.Play("drip_squeeze", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.05f, 0.7f); if (t != null) { CombatFx.Push("tubelash", h, t, null).Now = true; CombatFx.PxAt("ord_lash", h.X, h.Y, t.X + 0.5f, t.Y + 0.5f); } }
+            else if (fx == "osaw" || fx == "ochop") { if (t != null) StrikeFx(f, t, fx == "ochop" ? "Chop" : "Saw"); }
+            else if (fx == "orush" && _rushTo.x >= 0f) { int x = Mathf.FloorToInt(_rushTo.x), y = Mathf.FloorToInt(_rushTo.y); if (TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, h) == null) { h.X = x; h.Y = y; Rt.SetOffset(h, _rushTo.x - x - 0.5f, _rushTo.y - y - 0.5f); } }
+            if (hi + 1 < m.Hits && t != null) Lay(f, m.Effects[System.Math.Min(hi + 1, m.Effects.Length - 1)], m, hi + 1, now, Mathf.Max(Hazards.MinTele, Boss.GapBefore(m, hi + 1) * f.MoveSpeed), t);
+            else { f.ExposedFrom = now; f.ExposedUntil = now + m.Open * f.MoveSpeed; }
         }
 
         /// <summary>Boss.Begin of the Drip: remember his health, to see whether the bag bursts.</summary>
@@ -248,7 +328,7 @@ namespace GameCore
         {
             var h = f.Unit; _drip.TryGetValue(f, out var d);
             if (d.burst || d.used >= DripMax) { GameLog.Write("It squeezes the bag. Nothing comes out of it."); return; }
-            if (d.hp - h.Hp >= Def.Hp * DripBreak) { _drip[f] = (h.Hp, d.used, true); h.StatusEffects.Bleeding = true; GameLog.Event("The IV bag bursts. Black fluid sprays over the tiles, and it bleeds."); CombatFx.PxAt("acid_splash", h.X, h.Y); return; }
+            if (d.hp - h.Hp >= Def.Hp * DripBreak) { _drip[f] = (h.Hp, d.used, true); h.StatusEffects.Bleeding = true; GameLog.Event("The IV bag bursts. Black fluid sprays over the tiles, and it bleeds."); CombatFx.PxAt("ord_bag", h.X, h.Y); return; }
             Sfx.Play("drip_squeeze", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.05f);
             int heal = Mathf.RoundToInt(Def.Hp * DripHeal); h.Hp = Mathf.Min(h.MaxHp, h.Hp + heal); _drip[f] = (h.Hp, d.used + 1, false);
             GameLog.Write("It squeezes the bag on its pole. Dark fluid runs down the tube into it, and it straightens.");
@@ -260,7 +340,7 @@ namespace GameCore
             var h = f.Unit; if (p == null || h.EquippedWeapon == null || CombatantUtil.Distance(h, p) > 2) return;
             if (Rt.Of(p).Diving || Rt.Untouchable(p)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", p, h, null).Now = true; return; }
             int hp0 = p.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, p, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
-            if (p.Hp < hp0) { Rt.Knockdown(p, 1.2f); Boss.DragTo(h, p, 1.5f); Sfx.Play("hit_hard", null, 1f, 0.03f); GameLog.Write("Thin grey legs close on you, lift you and slam you down on the tiles."); }
+            if (p.Hp < hp0) { CombatFx.PxAt("ord_slash", p.X, p.Y); Rt.Knockdown(p, 1.2f); Boss.DragTo(h, p, 1.5f); Sfx.Play("hit_hard", null, 1f, 0.03f); GameLog.Write("Thin grey legs close on you, lift you and slam you down on the tiles."); }
         }
 
         static void Defeated(Player p, HumanEnemy h)

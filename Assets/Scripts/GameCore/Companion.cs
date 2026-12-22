@@ -15,9 +15,9 @@ namespace GameCore
         public static HumanEnemy Current;
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Current = null;
+        private static void ResetStatics() { Current = null; Fighting.Clear(); }
 
-        public static bool Is(ICombatant c) => c != null && c == Current;
+        public static bool Is(ICombatant c) => c != null && (c == Current || Hound.Is(c));   // 2026-12-18: the hounds are partners too (Hound.cs)
         public static bool Alive => Current != null && Current.IsAlive();
 
         static readonly string[] Names = { "Lyosha", "Tomas", "Dima", "Kostya", "Yarek", "Pavlo", "Senka", "Borya" };
@@ -82,11 +82,12 @@ namespace GameCore
             var c = Current;
             if (c == null || !c.IsAlive()) return;
             c.IsAggroed = false;
-            var foe = EncounterState.InCombat
-                ? EncounterState.Enemies.Where(o => o != c && o.IsAlive() && o.IsAggroed && !(o is HumanEnemy h && EnemyAI.IsOut(h))
+            byte mode = Squad.ModeOf(p); bool onSight = mode == Squad.Attack;        // 2026-12-18: the squad wheel (Squad.cs): attack on sight also takes hostiles that aren't fighting you yet, Ignore holds fire
+            ICombatant foe = Squad.FocusOf(p);                                       // a pinged enemy comes first, whatever the order
+            if (foe == null && mode != Squad.Ignore && (EncounterState.InCombat || onSight))
+                foe = EncounterState.Enemies.Where(o => o != c && o.IsAlive() && !Is(o) && (o.IsAggroed || onSight && !EnemyAI.FriendlyToPlayer(o, p) && FactionDatabase.AreHostile(o.Faction, c.Faction)) && !(o is HumanEnemy h && EnemyAI.IsOut(h))
                         && CombatantUtil.Distance(c, o) <= c.VisionRange * 2 && grid.CheckLineOfSight(c.X, c.Y, o.X, o.Y))
-                    .OrderBy(o => CombatantUtil.Distance(c, o)).FirstOrDefault()
-                : null;
+                    .OrderBy(o => CombatantUtil.Distance(c, o)).FirstOrDefault();
             if (foe == null)
             {
                 for (int i = 0; i < 2 && CombatantUtil.Distance(c, p) > 2; i++) if (!c.MoveToward(p.X, p.Y)) break;
@@ -97,14 +98,27 @@ namespace GameCore
 
         /// <summary>An enemy phase: an enemy fighting you shoots your partner instead when it's the closer one it can see.
         /// True if it did (so it doesn't also take its turn against you).</summary>
+        // Yan, 2026-12-19: "enemies seem to ignore it a lot": the choice below was made every 2-3 s, but every frame in between the real-time brain chased and bit the PLAYER.
+        // An enemy that picked a partner or hound now fights it every frame (Rt.WorldTick -> RtAi.TickSquadFight / TickMutantSquadFight) until its next think.
+        static readonly System.Collections.Generic.Dictionary<Mutant, Mutant> Fighting = new System.Collections.Generic.Dictionary<Mutant, Mutant>();
+        public static Mutant FoeOf(Mutant enemy)
+        {
+            if (enemy == null || !Fighting.TryGetValue(enemy, out var c)) return null;
+            if (c.IsAlive() && Is(c) && enemy.IsAlive() && enemy.IsAggroed) return c;
+            Fighting.Remove(enemy); return null;
+        }
+        public static void ResetFights() { Fighting.Clear(); }
+
         public static bool TakesFire(Mutant enemy, Player p, IGridService grid)
         {
-            var c = Current;
-            if (c == null || !c.IsAlive() || !enemy.IsAggroed || enemy == c) return false;
+            Fighting.Remove(enemy);
+            Mutant c = Alive ? Current : null;
+            foreach (var hu in Hound.Units()) if (c == null || CombatantUtil.Distance(enemy, hu) < CombatantUtil.Distance(enemy, c)) c = hu;   // 2026-12-18: the nearest of your partner and the hounds
+            if (c == null || !c.IsAlive() || !enemy.IsAggroed || Is(enemy)) return false;
             if (!FactionDatabase.AreHostile(enemy.Faction, c.Faction)) return false;
             if (CombatantUtil.Distance(enemy, c) >= CombatantUtil.Distance(enemy, p) || !grid.CheckLineOfSight(enemy.X, enemy.Y, c.X, c.Y)) return false;
             if (enemy is HumanEnemy h && EnemyAI.IsOut(h)) return false;
-            Engage(enemy, c, grid);
+            if (Rt.On) Fighting[enemy] = c; else Engage(enemy, c, grid);
             return true;
         }
 
@@ -118,13 +132,14 @@ namespace GameCore
             for (int shot = 0; shot < 2 && foe.IsAlive(); shot++)
             {
                 if (h != null) { if (h.EquippedWeapon != null && !h.EquippedWeapon.IsLoaded) h.EquippedWeapon.Reload(); h.Attack(foe, "Single"); }
-                else u.Attack(foe);
+                else if (MutantAttack.BiteAt(u, foe, UnityEngine.Time.time)) break;   // real time: its bite clip, the hit on the contact frame
+                else u.Attack(foe);   // shortcut: a mutant with no attack clips still hits at once, give it a wind-up if that shows
             }
         }
 
         public static void OnKilled(ICombatant dead)
         {
-            if (!Is(dead)) return;
+            if (dead == null || dead != Current) return;   // (the hounds have their own: Hound.OnKilled)
             GameLog.Write($"[ALERT] {Current.Name} is down. Your partner is gone.");
             Current = null;
         }

@@ -231,7 +231,7 @@ namespace GameCore
                 int bleed = (unit.StatusEffects.Bleeding ? 50 : 0) + (unit.StatusEffects.ToxicBleed ? 50 : 0);
                 unit.Hp = System.Math.Max(0, unit.Hp - bleed);
                 GameLog.Write($"{label} bleeds for {bleed} HP.");
-                if (!unit.IsAlive()) Weapon.OnTargetKilled(Player.Current, unit);
+                if (!unit.IsAlive()) Weapon.OnTargetKilled(null, unit);   // 2026-12-10 (review A4): a bleed-out is nobody's kill (it paid the host rep/XP/quest for any NPC that bled to death)
             }
 
             if (isPlayer)
@@ -246,7 +246,7 @@ namespace GameCore
                     if (se.ToxicBleed) { if (rs.ToxicSince < 0f) rs.ToxicSince = tnow; else if (tnow - rs.ToxicSince >= ToxicSeconds) { se.ToxicBleed = false; rs.ToxicSince = -1f; GameLog.Write("The toxin runs its course."); } } else rs.ToxicSince = -1f;
                     if (tnow < rs.SecondWindUntil && (se.Bleeding || se.ToxicBleed)) GameLog.Write("Second wind: the bleeding holds off.");
                 }   // Batch 90: Rosary / Heart of the Wound
-                bool secondWind = Time.time < Rt.Of(player).SecondWindUntil;
+                bool secondWind = Time.time < Rt.Of(player).SecondWindUntil || Body.Down(player);   // 2026-12-10 (Yan): a downed player is at ~1 HP; bleed/toxic ticks used to finish them - only the bleed-out timer may
                 if (player.StatusEffects.Bleeding && !secondWind)
                 {
                     player.TakeDamage(System.Math.Max(1, (int)(50 * player.ArtifactBleedMult)));

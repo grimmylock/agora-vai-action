@@ -50,6 +50,7 @@ namespace GameCore
         public string EquippedWeaponCategory, EquippedWeaponKey, EquippedWeaponCondition, EquippedWeaponUpgrades, EquippedArmorUpgrades;
         public string OffhandKey, OffhandCondition, OffhandUpgrades;
         public string EquippedWeaponOptic, EquippedWeaponUnder, SecondaryOptic, SecondaryUnder, OffhandOptic, OffhandUnder;   // Optics.cs
+        public string MeleeKey, MeleeCondition, MeleeUpgrades;   // 2026-12-07: the melee slot
         public string SecondaryCategory, SecondaryKey, SecondaryCondition, SecondaryUpgrades, SecondaryAmmoType;   // Batch 80
         public bool Sneaking, FlashlightOff;   // Batch 96: toggles survive a load (off, not on, so old saves load with the light on)
         public int SecondaryMagazine;
@@ -65,6 +66,8 @@ namespace GameCore
         public List<InventoryItemSave> InventoryItems = new List<InventoryItemSave>();
         public List<StringIntPair> AmmoReserve = new List<StringIntPair>();
         public string Backpack;
+        public int SquadOrder;     // 2026-12-19: the squad wheel's order (1 attack, 2 defend, 3 ignore), 0 = default
+        public string HoundForm;   // 2026-12-18: the hound's form (slot1_slot2), empty if none
         public string Companion;   // Batch 69: name|rank|weapon cat/key|armor tier/key|hp, empty if none
 
         public string Rank;
@@ -79,6 +82,7 @@ namespace GameCore
         public List<string> ActivePerks = new List<string>();
 
         public float Hunger, Thirst, Tiredness;
+        public string[] QuickIds;
         public int Ru;
         public List<StringIntPair> Reputation = new List<StringIntPair>();
 
@@ -133,7 +137,11 @@ namespace GameCore
         public int Version = 2;
         public string Id, HostCharacterId, SavedAtUtc;
         public MacroSaveData Macro;
+        public string Squads;                                        // 2026-12-07 (Yan: "loading a save should keep everything as is"): SquadManager.ExportSquads - every squad, member, corpse and what they carry
+        public List<ZoneSave> Zones = new List<ZoneSave>();                // tiles, objects, landmarks, anomalies of every zone (WorldSnapshot)
+        public List<GroundItemSave> Ground = new List<GroundItemSave>();   // what lies on the ground, every zone
     }
+    [Serializable] public class GroundItemSave { public string Zone; public int X, Y; public InventoryItemSave Item; }
 
     /// <summary>The old single-file save (savegame.json, before RT 7x); read once to move it into a slot.</summary>
     [Serializable]

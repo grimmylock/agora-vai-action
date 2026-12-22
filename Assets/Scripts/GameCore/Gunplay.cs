@@ -45,7 +45,7 @@ namespace GameCore
             ["PSh-18 Pchela"] = (1.00f, 0.87f),   // 2026-11-19: back to its tuned row (Yan: no unique bump; it gets the global 1.15 like every gun)
             ["Walden P9"] = (1.00f, 0.693f),
             ["Halden .45 Service"] = (1.00f, 0.83f),
-            ["Halden Service Revolver"] = (1.00f, 1.117f),
+            ["Halden Service Revolver"] = (1.00f, 1.117f), ["Varga's Frontier Revolver"] = (1.00f, 1.117f),
             ["SR-21 Gadyuka"] = (1.00f, 0.62f),
             ["Black Harrier"] = (1.00f, 0.62f),
             ["Corvan 5.7"] = (1.00f, 0.66f),
@@ -77,6 +77,7 @@ namespace GameCore
             ["Ranger P8"] = (1.00f, 0.59f),
             ["Karusel-5"] = (1.00f, 0.57f),
             ["Bayou Pump"] = (1.00f, 0.51f),
+            ["Morgue Torch"] = (1.00f, 0.51f),
             ["Sever-34 O/U"] = (1.00f, 0.81f),
             ["Tambour-12"] = (1.00f, 0.38f),
             ["SP-14 Warden"] = (1.00f, 0.37f),
@@ -121,7 +122,7 @@ namespace GameCore
             ["PSh-18 Pchela"]           = (200, false, 1.4f, 1.4f, 0.4f, 2.2f),
             ["Walden P9"]               = (250, false, 1.6f, 1.1f, 0.4f, 2.2f),
             ["Halden .45 Service"]      = (290, false, 1.3f, 1f, 0.45f, 3f),
-            ["Halden Service Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f),
+            ["Halden Service Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f), ["Varga's Frontier Revolver"] = (150, false, 2.6f, 1f, 0.5f, 3.2f),
             ["SR-21 Gadyuka"]           = (290, false, 1.3f, 1.1f, 0.45f, 2.6f),
             ["Black Harrier"]           = (250, false, 1.5f, 0.72f, 0.5f, 3.2f),
             ["Corvan 5.7"]              = (300, false, 1.2f, 1f, 0.35f, 1.8f),
@@ -168,6 +169,7 @@ namespace GameCore
             ["Ranger P8"]               = (80, false, 2.8f, 1.2f, 0.50f, 6.0f),
             ["Karusel-5"]               = (130, false, 2.4f, 1.3f, 0.50f, 6.0f),   // five shots from a cylinder: faster than a pump, a wider spread
             ["Bayou Pump"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
+            ["Morgue Torch"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
             ["Sever-34 O/U"]            = (150, false, 2.2f, 1.0f, 0.50f, 7.0f),
             ["Tambour-12"]              = (180, false, 4.0f, 1.5f, 0.60f, 6.5f),
             ["SP-14 Warden"]            = (200, false, 3.2f, 1.3f, 0.55f, 5.5f),
@@ -300,7 +302,7 @@ namespace GameCore
         /// <summary>The bodies a round can hit: you and everyone on the map.</summary>
         /// <summary>What a shot or a blade from `shooter` can hit. Yan: "turn friendly fire off for now for players, make it so bullets
         /// go through allied players" - a player's rounds, swings and throws pass through the other players.</summary>
-        public static IEnumerable<ICombatant> Targets(ICombatant shooter) => shooter is Player ? Bodies().Where(u => !(u is Player)) : Bodies();
+        public static IEnumerable<ICombatant> Targets(ICombatant shooter) => shooter is Player ? Bodies().Where(u => !(u is Player) && !Hound.Is(u)) : Bodies();   // (Yan, 2026-12-19: "im able to hit them myself": no player's round or blade touches a hound, any player's)
 
         /// <summary>On the same side: players together; people of one faction or of factions at peace.</summary>
         public static bool Allies(ICombatant a, ICombatant b) =>
@@ -338,7 +340,9 @@ namespace GameCore
             public ICombatant Shooter; public Weapon W; public string Map;
             public float X, Y, Dx, Dy, H, Up, Gone, Range, Speed, Wait, X0, Y0, Through = 1f;
             public int CoverX = -1, CoverY = -1, Pellets = 1;
-            public bool Ambush, First, AtEel;                  // AtEel: aimed at the eel (it may hit the parts of its body that are in the air)
+            public float FeetAdj;                              // the aimed body's ground line minus a man's (Ballistics.Feet - FeetBelow): -0.5 for a creature boss, so the tracer is drawn at the height the hit model reads (drawing only)
+            public float AimDist;                              // distance to the body aimed at (0 = unknown: NPC shots keep the muzzle ramp)
+            public bool Ambush, First, AtEel, OnBody = true;                  // AtEel: aimed at the eel (it may hit the parts of its body that are in the air)
             public Ballistics.Hit Hit;                         // set when it lands
             public int Pierce;                                 // 2026-11-17: targets it can still pass through (Pierce table)
             public float PierceMul = 0.75f;                    // damage left after each body it passes
@@ -380,8 +384,32 @@ namespace GameCore
             return 1f - 0.5f * System.Math.Min(1f, (dist - start) / (reach - start));
         }
 
-        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && Levers.Contains(w.Db.Name) ? 3f : 1f;
+        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
+        public static readonly HashSet<string> Fanners = new HashSet<string> { "Varga's Frontier Revolver" };
+        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && (Levers.Contains(w.Db.Name) || Fanners.Contains(w.Db.Name)) ? 3f : 1f;
+
+        /// <summary>The numbers the pack screen shows for a gun (like the armor line): damage, rate, reload, reach, steadied spread, and the hip-fire trick if it has one.</summary>
+        public static string Stats(Weapon w)
+        {
+            if (w?.Db == null || CombatRules.IsMelee(w)) return w?.Db == null ? "" : "damage " + w.Db.BaseDamage;
+            var h = For(w);
+            string s = $"damage {w.Db.BaseDamage} · {h.Rpm:0} rpm{(h.Auto ? " auto" : "")} · reload {h.ReloadTime:0.0}s\nreach {h.Reach:0} · spread {h.Steady:0.0}° steadied · kick {h.Kick:0.0}°";
+            if (HipRate(w, false) > 1f) s += $"\n{(Fanners.Contains(w.Db.Name) ? "fans the hammer" : "levers")} from the hip: {h.Rpm * HipRate(w, false):0} rpm";
+            return s;
+        }
         public static readonly List<Round> Flying = new List<Round>();
+        public static float AimFeetAdj;                        // set with AimDist by the player's fire code (drawing only)
+        public static float AimDist;                           // set by the player's fire code: how far the body under the crosshair is (drawing only)
+        public static bool AimOnBody = true;                   // false while a player's crosshair is on no body: the round is then DRAWN straight out of the muzzle (visual only, see DrawH / DrawEase)
+        /// <summary>Height the round is drawn at: the real one (aim height + climb) over a body, else the height it left the gun at - a shot at empty floor never rises or fans above the gun (Yan, 2026-12-10).</summary>
+        public static float DrawH(Round r) => r.OnBody ? r.H + r.Up * r.Gone / Ballistics.BodyTiles : r.H;
+        /// <summary>How much of the muzzle's offset from the real line is still applied (1 = at the gun): eases off over `ramp` tiles to land on a body's height, never when the round was aimed at nothing.</summary>
+        public static float DrawEase(Round r, float goneAtStart, float ramp)
+        {
+            if (!r.OnBody) return 1f;
+            if (r.AimDist > 0f) { float t = UnityEngine.Mathf.Clamp01((r.Gone - (r.AimDist - ramp)) / ramp); return 1f - t * t * (3f - 2f * t); }   // 2026-12-11 (Yan: still from above on big sprites): level out of the muzzle, rise onto the body's height only over the last `ramp` tiles before it
+            float e = 1f - UnityEngine.Mathf.Clamp01((r.Gone - goneAtStart) / ramp); return e * e;
+        }
         public static float AimUp;                             // extra climb (tan) of the rounds being made: the eel shot rises to the height of the part under the crosshair
         public static bool AimAtEel;                           // set by the player's fire code while the crosshair is over the eel, read when the rounds are made
 
@@ -408,7 +436,7 @@ namespace GameCore
                 float side = (aimSide + Gauss() * hd.Choke) * 0.0174533f, up = (aimUp + Gauss() * hd.Choke) * 0.0174533f;
                 float c = (float)System.Math.Cos(side), s = (float)System.Math.Sin(side);
                 var r = new Round { Shooter = shooter, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = dx * c - dy * s, Dy = dx * s + dy * c,
-                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel };
+                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist, FeetAdj = AimFeetAdj };
                 Flying.Add(r); rounds.Add(r);
             }
             // the trigger pull itself: flash, sound, kick, casing (CombatFxView); the gun points along the shot
@@ -434,13 +462,13 @@ namespace GameCore
                 if (r.Wait > 0f) { r.Wait -= dt; continue; }
                 float step = System.Math.Min(r.Speed * dt, r.Range - r.Gone);
                 float h = r.H + r.Up * (r.Gone + step * 0.5f) / Ballistics.BodyTiles;
-                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? Ballistics.PlayerHitPad * PelletPadShare : -1f, r.Gone > 0.001f ? -0.0001f : 0.05f);   // 2026-12-02 (Yan: "my shots going through him almost 50% of the time, using a shotgun, the bullets just fly through his sprite"): buckshot pellets used to get NO padding ("the spread of the load is its own accuracy"), so a player's pellet that visibly crossed the sprite's edge missed while every rifle round got Ballistics.PlayerHitPad; they get a share of it now (PelletPadShare: the full pad made buckshot as accurate as a slug at range, which the shotgun balance check forbids)
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, step, h, r.Hurt == null ? Targets(r.Shooter) : Targets(r.Shooter).Where(u => !r.Hurt.Contains(u)), r.AtEel, r.Pellets > 1 ? Ballistics.PlayerHitPad * PelletPadShare : -1f, r.Gone > 0.001f ? -0.0001f : 0.05f, true);   // 2026-12-02 (Yan: "my shots going through him almost 50% of the time, using a shotgun, the bullets just fly through his sprite"): buckshot pellets used to get NO padding ("the spread of the load is its own accuracy"), so a player's pellet that visibly crossed the sprite's edge missed while every rifle round got Ballistics.PlayerHitPad; they get a share of it now (PelletPadShare: the full pad made buckshot as accurate as a slug at range, which the shotgun balance check forbids)
                 r.Through *= hit.Through;
                 if (hit.CoverX >= 0) { r.CoverX = hit.CoverX; r.CoverY = hit.CoverY; }
                 r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;
                 if (hit.Unit == null && !hit.Wall && !hit.Cover && r.Gone < r.Range - 0.001f) continue;
                 hit.Through = r.Through; hit.CoverX = r.CoverX; hit.CoverY = r.CoverY; hit.Dist = r.Gone;
-                if (hit.Unit != null && r.Pierce > 0 && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
+                if (hit.Unit != null && r.Pierce > 0 && hit.Part != "Shield" && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
                 {
                     Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
                     (r.Hurt ?? (r.Hurt = new HashSet<ICombatant>())).Add(hit.Unit); r.Pierce--; r.Through *= r.PierceMul; r.First = false;
@@ -489,7 +517,7 @@ namespace GameCore
         public static System.Action<ICombatant, Weapon, Ballistics.Hit> Probe;   // the harness listens to where every round ends (RTBAL=7); nothing in the game sets it
         static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets)
         {
-            Probe?.Invoke(shooter, w, hit);
+            Probe?.Invoke(shooter, w, hit); if (first && shooter is Player) WeaverBoss.CutByShot(shooter, hit.EndX, hit.EndY);
             var fx = new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Pellet = !first, Landed = true,
                 EndX = hit.EndX, EndY = hit.EndY, FromX = shooter.X, FromY = shooter.Y };
             if (hit.CoverX >= 0)
@@ -499,9 +527,15 @@ namespace GameCore
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
             }
             var target = hit.Unit;
-            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || Preacher.Shielded(target)))   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
+            if (target != null && Hound.DodgesShot(shooter, target)) { fx.Landed = false; CombatFx.Add(fx); return; }   // 2026-12-20: a Veil/Pallid hound slips the round
+            if (target is Player shp && hit.Part == "Shield")                              // riot shield: the round is spent on the plate
             {
-                fx.Kind = "deflect"; fx.Target = target; fx.Landed = false;
+                Shield.Absorb(shp, RoundDamage(w, "Torso", hit.Dist, pellets) * hit.Through * (CombatRules.IsShotgun(w) ? Shield.ShotgunMul : 1f));
+                fx.Kind = "deflect"; fx.Target = shp; fx.Landed = false; CombatFx.Add(fx); return;
+            }
+            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || ArrayCommander.Shielded(target) || Preacher.Shielded(target) || Lurker.LanternHit(target)))   /* 2026-12-16: a Ferryman under water: the round hits its lantern (it surfaces blind) */   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
+            {
+                fx.Kind = "deflect"; fx.Target = target; fx.Landed = false; Boss.OnDeflect(target); VisorFocus.Shot(target, shooter);
                 CombatFx.Add(fx);
                 return;
             }
@@ -524,6 +558,7 @@ namespace GameCore
                 if (shooter is Player) raw *= CombatRules.PlayerDamage;
                 raw *= CombatRules.Lethality * Boss.DamageScale(target);   // 2026-11-20: the Verger takes a tenth while he changes
                 if (hit.Part == "Bag" && Boss.Of(target) is Boss.Fight bagFight && bagFight.Def == OrderlyBoss.Def) raw = OrderlyBoss.BagHit(bagFight, raw);   // 2026-11-22: a round in the IV bag
+                else if (hit.Part == "Bag" && OrderlyFrame.Is(target)) raw = OrderlyFrame.BagHit(raw);   // 2026-12-16: the same bag on the frame Orderly
                 float ignore = w.Db?.IgnorePhysDRPercent ?? 0f;
                 if (shooter is Player pk)
                 {
@@ -541,12 +576,12 @@ namespace GameCore
                 int dmg = load != null ? CombatRules.PhysicalDamage(raw, load, dr, ignore) : CombatRules.PhysicalDamage(raw, w.CurrentAmmoType, dr, ignore);
                 int before = target.Hp;
                 target.Hp = System.Math.Max(0, target.Hp - dmg);
-                Boss.OnDamaged(target);
+                Boss.OnDamaged(target); VisorFocus.Shot(target, shooter);
                 fx.Killed = !target.IsAlive(); fx.Overkill = dmg - before;
                 if (first || pellets == 1) GameLog.Write(Ballistics.OnePart(target) ? $"{Who(shooter)} hits {Who(target)} for {dmg}." : $"{Who(shooter)} hits {Who(target)} in the {hit.Part.ToLowerInvariant()} for {dmg}.");
                 TestingGround.Note(target, dmg, Ballistics.OnePart(target) ? null : hit.Part);                    // the testing ground's damage numbers
-                if (target is Mutant tm && !TestingGround.IsDummy(tm)) { tm.IsAggroed = true; }
-                if (shooter is Player && target is HumanEnemy he && !TestingGround.IsDummy(he)) foreach (var o in EnemyAI.Squad(he)) if (o.IsAlive()) o.IsAggroed = true;
+                if (target is Mutant tm && !TestingGround.IsDummy(tm) && (!(shooter is Mutant sm) || Companion.Is(sm)) && !EnemyAI.SparedHit(shooter, tm)) { tm.IsAggroed = true; }   // 2026-12-07: IsAggroed means 'fighting the PLAYER'; a unit shot by another NPC (a raider hitting a villager) used to turn on you out of nowhere, NpcFights handles NPC vs NPC
+                if (shooter is Player && target is HumanEnemy he && !TestingGround.IsDummy(he) && !EnemyAI.SparedHit(shooter, he)) foreach (var o in EnemyAI.Squad(he)) if (o.IsAlive()) o.IsAggroed = true;
                 if (target.IsAlive()) Body.Hit(target, hit.Part, hit.Side, dmg, w.CurrentAmmoType, shooter is Player && Rt.SlowMo ? 1.5f : 1f);   // RT batch 3: bullet time wounds more
                 if (shooter is Player sf) Rt.AddFocus(sf, target.IsAlive() ? 4f : 25f);   // RT batch 2: limb health, wounds, down
                 if (!target.IsAlive()) Weapon.OnTargetKilled(shooter, target);

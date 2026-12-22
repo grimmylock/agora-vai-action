@@ -31,6 +31,8 @@ namespace GameCore
         public static void Reset() { GauntBoss.Reset(); Annexers.Clear(); _annexPlaced = false; Packs.Clear(); Waves.Clear(); _out.Clear(); _elder = null; _sceneAt = _screamAt = _retreatAt = -1f; _spawnedPacks = _walking = false; }
 
         /// <summary>The story holds the Elder while the door scene runs (no spotting you, no wandering).</summary>
+        /// <summary>2026-12-21 (Yan: the audio bugs out in the horde scene): the siren is the zone's ambience while the scene runs (Sfx.AmbientFor). TickScene used to set it while the view set the cave bed every frame, so the loop restarted every frame.</summary>
+        public static bool AlarmOn => Step == 3 && _sceneAt >= 0f && InTunnels;
         public static bool Holds(ICombatant u) => u != null && u == _elder && _sceneAt >= 0f && Step == 3;
 
         // ------------------------------------------------------------------ Osei asks
@@ -182,7 +184,6 @@ namespace GameCore
         static void TickScene(float now)
         {
             float t = now - _sceneAt; var bw = Mark(Broken); int sx = bw?.X ?? 80, sy = bw?.Y ?? 19;
-            Sfx.Ambient("amb_alarm");
             const float WalkAt = 2.5f;
             // the camera: the broken wall, then the Gaunt as it walks out and screams; you stand still for it (as in "Taken")
             if (_elder != null && _elder.IsAlive() && t >= WalkAt && (_screamAt < 0f || now - _screamAt < Gaunt.CallTotal + 0.4f))

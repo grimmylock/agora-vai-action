@@ -42,6 +42,8 @@ namespace GameCore
         Grate,      // a steel catwalk deck (the Depths' flooded levels)
         KitchenTile, // 2026-11-24: white tiles for kitchens and bathrooms (appended, so saved maps and the arrays indexed by this enum keep their order)
         Boards,      // 2026-11-26: grey weathered planks for jetties and boardwalks over water (not indoor)
+        SandCave,    // 2026-12-08 (Yan: "a sand cave, like the Dune movie"): warm ochre cave sand, wind-rippled (appended: the arrays indexed by this enum keep their order)
+        DampCave,    // 2026-12-08 (Yan: "damp caves"): dark wet stone, green-grey, glinting
     }
 
     public static class GroundKinds
@@ -53,6 +55,8 @@ namespace GameCore
     public class TerrainTile
     {
         public TileType Type = TileType.Empty;
+        /// <summary>2026-12-14: a piece of furniture (locker, crate, cabinet...) that has been opened shows its open picture (WorldArt.OpenOf). Stashes keep their own "_open" look.</summary>
+        public bool Opened;
 
         // Real per-tile elevation (not a flat bonus type) - used for climb move cost,
         // height-interpolated line of sight, and a high-ground accuracy bonus. 0 = ground level;
@@ -83,10 +87,13 @@ namespace GameCore
             t == TileType.HardCover ? 2 : (t == TileType.ScatterCover || t == TileType.Barrel) ? 1 : 0;
 
         /// <summary>Batch 105: what the tile is made of decides how much it takes (Materials.Toughness).</summary>
+        /// <summary>2026-12-14 (Yan: "since the change to real time, cover health has been too low, make it 5x"): every piece of cover (not doors or barrels) takes this many times the hits it did.</summary>
+        public const int CoverHpMult = 5;
+
         public static int MaxIntegrity(TerrainTile t)
         {
             int byType = MaxIntegrity(t.Type);
-            return byType <= 0 || t.Type == TileType.Door || t.Type == TileType.Barrel ? byType : Materials.Toughness(Materials.Of(t), byType);
+            return byType <= 0 || t.Type == TileType.Door || t.Type == TileType.Barrel ? byType : Materials.Toughness(Materials.Of(t), byType) * CoverHpMult;
         }
 
         public static int MaxIntegrity(TileType t)

@@ -23,7 +23,7 @@ namespace GameCore
             {
                 if (u == null || !u.IsAlive()) continue;
                 var m = _markerOf(u); if (m == null || m.sprite == null || !m.gameObject.activeInHierarchy) continue;
-                var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.FeetBelow);
+                var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.Feet(u));
                 var sp = m.sprite; var sc = m.transform.lossyScale; var bb = sp.bounds; float fx = m.flipX ? -1f : 1f;
                 float cx = m.transform.position.x + bb.center.x * sc.x * fx, cy = m.transform.position.y + bb.center.y * sc.y, ex = bb.size.x * 0.5f * sc.x, ey = bb.size.y * 0.5f * sc.y;
                 var box = new DbgBox(cx - ex, cy - ey, ex * 2f, ey * 2f);

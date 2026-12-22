@@ -1,0 +1,64 @@
+# pt-BR lines missing on 2026-12-16 (LocCoverageChecks ratchet; translate them, then remove the line). \n = a line break.
+  Attack/AC modifier {}.
+  Complication (d6 = {}): {}
+  Two ways to finish: turn in to the {}, or take it to the {} instead.
+Cannot travel from {} to {}: Not connected or undiscovered.
+GameBootstrap: Core services initialized.
+Generated {} hidden anomalies on the grid.
+In the {}: nothing worth taking.
+In the {}: {} RU.
+In the {}: {} rounds.
+No armor found for {}/{}.
+No weapon found for {}/{}.
+Pyre crit destroys one {} from your inventory.
+Quest complete: {} - you sold it to the {} (+{} RU). The {} won't forget.
+Rask is gone. His room's empty. His terminal was wiped this morning.{}
+The Barrier: the Preacher's core is the countermeasure's missing piece.{}
+The armory is barred from the inside. Garrison still holds the Siege Ward.
+The note has three digits on it, underlined twice: {}. The keypad safe will open now.
+The synthesizer swallows the {}, whines, and spits out {} rail cells.
+The technician shakes his head: upgrade #{} needs {}.
+They'll hit our barrier at dawn. I need every gun. Even yours.{}
+Under the junk there's a heavy key on a wire tag - it opens the {}.
+You step into the Perimeter: a Rookie {} with {} Ru. P shows your character, W the state of the Zone.
+Your {} is now {}.
+[DEV] 2D lights: {}
+[DEV] E failed: {}
+[DEV] HUD: {}.
+[DEV] Lighting v2 turned itself off: {}
+[DEV] The new HUD failed ({}): back to the old one.
+[DEV] The new HUD failed to build ({}): back to the old one. F4 tries again.
+[DEV] execution '{}' on {}
+[DEV] no custom execution in executions.json (the editor's New button makes one)
+[DEV] no human enemy within 9 tiles (Testing Ground spawns one)
+[DEV] {}
+[DEV] {} {}
+[PERSIST] Failed to load offline squads: {}
+[PERSIST] Failed to save offline squads: {}
+[PERSIST] Loaded {} offline squad(s) from disk.
+[RADIO] Gunfire next door. {}
+[SURVIVAL] {}. The first wave comes in {} s.
+[TESTING GROUND] Ammo topped up.
+[TESTING GROUND] Back on the range.
+[TESTING GROUND] E at the armory crate: any gear, free. E at the spawner terminal: any enemy, on the pad or near you.
+[TESTING GROUND] Hospital Morgue, the west end of the long corridor. The Orderly is loose and patrols it: use the rooms off it to hide, the chase corridor and the big room are east. Main menu > Testing Ground to come back.
+[TESTING GROUND] Patched up.
+[TESTING GROUND] Range cleared.
+[TESTING GROUND] Respawned at the arena.
+[TESTING GROUND] Respawned.
+[TESTING GROUND] Secret Lab Alpha, the vat room. Walk up to it. Main menu > Testing Ground to come back.
+[TESTING GROUND] Sub-Station Depths, level {}: deep water and the eel, which hunts you across the catwalks. Run the pump to drain it. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Coil Hall. The Mind Weaver hangs in the middle of the hall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Door Under the Dock: {}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Elder Gaunt: the arena{}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Great Bell (the Choir): the Clock Tower in the Abandoned City{}. Main menu > Testing Ground to come back.
+[TESTING GROUND] The Loading Annex: the lab behind the door (read the papers, find the vault code, take the table to Osei).
+[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.
+[TESTING GROUND] The abandoned cathedral: you at the doors, the Verger coming down the nave from the altar. Main menu > Testing Ground to come back.
+[TESTING GROUND] The cathedral job, short contract ({} Husks, then the Verger). E at the Bell Rope. Main menu > Testing Ground to come back.
+[TESTING GROUND] Tier 2, "Taken": the Scrapyard at the Gatehouse, the grab starts now. Your guns go in the Garrison's box and come back at the top of the hatch. Main menu > Testing Ground to come back.
+[TESTING GROUND] Tier 4, the Barrier: the siege has started. The towers' machine guns are in the yard behind the wall (E to man one). Main menu > Testing Ground to come back; the entry again starts over.
+[TESTING GROUND] Two pistols: left button fires the right-hand gun, right button the left. R reloads both.
+[TESTING GROUND] {} Dying restarts it; pause menu > BACK TO RANGE to leave.
+{} cannot move: blocked by solid obstacle.
+{} does not have enough rounds for {} fire ({} required).

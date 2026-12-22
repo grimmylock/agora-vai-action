@@ -8,4 +8,4 @@ rm -f /tmp/test.dll; dotnet $(ls -d /usr/lib/dotnet/sdk/8.0.* | tail -1)/Roslyn/
 cat > /tmp/test.runtimeconfig.json <<J
 {"runtimeOptions":{"tfm":"net8.0","framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}
 J
-dotnet /tmp/test.dll
+dotnet /tmp/test.dll "${@:2}"

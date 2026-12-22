@@ -189,7 +189,8 @@ namespace GameCore
         // pumping station, the flooded bunker), Smuggler's Run (north-west: the rail depot and the cutting
         // north to the Industrial Basin). Dungeons: Rust Culvert cave, chapel crypt, pumping station
         // basement, flooded bunker (key in the fishing village), smugglers' tunnel under the depot.
-        public static MapLayout Tier1()
+        /// <summary>The original 200x200 authoring. Tier1Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 2).</summary>
+        static TerrainCanvas Tier1Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier1"));
             c.FillAll(Empty, 0);
@@ -278,7 +279,7 @@ namespace GameCore
             c.Landmark("Medic's House", 92, 159);
             c.Clear(61, 175, 10, 8, Dirt); Interiors.Stamp(c, 62, 176, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");           // the repair shed
             c.Landmark("Repair Bench", 66, 175);
-            c.Put(75, 162, ScatterCover, "pole");
+            c.Put(75, 162, ScatterCover, "noticeboard");   // 2026-12-11: was "pole" (a power pole sprite)
             c.Landmark("Job Board", 75, 163);
             c.Clear(89, 167, 10, 8, Dirt); Interiors.Stamp(c, 90, 168, Interiors.Bar, Interiors.BarFloor, "plank", "bar");                         // the bar
             c.Landmark("The Smoking Barrel", 95, 171);
@@ -544,7 +545,7 @@ namespace GameCore
             Field(c, 108, 158, 14, 9); Field(c, 116, 180, 11, 8); Field(c, 64, 104, 10, 9);
 
             c.Scatter(ScatterCover, 0.01f);
-            return Finish(c);
+            return c;
         }
 
 
@@ -615,7 +616,8 @@ namespace GameCore
         // Secret Lab Alpha, the workers' flats) and The Scrapyard (south-east: The Maze, the Scrap King's Nest, Crusher
         // Row, the truck stop). Exits south line up with Tier 1's: the cutting (x 46) and the causeway (x 166).
         // Dungeons: Secret Lab Alpha (hidden), the crusher pit, the valley mine.
-        public static MapLayout Tier2()
+        /// <summary>The original 200x200 authoring. Tier2Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 4).</summary>
+        static TerrainCanvas Tier2Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier2"));
             c.FillAll(Empty, 0);
@@ -822,7 +824,7 @@ namespace GameCore
             Ruin(c, 96, 112, 6, 6, "concrete");
             Poles(c, 10, 90, 196, 90, 10);
             c.Scatter(ScatterCover, 0.008f);
-            return Finish(c);
+            return c;
         }
 
 
@@ -833,7 +835,8 @@ namespace GameCore
         // the lakeside holiday camp, the stranded ferry, the water works) and The Rail-Yards (east: container stacks,
         // the Roundhouse, the signal tower, the loco depot). Exits north to Ghost Town (x 40) and Vanguard Barracks (x 160).
         // Dungeons: Sub-Station Depths and the Maintenance Tunnels (hidden), the stranded ferry.
-        public static MapLayout Tier3()
+        /// <summary>The original 200x200 authoring. Tier3Spread.cs relocates its clusters onto the 300x300 map (2026-12-08, world stage 4b).</summary>
+        static TerrainCanvas Tier3Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier3"));
             c.FillAll(Empty, 0);
@@ -882,7 +885,7 @@ namespace GameCore
             // NW: the big warehouse
             c.Clear(67, 143, 24, 21, Dirt); Interiors.Stamp(c, 68, 144, Interiors.WarehouseN, Interiors.WarehouseNFloor, "concrete", "warehouse");
             // The Bazaar (Yan, 2026-11-25): four stalls against the top wall of the NW warehouse, one vendor each (Bazaar.cs: armour, arms, medical, the black market); the bar fills the warehouse's south end
-            foreach (var st in Bazaar.Stalls) c.Put(st.X, st.Y, HardCover, st.Look);
+            foreach (var st in Bazaar.Stalls) c.Put(st.X - Bazaar.MoveX, st.Y - Bazaar.MoveY, HardCover, st.Look);   // the stalls' tiles are on the 300x300 map; this is the 200x200 authoring
             c.Landmark("The Bazaar", 79, 149);
             c.Landmark("The Rusty Anchor", 72, 156);   // the bartender's side of the counter
             // SW: the big storage warehouse
@@ -1017,7 +1020,7 @@ namespace GameCore
             c.Grove(134, 128, 62, 70, 0.012f, "tree");
             Poles(c, 104, 36, 196, 36, 10);
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
 
@@ -1030,7 +1033,8 @@ namespace GameCore
         // Sinkhole Grove over the Deep Caverns, and the old summer camp with its bomb shelter). Exits: Dried Lake (x 40)
         // and the Rail-Yards (x 160) south, the Quarry Basin north (x 100).
         static bool InTower(int[] towers, int x, int y) { foreach (int tc in towers) { int bot = Barrier.BottomY(tc); if (x >= tc - 1 && x <= tc + 1 && y >= bot + 3 && y <= bot + 4) return true; } return false; }
-        public static MapLayout Tier4()
+        /// <summary>The original 200x200 authoring (without the Barrier). Tier4Spread.cs relocates its clusters onto the 300x300 map (2026-12-11, world stage 4c).</summary>
+        static TerrainCanvas Tier4Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier4"));
             c.FillAll(Empty, 0);
@@ -1173,28 +1177,7 @@ namespace GameCore
             c.Clear(145, 122, 20, 10, Gravel); Interiors.Stamp(c, 146, 123, Interiors.CommandPost, Interiors.CommandPostFloor, "concrete", "barracks");   // 2026-11-26 (place 4): war table, radios, desks, lockers
             for (int x = 144; x < 166; x += 2) c.Put(x, 132, HardCover, "sandbags");
             c.Landmark("Command Post", 155, 126);
-            // Story 8b: the Barrier (Barrier.cs): an arc of concrete bowing out to the north, the compound's firing step (a steel catwalk two tiles deep) just inside it
-            foreach (var (bx, by) in Barrier.Cells) c.Put(bx, by, Solid, "jersey");
-            for (int bx = Barrier.X0; bx <= Barrier.X1; bx++) { int bot = Barrier.BottomY(bx); c.Rect(bx, bot + 1, 1, 2, Empty, 0); c.Paint(bx, bot + 1, 1, 2, Grate); }
-            // the deck's face and railing along its south edge, steps down in four places (props_barrier.py)
-            var towers = Barrier.TowerCols();
-            for (int bx = Barrier.X0; bx <= Barrier.X1; bx++)
-            {
-                int bot = Barrier.BottomY(bx);
-                bool towerBody = System.Array.Exists(towers, tc => System.Math.Abs(tc - bx) <= 1);
-                if (Barrier.StairCols.Contains(bx)) c.Deco(bx, bot + 3, "deck_steps");
-                else if (!towerBody) c.Put(bx, bot + 3, Solid, "deck_edge");               // 2026-11-18 (Yan: "I can walk over the railings"): the rail and skirt are ONE tile you cannot cross (see and shoot over it, TerrainMap); you leave the deck by the steps or a tower's door
-            }
-            foreach (int tc in towers)                                                  // a tall concrete watchtower in the yard right behind the deck: a 3x2 block of footprint, its north-middle tile the gun nook (Emplacement.cs)
-            {
-                int bot = Barrier.BottomY(tc);
-                for (int dx = -1; dx <= 1; dx++) { c.Put(tc + dx, bot + 3, Solid, "part"); c.Put(tc + dx, bot + 4, Solid, "part"); c.Paint(tc + dx, bot + 3, 1, 2, Concrete); }
-                c.Put(tc, bot + 4, Solid, "tower_conc");                                // the one tile that draws the prop
-            }
-            for (int ty = 88; ty <= 119; ty++) for (int tx = 129; tx <= 183; tx++)       // clear the trees, brush and logs of the field in front of the barrier and the yard behind it
-                if (!Barrier.Cells.Contains((tx, ty)) && c.Get(tx, ty) != Empty && !InTower(towers, tx, ty) && c.LookAt(tx, ty) != "deck_edge") c.Put(tx, ty, Empty);
-            c.Keep(124, 86, 66, 38);                                                    // no trees or clutter round the barrier (the dresser leaves it as authored)
-            c.Landmark("The Barrier", Barrier.CX, Barrier.StepY(Barrier.CX) + 1);   // Story 8: the Liberators' line on the north side (open ground, the cover line at y 120 behind it)
+            // 2026-12-11: the Barrier is drawn by BarrierBlock (Tier4Spread.cs) on the 300x300 map, at its new place (Barrier.MoveX/MoveY)
             // Barracks Row
             // Barracks Row: three long barracks facing each other across a lane, then the armoury, the mess hall and the aid post (furnished plans; the tents and lockers of the old block are gone)
             c.Clear(126, 134, 60, 24, Gravel);
@@ -1219,7 +1202,7 @@ namespace GameCore
             c.Exit("dried_lake", 40, 199).Exit("rail_yards", 160, 199);
             Ruin(c, 110, 108, 7, 6); Ruin(c, 192, 140, 6, 6, "concrete"); Ruin(c, 104, 190, 8, 6, "plaster");
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
 
@@ -1246,7 +1229,8 @@ namespace GameCore
         // tunnels, the lighthouse) and The Antenna Grid (north-east: the mast array, the Relay Station, the control
         // bunker, the transformer field, the fuel depot, the dead broadcast van over Secret Lab Gamma).
         // Exits: Crimson Woods south (x 100), the Abandoned City north (x 150).
-        public static MapLayout Tier5()
+        /// <summary>The original 200x200 authoring. Tier5Spread.cs relocates its clusters onto the 300x300 map (2026-12-11, world stage 4d).</summary>
+        static TerrainCanvas Tier5Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier5"));
             c.FillAll(Empty, 0);
@@ -1274,20 +1258,20 @@ namespace GameCore
             c.Road(5, Gravel, (100, 199), (100, 189));
             c.Ring(qx, qy, 34, 40, Empty, 0);
             c.Ring(qx, qy, 25, 33, Empty, -2);
-            c.Ring(qx, qy, 16, 24, Empty, -4);
-            c.Ring(qx, qy, 8, 15, Empty, -6);
-            c.Ring(qx, qy, 0, 7, Difficult, -8);
-            c.PaintBlob(qx, qy, 7, Water, 0.1f);
+            c.Ring(qx, qy, 18, 24, Empty, -4);   // 2026-12-08 (round 2, Yan: the Grinder's pit is too small): the floor is 27 tiles across (radius 13, was 7), the two inner terraces are narrower
+            c.Ring(qx, qy, 14, 17, Empty, -6);
+            c.Ring(qx, qy, 0, 13, Difficult, -8);
+            c.PaintBlob(qx, qy, 5, Water, 0.1f);
             c.Ring(qx, qy, 33, 34, Solid, 0, "cliff");
             c.Ring(qx, qy, 24, 25, Solid, -2, "cliff");
-            c.Ring(qx, qy, 15, 16, Solid, -4, "cliff");
-            c.Ring(qx, qy, 7, 8, Solid, -6, "cliff");
+            c.Ring(qx, qy, 17, 18, Solid, -4, "cliff");
+            c.Ring(qx, qy, 13, 14, Solid, -6, "cliff");
             // ramps through every wall, alternating sides so the way down winds round the pit
             TerraceRamp(c, qx, qy - 36, 0, 1, 4, 0, -2);  TerraceRamp(c, qx, qy + 36, 0, -1, 4, 0, -2);
             TerraceRamp(c, qx + 27, qy, -1, 0, 4, -2, -4); TerraceRamp(c, qx - 27, qy, 1, 0, 4, -2, -4);
-            TerraceRamp(c, qx, qy + 18, 0, -1, 4, -4, -6); TerraceRamp(c, qx, qy - 18, 0, 1, 4, -4, -6);
-            TerraceRamp(c, qx - 10, qy, 1, 0, 4, -6, -8);
-            c.Landmark("The Terraces", qx, qy - 30).Landmark("Pit Floor", qx + 4, qy);
+            TerraceRamp(c, qx, qy + 20, 0, -1, 4, -4, -6); TerraceRamp(c, qx, qy - 20, 0, 1, 4, -4, -6);
+            TerraceRamp(c, qx - 16, qy, 1, 0, 4, -6, -8);
+            c.Landmark("The Terraces", qx, qy - 30).Landmark("Pit Floor", qx, qy);
             // the Crane Rig: a dead excavator arm reaching out over the second terrace
             c.Line(qx + 30, qy + 16, qx + 22, qy + 10, 1, Solid, -2, true, "machine");
             c.Landmark("Crane Rig", qx + 30, qy + 18);
@@ -1377,8 +1361,13 @@ namespace GameCore
             Tower(c, 130, 40, 5); Tower(c, 169, 76, 5);
             c.Landmark("Relay Station", 150, 60);
             // the control bunker, the transformer field, the fuel depot
-            c.Block(104, 84, 14, 10, "concrete", 1, Concrete);
-            c.Landmark("Control Bunker", 111, 96);
+            // 2026-12-14 (Tier 5 story): a walled bunker with no door. West: the Hangar (blown open by the story's charges at the Hangar Door); a wall with a gap; east: the Control Hall, the Console on its north wall.
+            c.Clear(102, 82, 24, 14, Concrete);
+            c.Building(103, 83, 20, 11, "concrete", Concrete);
+            c.Rect(110, 84, 1, 9, Solid, 0, "concrete"); c.Put(110, 88, Empty, null).Put(110, 89, Empty, null);
+            c.Put(105, 85, ScatterCover, "crate").Put(106, 85, ScatterCover, "crate").Put(105, 91, ScatterCover, "crate").Deco(107, 90, "bones").Deco(106, 90, "blood");
+            c.Put(113, 86, HardCover, "machine").Put(113, 91, HardCover, "machine").Put(119, 86, HardCover, "machine").Put(119, 91, HardCover, "machine");
+            c.Landmark("Control Bunker", 111, 96).Landmark("Bunker Apron", 112, 95).Landmark("Hangar Door", 102, 89).Landmark("Hangar", 107, 88).Landmark("Control Hall", 116, 88).Landmark("Console", 116, 85);
             c.Clear(176, 18, 20, 26, Gravel);
             c.Fence(176, 18, 195, 18).Fence(176, 43, 195, 43, "fence", 8, 3).Fence(176, 18, 176, 43).Fence(195, 18, 195, 43);
             for (int tx = 179; tx < 194; tx += 4) for (int ty = 21; ty < 41; ty += 5) c.Put(tx, ty, HardCover, "machine");
@@ -1410,7 +1399,7 @@ namespace GameCore
             Ruin(c, 100, 60, 7, 6, "concrete"); Ruin(c, 60, 104, 8, 6); Ruin(c, 160, 192, 6, 5, "concrete");
             Poles(c, 104, 108, 170, 108, 10);
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
 
@@ -1423,7 +1412,8 @@ namespace GameCore
         // morgue; the way north to the Reactor Core) and the Anomalous Epicenter (west: the crater, The Wound, the
         // scattered relics - a dead end). Exits: the Antenna Grid south (x 150), the Reactor Core north (x 130).
         const bool PaintedCathedral = false;   // see the cathedral block in Tier6
-        public static MapLayout Tier6()
+        /// <summary>The original 200x200 authoring. Tier6Spread.cs relocates its clusters onto the 300x300 map (2026-12-12, world stage 4e).</summary>
+        static TerrainCanvas Tier6Old()
         {
             var c = new TerrainCanvas(Size, Size, TerrainCanvas.Seed("tier6"));
             c.FillAll(Empty, 0);
@@ -1562,6 +1552,9 @@ namespace GameCore
             for (int i = 0; i < 3; i++) c.Put(152 + i * 5, 64, HardCover, "wreck");
             c.Landmark("Ambulances", 157, 66);
             c.Exit("reactor_core", 130, 0);
+            // 2026-12-14 (Tier 6 story, Tier6Story.cs; the Ward Bridge and the Ambulance Gate are in Tier6Spread, in the 300x300 space): the hospital front and its side gate, the Admissions Hall (a room of the ward block), the gallery and the portal room (rooms of the armoury compound; stand-ins for the sub-level)
+            c.Landmark("Service Door", 127, 5).Landmark("Freight Lift Top", 133, 5);   // 2026-12-14 (Tier 7 story, Tier7Story.cs): the way down, by the road to the Reactor
+            c.Landmark("Ward Gate", 100, 27).Landmark("Admissions Hall", 94, 18).Landmark("Gallery Door", 77, 10).Landmark("Portal Room", 80, 9);
 
             // ================================================================ THE ANOMALOUS EPICENTER
             c.Ring(28, 110, 22, 26, Solid, 2, "cliff");
@@ -1600,7 +1593,7 @@ namespace GameCore
             c.Exit("antenna_grid", 150, 199);
             Ruin(c, 70, 100, 7, 6, "plaster"); Ruin(c, 190, 60, 6, 6, "plaster"); Ruin(c, 76, 66, 8, 6, "plaster");
             c.Scatter(ScatterCover, 0.006f);
-            return Finish(c);
+            return c;
         }
 
         static MapLayout Finish(TerrainCanvas c)

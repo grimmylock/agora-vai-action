@@ -142,9 +142,10 @@ namespace GameCore
             switch (e.Kind)
             {
                 case "ru": { int n = UnityEngine.Random.Range(e.Min, e.Max + 1); p.Ru += n; GameLog.Write($"In the {what}: {n} RU."); break; }
-                case "item": { var d = ShopDatabase.Find(e.Id); if (d != null) { p.AddItem(new InventoryItem { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = 1, Type = d.Type, Price = d.Price }); GameLog.Write($"In the {what}: {d.Name}."); } break; }
+                case "item": { var d = ShopDatabase.Find(e.Id); if (d != null) { p.AddItem(new InventoryItem { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = 1, Type = d.Type, Price = d.Price }); GameLog.Write($"In the {what}: {d.Name}."); } else GameLog.Write($"The {what} is empty."); break; }
                 case "ammo": { var db = p.EquippedWeapon?.Db; int n = UnityEngine.Random.Range(e.Min, e.Max + 1); Ammo.Add(p.Inventory, Ammo.Key(Ammo.Pool(db) ?? "9x19mm", "Standard"), n); GameLog.Write($"In the {what}: {n} rounds."); break; }
-                case "weapon": case "armor": { LootRoll r = null; for (int i = 0; i < 12 && (r == null || r.Type != e.Kind); i++) r = Economy.Roll(tier, trader: false); if (r != null && r.Type == e.Kind) InteractionEngine.GrantRoll(p, r); break; }
+                case "weapon": case "armor": { LootRoll r = null; for (int i = 0; i < 12 && (r == null || r.Type != e.Kind); i++) r = Economy.Roll(tier, trader: false); if (r != null && r.Type == e.Kind) InteractionEngine.GrantRoll(p, r); else GameLog.Write($"In the {what}: nothing worth taking."); break; }   // a silent miss looked like a prompt that does nothing
+
             }
         }
     }

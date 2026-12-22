@@ -72,7 +72,7 @@ namespace GameCore
         static void Toll(LandmarkInstance l)
         {
             Tolls++; _lastRing = Time.time; _frenzyUntil = Time.time + FrenzyFor;
-            CombatFx.PxAt("thunderclap", l.X, l.Y); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(l.X, l.Y), 1f, 0.03f, 0.6f);
+            Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(l.X, l.Y), 1f, 0.03f, 0.6f);
             foreach (var q in Player.All.Where(q => q.IsAlive() && CombatantUtil.Distance(q, l.X, l.Y) <= DeafenRange)) Body.Concuss(q, DeafenFor);
             GameLog.Event(Tolls == 1 ? "The bell goes off over your head like a collapsing roof. The whole nave rings with it, and your ears give out. Somewhere in the walls, something starts to climb."
                                      : $"Toll {Tolls}. The stone hums. Your ears are shut, and the Husks are quick.");

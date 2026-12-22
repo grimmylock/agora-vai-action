@@ -171,7 +171,7 @@ namespace GameCore
         /// them (TacticalGridSystem.AttemptMove) - so A* routes through buildings normally.</summary>
         public static bool CanEnterTile(int x, int y)
         {
-            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !LabLocks.Locked(GetTile(x, y));
+            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !LabLocks.Locked(GetTile(x, y)) && !Beacon.LampAt(x, y);   // a tripod work light (Taken corridor) is an obstacle
         }
 
         /// <summary>The living unit standing on a tile (player or enemy), ignoring `except`.
@@ -195,10 +195,12 @@ namespace GameCore
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return;
             var t = GetTile(x, y);
+            var oldType = t.Type; var oldLook = t.Look; t.Opened = false;
             t.Type = type;
             t.Damage = 0;
             t.Look = look;
             DirtyTiles.Add((x, y));
+            DoorAnim.Changed(x, y, oldType, oldLook, type, look);   // 2026-12-14: the swing strip, and the host's tile-change log for co-op
         }
 
         /// <summary>Cover Integrity (file 00 §6): takes `amount` off a destructible tile. At 0,
@@ -416,7 +418,7 @@ namespace GameCore
                 SpawnLandmarks(zoneId);
                 Checkpoints.Dress(zoneId);   // Batch 126
                 LabLocks.Refresh();          // Boss 2: doors whose key you already hold start unlocked
-                GroundItems = new List<GroundItem>(); // a freshly generated zone has nothing dropped on it yet
+                GroundItems = MacroState.Current.PersistedZoneGroundItems.TryGetValue(zoneId, out var savedGround) ? savedGround : new List<GroundItem>(); // a freshly generated zone has nothing dropped on it yet - unless a save put things there
                 PersistZoneTerrain(zoneId);
                 // Play on the persisted copy itself, so doors opened and cover destroyed on this
                 // first visit are still that way when you come back (revisits already do this).
@@ -427,6 +429,7 @@ namespace GameCore
             Smoke.Clear();
             Posts.Clear();   // Batch 110: squads' plans belong to the old map
             RecomputeExits(zoneId);
+            _ = Pois.All;   // 2026-12-08: the map's places, found now (a flood fill) rather than in the middle of a frame
         }
 
         public static void PersistZoneTerrain(string zoneId)
@@ -505,7 +508,7 @@ namespace GameCore
                                 sx0 = qx; sy0 = qy; found = 1; break;
                             }
                     if (LabLocks.Spawn(name, sx0, sy0)) continue;   // Boss 2: Secret Lab Alpha's badge locker, fuse crate and generator switch
-                    string look = name.Contains("Footlocker") ? "stash_footlocker" : new[] { "stash_cache", "stash_chest", "stash_duffel" }[StableIndex(name, 3)];
+                    string look = name.Contains("Footlocker") ? "stash_footlocker" : name.EndsWith("Safe") ? "stash_safe" : new[] { "stash_cache", "stash_chest", "stash_duffel" }[StableIndex(name, 3)];
                     Put(sx0, sy0, InteractiveObjectDatabase.All["Footlocker"], look, name, "Somebody hid this here on purpose.", StashKeys.TryGetValue(name, out var k) ? k : null);
                 }
             Stashes.Roll();   // Batch 126: about 8 per map in all, most of them locked, moved every 7 days
@@ -521,12 +524,16 @@ namespace GameCore
         static int StableIndex(string s, int n) { unchecked { uint h = 2166136261; foreach (char c in s) { h ^= c; h *= 16777619; } return (int)(h % (uint)n); } }
 
         /// <summary>Batch 124: a stash you've been through shows open (its tile's "_open" look).</summary>
-        public static void MarkOpened(InteractiveObjectInstance obj)
+        public static void MarkOpened(InteractiveObjectInstance obj) => OpenAt(obj.X, obj.Y);
+
+        /// <summary>Opens the container on a tile (a stash: "_open" look; furniture in DoorAnim.Furniture: Opened). The host calls it when a player loots it; a client when the snapshot's log says so (DoorAnim.Apply).</summary>
+        public static void OpenAt(int x, int y)
         {
-            var t = GetTile(obj.X, obj.Y);
-            if (t.Look == null || !t.Look.StartsWith("stash_") || t.Look.EndsWith("_open")) return;
-            t.Look += "_open";
-            DirtyTiles.Add((obj.X, obj.Y));
+            var t = GetTile(x, y); string l = t.Look;
+            if (l == null || t.Opened || l.EndsWith("_open")) return;
+            if (l.StartsWith("stash_")) t.Look += "_open"; else if (DoorAnim.Furniture.ContainsKey(l)) t.Opened = true; else return;
+            DirtyTiles.Add((x, y));
+            DoorAnim.Opened(x, y, l);   // the lid/door strip, and the co-op log
         }
 
         /// <summary>New (Batch 7): places this zone's named landmarks (LandmarkDatabase) on the

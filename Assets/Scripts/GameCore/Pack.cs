@@ -118,6 +118,14 @@ namespace GameCore
             return left;
         }
 
+        /// <summary>2026-12-07 (Yan: the "no space" strip lets you carry stuff indefinitely): what still has no place in the bag is dropped at your feet. Only while the pack is shut: open, the strip is a staging area.
+        /// Returns how many things were dropped.</summary>
+        public static int DropOverflow(Player p)
+        {
+            var left = Settle(p); foreach (var it in left) { p.Inventory.Items.Remove(it); p.ApplyCarryEffects(); TerrainMap.DropItem(p.X, p.Y, it); GameLog.Write($"No room in your pack: {it.Name} falls to the ground."); }
+            return left.Count;
+        }
+
         public static IEnumerable<InventoryItem> Outside(Player p) => p.Inventory.Items.Where(i => i.GridX < 0);
     }
 }

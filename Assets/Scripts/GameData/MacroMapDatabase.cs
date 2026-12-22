@@ -115,18 +115,25 @@ namespace GameData
             new ZoneDef { Id = "sub_station_depths_1", Name = "Sub-Station Depths - Cistern", Tier = 3, BaseHazardModifier = 3, ConnectedZones = { "sub_station_depths", "sub_station_depths_2" }, IsDungeon = true },
             new ZoneDef { Id = "sub_station_depths_2", Name = "Sub-Station Depths - Lower Cistern", Tier = 3, BaseHazardModifier = 3, ConnectedZones = { "sub_station_depths_1", "sub_station_depths_3" }, IsDungeon = true },
             new ZoneDef { Id = "sub_station_depths_3", Name = "Sub-Station Depths - Sump", Tier = 3, BaseHazardModifier = 3, ConnectedZones = { "sub_station_depths_2", "sub_station_depths" }, IsDungeon = true },
-            new ZoneDef { Id = "maintenance_tunnels", Name = "Maintenance Tunnels", Tier = 3, BaseHazardModifier = 3, ConnectedZones = { "rail_yards" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 15 } },
-            new ZoneDef { Id = "secret_lab_beta", Name = "Secret Lab Beta", Tier = 4, BaseHazardModifier = 4, ConnectedZones = { "ghost_town" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 17 } },
+            new ZoneDef { Id = "maintenance_tunnels", Name = "Maintenance Tunnels", Tier = 3, BaseHazardModifier = 3, ConnectedZones = { "rail_yards" }, AllowedFactions = { "Mutant" }, IsDungeon = true, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 15 } },
+            new ZoneDef { Id = "secret_lab_beta", Name = "Secret Lab Beta", Tier = 4, BaseHazardModifier = 4, ConnectedZones = { "ghost_town" }, AllowedFactions = { "Mutant" }, IsDungeon = true, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 17 } },
             new ZoneDef { Id = "deep_caverns", Name = "Deep Caverns", Tier = 4, BaseHazardModifier = 4, ConnectedZones = { "crimson_woods" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 16 } },
             new ZoneDef { Id = "underground_labyrinth", Name = "Underground Labyrinth", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "quarry_basin" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },
-            new ZoneDef { Id = "secret_lab_gamma", Name = "Secret Lab Gamma", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "antenna_grid" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },
+            new ZoneDef { Id = "secret_lab_gamma", Name = "Secret Lab Gamma", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "antenna_grid" }, AllowedFactions = { "Mutant" }, IsDungeon = true, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },
             new ZoneDef { Id = "lattice_foundry", Name = "The Lattice Foundry", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "ship_graveyard", "lattice_foundry_lower" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 18 } },   // Batch 88: the G-7's lab (G7Lab)
             new ZoneDef { Id = "lattice_foundry_lower", Name = "The Lattice Foundry - Synthesis Level", Tier = 5, BaseHazardModifier = 5, ConnectedZones = { "lattice_foundry" }, IsDungeon = true },   // Batch 91: its second floor
-            new ZoneDef { Id = "underground_bunker", Name = "Underground Bunker", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "abandoned_city" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
+            new ZoneDef { Id = "underground_bunker", Name = "Underground Bunker", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "abandoned_city" }, AllowedFactions = { "Mutant" }, IsDungeon = true, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
             new ZoneDef { Id = "siege_catacombs", Name = "Siege Catacombs", Tier = 6, BaseHazardModifier = 6, ConnectedZones = { "hospital" }, AccessCondition = new AccessCondition { RequiresCheck = "Perception", Dc = 19 } },
         };
 
-        public static ZoneDef Find(string id) => id == null ? null : Zones.FirstOrDefault(z => z.Id == id);   // the list can change (an ending removes zones): no cache
+        // 2026-12-08 perf pass: Find was a linear scan with a lambda, called twice per A* neighbour (SquadManager.Barred) and all over the per-frame code: a dictionary, rebuilt whenever the list's size changes (an ending removes zones).
+        static readonly Dictionary<string, ZoneDef> _byId = new Dictionary<string, ZoneDef>(); static int _byIdCount = -1;
+        public static ZoneDef Find(string id)
+        {
+            if (id == null) return null;
+            if (_byIdCount != Zones.Count) { _byId.Clear(); foreach (var z in Zones) if (!_byId.ContainsKey(z.Id)) _byId[z.Id] = z; _byIdCount = Zones.Count; }   // (the first zone with an id wins, as FirstOrDefault did)
+            return _byId.TryGetValue(id, out var f) ? f : null;
+        }
 
         /// <summary>The zone whose map this zone is drawn on: itself, or the tier map's owner for a region.</summary>
         public static string MapOf(string id) => id == null ? null : Find(id)?.MapId ?? id;
@@ -226,7 +233,7 @@ namespace GameData
                     {
                         if (zoneMap.TryGetValue(targetId, out var targetZone) && targetZone.AccessCondition == null)
                         {
-                            if (targetZone.ConnectedZones == null || !targetZone.ConnectedZones.Contains(zone.Id))
+                            if ((targetZone.ConnectedZones == null || !targetZone.ConnectedZones.Contains(zone.Id)) && (targetZone.HiddenConnections == null || !targetZone.HiddenConnections.Contains(zone.Id)))   // 2026-12-08: a story-only link (the Basin's hidden hatch to the tunnels) is a back link too
                             {
                                 Debug.LogError($"FATAL: Asymmetric link error: {zone.Id} connects to {targetId}, but {targetId} does not link back.");
                                 isValid = false;

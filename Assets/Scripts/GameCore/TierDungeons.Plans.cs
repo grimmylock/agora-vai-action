@@ -29,12 +29,50 @@ namespace GameCore
         /// 'i' a ceiling light and 'e' a red emergency light (LightMap), and floor decals: '*' blood, '\'' splat, '~' blood trail, '%' grime, '`' scorch,
         /// '"' papers, ':' glass, ';' oil, '&' bones.</summary>
         static MapLayout FloorPlan(string id, string[] rows, string wallLook, GroundType floor,
-            Dictionary<char, (string name, string exit)> marks, Dictionary<char, string> stashes = null, GroundType? under = null)
+            Dictionary<char, (string name, string exit)> marks, Dictionary<char, string> stashes = null, GroundType? under = null, string[] dress = null, string[] floors = null)
         {
             var c = new TerrainCanvas(rows[0].Length, rows.Length, TerrainCanvas.Seed(id));
             if (under != null) c.Paint(0, 0, rows[0].Length, rows.Length, under.Value);   // Batch 120: what shows round an upper floor's walls
             StampPlan(c, 0, 0, rows, wallLook, floor, marks, stashes);
+            if (dress != null) Dress(c, rows, dress, floors);
             return Finish(c, wallLook);
+        }
+
+        /// <summary>2026-12-09 (Yan: a ferry with no kitchen, bathroom or crew rooms): the DRESS layer (Interiors.Pieces glyphs, facings) and the FLOOR layer (Interiors floor letters) over a plan. Furniture only goes
+        /// on a tile the plan left as plain floor ('.'), so walls, doors, locks, marks, stashes and decals are never touched; a floor letter paints any tile that is not a wall or window.</summary>
+        /// <summary>2026-12-09: the generated dress layer, floor layer and room manifest of a furnished dungeon (ArtSource/plans/dress_lib.py), for the harness; null dress = none. Ferry keeps its own FerryDress.</summary>
+        internal static (string[] dress, string[] floor, (string name, int x0, int y0, int x1, int y1, string must, bool hall)[] rooms) DressOf(string zone)
+        {
+            switch (zone)
+            {
+                case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
+                case "lattice_foundry_lower": return (Foundry_Dress, Foundry_Floor, Foundry_Rooms);
+                case "pumping_basement": return (Pumping_Dress, Pumping_Floor, Pumping_Rooms);
+                case "flooded_bunker": return (Bunker_Dress, Bunker_Floor, Bunker_Rooms);
+                case "camp_shelter": return (Shelter_Dress, Shelter_Floor, Shelter_Rooms);
+                case "drydock_tunnels": return (Drydock_Dress, Drydock_Floor, Drydock_Rooms);
+                case "maintenance_tunnels": return (Mtun_Dress, Mtun_Floor, Mtun_Rooms);
+                case "secret_lab_beta": return (Beta_Dress, Beta_Floor, Beta_Rooms);
+                case "secret_lab_gamma": return (Gamma_Dress, Gamma_Floor, Gamma_Rooms);
+                case "underground_bunker": return (Ubunk_Dress, Ubunk_Floor, Ubunk_Rooms);
+                case "chapel_crypt": return (Crypt_Dress, Crypt_Floor, Crypt_Rooms);
+                case "hospital_morgue": return (Morgue_Dress, Morgue_Floor, Morgue_Rooms);
+                case "siege_catacombs": return (Siege_Dress, Siege_Floor, Siege_Rooms);
+                case "crusher_pit": return (Crusher_Dress, Crusher_Floor, Crusher_Rooms);
+                case "deep_caverns": return (Caverns_Dress, Caverns_Floor, Caverns_Rooms);
+                default: return (null, null, null);
+            }
+        }
+
+        static void Dress(TerrainCanvas c, string[] rows, string[] dress, string[] floors)
+        {
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                {
+                    char st = rows[y][x]; if (st == '#' || st == 'n') continue;
+                    if (floors != null && floors[y][x] != '.') c.Paint(x, y, 1, 1, Interiors.FloorOf(floors[y][x]));
+                    if (dress[y][x] != '.' && st == '.' && Interiors.Pieces.TryGetValue(dress[y][x], out var pc)) c.Put(x, y, pc.hard ? HardCover : ScatterCover, pc.look);
+                }
         }
 
         /// <summary>Batch 92: draws a plan onto a canvas at (x0, y0) - a whole dungeon, or a building on a tier map
@@ -201,8 +239,9 @@ namespace GameCore
             new Dictionary<char, (string, string)>
             {
                 ['S'] = ("Service Stair", "lattice_foundry"), ['Y'] = ("Cell Synthesizer", null), ['H'] = ("Coil Hall", null),
-                ['Q'] = ("Crew Quarters", null), ['F'] = ("Foreman's Office", null), ['P'] = ("Plant Room", null),
-            }, LabLocks.StashesOf("lattice_foundry_lower"));
+                ['Q'] = ("Crew Quarters", null), ['F'] = ("Foreman's Office", null), ['P'] = ("Plant Room", null), ['U'] = ("Pattern Shop", null), ['B'] = ("Bus Room", null), ['R'] = ("Reject Pit", null),
+            }, new Dictionary<char, string>(LabLocks.StashesOf("lattice_foundry_lower")) { ['K'] = "Pattern Shop Bench", ['J'] = "Shower Lockers", ['L'] = "Crew Lockers", ['M'] = "Cell Store Racks", ['V'] = "Reject Bin" },
+            null, Foundry_Dress, Foundry_Floor);   // 2026-12-09 rebuild: the wheel (ArtSource/plans/lattice_foundry_lower_v2.py)
 
         static readonly string[] FoundryUpperPlan =
         {

@@ -248,7 +248,10 @@ namespace GameCore
                 {
                     var take = p.Inventory.Items.Where(HighTech).ToList();
                     foreach (var it in take) { p.Inventory.Items.Remove(it); sg.Inventory.Items.Add(it); }
-                    GameLog.Event(take.Count == 0 ? "They go through your bags and find nothing they want." : $"They keep {take.Count} thing{(take.Count == 1 ? "" : "s")} with a blinking light. The Sergeant has them now.");
+                    // whole lines per case (the plural is its own line, so each can be translated)
+                    GameLog.Event(take.Count == 0 ? "They go through your bags and find nothing they want."
+                        : take.Count == 1 ? "They keep 1 thing with a blinking light. The Sergeant has them now."
+                        : $"They keep {take.Count} things with a blinking light. The Sergeant has them now.");
                     Story.Set("bridge_passed"); Story.SetStep("bridge", 2);
                 }
                 else if (i == 1) { Story.Talk("Liberator Sergeant", new[] { "The Ford's slow and the Rail Bridge is a scramble. Your funeral. Go." }); Story.SetStep("bridge", 2); }

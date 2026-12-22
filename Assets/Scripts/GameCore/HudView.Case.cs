@@ -76,11 +76,12 @@ namespace GameCore
                     case "consumable": return ConsumableDatabase.All.TryGetValue((it.Id ?? "").Split('~')[0], out var cd) ? cd.Description ?? "" : "";
                     case "weapon":
                         if (it.Category != null && it.Key != null && WeaponDatabase.Categories.TryGetValue(it.Category, out var cat) && cat.TryGetValue(it.Key, out var wd))
-                            return CategoryLabel(it.Category) + " · tier " + wd.Tier + (wd.MagCapacity.HasValue ? "\n" + (wd.AmmoType ?? "") + " · magazine " + wd.MagCapacity : wd.AmmoType != null ? "\n" + wd.AmmoType : "");
+                            return CategoryLabel(it.Category) + " · tier " + wd.Tier + (wd.MagCapacity.HasValue ? "\n" + (wd.AmmoType ?? "") + " · magazine " + wd.MagCapacity : wd.AmmoType != null ? "\n" + wd.AmmoType + (wd.CylinderCapacity.HasValue ? " · cylinder " + wd.CylinderCapacity : "") : "")
+                                + "\n" + Gunplay.Stats(new Weapon(wd.Name, wd.BaseDamage, wd.MagCapacity ?? wd.CylinderCapacity ?? 1, "Standard", new Dictionary<string, int>()) { Db = wd });
                         return CategoryLabel(it.Category);
                     case "armor":
                         var ad = ArmorDatabase.Tiers.Values.SelectMany(d => d.Values).FirstOrDefault(a => a.Name == it.Name);
-                        return ad == null ? "" : $"armor {ad.PhysDR * 100f:0}% · anomaly {ad.AnomDR * 100f:0}% · belt {ad.BeltSlots} · mods {ad.ModSlots}";
+                        return ad == null ? "" : $"armor {ad.PhysDR * 100f:0}% · anomaly {ad.AnomDR * 100f:0}% · {HeadGear.Label(ad)} · belt {ad.BeltSlots} · mods {ad.ModSlots}";
                     case "backpack": return "A bigger bag: more room in the case.";
                     case "artifact": return "Wear it on the belt: it works while it hangs there.";
                     case "attachment": return "Drag it onto the weapon's slot to fit it.";
@@ -98,7 +99,7 @@ namespace GameCore
             var acts = new List<(string label, System.Action go)>();
             switch (it.Type)
             {
-                case "weapon": acts.Add(("EQUIP", () => p.EquipWeaponFromInventory(it.Id))); acts.Add(("SECOND", () => p.EquipSecondaryFromInventory(it.Id))); break;
+                case "weapon": acts.Add(("EQUIP", () => p.EquipWeaponFromInventory(it.Id))); acts.Add(("SECOND", () => p.EquipSecondaryFromInventory(it.Id))); if (it.Category == "melee") acts.Add(("MELEE SLOT", () => p.EquipMeleeFromInventory(it.Id))); break;
                 case "armor": acts.Add(("WEAR", () => p.EquipArmorFromInventory(it.Id))); break;
                 case "consumable": acts.Add(("USE", () => p.UseConsumable(it.Id))); break;
                 case "detector": acts.Add(("EQUIP", () => p.EquipDetectorFromInventory(it.Id))); break;

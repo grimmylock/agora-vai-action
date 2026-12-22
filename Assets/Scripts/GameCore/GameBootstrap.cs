@@ -120,6 +120,8 @@ namespace GameCore
         /// <summary>2026-11-24 (static-state audit): the statics of the running game that a New Game / Load must put back (with domain reload off they survive Play, and with it on they still survive a second New Game in one session).</summary>
         public static void ResetSession()
         {
+            EncounterState.Enemies.Clear(); EncounterState.Anomalies.Clear(); EncounterState.InCombat = false; EncounterState.ResetFight();   // 2026-12-07 (Yan: a New Game cleans everything up): no unit, effect or dropped item of the last game
+            CombatFx.Pending.Clear(); CombatFx.Steps.Clear(); TerrainMap.GroundItems = new System.Collections.Generic.List<GroundItem>(); StoryNpcs.Reset();
             Rt.ResetWorld(); LakeEel.Reset(); MutantAttack.Reset(); StoryBarks.Reset(); Banter.Reset(); TurnLoop.ResetSession(); WorldEvents.ResetSession();
         }
         public static void StartNewGame(CharacterSpec spec = null, string startZone = null, bool save = true)
@@ -132,7 +134,7 @@ namespace GameCore
             MacroState.Current = new MacroState();
             FactionDeck.Reset(); GarrisonRaid.Reset();
             ResetSession();
-            Companion.Current = null;
+            Companion.Current = null; Companion.ResetFights(); Hound.Reset(); Squad.Reset();
             StorySystem.ResetWorld();
 
             new Player();
@@ -198,7 +200,7 @@ namespace GameCore
             var d = ShopDatabase.Items.FirstOrDefault(i => i.Type == "weapon" && i.Category == cat && i.Key == key);
             if (d == null) return;
             p.AddItem(new InventoryItem { Id = d.Id, Name = d.Name, WeightKg = d.WeightKg, Qty = 1, Type = "weapon", Price = d.Price, Category = cat, Key = key });
-            if (p.SecondaryWeapon == null) p.EquipSecondaryFromInventory(d.Id);   // Batch 80: the starting blade sits in the second slot (Y)
+            if (cat == "melee" ? p.MeleeWeapon == null : p.SecondaryWeapon == null) { if (cat == "melee") p.EquipMeleeFromInventory(d.Id); else p.EquipSecondaryFromInventory(d.Id); }   // the starting blade sits in the melee slot (F parries with it)
         }
 
         /// <summary>uGUI Buttons (the shop panel, the death screen's Restart button) silently do

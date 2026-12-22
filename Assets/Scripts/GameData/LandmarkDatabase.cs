@@ -44,6 +44,16 @@ namespace GameData
                 L("Collapsed Footbridge", "The old plank bridge over the drainage stream, broken in the middle. You can still wade across."),
                 L("Sniper Nest", "A hunting stand rebuilt as a firing post over the fork. Somebody left a bag up there."),
                 L("Burnt-Out Carrier", "An armoured carrier burnt out on the depot road, from the first months after the cordon went up."),
+                // 2026-12-08 (world stage 2): small camps between the places on the 300x300 Tier 1 map
+                L("Drovers' Rest", "A tent and a fire where the farm track meets the road. Travellers stop here and leave the ashes warm."),
+                L("Milestone Fire", "A fire pit beside a cracked milestone in the old fields. Someone keeps it going."),
+                L("Trappers' Camp", "A tent and a fire in the west woods, skins stretched on a frame. The trappers keep to themselves."),
+                L("Marsh Edge Fire", "A fire on the last dry ground before the marsh. Wanderers wait here for the light to change."),
+                L("Pylon Camp", "A cold fire under the pole line. Whoever sat here left in a hurry."),
+                L("Hunters' Lodge", "A tent and a fire in the central woods, a long way from anywhere. Boot prints lead in from every side."),
+                L("Linesmen's Fire", "A fire by the rail embankment where the line crews used to eat. The rails still hum in wet weather."),
+                L("Reed Fire", "A fire pit on the dry edge of the reeds, south of the pumping station."),
+                L("Smoke Camp", "Ashes, a chair and a pile of bones between the transformer yard and the army camp."),
             },
             ["bonfire_village"] = new List<LandmarkDef>
             {
@@ -53,7 +63,7 @@ namespace GameData
                 L("Medic's House", "The village medic works out of the old plaster house - bandages, stitches, and no questions."),
                 L("The Smoking Barrel", "The village bar: a plank counter, a few stools and a barrel the barman will not discuss. News comes in with the drinks."),
                 L("Repair Bench", "A tin shed with a vice, a grinder and a bench full of parts. Bring your gear when it's falling apart."),
-                L("Job Board", "A pole by the fire stuck full of notes: jobs, warnings, and who owes whom (J for jobs)."),
+                L("Job Board", "A board by the fire stuck full of notes: jobs, warnings, and who owes whom (J for jobs)."),
             },
             ["marshes"] = new List<LandmarkDef>
             {
@@ -95,6 +105,9 @@ namespace GameData
                 L("Dog Kennels", "The yard's old guard-dog pens. The gnawed bones aren't all from dogs."),
                 L("Rusted Bus", "A bus rusted onto its rims among the wrecks, good cover from three sides."),
                 L("Scrapper's Shack", "A tin shack where a scrapper sorted copper. His locker is still bolted to the wall."),
+                L("Salvagers' Fire", "A tent and a fire at the edge of the scrap, where crews sort a day's haul before dark."),
+                L("Hook Gang Fire", "A cold fire ringed with bones and chains. The hook gang moved on, or didn't leave."),
+                L("Breakers' Camp", "A tent and a fire beside the crusher line, where the breakers waited for the next hulk."),
             },
             ["industrial_basin"] = new List<LandmarkDef>
             {
@@ -107,6 +120,9 @@ namespace GameData
                 L("Crane Cab", "A gantry crane over the yard. From the cab you can see half the basin."),
                 L("Chemical Dump", "Rusted drums leaking into the ground. Detectors go mad here."),
                 L("Substation", "The plant's fenced substation, the transformers long dead."),
+                L("Night Shift Fire", "A tent and a fire east of the main road. The night shift never went home, and somebody keeps the embers alive."),
+                L("Pipe Yard Camp", "A tent and a fire between stacks of pipe and rusted frames. The pipes hum when the wind is up."),
+                L("Gantry Camp", "A tent and a fire under a collapsed gantry on the west edge of the basin."),
             },
             ["black_valley"] = new List<LandmarkDef>
             {
@@ -123,6 +139,11 @@ namespace GameData
                 L("The Wreck Line", "Burned-out trucks strung along the valley floor - this zone's main cover."),
                 L("Sniper's Lip", "The north ridge overlooking the valley - exposed, but commands the whole route."),
                 L("Chokepoint Bridge", "A half-collapsed footbridge, the only crossing over the valley's central gulley."),
+                L("Pine Hollow Fire", "A tent and a fire in a hollow of pines north of the Hub road. The ashes are warm more often than not."),
+                L("Charcoal Burners' Camp", "A tent and a fire in the east pines, black ground all round where the burners worked."),
+                L("Drifters' Fire", "A tent and a fire on the way to the west pass, where drifters wait out the weather."),
+                L("Ridge Picket", "A cold picket fire under the south ridge. Spent cases face the pass."),
+                L("Sentry Hollow", "A tent and a fire in a hollow below the ridge, close enough to the east pass to run for it."),
             },
             ["scavengers_hub"] = new List<LandmarkDef>
             {
@@ -147,6 +168,12 @@ namespace GameData
                 L("Yard Water Tower", "A water tower for the engines - a long view over the depot."),
                 L("Track Workers' Hut", "A gangers' hut by the far rails, their locker still padlocked."),
                 L("Billboard Perch", "A rickety platform behind a billboard frame. A sniper's nest, by the shell casings."),
+                L("Switchmen's Fire", "A tent and a fire by the north tracks, where the switchmen waited for trains that stopped coming."),
+                L("Brakemen's Camp", "A tent and a fire at the yard's east wall. The brakemen's lantern hooks are still on the posts."),
+                L("Shunters' Fire", "A fire between the container lanes and the roundhouse. The ashes are never cold for long."),
+                L("Coalers' Camp", "A tent and a fire east of the roundhouse, black dust ground into the earth."),
+                L("Yardmaster's Fire", "A fire in the lee of the depot's wall, a yardmaster's chair pulled up to it."),
+                L("Tie Pile Fire", "A cold fire among stacked sleepers in the south-east corner. Bones and a snapped rail spike."),
             },
             ["dried_lake"] = new List<LandmarkDef>
             {
@@ -165,9 +192,15 @@ namespace GameData
                 L("Sub-Station House", "The main transformer building, partially caved in; Surveyors sometimes camp here to study residual anomalous activity."),
                 L("Tower Line", "The row of transmission towers crossing the lakebed - climbable for overwatch."),
                 L("Drainage Sump", "A sunken concrete basin at the lake's lowest point.", hiddenNode: "sub_station_depths"),
+                L("Salt Pan Fire", "A tent and a fire on a salt crust in the north of the lakebed. The crust crunches like snow."),
+                L("Gauge Keepers' Camp", "A tent and a fire on the west shore, a water gauge still planted in the mud with no water to read."),
+                L("Cracked Bed Camp", "A tent and a fire on the lakebed's middle ground, in sight of the ferry."),
+                L("Causeway Fire", "A cold fire beside the road north. Whoever lit it left with the light."),
+                L("Boatmen's Fire", "A fire on the south shore where the boatmen used to wait, an oar propped against a post."),
             },
             ["vanguard_barracks"] = new List<LandmarkDef>
             {
+                L("Quartermasters' Camp", "A fire and a stack of ration crates outside the compound's south gate, where the supply carts wait."),
                 L("Parade Ground", "The open central yard - now a kill-zone with no cover."),
                 L("Barracks Row", "Three long dormitory buildings, good for room-to-room fighting."),
                 L("Motor Pool", "A garage of stripped military vehicles - useful cover and a common ambush point."),
@@ -177,6 +210,8 @@ namespace GameData
             },
             ["ghost_town"] = new List<LandmarkDef>
             {
+                L("Rooftop Fire", "A tent and a fire in a gutted shop on the town's east side, smoke hidden by the broken roof."),
+                L("Alley Fire", "A tent and a fire in a back alley south of the school, a mattress dragged out of a flat."),
                 L("Town Hall", "The town hall on the square. Its basement stair is round the side, in a concrete hut."),
                 L("School", "The town school, two storeys of classrooms with the desks still in rows."),
                 L("Flats", "A block of flats on the south edge of town. Every door kicked in."),
@@ -194,6 +229,14 @@ namespace GameData
             },
             ["crimson_woods"] = new List<LandmarkDef>
             {
+                L("Charcoal Pit Fire", "A tent and a fire beside a charcoal pit gone cold. The woodcutters' axes are still in the stumps."),
+                L("Hollow Log Camp", "A tent and a fire in the lee of a hollow trunk, the bark carved with tally marks."),
+                L("Poachers' Fire", "A tent and a fire off the north track. Snares hang in the branches, some of them sprung."),
+                L("Sunken Road Fire", "A fire where the old road sinks below the roots, just north of the town. Someone keeps it lit."),
+                L("Cinder Fire", "A tent and a fire at the east edge of the woods. The ground is black for ten paces round."),
+                L("Logger's Rest", "A tent and a fire between the summer camp and the trench line, a two-man saw leaning on a stump."),
+                L("Rail Spur Fire", "A cold fire by a rail spur that ends in the trees. Rust and bones."),
+                L("Tramway Fire", "A tent and a fire where a tramway once ran south of the compound, the rails long since stripped."),
                 L("Sentinel Firebase", "The Sentinels' sandbagged firebase on the road through the woods, their hold against the mutants."),
                 L("Old Summer Camp", "A children's summer camp in the red forest: cabins, a mess hall, a pond. Its bomb shelter is still sealed - nearly."),
                 L("Boathouse", "The camp boathouse on the pond, canoes rotting on the racks."),
@@ -212,6 +255,12 @@ namespace GameData
             },
             ["quarry_basin"] = new List<LandmarkDef>
             {
+                L("North Rim", "The north edge of the Quarry Basin, looking up the switchback road to the bunker."),
+                L("Beachcombers' Fire", "A fire on the sand south of the dry dock, with a heap of salvage sorted by weight."),
+                L("Drillers' Camp", "A tent and a fire south-west of the pit, a drill bit as tall as a man lying in the gravel."),
+                L("Blasters' Camp", "A tent and a fire east of the blast shack, far enough from it to feel safe."),
+                L("Spoil Heap Fire", "A cold fire at the foot of the spoil heaps. The pit's waste has buried half of it."),
+                L("Truckers' Fire", "A tent and a fire beside a quarry road, a dump truck on its side behind it."),
                 L("Mining Camp", "The Contractors' mining camp on the west rim: offices, workshops, fuel and floodlights. Their base in the north."),
                 L("Equipment Shed", "Containers of mining gear, the Contractors' stores."),
                 L("Overturned Excavator", "A giant excavator on its side at the rim, tracks in the air."),
@@ -225,6 +274,8 @@ namespace GameData
             },
             ["ship_graveyard"] = new List<LandmarkDef>
             {
+                L("Caulkers' Camp", "A tent and a fire between the hulks, a bucket of pitch gone hard beside it."),
+                L("Tide Line Fire", "A tent and a fire on the sand behind Captain's Row, nets spread on the ribs of a boat."),
                 L("Flooded Slipway", "A rusted hatch at the foot of the old slipway, welded shut from below - or so it looks."),   // Batch 88
                 L("Fish Cannery", "The cannery on the old waterfront, its lines rusted solid."),
                 L("Dry Dock", "A ship still sits in the drained dry dock, propped on blocks. Ramps lead down to the dock floor."),
@@ -241,7 +292,21 @@ namespace GameData
             },
             ["antenna_grid"] = new List<LandmarkDef>
             {
+                L("Winch Gang Camp", "A tent and a fire by a mast with its winch cable cut. The gang left in a hurry."),
+                L("Dish Keepers' Camp", "A tent and a fire under the northern masts, a dish on the ground facing nowhere."),
+                L("Cable Layers' Fire", "A fire on the east side of the field where the cable runs ended. Drums of wire, half unrolled."),
+                L("Substation Fire", "A tent and a fire by the transformer field's fence, humming faintly."),
+                L("Insulators' Camp", "A tent and a fire between the relay station and the pit, ceramic insulators stacked like plates."),
                 L("Control Bunker", "The array's control bunker, half buried, its consoles still warm."),
+                L("Bunker Apron", "The concrete in front of the bunker's shuttered main door. A machine gun covers the corridor behind it."),
+                L("Hangar Door", "A blast-rated steel door in the bunker's side wall."),
+                L("Hangar", "The bunker's hangar: crates stencilled GARRISON SUPPLY."),
+                L("Control Hall", "The bunker's control hall. The array hums so loud it shakes dust from the ceiling."),
+                L("Console", "The array's console. A shield projector covers its casing."),
+                L("Lower Switchback", "The first sandbagged bend of the road up to the bunker."),
+                L("Second Bend", "The second bend. A drainage ditch runs beside it."),
+                L("Drainage Ditch", "A ditch under the second bend. Nobody watches a ditch."),
+                L("Upper Switchback", "The last bend before the bunker apron, held by the Obelisk."),
                 L("Transformer Field", "Rows of transformers humming in a fenced field. Hair stands up in here."),
                 L("Fuel Depot", "Fuel tanks in two rows on the south-east edge. Don't shoot near them."),
                 L("Mast Perch", "A climbing platform halfway up a mast, with a rifleman's bag tied to it."),
@@ -254,6 +319,10 @@ namespace GameData
             },
             ["abandoned_city"] = new List<LandmarkDef>
             {
+                L("Streetcar Camp", "A tent and a fire in the lee of a streetcar on its side, the rails torn up round it."),
+                L("Laundry Line Fire", "A tent and a fire under a laundry line still strung across the street, the washing long since rotted away."),
+                L("Hydrant Fire", "A tent and a fire beside a hydrant someone has been drinking from. The water runs a faint colour."),
+                L("Tollbooth Fire", "A tent and a fire in the lee of a toll booth at the city's south-east gate, a bell on a string for a warning."),
                 L("Department Store", "Four floors of a department store, gutted, every floor a firefight waiting to happen."),
                 L("Police Station", "The city police station. The armoury's been emptied - the cells haven't."),
                 L("Parking Garage", "A concrete parking garage, dark and echoing, cars still in their bays."),
@@ -272,6 +341,16 @@ namespace GameData
             },
             ["outskirts"] = new List<LandmarkDef>
             {
+                L("Survey Tower", "A steel lookout the Surveyors raised over the dead land. The ladder is still good and the view is long."),
+                L("Pilgrims' Shrine", "A ring of standing stones round a bone-strewn floor, worn smooth by knees. Obelisk pilgrims come here before the crater."),
+                L("Dead Convoy", "A line of buses and trucks that drove out toward The Wound and never turned round. Their cargo is scattered along the road."),
+                L("Relic Hunters' Lodge", "A tin shack where the relic hunters sleep between trips to the crater. Their finds hang in nets from the rafters."),
+                L("Seed Silo", "A concrete silo on the dead land's edge, its hatch cut open from outside. Something has made it a nest."),
+                L("Glass Field", "A stretch of ground fused to green glass, bones frozen in it. It rings under your boots."),
+                L("Pilgrims' Fire", "A tent and a fire at the edge of the dead land, a ring of small stones laid out by someone on their knees."),
+                L("Surveyors' Camp", "A tent and a fire south of the crater, a theodolite on its tripod still pointing at The Wound."),
+                L("Salt Fire", "A cold fire ringed with salt that has gone grey. Whoever lit it did not stay."),
+                L("Gleaners' Camp", "A tent and a fire near the standing stones, sacks of sorted relics tied shut and left behind."),
                 L("Relic Cache", "Someone's hoard of relics from the crater, hidden under a wreck."),
                 L("Petrified Tree", "A tree turned to grey stone, every leaf intact."),
                 L("Obelisk Wall", "A wall daubed with the Obelisk's sign, facing the crater."),
@@ -283,10 +362,22 @@ namespace GameData
             },
             ["hospital"] = new List<LandmarkDef>
             {
+                L("Sapper's Fire", "A tent and a fire between the trenches and the south wall, a tunnelling spade planted in the spoil."),
+                L("Stretcher Camp", "A tent and a fire where stretchers lie in a row on the ground, the bearers' straps still on the poles."),
+                L("Trench Mess Fire", "A fire and a pot behind the trench line, the stew skinned over with ash."),
+                L("Bell Ringers' Camp", "A tent and a fire east of the road, within sound of the bell. Someone keeps cotton wool in their ears."),
                 L("Siege Ward Hospital", "The hospital the ward was named for, its wards turned into strongpoints."),
                 L("Garrison Armory", "A steel-doored ward room where Garrison keeps its guns and medicine. Barred while they hold the base."),   // Batch 87
                 L("Morgue Stair", "A concrete hut beside the hospital with stairs down to the morgue."),
                 L("Mortar Pit", "A Garrison mortar pit behind the trenches, the tube still aimed at the hospital."),
+                L("Ward Bridge", "A plank-and-girder crossing in the wall's gap. A Garrison patrol uses it to reach the city."),
+                L("Ward Gate", "The hospital's front yard gate, sandbagged, the Trenches behind it."),
+                L("Ambulance Gate", "A side gate by the ambulances, wide enough for a stretcher."),
+                L("Admissions Hall", "The ward block's reception: a desk turned into a barricade and a Garrison rifle line behind it."),
+                L("Gallery Door", "A heavy door at the end of a quiet gallery. Behind the glass, machines hum."),
+                L("Portal Room", "A ring of machines and a shimmer in the air that should not be there."),
+                L("Service Door", "A steel door in the hospital's north wall, no sign on it. Beyond it a stair, and a freight cage."),
+                L("Freight Lift Top", "A freight cage over a black shaft. The lever is clean; somebody oils it."),
                 L("Ambulances", "Three ambulances burnt out in a row."),
                 L("The Trenches", "Dug-in fighting positions crisscrossing the ward - the primary firefight terrain."),
                 L("Bell Tower", "A shattered church tower still standing - prime sniper vantage over the whole ward."),
@@ -295,10 +386,25 @@ namespace GameData
             },
             ["reactor_core"] = new List<LandmarkDef>
             {
+                L("Obelisk Gatehouse", "The plant's gate yard, sandbagged by Obelisk. Everyone who comes in from the Siege Ward is seen here first."),
+                L("Decontamination Wing", "Shower stalls and a sealed hatch north of the gate yard, the tiles stained a colour no soap would shift."),
+                L("Fuel Rod Gallery", "A long gallery above the hall, racks of spent rods still glowing in their channels."),
+                L("Turbine Hall", "A hall of dead turbines on the way to the Gate, each the size of a house. Sound carries."),
+                L("Obelisk Barracks", "The faithful's bunkhouse above the turbine hall. Sleeping mats, a shrine, and a duty roster that has not been kept."),
+                L("Coolant Sump", "The second run of cooling tunnels, flooded to the shin. Something else uses these tunnels too."),
                 L("Containment Hall", "The vast central chamber housing the ruptured reactor core itself - visibly wrong, heavily irradiated."),
                 L("Control Room", "An elevated control gallery overlooking the containment hall - Obelisk's command point."),
                 L("Cooling Tunnels", "A maze of maintenance tunnels beneath the facility - tight corridors, easy to get surrounded in."),
                 L("The Last Gate", "The blast door sealing the facility's innermost chamber - the narrative endgame location."),
+                L("Calm Arena", "A laboratory hall under a huge opening in its roof. Scorch marks and old blood on the floor: somebody was taught to fight here."),
+                L("Giant Door", "A tall opening in the hall's top wall, black inside. Something large has been looking out of it for a very long time."),
+                L("Gun West", "A belt-fed machine gun on a floor mount, pointed down the west corridor."),
+                L("Gun East", "A belt-fed machine gun on a floor mount, pointed down the east corridor."),
+                L("Horde West", "The cave at the end of the west corridor. Grates in the floor, and a smell."),
+                L("Horde East", "The cave at the end of the east corridor. Grates in the floor, and a smell."),
+                L("Freight Lift Bottom", "The cage's landing, green fog pooling at the floor. The way back up is a rope and a prayer."),
+                L("Airlock", "A cooling-tunnel airlock, one door open. Something thin is strung across the sill."),
+                L("Gas Bend", "The long way round the airlock: a pipe run that smells of rotten eggs."),
             },
 
             // ---- Hidden sub-nodes ----
@@ -310,6 +416,15 @@ namespace GameData
                 L("Dark Niche East", "A narrow pocket off the gallery tunnel. It smells wrong."),
                 L("Mutant Den", "A trampled chamber north of the gallery, bones in the dust. Something big sleeps light here."),
                 L("Cave Mouth", "The entrance chamber, still lit by daylight from outside."),
+                // 2026-12-08 (the redo, ArtSource/plans/secret_cave_v2.py): the rest of the cave's named places
+                L("Pool Chamber", "A wide pool of black runoff, knee-deep at its edges. The stream runs out of it toward the culvert."),
+                L("Smugglers' Camp", "A lamplit camp with cots, crates and a rusted stove. Whoever kept it left in a hurry."),
+                L("Maw Hollow", "A wet slot between the pool and the camp. Something has been dragging bones through it."),
+                L("Drip Gallery", "Rock columns and drip pools. A red light glows across it from the far side."),
+                L("Seep Hollow", "A flooded crawl, black water to the waist. Nothing can be seen under the surface."),
+                L("Survey Post", "A Garrison camp with a red beacon, survey gear and a body with a key. It was the last place anyone wrote anything down."),
+                L("Spring", "The source pool at the top of the cave, cold and still. Something has been feeding here."),
+                L("Spring Gallery", "The head of the stream. An iron wheel stands on the weir, rusted to its spindle."),
             },
             // the map overhaul: Tier 1 dungeons (TierDungeons.cs)
             ["testing_ground"] = new List<LandmarkDef>   // the menu's dev range (TestingGround.cs; the names are its constants)
@@ -322,7 +437,13 @@ namespace GameData
             {
                 L("Crypt Stair", "Stone steps down from the chapel. The air smells of wet earth and something worse."),
                 L("Ossuary", "Niches stacked with old bones. Some of them were moved recently."),
-                L("Sealed Vault", "The family vault at the far end of the crypt, its slab pushed aside from the inside."),
+                L("Sealed Vault", "The founders' vault at the heart of the crypt, behind a slab with a carved dial."),
+                L("Charnel Room", "Bones sorted by size into bays along the walls."),
+                L("Coffin Store", "Plain coffins stacked to the roof. One lid has been nailed from the inside."),
+                L("Bishop's Crypt", "A side crypt behind an iron gate, the bishop's slab in the middle."),
+                L("Founders' Tomb", "Two founders laid out side by side behind the vault."),
+                L("Priest's Cell", "A cot, a desk and a footlocker. The priest never left."),
+                L("Sacristy", "Vestments folded on shelves, a burial register with pages missing."),
             },
             ["pumping_basement"] = new List<LandmarkDef>
             {
@@ -330,7 +451,11 @@ namespace GameData
                 L("Pump Hall", "The great pumps stand in a flooded hall. Pipes groan when the marsh water rises."),
                 L("Control Room", "The station's control room, desks and lockers above the waterline."),
                 L("Valve Gallery", "A long gallery of valve wheels and dead gauges, a cabinet of spares at the far end."),
-                L("Outfall", "The drainage outfall at the end of the culvert, daylight in the grating."),
+                L("Outfall", "The drainage outfall at the end of the channel, grey daylight in the grating."),
+                L("Sump", "The wet well at the bottom of the west leg, a blue lever on its wall."),
+                L("Motor Room", "Stripped motors on a grate floor, windings cut out for copper."),
+                L("Settling Tanks", "Black water in the tanks. Something is circling."),
+                L("Screen House", "Bar screens choked with reeds, and the outfall pump panel."),
             },
             ["flooded_bunker"] = new List<LandmarkDef>
             {
@@ -338,14 +463,21 @@ namespace GameData
                 L("Barracks", "Rows of rusted bunks and lockers. Whoever lived here left in a hurry."),
                 L("Armory", "The bunker's armory. Most racks are empty - most."),
                 L("Command Room", "Maps on the walls, a radio set, water to the knees."),
-                L("Generator Room", "A diesel generator the size of a van, a switch on the wall with one empty fuse slot."),
-                L("Hatch Ladder", "A steel ladder up a shaft to the corridor, its hatch dead without power."),
+                L("Generator Room", "A diesel generator drowned to the axle, its switch panel dead."),
+                L("Upper Hatch", "Rungs going down into wet dark, and a set of bars across the passage below."),
+                L("Officers' Quarters", "The CO's cabin. A family photo with the water line across it."),
+                L("Infirmary", "Six beds, one with a notebook on it."),
+                L("Main Stair", "The stair down through the divider; wet prints lead up it."),
+                L("Comms Room", "Dead radios, a hanging headset and a lever with an amber knob."),
             },
             ["smugglers_tunnel"] = new List<LandmarkDef>
             {
                 L("Hatch Ladder", "The ladder down from the depot's loading office."),
                 L("Smugglers' Den", "A dug-out room shored with planks, where the crews sit out the patrols."),
                 L("Cache Room", "The smugglers' store at the end of the tunnel. They don't like visitors in here."),
+                L("Guard Post", "A sandbagged post at the bend, built to meet whoever came down the tunnel the wrong way."),
+                L("Tally Wall", "The tunnel's dead end, a desk and a wall of scratches: whoever counts the goods counts them here."),
+                L("Den Doorway", "The planked leg opens here on the Den's warm light."),
             },
             ["taken_tunnels"] = new List<LandmarkDef>
             {
@@ -389,6 +521,10 @@ namespace GameData
                 L("Oil Sump", "The pit's sump: oil, water and whatever fell in."),
                 L("Foreman's Cage", "A mesh cage where the foreman kept the logbooks and his locker."),
                 L("Pay Vault", "The strongroom where the crews' wages were kept, behind a blast door that lost its power years ago."),
+                L("Adit", "A drift cut out through the rock, daylight at the far end. A way out, not a way in."),
+                L("Weigh Station", "A booth where loads were weighed and paid, ledgers and a cash drawer left behind."),
+                L("Control Booth", "The ram controls behind a window wall: levers, gauges, a chair on its side."),
+                L("Spillway", "The pit's outflow, a machine room with the breaker panel on its wall."),
             },
             ["valley_mine"] = new List<LandmarkDef>
             {
@@ -396,30 +532,54 @@ namespace GameData
                 L("Main Gallery", "The timbered main gallery, the ore rails running its length."),
                 L("Flooded Drift", "A side drift the water took. Something swims in it."),
                 L("Miners' Rest", "The miners' break room at the head of the gallery, lockers and a strongbox."),
+                // 2026-12-08 (the brief valley_mine.md): the rest of the comb
+                L("Shaft Bottom", "The bottom of the man-shaft. A cage lies crashed on its roof, its gate sprung."),
+                L("Ore Chute", "A hopper gallery where the ore came down. The fall across its west end is shut."),
+                L("Old Stope", "A timbered room cut into the rock. Props hold up a roof that is still sound."),
+                L("Tool Drift", "An empty tool store, the racks stripped. A note is pinned to the door."),
+                L("Powder Magazine", "A blasting store behind a keypad door at the north end of the west back drift."),
+                L("Winding House", "The engine house at the north end of the east back drift. A breaker board hangs on the wall."),
             },
             ["stranded_ferry"] = new List<LandmarkDef>
             {
+                L("Ferry Ramp", "The ramp up from the dried lake bed onto the car deck."),
                 L("Car Deck", "The ferry's car deck, the last cars still chained down. A deck plate at the west end has rusted through."),
                 L("Passenger Lounge", "Rows of seats and a bar, dust on everything."),
                 L("Engine Room", "The ferry's engines in a bilge of black lake water."),
                 L("Captain's Bridge", "The bridge, its windows looking out over a lake that isn't there."),
+                // 2026-12-08 (the brief stranded_ferry.md): the rest of the three decks
+                L("Forward Lobby", "The upper deck's bow landing. A keypad door in the north wall shows the bridge."),
+                L("Aft Lobby", "A stair landing at the stern end of the upper deck. An iron gate shuts the way aft."),
+                L("Galley", "A galley, the ovens cold. Through a wooden door to the west, the cold store."),
+                L("Cold Store", "A cold room behind the galley, the frost gone off the racks long ago. Something has been sleeping here."),
+                L("Purser's Cabin", "The purser's cabin off the cabin row. A ticket punch hangs off the locker."),
+                L("Chain Locker", "A rusted hole in the bow block, a chain pooled in it, down to the crew deck."),
+                L("Steering Gear", "The rudder machinery at the stern, the drain panel on the bulkhead."),
+                L("Crew Mess", "Long tables under the red lamps, the water line on the walls above them."),
+                L("Crew Quarters", "Bunks and lockers. The bosun's bunk has blood on it."),
             },
             ["camp_shelter"] = new List<LandmarkDef>
             {
                 L("Shelter Stair", "The stairs down from the camp, to a blast door that didn't quite close."),
-                L("Dormitory", "Bunks for a hundred children, stacked three high."),
-                L("Generator Room", "The shelter's diesel generators, a switch panel with one fuse missing."),
-                L("Mess", "Long tables, tin plates still set out. A vent grille hangs loose in the north wall."),
+                L("Dormitory", "Bunks for the children, beds made, shoes paired underneath, drawings taped above every one."),
+                L("Generator Room", "The shelter's diesel set, run dry. A sign says CRANK BY HAND."),
+                L("Mess", "Long tables, a hundred cups in rows, paper chains still on the wall."),
                 L("Filter Room", "The air filters: three drums as tall as a man, a hand crank for when the power fails."),
-                L("Shelter Command", "The command post at the back of the shelter, maps of the camp still pinned up."),
+                L("Ration Store", "Ration racks, half empty, tins stamped with the shelter's number."),
+                L("Radio Room", "A dead set, a headset on a hook, a last message pinned up and a lever with a blue knob."),
+                L("Map Room", "The camp map with the evacuation routes in bright ink."),
+                L("Shelter Command", "The command post at the back of the shelter. On the wall, the evacuation list, every name ticked."),
             },
             ["drydock_tunnels"] = new List<LandmarkDef>
             {
                 L("Pump House Stair", "Steel stairs down from the dock wall, slick with old seawater."),
-                L("Pump Gallery", "The dock's pumps in a long gallery, pipes running into the dark."),
-                L("Main Culvert", "The culvert that drained the dock, still half full."),
-                L("Sluice Chamber", "The sluice gates' chamber, the gears rusted solid."),
-                L("Fitters' Store", "The ship-fitters' store, lockers of tools and parts."),
+                L("Pump Gallery", "The dock's pumps in a long gallery. South, through an iron gate, lamps still burn."),
+                L("Sluice Chamber", "The heart of the grid: four sluice wheels, a control desk, lamps on the dock's battery."),
+                L("Fitters' Store", "The ship-fitters' store, tools and parts, a hook above the bench."),
+                L("West Valve Chamber", "A junction of valves and pipes, tide marks to the ceiling. A lever with an amber knob."),
+                L("East Valve Chamber", "A junction with a wheel snapped off its spindle."),
+                L("Tide Gauge Room", "The gauge is stuck at FLOOD. A lever with a blue knob."),
+                L("Silt Trap", "Silt to the knee at the end of the bottom culvert. Something big sleeps in it."),
             },
             ["hospital_morgue"] = new List<LandmarkDef>
             {
@@ -429,7 +589,9 @@ namespace GameData
                 L("Anteroom West", "A desk and a bench, a bag on the floor."), L("Anteroom East", "A cabinet, a bag on the floor."),
                 L("Cold Storage West", "Steel drawers along the wall."), L("Cold Storage Middle", "A gurney with a sheet over it."), L("Cold Storage East", "A bag hangs from the ceiling rail."),
                 L("Dissection West", "A table with straps."), L("Dissection Middle", "A table with a lamp over it."), L("Dissection East", "A cabinet of instruments."),
-                L("Washroom", "Tiles, a drain, and something against the far wall."),
+                L("Washroom", "Four stalls, a row of basins and a bath, tiles and a drain."),
+                L("Records Cage", "The register room, behind a red shutter: desks, files, and a safe."),
+                L("Boiler Wing", "The plant at the corridor's west end: tanks, an engine, a boiler switch and a red lever."),
             },
             ["secret_lab_alpha"] = new List<LandmarkDef>
             {
@@ -448,11 +610,13 @@ namespace GameData
             ["maintenance_tunnels"] = new List<LandmarkDef>
             {
                 L("Access Hatch", "The hatch down from the rail culvert, rungs slick with rust."),
-                L("Tunnel Junction", "A four-way branch point: a card door south, a dead door north, black water to the east."),
-                L("Pump House", "The drainage pumps for the east gallery, dark and silent."),
+                L("Signal Box", "A lever frame with one lamp still lit. A lever with an amber knob."),
+                L("Foreman's Locker", "A locker room at the line's west end, the foreman's locker at the back."),
+                L("Pump House", "The drainage pumps inside the railway triangle, a spares cabinet on the wall."),
                 L("Substation", "Transformers behind mesh, a breaker panel with one fuse clip empty."),
-                L("Collapsed Section", "A partial cave-in beyond the flooded gallery, rubble to the knees."),
-                L("Surface Depot", "The track gangs' depot under the yard: crates, lockers and a strongbox."),
+                L("Collapsed Section", "A cave-in off the line, rubble to the knees. Something is buried under it."),
+                L("Tool Crib", "Track tools hung by outline, three outlines empty."),
+                L("Surface Depot", "The engine shed at the line's end: a rail trolley on the inspection pit, a strongbox."),
             },
             ["secret_lab_beta"] = new List<LandmarkDef>
             {
@@ -460,20 +624,31 @@ namespace GameData
                 L("Reception", "A front desk under dead lamps: a card door one side, a door with no power the other."),
                 L("Archive Room", "Intact filing and old terminals - good Intelligence-check flavor."),
                 L("Isolation Ward", "A row of sealed cells - deeply unsettling, worth investigating carefully."),
+                L("Guard Room", "Bunks and a locker by the lift hall, a duty board with every name crossed out."),
+                L("Clean Room", "A glass-walled sample room, scorched, its cabinet door hanging."),
+                L("Cold Lab", "Frost-furred benches and a humming cold store."),
+                L("Isolation Cell 3", "The last cell, drag marks leading in and none out."),
+                L("Cracked Wall", "Plaster that sounds hollow. Something was walled up behind it."),   // 2026-12-07: Boss 1's two marks (Boss.CrackedWall / Boss.VisorMark) were in the floor plan but not here, so no landmark was ever placed and the Visor never lay down
+                L("The Black Visor", "A body in black armour at the end of a corridor nobody was meant to find, a hatchet in its back."),
             },
             ["deep_caverns"] = new List<LandmarkDef>
             {
                 L("Surface Shaft", "The sinkhole's shaft, daylight a coin overhead."),
-                L("Root Hall", "A wide chamber choked with hanging roots - poor sightlines. A fall blocks the east tunnel; black water lies to the south."),
+                L("Root Hall", "A wide chamber choked with hanging roots - poor sightlines."),
                 L("Climbers' Camp", "A tent gone to rags, a cold stove, a crate of gear."),
-                L("Old Dam", "A wall of mortared stone across the cave stream, a lever on its sluice."),
-                L("Crystal Pool", "An island in the lake bed, a pool on it with a faint anomalous glow."),
+                L("Old Dam", "A wall of mortared stone across the cave stream, its sluice gate shut."),
+                L("Crystal Pool", "The sealed grotto in the island's heart, a pool with a faint anomalous glow."),
+                L("Crystal Island", "The one light in the cave: an island of crystal in the middle of the lake."),
+                L("Winch Grotto", "The dam's cable winch, a blue-knobbed lever, bones round its base."),
+                L("Echo Gallery", "A long hall between two fingers where every step comes back twice."),
+                L("Shore Shelf", "A dead-end shelf on the east shore."),
             },
             ["underground_labyrinth"] = new List<LandmarkDef>
             {
                 L("The Fork", "The labyrinth's main branching point - three routes diverging."),
                 L("Cave-In Chamber", "A partially collapsed hall - unstable footing. A rockfall fills the passage south."),
-                L("Minotaur's Hall", "The labyrinth's heart: a pillared hall, the floor thick with bones."),
+                L("Gallery Tunnel", "A rough tunnel, wide enough to drive a digger down, that ends at a squared-off pit. The walls are scored with teeth marks."),
+                L("Grinder's Gallery", "The workings end in a vast squared-off pit, ringed with burrows too wide for a man. The floor is thick with bones and hard hats."),
             },
             ["lattice_foundry"] = new List<LandmarkDef>   // Batch 88; Batch 91: the test level
             {
@@ -492,29 +667,46 @@ namespace GameData
                 L("Crew Quarters", "Bunks and lockers; someone still lives down here."),
                 L("Foreman's Office", "A desk, a cot, and a wall of schematics for a rifle that fires light."),
                 L("Plant Room", "Pumps and pipes that keep the hall cold."),
+                L("Pattern Shop", "Patterns for a coil nobody ordered, stacked to the rafters."),
+                L("Bus Room", "The bus switch for the hall, one fuse slot empty."),
+                L("Reject Pit", "Failed synthesis, still warm."),
             },
             ["secret_lab_gamma"] = new List<LandmarkDef>
             {
                 L("Entry Lift", "The lift down from the broadcast van's hatch."),
-                L("Atrium", "A square hall under a cracked skylight well: the security office west, a card door and a dead door south."),
+                L("Atrium", "A two-storey lobby round the lift core: a taped-over map, the security arm north, the plant south, a card door east."),
+                L("Security Office", "A duty desk and a wall of monitors, a locker with a badge on a lanyard."),
+                L("Specimen Holding", "Three holding tanks, their glass smashed outward, a wet trail leading east."),
+                L("Cooling Plant", "Tanks and pipes that still drip, a pump stopped mid-stroke."),
+                L("Lab 3", "Blood across the tiles and an observation window cracked from inside."),
                 L("Signal Room", "Banks of dead equipment still faintly humming."),
                 L("Sealed Vault", "A reinforced door - the node's main loot payoff."),
             },
             ["underground_bunker"] = new List<LandmarkDef>
             {
-                L("Blast Door Foyer", "The entry chamber - heavy sealed door already forced."),
-                L("Ration Stores", "Old emergency supplies, mostly spoiled, some salvageable. A duct cover hangs open in the west wall."),
+                L("Blast Door Foyer", "The entry chamber below the caved-in metro stair. Ahead, the BLAST door's twin lamps."),
                 L("Bunker Barracks", "Bunks and lockers for the watch. The beds are still made."),
-                L("Air Handling", "Fan housings and filter drums, the air stale and still."),
-                L("Generator Hall", "Two generator sets side by side, a bus switch one fuse short."),
-                L("Bunker Armory", "Racks behind a door that needs power. Not everything was taken."),
-                L("Command Centre", "Consoles, a wall map of the city, a safe under the duty officer's desk."),
+                L("Air Handling", "Fan housings and filter drums, the fans still turning, a spares box bolted under them."),
+                L("Reactor A", "Reactor A, one fuse short on its output switch."),
+                L("Reactor B", "Reactor B, the coolant wheel white with frost."),
+                L("Bunker Armory", "Racks signed out the night the city fell. Not everything was taken."),
+                L("Infirmary", "Six beds. A shape lies strapped to the last one."),
+                L("Blast Lobby", "A wide lobby under two lamps, scorch marks round the doors where someone tried to cut in."),
+                L("Command Centre", "A situation room round the wall map of the city, a safe under the duty officer's desk."),
             },
             ["siege_catacombs"] = new List<LandmarkDef>
             {
                 L("Catacomb Stair", "The stair down from the bell tower's crypt."),
-                L("Ossuary", "Shelves of old bones lining the walls - deeply atmospheric. An iron gate north, a rockfall south."),
-                L("Sealed Crypt", "The deepest chamber, locked - worth a stat check to open."),
+                L("Ossuary", "The lit crossing of four long galleries, skull walls and pillared aisles. The one place in the catacombs with light."),
+                L("Sealed Crypt", "The deepest chamber, off the commander's office - worth a stat check to open the lid."),
+                L("West Chamber", "A family chapel off the west gallery, pews and a plaque."),
+                L("Sappers' Camp", "The sappers' last post at the east tip: cots, sandbags, a tool crate."),
+                L("Bishop's Niche", "The longest burial niche in the north gallery."),
+                L("Charnel Turn", "Where the dug Bone Gallery turns east, bones packed to the ceiling."),
+                L("North Chamber", "The sexton's records room and the commander's office: a lectern, a map table, the burial roll."),
+                L("Tomb of the Commander", "A long hall with the commander's effigy on its slab and two guard alcoves."),
+                L("Commander's Guard East", "The east guard alcove of the tomb."),
+                L("Commander's Guard West", "The west guard alcove of the tomb."),
             },
         };
 

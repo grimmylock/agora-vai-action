@@ -61,138 +61,178 @@ namespace GameCore
             // gallery -> the breaker in the control room -> power opens the pump panel's door -> the pump -> the culvert's black water drains -> the outfall.
             ["pumping_basement"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Valve Spares Cabinet", Look = "stash_toolbox", Kind = "fuse", Desc = "A steel cabinet of spare valves and fittings, one drawer hanging open.",
-                                    Says = "[PUMPS] A cartridge fuse in a rag, PUMP STN 2 on the tag. It would fit the control room's breaker." },
-                ['5'] = new Thing { Name = "Pump Station Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The station's breaker panel. One fuse holder is empty and scorched.",
-                                    Says = "[PUMPS] The breaker slams home. Somewhere below the floor a relay clicks and the blast door's light turns amber." },
-                ['6'] = new Thing { Name = "Culvert Pump Panel", Look = "labswitch", Kind = "drain", Needs = "power",
-                                    Desc = "The pump panel for the drainage culvert, its lamps dark: no power reaches it.",
-                                    Says = "[PUMPS] The pump shudders, then thumps. Down the culvert the black water starts to slide away." },
+                // 2026-12-09 rebuild: the blue penstock lever (Sump, west leg) lifts the portcullis onto the top bar and the east leg; the outfall pump panel (Screen House) drains the culvert and the channel together
+                ['3'] = new Thing { Name = "Penstock Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever on the wet well's wall, slick with spray.",
+                                    Says = "[PUMPS] The penstock lever goes over. Far up the west gallery a blue portcullis grinds up out of its slot." },
+                ['6'] = new Thing { Name = "Outfall Pump Panel", Look = "labswitch", Kind = "drain",
+                                    Desc = "The outfall pump's panel, its lamps dark, a shift note taped over the switch: DO NOT START.",
+                                    Says = "[PUMPS] The pump shudders, then thumps. Down the culvert and the outfall channel the black water starts to slide away." },
             },
-            // Secret Cave (Tier 1, under the perimeter fields; dungeons/secret_cave.mmd): the smugglers dropped a slab across the tunnel behind them; a pry bar from their camp lifts it.
+            // Secret Cave (Tier 1; the 2026-12-08 redo, ArtSource/plans/secret_cave_v2.py): two slabs dropped across the tunnels (one pry bar lifts both); an iron gate north of the
+            // smugglers' camp (the key is on the Garrison corpse at the Survey Post); the Black Reach, deep water, drains from a valve wheel behind the gate.
             ["secret_cave"] = new Dictionary<char, Thing>
             {
                 ['4'] = new Thing { Name = "Smugglers' Crate", Look = "stash_toolbox", Kind = "pry", Desc = "A split wooden crate in the corner of the old camp, a bent tool sticking out of the straw.",
                                     Says = "[CAVE] A steel pry bar, bent and rust-red, still sharp at one end. It would lever a fallen slab." },
+                ['3'] = new Thing { Name = "Garrison Corpse", Look = "stash_footlocker", Kind = "gate", Desc = "A surveyor in a grey Garrison coat, face down by his case. A ring of keys is still clipped to his belt.",
+                                    Says = "[CAVE] A heavy iron key on a ring of survey tags, the bow stamped with a GATE mark. It would fit the iron gate in the north passage." },
+                ['6'] = new Thing { Name = "Weir Wheel", Look = "labswitch", Kind = "drain", Desc = "A cast-iron valve wheel on the spring's weir, rusted to its spindle.",
+                                    Says = "[CAVE] The wheel turns, grinding, and somewhere under the cave the black water starts to slide away down the channel." },
             },
             // Smugglers' Tunnel (Tier 1, from the depot's loading office; dungeons/smugglers_tunnel.mmd): an iron gate across the tunnel, padlocked; the key is in the guard post's footlocker.
             ["smugglers_tunnel"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Guard Post Footlocker", Look = "stash_footlocker", Kind = "gate", Desc = "A dented footlocker under the guard's bunk, the lid wired shut with a loop that has long since rusted through.",
-                                    Says = "[TUNNEL] A heavy iron key on a loop of wire, a smeared GATE scratched in the bow. It would fit the padlock down the tunnel." },
+                ['4'] = new Thing { Name = "Dead Guard", Look = "stash_footlocker", Kind = "gate", Desc = "The post's guard, slumped against the sandbags beside a cold brew pot, a loop of wire still round his wrist.",
+                                    Says = "[TUNNEL] A heavy iron key on a loop of wire, a smeared GATE scratched in the bow. It would fit the padlocked gates at the bend and in the crawl." },
+                ['3'] = new Thing { Name = "Tally Scratches", Look = "stash_pda", Kind = "code", Desc = "Rows of scratches in the clay, grouped in fives, and four numbers cut deeper at the end of the last row.",
+                                    Says = "[TUNNEL] The smugglers' count, and under it four digits dug in twice. A keypad stolen from a Garrison store would take them." },
             },
             // Chapel Crypt (Tier 1, under the chapel; dungeons/chapel_crypt.mmd): an iron gate across the burial passage (the key is in the priest's cell) and, beyond it, a sealed slab over the family
             // vault whose combination the ossuary's ledger gives.
             ["chapel_crypt"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Burial Ledger", Look = "stash_pda", Kind = "code", Desc = "A water-stained ledger chained to the ossuary wall, open to its last page.",
-                                    Says = "[CRYPT] The last page is a column of dates, three of them ringed in the priest's hand. Dial them on the vault's slab and it would turn." },
+                                    Says = "[CRYPT] The last page is a column of dates, three of them ringed in the priest's hand, the same figures scratched among the skulls. Dial them on the vault's slab and it would turn." },
                 ['4'] = new Thing { Name = "Priest's Strongbox", Look = "stash_footlocker", Kind = "gate", Desc = "A small iron strongbox under the priest's cot, its hasp snapped.",
-                                    Says = "[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate across the passage." },
+                                    Says = "[CRYPT] An iron key as long as a hand, the bow worn smooth by thumbs. It would fit the gate on the bishop's crypt." },
+                // 2026-12-09 rebuild: gate key -> the Bishop's Crypt -> the amber lever lifts the inner ring's two portcullises -> the ledger's dates open the vault's slab
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob behind the bishop's slab, its stem green with damp.",
+                                    Says = "[CRYPT] The amber lever drops. Inside the crypt, two sets of bars grind up out of the stone and a row of votive lamps shows through." },
             },
-            // Valley Mine (Tier 2, off Black Valley's rim; dungeons/valley_mine.mmd): timbers fell across the main gallery; a pry bar from the tool shed levers them aside.
+            // Valley Mine (Tier 2, off Black Valley's rim; ArtSource/plans/valley_mine_v2.py, the brief valley_mine.md, 2026-12-08): four rockfalls, one pry bar in the
+            // Shaft Bottom's man-cage (the rockfalls are the 'pry' kind, all of them one key); the shift board in the Winding House is the code for the Magazine's keypad; the
+            // Magazine's crate has the fuse for the Winding House breaker, which throws the power for the Choir's blast door and the Back Door.
             ["valley_mine"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Tool Shed Rack", Look = "stash_toolbox", Kind = "pry", Desc = "A rack of mining tools on the shed wall, most of them rusted solid.",
-                                    Says = "[MINE] A long steel pry bar, the end worn to a chisel edge. It would shift fallen timbers." },
+                ['4'] = new Thing { Name = "Cage Wreck", Look = "stash_toolbox", Kind = "pry", Desc = "A man-cage crashed on its roof, the gate sprung. A steel pry bar is wedged under the floor plate.",
+                                    Says = "[MINE] A long steel pry bar, the end worn to a chisel edge. It would lever any fallen timber set." },
+                ['3'] = new Thing { Name = "Shift Board", Look = "stash_pda", Kind = "code", Desc = "A chalk shift board on the engine house wall, the day's shifts in a column and one number boxed twice.",
+                                    Says = "[MINE] A chalk number boxed twice under the last shift, and a line through it: 'the Garrison's, not ours'. A keypad would take those digits." },
+                ['6'] = new Thing { Name = "Magazine Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of blasting spares, its lid pried off and the straw pulled out.",
+                                    Says = "[MINE] A cartridge fuse in a greased sleeve, BLAST 3 on the tag. It would fit a breaker." },
+                ['5'] = new Thing { Name = "Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "The engine house breaker. One fuse holder is empty and scorched.",
+                                    Says = "[MINE] The breaker slams home. Under the floor the engine coughs, and far off a blast door's lamp comes on." },
             },
             // Crusher Pit (Tier 2, under Crusher Row; dungeons/crusher_pit.mmd): the Alpha locks. The foreman's locker in the oil sump holds the staff badge (the service tunnel's blue door), the spares crate in the cage the
             // fuse, the ram breaker in the control booth needs it; power wakes the dead blast door onto the pay vault.
             ["crusher_pit"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Foreman's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 70, Desc = "A dented steel locker at the sump's far end, FOREMAN stencilled on the door in oil.",
-                                    Says = "[PIT] A staff badge on a greasy lanyard, the photo gone to black. The card readers down here would still know it." },
+                // 2026-12-09 rebuild: red lever (Control Booth) -> hall crossing + Ring A west; amber lever (Oil Sump) -> Ring B east + the Scrap Bins gate; fuse in the cage, breaker in the Spillway -> the vault's power door
+                ['3'] = new Thing { Name = "Red Lever", Look = "lever_a", Kind = "lever1", Desc = "A floor lever with a red knob in the control booth, its housing split by a dropped chain.",
+                                    Says = "[PIT] The red lever goes over. Below the booth a portcullis grinds up out of its slot." },
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "An amber-knobbed lever on the sump's pump rack, slick with oil.",
+                                    Says = "[PIT] The amber lever drops. Far out on the outer ring a second set of bars rattles up." },
                 ['4'] = new Thing { Name = "Ram Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of hydraulic spares under the foreman's desk.",
                                     Says = "[PIT] A heavy cartridge fuse in a greased sleeve, RAM FEED 3 on the tag." },
                 ['5'] = new Thing { Name = "Ram Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The rams' breaker panel. One fuse holder is empty and scorched.",
-                                    Says = "[PIT] The breaker slams home. Far off, the rams shudder once, and the blast door's lamp turns amber." },
+                                    Desc = "The rams' breaker panel in the spillway. One fuse holder is empty and scorched.",
+                                    Says = "[PIT] The breaker slams home. Far off, the pay vault's blast door lamp turns amber." },
             },
-            // Flooded Bunker (Tier 1, behind the marsh blast door; dungeons/flooded_bunker.mmd): the Alpha locks. The duty locker in the barracks holds the staff badge (the armory's blue door), the armory the
-            // fuse, the generator room's switch needs it; power wakes the dead door onto the flooded command level (and the hatch ladder's). The way INTO the bunker is the zone key "flooded_bunker" (Tier1Story).
+            // Flooded Bunker (Tier 1, behind the marsh blast door; ArtSource/plans/flooded_bunker_v2.py, the brief flooded_bunker.md, 2026-12-09): the duty locker in the Barracks holds the staff badge (two badge doors: the
+            // officers' wing and the Armory), the CO's notebook in the Infirmary the keypad's code (the Command Room), the amber lever in the Comms Room lifts the Hatch Passage's portcullis (a from-behind shortcut).
+            // The way INTO the bunker is the zone key "flooded_bunker" (Tier1Story).
             ["flooded_bunker"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Duty Locker", Look = "stash_footlocker", Kind = "staff", Ru = 50, Desc = "A dented steel locker at the head of a bunk, DUTY OFFICER stencilled on it.",
                                     Says = "[BUNKER] A staff badge on a faded lanyard, a face scratched out of the photo. The card readers still know it." },
-                ['4'] = new Thing { Name = "Armory Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of electrical spares in the armory's back corner.",
-                                    Says = "[BUNKER] A heavy fuse in a greased sleeve, GEN 1 on the tag. It would fit the generator's switch." },
-                ['5'] = new Thing { Name = "Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator's main switch. The fuse slot is empty and scorched.",
-                                    Says = "[BUNKER] The generator coughs, catches. Somewhere above the flooded level a lot of locks let go at once." },
+                ['4'] = new Thing { Name = "CO's Notebook", Look = "stash_pda", Kind = "code", Desc = "A damp notebook on the last infirmary bed, the corner of the page folded down.",
+                                    Says = "[BUNKER] The last page: four figures underlined twice and 'COMMAND POST, IF I DON'T MAKE IT'. They would fit the keypad on the lower floor." },
+                ['6'] = new Thing { Name = "Amber Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob under a hanging headset, bolted to the Comms Room wall.",
+                                    Says = "[BUNKER] The amber lever drops. Far to the south a set of bars grinds up out of the water and the hatch passage opens." },
             },
-            // The Stranded Ferry (Tier 3, the dried lake; dungeons/stranded_ferry.mmd): the Alpha locks. The purser's locker in the cabin row holds the crew badge (the engine room's card reader), the spares
-            // locker the fuse, the generator switch needs it; power wakes the dead door onto the captain's bridge.
+            // The Stranded Ferry (Tier 3, the dried lake; ArtSource/plans/stranded_ferry_v2.py, the brief stranded_ferry.md, 2026-12-08): three locks, one pump. The bosun's body in the
+            // Crew Quarters holds the gate key (the Crew Grille, the stern); the bilge pump panel in the Steering Gear is the drain (one pump clears three floods); the chief's log in the
+            // Engine Room is the code for the bridge's keypad.
             ["stranded_ferry"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Purser's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 110, Desc = "A grey steel locker in the purser's cabin, a ticket punch still hanging off the handle.",
-                                    Says = "[FERRY] A crew badge in a cracked plastic sleeve. The card reader on the engine room stair should still take it." },
-                ['4'] = new Thing { Name = "Spares Locker Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of engine spares, packed in grease that has gone hard.",
-                                    Says = "[FERRY] A marine fuse the size of a fist, AUX GEN on the tag." },
-                ['5'] = new Thing { Name = "Auxiliary Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The auxiliary generator's switchboard. One fuse clip hangs open.",
-                                    Says = "[FERRY] The generator turns over, the deck plates hum. Up top, the bridge door's lamp comes on." },
+                ['4'] = new Thing { Name = "Bosun's Body", Look = "stash_footlocker", Kind = "gate", Desc = "The bosun, face down across his bunk. A ring of keys is still clipped to his belt.",
+                                    Says = "[FERRY] A ring of iron keys off the bosun's belt. The longest one would fit the grille at the stern." },
+                ['6'] = new Thing { Name = "Bilge Pump Panel", Look = "labswitch", Kind = "drain", Desc = "A pump panel on the steering gear's bulkhead, its handle taped over in red.",
+                                    Says = "[FERRY] The pump coughs, catches and roars. Somewhere forward the black water drops away from the Shaft Well, the Bilge Walk and the Stern Ramp." },
+                ['3'] = new Thing { Name = "Chief's Log", Look = "stash_pda", Kind = "code", Desc = "A wet logbook under the engine room's chart table, the last page written in pencil.",
+                                    Says = "[FERRY] 'Bridge door: the code is the crossing time, four digits, do not write it down.' The last entry is a crossing: he is still rowing." },
             },
-            // Camp Shelter (Tier 4; dungeons/camp_shelter.mmd): the Alpha locks. Warden's locker (dormitory) = badge -> the filter room's door; the fuse there; the generator switch; power wakes the command door.
+            // Camp Shelter (Tier 4; ArtSource/plans/camp_shelter_v2.py, the brief camp_shelter.md, 2026-12-09): sealed doors that open from the far side. The warden's drawer (dorm wing) holds the staff badge (the Dorm Link and the Staff Corridor);
+            // the Filter Room's hand crank is the coolant that clears the Air Duct's steam door; the Radio Room's blue lever lifts the Trunk's shutter (a shortcut home).
             ["camp_shelter"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Warden's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 140, Desc = "A tall locker at the end of the bunks, CAMP WARDEN on a brass plate.",
-                                    Says = "[SHELTER] A warden's pass card on a whistle cord. The reader by the filter room would know it." },
-                ['4'] = new Thing { Name = "Filter Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of filter spares: gaskets, a hand crank, something heavy wrapped in wax paper.",
-                                    Says = "[SHELTER] A big cartridge fuse, DIESEL SET A stamped on the cap." },
-                ['5'] = new Thing { Name = "Shelter Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator's switch panel. A fuse is missing from the middle of the row.",
-                                    Says = "[SHELTER] The diesels catch one after the other. The lamps come up yellow, and the command door's lock drops." },
+                ['3'] = new Thing { Name = "Warden's Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 140, Desc = "The bottom drawer of the warden's desk, a child's drawing of a sun taped inside it.",
+                                    Says = "[SHELTER] A warden's pass card on a whistle cord. The readers on the Dorm Link and the staff corridor would know it." },
+                ['4'] = new Thing { Name = "Filter Hand Crank", Look = "labswitch", Kind = "coolant", Desc = "The filter drums' hand crank, a stencil beside it: CRANK BY HAND IF THE POWER FAILS.",
+                                    Says = "[SHELTER] The crank turns, stiff, then easier. Somewhere above, the steam in the air duct thins and a valve wheel spins free." },
+                ['6'] = new Thing { Name = "Blue Shutter Lever", Look = "lever_c", Kind = "lever3", Desc = "A lever with a blue knob under the radio set, a headset hanging beside it.",
+                                    Says = "[SHELTER] The blue lever drops. Far down the trunk the main shutter grinds up, and the lamps of the Decon show through." },
             },
-            // Dry Dock Tunnels (Tier 5; dungeons/drydock_tunnels.mmd): fuse -> the pump panel (drains the main culvert) -> the sluice wheel's handle (the "gate" key: the sluice gate and the ladder hatch).
+            // Dry Dock Tunnels (Tier 5; ArtSource/plans/drydock_tunnels_v2.py, the brief drydock_tunnels.md, 2026-12-09): the sluice maze. The amber lever (West Valve Chamber) lifts the east sluice; the pump panel (Pump Panel Room) is the one drain
+            // for both drowned culverts; the blue lever (Tide Gauge Room) lifts the bottom-left sluice; the sluice wheel handle (Fitters' Store) is the gate key for the iron gate under the start.
             ["drydock_tunnels"] = new Dictionary<char, Thing>
             {
-                ['4'] = new Thing { Name = "Workmen's Toolbox", Look = "stash_toolbox", Kind = "fuse", Ru = 90, Desc = "A dockers' toolbox left in the niche, a thermos still on top of it.",
-                                    Says = "[DOCK] A pump fuse in an oilcloth, CULVERT 1 chalked on it." },
-                ['6'] = new Thing { Name = "Culvert Pump Controls", Look = "labswitch", Kind = "drain", Needs = "fuse",
-                                    Desc = "The main culvert's pump controls. The fuse carrier is pulled out and empty.",
-                                    Says = "[DOCK] The pump groans and takes hold. In the culvert the black water starts to drop, a hand's width at a time." },
-                ['3'] = new Thing { Name = "Sluice Wheel Handle", Look = "stash_toolbox", Kind = "gate", Desc = "A cast-iron crank handle hung on a hook beside the sluice gears.",
-                                    Says = "[DOCK] The sluice wheel's handle, heavy as a sledge. It fits the gate by the fitters' store, and the ladder hatch." },
+                ['4'] = new Thing { Name = "Amber Sluice Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob on the valve chamber's wall, a tag: EAST CULVERT.",
+                                    Says = "[DOCK] The amber lever drops. Far across the grid, a sluice grinds up out of its slot." },
+                ['5'] = new Thing { Name = "Culvert Pump Panel", Look = "labswitch", Kind = "drain", Desc = "The drainage pump panel, every dial stuck at FLOOD.",
+                                    Says = "[DOCK] The pumps groan and take hold. In both drowned culverts the black water starts to drop, a hand's width at a time." },
+                ['6'] = new Thing { Name = "Blue Sluice Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever beside the tide gauge, the gauge stuck at FLOOD.",
+                                    Says = "[DOCK] The blue lever drops. Westward a sluice rattles up, and a cold draught comes along the bottom culvert." },
+                ['3'] = new Thing { Name = "Sluice Wheel Handle", Look = "stash_toolbox", Kind = "gate", Desc = "A cast-iron crank handle hung on a hook above the store's bench.",
+                                    Says = "[DOCK] The sluice wheel's handle, heavy as a sledge. It fits the iron gate on the centre culvert." },
             },
             // Hospital Morgue (Tier 6), REDONE 2026-11-21 (Yan's sketch): one lock. The duty officer's desk in the office off the long corridor holds the key to the locked door at the corridor's east end; beyond it the chase corridor and the big room.
             ["hospital_morgue"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Duty Officer's Desk", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel desk, the bottom drawer jammed half open, a ring of keys on a nail above it.",
-                                    Says = "[MORGUE] A heavy key on a brass tag: THEATRE. The locked door at the end of the corridor will take it. Whatever walks these halls will hear you using it." },
+                // 2026-12-17: the Morgue Torch lies on the control room's desk (Swarm.RunTick hands the flamethrower to the nearest player once this key is held; the hive door's lock asks for it too)
+                ['R'] = new Thing { Name = "Crematorium Desk", Look = "stash_toolbox", Kind = "torch", Desc = "A steel desk in the crematorium control room, a flamethrower laid across it, the tank still full.",
+                                    Says = "[MORGUE] A flamethrower, tank full, a HOT WORK tag on its trigger guard. It will burn through anything in the way." },
+                // 2026-12-09 rebuild: the duty drawer's badge opens the Boiler Wing (red lever = the Records Cage shutter, boiler switch = the power door onto the chase); the porters' spares box in the Washroom holds the fuse the switch needs
+                // 2026-12-18 (Yan: "fuel canisters along the way"): three caches on the run (the chase corridor, the Crematorium Hall, the south hall). Granted refuels the torch and hands out molotovs (Swarm.Resupply, host only)
+                ['7'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel1", Desc = "A porter's cart shoved against the corridor wall, red jerrycans strapped to it.", Says = "[MORGUE] Red jerrycans marked FUEL, and a crate of spirit bottles with rags stuffed in their necks." },
+                ['8'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel2", Desc = "A steel tank cage by the cremator doors, jerrycans stacked inside.", Says = "[MORGUE] Jerrycans of burner fuel behind a steel cage, and a crate of spirit bottles with rags stuffed in their necks." },
+                ['9'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel3", Desc = "A crate at the south hall's end, a jerrycan on its lid.", Says = "[MORGUE] One last jerrycan, still sloshing, and a crate of spirit bottles with rags stuffed in their necks." },
+                ['3'] = new Thing { Name = "Duty Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.",
+                                    Says = "[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it." },
+                ['4'] = new Thing { Name = "Porters' Spares Box", Look = "stash_toolbox", Kind = "fuse", Desc = "A tin box of porters' spares on the washroom shelf, a fuse rattling loose in it.",
+                                    Says = "[MORGUE] A cartridge fuse in a paper sleeve, BOILER 2 pencilled on it. It would fit the boiler switch." },
+                ['5'] = new Thing { Name = "Boiler Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "The boiler's main switch. The fuse holder is empty and scorched.",
+                                    Says = "[MORGUE] The switch bangs home and the boilers cough awake. Far down the hall, a dead door's lamp turns amber." },
+                ['6'] = new Thing { Name = "Red Lever", Look = "lever_a", Kind = "lever1", Desc = "A floor lever with a red knob beside the boiler, its tag reading RECORDS.",
+                                    Says = "[MORGUE] The red lever goes over. Along the corridor an iron shutter rattles up from the records cage." },
             },
-            // Maintenance Tunnels (hidden, Tier 3; dungeons/maintenance_tunnels.mmd): badge -> fuse -> power -> the pump (drain).
+            // Maintenance Tunnels (hidden, Tier 3; ArtSource/plans/maintenance_tunnels_v2.py, the brief maintenance_tunnels.md, 2026-12-09): "set the points". The Signal Box's amber lever lifts both gates of the West Leg (the Pump House fuse inside);
+            // the foreman's locker badge opens the Substation (the breaker); the fuse in the breaker throws the power for the depot's roller door.
             ["maintenance_tunnels"] = new Dictionary<char, Thing>
             {
                 ['3'] = new Thing { Name = "Track Foreman's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 100, Desc = "A locker with a rail company crest, the padlock long since cut.",
-                                    Says = "[TUNNELS] A maintenance pass on a chain. The tool crib's reader will take it." },
-                ['4'] = new Thing { Name = "Tool Crib Bin", Look = "stash_toolbox", Kind = "fuse", Desc = "A parts bin in the crib, every drawer labelled in a neat hand.",
+                                    Says = "[TUNNELS] A maintenance pass on a chain. The substation's reader will take it." },
+                ['4'] = new Thing { Name = "Pump House Spares Cabinet", Look = "stash_toolbox", Kind = "fuse", Desc = "A cabinet of pump spares, every drawer labelled in a neat hand.",
                                     Says = "[TUNNELS] A traction fuse, long as a forearm, SUB 2 on the label." },
                 ['5'] = new Thing { Name = "Substation Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The substation's main breaker. One fuse clip gapes empty.",
-                                    Says = "[TUNNELS] The breaker bangs shut and the transformers start to sing. Two dead doors come alive." },
-                ['6'] = new Thing { Name = "Gallery Pump Starter", Look = "labswitch", Kind = "drain", Needs = "power",
-                                    Desc = "The starter for the gallery's drainage pump, dark without power.",
-                                    Says = "[TUNNELS] The pump takes hold. Along the gallery the black water starts to fall." },
+                                    Says = "[TUNNELS] The breaker bangs shut and the transformers start to sing. Far down the branch a roller door rattles up." },
+                ['6'] = new Thing { Name = "Signal Box Lever", Look = "lever_b", Kind = "lever2", Desc = "A lever with an amber knob in the signal frame, tagged WEST POINTS.",
+                                    Says = "[TUNNELS] The amber lever drops. Down the line two sets of points gates grind up together." },
             },
-            // Underground Bunker (hidden, Tier 6; dungeons/underground_bunker.mmd): the Alpha locks.
+            // Underground Bunker (hidden, Tier 6; ArtSource/plans/underground_bunker_v2.py, the brief underground_bunker.md, 2026-12-09): "the BLAST door". The barracks duty locker's badge opens the east side (two badge doors); Reactor B's valve wheel is the coolant
+            // for the Blast Lobby's steam door; the Air Handling fuse in Reactor A's switch throws the power for its inner door into the core.
             ["underground_bunker"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Watch Officer's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 200, Desc = "A locker at the end of the bunks, WATCH OFFICER on a card in the slot.",
-                                    Says = "[BUNKER] A watch officer's pass. The reader on the air handling door will know it." },
-                ['4'] = new Thing { Name = "Air Handling Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares box bolted under the fan housings.",
-                                    Says = "[BUNKER] A sealed fuse, GENERATOR HALL - BUS B printed on the tube." },
-                ['5'] = new Thing { Name = "Generator Hall Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
-                                    Desc = "The generator hall's bus switch, one fuse short.",
-                                    Says = "[BUNKER] The generators run up. Down the corridor the armory's dead door unlocks with a bang." },
+                ['3'] = new Thing { Name = "Watch Officer's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 200, Desc = "A locker at the end of the bunks, WATCH OFFICER stencilled on it, the bed beside it still made.",
+                                    Says = "[BUNKER] A watch officer's pass. The readers on the bunker's east side will know it." },
+                ['4'] = new Thing { Name = "Air Handling Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares box bolted under the fan housings, the fans still turning.",
+                                    Says = "[BUNKER] A sealed fuse, REACTOR A - BUS B printed on the tube." },
+                ['5'] = new Thing { Name = "Reactor A Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
+                                    Desc = "Reactor A's output switch, one fuse short.",
+                                    Says = "[BUNKER] Reactor A runs up. At the blast lobby one of the two ready lamps turns green and a motor starts to whine." },
+                ['6'] = new Thing { Name = "Reactor B Valve Wheel", Look = "labswitch", Kind = "coolant", Desc = "Reactor B's coolant valve wheel, frost on its rim.",
+                                    Says = "[BUNKER] The wheel turns, stiff. Pipes knock, and in the blast lobby the steam door's lock lets go." },
             },
-            // Deep Caverns (hidden, Tier 4; dungeons/deep_caverns.mmd): the pry bar (rockfalls), the dam's lever (drains the lower lake).
+            // Deep Caverns (hidden, Tier 4; rebuilt 2026-12-09): the winch lever (blue portcullis, the dam's sluice gate), the pry bar (the chimney foot and the grotto).
             ["deep_caverns"] = new Dictionary<char, Thing>
             {
                 ['4'] = new Thing { Name = "Climbers' Crate", Look = "stash_toolbox", Kind = "pry", Ru = 120, Desc = "A crate of climbing gear at a camp nobody came back to: rope, pitons, a long steel bar.",
                                     Says = "[CAVERNS] A pry bar as long as your arm. It would shift a fallen slab." },
-                ['6'] = new Thing { Name = "Dam Sluice Lever", Look = "labswitch", Kind = "drain", Desc = "A rusted lever on the old dam's sluice, as tall as a man.",
-                                    Says = "[CAVERNS] The lever gives all at once. Below, the lake starts to pour away through the sluice." },
+                ['6'] = new Thing { Name = "Winch Lever", Look = "lever_c", Kind = "lever3", Desc = "A blue-knobbed lever on the dam's cable winch, the cable running off along the ceiling.",
+                                    Says = "[CAVERNS] The winch grinds. Far to the north, along the cable's line, the dam's sluice gate lifts." },
             },
             // Underground Labyrinth (hidden, Tier 5; dungeons/underground_labyrinth.mmd): gate key -> pry bar -> the slab's code.
 ["underground_labyrinth"] = new Dictionary<char, Thing>
@@ -207,12 +247,13 @@ namespace GameCore
             // Siege Catacombs (hidden, Tier 6; dungeons/siege_catacombs.mmd): the sexton's key (iron gate), the sappers' pry bar (rockfalls), the burial roll (the Sealed Crypt's slab).
             ["siege_catacombs"] = new Dictionary<char, Thing>
             {
-                ['3'] = new Thing { Name = "Sexton's Box", Look = "stash_chest", Kind = "gate", Ru = 220, Desc = "A small iron-bound box on a ledge among the bones.",
-                                    Says = "[CATACOMBS] A long iron key, cold as the stone. The gate to the north chamber has a lock that size." },
+                // 2026-12-09 rebuild: the sappers' pry bar (East tip) lifts both rockfalls -> the North and its burial roll (the code) -> the sealed slab -> the Bone Gallery and the Tomb, where the sexton's key on the effigy opens the South gate from behind
                 ['4'] = new Thing { Name = "Sappers' Crate", Look = "stash_toolbox", Kind = "pry", Desc = "A crate stencilled with an engineers' badge: fuse wire, a lamp, digging bars.",
                                     Says = "[CATACOMBS] A sapper's digging bar. Enough to lever a fallen block aside." },
-                ['6'] = new Thing { Name = "Burial Roll", Look = "stash_pda", Kind = "code", Desc = "A ledger of the dead, chained to a lectern. The last page lists the crypt and four numbers.",
-                                    Says = "[CATACOMBS] The crypt's entry: a name scratched out, and the four numbers of its seal." },
+                ['6'] = new Thing { Name = "Burial Roll", Look = "stash_pda", Kind = "code", Desc = "A ledger of the dead, chained to a lectern. The last page lists the commander's tomb and four numbers.",
+                                    Says = "[CATACOMBS] The tomb's entry: a name scratched out, and the four numbers of its seal." },
+                ['3'] = new Thing { Name = "Commander's Effigy", Look = "stash_chest", Kind = "gate", Ru = 220, Desc = "A stone commander laid out on his slab, one hand closed over something.",
+                                    Says = "[CATACOMBS] A long iron key in the stone fist, cold as the bones. The gate at the south arm's mouth has a lock that size." },
             },
             // The Lattice Foundry's synthesis level (Tier 5; dungeons/lattice_foundry_lower.mmd, built without the coolant lock): the Foreman's locker = badge -> the plant room (fuse) -> the bus switch
             // in the cable tunnel -> power wakes the Coil Hall's doors (the Cell Synthesizer).
@@ -226,7 +267,7 @@ namespace GameCore
                                     Says = "[FOUNDRY] The wheel turns, the pipes knock, and cold runs through the level. The steam at the crew quarters' doors thins and stops." },
                 ['5'] = new Thing { Name = "Coil Hall Bus Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The bus switch for the Coil Hall, at the end of the cable tunnel. A fuse is missing.",
-                                    Says = "[FOUNDRY] The cables in the tunnel start to hum, and round the ring three dead doors come alive." },
+                                    Says = "[FOUNDRY] The cables in the tunnel start to hum, and round the ring four dead doors come alive." },
             },
             // Secret Lab Gamma (hidden, Tier 5; dungeons/secret_lab_gamma.mmd): the Alpha locks; the Sealed Vault itself opens with the story key (StorySystem, EelBoss.VaultKeyId).
             ["secret_lab_gamma"] = new Dictionary<char, Thing>
@@ -235,9 +276,11 @@ namespace GameCore
                                     Says = "[GAMMA] A security badge, the stripe still bright. The labs' reader will take it." },
                 ['4'] = new Thing { Name = "Gamma Lab Spares", Look = "stash_toolbox", Kind = "fuse", Desc = "A spares case under a lab bench, marked with the station's antenna sign.",
                                     Says = "[GAMMA] A long glass fuse, GEN HALL on the cap." },
+                ['6'] = new Thing { Name = "Researcher's Notes", Look = "stash_pda", Kind = "code", Desc = "A bound notebook on the archive desk, a four-digit number circled on every page.",
+                                    Says = "[GAMMA] \"It learned the carrier frequency.\" And below it, circled: the records passage's keypad code." },
                 ['5'] = new Thing { Name = "Gamma Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The generator hall's switch. A fuse holder stands empty.",
-                                    Says = "[GAMMA] The generators wind up. In the atrium a dead door wakes, and something in the Signal Room starts to hum." },
+                                    Says = "[GAMMA] The generators wind up. Down the Middle Arm a dead door wakes, and something in the Signal Room starts to hum." },
             },
             // Secret Lab Beta (hidden, Tier 4; dungeons/secret_lab_beta.mmd): the Alpha locks; Boss 1's wing stays behind its cracked wall (Boss.TryBreakWall).
             ["secret_lab_beta"] = new Dictionary<char, Thing>
@@ -247,7 +290,7 @@ namespace GameCore
                 ['4'] = new Thing { Name = "Archive Strongbox", Look = "stash_toolbox", Kind = "fuse", Desc = "A strongbox on the archive's bottom shelf, among boxes of punched tape.",
                                     Says = "[BETA] Somebody locked a generator fuse away with the files. WARD CIRCUIT, the tag says." },
                 ['6'] = new Thing { Name = "Lab Notebook", Look = "stash_pda", Kind = "code", Desc = "A researcher's notebook left open on a bench, a door code written inside the cover and underlined twice.",
-                                    Says = "[BETA] Four digits, underlined: the generator room's keypad." },
+                                    Says = "[BETA] Four digits, underlined: the archive's keypad." },
                 ['5'] = new Thing { Name = "Beta Generator Switch", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The generator's switch, tagged DO NOT ENERGISE - WARD. The fuse is gone.",
                                     Says = "[BETA] The generator catches. Across the reception, the Isolation Ward's door unlocks itself." },
@@ -271,6 +314,8 @@ namespace GameCore
         public static string Key(string kind) => KeyIn(Zone, kind);
         /// <summary>Has this flooded level's pump run (its water is gone)?</summary>
         public static bool Drained(string zone) => Has(KeyIn(zone, WaterKind(zone)));
+        /// <summary>Does the world hold this kind of key on this map (the Morgue Torch)?</summary>
+        public static bool HasKind(string kind) => Has(Key(kind));
         static bool Has(string key) => key != null && MacroState.Current != null && MacroState.Current.Keys.Contains(key);
 
         public static bool Is(string key) => key != null && Prefix.Values.Any(p => key.StartsWith(p + "_"));
@@ -279,7 +324,7 @@ namespace GameCore
         /// 2026-11-11: + the keypad door (the code), the steam door (the coolant valve), three lever gates (portcullis a/b/c: lever1/2/3).</summary>
         static readonly Dictionary<string, string> LockKinds = new Dictionary<string, string>
         {
-            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power",
+            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power", ["door_hive_shut"] = "hive",
             ["door_keypad"] = "code", ["door_steam"] = "coolant", ["portcullis_a"] = "lever1", ["portcullis_b"] = "lever2", ["portcullis_c"] = "lever3",
         };
         static bool IsBarrier(string look) => look != null && !look.StartsWith("door_") && !look.StartsWith("dx_");
@@ -298,6 +343,7 @@ namespace GameCore
 /// <summary>A dungeon's own line for a lock's look ("zone:look"), where the default line (an iron gate's guard post...) does not fit the place.</summary>
         static readonly Dictionary<string, string> Nags = new Dictionary<string, string>
         {
+            ["hospital_morgue:door_hive_shut"] = "The hive door is shut, and something heavy is leaning on the other side.",
             ["siege_catacombs:irongate"] = "An iron gate, older than the war. The sexton will have kept its key close to the bones he tended.",
             ["siege_catacombs:sealslab"] = "The crypt's slab, a dial of four rings sunk in it. The burial roll would have the numbers.",
             ["taken_tunnels:door_badge"] = "The door is locked. The reader blinks blue and wants a card - not the one the Garrison put in your hand: a real one, from whoever answers that scream.",
@@ -328,14 +374,16 @@ namespace GameCore
         }
 
         /// <summary>What picking a key up says and does: the badge and the power relight their doors green, the drain empties the deep water.</summary>
-        public static void Granted(string key)
+        public static void Granted(string key, bool say = true)   // say = false: a client already got the host's log line
         {
             var thing = Things.SelectMany(z => z.Value.Values.Select(v => (z.Key, v))).FirstOrDefault(p => KeyIn(p.Key, p.v.Kind) == key);
-            if (thing.v != null) GameLog.Write(thing.v.Says);
+            if (say && thing.v != null) GameLog.Write(thing.v.Says);
 bool any = false;
             foreach (var kv in LockKinds) if (key == Key(kv.Value)) { Relight(kv.Key); any = true; }
             if (any && key != Key("staff")) Sfx.Play("explosion", null, 0.4f, 0.05f, 0.25f);
             Thrown(key);
+            if (say && !Net.Client && thing.v != null && thing.v.Kind.StartsWith("fuel") && Zone == "hospital_morgue") Swarm.Resupply();   // a cache on the run
+            if (key != null && key == KeyIn(Boss.VisorLab, "wall")) Boss.OpenWall();   // Beta's Cracked Wall: a world key, so a client's copy of the map opens it too
             if (key == Key(WaterKind(Zone))) { Sfx.Play("explosion", null, 0.35f, 0.05f, 0.2f); Whirlpools(key); Drain(); }
         }
 
@@ -398,6 +446,7 @@ static void Relight(string look)
         {
 foreach (var kv in LockKinds) if (Has(Key(kv.Value))) { Relight(kv.Key); Thrown(Key(kv.Value)); }
             if (Has(Key(WaterKind(Zone)))) Drain();
+            if (Zone == Boss.VisorLab && Has(Key("wall"))) Boss.OpenWall();
         }
 
         /// <summary>Every key a dungeon's locks ask for (tests: walk the whole map as someone who found them all).</summary>
@@ -405,7 +454,24 @@ foreach (var kv in LockKinds) if (Has(Key(kv.Value))) { Relight(kv.Key); Thrown(
             !Prefix.ContainsKey(zone ?? "") ? Enumerable.Empty<string>()
             : (Things.TryGetValue(zone, out var d) ? d.Values.Select(v => KeyIn(zone, v.Kind)) : Enumerable.Empty<string>())
               .Concat(new[] { KeyIn(zone, "power"), KeyIn(zone, WaterKind(zone)) })
+              .Concat(zone == Boss.VisorLab ? new[] { KeyIn(zone, "wall") } : new string[0])   // the Cracked Wall, broken: a synced world flag
               .Concat(zone == "taken_tunnels" || zone == "loading_annex" ? new[] { KeyIn(zone, "staff"), KeyIn(zone, "code") } : new string[0]).Distinct();   // keys found on another level count too; the Annex's card (the Elder drops it) and the vault code
+
+        /// <summary>Co-op: the keys this map's dungeon asks for that the world holds, one bit each in KeysOf order (the same build lists the same order on both sides).
+        /// shortcut: 16 keys a dungeon, the harness checks every dungeon fits; a key taken away (the Annex card) is not un-set on a client until the next map.</summary>
+        public static ushort Mask() { int m = 0, i = 0; foreach (var k in KeysOf(Zone).Take(16)) { if (Has(k)) m |= 1 << i; i++; } return (ushort)m; }
+
+        /// <summary>Client: what the host holds. A new key does what picking it up does (doors light green, water drains, levers show thrown), and its object is gone from the map.</summary>
+        public static void ApplyMask(ushort mask)
+        {
+            int i = 0;
+            foreach (var k in KeysOf(Zone).Take(16))
+            {
+                if ((mask & (1 << i++)) == 0 || !MacroState.Current.Keys.Add(k)) continue;
+                Granted(k, false);
+                TerrainMap.InteractiveObjects.RemoveAll(o => o.GrantsKey == k);
+            }
+        }
 
         /// <summary>The plan letters of a dungeon's key objects, as stash names for FloorPlan (null if it has none).</summary>
         public static Dictionary<char, string> StashesOf(string zone) =>

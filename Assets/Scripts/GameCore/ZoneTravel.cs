@@ -126,6 +126,7 @@ namespace GameCore
             if (zone == null) return;
 
             GameState.Current.SelectedEnemy = null;
+            Story.CineEnd(); Vision.Spotlight = null; Vision.SpotAt = null;   // 2026-12-08 (Yan: the picture froze in the Hatch Tunnels): a scene left by travelling (Testing Ground, the descent) kept its camera lock and the view never followed the player again
             EncounterState.InCombat = false; EncounterState.ResetFight();
             TerrainMap.BuildTerrainForZone(zoneId); // also recomputes/carves TerrainMap.Exits
             string mapId = TerrainMap.ZoneId;        // the map overhaul: a region loads its tier's whole map
@@ -181,6 +182,7 @@ namespace GameCore
 
             player.NoteZoneTier(zone.Tier);
             Companion.OnEnterZone(player);   // Batch 69
+            Hound.OnEnterZone();             // 2026-12-18: every player's hound
             StorySystem.OnEnterZone(zone);
             G7Lab.OnEnterZone(zone);   // Batch 88
             DungeonLairs.OnEnterZone(zone);   // 2026-11-10: authored mutant lairs in dungeons

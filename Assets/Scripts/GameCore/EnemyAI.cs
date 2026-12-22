@@ -93,11 +93,17 @@ namespace GameCore
         }
 
         /// <summary>File 00 §12: a Friendly faction gives safe passage - its people don't attack on sight.</summary>
-        public static bool FriendlyToPlayer(Mutant e) =>
-            e is HumanEnemy h && Player.Current != null
-            && (Player.Current.GetRepLevel(h.FactionName) == "Friendly"
-                || (!GameConstants.NeutralAttackOnSight && Player.Current.GetRepLevel(h.FactionName) == "Neutral")
+        public static bool FriendlyToPlayer(Mutant e) => FriendlyToPlayer(e, Player.Current);
+
+        /// <summary>Per player (co-op): standing is that player's own, not the host's.</summary>
+        public static bool FriendlyToPlayer(Mutant e, Player p) =>
+            e is HumanEnemy h && !Husk.Is(h) && p != null
+            && (p.GetRepLevel(h.FactionName) == "Friendly"
+                || (!GameConstants.NeutralAttackOnSight && p.GetRepLevel(h.FactionName) == "Neutral")
                 || Shakedown.InTruce(h));   // Batch 72: a gang you paid off
+
+        /// <summary>2026-12-11 (Yan: stray shots in big fights): hitting a friendly or neutral human does not aggro its faction; only a kill does (the -10 rep per kill stays). Call after the damage is applied.</summary>
+        public static bool SparedHit(ICombatant by, Mutant target) => by is Player p && target.IsAlive() && FriendlyToPlayer(target, p);
 
         public static bool IsOut(HumanEnemy h) => !h.IsAlive() || h.IsFleeing() || h.Morale == "Surrendered";
 
@@ -331,7 +337,7 @@ namespace GameCore
                         if (!(inRange && los)) s -= dist * 0.5f;   // Batch 90: no shot from here - work closer (they used to sit out of reach in cover forever)
                         // cover nearly shot through? find fresh cover
                         if (t == (h.X, h.Y) && myCover.HasTile && TileRules.MaxIntegrity(TerrainMap.GetTile(myCover.TileX, myCover.TileY))
-                            - TerrainMap.GetTile(myCover.TileX, myCover.TileY).Damage <= 1) s -= 8;
+                            - TerrainMap.GetTile(myCover.TileX, myCover.TileY).Damage <= TileRules.CoverHpMult) s -= 8;
                         break;
                 }
                 if (dist <= 1 && role != "Flanker" && CombatRules.Category(h.EquippedWeapon?.Db) != "shotgun") s -= 4; // not point blank
@@ -393,6 +399,7 @@ namespace GameCore
                     else if (m.IsCloaked && m.StalkRounds++ < 2) Circle(m, player, 4, 6);   // Batch 61: it used to circle forever when
                     else Approach(m, player.X, player.Y, false);                            // the only way to you was longer than its MP
                     break;
+                case "lurk": break;                                                          // 2026-12-16: the Ferryman hunts from the water every frame (Lurker.Tick)
                 default:
                     Approach(m, player.X, player.Y, behavior == "pack" || behavior == "swarm");
                     break;

@@ -14,6 +14,7 @@ namespace GameCore
         /// captured, the same way equipping something already does.</summary>
         public PlayerSaveData CaptureSaveData()
         {
+            UndrawMelee();
             var d = new PlayerSaveData
             {
                 X = X, Y = Y, WorldX = WorldX, WorldY = WorldY,
@@ -32,6 +33,7 @@ namespace GameCore
                 SecondaryCategory = SecondaryCategory, SecondaryKey = SecondaryKey, SecondaryCondition = SecondaryWeapon?.Condition,
                 SecondaryUpgrades = SecondaryWeapon != null ? Upgrades.Join(SecondaryWeapon.Upgrades) : null,
                 SecondaryMagazine = SecondaryWeapon?.CurrentMagazine ?? 0, SecondaryAmmoType = SecondaryWeapon?.CurrentAmmoType,
+                MeleeKey = MeleeKey, MeleeCondition = MeleeWeapon?.Condition, MeleeUpgrades = MeleeWeapon != null ? Upgrades.Join(MeleeWeapon.Upgrades) : null,
                 EquippedArmorTier = EquippedArmorTier, EquippedArmorKey = EquippedArmorKey,
                 EquippedArmorCondition = EquippedArmorCondition,
                 ArmorModSlotA = ArmorMods.SlotA, ArmorModSlotB = ArmorMods.SlotB,
@@ -39,6 +41,8 @@ namespace GameCore
                 ActiveDetectorKey = ActiveDetectorKey,
                 Backpack = Inventory.Backpack,
                 Companion = GameCore.Companion.Capture(),
+                HoundForm = GameCore.Hound.FormOf(this),
+                SquadOrder = GameCore.Squad.ModeOf(this),
                 Rank = Rank, Exp = Exp, MilestonesDone = new System.Collections.Generic.List<string>(MilestonesDone),
                 DungeonsCleared = new System.Collections.Generic.List<string>(DungeonsCleared), NamedKilled = NamedKilled, Sneaking = Sneaking, FlashlightOff = !FlashlightOn,
                 MaxTierReached = MaxTierReached, QuestsCompleted = QuestsCompleted, MaxMutantTierKilled = MaxMutantTierKilled,
@@ -46,7 +50,7 @@ namespace GameCore
                 HiddenNodeCleared = HiddenNodeCleared, MainStoryAct3Done = MainStoryAct3Done, MainStoryFinaleDone = MainStoryFinaleDone,
                 BonusMaxHp = BonusMaxHp,
                 ActivePerks = new List<string>(ActivePerks), Past = Past,
-                Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness,
+                Hunger = Hunger, Thirst = Thirst, Tiredness = Tiredness, QuickIds = (string[])QuickIds.Clone(),
                 Ru = Ru,
                 ActiveQuests = new List<ActiveQuest>(ActiveQuests),
                 CompletedQuestIds = new List<string>(CompletedQuestIds),
@@ -123,6 +127,13 @@ namespace GameCore
                 SecondaryWeapon.CurrentMagazine = System.Math.Min(d.SecondaryMagazine, SecondaryWeapon.MagCapacity);
                 if (!string.IsNullOrEmpty(d.SecondaryAmmoType)) SecondaryWeapon.CurrentAmmoType = d.SecondaryAmmoType;
             }
+            MeleeWeapon = null; MeleeKey = null; MeleeDrawn = GunsSwapped = false;
+            if (!string.IsNullOrEmpty(d.MeleeKey) && (MeleeWeapon = MakeWeapon("melee", d.MeleeKey)) != null)
+            {
+                MeleeKey = d.MeleeKey;
+                MeleeWeapon.Condition = string.IsNullOrEmpty(d.MeleeCondition) ? ItemCondition.Working : d.MeleeCondition;
+                MeleeWeapon.Upgrades = Upgrades.Parse(d.MeleeUpgrades); MeleeWeapon.ApplyUpgrades();
+            }
             ArmorMods.SlotA = d.ArmorModSlotA;
             ArmorMods.SlotB = d.ArmorModSlotB;
 
@@ -151,6 +162,8 @@ namespace GameCore
             Inventory.Backpack = d.Backpack;
             Pack.Settle(this);                                                     // Pack 1: an old save's items find their places
             GameCore.Companion.Restore(d.Companion, this);   // EnterZone places them beside you
+            GameCore.Hound.Restore(this, d.HoundForm);
+            if (d.SquadOrder >= GameCore.Squad.Attack && d.SquadOrder <= GameCore.Squad.Ignore) GameCore.Squad.Apply(this, new GameCore.Rt.Input { Order = (byte)d.SquadOrder });
 
             Rank = string.IsNullOrEmpty(d.Rank) ? "Rookie" : d.Rank;
             Sneaking = d.Sneaking; FlashlightOn = !d.FlashlightOff;
@@ -166,6 +179,7 @@ namespace GameCore
             if (d.ActivePerks != null) ActivePerks.AddRange(d.ActivePerks);
 
             Hunger = d.Hunger; Thirst = d.Thirst; Tiredness = d.Tiredness;
+            QuickIds = new string[QuickCount]; if (d.QuickIds != null) for (int q = 0; q < QuickCount && q < d.QuickIds.Length; q++) QuickIds[q] = d.QuickIds[q];
             Ru = d.Ru;
 
             Reputation.Clear();

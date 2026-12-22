@@ -39,7 +39,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -109,15 +109,16 @@ namespace GameCore
         {
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
-            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; }
+            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
             Rt.Remote[p] = i;
+            p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
         }
 
         /// <summary>The input a joined player's tick uses; its presses are spent.</summary>
         public static Rt.Input TakeInput(Player p)
         {
             if (!Rt.Remote.TryGetValue(p, out var i)) return default;
-            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = false;
+            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = held.Ping = false; held.Quick = 0; held.Pick1 = 0; held.Order = 0;
             Rt.Remote[p] = held;
             return i;
         }
@@ -131,7 +132,7 @@ namespace GameCore
         public static void Tick(float now, Rt.Input mine)
         {
             if (Link == null) return;
-            if (Mode == Role.Client) Link.SendToHost(EncodeInput(mine));
+            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
             else if (Mode == Role.Host && now >= _nextSnapshot) { _nextSnapshot = now + 1f / SnapshotHz; Link.SendToClients(EncodeSnapshot()); }
         }
 
@@ -143,7 +144,7 @@ namespace GameCore
             if (Mode != Role.Client || Player.Current == null) return;
             var s = DecodeSnapshot(data);
             if (!string.IsNullOrEmpty(s.Map) && s.Map != TerrainMap.ZoneId) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
-            MacroState.Current.Hour = s.Hour;
+            MacroState.Current.Hour = s.Hour; Atmosphere.Current = (Weather)s.Weather;   // 2026-12-10 (review B2): the host's weather (fog/storm/rain change the light, the flashlight and sight)
             var seen = new HashSet<ulong>();
             ulong me = Link?.LocalId ?? ulong.MaxValue;
             foreach (var e in s.Players)
@@ -154,11 +155,12 @@ namespace GameCore
                 seen.Add(e.Owner);
                 p.X = e.X; p.Y = e.Y; Rt.SetOffset(p, e.Ox, e.Oy);
                 p.Hp = e.Hp;
+                { var bs = Body.Of(p); bs.Down = e.Down; bs.BleedOut = e.BleedOut; bs.ConcussedUntil = e.Concuss > 0 ? Time.time + e.Concuss / 10f : -1f; }   // 2026-12-10 (review B1/B6): downed, the bleed-out left and a concussion, for the drawing and the HUD (the host decides them)
                 var st = Rt.Of(p); float now = Time.time;
-                st.Aiming = e.Aiming;
+                st.Aiming = e.Aiming; GameCore.Shield.FromWire(st, e.Shield); if (p != Player.Current) p.FlashlightOn = e.Flash;   // yours is yours (U); friends' come with the snapshot
                 if (e.HasAim && p != Player.Current) st.AimAt = (e.AimX, e.AimY);   // your own gun follows your own mouse
                 st.DiveUntil = e.DiveT >= 0f ? now + Rt.DiveTime - e.DiveT : -1f;
-                st.ProneUntil = now + e.ProneLeft; st.DiveX = e.DiveX; st.DiveY = e.DiveY;
+                st.ProneUntil = now + e.ProneLeft; st.RollUntil = e.RollLeft > 0f ? now + e.RollLeft : -1f; st.DiveX = e.DiveX; st.DiveY = e.DiveY;
                 if (p != Player.Current && p.EquippedWeapon != null) { p.EquippedWeapon.Optic = Optics.FromWire(Optics.WireOptic(e.Fit)); p.EquippedWeapon.Under = Optics.FromWire(Optics.WireUnder(e.Fit)); }   // their scope and laser show on their gun
             }
             foreach (var gone in ByOwner.Keys.Where(k => !seen.Contains(k)).ToList()) { Player.All.Remove(ByOwner[gone]); ByOwner.Remove(gone); }
@@ -172,9 +174,10 @@ namespace GameCore
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
             w.Write(i.X); w.Write(i.Y);
             int bits = (i.Sneak ? 1 : 0) | (i.Sprint ? 2 : 0) | (i.Aim ? 4 : 0) | (i.Fire ? 8 : 0) | (i.FireDown ? 16 : 0) | (i.Jump ? 32 : 0)
-                     | (i.Reload ? 64 : 0) | (i.Use ? 128 : 0) | (i.Mouse.HasValue ? 256 : 0) | (i.Fire2Down ? 512 : 0) | (i.Parry ? 1024 : 0) | (i.BulletTime ? 2048 : 0) | (i.Mode ? 4096 : 0) | (i.Throw ? 8192 : 0);
-            w.Write((short)bits);
+                     | (i.Reload ? 64 : 0) | (i.Use ? 128 : 0) | (i.Mouse.HasValue ? 256 : 0) | (i.Fire2Down ? 512 : 0) | (i.Parry ? 1024 : 0) | (i.BulletTime ? 2048 : 0) | (i.Mode ? 4096 : 0) | (i.Throw ? 8192 : 0) | (i.Skip ? 16384 : 0) | (i.Ping ? 32768 : 0);
+            w.Write(unchecked((short)bits));
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
+            w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom); w.Write(i.Order); w.Write((byte)i.Quick);
             return ms.ToArray();
         }
 
@@ -184,20 +187,23 @@ namespace GameCore
             var i = new Rt.Input { X = r.ReadSingle(), Y = r.ReadSingle() };
             int b = r.ReadInt16();
             i.Sneak = (b & 1) != 0; i.Sprint = (b & 2) != 0; i.Aim = (b & 4) != 0; i.Fire = (b & 8) != 0; i.FireDown = (b & 16) != 0;
-            i.Jump = (b & 32) != 0; i.Reload = (b & 64) != 0; i.Use = (b & 128) != 0; i.Fire2Down = (b & 512) != 0; i.Parry = (b & 1024) != 0; i.BulletTime = (b & 2048) != 0; i.Mode = (b & 4096) != 0; i.Throw = (b & 8192) != 0;
+            i.Jump = (b & 32) != 0; i.Reload = (b & 64) != 0; i.Use = (b & 128) != 0; i.Fire2Down = (b & 512) != 0; i.Parry = (b & 1024) != 0; i.BulletTime = (b & 2048) != 0; i.Mode = (b & 4096) != 0; i.Throw = (b & 8192) != 0; i.Skip = (b & 16384) != 0; i.Ping = (b & 32768) != 0;
             if ((b & 256) != 0) i.Mouse = (r.ReadSingle(), r.ReadSingle());
+            i.PickSeq = r.ReadByte(); i.Pick1 = r.ReadByte(); i.ArmorIx = r.ReadUInt16(); i.Phys = r.ReadByte(); i.Anom = r.ReadByte();
+            if (r.BaseStream.Position < r.BaseStream.Length) i.Order = r.ReadByte();   // 2026-12-18: the squad wheel's pick
+            if (r.BaseStream.Position < r.BaseStream.Length) i.Quick = r.ReadByte();
             return i;
         }
 
-        public class PlayerEntry { public ulong Owner; public int X, Y, Hp; public float Ox, Oy; public bool Aiming;
+        public class PlayerEntry { public ulong Owner; public int X, Y, Hp; public float Ox, Oy; public bool Aiming; public bool Flash = true; public byte Shield; public bool Down; public byte BleedOut, Concuss;   // Down/BleedOut (whole s)/Concuss (0.1 s): 2026-12-10, review B1/B6   // Flash: their flashlight is on (Light2DRig lights it for everyone). Shield.cs: 0 none carried, 1+durability %, +128 raised
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
-            public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, DiveX, DiveY; }   // RT 7z: where they aim, the dive's moment
-        public class Snapshot { public string Map; public float Hour; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
+            public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, RollLeft, DiveX, DiveY; }   // RT 7z: where they aim, the dive's moment
+        public class Snapshot { public string Map; public float Hour; public byte Weather; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
 
         public static byte[] EncodeSnapshot()
         {
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
-            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f);
+            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast));
             w.Write((byte)Player.All.Count);
             foreach (var p in Player.All)
             {
@@ -205,8 +211,9 @@ namespace GameCore
                 var st = Rt.Of(p); float now = Time.time;
                 w.Write(OwnerOf(p)); w.Write(p.X); w.Write(p.Y); w.Write(ox); w.Write(oy); w.Write(p.Hp); w.Write(st.Aiming);
                 w.Write(st.AimAt.HasValue); w.Write(st.AimAt?.x ?? 0f); w.Write(st.AimAt?.y ?? 0f);
-                w.Write(st.Diving ? Rt.DiveTime - (st.DiveUntil - now) : -1f); w.Write(Mathf.Max(0f, st.ProneUntil - now)); w.Write(st.DiveX); w.Write(st.DiveY);
-                w.Write(Optics.WireFit(p.EquippedWeapon));
+                w.Write(st.Diving ? Rt.DiveTime - (st.DiveUntil - now) : -1f); w.Write(Mathf.Max(0f, st.ProneUntil - now)); w.Write(Mathf.Max(0f, st.RollUntil - now)); w.Write(st.DiveX); w.Write(st.DiveY);
+                w.Write(Optics.WireFit(p.EquippedWeapon)); w.Write(Shield.Wire(p)); w.Write(p.FlashlightOn);
+                { var bs = Body.Of(p); w.Write(bs.Down); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt(bs.BleedOut), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt((bs.ConcussedUntil - now) * 10f), 0, 255)); }
             }
             w.Flush();
             NetWorld.Write(w, (int)ms.Length);                                                        // the clock, log lines, numbers, effects and enemies, in what is left of the packet
@@ -216,11 +223,11 @@ namespace GameCore
         public static Snapshot DecodeSnapshot(byte[] data)
         {
             using var r = new BinaryReader(new MemoryStream(data));
-            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle() };
+            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
                 s.Players.Add(new PlayerEntry { Owner = r.ReadUInt64(), X = r.ReadInt32(), Y = r.ReadInt32(), Ox = r.ReadSingle(), Oy = r.ReadSingle(), Hp = r.ReadInt32(), Aiming = r.ReadBoolean(),
-                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Fit = r.ReadByte() });
+                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), RollLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Fit = r.ReadByte(), Shield = r.ReadByte(), Flash = r.ReadBoolean(), Down = r.ReadBoolean(), BleedOut = r.ReadByte(), Concuss = r.ReadByte() });
             s.World = NetWorld.Read(r);
             return s;
         }

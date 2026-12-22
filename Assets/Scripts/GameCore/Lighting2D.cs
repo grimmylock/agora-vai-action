@@ -6,8 +6,22 @@ namespace GameCore
 {
     public static class Lighting2D
     {
-        public static bool On;
+        /// <summary>Graphics option (2026-12-08): 0 Low = the old CPU overlay and baked sun shadows (weak PCs); 1 Medium = URP 2D lights, shadowed flashlight + 3 lamps, GPU sun; 2 High = shadowed flashlight + 6 lamps. Saved in PlayerPrefs.</summary>
+        public static int Quality = LoadQ();
+        public static bool On = Quality > 0;
+        /// <summary>Walls cast shadows (Stage 1); ShadowedLamps = how many of the nearest lamps cast them (the flashlight always does).</summary>
+        public static bool Shadows = true; public static int ShadowedLamps = Quality >= 2 ? 6 : 3;
         public static string Status = "";
-        public static void Toggle() { On = !On; GameLog.Write("[DEV] 2D lights " + (On ? "on (F6 to switch off)." : "off.") + (string.IsNullOrEmpty(Status) ? "" : " " + Status)); }
+        /// <summary>Set by the Unity rig while the lights run: called for every world sprite when it is made, so it is lit at once.</summary>
+        public static System.Action<UnityEngine.SpriteRenderer> OnSprite;
+        static int LoadQ() { try { return UnityEngine.PlayerPrefs.GetInt("lighting_quality", 2); } catch { return 2; } }
+        public static void SetQuality(int q)
+        {
+            Quality = ((q % 3) + 3) % 3; On = Quality > 0; ShadowedLamps = Quality >= 2 ? 6 : 3;
+            try { UnityEngine.PlayerPrefs.SetInt("lighting_quality", Quality); UnityEngine.PlayerPrefs.Save(); } catch { }
+        }
+        public static string QualityLabel => "Lighting: " + (Quality == 0 ? "Low (old overlay)" : Quality == 1 ? "Medium" : "High");
+        /// <summary>F6 (dev): cycles the quality too.</summary>
+        public static void Toggle() { SetQuality(Quality + 1); GameLog.Write("[DEV] " + QualityLabel + (string.IsNullOrEmpty(Status) ? "" : " " + Status)); }
     }
 }

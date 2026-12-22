@@ -26,7 +26,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; }
+        private static void ResetCaches() { _whiteSprite = _spriteBeing = _spriteAnomaly = _spriteLoot = _spriteExit = _spriteGroundItem = _shadowSprite = null; _spritesLoaded = false; _radio = null; _breath = null; }   // (review A13: _radio is an array, its null check never saw destroyed sprites)
 
 
         private static void LoadSpritesOnce()
@@ -94,6 +94,7 @@ namespace GameCore
         private bool _world;
         private Transform _standingRoot;
         private readonly Dictionary<int, (WorldArt.Standing st, SpriteRenderer sr)> _standing = new Dictionary<int, (WorldArt.Standing, SpriteRenderer)>();
+        private readonly HashSet<int> _grown = new HashSet<int>();   // wall cells the ground growth has crept up (WorldArt.GrownStrip)
         private readonly HashSet<int> _fires = new HashSet<int>();   // standing cells drawn with the animated bonfire
         private readonly HashSet<SpriteRenderer> _faded = new HashSet<SpriteRenderer>();
         private readonly Dictionary<SpriteRenderer, Vector3> _lifeLast = new Dictionary<SpriteRenderer, Vector3>();
@@ -105,7 +106,7 @@ namespace GameCore
         private static Sprite _shadowSprite;
 
         /// <summary>A soft ellipse under a standing unit's feet (same colour as the props' baked shadows).</summary>
-        private void UnitShadow(SpriteRenderer marker, bool on)
+        private void UnitShadow(SpriteRenderer marker, bool on, ICombatant u = null)
         {
             if (!_shadows.TryGetValue(marker, out var s) || s == null)
             {
@@ -136,7 +137,9 @@ namespace GameCore
             float kx = 0f, ky = 0f; bool sun = _world && WorldArt.Sun(out kx, out ky);
             float lean = sun ? kx : 0f;
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px, 0f);
-            s.transform.localScale = new Vector3(1f + Mathf.Abs(lean) * 0.9f, 1f, 1f);
+            float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
+            if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
+            s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly HashSet<SpriteRenderer> _fadeNow = new HashSet<SpriteRenderer>();
         // Batch 31: time of day, weather and line of sight are drawn by AtmosphereView
@@ -162,9 +165,17 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
+        private int _loadWait;   // frames the loading veil has been up before a map rebuild
+        private void OnGUI()
+        {
+            if (_loadWait == 0) return;
+            var prev = GUI.color; GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = prev;
+            GUI.Label(new Rect(0, Screen.height * 0.5f - 20f, Screen.width, 40f), "LOADING...", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, normal = { textColor = Color.white } });
+        }
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
+            CineProps(); BeaconProps(); LampProps();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
@@ -172,7 +183,11 @@ namespace GameCore
             if (tactical && (!_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
                 || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
-                Rebuild();
+                if (_loadWait < 2) { _loadWait++; return; }   // 2026-12-22: draw the loading veil for two frames first, the rebuild below blocks the main thread for seconds
+                _loadWait = 0;
+                long heap0 = System.GC.GetTotalMemory(false);
+                using (Perf.Sec("TacticalGridView.Rebuild")) Rebuild();
+                UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
                 _built = true;
                 _builtZoneId = zoneId;
             }
@@ -218,9 +233,11 @@ namespace GameCore
                 TerrainMap.DirtyTiles.Clear();
                 MarkMapDirty();
             }
+            if (_world && _bandDirty != null && _mapPx != null && WorldArt.StepGrowth(_mapPx, Time.unscaledTime, out int gRow0, out int gRow1))   // the growth's loop (cosmetic, so each peer runs its own clock)
+                for (int b = gRow0 / _bandH; b <= System.Math.Min(MapBands - 1, gRow1 / _bandH); b++) _bandDirty[b] = true;
             UploadBands(1);
 
-            SlideProps();
+            SlideProps(); TickDoors();
             if (Rt.On) Rt.Glide(Time.deltaTime);                                 // NPC tile jumps become slides; hitboxes ride them (also under the menu)
             _motion.DrainSteps();
             bool playerUp = DrawUnit(player, _playerMarker, new Color(0.2f, 0.6f, 1f));
@@ -231,6 +248,7 @@ namespace GameCore
             var aimAt = MouseWorld();
             if (aimAt.HasValue) _aim = Mathf.Atan2(aimAt.Value.y - _playerMarker.transform.position.y, aimAt.Value.x - _playerMarker.transform.position.x);
             float lookReach = Rt.On ? look.Vision * (1f + 0.5f * (1f - Mathf.Clamp01(look.Night / 0.8f))) : 0f;
+            if (look.Vision < 4f && look.Cone > 0f) lookReach = 0f;   // 2026-12-08 (Yan: dungeons revealed the whole area whatever the flashlight did): no sky down there, so no look cone of daylight; only the radius and the flashlight beam
             if (Rt.On) lookReach *= Optics.LookMul(player.EquippedWeapon, Rt.Me.Aiming);   // 2026-11-16: aiming through a scope gives some of dusk/rain/fog back (Vision caps it at MaxRadius)   // real time: the look cone (Vision.LookReach)
             using (Perf.Sec("Vision.Update")) Vision.Update(player, _worldStamp * 131 + TerrainMap.Smoke.Count, look.Vision, player.FlashlightOn ? look.Cone : 0f, _aim, lookReach);
             Rt.Me.LookReach = Vision.LookReach;                                  // co-op: fair shots read each player's own reach
@@ -246,7 +264,7 @@ namespace GameCore
             Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
             UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
             EelGrip(Held(_playerMarker), player);
-            DrawFriends();
+            using (Perf.Sec("DrawFriends")) DrawFriends();
             // Batch 123: while someone on the map talks to you, the camera frames you both (above the dialog panel) and a
             // chevron bobs over the speaker
             var speaker = ChoiceUI.Speaker; var spm = speaker != null && speaker != player ? MarkerOf(speaker) : null;
@@ -280,6 +298,7 @@ namespace GameCore
             bool sensing = !EncounterState.InCombat && EncounterState.Enemies.Exists(e => Vision.Senses(player, e));
             _playerAlert.gameObject.SetActive(sensing);
             if (sensing) _playerAlert.transform.position = Above(_playerMarker);
+            Lurker.Glows();                                                          // 2026-12-16: the Ferrymen's lanterns light the water (Vision.Glows)
             for (int i = 0; i < EncounterState.Enemies.Count; i++)
             {
                 var enemy = EncounterState.Enemies[i];
@@ -287,19 +306,21 @@ namespace GameCore
                 // HumanEnemy corpse invisible right when CorpseLootUI made it worth clicking on.
                 // Keep the marker up so a body stays a visible thing in the world (Batch 24: as a
                 // fallen ragdoll; the corpse is still clickable on its tile).
-                bool shown = Vision.Shows(enemy);                // out of sight: not drawn at all
+                bool shown = Vision.Shows(enemy) && !BossArt.Hitbox(enemy);                // out of sight: not drawn at all (and a boss's hit box is drawn by the fx view)
                 _enemyMarkers[i].gameObject.SetActive(shown);
                 bool red = Time.time - enemy.SpottedAt < 2.5f, yellow = !enemy.IsAggroed && enemy.Alert > 0f;
-                bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f;
-                _alertMarks[i].sprite = calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : Bang();
-                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling));
+                bool calling = EncounterState.Caller == enemy && EncounterState.CallAt >= 0f, singing = ChoirSong.Singing(enemy);   // 2026-12-16: a singing Choir wears the caller's ring, filling with its song
+                bool breath = Boss.Heaving(enemy); Boss.BreatherCues(enemy);          // 2026-12-11: a boss in his breather wears a breath cloud, so a still boss reads as resting, not bugged
+                _alertMarks[i].sprite = singing ? Radio(ChoirSong.Progress(enemy)) : calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
+                _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || singing || breath));
                 if (!shown) continue;
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]);
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
-                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]); }
+                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
+                    Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose
                     Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he);                 // Melee 2c: his swings and moves drive the pose
                     Held(_enemyMarkers[i]).Show(Execution.ShownWeapon(he, he.EquippedWeapon), he.EquippedArmor, _enemyMarkers[i].transform.position,
                         AimPoint(he, _enemyMarkers[i]), alive && he.Morale != "Surrendered" && !BossArt.Drawn(he), Away(_enemyMarkers[i]));   // (the Verger's beast has claws, no weapon or gloves to draw)
@@ -405,15 +426,16 @@ namespace GameCore
             for (int i = smoked; i < _smokePool.Count; i++) _smokePool[i].gameObject.SetActive(false);
 
             FrameDebug.Cursor = FrameDebug.On ? MouseWorld() : null;
-            _fx.Tick(); _beats?.Tick();
-            _motion.PruneGone(u => u is Player || EncounterState.Enemies.Contains(u as Mutant));
+            using (Perf.Sec("CombatFxView.Tick")) _fx.Tick();
+            using (Perf.Sec("BossBeats.Tick")) _beats?.Tick();
+            _motion.PruneGone(u => u is Player || (EncounterState.Enemies.Contains(u as Mutant) && !u.IsAlive()));   // (2026-12-10: a body the Weaver strings up stands again: its ragdoll goes)
             _motion.TickRagdolls();
             _fx.ApplyTo(player, _playerMarker);
             if (HudView.PlayerHurt > 0.01f)                                         // you were hit: the body flashes red (HudView.UpdateHurt)
                 _playerMarker.color = Color.Lerp(_playerMarker.color, new Color(1f, 0.22f, 0.16f, _playerMarker.color.a), 0.6f * HudView.PlayerHurt);
             for (int i = 0; i < EncounterState.Enemies.Count && i < _enemyMarkers.Count; i++) _fx.ApplyTo(EncounterState.Enemies[i], _enemyMarkers[i]);
             if (Camera.main != null) Camera.main.transform.position += _fx.ShakeOffset;
-            UpdateFades();
+            UpdateFades(); ShieldView.Tick(_root.transform);
 
             if (Rt.On) { Reticle(player); return; }   // real-time fork: no move range, no path dots; a crosshair instead
         }
@@ -430,20 +452,8 @@ namespace GameCore
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float d = Mathf.Sqrt((x - N / 2f + 0.5f) * (x - N / 2f + 0.5f) + (y - N / 2f + 0.5f) * (y - N / 2f + 0.5f)) / (N / 2f); tex.SetPixel(x, y, d <= 1f && d >= 0.93f ? Color.white : d < 0.93f ? new Color(1, 1, 1, 0.12f) : clear); }
             tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N / 2f, 0, SpriteMeshType.FullRect);   // two world units across: scale = the radius in tiles
         }
-        private SpriteRenderer _slamRing, _slamFill;
-        /// <summary>The Elder Gaunt's slam, 2026-11-19: a red ring on the ground at the full radius with a filling disc inside; white at the moment of the hit.</summary>
-        private void SlamTelegraph()
-        {
-            float w = GauntBoss.SlamWarn; var e = GauntBoss.Current;
-            if (_slamRing == null) { _slamRing = CreateMarker("SlamRing", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite()); _slamFill = CreateMarker("SlamFill", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite()); }
-            bool on = w >= 0f && e != null && e.IsAlive(); _slamRing.gameObject.SetActive(on); _slamFill.gameObject.SetActive(on); if (!on) return;
-            var (ex, ey) = Ballistics.Pos(e); var pos = new Vector3(ex, -ey, 0f); float pulse = 0.6f + 0.4f * Mathf.Sin(Time.time * 18f);
-            _slamRing.transform.position = pos; _slamRing.transform.localScale = new Vector3(GauntBoss.SlamRadius, GauntBoss.SlamRadius, 1f); _slamRing.color = new Color(1f, 0.2f, 0.14f, 0.5f + 0.4f * pulse);
-            _slamFill.transform.position = pos; float r = GauntBoss.SlamRadius * w; _slamFill.transform.localScale = new Vector3(r, r, 1f); _slamFill.color = new Color(1f, 0.2f, 0.14f, 0.35f);
-        }
         private void ThrowPreview(Player player)
         {
-            SlamTelegraph();
             if (_throwRing == null)
             {
                 _throwRing = CreateMarker("ThrowRing", Color.white, 1f, WorldArt.SortTop, _root.transform, RingSprite());
@@ -455,8 +465,8 @@ namespace GameCore
             _throwRing.gameObject.SetActive(show); _throwDot.gameObject.SetActive(show); _throwLine.gameObject.SetActive(show);
             if (!show) return;
             var (lx, ly) = Rt.ThrowLanding(player, mt.Value); var def = GameData.ConsumableDatabase.All[player.ArmedThrowable];
-            float radius = def.Throwable == "flash" ? Explosions.FlashRadius : Explosions.ThrowRadius + 0.5f;
-            var col = def.Throwable == "frag" ? new Color(1f, 0.3f, 0.2f) : def.Throwable == "flash" ? new Color(1f, 0.9f, 0.3f) : new Color(0.75f, 0.78f, 0.8f);
+            float radius = def.Throwable == "flash" ? Explosions.FlashRadius : def.Throwable == "fire" ? FirePools.Radius : Explosions.ThrowRadius + 0.5f;
+            var col = def.Throwable == "fire" ? new Color(1f, 0.55f, 0.1f) : def.Throwable == "frag" ? new Color(1f, 0.3f, 0.2f) : def.Throwable == "flash" ? new Color(1f, 0.9f, 0.3f) : new Color(0.75f, 0.78f, 0.8f);
             var to = new Vector3(lx + 0.5f, -(ly + 0.5f), 0f); var (px, py) = Ballistics.Pos(player); var from = new Vector3(px, -py, 0f);
             _throwRing.transform.position = to; _throwRing.transform.localScale = new Vector3(radius, radius, 1f); _throwRing.color = new Color(col.r, col.g, col.b, 0.8f);
             _throwDot.transform.position = to; _throwDot.transform.localScale = new Vector3(4f / 16f, 4f / 16f, 1f); _throwDot.color = col;
@@ -537,7 +547,7 @@ namespace GameCore
         /// <summary>The sun moved (or the weather cleared / clouded over): re-bake the ground off the main thread.</summary>
         private void BakeTick()
         {
-            if (_world && _bake == null && WorldArt.SunKey() != _sunKey) { _sunKey = WorldArt.SunKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
+            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
             if (_bake != null && _bake.IsCompleted)
             {
                 if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; MarkMapDirty(); }
@@ -549,6 +559,8 @@ namespace GameCore
         private void AnimateFires()
         {
             // Batch 68: campfires burn with the Pyre's flame (ArtSource/make_bonfire.py), offset per tile
+            int gf = WorldArt.GrowthFrame;   // the growth's walls pulse with the floor (cosmetic, local clock)
+            foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
             var bf = BonfireFrames();
             if (bf == null) return;
             foreach (int k in _fires)
@@ -563,7 +575,7 @@ namespace GameCore
             if (!MenuBackdrop.Ready) MenuBackdrop.Prepare();
             if (!_built || _builtZoneId != "menu" || !ReferenceEquals(TerrainMap.Tiles, _builtTiles))
             {
-                Rebuild();
+                using (Perf.Sec("TacticalGridView.Rebuild(menu)")) Rebuild();   // 2026-12-20: was the one unmeasured rebuild (a 7.5 s hitch showed only as "Update")
                 _built = true; _builtZoneId = "menu"; _lookZone = null;
             }
             if (_root == null) return;
@@ -593,14 +605,20 @@ namespace GameCore
             SetupCamera(); // grid size is per-zone now (TerrainMap.Width/Height), reframe each time
 
             if (_root != null) Destroy(_root);
+            _bcn = null; _lampR = null;
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
             _held.Clear(); _away.Clear();
+            // everything below hung off the old root: Destroy(_root) just killed it, so drop the stale handles (a destroyed SpriteRenderer throws MissingReferenceException every frame, 2026-12-10 Taken tunnels exit)
+            _reticle.Clear(); _laser.Clear(); _throwRing = _throwDot = _throwLine = null;
+            _groundShadows.Clear(); _friendMarkers.Clear(); _ghosts.Clear(); _fadeNow.Clear(); _fallTilted.Clear();
+            _lifeLast.Clear(); _lifeTilt.Clear(); _lifeSpd.Clear(); _lifeTilted.Clear();
+            _reader = null; _glove = null; _still.Clear(); _posed.Clear(); _execTilted.Clear(); _slides.Clear();   // the door-reader props (the Taken door) were never reset: the likeliest MissingReference after a zone change
             _anomalyMarkers.Clear();
             _lootMarkers.Clear();
             _groundItemMarkers.Clear();
@@ -611,8 +629,9 @@ namespace GameCore
             _world = WorldArt.Ready;
             _bake = null;                                         // an unfinished re-bake belongs to the old map
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
-            if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.SunKey(); }
-            else _mapPx = TerrainArt.Compose(mapId);
+            using (Perf.Sec("Rebuild.ground"))
+            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }
+              else _mapPx = TerrainArt.Compose(mapId); }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
@@ -626,14 +645,14 @@ namespace GameCore
                 var bandGo = new GameObject("MapBand" + i); bandGo.transform.SetParent(mapGo.transform, false);
                 // pivot top-left; band i holds texture rows [i * h, (i + 1) * h), so its top edge is (H - (i + 1) * h) px below the map's top: grid (x,y) still lands exactly where GridToWorld puts it
                 float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
-                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0;
+                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu); bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
             }
             if (_world)
             {
                 _standingRoot = new GameObject("Standing").transform;
                 _standingRoot.SetParent(_root.transform, false);
-                for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y);
-                _roofs = new RoofView(_root.transform);
+                using (Perf.Sec("Rebuild.standing")) for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) PlaceStanding(x, y);
+                using (Perf.Sec("Rebuild.roofs")) _roofs = new RoofView(_root.transform);
             }
             else _roofs = null;
             HideStrayTexts();
@@ -704,6 +723,7 @@ namespace GameCore
         private Vector3? AimPoint(ICombatant u, SpriteRenderer m)
         {
             { if (Execution.FacingFixed(u, out var fdx, out var fdy)) return m.transform.position + new Vector3(fdx * TileWorldSize, -fdy * TileWorldSize, 0f); var other = Execution.Counterpart(u); var om = other != null ? MarkerOf(other) : null; if (om != null) return om.transform.position; }   // 2026-12-02: in an execution the two face EACH OTHER (not the mouse, not the nearest player)
+            if (Cine.FaceOf(u) is (float cfx, float cfy)) return new Vector3(cfx, -cfy, 0f);       // 2026-12-07: a scene's actor looks where the scene says (back to the camera at the reader)
             if (u is Player fp && fp != Player.Current)                       // a friend: their own crosshair (their Input packets / the snapshot)
                 return Rt.Of(fp).AimAt is (float, float) a ? new Vector3(a.Item1, -a.Item2, 0f) : (Vector3?)null;
             if (u is Player)
@@ -735,7 +755,7 @@ namespace GameCore
             float tilt = down ? (UnitSprites.Pose(p, "lying", false) != null ? 0f : 90f) : pose.Active ? pose.Tilt : Held(marker).Lean + (_lifeTilted.Contains(marker) && _lifeTilt.TryGetValue(marker, out var lt0) ? lt0 : 0f);   // (2026-11-23: UnitLife's lean from the frame before - this line used to overwrite it with 0 for the player) Poses: the lying frame instead of turning the body
             marker.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
             if (!down && pose.Active) marker.transform.localScale = new Vector3(marker.transform.localScale.x * pose.SquashX, marker.transform.localScale.y * pose.SquashY, 1f);
-            bool flying = !down && pose.Active && pose.Lift > 0.01f;
+            bool flying = !down && pose.Active;   // 2026-12-16 (Yan: the shadow "flips with him when he jumps"): the whole dive (crouch, roll, landing) uses the ground copy, not only the airborne part - the child shadow turned with the rolling body
             if (_shadows.TryGetValue(marker, out var own) && own != null) own.enabled = !flying;
             if (!_groundShadows.TryGetValue(marker, out var g) || g == null)
             {
@@ -748,7 +768,7 @@ namespace GameCore
             g.enabled = flying;
             if (!flying) return;
             var c = marker.transform.position;
-            g.transform.position = new Vector3(c.x, c.y - pose.Lift - 7f / TerrainArt.Px * Mathf.Cos(pose.Tilt * Mathf.Deg2Rad), 0f);
+            g.transform.position = new Vector3(c.x, c.y - pose.Lift - 7f / TerrainArt.Px * Mathf.Abs(Mathf.Cos(pose.Tilt * Mathf.Deg2Rad)), 0f);   // (Abs: upside down mid-roll it stays under him, not above)
             g.transform.localScale = new Vector3(pose.Shadow, pose.Shadow, 1f);
             g.sortingOrder = SortAt(c.y - pose.Lift) - 1;
         }
@@ -806,6 +826,7 @@ namespace GameCore
 
         // ---- Poses (Yan: "keep all of them, wire them into the game"): the body's frame when no swing asks for one ----
         readonly Dictionary<SpriteRenderer, (Vector3 pos, float since)> _still = new Dictionary<SpriteRenderer, (Vector3, float)>();
+        readonly Dictionary<SpriteRenderer, Vector3> _slumpBase = new Dictionary<SpriteRenderer, Vector3>();
         readonly Dictionary<SpriteRenderer, (string pose, float at)> _posed = new Dictionary<SpriteRenderer, (string, float)>();
         const float SitAfter = 20f, NpcSitAfter = 25f, HalfFrame = 0.12f;
 
@@ -828,6 +849,7 @@ namespace GameCore
             }
             if (u is HumanEnemy h && h.IsAlive())
             {
+                if (Boss.Heaving(h)) return "kneel";                                   // 2026-12-11: a boss in his breather sinks to a knee (the weapon already hangs: the opening pose); DrawUnit adds the heave
                 var aim = AimPoint(h, marker);
                 if (h.IsAggroed && EncounterState.InCombat && aim.HasValue && Lean(h, aim.Value.x - pos.x, aim.Value.y - pos.y) is string lean) return lean;
                 if (!h.IsAggroed && still > NpcSitAfter && h.Morale != "Surrendered" && !Tier2Story.Holds(h)) return h.Facing.x < 0 ? "sit_l" : "sit_r";   // (the squad that holds you in "Taken" stands guard)
@@ -864,11 +886,13 @@ namespace GameCore
             marker.transform.position = _motion.Place(u, logical) + BossArt.Lunge(u);      // (the Verger's beast leans into each blow)
             float gl = Emplacement.LiftOf(u); if (gl > 0f) marker.transform.position += new Vector3(0f, gl, 0f);   // up on the Barrier's watchtower
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
+            if (Boss.Heaving(u)) { float hv0 = Time.time * 2.2f, heave = Mathf.Pow(Mathf.Abs(Mathf.Sin(hv0 * Mathf.PI)), 3f); marker.transform.position += new Vector3(0.012f * Mathf.Sin(Time.time * 31f) * heave, -0.07f + 0.05f * heave, 0f); }   // 2026-12-11: he slumps and heaves, a deep breath about every 0.45 s of rhythm (code-drawn, no art), a shudder at the top of each
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
-            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y);
+            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y) + (BossArt.Drawn(u) ? 3 * TerrainArt.Px : 0);   // a giant boss draws over rocks and clutter up to 3 tiles in front of its feet (Yan: small rocks hid the big ones)
             bool up = u.IsAlive() || _fx.DeathPending(u);
+            if (!up && group != null) group.sortingOrder -= 24;   // 2026-12-08 (Yan's screenshot: a dead mutant drew over the player standing on it): a corpse lies under the living, whatever its row
             ApplyUnitArt(marker, u, up, fallback);
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him
             if (held) marker.transform.rotation = Quaternion.Euler(0f, 0f, 80f);   // lying in the jaws, held between the teeth (not standing up over the head)   // Boss 3: pulled under the water in the tail's grip
@@ -887,7 +911,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             _motion.SyncStains(u, marker, !down);
-            UnitShadow(marker, !down);
+            UnitShadow(marker, !down, u);
             if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
@@ -895,7 +919,17 @@ namespace GameCore
             if (bodyPose == null && up) bodyPose = StancePose(u, marker, wf >= 0);
             bodyPose = Entering(marker, bodyPose);
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
-            if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) marker.sprite = ps;   // Melee 3 / Poses: the body's frame
+            bool posedArt = false;
+            if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
+            // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
+            if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
+            {
+                if (!_slumpBase.TryGetValue(marker, out var sb)) _slumpBase[marker] = sb = marker.transform.localScale;
+                float k = 0.10f + 0.03f * Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 2.2f * Mathf.PI)), 3f);
+                marker.transform.localScale = new Vector3(sb.x * (1f + k * 0.4f), sb.y * (1f - k), sb.z);
+                marker.transform.position -= new Vector3(0f, marker.sprite.bounds.size.y * 0.5f * sb.y * k, 0f);
+            }
+            else if (_slumpBase.TryGetValue(marker, out var sb0)) { marker.transform.localScale = sb0; _slumpBase.Remove(marker); }
             // 2026-11-23 (Yan: "pick 1 human sprite and do it only for it, as a test"): the Raider Jacket gets procedural life (UnitLife.cs); the marker's tilt is put back the moment it stops applying (a slot is reused)
             if (up && !held && gl <= 0f && UnitLife.Applies(u) && !(u is Player lifeP && (Rt.Of(lifeP).Diving || Time.time < Rt.Of(lifeP).ProneUntil || Body.Down(lifeP))))
             {
@@ -925,6 +959,29 @@ namespace GameCore
         /// <summary>(Re)creates the standing sprite of one cell (wall, tree, car...), or removes it.</summary>
         // Batch 103: shoved props slide (or roll) from where they were to their new tile, easing out
         private readonly List<(SpriteRenderer sr, Vector3 home, Vector3 off, float t0, float dur)> _slides = new List<(SpriteRenderer, Vector3, Vector3, float, float)>();
+        // 2026-12-14: door swing strips (DoorAnim) as an overlay over the standing sprite; the tile is already open, so nothing waits for it
+        private readonly Dictionary<DoorAnim.Run, SpriteRenderer> _doorSr = new Dictionary<DoorAnim.Run, SpriteRenderer>();
+        private void TickDoors()
+        {
+            for (int i = DoorAnim.Active.Count - 1; i >= 0; i--)
+            {
+                var r = DoorAnim.Active[i]; float t = (Time.time - r.T0) / DoorAnim.Dur; _doorSr.TryGetValue(r, out var sr);
+                if (t >= 1f || _standingRoot == null)
+                {
+                    if (sr != null) Destroy(sr.gameObject); _doorSr.Remove(r); DoorAnim.Active.RemoveAt(i); continue;
+                }
+                if (!r.Built) { if (TerrainMap.DirtyTiles.Count > 0) continue; r.Built = true; r.Sprites = r.Box ? WorldArt.ContainerFrames(r.X, r.Y) : WorldArt.DoorFrames(r.X, r.Y, r.Face, r.Opening); }   // wait for the redraw so the overlay sits on the new base
+                if (r.Sprites == null || !WorldArt.StandingAt(r.X, r.Y, out var st)) { DoorAnim.Active.RemoveAt(i); continue; }
+                if (sr == null)
+                {
+                    var go = new GameObject("DoorSwing"); go.transform.SetParent(_standingRoot, false);
+                    sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr); _doorSr[r] = sr;
+                    sr.sortingOrder = st.Sort + 1; sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
+                }
+                sr.sprite = r.Sprites[Mathf.Min(DoorAnim.Frames - 1, (int)(t * DoorAnim.Frames))];
+            }
+        }
+
         private void SlideProps()
         {
             if (Props.Slides.Count > 0 && TerrainMap.DirtyTiles.Count == 0)   // once the tiles are redrawn
@@ -944,8 +1001,12 @@ namespace GameCore
             }
         }
 
+        /// <summary>Every standing sprite placed (walls, trees, props) for SunShadowView; StandingStamp changes whenever one is added, moved or removed.</summary>
+        public static IEnumerable<WorldArt.Standing> Standing { get { if (_self == null) yield break; foreach (var kv in _self._standing) yield return kv.Value.st; } }
+        public static int StandingStamp;
         private void PlaceStanding(int x, int y)
         {
+            StandingStamp++;
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || _standingRoot == null) return;
             int key = y * TerrainMap.Width + x;
             bool has = WorldArt.StandingAt(x, y, out var st);
@@ -953,7 +1014,7 @@ namespace GameCore
             if (!has)
             {
                 if (old.sr != null) { _faded.Remove(old.sr); Destroy(old.sr.gameObject); }
-                _standing.Remove(key); _fires.Remove(key);
+                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key);
                 return;
             }
             var sr = old.sr;
@@ -961,7 +1022,7 @@ namespace GameCore
             {
                 var go = new GameObject("S");
                 go.transform.SetParent(_standingRoot, false);
-                sr = go.AddComponent<SpriteRenderer>();
+                sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr);
             }
             sr.sprite = WorldArt.SpriteOf(st.Spr);
             sr.sortingOrder = st.Sort;
@@ -969,6 +1030,7 @@ namespace GameCore
             sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
+            if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
@@ -1032,10 +1094,11 @@ namespace GameCore
                     }
             }
             Check(_playerMarker);
+            foreach (var fm in _friendMarkers.Values) Check(fm);                         // 2026-12-11: a co-op friend behind a wall fades it for this view too
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
             foreach (var sr in _faded) if (sr != null && !_fadeNow.Contains(sr)) sr.color = Color.white;
-            foreach (var sr in _fadeNow) sr.color = new Color(1f, 1f, 1f, 0.45f);
+            foreach (var sr in _fadeNow) sr.color = new Color(1f, 1f, 1f, 0.22f);   // 2026-12-11 (Yan: hard to see into small buildings): 0.45 -> 0.22
             _faded.Clear();
             foreach (var sr in _fadeNow) _faded.Add(sr);
         }
@@ -1093,6 +1156,19 @@ namespace GameCore
         // off screen; out of a fight), yellow over an enemy whose Alert is filling (Contact.Notice), red for a moment when it spots you.
         private readonly List<SpriteRenderer> _alertMarks = new List<SpriteRenderer>();
         private SpriteRenderer _playerAlert;
+        static Sprite _breath;
+        static Sprite Breath()      // a pale puff of breath (7x5), the Bang's outline
+        {
+            if (_breath != null) return _breath;
+            string[] rows = { ".kkk...", "kwwwkk.", "kwwwwwk", "kwwwwwk", ".kkkkk." };
+            var px = new Color32[7 * 5];
+            for (int y = 0; y < 5; y++)
+                for (int x = 0; x < 7; x++)
+                    px[(4 - y) * 7 + x] = rows[y][x] == 'w' ? new Color32(200, 225, 255, 255) : rows[y][x] == 'k' ? new Color32(40, 34, 28, 255) : new Color32(0, 0, 0, 0);
+            var tex = new Texture2D(7, 5, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            tex.SetPixels32(px); tex.Apply();
+            return _breath = Sprite.Create(tex, new Rect(0, 0, 7, 5), new Vector2(0.5f, 0f), TerrainArt.Px);
+        }
         static Sprite _bang;
         static Sprite Bang()
         {
@@ -1224,15 +1300,19 @@ namespace GameCore
             var art = UnitSprites.For(unit);
             if (alive && unit is Mutant am0) MutantDeath.Mark(am0);                   // so a fall seen from the start plays, and a corpse first seen lying does not replay
             Sprite walkArt = null;                                                   // 2026-11-11: a walking mutant with a walk strip plays it (MutantWalk), same size and pivot as its stand-still sprite
-            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
+            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Hound.Frame(wm, Time.time) ?? Lurker.Frame(wm) ?? ChoirSong.Frame(wm) ?? Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
             else if (art != null && !alive && Gaunt.Is(unit as Mutant)) walkArt = Gaunt.DeathFrame((Mutant)unit);
-            else if (art != null && !alive && unit is Mutant dm && !(unit is HumanEnemy) && art == UnitSprites.HD(dm.Db?.Name ?? dm.Name)) walkArt = MutantDeath.Frame(dm, dm.Db?.Name ?? dm.Name);   // the other HD mutants' fall (MutantDeath)
+            else if (art != null && !alive && unit is Mutant dm && !(unit is HumanEnemy) && art == UnitSprites.HD(dm.Db?.Name ?? dm.Name)) walkArt = Lurker.DeathFrame(dm) ?? ChoirSong.DeathFrame(dm) ?? MutantDeath.Frame(dm, dm.Db?.Name ?? dm.Name);   // the other HD mutants' fall (MutantDeath)
             marker.sprite = walkArt != null ? walkArt : art != null ? art : (_spriteBeing != null ? _spriteBeing : GetWhiteSprite());
-            marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : 1f);
+            marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : BossFrame.Is(unit) ? BossArt.ScaleOf(BossFrame.ArtKeyOf(unit)) : 1f);
             Color live = art != null ? Color.white : fallbackColor;
             if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
+            if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh) * FerrymanBoss.Alpha(fh);   // a boss that blinked or burrowed fades in where it appears
+            if (unit is Mutant wmu && WeaverBoss.Is(wmu)) live.a *= WeaverBoss.DeathFade();   // 2026-12-15: she fades out as her strands snap
+            if (unit is Mutant sg && BossFrame.Is(sg)) live.a *= sg.Db == MotherHollow.Def ? MotherHollow.HopAlpha(sg) : SpecimenGrown.HopAlpha(sg);   // 2026-12-15: a frame boss gathering to hop flickers, then lands
+            if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
-            if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
+            if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && !BossFrame.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
             {
                 // they're drawn facing right: turn toward you in a fight, toward where they walk otherwise (kept between moves)
                 marker.flipX = UnitSprites.Flipped(hm);                                              // (UnitSprites.Flipped: toward you in a fight, toward where it walks otherwise, the Brute's throw toward its target; the hit shape reads the same)
@@ -1240,11 +1320,14 @@ namespace GameCore
                 int dis = MutantAttack.DissolveIndex(cloak);
                 if (dis >= 0 && walkArt == null && hm.Db?.Name == "Veil Prowler") { var ds = UnitSprites.HDFx("veil_prowler_dissolve", 6, new Vector2(0.5f, 16f / 37f)); if (ds != null) marker.sprite = ds[dis]; }   // a pixel-noise dissolve on the stand pose
             }
-            else marker.flipX = BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
-            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (GauntBoss.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
+            else marker.flipX = unit is Mutant fm && BossFrame.Is(fm) ? UnitSprites.Flipped(fm) : BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
+            if (BossArt.Drawn(unit) && unit is HumanEnemy lh) { float ln = BossArt.Lean(lh); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? ln : -ln); }   // a run leans forward (drawn facing right: clockwise)
+            else marker.transform.localRotation = Quaternion.identity;   // (a pooled marker must not keep a boss's lean; the Gaunt and HD-mutant tilts below set their own)
+            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.SlamLean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (Gaunt.Shielded(gx)) live = Color.Lerp(live, new Color(0.55f, 0.85f, 1f, live.a), 0.35f + 0.25f * Mathf.Sin(Time.time * 9f)); if (Gaunt.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
             if (unit is Mutant tm && !(unit is HumanEnemy) && !Gaunt.Is(tm) && art != null && art == UnitSprites.HD(tm.Db?.Name ?? tm.Name))
             { float dt = alive ? 0f : MutantDeath.Tilt(tm, tm.Db?.Name ?? tm.Name); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -dt : dt); if (dt != 0f) _fallTilted.Add(marker); else _fallTilted.Remove(marker); }   // a code fall's tip (the Blind Maw)
             else if (_fallTilted.Remove(marker)) marker.transform.localRotation = Quaternion.identity;                                        // the marker slot was reused by a unit that is not tipping: no stale tilt (reviewer, 2026-12-02)
+            if (alive && Preacher.IsCore(unit)) live = Color.Lerp(live, Preacher.Cracked ? new Color(1f, 0.45f, 0.35f, live.a) : new Color(0.75f, 0.45f, 1f, live.a), Preacher.Glow(Preacher.Cracked));   // 2026-12-19: his core pulses violet through the sprite (whole-body tint; cracked: it stutters red)
             marker.color = alive ? live : new Color(0.35f, 0.32f, 0.3f, 0.9f);
         }
 
@@ -1306,6 +1389,98 @@ namespace GameCore
             var exit = TerrainMap.Exits.Find(e => e.X == x && e.Y == y);
             if (exit != null) return $"To {GameData.MacroMapDatabase.Find(exit.TargetZoneId)?.Name ?? exit.TargetZoneId}";
             return "";
+        }
+
+        // 2026-12-07: the Taken door's reader, its lamp, and the hand with the card (DoorReader gives their places from the scene's time; code-drawn from flat rectangles, no art). Every machine draws it.
+        SpriteRenderer[] _reader; SpriteRenderer _glove;
+        private void CineProps()
+        {
+            bool scene = Cine.Active && Cine.CurId == "taken_door", on = scene && _root != null; var at = on ? Tier2Story.ReaderPoint : null;
+            if (_reader == null)
+            {
+                if (!on || !at.HasValue) return;
+                _reader = new SpriteRenderer[6]; for (int i = 0; i < 6; i++) _reader[i] = CreateMarker("DoorProp" + i, Color.white, 1f / 16f, WorldArt.SortTop - 8 + i, _root.transform, GetWhiteSprite());
+                _glove = CreateMarker("DoorGlove", Color.white, 1f, WorldArt.SortTop - 1, _root.transform, null);
+            }
+            bool show = on && at.HasValue; foreach (var r in _reader) r.gameObject.SetActive(show); _glove.gameObject.SetActive(show); if (!show) return;
+            float t = Cine.Elapsed; float rx = at.Value.x, ry = at.Value.y; float px = 1f / 16f;
+            void Put(int i, float cx, float cy, float w, float h, Color c, float bx = 0f, float by = 0f) { var r = _reader[i]; r.gameObject.SetActive(true); r.transform.position = new Vector3(rx + bx + cx * px, -(ry + by + cy * px), 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
+            var (hand, reach) = DoorReader.HandReach(t); var who = Cine.Actor ?? Player.Current; var (apx, apy) = who != null ? Ballistics.Pos(who) : (rx - 0.3f, ry + 0.72f);
+            float hx = Mathf.Lerp(apx + 0.28f, rx + hand.x, reach), hy = Mathf.Lerp(apy + 0.05f, ry + hand.y, reach); bool held = reach > 0.02f;    // from his own side to the reader and back: the hand goes with him
+            float W = DoorReader.W, H = DoorReader.H;
+            Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
+            Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
+            Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
+            Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
+            Put(5, (hx - rx) / px, (hy - ry) / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f)); _reader[5].gameObject.SetActive(held);               // the card, held between the fingers
+            _glove.gameObject.SetActive(held); _glove.sprite = HeldWeaponView.Glove(who?.EquippedArmor); _glove.transform.position = new Vector3(hx, -(hy + 0.17f), 0f);   // the player's own glove
+        }
+
+        // 2026-12-07: the Taken corridor's emergency beacons: a small code-drawn lamp (dark base, red lens) at each Beacon.Spots cell while the alarm runs, and, when the 2D lights are off (F6 off), a cheap
+        // red beam quad sweeping round it instead of the spot light (Light2DRig draws the real light). Every machine draws it.
+        // 2026-12-07 (Yan, with a photo: "the lamp doesn't look good, one of those with the sirens below"): the lamp is a red dome on a cream base over a black horn siren, like the real warning lights; the dome brightens as the
+        // beam swings past the camera and a highlight sweeps across it while it turns. Per beacon: 0 beam, 1 glow, 2 horn, 3 lens, 4 base, 5 label, 6 dome, 7 dome top, 8 highlight.
+        SpriteRenderer[] _bcn; int _bcnN; const int BcnParts = 9;
+        private void BeaconProps()
+        {
+            bool alarm = Beacon.Active, here = _root != null && TerrainMap.ZoneId == Tier2Story.Maze; var spots = here ? Beacon.Spots : null; int n = here ? spots.Count : 0;   // 2026-12-08 (Yan: they popped into existence with the siren): the lamps hang there always, dark until the alarm
+            if (_bcn == null || _bcnN != n || (n > 0 && _bcn[0] == null))   // (2026-12-08: the root was rebuilt on a map change and took the old lamps with it: MissingReferenceException every frame, the view froze)
+            {
+                if (_bcn != null) foreach (var r in _bcn) if (r != null) Destroy(r.gameObject);
+                _bcnN = n; _bcn = new SpriteRenderer[n * BcnParts];
+                for (int i = 0; i < n * BcnParts; i++) _bcn[i] = CreateMarker("Beacon" + i, Color.white, 1f, WorldArt.SortTop - 40 + i % BcnParts, _root.transform, GetWhiteSprite());
+            }
+            float t = Time.time; float tw = TileWorldSize, px = tw / 16f;
+            for (int i = 0; i < n; i++)
+            {
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
+                float lens = alarm ? 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f) : 0f;                                                                                                     // brightest as the beam swings past the camera
+                void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
+                var dome = alarm ? Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens) : new Color(0.32f, 0.07f, 0.07f);
+                Part(1, 0f, 2.5f, 11f, 11f, alarm ? new Color(1f, 0.1f, 0.05f, 0.08f + 0.14f * lens) : new Color(1f, 0.1f, 0.05f, 0f));                                                                               // the glow round the dome
+                Part(2, 0f, -3f, 8f, 4f, new Color(0.07f, 0.07f, 0.08f)); Part(3, 0f, -3f, 2f, 2f, new Color(0.27f, 0.30f, 0.34f));                                          // the horn and its lens
+                Part(4, 0f, 0f, 5f, 2f, new Color(0.86f, 0.84f, 0.78f)); Part(5, 0f, 0f, 3f, 1f, new Color(0.7f, 0.1f, 0.1f));                                               // the cream base and its red label
+                Part(6, 0f, 2.5f, 4f, 3f, dome); Part(7, 0f, 4.5f, 2f, 1f, dome);                                                                                            // the dome
+                Part(8, alarm ? Mathf.Round(Mathf.Cos(a)) : 0f, 3f, 1f, 1f, alarm ? new Color(1f, 0.8f, 0.7f) : new Color(0.45f, 0.2f, 0.2f));                                                                                    // the highlight sweeping round it
+                var bm = _bcn[b]; bool beam = alarm && !Lighting2D.On; bm.gameObject.SetActive(beam);
+                var pc = p + new Vector3(0f, 2.5f * px, 0f);
+                if (beam) { float len = 5f * tw; bm.transform.position = pc + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
+            }
+        }
+
+        // 2026-12-07: the tripod work lights of the Taken corridor (Beacon.LampSpots): code-drawn from flat rectangles - yellow pole and two legs, a dark housing with a panel (grey while off, bright after the alarm) -
+        // and, with the 2D lights off, a soft warm glow quad in place of Light2DRig's cone. 7 renderers a lamp; every machine draws them.
+        SpriteRenderer[] _lampR; int _lampN;
+        private void LampProps()
+        {
+            var spots = _root != null && Beacon.LampSpots.Count > 0 && TerrainMap.ZoneId != null ? Beacon.LampSpots : null; int n = spots?.Count ?? 0; bool on = n > 0 && Beacon.Active;
+            if (_lampR == null || _lampN != n || (n > 0 && _lampR[0] == null))   // (same: rebuilt with the root)
+            {
+                if (_lampR != null) foreach (var r in _lampR) if (r != null) Destroy(r.gameObject);
+                _lampN = n; _lampR = new SpriteRenderer[n * 7];
+                for (int i = 0; i < n * 7; i++) _lampR[i] = CreateMarker("Lamp" + i, Color.white, 1f, WorldArt.SortTop - 30 + i % 7, _root.transform, GetWhiteSprite());
+            }
+            var yellow = new Color(0.93f, 0.76f, 0.08f); var dark = new Color(0.15f, 0.15f, 0.16f); var panel = on ? new Color(1f, 0.97f, 0.8f) : new Color(0.42f, 0.45f, 0.48f);
+            for (int i = 0; i < n; i++)
+            {
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
+                if (WorkLightArt.Have)   // Yan's own pixel art (WorkLightArt.cs): one sprite, the code-drawn parts hidden; the glow below still applies
+                {
+                    var sr0 = _lampR[b]; sr0.gameObject.SetActive(true); sr0.sprite = on ? WorkLightArt.On : WorkLightArt.Off; sr0.color = Color.white; sr0.flipX = f > 0f;   // the PNG's LED faces left: flipped for the lamps that face east
+                    sr0.transform.position = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.3f, 0f); sr0.transform.rotation = Quaternion.identity; sr0.transform.localScale = Vector3.one; sr0.sortingOrder = WorldArt.SortBase + Mathf.RoundToInt((spots[i].y + 0.8f) * WorldArt.Px);
+                    for (int k = 1; k < 6; k++) _lampR[b + k].gameObject.SetActive(false);
+                    var g2 = _lampR[b + 6]; bool glow2 = on && !Lighting2D.On; g2.gameObject.SetActive(glow2);
+                    if (glow2) { g2.transform.position = sr0.transform.position + new Vector3(-WorkLightArt.Head.x * f + 2.6f * f, WorkLightArt.Head.y, 0f); g2.transform.rotation = Quaternion.identity; g2.transform.localScale = new Vector3(5.5f, 3.2f, 1f); g2.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
+                    continue;
+                }
+                void Put(int k, float cx, float cy, float w, float h, Color c, float rot = 0f) { var r = _lampR[b + k]; r.transform.position = p + new Vector3(cx * f, cy, 0f); r.transform.rotation = Quaternion.Euler(0f, 0f, rot * f); r.transform.localScale = new Vector3(w, h, 1f); r.color = c; }
+                Put(0, -0.1f, -0.2f, 0.05f, 0.34f, yellow, -24f); Put(1, 0.1f, -0.2f, 0.05f, 0.34f, yellow, 24f);      // the legs
+                Put(2, 0f, 0.02f, 0.06f, 0.7f, yellow);                                                                     // the pole
+                Put(3, 0.04f * f, 0.4f, 0.4f, 0.3f, dark); Put(4, 0.1f * f, 0.4f, 0.28f, 0.2f, panel);                      // the housing and its panel, turned to the front
+                Put(5, 0.04f * f, 0.58f, 0.3f, 0.05f, yellow);                                                              // the handle
+                var gl = _lampR[b + 6]; bool glow = on && !Lighting2D.On; gl.gameObject.SetActive(glow);
+                if (glow) { gl.transform.position = p + new Vector3(2.6f * f, 0.35f, 0f); gl.transform.rotation = Quaternion.identity; gl.transform.localScale = new Vector3(5.5f, 3.2f, 1f); gl.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
+            }
         }
 
         private static SpriteRenderer CreateMarker(string name, Color color, float scale, int sortingOrder, Transform parent, Sprite sprite = null)

@@ -59,7 +59,7 @@ namespace GameCore
         public const float MinSide = 2.5f;   // px the gripping hand stays out from the body's centre line, even aiming straight up or down
         public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY)
         {
-            float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a);
+            float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Round(Mathf.Cos(a) * 1000f) / 1000f, s = Mathf.Round(Mathf.Sin(a) * 1000f) / 1000f;   // 2026-12-08 (rifle jitter without aiming): a level rifle puts the hand on a .5 pixel edge, so 1e-7 of float noise in the angle flipped its row; 3 decimals are far finer than a pixel and make the noise vanish
             bool left = c < -0.0001f;
             float reach = Reach(category);
             var p = new HeldPose { AimLeft = left };
@@ -199,11 +199,12 @@ namespace GameCore
         // forward/down; hx, hy: the fist's shift in character px, + = forward / down; lean: the body's tilt, + = back). A move is
         // (wound up, end of the strike); the strike turns the raw way between them (a horizontal sweep turns the opposite way to
         // a chop, under the hands instead of over the head). ----
-        public enum Style { Knife, Chop, Heavy, Visor, Verger }
+        public enum Style { Knife, Chop, Heavy, Visor, Verger, King }
         static readonly HashSet<string> Knives = new HashSet<string> { "HuntingKnife", "SpetsnazSwitchblade", "SerratedTrenchKnife", "ObeliskRitualBlade" };
         public static Style StyleOf(string key) =>
             key == VisorPoses ? Style.Visor
             : key == VergerPoses ? Style.Verger
+            : key == KingPoses ? Style.King
             : key != null && Knives.Contains(key) ? Style.Knife
             : key != null && WeaponDatabase.Categories["melee"].TryGetValue(key, out var d) && d.WeightKg >= Melee.TwoHandedKg ? Style.Heavy : Style.Chop;
 
@@ -215,6 +216,7 @@ namespace GameCore
             (-35f, -1f, -1f, 0f),      // two-handed: up across the body, ready to come round
             (165f, 1f, -1f, 0f),       // the Visor: the knife reversed, blade down along the forearm, low and forward
             (-55f, -1f, -1f, 0f),      // 2026-11-21 the Verger: the scythe carried high across the body, the blade hanging behind his shoulder
+            (-35f, -1f, -1f, 0f),      // 2026-12-15 the Scrap King: the sledgehammer as any two-handed weapon is held
         };
         static readonly ((float off, float hx, float hy, float lean) a, (float off, float hx, float hy, float lean) b)[][] Moves =
         {
@@ -231,6 +233,7 @@ namespace GameCore
                 ((-150f, -2f, -7f, 10f), (95f, 3f, 2f, -10f)),       // overhead slam
                 ((-130f, -4f, -1f, 6f), (-280f, 5f, -1f, -10f)),     // wide sweep
                 ((160f, -2f, 3f, -2f), (-60f, 4f, -5f, 8f)),         // rising swing from the floor
+                ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 3 whirl (2026-12-16, Spool: "like a beyblade"): the bat held out and spun about him, as the Verger's whirl (IsWhirl draws the spin)
             },
             // Visor 2 (Yan: "build the visor's own moveset, he can have some different animation combos"): a reverse-grip knife
             // fighter. Boss.Move.Poses strings these into his combos.
@@ -265,14 +268,28 @@ namespace GameCore
                 ((65f, -6f, 1f, 9f), (65f, 11f, -1f, -14f)),         // 11 thrust (2026-12-02, Yan): the scythe held level and pointing straight at you, the hand drawn back at his hip, then the whole arm driven out along the line (the blade's point leads; a longer reach than the cuts)
                 ((-30f, -6f, 3f, 16f), (-30f, 5f, 2f, -24f)),        // 12 shoulder bash: the snath held upright across his body like a bar, him coiled back on it, then the whole body thrown forward shoulder-first (the lean runs 16 -> -24)
                 ((-205f, -3f, 6f, 10f), (-345f, 6f, -5f, -13f)),     // 13 reverse slash: the scythe hanging low at his side with the hand dropped (a reverse grip), then scooped up and across in front of him in one rising arc
+                ((-130f, -4f, -1f, 6f), (-285f, 5f, -1f, -10f)),       // 14 dash slash = the sweep's values (2026-12-16 Yan: "a swipe, as if cutting crops"; older: , Yan: raised, then "a wider arc ... more fluid", his drawing: back over the top, down the front and along the floor ahead): from behind the shoulder through 200 degrees, over 0.3 s eased (ChopOf)
+                ((-285f, 5f, -1f, -6f), (-130f, -4f, -1f, 8f)),       // 15 dash rise (2026-12-16, Yan: the zigzag's middle leg "flipped and moves from down to up"): the scythe low and ahead, swept up in front of him and over, 0.3 s eased; the blade turned over (FlipsBlade)
+            },
+            // 2026-12-15 (Yan: the King's ground pound, scrap throw and hammer spin all reused the Smash pose): 0-2 are the heavy set (slam, wide sweep, rising), then his own three.
+            new[] {
+                ((-150f, -2f, -7f, 10f), (95f, 3f, 2f, -10f)),       // 0 slam
+                ((-130f, -4f, -1f, 6f), (-280f, 5f, -1f, -10f)),     // 1 wide sweep
+                ((160f, -2f, 3f, -2f), (-60f, 4f, -5f, 8f)),         // 2 rising swing
+                ((-70f, -1f, -14f, 17f), (110f, 4f, 6f, -17f)),      // 3 ground pound: the hammer stretched high over his head, head UP and tipped back (2026-12-16: off -205 turned it to point straight down), him arched back on it, then the whole weight driven into the floor
+                ((150f, -4f, 4f, 13f), (-70f, 7f, -7f, -15f)),       // 4 scrap throw: the head scooped low behind his hip like a shovel, then heaved up and out at full stretch
+                ((-120f, 6f, -1f, 7f), (-840f, 6f, -1f, -7f)),       // 5 hammer spin: held out and spun about the grip, a continuous turn (IsWhirl); the head leaves his hands as the disc goes out
             },
         };
         /// <summary>The Verger's swings that run the scythe the other way round (the edge would trail): the sprite is mirrored across its shaft for them.</summary>
         public const float WhirlDegPerSec = 1300f;      // 2026-12-02 (Yan: the Whirlwind "plays very slow, I can't really see it"): the whirl pose is a CONTINUOUS spin, a function of the clock and not of the swing's own time (a swing restarts with every hit and the pace halves its clock): about 3.6 turns a second without a pause
         public static float GhostLag;                   // set by the view while it draws a ghost of the blade: the spin is evaluated that long ago
-        public static bool IsWhirl(Style st, int move) => st == Style.Verger && Wrap(st, move) == 8;
-        public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6; }
+        public static bool IsWhirl(Style st, int move) => (st == Style.Verger && Wrap(st, move) == 8) || (st == Style.Heavy && Wrap(st, move) == 3) || (st == Style.King && Wrap(st, move) == 5);
+        public static bool FlipsBlade(Style st, int move) { if (st != Style.Verger) return false; int m = Wrap(st, move); return m == 2 || m == 6 || m == 15; }       // 14: the dash slash comes over the top, so the sprite is turned the other way than the reap's (Yan, 2026-12-16: "wields it the wrong way around")
+        /// <summary>How long a strike takes: 0.08 s for everything, 0.3 s eased for the Verger's dash slash (a rush needs a swing you can see; no follow-through, a longer recovery).</summary>
+        public static float ChopOf(Style st, int move) => st == Style.Verger && (Wrap(st, move) == 14 || Wrap(st, move) == 15) ? 0.3f : ChopTime;
         public const string VisorPoses = "@Visor";             // Melee.Charge.PoseKey: his poses instead of his knife's
+        public const string KingPoses = "@King";               // 2026-12-15: the Scrap King (heavy swings + ground pound, scrap throw, hammer spin)
         public const string VergerPoses = "@Verger";           // 2026-11-21: the Verger's scythe poses
         public static int MoveCount(Style st) => Moves[(int)st].Length;
         public static (float off, float hx, float hy, float lean) Stance(Style st) => Stances[(int)st];
@@ -284,7 +301,7 @@ namespace GameCore
         // the start of the follow-through. Read from the pose math at those times, so it's the same at any frame rate.
         public const float SmearStep = 0.025f; public const int SmearCount = 4;
         public static bool Striking(float sinceSwing, float swingHold) => swingHold < 0f && sinceSwing >= WindUp && sinceSwing < WindUp + ChopTime + Follow * 0.6f;   // px the fist travels on its arc per radian-ish of swing; how much of the turn the wrist takes
-        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 : st != Style.Knife && Wrap(st, move) == 1;
+        public static bool Sweep(Style st, int move) => st == Style.Verger ? Wrap(st, move) is 1 or 4 or 5 or 6 or 8 or 13 or 14 or 15 : st == Style.King ? Wrap(st, move) is 1 or 5 : st != Style.Knife && Wrap(st, move) == 1;
         static int Wrap(Style st, int move) => ((move % MoveCount(st)) + MoveCount(st)) % MoveCount(st);
 
         /// <summary>A swing at `t` s of move `move` (any number: it wraps) for this style; outside a swing, the stance. In a combo
@@ -294,7 +311,8 @@ namespace GameCore
         {
             var s = Stances[(int)st]; var m = Moves[(int)st][Wrap(st, move)];
             if (t < 0f || t >= SwingLength) return s;
-            var start = from >= 0f ? Chop(from, st, move - 1) : s;
+            int pv = st == Style.Verger && Wrap(st, move) == 14 ? 15 : st == Style.Verger && Wrap(st, move) == 15 ? 14 : move - 1;      // the zig chains 14,15,14
+            var start = from >= 0f ? Chop(from, st, pv) : s;
             float Sm(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
             (float, float, float, float) L((float off, float hx, float hy, float lean) p, (float off, float hx, float hy, float lean) q, float k, bool near)
             {
@@ -304,10 +322,11 @@ namespace GameCore
             }
             if (t < WindUp) return L(start, m.a, Sm(t / WindUp), true);
             t -= WindUp;
-            if (t < ChopTime) return L(m.a, m.b, t / ChopTime, false);                    // the strike (the hit lands at its end)
-            t -= ChopTime;
-            if (t < Follow) return m.b;
-            return L(m.b, s, Sm((t - Follow) / Recover), true);
+            float ch = ChopOf(st, move); bool slow = ch > ChopTime;
+            if (t < ch) return L(m.a, m.b, slow ? Sm(t / ch) : t / ch, false);            // the strike (the hit lands at its end)
+            t -= ch; float fo = slow ? 0f : Follow, rc = slow ? 0.2f : Recover;
+            if (t < fo) return m.b;
+            return L(m.b, s, Sm((t - fo) / rc), true);
         }
 
         static bool Through(float from, float to, float off)                             // does turning from -> to pass `off` (mod 360)?
@@ -351,7 +370,7 @@ namespace GameCore
             if (throwHold < 0f && sinceThrow >= WhipTime && IsWhirl(st, move) && (swingHold >= 0f || (sinceSwing >= 0f && sinceSwing < SwingLength))) off = -120f - (float)(((double)(Time.time - GhostLag) * WhirlDegPerSec) % 360.0);      // (wrapped in double: the clock in degrees is millions after an hour, past float's precision)      // the Whirlwind: a steady spin the whole string long (hands and lean still follow the pose)
             if (throwHold < 0f && sinceThrow >= WhipTime && swingHold > WindUp)
             {
-                float tn = st == Style.Visor || st == Style.Verger ? Mathf.Clamp01((swingHold - WindUp) / 0.5f) : 0f;                     // 2026-11-23 (Yan: the tells must be clearer): the Visor's wind-up keeps COILING while it is held - further round, leaning further, the fist drawn back - and trembles more
+                float tn = st == Style.Visor || st == Style.Verger || st == Style.King ? Mathf.Clamp01((swingHold - WindUp) / 0.5f) : 0f;                     // 2026-11-23 (Yan: the tells must be clearer): the Visor's wind-up keeps COILING while it is held - further round, leaning further, the fist drawn back - and trembles more
                 off += 3f * (1f + tn) * Mathf.Sin(swingHold * 30f) + Mathf.Sign(off) * 7f * tn; lean += 3f * tn; hy -= 1.2f * tn;
             }
             // Yan: "make guard breaks create a slowdown effect like the dive, so that the player sees the enemy getting their hands up
@@ -381,7 +400,7 @@ namespace GameCore
             // the other hand: on the handle above the fist with a two-handed weapon; otherwise up in a guard in front of the chest,
             // pulled back as the weapon hand goes out (none while throwing - it's up there with the weapon)
             float sx, sy; bool sup = throwHold < 0f && sinceThrow >= WhipTime;
-            if (st == Style.Heavy || st == Style.Verger) { float r = deg * Mathf.Deg2Rad; sx = gx + cx + 4f * Mathf.Cos(r); sy = gy + 1.5f - 4f * Mathf.Sin(r); }
+            if (st == Style.Heavy || st == Style.Verger || st == Style.King) { float r = deg * Mathf.Deg2Rad; sx = gx + cx + 4f * Mathf.Cos(r); sy = gy + 1.5f - 4f * Mathf.Sin(r); }
             else { float fx = ChestX + 3f - 0.3f * hx; sx = (left ? 13f - fx : fx) + cx; sy = ChestY - 1.5f - (st == Style.Knife ? 0f : 1f) + 0.5f * hy; }   // out in front of the chest
             var fr = new HeldFrame
             {
@@ -435,6 +454,19 @@ namespace GameCore
         public static void ApplyFeint(ref HeldFrame f, float k)
         {
             float s = Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI); f.GunDeg += (f.Left ? -1f : 1f) * 38f * s; f.Lean += 7f * s; f.GripY += 0.8f * s;
+        }
+        /// <summary>2026-12-14 (Yan: the Marshal's gunslinger pose): stage 1 = leaning back with the gun out; 2 = the quickdraw (the gun swings up from the hip in DrawTime); 3 = fanning: the free hand sweeps across the hammer
+        /// six times (one pass per round, MarshalBoss.FanShotGap) while the gun bucks. Uses the glove that is already drawn (HasSupport / SupX / SupY); no new art.</summary>
+        public static void ApplyGunslinger(ref HeldFrame f, int stage, float t)
+        {
+            float side = f.Left ? -1f : 1f; f.Lean -= side * 9f;                                                    // a little inclined backwards
+            if (stage == 2) { float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.25f)); f.GunDeg = Mathf.LerpAngle(f.Left ? 200f : -20f, f.GunDeg, k); f.GunY += (1f - k) * 3f; return; }
+            if (stage != 3) return;
+            float ph = Mathf.Repeat(t / MarshalBoss.FanShotGap, 1f); float sweep = 1f - ph;                                          // each pass: from past the hammer back toward the hip... and across it again
+            // 2026-12-14 (Yan: "fanning the hammer"): the free hand rakes back ACROSS THE HAMMER, which sits 2.1 px up the gun and 3.1 px above the grip (VargaRevolver's hammer pivot)
+            float e = (f.Left ? 180f - f.GunDeg : f.GunDeg) * Mathf.Deg2Rad, along = 2.1f + 4f * sweep - 2f, ce = Mathf.Cos(e), se = Mathf.Sin(e);
+            f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (along * ce - 3.1f * se)); f.SupY = Mathf.Round(f.GunY - (along * se + 3.1f * ce) - 0.5f) + 0.5f;
+            f.GunDeg += side * 4f * Mathf.Sin(ph * Mathf.PI * 2f); f.GripY += 0.5f * Mathf.Sin(ph * Mathf.PI);       // the revolver bucks with every slap
         }
         public static float ApplyUse(ref HeldFrame f, string kind, float t)
         {
@@ -626,7 +658,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "replace the current mini-sprites with the inventory ones ... reducing the size of the png and placing it in the characters hands"): the melee weapons are drawn from their inventory pictures too (weapon_<Key>_hd.png), k = the picture's content width / the old in-hand picture's (the same size on screen as before); grip and cutting point re-mapped by position on the weapon (ArtSource/weapons/melee_to_hd.py). The Tactical Hatchet stays Yan's own drawing.
             ["TacticalHatchet"] = 1.91f, ["HuntingKnife"] = 3.41f, ["SpetsnazSwitchblade"] = 3.47f, ["SteppeMachete"] = 2.00f, ["SerratedTrenchKnife"] = 2.86f, ["ObeliskRitualBlade"] = 2.54f, ["Hatchet"] = 2.77f, ["WoodenBaseballBat"] = 2.03f, ["Hammer"] = 2.59f, ["FireAxe"] = 2.07f, ["Sledgehammer"] = 1.94f, ["BarbedWireBat"] = 2.03f,   // k = the double-size picture's content width / the old in-hand picture's width (ArtSource/weapons/make_gun_x2.py prints the line; rules: ArtSource/weapons/WEAPON_SPRITE_RULES.md)
             ["RinaldiR6"] = 7.09f, ["HaldenLeverShotgun"] = 6.32f, ["FrontierLeverRifle"] = 6.00f, ["Nightwalker4570"] = 6.00f,
-            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["WaldenP9"] = 5.38f,
+            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["VargaRevolver"] = 4.5f, ["WaldenP9"] = 5.38f,
             ["VK74"] = 5.79f, ["RangerP8"] = 5.95f, ["SKNKarabin"] = 5.67f, ["CorvanWasp9"] = 6.91f,
             ["G7RailPrototype"] = 5.50f,
             ["BlackHarrier"] = 5.78f,
@@ -670,7 +702,7 @@ namespace GameCore
             ["RL44"] = 5.52f,
             ["NA94Yenisei"] = 5.74f,
             ["VKM"] = 5.76f,
-            ["CorvanBattleRifle"] = 5.64f, ["BayouPump"] = 5.90f, ["CorvanGnatPDW"] = 6.79f,
+            ["CorvanBattleRifle"] = 5.64f, ["BayouPump"] = 5.90f, ["MorgueTorch"] = 5.75f, ["CorvanGnatPDW"] = 6.79f,
         };
         // 2026-11-23 (Yan: "the scythe looked better in the mini version ... make it bigger in hand" / "make all melees a bit bigger and match their reach and hitbox to it"): every melee weapon is drawn 1.15x in the hand (the scythe 1.4x), and Melee.Shape scales its reach by the same factor; the Verger's scythe is its mini picture again (blade straightened: ArtSource/weapons/scythe_straighten.py), drawn bigger in the hand: the
         // sprite and its cutting point scale about the grip, so the hand stays on the snath.
@@ -714,6 +746,7 @@ namespace GameCore
             ["WaldenP9"] = new[] { 5.7f, 10.5f, float.NaN, float.NaN, 21.7f, 3.4f },
             ["Halden45Service"] = new[] { 5.2f, 10f, float.NaN, float.NaN, 21.7f, 3.2f },
             ["HaldenServiceRevolver"] = new[] { 4.3f, 10.1f, float.NaN, float.NaN, 23.8f, 2.3f },
+            ["VargaRevolver"] = new[] { 3.8f, 9.1f, float.NaN, float.NaN, 28.2f, 2.4f },   // 2026-12-14 (Pixel Lab art, 132x58 hd)
             ["SR21Gadyuka"] = new[] { 4.8f, 9.6f, float.NaN, float.NaN, 19.8f, 3.7f },
             ["BlackHarrier"] = new[] { 5.2f, 9.3f, float.NaN, float.NaN, 22.7f, 5.2f },
             ["Corvan57"] = new[] { 5.5f, 10.9f, float.NaN, float.NaN, 21f, 4.5f },
@@ -729,6 +762,7 @@ namespace GameCore
             ["Hound13"] = new[] { 12.7f, 4f, 28.5f, 2.7f, 40.7f, 2.0f },
             ["RangerP8"] = new[] { 12f, 5.2f, 29.5f, 3.6f, 41.7f, 1.5f },
             ["BayouPump"] = new[] { 12.2f, 4.1f, 29.8f, 2.9f, 42.7f, 2.0f },
+            ["MorgueTorch"] = new[] { 3.3f, 5.6f, 21.2f, 2.3f, 36f, 2.1f },   // 2026-12-17: grip in the glove under the receiver, the support hand on the heat-guarded barrel, the muzzle at the nozzle (207 px picture + 4 px margin at k 5.75)
             ["Sever34"] = new[] { 13.8f, 4.4f, 25f, 2.4f, 42.7f, 1.8f },
             ["Tambour12"] = new[] { 16.6f, 6f, 33.2f, 5f, 38.8f, 2.5f },
             ["SP14Warden"] = new[] { 12f, 4.7f, 28f, 4f, 40.7f, 3.2f },
@@ -780,7 +814,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); }
+        private static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); Part2Cache.Clear(); }   // (review A12: Part2Cache was missed)
 
 
         public static (string cat, string key) Identify(WeaponDef db)
@@ -910,7 +944,7 @@ namespace GameCore
             // levers: the whole lever (lever_arc.py: loop + thick root) swings DEGREES (positive = loop tip down and forward) about its hinge (HammerPivot)
             ["FrontierLeverRifle"] = ("lever", 34f), ["HaldenLeverShotgun"] = ("lever", 34f), ["Nightwalker4570"] = ("lever", 34f),   // 
             ["M91Trekhlineyka"] = ("bolt", 18f), ["Sever98"] = ("bolt", 16f), ["SperlingS96"] = ("slide", 22f),   // (Yan, 2026-11-16: "use this version for now", the weapons_only2 GIF) a bolt handle: lifts, runs back, forward, down (travel = the run back in texture px)
-            ["HaldenServiceRevolver"] = ("hammer", 38f), ["RinaldiR6"] = ("hammer", 30f), ["RK12Kuvalda"] = ("hammer", 32f),   // a hammer: travel is DEGREES, it turns on its hinge (HammerPivot)
+            ["HaldenServiceRevolver"] = ("hammer", 38f), ["VargaRevolver"] = ("hammer", 38f), ["RinaldiR6"] = ("hammer", 30f), ["RK12Kuvalda"] = ("hammer", 32f),   // a hammer: travel is DEGREES, it turns on its hinge (HammerPivot)
             ["WaldenP9"] = ("slide", 9f), ["SteppeEagle"] = ("slide", 8f), ["Corvan57"] = ("slide", 8f), ["SR21Gadyuka"] = ("slide", 9f), ["PSh18Pchela"] = ("slide", 8f), ["BlackHarrier"] = ("slide", 10f), ["SperlingS96"] = ("slide", 5f),   // the C96's barrel and bolt run back together
             ["BayouPump"] = ("pump", 26f), ["Hound13"] = ("pump", 25f), ["VK127Grom"] = ("bolt", 16f),
             ["Karusel5"] = ("hammer", 35f),   // 2026-11-16: the revolver carbine's hammer spur (ArtSource/weapons/gun_parts.json)
@@ -926,7 +960,7 @@ namespace GameCore
         /// <summary>The hinge a "hammer" part turns on, in TEXTURE px of the double-size picture (its part sprite has this point as its pivot).</summary>
         public static readonly Dictionary<string, (float x, float y)> HammerPivot = new Dictionary<string, (float, float)>
         {
-            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f),
+            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["VargaRevolver"] = (36f, 13f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f),
             ["FrontierLeverRifle"] = (87f, 29f), ["HaldenLeverShotgun"] = (90f, 36f), ["Nightwalker4570"] = (93f, 31f),
         };
         /// <summary>The SECOND moving part (2026-11-16, Yan: "build the second part renderer"): a gun may move one part through PartInfo (slide, pump, lever, bolt) and one more through this table, drawn by its own renderer.
@@ -1160,6 +1194,7 @@ namespace GameCore
         public Melee.Charge MeleeCharge;
         public ExecPose.Beat? ScriptBeat; public bool ScriptLeft;   // 2026-12-02: the scripted pose this frame (null when none) and the side the unit faces: TacticalGridView hands them to UnitParts (head and legs pieces)
         public string BodyPose;                 // Melee 3: the body frame the swing wants (TacticalGridView.DrawUnit swaps it in)
+        public int GunStage; public float GunT;   // 2026-12-14 the Marshal's gunslinger pose (MarshalBoss.StageOf; TacticalGridView sets it)
         public string UseKind; public float UseT;   // Use: the item in use (HeldPoseMath.UseKindOf) and how far through (TacticalGridView sets it)
         public bool JawHold; public float JawGrip, JawTwitch;   // Boss 3: holding the eel's jaws open - hands up over the head (TacticalGridView sets it from EelSump)
         private readonly SpriteRenderer _item;
@@ -1258,7 +1293,7 @@ namespace GameCore
             float wk = LifeOn ? Mathf.Clamp01(spd / 1.5f) : 0f, rk = LifeOn ? Mathf.Clamp01((spd - 3.4f) / 1.0f) : 0f;
             float k = Mathf.Max(Time.deltaTime, 0.0001f) * 6f; _walkK = Mathf.MoveTowards(_walkK, wk, k); _runK = Mathf.MoveTowards(_runK, rk, k);
             ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand);
-            if (weapon != null && VergerScythe.Away(weapon)) { _gun.gameObject.SetActive(false); foreach (var sm in _smear) sm.gameObject.SetActive(false); }       // 2026-12-02: the scythe is in the air (Melee.Air): the hands stay where the throw left them, the blade is not in them
+            if (weapon != null && (VergerScythe.Away(weapon) || KingHammer.Away(weapon))) { _gun.gameObject.SetActive(false); foreach (var sm in _smear) sm.gameObject.SetActive(false); }       // 2026-12-02: the scythe is in the air (Melee.Air): the hands stay where the throw left them, the blade is not in them
             if (UseKind != null) return;                                                               // using an item: no walk/run swing on top of the use pose (it moved the glove off the item and the free-arm hang replaced it)
             bool carrying = _carryK > 0.01f;
             if ((!LifeOn && !carrying) || !visible || weapon?.Db == null || JawHold || (_walkK < 0.05f && !carrying)) return;
@@ -1372,7 +1407,7 @@ namespace GameCore
                     float dlt = Mathf.DeltaAngle(_restAng, restTarget); if (Mathf.Abs(dlt) > 150f) dlt = sy >= 0f ? Mathf.Abs(dlt) : -Mathf.Abs(dlt);       // a half turn goes the way he is looking: over the top when he looks up, under when he looks down
                     _restAng += Mathf.Clamp(dlt, -RestTurnSpeed * rdt, RestTurnSpeed * rdt); _sideF = Mathf.MoveTowards(_sideF, sideTarget, RestSideSpeed * rdt);
                 }
-                _angle += Mathf.DeltaAngle(_angle, _restAng) * ease;                                                                                           // between the aim and the resting stance
+                _angle = _carryK >= 0.999f ? _restAng : _angle + Mathf.DeltaAngle(_angle, _restAng) * ease;   // 2026-12-07 (hands jitter, assault rifle idle): fully carried = EXACTLY the rest angle; the mouse's float noise left it 1e-5 off, and a level rifle (0 deg) has hand pixels on .5 rounding edges, so they flipped rows (not run in Unity)                                                                                           // between the aim and the resting stance
             }
             var (cat, key) = WeaponArt.Identify(weapon.Db);
             _ejectKey = key;
@@ -1393,7 +1428,8 @@ namespace GameCore
             // keeps the side it had (the aim is pinned to just past vertical on that side).
             { float cl = Mathf.Cos(local * Mathf.Deg2Rad); if (Mathf.Abs(cl) < 0.05f) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
             float since = mc != null ? mc.Since(now) : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
-            var scriptBeat = mc?.Script(Melee.T);                                        // 2026-12-02: an execution's scripted pose, if one is playing (ExecPose)
+            var sch = mc ?? MeleeCharge;                                                   // 2026-12-07: a gun-holder has no `mc` (melee only) but its execution poses live on the same Charge: they never played with a gun in hand
+            var scriptBeat = sch?.Script(Melee.T);                                        // 2026-12-02: an execution's scripted pose, if one is playing (ExecPose)
             HeldFrame At(float sw) => HeldPoseMath.Frame(cat, g, local, HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _climb, _kick, sw,
                 _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f, _reloadStyle, _reloadTrips,
                 key != null && (WeaponArt.Mag(cat, key).mag != null || WeaponArt.Clips.Contains(key)) && WeaponMags.Points.TryGetValue(key, out var pts) ? pts : null,
@@ -1402,9 +1438,10 @@ namespace GameCore
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
             ScriptBeat = scriptBeat; ScriptLeft = f.Left;
-            if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && mc != null && mc.ScriptKind != null && cat != "melee") { var sdl = ExecPose.GunSupportDelta(mc.ScriptKind, cat, key, f.GunDeg, f.Left); f.SupX += sdl.x; f.SupY += sdl.y; }   // 2026-12-02: the support hand on THIS gun's fore-end (the animation was tuned with another gun)
-            if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && mc != null && mc.ScriptKind != null && cat != "melee" && mc.ScriptVictim && ExecPose.VictimGun(mc.ScriptKind)) { var rs = ExecPose.VictimReachShift(mc.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
+            if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee") { var sdl = ExecPose.GunSupportDelta(sch.ScriptKind, cat, key, f.GunDeg, f.Left); f.SupX += sdl.x; f.SupY += sdl.y; }   // 2026-12-02: the support hand on THIS gun's fore-end (the animation was tuned with another gun)
+            if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee" && sch.ScriptVictim && ExecPose.VictimGun(sch.ScriptKind)) { var rs = ExecPose.VictimReachShift(sch.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
+            if (GunStage > 0) HeldPoseMath.ApplyGunslinger(ref f, GunStage, GunT);
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {
                 float udeg = HeldPoseMath.ApplyUse(ref f, UseKind, UseT);
@@ -1415,7 +1452,7 @@ namespace GameCore
                     _item.transform.localPosition = Local(f.SupX, f.SupY); _item.transform.localRotation = Quaternion.Euler(0f, 0f, udeg);
                 }
             }
-            bool whirl = cat == "melee" && mc != null && mc.PoseKey == HeldPoseMath.VergerPoses && HeldPoseMath.IsWhirl(HeldPoseMath.Style.Verger, mc.Move) && (hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-02: the whole Whirlwind leaves a trail, not just the strike
+            bool whirl = cat == "melee" && mc != null && HeldPoseMath.IsWhirl(HeldPoseMath.StyleOf(mc.PoseKey), mc.Move) && (hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-02: the whole Whirlwind leaves a trail, not just the strike
             bool smear = cat == "melee" && (HeldPoseMath.Striking(since, hold) || whirl);
             float smearStep = whirl ? WhirlSmearStep : HeldPoseMath.SmearStep;
             for (int i = 0; i < _smear.Length; i++)
@@ -1434,7 +1471,8 @@ namespace GameCore
 
             var (body, mag) = WeaponArt.Mag(cat, key);
             _gun.sprite = mag != null && body != null ? body : sprite;
-            _gun.flipY = f.Left ^ f.FlipBlade; _gun.color = scriptBeat.HasValue && scriptBeat.Value.HideWeapon ? new Color(1f, 1f, 1f, 0f) : VergerPhase2.Tint(weapon);   // (an execution hides it until it is wrenched free)                              // 2026-11-23: the Verger's scythe glows red in phase 2
+            bool scytheRest = cat == "melee" && key == "VergerScythe" && !(hold >= 0f || (since >= 0f && since < HeldPoseMath.SwingLength));      // 2026-12-11 (Yan: the scythe is held the wrong way round): at rest the blade points at the target, not back over the wielder
+            _gun.flipY = f.Left ^ f.FlipBlade ^ scytheRest; _gun.color = scriptBeat.HasValue && scriptBeat.Value.HideWeapon ? new Color(1f, 1f, 1f, 0f) : VergerPhase2.Tint(weapon);   // (an execution hides it until it is wrenched free)                              // 2026-11-23: the Verger's scythe glows red in phase 2
             _gun.transform.localPosition = Local(f.GunX, f.GunY);
             float bladeDeg = f.GunDeg; var spr = cat == "melee" ? WeaponSpring.For(key) : null;                       // 2026-11-23: a heavy blade trails the hand and overshoots (WeaponSpring)
             if (spr.HasValue) bladeDeg = WeaponSpring.Step(ref _spring, f.GunDeg, Time.deltaTime, spr.Value.w, spr.Value.z, spr.Value.max); else _spring.Init = false;
@@ -1442,7 +1480,7 @@ namespace GameCore
             {
                 f.HandDeg += HeldPoseMath.HandTurn * (bladeDeg - f.GunDeg);
                 var stl = HeldPoseMath.StyleOf(mc?.PoseKey ?? key);
-                if (f.HasSupport && (stl == HeldPoseMath.Style.Heavy || stl == HeldPoseMath.Style.Verger)) { float supRad = bladeDeg * Mathf.Deg2Rad; f.SupX = Mathf.Round(f.GripX + 4f * Mathf.Cos(supRad)); f.SupY = Mathf.Round(f.GripY - 4f * Mathf.Sin(supRad) - 0.5f) + 0.5f; }
+                if (f.HasSupport && (stl == HeldPoseMath.Style.Heavy || stl == HeldPoseMath.Style.Verger || stl == HeldPoseMath.Style.King)) { float supRad = bladeDeg * Mathf.Deg2Rad; f.SupX = Mathf.Round(f.GripX + 4f * Mathf.Cos(supRad)); f.SupY = Mathf.Round(f.GripY - 4f * Mathf.Sin(supRad) - 0.5f) + 0.5f; }
             }
             _gun.transform.localRotation = Quaternion.Euler(0f, 0f, bladeDeg);
             _gun.transform.localScale = new Vector3((f.Length > 0f ? f.Length : 1f) * _bs, _bs, 1f);

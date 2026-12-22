@@ -70,7 +70,7 @@ namespace GameCore
 
         /// <summary>Batch 96: one-of-a-kind weapons are placed by hand (the G-7 is the Foreman's, G7Lab) - never in random kit,
         /// trader stock or loot. The harness caught a Lattice Foundry guard rolling the G-7.</summary>
-        public static readonly HashSet<string> Unique = new HashSet<string> { "G-7 Rail Prototype", "Tactical Hatchet", "Verger's Scythe", "Beast Claws", "Mother's Jaws", "The Singer's Hands", "The Ferryman's Hook", "The Specimen's Legs", "The Excavator's Bucket", "The Orderly's Saw" };
+        public static readonly HashSet<string> Unique = new HashSet<string> { "G-7 Rail Prototype", "Tactical Hatchet", "Verger's Scythe", "Beast Claws", "Mother's Jaws", "The Singer's Hands", "The Ferryman's Hook", "The Specimen's Legs", "The Excavator's Bucket", "The Orderly's Saw", "Varga's Frontier Revolver" };
 
         /// <summary>Ported from pickRandomWeaponByTier(minTier, maxTier).</summary>
         public static WeaponDef PickRandomWeaponByTier(int minTier, int maxTier)
@@ -106,6 +106,7 @@ namespace GameCore
         public static WeaponDef PickFactionWeapon(string faction, int minTier, int maxTier)
         {
             string category = FactionArmorDatabase.PickWeaponCategory(faction);
+            if (category == "heavy" && maxTier < 3) category = "assault";   // 2026-12-07 (Yan: a village rookie carried a machine gun): Rookie/Experienced bands (max tier 2) get a rifle instead (same number of random draws, so seeded checks keep their order)
             if (category == null || !WeaponDatabase.Categories.TryGetValue(category, out var weapons)) return null;
             var pool = weapons.Values.Where(w => w.Tier >= minTier && w.Tier <= maxTier && !Unique.Contains(w.Name)).ToList();
             if (pool.Count == 0)

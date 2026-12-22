@@ -104,10 +104,10 @@ namespace GameCore
 
         // ---- Accepting ----
 
-        public static bool AcceptQuest(string questId)
+        public static bool AcceptQuest(string questId, Player who = null)
         {
             var q = QuestDatabase.Find(questId);
-            var player = Player.Current;
+            var player = who ?? Player.Current;
             if (q == null || player == null || player.ActiveQuests.Any(a => a.QuestId == questId)) return false;
 
             string zoneId = q.ZoneId ?? MacroState.Current.CurrentZoneId;
@@ -163,7 +163,7 @@ namespace GameCore
         /// than an exact match, since there's no GM to adjudicate "close enough"). Also re-checks
         /// ClearZone objectives for that same zone regardless of what was killed - any kill can be
         /// the one that empties it.</summary>
-        public static void OnKill(string targetKind, int targetTier, string zoneId)
+        public static void OnKill(string targetKind, int targetTier, string zoneId, string killedQuestId = null)
         {
             var player = Player.Current;
             if (player == null) return;
@@ -171,11 +171,12 @@ namespace GameCore
             var completed = new List<ActiveQuest>();
             foreach (var aq in player.ActiveQuests)
             {
-                if (!MacroMapDatabase.SameMap(aq.ZoneId, zoneId)) continue;   // the map overhaul: anywhere on the quest's map
+                if (!MacroMapDatabase.SameMap(aq.ZoneId, zoneId) && killedQuestId != aq.QuestId) continue;   // the map overhaul: anywhere on the quest's map (a marked target may be killed on a neighbouring map)
                 bool zoneCleared = MacroMapDatabase.SameMap(zoneId, MacroState.Current.CurrentZoneId) && ZoneClear(aq.ZoneId);
                 foreach (var obj in aq.Objectives.Where(o => !o.Done))
                 {
-                    if (obj.Kind == "Kill" && obj.TargetKind == targetKind && targetTier >= obj.TargetTier)
+                    // an elimination job is about ITS target (its squad's QuestId): any other rank-fit kill used to finish every open job at once
+                    if (obj.Kind == "Kill" && obj.TargetKind == targetKind && targetTier >= obj.TargetTier && !(QuestDatabase.Find(aq.QuestId)?.Category == QuestCategory.Elimination && killedQuestId != aq.QuestId))
                     {
                         obj.CurrentCount++;
                         if (obj.CurrentCount >= obj.NeededCount) obj.Done = true;
@@ -324,8 +325,16 @@ namespace GameCore
             string faction = (zone.AllowedFactions ?? new List<string>()).Where(f => f != "Mutant" && f != "Zombie" && Player.Current.GetRepLevel(f) != "Friendly")
                 .OrderBy(f => Player.Current.Reputation.TryGetValue(f, out var r) ? r : 0).FirstOrDefault() ?? "Raiders";   // Batch 54: the local faction you get on worst with (bandits before loners)
             var humans = new List<Mutant>(); var mutants = new List<Mutant>();
+            bool radiant = QuestDatabase.Find(aq.QuestId)?.Radiant == true;
             foreach (var o in aq.Objectives.Where(o => !o.Done))
             {
+                if (radiant && o.Kind == "Kill" && o.TargetKind != "Mutant" && SquadManager.MarkTarget(zone.Id, aq.QuestId, o.TargetTier) is OfflineSquad mk)
+                {
+                    string at = MacroMapDatabase.Find(mk.ZoneId)?.Name ?? mk.ZoneId;
+                    aq.DisplayText = new[] { $"Find and kill the boss of a {mk.Faction} crew, last seen in {at}." };
+                    GameLog.Event($"[QUEST] Your target leads a {mk.Faction} crew, last seen in {at}. They go about their business; find them.");
+                    continue;
+                }
                 int count = o.Kind == "ClearZone" ? 3 : System.Math.Max(0, o.NeededCount - o.CurrentCount);
                 for (int i = 0; i < count; i++)
                 {

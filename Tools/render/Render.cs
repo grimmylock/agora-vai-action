@@ -8,7 +8,10 @@ static class RenderMain {
       return null;
     };
     GameServices.Grid = new TacticalGridSystem();
+    WorldArt.KeepGrownPx = true;   // Blit reads each grown wall's pixels
+    if (Environment.GetEnvironmentVariable("GROWTH_FRAME") is string gfr) WorldArt.ForceGrowthFrame = int.Parse(gfr);   // 2026-12-16: which loop frame of the ground growth to draw
     WorldArt.NoRoofs = Environment.GetEnvironmentVariable("NOROOF") == "1";
+    WorldArt.MacroFloors = Environment.GetEnvironmentVariable("FLOORS") != "0";   // 2026-12-16: FLOORS=0 = the old repeating floor textures (before/after)
     GameServices.Combat = new CombatResolver();
     if (Environment.GetEnvironmentVariable("RENDER_HOUR") is string rh) MacroState.Current.Hour = float.Parse(rh, System.Globalization.CultureInfo.InvariantCulture);
     else MacroState.Current.Hour = 13f;
@@ -72,10 +75,37 @@ static class RenderMain {
         TierDungeons.StampPlan(cv, 0, 0, rows, "concrete", floor, marks, new System.Collections.Generic.Dictionary<char, string> { ['J'] = "Cache", ['K'] = "Cache", ['L'] = "Cache" });
         var ml = (MapLayout)typeof(TierDungeons).GetMethod("Finish", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { cv, "concrete" }); MapLayoutDatabase.All[$"sub_station_depths_{n}"] = ml; } }   // under the LIVE ids (render only): the renderer only draws dungeon walls as buried rock for the known interior zone ids
     MapLayoutDatabase.All["building_lab"] = Interiors.LabMap();   // 2026-11-24: the three test buildings (Interiors.cs)
+    if (Environment.GetEnvironmentVariable("TGAUDIT") is string tga) {   // 2026-12-16: every Testing Ground entry: run it, then the area round you as the game would draw it (roofs from where you stand), you = magenta, enemies = red
+      var acts = new (string name, Action<Player> go)[] {
+        ("king", p => TestingGround.KingDuel(p)), ("array", p => TestingGround.ArrayDuel(p)), ("cathedral", p => TestingGround.CathedralJobTest(p)),
+        ("orderly", p => TestingGround.OrderlyFight(p)), ("orderly_theatre", p => TestingGround.OrderlyFight(p, true)), ("grinder", p => TestingGround.ExcavatorFight(p)),
+        ("specimen", p => TestingGround.SpecimenGrownFight(p)), ("ferryman", p => TestingGround.FerrymanFight(p)), ("choir", p => TestingGround.SingerFight(p)),
+        ("elder", p => TestingGround.MotherHollowFight(p)), ("verger", p => TestingGround.VergerDuel(p)), ("spool", p => TestingGround.SpoolDuel(p)), ("visor", p => TestingGround.VisorDuel(p)),
+        ("weaver", p => TestingGround.WeaverFight(p)), ("brain", p => TestingGround.BrainFight(p)), ("eel1", p => TestingGround.EelPlatformFight(p, 1)), ("eel2", p => TestingGround.EelPlatformFight(p, 2)),
+        ("eel", p => TestingGround.EelFight(p)), ("gaunt", p => Tier3Annex.StartBossTest()), ("t3tunnels", p => Tier3Annex.StartForTest(0)), ("t3door", p => Tier3Annex.StartForTest(1)), ("t3cavern", p => Tier3Annex.StartForTest(2)),
+        ("t4", p => Tier4Story.StartForTest()), ("taken", p => TestingGround.TakenMission(p)) };
+      foreach (var a in acts) {
+        if (tga != "all" && !tga.Split(',').Contains(a.name)) continue;
+        TestingGround.Start(); Rt.On = true; var pl = Player.Current; a.go(pl); pl = Player.Current;
+        Vision.Reset(); Vision.Update(pl, 1);
+        string zid = TerrainMap.ZoneId; var px = WorldArt.ComposePreview(zid); int W = TerrainMap.Width * 16, H = TerrainMap.Height * 16;
+        int cw = 56 * 16, ch = 32 * 16, x0 = Math.Clamp(pl.X * 16 + 8 - cw / 2, 0, Math.Max(0, W - cw)), y0 = Math.Clamp(pl.Y * 16 + 8 - ch / 2, 0, Math.Max(0, H - ch));
+        cw = Math.Min(cw, W); ch = Math.Min(ch, H);
+        var bytes = new byte[12 + cw * ch * 4]; System.Text.Encoding.ASCII.GetBytes("RAW1").CopyTo(bytes, 0); BitConverter.GetBytes(cw).CopyTo(bytes, 4); BitConverter.GetBytes(ch).CopyTo(bytes, 8);
+        void Dot(int tx, int ty, byte r, byte g, byte b) { for (int dy = 4; dy < 12; dy++) for (int dx = 4; dx < 12; dx++) { int gx = tx * 16 + dx - x0, gy = ty * 16 + dy - y0; if (gx < 0 || gy < 0 || gx >= cw || gy >= ch) continue; int o = 12 + (gy * cw + gx) * 4; bytes[o] = r; bytes[o + 1] = g; bytes[o + 2] = b; bytes[o + 3] = 255; } }
+        for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { var c = px[(H - 1 - (y0 + y)) * W + x0 + x]; int o = 12 + (y * cw + x) * 4; bytes[o] = c.r; bytes[o + 1] = c.g; bytes[o + 2] = c.b; bytes[o + 3] = 255; }
+        foreach (var e in EncounterState.Enemies) Dot(e.X, e.Y, 255, 40, 40);
+        Dot(pl.X, pl.Y, 255, 0, 255);
+        System.IO.File.WriteAllBytes($"{art}/render_tg_{a.name}.raw", bytes);
+        Console.WriteLine($"TG {a.name}: {MacroState.Current.CurrentZoneId}/{zid} you ({pl.X},{pl.Y}) night {Atmosphere.Look().Night:0.00} roofs-inside {RoofView.IdMap?[pl.Y * TerrainMap.Width + pl.X]}");
+      }
+      return 0;
+    }
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
+      if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);
       var regAt = Environment.GetEnvironmentVariable("REGIONAT"); if (!string.IsNullOrEmpty(regAt)) foreach (var pt in regAt.Split(';')) { var xy = pt.Split(','); Console.WriteLine($"region {id} {pt} {TerrainMap.RegionAt(int.Parse(xy[0]), int.Parse(xy[1]))}"); }   // 2026-11-21: which region a tile is in (quest checks)   // 2026-11-21: the structural quality check (MapQa below)
       if (Environment.GetEnvironmentVariable("STASHES") == "1")   // Batch 124: where the stashes are

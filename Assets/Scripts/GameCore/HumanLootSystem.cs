@@ -205,7 +205,7 @@ namespace GameCore
         private static void AddArmorToStash(HumanEnemy npc, string condition = null)
         {
             var adb = npc.EquippedArmor;
-            if (adb == null) return;
+            if (adb == null || adb.Name == "Array Suit") return;   // 2026-12-14 (Yan: no): the Commander's Fanatics keep their suit
 
             var (cat, key) = FindArmorCategoryKey(adb);
             AddToStash(npc.Inventory, new InventoryItem

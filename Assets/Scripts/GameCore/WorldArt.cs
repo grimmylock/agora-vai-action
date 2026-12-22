@@ -9,6 +9,7 @@
 // face sits on its own cell and its cap rises H px above, over the cell behind it.
 // Art: Resources/Sprites/world_atlas.bytes (png) + world_atlas_meta.txt (ArtSource/world/pack.py).
 // No atlas = TacticalGridView keeps the old TerrainArt path.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -22,7 +23,7 @@ namespace GameCore
 
         public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
-            public int S = 1; public int MW => W / S; public int MH => H / S; }
+            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; }   // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
 
         /// <summary>One standing sprite: its pivot (ground contact) in map pixels, y down.</summary>
         public struct Standing
@@ -41,7 +42,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -51,9 +52,9 @@ namespace GameCore
             _loaded = true;
             var png = Resources.Load<TextAsset>("Sprites/world_atlas");
             var meta = Resources.Load<TextAsset>("Sprites/world_atlas_meta");
-            if (png == null || meta == null) return;
+            if (png == null || meta == null) { Debug.LogError($"[WorldArt] world art OFF (flat fallback): Resources/Sprites/world_atlas{(png == null ? ".bytes" : "_meta.txt")} did not load - reimport Assets/Resources/Sprites"); return; }   // 2026-12-16 (Yan's flat-looking menu): say why, once
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!tex.LoadImage(png.bytes)) return;
+            if (!tex.LoadImage(png.bytes)) { Debug.LogError($"[WorldArt] world art OFF (flat fallback): world_atlas.bytes ({png.bytes.Length} bytes) is not a readable PNG - reimport Assets/Resources/Sprites"); return; }
             tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
             _atlas = tex.GetPixels32(); _aw = tex.width; _ah = tex.height;
             AtlasTexture = tex;
@@ -102,7 +103,7 @@ namespace GameCore
 
         // ------------------------------------------------------------------ classification
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
-        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "foliage", "redfoliage", "junk" };
+        private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
         private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter" };
@@ -248,6 +249,7 @@ namespace GameCore
             return true;
         }
 
+        private static readonly Style SandTop = new Style { Ramp = Ramp("4a3926", "57442d", "654f34", "745c3b"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 20, Mid = 6, SpeckA = Hex("9a7b4b"), SpeckB = Hex("2e2218"), DensA = .04f, DensB = .04f };   // 2026-12-08: the sand cave's rock mass (the Labyrinth)
         private static readonly Style RockTop = new Style { Ramp = Ramp("3d3e3f", "4a4b4b", "525353", "5c5d5c"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 20, Mid = 6, SpeckA = Hex("6a6a68"), SpeckB = Hex("2c2d2e"), DensA = .04f, DensB = .04f };
         private static readonly Style ForestFloor = new Style { Ramp = Ramp("1E2A1C", "232f20", "283524", "2E3D26"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 18, Mid = 6, SpeckA = Hex("3d3229"), SpeckB = Hex("18231d"), DensA = .05f, DensB = .04f };
         private static readonly Style RedFloor = new Style { Ramp = Ramp("2a1416", "321a19", "3a1f1c", "4a1e1e"), Cuts = new[] { 0.36f, 0.5f, 0.64f }, Big = 18, Mid = 6, SpeckA = Hex("524436"), SpeckB = Hex("1e1012"), DensA = .05f, DensB = .04f };
@@ -292,6 +294,65 @@ namespace GameCore
             _buried = new bool[_w * _h]; _core = new bool[_w * _h]; _slab = new bool[_w * _h];
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) { _buried[y * _w + x] = Buried(x, y); _core[y * _w + x] = MassCore(x, y); _slab[y * _w + x] = Slab(x, y); }
             FindOutside();
+            _growth = null; _growthRes = null; var gp = GroundGrowth.For(zoneId);   // 2026-12-16: procedural ground growth (GroundGrowth.cs), a pure function of the map so every co-op peer bakes the same
+            if (gp != null)
+            {
+                var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
+                for (int i = 0; i < gs.Length; i++) { var t = TileAt(i % _w, i / _w); gs[i] = t.Type == TileType.Solid; gl[i] = t.Look; gf[i] = _ground[i] != GroundType.Water && !_buried[i]; }
+                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0; FreeGrownWalls(); _grownPx.Clear();
+                if (ForceGrowthFrame > 0) { _growthRes.SetFrame(ForceGrowthFrame, _growth); _growthFrame = ForceGrowthFrame; }   // the harness renders one loop frame at a time
+            }
+        }
+        private static uint[] _growth; private static GroundGrowth.Result _growthRes; private static int _growthFrame;
+        public static int GrowthFrame => _growthFrame; public static int ForceGrowthFrame = -1;
+        private static readonly Dictionary<string, Color32[][]> _grownPx = new Dictionary<string, Color32[][]>();   // top-down pixels per frame, for the harness Blit
+        /// <summary>Harness render only (Tools/render): keep each grown wall's pixels for Blit. Off in the game.</summary>
+        public static bool KeepGrownPx;
+        private static Color32[] _grownScratch;
+        private static Color32[] Scratch(Color32[] from) { if (_grownScratch == null || _grownScratch.Length != from.Length) _grownScratch = new Color32[from.Length]; System.Array.Copy(from, _grownScratch, from.Length); return _grownScratch; }
+        // 2026-12-22: the old map's grown wall sprites and textures were just dropped (a leak on every visit to a grown dungeon)
+        private static void FreeGrownWalls()
+        {
+            foreach (var strip in _grownWalls.Values) foreach (var sp in strip) if (sp != null) { if (sp.texture != null) UnityEngine.Object.Destroy(sp.texture); UnityEngine.Object.Destroy(sp); }
+            _grownWalls.Clear();
+        }
+        private static readonly Dictionary<string, Sprite[]> _grownWalls = new Dictionary<string, Sprite[]>();
+        /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
+        public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;
+        /// <summary>A plain wall in the growth's reach becomes a synthetic sprite "g:x,y:name" with one picture per loop frame; the original is returned when the growth does not touch it.</summary>
+        private static Spr GrownWall(Spr s, int x, int y, bool prop = false)
+        {
+            var r = _growthRes; if (r == null || s.S != 1 || s.H <= (prop ? 4 : Px) || AtlasTexture == null) return s;
+            float f = r.Field[y * _w + x]; if (f < (prop ? 0.2f : 0.12f)) return s;
+            string key = (prop ? "g:p" : "g:") + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
+            if (_grownWalls.ContainsKey(key)) return spr;
+            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = KeepGrownPx ? new Color32[GroundGrowth.Frames][] : null; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
+            for (int k = 0; k < strip.Length; k++)
+            {
+                var px = KeepGrownPx ? (Color32[])basePx.Clone() : _grownScratch = Scratch(basePx);   // 2026-12-20: Bake copies, so Unity needs no per-wall array kept (3 per wall cell = the heap growth on a big map)
+                for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
+                {
+                    if (px[j * s.W + i].a == 0 && (prop || j < s.H - 3)) continue;   // a wall sprite may leave its last 3 rows clear: the grey ground showed as a line, so the growth fills them
+                    uint u = GroundGrowth.WallPx(r.Look, prop ? Math.Min(1f, f * 1.3f) : f, x * Px + i, s.H - 1 - j, face, _seed, k);
+                    if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
+                }
+                strip[k] = Bake(px, s); if (pxs != null) pxs[k] = px;
+            }
+            if (pxs != null) _grownPx[key] = pxs; _grownWalls[key] = strip; _sprites[key] = strip[_growthFrame]; return spr;
+        }
+        /// <summary>2026-12-16: the growth's 3-frame loop. Rewrites only the animated pixels of the baked ground in place (and in the layer a re-bake reads), and only where a later pass (shadow, flat) has not changed them since the last frame. Returns the buffer rows touched so the caller re-uploads those bands.</summary>
+        public static bool StepGrowth(Color32[] px, float time, out int rowLo, out int rowHi)
+        {
+            rowLo = rowHi = 0; var r = _growthRes; if (r == null || px == null || r.AnimIdx.Length == 0 || px.Length != r.Px.Length) return false;
+            int k = (int)(time / GroundGrowth.FrameTime) % GroundGrowth.Frames; if (k < 0) k += GroundGrowth.Frames; if (k == _growthFrame) return false;
+            int W = r.W, H = r.H, prev = _growthFrame; _growthFrame = k;
+            for (int i = 0; i < r.AnimIdx.Length; i++)
+            {
+                int ix = r.AnimIdx[i], row = (H - 1 - ix / W) * W + ix % W; uint o = r.AnimCol[i * GroundGrowth.Frames + prev], n = r.AnimCol[i * GroundGrowth.Frames + k];
+                _growth[ix] = n;
+                var c = px[row]; if (c.r == (byte)(o >> 16) && c.g == (byte)(o >> 8) && c.b == (byte)o) px[row] = new Color32((byte)(n >> 16), (byte)(n >> 8), (byte)n, 255);
+            }
+            rowLo = H - 1 - r.RowHi; rowHi = H - 1 - r.RowLo; return true;
         }
 
         // Batch 97 (Yan: "walls look too neat for a decaying building"): the open air, flooded from outdoor ground through
@@ -355,6 +416,7 @@ namespace GameCore
             bool Same(int ax, int ay) => ax >= 0 && ay >= 0 && ax < _w && ay < _h && RunFamily(_look[ay * _w + ax]) == f;
             bool north = Same(x, y - 1), vert = north || Same(x, y + 1), horiz = Same(x - 1, y) || Same(x + 1, y);
             if (vert && !horiz) return f == "fence" ? "fence_v" : l + "_v";
+            if (l == "fence" && !Same(x + 1, y)) return "fence_end";                  // 2026-12-07: the run's last tile gets its right-hand post
             return north && horiz && f != "fence" ? l + "_c" : l;   // Batch 96: a run from the north joins an east-west one (a south arm draws over it anyway)
         }
 
@@ -369,8 +431,67 @@ namespace GameCore
         /// <summary>Which face a door wears: an ordinary one, a blast door, or Boss 2's lab locks (blue badge readers, hazard-striped power doors,
         /// each lit green once unlocked - LabLocks).</summary>
         static string DoorFace(string look) => look != null && look.StartsWith("dx_") ? "x_" + look.Substring(3) : look == "blast" ? "blastdoor" : look == "metaldoor" ? "metaldoor" : look == "door_badge" ? "badgedoor" : look == "door_badge_on" ? "badgedoor_on"
-            : look == "door_power" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
+            : look == "door_power" || look == "door_hive_shut" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
             : look == "door_keypad" ? "keypaddoor" : look == "door_keypad_on" ? "keypaddoor_on" : look == "door_steam" ? "steamdoor" : look == "door_steam_on" ? "steamdoor_on" : "door";
+
+        static readonly Dictionary<string, Sprite[]> _doorFrames = new Dictionary<string, Sprite[]>();
+        /// <summary>The six sprites of a door swinging open (or shut) at a cell; null when the art is missing or not 1x (the door then just swaps).</summary>
+        public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
+        {
+            if (_atlas == null || AtlasTexture == null) return null;
+            string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
+            var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
+            if (closed == null || open == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
+            string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
+            int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { c[j * w + i] = At(closed, i, j); o[j * w + i] = At(open, i, j); }
+            string kind = DoorAnim.KindOf(closed.Name.Substring(pre.Length)); var res = new Sprite[DoorAnim.Frames];
+            for (int k = 0; k < res.Length; k++)
+            {
+                res[k] = Bake(DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)), closed);
+            }
+            return _doorFrames[key] = res;
+        }
+
+        /// <summary>A Unity sprite from top-down pixels, with the pivot of `like` (same size).</summary>
+        static Sprite Bake(Color32[] top, Spr like)
+        {
+            int w = like.W, h = like.H; var bottomUp = new Color32[w * h];
+            for (int j = 0; j < h; j++) System.Array.Copy(top, j * w, bottomUp, (h - 1 - j) * w, w);
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; tex.SetPixels32(bottomUp); tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((like.PvX + 0.5f) / w, (h - like.PvY - 1f) / h), Px, 0, SpriteMeshType.FullRect);
+        }
+
+        static Color32[] Pixels(Spr s) { var c = new Color32[s.W * s.H]; for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) c[j * s.W + i] = At(s, i, j); return c; }
+
+        // 2026-12-14 containers: furniture with no open picture gets one drawn from its own pixels (DoorAnim.Synth); named "o:" + the closed sprite
+        static readonly Dictionary<string, (Spr spr, Color32[] px)> _synth = new Dictionary<string, (Spr, Color32[])>();
+        static readonly Dictionary<string, Sprite[]> _boxFrames = new Dictionary<string, Sprite[]>();
+        /// <summary>The open version of a closed furniture sprite, or null when the table has none for it (back views stay shut).</summary>
+        static Spr OpenOf(Spr s)
+        {
+            string fam = DoorAnim.FamilyOf(s.Name); if (fam == null || s.S != 1 || AtlasTexture == null) return null;
+            string key = "o:" + s.Name; if (_synth.TryGetValue(key, out var have)) return have.spr;
+            var f = DoorAnim.Furniture[fam]; if (f.x1 >= s.W || f.y1 + 4 >= s.H) return null;
+            var px = DoorAnim.Synth(Pixels(s), s.W, s.H, f.kind, f.x0, f.y0, f.x1, f.y1);
+            var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
+            _sprites[key] = Bake(px, s); _synth[key] = (spr, px); return spr;
+        }
+
+        /// <summary>The six sprites of the container on a cell opening (lid up, door swung, drawer out); null when it has no strip (the picture just swaps).</summary>
+        public static Sprite[] ContainerFrames(int x, int y)
+        {
+            if (!StandingAt(x, y, out var st)) return null;
+            var open = st.Spr; Spr closed; Color32[] o; string kind;
+            if (open.Name.StartsWith("o:") && _synth.TryGetValue(open.Name, out var sy)) { closed = Get(open.Name.Substring(2)); o = sy.px; kind = DoorAnim.Furniture[DoorAnim.FamilyOf(open.Name.Substring(2))].kind; }
+            else if (open.Name.Contains("_open_")) { closed = Get(open.Name.Replace("_open_", "_")); o = Pixels(open); kind = DoorAnim.StashKind(open.Name); }
+            else return null;
+            if (closed == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
+            if (_boxFrames.TryGetValue(open.Name, out var have)) return have;
+            var c = Pixels(closed); var res = new Sprite[DoorAnim.Frames];
+            for (int k = 0; k < res.Length; k++) res[k] = Bake(DoorAnim.Frame(c, o, closed.W, closed.H, kind, DoorAnim.Progress(true, k), true), closed);
+            return _boxFrames[open.Name] = res;
+        }
 
         /// <summary>What stands on a cell (0 or 1 sprite).</summary>
         public static bool StandingAt(int x, int y, out Standing st)
@@ -434,6 +555,9 @@ namespace GameCore
                     ox = (int)((H01(x, y, 4) - 0.5f) * (patch ? 12 : 8)); oy = -(int)(H01(x, y, 5) * (patch ? 5 : 3));
                 }
             }
+            if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
+            if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
+            if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture
             if (s == null) return false;
             st = new Standing
             {
@@ -448,13 +572,13 @@ namespace GameCore
         // ------------------------------------------------------------------ ground layer
         private static bool Crisp(GroundType g) => GroundKinds.Indoor(g) || g == GroundType.Grate || g == GroundType.Boards;
         private static bool Paved(GroundType g) => g == GroundType.Concrete || g == GroundType.Asphalt;
-        private static bool Soft(GroundType g) => g == GroundType.Grass || g == GroundType.DarkGrass || g == GroundType.Dirt || g == GroundType.Mud || g == GroundType.Sand || g == GroundType.Gravel || g == GroundType.CaveFloor;   // loose ground: its borders fray into each other
+        private static bool Soft(GroundType g) => g == GroundType.Grass || g == GroundType.DarkGrass || g == GroundType.Dirt || g == GroundType.Mud || g == GroundType.Sand || g == GroundType.Gravel || g == GroundType.CaveFloor || g == GroundType.SandCave || g == GroundType.DampCave;   // loose ground: its borders fray into each other
         private const float Warp = 11f;
 
         // Value noise on a hashed lattice. The lattices are cached per zone (Begin clears them): composing a
         // 200x200-tile ground samples them tens of millions of times, so no hashing in the inner loop,
         // and the hot loop holds the Lat objects directly (no dictionary lookups per pixel).
-        private sealed class Lat
+        internal sealed class Lat
         {
             public float[] G; public int W, H, Cell;
             public float At(float x, float y)
@@ -488,7 +612,8 @@ namespace GameCore
         {
             int cx = Mathf.Clamp(gx / Px, 0, _w - 1), cy = Mathf.Clamp(gy / Px, 0, _h - 1);
             var own = _ground[cy * _w + cx];
-            if (Crisp(own) || _uniform[cy * _w + cx]) return own;
+            if (Crisp(own)) return CrispEdge(gx, gy, own, out var edge) ? edge : own;     // 2026-12-16: two built floors meet on a wandering line (WorldArt.Floors.cs)
+            if (_uniform[cy * _w + cx]) return own;
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             float ox = (_wx1.At(gx, gy) * 0.65f + _wx2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
             float oy = (_wy1.At(gx, gy) * 0.65f + _wy2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
@@ -526,6 +651,8 @@ namespace GameCore
             /* Grate     */ null,                                   // a texture (g_grate), like Floor and LabTile
             /* KitchenTile */ null,                                 // a texture (g_kitchentile)
             /* Boards    */ null,                                   // a texture (g_boards)
+            /* SandCave  */ new Style { Ramp = Ramp("7a6240", "836a45", "8c714a", "967a50"), Cuts = Cuts3, Big = 40, Mid = 12, SpeckA = Hex("b08d57"), SpeckB = Hex("3f2f1f"), DensA = .03f, DensB = .015f },
+            /* DampCave  */ new Style { Ramp = Ramp("1c2321", "222b28", "28322f", "2e3835"), Cuts = Cuts3, Big = 20, Mid = 6, SpeckA = Hex("4f6a60"), SpeckB = Hex("141917"), DensA = .035f, DensB = .02f },
         };
 
         private static void Prime(Style st, int gi)
@@ -562,7 +689,7 @@ namespace GameCore
             return c;
         }
 
-        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate", "kitchentile", "boards" };
+        private static readonly string[] GroundName = { "grass", "darkgrass", "dirt", "mud", "asphalt", "concrete", "floor", "labtile", "sand", "gravel", "water", "cavefloor", "grate", "kitchentile", "boards", "sandcave", "dampcave" };
         private static readonly Color32 KerbLight = new Color32(0x8f, 0x8c, 0x83, 255), KerbDark = new Color32(0x4a, 0x48, 0x44, 255);
         private static readonly Color32 ShadowCol = new Color32(0x32, 0x21, 0x25, 255);
         private static readonly Color32 Black = new Color32(0, 0, 0, 255), White = new Color32(255, 255, 255, 255);
@@ -600,7 +727,19 @@ namespace GameCore
         }
 
         /// <summary>Clear daylight shear for unit shadows (see CastShadows); false when there is no sun.</summary>
-        public static bool Sun(out float kx, out float ky) { kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
+        public static bool Sun(out float kx, out float ky) { if (GpuSun) return SunNow(out kx, out ky, out float a) && a > 0f; kx = _sunKx; ky = _sunKy; return _sunA > 0f; }
+
+        /// <summary>Which of the four lab floors (ArtSource/world/lab_floors.py) a map's LabTile ground shows: concrete slabs, steel tread plate, pale linoleum, dark grating. Unlisted maps (a clinic or lab room inside a town) get the linoleum.</summary>
+        public static string LabFloorFor(string zone)
+        {
+            switch (zone)
+            {
+                case "lattice_foundry_lower": case "secret_lab_beta": return "labconcrete";   // the Coil Hall, the Beta lab
+                case "lattice_foundry": case "secret_lab_gamma": return "labsteel";           // the Foundry works, the Gamma vault
+                case "loading_annex": return "labgrate";                                      // utility / machinery
+                default: return "lablino";                                                    // Alpha, the morgue, clinics
+            }
+        }
 
         /// <summary>Repaints cells x0..x1, y0..y1 (inclusive) of the ground layer.</summary>
         public static void PaintGround(Color32[] px, int x0, int y0, int x1, int y1) { lock (Gate) PaintGroundLocked(px, x0, y0, x1, y1); }
@@ -612,6 +751,7 @@ namespace GameCore
             var rockTex = Get("g_rocktop_pl");
             var texFirst = new bool[GroundName.Length];   // 2026-11-21 (Yan: "try the 16px pixel lab tilesets"): a Pixel Lab ground texture (g_<name>_pl, ArtSource/world/tiles_pl) replaces the procedural look of that ground
             for (int i = 0; i < tex.Length; i++) { var pl = Get("g_" + GroundName[i] + "_pl"); if (pl != null) { tex[i] = pl; texFirst[i] = true; } else tex[i] = Get("g_" + GroundName[i]); }
+            { var lf = Get("g_" + LabFloorFor(TerrainMap.ZoneId)); if (lf != null) { tex[(int)GroundType.LabTile] = lf; texFirst[(int)GroundType.LabTile] = true; } }   // 2026-12-07 (Yan: the green lab tile "does not fit a lab"): four lab floors, one per kind of place
             if (TerrainMap.ZoneId == "abandoned_cathedral") { var fl = Get("g_flagstone"); if (fl != null) tex[(int)GroundType.LabTile] = fl; }   // 2026-11-20: the cathedral's floor is a checker of flagstones (indoor logic stays LabTile's)
             int gx0 = x0 * Px, gy0 = y0 * Px, gx1 = (x1 + 1) * Px, gy1 = (y1 + 1) * Px;
 
@@ -622,7 +762,8 @@ namespace GameCore
             // every lattice the loop can touch is made up front, so the rows can be painted in parallel
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
-            foreach (var cs in new[] { RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
+            foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
+            PrimeFloors(tex, rockTex);
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -631,7 +772,7 @@ namespace GameCore
                     bool buried = _buried[ci], core = _core[ci], uni = _uniform[ci];
                     var own = _ground[ci];
                     string ml = _look[ci];
-                    var coreStyle = !core ? null : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
+                    var coreStyle = !core ? null : ml == "sandstone" ? SandTop : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
                     int hgt = TileAt(cx, cy).Height;
                     bool deep = TileAt(cx, cy).Look == "deepwater";
                     // a kerb where pavement meets the road (N, E, S, W)
@@ -654,14 +795,14 @@ namespace GameCore
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
                             Color32 c;
                             var g = own;
-                            if (core) c = coreStyle == RockTop && rockTex != null ? At(rockTex, gx % rockTex.W, gy % rockTex.H) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
+                            if (core) c = coreStyle == RockTop && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
                             else
                             {
                                 if (!uni) g = GroundPx(gx, gy);
                                 var style = Styles[(int)g];
                                 var s = tex[(int)g];
                                 c = style != null && !texFirst[(int)g] ? Procedural(style, (int)g, gx, gy)
-                                  : s != null ? At(s, gx % s.W, gy % s.H) : new Color32(60, 60, 56, 255);
+                                  : s != null ? TexFloor(s, gx, gy) : new Color32(60, 60, 56, 255);
                                 if (!uni && Soft(g))                            // 2026-11-11 (the world look-over: dark mud on pale sand met in a hard stair-step line): where two kinds of loose ground meet, a ragged fringe a few pixels wide of half-and-half pixels
                                 {
                                     int jx = (int)((H01(gx, gy, 71) - 0.5f) * 9f), jy = (int)((H01(gx, gy, 72) - 0.5f) * 9f);
@@ -669,7 +810,7 @@ namespace GameCore
                                     if (g2 != g && Soft(g2))
                                     {
                                         var st2 = Styles[(int)g2]; var s2 = tex[(int)g2];
-                                        var c2 = st2 != null && !texFirst[(int)g2] ? Procedural(st2, (int)g2, gx, gy) : s2 != null ? At(s2, gx % s2.W, gy % s2.H) : c;
+                                        var c2 = st2 != null && !texFirst[(int)g2] ? Procedural(st2, (int)g2, gx, gy) : s2 != null ? TexFloor(s2, gx, gy) : c;
                                         c = Lerp(c, c2, H01(gx, gy, 73) < 0.5f ? 0.5f : 0.8f);
                                     }
                                 }
@@ -689,7 +830,7 @@ namespace GameCore
                                 float macro = macroLat.At(gx, gy) - 0.5f;                     // big soft light/dark patches
                                 c = Lerp(c, macro > 0 ? White : Black, Mathf.Abs(macro) * 0.07f);
                             }
-                            if (g == GroundType.Concrete && !core && ((gx & 31) == 0 || (gy & 31) == 0)) c = Mul(c, 0.84f);   // slab joints
+                            if (g == GroundType.Concrete && !core && ConcreteJoint(gx, gy)) c = Mul(c, 0.84f);   // slab joints
                             if (kerb)
                             {
                                 int e = System.Math.Min(System.Math.Min(kN ? py : 99, kS ? Px - 1 - py : 99), System.Math.Min(kW ? pxl : 99, kE ? Px - 1 - pxl : 99));
@@ -713,6 +854,7 @@ namespace GameCore
                                 c = Lerp(Mul(c, _interior ? 0.78f : 0.88f), Grime, k);
                             }
                             if (hgt != 0) c = Lerp(c, hCol, hShade);
+                            if (_growth != null) { uint gv = _growth[gy * W + gx]; if (gv != 0) c = new Color32((byte)(gv >> 16), (byte)(gv >> 8), (byte)gv, 255); }
                             px[row + gx] = c;
                         }
                     }
@@ -728,7 +870,7 @@ namespace GameCore
 
             // 3. shadows from walls and standing things near the region
             bool sun = _sunA > 0f;
-            if (sun) CastShadows(px, x0, y0, x1, y1, gx0, gy0, gx1, gy1);
+            if (sun && !GpuSun) CastShadows(px, x0, y0, x1, y1, gx0, gy0, gx1, gy1);
             for (int y = y0 - 3; y <= y1 + 1; y++)
                 for (int x = x0 - 3; x <= x1 + 3; x++)
                 {
@@ -821,8 +963,22 @@ namespace GameCore
         /// <summary>Is map pixel (gx, gy) (y down) inside a baked cast shadow?</summary>
         public static bool InShade(int gx, int gy)
         {
+            if (GpuSun) return ShadeRay(gx, gy);   // the GPU path bakes nothing: ask the tile map
             var s = _shade; int W = _w * Px;
             return s != null && gx >= 0 && gy >= 0 && gx < W && gy < _h * Px && s[gy * W + gx] != 0;
+        }
+
+        /// <summary>Is map pixel (gx, gy) in a wall's sun shadow? Walks toward the sun: a wall (32 px of face) at distance t shades it when t <= its height. Trees and props do not shade (units only dim behind walls).</summary>
+        static bool ShadeRay(int gx, int gy)
+        {
+            if (!SunNow(out float kx, out float ky, out float a) || a < 0.2f) return false;
+            for (int t = 4; t <= 32; t += 4)
+            {
+                int cx = Mathf.FloorToInt((gx - kx * t) / Px), cy = Mathf.FloorToInt((gy - ky * t) / Px);
+                if (cx < 0 || cy < 0 || cx >= _w || cy >= _h) return false;
+                if (TileAt(cx, cy).Type == TileType.Solid) return true;
+            }
+            return false;
         }
 
         private static void CastShadows(Color32[] px, int x0, int y0, int x1, int y1, int gx0, int gy0, int gx1, int gy1)
@@ -947,6 +1103,8 @@ namespace GameCore
                 case GroundType.Floor: case GroundType.LabTile: case GroundType.KitchenTile: return r < 0.6f ? "d_litter" : "d_crack";
                 case GroundType.Sand: case GroundType.Gravel: return r < 0.6f ? "d_pebbles" : "d_tallgrass_dry";
                 case GroundType.CaveFloor: return r < 0.85f ? "d_pebbles" : "d_bones";
+                case GroundType.SandCave: return r < 0.8f ? "d_pebbles" : "d_bones";
+                case GroundType.DampCave: return r < 0.9f ? "d_pebbles" : "d_litter";
                 case GroundType.Water: return r < 0.45f ? "d_lily" : null;          // pads on still water
                 default: return null;
             }
@@ -955,13 +1113,14 @@ namespace GameCore
         private static void Blit(Color32[] px, Spr s, int left, int top, int gx0, int gy0, int gx1, int gy1)
         {
             int W = _w * Px, H = _h * Px;
+            Color32[] gpx = s.Name.StartsWith("g:") && _grownPx.TryGetValue(s.Name, out var gp) ? gp[_growthFrame] : null;   // a wall the growth crept up
             for (int y = 0; y < s.MH; y++)
             {
                 int gy = top + y; if (gy < gy0 || gy >= gy1) continue;
                 for (int x = 0; x < s.MW; x++)
                 {
                     int gx = left + x; if (gx < gx0 || gx >= gx1) continue;
-                    var c = AtM(s, x, y); if (c.a == 0) continue;
+                    var c = gpx != null ? gpx[y * s.W + x] : AtM(s, x, y); if (c.a == 0) continue;
                     int i = (H - 1 - gy) * W + gx;
                     px[i] = Over(px[i], c);
                 }

@@ -40,6 +40,7 @@ namespace GameData
                 ["MarshReconSuit"] = new ArmorDef { Name = "Marsh Recon Suit", PhysDR = 0.2f, AnomDR = 0.3f, BeltSlots = 3, ModSlots = 2, Mp = 4 },
                 ["ContractorLight"] = new ArmorDef { Name = "Contractor Light", PhysDR = 0.2f, AnomDR = 0.15f, BeltSlots = 2, ModSlots = 2, Mp = 4 },
                 ["DaybreakSuit"] = new ArmorDef { Name = "Daybreak Suit", PhysDR = 0.25f, AnomDR = 0.25f, BeltSlots = 2, ModSlots = 2, Mp = 4 },
+                ["ScrapKingSuit"] = new ArmorDef { Name = "The Scrap King", PhysDR = 0.4f, AnomDR = 0.1f, BeltSlots = 2, ModSlots = 0, Mp = 4, WeightKg = 4f },   // the Scrap King's own (Boss 5), same numbers StoryNpcs.SuitOf gave him
                 ["VergerCoat"] = new ArmorDef { Name = "Verger Coat", PhysDR = 0.5f, AnomDR = 0.2f, BeltSlots = 3, ModSlots = 3, Mp = 4, WeightKg = 5.5f },   // 2026-11-20: the Verger's own (BOSS_ROSTER #14), not in any loot table; it drops with the greataxe
                 ["BarbwireCoat"] = new ArmorDef { Name = "Barbwire Coat", PhysDR = 0.4f, AnomDR = 0.15f, BeltSlots = 2, ModSlots = 3, Mp = 4, WeightKg = 6f },   // 2026-11-19: Spool's own (Boss 4), not in any loot table; it drops with the Barbed Wire Bat
                 ["RaiderStitchedCoat"] = new ArmorDef { Name = "Raider Stitched Coat", PhysDR = 0.25f, AnomDR = 0.15f, BeltSlots = 1, ModSlots = 2, Mp = 4 },
@@ -61,6 +62,7 @@ namespace GameData
             },
             ["tier4"] = new Dictionary<string, ArmorDef>
             {
+                ["BlackVisorSuit"] = new ArmorDef { Name = "Black Visor Suit", PhysDR = 0.6f, AnomDR = 0.3f, BeltSlots = 2, ModSlots = 2, Mp = 4, WeightKg = 14f },   // the Visor's own (Boss 1); in the table so his drop has a tier and key (was a loose static: no icon, nothing to wear)
                 ["HZ99MSurveySuit"] = new ArmorDef { Name = "HZ-99M Survey Suit", PhysDR = 0.2f, AnomDR = 0.8f, BeltSlots = 5, ModSlots = 2, Mp = 4 },
                 ["MarshPathfinderSuit"] = new ArmorDef { Name = "Marsh Pathfinder Suit", PhysDR = 0.3f, AnomDR = 0.6f, BeltSlots = 4, ModSlots = 3, Mp = 4 },
                 ["ContractorACEScientific"] = new ArmorDef { Name = "Contractor ACE Scientific", PhysDR = 0.4f, AnomDR = 0.45f, BeltSlots = 4, ModSlots = 3, Mp = 4 },
@@ -78,13 +80,17 @@ namespace GameData
                 ["LiberatorExoskeleton"] = new ArmorDef { Name = "Liberator Exoskeleton", PhysDR = 0.65f, AnomDR = 0.35f, BeltSlots = 2, ModSlots = 3, Mp = 3 },
                 ["WandererExoskeleton"] = new ArmorDef { Name = "Wanderer Exoskeleton", PhysDR = 0.7f, AnomDR = 0.25f, BeltSlots = 2, ModSlots = 2, Mp = 2, WeightKg = 40f, ImmuneToProne = true },
                 ["ObeliskExoskeleton"] = new ArmorDef { Name = "Obelisk Exoskeleton", PhysDR = 0.75f, AnomDR = 0.9f, BeltSlots = 1, ModSlots = 2, Mp = 2, WeightKg = 40f, ImmuneToProne = true },
+                ["MarshalDuster"] = new ArmorDef { Name = "Marshal's Duster", PhysDR = 0.7f, AnomDR = 0.3f, BeltSlots = 3, ModSlots = 3, Mp = 3, WeightKg = 14f },   // 2026-12-14: Marshal Varga's own (MarshalBoss.cs), boss loot only
+                ["MarshalVarga"] = new ArmorDef { Name = "Marshal Varga", PhysDR = 0.7f, AnomDR = 0.3f, BeltSlots = 3, ModSlots = 3, Mp = 3, WeightKg = 14f },   // the same duster with his moustache drawn on: what the BOSS wears (a real table entry so co-op mirrors index it); FinishNow swaps it for MarshalDuster before the loot
+                ["ArraySuit"] = new ArmorDef { Name = "Array Suit", PhysDR = 0.35f, AnomDR = 0.6f, BeltSlots = 2, ModSlots = 2, Mp = 4, WeightKg = 5f },   // 2026-12-14: the pale violet-veined suit of the Array Commander's adds
+                ["ArrayPlate"] = new ArmorDef { Name = "Array Plate", PhysDR = 0.55f, AnomDR = 0.85f, BeltSlots = 3, ModSlots = 3, Mp = 3, WeightKg = 7f },   // 2026-12-14: the Array Commander's own (ArrayCommander.cs), boss loot only
                 ["SentinelProtoArmor"] = new ArmorDef { Name = "Sentinel Proto-Armor", PhysDR = 0.85f, AnomDR = 0.2f, BeltSlots = 1, ModSlots = 2, Mp = 2, WeightKg = 50f, HalvesAPDamage = true },
             },
         };
 
         /// <summary>Mirrors JS's ARMOR_DB[tier][key] lookup pattern. Returns null if not found.</summary>
         /// <summary>2026-11-19: armour that is in the table (so it can be looted, worn and priced) but is in no shop and no random loadout: a boss's own.</summary>
-        public static readonly System.Collections.Generic.HashSet<string> Unique = new System.Collections.Generic.HashSet<string> { "BarbwireCoat", "VergerCoat" };
+        public static readonly System.Collections.Generic.HashSet<string> Unique = new System.Collections.Generic.HashSet<string> { "BarbwireCoat", "VergerCoat", "BlackVisorSuit", "ScrapKingSuit", "MarshalDuster", "MarshalVarga", "ArrayPlate", "ArraySuit" };
 
         public static ArmorDef Get(string tier, string key)
         {

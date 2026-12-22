@@ -518,6 +518,26 @@ namespace GameCore
         /// <summary>Pins a guaranteed stash (Footlocker or the like) to a tile - TerrainMap.SpawnInteractiveObjects puts one there.</summary>
         public TerrainCanvas Stash(string name, int x, int y) => Landmark("stash:" + name, x, y);
 
+        /// <summary>2026-12-08 (world stage 2): copies a rect of another canvas (every layer, the keep mask, the anchors inside it) to (dx,dy)
+        /// in this one - the spread transform relocates authored clusters with it instead of re-authoring them.</summary>
+        public TerrainCanvas Paste(TerrainCanvas s, int sx, int sy, int w, int h, int dx, int dy, bool anchors = true)
+        {
+            for (int y = sy; y < sy + h; y++)
+                for (int x = sx; x < sx + w; x++)
+                {
+                    int nx = x - sx + dx, ny = y - sy + dy;
+                    if (!s.InBounds(x, y) || !InBounds(nx, ny)) continue;
+                    _tile[ny, nx] = s._tile[y, x]; _height[ny, nx] = s._height[y, x]; _look[ny, nx] = s._look[y, x]; _ground[ny, nx] = s._ground[y, x];
+                    if (s._keep != null && s._keep[y, x]) Keep(nx, ny, 1, 1); else if (_keep != null) _keep[ny, nx] = false;
+                }
+            if (anchors)
+                foreach (var kv in s._anchors)
+                    if (kv.Value.x >= sx && kv.Value.x < sx + w && kv.Value.y >= sy && kv.Value.y < sy + h) _anchors[kv.Key] = (kv.Value.x - sx + dx, kv.Value.y - sy + dy);
+            return this;
+        }
+
+        public System.Collections.Generic.IReadOnlyDictionary<string, (int x, int y)> Anchors => _anchors;
+
         public MapLayout ToMapLayout()
         {
             var tiles = new string[H][];

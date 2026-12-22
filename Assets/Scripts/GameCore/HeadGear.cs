@@ -2,8 +2,8 @@
 // new art. The head type of every armor comes from the art scripts (make_armor_avatars.py LOOK + make_faction_armors.py; Heads below
 // is generated from them - the harness checks every armor has one). By head type and the armor's tier:
 //   bare / bandana / balaclava / hood / hood + scarf: nothing.  gas-mask hood / sealed hazmat hood: 10%, no deflect.
-//   steel helmet: 25% (tiers 1-2), 30% / 10% (3), 35% / 12% (4), 40% / 15% (5).  visor helmet: 45% / 15%.
-//   full-face helmet: 55% / 20%.  exoskeleton helmet: 55% / 20% (tier 4), 60% / 25% (5).
+//   steel helmet: 25% (tiers 1-2), 30% / 10% (3), 35% / 12% (4), 50% / 15% (5; was 40%, 2026-12-15).  visor helmet: 45% / 15%.
+//   full-face helmet: 55% / 20%.  exoskeleton helmet: 55% / 20% (tier 4), 70% / 25% (5; was 60%).
 // A head hit uses this instead of the body's Phys-DR; a helmet can also turn the round away entirely (no damage, a 2 s
 // concussion). AP rounds cut head protection like body armor (by half, RT 6d) and halve the deflect chance - tiers 4-5 need AP (Yan).
 // Yan: "we can have armor that have more deflect chance or weapons that can't be deflected": DeflectBonus per armor, NoDeflect per
@@ -33,15 +33,18 @@ namespace GameCore
             (float, float) v = HeadOf(a) switch
             {
                 "kokonmask" or "sealed" => (0.10f, 0f),
-                "helmet" => t <= 2 ? (0.25f, 0.08f) : t == 3 ? (0.30f, 0.10f) : t == 4 ? (0.35f, 0.12f) : (0.40f, 0.15f),
+                "helmet" => t <= 2 ? (0.25f, 0.08f) : t == 3 ? (0.30f, 0.10f) : t == 4 ? (0.35f, 0.12f) : (0.50f, 0.15f),
                 "visorhelm" => (0.45f, 0.15f),
                 "sphere" => (0.55f, 0.20f),
-                "exo" => t >= 5 ? (0.60f, 0.25f) : (0.55f, 0.20f),
+                "exo" => t >= 5 ? (0.70f, 0.25f) : (0.55f, 0.20f),
                 _ => (0f, 0f),
             };
             if (a != null && DeflectBonus.TryGetValue(a.Name, out var b)) v.Item2 += b;
             return v;
         }
+
+        /// <summary>2026-12-15 (Yan: "im unsure on how helmets work"): the head line of a tooltip / examine panel.</summary>
+        public static string Label(ArmorDef a) { var (dr, df) = Of(a); return dr <= 0f ? "head 0% (no helmet)" : $"head {dr * 100f:0}% · deflect {df * 100f:0}%"; }
 
         public static bool CantDeflect(Weapon w) => w?.Db != null && NoDeflect.Contains(w.Db.Name);
 
@@ -197,8 +200,9 @@ namespace GameCore
             ["Raider Ringleader Jacket"] = "bare",
             ["Raider Scrap Plates"] = "balaclava",
             ["Raider Stitched Coat"] = "bandit",
-            ["Barbwire Coat"] = "bandit",
+            ["Barbwire Coat"] = "bandit", ["Marshal's Duster"] = "bandit", ["Marshal Varga"] = "bandit", ["Array Suit"] = "bandit", ["Array Plate"] = "bandit",
             ["Verger Coat"] = "bandit",
+            ["Black Visor Suit"] = "bandit", ["The Scrap King"] = "bandit",   // no head protection, as before they were in the tables
             ["Raider Tire-Plate Armor"] = "bandit",
             ["Raider Tracksuit"] = "bandit",
             ["Raider Veteran Coat"] = "hoodface",

@@ -25,7 +25,8 @@ namespace GameCore
         Image _rRing, _rGhost, _rPortrait, _rWeapon, _rStamina, _rFocus; TextMeshProUGUI _rCond, _rHp, _rStatus, _rNeed, _rMag, _rReserve, _rLoad, _rWName, _rLoc, _rSub, _rAlert, _rArts;
         readonly List<TextMeshProUGUI> _rSlot = new List<TextMeshProUGUI>(); readonly List<Image> _rSlotBack = new List<Image>();
         float _rGhostV = 1f, _shown = 1f; float _ammoStampAt = -9f, _hpStampAt = -9f; string _ammoStamp; int _rLastHp = -1; float _gaugeA = 1f, _ammoA = 1f, _quickA = 1f;
-        static Sprite _sRing, _sDisc, _sSoft, _sVig;
+        static Sprite _sRing, _sDisc, _sSoft, _sVig;   // 2026-12-10 (review A9): "!= null", not "??" (?? does not see a destroyed sprite as null: blank after a second Play run)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetRe4Sprites() { _sRing = _sDisc = _sSoft = _sVig = null; }
         TextMeshProUGUI _rSecond; Image _rVig; readonly List<(string text, float until)> _toasts = new List<(string, float)>(); readonly List<TextMeshProUGUI> _rToast = new List<TextMeshProUGUI>();
 
         // ---- generated sprites (a ring that a filled Image can sweep, a disc to mask the portrait, a soft dark patch behind the clusters) ----
@@ -35,10 +36,10 @@ namespace GameCore
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f; tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(alphaAt(u, v)))); }
             tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f);
         }
-        static Sprite RingSpr() => _sRing ?? (_sRing = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); float edge = 0.02f; return Mathf.Clamp01((d - 0.86f) / edge) * Mathf.Clamp01((1f - d) / edge); }, 256));
-        static Sprite DiscSpr() => _sDisc ?? (_sDisc = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); return Mathf.Clamp01((1f - d) / 0.03f); }, 128));
-        static Sprite VigSpr() => _sVig ?? (_sVig = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v) / 1.25f; return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.55f) / 0.5f)); }, 64));
-        static Sprite SoftSpr() => _sSoft ?? (_sSoft = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); return Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d) * 0.9f; }, 64));
+        static Sprite RingSpr() => _sRing != null ? _sRing : (_sRing = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); float edge = 0.02f; return Mathf.Clamp01((d - 0.86f) / edge) * Mathf.Clamp01((1f - d) / edge); }, 256));
+        static Sprite DiscSpr() => _sDisc != null ? _sDisc : (_sDisc = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); return Mathf.Clamp01((1f - d) / 0.03f); }, 128));
+        static Sprite VigSpr() => _sVig != null ? _sVig : (_sVig = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v) / 1.25f; return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((d - 0.55f) / 0.5f)); }, 64));
+        static Sprite SoftSpr() => _sSoft != null ? _sSoft : (_sSoft = MakeSprite((u, v) => { float d = Mathf.Sqrt(u * u + v * v); return Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d) * 0.9f; }, 64));
 
         TextMeshProUGUI T2(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, string s, bool title, float px, Color c, TextAlignmentOptions align)
         {
@@ -111,8 +112,8 @@ namespace GameCore
 
             // ---- quick slots, a diamond left of the ammo ----
             var q = Rect(_re4Root.transform, "Quick", BR, new Vector2(-470, 60), new Vector2(190, 190)); _gQuick = q.gameObject.AddComponent<CanvasGroup>();
-            var offs = new[] { new Vector2(0, 66), new Vector2(66, 0), new Vector2(0, -66), new Vector2(-66, 0) };    // keys 1 (up), 2 (right), 3 (down), 4 (left)
-            for (int i = 0; i < 4; i++)
+            var offs = new[] { new Vector2(0, 66), new Vector2(66, 0), new Vector2(0, -66), new Vector2(-66, 0), new Vector2(66, 66), new Vector2(-66, 66) };    // keys 1 (up), 2 (right), 3 (down), 4 (left), 5 and 6 (grenades and such: the upper corners)
+            for (int i = 0; i < Player.QuickCount; i++)
             {
                 var c = new Vector2(95, 95) + offs[i];
                 var s = Img(q, "Slot" + i, A, c - new Vector2(30, 30), new Vector2(60, 60), new Color(0, 0, 0, 0f)); _rSlotBack.Add(s);
@@ -199,7 +200,11 @@ namespace GameCore
             }
 
             // ---- quick slots ----
-            if (textDue) for (int i = 0; i < 4; i++) { _rSlot[i].text = _belt.Count > i ? _belt[i].text : ""; _rSlotBack[i].color = Color.clear; }
+            if (textDue) for (int i = 0; i < Player.QuickCount; i++)
+            {
+                var qi = _beltIds.Count > i && _beltIds[i] != null ? p.Inventory.Items.FirstOrDefault(x => x.Id == _beltIds[i]) : null;
+                _rSlot[i].text = qi == null ? "" : $"{Short(qi.Name)}\n<size=11>x{qi.Qty}</size>"; _rSlotBack[i].color = Color.clear;
+            }
             if (textDue) { var arts = new List<string>(); foreach (var t in _arts) if (t != null && !string.IsNullOrEmpty(t.text) && !t.text.Contains("X</color>")) arts.Add(t.text); _rArts.text = string.Join(" ", arts); }
 
             // ---- place and alert ----

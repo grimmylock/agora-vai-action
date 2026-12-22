@@ -36,12 +36,21 @@ namespace GameCore
         /// reference GameBootstrap added.</summary>
         public static void Show() => _instance?.ShowInternal();
 
+        /// <summary>2026-12-07 (Yan: the pause menu has no configurations button): the Options panel straight over the paused game; Back closes the whole menu again.</summary>
+        public static void OpenOptions() => _instance?.OpenOptionsInternal();
+        bool _fromPause;
+        private void OpenOptionsInternal()
+        {
+            BuildPanelIfNeeded(); if (_panel == null) return;
+            CloseSlots(); _creditsPanel.SetActive(false); _panel.SetActive(true); _panel.transform.SetAsLastSibling(); _optionsPanel.SetActive(true); _fromPause = true;
+        }
+
         private void ShowInternal()
         {
             BuildPanelIfNeeded();
             if (_panel == null) return; // no Canvas in the scene - already warned in BuildPanelIfNeeded
 
-            _panel.SetActive(true);
+            _fromPause = false; _panel.SetActive(true);
             _panel.transform.SetAsLastSibling();
             if (_optionsPanel != null) _optionsPanel.SetActive(false);
             if (_creditsPanel != null) _creditsPanel.SetActive(false);
@@ -145,6 +154,8 @@ namespace GameCore
             var fr = fill.GetComponent<RectTransform>(); fr.offsetMin = new Vector2(2, 2); fr.offsetMax = new Vector2(-2, -2);
             Text(fill.transform, "CreditsTitle", new Vector2(0.06f, 0.88f), new Vector2(0.94f, 0.96f), "CREDITS", true, 22, HudView.Yellow);
             Text(fill.transform, "CreditsText", new Vector2(0.06f, 0.14f), new Vector2(0.94f, 0.86f), CreditsText, false, 15, HudView.Cream, TextAlignmentOptions.TopLeft);
+            var lq = UIBuildUtil.CreateButton(fill.transform, "LightingButton", new Vector2(0.06f, 0.79f), new Vector2(0.5f, 0.87f), Lighting2D.QualityLabel, () => Lighting2D.SetQuality(Lighting2D.Quality + 1));
+            _lightLabel = lq.GetComponentInChildren<TextMeshProUGUI>();
             var back = UIBuildUtil.CreateButton(fill.transform, "BackButton", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.11f), "Back", () => _creditsPanel.SetActive(false));
             back.GetComponent<Image>().color = HudView.Lip;
             _creditsPanel.SetActive(false);
@@ -159,7 +170,7 @@ namespace GameCore
             var fr = fill.GetComponent<RectTransform>(); fr.offsetMin = new Vector2(2, 2); fr.offsetMax = new Vector2(-2, -2);
 
             Text(fill.transform, "OptionsTitle", new Vector2(0.06f, 0.88f), new Vector2(0.94f, 0.96f), "CONTROLS", true, 22, HudView.Yellow);
-            Text(fill.transform, "OptionsText", new Vector2(0.06f, 0.22f), new Vector2(0.94f, 0.86f), ControlsHint.Text, false, 16, HudView.Cream, TextAlignmentOptions.TopLeft);
+            Text(fill.transform, "OptionsText", new Vector2(0.06f, 0.22f), new Vector2(0.94f, 0.78f), ControlsHint.Text, false, 16, HudView.Cream, TextAlignmentOptions.TopLeft);
             // Boss 1 (Yan: the parry key "customizable in options"): click, then press the new key
             foreach (var (name, x0) in new[] { ("parry", 0.06f), ("search", 0.36f), ("slow", 0.66f) })
             {
@@ -169,13 +180,13 @@ namespace GameCore
             // 2026-11-18: the language (Loc.cs, Unity2D/LocHook.cs): one button, cycles English / Português (Brasil)
             var lang = UIBuildUtil.CreateButton(fill.transform, "LanguageButton", new Vector2(0.56f, 0.88f), new Vector2(0.94f, 0.96f), "Language / Idioma: " + Loc.Label(Loc.Lang), () => Loc.Cycle());
             _langLabel = lang.GetComponentInChildren<TextMeshProUGUI>();
-            var back = UIBuildUtil.CreateButton(fill.transform, "BackButton", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.11f), "Back", () => _optionsPanel.SetActive(false));
+            var back = UIBuildUtil.CreateButton(fill.transform, "BackButton", new Vector2(0.38f, 0.03f), new Vector2(0.62f, 0.11f), "Back", () => { _optionsPanel.SetActive(false); if (_fromPause) { _fromPause = false; Hide(); } });
             back.GetComponent<Image>().color = HudView.Lip;
 
             _optionsPanel.SetActive(false);
         }
 
-        string _rebinding; TextMeshProUGUI _langLabel;
+        string _rebinding; TextMeshProUGUI _langLabel, _lightLabel;
         readonly System.Collections.Generic.List<(string name, TextMeshProUGUI label)> _binds = new System.Collections.Generic.List<(string, TextMeshProUGUI)>();
 
         private void Update()
@@ -187,6 +198,7 @@ namespace GameCore
                 if (key != Key.None) { if (key != Key.Escape) Keybinds.Set(_rebinding, key); _rebinding = null; }
             }
             if (_langLabel != null) { string want = "Language / Idioma: " + Loc.Label(Loc.Lang); if (_langLabel.text != want) _langLabel.text = want; }
+            if (_lightLabel != null && _lightLabel.text != Lighting2D.QualityLabel) _lightLabel.text = Lighting2D.QualityLabel;
             foreach (var (name, label) in _binds)
                 if (label != null) label.text = _rebinding == name ? $"{name.ToUpperInvariant()}: press a key..." : $"{(name == "slow" ? "BULLET TIME" : name.ToUpperInvariant())}: {(name == "parry" ? Keybinds.Parry : name == "slow" ? Keybinds.Slow : Keybinds.Search)}";
             if (_log == null) _log = GameObject.Find("CombatLogBackground");

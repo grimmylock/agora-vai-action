@@ -84,11 +84,23 @@ namespace GameCore
         }
 
         /// <summary>Puts this map's rolled stashes down (TerrainMap.SpawnInteractiveObjects, and every 7 days).</summary>
+        /// <summary>2026-12-08 (co-op): the stash rolls draw from their own generator, seeded by the map and the week, so a host and a joined client
+        /// who build the same map get the same footlockers, keys and notes (the global Random differs between machines). Harness: StashSeedChecks.</summary>
+        public static class Rnd
+        {
+            public static System.Random R = new System.Random(1);
+            public static int Range(int a, int b) => b > a ? a + R.Next(b - a) : a;
+            public static float Range(float a, float b) => a + (float)R.NextDouble() * (b - a);
+            public static float value => (float)R.NextDouble();
+        }
+        public static int SeedOf(string zone, int week, int tier) { unchecked { uint h = 2166136261; foreach (char c in (zone ?? "") + "|" + week + "|" + tier) { h ^= c; h *= 16777619; } return (int)(h & 0x7fffffff); } }
+
         public static void Roll()
         {
             RolledWeek[TerrainMap.ZoneId ?? ""] = WeekNow;
             var zone = MacroMapDatabase.Find(TerrainMap.ZoneId);
             int tier = zone?.Tier ?? 1;
+            Rnd.R = new System.Random(SeedOf(TerrainMap.ZoneId, WeekNow, tier));
             if (zone != null && zone.IsDungeon) { DungeonEnd(tier); return; }
             int authored = TerrainMap.InteractiveObjects.Count(o => !o.Rolled && !ContainerLoot.Is(o));   // (a furnished building's small containers are not stashes)
             int want = System.Math.Max(MinRolled, PerMap - authored);
@@ -100,24 +112,24 @@ namespace GameCore
             for (int i = 0, tries = 0; i < want && tries < want * 40; tries++)
             {
                 string kind = kinds[i % kinds.Length];
-                var post = posts[Random.Range(0, posts.Count)];
+                var post = posts[Rnd.Range(0, posts.Count)];
                 // post stashes sit in a building by a post; locked ones anywhere indoors
                 var near = kind == "post" ? spots.Where(s => D(s.x, s.y, post.X, post.Y) <= 10).ToList() : spots;
                 if (near.Count == 0) continue;
-                var (x, y) = near[Random.Range(0, near.Count)];
+                var (x, y) = near[Rnd.Range(0, near.Count)];
                 if (!Free(x, y)) continue;
                 if (kind == "post")
-                    Put(x, y, Random.value < 0.5f ? "stash_footlocker" : "stash_chest", Random.value < 0.5f ? "Footlocker" : "Old Chest", Rich(tier), $"Kept by whoever holds {post.Name}.");
+                    Put(x, y, Rnd.value < 0.5f ? "stash_footlocker" : "stash_chest", Rnd.value < 0.5f ? "Footlocker" : "Old Chest", Rich(tier), $"Kept by whoever holds {post.Name}.");
                 else if (kind == "key")
                     Put(x, y, "stash_chest", "Locked Chest", Rich(tier), "A heavy padlock. Somebody has the key.", "key");
                 else
                 {
-                    var note = posts.Where(l => D(l.X, l.Y, x, y) >= 15).OrderBy(_ => Random.value).FirstOrDefault();
+                    var note = posts.Where(l => D(l.X, l.Y, x, y) >= 15).OrderBy(_ => Rnd.value).FirstOrDefault();
                     if (note == null) continue;
-                    var n = TerrainMap.FindNearestEnterable(note.X + Random.Range(-3, 4), note.Y + Random.Range(-3, 4));
+                    var n = TerrainMap.FindNearestEnterable(note.X + Rnd.Range(-3, 4), note.Y + Rnd.Range(-3, 4));
                     if (!Bare(n.x, n.y)) continue;
                     var safe = Put(x, y, "stash_safe", "Keypad Safe", Rich(tier + 1), $"A keypad lock. Scratched beside it: \"the code's at {note.Name}\".", "code");
-                    safe.Code = Random.Range(100, 1000).ToString();
+                    safe.Code = Rnd.Range(100, 1000).ToString();
                     var paper = Put(n.x, n.y, "papers", "Scrawled Note", null, "A note in a plastic sleeve.", "note");
                     paper.Code = safe.Code; paper.Opens = KeyId(safe);
                 }
@@ -128,6 +140,7 @@ namespace GameCore
         /// <summary>A dungeon's stash: at its far end (the walkable spot farthest from the way in).</summary>
         static void DungeonEnd(int tier)
         {
+            Rnd.R = new System.Random(SeedOf(TerrainMap.ZoneId, WeekNow, tier + 100));
             // the way in: the map's first exit anchor (exits themselves are worked out after the stashes)
             MapLayoutDatabase.All.TryGetValue(TerrainMap.ZoneId ?? "", out var layout);
             var anchor = layout?.Anchors?.FirstOrDefault(kv => kv.Key.StartsWith("exit:"));
@@ -142,7 +155,7 @@ namespace GameCore
             }
             var far = dist.Where(kv => Bare(kv.Key.Item1, kv.Key.Item2)).OrderByDescending(kv => kv.Value).Take(6).ToList();
             if (far.Count == 0) return;
-            var (x, y) = far[Random.Range(0, far.Count)].Key;
+            var (x, y) = far[Rnd.Range(0, far.Count)].Key;
             Put(x, y, ZoneLayoutRecipes.IsUpstairs(TerrainMap.ZoneId) ? "stash_chest" : "stash_footlocker", "Stash", Rich(tier + 1), "Left at the very end of the place, where few get to.");
         }
 

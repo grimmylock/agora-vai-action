@@ -19,7 +19,8 @@ namespace GameCore
     {
         // 2026-11-18 (Yan: "make it a more rounded barrier ... in the shape of a ("): an arc bowing out toward the enemy (north), 57 columns wide, ends on the compound's north fence line (y 120),
         // apex at (156, 106). Circle of radius R through the two ends and the apex. The catwalk is the two tiles inside it. (Rotated, a "(" is this: convex toward the enemy.)
-        public const int X0 = 128, X1 = 184, CX = 156, ApexY = 106, EndY = 120, R = 35;
+        public const int MoveX = 60, MoveY = 60;   // 2026-12-11 (Tier 4 at 300x300): the compound moved by this much; the numbers below are map tiles on the new map
+        public const int X0 = 128 + MoveX, X1 = 184 + MoveX, CX = 156 + MoveX, ApexY = 106 + MoveY, EndY = 120 + MoveY, R = 35;
         public const int WallHp = 3000;               // in damage points, not hits: a rifle round (40) takes off ~16 of it (RoundWear), a frag half its damage, a fanatic at the foot 60 a second
         public const float BreachWear = 60f, RoundWear = 0.4f, BlastWear = 0.5f;
         public static string ZoneOverride;           // harness
@@ -55,8 +56,8 @@ namespace GameCore
         public static int StepY(int x) => BottomY(x) + 1;
 
         /// <summary>The columns of the two watchtowers (their middle columns): flat stretches of the arc near x 145 and 166, clear of the steps (TierMaps).</summary>
-        public static int[] TowerCols() { var r = new List<int>(); foreach (int target in new[] { 145, 166 }) for (int d = 0; d <= 4; d++) foreach (int tx in new[] { target + d, target - d }) if (r.Count < (target == 145 ? 1 : 2) && BottomY(tx - 1) == BottomY(tx) && BottomY(tx) == BottomY(tx + 1) && !StairCols.Contains(tx - 1) && !StairCols.Contains(tx) && !StairCols.Contains(tx + 1)) r.Add(tx); return r.ToArray(); }
-        public static readonly HashSet<int> StairCols = new HashSet<int> { 140, 141, 150, 151, 161, 162, 171, 172 };
+        public static int[] TowerCols() { var r = new List<int>(); foreach (int target in new[] { 145 + MoveX, 166 + MoveX }) for (int d = 0; d <= 4; d++) foreach (int tx in new[] { target + d, target - d }) if (r.Count < (target == 145 + MoveX ? 1 : 2) && BottomY(tx - 1) == BottomY(tx) && BottomY(tx) == BottomY(tx + 1) && !StairCols.Contains(tx - 1) && !StairCols.Contains(tx) && !StairCols.Contains(tx + 1)) r.Add(tx); return r.ToArray(); }
+        public static readonly HashSet<int> StairCols = new HashSet<int> { 140 + MoveX, 141 + MoveX, 150 + MoveX, 151 + MoveX, 161 + MoveX, 162 + MoveX, 171 + MoveX, 172 + MoveX };
 
         /// <summary>Is (x, y) a standing piece of the wall? (A broken tile is rubble and not.)</summary>
         /// <summary>The Barrier's wall or a watchtower's: the tough structures (rounds and blasts are scaled down against them).</summary>

@@ -198,16 +198,58 @@ namespace GameCore
             return grid.CanEnterTile(fx, fy) && grid.AttemptMove(this, fx, fy);
         }
 
+        /// <summary>2026-12-08 (Yan: the Taken horde scene "destroys the fps"): ~55 chasers each ran a full A* (5 ms in the harness, 50+ in the Editor, because the pack in the corridor blocked every route) on every step.
+        /// A fight's chase now (1) steps along the straight line when it is clear (the common case: no search at all), (2) else follows a kept route toward a target that has not moved far, (3) else searches, ignoring
+        /// pack mates (they move) and at most ChaseSearches times a frame (Rt.WorldTick resets it); the rest wait a step. Same result for co-op: the target is whichever player the caller passes.</summary>
+        public static int ChaseSearches = 2;
+        public bool ChaseToward(int tx, int ty)
+        {
+            var grid = GameServices.RequireGrid();
+            int dx = System.Math.Sign(tx - X), dy = System.Math.Sign(ty - Y);
+            if (dx == 0 && dy == 0) return false;
+            if (System.Math.Max(System.Math.Abs(tx - X), System.Math.Abs(ty - Y)) <= 40 && grid.CheckLineOfSight(X, Y, tx, ty))
+            {
+                var c = Pathfinding.FirstStep(X, Y, tx, ty);
+                if (StepTo(grid, c.x, c.y)) { _walk = null; return true; }
+                int ax = System.Math.Abs(tx - X), ay = System.Math.Abs(ty - Y);   // blocked (a pack mate, a corner): one of the two neighbours that still close in
+                int sx = dx != 0 ? dx : 1, sy = dy != 0 ? dy : 1;
+                for (int k = 0; k < 3; k++)   // (no array: this runs per chaser per step)
+                {
+                    int ax2 = ax >= ay ? X + dx : k == 0 ? X : k == 1 ? X + sx : X - sx, ay2 = ax >= ay ? (k == 0 ? Y : k == 1 ? Y + sy : Y - sy) : Y + dy;
+                    if ((ax2, ay2) != c && StepTo(grid, ax2, ay2)) { _walk = null; return true; }
+                }
+            }
+            if (FollowKept(grid, tx, ty)) return true;
+            if (ChaseSearches <= 0) return false;
+            ChaseSearches--;
+            Pathfinding.IgnoreMutants = true;
+            try { _walk = grid.FindPath(X, Y, tx, ty, this); } finally { Pathfinding.IgnoreMutants = false; }
+            _walkX = tx; _walkY = ty; _walkAt = 1;
+            if (_walk.Count > 1 && StepTo(grid, _walk[1].x, _walk[1].y)) { _walkAt = 2; return true; }
+            _walk = null; return false;
+        }
+        /// <summary>Takes the next step of the route found earlier when this unit is still on it and the target has not moved more than 2 tiles (shared by ChaseToward and MoveToward: one search serves many steps).</summary>
+        bool FollowKept(IGridService grid, int tx, int ty)
+        {
+            if (_walk == null || _walkAt < 1 || _walkAt >= _walk.Count || _walk[_walkAt - 1] != (X, Y) || System.Math.Max(System.Math.Abs(_walkX - tx), System.Math.Abs(_walkY - ty)) > 2) return false;
+            var n = _walk[_walkAt]; if (!StepTo(grid, n.x, n.y)) return false; _walkAt++; return true;
+        }
+        bool StepTo(IGridService grid, int x, int y) => grid.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, this) == null && grid.AttemptMove(this, x, y);
+
         public virtual bool MoveToward(int targetX, int targetY)
         {
             var grid = GameServices.RequireGrid();
+            if (Rt.On && FollowKept(grid, targetX, targetY)) return true;   // 2026-12-08 perf pass: a walker keeps its route instead of a fresh A* every step
             var path = grid.FindPath(X, Y, targetX, targetY, this);
 
             if (path.Count > 1)
             {
                 var nextStep = path[1];
                 if (grid.AttemptMove(this, nextStep.x, nextStep.y))
+                {
+                    if (Rt.On) { _walk = path; _walkX = targetX; _walkY = targetY; _walkAt = 2; }
                     return true;
+                }
                 // Batch 126: a squadmate in the way (out of a fight): trade places with it
                 if (!EncounterState.InCombat && Pathfinding.SquadLeader(this) && TerrainMap.UnitAt(nextStep.x, nextStep.y, this) is Mutant mate
                     && MacroState.Current.OfflineSquads.Any(q => q.Members.Contains(this) && q.Members.Contains(mate)))
@@ -311,13 +353,16 @@ namespace GameCore
             if (target is Player diver && Rt.Of(diver).Diving) { GameLog.Write($"You dive under {Name}'s strike."); return; }
             if (target is Player held && Rt.Untouchable(held)) return;                                  // 2026-12-02: mid-execution, nothing lands
             if (!psi && !NoParry && target is Player par && Parry.Try(par, this) != Parry.Result.None) { fx.Hit = false; return; }   // 2026-11-17 (Yan): a bite, claw, swipe or slam can be parried like a blade: perfect = it staggers
+            if (!psi && Hound.Is(target) && Hound.Defends(this, target)) { fx.Hit = false; return; }   // 2026-12-20: a hound dodges or parries (Hound roles)
             // real time: no dice - in reach when it strikes = hit
             float raw = AttackDamage * DamageMult;
             int damage = psi
                 ? CombatRules.AnomalousDamage(raw, target.AnomDR)
                 : CombatRules.PhysicalDamage(raw, "Standard", target.PhysDR, Db?.ArmorPierce ?? 0f);
+            if (Hound.Is(target)) damage = Hound.Guarded(target, damage);   // a Maw hound's hide
             int hpBefore = target.Hp;
             target.Hp = System.Math.Max(0, target.Hp - damage);
+            if (Hound.Is(this)) Hound.Leech(this, hpBefore - target.Hp);   // a Maw hound heals on its bites
             if (!psi && target is Player cp) CrownJob.Reprisal(this, cp, damage);          // the Crown of Scrap: a tenth of a bite or claw goes back
             fx.Hit = true; LastHit = true; fx.Killed = !target.IsAlive(); fx.Overkill = damage - hpBefore;
             GameLog.Write($"{Name} hits {who} for {damage} {(psi ? "psi " : "")}damage. {who} HP is now {target.Hp}.");

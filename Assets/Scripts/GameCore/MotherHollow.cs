@@ -1,13 +1,13 @@
-// Boss: the PALLID ELDER (2026-12-04; Yan renamed Mother Hollow: a bigger, older, tall-legged Pallid Prowler. PALLID_ELDER_REWORK.md; the class and the flag keep the old name so saves and the story still find him).
-// Tier 1, the Secret Cave's Mutant Den. Fragile up close, so he keeps his distance (Def.KeepAt) and fights from range: the ACID BEAM (a red stream along the line he aimed), the ACID MORTAR (a blob lobbed in an arc,
-// a ring on the ground where it lands), the HOWL (Pallid Prowlers answer). No melee yet (Yan: later). The mother of the old text below, "Mother Hollow", is him.
-// Was: Mother Hollow (Tier 1, the Secret Cave's Mutant Den; BOSS_CONCEPTS_V3.md 1, BOSS_ROSTER.md 1). The Pallid Prowler grown to horse size, the den mother.
-// Yan, 2026-11-21: "use [the Pixel Lab credits] to create the new bosses after you finish the concepts". Drawn from Pixel Lab clips (BossArt.cs, key "mother_hollow").
-// The fight is Boss.cs (glints: white = parry the bite, red = dive the pounce and the spit; phase 2 at half; the break and the execution) with two effects of her own:
-//  - the brood: she howls and Pallid Prowlers crawl out of the cave's three dark niches (authored landmarks of the cave's plan, so nothing appears next to a player: CLAUDE.md rule 7);
-//  - the acid: a glob spat at where you stood when she wound up; step out of it or dive.
-// She only comes once the Brute's business in the cave is over (the culvert story past the canister, no Brute rematch pending), and only once (mother_hollow_done).
-// Co-op: she fights the nearest player; any player can parry, shoot, finish. Host-side only (boss fights are not synced yet).
+// Boss: the PALLID ELDER (Tier 1, the Secret Cave's Mutant Den; Yan renamed Mother Hollow on 2026-12-04, the class and the flag keep the old name for saves). A tall, fragile Pallid Prowler that keeps his distance.
+// 2026-12-15 REMAKE (Yan: all mutant bosses but the brain are bad; Enter the Gungeon / Binding of Isaac; BOSS_REMAKE_ASSESSMENT_2026-12-15.md): no longer a Boss.cs duel with floor zones. He runs on the BOSS FRAME + BULLET KIT
+// (BossFrame.cs, BulletKit.cs, the vat brain's loop made reusable): he never walks, the sprite is the tell (head down = a spit or a jet, head thrown up = a lob or a howl), what he fires travels, cover wears away, and he can be
+// shot the whole fight. His clips are the old Pixel Lab strips (BossArt "pallid_elder"); the art faces right and he turns to his target only when a volley begins, never mid-move (BossFrame.FaceTarget).
+// His own: ACID (BulletKit Look Acid: green blobs that drip), and three things no other boss has:
+//  - the HOSE (Pat.Hose): the beam clip's jet as bullets, one every 0.07 s while the aim sweeps across you; cover stops it, one gap to slip through
+//  - the SLICK (Pat.Slick): acid lobbed over everything; each blob lands after 1.4 s (a ring marks the spot), splashes, then lies as a pool for 7 s that burns whoever stands in it and EATS THE COVER under it
+//  - the DEN ANSWERS: the three burrows that open on the den (the dark niches' tunnels). The howl marks a lane from a burrow and Prowlers charge down it; from the third crack the burrows themselves spit: three fans converge on where you stood
+// Moves by crack (BagByPhase): 0 spit (fan), dribble (wave), HOSE, SLICK, hop | 1 + HOWL (brood), drool (arcing tears) | 2 + retch (ring with a gap), downpour (marked acid drops) | 3 + CROSSFIRE. He hops between four anchors of the den (fade, gone, lands).
+// Co-op: the frame and the bullets ride the snapshot as events (NetWorld.WriteBullets); he is a database mirror (NetWorld "special" pallid_elder) that turns where the host turns (frame flag); the lane markers ride the hazard block; the brood are ordinary mirrored mutants.
 using System.Collections.Generic;
 using System.Linq;
 using GameData;
@@ -17,50 +17,66 @@ namespace GameCore
 {
     public static class MotherHollow
     {
-        public const string Lair = "Mutant Den", Zone = "secret_cave", Done = "mother_hollow_done", Trophy = "Pallid Elder's Skull";
-        public const float WakeRange = 10f, AcidRadius = 1.3f, BroodMinDistance = 9f;
-        public const float MouthDX = 1.5f, MouthDY = 1.25f;           // tiles from his feet to his mouth, forward and up (the beam and the blob leave from there; CombatFxView.PxAimed uses the same)
-        public const float BeamRange = 6.5f, BeamHalfWidth = 0.8f, BeamStep = 0.3f, LobSeconds = 1.5f, LobRadius = 2f; public const int BeamTicks = 4;   // the stream is frames 3-6 of his clip (1.2 s), the strip's jet is about 6.5 tiles
-        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4;      // 2026-12-02 (Yan: "it spawns way too many adds"): was 3 / 5 / 6, and the Howl had no cooldown, so at range she howled every few seconds
-        static readonly string[] Niches = { "Dark Niche West", "Dark Niche South", "Dark Niche East" };
+        public const string Lair = "Mutant Den", Zone = "secret_cave", Done = "mother_hollow_done", Trophy = "Pallid Elder's Skull", Name = "Pallid Elder", ArtKey = "pallid_elder"; public const byte Acid = 2;   // BulletKit Look 2: green blobs (CombatFxView.DrawBullets)
+        public const float WakeRange = 10f, BroodMinDistance = 9f, DeathFor = 2.4f;
+        public const float MouthDX = 1.5f, MouthDY = 1.25f;           // tiles from his feet to his mouth, forward and up (the jet leaves from there)
+        public const float LobDX = 0.8f, LobDY = 2.5f, LobSeconds = BulletKit.SlickFlight;   // the howl pose: head thrown up (measured on boss_pallid_elder_howl frame 4 at his 0.8 scale); lobs leave from here
+        public const int BroodPhase1 = 2, BroodPhase2 = 3, BroodCap = 4, MaxHp = 30800;   // co-op: +1 brood per extra living player (counted when the fight starts / when the howl runs)
+        public const float LaneWidth = 1.4f, ChargeStep = 1f / 6f, BroodRunSeconds = 0.22f * (BroodPhase2 - 1) + 14f * ChargeStep + 0.3f;
         public static readonly List<Mutant> Brood = new List<Mutant>();
 
-        public static readonly Boss.Def Def = new Boss.Def
+        public static readonly MutantDef Def = new MutantDef { Name = Name, Tier = 1, Hp = MaxHp, PhysDR = 0.0f, AnomDR = 0.0f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
+        static MotherHollow()   // he is hit on his drawn outline (HitProfiles are keyed by the art; a Mutant is keyed by its def's name)
         {
-            Name = "Pallid Elder", Title = "TOO TALL TO BE HUNTED", Weapon = "MotherJaws", Armor = null, Hp = 30800, Faction = "Mutants", Rank = "Veteran", DoneFlag = Done, Vanishes = false,
-            Art = "pallid_elder", Creature = true, StepSeconds = 0.45f, Recover = 1.0f, KeepAt = 7, Phase2Line = "It stops backing away. The ground between you is its now.",
-            Moves = new[]
-            {
-                new Boss.Move { Name = "Acid Beam", Wind = 1.1f, Danger = true, MinDist = 3f, MaxDist = 11f, Mult = 0.35f, Effects = new[] { "beam" }, Weight = 3, Cooldown = 5f, Open = 1.8f, Clip = "beam" },          // red: step out of the line he aimed, or dive it
-                new Boss.Move { Name = "Acid Mortar", Wind = 1.3f, Danger = true, MinDist = 4f, MaxDist = 13f, Mult = 0.9f, Effects = new[] { "lob" }, Weight = 2, Cooldown = 6f, Open = 1.6f, Clip = "howl" },             // a ring marks where the blob lands, 1.5 s later: walk out of it
-                new Boss.Move { Name = "Howl", Wind = 1.0f, Danger = true, MaxDist = 14f, Effects = new[] { "brood" }, Weight = 1, Cooldown = 30f, Open = 1.6f, Clip = "howl" },                                              // the Prowlers answer
-                new Boss.Move { Name = "Mortar Volley", Wind = 1.3f, Hits = 3, Gaps = new[] { 0.7f, 0.7f }, Clips = new[] { "howl", "howl", "howl" }, MinDist = 4f, MaxDist = 13f, Mult = 0.7f, Effects = new[] { "lob", "lob", "lob" }, RedHits = new[] { true, true, true }, Weight = 2, Cooldown = 9f, Open = 2.0f, Phase2Only = true, Clip = "howl" },   // phase 2: three blobs, each aimed anew
-            },
-        };
-        static MotherHollow() { Def.Defeated = Defeated; }
+            string from = "boss:" + ArtKey; var P = HitProfiles.All;
+            if (P.ContainsKey(from)) P[Name] = P[from]; if (HitProfiles.Centre.ContainsKey(from)) HitProfiles.Centre[Name] = HitProfiles.Centre[from]; if (HitProfiles.Runs.ContainsKey(from)) HitProfiles.Runs[Name] = HitProfiles.Runs[from];
+        }
 
-        static bool _spawnedHere;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Pending.Clear(); }
+        static readonly Dictionary<string, Pat> Pats = new Dictionary<string, Pat> { ["spit"] = Pat.Fan, ["dribble"] = Pat.Wave, ["hose"] = Pat.Hose, ["slick"] = Pat.Slick, ["drool"] = Pat.Curl, ["retch"] = Pat.GapRing, ["downpour"] = Pat.Rain };
+        public static readonly string[][] Bag = { new[] { "spit", "dribble", "hose", "slick", "hop" }, new[] { "brood", "drool" }, new[] { "retch", "downpour" }, new[] { "crossfire" } };
+        static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
+        static readonly (int dx, int dy)[] MouthAt = { (-13, 5), (-8, 8), (14, 5) };                          // where the west, south and east burrows open on the den (secret_cave_v2.py), from the same mark
+        public static float WindOf(string k) => k == "brood" ? 1.0f : k == "crossfire" ? 0.9f : k == "hose" || k == "slick" || k == "drool" || k == "retch" || k == "downpour" ? 0.6f : 0.55f;
+        static bool LobKind(string k) => k == "slick" || k == "drool" || k == "retch" || k == "downpour" || k == "brood" || k == "";   // head thrown up (the howl clip); the others lower the head (the beam clip)
 
-        /// <summary>Rt.WorldTick: wake her when a player comes near the den (once her time has come).</summary>
+        public static BossFrame Current { get { var f = BossFrame.Current; return f != null && !f.IsMirror && f.Unit?.Db == Def ? f : null; } }
+        public static BossFrame Shown { get { var f = BossFrame.Current; return f != null && f.Unit?.Db == Def ? f : null; } }
+        public static bool Active => Shown != null;
+
+        // ---------------- the fight ----------------
+        sealed class Charge { public Mutant M; public List<(int x, int y)> Path; public int I; public float Next; }
+        static readonly List<Charge> Charges = new List<Charge>();
+        static readonly List<(float at, System.Action run)> Later = new List<(float, System.Action)>();
+        static readonly List<(Hazard h, int mx, int my)> Lanes = new List<(Hazard, int, int)>();      // the markers of the move that is winding up (a howl or a crossfire: never together)
+        static bool _spawnedHere; static int _stage; static float _dyingAt = -1f;
+        public static bool Charging(ICombatant u) { if (Charges.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Charges.Count; i++) if (Charges[i].M == m) return true; return false; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; }
+
+        /// <summary>Rt.WorldTick: his own frame (the brood, the cracks, the end) and, once her time has come, wake him when a player comes near the den.</summary>
         public static void Tick(float dt)
         {
             Brood.RemoveAll(m => m == null || !m.IsAlive() || !EncounterState.Enemies.Contains(m));
-            if (Net.Mode != Net.Role.Client) TickPending();
+            var cur = Current; if (cur != null) { if (cur.Drained) TickEnd(cur); else TickFight(cur); } else if (!Net.Client) { Later.Clear(); Charges.Clear(); Lanes.Clear(); }
             if (Net.Mode == Net.Role.Client || TerrainMap.ZoneId != Zone || Story.Has(Done) || Player.Current == null) return;
             if (!(Story.Step("culvert") >= 4 && Story.Step("brute2") != 1)) return;                                    // the Brute's den first
-            Boss.Fights.RemoveAll(f => f.Def == Def && !f.Finished && !EncounterState.Enemies.Contains(f.Unit));   // you left and came back: she starts again
-            if (_spawnedHere || Boss.Fights.Any(f => f.Def == Def && !f.Gone)) return;
+            if (_spawnedHere || BossFrame.Current != null) return;
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); if (l == null) return;
             if (!Player.All.Any(p => p.IsAlive() && Mathf.Sqrt((p.X - l.X) * (p.X - l.X) + (p.Y - l.Y) * (p.Y - l.Y)) <= WakeRange)) return;
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y - 1);
             Spawn(x, y, true); _spawnedHere = true;
         }
 
-        public static Boss.Fight Spawn(int x, int y, bool intro)
+        public static BossFrame Spawn(int x, int y, bool intro)
         {
-            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f);
-            f.NextMoveAt = Time.time + (intro ? 2.8f : 1.6f);
+            var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0;
+            var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid";
+            f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 2.6f; f.GapStep = 0.3f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
+            f.Heavy = k => k == "hose" || k == "slick" || k == "brood" || k == "crossfire" || k == "hop"; f.BagByPhase = Bag; f.Wind = WindOf;
+            var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
+            f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;
+            f.Telegraph = Telegraph; f.Act = Act;
+            f.OnStart = fr => { int n = LivingPlayers(); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
+            f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); Lanes.Clear(); Later.Clear(); Charges.Clear(); foreach (var b in Brood) if (b.IsAlive()) b.IsAggroed = false; GameLog.Event("Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters."); };
             if (intro)
             {
                 GameLog.Event("Something stands up in the dark of the den, one long joint at a time. It has been watching you cross the floor. Green light leaks out of its jaw.");
@@ -69,95 +85,148 @@ namespace GameCore
             return f;
         }
 
-        /// <summary>The Howl's blow: Pallid Prowlers crawl out of the cave's dark niches (the ones at least BroodMinDistance tiles from every player), up to BroodCap living at once.</summary>
-        public static void Howl(Boss.Fight f)
+        static int LivingPlayers() { int n = 0; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) n++; return System.Math.Max(1, n); }
+        public static int Cap => BroodCap + LivingPlayers() - 1;
+        static List<Player> Targets(BossFrame f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        /// <summary>The three burrow mouths on the den's edge (tile centres): the den's mark + MouthAt (the dark niches' tunnels open there).</summary>
+        static List<(int x, int y)> Mouths(BossFrame f)
         {
-            var h = f.Unit; Sfx.Play("mother_howl", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f); CombatFx.Push("stagger", h, null, null).Now = true;
-            var db = MutantDatabase.Tiers["tier1"]["PallidProwler"]; int want = Mathf.Min(f.Phase == 2 ? BroodPhase2 : BroodPhase1, BroodCap - Brood.Count), made = 0;
-            var spots = (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).Where(l => Niches.Contains(l.Name) && Player.All.Where(p => p.IsAlive()).All(p => Mathf.Sqrt((p.X - l.X) * (p.X - l.X) + (p.Y - l.Y) * (p.Y - l.Y)) >= BroodMinDistance)).ToList();
-            if (spots.Count == 0) spots = (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).Where(l => Niches.Contains(l.Name)).ToList();   // everyone is near a niche: they still answer
-            var points = spots.Select(l => (l.X, l.Y)).ToList();
-            if (points.Count == 0)                                                                                     // no niches (the Testing Ground): a ring 10 tiles round her
-                for (int k = 0; k < 8; k++) { float ang = k * Mathf.PI / 4f; points.Add((h.X + Mathf.RoundToInt(10f * Mathf.Cos(ang)), h.Y + Mathf.RoundToInt(10f * Mathf.Sin(ang)))); }
-            for (int i = 0, tries = 0; made < want && points.Count > 0 && tries < want * 4; tries++, i++)
-            {
-                var pt = points[i % points.Count]; var (x, y) = TerrainMap.FindNearestEnterable(pt.Item1, pt.Item2); if (TerrainMap.UnitAt(x, y, null) != null) continue;
-                var m = EncounterGeneration.CreateMutantFromDb(db, x, y); m.IsAggroed = true; EncounterState.Enemies.Add(m); Brood.Add(m); made++;
-            }
-            GameLog.Write(made > 0 ? $"The den answers her: {made} pale shapes come crawling out of the dark." : "She howls. Nothing more is left in the dark to answer.");
+            var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == Lair); int cx = l != null ? l.X : f.Anchors[0].x, cy = l != null ? l.Y : f.Anchors[0].y;
+            var r = new List<(int, int)>(); foreach (var (dx, dy) in MouthAt) r.Add(TerrainMap.FindNearestEnterable(cx + dx, cy + dy)); return r;
         }
 
-        /// <summary>The Spit's blow: the glob comes down where its target stood when she wound up (Fight.AimX/AimY): everyone within AcidRadius of it, unless diving, takes the hit and a Toxic Bleed.</summary>
-        public static void Acid(Boss.Fight f, Boss.Move m, int hi) => AcidAt(f, m, hi, f.AimX, f.AimY, AcidRadius);
-        static void AcidAt(Boss.Fight f, Boss.Move m, int hi, int ax, int ay, float radius)
+        /// <summary>A move begins winding up: the howl and the crossfire mark their lanes on the floor (faint lines from a burrow, aimed at you until just before the release).</summary>
+        static void Telegraph(BossFrame f, BossFrame.Move m, Player t0)
         {
-            var h = f.Unit; CombatFx.PxAt("acid_splash", ax, ay); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(ax, ay), 0.9f, 0.05f);
-            if (h.EquippedWeapon == null) return;
-            foreach (var q in Player.All.Where(q => q.IsAlive()))
+            if (m.Kind != "brood" && m.Kind != "crossfire") return;
+            Lanes.Clear(); float now = Time.time, tele = m.WindUntil - now; var ts = Targets(f); if (ts.Count == 0) return;
+            var all = Mouths(f);
+            if (m.Kind == "brood")
             {
-                var (qx, qy) = Ballistics.Pos(q); float dx = qx - (ax + 0.5f), dy = qy - (ay + 0.5f);
-                if (dx * dx + dy * dy > radius * radius) continue;
-                if (Rt.Of(q).Diving || Rt.Untouchable(q)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", q, h, null).Now = true; continue; }
-                int hp0 = q.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, Boss.MultOf(m, hi)); } finally { Parry.Unparryable = false; }
-                if (q.Hp < hp0 && q.IsAlive()) { q.StatusEffects.ToxicBleed = true; GameLog.Write("The acid burns: you suffer Toxic Bleed."); }
+                var far = all.Where(l => ts.All(p => Mathf.Sqrt((p.X - l.x) * (p.X - l.x) + (p.Y - l.y) * (p.Y - l.y)) >= BroodMinDistance)).ToList(); if (far.Count > 0) all = far;
+                all = all.OrderBy(_ => Random.value).Take(f.Phase >= 1 ? 2 : 1).ToList();
+            }
+            for (int i = 0; i < all.Count; i++)
+            {
+                var (x, y) = all[i]; var tg = ts[System.Math.Min(i, ts.Count - 1)];
+                // a marker, never "danger": the howl's lane stays faint until the last Prowler has run it, then stops aiming just before the release
+                var z = Lane(f, now, tele + (m.Kind == "brood" ? BroodRunSeconds : 0f), 0f, x + 0.5f, y + 0.5f, () => Ballistics.Pos(tg.IsAlive() ? tg : ts[0]), 3f, 14f, LaneWidth, null, m.WindUntil - Hazards.AimLock);
+                Lanes.Add((z, x, y));
             }
         }
 
-        // ---- the Pallid Elder's ranged blows (2026-12-04) ----
-        sealed class Pend { public float At; public bool Beam; public Boss.Fight F; public Boss.Move M; public int Hi, X, Y, Left; }
-        static readonly List<Pend> Pending = new List<Pend>();
-
-        /// <summary>The Acid Beam's blow: the stream starts (aimed at where its target stood when he wound up) and for BeamTicks beats BeamStep apart everyone on that line, BeamRange tiles long, takes a hit
-        /// (a dive goes under a beat; cover does not stop it yet). Rt.WorldTick -> Tick -> TickPending runs the beats.</summary>
-        public static void Beam(Boss.Fight f, Boss.Move m)
+        /// <summary>What a move does on release.</summary>
+        static void Act(BossFrame f, BossFrame.Move m, Player t, float now)
         {
-            var h = f.Unit; Sfx.Play("acid_spit", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f);
-            CombatFx.PxAt("elder_stream", h.X, h.Y, f.AimX + 0.5f, f.AimY + 0.5f);
-            Pending.Add(new Pend { At = Time.time, Beam = true, F = f, M = m, X = f.AimX, Y = f.AimY, Left = BeamTicks });
-        }
-
-        /// <summary>The Acid Mortar's blow: the blob leaves his mouth for where its target stood and lands LobSeconds later (CombatFxView flies it and rings the spot); the splash hurts everyone within LobRadius.</summary>
-        public static void Lob(Boss.Fight f, Boss.Move m, int hi)
-        {
-            var h = f.Unit; Sfx.Play("acid_spit", TacticalGridView.GridToWorld(h.X, h.Y), 1f, 0.04f);
-            CombatFx.PxAt("elder_blob", h.X, h.Y, f.AimX + 0.5f, f.AimY + 0.5f);
-            Pending.Add(new Pend { At = Time.time + LobSeconds, F = f, M = m, Hi = hi, X = f.AimX, Y = f.AimY });
-        }
-
-        static void TickPending()
-        {
-            if (Pending.Count == 0) return; float now = Time.time;
-            for (int i = 0; i < Pending.Count; i++)
+            var h = f.Unit; var pos = TacticalGridView.GridToWorld(h.X, h.Y);
+            if (m.Kind == "brood") { Sfx.Play("mother_howl", pos, 1f, 0.04f); CombatFx.PxAt("elder_howl", h.X, h.Y); SendBrood(f, now); f.Done(m, now); return; }
+            if (m.Kind == "crossfire")
             {
-                var p = Pending[i]; if (p.F.Finished || p.F.Gone || !EncounterState.Enemies.Contains(p.F.Unit)) { Pending.RemoveAt(i--); continue; }
-                if (now < p.At) continue;
-                if (p.Beam) { BeamBeat(p); if (--p.Left > 0) p.At += BeamStep; else Pending.RemoveAt(i--); }
-                else { AcidAt(p.F, p.M, p.Hi, p.X, p.Y, LobRadius); Pending.RemoveAt(i--); }
+                foreach (var (z, mx, my) in Lanes) { BulletKit.Emit(Pat.Fan, mx + 0.5f, my + 0.5f, 0f, z.Bx, z.By, f.Phase, f.Look); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(mx, my), 0.9f, 0.05f); }
+                Lanes.Clear(); f.Done(m, now); return;
+            }
+            bool lob = LobKind(m.Kind); f.EmitDx = lob ? LobDX : MouthDX; f.EmitDy = -(lob ? LobDY : MouthDY);
+            f.Emit(Pats[m.Kind], t); f.EmitDx = 0f; f.EmitDy = -1f;                                                       // (the cover pulse comes from his middle)
+            Sfx.Play("acid_spit", pos, 1f, 0.04f); f.Done(m, now);
+        }
+
+        static void SendBrood(BossFrame f, float now)
+        {
+            var mine = Lanes.ToList(); Lanes.Clear();
+            int want = Mathf.Min(f.Phase >= 1 ? BroodPhase2 : BroodPhase1, Cap - Brood.Count);
+            if (mine.Count == 0 || want <= 0) { GameLog.Write("He howls. Nothing more is left in the dark to answer."); return; }
+            for (int k = 0; k < want; k++) { var l = mine[k % mine.Count]; Later.Add((now + 0.22f * k, () => SpawnCharger(f, l.h, l.mx, l.my))); }
+            GameLog.Write($"The den answers: {want} pale shapes come down the lane.");
+        }
+
+        static void SpawnCharger(BossFrame f, Hazard lane, int nx, int ny)
+        {
+            if (f.Drained || Brood.Count >= Cap) return;
+            var db = MutantDatabase.Tiers["tier1"]["PallidProwler"]; var (x, y) = TerrainMap.FindNearestEnterable(nx, ny); if (TerrainMap.UnitAt(x, y, null) != null) return;
+            var m = EncounterGeneration.CreateMutantFromDb(db, x, y); m.IsAggroed = true; Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); Brood.Add(m);
+            Charges.Add(new Charge { M = m, Path = TilesAlong(lane.Ax, lane.Ay, lane.Bx, lane.By), Next = Time.time });
+        }
+
+        /// <summary>A dashed lane from (x0,y0) toward `aim` and a little past it (at most `max` tiles, stopped by walls). A marker unless it is given a Hit. (The Gallery Choir's grasp uses it too.)</summary>
+        public static Hazard Lane(object owner, float now, float tele, float danger, float x0, float y0, System.Func<(float x, float y)> aim, float extend, float max, float width, System.Action<Hazard, Player> hit, float lockAt = -1f)
+        {
+            var z = Hazards.Add(HazardShape.Line, hit == null ? "lane" : "rush", "acid", now, tele, danger, 0, owner); z.Width = width; z.Hit = hit; float ang = 0f;
+            if (lockAt < 0f) lockAt = z.TautAt - Hazards.AimLock;
+            z.Upd = (th, n) =>
+            {
+                if (n < lockAt) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; float d = Mathf.Sqrt((tx - x0) * (tx - x0) + (ty - y0) * (ty - y0)); th.R = Mathf.Min(max, d + extend); }
+                float len = Mathf.Min(th.R, WeaverBoss.WallLen(x0, y0, ang, max)), r = ang * Mathf.Deg2Rad; th.Ax = x0; th.Ay = y0; th.Bx = x0 + Mathf.Cos(r) * len; th.By = y0 + Mathf.Sin(r) * len;
+            };
+            z.Upd(z, now); return z;
+        }
+
+        /// <summary>The tiles under a line, in order, no repeats.</summary>
+        public static List<(int x, int y)> TilesAlong(float ax, float ay, float bx, float by)
+        {
+            var list = new List<(int x, int y)>(); float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); int n = Mathf.Max(1, Mathf.CeilToInt(len / 0.4f));
+            for (int i = 0; i <= n; i++) { var t = (Mathf.FloorToInt(ax + dx * i / n), Mathf.FloorToInt(ay + dy * i / n)); if (list.Count == 0 || list[list.Count - 1] != t) list.Add(t); }
+            return list;
+        }
+
+        /// <summary>Host, every frame of the fight: scheduled spawns, the charging Prowlers, the cracks' effects.</summary>
+        static void TickFight(BossFrame f)
+        {
+            if (Net.Client) return; float now = Time.time;
+            for (int i = 0; i < Later.Count; i++) if (now >= Later[i].at) { var r = Later[i].run; Later.RemoveAt(i--); r(); }
+            for (int i = 0; i < Charges.Count; i++)                                                           // the Prowlers: down the lane at 6 tiles a second, then the usual brain takes over
+            {
+                var c = Charges[i];
+                if (c.M == null || !c.M.IsAlive()) { Charges.RemoveAt(i--); continue; }
+                Player near = null; for (int k = 0; k < Player.All.Count; k++) { var q = Player.All[k]; if (q.IsAlive() && CombatantUtil.Distance(q, c.M) <= 1) { near = q; break; } }
+                if (near != null) { if (!Rt.Untouchable(near) && !Body.Down(near)) { c.M.Attack(near); RtAi.Hold(c.M, 1.2f); CombatFx.PxAt("prowler_bite", c.M.X, c.M.Y, near.X + 0.5f, near.Y + 0.5f); } Charges.RemoveAt(i--); continue; }   // the run ends next to you with one bite
+                if (c.I >= c.Path.Count) { Charges.RemoveAt(i--); continue; }
+                if (now < c.Next) continue; c.Next = now + ChargeStep; var t = c.Path[c.I++];
+                if (TerrainMap.CanEnterTile(t.x, t.y) && TerrainMap.UnitAt(t.x, t.y, c.M) == null) { c.M.X = t.x; c.M.Y = t.y; } else Charges.RemoveAt(i--);
+            }
+            if (f.Phase > _stage)
+            {
+                _stage = f.Phase; CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y);
+                if (_stage == 3) { Boss.Splash("PHASE 4", "The dark niches are open."); Sfx.Play("boss_sting", null, 0.8f, 0f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; GameLog.Event("Green light climbs its throat. The burrows round the den begin to glow."); }
             }
         }
 
-        static void BeamBeat(Pend p)
+        /// <summary>The end: held at 1 HP while the death clip plays, then he is gone for good.</summary>
+        static void TickEnd(BossFrame f)
         {
-            var h = p.F.Unit; if (h.EquippedWeapon == null) return;
-            var (hx, hy) = Ballistics.Pos(h); float tx = p.X + 0.5f, ty = p.Y + 0.5f, mx = hx + Mathf.Sign(tx - hx) * MouthDX, my = hy - MouthDY;
-            float dx = tx - mx, dy = ty - my, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
-            foreach (var q in Player.All.Where(q => q.IsAlive()))
-            {
-                var (qx, qy) = Ballistics.Pos(q); float rx = qx - mx, ry = qy - my, along = rx * dx + ry * dy, across = Mathf.Abs(rx * dy - ry * dx);
-                if (along < 0f || along > BeamRange || across > BeamHalfWidth) continue;
-                if (Rt.Of(q).Diving || Rt.Untouchable(q)) { GameLog.Write("DODGED!"); CombatFx.Push("dodge", q, h, null).Now = true; continue; }
-                int hp0 = q.Hp; Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, Boss.MultOf(p.M, 0)); } finally { Parry.Unparryable = false; }
-                if (q.Hp < hp0 && q.IsAlive()) q.StatusEffects.ToxicBleed = true;
-            }
-        }
-
-        /// <summary>Her execution: the trophy, and the den's hoard is safe to take now.</summary>
-        static void Defeated(Player p, HumanEnemy h)
-        {
-            h.Inventory.Items.Add(new InventoryItem { Id = "mother_hollow_skull", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2.5f, Price = 1800 });
-            foreach (var b in Brood.Where(b => b.IsAlive())) b.IsAggroed = false;
+            if (Net.Client) return;
+            if (_dyingAt < 0f) _dyingAt = Time.time;
+            if (Time.time - _dyingAt < DeathFor) return;
+            EncounterState.Enemies.Remove(f.Unit); BossFrame.Reset(); BulletKit.Reset(); Story.Set(Done);
+            foreach (var p in Player.All) p.AddItem(new InventoryItem { Id = "mother_hollow_skull", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2.5f, Price = 1800 });
             Story.Journal("The Pallid Elder: something tall that kept its distance lived in the Secret Cave's Mutant Den. It is dead. Its skull is worth something to the right buyer.");
-            GameLog.Event("Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters.");
+            TurnLoop.CheckCombatEnd();
         }
+
+        // ---------------- the picture (UnitSprites.For) ----------------
+        static float _windFrom = -99f, _deadAt = -1f, _windLen = 0.6f; static bool _wasWinding; static string _clip = "beam";
+        /// <summary>His picture this frame: the death clip once drained; walking as he gathers to hop; while winding up the clip of what he is about to do (head down for a spit or a jet, thrown up for a lob or a howl), its lead-up stretched
+        /// to the wind-up so the release lands on the clip's hit frame; else the idle loop. He turns only between volleys (BossFrame.FaceLeft).</summary>
+        public static Sprite Sprite()
+        {
+            var a = BossArt.Of(ArtKey); var f = Shown; if (a == null || f == null) return null; float now = Time.time;
+            if (f.Drained)
+            {
+                if (_deadAt < 0f) _deadAt = now; var ds = BossArt.Frames(a, "death"); if (ds == null) return null;
+                int di = a.Clips["death"].IndexAt(now - _deadAt); return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
+            }
+            _deadAt = -1f;
+            if (f.HoppingOut) { var ws = BossArt.Frames(a, "walk"); if (ws != null) return ws[Mathf.Clamp(a.Clips["walk"].IndexAt(now), 0, ws.Length - 1)]; }
+            bool w = f.Winding;
+            if (w && !_wasWinding) { _windFrom = now; string d = f.Doing; _clip = LobKind(d) ? "howl" : "beam"; _windLen = d == "" ? f.PulseWind : WindOf(d); }
+            _wasWinding = w;
+            if (a.Clips.TryGetValue(_clip, out var c))
+            {
+                float t = now - _windFrom, pre = Mathf.Max(0.05f, c.PreHitSeconds); t = t < _windLen ? t * pre / _windLen : pre + (t - _windLen);   // the lead-up fits the wind-up, the rest plays at its own pace
+                int ci = c.IndexAt(t); if (ci >= 0) { var cs = BossArt.Frames(a, _clip); if (cs != null) return cs[Mathf.Min(ci, cs.Length - 1)]; }
+            }
+            var ids = BossArt.Frames(a, "idle"); if (ids == null) return null; return ids[Mathf.Clamp(a.Clips["idle"].IndexAt(now), 0, ids.Length - 1)];
+        }
+        /// <summary>1 while he stands; low while he gathers to hop (flickers), rising as he lands (TacticalGridView).</summary>
+        public static float HopAlpha(ICombatant u) { var f = Shown; if (f == null || f.Unit != u) return 1f; return f.HoppingOut ? 0.25f + 0.2f * Mathf.Sin(Time.time * 40f) : f.Landing ? 0.7f : 1f; }
     }
 }

@@ -1,0 +1,130 @@
+// The hazard kit's picture (Hazards.cs), drawn every frame from Hazards.All with pooled quads and two small procedural sprites. First-pass look, never run in Unity.
+// Style B for every boss (Yan, 2026-12-10): a faint soft-edged ground tint that grows/strengthens while it comes (telegraph), a bit stronger while it hurts (danger), grey and fading after (recovery). No edges, no dashes. The tint is per boss.
+// Also: while the Pallid Elder stands outside your light only his green maw shows (a small pulsing glow where his mouth is).
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GameCore
+{
+    public partial class CombatFxView
+    {
+        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>();
+        static Sprite _discSprite, _laneSprite;
+        static readonly Sprite[] _softRings = new Sprite[21];
+        // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
+        // inner = the hole as a share of the radius (0 = a disc, used by the rings); the rim wobbles a little with the angle so it reads as a stain, not a circle.
+        static Sprite SoftRound(float inner)
+        {
+            const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
+            {
+                float dx = x - 31.5f, dy = y - 31.5f, d = Mathf.Sqrt(dx * dx + dy * dy) / 31.5f, ang = Mathf.Atan2(dy, dx);
+                float rim = 0.94f + 0.03f * Mathf.Sin(ang * 5f + 1.3f) + 0.02f * Mathf.Sin(ang * 11f);
+                float a = 1f - Mathf.SmoothStep(rim - 0.22f, rim, d);
+                if (inner > 0f) a *= Mathf.SmoothStep(inner * rim - 0.12f, inner * rim + 0.06f, d);
+                px[y * S + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(a)));
+            }
+            tex.SetPixels32(px); tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+        }
+        static Sprite _stick; static bool _stickTried;
+        /// <summary>The dynamite stick (Pixel Lab, Sprites/Weapons/weapon_DynamiteStick_hd.png, 56x28), 1 unit wide; null (just the circle) when the file is missing.</summary>
+        static Sprite StickSprite()
+        {
+            if (_stickTried) return _stick; _stickTried = true; var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_DynamiteStick_hd"); if (tex == null) return null;
+            tex.filterMode = FilterMode.Point; return _stick = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+        }
+        static Sprite DiscSprite() => _discSprite != null ? _discSprite : (_discSprite = SoftRound(0f));
+        static Sprite SoftRing(float inner) { int k = Mathf.Clamp(Mathf.RoundToInt(inner * 20f), 0, 20); return _softRings[k] != null ? _softRings[k] : (_softRings[k] = SoftRound(k / 20f)); }
+        static Sprite LaneSprite()          // a 1x1-unit quad that fades out across its width (the long sides), solid along its length
+        {
+            if (_laneSprite != null) return _laneSprite;
+            const int S = 32; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
+            for (int y = 0; y < S; y++) { float e = Mathf.Abs(y - 15.5f) / 15.5f; byte a = (byte)(255f * (1f - Mathf.SmoothStep(0.55f, 1f, e))); for (int x = 0; x < S; x++) px[y * S + x] = new Color32(255, 255, 255, a); }
+            tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetHazardSprites() { _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        internal static Color HazardTint(string tint)
+        {
+            switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
+        }
+
+        void DrawHazards()
+        {
+            int n = 0; float now = Time.time;
+            void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3, bool soft = false)
+            {
+                float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
+                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
+                sr.sprite = soft ? LaneSprite() : White(); sr.color = col; sr.transform.position = W((ax + bx) / 2f, (ay + by) / 2f, 0.1f);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, width, 1f);
+            }
+            void Round(Sprite spr, float cx, float cy, float radius, Color col, int order = 3)
+            {
+                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
+                sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
+            }
+            FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
+            foreach (var h in Hazards.All)
+            {
+                string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele);
+                float fade = st == "recovery" ? Mathf.Clamp01((h.GoneAt - now) / Mathf.Max(0.1f, h.GoneAt - h.SlackAt)) : 1f;
+                if (h.Tint == "flood")      // 2026-12-14 the Ferryman's water: a dark teal slab that rises, glints while it is up and ebbs grey (the plain style-B tint was too faint to read as water)
+                {
+                    float wa = st == "telegraph" ? 0.06f + 0.16f * u : st == "danger" ? 0.34f : 0.14f * fade; var wc = st == "recovery" ? new Color(0.35f, 0.5f, 0.55f, wa) : new Color(0.08f, 0.38f, 0.5f, wa);
+                    Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width * 1.1f, wc, 3, true);
+                    if (st != "recovery") for (int k = 0; k < 6; k++) { float yy = h.Ay + (k + 0.5f) * (h.By - h.Ay) / 6f, sway = Mathf.Sin(now * 1.3f + k * 1.7f) * 1.5f; Quad(h.Ax - 3.5f + sway, yy, h.Ax + 3.5f + sway, yy, 0.12f, new Color(0.6f, 0.9f, 0.95f, wa * 0.8f), 3); }
+                    continue;
+                }
+                // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
+                Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
+                if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
+                if (h.Tint == "ember" && st != "recovery") col.a = Mathf.Min(0.6f, col.a * 2.6f);   // 2026-12-11 (Yan's playtest: the eel "has no tells on its attacks anymore"): on the dark wet deck the faint tint vanished
+                switch (h.Shape)
+                {
+                    case HazardShape.Line:
+                        Quad(h.Ax, h.Ay, h.Bx, h.By, h.Width * 1.25f, col, 3, true);      // the soft rim takes ~a fifth of the width, so draw a bit wider to keep the solid part on the hit band
+                        break;
+                    case HazardShape.Disc:
+                        Round(DiscSprite(), h.Ax, h.Ay, h.R * (st == "telegraph" ? 0.35f + 0.65f * u : 1f) * 1.06f, col);   // the blob comes down: the fill grows to its size
+                        if (h.Kind == "erupt" && st != "recovery") Round(RingSprite(), h.Ax, h.Ay, h.R * 1.08f, st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.9f) : new Color(tint.r, tint.g, tint.b, 0.3f + 0.5f * u), 4);   // 2026-12-21 (Yan): the Grinder's eruption is warned by an OUTLINE of the spot, tracking you until just before it lands
+                        if (h.Kind == "stick" && st != "recovery" && StickSprite() is Sprite stk) Round(stk, h.Ax, h.Ay, 0.9f, st == "danger" ? new Color(1f, 0.8f, 0.5f, 1f) : Color.white, 9);   // 2026-12-14 the Marshal's dynamite: the stick lies in its fuse circle until it goes off
+                        break;
+                    case HazardShape.Ring:
+                        { float outer = h.R + h.Width * 0.5f + 0.15f; Round(SoftRing(Mathf.Max(0f, h.R - h.Width * 0.5f - 0.15f) / outer), h.Ax, h.Ay, outer, col); }
+                        break;
+                    default:                                                                                                    // CONE: a fan of soft rays
+                        for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, 0.45f, col * new Color(1f, 1f, 1f, 0.7f), 3, true); }
+                        break;
+                }
+            }
+            // the Ferryman's tide: the dry lee of every wreck (the water goes round a car), shown while a band runs
+            bool tide = false; foreach (var th in Hazards.All) if ((th.Tint == "tide" || th.Tint == "flood") && th.StateAt(now) != "recovery") { tide = true; break; }      // (a client's mirror has no damage, so it cannot tell a band from its marker: both show the lee)
+            if (tide) { bool bands = false; foreach (var th in Hazards.All) if (th.Tint == "tide" && th.Shape == HazardShape.Line) { bands = true; break; }      // a flood zone shows only the lees inside it
+                var wr = FerrymanBoss.Wrecks(); for (int i = 0; i < wr.Count; i++) { if (!bands) { bool inZone = false; foreach (var th in Hazards.All) if (th.Tint == "flood" && Mathf.Abs(wr[i].x + 0.5f - th.Ax) <= th.Width * 0.5f + FerrymanBoss.DryRadius) { inZone = true; break; } if (!inZone) continue; } Round(DiscSprite(), wr[i].x + 0.5f, wr[i].y + 0.5f, FerrymanBoss.DryRadius, new Color(0.75f, 0.7f, 0.6f, 0.3f), 5); } }
+            // the Ferryman's lantern is the deck's light (its placed lights are out: FerrymanBoss.Darken); while he is under only the lantern shows, bobbing across the water
+            foreach (var f in Boss.Fights)
+            {
+                if (f.Def != FerrymanBoss.Def || f.Gone || f.Finished) continue; var (lx, ly) = FerrymanBoss.Lamp(f); bool under = FerrymanBoss.Under(f); float fl = 0.5f + 0.5f * Mathf.Sin(now * 7f);
+                var lc = f.Phase == 2 ? new Color(0.75f, 1f, 0.9f) : new Color(0.45f, 1f, 0.55f); FxLights.Glow(lx, -ly, under ? 5f : 8f, (under ? 0.9f : 1.3f) + 0.15f * fl, lc.r, lc.g, lc.b, 0.2f);
+                if (under) { Round(DiscSprite(), lx, ly, 0.9f, new Color(lc.r, lc.g, lc.b, 0.15f), 9); Round(DiscSprite(), lx, ly, 0.28f, new Color(lc.r, lc.g, lc.b, 0.95f), 10); }
+            }
+            // the Gallery Choir's helmet lamps: a burning glow on each face (a lit lamp is a target; a broken one is a dark ring that relights); first pass, no sprite
+            for (int i = 0; i < SingerBoss.Lamps.Count; i++)
+            {
+                var l = SingerBoss.Lamps[i]; if (l.U == null) continue; var (lx, ly) = Ballistics.Pos(l.U); var lc = HazardTint("amber"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 6f + i);
+                if (!l.Down) { FxLights.Glow(lx, -(ly - 0.5f), 2.5f, 0.8f + 0.3f * pulse, lc.r, lc.g, lc.b, 0.2f); Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
+                else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
+            }
+            // the Pallid Elder in the dark: only his maw shows
+            var ef = MotherHollow.Shown;
+            if (ef != null && !ef.Drained && ef.Unit.IsAlive() && !Vision.Shows(ef.Unit))
+            {
+                var (hx, hy) = Ballistics.Pos(ef.Unit);
+                float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
+                Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
+            }
+            HideFrom(_hz, n);
+        }
+    }
+}

@@ -51,8 +51,9 @@ namespace GameCore
             var list = new List<(string, (string, System.Action)[])>();
             if (_tab <= 2)
             {
-                var items = ShopDatabase.Items.Where(d => _tab == 0 ? d.Type == "weapon" : _tab == 1 ? d.Type == "armor" : d.Type != "weapon" && d.Type != "armor")
-                    .OrderBy(d => d.Category).ThenBy(d => d.Tier ?? 0).ThenBy(d => d.Name);
+                IEnumerable<ShopItemDef> items = ShopDatabase.Items.Where(d => _tab == 0 ? d.Type == "weapon" : _tab == 1 ? d.Type == "armor" : d.Type != "weapon" && d.Type != "armor")
+                    .OrderBy(d => d.Category).ThenBy(d => d.Tier ?? 0).ThenBy(d => d.Name).ToList();
+                if (_tab < 2) items = items.Concat(TestingGround.BossItems(_tab == 0)).ToList();   // + the bosses' own (Verger's scythe, boss suits)
                 foreach (var d in items)
                 {
                     string label = _tab == 2 ? d.Name : $"{d.Name}   <color=#8a8f94>{d.Category} - tier {d.Tier}</color>";
@@ -65,19 +66,20 @@ namespace GameCore
                 list.Add(("<color=#7fd4ff>DEBUG</color> Hitbox and frame view (F12): hit volumes, feet anchors, blow frames; , . step, [ ] clip, / free", new (string, System.Action)[] { (FrameDebug.On ? "Turn off" : "Turn on", FrameDebug.Toggle) }));
                 list.Add(("<color=#ffb04a>EXECUTION TEST</color> a man at 15 % health (SPACE or E next to him)", TestingGround.WoundedClasses.Select(c => (c, (System.Action)(() => TestingGround.SpawnWounded(p, c)))).ToArray()));
                 list.Add(("<color=#ffb04a>EXECUTION TEST</color> they are " + (TestingGround.WoundedAwake ? "AWAKE and fight back" : "ASLEEP and stand still"), new (string, System.Action)[] { ("Switch", () => TestingGround.WoundedAwake = !TestingGround.WoundedAwake) }));
-                list.Add(("<color=#ff5a3a>BOSS</color> The Scrap King - sledgehammer duel (F parries)", new (string, System.Action)[] { ("Fight", () => TestingGround.KingDuel(p)) }));   // Boss 5
+                list.Add(("<color=#ff5a3a>BOSS</color> The Scrap King - sledgehammer duel (goes to his Nest in the Scrapyard)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.KingDuel(p); }) }));   // Boss 5
+                list.Add(("<color=#ff5a3a>BOSS</color> The Array Commander - Tier 5 Control Bunker (shield while his guards live, Tolik tackles, 3-minute broadcast)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.ArrayDuel(p); }) }));
                 list.Add(("<color=#ffb04a>JOB</color> The cathedral job - bell, Husk waves, then the Verger (short contract: 8 Husks)", new (string, System.Action)[] { ("Go", () => TestingGround.CathedralJobTest(p)) }));
-                list.Add(("<color=#ff5a3a>BOSS</color> The Orderly - the morgue insect (parry the saw, dive the chop, the grab and the tube lash, shoot the IV bag high on its back)", new (string, System.Action)[] { ("Fight", () => TestingGround.OrderlyFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Orderly, STALKING - it roams and hunts by sight and sound and cannot be hurt (stay quiet, stay dark, break line of sight)", new (string, System.Action)[] { ("Release it", () => TestingGround.OrderlyStalkFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Orderly, THE MORGUE - the Hospital Morgue, you at the west end of the long patrol corridor with the stalker loose in it (hide in the rooms, then the chase corridor and the big room east)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.OrderlyChase(p); }) }));   // 2026-11-23
-                list.Add(("<color=#ff5a3a>BOSS</color> The Grinder - the worm (dive the bite and the rush, step out of the slam and the gravel)", new (string, System.Action)[] { ("Fight", () => TestingGround.ExcavatorFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Specimen, grown - the rematch on legs (parry the lashes, dive the skitter, break its sight for the mind-lash)", new (string, System.Action)[] { ("Fight", () => TestingGround.SpecimenGrownFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Ferryman - the anglerfish (parry the bite, dive the hands, look away from the lure, don't get reeled in)", new (string, System.Action)[] { ("Fight", () => TestingGround.FerrymanFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Gallery Choir - the miners (get behind cover from the note, dive the grasp, parry the crush)", new (string, System.Action)[] { ("Fight", () => TestingGround.SingerFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> Pallid Elder - tall, keeps its distance (step out of the acid beam, walk out of the mortar ring, the brood comes)", new (string, System.Action)[] { ("Fight", () => TestingGround.MotherHollowFight(p)) }));   // 2026-11-21
-                list.Add(("<color=#ff5a3a>BOSS</color> The Verger - the scythe duel (F parries)", new (string, System.Action)[] { ("Fight", () => TestingGround.VergerDuel(p)) }));   // Boss 6
-                list.Add(("<color=#ff5a3a>BOSS</color> Spool - barbed wire bat duel (F parries)", new (string, System.Action)[] { ("Fight", () => TestingGround.SpoolDuel(p)) }));   // Boss 4
-                list.Add(("<color=#ff5a3a>BOSS</color> The Visor - hatchet duel (F parries)", new (string, System.Action)[] { ("Fight", () => TestingGround.VisorDuel(p)) }));   // Boss 1
+                list.Add(("<color=#ff5a3a>BOSS</color> The Orderly - the Hospital Morgue (Corridor: the stalker is loose, hide in the rooms; Theatre: straight to the finale)", new (string, System.Action)[] { ("Corridor", () => { Close(); TestingGround.OrderlyFight(p); }), ("Theatre", () => { Close(); TestingGround.OrderlyFight(p, true); }) }));   // 2026-11-21
+                list.Add(("<color=#ffb04a>PROTOTYPE</color> The Orderly swarm - the real run from the Morgue Landing (run east, fetch the torch from the control room, reach the hive door)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.OrderlySwarm(p); }) }));   // 2026-12-17
+                list.Add(("<color=#ff5a3a>BOSS</color> The Grinder - the worm (goes to the Quarry Basin pit; dive the bite and the rush, step out of the slam and the gravel)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.ExcavatorFight(p); }) }));   // 2026-11-21
+                list.Add(("<color=#ff5a3a>BOSS</color> The Specimen, grown - the rematch on legs (goes to Lab Gamma; parry the lashes, dive the skitter, break its sight for the mind-lash)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.SpecimenGrownFight(p); }) }));   // 2026-11-21
+                list.Add(("<color=#ff5a3a>BOSS</color> The Ferryman - the anglerfish (goes to the Stranded Ferry; parry the bite, dive the hands, look away from the lure, don't get reeled in)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.FerrymanFight(p); }) }));   // 2026-11-21
+                list.Add(("<color=#ff5a3a>BOSS</color> The Gallery Choir - the miners (goes to Miners' Rest; get behind cover from the note, dive the grasp, parry the crush)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.SingerFight(p); }) }));   // 2026-11-21
+                list.Add(("<color=#ff5a3a>BOSS</color> Pallid Elder - tall, rooted, spits acid (goes to the Mutant Den; weave the jet, the pools eat cover, the den answers)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.MotherHollowFight(p); }) }));   // 2026-11-21
+                list.Add(("<color=#ff5a3a>BOSS</color> The Verger - the scythe duel (goes to the cathedral; F parries)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.VergerDuel(p); }) }));   // Boss 6
+                list.Add(("<color=#ff5a3a>BOSS</color> Spool - barbed wire bat duel (goes to the Dog Kennels; F parries)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.SpoolDuel(p); }) }));   // Boss 4
+                list.Add(("<color=#ff5a3a>BOSS</color> The Visor - hatchet duel (goes to Lab Beta's hidden wing; F parries)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.VisorDuel(p); }) }));   // Boss 1
+                list.Add(("<color=#ff5a3a>BOSS</color> The Mind Weaver - threads, the Coil Hall (first slice)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.WeaverFight(p); }) }));   // Tier 5
                 list.Add(("<color=#ff5a3a>BOSS</color> The Specimen - brain in the vat (goes to its lab)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.BrainFight(p); }) }));   // Boss 2
                 list.Add(("<color=#ff5a3a>BOSS</color> The Drowner, platform form - Depths levels 1 and 2", new (string, System.Action)[] { ("Level 1", () => { Close(); TestingGround.EelPlatformFight(p, 1); }), ("Level 2", () => { Close(); TestingGround.EelPlatformFight(p, 2); }) }));
                 list.Add(("<color=#ff5a3a>BOSS</color> The Drowner - the eel in the Sump (goes to its arena)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.EelFight(p); }), ("From 75%", () => { Close(); TestingGround.EelFight(p, 0.74f); }), ("From 50%", () => { Close(); TestingGround.EelFight(p, 0.49f); }) }));   // Boss 3: start at a phase to test it
@@ -91,8 +93,15 @@ namespace GameCore
                         ("Spawn", () => TestingGround.SpawnHumans(p, f, CombatRules.RankOrder[_rank], _count, _near, _aware)) }));
             }
             else
+            {
+                foreach (var form in HoundArt.Table.Keys)   // 2026-12-18: your hound, any of the 16 forms (slot 1 / slot 2)
+                {
+                    string f = form; bool mine = Hound.FormOf(p) == f;
+                    list.Add(($"<color=#9ad36a>HOUND</color> {Hound.Title(f)}   <color=#8a8f94>slot 1 / slot 2{(mine ? " - yours" : "")}</color>", new (string, System.Action)[] { mine ? ("Send home", () => Hound.Dismiss(p)) : ("Take", (System.Action)(() => Hound.Give(p, f))) }));
+                }
                 foreach (var m in TestingGround.AllMutants())
                     list.Add(($"{m.Name}   <color=#8a8f94>tier {m.Tier}</color>", new (string, System.Action)[] { ("Spawn", () => TestingGround.SpawnMutants(p, m, _count, _near, _aware)) }));
+            }
             return list;
         }
 

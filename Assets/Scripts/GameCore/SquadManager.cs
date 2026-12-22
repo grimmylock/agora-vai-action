@@ -8,7 +8,6 @@ namespace GameCore
 {
     public static class SquadManager
     {
-        private static bool _initialized = false;
 
         public static IEnumerable<OfflineSquad> GetSquadsInZone(string zoneId)
         {
@@ -140,11 +139,11 @@ namespace GameCore
 
         /// <summary>How many squads a zone holds when full: base hazard/2 + 1, plus one per ~12k tiles (Batch 30: the maps
         /// are 3x bigger). Batch 43: the zone's fixed base hazard, so events and goals don't conjure squads by changing a number.</summary>
-        public const int MaxSquadsPerZone = 6;
+        public const int MaxSquadsPerZone = 12;   // 2026-12-08: was 8; Tier 1 is 300x300 now and its regions hold more squads
         static int Quota(ZoneDef zone)
         {
             int n = Mathf.Max(1, zone.BaseHazardModifier / 2 + 1);
-            n += TerrainMap.RegionArea(zone.Id) / 12000;   // the map overhaul: a region's share of its tier map
+            n += Mathf.RoundToInt(TerrainMap.RegionArea(zone.Id) / 5000f);   // 2026-12-08 (Yan: "npcs don't populate areas very well"): one squad per ~5k tiles (was 12k: Tier 1's three wild regions held 5 squads on 38k tiles)
             return System.Math.Min(n, MaxSquadsPerZone);   // Batch 44: never more than the prune keeps
         }
 
@@ -169,7 +168,7 @@ namespace GameCore
         }
 
         /// <summary>2026-11-24 (Yan: Maws and Raiders rushed him inside Bonfire Village): a hostile unit does not walk INTO a Safe Zone that is not its faction's. Pathing refuses the step from outside the region to inside it
-        /// (Pathfinding.FindPath Edge). Husks (the night defence), quest and story crews, and anyone friendly to you are exempt; the player's own guns are untouched.</summary>
+        /// (Pathfinding.FindPath Edge). Husks (the night defence), Folk and anyone friendly to you are exempt (quest and job squads are NOT, 2026-12-07); the player's own guns are untouched.</summary>
         public static bool Barred(Mutant m, int fromX, int fromY, int toX, int toY)
         {
             var to = MacroMapDatabase.Find(TerrainMap.RegionAt(toX, toY));
@@ -178,8 +177,7 @@ namespace GameCore
             string f = m is HumanEnemy h ? h.FactionName : "Mutant";
             if (f == Husk.Faction || f == "Folk" || to.AllowedFactions.Contains(f)) return false;
             if (m is HumanEnemy fh && EnemyAI.FriendlyToPlayer(fh)) return false;
-            var q = MacroState.Current.OfflineSquads.FirstOrDefault(s => s.Members.Contains(m));
-            return q == null || (q.QuestId == null && q.Job == null);
+            return true;   // 2026-12-07 (Yan: raiders keep wandering into the village): quest and job squads (retreat, backup, goal, hold, story raiders) used to be exempt and walked in; only Husks, Folk, friends and the faction's own are let through above
         }
 
         // ------------------------------------------------------------------ Batch 76: squads live where their leader belongs
@@ -339,7 +337,7 @@ namespace GameCore
         // your first visit, and a zone below its quota gets a new squad about once a day (1/24 an hour), walking
         // in from a neighbour. Your own zone fills only through squads migrating in (Batch 37), so nothing pops in
         // out of thin air on your map.
-        public const float RefillChancePerHour = 1f / 24f;
+        public const float RefillChancePerHour = 1f / 24f, LiveRefillChancePerHour = 1f / 8f, LiveMigrateChancePerHour = 0.02f;   // a squad on your map moves on about every 2 days (was 19 hours)
 
         static IEnumerable<ZoneDef> Wild => MacroMapDatabase.Zones.Where(z => !z.IsSafeZone && z.AllowedFactions.Count > 0 && !ZoneLayoutRecipes.IsInterior(z.Id));
 
@@ -413,6 +411,30 @@ namespace GameCore
 
         /// <summary>Batch 44: a quest's targets as a real squad in the quest zone. If you're standing in that zone they
         /// walk in through the exit farthest from you instead of appearing out of thin air.</summary>
+        /// <summary>The job (QuestId) whose target squad this unit belongs to, else null.</summary>
+        public static string QuestIdOf(Mutant m) => MacroState.Current.OfflineSquads.FirstOrDefault(q => (q.QuestId != null || q.Mark != null) && q.Members.Contains(m)) is OfflineSquad s
+            ? s.QuestId ?? (Boss(s) == m ? s.Mark : null) : null;   // a marked squad: only its boss counts
+
+        static Mutant Boss(OfflineSquad s) => s.Members.OrderByDescending(x => CombatRules.RankIndex((x as HumanEnemy)?.Rank)).First();
+
+        /// <summary>Radiant elimination job: pick an existing hostile human squad on the job's map or one next to it (best fit: the job's own region, then its map, then the neighbours;
+        /// boss at or above rank bucket `minBucket`) and mark it. It keeps living its life. Null when none fits - the caller then puts a crew down.</summary>
+        public static OfflineSquad MarkTarget(string zoneId, string questId, int minBucket)
+        {
+            EnsureInitialized();
+            string map = MacroMapDatabase.MapOf(zoneId);
+            var near = new HashSet<string>(MacroMapDatabase.RegionsOf(map).SelectMany(r => r.ConnectedZones ?? new List<string>()).Select(MacroMapDatabase.MapOf));
+            int Score(OfflineSquad s) => s.ZoneId == zoneId ? 0 : MacroMapDatabase.MapOf(s.ZoneId) == map ? 1 : near.Contains(MacroMapDatabase.MapOf(s.ZoneId)) ? 2 : 9;
+            var pick = MacroState.Current.OfflineSquads
+                .Where(s => s.QuestId == null && s.Mark == null && s.Job == null && s.Heading == null && s.LeavingFor == null && s.Faction != "Mutant" && s.Faction != "Zombie" && s.Faction != Husk.Faction
+                    && FactionDatabase.AreHostile(s.Faction, "Player") && !(MacroMapDatabase.Find(s.ZoneId)?.IsSafeZone ?? true) && s.Members.Count(m => m.IsAlive()) > 0
+                    && QuestSystem.NpcRankBucket((Boss(s) as HumanEnemy)?.Rank) >= minBucket && Score(s) < 9)
+                .OrderBy(Score).ThenBy(_ => Random.value).FirstOrDefault();
+            if (pick == null) return null;
+            pick.Mark = questId; pick.PersistFullState = true;
+            return pick;
+        }
+
         public static OfflineSquad PlaceQuestSquad(string zoneId, string faction, List<Mutant> members, string questId)
         {
             EnsureInitialized();
@@ -459,7 +481,7 @@ namespace GameCore
         /// <summary>The job is over: its squads go back to being ordinary squads.</summary>
         public static void ReleaseQuestSquads(string questId)
         {
-            foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.QuestId == questId || s.QuestId == "rival:" + questId)) { s.QuestId = null; s.PersistFullState = false; }
+            foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.QuestId == questId || s.QuestId == "rival:" + questId || s.Mark == questId)) { s.QuestId = null; s.Mark = null; s.PersistFullState = false; }
         }
 
         static string NextHop(OfflineSquad s) => s.Heading == null ? null : Route(s.ZoneId, s.Heading, s.Faction, true)?.FirstOrDefault();   // Batch 52: from its one outpost, through anywhere but a Safe Zone
@@ -600,9 +622,10 @@ namespace GameCore
         static void Refill(string skipZone)
         {
             var all = MacroState.Current.OfflineSquads;
-            foreach (var z in Wild.Where(z => !OnMap(z.Id, skipZone) && MacroState.Current.PopulatedZones.Contains(z.Id)).ToList())
+            foreach (var z in Wild.Where(z => MacroState.Current.PopulatedZones.Contains(z.Id)).ToList())
             {
-                if (Random.value > RefillChancePerHour || all.Count(s => s.ZoneId == z.Id && s.Heading == null || s.Heading == z.Id) >= Quota(z)) continue;
+                // 2026-12-08: the loaded map is refilled too (it was skipped, so killed or departed squads were never replaced while you stayed): the new squad musters off the map and walks in through an exit
+                if (Random.value > (OnMap(z.Id, skipZone) ? LiveRefillChancePerHour : RefillChancePerHour) || all.Count(s => s.ZoneId == z.Id && s.Heading == null || s.Heading == z.Id) >= Quota(z)) continue;
                 var factions = WorldEvents.Factions(z).Select(f => f == "Zombie" ? "Mutant" : f).Distinct().ToList();
                 if (factions.Count == 0) continue;
                 factions = factions.Where(f => f == "Mutant" || FactionDeck.Any(f, z.Tier >= 4)).ToList();   // Batch 52: nobody left to send
@@ -631,7 +654,7 @@ namespace GameCore
         {
             var occupied = new HashSet<(int, int)>();
             var player = Player.Current;
-            if (player != null) occupied.Add((player.X, player.Y));
+            foreach (var q in Player.All) occupied.Add((q.X, q.Y));   // (review B4: every player's tile, not just the host's)
 
             bool regions = HasRegions() && OnMap(zoneId, TerrainMap.ZoneId);
             foreach (var squad in GetSquadsInZone(zoneId))
@@ -648,7 +671,7 @@ namespace GameCore
                         if (regions)
                         {
                             if (camp == null && squad.Checkpoint != null) camp = Checkpoints.Spot(squad.Checkpoint);   // Batch 126: at its post
-                            if (camp == null) camp = TerrainMap.RandomTileIn(zoneId, player?.X ?? -1, player?.Y ?? -1, 24) ?? TerrainMap.RegionCenter(zoneId);
+                            if (camp == null) camp = TerrainMap.RandomTileIn(zoneId, player?.X ?? -1, player?.Y ?? -1, squad.QuestId != null ? 60 : 24) ?? TerrainMap.RegionCenter(zoneId);
                             candidate = attempts == 0 && occupied.Count == 0 ? camp.Value : TerrainMap.FindNearestEnterable(
                                 Mathf.Clamp(camp.Value.x + Random.Range(-2, 3), 0, TerrainMap.Width - 1), Mathf.Clamp(camp.Value.y + Random.Range(-2, 3), 0, TerrainMap.Height - 1));
                         }
@@ -677,11 +700,11 @@ namespace GameCore
             GameLog.Quiet = true;     // ponytail: hourly news goes to the Console until it reaches the player as radio chatter and rumors
             try
             {
-                TickSquadMigration(here); Refill(here); ResolveOffscreenSquadConflicts(here); FactionDeck.Tick(); Husk.Roam(here);
-                Checkpoints.Garrison();   // Batch 126: a wiped-out checkpoint is taken up again after a while
-                if (here != null) { DepartLive(here); UpdateLiveRegions(here); }
+                using (Perf.Sec("hour.migr")) TickSquadMigration(here); using (Perf.Sec("hour.refill")) Refill(here); using (Perf.Sec("hour.resolve")) ResolveOffscreenSquadConflicts(here); using (Perf.Sec("hour.deck")) FactionDeck.Tick(); using (Perf.Sec("hour.husk")) Husk.Roam(here);
+                using (Perf.Sec("hour.chk")) Checkpoints.Garrison();   // Batch 126: a wiped-out checkpoint is taken up again after a while
+                if (here != null) { using (Perf.Sec("hour.depart")) DepartLive(here); using (Perf.Sec("hour.regions")) UpdateLiveRegions(here); }
                 foreach (var s in MacroState.Current.OfflineSquads.Where(s => s.LeavingFor != null && !OnMap(s.ZoneId, here)).ToList()) Leave(s);   // you left before they did
-                PruneOldSquads(here);   // the map overhaul: squads that walked off your map this hour don't overfill where they went
+                using (Perf.Sec("hour.prune")) PruneOldSquads(here);   // the map overhaul: squads that walked off your map this hour don't overfill where they went
             }
             finally { GameLog.Quiet = false; }
         }
@@ -741,7 +764,7 @@ namespace GameCore
         }
 
         // nobody walks in right on top of you (you crossed in through that exit, or you're standing by it)
-        static bool NearPlayer(ZoneExit e) => Player.Current != null && System.Math.Max(System.Math.Abs(e.X - Player.Current.X), System.Math.Abs(e.Y - Player.Current.Y)) < 15;
+        static bool NearPlayer(ZoneExit e) { foreach (var q in Player.All) if (System.Math.Max(System.Math.Abs(e.X - q.X), System.Math.Abs(e.Y - q.Y)) < 15) return true; return false; }   // 2026-12-10 (review B4): every player, not just the host (rule 7 for friends)
 
         /// <summary>A squad that moved into the zone you're in comes in through the exit that leads back to where it
         /// came from, then walks about 10 tiles inward before it starts its usual wander.</summary>
@@ -750,7 +773,7 @@ namespace GameCore
             var exit = TerrainMap.Exits.FirstOrDefault(e => e.TargetZoneId == fromZoneId);
             if (exit == null) return false;
             var taken = new HashSet<(int, int)>(EncounterState.Enemies.Where(e => e.IsAlive()).Select(e => (e.X, e.Y)));
-            if (Player.Current != null) taken.Add((Player.Current.X, Player.Current.Y));
+            foreach (var q in Player.All) taken.Add((q.X, q.Y));   // (review B4: every player's tile)
             int dx = TerrainMap.Width / 2 - exit.X, dy = TerrainMap.Height / 2 - exit.Y;
             var inward = TerrainMap.FindNearestEnterable(exit.X + System.Math.Sign(dx) * System.Math.Min(10, System.Math.Abs(dx)), exit.Y + System.Math.Sign(dy) * System.Math.Min(10, System.Math.Abs(dy)));
             if (EncounterState.InCombat && Player.Current != null) inward = TerrainMap.FindNearestEnterable(Player.Current.X, Player.Current.Y);   // Batch 59: walking into a gunfight, they head for it
@@ -785,7 +808,7 @@ namespace GameCore
                 }
                 var alive = squad.Members.Where(m => m.IsAlive()).ToList();
                 bool crowded = squad.Heading == null && squad.QuestId == null && squad.Job == null && Staying(squad.ZoneId) > MaxSquadsPerZone;   // the map overhaul: too many here, someone moves on
-                if (alive.Count == 0 || alive.Any(m => m.IsAggroed) || (squad.QuestId != null || squad.Job == "hold") && squad.Heading == null || !crowded && Random.value > (squad.Heading != null ? TravelChancePerHour : MigrateChancePerHour)) continue;
+                if (alive.Count == 0 || alive.Any(m => m.IsAggroed) || (squad.QuestId != null || squad.Job == "hold") && squad.Heading == null || !crowded && Random.value > (squad.Heading != null ? TravelChancePerHour : LiveMigrateChancePerHour)) continue;
                 var hop = NextHop(squad);                                       // Batch 43: passing through on its way somewhere
                 if (squad.Heading != null && hop == null) squad.Heading = null;
                 // the map overhaul: the squad's own region's ways on - another region of this map (walked to), or an exit off it
@@ -890,7 +913,7 @@ namespace GameCore
                         var a = squads[i];
                         var b = squads[j];
                         if (!FactionDatabase.AreHostile(a.Faction, b.Faction) && !FactionDatabase.AreHostile(b.Faction, a.Faction)) continue;
-                        if (a.QuestId != null || b.QuestId != null) continue;
+                        if (a.QuestId != null || b.QuestId != null || a.Mark != null || b.Mark != null) continue;
                         if (a.Job == "retreat" || b.Job == "retreat" || !a.Members.Any(x => x.IsAlive()) || !b.Members.Any(x => x.IsAlive())) continue;   // Batch 53: they're already pulling out   // ponytail: quest squads sit out off-screen fights (a quest only counts your kills); upgrade = "someone got there first" outcomes   // Batch 40: either side, as on the live map (NpcFights)
 
                         GameLog.Event($"[OFFSCREEN WAR] {a.Faction} and {b.Faction} clash in {group.Key}.");
@@ -916,7 +939,7 @@ namespace GameCore
             MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && (s.Members == null || s.Members.All(m => !m.IsAlive())));
 
             // Buckets by zone: trim oldest beyond max per zone
-            var groups = MacroState.Current.OfflineSquads.Where(s => !OnMap(s.ZoneId, skipZone) && s.Heading == null && s.QuestId == null && (s.Job == null || s.Job == "hold")).GroupBy(s => s.ZoneId);   // the live zone is left alone, and so are squads passing through (Batch 43)
+            var groups = MacroState.Current.OfflineSquads.Where(s => !OnMap(s.ZoneId, skipZone) && s.Heading == null && s.QuestId == null && s.Mark == null && (s.Job == null || s.Job == "hold")).GroupBy(s => s.ZoneId);   // the live zone is left alone, and so are squads passing through (Batch 43)
             foreach (var g in groups)
             {
                 var list = g.OrderByDescending(s => s.Job == "hold").ThenByDescending(s => s.LastUpdatedTick).ToList();   // Batch 46: squads holding a goal zone push the others out
@@ -926,7 +949,7 @@ namespace GameCore
             }
 
             // Finally, remove very old squads
-MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.QuestId == null && s.Job != "hold" && (MacroState.Current.WorldTickCounter - s.LastUpdatedTick) > maxAgeTicks);
+MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.QuestId == null && s.Mark == null && s.Job != "hold" && (MacroState.Current.WorldTickCounter - s.LastUpdatedTick) > maxAgeTicks);
             SaveOfflineSquadsToDisk();
         }
 
@@ -1085,7 +1108,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                 winner.GainXp(HumanEnemy.Worth(target));
                 if (target is HumanEnemy loser) winner.LootFrom(loser);
             }
-            GameLog.Event($"[OFFSCREEN WAR] {attacker.Name} performs {attackCount} simulated strike(s) for {applied} total damage on {target.Name}. {target.Name} HP now {target.Hp}.");
+            // 2026-12-08: the per-strike Console line is gone (hundreds an hour, each one a string, a network tap, a translation lookup and a Debug.Log: 300 ms in the Editor); the clash and the outcome are still logged
         }
 
         // -------------------- Persistence --------------------
@@ -1093,19 +1116,6 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
         {
             Human,
             Mutant,
-        }
-
-        private static string GetSavePath()
-        {
-            try
-            {
-                return Path.Combine(Application.persistentDataPath, "offline_squads.json");
-            }
-            catch
-            {
-                // Fallback to current directory if Application.persistentDataPath isn't available
-                return Path.Combine(Directory.GetCurrentDirectory(), "offline_squads.json");
-            }
         }
 
         [System.Serializable]
@@ -1120,7 +1130,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public string Heading, QuestId, Job;
             public bool IsActiveCombat;
             public bool PersistFullState;
-            public bool ShakedownDone, BossRolled;
+            public bool ShakedownDone, BossRolled; public string Mark;
             public int TruceUntil;
             public List<PersistedMember> Members;
         }
@@ -1148,6 +1158,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public int Xp;
             public string EquippedWeaponName;
             public string EquippedArmorName;
+            public List<InventoryItemSave> Items; public int Ru;   // 2026-12-07: what he carries (null in files from before: a fresh roll)
         }
 
         [System.Serializable]
@@ -1156,14 +1167,12 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
             public List<PersistedSquad> Squads = new List<PersistedSquad>();
         }
 
-        private static void EnsureInitialized()
-        {
-            if (_initialized) return;
-            _initialized = true;
-            LoadOfflineSquadsFromDisk();
-        }
+        /// <summary>2026-12-07: the squads live in MacroState and are saved in the slot's world file (SaveSystem, ExportSquads / ImportSquads). The one global offline_squads.json is gone: it loaded the last game into a new one (doubled village crews) and ignored which slot you loaded.</summary>
+        private static void EnsureInitialized() { }
 
-        public static void SaveOfflineSquadsToDisk()
+        public static void SaveOfflineSquadsToDisk() { }   // see EnsureInitialized
+
+        public static string ExportSquads()
         {
             try
             {
@@ -1178,14 +1187,13 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         WorldY = s.WorldY,
                         Count = s.Members?.Count ?? 0,
                         LastUpdatedTick = s.LastUpdatedTick,
-                        Heading = s.Heading, QuestId = s.QuestId, Job = s.Job,
+                        Heading = s.Heading, QuestId = s.QuestId, Mark = s.Mark, Job = s.Job,
                         IsActiveCombat = s.IsActiveCombat,
                         PersistFullState = s.PersistFullState,
                         ShakedownDone = s.ShakedownDone, TruceUntil = s.TruceUntil, BossRolled = s.BossRolled,
                         Members = null
                     };
 
-                    if (s.PersistFullState || s.IsActiveCombat)
                     {
                         ps.Members = new List<PersistedMember>();
                         foreach (var m in s.Members)
@@ -1211,6 +1219,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                                 pm.Rank = he.Rank; pm.Card = he.Card; pm.Xp = he.Xp; pm.Named = he.Named; pm.ApRounds = he.ApRounds;
                                 pm.EquippedWeaponName = he.EquippedWeapon?.Db?.Name;
                                 pm.EquippedArmorName = he.EquippedArmor?.Name;
+                                pm.Items = he.Inventory.Items.Select(SaveSystem.ItemSave).ToList(); pm.Ru = he.Ru;
                             }
                             else if (m.Db != null)
                             {
@@ -1224,25 +1233,22 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                     wrapper.Squads.Add(ps);
                 }
 
-                string json = JsonUtility.ToJson(wrapper, true);
-                File.WriteAllText(GetSavePath(), json);
+                return JsonUtility.ToJson(wrapper);
             }
             catch (System.Exception ex)
             {
                 GameLog.Event($"[PERSIST] Failed to save offline squads: {ex.Message}");
+                return null;
             }
         }
 
-        public static void LoadOfflineSquadsFromDisk()
+        public static void ImportSquads(string json)
         {
             try
             {
-                var path = GetSavePath();
-                if (!File.Exists(path)) return;
-
                 MacroState.Current.OfflineSquads.Clear();
-
-                var json = NameMigration.Apply(File.ReadAllText(path));
+                if (string.IsNullOrEmpty(json)) return;
+                json = NameMigration.Apply(json);
                 var wrapper = JsonUtility.FromJson<PersistedWrapper>(json);
                 if (wrapper?.Squads == null) return;
 
@@ -1255,13 +1261,13 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         WorldX = ps.WorldX,
                         WorldY = ps.WorldY,
                         IsActiveCombat = ps.IsActiveCombat,
-                        LastUpdatedTick = ps.LastUpdatedTick, Heading = ps.Heading, QuestId = ps.QuestId, Job = ps.Job,
+                        LastUpdatedTick = ps.LastUpdatedTick, Heading = ps.Heading, QuestId = ps.QuestId, Mark = ps.Mark, Job = ps.Job,
                         PersistFullState = ps.PersistFullState,
                         ShakedownDone = ps.ShakedownDone, TruceUntil = ps.TruceUntil, BossRolled = ps.BossRolled,
                         Members = new List<Mutant>(),
                     };
 
-                    if (ps.Members != null && ps.Members.Count > 0)
+                    if (ps.Members != null)
                     {
                         foreach (var pm in ps.Members)
                         {
@@ -1287,7 +1293,8 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                             // closest approximation available, same tradeoff the rest of this
                             // fallback already makes (weapon/armor looked up by name, not fully
                             // round-tripped either).
-                            HumanLootSystem.RollSpawnStash(he, MacroMapDatabase.Find(ps.ZoneId)?.Tier ?? 1);
+                            if (pm.Items != null) { he.Inventory.Items.Clear(); he.Inventory.Items.AddRange(pm.Items.Select(SaveSystem.ItemLoad)); he.Ru = pm.Ru; }
+                            else HumanLootSystem.RollSpawnStash(he, MacroMapDatabase.Find(ps.ZoneId)?.Tier ?? 1);
                             squad.Members.Add(he);
                         }
                         else
@@ -1313,7 +1320,7 @@ MacroState.Current.OfflineSquads.RemoveAll(s => !OnMap(s.ZoneId, skipZone) && s.
                         created.WorldX = ps.WorldX;
                         created.WorldY = ps.WorldY;
                         created.IsActiveCombat = ps.IsActiveCombat;
-                        created.LastUpdatedTick = ps.LastUpdatedTick; created.Heading = ps.Heading; created.QuestId = ps.QuestId; created.Job = ps.Job;
+                        created.LastUpdatedTick = ps.LastUpdatedTick; created.Heading = ps.Heading; created.QuestId = ps.QuestId; created.Mark = ps.Mark; created.Job = ps.Job;
                         created.ShakedownDone = ps.ShakedownDone; created.TruceUntil = ps.TruceUntil; created.BossRolled = ps.BossRolled;
                     }
                 }

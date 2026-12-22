@@ -1,3 +1,4 @@
+// RETIRED 2026-11-20 (Rt.cs: "ChoirBoss.Tick retired: the Choir is the cathedral job now", MISSION_CHOIR.md): nothing calls Tick, so the Great Bell never spawns in play. Kept for its harness checks and the HUD bar; not a live boss (2026-12-10 review D7).
 // The Choir (Tier 6, Abandoned City; BOSS_ROSTER.md #10; Yan, 2026-11-20: "we just build a bell tower and add the waves of husks"). The boss is the Great Bell in the Clock Tower's frame: it never moves,
 // it TOLLS on the 11 second beat (a sound wave that hurts everyone within range who has a clear line to the bell: break the line behind the pillars, or dive) and every toll a wave of Husks answers
 // from the four streets round the plaza. Shoot the bell down; the Husks go quiet. No new creature art (the Husks are the existing units; the bell is one hand-built sprite).
@@ -31,7 +32,6 @@ namespace GameCore
         public static float Fraction => Current == null ? 0f : Mathf.Clamp01(Current.Hp / (float)Mathf.Max(1, Current.MaxHp));
         public static float TollRange => 16f + 3f * _phase;
         public static int TollDamage => 45 + 15 * _phase;
-        public static string Label => Current == null ? "" : _tollAt >= 0f ? "THE BELL SWINGS - BREAK THE LINE OF SIGHT OR DIVE" : _wave > 0 ? $"THE CHOIR ANSWERS - WAVE {_wave}" : "IT HAS NOT RUNG YET";
         public static float TollWarn => Current != null && _tollAt >= 0f ? Mathf.Clamp01(1f - (_tollAt - Time.time) / WarnSeconds) : -1f;
 
         static LandmarkInstance Tow => (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).FirstOrDefault(l => l.Name == Tower);
@@ -65,7 +65,8 @@ namespace GameCore
             else if (_phase < 2 && hpf <= 0.33f) { _phase = 2; GameLog.Event("The bell is splitting. It will not stop ringing."); }
             if (_tollAt < 0f && now >= _next - WarnSeconds)
             {
-                _tollAt = now + WarnSeconds; Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.03f, 0.7f);
+                _tollAt = now + WarnSeconds; { var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, WarnSeconds, 0.2f, 0, e); z.R = TollRange; z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; }; z.Upd(z, now); }   // 2026-12-11: the toll's reach is a ring on the ground (a harmless marker; the damage is Toll, which a pillar still stops)
+                Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.03f, 0.7f);
                 GameLog.Event("The bell swings back on its yoke.");
             }
             if (_tollAt >= 0f && now >= _tollAt) { _tollAt = -1f; Toll(e); _next = now + BeatSeconds; }
@@ -80,7 +81,7 @@ namespace GameCore
         /// <summary>The toll: everyone within range with a clear line to the bell takes damage and is knocked down (a dive clears it); then a wave of Husks comes out of the streets.</summary>
         static void Toll(Mutant e)
         {
-            CombatFx.PxAt("thunderclap", e.X, e.Y); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 1f, 0.03f, 0.6f);
+            Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 1f, 0.03f, 0.6f);
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (CombatantUtil.Distance(e, p) > TollRange || Rt.Untouchable(p)) continue;

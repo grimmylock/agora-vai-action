@@ -1,5 +1,5 @@
 // 2026-11-18 RADIANT JOBS: repeatable jobs made at play time (Yan's rules). They come from three places:
-//   * the physical Job Board at a safe zone (up to 4 notes, replaced every few days),
+//   * the physical Job Board at a safe zone (3 notes a day, taken or not; a fresh set each in-game day),
 //   * traders (one job each: RU + reputation + sometimes a piece of gear),
 //   * random friendly stalkers (only some have a job, one each, RU only).
 // The PDA (J) lists the jobs of people near you; or walk up and talk (E). Targets are real squads placed
@@ -35,7 +35,7 @@ namespace GameCore
 
     public static class Radiant
     {
-        public const int BoardSlots = 4, BoardLife = 3, TraderCooldown = 2, NearRange = 70;
+        public const int BoardSlots = 3, BoardLife = 0, MaxActive = 3, TraderCooldown = 2, NearRange = 70;
         static List<RadiantJob> Jobs => MacroState.Current.Radiant;
 
         public static void Init() { QuestDatabase.Dynamic = id => { var j = Find(id); return j == null ? null : ToQuest(j); }; }
@@ -105,8 +105,7 @@ namespace GameCore
             Jobs.RemoveAll(j => !j.Taken && j.ExpiresDay < day && !j.NoJob);
             Jobs.RemoveAll(j => j.NoJob && j.ExpiresDay < day);
             // a taken job whose quest is gone (abandoned / failed) frees its giver
-            var p = Player.Current;
-            if (p != null) Jobs.RemoveAll(j => j.Taken && !p.ActiveQuests.Any(a => a.QuestId == j.Id));
+            if (Player.Current != null) Jobs.RemoveAll(j => j.Taken && !Player.Current.ActiveQuests.Concat(Player.All.SelectMany(p => p.ActiveQuests)).Any(a => a.QuestId == j.Id));
         }
 
         static IEnumerable<RadiantJob> OfGiver(string key) => Jobs.Where(j => j.GiverKey == key);
@@ -120,13 +119,18 @@ namespace GameCore
             Expire();
             string key = "board:" + zone;
             var zd = MacroMapDatabase.Find(zone);
-            var have = OfGiver(key).Count(j => !j.Taken);
-            for (int i = have; i < BoardSlots && zd != null; i++)
+            // 2026-12-11 (Yan): max 3 notes, reset each in-game day. A marker job records that today's set was posted, so finishing a note does not refill the board (it was infinite).
+            if (!Jobs.Any(j => j.Source == "boardday" && j.GiverKey == key))
             {
-                var f = zd.AllowedFactions?.FirstOrDefault(x => x != "Mutant" && x != "Raiders" && x != "Zombie") ?? "Wanderers";
-                if (Make("board", key, "A note on the board", f, zone) == null) break;
+                int d = MacroState.Current.Day;
+                Jobs.Add(new RadiantJob { Id = NextId(), Source = "boardday", GiverKey = key, NoJob = true, PostedDay = d, ExpiresDay = d });
+                for (int i = 0; i < BoardSlots && zd != null; i++)
+                {
+                    var f = zd.AllowedFactions?.FirstOrDefault(x => x != "Mutant" && x != "Raiders" && x != "Zombie") ?? "Wanderers";
+                    if (Make("board", key, "A note on the board", f, zone) == null) break;
+                }
             }
-            return OfGiver(key).Where(j => !j.Taken).ToList();
+            return OfGiver(key).Where(j => !j.Taken && !j.NoJob).ToList();
         }
 
         // ---- traders ----
@@ -190,42 +194,43 @@ namespace GameCore
 
         public static string Describe(RadiantJob j)
         {
+            // one whole line per case, so each can be translated (Loc matches the finished text)
+            string gearName = j.GearKey == null ? null : (ShopDatabase.Items.FirstOrDefault(i => i.Id == j.GearKey)?.Name ?? "gear");
             string pay = j.Source == "stalker" ? $"{j.Ru} RU"
-                : $"{j.Ru} RU" + (j.Rep > 0 ? $", +{j.Rep} rep {j.Faction}" : "") + (j.GearKey != null ? $", and {ShopDatabase.Items.FirstOrDefault(i => i.Id == j.GearKey)?.Name ?? "gear"}" : "");
+                : j.Rep > 0 && gearName != null ? $"{j.Ru} RU, +{j.Rep} rep {j.Faction}, and {gearName}"
+                : j.Rep > 0 ? $"{j.Ru} RU, +{j.Rep} rep {j.Faction}"
+                : gearName != null ? $"{j.Ru} RU, and {gearName}"
+                : $"{j.Ru} RU";
             return $"{j.Hook}\n{j.Line}\nPays: {pay}";
         }
 
-        public static bool Take(RadiantJob j)
+        public static bool Take(RadiantJob j, Player who = null)
         {
-            if (j == null || j.Taken || Player.Current == null) return false;
-            if (!QuestSystem.AcceptQuest(j.Id)) return false;
+            who = who ?? Player.Current;   // co-op: the talker takes it, not always the local player
+            if (j == null || j.Taken || who == null) return false;
+            if (who.ActiveQuests.Count(a => Find(a.QuestId) != null) >= MaxActive) { GameLog.Event($"You already carry {MaxActive} jobs."); return false; }
+            if (!QuestSystem.AcceptQuest(j.Id, who)) return false;
             j.Taken = true;
             return true;
         }
 
-        /// <summary>Walk-up conversation: E next to a friendly stalker, or at the board.</summary>
-        public static bool TryTalk(Player p)
+        /// <summary>The talk box's job topics (2026-12-07; this was Radiant.TryTalk, which grabbed E before the story and the medic): the board by the fire, and a friendly stalker's own job.</summary>
+        internal static void Offer(TalkBox.Session s, List<TalkBox.Topic> into)
         {
-            if (p == null || ChoiceUI.IsOpen) return false;
-            foreach (var l in TerrainMap.Landmarks)
-                if (l.Name == "Job Board" && Math.Abs(l.X - p.X) <= 2 && Math.Abs(l.Y - p.Y) <= 2)
-                {
-                    var board = Board(MacroState.Current.CurrentZoneId);
-                    if (board.Count == 0) { GameLog.Write("The board is bare."); return true; }
-                    var opts = board.Select(j => $"{j.Hook}: {j.Line} ({j.Ru} RU)").ToList(); opts.Add("Leave them");
-                    ChoiceUI.Show("JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i]); });
-                    return true;
-                }
-            var h = NearFriend(p);
-            if (h != null)
+            if (BoardNear(s.P)) into.Add(new TalkBox.Topic { Prio = 20, Label = "Read the job board", Run = x =>
             {
-                var j = StalkerJob(h);
-                if (j == null || j.Taken) { GameLog.Write($"{h.Name} has nothing for you."); return true; }
-                ChoiceUI.Show(h.Name.ToUpperInvariant(), Describe(j), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(j); }, h);
-                return true;
-            }
-            return false;
+                var board = Board(MacroState.Current.CurrentZoneId);
+                if (board.Count == 0) { x.Reply("The board is bare."); return; }
+                var opts = board.Select(j => $"{j.Hook}: {j.Line} ({j.Ru} RU)").ToList(); opts.Add("Leave them");
+                TalkBox.Show(x.P, "JOB BOARD", "Notes pinned up by the fire.", opts, i => { if (i < board.Count) Take(board[i], x.P); });
+            } });
+            var h = s.Who.Unit;
+            if (h == null || s.Who.Fixed || !EnemyAI.FriendlyToPlayer(h) || Companion.Is(h)) return;
+            var job = StalkerJob(h);
+            if (job != null && !job.Taken) into.Add(new TalkBox.Topic { Prio = 20, Label = "Any work for me?", Run = x => TalkBox.Show(x.P, h.Name.ToUpperInvariant(), Describe(job), new List<string> { "Take it", "Not now" }, i => { if (i == 0) Take(job, x.P); }, h) });
         }
+
+        internal static bool BoardNear(Player p) => TerrainMap.Landmarks.Any(l => l.Name == "Job Board" && Math.Abs(l.X - p.X) <= 2 && Math.Abs(l.Y - p.Y) <= 2);
 
         /// <summary>True if this stalker is known to have a job (rolled and not taken): the E prompt only shows for them.</summary>
         public static bool Known(HumanEnemy h) { var j = OfGiver(KeyOf(h)).FirstOrDefault(); return j == null ? true : !j.NoJob && !j.Taken; }
@@ -239,11 +244,16 @@ namespace GameCore
         public static void Pay(Player p, QuestDef q)
         {
             p.Ru += q.RewardRu;
-            string text = $"Job done: {q.Hook} (+{q.RewardRu} RU";
-            if (q.RepReward > 0 && q.Faction != null) { p.AdjustReputation(q.Faction, q.RepReward * Player.RepPoint); text += $", +{q.RepReward} reputation with the {q.Faction}"; }
+            bool rep = q.RepReward > 0 && q.Faction != null;
+            if (rep) p.AdjustReputation(q.Faction, q.RepReward * Player.RepPoint);
             var gear = q.GearKey == null ? null : ShopDatabase.Items.FirstOrDefault(i => i.Id == q.GearKey);
-            if (gear != null) { p.AddItem(TestingGround.ItemOf(gear)); text += $", {gear.Name}"; }
-            GameLog.Event(text + ")");
+            if (gear != null) p.AddItem(TestingGround.ItemOf(gear));
+            // one whole line per case, so each can be translated (Loc matches the finished text)
+            string text = rep && gear != null ? $"Job done: {q.Hook} (+{q.RewardRu} RU, +{q.RepReward} reputation with the {q.Faction}, {gear.Name})"
+                : rep ? $"Job done: {q.Hook} (+{q.RewardRu} RU, +{q.RepReward} reputation with the {q.Faction})"
+                : gear != null ? $"Job done: {q.Hook} (+{q.RewardRu} RU, {gear.Name})"
+                : $"Job done: {q.Hook} (+{q.RewardRu} RU)";
+            GameLog.Event(text);
             var j = Find(q.Id);
             if (j != null) { Jobs.Remove(j); if (j.Source != "board") Jobs.Add(new RadiantJob { Id = NextId(), Source = j.Source, GiverKey = j.GiverKey, NoJob = true, ExpiresDay = MacroState.Current.Day + TraderCooldown }); }
         }

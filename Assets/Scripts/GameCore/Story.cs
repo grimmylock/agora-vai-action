@@ -91,11 +91,12 @@ namespace GameCore
         {
             unit = unit ?? StoryNpcs.Find(who);   // the person on the map, if the story put him there
             lines = Backgrounds.Weave(who, lines);   // 2026-12-05: a line about your past, once per person (Backgrounds.cs)
+            var to = TalkBox.Running;   // 2026-12-07: whose talk box this belongs to (a joined friend's page rides the snapshot)
             void Line(int i)
             {
                 bool last = i == lines.Length - 1;
                 var opts = last && answers != null && answers.Length > 0 ? answers.ToList() : new List<string> { "..." };
-                ChoiceUI.Show(who, lines[i], opts, pick => { if (last) then?.Invoke(pick); else Line(i + 1); }, unit);
+                TalkBox.Show(to, who, lines[i], opts, pick => { if (last) then?.Invoke(pick); else Line(i + 1); }, unit);
             }
             if (lines == null || lines.Length == 0) { then?.Invoke(0); return; }
             Line(0);

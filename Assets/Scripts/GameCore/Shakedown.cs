@@ -111,8 +111,11 @@ namespace GameCore
 
             string others = gang.Count > 1 ? $" and {gang.Count - 1} more" : "";
             GameLog.Write($"{boss.Name}{others} stop in front of you, guns up. A shakedown.");
+            string tollSpeech = hasGun
+                ? $"\"Easy, walker. This road has a toll. {toll} Ru, or that {gun.Name} in your hands, and you walk on breathing.\"\n\n"
+                : $"\"Easy, walker. This road has a toll. {toll} Ru, and you walk on breathing.\"\n\n";
             string body = $"{boss.Name} ({boss.Rank}){others} have you covered.\n\n"
-                + $"\"Easy, walker. This road has a toll. {toll} Ru{(hasGun ? $", or that {gun.Name} in your hands" : "")}, and you walk on breathing.\"\n\n"
+                + tollSpeech
                 + $"You have {p.Ru} Ru.";
             _pending = squad;
             if (TestPick >= 0) { Resolve(map.Contains(TestPick) ? TestPick : Refuse, squad, gang, boss, toll, p); return true; }

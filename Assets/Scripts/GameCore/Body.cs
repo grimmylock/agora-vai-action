@@ -111,7 +111,9 @@ namespace GameCore
             u.Hp = 0;
         }
 
-        public const float BleedOutSeconds = 40f, CrawlDrain = 2.5f;
+        /// <summary>Yan 2026-12-10: 10 s solo, 30 s in co-op (a friend can reach you). Read once at the moment you go down; a join/leave mid-down doesn't change a running clock.</summary>
+        public static float BleedOutSeconds => Player.All.Count > 1 ? 30f : 10f;
+        public const float CrawlDrain = 2.5f, MaxDownDt = 0.1f;   // MaxDownDt: a hitch (Yan: a 3.6 s freeze) must never eat the stim window
 
         /// <summary>You go down instead of dying (Player.TakeDamage calls this on lethal damage while Rt is on).</summary>
         public static void GoDown(Player p)
@@ -119,6 +121,7 @@ namespace GameCore
             var s = Of(p);
             if (s.Down) return;
             s.Down = true; s.BleedOut = BleedOutSeconds;
+            p.StatusEffects.ToxicBleed = false;
             p.StatusEffects.Bleeding = false;                   // the bleed-out timer is the bleeding now
             p.Sneaking = true;
             GameLog.Write("[DOWN] You're down and bleeding out. Crawl to cover, use a stim to get up.");
@@ -130,7 +133,7 @@ namespace GameCore
         {
             var s = Of(p);
             if (!s.Down) return false;
-            s.BleedOut -= dt * (crawling ? CrawlDrain : 1f);
+            s.BleedOut -= System.Math.Min(dt, MaxDownDt) * (crawling ? CrawlDrain : 1f);
             return s.BleedOut <= 0f;
         }
 

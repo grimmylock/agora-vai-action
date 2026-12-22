@@ -18,6 +18,9 @@ namespace GameCore
         public const float HeadFrom = 0.61f, TorsoFrom = 0.23f;
         public const float CrouchScale = 0.7f;              // crouching: every part lower
         public const float BodyTiles = 1.0f;                // a standing human, in tiles (feet to crown): the 32 px armour sprite is exactly a tile tall (2026-11-14; was 0.82, from the old 16 px sprite with two empty rows)
+        /// <summary>2026-12-15 (Yan: "every single boss still only gets hit in the little red dummy at the bottom of the sprite"): the ground line of a body's HIT model, tiles under its position. A man's or old-atlas sprite is drawn with its feet half a tile under the tile's middle (FeetBelow); a creature boss's Pixel Lab
+        /// clips are pivoted ON their lowest ink row (BossArt.Frames), so its drawn feet ARE the tile's middle. Its hit shape sat half a tile too low: the crown could not be hit and a crosshair on the upper body read as "no body" (a chest-height round, i.e. its feet).</summary>
+        public static float Feet(ICombatant u) => u is HumanEnemy hb && BossArt.HitKey(hb) is string k ? BossArt.FeetOf(k) : u is Mutant wm && (WeaverBoss.Is(wm) || BossFrame.Is(wm)) ? 0f : FeetBelow;   // the Mind Weaver is a Mutant but pivoted on her tail end like a creature boss (HitProfiles 'Mind Weaver' starts at the pivot)
         public const float FeetBelow = 0.5f;                // a unit's feet (the sprite's bottom row) sit this far under its tile position (was 0.44)
         public const float LowCover = 0.55f;                // a low wall / sandbags / a tipped desk: waist high
         public const float LightCover = 0.42f;
@@ -78,11 +81,15 @@ namespace GameCore
         public static string OutlineKey(ICombatant u)
         {
             if (u is HumanEnemy hb) return BossArt.HitKey(hb) is string bk && GameData.HitProfiles.HasRuns(bk) ? bk : null;
-            if (u is Mutant m) { string k = m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }
+            if (u is Mutant m) { string k = Lurker.HitKey(m) ?? m.Db?.Name; return GameData.HitProfiles.HasRuns(k) ? k : null; }   // (2026-12-16: a Ferryman under water is only its lantern; biting, its head is out in front)
             return null;
         }
+        /// <summary>2026-12-16 (Yan: "ok, apply the fixes"): while a mutant plays an attack clip that has per-frame outlines (HitProfiles.AttackFrames), it is hit on the outline of the frame drawn NOW (a leap in the air, a lunge out in front), not its standing one.</summary>
+        public static bool FramedNow(ICombatant u, string key, out string kind, out int frame) { kind = null; frame = 0; return u is Mutant m && !(u is HumanEnemy) && MutantAttack.FrameNow(m, out kind, out frame) && GameData.HitProfiles.HasFrame(key, kind, frame); }
+        /// <summary>The outline's runs `height` tiles above the feet: the frame drawn now during an attack clip, else the standing outline.</summary>
+        public static float[] BodyRunsAt(ICombatant u, string key, float height) => FramedNow(u, key, out var fk, out int fi) ? GameData.HitProfiles.FrameRunsAt(key, fk, fi, height) : GameData.HitProfiles.RunsAt(key, height);
         /// <summary>2026-11-22 (Yan: "the Gaunt hitbox should also include the arm in attacks"): the extra outline of the clip a mutant is playing right now (HitProfiles.AttackRuns), or null.</summary>
-        public static float[] AttackRunsNow(ICombatant u, string key, float height) => u is HumanEnemy hb ? (Boss.Of(hb) is Boss.Fight bf && BossArt.AttackNow(bf) is string bk ? GameData.HitProfiles.AttackRunsAt(key, bk, height) : null) : u is Mutant m && MutantAttack.KindOf(m) is string kind ? GameData.HitProfiles.AttackRunsAt(key, kind, height) : null;
+        public static float[] AttackRunsNow(ICombatant u, string key, float height) => FramedNow(u, key, out _, out _) ? null : u is HumanEnemy hb ? (Boss.Of(hb) is Boss.Fight bf && BossArt.AttackNow(bf) is string bk ? GameData.HitProfiles.AttackRunsAt(key, bk, height) : null) : u is Mutant m && MutantAttack.KindOf(m) is string kind ? GameData.HitProfiles.AttackRunsAt(key, kind, height) : null;
         /// <summary>2026-11-23 (Yan: "humans frame hitboxes ... they retain the headshot hitbox"): the suit whose OUTLINE a human is hit on (HitProfiles.HumanRuns: stand, crouch, lying, plus the swing poses while he strikes), or null (a mutant, a boss, an unknown suit).</summary>
         public static string HumanSuit(ICombatant u)
         {
@@ -149,12 +156,12 @@ namespace GameCore
                 if (OutlineHit(u, key, h, dx, dy, side, pad, out part, false)) return true;
                 part = "Body";
                 if (!ScreenOffsets(h, dx, dy, side, out float sox, out float srow)) return false;
-                var sr = GameData.HitProfiles.RunsAt(key, srow); if (sr == null) return false; bool fl = OutlineFlipped(u);
+                var sr = BodyRunsAt(u, key, srow); if (sr == null) return false; bool fl = OutlineFlipped(u);
                 for (int i = 0; i + 1 < sr.Length; i += 2) { float a = fl ? -sr[i + 1] : sr[i], b = fl ? -sr[i] : sr[i + 1]; if (sox >= a - pad && sox <= b + pad) return true; }
                 return false;
             }
-            part = "Body"; var runs = GameData.HitProfiles.RunsAt(key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
-            if (key == "boss:orderly" && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
+            part = "Body"; var runs = BodyRunsAt(u, key, h * BodyTiles); var atk = AttackRunsNow(u, key, h * BodyTiles); if (runs == null && atk == null) return false;
+            if ((key == "boss:orderly" || key == OrderlyFrame.Name) && h * BodyTiles >= 0.78f * GameData.HitProfiles.Height(key) && h * BodyTiles <= 0.93f * GameData.HitProfiles.Height(key)) part = "Bag";   // the IV bag on its pole: a weak point (OrderlyBoss.BagHit)
             bool flip = OutlineFlipped(u); float cap = System.Math.Min(GameData.HitProfiles.DepthCap(key), 0.9f), adx = System.Math.Abs(dx);
             for (int pass = 0; pass < 2; pass++)
             {
@@ -182,10 +189,10 @@ namespace GameCore
         {
             if (OutlineKey(u) is string okb && u != null && u.IsAlive())                  // the outline: one band per row pair, one box per run
             {
-                var lo2 = new List<(float, float, float, string, float)>(); float ht2 = GameData.HitProfiles.Height(okb); bool fl = OutlineFlipped(u);
+                var lo2 = new List<(float, float, float, string, float)>(); float ht2 = FramedNow(u, okb, out var bfk, out int bfi) ? GameData.HitProfiles.FrameHeight(okb, bfk, bfi) : GameData.HitProfiles.Height(okb); bool fl = OutlineFlipped(u);
                 for (float y = 0f; y < ht2 - 0.001f; y += 2f / 32f)
                 {
-                    var runs = GameData.HitProfiles.RunsAt(okb, y + 1f / 32f);
+                    var runs = BodyRunsAt(u, okb, y + 1f / 32f);
                     for (int i = 0; runs != null && i + 1 < runs.Length; i += 2) { float ra = fl ? -runs[i + 1] : runs[i], rb = fl ? -runs[i] : runs[i + 1]; lo2.Add((y / BodyTiles, System.Math.Min(ht2, y + 2f / 32f) / BodyTiles, (rb - ra) * 0.5f, "Body", (ra + rb) * 0.5f)); }
                     var ar = AttackRunsNow(u, okb, y + 1f / 32f); for (int i = 0; ar != null && i + 1 < ar.Length; i += 2) { float ra = fl ? -ar[i + 1] : ar[i], rb = fl ? -ar[i] : ar[i + 1]; lo2.Add((y / BodyTiles, System.Math.Min(ht2, y + 2f / 32f) / BodyTiles, (rb - ra) * 0.5f, "Body", (ra + rb) * 0.5f)); }
                 }
@@ -226,7 +233,7 @@ namespace GameCore
         }
 
         /// <summary>Mutant height in tiles from its sprite size (hounds 1, Dread Prowler 1.5, Brute 2).</summary>
-        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : m.Db.Name == EelArena.Name ? 4f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
+        public static float MutantSize(Mutant m) => m?.Db == null ? 1f : m.Db.Name == BrainBoss.Name ? 4.5f : WeaverBoss.Is(m) ? 8f * WeaverBoss.Sc : m.Db.Name == EelArena.Name ? 4f : m.Db.Name.Contains("Brute") ? 2f : m.Db.Name.Contains("Dread") ? 1.5f : 1f;
 
         /// <summary>2026-11-22 (Yan: "remove the hit feedback showing which part was hit, just keep the damage numbers"): a mutant or a creature boss has a single body part, so nothing says which part a round hit.</summary>
         public static bool OnePart(ICombatant u) => (u is Mutant && !(u is HumanEnemy)) || (u is HumanEnemy h && BossArt.HitKey(h) != null);
@@ -234,7 +241,7 @@ namespace GameCore
 
         /// <summary>Trace one round from (x0, y0) along the unit direction (dx, dy) for up to `range` tiles at height h.
         /// The first body, wall or blocking cover on the way ends it.</summary>
-        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f, float behind = 0.05f)
+        public static Hit Trace(ICombatant shooter, float x0, float y0, float dx, float dy, float range, float h, IEnumerable<ICombatant> bodies, bool atEel = false, float pad = -1f, float behind = 0.05f, bool shields = false)
         {
             var hit = new Hit();
             // the nearest body the line passes close enough to, at this height
@@ -266,6 +273,7 @@ namespace GameCore
                 if (part == "Torso" && System.Math.Abs(side) > ArmFrom) part = "Arm";
                 best = u; bestT = t; bestPart = part; bestSide = side;
             }
+            if (shields && Shield.Cross(shooter, x0, y0, dx, dy, range, h, out float shT, out var shP) && shT < bestT) { best = shP; bestT = shT; bestPart = "Shield"; bestSide = 0f; }   // riot shield: the round stops on the plate
             float stop = best != null ? bestT : range;
             // walk the tiles the line crosses up to the body (or the end of its reach)
             int lastX = (int)System.Math.Floor(x0), lastY = (int)System.Math.Floor(y0);
@@ -277,7 +285,7 @@ namespace GameCore
                 if (tx == lastX && ty == lastY) continue;
                 lastX = tx; lastY = ty;
                 if (tx < 0 || ty < 0 || tx >= TerrainMap.Width || ty >= TerrainMap.Height) { stop = t; hit.Wall = true; break; }
-                if (TerrainMap.BlocksSight(tx, ty))
+                if (TerrainMap.BlocksSight(tx, ty) && !(best != null && InBodyReach(best, px, py)))   // 2026-12-21 (Yan: mutants hugging a wall can't be hit): free walking lets a body's middle stand right at a wall's edge, so a round aimed at the wall side of its sprite runs through the wall tile before the body. A wall tile inside the body's own footprint never shields it (shortcut: a 1-tile wall clipped by a corner within BodyReach of the middle lets a round through)
                 {
                     if (TerrainMap.CoverAcAt(tx, ty) > 0 && h > LowCover) continue;   // a window frame: over the sill
                     stop = t; hit.Wall = true; hit.CoverX = tx; hit.CoverY = ty; break;
@@ -297,8 +305,15 @@ namespace GameCore
             return hit;
         }
 
+        public const float BodyReach = 0.5f;
+        static bool InBodyReach(ICombatant u, float px, float py) { var (ux, uy) = Pos(u); return (px - ux) * (px - ux) + (py - uy) * (py - uy) <= BodyReach * BodyReach; }
+
         /// <summary>Damage share per part (ponytail: a multiplier on one HP pool until limb health lands, RT batch 2).</summary>
         public static float PartMult(string part) => part switch { "Head" => 1.3f, "Arm" => 0.6f, "Legs" => 0.7f, _ => 1f };
+
+        /// <summary>2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the top of a body in tiles. AimHeight used to cap every round at 0.96 tile, a standing human's crown, so a boss
+        /// taller than that (the Weaver 9 tiles, the Elder 2, the Ferryman 3...) could only be hit in its lowest tile; the rest of its drawn body let every round fly over.</summary>
+        public static float BodyTop(ICombatant u) => u is HumanEnemy hb ? (BossArt.HitKey(hb) is string bk ? System.Math.Max(BodyTiles, GameData.HitProfiles.Height(bk)) : BodyTiles) : u is Mutant m ? System.Math.Max(BodyTiles, MutantHeight(m)) : BodyTiles;
 
         /// <summary>Height (share of a standing human) the crosshair puts the round at, given the world point under the
         /// mouse and the unit it is over. tileY = the mouse in tile space (y down).</summary>
@@ -306,8 +321,8 @@ namespace GameCore
         {
             if (over == null) return 0.45f;                  // nothing under the crosshair: chest height
             var (_, uy) = Pos(over);
-            float feet = uy + FeetBelow;                     // the sprite's feet are its bottom row, half a tile under its middle
-            return System.Math.Max(0.05f, System.Math.Min(0.96f, (feet - mouseTileY) / BodyTiles));   // 2026-11-19: over a body the round stays inside it (a crosshair on the crown or the soles of the sprite used to fly over / into the ground)
+            float feet = uy + Feet(over);                     // the sprite's feet are its bottom row, half a tile under its middle
+            return System.Math.Max(0.05f, System.Math.Min(System.Math.Max(0.96f, (BodyTop(over) - 0.04f) / BodyTiles), (feet - mouseTileY) / BodyTiles));   // 2026-11-19: over a body the round stays inside it (a crosshair on the crown or the soles of the sprite used to fly over / into the ground)
         }
     }
 }

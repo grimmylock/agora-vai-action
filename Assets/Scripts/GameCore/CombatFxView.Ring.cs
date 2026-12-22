@@ -32,7 +32,7 @@ namespace GameCore
 
         void DrawRing()
         {
-            var dk = EelArena.Deck; var pl = Player.Current;
+            var dk = EelArena.Deck; var pl = Player.Current; if (dk != null && Net.Client) dk.Now = Time.time;
             if (dk == null || !dk.Electrified || pl == null || EelArena.Grid.Count == 0) { HideFrom(_ringGlow, 0); HideFrom(_ringArc, 0); return; }
             float t = Time.time; int roll = Mathf.FloorToInt(t * 18f); var (px, py) = Ballistics.Pos(pl);
             int g = 0, a = 0;

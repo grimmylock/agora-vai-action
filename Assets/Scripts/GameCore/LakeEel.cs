@@ -8,7 +8,7 @@ namespace GameCore
 {
     public class LakeEel : MonoBehaviour
     {
-        public const int X0 = 146, X1 = 180, Y0 = 89, Y1 = 112;     // the lake south of the village (tile box); only its water counts
+        public const int X0 = 236, X1 = 272, Y0 = 129, Y1 = 154;     // the lake south of the village (tile box); only its water counts
         public const float WaitSeconds = 5f, Cooldown = 120f, Speed = 2.4f, Spacing = 0.46f, Fade = 1.6f;
         const int Segments = 26; const float TW = 1f;      // one world unit a tile (TacticalGridView.TileWorldSize)
 

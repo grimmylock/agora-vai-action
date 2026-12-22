@@ -40,7 +40,7 @@ namespace GameCore
                 // you from somewhere you can see it too (in your sight and light), or from right next to you. The camera then
                 // eases out to show it (TacticalGridView.FollowCamera). Nobody opens a fight from the dark or off screen.
                 bool mutual = Vision.Shows(enemy) || distToPlayer <= MutualSpotExempt;
-                if (Vision.Shows(enemy) && enemy is HumanEnemy hh && !EnemyAI.FriendlyToPlayer(enemy) && Unaware.Add(enemy))
+                if (Vision.Shows(enemy) && enemy is HumanEnemy hh && !EnemyAI.FriendlyToPlayer(enemy, player) && Unaware.Add(enemy))
                 {
                     // Batch 127 (Yan: "i have yet to win a player vs human enemies fight"): the surprise round was there but nothing said
                     // it was on offer. One line when you first see a squad that hasn't seen you.
@@ -48,7 +48,7 @@ namespace GameCore
                     GameLog.Write($"{hh.FactionName} ahead. They haven't seen you - shoot first for a surprise round, or sneak (N) round them.");
                 }
                 float sight = Contact.IdleSight(enemy, player);
-                bool sees = mutual && distToPlayer <= sight && !EnemyAI.FriendlyToPlayer(enemy) && grid.CheckLineOfSight(enemy.X, enemy.Y, player.X, player.Y);
+                bool sees = mutual && distToPlayer <= sight && !EnemyAI.FriendlyToPlayer(enemy, player) && grid.CheckLineOfSight(enemy.X, enemy.Y, player.X, player.Y);
                 if (!Contact.Notice(enemy, player, sees, distToPlayer, sight)) return;   // Batch 127c: not yet - it stops and looks your way
                 if (sees)
                 {
@@ -130,13 +130,14 @@ namespace GameCore
             var player = Player.Current;
             var grid = GameServices.Grid;
             if (player == null || grid == null) return;
-            Mutant.SearchesLeft = 1;   // route searches the wanderers may start this tick
+            Mutant.SearchesLeft = 1; Pathfinding.NewFrame();   // route searches the wanderers may start this tick
             Stashes.Tick();   // Batch 126
-            Tier1Story.Tick(); Tier2Jobs.Tick(); Tier3Story.Tick(); Tier4Story.Tick(); StoryNpcs.Tick();   // Story 4: jobs that finish on their own, the distress loop
+            Tier1Story.Tick(); Tier2Jobs.Tick(); Tier3Story.Tick(); Tier4Story.Tick(); Tier5Story.Tick(); Tier6Story.Tick(); Tier7Story.Tick(); StoryNpcs.Tick();   // Story 4: jobs that finish on their own, the distress loop
             Banter.Tick(player);   // Batch 129: squads you can see talk, friends say hi: stashes move every 7 days; a locked chest's key finds a carrier
 
             foreach (var enemy in EncounterState.Enemies.ToList())
             {
+                if (Hound.Is(enemy)) continue;                                          // 2026-12-18: Hound.Tick moves it (real time)
                 if (Companion.Is(enemy)) Companion.Act(player, grid, false);   // Batch 69: follows you, holds fire while you sneak
                 else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Rt.TargetOf(enemy, player), grid);   // co-op: the nearest player
             }

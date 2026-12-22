@@ -21,7 +21,8 @@ namespace GameCore
         public const float BoulderSpeed = 9f, BoulderShare = 0.4f, BoulderOutSeconds = 5f; public const int BoulderHitRadius = 1;
         public const float BiteBShare = 0.4f, SpitSpeed = 10f, KnockdownSeconds = 0.9f, SpitDamageShare = 0.6f, RecloakSeconds = 3f, RecloakDistance = 3, CloakFadeSeconds = 0.35f;
 
-        public class Rules { public int PounceMin = 2, PounceMax; public float PounceCd; public string PounceEffect; public int SpitMin = 3, SpitMax; public float SpitCd, SpitShare = SpitDamageShare; public bool PounceFromCloak; public int ChargeMin, ChargeMax; public float ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd; public string MeleeA = "bite", MeleeB = "bite2"; public float SlamCd; public int BoulderMin, BoulderMax; }
+        public class Rules { public int Reach = 1, PounceMin = 2, PounceMax;   // Reach (2026-12-16): tiles its melee clip reaches (the Choir's arms: 2)
+         public float PounceCd; public string PounceEffect; public int SpitMin = 3, SpitMax; public float SpitCd, SpitShare = SpitDamageShare; public bool PounceFromCloak; public int ChargeMin, ChargeMax; public float ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd; public string MeleeA = "bite", MeleeB = "bite2"; public float SlamCd; public int BoulderMin, BoulderMax; }
         public static readonly Dictionary<string, Rules> RuleSet = new Dictionary<string, Rules>
         {
             ["Veil Prowler"] = new Rules { PounceMax = 4, PounceCd = 6f, PounceFromCloak = true },
@@ -32,15 +33,17 @@ namespace GameCore
             ["Ward Wretch"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 4, PounceCd = 8f },     // 2026-11-22: the morgue's room mutants (Yan's sheet): a clawing melee, the Wretch and the Crawler also leap
             ["Ward Hulk"] = new Rules { MeleeA = "melee", MeleeB = null },                                      // no leap (Yan: "remove lunge from brute")
             ["Ward Crawler"] = new Rules { MeleeA = "melee", MeleeB = null, PounceMax = 5, PounceCd = 7f },
+            ["Choir"] = new Rules { MeleeA = "grab", MeleeB = null, Reach = 2 },                                            // 2026-12-16: one slow long-armed grab (its song is ChoirSong.cs)
             ["Elder Gaunt"] = new Rules { MeleeA = "claw", MeleeB = null },                                                                                   // 2026-11-16: a long-armed claw lash (ArtSource/make_gaunt_anims.py); the rest of its fighting is Gaunt.cs
             ["Blind Maw"] = new Rules { ChargeMin = 4, ChargeMax = 6, ChargeLen = 8f, ChargeSpeed = 7f, ChargeCd = 8f, PounceEffect = "bleed" },     // the Maw does not leap: it CHARGES in a straight line (Yan, 2026-11-12)
         };
 
         class State
         {
-            public string Kind; public float Start; public bool Hit, Launched; public int Hits;
+            public string Kind; public float Start; public bool Hit, Launched; public int Hits, Marks;
             public int FromX, FromY, ToX, ToY; public float AdjSince = -1f, CoolUntil, NextPounce, NextSpit, NextSlam, OutSince = -1f, DustStart = -99f; public bool ThrowFaceLeft;
             public float SpitArrive = -1f; public int SpitTx, SpitTy; public bool SpitDone; public float SplatStart = -99f; public bool Mirror; public float DisengageUntil; public float NextCharge, ChargeRunStart = -1f, ChargeDx, ChargeDy, ChargeX0, ChargeY0, ChargeDist, ChargeLast, ChargeEnd = -1f; public bool Recloak; public float RecloakFrom; public int RecloakHp;
+            public ICombatant Other;   // a bite at someone other than a player (a hound: BiteAt)
         }
         static readonly Dictionary<Mutant, State> States = new Dictionary<Mutant, State>();
         static State Of(Mutant m) { if (!States.TryGetValue(m, out var s)) States[m] = s = new State(); return s; }
@@ -117,8 +120,8 @@ namespace GameCore
                 else if (now - st.RecloakFrom >= RecloakSeconds && CombatantUtil.Distance(m, p) >= RecloakDistance) { m.IsCloaked = true; st.Recloak = false; }
             }
             var rules = RuleSet[m.Db.Name]; int d = CombatantUtil.Distance(m, p);
-            if (d > 1) st.AdjSince = -1f;
-            if (d <= 1)
+            if (d > rules.Reach) st.AdjSince = -1f;
+            if (d <= rules.Reach)
             {
                 st.OutSince = -1f;
                 if (st.AdjSince < 0f) st.AdjSince = now;
@@ -127,7 +130,7 @@ namespace GameCore
                 nextShot = Gunplay.Next(nextShot, BiteCooldown(m, Random.value));      // (2026-12-02: counted from the last bite's time, not from this frame, so the cadence does not depend on the frame rate)
                 if (rules.SlamCd > 0f && now >= st.NextSlam) { st.NextSlam = now + rules.SlamCd; st.DustStart = -99f; Begin(m, st, "slam", now); return true; }
                 if (m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null) { string sk = Random.value < 0.5f ? "stab" : "swipe"; Begin(m, st, sk, now); nextShot = now + Anim(m.Db.Name, sk).TotalMs / 1000f + 0.5f; return true; }   // the small Gaunt: a double stab or a claw swipe, then a breath
-                if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now); nextShot = now + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath
+                if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now + GauntBoss.ComboLead); RtAi.Hold(m, GauntBoss.ComboLead); nextShot = now + GauntBoss.ComboLead + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath
                 Begin(m, st, rules.MeleeB != null && Random.value < BiteBShare ? rules.MeleeB : rules.MeleeA, now); return true;
             }
             var grid = GameServices.RequireGrid(); bool los = grid != null && grid.CheckLineOfSight(m.X, m.Y, p.X, p.Y);
@@ -161,7 +164,7 @@ namespace GameCore
 
         static void Begin(Mutant m, State st, string kind, float now)
         {
-            st.Kind = kind; st.Start = now; st.Hit = false; st.Launched = false; st.Recloak = false; st.Hits = 0;
+            st.Kind = kind; st.Start = now; st.Hit = false; st.Other = null; st.Launched = false; st.Recloak = false; st.Hits = 0; st.Marks = 0;
             if (m.ActiveCamouflage && m.IsCloaked) m.IsCloaked = false;                      // the Veil shows itself as it strikes (the dissolve plays out in the view)
         }
 
@@ -180,7 +183,7 @@ namespace GameCore
                 }
                 if (st.Launched) { float k = 1f - TravelAt(a.Ms, a.Travel, tMs); Rt.SetSlide(m, (st.FromX - st.ToX) * k, (st.FromY - st.ToY) * k); }
             }
-            if (a is ElderClips.ComboAnim ca) { while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
+            if (a is ElderClips.ComboAnim ca) { if (Gaunt.IsElder(m)) GauntBoss.ComboMarks(m, st.Start, ca.Contacts, ca.SlamLast, ref st.Marks, now); while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
             else if (!st.Hit && tMs >= a.ContactMs) { st.Hit = true; Contact(m, p, st, now); }
             bool ranged = st.Kind == "spit" || st.Kind == "throw";
             if (ranged && st.SpitArrive > 0f && !st.SpitDone && now >= st.SpitArrive) { st.SpitDone = true; st.SplatStart = now; if (st.Kind == "throw") BoulderLands(m, st); else SpitLands(m, p, st); }
@@ -273,27 +276,44 @@ namespace GameCore
         public static bool FlankGoal(Mutant m, ICombatant t, out int gx, out int gy)
         {
             var r = RuleSet[m.Db.Name]; int dist = r.ChargeMax > 0 ? r.ChargeMin + 1 : System.Math.Min(r.PounceMax, 4); int side = m.X >= t.X ? 1 : -1; gx = gy = 0;
-            foreach (int k in new[] { dist, dist - 1, dist + 1 })
-                foreach (int dy in new[] { 0, 1, -1 })
-                    foreach (int sd in new[] { side, -side })
+            for (int ki = 0; ki < 3; ki++)   // (index loops: no arrays, this runs per canine per step)
+                for (int di = 0; di < 3; di++)
+                    for (int si = 0; si < 2; si++)
                     {
+                        int k = ki == 0 ? dist : ki == 1 ? dist - 1 : dist + 1, dy = di == 0 ? 0 : di == 1 ? 1 : -1, sd = si == 0 ? side : -side;
                         int x = t.X + sd * k, y = t.Y + dy;
                         if (TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, m) == null) { gx = x; gy = y; return true; }
                     }
             return false;
         }
 
+        /// <summary>How many tiles its melee clip reaches (Rules.Reach; 1 = the tiles next to it).</summary>
+        public static int ReachOf(Mutant m) => m?.Db != null && RuleSet.TryGetValue(m.Db.Name, out var r) ? r.Reach : 1;
         public const float ComboHitShare = 0.7f;
         /// <summary>One strike of the Elder's combo: a claw (or the lunge) for 70 % of its blow at whoever is next to it, and the last hit of the 4-hit combo is the slam (the ring of GauntBoss.Slam).</summary>
         static void ComboHit(Mutant m, Player p, ElderClips.ComboAnim ca, int i)
         {
             if (ca.SlamLast && i == ca.Contacts.Length - 1) { GauntBoss.SlamAt(m); return; }
+            if (Gaunt.IsElder(m)) { GauntBoss.Claw(m, pl => Strike(m, pl, ComboHitShare, true)); return; }     // the Elder's claw hits everyone inside its marked disc
             if (p == null || !p.IsAlive() || !CombatantUtil.IsAdjacent(m, p) || Body.Down(p)) return;     // the target stepped away: the swipe finds nothing
             Strike(m, p, ComboHitShare, false);
         }
 
+        /// <summary>Yan, 2026-12-19 ("they hit it without actually attacking it"): a mutant going for a hound plays its bite; the hound is hit on the contact frame if still in reach (Companion.Engage).</summary>
+        public static bool BiteAt(Mutant m, ICombatant target, float now)
+        {
+            if (!Rt.On || !Has(m) || target == null) return false;
+            var st = Of(m);
+            if (st.Kind != null || now < st.CoolUntil) return true;
+            string k = !RuleSet.TryGetValue(m.Db.Name, out var r) ? "bite" : m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null ? (Random.value < 0.5f ? "stab" : "swipe")   // the same pick as at a player (Update): a Gaunt stabs or swipes,
+                : r.MeleeB != null && Random.value < BiteBShare ? r.MeleeB : r.MeleeA;                                                                                                          // the others their A or B melee
+            if (Anim(m.Db.Name, k) == null) return false;   // (no clip for it: the caller strikes the plain way)
+            Begin(m, st, k, now); st.Other = target; return true;
+        }
+
         static void Contact(Mutant m, Player p, State st, float now)
         {
+            if (st.Other != null) { var o = st.Other; if (o.IsAlive() && CombatantUtil.Distance(m, o) <= ReachOf(m)) m.Attack(o); return; }
             if (st.Kind == "slam")                                                    // the big fist lands: everyone next to it is hit and knocked down (co-op: every player, not only the target)
             {
                 st.DustStart = now;
@@ -307,7 +327,7 @@ namespace GameCore
                 float dist = Mathf.Sqrt((st.SpitTx - m.X) * (st.SpitTx - m.X) + (st.SpitTy - m.Y) * (st.SpitTy - m.Y));
                 st.SpitArrive = now + dist / SpitSpeed; return;                      // the glob is drawn by the view from GlobAt()
             }
-            if (!CombatantUtil.IsAdjacent(m, p) || Body.Down(p)) return;              // the target stepped away: the bite finds nothing
+            if (CombatantUtil.Distance(m, p) > ReachOf(m) || Body.Down(p)) return;   // the target stepped away: the bite finds nothing
             bool hit = Strike(m, p, 1f, false);
             if (hit && st.Kind == "pounce") Effect(m, p, RuleSet[m.Db.Name].PounceEffect);
         }
@@ -365,7 +385,7 @@ namespace GameCore
         }
 
         // ---- co-op (2026-11-12): the host sends each mutant's attack as a code, the seconds since it began (20 ms steps) and two small tile deltas; a joined player's mirror replays it ----
-        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw";
+        const string Codes = "|bite|bite2|pounce|spit|charge|slam|swipe|throw|grab|melee";   // (appended only: a code that rides the snapshot keeps its meaning)
         /// <summary>For a snapshot: (attack code 0..5, elapsed in 20 ms steps, d1, d2). d = (from tile - landing tile) for a pounce, (target tile - this tile) for a spit.</summary>
         public static (byte code, byte t20, sbyte d1, sbyte d2) NetState(Mutant m, float now)
         {
@@ -398,6 +418,14 @@ namespace GameCore
             }
         }
 
+        /// <summary>2026-12-16: the clip and the frame of it drawn now (as Frame picks it), for the hit outline (Ballistics.FramedNow); false when no table clip plays (walking, a charge, the Gaunts' combos).</summary>
+        public static bool FrameNow(Mutant m, out string kind, out int frame)
+        {
+            kind = null; frame = 0;
+            if (!Rt.On || m == null || !States.TryGetValue(m, out var st) || st.Kind == null || st.Kind == "charge") return false;
+            var a = Anim(m.Db?.Name, st.Kind); if (a == null || a is ElderClips.ComboAnim || a.Ms == null) return false;
+            kind = st.Kind; frame = Mathf.Clamp(FrameIndexAt(a.Ms, (Time.time - st.Start) * 1000f), 0, a.Frames - 1); return true;
+        }
         /// <summary>The attack frame to draw for this mutant now, or null (walk or stand-still sprite).</summary>
         public static Sprite Frame(Mutant m, string name, float now)
         {

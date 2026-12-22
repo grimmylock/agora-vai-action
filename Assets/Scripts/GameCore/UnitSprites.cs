@@ -20,7 +20,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _hd = null; _vat = null; _armor = _mutants = _walkA = _walkB = _back = _backWalkA = _backWalkB = null; _hArmor = _hWalkA = _hWalkB = _hBack = _hBackWalkA = _hBackWalkB = null; _poses.Clear(); }
+        private static void ResetCaches() { _hd = null; _vat = null; _armor = _mutants = _walkA = _walkB = _back = _backWalkA = _backWalkB = null; _hArmor = _hWalkA = _hWalkB = _hBack = _hBackWalkA = _hBackWalkB = null; _poses.Clear(); _hdFx = _hdWalk = _hdAtk = null; _gauntAnim.Clear(); System.Array.Clear(_weaver, 0, _weaver.Length); }   // 2026-12-10: the HD strips (every creature boss's clips) were missed, so a second Play run drew boss frames from destroyed textures: the red stand-in
 
         // Melee 3 (Yan: "the body doesn't use any of the new animation frames during swings"): the swing poses of every suit
         // (ArtSource/make_poses.py atlas): armor_pose_<key> / armor_back_pose_<key>, laid out like the armor atlases, plus a unique
@@ -73,6 +73,22 @@ namespace GameCore
             return _vat;
         }
 
+        static readonly Sprite[][] _weaver = new Sprite[3][];
+        /// <summary>The Mind Weaver (ArtSource/make_weaver_sheet.py: Yan's six cast frames, 6 cells of 240x320 in a row, double resolution, the tail end on the tile); WeaverBoss.ArtFrame picks the cell,
+        /// her phase the wear (0 clean, 1 after the 70 % crack, 2 after the 40 % crack: boss_weaver_d1 / _d2, darker and drained).</summary>
+        static Sprite WeaverFrame()
+        {
+            int ph = Mathf.Clamp(WeaverBoss.Current?.Phase ?? 0, 0, 2);
+            if (_weaver[ph] == null)
+            {
+                var tex = Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver" + (ph == 0 ? "" : "_d" + ph)) ?? Resources.Load<Texture2D>("Sprites/Mutants/boss_weaver");
+                if (tex == null) _weaver[ph] = new Sprite[0];
+                else { tex.filterMode = FilterMode.Point; int n = tex.width / 240; _weaver[ph] = new Sprite[n]; for (int i = 0; i < n; i++) _weaver[ph][i] = Sprite.Create(tex, new Rect(i * 240, 0, 240, tex.height), new Vector2(0.5f, 8f / tex.height), 3 * Cell, 0, SpriteMeshType.FullRect); }   // 3 * Cell = 48 px a tile: her size x 2/3 (2026-12-11)
+            }
+            var set = _weaver[ph];
+            return set.Length > 0 ? set[Mathf.Clamp(WeaverBoss.ArtFrame, 0, set.Length - 1)] : null;
+        }
+
         public static Sprite For(ICombatant unit)
         {
             Load();
@@ -85,6 +101,9 @@ namespace GameCore
                     return ForArmor(h.EquippedArmor);
                 case Mutant m:
                     string name = m.Db?.Name ?? m.Name;
+                    if (name == OrderlyFrame.Name) return OrderlyFrame.Sprite();      // 2026-12-16: the Orderly's finale on the boss frame
+                    if (name == MotherHollow.Name) return MotherHollow.Sprite();      // 2026-12-15: the Pallid Elder on the boss frame
+                    if (name == SpecimenGrown.Name) return SpecimenGrown.BrainSprite();      // 2026-12-15: the grown Specimen on the boss frame (its clips: the tell is the sprite)
                     if (name == SpecimenGrown.EyeName) return SpecimenGrown.EyeSprite();      // 2026-11-21: the grown Specimen's eye on its cord (BossArt "specimen_eye")
                     var hd = HD(name);
                     if (hd != null) return hd;                                       // the approved double-resolution art (Batch 130c)
@@ -105,20 +124,25 @@ namespace GameCore
         public static bool Flipped(Mutant m)
         {
             if (m == null) return false;
+            if (BossFrame.Is(m)) return BossFrame.Current.FaceLeft != (m.Db == OrderlyFrame.Def);   // (the Orderly is drawn facing LEFT: flipped when he faces right)                       // 2026-12-15: a frame boss turns only between volleys (the hit outline and the drawing read the same)
             var box = _flip.GetOrCreateValue(m); var p = Player.Current; string nm = m.Db?.Name ?? m.Name;
             int? tx = m.IsAggroed && p != null ? p.X : m.PatrolTarget?.x;
             if (m.IsAlive() && tx.HasValue && tx.Value != m.X) box.Value = (tx.Value < m.X) != DrawnLeft(nm);
             if (MutantAttack.FaceOverride(m, out bool throwLeft)) box.Value = throwLeft;
+            if (Lurker.FaceOverride(m, out bool biteLeft)) box.Value = biteLeft;
+            if (Hound.FaceOverride(m, out bool houndLeft)) box.Value = houndLeft;               // 2026-12-18: a hound faces its foe, or where it walks            // 2026-12-16: a Ferryman faces the one it bites (host-decided, rides the snapshot)
             return box.Value;
         }
         public static bool DrawnLeft(string name) => name != null && name.StartsWith("Ward ");
         public static Sprite HD(string name)
         {
+            if (Hound.StillByName(name) is Sprite hound) return hound;                     // 2026-12-18: the hound's 16 forms (Hound.cs)
+            if (name == WeaverBoss.Name && WeaverBoss.Current != null) return WeaverFrame();   // Tier 5: the Mind Weaver, by what she is doing
             if (name == BrainBoss.Name) { var v = VatFrames(); return v == null ? null : v[BrainBoss.ArtRow * 8 + BrainBoss.ArtCol]; }   // Boss 2: the vat, by phase and moment
             if (_hd == null)
             {
                 _hd = new Dictionary<string, Sprite>();
-                foreach (var n in new[] { "Pallid Prowler", "Blind Maw", "Veil Prowler", "Dread Prowler", "Blight Brute", "Gaunt", "Elder Gaunt", "The Great Bell", "Ward Wretch", "Ward Hulk", "Ward Crawler" })
+                foreach (var n in new[] { "Pallid Prowler", "Blind Maw", "Veil Prowler", "Dread Prowler", "Blight Brute", "Gaunt", "Elder Gaunt", "The Great Bell", "Ward Wretch", "Ward Hulk", "Ward Crawler", "Ferryman", "Choir", "Orderly", "Hatchery" })
                 {
                     var tex = Resources.Load<Texture2D>("Sprites/Mutants/mutant_hd_" + n.ToLowerInvariant().Replace(' ', '_'));
                     if (tex != null) _hd[n] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 16f / tex.height), 2 * Cell, 0, SpriteMeshType.FullRect);
@@ -159,7 +183,7 @@ namespace GameCore
         public static Sprite[] HDFx(string asset, int frames, Vector2 pivot)
         {
             if (_hdFx == null) _hdFx = new Dictionary<string, Sprite[]>();
-            if (_hdFx.TryGetValue(asset, out var cached)) return cached;
+            if (_hdFx.TryGetValue(asset, out var cached) && (cached == null || cached[0] != null)) return cached;   // (a destroyed texture is reloaded)
             Sprite[] list = null; var ta = Resources.Load<TextAsset>("Sprites/Mutants/anim/" + asset);
             if (ta != null)
             {
@@ -221,6 +245,8 @@ namespace GameCore
             return armor != null && _armor.TryGetValue(armor.Name, out var s) ? s : null;
         }
 
+        public static Sprite ForArmorName(string name) { Load(); return name != null && _armor.TryGetValue(name, out var s) ? s : null; }
+
         /// <summary>Batch 24: walking frame (0 = left foot up, 1 = right) for humans, null for mutants
         /// or when the walk atlases (ArtSource/make_walk_atlas.py) aren't in the project.</summary>
         public static Sprite Walk(ICombatant unit, int frame, bool away = false)
@@ -250,12 +276,12 @@ namespace GameCore
         /// <summary>Boss 1: one-of-a-kind suits outside the faction atlases (ArtSource/make_unique_armor.py): a 96x16 strip -
         /// front, walk a, walk b, back, back walk a, back walk b - added under the suit's name like an atlas cell.</summary>
         public static readonly string[] UniqueSuits = { "Black Visor Suit", "Grey Robe",
-            "Yefim", "Pavel", "Lev Marchuk", "Dr. Priya Osei", "The Scrap King", "Voss", "Emil Rask", "Konrad Hale", "The Runner", "Bogdan", "Barbwire Coat", "Verger Coat", "Verger Coat (bare)" };   // the last ten: the story's people (ArtSource/make_npc_looks.py, StoryNpcs.cs)
+            "Yefim", "Pavel", "Lev Marchuk", "Dr. Priya Osei", "The Scrap King", "Voss", "Emil Rask", "Konrad Hale", "The Runner", "Bogdan", "Barbwire Coat", "Verger Coat", "Verger Coat (bare)", "Marshal's Duster", "Marshal Varga", "Array Plate", "Array Suit" };   // the last ten: the story's people (ArtSource/make_npc_looks.py, StoryNpcs.cs)
         public static readonly Dictionary<string, (string cuff, string glove)> UniqueGloves = new Dictionary<string, (string, string)>
             { ["Black Visor Suit"] = ("#1f2226", "#2a2c30"), ["Grey Robe"] = ("#4f555c", "#aab0ae"),
               ["Yefim"] = ("#6b5a3e", "#3a3028"), ["Pavel"] = ("#8794a0", "#d8bca6"), ["Lev Marchuk"] = ("#4a4036", "#2a2a2a"), ["Dr. Priya Osei"] = ("#e0e2e0", "#b88060"),
               ["The Scrap King"] = ("#2a2420", "#6a4a2a"), ["Voss"] = ("#6a5c42", "#2a2a28"), ["Emil Rask"] = ("#aab8c4", "#c8a688"), ["Konrad Hale"] = ("#586038", "#3a3a2a"),
-              ["The Runner"] = ("#4a3a2a", "#2e2a26"), ["Bogdan"] = ("#1c1c1e", "#2a2a2a"), ["Barbwire Coat"] = ("#8e949a", "#5a4430"), ["Verger Coat"] = ("#25252b", "#3a2618"), ["Verger Coat (bare)"] = ("#25252b", "#3a2618") };
+              ["The Runner"] = ("#4a3a2a", "#2e2a26"), ["Bogdan"] = ("#1c1c1e", "#2a2a2a"), ["Barbwire Coat"] = ("#8e949a", "#5a4430"), ["Verger Coat"] = ("#25252b", "#3a2618"), ["Verger Coat (bare)"] = ("#25252b", "#3a2618"), ["Marshal's Duster"] = ("#5e4528", "#2a2a26"), ["Marshal Varga"] = ("#5e4528", "#2a2a26"), ["Array Suit"] = ("#5c6068", "#7a5aa0"), ["Array Plate"] = ("#5c6068", "#7a5aa0") };
 
         static void Unique(string name)
         {

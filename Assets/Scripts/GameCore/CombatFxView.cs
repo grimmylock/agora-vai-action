@@ -124,7 +124,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { Strips.Clear(); _white = null; }
+        private static void ResetCaches() { Strips.Clear(); _white = null; _pxCut.Clear(); }   // (review A11: _pxCut kept cut copies of destroyed frames)
 
 
         private const float HurtTime = 0.15f, LungeTime = 0.18f, ShakeTime = 0.15f;
@@ -178,6 +178,23 @@ namespace GameCore
                 sr.transform.localRotation = Quaternion.Euler(0f, 0f, deg);
             }
             foreach (var f in Melee.Air) Show(f, f.Item, f.X, -f.Y + f.H * Ballistics.BodyTiles - 0.4f, f.Deg, TacticalGridView.SortAt(-f.Y) + 20);   // at the height it flies
+            if (KingHammer.Spinning())        // 2026-12-11: the Scrap King's hammer spun out and back: drawn on the bright "spin" hazard, so a client sees it too
+                for (int zi = 0; zi < Hazards.All.Count; zi++)
+                {
+                    var z = Hazards.All[zi]; if (z.Kind != "spin" || Time.time < z.TautAt || Time.time >= z.SlackAt) continue;
+                    for (int fi = 0; fi < Boss.Fights.Count; fi++)      // 2026-12-16: Spool's bat orbits him like a thrown hammer (hammer-throw), the bright disc is on him
+                    {
+                        var orbF = Boss.Fights[fi]; if (orbF.Def != Boss.Spool || orbF.Unit.EquippedWeapon == null) continue; var (orbUx, orbUy) = Ballistics.Pos(orbF.Unit); if (Mathf.Abs(orbUx - z.Ax) + Mathf.Abs(orbUy - z.Ay) > 1.5f) continue;
+                        float orbTh = Time.time * KingHammer.OrbitDps * Mathf.Deg2Rad, orbC = Mathf.Cos(orbTh), orbS = Mathf.Sin(orbTh);
+                        Show(z, Melee.ItemOf(orbF.Unit.EquippedWeapon), z.Ax + KingHammer.OrbitR * orbC, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f + KingHammer.OrbitR * 0.65f * orbS, orbTh * Mathf.Rad2Deg, TacticalGridView.SortAt(-z.Ay) + (orbS < 0f ? 8 : -8));
+                    }
+                    for (int fi = 0; fi < Boss.Fights.Count; fi++) { var kf = Boss.Fights[fi]; if (kf.Def != Boss.King || kf.Unit.EquippedWeapon == null) continue; Show(z, Melee.ItemOf(kf.Unit.EquippedWeapon), z.Ax, -z.Ay + 0.45f * Ballistics.BodyTiles - 0.4f, (Time.time * 1100f) % 360f, TacticalGridView.SortAt(-z.Ay) + 20); break; }
+                }
+            for (int fi = 0; fi < Boss.Fights.Count; fi++)      // 2026-12-16: the Visor's and the Verger's weapon follows the line he dashes down (KingHammer.DashAim)
+            {
+                var df = Boss.Fights[fi]; if (df.Unit == null || !KingHammer.DashAim(df, out var dpt)) continue;
+                var dm = _markerOf(df.Unit); if (dm != null) _heldOf(dm)?.Use(df.Unit.EquippedWeapon)?.AimAt(dpt, Time.time + 0.1f);
+            }
             foreach (var l in Melee.InCover) Show(l, l.Item, l.Wx, -l.Wy + 0.1f, l.Deg, TacticalGridView.SortAt(-l.Wy) + 6);
             foreach (var b in Melee.InBodies)
             {
@@ -197,7 +214,7 @@ namespace GameCore
         // RT 8: every round in the air is a short streak along its path, at the height it flies
         private readonly Dictionary<Gunplay.Round, SpriteRenderer> _rounds = new Dictionary<Gunplay.Round, SpriteRenderer>();
         private readonly Dictionary<Gunplay.Round, (Vector3 off, float gone)> _roundFrom = new Dictionary<Gunplay.Round, (Vector3, float)>();   // where the drawn round started relative to its real line
-        const float RampTiles = 1.2f;
+        const float RampTiles = 1.5f;   // the length over which a round settles onto its real line (at the start for NPC shots, at the end for a player's shot at a body)
         private void TickRounds()
         {
             foreach (var r in Gunplay.Flying)
@@ -210,7 +227,7 @@ namespace GameCore
                     _rounds[r] = sr = NewSprite("Round", White(), col, _root, 8);
                 }
                 float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone);   // never behind the muzzle
-                float y = -(r.Y + Ballistics.FeetBelow) + (r.H + r.Up * r.Gone / Ballistics.BodyTiles) * Ballistics.BodyTiles;
+                float y = -(r.Y + Ballistics.FeetBelow + r.FeetAdj) + Gunplay.DrawH(r) * Ballistics.BodyTiles;
                 // Yan, 2026-11-13: "the bullets are coming from the character's head, around the eye area". The round flies at the crosshair's height from the shooter's feet position, so aiming up the screen
                 // starts it at head height. VISUAL ONLY (the hit maths is untouched): it is drawn leaving the gun's muzzle and eases onto its real line over the first RampTiles of flight.
                 if (!_roundFrom.TryGetValue(r, out var st))
@@ -218,7 +235,7 @@ namespace GameCore
                     var mk = r.Shooter != null ? _markerOf(r.Shooter) : null; var hv = mk != null ? _heldOf(mk)?.Use(r.W) : null;
                     _roundFrom[r] = st = hv != null && hv.Visible ? (hv.Muzzle() - new Vector3(r.X, y, 0f), r.Gone) : (Vector3.zero, r.Gone);
                 }
-                float ease = 1f - Mathf.Clamp01((r.Gone - st.gone) / RampTiles); ease *= ease;
+                float ease = Gunplay.DrawEase(r, st.gone, RampTiles);
                 float ox = st.off.x * ease, oy = st.off.y * ease;
                 sr.transform.position = new Vector3(r.X - r.Dx * back * 0.5f + ox, y + r.Dy * back * 0.5f + oy, 0f);
                 sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-r.Dy, r.Dx) * Mathf.Rad2Deg);
@@ -252,7 +269,7 @@ namespace GameCore
                 foreach (var u in EncounterState.Enemies)
                 {
                     if (u == null || !u.IsAlive()) continue;
-                    var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.FeetBelow);
+                    var (ux, uy) = Ballistics.Pos(u); float feet = -(uy + Ballistics.Feet(u));
                     foreach (var (lo, hi, half, part, bcx) in Ballistics.BoxesC(u))
                     {
                         var col = part == "Head" ? new Color(1f, 0.15f, 0.15f, 0.45f) : part == "Legs" ? new Color(0.2f, 1f, 0.3f, 0.45f) : part == "Body" ? new Color(1f, 0.55f, 0.1f, 0.45f) : new Color(1f, 0.9f, 0.2f, 0.45f);
@@ -326,14 +343,16 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            DrawOrbs();
+            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); DrawJet(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
             DrawRing();
+            DrawPings();                                                           // 2026-12-18: squad pings
             DrawDeckFx();
             DrawEelBody();
+            using (Perf.Sec("CombatFxView.Grinder")) DrawGrinder();                // 2026-12-10: the Grinder's body (CombatFxView.GrinderBody.cs)
             DrawAcid();
 
             float st = now - _shakeAt;
-            float amp = st < ShakeTime ? _shakeAmp * (1f - st / ShakeTime) : 0f;
+            float amp = st < ShakeTime && !Execution.Active(Player.Current) ? _shakeAmp * (1f - st / ShakeTime) : 0f;
             ShakeOffset = amp > 0f ? new Vector3(Random.Range(-amp, amp), Random.Range(-amp, amp), 0f) : Vector3.zero;
         }
 
@@ -385,6 +404,7 @@ namespace GameCore
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
             if (e.Kind == "camshake") { if (e.Actor == Player.Current) Shake(e.Seconds); return; }   // an execution's screen shake (Execution.FireEvents): only on the executor's own screen
+            if (TakePing(e, from)) return;                                                             // 2026-12-18: a squad ping (CombatFxView.Ping.cs)
             if (e.Kind == "px") { PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {
@@ -541,9 +561,10 @@ namespace GameCore
             if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
 
             if (!last) return;
-            if (e.CoverHit || e.Through) CoverImpact(e, nx, ny);
+            bool landSeen = e.EndX < 0f || Vision.Sees(Mathf.RoundToInt(e.EndX), Mathf.RoundToInt(e.EndY)) || e.Actor is Player;   // an impact in the dark is not drawn or heard
+            if ((e.CoverHit || e.Through) && (landSeen || Vision.Sees(e.CoverX, e.CoverY))) CoverImpact(e, nx, ny);
             if (e.Hit && e.Target != null) Wound(e, to, nx, ny, false);
-            else if ((e.Hit || e.NoLos) && !e.CoverHit) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
+            else if ((e.Hit || e.NoLos) && !e.CoverHit && landSeen) { if (!PxFx("hit_spark", end, -nx, -ny, PxHalf)) Puff("fx_hit_spark", end, 0.18f); Sfx.Play("hit_hard", end, 0.6f, 0.15f); }     // a door, a barrel, a wall
         }
 
         /// <summary>A blow lands on a unit: flash, knockback, blood puff, a splatter on the ground behind
@@ -551,11 +572,13 @@ namespace GameCore
         private void Wound(FxEvent e, Vector3 at, float dx, float dy, bool psi)
         {
             Hurt(e.Target, dx, dy, psi);
-            Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
+            bool seen = e.Target is Player || Vision.Shows(e.Target);   // 2026-12-07 (Yan: hit effects and hurt sounds "in the air" with nobody there): a hit on a unit you cannot see made its puff and cry anyway
+            if (seen) Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
             // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
             // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
             int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed, e.Weapon, e.Part);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
-            if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
+            if (!seen) { }
+            else if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
             if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
             if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
@@ -624,26 +647,11 @@ namespace GameCore
         static void HideFrom(List<SpriteRenderer> pool, int n) { for (int i = n; i < pool.Count; i++) if (pool[i] != null && pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false); }
         static Vector3 W(float x, float y, float up = 0f) => new Vector3(x, -y + up, 0f);   // tile space (y down) -> world
 
-        /// <summary>2026-11-21: the grown Specimen's eye beams (SpecimenGrown.Beams: each from where it was fired, its start lifted to the floating eye) with the vat's beam strips, and the cord from the
-        /// brain to the eye (a sagging chain of flesh-coloured bits, slack once the eye is dead); returns how many beam sprites it used.</summary>
-        int SpecimenBeams(string pn)
+        /// <summary>2026-11-21: the cord from the grown Specimen's brain to its eye (a sagging chain of flesh-coloured bits, slack once the eye is dead). Its shots are BulletKit bullets now (DrawBullets).</summary>
+        void SpecimenCord()
         {
-            var sf = SpecimenGrown.Current; if (sf == null) { HideFrom(_cord, 0); return 0; }
-            int nb = 0; var beamF = Strip("Sprites/Fx/boss_brain_beam" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); var capF = Strip("Sprites/Fx/boss_brain_beamcap" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
-            foreach (var b in SpecimenGrown.Beams)
-            {
-                float r = b.Angle * Mathf.Deg2Rad, flick = 0.85f + 0.15f * Mathf.Sin(Time.time * 60f); int segs = Mathf.CeilToInt(b.Length);
-                for (int k = 0; k < segs; k++)                                                                   // over the ground, the start lifted to the eye, easing down to chest height
-                {
-                    var sg = Pooled(_beams, nb++, "Beam", 9); if (sg == null) continue; float mid = k + 0.5f, wlen = Mathf.Min(1f, b.Length - k), h = Mathf.Lerp(b.Lift, 0.5f, Mathf.Clamp01(mid / 3f));
-                    sg.sprite = beamF?[(k + (int)(Time.time * 14f)) % 4] ?? White(); sg.color = beamF != null ? new Color(1f, 1f, 1f, flick) : new Color(0.85f, 0.55f, 1f, flick);
-                    sg.transform.position = W(b.X + Mathf.Cos(r) * mid, b.Y + Mathf.Sin(r) * mid - h, 0.35f); sg.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); sg.transform.localScale = new Vector3(wlen, beamF != null ? 1.15f : 0.15f, 1f);
-                }
-                var cp = Pooled(_beams, nb++, "BeamCap", 10); if (cp != null && capF != null) { cp.sprite = capF[(int)(Time.time * 14f) % 4]; cp.color = Color.white; cp.transform.position = W(b.X, b.Y - b.Lift, 0.35f); cp.transform.rotation = Quaternion.Euler(0f, 0f, -b.Angle); cp.transform.localScale = Vector3.one * 1.2f; }
-            }
-            // the cord
-            int nc = 0;
-            if (SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
+            var sf = SpecimenGrown.Shown; int nc = 0;
+            if (sf != null && SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
             {
                 var (ax, ay) = SpecimenGrown.BrainCord(sf); var (ex, ey) = SpecimenGrown.EyeAt(); bool slack = !SpecimenGrown.EyeAlive;
                 float len = Mathf.Sqrt((ex - ax) * (ex - ax) + (ey - ay) * (ey - ay)); int n = Mathf.Max(6, Mathf.CeilToInt(len * 6f));
@@ -656,9 +664,214 @@ namespace GameCore
                 }
             }
             HideFrom(_cord, nc);
-            return nb;
         }
         readonly List<SpriteRenderer> _cord = new List<SpriteRenderer>();
+
+        // ---------------- 2026-12-15: the bullet kit (BulletKit.cs) as the brain's own sprites: orbs, bolts, shards, marked landing spots and the cover pulse's ring. The skin follows the frame's wound phase (the strips of the vat's four phases).
+        readonly List<SpriteRenderer> _kit = new List<SpriteRenderer>(); static readonly Color FleshTint = new Color(1f, 0.55f, 0.6f); static Sprite _spore;
+        /// <summary>The Specimen's spore (drawn in code, 24 px at 20 a tile): a dark red core in a ring of wet flesh with four stubby growths.</summary>
+        static Sprite SporeSprite()
+        {
+            if (_spore != null) return _spore; const int N = 24; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx), nub = 1.8f * Mathf.Max(0f, Mathf.Cos(a * 4f)) , R = 8.5f + nub;
+                px[y * N + x] = d < 3.2f ? new Color32(112, 16, 34, 255) : d < 5.8f ? new Color32(176, 52, 72, 255) : d < R ? new Color32(226, 118, 128, 255) : d < R + 1f ? new Color32(120, 30, 48, 255) : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _spore = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        static Sprite _acidBlob, _puddle;
+        /// <summary>The Pallid Elder's acid blob (drawn in code, 24 px at 20 a tile): a dark green core, a lime body, a bright highlight and a small drip nub underneath.</summary>
+        static Sprite _slash;
+        /// <summary>2026-12-17 (Yan: "are the orderly's attacks supposed to look like red rectangles?"): a blade's slash, drawn in code (no art): a crescent 22 x 16 px at 20 a tile, its bright edge leading to the right, dark blood-red body fading to two thin tips behind. Rotated by its heading.</summary>
+        static Sprite SlashSprite()
+        {
+            if (_slash != null) return _slash; const int W = 22, H = 16; var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[W * H];
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                float ox = x + 0.5f - 7f, oy = y + 0.5f - H / 2f, od = Mathf.Sqrt(ox * ox + oy * oy);       // the outer disc (r 14, centred a little left)
+                float ix = x + 0.5f - 2f, iy = oy, id = Mathf.Sqrt(ix * ix + iy * iy);                       // the bite taken out of it (r 12.5): what is left is a crescent
+                Color32 c = new Color32(0, 0, 0, 0);
+                if (od <= 14f && id > 12.5f) { float edge = 14f - od; c = edge < 1.2f ? new Color32(255, 225, 215, 255) : edge < 2.4f ? new Color32(235, 60, 60, 255) : new Color32(150, 14, 26, 255); }
+                px[y * W + x] = c;
+            }
+            tex.SetPixels32(px); tex.Apply(); return _slash = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 20f);
+        }
+        static Sprite AcidSprite()
+        {
+            if (_acidBlob != null) return _acidBlob; const int N = 24; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), drip = (dy < -4f && Mathf.Abs(dx) < 1.6f) ? (dy + 11f) * -0.3f : 0f, R = 8f + drip, hl = Mathf.Sqrt((dx + 2.6f) * (dx + 2.6f) + (dy - 2.8f) * (dy - 2.8f));
+                px[y * N + x] = d >= R + 1f ? new Color32(0, 0, 0, 0) : d >= R ? new Color32(34, 78, 18, 255) : hl < 1.8f ? new Color32(232, 255, 170, 255) : d < 3.5f ? new Color32(62, 120, 22, 255) : d < 6f ? new Color32(120, 200, 40, 255) : new Color32(160, 232, 70, 255);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _acidBlob = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        /// <summary>A puddle of acid (48 px at 20 a tile, a wobbly edge, a darker middle, four bubbles).</summary>
+        static Sprite PoolSprite()
+        {
+            if (_puddle != null) return _puddle; const int N = 48; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float dx = x + 0.5f - N / 2f, dy = y + 0.5f - N / 2f, d = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx), R = 20f + 2.2f * Mathf.Sin(a * 5f) + 1.4f * Mathf.Sin(a * 9f + 1f);
+                bool bub = false; for (int k = 0; k < 4; k++) { float bx = 9f * Mathf.Cos(k * 1.7f + 0.4f), by = 8f * Mathf.Sin(k * 1.7f + 0.4f); bub |= Mathf.Abs(Mathf.Sqrt((dx - bx) * (dx - bx) + (dy - by) * (dy - by)) - 2.4f) < 0.7f; }
+                px[y * N + x] = d >= R + 1f ? new Color32(0, 0, 0, 0) : d >= R ? new Color32(40, 92, 20, 200) : bub ? new Color32(214, 255, 130, 255) : d < R * 0.55f ? new Color32(70, 140, 26, 210) : new Color32(120, 200, 44, 190);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _puddle = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 20f);
+        }
+        static readonly Color AcidTint = new Color(0.62f, 1f, 0.36f);
+        /// <summary>The Pallid Elder's burrow mouths glow while a howl or a crossfire winds up (the lanes themselves are hazard markers).</summary>
+        void ElderGlows(ref int n)
+        {
+            var f = MotherHollow.Shown; if (f == null || f.Drained || !f.Winding || (f.Doing != "crossfire" && f.Doing != "brood")) return;
+            var l = TerrainMap.Landmarks?.Find(m => m.Name == MotherHollow.Lair); if (l == null) return; float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 12f);
+            foreach (var (dx, dy) in new[] { (-13, 5), (-8, 8), (14, 5) })
+            {
+                var sr = Pooled(_kit, n++, "Glow", 8); if (sr == null) continue; sr.sprite = AcidSprite(); sr.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.35f + 0.35f * pulse);
+                sr.transform.position = W(l.X + dx + 0.5f, l.Y + dy + 0.5f, 0.2f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * (1.6f + 0.5f * pulse);
+            }
+        }
+        static Sprite[] KitPx(string n, float ppu) { var f = Strip("Sprites/Fx/px_" + n, 0, ppu, new Vector2(0.5f, 0.5f)); return f != null && f.Length > 0 ? f : null; }
+        /// <summary>A pixelfx strip as a looping skin at 15 fps; lo..hi picks the frames that loop (a one-shot's body).</summary>
+        static Sprite KitFrame(Sprite[] f, float t, int lo = 0, int hi = -1) { if (hi < 0 || hi >= f.Length) hi = f.Length - 1; lo = Mathf.Min(lo, hi); return f[lo + (int)(Mathf.Max(0f, t) * PxFps) % (hi - lo + 1)]; }
+        // 2026-12-17 (the swarm prototype, Swarm.cs): each bug is one small Orderly walk frame (the real sprite, scaled down, turned the way it crawls) (its wings flutter inside the baked strip).
+        // Only bugs near the local player are drawn (a cap of Swarm.Max renderers is too many in the Editor). Burning bugs tint and flicker.
+        readonly List<SpriteRenderer> _bugs = new List<SpriteRenderer>(), _wings = new List<SpriteRenderer>(), _fuel = new List<SpriteRenderer>(); public const float BugScale = 0.136f;   // 0.136 x the 188 px body = 0.8 tile (the real attacking Orderlies would be about 2 tiles, little-Gaunt size = scale 0.34)
+        // 2026-12-18 (Yan: the flame "leaves sprites of fire instead of being a steam that shoots out and stops gradually and follows the aim"): a particle jet drawn from the flame cones. Each cone (Swarm.Flames
+        // on the host, NetFlames on a client) puffs a few particles out along ITS aim; a puff slows down (drag), grows, and goes white-yellow -> orange -> grey smoke, so the jet stops gradually when you let go and bends
+        // with the aim. View only (UnityEngine.Random is fine here); the damage cone is still Swarm's.
+        struct JetPuff { public float X, Y, VX, VY, Age, Life, Size; }
+        readonly List<JetPuff> _puffs = new List<JetPuff>(); readonly List<SpriteRenderer> _puffSr = new List<SpriteRenderer>(); float _puffSeen = -1f;
+        void DrawJet()
+        {
+            float now = Time.time, dt = Time.deltaTime; var src = Net.Client ? Swarm.NetFlames : Swarm.Flames; float newest = _puffSeen;
+            for (int k = 0; k < src.Count; k++)
+            {
+                var c = src[k]; if (c.T <= _puffSeen) continue; newest = Mathf.Max(newest, c.T);
+                for (int j = 0; j < 4 && _puffs.Count < 500; j++)
+                {
+                    float a = Mathf.Atan2(c.DY, c.DX) + (UnityEngine.Random.value - 0.5f) * 0.34f, sp = 8.5f + UnityEngine.Random.value * 3f;
+                    _puffs.Add(new JetPuff { X = c.X + c.DX * 0.9f, Y = c.Y + c.DY * 0.9f, VX = Mathf.Cos(a) * sp, VY = Mathf.Sin(a) * sp, Age = 0f, Life = 0.55f + UnityEngine.Random.value * 0.25f, Size = 0.3f });
+                }
+            }
+            for (int q = 0; q < FirePools.All.Count && _puffs.Count < 500; q++)                      // a molotov pool: licks of flame rising from inside it, a few a frame
+            {
+                var fp = FirePools.All[q]; for (int j = 0; j < 2; j++)
+                {
+                    float a = UnityEngine.Random.value * 6.2832f, rr = Mathf.Sqrt(UnityEngine.Random.value) * FirePools.Radius;
+                    _puffs.Add(new JetPuff { X = fp.X + Mathf.Cos(a) * rr, Y = fp.Y + Mathf.Sin(a) * rr, VX = 0f, VY = -1.4f - UnityEngine.Random.value, Age = 0f, Life = 0.4f + UnityEngine.Random.value * 0.3f, Size = 0.35f });
+                }
+            }
+            _puffSeen = newest; int n = 0;
+            for (int i = _puffs.Count - 1; i >= 0; i--)
+            {
+                var p = _puffs[i]; p.Age += dt; if (p.Age >= p.Life) { _puffs.RemoveAt(i); continue; }
+                float drag = Mathf.Max(0f, 1f - 2.4f * dt); p.VX *= drag; p.VY *= drag; p.X += p.VX * dt; p.Y += p.VY * dt; _puffs[i] = p;
+            }
+            for (int i = 0; i < _puffs.Count; i++)
+            {
+                var p = _puffs[i]; float u = p.Age / p.Life; var sr = Pooled(_puffSr, n++, "Puff", 9); if (sr == null) continue; sr.sprite = White();
+                sr.color = u < 0.25f ? new Color(1f, 0.95f - u * 0.6f, 0.55f - u * 1.4f, 0.95f) : u < 0.6f ? new Color(1f, 0.62f - (u - 0.25f) * 0.9f, 0.08f, 0.85f - (u - 0.25f) * 0.4f) : new Color(0.28f, 0.2f, 0.17f, 0.55f * (1f - u) / 0.4f);
+                sr.transform.position = W(p.X, p.Y, 0.5f); sr.transform.rotation = Quaternion.Euler(0f, 0f, p.Age * 220f + i * 37f); sr.transform.localScale = Vector3.one * (p.Size + u * 0.95f);
+            }
+            HideFrom(_puffSr, n);
+        }
+        void DrawSwarm()
+        {
+            int n = 0, nw = 0; var baked = Swarm.On ? KitPx("roach", 45f) : null;   // 2026-12-18 (Yan): small mutated cockroaches seen from above (ArtSource/make_roach.py), not mini-Orderlies
+             var a = BossArt.Of("orderly"); var fr = baked ?? (Swarm.On && a != null ? BossArt.Frames(a, "walk") : null); float bsc = baked != null ? 1f : BugScale;   // (ArtSource/make_orderly_bug.py: the walk frames area-averaged to 48 px cells, 0.8 tile; the point-sampled big sprite is the fallback)
+            if (fr != null && fr.Length > 0 && Player.Current != null)
+            {
+                var (cx, cy) = Ballistics.Pos(Player.Current); float now = Time.time;
+                for (int i = 0; i < Swarm.Max; i++)
+                {
+                    if (!Swarm.Live[i]) continue; float x = Swarm.X[i], y = Swarm.Y[i]; if (Mathf.Abs(x - cx) > 16f || Mathf.Abs(y - cy) > 11f) continue;
+                    if (GameServices.Grid != null && !GameServices.Grid.CheckLineOfSight(Player.Current.X, Player.Current.Y, (int)x, (int)y)) continue;   // 2026-12-18 (Yan: "the swarm also goes over walls"): a bug behind a wall is not drawn
+                    var sr = Pooled(_bugs, n++, "Bug", 8); if (sr == null) continue; bool burn = Swarm.Fire[i] > 0f;
+                    sr.sprite = fr[((int)(Swarm.Ph[i] * 0.8f) % fr.Length + fr.Length) % fr.Length]; sr.color = burn ? new Color(1f, 0.45f + 0.3f * Mathf.Sin(now * 40f + i), 0.1f) : Color.white;
+                    sr.flipX = false; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, -Swarm.Hd[i] * Mathf.Rad2Deg - 90f);   // top-down art faces UP; the heading is in tile space (y down), the world flips y
+                    sr.transform.localScale = Vector3.one * bsc * (burn ? 0.6f + Swarm.Fire[i] : 1f);
+                    // (the wing flutter is in the strip itself now: the dark wings on his back are cut out and swing up and down, ArtSource/make_orderly_bug.py)
+                }
+            }
+            int nb = 0;                                                                                  // the flamethrower carrier's fuel: a small bar over their head
+            if (Swarm.On) foreach (var kv in Swarm.Fuel)
+            {
+                if (kv.Key == null || !kv.Key.IsAlive()) continue; var (bx, by) = Ballistics.Pos(kv.Key); float fr0 = Mathf.Clamp01(kv.Value / Swarm.FuelMax);
+                var back = Pooled(_fuel, nb++, "FuelBack", 40); var fill = Pooled(_fuel, nb++, "FuelFill", 41); if (back == null || fill == null) continue;
+                back.sprite = White(); back.color = new Color(0.05f, 0.05f, 0.05f, 0.8f); back.transform.position = W(bx, by, 1.45f); back.transform.rotation = Quaternion.identity; back.transform.localScale = new Vector3(0.9f, 0.14f, 1f);
+                fill.sprite = White(); fill.color = fr0 > 0.25f ? new Color(1f, 0.6f, 0.15f) : new Color(1f, 0.2f, 0.1f); fill.transform.position = W(bx - 0.43f * (1f - fr0), by, 1.45f); fill.transform.rotation = Quaternion.identity; fill.transform.localScale = new Vector3(0.86f * fr0, 0.1f, 1f);
+            }
+            HideFrom(_fuel, nb);
+            HideFrom(_bugs, n); HideFrom(_wings, nw);
+        }
+        void DrawBullets()
+        {
+            int n = 0; float now = Time.time; ElderGlows(ref n);
+            if (BulletKit.Count > 0 || BulletKit.Waves.Count > 0)
+            {
+                int ph = Mathf.Clamp(BossFrame.Current?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
+                var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f)); var boltF = Strip("Sprites/Fx/boss_brain_bolt" + pn, 4, PxFull, new Vector2(0.75f, 0.5f));
+                var ringF = Strip("Sprites/Fx/boss_brain_ring" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); int anim = (int)(now * 12f) % 4;
+                var reapF = KitPx("ord_slash", 38f); var blobF = KitPx("elder_blob", 40f); var pOrb = KitPx("brain_orb", 64f); var pShot = KitPx("brain_shot", 40f); var pBolt = KitPx("brain_bolt", 40f); var pDisc = KitPx("brain_disc", 64f);   // 2026-12-17 pixelfx skins (Yan: the code-drawn bullets looked bad); each falls back to the old sprite if its strip is missing
+                for (int i = 0; i < BulletKit.Count; i++)
+                {
+                    ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
+                    var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
+                    if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
+                    {
+                        float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f;
+                        if (t < flight)
+                        {
+                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
+                            if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
+                            BulletKit.Pos(b, t + 0.03f, out var bx2, out var by2); sr.sprite = !bl && blobF != null ? KitFrame(blobF, t) : AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = !bl && blobF != null ? Quaternion.Euler(0f, 0f, Mathf.Atan2(-(by2 - y), bx2 - x) * Mathf.Rad2Deg) : Quaternion.identity; sr.transform.localScale = Vector3.one * (!bl && blobF != null ? 1f : 1.2f); continue;
+                        }
+                        float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
+                        sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
+                        sr.transform.localScale = new Vector3(1f, 0.8f, 1f) * (b.Radius / 1.2f) * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;
+                    }
+                    if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
+                    {
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0.35f + 0.5f * k) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
+                        sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
+                    }
+                    bool fl = b.Look == SpecimenGrown.Flesh;                                      // the grown Specimen's own skin: blood and flesh, not the vat's violet
+                    if (b.Kind == BulletKit.Spore)                                                 // a spore: it swells and flashes as it nears its burst
+                    {
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Life)), pulse = 1f + 0.12f * Mathf.Sin(now * (8f + 14f * k));
+                        sr.sprite = SporeSprite(); sr.color = t > b.Life - 0.45f && (int)(now * 16f) % 2 == 0 ? new Color(1f, 0.85f, 0.8f) : Color.white; sr.transform.position = W(x, y, 0.3f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 40f + i * 17f);
+                        sr.transform.localScale = Vector3.one * (0.8f + 0.7f * k) * pulse * (b.Radius / 0.4f); continue;
+                    }
+                    if (b.Kind == BulletKit.Shard && pDisc != null && !ac && !fl) { sr.sprite = KitFrame(pDisc, t + i * 0.07f); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 0.7f; continue; }   // (the disc spins itself)
+                    if (b.Kind == BulletKit.Shard) { sr.sprite = White(); sr.color = ac ? AcidTint : fl ? new Color(0.85f, 0.3f, 0.35f) : new Color(0.8f, 0.55f, 1f); sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, now * 720f + i * 47f); sr.transform.localScale = new Vector3(0.3f, 0.16f, 1f); continue; }
+                    if (b.Kind == BulletKit.Bolt && !held)
+                    {
+                        BulletKit.Pos(b, t + 0.03f, out var x2, out var y2); float ang = Mathf.Atan2(-(y2 - y), x2 - x) * Mathf.Rad2Deg, bs = Mathf.Max(0.5f, b.Radius / 0.3f);
+                        if (bl && reapF != null) { sr.sprite = KitFrame(reapF, t, 1, 2); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang + 21f); sr.transform.localScale = Vector3.one * Mathf.Min(bs, 0.8f); continue; }   // (38 px a tile like his body, 2026-12-17; 0.8 keeps the blade about 2.4 tiles) Yan picked direction B (blood-first): the red blade sliver of ord_slash frames 1-2 (it points 21 deg below +x in the strip, head at the lower right)
+                        if (ac && blobF != null) { sr.sprite = KitFrame(blobF, t); sr.color = Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one * bs; continue; }
+                        if (!bl && !ac && pBolt != null) { sr.sprite = KitFrame(pBolt, t); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = Vector3.one; continue; }
+                        sr.sprite = bl ? SlashSprite() : ac ? AcidSprite() : boltF?[anim] ?? White(); sr.color = fl ? FleshTint : Color.white; sr.transform.position = W(x, y, 0.35f);
+                        sr.transform.rotation = Quaternion.Euler(0f, 0f, ang); sr.transform.localScale = bl ? new Vector3(1.4f, 1.4f, 1f) : ac ? new Vector3(1.5f, 0.8f, 1f) : Vector3.one; continue;
+                    }
+                    if (ac && blobF != null || !ac && !bl && (b.Aimed ? pShot : pOrb) != null)    // acid: the blob flying; violet/flesh: the arcane orb, or the plasma shot when it is thrown at you
+                    {
+                        BulletKit.Pos(b, t + 0.03f, out var ox2, out var oy2); bool fly = !held && b.Speed > 0f && (ox2 != x || oy2 != y); float oa = Mathf.Atan2(-(oy2 - y), ox2 - x) * Mathf.Rad2Deg;
+                        sr.sprite = ac ? KitFrame(blobF, t) : fly && b.Aimed ? KitFrame(pShot, t) : KitFrame(pOrb, t + i * 0.13f); sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);
+                        sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = (ac || fly && b.Aimed) ? Quaternion.Euler(0f, 0f, oa) : Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Max(0.5f, Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f))); continue;
+                    }
+                    sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
+                    sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
+                }
+                for (int i = 0; i < BulletKit.Waves.Count; i++)                                    // the cover pulse: a ring rolling out and fading
+                {
+                    var w = BulletKit.Waves[i]; float r = Mathf.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed); var sr = Pooled(_kit, n++, "Wave", 8); if (sr == null) continue;
+                    sr.sprite = ringF != null ? ringF[(int)(now * 10f) % 4] : White(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1.2f - r / BulletKit.PulseReach));
+                    sr.transform.position = W(w.X, w.Y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * r;
+                }
+            }
+            HideFrom(_kit, n);
+        }
 
         void DrawOrbs()
         {
@@ -695,7 +908,7 @@ namespace GameCore
                 sr.transform.localScale = Vector3.one * Mathf.Min(1f, 0.4f + o.Age * 3f);   // they swell out of the brain
             }
             HideFrom(_orbs, n);
-            if (f == null || f.Gone) { HideFrom(_beams, SpecimenBeams(pn)); HideFrom(_throws, 0); if (_wave != null) _wave.gameObject.SetActive(false); if (_glow != null) _glow.gameObject.SetActive(false); return; }
+            if (f == null || f.Gone) { HideFrom(_beams, 0); HideFrom(_throws, 0); if (_wave != null) _wave.gameObject.SetActive(false); if (_glow != null) _glow.gameObject.SetActive(false); return; }
             var (cx, cy) = BrainBoss.Center(f);
             // the beams: a wide faint glow and a thin white core from the brain to the wall; while it winds up, a hairline where it will start
             int nb = 0;
@@ -775,7 +988,7 @@ namespace GameCore
             foreach (var t in BrainBoss.Throws)
             {
                 var sr = Pooled(_throws, nt++, "Thrown", 9); if (sr == null) continue;
-                var spr = WorldArt.Get("p_" + t.Look + "_0") ?? WorldArt.Get("p_" + t.Look);
+                var spr = WorldArt.Get("p_" + t.Look + "_0") ?? WorldArt.Get("p_" + t.Look) ?? WorldArt.Get("d_" + t.Look + "_0") ?? WorldArt.Get("p_debris_0");   // 2026-12-11: never nothing (the shards must come out of something you can see)
                 sr.sprite = WorldArt.SpriteOf(spr); sr.color = new Color(0.92f, 0.85f, 1f);
                 float age = Time.time - t.Born, up = Mathf.Min(1f, age / 0.25f) * (0.6f + 0.08f * Mathf.Sin(age * 14f));
                 sr.transform.position = W(t.X, t.Y, up);
@@ -804,9 +1017,9 @@ namespace GameCore
         // Yan, 2026-11-07: "when shooting, weapons leave a lingering effect of the vfx, we need to shorten the shot vfx". The ready-made muzzle and impact strips are a flash (the first 2-4 frames) and then a
         // long smoke / dust tail (the pistol's lasted 1.9 s, the shotgun's 3.3 s, a bullet impact 1.5 s, a ricochet 1.1 s at 15 fps). Shots now play only the first `keep` frames, faster, fading out over the second half.
         static readonly Dictionary<string, (int keep, float fps)> PxShort = new Dictionary<string, (int, float)>
-        { ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
+        { ["spec_spark"] = (12, 20f), ["muzzle_pistol"] = (7, 30f), ["muzzle_smg"] = (4, 30f), ["muzzle_shotgun"] = (9, 30f), ["bullet_impact"] = (8, 30f), ["ricochet"] = (7, 30f), ["hit_spark"] = (8, 24f) };
         static readonly Dictionary<string, Sprite[]> _pxCut = new Dictionary<string, Sprite[]>();
-        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f };      // two more hit effects that play a little faster (the other, longer ones play as made)
+        static readonly Dictionary<string, float> PxSpeed = new Dictionary<string, float> { ["blunt_hit"] = 1.5f, ["zap_hit"] = 1.5f, ["preach_tell"] = 2.5f, ["ord_bag"] = 1.5f, ["ferry_lure"] = 2f };      // (preach_tell: 4 s cut to his 1.4 s tell + the wave; ord_bag: a quicker spurt) hit effects that play a little faster (the other, longer ones play as made)
         // 2026-12-04 (the Pallid Elder): a px event that carries an aim point (EndX/EndY, tile space; the net already sends them) is drawn from the caster's MOUTH:
         //  - a stream strip ("elder_stream") turns to point at the aim, at full pixels (PxFull: its jet reaches about 6.5 tiles);
         //  - a projectile ("elder_blob") flies there on an arc in PxFly seconds, with a ring on the ground where it will land (the splash itself is the game's own px event, at the landing).
@@ -820,32 +1033,55 @@ namespace GameCore
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); bool ring = d >= 28f && d <= 31.5f, dash = ((int)(Mathf.Atan2(y - 31.5f, x - 31.5f) * 6f / Mathf.PI) & 1) == 0; px[y * S + x] = ring && dash ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0); }
             tex.SetPixels32(px); tex.Apply(); return _ringSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
+        // 2026-12-10 (Yan: "check all the effects ... and make them match the hitboxes"): a boss strip is drawn at the size of what it stands for (maps/renders/boss_fx_reach.png).
+        // 2026-12-21: the finer strips (elder_slam, prowler_bite, weaver_*, spec_spark, grind_*, ferry_hands/land) were shrunk to the 32 px a tile grid by export_strips.py (SHRINK) at the same on-screen size, so their entry is 32.
+        // PxPpu: pixels per tile, = the strip's measured reach in px / the move's reach in tiles (plain strips are 32 px a tile, aimed ones 16). Kept within 2x either way (more and the pixels swim). Drawn as a transform scale of the cached strip.
+        // PxStretch: aimed strips whose length (px) is laid from the caster to the aim point, so a swing or a lash ends where it really ends. Only px EVENTS use these, not other callers of PxFx.
+        static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float>
+        {
+            ["preach_wave"] = 117f / Preacher.Radius,                   // the wave's ring 9 tiles (117 px); the shriek's blast 14 tiles (161 px)
+            ["elder_slam"] = 32f, ["prowler_bite"] = 32f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
+            ["weaver_snap2"] = 32f, ["weaver_hit2"] = 32f, ["weaver_cut"] = 32f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area
+            ["spec_spark"] = 32f,   // the pulse 6 tiles; the beam's end 1 tile; the blink's landing 1.8
+            ["grind_erupt"] = 32f, ["grind_dive"] = 32f, ["grind_rocks"] = 32f,   // the burrow 2.4; the dive half size; each rock 1.2
+            ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f, ["ferry_land"] = 32f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
+        };
+        static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f, ["ferry_bite"] = 139f, ["ferry_claw"] = 84f, ["ferry_reel"] = 157f };
         void PxAimed(FxEvent e, Vector3 from)
         {
-            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf); return; }
+            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
             var to = new Vector3(e.EndX, -e.EndY, 0f);
-            if (PxMouth.Contains(e.Px)) from += new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth
+            if (PxMouth.Contains(e.Px)) from += e.Px == "elder_blob" ? new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.LobDX, MotherHollow.LobDY, 0f) : new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth (the mortar: the mouth thrown up, MotherHollow.LobMouth)
+            if (e.Px == "flame_stream") { float ddx = to.x - from.x, ddy = to.y - from.y, dl = Mathf.Sqrt(ddx * ddx + ddy * ddy); if (dl > 0.1f) from += new Vector3(ddx / dl * 0.95f, ddy / dl * 0.95f, 0f); }   // 2026-12-17: the jet starts at the Morgue Torch's nozzle, about a tile out along the aim (the origin tile is the player's)
             if (PxFly.TryGetValue(e.Px, out var fly))
             {
                 var frames = Strip("Sprites/Fx/px_" + e.Px, 0, PxHalf, new Vector2(0.5f, 0.5f)); if (frames == null) return;
                 float T = fly.secs, g = 8f * fly.arc / (T * T); var sr = NewSprite("px_" + e.Px, frames[0], Color.white, _root, 9); sr.transform.position = new Vector3(from.x, from.y, 0f);
                 _live.Add(new Particle { Sr = sr, Born = Time.time, Life = T, Frames = frames, FaceVel = true, Gravity = g, Vel = new Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5f * g * T, 0f) });
-                var ring = NewSprite("px_ring", RingSprite(), new Color(0.55f, 0.95f, 0.2f, 0.9f), _root, 3); ring.transform.position = new Vector3(to.x, to.y, 0f); ring.transform.localScale = Vector3.one * 2f * MotherHollow.LobRadius;
-                _live.Add(new Particle { Sr = ring, Born = Time.time, Life = T, Fade = true, FadeFrom = 0.7f, Alpha = 0.9f });
+                if (e.Px == "elder_blob") { float t0 = Time.time; FxLights.Add(from.x, from.y, 2.2f, 0.9f, 0.55f, 0.95f, 0.2f, t0, t0 + T - 0.03f, 0.25f, false, sr.transform); FxLights.Add(to.x, to.y, 4f, 1.6f, 0.55f, 0.95f, 0.2f, t0 + T, t0 + T + 0.45f, 0f, true); }   // carried, then a flare where it lands
+                // (the landing ring is a Hazard now: Hazards.cs / CombatFxView.Hazards.cs draws it, on the host and on a client)
                 return;
             }
-            var (dx, dy) = Dir(from, to); PxFx(e.Px, from, dx, dy, PxFull);
+            var (dx, dy) = Dir(from, to); float ppu = PxPpu.TryGetValue(e.Px, out var pp1) ? pp1 : PxFull;
+            if (PxStretch.TryGetValue(e.Px, out var lenPx)) ppu = lenPx / Mathf.Max(0.6f, Vector3.Distance(from, to));
+            if (PxFx(e.Px, from, dx, dy, PxFull, ppu) && e.Px == "elder_stream") ElderStreamLights(from, dx, dy, Vector3.Distance(from, to), Strip("Sprites/Fx/px_" + e.Px, 0, PxFull, new Vector2(0.5f, 0.5f)).Length / PxFps);
+        }
+        // The acid jet lights the ground along it (FxLights -> Light2DRig): three flickering green points from his mouth out to the aim, at most the jet's ~6.5 tiles, for as long as the strip plays.
+        static void ElderStreamLights(Vector3 from, float dx, float dy, float dist, float life)
+        {
+            float l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), reach = Mathf.Min(6.5f, dist), t0 = Time.time;
+            for (int k = 0; k < 3; k++) { float d = reach * (0.25f + 0.35f * k); FxLights.Add(from.x + dx / l * d, from.y + dy / l * d, 2.6f, 1.1f, 0.55f, 0.95f, 0.2f, t0, t0 + life, 0.4f); }
         }
 
-        bool PxFx(string name, Vector3 at, float dx, float dy, float ppu)
+        bool PxFx(string name, Vector3 at, float dx, float dy, float ppu, float wantPpu = 0f)   // wantPpu: draw at this size; Strip() caches a strip at its FIRST ppu, so the size is a transform scale off the real one
         {
             var frames = Strip("Sprites/Fx/px_" + name, 0, ppu, new Vector2(0.5f, 0.5f));
             if (frames == null) return false;
             float fps = PxFps * (PxSpeed.TryGetValue(name, out var spd) ? spd : 1f); bool shorten = PxShort.TryGetValue(name, out var cut);
             if (shorten && frames.Length > cut.keep) { string key = name + ppu; if (!_pxCut.TryGetValue(key, out var kept)) _pxCut[key] = kept = frames.Take(cut.keep).ToArray(); frames = kept; }
             if (shorten) fps = cut.fps;
-            var sr = NewSprite("px_" + name, frames[0], Color.white, _root, 9);
-            sr.transform.position = new Vector3(at.x, at.y, 0f);
+            var sr = NewSprite("px_" + name, frames[0], Color.white, _root, name == "ripples" || name == "whirlpool" ? 3 : 9);   // Yan 2026-12-07: water effects lie on the ground, under people (order < 8 stays in the y-sorted world)
+            sr.transform.position = new Vector3(at.x, at.y, 0f); if (wantPpu > 0f) { float sc = frames[0].pixelsPerUnit / wantPpu; sr.transform.localScale = new Vector3(sc, sc, 1f); }
             if (dx != 0f || dy != 0f) { sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.flipY = dx < 0f; }
             _live.Add(new Particle { Sr = sr, Born = Time.time, Life = frames.Length / fps, Frames = frames, Fade = shorten, FadeFrom = 0.5f, Alpha = 1f });
             return true;

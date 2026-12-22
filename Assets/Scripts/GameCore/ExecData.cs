@@ -35,6 +35,7 @@ namespace GameCore
         /// <summary>Set false to read the built-in tracks even when the data is loaded (the tests compare the two).</summary>
         public static bool UseData = true;
         static Dictionary<string, Def> _defs; static bool _triedLoad;
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetData() { _defs = null; _triedLoad = false; }   // 2026-12-10 (review E3): a new Play run re-reads executions.json (edits from the exec editor show without a domain reload)
         static bool Has(string kind)
         {
             if (!UseData || kind == null) return false;

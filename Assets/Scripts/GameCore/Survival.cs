@@ -45,7 +45,7 @@ namespace GameCore
         {
             On = true; Wave = 0; Tier = 1; Kills = 0; BossWave = false; Live.Clear(); WaveStarted = -1f;
             MacroState.Current.OfflineSquads.Clear();                                // nobody else in the Zone
-            EncounterState.Enemies.RemoveAll(e => e != Companion.Current); EncounterState.Anomalies.Clear();
+            EncounterState.Enemies.RemoveAll(e => !Companion.Is(e)); EncounterState.Anomalies.Clear();
             foreach (var f in FactionDatabase.Factions.Keys) p.Reputation[f] = -3 * Player.RepPoint;
             var spots = TerrainMap.Landmarks.Where(l => l.Name != null && !l.Name.Contains(":")).ToList();
             if (spots.Count > 0)

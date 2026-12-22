@@ -200,7 +200,9 @@ namespace GameCore
         }
         static TextMeshProUGUI Lbl(Transform parent, string name, Vector2 pos, Vector2 size, string s, bool title, float px, Color c, TextAlignmentOptions align)
         {
-            var t = Px(parent, name, new Vector2(0, 1), pos, size, Color.clear).gameObject.AddComponent<TextMeshProUGUI>();
+            var go = new GameObject(name, typeof(RectTransform)); go.transform.SetParent(parent, false);   // not Px: a TMP label cannot share an object with an Image (the shop would not open)
+            var r = go.GetComponent<RectTransform>(); r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = pos; r.sizeDelta = size;
+            var t = go.AddComponent<TextMeshProUGUI>();
             var f = title ? HudView.TitleFont : HudView.BodyFont; if (f != null) t.font = f;
             t.text = Loc.Text(s); t.fontSize = px; t.color = c; t.alignment = align; t.raycastTarget = false; t.enableWordWrapping = false; if (title) t.characterSpacing = 4;
             return t;

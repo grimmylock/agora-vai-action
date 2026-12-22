@@ -56,7 +56,7 @@ namespace GameCore
                 }
                 if (l.Count > 0) Cache["boss:" + a.Key] = l; return l;
             }
-            if (u is Mutant m && !(u is HumanEnemy) && !BrainBoss.Is(m))
+            if (u is Mutant m && !(u is HumanEnemy) && !BrainBoss.Is(m) && !BossFrame.Is(m))
             {
                 string n = m.Db?.Name ?? m.Name; if (n == null) return Empty;
                 if (Cache.TryGetValue("mut:" + n, out var mc) && mc.Count > 0) return mc;
@@ -158,7 +158,7 @@ namespace GameCore
             sb.Append("FRAME DEBUG (F12 off)   , . step   [ ] clip   / free\n");
             if (u == null || marker == null) { sb.Append("point at an enemy"); return sb.ToString(); }
             var st = Of(u); string who = u is Mutant mm ? (mm.Db?.Name ?? mm.Name) : u.Name;
-            var (ux, uy) = Ballistics.Pos(u); float hitFeet = -(uy + Ballistics.FeetBelow), drawn = DrawnFeetY(marker);
+            var (ux, uy) = Ballistics.Pos(u); float hitFeet = -(uy + Ballistics.Feet(u)), drawn = DrawnFeetY(marker);
             sb.Append($"{who}  tile {u.X},{u.Y}  {(marker.flipX ? "mirrored" : "as drawn")}\n");
             if (st != null)
             {

@@ -15,7 +15,7 @@ namespace GameData
         public int Ac;
         public int AttackDamage;
         public int AgilityMod;
-        public string Behavior;        // pack, swarm, ambush, ranged, berserk
+        public string Behavior;        // pack, swarm, ambush, ranged, berserk, lurk (2026-12-16: Lurker.cs, the Ferryman)
         public int Tier;               // mirrors the Tiers dict key this entry lives under - used by loot/reward scaling
         public bool PackTactics;
         public bool ToxicBite;
@@ -38,7 +38,15 @@ namespace GameData
         {
             ["Ward Wretch"] = new MutantDef { Name = "Ward Wretch", Tier = 5, Hp = 700, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 4, Ac = 12, AttackDamage = 340, AgilityMod = 1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
             ["Ward Hulk"] = new MutantDef { Name = "Ward Hulk", Tier = 5, Hp = 10000, PhysDR = 0.2f, AnomDR = 0.2f, Ap = 3, Mp = 2, Ac = 11, AttackDamage = 520, AgilityMod = -1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
+            ["Hatchery"] = new MutantDef { Name = "Hatchery", Tier = 6, Hp = 8000, PhysDR = 0.4f, AnomDR = 0.1f, Ap = 0, Mp = 0, Ac = 6, AttackDamage = 0, AgilityMod = 0, Behavior = "lurk", PanicThreshold = 0f, Ward = true },   // 2026-12-17: the hive (Hive.cs): rooted, never attacks
+            ["Orderly"] = new MutantDef { Name = "Orderly", Tier = 6, Hp = 900, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 5, Ac = 13, AttackDamage = 280, AgilityMod = 1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },   // 2026-12-17 (the swarm prototype, Swarm.cs): the little-Gaunt-size breakaway of the Orderly swarm (art: ArtSource/make_orderly_bug.py)
             ["Ward Crawler"] = new MutantDef { Name = "Ward Crawler", Tier = 5, Hp = 600, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 5, Ac = 13, AttackDamage = 300, AgilityMod = 2, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
+            // 2026-12-16 (Yan's brief: the retired Ferryman and Choir bosses become ordinary mutants, placed by DungeonLairs, never rolled). Two strengths share each name (and so its art and rules):
+            // the Tier 1 ones (the Fishing Village's lake, the Flooded Bunker, the Pumping Basement, the Chapel Crypt) are the weak keys.
+            ["Ferryman"] = new MutantDef { Name = "Ferryman", Tier = 3, Hp = 5200, PhysDR = 0.0f, AnomDR = 0.2f, Ap = 4, Mp = 4, Ac = 12, AttackDamage = 260, AgilityMod = 1, Behavior = "lurk", PanicThreshold = 0f, Ward = true },     // Lurker.cs: lives in water, a lantern on the surface, bites and drags
+            ["Ferryman (marsh)"] = new MutantDef { Name = "Ferryman", Tier = 1, Hp = 1100, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 4, Mp = 4, Ac = 11, AttackDamage = 85, AgilityMod = 0, Behavior = "lurk", PanicThreshold = 0f, Ward = true },
+            ["Choir"] = new MutantDef { Name = "Choir", Tier = 2, Hp = 6500, PhysDR = 0.1f, AnomDR = 0.2f, Ap = 3, Mp = 2, Ac = 12, AttackDamage = 230, AgilityMod = -1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },          // ChoirSong.cs: sings for help when it notices you; a slow grab
+            ["Choir (crypt)"] = new MutantDef { Name = "Choir", Tier = 1, Hp = 1800, PhysDR = 0.0f, AnomDR = 0.1f, Ap = 3, Mp = 2, Ac = 11, AttackDamage = 80, AgilityMod = -1, Behavior = "berserk", PanicThreshold = 0f, Ward = true },
         };
 
         public static readonly Dictionary<string, Dictionary<string, MutantDef>> Tiers =

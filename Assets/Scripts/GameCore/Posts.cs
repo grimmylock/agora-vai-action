@@ -11,11 +11,16 @@ namespace GameCore
 {
     public static class Posts
     {
-        public const int HoldRadius = 6, OwnRadius = 10, PatrolReach = 60;
+        public const int HoldRadius = 6, OwnRadius = 10, PatrolReach = 60, PoiReach = 80;
 
-        class Plan { public string Home, Task; public int Until; public List<(int x, int y)> Stops = new List<(int, int)>(); public int Next; }
+        class Plan { public string Home, Task; public Poi Poi; public int Until; public List<(int x, int y)> Stops = new List<(int, int)>(); public int Next; }
         static readonly Dictionary<OfflineSquad, Plan> Plans = new Dictionary<OfflineSquad, Plan>();
         static readonly Dictionary<string, int> AttackDay = new Dictionary<string, int>();   // faction -> the day it last attacked
+
+        /// <summary>Squads that live in a POI (alive, still in the world): claimed spaces count against its capacity.</summary>
+        public static int Claimed(Poi p) { int n = 0; foreach (var kv in Plans) if (kv.Value.Poi == p && kv.Key.Members.Any(m => m.IsAlive())) n++; return n; }
+        public static Poi PoiOf(OfflineSquad q) => q != null && Plans.TryGetValue(q, out var p) ? p.Poi : null;
+        static bool Night() { float h = MacroState.Current.Hour; return h < 6f || h >= 21f; }
 
         static bool Mutantish(string f) => f == "Mutant" || f == "Zombie";
 
@@ -45,6 +50,11 @@ namespace GameCore
                 Plans[q] = plan = new Plan { Home = Nearest(lead.X, lead.Y, l => SquadManager.MayWalkInto(q.Faction, l.X, l.Y))?.Name };
             if (plan.Home == null) return null;
             if (minute >= plan.Until || plan.Next >= plan.Stops.Count) Choose(q, plan, lead, minute);
+            if (plan.Task == "hold" && plan.Poi != null)
+            {
+                var o = plan.Poi; rest = UnityEngine.Random.Range(60, 181);   // a building at night: inside; otherwise the spot outside
+                return o.InX >= 0 && Night() ? (o.InX, o.InY) : (o.X, o.Y);
+            }
             if (plan.Task == "hold")
             {
                 var h = Find(plan.Home); rest = UnityEngine.Random.Range(60, 181);
@@ -59,14 +69,16 @@ namespace GameCore
         static void Choose(OfflineSquad q, Plan plan, Mutant lead, int minute)
         {
             var home = Find(plan.Home); var M = MacroState.Current;
+            var kept = plan.Poi; plan.Poi = null;
             plan.Stops.Clear(); plan.Next = 0; plan.Until = minute + UnityEngine.Random.Range(180, 361);   // a task lasts 3-6 hours
             bool night = M.Hour < 6f || M.Hour >= 21f;
             var near = TerrainMap.Landmarks.Where(l => l != home && SquadManager.MayWalkInto(q.Faction, l.X, l.Y)
                 && System.Math.Max(System.Math.Abs(l.X - home.X), System.Math.Abs(l.Y - home.Y)) <= PatrolReach).ToList();
             // faction leanings: (hold, patrol, scavenge, attack)
             var (h, p, s, a) = Mutantish(q.Faction) ? (night ? (10, 70, 20, 0) : (85, 15, 0, 0))
-                : q.Faction == "Raiders" ? (25, 50, 15, 10) : q.Faction == "Wanderers" ? (50, 10, 40, 0)
-                : q.Faction == "Obelisk" ? (55, 35, 0, 10) : (40, 45, 5, 10);
+                : q.Faction == "Raiders" ? (45, 30, 15, 10) : q.Faction == "Wanderers" ? (60, 10, 30, 0)
+                : q.Faction == "Obelisk" ? (65, 25, 0, 10) : (55, 30, 5, 10);   // 2026-12-08: more of them live somewhere (a place to hold)
+            if (night && !Mutantish(q.Faction)) { h += 40; p = System.Math.Max(0, p - 20); }   // people are indoors at night
             if (q.QuestId != null || q.Job != null) (h, p, s, a) = (100, 0, 0, 0);   // quest crews and caravans keep their own business
             float r = UnityEngine.Random.value * (h + p + s + a);
             string task = r < h ? "hold" : r < h + p ? "patrol" : r < h + p + s ? "scavenge" : "attack";
@@ -80,16 +92,23 @@ namespace GameCore
                 if (target == null) task = "patrol";
                 else { AttackDay[q.Faction] = M.Day; plan.Stops.Add((target.X, target.Y)); }   // no log line: no on-screen enemy intent (Yan's rule)
             }
+            var places = Pois.All.Where(o => SquadManager.MayWalkInto(q.Faction, o.X, o.Y) && System.Math.Max(System.Math.Abs(o.X - lead.X), System.Math.Abs(o.Y - lead.Y)) <= PoiReach).ToList();
+            if (task == "hold")   // live at a place: stay where you are if it is still yours, else claim the nearest free one (a little luck so squads spread)
+            {
+                var free = places.Where(o => o == kept || Claimed(o) < o.Cap).OrderBy(o => (o == kept ? -40 : 0) + (o.InX >= 0 ? (night ? -40 : -15) : 0) + System.Math.Max(System.Math.Abs(o.X - lead.X), System.Math.Abs(o.Y - lead.Y)) + UnityEngine.Random.value * 30).FirstOrDefault();
+                plan.Poi = free;
+            }
             if (task == "scavenge")
             {
-                var spot = near.Where(l => Holders(l).Count == 0).OrderBy(_ => UnityEngine.Random.value).FirstOrDefault();
-                if (spot == null) task = "patrol"; else { plan.Stops.Add((spot.X, spot.Y)); plan.Stops.Add((home.X, home.Y)); }
+                var spot = near.Where(l => Holders(l).Count == 0).Select(l => (l.X, l.Y)).Concat(places.Where(o => o.InX >= 0 && Claimed(o) == 0).Select(o => (o.InX, o.InY)))
+                    .OrderBy(_ => UnityEngine.Random.value).Cast<(int x, int y)?>().FirstOrDefault();   // a building nobody lives in: go in and look
+                if (spot == null) task = "patrol"; else { plan.Stops.Add(spot.Value); plan.Stops.Add((home.X, home.Y)); }
             }
             if (task == "patrol")
             {
-                var loop = near.OrderBy(_ => UnityEngine.Random.value).Take(UnityEngine.Random.Range(2, 4)).ToList();
+                var loop = near.Select(l => (l.X, l.Y)).Concat(places.Select(o => (o.X, o.Y))).OrderBy(_ => UnityEngine.Random.value).Take(UnityEngine.Random.Range(2, 4)).ToList();
                 if (loop.Count == 0) task = "hold";
-                else { foreach (var l in loop) plan.Stops.Add((l.X, l.Y)); plan.Stops.Add((home.X, home.Y)); }
+                else { plan.Stops.AddRange(loop); plan.Stops.Add((home.X, home.Y)); }
             }
             plan.Task = task;
         }
@@ -97,6 +116,6 @@ namespace GameCore
         static bool Hostile(string a, string b) => GameData.FactionDatabase.AreHostile(a, b) || GameData.FactionDatabase.AreHostile(b, a);
 
         /// <summary>A new map: plans belong to the old one.</summary>
-        public static void Clear() { Plans.Clear(); }
+        public static void Clear() { Plans.Clear(); Pois.Clear(); }
     }
 }
