@@ -61,7 +61,7 @@ namespace UnityEngine
     public struct Bounds { public Vector3 min, max, center, size; }
     public class Sprite : Object { public Bounds bounds => default; public Vector2 pivot => default; public float pixelsPerUnit => 16f; public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu) => null; public static Sprite Create(Texture2D t, Rect r, Vector2 p, float ppu, uint extrude, SpriteMeshType m) => null; public Texture2D texture; public Rect rect; }
     public class Texture : Object { public int width, height; public FilterMode filterMode; public TextureWrapMode wrapMode; }
-    public class Texture2D : Texture { public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public void Apply(bool updateMipmaps) {} public void Apply(bool updateMipmaps, bool makeNoLongerReadable) {} public void SetPixelData(Color32[] data, int mipLevel, int sourceDataStartIndex = 0) {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
+    public class Texture2D : Texture { public static Texture2D whiteTexture = null; public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public void Apply(bool updateMipmaps) {} public void Apply(bool updateMipmaps, bool makeNoLongerReadable) {} public void SetPixelData(Color32[] data, int mipLevel, int sourceDataStartIndex = 0) {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
     public enum TextureFormat { RGBA32 }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public class Material : Object {}
@@ -86,8 +86,12 @@ namespace UnityEngine
     public class RangeAttribute : Attribute { public RangeAttribute(float a, float b) {} }
     public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute() {} public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) {} }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, SubsystemRegistration }
-    public class TextAnchor {}
+    public class TextAnchor { public static TextAnchor MiddleCenter = new TextAnchor(); }
     public static class Screen { public static int width, height; }
+    public class GUIStyleState { public Color textColor; }
+    public class GUIStyle { public GUIStyle() {} public GUIStyle(GUIStyle o) {} public TextAnchor alignment; public int fontSize; public GUIStyleState normal = new GUIStyleState(); }
+    public class GUISkin { public GUIStyle label = new GUIStyle(); }
+    public static class GUI { public static Color color; public static GUISkin skin = new GUISkin(); public static void DrawTexture(Rect r, Texture t) {} public static void Label(Rect r, string s, GUIStyle st) {} }
 }
 namespace UnityEngine.EventSystems { public class EventSystem : UnityEngine.MonoBehaviour { public static EventSystem current; public bool IsPointerOverGameObject() => false; } public class StandaloneInputModule : UnityEngine.MonoBehaviour {} }
 namespace UnityEngine.InputSystem

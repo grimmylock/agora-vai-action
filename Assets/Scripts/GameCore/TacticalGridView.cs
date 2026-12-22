@@ -165,6 +165,13 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
+        private int _loadWait;   // frames the loading veil has been up before a map rebuild
+        private void OnGUI()
+        {
+            if (_loadWait == 0) return;
+            var prev = GUI.color; GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = prev;
+            GUI.Label(new Rect(0, Screen.height * 0.5f - 20f, Screen.width, 40f), "LOADING...", new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 28, normal = { textColor = Color.white } });
+        }
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
@@ -176,6 +183,8 @@ namespace GameCore
             if (tactical && (!_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
                 || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
+                if (_loadWait < 2) { _loadWait++; return; }   // 2026-12-22: draw the loading veil for two frames first, the rebuild below blocks the main thread for seconds
+                _loadWait = 0;
                 long heap0 = System.GC.GetTotalMemory(false);
                 using (Perf.Sec("TacticalGridView.Rebuild")) Rebuild();
                 UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");

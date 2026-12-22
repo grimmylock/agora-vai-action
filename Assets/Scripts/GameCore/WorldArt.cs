@@ -299,7 +299,7 @@ namespace GameCore
             {
                 var gs = new bool[_w * _h]; var gl = new string[_w * _h]; var gf = new bool[_w * _h];
                 for (int i = 0; i < gs.Length; i++) { var t = TileAt(i % _w, i / _w); gs[i] = t.Type == TileType.Solid; gl[i] = t.Look; gf[i] = _ground[i] != GroundType.Water && !_buried[i]; }
-                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0; _grownWalls.Clear(); _grownPx.Clear();
+                _growthRes = GroundGrowth.Build(gp, _w, _h, gs, gl, gf, Px, _seed); _growth = _growthRes.Px; _growthFrame = 0; FreeGrownWalls(); _grownPx.Clear();
                 if (ForceGrowthFrame > 0) { _growthRes.SetFrame(ForceGrowthFrame, _growth); _growthFrame = ForceGrowthFrame; }   // the harness renders one loop frame at a time
             }
         }
@@ -310,6 +310,12 @@ namespace GameCore
         public static bool KeepGrownPx;
         private static Color32[] _grownScratch;
         private static Color32[] Scratch(Color32[] from) { if (_grownScratch == null || _grownScratch.Length != from.Length) _grownScratch = new Color32[from.Length]; System.Array.Copy(from, _grownScratch, from.Length); return _grownScratch; }
+        // 2026-12-22: the old map's grown wall sprites and textures were just dropped (a leak on every visit to a grown dungeon)
+        private static void FreeGrownWalls()
+        {
+            foreach (var strip in _grownWalls.Values) foreach (var sp in strip) if (sp != null) { if (sp.texture != null) UnityEngine.Object.Destroy(sp.texture); UnityEngine.Object.Destroy(sp); }
+            _grownWalls.Clear();
+        }
         private static readonly Dictionary<string, Sprite[]> _grownWalls = new Dictionary<string, Sprite[]>();
         /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
         public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;

@@ -9183,3 +9183,9 @@ Yan: "sure, go ahead" on the report in project files `pixelfx_fit/REPORT.md` (st
 
 ## RT 9nx (2026-12-21): Grinder as a train, eruption outline, body strip
 Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes, him coming out of the ground with an outline warning, fix the code-drawn art like the body". `GrinderBody.Shift` (hole to hole at 12 tiles/s, tail pulled at 26, no lying) replaces the sink-and-pop hole change in `ExcavatorBoss.Travel` (still used when the head is underground, at spawn and in the harness arena); the fight waits until it is up (`Boss.cs` returns while NextMoveAt is in the future). Burrow's disc is hazard kind "erupt" (wire table appended) drawn with a ring outline, tracks the target until `Hazards.AimLock` before it lands. Body strip regenerated 128 px tall, `GrinderBody.HalfWidth` 2. Harness: GalleryChecks reworked (train, co-op round trip, eruption outline), ALL CHECKS PASSED. Not run in Unity.
+
+## 2026-12-22 - map-load freezes (thread "Fix map-load freezes")
+- `MapLayoutDatabase.All` is now a `MapLayoutSet` (GameData/MapLayoutDatabase.cs): each map is carved/dressed/furnished on first use, not all ~45 at startup. The main menu now builds only the Tier 1 map. `ZoneLayoutRecipes.BuildAuthored` returns factories; `Finish` is the old pipeline unchanged. Enumerating `All` still builds everything (harness only).
+- Loading veil: `TacticalGridView.OnGUI` draws a black "LOADING..." for two frames before a map rebuild, so the blocking `ComposeGround` no longer looks like a hang (it is still blocking).
+- `WorldArt.FreeGrownWalls`: grown wall sprites/textures are destroyed when the next map's growth is built (leak, Secret Lab Gamma and Morgue).
+- Harness green. NOT run in Unity; ComposeGround itself is not made faster or async.
