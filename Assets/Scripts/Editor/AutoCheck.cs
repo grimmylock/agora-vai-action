@@ -16,7 +16,7 @@ using Debug = UnityEngine.Debug;
 
 public static class AutoCheck
 {
-    static string _out; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
+    static string _out, _case = "startup"; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
     static readonly List<string> Errors = new List<string>(), Hitches = new List<string>(), Rows = new List<string>();
     static readonly object Lock = new object();
     const double HitchMs = 250;
@@ -41,7 +41,7 @@ public static class AutoCheck
             if (msg.Contains("SearchDatabase") || stack.Contains("SearchDatabase")) return;   // Unity's own indexer, not the game
             if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert)
                 Errors.Add($"[{t}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
-            else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add(msg);
+            else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add($"[{_case}] " + msg);
         }
     }
     static double ParseMs(string m) { var p = m.Split(' '); for (int i = 1; i < p.Length; i++) if (p[i] == "ms" && double.TryParse(p[i - 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return v; return 0; }
@@ -82,7 +82,7 @@ public static class AutoCheck
     // Loads something (timed), lets it run a bit, and screenshots it. A frame that takes >HitchMs is a freeze.
     static IEnumerator Case(string kind, string id, Action load, int settle = 20)
     {
-        var sw = Stopwatch.StartNew(); string err = null;
+        _case = kind + " " + id; var sw = Stopwatch.StartNew(); string err = null;
         try { load(); } catch (Exception e) { err = e.GetType().Name + ": " + e.Message; Errors.Add($"[{kind} {id}] " + e); }
         double loadMs = sw.Elapsed.TotalMilliseconds;
         double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
