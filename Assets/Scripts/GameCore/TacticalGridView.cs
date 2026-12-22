@@ -1004,6 +1004,14 @@ namespace GameCore
         /// <summary>Every standing sprite placed (walls, trees, props) for SunShadowView; StandingStamp changes whenever one is added, moved or removed.</summary>
         public static IEnumerable<WorldArt.Standing> Standing { get { if (_self == null) yield break; foreach (var kv in _self._standing) yield return kv.Value.st; } }
         public static int StandingStamp;
+        /// <summary>The standing sprite drawn on a cell (a dictionary lookup, no allocation). Light2DRig reads the caster window with it instead of walking every standing sprite on the map.</summary>
+        public static bool StandingCell(int x, int y, out WorldArt.Standing st)
+        {
+            st = default;
+            if (_self == null || x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || !_self._standing.TryGetValue(y * TerrainMap.Width + x, out var e)) return false;
+            st = e.st; return true;
+        }
+
         private void PlaceStanding(int x, int y)
         {
             StandingStamp++;

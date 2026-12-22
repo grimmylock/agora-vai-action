@@ -130,17 +130,18 @@ namespace GameCore
         // rebuilt chunk's children are made while its root is inactive, so the composite caster regenerates once and not once per child.
         readonly Dictionary<long, List<WorldArt.Standing>> _bucket = new Dictionary<long, List<WorldArt.Standing>>(); readonly HashSet<int> _lampCells = new HashSet<int>(); float _stampAt;
         static readonly List<WorldArt.Standing> NoProps = new List<WorldArt.Standing>();
-        void Rebucket()
+        void Rebucket(int cx0, int cy0, int cx1, int cy1)   // only the chunks in the caster window (+1): the old pass walked every standing sprite of the whole map (Casters 100 ms+ on big maps)
         {
             foreach (var l in _bucket.Values) l.Clear();
             _lampCells.Clear(); int w = TerrainMap.Width;
             var placed = Lighting.Placed(); for (int i = 0; i < placed.Count; i++) _lampCells.Add(Mathf.FloorToInt(placed[i].Y / WorldArt.Px) * w + Mathf.FloorToInt(placed[i].X / WorldArt.Px));   // a light inside a caster lights nothing: lamps, fires and ceiling lights stay out
-            foreach (var st in TacticalGridView.Standing)
+            int x0 = Mathf.Max(0, (cx0 - 1) * Chunk), x1 = Mathf.Min(w - 1, (cx1 + 2) * Chunk - 1), y0 = Mathf.Max(0, (cy0 - 1) * Chunk), y1 = Mathf.Min(TerrainMap.Height - 1, (cy1 + 2) * Chunk - 1);
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
             {
-                if (_lampCells.Contains(st.CellY * w + st.CellX)) continue;
-                var sp = st.Spr; if (sp == null || sp.Name.StartsWith("w_") || !(sp.ShW > 0 || sp.Tall)) continue;
-                var t = TerrainMap.Tiles[st.CellY, st.CellX]; if (t != null && TileRules.BlocksSight(t.Type)) continue;   // a wall cell already casts
-                long k = CKey(st.CellX / Chunk, st.CellY / Chunk); if (!_bucket.TryGetValue(k, out var list)) _bucket[k] = list = new List<WorldArt.Standing>(); list.Add(st);
+                if (!TacticalGridView.StandingCell(x, y, out var st) || _lampCells.Contains(y * w + x)) continue;
+                var sp = st.Spr; if (sp == null || sp.Name.StartsWith("w_", System.StringComparison.Ordinal) || !(sp.ShW > 0 || sp.Tall)) continue;
+                var t = TerrainMap.Tiles[y, x]; if (t != null && TileRules.BlocksSight(t.Type)) continue;   // a wall cell already casts
+                long k = CKey(x / Chunk, y / Chunk); if (!_bucket.TryGetValue(k, out var list)) _bucket[k] = list = new List<WorldArt.Standing>(); list.Add(st);
             }
         }
         int ChunkHash(int cx, int cy)
@@ -162,7 +163,7 @@ namespace GameCore
             if (_stamp != TacticalGridView.StandingStamp && (added || Time.unscaledTime >= _stampAt))
             {
                 _stamp = TacticalGridView.StandingStamp; _stampAt = Time.unscaledTime + 0.25f;
-                using (Perf.Sec("Light2DRig.Casters.scan")) { Rebucket(); foreach (var kv in _chunks) if (kv.Value.hash != ChunkHash((int)(kv.Key >> 32), (int)(kv.Key & 0xffffffff)) && !_dirty.Contains(kv.Key)) _dirty.Add(kv.Key); }
+                using (Perf.Sec("Light2DRig.Casters.scan")) { Rebucket(cx0, cy0, cx1, cy1); foreach (var kv in _chunks) if (kv.Value.hash != ChunkHash((int)(kv.Key >> 32), (int)(kv.Key & 0xffffffff)) && !_dirty.Contains(kv.Key)) _dirty.Add(kv.Key); }
             }
             var far = new List<long>(); foreach (var kv in _chunks) { int cx = (int)(kv.Key >> 32), cy = (int)(kv.Key & 0xffffffff); if (cx < cx0 - 1 || cx > cx1 + 1 || cy < cy0 - 1 || cy > cy1 + 1) far.Add(kv.Key); }
             foreach (var k in far) { var c = _chunks[k]; if (c.root != null) Destroy(c.root); _chunks.Remove(k); _dirty.Remove(k); }

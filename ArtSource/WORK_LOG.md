@@ -9189,3 +9189,9 @@ Yan: "fix the grinder's bugs, moving like a train on tracks in between the holes
 - Loading veil: `TacticalGridView.OnGUI` draws a black "LOADING..." for two frames before a map rebuild, so the blocking `ComposeGround` no longer looks like a hang (it is still blocking).
 - `WorldArt.FreeGrownWalls`: grown wall sprites/textures are destroyed when the next map's growth is built (leak, Secret Lab Gamma and Morgue).
 - Harness green. NOT run in Unity; ComposeGround itself is not made faster or async.
+
+## 2026-12-22 - Unity-check findings, first pass (thread "Fix map-load freezes")
+- `Light2DRig.Rebucket` index error on map switch: it read `TacticalGridView.Standing` (still the old map for a frame) against the new map's tiles. It now reads only the caster window (+1 chunk) cell by cell through `TacticalGridView.StandingCell` (dictionary lookup, bounds-checked) - this also stops walking every standing sprite on the map each time the stamp changes (the Casters 100 ms+ lead) and uses an ordinal `StartsWith`. Unity-only file, NOT compiled by the harness.
+- Boss-fight start freezes (spool/king/orderly/specimen) are the arena's tier map loading (`TestingGround.EnterArena` -> `ZoneTravel.EnterZone` -> Rebuild), so they share the map-load cause and the loading veil from the earlier commit; nothing boss-specific found.
+- taken_tunnels / industrial_basin FATAL: `MacroMapDatabase.cs:235` already accepts a hidden link as the back link (commit 0ee6c903, 2026-12-08); the one-way hatch is intended (story-only). Not changed; the check probably ran an older build or reads another log line.
+- NOT done: the Rebuild itself (ground paint, standing props, roofs) is not faster; no per-section split yet to say which dominates. Needs the [PERF] Rebuild.ground / Rebuild.standing / Rebuild.roofs numbers from a Unity run.

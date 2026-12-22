@@ -997,3 +997,5 @@ Yan: "apply everything" to the game-designer review. All co-op synced through th
 - Test: Testing Ground > BOSS The Drowner. Watch a head slam, a 2-3 slam combo, the serpentine run and a bite: does the head land on the filled outline at the moment it fills? Does the combo's next slam wind up again? Tail tip at the end of its lane? If the head now looks too far in/out, tune `EelHeadBack` in `CombatFxView.EelBody.cs`.
 
 - [ ] 2026-12-22 Map-load freezes: main menu start (no multi-second hitch? check [PERF] lines), New Game -> Tier 1 load shows "LOADING..." black screen briefly, entering a dungeon/other tier shows it too, nothing in the Console red when a map is first asked for (lazy MapLayoutSet), repeated visits to Secret Lab Gamma don't grow memory.
+
+- [ ] 2026-12-22 Light2DRig.Rebucket window rewrite: no IndexOutOfRange in the Console on map switches; shadows from props/walls still appear around you as you walk (Casters.scan time in [PERF] should drop).
