@@ -154,10 +154,50 @@ public static class AutoCheck
             yield return Case("boss", name, () => { TestingGround.Start(); f(Player.Current); }, 90);
             try { TestingGround.Clear(); } catch { }
         }
+        yield return Compare();
+        yield return Races();
         yield return LowLighting();
     }
 
-    static IEnumerator Idle(int n) { yield return Frames(n); int cap = Time.frameCount + 6000; while (TacticalGridView.Loading && Time.frameCount < cap) yield return null; }
+    static bool _idleTimedOut;
+    static IEnumerator Idle(int n) { yield return Frames(n); var w = Stopwatch.StartNew(); _idleTimedOut = false; while (TacticalGridView.Loading) { if (w.Elapsed.TotalSeconds > 60) { _idleTimedOut = true; break; } yield return null; } }
+    static IEnumerator Wall(double sec) { var w = Stopwatch.StartNew(); while (w.Elapsed.TotalSeconds < sec) yield return null; }
+
+    // Same view on two commits: clear weather, noon, one fixed map list. Waits 6 s around each load so the game's 5-second [PERF] summary holds that one rebuild alone.
+    static IEnumerator Compare()
+    {
+        foreach (var z in new[] { "reactor_core", "abandoned_city", "scrapyard", "perimeter", "quarry_basin" })
+        {
+            _case = "cmp " + z; yield return Wall(6);
+            Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f;
+            Debug.Log("[AUTOCHECK] cmp start " + z); Go(z); yield return Idle(30); yield return Wall(6);
+            Debug.Log("[AUTOCHECK] cmp end " + z);
+            try { Shot(Path.Combine(_out, "shots", "cmp_" + z + ".png")); } catch (Exception e) { Errors.Add("[cmp shot] " + e.Message); }
+        }
+    }
+
+    // Enter a zone 1, 5 and 10 frames after the previous load started, big to small and back, and right after New Game: no error, no hang, the right map at the end.
+    static IEnumerator Races()
+    {
+        var pairs = new[] { ("reactor_core", "testing_ground"), ("abandoned_city", "chapel_crypt"), ("scrapyard", "pumping_basement"), ("testing_ground", "reactor_core"), ("reactor_core", "abandoned_city") };
+        int bad = 0, n = 0;
+        foreach (int delay in new[] { 1, 5, 10 })
+            foreach (var (a, b) in pairs)
+            {
+                _case = $"race {a}->{b} after {delay} frames"; n++;
+                Go(a); yield return Frames(delay); Go(b); yield return Idle(30);
+                string want = MacroMapDatabase.MapOf(b); int w = TerrainMap.Width, h = TerrainMap.Height;
+                bool ok = !_idleTimedOut && !TacticalGridView.Loading && TerrainMap.ZoneId == want && TerrainMap.Tiles.GetLength(1) == w && TerrainMap.Tiles.GetLength(0) == h;
+                if (!ok) bad++;
+                Prof.Add($"race {a} -> {b}, {delay} frames: {(ok ? "ok" : "FAILED")} (map {TerrainMap.ZoneId}, want {want}, {w}x{h}, hung {_idleTimedOut})");
+                if (delay == 1) { try { Shot(Path.Combine(_out, "shots", $"race_{a}_{b}.png")); } catch { } }
+            }
+        _case = "race after new game";
+        GameBootstrap.StartNewGame(new CharacterSpec(), null, false); yield return Frames(2); Go("chapel_crypt"); yield return Idle(30);
+        bool ok2 = !_idleTimedOut && !TacticalGridView.Loading && TerrainMap.ZoneId == MacroMapDatabase.MapOf("chapel_crypt");
+        Prof.Add($"race right after New Game -> chapel_crypt: {(ok2 ? "ok" : "FAILED")} (map {TerrainMap.ZoneId}, hung {_idleTimedOut})");
+        Prof.Add($"races: {n} switches, {bad} failed, after-New-Game {(ok2 ? "ok" : "FAILED")}");
+    }
     static void Go(string z) { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); }
 
     // Options > Lighting = Low means GpuSun is false and the sun is baked into the ground, re-baked on the thread pool when the hour steps.
