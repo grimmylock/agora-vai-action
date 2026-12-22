@@ -717,6 +717,7 @@ namespace GameCore
 
         static volatile System.Threading.Tasks.Task _paintTask;
         /// <summary>Start a ground paint on the thread pool. WaitPaint (called before TerrainMap swaps its tiles) lets it finish first: the paint reads the live map.</summary>
+        public static void TrackPaint(System.Threading.Tasks.Task t) { _paintTask = t; }
         public static System.Threading.Tasks.Task<Color32[]> PaintAsync(System.Func<Color32[]> paint) { var t = System.Threading.Tasks.Task.Run(paint); _paintTask = t; return t; }
         /// <summary>Block until a running ground paint is done (no-op when none): call before replacing the map the paint reads.</summary>
         public static void WaitPaint() { var t = _paintTask; if (t != null && !t.IsCompleted) { try { t.Wait(); } catch (System.Exception) { } } }

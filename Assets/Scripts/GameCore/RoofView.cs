@@ -107,7 +107,7 @@ namespace GameCore
             }
             IdMap = new int[W * H]; for (int i = 0; i < IdMap.Length; i++) IdMap[i] = -1;
             Buildings = new List<Building>();
-            var cells = new List<int>();
+            var cells = new List<int>(); var pending = new List<Building>();
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -178,10 +178,14 @@ namespace GameCore
                     foreach (var kv in mats) if (kv.Value > best) { best = kv.Value; wm = kv.Key; }
                     b.WallMat = wm ?? "wall";
                     Choose(b, cells.Count == b.W * b.H);
-                    Paint(b);
+                    pending.Add(b);   // painted below, all together on the thread pool (a big complex is a million pixels: one 1.8 s step on reactor_core)
                     Buildings.Add(b);
                     yield return null;
                 }
+            var paint = System.Threading.Tasks.Task.Run(() => System.Threading.Tasks.Parallel.ForEach(pending, Paint));   // Paint reads the map and writes only its own building's pixels, no Unity call
+            WorldArt.TrackPaint(paint);
+            while (!paint.IsCompleted) yield return null;
+            paint.Wait();
         }
 
         static Color32 C(string h) => new Color32(System.Convert.ToByte(h.Substring(0, 2), 16), System.Convert.ToByte(h.Substring(2, 2), 16), System.Convert.ToByte(h.Substring(4, 2), 16), 255);
