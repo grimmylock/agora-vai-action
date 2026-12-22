@@ -68,6 +68,17 @@ public static class AutoCheck
 
     static IEnumerator Frames(int n) { int end = Time.frameCount + n; while (Time.frameCount < end) yield return null; }
 
+    // Batchmode has no Game view, so ScreenCapture gives nothing: render the cameras into a texture instead (world only, no HUD).
+    static void Shot(string path)
+    {
+        var rt = RenderTexture.GetTemporary(1280, 720, 24);
+        foreach (var cam in Camera.allCameras.OrderBy(c => c.depth)) { var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = old; }
+        var prev = RenderTexture.active; RenderTexture.active = rt;
+        var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply();
+        RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+        File.WriteAllBytes(path, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
+    }
+
     // Loads something (timed), lets it run a bit, and screenshots it. A frame that takes >HitchMs is a freeze.
     static IEnumerator Case(string kind, string id, Action load, int settle = 20)
     {
@@ -77,8 +88,7 @@ public static class AutoCheck
         double worst = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle;
         while (Time.frameCount < end) { yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
-        ScreenCapture.CaptureScreenshot(shot);
-        yield return Frames(3);
+        try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
         if (worst >= HitchMs) Hitches.Add($"{kind} {id}: a frame took {worst:F0} ms after load");
         Rows.Add($"| {kind} | {id} | {loadMs:F0} | {worst:F0} | {(File.Exists(shot) ? "yes" : "NO")} | {err ?? ""} |");
@@ -99,7 +109,7 @@ public static class AutoCheck
         var bosses = new List<(string, Action<Player>)> {
             ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
             ("mother_hollow", TestingGround.MotherHollowFight), ("singer", TestingGround.SingerFight), ("ferryman", TestingGround.FerrymanFight),
-            ("specimen", TestingGround.SpecimenGrownFight), ("excavator", TestingGround.ExcavatorFight), ("orderly", TestingGround.OrderlyFight),
+            ("specimen", TestingGround.SpecimenGrownFight), ("excavator", TestingGround.ExcavatorFight), ("orderly", p => TestingGround.OrderlyFight(p)),
             ("king", TestingGround.KingDuel), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
             ("eel_platform1", p => TestingGround.EelPlatformFight(p, 1)), ("eel_platform2", p => TestingGround.EelPlatformFight(p, 2)) };
         foreach (var (name, fight) in bosses)
