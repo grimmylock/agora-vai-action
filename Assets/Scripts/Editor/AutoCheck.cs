@@ -154,7 +154,60 @@ public static class AutoCheck
             yield return Case("boss", name, () => { TestingGround.Start(); f(Player.Current); }, 90);
             try { TestingGround.Clear(); } catch { }
         }
+        yield return LowLighting();
     }
+
+    static IEnumerator Idle(int n) { yield return Frames(n); int cap = Time.frameCount + 6000; while (TacticalGridView.Loading && Time.frameCount < cap) yield return null; }
+    static void Go(string z) { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); }
+
+    // Options > Lighting = Low means GpuSun is false and the sun is baked into the ground, re-baked on the thread pool when the hour steps.
+    // Sets Lighting2D.Quality directly (never PlayerPrefs: that registry value is shared with the real game) and puts it back.
+    static IEnumerator LowLighting()
+    {
+        int oldQ = Lighting2D.Quality, oldOn = Lighting2D.On ? 1 : 0; Lighting2D.Quality = 0; Lighting2D.On = false;
+        _case = "low-lighting setup";
+        string[] outdoor = { "perimeter", "scrapyard", "abandoned_city", "quarry_basin" };
+        Go("perimeter"); yield return Idle(60);
+        Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 9f; yield return Idle(120);
+        Prof.Add($"low lighting: Quality {Lighting2D.Quality}, GpuSun {WorldArt.GpuSun}, BakeKey {WorldArt.BakeKey()} (perimeter, clear, 09:00)");
+        // 1. sun steps outdoors, and the interior maps for the record
+        _case = "low sun steps perimeter";
+        for (int i = 0; i < 8; i++) { int k = WorldArt.BakeKey(); MacroState.Current.Hour += 0.2f; yield return Frames(20); Prof.Add($"  step {i}: BakeKey {k} -> {WorldArt.BakeKey()}"); }
+        yield return Idle(200);
+        foreach (var z in new[] { "hospital_morgue", "secret_lab_gamma" })
+        {
+            _case = "low sun steps " + z; Go(z); yield return Idle(60); int k = WorldArt.BakeKey(); MacroState.Current.Hour += 0.5f; yield return Idle(120);
+            Prof.Add($"low sun {z}: interior, BakeKey {k} -> {WorldArt.BakeKey()} (-1 = no sun here, so no re-bake)");
+        }
+        // 2. an opened locker stays open across sun re-bakes
+        _case = "low locker";
+        foreach (var z in new[] { "perimeter", "scrapyard", "abandoned_city", "scavengers_hub", "vanguard_barracks", "quarry_basin" })
+        {
+            Go(z); yield return Idle(60); Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 9f; yield return Idle(120);
+            int fx = -1, fy = -1;
+            for (int y = 0; y < TerrainMap.Height && fx < 0; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && t.Look != null && DoorAnim.Furniture.ContainsKey(t.Look) && !t.Opened) { fx = x; fy = y; break; } }
+            if (fx < 0) { Prof.Add($"locker: no furniture tile on {z}"); continue; }
+            var tile = TerrainMap.Tiles[fy, fx]; string look = tile.Look; tile.Opened = true; TerrainMap.DirtyTiles.Add((fx, fy));
+            yield return Idle(60);
+            string before = TacticalGridView.StandingCell(fx, fy, out var st0) ? st0.Spr?.Name : "(no standing sprite)";
+            for (int i = 0; i < 6; i++) { MacroState.Current.Hour += 0.2f; yield return Frames(25); }
+            yield return Idle(200);
+            string after = TacticalGridView.StandingCell(fx, fy, out var st1) ? st1.Spr?.Name : "(no standing sprite)";
+            Prof.Add($"locker on {z} at {fx},{fy} (look {look}): Opened {tile.Opened}; sprite before sun steps '{before}', after '{after}' -> {(before == after && tile.Opened ? "still open" : "CHANGED")}");
+            break;
+        }
+        // 3. quick map switching, one of them right after a sun step
+        _case = "low quick switching";
+        for (int round = 0; round < 3; round++)
+            foreach (var z in outdoor)
+            {
+                MacroState.Current.Hour += 0.2f; Go(z); yield return Frames(2 + round); MacroState.Current.Hour += 0.2f; yield return Frames(1);
+            }
+        yield return Idle(300);
+        Prof.Add($"quick switching done: Loading {TacticalGridView.Loading}");
+        Lighting2D.Quality = oldQ; Lighting2D.On = oldOn == 1; _case = "done";
+    }
+
 
     static void Finish(int code)
     {
