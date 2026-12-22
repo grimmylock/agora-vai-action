@@ -5043,6 +5043,13 @@ static class Program {
       p.X = e.X - 1; p.Y = e.Y; p.Hp = p.MaxHp; float next = 0f; bool played = false; float t0 = UnityEngine.Time.time;
       for (int i = 0; i < 80; i++) { UnityEngine.Time.time += 0.05f; if (GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next) && GameCore.MutantAttack.KindOf(e) == "combo4") played = true; }
       Check(played && p.Hp < p.MaxHp, $"Elder: the 4-hit combo plays next to a player and hurts (hp {p.Hp}/{p.MaxHp})");
+      // 2026-12-22 (boss review): the enraged slam waits for a claw combo to end, and it counts armour
+      { Net.Mode = Net.Role.Host; Hazards.Reset(); next = 0f; int slams = 0, mid = 0; var known = new HashSet<Hazard>();
+        for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
+          foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
+        Check(slams >= 3 && mid == 0, $"Elder: the telegraphed slam never starts inside a claw combo ({mid} of {slams})");
+        p.Hp = p.MaxHp; Hazards.HurtPhys(p, GameCore.GauntBoss.SlamDamage, "t"); int plain = p.MaxHp - p.Hp; p.Hp = p.MaxHp; Hazards.Reset(); float dr0 = p.PhysDR; p.PhysDR = 0.5f; Rt.Of(p).ProneUntil = 0f; p.X = e.X - 1; p.Y = e.Y; GameCore.GauntBoss.SlamAt(e); int armoured = p.MaxHp - p.Hp; p.PhysDR = dr0; p.Hp = p.MaxHp; Net.Mode = Net.Role.Off;
+        Check(armoured > 0 && armoured < GameCore.GauntBoss.SlamDamage && armoured <= plain, $"Elder: armour counts against the slam ({armoured} of {GameCore.GauntBoss.SlamDamage})"); }
     } finally { Rt.On = false; EncounterState.Enemies.Clear(); GameCore.GauntBoss.Reset(); }
   }
 

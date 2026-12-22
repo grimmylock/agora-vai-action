@@ -127,3 +127,4 @@ Host and client must be on the same build (the snapshot format changed several t
 
 ## Added since the sort
 (new lines from other threads go here, newest last)
+- [ ] Elder Gaunt below 40 %: the two-fist slam starts only after a claw combo is over, and heavier armour takes less from it.

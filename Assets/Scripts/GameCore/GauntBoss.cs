@@ -4,6 +4,7 @@
 //  2026-12-21 (Yan: the ice moves and the stunning scream-and-point "don't fit", and it "teleports around in the last phase"): the scream cone, the shriek, the lunge (it moved the Elder to the end of its lane = the teleport),
 //    the boulder-shattering and the ice-spike slam effect are gone. What is left: claw combos (2 hits, 3 below 75 %, 4 below 40 %), the horde calls at 75 % and 40 % (it points, the wave comes, it is held still behind it),
 //    and past 40 % the enraged hunt (a quarter faster) with the telegraphed slam (a ring of 3.8 tiles, 200 damage, knockdown, plus a short ground wave toward the nearest player) every 9 s when you are within 4.5 tiles.
+//    2026-12-22: that slam waits for a claw combo to end, and both slams and the wave count armour (Hazards.HurtPhys) like the other bosses' blows.
 //  Death: the call cuts off - every mutant in the cavern is held for three seconds and then loses its target (it scatters).
 // Co-op: the cone and the ring hit every player; waves scale with their number. Host-side like every enemy (clients do not see the poses yet).
 using System.Collections.Generic;
@@ -66,7 +67,7 @@ namespace GameCore
                 if (alive <= Mathf.Max(2, _waveSize / 4) || now >= _shieldUntil) { _shield = false; GameLog.Event("The call fades. The Elder turns its head toward you."); }
                 else { if (e.Hp < _shieldHp) e.Hp = _shieldHp; RtAi.Pin(e, 0.4f); RtAi.Hold(e, 0.4f); }   // it stands and breathes behind its horde
             }
-            if (_phase >= 2 && _slamAt < 0f && !_shield && now >= _nextSlam && Player.All.Any(p => p.IsAlive() && CombatantUtil.Distance(e, p) <= SlamNear))
+            if (_phase >= 2 && _slamAt < 0f && !_shield && now >= _nextSlam && !MutantAttack.Playing(e) && Player.All.Any(p => p.IsAlive() && CombatantUtil.Distance(e, p) <= SlamNear))
             { _slamAt = SlamMark(e, now).TautAt; _nextSlam = now + 9f; RtAi.Hold(e, 1.0f); if (ElderClips.Get("slam") != null) Gaunt.ForcePose(e, "slam", ElderClips.Seconds("slam")); GameLog.Event("The Elder raises both fists over its head."); }
             if (_slamAt >= 0f && now >= _slamAt) { _slamAt = -1f; _slamHitAt = Time.time; SlamFx(e); }
         }
@@ -77,14 +78,14 @@ namespace GameCore
             Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q)) continue; int d = CombatantUtil.Distance(e, q); if (d < bd) { bd = d; t = q; } }
             if (t == null) return; var (ex, ey) = Ballistics.Pos(e); var (tx, ty) = Ballistics.Pos(t); float ang = Mathf.Atan2(ty - ey, tx - ex);
             var z = Hazards.Add(HazardShape.Line, "lane", "pale", now, 1.0f, 0.3f, 0, e); z.Width = 1.4f; z.Once = true; z.Sight = true; z.Ax = ex; z.Ay = ey; z.Bx = ex + Mathf.Cos(ang) * WaveLen; z.By = ey + Mathf.Sin(ang) * WaveLen;
-            z.Hit = (h, p) => { p.TakeDamage(WaveDamage); Rt.Knockdown(p, 0.4f); GameLog.Write($"The slam's wave runs through you for {WaveDamage} damage."); };
+            z.Hit = (h, p) => { Hazards.HurtPhys(p, WaveDamage, "The slam's wave runs through you"); Rt.Knockdown(p, 0.4f); };
         }
         static Hazard SlamMark(Mutant e, float now)
         {
             GroundWave(e, now);
             var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, 1.0f, 0.3f, 0, e); z.R = SlamRadius; z.Sight = true; z.Once = true;
             z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; };
-            z.Hit = (h, p) => { p.TakeDamage(SlamDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The slam catches you for {SlamDamage} damage."); };
+            z.Hit = (h, p) => { Hazards.HurtPhys(p, SlamDamage, "The slam catches you"); Rt.Knockdown(p, 0.6f); };
             z.Upd(z, now); return z;
         }
 
@@ -96,7 +97,7 @@ namespace GameCore
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (!Reaches(e, p, SlamRadius) || Rt.Untouchable(p)) continue;
-                p.TakeDamage(SlamDamage); Rt.Knockdown(p, 0.6f); GameLog.Write($"The slam catches you for {SlamDamage} damage.");
+                Hazards.HurtPhys(p, SlamDamage, "The slam catches you"); Rt.Knockdown(p, 0.6f);
             }
         }
 
