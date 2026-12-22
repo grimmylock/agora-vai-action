@@ -1,4 +1,6 @@
-# Unity test pass (2026-12-07) - one ordered list
+# Unity test pass (2026-12-07) - SUPERSEDED 2026-12-22 by the sorted `ArtSource/TO_TEST.md`
+
+> Kept for history. Several sections describe bosses and moves that were reworked or retired since (Choir, Ferryman, old Elder, Specimen, Grinder).
 
 Source: `ArtSource/TO_TEST.md` (full detail, nothing removed). Nothing here has been run in Unity; the harness is green.
 Start: pull `realtime-proto`, open in Unity, wait for compile. **Fail** = red Console error, wrong behaviour, or "looks wrong" - send a screenshot/Console text.

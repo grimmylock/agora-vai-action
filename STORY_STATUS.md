@@ -9,20 +9,20 @@
 | 1 Bonfire Village | built (first morning to the night defence) | `Tier1StoryChecks` (Program.cs:232) | never run in Unity |
 | 2 The Road North | built (Taken, King, Bogdan, Runner, Liberators, Exile, Crown, escort) | `Tier2PoiChecks`, `AnnexDoorChecks`, Crown duel dump; ~63 refs to Tier2Jobs/Escort/CrownJob in Program.cs | never run in Unity |
 | 3 Safe Haven | built (Lev, Sub-Station, Door Under the Dock, Gaunt, Annex) | `Tier3StoryChecks`, `AnnexQuestChecks`, `GauntChecks` | never run in Unity |
-| 4 The Barrier | built (siege, core, Apex, Summit) | `Tier4StoryChecks` (Program.cs:6102) | never run in Unity; **chain ends here** |
-| 5 The Array | **in progress**: the boss exists, the mission chain does not | `ArrayChecks` (Program.cs:5274) for the boss only | a separate thread is building the `array` mission chain now |
-| 6 The Siege Ward | designed only | none | no `Tier6Story.cs` |
-| 7 The Descent | designed only | none | no `Tier7Story.cs` |
+| 4 The Barrier | built (siege, core, Apex, Summit) | `Tier4StoryChecks` (Program.cs:6102) | never run in Unity |
+| 5 The Array | built 2026-12-14 (`Tier5Story.cs`, mission `array`, steps 1-10, plus `ArrayCommander.cs`) | `ArrayChecks` (Program.cs:5274) | never run in Unity |
+| 6 The Siege Ward | built 2026-12-14 (`Tier6Story.cs`, `MarshalBoss.cs`, mission `ward`) | `Tier6Checks` | never run in Unity |
+| 7 The Descent | built up to a stand-in ending 2026-12-14 (`Tier7Story.cs`, `CalmVoiceBoss.cs`, mission `descent`); **the ending is undecided** | `Tier7Checks` | never run in Unity |
 
-## The first break in the chain
+## Where the chain stands (corrected 2026-12-22)
 
-The Summit is the last built mission. It finishes at `Tier4Story.cs:268` (`Story.Finish("summit"); Story.SetStep("summit", Story.Done);`) after setting `truce_sentinels_liberators` and paying 800 Ru. **Nothing starts a next mission**: no Tier 5 story class exists (`grep Tier5Story` finds nothing), and no code reads `summit` done, `truce_sentinels_liberators` or `array_done` to continue. Today, once the Summit is done, the player has a Tier 5 map (`TierMaps.cs`, `Tier5Spread.cs`, 300x300) and an Array Commander fight reachable only from the Testing Ground, with no story road between them. Tier 6 and 7 maps exist too (`Tier6Spread.cs`, Reactor Core 100x100 x3, commit b6a4c69d) but nothing story-side points at them.
+Tiers 1-7 each have a story class and a harness check; nothing has been run in Unity. The Summit (`Tier4Story.cs:268`) is followed by the Tier 5 `array` mission, which reads the Tier 4 flags; Tier 5 done starts Tier 6 `ward`, Tier 6 done starts Tier 7 `descent`. The chain ends at a **stand-in**: Tier 7 step 7 (E at the Coolant Sump, "TO BE CONTINUED", `tier7_ending_pending`) because Yan has not decided the ending. The earlier version of this section said the chain stopped after the Summit and that no Tier 5-7 classes existed; that was written before 2026-12-14 and was wrong afterwards. See the per-tier sections below for what is stand-in.
 
-## Tier 5, in progress (ArrayCommander.cs, 203 lines)
+## Tier 5: built 2026-12-14 (Tier5Story.cs, ArrayCommander.cs; harness `ArrayChecks`, never run in Unity)
 | Piece | State |
 |-|-|
 | The Array Commander duel (`ArrayCommander.cs`): shield while his guards live, Tolik's tackle drops it, three waves at 66 % / 33 %, a 3-minute broadcast clock that "peaks" instead of wiping, hazards, execution sets `array_done` and drops the Broadcast Key (`story_broadcast_key`); lair landmark "Control Bunker" in `antenna_grid` | built (commit 300097a3, 2026-12-12), co-op sync and `ArrayChecks` incl. a two-player extra-guards check; Testing Ground entry (`TestingGround.cs:184`); never run in Unity |
-| The `array` mission chain (serpentine road of checkpoints, the breach, "before the push") | **being built by another thread now**; design in `returns/1a_story_T5_part1.md`, `1b_story_T5_part2.md`, `STORY_DIALOGUE.md` "TIER 5 - THE ARRAY" (line ~440) |
+| The `array` mission chain (serpentine road of checkpoints, the breach, "before the push") | built 2026-12-14 (`Tier5Story.cs`, commit ba32f33e; stand-ins listed in TO_TEST archive "Tier 5 story chain"); design in `returns/1a_story_T5_part1.md`, `1b_story_T5_part2.md`, `STORY_DIALOGUE.md` "TIER 5 - THE ARRAY" (line ~440) |
 | Tolik beside you; Husks released from the array stay "dead inside" | designed (outline) |
 
 ## Tier 6: built 2026-12-14 (Tier6Story.cs, MarshalBoss.cs; harness `Tier6Checks`, never run in Unity)
