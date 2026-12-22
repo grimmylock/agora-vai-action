@@ -165,7 +165,7 @@ namespace GameCore
             return m != null && m.gameObject.activeInHierarchy ? m.transform.position : (Vector3?)null;
         } // camera is sized per-zone now, see Rebuild() -> SetupCamera()
 
-        private int _loadWait, _loadFails; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private long _heap0;
+        private int _loadWait, _loadFails; private System.Collections.IEnumerator _rebuild; private string _rebuildZone; private object _rebuildTiles; private long _heap0;
         /// <summary>A map is being built (the loading veil is up): the world stands still (PlayerController.RealTime).</summary>
         public static bool Loading;
         private void OnGUI()
@@ -187,7 +187,8 @@ namespace GameCore
             {
                 Loading = true;
                 if (_rebuild == null && _loadWait < 2) { _loadWait++; return; }   // the loading veil is drawn for two frames before the work starts
-                if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _loadWait = 0; }
+                if (_rebuild == null) { _heap0 = System.GC.GetTotalMemory(false); _rebuild = RebuildSteps(); _rebuildZone = zoneId; _rebuildTiles = TerrainMap.Tiles; _loadWait = 0; }
+                if (!ReferenceEquals(_rebuildTiles, TerrainMap.Tiles) && _rebuildTiles != null) { _rebuild = null; _loadWait = 2; return; }   // the map was swapped under a half-built view (the paint of the old one is never shown): start again
                 bool more;
                 try { using (Perf.Sec("TacticalGridView.Rebuild")) more = _rebuild.MoveNext(); }
                 catch (System.Exception ex)
@@ -560,7 +561,7 @@ namespace GameCore
         /// <summary>The sun moved (or the weather cleared / clouded over): re-bake the ground off the main thread.</summary>
         private void BakeTick()
         {
-            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = System.Threading.Tasks.Task.Run(WorldArt.ComposeGroundBackground); }
+            if (_world && _bake == null && WorldArt.BakeKey() != _sunKey) { _sunKey = WorldArt.BakeKey(); _bake = WorldArt.PaintAsync(WorldArt.ComposeGroundBackground); }
             if (_bake != null && _bake.IsCompleted)
             {
                 if (_bake.Status == System.Threading.Tasks.TaskStatus.RanToCompletion) { _mapPx = _bake.Result; MarkMapDirty(); }
@@ -644,11 +645,18 @@ namespace GameCore
             _builtTiles = TerrainMap.Tiles;
 
             _world = WorldArt.Ready;
-            _bake = null;                                         // an unfinished re-bake belongs to the old map
+            var oldBake = _bake; _bake = null;                    // an unfinished re-bake belongs to the old map: let it finish before Begin() replaces the state it reads (a TileAt IndexOutOfRange in the Unity check)
+            while (oldBake != null && !oldBake.IsCompleted) yield return null;
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
             using (Perf.Sec("Rebuild.ground"))
-            { if (_world) { WorldArt.Begin(mapId); _mapPx = WorldArt.ComposeGround(); _sunKey = WorldArt.BakeKey(); }   // main thread: the paint makes Textures (grown walls) and reads Unity state, a pool thread threw 1539 errors (2026-12-22)
+            { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
               else _mapPx = TerrainArt.Compose(mapId); }
+            if (_world)   // 2026-12-22: the ground paints on the thread pool, all cores, while the veil keeps drawing. The paint calls no Unity API (grown walls and opened furniture only keep pixels, WorldArt.GrownStrip / SpriteOf make the sprites on the main thread)
+            {
+                var paint = WorldArt.PaintAsync(WorldArt.ComposeGround);
+                while (!paint.IsCompleted) yield return null;
+                _mapPx = paint.Result;   // a thrown paint rethrows here: RebuildSteps' driver logs it and retries (3 times at most)
+            }
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;

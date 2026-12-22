@@ -373,6 +373,7 @@ namespace GameCore
         /// zone had spawned instead of that zone's own objects (or an empty list).</summary>
         public static void BuildTerrainForZone(string zoneId)
         {
+            WorldArt.WaitPaint();   // a ground paint on the thread pool reads Tiles / Width / Height live: let it finish before they change (2026-12-22)
             if (string.IsNullOrEmpty(zoneId)) zoneId = MacroState.Current.CurrentZoneId;
             zoneId = MacroMapDatabase.MapOf(zoneId);   // a region loads its tier's map
             ZoneId = zoneId;

@@ -95,6 +95,8 @@ namespace GameCore
         {
             if (s == null || AtlasTexture == null) return null;
             if (_sprites.TryGetValue(s.Name, out var sp) && sp != null) return sp;
+            if (s.Name.StartsWith("o:", StringComparison.Ordinal)) { (Spr spr, Color32[] px) o; bool have; lock (_grownLock) have = _synth.TryGetValue(s.Name, out o); if (have) return _sprites[s.Name] = Bake(o.px, o.spr); }
+            if (s.Name.StartsWith("g:", StringComparison.Ordinal)) { var gs = GrownStrip(s); if (gs != null) return gs[Math.Min(_growthFrame, gs.Length - 1)]; }   // a grown wall: its pictures are made here, on the main thread
             var rect = new Rect(s.X, _ah - s.Y - s.H, s.W, s.H);
             sp = Sprite.Create(AtlasTexture, rect, new Vector2((s.PvX + 0.5f) / s.W, (s.H - s.PvY - 1f) / s.H), Px * s.S, 0, SpriteMeshType.FullRect);
             _sprites[s.Name] = sp;
@@ -308,37 +310,52 @@ namespace GameCore
         private static readonly Dictionary<string, Color32[][]> _grownPx = new Dictionary<string, Color32[][]>();   // top-down pixels per frame, for the harness Blit
         /// <summary>Harness render only (Tools/render): keep each grown wall's pixels for Blit. Off in the game.</summary>
         public static bool KeepGrownPx;
-        private static Color32[] _grownScratch;
-        private static Color32[] Scratch(Color32[] from) { if (_grownScratch == null || _grownScratch.Length != from.Length) _grownScratch = new Color32[from.Length]; System.Array.Copy(from, _grownScratch, from.Length); return _grownScratch; }
         // 2026-12-22: the old map's grown wall sprites and textures were just dropped (a leak on every visit to a grown dungeon)
         private static void FreeGrownWalls()
         {
             foreach (var strip in _grownWalls.Values) foreach (var sp in strip) if (sp != null) { if (sp.texture != null) UnityEngine.Object.Destroy(sp.texture); UnityEngine.Object.Destroy(sp); }
-            _grownWalls.Clear();
+            _grownWalls.Clear(); lock (_grownLock) _grownData.Clear();
         }
         private static readonly Dictionary<string, Sprite[]> _grownWalls = new Dictionary<string, Sprite[]>();
         /// <summary>The animation strip of a wall tile the growth has crept up (null for any other sprite): the view swaps it with GrowthFrame.</summary>
-        public static Sprite[] GrownStrip(Spr s) => s != null && _grownWalls.TryGetValue(s.Name, out var a) ? a : null;
+        public static Sprite[] GrownStrip(Spr s)
+        {
+            if (s == null) return null;
+            if (_grownWalls.TryGetValue(s.Name, out var a)) return a;
+            Color32[][] frames; Spr like;
+            lock (_grownLock) { if (!_grownData.TryGetValue(s.Name, out var d)) return null; frames = d.frames; like = d.like; }
+            var strip = new Sprite[frames.Length];   // 2026-12-22: the Texture2Ds are made here (main thread only), from pixels the paint thread left behind
+            for (int k = 0; k < strip.Length; k++) strip[k] = Bake(frames[k], like);
+            lock (_grownLock) _grownData.Remove(s.Name);
+            _grownWalls[s.Name] = strip; _sprites[s.Name] = strip[Math.Min(_growthFrame, strip.Length - 1)]; return strip;
+        }
+        private static readonly object _grownLock = new object();
+        private static readonly Dictionary<string, (Color32[][] frames, Spr like)> _grownData = new Dictionary<string, (Color32[][], Spr)>();   // grown walls whose sprites are not made yet: pure data, safe to fill from a pool thread
         /// <summary>A plain wall in the growth's reach becomes a synthetic sprite "g:x,y:name" with one picture per loop frame; the original is returned when the growth does not touch it.</summary>
         private static Spr GrownWall(Spr s, int x, int y, bool prop = false)
         {
             var r = _growthRes; if (r == null || s.S != 1 || s.H <= (prop ? 4 : Px) || AtlasTexture == null) return s;
             float f = r.Field[y * _w + x]; if (f < (prop ? 0.2f : 0.12f)) return s;
             string key = (prop ? "g:p" : "g:") + x + "," + y + ":" + s.Name; var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
-            if (_grownWalls.ContainsKey(key)) return spr;
-            var basePx = Pixels(s); var strip = new Sprite[GroundGrowth.Frames]; var pxs = KeepGrownPx ? new Color32[GroundGrowth.Frames][] : null; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
-            for (int k = 0; k < strip.Length; k++)
+            lock (_grownLock)
             {
-                var px = KeepGrownPx ? (Color32[])basePx.Clone() : _grownScratch = Scratch(basePx);   // 2026-12-20: Bake copies, so Unity needs no per-wall array kept (3 per wall cell = the heap growth on a big map)
-                for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
+                if (_grownWalls.ContainsKey(key) || _grownData.ContainsKey(key)) return spr;
+                var basePx = Pixels(s); var frames = new Color32[GroundGrowth.Frames][]; int face = prop ? s.H : s.H - Px;   // the cap (top 16 rows) stays bare
+                for (int k = 0; k < frames.Length; k++)
                 {
-                    if (px[j * s.W + i].a == 0 && (prop || j < s.H - 3)) continue;   // a wall sprite may leave its last 3 rows clear: the grey ground showed as a line, so the growth fills them
-                    uint u = GroundGrowth.WallPx(r.Look, prop ? Math.Min(1f, f * 1.3f) : f, x * Px + i, s.H - 1 - j, face, _seed, k);
-                    if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
+                    var px = (Color32[])basePx.Clone();   // no Unity call in here (it runs on pool threads too): the sprites come later, in GrownStrip
+                    for (int j = s.H - face; j < s.H; j++) for (int i = 0; i < s.W; i++)
+                    {
+                        if (px[j * s.W + i].a == 0 && (prop || j < s.H - 3)) continue;   // a wall sprite may leave its last 3 rows clear: the grey ground showed as a line, so the growth fills them
+                        uint u = GroundGrowth.WallPx(r.Look, prop ? Math.Min(1f, f * 1.3f) : f, x * Px + i, s.H - 1 - j, face, _seed, k);
+                        if (u != 0) px[j * s.W + i] = new Color32((byte)(u >> 16), (byte)(u >> 8), (byte)u, 255);
+                    }
+                    frames[k] = px;
                 }
-                strip[k] = Bake(px, s); if (pxs != null) pxs[k] = px;
+                if (KeepGrownPx) _grownPx[key] = frames;
+                _grownData[key] = (frames, s);
             }
-            if (pxs != null) _grownPx[key] = pxs; _grownWalls[key] = strip; _sprites[key] = strip[_growthFrame]; return spr;
+            return spr;
         }
         /// <summary>2026-12-16: the growth's 3-frame loop. Rewrites only the animated pixels of the baked ground in place (and in the layer a re-bake reads), and only where a later pass (shadow, flat) has not changed them since the last frame. Returns the buffer rows touched so the caller re-uploads those bands.</summary>
         public static bool StepGrowth(Color32[] px, float time, out int rowLo, out int rowHi)
@@ -471,11 +488,12 @@ namespace GameCore
         static Spr OpenOf(Spr s)
         {
             string fam = DoorAnim.FamilyOf(s.Name); if (fam == null || s.S != 1 || AtlasTexture == null) return null;
-            string key = "o:" + s.Name; if (_synth.TryGetValue(key, out var have)) return have.spr;
+            string key = "o:" + s.Name; lock (_grownLock) if (_synth.TryGetValue(key, out var have)) return have.spr;
             var f = DoorAnim.Furniture[fam]; if (f.x1 >= s.W || f.y1 + 4 >= s.H) return null;
             var px = DoorAnim.Synth(Pixels(s), s.W, s.H, f.kind, f.x0, f.y0, f.x1, f.y1);
             var spr = new Spr { Name = key, X = s.X, Y = s.Y, W = s.W, H = s.H, PvX = s.PvX, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S };
-            _sprites[key] = Bake(px, s); _synth[key] = (spr, px); return spr;
+            lock (_grownLock) _synth[key] = (spr, px);   // the Sprite is made later by SpriteOf (main thread): this runs from the ground paint too
+            return spr;
         }
 
         /// <summary>The six sprites of the container on a cell opening (lid up, door swung, drawer out); null when it has no strip (the picture just swaps).</summary>
@@ -697,6 +715,11 @@ namespace GameCore
         /// <summary>The whole ground layer (Unity row order: row 0 = bottom). Call Begin first.</summary>
         static bool Walled(int x, int y) => x < 0 || y < 0 || x >= _w || y >= _h || TileAt(x, y).Type == TileType.Solid;
 
+        static volatile System.Threading.Tasks.Task _paintTask;
+        /// <summary>Start a ground paint on the thread pool. WaitPaint (called before TerrainMap swaps its tiles) lets it finish first: the paint reads the live map.</summary>
+        public static System.Threading.Tasks.Task<Color32[]> PaintAsync(System.Func<Color32[]> paint) { var t = System.Threading.Tasks.Task.Run(paint); _paintTask = t; return t; }
+        /// <summary>Block until a running ground paint is done (no-op when none): call before replacing the map the paint reads.</summary>
+        public static void WaitPaint() { var t = _paintTask; if (t != null && !t.IsCompleted) { try { t.Wait(); } catch (System.Exception) { } } }
         public static Color32[] ComposeGround()
         {
             lock (Gate)
