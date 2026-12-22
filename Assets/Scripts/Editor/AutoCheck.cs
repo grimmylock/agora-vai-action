@@ -97,10 +97,11 @@ public static class AutoCheck
     // Batchmode has no Game view, so ScreenCapture gives nothing: render the cameras into a texture instead (world only, no HUD).
     static void Shot(string path)
     {
-        var rt = RenderTexture.GetTemporary(1280, 720, 24);
+        int W = Screen.width, H = Screen.height;   // same size/aspect as the game view: overlays are sized from cam.aspect at tick time, so a different capture aspect shows their edges
+        var rt = RenderTexture.GetTemporary(W, H, 24);
         foreach (var cam in Camera.allCameras.OrderBy(c => c.depth)) { var old = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = old; }
         var prev = RenderTexture.active; RenderTexture.active = rt;
-        var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply();
+        var tex = new Texture2D(W, H, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
         RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
         File.WriteAllBytes(path, tex.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(tex);
     }
@@ -127,6 +128,7 @@ public static class AutoCheck
     {
         yield return Frames(30);
         GameBootstrap.StartNewGame(new CharacterSpec(), null, false);
+        Prof.Add($"view info: Screen {Screen.width}x{Screen.height}, Camera.main.aspect {Camera.main?.aspect}");
         yield return Frames(10);
         var seen = new HashSet<string>();
         foreach (var id in MapLayoutDatabase.All.Keys.ToList())
