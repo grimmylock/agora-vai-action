@@ -44,7 +44,7 @@ public static class AutoCheck
         {
             if (msg.Contains("SearchDatabase") || stack.Contains("SearchDatabase")) return;   // Unity's own indexer, not the game
             if (t == LogType.Error || t == LogType.Exception || t == LogType.Assert)
-                Errors.Add($"[{t}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
+                Errors.Add($"[{t}] [{_case}] {msg}\n    {stack.Split('\n').FirstOrDefault(l => l.Length > 0)}");
             else if (msg.StartsWith("[PERF]") && msg.Contains(" ms") && !msg.Contains("5 s:") && ParseMs(msg) >= 100) Hitches.Add($"[{_case}] " + msg);
         }
     }
@@ -116,7 +116,7 @@ public static class AutoCheck
         bool dumped = false; double worst = 0, readyMs = 0; var last = Stopwatch.StartNew(); int end = Time.frameCount + settle; bool waited = false;
         while (Time.frameCount < end || TacticalGridView.Loading || !waited) {
             if (Time.frameCount >= end && !waited) waited = true;   // the sliced map build starts one frame after the load call
-            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 180000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
+            if (TacticalGridView.Loading) { readyMs = sw.Elapsed.TotalMilliseconds; if (readyMs > 60000) break; end = Time.frameCount + settle; } yield return null; double ms = last.Elapsed.TotalMilliseconds; last.Restart(); if (ms > worst) worst = ms; if (ms >= 700 && !dumped) { dumped = true; try { Dump(kind + " " + id + " (" + ms.ToString("F0") + " ms frame)"); } catch (Exception e) { Prof.Add("dump failed: " + e.Message); } } }
         string shot = Path.Combine(_out, "shots", kind + "_" + id + ".png");
         try { Shot(shot); } catch (Exception e) { Errors.Add("[screenshot " + id + "] " + e.Message); }
         if (loadMs >= HitchMs) Hitches.Add($"{kind} {id}: load froze the game {loadMs:F0} ms");
@@ -136,6 +136,11 @@ public static class AutoCheck
             if (MacroMapDatabase.Find(id) == null || !seen.Add(MacroMapDatabase.MapOf(id))) continue;   // a tier map is one map for all its regions
             var z = id;
             yield return Case("map", z, () => { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); });
+            if (z == "hospital_morgue" || z == "secret_lab_gamma")   // the sun re-bake runs the ground paint again when the hour moves
+            {
+                int k0 = 0; yield return Case("sun", z, () => { k0 = WorldArt.BakeKey(); MacroState.Current.Hour = (MacroState.Current.Hour + 3f) % 24f; }, 150);
+                Prof.Add($"sun step on {z}: GpuSun {WorldArt.GpuSun}, BakeKey {k0} -> {WorldArt.BakeKey()}, hour now {MacroState.Current.Hour:F1}");
+            }
         }
         var bosses = new List<(string, Action<Player>)> {
             ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
@@ -149,7 +154,60 @@ public static class AutoCheck
             yield return Case("boss", name, () => { TestingGround.Start(); f(Player.Current); }, 90);
             try { TestingGround.Clear(); } catch { }
         }
+        yield return LowLighting();
     }
+
+    static IEnumerator Idle(int n) { yield return Frames(n); int cap = Time.frameCount + 6000; while (TacticalGridView.Loading && Time.frameCount < cap) yield return null; }
+    static void Go(string z) { MacroState.Current.CurrentZoneId = z; ZoneTravel.EnterZone(z); }
+
+    // Options > Lighting = Low means GpuSun is false and the sun is baked into the ground, re-baked on the thread pool when the hour steps.
+    // Sets Lighting2D.Quality directly (never PlayerPrefs: that registry value is shared with the real game) and puts it back.
+    static IEnumerator LowLighting()
+    {
+        int oldQ = Lighting2D.Quality, oldOn = Lighting2D.On ? 1 : 0; Lighting2D.Quality = 0; Lighting2D.On = false;
+        _case = "low-lighting setup";
+        string[] outdoor = { "perimeter", "scrapyard", "abandoned_city", "quarry_basin" };
+        Go("perimeter"); yield return Idle(60);
+        Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 9f; yield return Idle(120);
+        Prof.Add($"low lighting: Quality {Lighting2D.Quality}, GpuSun {WorldArt.GpuSun}, BakeKey {WorldArt.BakeKey()} (perimeter, clear, 09:00)");
+        // 1. sun steps outdoors, and the interior maps for the record
+        _case = "low sun steps perimeter";
+        for (int i = 0; i < 8; i++) { int k = WorldArt.BakeKey(); MacroState.Current.Hour += 0.2f; yield return Frames(20); Prof.Add($"  step {i}: BakeKey {k} -> {WorldArt.BakeKey()}"); }
+        yield return Idle(200);
+        foreach (var z in new[] { "hospital_morgue", "secret_lab_gamma" })
+        {
+            _case = "low sun steps " + z; Go(z); yield return Idle(60); int k = WorldArt.BakeKey(); MacroState.Current.Hour += 0.5f; yield return Idle(120);
+            Prof.Add($"low sun {z}: interior, BakeKey {k} -> {WorldArt.BakeKey()} (-1 = no sun here, so no re-bake)");
+        }
+        // 2. an opened locker stays open across sun re-bakes
+        _case = "low locker";
+        foreach (var z in new[] { "perimeter", "scrapyard", "abandoned_city", "scavengers_hub", "vanguard_barracks", "quarry_basin" })
+        {
+            Go(z); yield return Idle(60); Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 9f; yield return Idle(120);
+            int fx = -1, fy = -1;
+            for (int y = 0; y < TerrainMap.Height && fx < 0; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.Tiles[y, x]; if (t != null && t.Look != null && DoorAnim.Furniture.ContainsKey(t.Look) && !t.Opened) { fx = x; fy = y; break; } }
+            if (fx < 0) { Prof.Add($"locker: no furniture tile on {z}"); continue; }
+            var tile = TerrainMap.Tiles[fy, fx]; string look = tile.Look; tile.Opened = true; TerrainMap.DirtyTiles.Add((fx, fy));
+            yield return Idle(60);
+            string before = TacticalGridView.StandingCell(fx, fy, out var st0) ? st0.Spr?.Name : "(no standing sprite)";
+            for (int i = 0; i < 6; i++) { MacroState.Current.Hour += 0.2f; yield return Frames(25); }
+            yield return Idle(200);
+            string after = TacticalGridView.StandingCell(fx, fy, out var st1) ? st1.Spr?.Name : "(no standing sprite)";
+            Prof.Add($"locker on {z} at {fx},{fy} (look {look}): Opened {tile.Opened}; sprite before sun steps '{before}', after '{after}' -> {(before == after && tile.Opened ? "still open" : "CHANGED")}");
+            break;
+        }
+        // 3. quick map switching, one of them right after a sun step
+        _case = "low quick switching";
+        for (int round = 0; round < 3; round++)
+            foreach (var z in outdoor)
+            {
+                MacroState.Current.Hour += 0.2f; Go(z); yield return Frames(2 + round); MacroState.Current.Hour += 0.2f; yield return Frames(1);
+            }
+        yield return Idle(300);
+        Prof.Add($"quick switching done: Loading {TacticalGridView.Loading}");
+        Lighting2D.Quality = oldQ; Lighting2D.On = oldOn == 1; _case = "done";
+    }
+
 
     static void Finish(int code)
     {
