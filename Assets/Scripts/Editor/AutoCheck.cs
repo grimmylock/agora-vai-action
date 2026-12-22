@@ -157,10 +157,109 @@ public static class AutoCheck
             yield return Case("boss", name, () => { TestingGround.Start(); f(Player.Current); }, 90);
             try { TestingGround.Clear(); } catch { }
         }
-        yield return Compare();
-        yield return Roofs();
-        yield return Races();
-        yield return LowLighting();
+        var ph = Environment.GetEnvironmentVariable("AUTOCHECK_PHASES");   // e.g. AUTOCHECK_PHASES=moves (default: all)
+        bool On(string n) => string.IsNullOrEmpty(ph) || ph.Split(',').Contains(n);
+        if (On("compare")) yield return Compare();
+        if (On("roofs")) yield return Roofs();
+        if (On("races")) yield return Races();
+        if (On("low")) yield return LowLighting();
+        if (On("moves")) yield return BossMoves();
+    }
+
+    // ---- boss moves: stay in the fight long enough for the changed move to happen, and record what the game says about it ----
+    // What CombatFxView is drawing for the hazards right now (its pooled "Hazard" sprites): proves the marks reach the screen and shows their colour.
+    static string HazardSprites()
+    {
+        var sb = new StringBuilder(); int n = 0;
+        foreach (var sr in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (sr.name == "Hazard" && sr.enabled && sr.gameObject.activeInHierarchy) { n++; if (n <= 6) sb.Append($"[{sr.color.r:F2},{sr.color.g:F2},{sr.color.b:F2},a{sr.color.a:F2} at {sr.transform.position.x:F0},{sr.transform.position.y:F0}] "); }
+        return $"{n} active Hazard sprites {sb}; player at {Player.Current.X},{Player.Current.Y}; live hazards {Hazards.All.Count}";
+    }
+    static void Keep() { var p = Player.Current; if (p != null && p.IsAlive()) p.Hp = p.MaxHp; }
+    static void Put(Player p, int x, int y) { p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }
+    static LandmarkInstance Lm(string n) => TerrainMap.Landmarks?.FirstOrDefault(l => l.Name == n);
+    static void Pic(string name) { try { Shot(Path.Combine(_out, "shots", name + ".png")); } catch (Exception e) { Errors.Add("[shot " + name + "] " + e.Message); } }
+
+    static IEnumerator BossMoves()
+    {
+        yield return CalmTest(); yield return MarshalTest(); yield return KingThrowTest(); yield return HiveTest();
+    }
+
+    // The Calm Voice (reactor_core): the horde call, his withdrawal while it lives, his return when it is dead, the violet floor patches.
+    static IEnumerator CalmTest()
+    {
+        _case = "moves calm voice"; Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f;
+        Go("reactor_core"); yield return Idle(30); yield return Frames(30);
+        var l = Lm(CalmArena.Centre); if (l == null) { Prof.Add("calm voice: no Calm Arena landmark on reactor_core (not tried)"); yield break; }
+        var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); Put(Player.Current, x - 5, y);
+        var f = CalmVoiceBoss.Spawn(x, y); var w = Stopwatch.StartNew();
+        double tAway = -1, tBack = -1, tKill = -1; bool deflects = false, shotAway = false, shotBlot = false; int maxBlots = 0, hordeN = 0; var tints = new HashSet<string>();
+        while (w.Elapsed.TotalSeconds < 90 && tBack < 0)
+        {
+            Keep(); double t = w.Elapsed.TotalSeconds;
+            int blots = 0; foreach (var h in Hazards.All) if (h.Owner == f && h.Slow > 0f) { blots++; tints.Add(h.Tint); }
+            if (blots > maxBlots) maxBlots = blots;
+            if (blots >= 1 && !shotBlot && t > 8) { foreach (var h in Hazards.All) if (h.Owner == f && h.Slow > 0f) { Put(Player.Current, Mathf.RoundToInt(h.Ax) - 3, Mathf.RoundToInt(h.Ay)); break; } yield return Frames(20); shotBlot = true; Pic("calm_blots"); Prof.Add("calm voice blot draw: " + HazardSprites()); }
+            if (Boss.Away(f.Unit))
+            {
+                if (tAway < 0) { tAway = t; foreach (var m in EncounterState.Enemies) if (m.IsAlive()) hordeN++; }
+                deflects |= Boss.Deflects(f.Unit);
+                if (!shotAway && t > tAway + 1.5) { shotAway = true; Pic("calm_horde_alone"); }
+                if (tKill < 0 && t > tAway + 5) { tKill = t; foreach (var m in EncounterState.Enemies.ToList()) m.Hp = 0; }
+            }
+            else if (tAway >= 0 && tKill >= 0) tBack = t;
+            yield return null;
+        }
+        yield return Frames(30); Pic("calm_back");
+        Prof.Add($"calm voice state: On {CalmArena.On}, zone {TerrainMap.ZoneId}, Current set {CalmVoiceBoss.Current != null}, Gone {f.Gone}, Mirror {f.Mirror}, Broken {f.Broken}, Finished {f.Finished}, Hp {f.Unit.Hp}, Rt.On {Rt.On}, in Boss.Fights {Boss.Fights.Contains(f)}, enemies {EncounterState.Enemies.Count}");
+        Prof.Add($"calm voice: horde call at {tAway:F1} s ({hordeN} mutants, calls {CalmArena.Calls}), withdrawn and deflecting {(deflects ? "yes" : "NO")}, horde killed at {tKill:F1} s, back in the fight at {tBack:F1} s ({(tBack >= 0 ? "ok" : "NEVER RETURNED")}); floor patches: max {maxBlots} at once, tints [{string.Join(",", tints)}] (want web = violet)");
+    }
+
+    // Marshal Varga (the hospital map): the revolver and the cover. Records how often his knife swatted while the gun was in his hand (must be 0) and shoots the room every 6 s.
+    static IEnumerator MarshalTest()
+    {
+        _case = "moves marshal"; Go("hospital"); yield return Idle(30); yield return Frames(30);
+        var l = Lm(MarshalBoss.Lair); if (l == null) { Prof.Add("marshal: no Admissions Hall landmark on map 'hospital' (not tried)"); yield break; }
+        var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); Put(Player.Current, x + 8, y); var f = MarshalBoss.Spawn(x, y); var h = (HumanEnemy)f.Unit;
+        var w = Stopwatch.StartNew(); int drawnFrames = 0, drawnDeflect = 0, firedAtStart = MarshalBoss.Fired; double nextShot = 5; int shots = 0; float minD = 99, maxD = 0;
+        while (w.Elapsed.TotalSeconds < 45 && !f.Finished && !f.Broken)
+        {
+            Keep(); if (MarshalBoss.Drawn(h)) { drawnFrames++; if (Boss.Deflects(h)) drawnDeflect++; }
+            float d = Mathf.Abs(f.Unit.X - Player.Current.X) + Mathf.Abs(f.Unit.Y - Player.Current.Y); minD = Mathf.Min(minD, d); maxD = Mathf.Max(maxD, d);
+            if (w.Elapsed.TotalSeconds > nextShot && shots < 6) { nextShot += 6; shots++; Pic($"marshal_{shots}"); }
+            yield return null;
+        }
+        Prof.Add($"marshal: 45 s in the hall, revolver drawn on {drawnFrames} frames, knife swatting while it was drawn on {drawnDeflect} of them (want 0), rounds fired {MarshalBoss.Fired - firedAtStart}, distance to the player {minD:F0}..{maxD:F0} tiles; cover not judged by the script, see marshal_*.png");
+    }
+
+    // The Scrap King (scrapyard): the scrap throw must show as a danger (red) telegraph.
+    static IEnumerator KingThrowTest()
+    {
+        _case = "moves scrap king"; TestingGround.Start(); TestingGround.KingDuel(Player.Current); yield return Frames(60);
+        Boss.Fight f = null; foreach (var ff in Boss.Fights) if (ff.Def == Boss.King) f = ff;
+        if (f == null) { Prof.Add("scrap king: no fight found (not tried)"); yield break; }
+        var w = Stopwatch.StartNew(); bool seen = false; string danger = "";
+        while (w.Elapsed.TotalSeconds < 120 && !seen && !f.Finished && !f.Broken)
+        {
+            Keep(); var pk = Player.Current; if (Mathf.Abs(f.Unit.X - pk.X) + Mathf.Abs(f.Unit.Y - pk.Y) < 6 && ((int)(w.Elapsed.TotalSeconds * 2) % 2 == 0)) Put(pk, f.Unit.X + 7, f.Unit.Y);   // the throw needs 4..10 tiles
+            if (f.Doing != null && f.Doing.Name == "Scrap throw") { seen = true; danger = $"Danger={f.Doing.Danger}, NoCounter={f.Doing.NoCounter}"; yield return Frames(3); Pic("king_throw_a"); yield return Frames(15); Pic("king_throw_b"); Prof.Add("scrap king draw: " + HazardSprites()); }
+            yield return null;
+        }
+        Prof.Add($"scrap king: throw {(seen ? $"seen at {w.Elapsed.TotalSeconds:F0} s ({danger}), shot king_throw.png" : "NOT TRIGGERED in 120 s")}");
+        try { TestingGround.Clear(); } catch { }
+    }
+
+    // The hive (the Orderly's fight): an empty tank must fill back while the trigger is up.
+    static IEnumerator HiveTest()
+    {
+        _case = "moves hive"; TestingGround.Start(); TestingGround.OrderlyFight(Player.Current, true); yield return Frames(120);
+        var p = Player.Current; if (!Swarm.Fuel.ContainsKey(p)) Swarm.GiveTorch(p);
+        if (!Hive.Active) { Prof.Add("hive: not active after OrderlyFight (not tried)"); try { TestingGround.Clear(); } catch { } yield break; }
+        if (!Swarm.Fuel.ContainsKey(p)) { Prof.Add("hive: the player has no torch in the fuel table (not tried)"); try { TestingGround.Clear(); } catch { } yield break; }
+        Swarm.Fuel[p] = 0f; var w = Stopwatch.StartNew(); var seen = new List<string>(); double next = 3;
+        while (w.Elapsed.TotalSeconds < 21) { Keep(); if (w.Elapsed.TotalSeconds > next) { next += 3; seen.Add(Swarm.Fuel.TryGetValue(p, out var v) ? v.ToString("F0") : "?"); } yield return null; }
+        Pic("hive_refilled"); Prof.Add($"hive: tank emptied, fuel every 3 s: {string.Join(", ", seen)} (reserve {Swarm.Reserve}, +{Swarm.ReservePerSec}/s while the trigger is up; want it to climb to the reserve)");
+        try { TestingGround.Clear(); } catch { }
     }
 
     static bool _idleTimedOut;
@@ -215,7 +314,7 @@ public static class AutoCheck
             foreach (var (a, b) in pairs)
             {
                 _case = $"race {a}->{b} after {delay} frames"; n++;
-                Go(a); yield return Frames(delay); Go(b); yield return Idle(30);
+                Go(a); for (int k = 0; k < delay; k++) { Keep(); yield return null; } Go(b); yield return Idle(30);
                 string want = MacroMapDatabase.MapOf(b); int w = TerrainMap.Width, h = TerrainMap.Height;
                 bool ok = !_idleTimedOut && !TacticalGridView.Loading && TerrainMap.ZoneId == want && TerrainMap.Tiles.GetLength(1) == w && TerrainMap.Tiles.GetLength(0) == h;
                 if (!ok) bad++;
