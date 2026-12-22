@@ -124,7 +124,7 @@ namespace GameCore
         public static float FeetOf(string hitKey) => hitKey == "boss:specimen_eye" ? -SpecimenGrown.EyeLift : 0f;
         public static string HitKey(HumanEnemy h) => Boss.Of(h) is Boss.Fight f && f.Def.Art != null && GameData.HitProfiles.All.ContainsKey("boss:" + f.Def.Art) ? "boss:" + f.Def.Art : null;
 
-        public static Sprite[] Frames(Art a, string clip) => a != null && a.Clips != null && a.Clips.TryGetValue(clip, out var c) ? UnitSprites.HDFx(c.Name, c.Frames, new Vector2(0.5f, a.Key == "specimen_eye" ? -(SpecimenGrown.EyeLift * 32f - 6f) / a.H : 6f / a.H)) : null;   // (the grown Specimen's eye floats EyeLift tiles over its tile)
+        public static Sprite[] Frames(Art a, string clip) => a != null && a.Clips != null && a.Clips.TryGetValue(clip, out var c) ? UnitSprites.HDFx(c.Name, c.Frames, new Vector2(0.5f, a.Key == "specimen_eye" ? -(SpecimenGrown.EyeLift * 32f - 6f) / a.H : 6f / a.H), a.H) : null;   // (the grown Specimen's eye floats EyeLift tiles over its tile)
 
         /// <summary>Starts a move's clip so its hit frame lands at `hitAt` (Boss.Begin). False when this boss has no such clip (the Verger's beast then gets its own).</summary>
         public static bool Start(Boss.Fight f, string clip, float hitAt, float scale)

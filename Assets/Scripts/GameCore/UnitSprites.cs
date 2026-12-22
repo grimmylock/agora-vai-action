@@ -180,7 +180,7 @@ namespace GameCore
 
         private static Dictionary<string, Sprite[]> _hdFx;
         /// <summary>A small effect strip next to the mutant strips (Sprites/Mutants/anim/&lt;asset&gt;.bytes, `frames` equal frames, 32 px a tile), e.g. the Pallid's acid glob and splat.</summary>
-        public static Sprite[] HDFx(string asset, int frames, Vector2 pivot)
+        public static Sprite[] HDFx(string asset, int frames, Vector2 pivot, int fullH = 0)
         {
             if (_hdFx == null) _hdFx = new Dictionary<string, Sprite[]>();
             if (_hdFx.TryGetValue(asset, out var cached) && (cached == null || cached[0] != null)) return cached;   // (a destroyed texture is reloaded)
@@ -191,7 +191,7 @@ namespace GameCore
                 if (tex.LoadImage(ta.bytes) && tex.width % frames == 0)
                 {
                     tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp; int w = tex.width / frames; list = new Sprite[frames];
-                    for (int i = 0; i < frames; i++) list[i] = Sprite.Create(tex, new Rect(i * w, 0, w, tex.height), pivot, 2 * Cell, 0, SpriteMeshType.FullRect);
+                    for (int i = 0; i < frames; i++) list[i] = Sprite.Create(tex, new Rect(i * w, 0, w, tex.height), pivot, 2 * Cell * (fullH > 0 ? tex.height / (float)fullH : 1f), 0, SpriteMeshType.FullRect);   // (a strip baked smaller than fullH, e.g. ArtSource/bake_orderly_small.py, keeps its world size)
                 }
             }
             _hdFx[asset] = list; return list;

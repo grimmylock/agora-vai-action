@@ -135,3 +135,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] **Hive**: run the torch dry, let go of the trigger: the tank fills back to a quarter in about 12 s, enough for one hatchery. Too generous or too slow?
   - [ ] **[2P]** Hive: when the torch carrier dies for good, the nearest friend standing gets the torch with what was left in the tank.
   - [ ] **[2P]** Any boss: you dive under a swing while a friend stands in it: it hits the friend, not you.
+- Orderly sprite: strips baked to 166x107 (Lanczos, ArtSource/bake_orderly_small.py) instead of a runtime Point shrink at 0.6; `UnitSprites.HDFx(fullH)` keeps the world size. Check: Orderly in Testing Ground is crisp, same size as before, feet still anchored.
