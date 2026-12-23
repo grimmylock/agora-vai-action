@@ -900,6 +900,16 @@ The Elder throws back its head. Something in it breaks. It is faster now - and i
 The call fades. The Elder turns its head toward you.	O chamado se dissipa. O Ancião vira a cabeça na sua direção.
 The Elder plants itself and draws a breath.	O Ancião finca os pés e puxa o ar.
 The Elder raises both fists over its head.	O Ancião ergue os dois punhos acima da cabeça.
+Bone shards tear through you	Estilhaços de osso atravessam você
+The Elder runs you down	O Ancião atropela você
+The boulder bursts over you	O rochedo explode em cima de você
+The second ring catches you	O segundo anel pega você
+The claw's echo rakes you	O eco da garra rasga você
+The ground bursts open under you	O chão se abre debaixo de você
+Something is digging. The ground is moving.	Tem alguma coisa cavando. O chão está se mexendo.
+The Elder drops low. It is going to run straight through everything.	O Ancião se abaixa. Ele vai atravessar tudo correndo.
+The Elder drops low and stares at the rock you are behind.	O Ancião se abaixa e encara a pedra atrás da qual você está.
+The Elder runs into the cavern wall and drops to one knee. Now.	O Ancião bate na parede da caverna e cai sobre um joelho. Agora.
 The shriek rips through the line for {} damage and throws your aim.	O guincho atravessa a linha e causa {1} de dano e desorienta sua mira.
 The scream hits you like a wall: you stagger and lose your aim.	O grito te atinge como uma parede: você cambaleia e perde a mira.
 A boulder bursts under the scream.	Um pedregulho explode sob o grito.

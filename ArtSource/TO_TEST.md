@@ -127,7 +127,7 @@ Host and client must be on the same build (the snapshot format changed several t
 
 ## Added since the sort
 (new lines from other threads go here, newest last)
-- [ ] Elder Gaunt below 40 %: the two-fist slam starts only after a claw combo is over, and heavier armour takes less from it.
+- [ ] Elder Gaunt below 40 %: the two-fist slam (now the double ring) starts only after a claw combo is over, and heavier armour takes less from it.
 - [ ] **Boss fixes, 2026-12-22** (harness only; the first five solo):
   - [ ] **Calm Voice**: at each horde call he stands untouchable (rounds and blades ring off) until the horde is dead, 25 s at most, then says "Enough. My turn." Is it clear that he cannot be hurt? The slowing floor patches are violet now, not red: can you still see them on that floor?
   - [ ] **Marshal Varga**: rounds hit him whenever the revolver is in his hand (cover trips and the hammer fan). He was bulletproof 76 % of the fight, now about 31 %. Too easy with a rifle?
@@ -146,3 +146,14 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-23 Mutant voices + boss-move sounds (real CC0, `MutantVoice.cs`, `import_creatures.py`; never heard in Unity, Claude cannot audition): (1) Console clean, the new `mv_*`/`hz_*` wavs import (Audio folder, new .meta files appear). (2) Spot a Prowler/Maw/Brute: a growl as the red "!" shows (once per 8 s per mutant), a snarl on each bite/claw, a yelp on some hits, a death cry. Big bodies should sound lower. Bug swarm = chitters, Weavers = alien sounds. (3) Eel (Testing Ground): the head slam thuds with a splash (`hz_slam_heavy`), the tail lash whooshes, the serpentine band is one water rush. Grinder = rock slam, Ferryman = splash, cones = a breath/spray, rings = a deep boom. (4) Co-op: a joined friend hears the same (view-side, no packet). Tell Claude which families sound wrong (which file) and it re-picks from the packs.
 
 - 2026-12-23 Gun sounds by caliber (`Sfx.ShotGroup`, `import_gun_groups.py`; never heard): fire a 9mm pistol, a .45, a revolver, an SMG, 5.56 / 5.45 / 7.62 rifles, an LMG, a lever rifle, a bolt rifle, a .50 and a shotgun: each should sound clearly different from the next and vary shot to shot (3-6 takes each). Level against the old sounds is matched by loudness only; tell Claude which feels too loud/quiet. Reloads now have 2-3 takes each. Also the bullet-hell bosses' shots (Specimen, Elder, Brain, Orderly) now make a sound per volley.
+
+- [ ] **Elder Gaunt, the new fight, 2026-12-22** (Testing Ground > BOSS The Elder Gaunt; also from 75 % / 40 %):
+  - [ ] Phase 1: Bone Rake. Can you see the gap between the three lanes in time, and do the bone shards look right on that floor? A boulder must stop a lane.
+  - [ ] Phase 1-2: the ground bubbles near you, then Prowlers climb out. Fair warning, or annoying?
+  - [ ] Phase 2: he coils and charges. Hiding behind a boulder must get you hurt; the boulder is gone after it. Does the sped-up walk pass for a run?
+  - [ ] Phase 2, not confirmed by the Unity check (its log cannot tell them from the other claw marks): claw marks open a second later where you stood. Do they appear, and are they readable among the claw discs?
+  - [ ] Phase 3: bait the charge into the cavern wall: he kneels 1.8 s. Long enough to be worth it?
+  - [ ] Phase 3, not confirmed by the Unity check either: both fists, twice. Out of the first ring, back in for the second. Does his second pound match the second ring?
+  - [ ] The boulder burst (`gaunt_rock`) and the pound (`gaunt_pound`): does the picture match the marked area it goes off in (burst radius 1.9 tiles, first ring 3.8)? They are drawn at a fixed size, not scaled to the area.
+  - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
+  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.

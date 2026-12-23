@@ -58,7 +58,7 @@ namespace GameCore
             _cineTop.gameObject.SetActive(bh > 0.5f); _cineBot.gameObject.SetActive(bh > 0.5f); _cineTop.rectTransform.sizeDelta = new Vector2(0f, bh); _cineBot.rectTransform.sizeDelta = new Vector2(0f, bh);
             _skipTxt.gameObject.SetActive(Cine.Active); if (Cine.Active) _skipTxt.text = "Hold ESC to skip" + (Cine.Needed > 1 ? "  " + Cine.Held + "/" + Cine.Needed : "");
             var f = Boss.Current; bool eel = f == null && EelArena.Active && EelArena.Deck.Started;       // Boss 3: the eel in the Sump uses the same bar
-            var gb = f == null && !eel ? GauntBoss.Current : null;                                                                                                  // Tier 3: the Elder Gaunt in its cavern
+            var gb = f == null && !eel ? GauntBoss.Shown : null;                                                                                                  // Tier 3: the Elder Gaunt in its cavern
             var cb = f == null && !eel && gb == null ? ChoirBoss.Current : null;                                                                                    // Tier 6: the Choir's Great Bell
             var fb = f == null && !eel && gb == null && cb == null && BossFrame.Current is BossFrame sfr && sfr.Unit != null && sfr.Started && !sfr.Drained ? sfr : null;   // 2026-12-15: a frame boss (the grown Specimen, the Pallid Elder)
             bool pbar = f == null && !eel && gb == null && cb == null && fb == null && Preacher.BarOn(out _, out _, out _);       // 2026-12-19: the Preacher gets a bar with his core state
@@ -66,11 +66,11 @@ namespace GameCore
             _bossBar.gameObject.SetActive(on); _bossName.gameObject.SetActive(on); _bossState.gameObject.SetActive(on);
             if (on && gb != null)
             {
-                float hp = GauntBoss.Fraction;
+                float hp = GauntBoss.FractionOf(gb); int gph = GauntBoss.PhaseOf(gb);
                 _ghost = Mathf.Max(hp, Mathf.MoveTowards(_ghost, hp, Time.unscaledDeltaTime * 0.35f));
                 _bossFill.rectTransform.sizeDelta = new Vector2((BossW - 4f) * hp, 10f); _bossGhost.rectTransform.sizeDelta = new Vector2((BossW - 4f) * _ghost, 10f);
-                _bossFill.color = GauntBoss.Phase >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
-                _bossName.text = "THE ELDER GAUNT" + (GauntBoss.Phase >= 2 ? "  <color=#ff5a3a>III</color>" : GauntBoss.Phase == 1 ? "  <color=#ff5a3a>II</color>" : "");
+                _bossFill.color = gph >= 2 ? Color.Lerp(C("b8302a"), C("ff5a3a"), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : C("b8302a");
+                _bossName.text = "THE ELDER GAUNT" + (gph >= 2 ? "  <color=#ff5a3a>III</color>" : gph == 1 ? "  <color=#ff5a3a>II</color>" : "");
                 _bossState.text = "";                                  // 2026-12-11: no captions - the shield tints the Elder, the slam and the scream have their ground markers
             }
             else if (on && pbar)

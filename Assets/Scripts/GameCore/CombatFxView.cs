@@ -1041,6 +1041,7 @@ namespace GameCore
         // PxStretch: aimed strips whose length (px) is laid from the caster to the aim point, so a swing or a lash ends where it really ends. Only px EVENTS use these, not other callers of PxFx.
         static readonly Dictionary<string, float> PxPpu = new Dictionary<string, float>
         {
+            ["gaunt_pound"] = 32f, ["gaunt_rock"] = 32f,                                                                  // the Elder Gaunt (2026-12-22): marks of a landing, not the hit area (the rings are drawn by the hazard kit)
             ["preach_wave"] = 117f / Preacher.Radius,                   // the wave's ring 9 tiles (117 px); the shriek's blast 14 tiles (161 px)
             ["elder_slam"] = 32f, ["prowler_bite"] = 32f,                                                                 // no blow at the dash's end: half size (1.9 tiles); the bite 1.5 tiles, aimed at whom it bites
             ["weaver_snap2"] = 32f, ["weaver_hit2"] = 32f, ["weaver_cut"] = 32f,                                         // the loop shuts small; a hit/cut is a mark of 1.5 tiles, not an area

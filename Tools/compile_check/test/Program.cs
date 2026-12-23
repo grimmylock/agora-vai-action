@@ -7,6 +7,7 @@ static class Program {
     // from the last one's squads - the checks and the scene dumps drifted. Every run starts clean.
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
     if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       foreach (var nm in args.Skip(1)) typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
       return 0; }
     if (args.Length > 2 && args[0] == "containerframes") {   // dev: open pictures and strips of the furniture table. in.json = { "<family>": { "w":..,"h":..,"rgba":"hex" } }, out.json = { "<family>": [ hex frames..., hex open ] } (Tools/render/container_preview.py)
@@ -186,6 +187,21 @@ static class Program {
         frames.Add($"{{\"t\":{F(t)},\"p\":[{F(px2)},{F(py2)}],\"b\":[{F(bx2)},{F(by2)}],\"ph\":{sf.Phase},\"w\":{(sf.Winding ? 1 : 0)},\"do\":\"{sf.Doing}\",\"hop\":{(sf.HoppingOut ? 1 : sf.Landing ? 2 : 0)},\"fl\":{(sf.FaceLeft ? 1 : 0)},\"brood\":[{string.Join(",", brd)}],\"hp\":{su.Hp},\"bul\":[{string.Join(",", bl)}],\"wave\":[{string.Join(",", wv)}],\"beam\":[{string.Join(",", hz)}],\"cov\":[{string.Join(",", cov)}]}}"); }
       System.IO.File.WriteAllText(args[1], "{\"x0\":" + x0 + ",\"y0\":" + y0 + ",\"rows\":[\"" + string.Join("\",\"", rows) + "\"],\"hits\":" + hits + ",\"frames\":[" + string.Join(",\n", frames) + "]}");
       Console.WriteLine($"elder: wrote {args[1]}: {frames.Count} frames, the bot took {hits} hits"); return 0; }
+    if (args.Length > 1 && args[0] == "gauntclip") {   // 2026-12-22: the Elder Gaunt's real fight in his real cavern, the checks' walking bot, three phases, 16 frames a second: for Tools/render/gaunt_clip.py
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var p0 = Arena(out _, out _); UnityEngine.Time.time = 1000f; Net.Mode = Net.Role.Off;
+      var ci = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", ci); var segs = new List<string>();
+      foreach (var (frac, secs, seed) in new[] { (1f, 26f, 11), (0.6f, 40f, 12), (0.3f, 40f, 13) }) {
+        var frames = new List<string>(); int n = 0; string rocks = null, pose = null; float poseAt = 0f, lx = 0f, ly = 0f; var fxs = new HashSet<FxEvent>();
+        string Rocks() { var l = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type == TileType.HardCover && t.Look == "rock") l.Add($"[{x},{y}]"); } return "[" + string.Join(",", l) + "]"; }
+        GauntPlay(p0, frac, secs, seed, (q, e) => GauntDodge(q, e), (r, t) => {
+          float now = UnityEngine.Time.time; if (rocks == null) rocks = Rocks(); if (n++ % 2 != 0) return; var e = r.E; var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(r.P);
+          var ps = GameCore.Gaunt.Pose(e); if (ps != pose) { pose = ps; poseAt = now; } var at = MutantAttack.NetState(e, now); string clip; float ms; if (ps != null) { clip = ps; ms = (now - poseAt) * 1000f; } else if (at.code != 0) { clip = MutantAttack.KindOf(e); ms = at.t20 * 20f; } else { clip = System.Math.Abs(ex - lx) + System.Math.Abs(ey - ly) > 0.02f ? "walk" : "idle"; ms = now * 1000f; } lx = ex; ly = ey;
+          var c = GameCore.ElderClips.Get(clip) ?? GameCore.ElderClips.Get("idle"); if (clip == "walk" || clip == "idle") ms %= c.TotalMs;
+          var hz = Hazards.All.Select(h => $"[\"{h.Kind}\",{(int)h.Shape},{F(h.Ax)},{F(h.Ay)},{F(h.Bx)},{F(h.By)},{F(h.R)},{F(h.Width)},{F(h.Born)},{F(h.TautAt)},{F(h.SlackAt)},{F(h.GoneAt)}]"); var ms2 = EncounterState.Enemies.OfType<Mutant>().Where(m => m != e && m.IsAlive()).Select(m => { var (mx, my) = Ballistics.Pos(m); return $"[{F(mx)},{F(my)}]"; });
+          var fx = CombatFx.Pending.Where(f => f.Kind == "px" && f.Px != null && fxs.Add(f)).Select(f => $"[\"{f.Px}\",{f.FromX},{f.FromY}]").ToList();
+          frames.Add($"{{\"t\":{F(now)},\"e\":[{F(ex)},{F(ey)}],\"src\":\"{c.Src ?? clip}\",\"n\":{c.Cells},\"cell\":{GameCore.ElderClips.CellAt(c, ms)},\"clip\":\"{clip}\",\"flip\":{(UnitSprites.Flipped(e) ? 1 : 0)},\"lean\":{F(GauntBoss.Lean(e))},\"p\":[{F(px)},{F(py)}],\"hz\":[{string.Join(",", hz)}],\"m\":[{string.Join(",", ms2)}],\"fx\":[{string.Join(",", fx)}],\"rocks\":{Rocks()}}}"); }, 1f / 32f);
+        segs.Add($"{{\"phase\":{segs.Count + 1},\"rocks\":{rocks},\"frames\":[{string.Join(",\n", frames)}]}}"); }
+      System.IO.File.WriteAllText(args[1], "[" + string.Join(",", segs) + "]"); Console.WriteLine("gaunt: wrote " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "grinderbody") {   // 2026-12-10: the Grinder's body in its Gallery at three moments (idle out of a hole, a bite, lying after a Cross), for Tools/render/grinder_body_scene.py
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
       var p0 = Arena(out _, out _); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); UnityEngine.Time.time = 96000f;
@@ -410,6 +426,7 @@ static class Program {
     AimAssistChecks();
     AnnexQuestChecks();
     ElderClipChecks();
+    GauntFightChecks();
     SpoolChecks();
     VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
@@ -3902,7 +3919,7 @@ static class Program {
     keys.Clear();
   }
   static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma" };
-  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_shriek", "gaunt_stun", "gaunt_slam", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
+  static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_spike", "gaunt_pound", "gaunt_rock", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
     try {
@@ -5009,8 +5026,8 @@ static class Program {
         p.Hp = p.MaxHp;
         // 2026-12-21 (Yan): no lunge / teleport, no scream cone, no shriek: 20 s of enraged hunting past 40 % creates no cone or lane except the slam's, and the Elder never jumps to a far target
         Hazards.Reset(); Net.Mode = Net.Role.Host; GauntBoss.Reset(); elder.Hp = (int)(elder.MaxHp * 0.3f); GauntBoss.Begin(elder); GauntBoss.Tick(0.1f); foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GauntBoss.Tick(0.1f);
-        { int ex0 = elder.X, ey0 = elder.Y; p.X = ex0 + 9; p.Y = ey0; bool odd = false; for (int i = 0; i < 400; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); odd |= Hazards.All.Any(h => h.Owner == elder && (h.Shape == HazardShape.Cone || (h.Shape == HazardShape.Line && h.Width > 1.5f))); if (System.Math.Abs(elder.X - ex0) + System.Math.Abs(elder.Y - ey0) > 3) break; }
-          Check(!odd, "GauntBoss: no scream cone and no lunge lane at range, and it does not jump (position, no teleport)"); }
+        { int ex0 = elder.X, ey0 = elder.Y; p.X = ex0 + 9; p.Y = ey0; bool odd = false; for (int i = 0; i < 400; i++) { UnityEngine.Time.time += 0.05f; GauntBoss.Tick(0.05f); Hazards.Tick(0.05f); odd |= Hazards.All.Any(h => h.Owner == elder && (h.Shape == HazardShape.Cone || (h.Shape == HazardShape.Line && h.Kind != "charge"))); if (System.Math.Abs(elder.X - ex0) + System.Math.Abs(elder.Y - ey0) > 3) break; }
+          Check(!odd, "GauntBoss: no scream cone and no lane but the charge's at range"); }
         Hazards.Reset(); p.Hp = p.MaxHp;
         // 2026-12-11: the combo's blows get their own markers (claw disc 1.5, the 4th combo's slam 3.8), laid ahead of each contact, harmless, and the claw hits whoever stands in its disc
         { Hazards.Reset(); Net.Mode = Net.Role.Host; float t0 = UnityEngine.Time.time + GauntBoss.ComboLead; var cts = new[] { 500, 910, 1430, 2480 }; int made = 0; var seen = new List<(float, float, float)>();
@@ -5041,6 +5058,86 @@ static class Program {
     } finally { Tier3Story.ZoneOverride = null; Tier3Annex.Reset(); MacroState.Current.Keys.Remove("annex_staff"); Rt.On = false; EncounterState.Enemies.Clear(); Vision.Spotlight = null; Story.CineEnd(); }
   }
 
+  // 2026-12-22, the new Elder Gaunt fight: the REAL code in the REAL cavern (Testing Ground's own entry), `bot` moves the players, `frame` looks on. The Elder's health is held at `frac` so the run stays in one phase; the called mutants are
+  // taken away after 1.5 s (this measures the Elder). Returns every hazard of his that caught player 0, by kind.
+  sealed class GauntRun { public Mutant E; public Player P; public Dictionary<string, int> Hits = new Dictionary<string, int>(), Made = new Dictionary<string, int>(); public float MaxStep; public int Crashes, Rocks0, PackMax, Blows; public HashSet<string> Poses = new HashSet<string>(); public bool Odd; }
+  static int CaveRocks() { int n = 0; for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (t != null && t.Type == TileType.HardCover && t.Look == "rock") n++; } return n; }
+  static Mutant GauntStart(Player p, float frac, int seed) {
+    Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); Body.Reset(); GauntBoss.Reset(); CombatFx.Pending.Clear(); UnityEngine.Random.InitState(seed); UnityEngine.Time.time += 200f; EncounterState.Enemies.Clear();
+    MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); Tier3Annex.StartBossTest(frac); p.HealPermanent(1000000); p.Hp = p.MaxHp; return GauntBoss.Current; }
+  // the bot plays like a player who reads the floor: it knows a mark `react` s after it appears, never dives, and walks the route over the next 2.4 s that crosses the fewest live blows (a small search over a 0.44-tile grid, a step every 0.1 s: walking
+  // speed), staying about four tiles from the Elder. It replans ten times a second.
+  static float _gdAt = -99f, _gdX, _gdY;
+  static (float, float) GauntDodge(Player p, Mutant e, float react = 0.3f) {
+    float now = UnityEngine.Time.time; if (now >= _gdAt && now - _gdAt < 0.09f) return (_gdX, _gdY); _gdAt = now; const int N = 25, H = 24, C = N / 2; const float G = 0.44f; var (qx, qy) = Ballistics.Pos(p); var (bx, by) = Ballistics.Pos(e);
+    var hz = Hazards.All.Where(h => now >= h.Born + react && now < h.SlackAt && !(h.Shape == HazardShape.Disc && h.R <= 0f)).ToList(); var open = new bool[N, N]; var stay = new float[N, N];
+    for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) { float x = qx + (i - C) * G, y = qy + (j - C) * G, d = (float)System.Math.Sqrt((x - bx) * (x - bx) + (y - by) * (y - by)); bool ok = true; foreach (var (ox, oy) in new[] { (-0.25f, -0.25f), (0.25f, -0.25f), (-0.25f, 0.25f), (0.25f, 0.25f) }) { int tx = (int)System.Math.Floor(x + ox), ty = (int)System.Math.Floor(y + oy); ok &= TerrainMap.CanEnterTile(tx, ty) && TerrainMap.CoverAcAt(tx, ty) == 0; } open[i, j] = ok && d > 0.9f || i == C && j == C; stay[i, j] = 0.02f * System.Math.Abs(d - 4f); }
+    var cost = new float[H + 1, N, N]; for (int k = H; k >= 0; k--) { float t = now + k * 0.1f; for (int i = 0; i < N; i++) for (int j = 0; j < N; j++) { if (!open[i, j]) { cost[k, i, j] = 1e6f; continue; } float x = qx + (i - C) * G, y = qy + (j - C) * G, c = stay[i, j]; foreach (var h in hz) if (t < h.SlackAt + 0.15f && Hazards.Overlaps(h, x, y, 0.36f)) c += t >= h.TautAt - 0.05f && !h.SweepMisses(x, y, 0.8f, t) ? 10f : 0.1f;      // (0.1: out of a mark early rather than at the last moment)
+        float best = 0f; if (k < H) { best = cost[k + 1, i, j]; if (i > 0) best = System.Math.Min(best, cost[k + 1, i - 1, j] + 0.01f); if (j > 0) best = System.Math.Min(best, cost[k + 1, i, j - 1] + 0.01f); if (i < N - 1) best = System.Math.Min(best, cost[k + 1, i + 1, j] + 0.01f); if (j < N - 1) best = System.Math.Min(best, cost[k + 1, i, j + 1] + 0.01f); } cost[k, i, j] = c + best; } }
+    float b0 = cost[1, C, C]; _gdX = _gdY = 0f; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (cost[1, C + dx, C + dy] + 0.01f < b0) { b0 = cost[1, C + dx, C + dy] + 0.01f; _gdX = dx; _gdY = dy; }
+    return (_gdX, _gdY); }
+  static GauntRun GauntPlay(Player p, float frac, float secs, int seed, Func<Player, Mutant, (float, float)> bot, Action<GauntRun, float> frame = null, float dt = 1f / 32f) {
+    var e = GauntStart(p, frac, seed); var r = new GauntRun { E = e, P = p, Rocks0 = CaveRocks() }; if (e == null) return r; var known = new HashSet<Hazard>(); var born = new Dictionary<Mutant, float>(); var hit = new HashSet<Hazard>(); string pose = null; int held = e.Hp;
+    for (float t = 0f; t < secs; t += dt) {
+      UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; e.Hp = held; if (p.Hp < p.MaxHp) r.Blows++; p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).ProneUntil = 0f; p.StatusEffects.Prone = false;
+      var (mx, my) = bot(p, e); if (mx != 0f || my != 0f) Rt.MoveBy(p, mx * Hazards.PlayerSpeed * dt, my * Hazards.PlayerSpeed * dt);
+      var (x0, y0) = Ballistics.Pos(e); Rt.WorldTick(p); Rt.Glide(dt); var (x1, y1) = Ballistics.Pos(e); r.MaxStep = System.Math.Max(r.MaxStep, (float)System.Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)));
+      foreach (var h in Hazards.All) { if (h.Owner != e) continue; string k = h.Harmless ? "mark" : h.Kind; if (known.Add(h)) { r.Made[k] = r.Made.TryGetValue(k, out var m0) ? m0 + 1 : 1; r.Odd |= h.Shape == HazardShape.Cone || h.Tint == "tide"; } if (h.HitAt.ContainsKey(p) && hit.Add(h)) r.Hits[k] = r.Hits.TryGetValue(k, out var n0) ? n0 + 1 : 1; }
+      int pack = 0; foreach (var m in EncounterState.Enemies.OfType<Mutant>().ToList()) { if (m == e || !m.IsAlive()) continue; pack++; if (!born.TryGetValue(m, out var b0)) born[m] = UnityEngine.Time.time; else if (UnityEngine.Time.time - b0 > 1.5f) { m.Hp = 0; EncounterState.Enemies.Remove(m); } }
+      if (t > 40f) r.PackMax = System.Math.Max(r.PackMax, pack); var ps = GameCore.Gaunt.Pose(e); if (ps != pose) { if (ps == "crash") r.Crashes++; if (ps != null) r.Poses.Add(ps); pose = ps; }
+      frame?.Invoke(r, t); }
+    return r; }
+  static void GauntFightChecks() {
+    Console.WriteLine("-- the Elder Gaunt's new fight --"); var p = Arena(out _, out _); Net.Mode = Net.Role.Off; float clock0 = UnityEngine.Time.time; UnityEngine.Time.time = 1000f;   // (a late clock is a coarse one: at 80000 s a frame of 1/30 is rounded by a quarter)
+    string S(Dictionary<string, int> d) => string.Join(" ", d.OrderBy(k => k.Key).Select(k => k.Key + ":" + k.Value)); int G(Dictionary<string, int> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
+    try {
+      GauntRun[] still = new GauntRun[3], dodge = new GauntRun[3]; var fr = new[] { 1f, 0.6f, 0.3f };
+      for (int i = 0; i < 3; i++) { dodge[i] = GauntPlay(p, fr[i], 90f, 11 + i, (q, e) => GauntDodge(q, e)); still[i] = GauntPlay(p, fr[i], 60f, 21 + i, (q, e) => (0f, 0f)); Console.WriteLine($"   phase {i + 1}: made {S(dodge[i].Made)} | the dodging bot is caught by {S(dodge[i].Hits)} | standing still {S(still[i].Hits)} (made {S(still[i].Made)}) blows {still[i].Blows} / {dodge[i].Blows} | step {dodge[i].MaxStep:0.00} crashes {dodge[i].Crashes} rocks {dodge[i].Rocks0} poses {string.Join(",", dodge[i].Poses)}"); }
+      Check(G(dodge[0].Made, "rake") >= 9 && G(dodge[0].Made, "burrow") >= 2 && G(dodge[0].Made, "charge") + G(dodge[0].Made, "echo") + G(dodge[0].Made, "ring") == 0, "Gaunt phase 1: Bone Rake and the ground opening, nothing of the later phases");
+      Check(G(dodge[1].Made, "charge") >= 2 && G(dodge[1].Made, "echo") >= 1 && G(dodge[1].Made, "rake") >= 3 && G(dodge[1].Made, "ring") == 0, "Gaunt phase 2: the charge and the claw's echo join in");
+      Check(G(dodge[2].Made, "charge") >= 3 && G(dodge[2].Made, "ring") >= 1 && G(dodge[2].Made, "rake") + G(dodge[2].Made, "echo") + G(dodge[2].Made, "burrow") == 0 && dodge[2].Crashes >= 2, "Gaunt phase 3: charges that end in the wall (he kneels) and the double ring");
+      Check(dodge.Concat(still).All(r => !r.Odd && !r.Poses.Contains("scream") && !r.Poses.Contains("shriek")), "Gaunt: no ice, no scream cone in any phase");
+      Check(dodge.Concat(still).All(r => r.MaxStep <= GauntBoss.ChargeSpeed / 32f * 1.15f + 0.05f), $"Gaunt: he never jumps: the longest step in a frame is his charge ({dodge.Concat(still).Max(r => r.MaxStep):0.00} tiles)");
+      for (int i = 0; i < 3; i++) { int made = dodge[i].Made.Where(k => k.Key != "mark").Sum(k => k.Value), hurt = dodge[i].Hits.Values.Sum(); Check(hurt * 8 <= made, $"Gaunt phase {i + 1}: a player who walks out of the marks (no dive) is seldom caught ({hurt} of {made})"); Check(still[i].Blows >= 6 && dodge[i].Blows * 2 <= still[i].Blows, $"Gaunt phase {i + 1}: standing still is punished, moving pays ({still[i].Blows} blows a minute standing, {dodge[i].Blows} in a minute and a half moving)"); }
+
+      // the boulders: they stop the rake; the phase 2 charge breaks the first one and stops there; the phase 3 charge does not stop
+      { var e = GauntStart(p, 1f, 3); (int x, int y)? spot = null; for (int y = 25; y < 60 && spot == null; y++) for (int x = 105; x < 140 && spot == null; x++) { bool free = true; for (int k = -7; k <= 5 && free; k++) if (k != 0) free = TerrainMap.CanEnterTile(x + k, y) && TerrainMap.CanEnterTile(x + k, y + 1) && TerrainMap.CanEnterTile(x + k, y - 1); if (free && TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) spot = (x, y); }
+        if (spot == null) for (int y = 28; y < 60 && spot == null; y++) for (int x = 108; x < 138 && spot == null; x++) { bool free = true; for (int k = -7; k <= 5 && free; k++) for (int j = -2; j <= 2 && free; j++) free = TerrainMap.CanEnterTile(x + k, y + j); if (free) { TerrainMap.SetTileType(x, y, TileType.HardCover, "rock"); spot = (x, y); } }
+        Check(spot != null, "Gaunt: the cavern has a boulder with room either side"); var (rx, ry) = spot.Value;
+        void Set(float frac) { TerrainMap.SetTileType(rx, ry, TileType.HardCover, "rock"); Hazards.Reset(); EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(e); e.Hp = (int)(e.MaxHp * frac); GauntBoss.Reset(); GauntBoss.Begin(e); Rt.SetOffset(e, 0f, 0f); Rt.SetOffset(p, 0f, 0f); e.X = rx - 6; e.Y = ry; p.X = rx + 2; p.Y = ry; p.Hp = p.MaxHp; Body.Reset(); }
+        bool Until(Func<bool> done, float secs) { for (float t = 0f; t < secs; t += 0.02f) { UnityEngine.Time.time += 0.02f; UnityEngine.Time.deltaTime = 0.02f; foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) { m.Hp = 0; EncounterState.Enemies.Remove(m); } if (GauntBoss.Phase > 0 && !Hazards.All.Any(h => h.Kind == "charge" || h.Kind == "rake") && GameCore.Gaunt.Pose(e) != "crash" && GameCore.Gaunt.Pose(e) != "smash") { e.X = rx - 6; e.Y = ry; Rt.SetOffset(e, 0f, 0f); } GauntBoss.Tick(0.02f); Hazards.Tick(0.02f); if (done()) return true; } return false; }
+        Hazard Lane(string kind) => Hazards.All.Where(h => h.Kind == kind).OrderBy(h => Hazards.SegDist(rx + 0.5f, ry + 0.5f, h.Ax, h.Ay, h.Bx, h.By)).FirstOrDefault();
+        Set(1f); p.X = rx - 1; p.Y = ry; Until(() => Lane("rake") != null, 12f); var ln = Lane("rake"); Check(ln != null && ln.Bx <= rx + 0.05f && Hazards.All.Count(h => h.Kind == "rake") == 3, $"Gaunt rake: three lanes, and the middle one stops at the boulder ({ln?.Bx:0.0} <= {rx})");
+        p.X = rx + 2; int hp0 = p.Hp; Until(() => !Hazards.All.Any(h => h.Kind == "rake"), 4f); Check(p.Hp == hp0, "Gaunt rake: behind the boulder you are safe");
+        Set(0.6f); bool ch = Until(() => Lane("charge") != null, 60f); var cl = Lane("charge"); Check(ch && cl.Bx <= rx + 0.05f && Hazards.All.Any(h => h.Kind == "burrow" && h.R == GauntBoss.RockBurst && h.Ax == rx + 0.5f), $"Gaunt charge, phase 2: the lane ends at the boulder ({cl?.Bx:0.0}) and the boulder is marked");
+        bool broke = Until(() => TerrainMap.GetTile(rx, ry).Type != TileType.HardCover, 4f); Check(broke && e.X >= rx - 2 && e.X <= rx && GameCore.Gaunt.Pose(e) == "smash", $"Gaunt charge, phase 2: he breaks it and stops there (x {e.X}, boulder {rx}, pose {GameCore.Gaunt.Pose(e)})");
+        Set(0.3f); ch = Until(() => Lane("charge") != null, 60f); cl = Lane("charge"); Check(ch && cl.Bx > rx + 2f, $"Gaunt charge, phase 3: the lane runs through the boulder ({cl?.Bx:0.0} > {rx})");
+        bool knelt = Until(() => GauntBoss.Crashed, 8f); Check(knelt && TerrainMap.GetTile(rx, ry).Type != TileType.HardCover && e.X > rx + 2 && TerrainMap.CanEnterTile(e.X, e.Y), $"Gaunt charge, phase 3: boulder gone, he kneels at the wall ({e.X},{e.Y})"); }
+
+      // the double ring: the inner disc first, then the ring outside it (never the same tile twice), a wall between saves you
+      { var e = GauntStart(p, 0.3f, 5); Hazards.Reset(); e.Hp = (int)(e.MaxHp * 0.3f); bool got = false; for (int i = 0; i < 6000 && !got; i++) { UnityEngine.Time.time += 0.02f; foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) { m.Hp = 0; EncounterState.Enemies.Remove(m); } p.X = e.X - 2; p.Y = e.Y; Body.Reset(); p.Hp = p.MaxHp; GauntBoss.Tick(0.02f); Hazards.Tick(0.02f); got = Hazards.All.Any(h => h.Kind == "ring"); }
+        var a = Hazards.All.FirstOrDefault(h => h.Kind == "disc" && !h.Harmless); var b = Hazards.All.FirstOrDefault(h => h.Kind == "ring"); Check(got && a != null && b.TautAt >= a.SlackAt && System.Math.Abs(b.R - b.Width / 2f - a.R) < 0.01f && b.TautAt - a.TautAt >= 0.5f, "Gaunt double ring: the ring starts where the disc ends, half a second later"); }
+
+      // co-op: what a friend sees. The marks (kind, place), his pose and facing, the combo, the broken boulder, the burst, the bar and the phase
+      { var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); var e = GauntStart(p, 0.6f, 9); float now = UnityEngine.Time.time; int maxLen = 0; e.Hp = (int)(e.MaxHp * 0.6f); GauntBoss.Tick(0.02f);
+        (Net.Snapshot d, byte[] raw) Snap() { var s = Net.EncodeSnapshot(); maxLen = System.Math.Max(maxLen, s.Length); return (Net.DecodeSnapshot(s), s); }
+        Hazards.Reset(); foreach (var k in new[] { "rake", "charge" }) { var z = Hazards.Add(HazardShape.Line, k, "pale", now, 1f, 0.5f, 100, e); z.Ax = e.X; z.Ay = e.Y; z.Bx = e.X - 8f; z.By = e.Y + 2f; z.Width = k == "rake" ? GauntBoss.RakeWidth : GauntBoss.ChargeWidth; z.Sweep = 1.2f; } foreach (var k in new[] { "echo", "burrow" }) { var z = Hazards.Add(HazardShape.Disc, k, "pale", now, 1f, 0.2f, 100, e); z.R = 1.2f; z.Ax = e.X - 3f; z.Ay = e.Y; }
+        GameCore.Gaunt.ForcePose(e, "crouch", 2f, true); int rkx = -1, rky = -1; for (int y = 20; y < 65 && rkx < 0; y++) for (int x = 100; x < 145; x++) if (TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) { rkx = x; rky = y; break; }
+        TerrainMap.SetTileType(rkx, rky, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", rkx, rky); bool hostFlip = UnitSprites.Flipped(e); int hostHp = e.Hp, hostPhase = GauntBoss.Phase; var haz = Hazards.All.Select(h => (h.Kind, h.Ax, h.Ay, h.Bx, h.By, h.Width, h.R)).ToList(); var (_, raw) = Snap(); int ex = e.X, ey = e.Y;
+        Net.Reset(); Net.Link = link; link.Id = 7; GauntBoss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); MacroState.Current.CurrentZoneId = Tier3Annex.Zone; TerrainMap.BuildTerrainForZone(Tier3Annex.Zone); EncounterState.Enemies.Clear(); GauntBoss.Reset(); bool rock0 = TerrainMap.GetTile(rkx, rky).Type == TileType.HardCover;
+        Net.OnSnapshot(raw); var c = GauntBoss.Shown;
+        Check(raw.Length <= NetWorld.Packet && c != null && c.X == ex && c.Y == ey && GameCore.Gaunt.Pose(c) == "crouch" && UnitSprites.Flipped(c) == hostFlip, $"Gaunt co-op: the friend sees him crouch, facing the way he faces ({raw.Length} bytes)");
+        Check(c != null && System.Math.Abs(GauntBoss.FractionOf(c) - hostHp / (float)c.MaxHp) < 0.01f && GauntBoss.PhaseOf(c) == hostPhase && hostPhase == 1, $"Gaunt co-op: the friend's bar has his health and phase ({GauntBoss.FractionOf(c):0.00}, phase {GauntBoss.PhaseOf(c)} / {hostPhase})");
+        Check(haz.All(h => Hazards.All.Any(z => z.Kind == h.Kind && System.Math.Abs(z.Ax - h.Ax) < 0.1f && System.Math.Abs(z.Ay - h.Ay) < 0.1f && (z.Shape == HazardShape.Disc ? System.Math.Abs(z.R - h.R) < 0.1f : System.Math.Abs(z.Bx - h.Bx) < 0.1f && System.Math.Abs(z.By - h.By) < 0.1f && System.Math.Abs(z.Width - h.Width) < 0.1f))), "Gaunt co-op: rake, charge, echo and burrow marks arrive as themselves, in place (" + string.Join(",", Hazards.All.Select(z => z.Kind)) + ")");
+        Check(rock0 && TerrainMap.GetTile(rkx, rky).Look == "rubble" && CombatFx.Pending.Any(f => f.Px == "gaunt_rock"), "Gaunt co-op: the boulder he broke is rubble for the friend too, with its burst");
+        Net.Reset(); }
+      // two players: the pack comes for the farthest one, one Prowler more; the charge goes for the farthest one
+      { var q = Player.All.Count > 1 ? Player.All[1] : Player.Join(); p = Player.All[0]; var e = GauntStart(p, 1f, 31); q.HealPermanent(1000000); e.Hp = e.MaxHp; Hazard bz = null; int pack = 0;
+        for (int i = 0; i < 4000 && pack == 0; i++) { UnityEngine.Time.time += 0.02f; p.Hp = p.MaxHp; q.Hp = q.MaxHp; Body.Reset(); p.X = e.X - 3; p.Y = e.Y; q.X = e.X - 14; q.Y = e.Y; Rt.SetOffset(q, 0f, 0f); GauntBoss.Tick(0.02f); bz = bz ?? Hazards.All.FirstOrDefault(h => h.Kind == "burrow"); if (bz != null) pack = EncounterState.Enemies.OfType<Mutant>().Count(m => m != e && m.IsAlive()); Hazards.Tick(0.02f); }
+        Check(bz != null && System.Math.Abs(bz.Ax - q.X) < System.Math.Abs(bz.Ax - p.X) && pack == 3, $"Gaunt co-op: the ground opens by the player farthest from him, three come out for two players ({pack})"); }
+    } finally { Net.Reset(); Rt.On = false; GauntBoss.Reset(); Hazards.Reset(); Tier3Annex.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Vision.Spotlight = null; UnityEngine.Time.time = clock0 + 5000f; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
+
   static void ElderClipChecks() {   // 2026-11-19: the Elder's Pixel Lab clips: the table, the combos by phase, the hits
     bool ok = true; string why = "";
     foreach (var kv in GameCore.ElderClips.All) { var c = kv.Value; bool good = c.Step.Length == c.Ms.Length && c.Step.All(i => i >= 0 && i < c.Cells) && c.TotalMs == c.Ms.Sum() && c.Contacts.All(x => x >= 0 && x < c.TotalMs) && c.Contacts.Zip(c.Contacts.Skip(1), (a, b) => b > a).All(b => b); if (!good) { ok = false; why += kv.Key + " "; } }
@@ -5068,7 +5165,7 @@ static class Program {
       for (int i = 0; i < 80; i++) { UnityEngine.Time.time += 0.05f; if (GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next) && GameCore.MutantAttack.KindOf(e) == "combo4") played = true; }
       Check(played && p.Hp < p.MaxHp, $"Elder: the 4-hit combo plays next to a player and hurts (hp {p.Hp}/{p.MaxHp})");
       // 2026-12-22 (boss review): the enraged slam waits for a claw combo to end, and it counts armour
-      { Net.Mode = Net.Role.Host; Hazards.Reset(); next = 0f; int slams = 0, mid = 0; var known = new HashSet<Hazard>();
+      { Net.Mode = Net.Role.Host; Hazards.Reset(); Body.Reset(); p.HealPermanent(1000000); next = 0f; int slams = 0, mid = 0; var known = new HashSet<Hazard>();
         for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
           foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
         Check(slams >= 3 && mid == 0, $"Elder: the telegraphed slam never starts inside a claw combo ({mid} of {slams})");

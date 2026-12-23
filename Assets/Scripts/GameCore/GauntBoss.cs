@@ -1,12 +1,16 @@
-// The Elder Gaunt as a boss (Tier 3 beat 4 "The Door Under the Dock", STORY_GAUNT_LAB.md; Yan, 2026-11-19: "three phases is fine: it calls hordes at 75% and 40%, it has a stunning scream, and the arena has cover pillars" - boulders now).
-// A module on the ordinary Elder Gaunt (Gaunt.ElderDef, 15,000 HP: the HP is not touched; Mutant AI walks it to you and swings, 450 a blow). While this fight runs the Elder's own recurring call (Gaunt.Tick) is switched off
-// and these scripted moves replace it:
-//  2026-12-21 (Yan: the ice moves and the stunning scream-and-point "don't fit", and it "teleports around in the last phase"): the scream cone, the shriek, the lunge (it moved the Elder to the end of its lane = the teleport),
-//    the boulder-shattering and the ice-spike slam effect are gone. What is left: claw combos (2 hits, 3 below 75 %, 4 below 40 %), the horde calls at 75 % and 40 % (it points, the wave comes, it is held still behind it),
-//    and past 40 % the enraged hunt (a quarter faster) with the telegraphed slam (a ring of 3.8 tiles, 200 damage, knockdown, plus a short ground wave toward the nearest player) every 9 s when you are within 4.5 tiles.
-//    2026-12-22: that slam waits for a claw combo to end, and both slams and the wave count armour (Hazards.HurtPhys) like the other bosses' blows.
-//  Death: the call cuts off - every mutant in the cavern is held for three seconds and then loses its target (it scatters).
-// Co-op: the cone and the ring hit every player; waves scale with their number. Host-side like every enemy (clients do not see the poses yet).
+// The Elder Gaunt as a boss (Tier 3 beat 4 "The Door Under the Dock", STORY_GAUNT_LAB.md; Yan, 2026-11-19: "three phases is fine: it calls hordes at 75% and 40% ... and the arena has cover pillars" - boulders now).
+// A module on the ordinary Elder Gaunt (Gaunt.ElderDef: the HP is not touched; the mutant AI walks it to you and claws). While this fight runs the Elder's own recurring call (Gaunt.Tick) is off and these moves replace it.
+// 2026-12-22, the new fight (Yan: "get that elder gaunt brainstorm thread ... build a new gaunt fight using those"). Out for good (Yan, 12-21): ice, the scream that stuns, any blink across the arena.
+//  Phase 1 (100-75 %): claw combos (2) + BONE RAKE (three fanned lanes of shards that burst up one after the other, a boulder stops them) + THE GROUND OPENS (every ~14 s a marked spot between a burrow mouth and the player
+//    farthest from the Elder bursts and Prowlers climb out).
+//  At 75 % it points: the first horde, the Elder sealed behind it.
+//  Phase 2 (75-40 %): combos of 3 whose claws leave an ECHO (a second swipe a second later where you stood) + the rake + BOULDER CHARGE (a marked lane at the farthest player; the first boulder in it bursts, and so does whoever hides behind).
+//  At 40 %: the second horde, the roar, a quarter faster.
+//  Phase 3 (below 40 %): combos of 4 + the charge goes THROUGH every boulder until the cavern wall, where he crashes and kneels (CrashSeconds: the damage window) + the DOUBLE RING when you are close (inside, then outside).
+//  A charge that meets a wall crashes in either phase. Death: the call cuts off - every mutant in the cavern is held for three seconds and then loses its target (it scatters).
+// All of it is Hazards (blows count armour: HurtPhys; hounds are hit too), poses are cut from his own strips (ElderClips.Moves). Damage numbers are first guesses.
+// Co-op: the host runs it. The marks ride the hazard snapshot, poses and facing Gaunt.NetPose, combos MutantAttack.NetState, broken boulders DoorAnim's tile log, bursts the px events, the bar reads the mirror (Shown). Rakes pick a random
+//  player in sight, charges and burrows the farthest one, packs and hordes grow with the number of players.
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -15,31 +19,39 @@ namespace GameCore
 {
     public static class GauntBoss
     {
-        public static Mutant Current;                       // the Elder while the fight is on
+        public static Mutant Current;                       // the Elder while the fight is on (host)
         public const float SlamRadius = 3.8f, SlamNear = 4.5f;
-        public const int SlamDamage = 200, WaveDamage = 90; public const float WaveLen = 7f;
-        static float _slamHitAt = -9f, _slamFrom; static int _phase; static bool _shield; static int _shieldHp; static float _shieldUntil, _nextSlam, _slamAt = -1f, _waveStart; static int _waveSize;
-        static readonly List<Mutant> Wave = new List<Mutant>();
+        public const float RakeTele = 1.1f, RakeSeconds = 0.55f, RakeLen = 11f, RakeFan = 28f, RakeWidth = 0.8f, RakeFar = 13f, RakeNear = 4f, RakeLock = 0.6f;      // (28 degrees and never under 4 tiles: there is always a gap a body fits in)
+        public const float ChargeTele = 1.1f, ChargeSpeed = 15f, ChargeWidth = 1.8f, ChargeNear = 4f, ChargeMax = 45f, ChargePast = 3f, RockBurst = 1.9f, CrashSeconds = 1.8f, SmashSeconds = 0.8f;
+        public const float PoundTele = 1.2f, RingGap = 0.8f, RingWidth = 2.6f, EchoDelay = 1f, EchoRadius = 1.2f, EchoReach = 2.6f, BurrowTele = 1.3f, BurrowRadius = 1.6f, BurrowOut = 5f;
+        public const int SlamDamage = 200, RingDamage = 140, RakeDamage = 150, EchoDamage = 130, ChargeDamage = 280, BurstDamage = 120, BurrowDamage = 90, PackCap = 6;
+        static int _phase; static bool _shield; static int _shieldHp; static float _shieldUntil, _next, _nextRake, _nextCharge, _nextSlam, _nextBurrow, _moveEnd; static int _waveSize;
+        static readonly List<Mutant> Wave = new List<Mutant>(), Pack = new List<Mutant>(); static readonly List<Player> _st = new List<Player>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { Current = null; _phase = 0; _shield = false; _slamAt = -1f; Wave.Clear(); }
+        public static void Reset() { if (_charge != null && _charge.Running) Rt.ReleaseSlide(Current); Current = null; _phase = 0; _shield = false; _charge = null; _burrow = null; _moveEnd = 0f; Wave.Clear(); Pack.Clear(); }
 
         public static bool Owns(Mutant m) => m != null && m == Current;
         public static bool Shielded(ICombatant t) => _shield && t != null && t == Current;
         public static int Phase => _phase;
-        public static float Fraction => Current == null ? 0f : Mathf.Clamp01(Current.Hp / (float)Mathf.Max(1, Current.MaxHp));
+        public static float Fraction => FractionOf(Current);
+        public static float FractionOf(Mutant m) => m == null ? 0f : Mathf.Clamp01(m.Hp / (float)Mathf.Max(1, m.MaxHp));
+        /// <summary>The Elder whose bar shows: the host's fight, or on a client the mirror of it (aggroed: he is not while the door scene plays).</summary>
+        public static Mutant Shown { get { if (Current != null || !Net.Client) return Current; foreach (var u in EncounterState.Enemies) if (u is Mutant m && Gaunt.IsElder(m) && m.IsAlive() && m.IsAggroed) return m; return null; } }
+        public static int PhaseOf(Mutant m) => Owns(m) ? _phase : FractionOf(m) <= 0.40f ? 2 : FractionOf(m) <= 0.75f ? 1 : 0;
 
-        /// <summary>2026-12-11 (Yan: the Elder had no rhythm marks): seconds until the next telegraphed blow (the slam), for the beat counter; red (dive / take cover).</summary>
-        public static bool NextBeat(out float inSec) { inSec = _slamAt >= 0f ? _slamAt - Time.time : -1f; return Current != null && inSec >= 0f; }
-        /// <summary>Slam telegraph for the view: 0..1 across the one-second warning, or -1 when none (the ring on the ground grows to its full size as the fists come down).</summary>
-        public static float SlamWarn => Current != null && _slamAt >= 0f ? Mathf.Clamp01(1f - (_slamAt - Time.time) / 1.0f) : -1f;
-        /// <summary>The Elder's lean in degrees for the slam, drawn by code (no strip): rears back during the warning, then snaps forward and settles in a quarter second.</summary>
-        public static float SlamLean(Mutant m)
+        /// <summary>Seconds until the next marked blow of the Elder's own (rake, charge, both rings, an echo) for the beat counter; red: step out or dive, no parry.</summary>
+        public static bool NextBeat(out float inSec)
         {
-            if (!Owns(m) || ElderClips.Has("slam")) return 0f; float w = SlamWarn; if (w >= 0f) return -16f * w * w;
-            float u = (Time.time - _slamHitAt) / 0.3f; return u >= 0f && u < 1f ? 14f * (1f - u) * (1f - u) : 0f;
+            inSec = float.MaxValue; if (Current == null) return false; float now = Time.time;
+            foreach (var h in Hazards.All) if (h.Owner == Current && !h.Harmless && h.Kind != "burrow" && h.TautAt >= now) inSec = Mathf.Min(inSec, h.TautAt - now);
+            return inSec < float.MaxValue;
         }
+        /// <summary>Degrees the drawing tips forward: the charge is his walk, played fast and leaning into it (host and client: it reads the pose).</summary>
+        public static float Lean(Mutant m) => Gaunt.IsElder(m) && Gaunt.Pose(m) == "run" ? -14f : 0f;
         public static bool Enraged(Mutant m) => Owns(m) && _phase >= 2;
+        /// <summary>Down on one knee after running into the wall.</summary>
+        public static bool Crashed => Current != null && Gaunt.Pose(Current) == "crash";
 
         /// <summary>Which combo the Elder plays next to you: 2 hits, then 3 below 75 % health, then 4 (claw, claw, lunge, slam) below 40 %.</summary>
         public static string ComboKind(Mutant m) => !Owns(m) ? "combo2" : _phase >= 2 ? "combo4" : _phase == 1 ? "combo3" : "combo2";
@@ -48,56 +60,166 @@ namespace GameCore
         public static void Begin(Mutant elder)
         {
             if (Current == elder) return;
-            Current = elder; _slamHitAt = -9f; _phase = 0; _shield = false; _slamAt = -1f; Wave.Clear();
-            float now = Time.time; _nextSlam = now + 9f;
-            if (ElderClips.Get("rise") != null) { Gaunt.ForcePose(elder, "rise", ElderClips.Seconds("rise")); RtAi.Hold(elder, ElderClips.Seconds("rise")); }       // it stands up from its bone pile, then screams
+            Reset(); Current = elder; float now = Time.time, up = ElderClips.Seconds("rise");
+            _next = now + up + 1f; _nextRake = 0f; _nextCharge = 0f; _nextSlam = now + 9f; _nextBurrow = now + up + 6f;
+            Gaunt.ForcePose(elder, "rise", up); RtAi.Hold(elder, up);       // it stands up from its bone pile
         }
 
         public static void Tick(float dt)
         {
             var e = Current; if (e == null) return;
-            if (!e.IsAlive()) { OnDeath(e); return; }
             if (Net.Mode == Net.Role.Client) return;
+            if (!e.IsAlive()) { OnDeath(e); return; }
             float now = Time.time; float hpf = Fraction; var target = Rt.TargetOf(e, Player.Current);
-            if (_phase < 1 && hpf <= 0.75f) { _phase = 1; StartWave(1, target); }
-            else if (_phase < 2 && hpf <= 0.40f) { _phase = 2; StartWave(2, target); Gaunt.Haste(e, 99999f, 1.25f, target); if (ElderClips.Get("roar") != null) Gaunt.ForcePose(e, "roar", ElderClips.Seconds("roar")); GameLog.Event("The Elder throws back its head. Something in it breaks. It is faster now - and it is not going to call again: it is going to hunt."); }
+            if (_charge != null) TickCharge(e, now);
+            if (_charge == null && now >= _moveEnd)                          // a phase waits for the move in progress
+            {
+                if (_phase < 1 && hpf <= 0.75f) { _phase = 1; StartWave(1, target); }
+                else if (_phase < 2 && hpf <= 0.40f) { _phase = 2; StartWave(2, target); Gaunt.Haste(e, 99999f, 1.25f, target); Gaunt.ForcePose(e, "roar", ElderClips.Seconds("roar")); GameLog.Event("The Elder throws back its head. Something in it breaks. It is faster now - and it is not going to call again: it is going to hunt."); }
+            }
             if (_shield)
             {
                 int alive = Wave.Count(m => m.IsAlive());
                 if (alive <= Mathf.Max(2, _waveSize / 4) || now >= _shieldUntil) { _shield = false; GameLog.Event("The call fades. The Elder turns its head toward you."); }
                 else { if (e.Hp < _shieldHp) e.Hp = _shieldHp; RtAi.Pin(e, 0.4f); RtAi.Hold(e, 0.4f); }   // it stands and breathes behind its horde
             }
-            if (_phase >= 2 && _slamAt < 0f && !_shield && now >= _nextSlam && !MutantAttack.Playing(e) && Player.All.Any(p => p.IsAlive() && CombatantUtil.Distance(e, p) <= SlamNear))
-            { _slamAt = SlamMark(e, now).TautAt; _nextSlam = now + 9f; RtAi.Hold(e, 1.0f); if (ElderClips.Get("slam") != null) Gaunt.ForcePose(e, "slam", ElderClips.Seconds("slam")); GameLog.Event("The Elder raises both fists over its head."); }
-            if (_slamAt >= 0f && now >= _slamAt) { _slamAt = -1f; _slamHitAt = Time.time; SlamFx(e); }
+            if (_burrow != null && now >= _burrow.TautAt) OpenBurrow();
+            if (_shield) return;
+            if (_phase < 2 && _burrow == null && now >= _nextBurrow) Burrow(e, now);
+            if (_charge != null || now < _next || now < _moveEnd || Gaunt.Busy(e) || MutantAttack.Playing(e) || e.StatusEffects.Prone) return;     // one thing at a time: never inside a claw combo
+            Hazards.Standing(_st); if (_st.Count == 0) return;
+            if (_phase >= 2 && now >= _nextSlam && _st.Any(p => CombatantUtil.Distance(e, p) <= SlamNear)) { DoubleRing(e, now); return; }
+            if (_phase >= 1 && now >= _nextCharge)
+            {
+                var far = Farthest(e); if (CombatantUtil.Distance(e, far) >= ChargeNear) { StartCharge(e, far, now); return; }
+            }
+            if (_phase < 2 && now >= _nextRake)
+            {
+                for (int k = _st.Count - 1; k >= 0; k--) { int d = CombatantUtil.Distance(e, _st[k]); if (d < RakeNear || d > RakeFar || !Sees(e, _st[k])) _st.RemoveAt(k); }
+                if (_st.Count > 0) Rake(e, _st[_st.Count == 1 ? 0 : Random.Range(0, _st.Count)], now);
+            }
         }
 
-        /// <summary>The slam's ground wave: a short lane toward the nearest player, same warning as the ring.</summary>
-        static void GroundWave(Mutant e, float now)
+        static bool Sees(Mutant e, Player p) => GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(e.X, e.Y, p.X, p.Y);
+        static Player Farthest(Mutant e) { Player far = null; foreach (var p in _st) if (far == null || CombatantUtil.Distance(e, p) > CombatantUtil.Distance(e, far)) far = p; return far; }
+        static void Done(float now, float seconds, float breath) { _moveEnd = now + seconds; _next = _moveEnd + breath; }
+        static System.Action<Hazard, Player> Blow(int dmg, float down, string say) => (h, p) => { Hazards.HurtPhys(p, dmg, say); if (down > 0f) Rt.Knockdown(p, down); };
+        static bool Rock(int x, int y) => TerrainMap.GetTile(x, y) is TerrainTile t && t.Type == TileType.HardCover && t.Look == "rock";
+        static float AngleTo(Mutant e, Player p) { var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(p); return Mathf.Atan2(py - ey, px - ex); }
+
+        /// <summary>How far a line from (x, y) runs before something stops it (`max` at most). `rocks`: boulders do not stop it. Out: whether it was stopped, and the tile that did.</summary>
+        static float Reach(float x, float y, float ang, float max, bool rocks, out bool stopped, out int bx, out int by)
         {
-            Player t = null; int bd = int.MaxValue; foreach (var q in Player.All) { if (!q.IsAlive() || Body.Down(q)) continue; int d = CombatantUtil.Distance(e, q); if (d < bd) { bd = d; t = q; } }
-            if (t == null) return; var (ex, ey) = Ballistics.Pos(e); var (tx, ty) = Ballistics.Pos(t); float ang = Mathf.Atan2(ty - ey, tx - ex);
-            var z = Hazards.Add(HazardShape.Line, "lane", "pale", now, 1.0f, 0.3f, 0, e); z.Width = 1.4f; z.Once = true; z.Sight = true; z.Ax = ex; z.Ay = ey; z.Bx = ex + Mathf.Cos(ang) * WaveLen; z.By = ey + Mathf.Sin(ang) * WaveLen;
-            z.Hit = (h, p) => { Hazards.HurtPhys(p, WaveDamage, "The slam's wave runs through you"); Rt.Knockdown(p, 0.4f); };
-        }
-        static Hazard SlamMark(Mutant e, float now)
-        {
-            GroundWave(e, now);
-            var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, 1.0f, 0.3f, 0, e); z.R = SlamRadius; z.Sight = true; z.Once = true;
-            z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; };
-            z.Hit = (h, p) => { Hazards.HurtPhys(p, SlamDamage, "The slam catches you"); Rt.Knockdown(p, 0.6f); };
-            z.Upd(z, now); return z;
+            float cx = Mathf.Cos(ang), cy = Mathf.Sin(ang); stopped = false; bx = by = 0;
+            for (float d = 0f; d <= max; d += 0.1f)
+            {
+                int tx = Mathf.FloorToInt(x + cx * d), ty = Mathf.FloorToInt(y + cy * d);
+                if (TerrainMap.CanEnterTile(tx, ty) && (rocks || TerrainMap.GetTile(tx, ty).Type != TileType.HardCover)) continue;      // (CanEnterTile lets cover through: it is what a walker may vault)
+                stopped = true; bx = tx; by = ty; return Mathf.Max(0f, d - 0.1f);
+            }
+            return max;
         }
 
-        static void SlamFx(Mutant e) { }   // 2026-12-21: no ice spikes (Yan); the telegraphed slam hurts through its Hazards disc
-        /// <summary>The combo's own last blow (MutantAttack): its ring is the same size as the telegraphed slam's, and ComboMarks lays the marker for it ahead of the blow.</summary>
+        // ---------------------------------------------------------------- Bone Rake: he drags a claw through the ground; three lanes of shards burst outward from it
+        static void Rake(Mutant e, Player t, float now)
+        {
+            float ang = AngleTo(e, t);
+            for (int k = -1; k <= 1; k++)
+            {
+                int side = k; var z = Hazards.Add(HazardShape.Line, "rake", "pale", now, RakeTele, RakeSeconds, RakeDamage, e); z.Width = RakeWidth; z.Once = true; z.Sweep = 1.2f; z.Hit = Blow(RakeDamage, 0f, "Bone shards tear through you");
+                z.Upd = (h, n) =>
+                {
+                    if (n >= h.TautAt - RakeLock && n > h.Born) return;                         // it stops following you before it goes off
+                    if (side == -1 && t.IsAlive()) ang = AngleTo(e, t);
+                    float a = ang + side * RakeFan * Mathf.Deg2Rad; var (ex, ey) = Ballistics.Pos(e); float len = Reach(ex, ey, a, RakeLen, false, out _, out _, out _);      // a boulder or a wall stops the shards
+                    h.Ax = ex; h.Ay = ey; h.Bx = ex + Mathf.Cos(a) * len; h.By = ey + Mathf.Sin(a) * len;
+                };
+                z.Upd(z, now);
+            }
+            Gaunt.ForcePose(e, "rake", ElderClips.Seconds("rake"), t.X < e.X); Done(now, ElderClips.Seconds("rake"), 0.8f); _nextRake = now + (_phase == 0 ? 6f : 9f);
+            Sfx.Play("claw", TacticalGridView.GridToWorld(e.X, e.Y), 0.8f, 0.05f, 1f);
+        }
+
+        // ---------------------------------------------------------------- the charge: he really runs the lane (tile, offset, hit shape and drawing together), nobody is moved to its end
+        class Charge { public Hazard Lane, Burst; public bool Running, Wall, Rock; public int Rx, Ry; public float Dx, Dy; }
+        static Charge _charge;
+        static void StartCharge(Mutant e, Player t, float now)
+        {
+            bool through = _phase >= 2; var c = _charge = new Charge(); float ang = AngleTo(e, t);
+            var z = c.Lane = Hazards.Add(HazardShape.Line, "charge", "pale", now, ChargeTele, 1f, ChargeDamage, e); z.Width = ChargeWidth; z.Once = true; z.Sweep = 1.4f; z.Hit = Blow(ChargeDamage, 0.8f, "The Elder runs you down");
+            z.Upd = (h, n) =>
+            {
+                if (n >= h.TautAt - Hazards.AimLock && n > h.Born) return;
+                if (t.IsAlive()) ang = AngleTo(e, t);
+                var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(t); float dist = Mathf.Sqrt((px - ex) * (px - ex) + (py - ey) * (py - ey));
+                float len = Reach(ex, ey, ang, through ? ChargeMax : dist + ChargePast, through, out bool stopped, out c.Rx, out c.Ry);
+                c.Rock = stopped && Rock(c.Rx, c.Ry); c.Wall = stopped && !c.Rock; c.Dx = Mathf.Cos(ang); c.Dy = Mathf.Sin(ang);
+                h.Ax = ex; h.Ay = ey; h.Bx = ex + c.Dx * len; h.By = ey + c.Dy * len; h.SlackAt = h.TautAt + Mathf.Max(0.1f, len / ChargeSpeed); h.GoneAt = h.SlackAt + Hazards.Recovery;
+            };
+            z.Upd(z, now);
+            if (!through)                                                    // the boulder it would hit: whoever leans on it is caught by the pieces
+            {
+                var b = c.Burst = Hazards.Add(HazardShape.Disc, "burrow", "pale", now, ChargeTele, 0.25f, BurstDamage, e); b.Once = true; b.Hit = Blow(BurstDamage, 0.4f, "The boulder bursts over you");
+                b.Upd = (h, n) => { h.R = c.Rock ? RockBurst : 0f; h.Ax = c.Rx + 0.5f; h.Ay = c.Ry + 0.5f; if (!c.Rock) { h.Damage = 0; h.Hit = null; } else if (h.Hit == null) { h.Damage = BurstDamage; h.Hit = Blow(BurstDamage, 0.4f, "The boulder bursts over you"); } h.TautAt = z.SlackAt; h.SlackAt = h.TautAt + 0.25f; h.GoneAt = h.SlackAt + Hazards.Recovery; };
+                b.Upd(b, now);
+            }
+            Gaunt.ForcePose(e, "crouch", ChargeTele + 0.2f, t.X < e.X); _nextCharge = now + (through ? 13f : 10f); _next = float.MaxValue;
+            GameLog.Event(through ? "The Elder drops low. It is going to run straight through everything." : "The Elder drops low and stares at the rock you are behind.");
+        }
+        static void TickCharge(Mutant e, float now)
+        {
+            var c = _charge; var z = c.Lane; if (now < z.TautAt) return;
+            if (!c.Running) { c.Running = true; Gaunt.ForcePose(e, "run", z.SlackAt - now + 0.2f, c.Dx < 0f); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.05f, 1.2f); }
+            float d = z.FrontAt(now), x = z.Ax + c.Dx * d, y = z.Ay + c.Dy * d;
+            for (float k = Mathf.Max(0f, d - 3f); k <= d + 0.6f; k += 0.2f) { int rx = Mathf.FloorToInt(z.Ax + c.Dx * k), ry = Mathf.FloorToInt(z.Ay + c.Dy * k); if (Rock(rx, ry) && !(c.Rock && now < z.SlackAt)) Break(rx, ry); }     // through them (phase 3)
+            e.X = Mathf.FloorToInt(x); e.Y = Mathf.FloorToInt(y); Rt.SetOffset(e, x - e.X - 0.5f, y - e.Y - 0.5f); Rt.SetSlide(e, 0f, 0f);
+            if (now < z.SlackAt) return;
+            Rt.ReleaseSlide(e); _charge = null; if (c.Rock) Break(c.Rx, c.Ry);
+            string pose = c.Wall ? "crash" : "smash"; float s = c.Wall ? CrashSeconds : SmashSeconds; Gaunt.ForcePose(e, pose, s, c.Dx < 0f); Done(now, s, 0.6f);
+            if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x + c.Dx * 0.6f), Mathf.FloorToInt(y + c.Dy * 0.6f)); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
+            Sfx.Play("explosion", TacticalGridView.GridToWorld(e.X, e.Y), 0.5f, 0.05f, 1f);
+        }
+        static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.4f, 0.1f, 1f); }
+
+        // ---------------------------------------------------------------- the double ring: get out, then get back in (or dive)
+        static void DoubleRing(Mutant e, float now)
+        {
+            var (ex, ey) = Ballistics.Pos(e);
+            var a = Hazards.Add(HazardShape.Disc, "disc", "pale", now, PoundTele, 0.2f, SlamDamage, e); a.R = SlamRadius; a.Hit = Blow(SlamDamage, 0.6f, "The slam catches you");
+            var b = Hazards.Add(HazardShape.Ring, "ring", "pale", now, PoundTele + RingGap, 0.2f, RingDamage, e); b.R = SlamRadius + RingWidth * 0.5f; b.Width = RingWidth; b.Hit = Blow(RingDamage, 0.5f, "The second ring catches you");
+            foreach (var z in new[] { a, b }) { z.Ax = ex; z.Ay = ey; z.Sight = true; z.Once = true; bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; Pound(e); } }; }
+            Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0.6f); _nextSlam = now + 9f;
+            GameLog.Event("The Elder raises both fists over its head.");
+        }
+        static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Sfx.Play("explosion", TacticalGridView.GridToWorld(e.X, e.Y), 0.5f, 0.05f, 1f); }
+        /// <summary>The 4-hit combo's own last blow (MutantAttack): one ring, the size of the first; ComboMarks lays the marker for it ahead of the blow.</summary>
         static void Slam(Mutant e)
         {
-            SlamFx(e);
+            Pound(e);
             foreach (var p in Player.All.Where(p => p.IsAlive()))
             {
                 if (!Reaches(e, p, SlamRadius) || Rt.Untouchable(p)) continue;
                 Hazards.HurtPhys(p, SlamDamage, "The slam catches you"); Rt.Knockdown(p, 0.6f);
+            }
+        }
+
+        // ---------------------------------------------------------------- the ground opens: a pack comes up between a burrow mouth and the player farthest from the Elder (the mouths themselves are out of sight from most of the cavern)
+        static Hazard _burrow; static Player _prey;
+        static LandmarkInstance[] Mouths() => new[] { "Arena North Mouth", "Arena South Mouth" }.Select(nm => (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).FirstOrDefault(l => l.Name == nm)).Where(l => l != null).ToArray();
+        static void Burrow(Mutant e, float now)
+        {
+            _nextBurrow = now + 14f; Pack.RemoveAll(m => !m.IsAlive()); if (Pack.Count >= PackCap || Hazards.Standing(_st).Count == 0) return;
+            _prey = Farthest(e); var (px, py) = Ballistics.Pos(_prey); var m0 = Mouths().OrderBy(l => CombatantUtil.Distance(_prey, l.X, l.Y)).FirstOrDefault(); if (m0 == null) return;
+            float dx = m0.X + 0.5f - px, dy = m0.Y + 0.5f - py, d = Mathf.Max(0.1f, Mathf.Sqrt(dx * dx + dy * dy)), k = Mathf.Min(d, BurrowOut) / d; var (bx, by) = TerrainMap.FindNearestEnterable(Mathf.FloorToInt(px + dx * k), Mathf.FloorToInt(py + dy * k));
+            var z = _burrow = Hazards.Add(HazardShape.Disc, "burrow", "pale", now, BurrowTele, 0.25f, BurrowDamage, e); z.R = BurrowRadius; z.Ax = bx + 0.5f; z.Ay = by + 0.5f; z.Once = true; z.Hit = Blow(BurrowDamage, 0.4f, "The ground bursts open under you");
+            GameLog.Event("Something is digging. The ground is moving.");
+        }
+        static void OpenBurrow()
+        {
+            int x = Mathf.FloorToInt(_burrow.Ax), y = Mathf.FloorToInt(_burrow.Ay), n = 2 + Mathf.Max(0, CoopScale.Living - 1); _burrow = null; CombatFx.PxAt("gaunt_rock", x, y); Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.4f, 0.1f, 1f);
+            for (int i = 0; i < n && Pack.Count < PackCap; i++)
+            {
+                var m = Tier3Annex.Make(_phase >= 1 && i == 0 ? "tier2:VeilProwler" : "PallidProwler", x + i % 2, y + i / 2, Gaunt.CalledHpShare); m.IsAggroed = true; EncounterState.Enemies.Add(m); Pack.Add(m); Gaunt.Haste(m, 10f, 1.3f, _prey);
             }
         }
 
@@ -106,7 +228,15 @@ namespace GameCore
         public const float ClawReach = 1.5f, ComboLead = 0.2f, ClawTele = 0.7f, SlamTele = 0.9f;
         static bool Reaches(Mutant e, Player p, float reach) { var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(p); float dx = px - ex, dy = py - ey, r = reach + Hazards.HalfFoot; return dx * dx + dy * dy <= r * r; }
         /// <summary>Every standing player inside the claw disc (co-op: all of them, not only its target).</summary>
-        public static void Claw(Mutant e, System.Action<Player> hit) { foreach (var p in Player.All.ToArray()) if (p != null && p.IsAlive() && !Body.Down(p) && !Rt.Untouchable(p) && Reaches(e, p, ClawReach)) hit(p); }
+        public static void Claw(Mutant e, System.Action<Player> hit) { Echo(e); foreach (var p in Player.All.ToArray()) if (p != null && p.IsAlive() && !Body.Down(p) && !Rt.Untouchable(p) && Reaches(e, p, ClawReach)) hit(p); }
+        /// <summary>Phase 2: every claw is followed a second later by its echo, at the spot where the nearest player stood when it landed (never farther than the arm: EchoReach). It teaches you not to stop where you just dodged to.</summary>
+        static void Echo(Mutant e)
+        {
+            if (!Owns(e) || _phase != 1 || Net.Mode == Net.Role.Client) return; var (ex, ey) = Ballistics.Pos(e); float best = 16f, tx = 0f, ty = 0f;
+            foreach (var p in Hazards.Standing(_st)) { var (px, py) = Ballistics.Pos(p); float d2 = (px - ex) * (px - ex) + (py - ey) * (py - ey); if (d2 < best) { best = d2; tx = px - ex; ty = py - ey; } }
+            if (best >= 16f) return; float d = Mathf.Sqrt(best), k = d > EchoReach ? EchoReach / d : 1f;
+            var z = Hazards.Add(HazardShape.Disc, "echo", "pale", Time.time, EchoDelay, 0.15f, EchoDamage, e); z.R = EchoRadius; z.Ax = ex + tx * k; z.Ay = ey + ty * k; z.Once = true; z.Hit = Blow(EchoDamage, 0f, "The claw's echo rakes you");
+        }
         /// <summary>Called every frame of a combo: puts the next blow's disc down `ClawTele` / `SlamTele` seconds ahead of its contact (the first at once: the combo starts ComboLead early).</summary>
         public static void ComboMarks(Mutant e, float start, int[] contacts, bool slamLast, ref int made, float now)
         {
@@ -122,18 +252,18 @@ namespace GameCore
         static void StartWave(int n, Player target)
         {
             var e = Current; int extra = Mathf.Max(0, Player.All.Count - 1);
-            var mouths = new[] { "Arena North Mouth", "Arena South Mouth" }.Select(nm => (TerrainMap.Landmarks ?? new List<LandmarkInstance>()).FirstOrDefault(l => l.Name == nm)).Where(l => l != null).ToList();
+            var mouths = Mouths();
             var kinds = n == 1 ? new[] { "PallidProwler", "PallidProwler", "BlindMaw", "Swarm", "tier2:VeilProwler" }.SelectMany(k => Enumerable.Repeat(k, k == "Swarm" ? 6 : k == "tier2:VeilProwler" ? 2 : 4)).ToList()
                                 : new[] { "PallidProwler", "BlindMaw", "Swarm", "tier2:VeilProwler", "tier4:DreadProwler" }.SelectMany(k => Enumerable.Repeat(k, k == "Swarm" ? 8 : k == "tier4:DreadProwler" ? 3 : k == "tier2:VeilProwler" ? 4 : 8)).ToList();
             for (int i = 0; i < extra * (n == 1 ? 5 : 7); i++) kinds.Add(i % 2 == 0 ? "PallidProwler" : "BlindMaw");
             Wave.Clear(); int k2 = 0;
             foreach (var spec in kinds)
             {
-                var m0 = mouths.Count > 0 ? mouths[k2 % mouths.Count] : null; int bx = m0?.X ?? e.X, by = m0?.Y ?? e.Y;
+                var m0 = mouths.Length > 0 ? mouths[k2 % mouths.Length] : null; int bx = m0?.X ?? e.X, by = m0?.Y ?? e.Y;
                 var m = Tier3Annex.Make(spec, bx + (k2 % 5) - 2, by + (k2 / 5 % 3) - 1, Gaunt.CalledHpShare); m.IsAggroed = true; EncounterState.Enemies.Add(m); Wave.Add(m);
                 if (target != null) Gaunt.Haste(m, 14f, 1.3f, target); k2++;
             }
-            _waveSize = Wave.Count; _shield = true; _shieldHp = e.Hp; _shieldUntil = Time.time + 30f; _waveStart = Time.time;
+            _waveSize = Wave.Count; _shield = true; _shieldHp = e.Hp; _shieldUntil = Time.time + 30f;
             GameLog.Event(n == 1 ? "The Elder points. Out of the dark mouths of the cavern, north and south, something comes running - and the Elder goes still, breathing, listening."
                                  : "It points again. This time the whole cavern answers, and the Elder stands in the middle of it, breathing.");
             Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.8f, 0.03f, 1f);
@@ -142,11 +272,10 @@ namespace GameCore
         /// <summary>The call cuts off for good: every mutant in the cavern is held for three seconds and then loses its target.</summary>
         static void OnDeath(Mutant e)
         {
-            Current = null; _shield = false; _slamAt = -1f; Hazards.ClearOwner(e);
+            Reset(); Hazards.ClearOwner(e);
             int n = 0;
             foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => !(m is HumanEnemy) && m != e && m.IsAlive())) { RtAi.Hold(m, 3f); RtAi.Pin(m, 3f); m.IsAggroed = false; n++; }
             if (n > 0) GameLog.Event("The scream cuts off mid-breath. Everything it was driving drops, shudders, and scatters into the dark.");
-            Wave.Clear();
         }
     }
 }
