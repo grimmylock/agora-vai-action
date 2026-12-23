@@ -273,15 +273,30 @@ def main(out):
     os.makedirs(os.path.dirname(out), exist_ok=True); outimg.save(out); print(out, outimg.size)
 
 def export_assets():
-    """the game's textures (Yan's picks, 2026-12-10): the code-drawn body strip (45 x 3.25 tiles, head end at u = 0) and the sprite's mouth at 4x. Writes Assets/Resources/Sprites/Fx/boss_grinder_body.png, _head.png."""
+    """the game's textures (Yan's picks, 2026-12-10): the code-drawn body strip (45 x 3.25 tiles, head end at u = 0) and the code-drawn maw (112 px, 2026-12-23: the PNG mouth is gone). Writes Assets/Resources/Sprites/Fx/boss_grinder_body.png, _head.png."""
     import re, uuid
     out = os.path.join(ROOT, "Assets/Resources/Sprites/Fx"); tmpl = open(os.path.join(out, "fx_hit_spark.png.meta")).read()
-    for name, img in (("boss_grinder_body", Image.fromarray(procedural_strip(LEN_TILES * PPU))), ("boss_grinder_head", head().resize((36 * SCALE, 36 * SCALE), Image.NEAREST))):
+    for name, img in (("boss_grinder_body", Image.fromarray(procedural_strip(LEN_TILES * PPU))), ("boss_grinder_head", maw(112))):
         dst = os.path.join(out, name + ".png"); img.save(dst)
         if not os.path.exists(dst + ".meta"):
             m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, tmpl, count=1); m = re.sub(r"textureCompression: \d+", "textureCompression: 0", m); open(dst + ".meta", "w").write(m)
         print(dst, img.size)
 
+def maw_angles(out):
+    """2026-12-23 preview: the maw as CombatFxView.GrinderBody.cs poses it (rotated to the heading, squashed by facing, darker facing away), over the body strip, at 12 headings."""
+    m = maw(112); bs = Image.fromarray(procedural_strip(300)); W = 250; sheet = Image.new("RGBA", (W * 6, W * 2), (92, 76, 56, 255))
+    for k in range(12):
+        ang = k * 30; ex, ey = math.cos(math.radians(ang)), -math.sin(math.radians(ang))      # screen heading (y down), ang counter-clockwise from right
+        toCam = 0.5 * (1 - (-ey)); sq = 0.35 + 0.65 * toCam; sw = max(1, int(m.width * sq)); h = m.resize((sw, m.height), Image.NEAREST)
+        shade = 0.65 + 0.35 * toCam; h = Image.fromarray((np.array(h).astype(float) * [shade, shade, shade, 1]).astype(np.uint8)); h = h.rotate(ang, resample=Image.NEAREST, expand=True)
+        cell = Image.new("RGBA", (W, W), (0, 0, 0, 0)); cx, cy = W // 2, W // 2
+        body = bs.crop((0, 0, 160, 128)).rotate(ang + 180, resample=Image.NEAREST, expand=True)                           # a stretch of the neck behind the head
+        cell.alpha_composite(body, (int(cx - ex * 70 - body.width / 2), int(cy - ey * 70 - body.height / 2)))
+        cell.alpha_composite(h, (cx - h.width // 2, cy - h.height // 2)); ImageDraw.Draw(cell).text((4, 4), f"{ang} deg", fill=(255, 255, 255, 255))
+        sheet.alpha_composite(cell, ((k % 6) * W, (k // 6) * W))
+    sheet.save(out); print(out, sheet.size)
+
 if __name__ == "__main__":
+    if sys.argv[1] == "maw": maw_angles(sys.argv[2]); sys.exit()
     if sys.argv[1] == "export": export_assets()
     else: main(sys.argv[1])

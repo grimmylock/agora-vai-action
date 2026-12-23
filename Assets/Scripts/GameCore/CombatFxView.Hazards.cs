@@ -67,6 +67,7 @@ namespace GameCore
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
             {
+                HazardSfx.Onset(h, now);   // 2026-12-23: the boss move's sound, once, as it turns dangerous (host and client alike)
                 string st = h.StateAt(now); var tint = HazardTint(h.Tint); float tele = Mathf.Max(0.05f, h.TautAt - h.Born), u = Mathf.Clamp01((now - h.Born) / tele);
                 float fade = st == "recovery" ? Mathf.Clamp01((h.GoneAt - now) / Mathf.Max(0.1f, h.GoneAt - h.SlackAt)) : 1f;
                 if (h.Tint == "flood")      // 2026-12-14 the Ferryman's water: a dark teal slab that rises, glints while it is up and ebbs grey (the plain style-B tint was too faint to read as water)

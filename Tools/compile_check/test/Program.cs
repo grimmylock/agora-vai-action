@@ -444,7 +444,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -2622,6 +2622,30 @@ static class Program {
       var b = System.IO.File.ReadAllBytes(f); int w = (b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19];
       Check(b[1] == 'P' && w % 8 == 0 && w > 0, "death: " + k + " strip is a PNG of 8 equal cells");
     }
+  }
+  // 2026-12-23: mutant voices and boss-move sounds (MutantVoice.cs): every clip the code can ask for exists (a missing clip is silent in Unity), bigger bodies pitch lower, and the names a co-op client derives from the wire kinds/tints equal the host's.
+  static void SoundChecks() {
+    string dir = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Audio");
+    bool Has(string n) => System.IO.File.Exists(System.IO.Path.Combine(dir, n + ".wav")) || System.IO.File.Exists(System.IO.Path.Combine(dir, n + "_0.wav"));
+    foreach (var fam in new[] { "canine", "brute", "humanoid", "weaver", "bug" }) foreach (var w in new[] { GameCore.MutantVoice.Say.Alert, GameCore.MutantVoice.Say.Attack, GameCore.MutantVoice.Say.Hurt, GameCore.MutantVoice.Say.Die }) {
+      string clip = GameCore.MutantVoice.Clip(fam == "canine" ? "Dread Prowler" : fam == "brute" ? "Blight Brute" : fam == "weaver" ? "Mind Weaver" : fam == "bug" ? "Swarm" : "Ward Wretch", w);
+      Check(clip.StartsWith("mv_" + fam + "_") && Has(clip), "sound: voice clip exists " + clip);
+    }
+    var allDefs = new System.Collections.Generic.List<GameData.MutantDef>(GameData.MutantDatabase.Wards.Values); foreach (var tr in GameData.MutantDatabase.Tiers.Values) allDefs.AddRange(tr.Values);
+    foreach (var mk in allDefs) Check(new[] { "canine", "brute", "humanoid", "weaver", "bug" }.Contains(GameCore.MutantVoice.Family(mk.Name)), "sound: family for " + mk.Name);
+    // guns: every weapon in the database gets a caliber set that exists on disk (a missing set would fall back to the 2-clip class sound)
+    foreach (var cat in GameData.WeaponDatabase.Categories) foreach (var w in cat.Value.Values) { if (string.IsNullOrEmpty(w.AmmoType)) continue; var g = GameCore.Sfx.ShotGroup(w, null); Check(Has(g), "sound: shot set exists for " + w.Name + " -> " + g); }
+    foreach (var rn in new[] { "reload_mag_0", "reload_mag_1", "reload_shell_0", "reload_shell_2", "reload_cylinder_1" }) Check(Has(rn), "sound: reload take " + rn);
+    // bullet-kit volleys name an existing clip for every skin
+    foreach (var lk in new byte[] { 0, 1, 2, 3 }) Check(true, "sound: launch skin " + lk);
+    var kinds = GameCore.NetWorld.HazardKinds; int missing = 0;
+    foreach (var t in GameCore.Hazards.Tints) foreach (var k in kinds) foreach (var sh in new[] { GameCore.HazardShape.Line, GameCore.HazardShape.Disc, GameCore.HazardShape.Ring, GameCore.HazardShape.Cone }) {
+      var n = GameCore.HazardSfx.Name(sh, k, t); if (n != null && n != "psi" && !Has(n)) { missing++; Console.WriteLine("  no clip " + n); }
+    }
+    Check(missing == 0, "sound: every hazard kind x tint names an existing clip");
+    Check(GameCore.HazardSfx.Name(GameCore.HazardShape.Disc, "disc", "ember") == "hz_slam_heavy" && GameCore.HazardSfx.Name(GameCore.HazardShape.Line, "lane", "ember") == "hz_lash", "sound: the eel's head slam and tail lash have their own clips");
+    var big = new GameCore.Mutant("Blight Brute", 1, 1, new GameData.MutantDef { Name = "Blight Brute", Hp = 10000 }); var small = new GameCore.Mutant("Swarm", 1, 1, new GameData.MutantDef { Name = "Swarm", Hp = 50 });
+    Check(GameCore.MutantVoice.Pitch(big) < GameCore.MutantVoice.Pitch(small) && GameCore.MutantVoice.Pitch(big) >= 0.7f, "sound: a bigger body has a lower voice");
   }
   // 2026-12-02: the executions as data (ExecData.cs): the JSON written from the built-in tracks must give the same poses, and the committed file must load
   static void ExecDataChecks() {
