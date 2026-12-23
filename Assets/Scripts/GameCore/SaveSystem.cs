@@ -65,7 +65,14 @@ namespace GameCore
             return list.OrderByDescending(x => x.SavedAtUtc).ToList();
         }
 
-        public static bool HasSave() => Slots().Count > 0;
+        /// <summary>Only looks for a character file: Slots() parses every save and took 6 s with 16 of them (pause menu, Yan's log 2026-12-23). A corrupt file still counts; Load() then says "No save file found" and returns false.</summary>
+        public static bool HasSave()
+        {
+            if (Dir == null) return false;
+            MigrateLegacy();
+            var folder = Path.Combine(Dir, "characters");
+            return Directory.Exists(folder) && Directory.GetFiles(folder, "*.json").Length > 0;
+        }
 
         static WorldSave ReadWorld(string id)
         {

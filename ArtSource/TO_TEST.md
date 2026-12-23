@@ -158,4 +158,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
   - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
 
-- 2026-12-23 pause stutter (cause unknown): HudView.Update froze 6-8 s twice in one Editor session. New [PERF] timers Hud.* name the part. Test: pause a few times, send the HITCH lines.
+- 2026-12-23 pause stutter: cause was SaveSystem.HasSave() parsing every save (6 s with 16 saves); it now only looks for a character file. Test: ESC opens instantly; LOAD still shows with saves.
