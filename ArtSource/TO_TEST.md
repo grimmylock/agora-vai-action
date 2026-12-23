@@ -157,3 +157,5 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] The boulder burst (`gaunt_rock`) and the pound (`gaunt_pound`): does the picture match the marked area it goes off in (burst radius 1.9 tiles, first ring 3.8)? They are drawn at a fixed size, not scaled to the area.
   - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
   - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
+
+- 2026-12-23 pause stutter: pause menu is now built invisibly 3 frames after the HUD starts (HudView.Pause.cs `_pauseWarm`). Test: ESC on any map should open instantly; if it still stalls, send the [PERF] lines (Pause.build section is new).

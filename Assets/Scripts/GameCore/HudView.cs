@@ -284,6 +284,7 @@ namespace GameCore
             {
                 _paused = Txt(_root.transform, "Paused", Vector2.zero, new Vector2(900f, 120f), "PAUSED\n<size=50%>ESC to resume</size>", true, 56, Cream, TextAlignmentOptions.Center);
                 Pin(_paused.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 60f));
+                _pauseWarm = 3;
                 _paused.outlineWidth = 0.25f; _paused.outlineColor = new Color32(0, 0, 0, 255);
             }
             bool pauseMenu = UpdatePauseMenu(p);                                     // 2026-11-18: the pause menu (HudView.Pause.cs), on either HUD style
