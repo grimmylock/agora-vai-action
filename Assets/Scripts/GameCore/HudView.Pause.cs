@@ -15,14 +15,12 @@ namespace GameCore
         static void Unpause() { Rt.Paused = false; Time.timeScale = Rt.SlowMo ? Rt.SlowScale : 1f; }
 
         /// <summary>Every frame: show the menu while the game is paused (and no panel is up), hide it otherwise. True while it is showing (the old middle-of-the-screen word then stays hidden).</summary>
-        int _pauseWarm;   // frames the menu is built invisibly after the HUD starts: the first build took 6-8 s in the Editor (Yan's log, 2026-12-23), so it must not happen on the first ESC
         bool UpdatePauseMenu(Player p)
         {
-            bool warm = _pauseWarm > 0; if (warm) _pauseWarm--;
-            bool want = warm || Rt.On && Rt.Paused && !GameState.Current.ModalOpen;   // 2026-11-18 (Yan, on the classic HUD: "it doesn't have any options in the pause menu"): the menu is for BOTH HUD styles - it is where HUD STYLE switches back
+            bool want = Rt.On && Rt.Paused && !GameState.Current.ModalOpen;   // 2026-11-18 (Yan, on the classic HUD: "it doesn't have any options in the pause menu"): the menu is for BOTH HUD styles - it is where HUD STYLE switches back
             if (!want) { if (_pauseUI != null) { Destroy(_pauseUI); _pauseUI = null; _pauseViews.Clear(); } return false; }
-            if (_pauseUI == null) { try { using (Perf.Sec("Pause.build")) BuildPauseMenu(); if (warm) _pauseUI.AddComponent<CanvasGroup>().alpha = 0f; } catch (System.Exception e) { Debug.LogException(e); if (_pauseUI != null) Destroy(_pauseUI); _pauseUI = null; return false; } }
-            var k = warm ? null : Keyboard.current; var m = warm ? null : Mouse.current;   // (invisible warm-up: no input)
+            if (_pauseUI == null) { try { BuildPauseMenu(); } catch (System.Exception e) { Debug.LogException(e); if (_pauseUI != null) Destroy(_pauseUI); _pauseUI = null; return false; } }
+            var k = Keyboard.current; var m = Mouse.current;
             if (k != null)
             {
                 if (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) { _pauseSel = (_pauseSel + 1) % _pauseItems.Count; Sfx.Play("ui_click"); }
@@ -35,7 +33,7 @@ namespace GameCore
                 var t = _pauseViews[i].t; if (t == null) continue; bool on = i == _pauseSel;
                 string want2 = Loc.Text(_pauseItems[i].label); string shown = (on ? "> " : "  ") + want2; if (t.text != shown) t.text = shown; t.color = on ? Yellow : Dim;
             }
-            return !warm;
+            return true;
         }
 
         void BuildPauseMenu()

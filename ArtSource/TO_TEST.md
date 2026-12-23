@@ -158,4 +158,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
   - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
 
-- 2026-12-23 pause stutter: pause menu is now built invisibly 3 frames after the HUD starts (HudView.Pause.cs `_pauseWarm`). Test: ESC on any map should open instantly; if it still stalls, send the [PERF] lines (Pause.build section is new).
+- 2026-12-23 pause stutter (cause unknown): HudView.Update froze 6-8 s twice in one Editor session. New [PERF] timers Hud.* name the part. Test: pause a few times, send the HITCH lines.
