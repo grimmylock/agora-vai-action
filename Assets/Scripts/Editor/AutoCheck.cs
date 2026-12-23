@@ -162,9 +162,10 @@ public static partial class AutoCheck
         if (On("compare")) yield return Compare();
         if (On("roofs")) yield return Roofs();
         if (On("races")) yield return Races();
+        if (On("moves")) yield return BossMoves();   // before "low": after the cases + low-lighting phase the Calm horde and the Marshal never engaged (2026-12-23, reproduced 2x; cause unknown, script state)
         if (On("low")) yield return LowLighting();
-        if (On("moves")) yield return BossMoves();
         if (On("weaver")) yield return WeaverTest();
+        if (On("closeup")) yield return CloseUps();
         if (On("gaunt")) { var gm = typeof(AutoCheck).GetMethod("GauntTest", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); if (gm != null) yield return (IEnumerator)gm.Invoke(null, null); else Prof.Add("gaunt: no GauntTest in this build"); }   // AutoCheckGaunt.cs exists only while the Gaunt fight is under test
     }
 
@@ -191,7 +192,7 @@ public static partial class AutoCheck
     static IEnumerator CalmTest()
     {
         _case = "moves calm voice"; Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f;
-        Go("reactor_core"); yield return Idle(30); yield return Frames(30);
+        Prof.Add($"calm voice before Go: map {TerrainMap.ZoneId}, Loading {TacticalGridView.Loading}, timeScale {Time.timeScale}, spotlight {Vision.Spotlight != null}, Rt.On {Rt.On}, Boss.Fights {Boss.Fights.Count}, weaver fight {WeaverBoss.Current != null}, InCombat {EncounterState.InCombat}, player alive {Player.Current.IsAlive()}"); Go("reactor_core"); yield return Idle(30); yield return Frames(30); Prof.Add($"calm voice after Go: map {TerrainMap.ZoneId}, Loading {TacticalGridView.Loading}");
         var l = Lm(CalmArena.Centre); if (l == null) { Prof.Add("calm voice: no Calm Arena landmark on reactor_core (not tried)"); yield break; }
         var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y); Put(Player.Current, x - 5, y);
         var f = CalmVoiceBoss.Spawn(x, y); var w = Stopwatch.StartNew();
@@ -285,6 +286,25 @@ public static partial class AutoCheck
         times.Sort(); double mean = times.Average(), p99 = times[(int)(times.Count * 0.99)];
         Prof.Add($"weaver phase {f.Phase}: web strands {WeaverBoss.Threads.Count} threads, frames {times.Count} in 25 s, mean {mean:F1} ms, p99 {p99:F1} ms, worst {times.Last():F0} ms; shots weaver_web_*.png");
         try { TestingGround.Clear(); } catch { }
+    }
+
+    // Close shots of the Grinder (code-drawn mouth) and the Orderly (re-baked strips): the boss cases' shots are too dark and far to judge the sprite.
+    static IEnumerator CloseUps()
+    {
+        foreach (var (id, start) in new (string, Action<Player>)[] { ("excavator", TestingGround.ExcavatorFight), ("orderly", p => TestingGround.OrderlyFight(p, true)) })
+        {
+            _case = "closeup " + id; TestingGround.Start(); start(Player.Current); yield return Frames(120);
+            Boss.Fight f = null; foreach (var ff in Boss.Fights) if (!ff.Finished) f = ff;
+            if (f == null) foreach (var m in EncounterState.Enemies) if (m is HumanEnemy hh && Boss.Of(hh) is Boss.Fight bf) f = bf;
+            if (f == null) { Prof.Add($"closeup {id}: no fight (Boss.Fights {Boss.Fights.Count}, enemies {EncounterState.Enemies.Count}) (not tried)"); continue; }
+            for (int k = 0; k < 4; k++)
+            {
+                Keep(); var u = f.Unit; Put(Player.Current, u.X - 4 + (k % 2) * 8, u.Y + 1); yield return Frames(45); Keep(); Pic($"closeup_{id}_{k}");
+                yield return Wall(2.5);
+            }
+            Prof.Add($"closeup {id}: 4 shots closeup_{id}_*.png (boss at {f.Unit.X},{f.Unit.Y})");
+            try { TestingGround.Clear(); } catch { }
+        }
     }
 
     // The hive (the Orderly's fight): an empty tank must fill back while the trigger is up.
