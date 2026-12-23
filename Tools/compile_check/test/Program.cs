@@ -12251,6 +12251,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     Check(NameMigration.Apply("{\"Name\":\"PMm\",\"Key\":\"SEVA Suit\",\"Note\":\"PMm ammo\"}") == "{\"Name\":\"PSh-18 Pchela\",\"Key\":\"Kokon Suit\",\"Note\":\"PMm ammo\"}", "old save names migrate");
     Check(NameMigration.Apply("{\"EquippedWeaponKey\":\"PMm\",\"Name\":\"PMm\",\"Key\":\"ColtM1911\",\"SurgeZoneId\":\"red_forest\",\"EmissionRounds\":2}") == "{\"EquippedWeaponKey\":\"PSh18Pchela\",\"Name\":\"PSh-18 Pchela\",\"Key\":\"Halden45Service\",\"SurgeZoneId\":\"crimson_woods\",\"SurgeRounds\":2}", "old save keys migrate");
+    { // 2026-12-23: the one-pass Apply gives exactly what running every rename over the whole file gave (and is fast)
+      var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+      var ren = ((string, string)[])typeof(NameMigration).GetField("Renames", bf).GetValue(null); var kr = ((string, string)[])typeof(NameMigration).GetField("KeyFieldRenames", bf).GetValue(null);
+      var sb = new System.Text.StringBuilder("{\"Items\":["); var rnd = new System.Random(7);
+      for (int q = 0; q < 20000; q++) { var r = ren[rnd.Next(ren.Length)]; sb.Append(q % 3 == 0 ? "{\"Name\":\"" + r.Item1 + "\",\"Key\":\"" + kr[q % kr.Length].Item1 + "\",\"Note\":\"say \\\"hi\\\" " + r.Item1 + "\"}," : "{\"Id\":\"item" + q + "\",\"EquippedWeaponKey\":\"" + kr[q % kr.Length].Item1 + "\"},"); }
+      sb.Append("{}]}"); string src = sb.ToString(), expect = src;
+      foreach (var (o, n) in kr) expect = System.Text.RegularExpressions.Regex.Replace(expect, "(\"\\w*Key\"\\s*:\\s*\")" + System.Text.RegularExpressions.Regex.Escape(o) + "\"", "${1}" + n + "\"");
+      foreach (var (o, n) in ren) expect = expect.Replace("\"" + o + "\"", "\"" + n + "\"");
+      var swm = System.Diagnostics.Stopwatch.StartNew(); string got = NameMigration.Apply(src); swm.Stop();
+      Check(got == expect && got != src, "NameMigration one-pass == every rename");
+      Check(swm.ElapsedMilliseconds < 1500, "NameMigration.Apply is fast: " + swm.ElapsedMilliseconds + " ms for " + src.Length / 1000 + " KB");
+    }
     var log = new ConsoleLog(); GameLog.Target = log;
     GameBootstrap.StartNewGame();
     Check(StorySystem.IsObjective("secret_lab_alpha", "Reception Airlock") && !StorySystem.IsObjective("secret_lab_alpha", "Sample Storage"), "act 1 objective marker");

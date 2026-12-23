@@ -312,13 +312,18 @@ namespace GameCore
             ("G36K", "HaldenHR36K"), ("IL86", "BR86Bulldog"), ("SKS", "SKNKarabin"), ("RPD", "RL44"),
         };
 
+        static readonly Regex Quoted = new Regex("\"(?:[^\"\\\\]|\\\\.)*\"");
+
         public static string Apply(string json)
         {
             if (string.IsNullOrEmpty(json)) return json;
+            // 2026-12-23: ~250 whole-file Replace scans took 6 s on 16 saves (every pause and the load menu); one pass lists the quoted values, and only a rename whose old value is in the list runs. Same result as running them all.
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (var m = Quoted.Match(json); m.Success; m = m.NextMatch()) seen.Add(m.Value);
             foreach (var (o, n) in KeyFieldRenames)
-                json = Regex.Replace(json, "(\"\\w*Key\"\\s*:\\s*\")" + Regex.Escape(o) + "\"", "${1}" + n + "\"");
+                if (seen.Contains("\"" + o + "\"")) { json = Regex.Replace(json, "(\"\\w*Key\"\\s*:\\s*\")" + Regex.Escape(o) + "\"", "${1}" + n + "\""); seen.Add("\"" + n + "\""); }
             foreach (var (o, n) in Renames)
-                json = json.Replace("\"" + o + "\"", "\"" + n + "\"");
+                if (seen.Contains("\"" + o + "\"")) { json = json.Replace("\"" + o + "\"", "\"" + n + "\""); seen.Add("\"" + n + "\""); }
             return json;
         }
     }
