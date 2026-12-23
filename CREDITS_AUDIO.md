@@ -43,6 +43,10 @@ library's takes; the cuts kept in `ArtSource/audio/cc0/guns/`). Sounds not liste
 | [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | (as listed on the page) | `hz_slam_*`, `hz_boom`, `hz_charge` |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | `hz_slam_*`, `hz_boom`, `hz_burst` |
 
+| [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects) | SpringySpringo, zer0_sol, BMacZero and the handgun pack's author | `reload_*_0..2`, `rack_*` (more takes, 2026-12-23) |
+
+2026-12-23 per-caliber gunfire (`shot_9mm`, `shot_45`, `shot_magnum`, `shot_smg9`, `shot_smg_big`, `shot_556`, `shot_545`, `shot_762`, `shot_sks`, `shot_battle`, `shot_lmg`, `shot_lever`, `shot_bolt`, `shot_50`, and more takes of `shot_shotgun`) comes from the same Free Firearm Sound Library as above, cut by `ArtSource/audio/import_gun_groups.py` (cuts kept in `ArtSource/audio/cc0/guns2`).
+
 2026-12-23 mutant voices (`mv_*`) and boss-move sounds (`hz_*`) are cut, pitched and layered by `ArtSource/audio/import_creatures.py` from the sources kept in `ArtSource/audio/cc0/creatures/`; every page above shows CC0.
 
 ## Music and ambience (supplied by Yan, 2026-11-17)

@@ -133,6 +133,12 @@ namespace GameCore
         // ---- what plays for what
         public static string Shot(WeaponDef db, WeaponFeel feel)
         {
+            string g = ShotGroup(db, feel);
+            return Clips(g).Length > 0 ? g : ShotClass(db, feel);        // a missing caliber set falls back to the old per-class clips
+        }
+
+        static string ShotClass(WeaponDef db, WeaponFeel feel)
+        {
             if (feel != null && feel.Rail) return "shot_rail";
             switch (CombatRules.Category(db))
             {
@@ -141,6 +147,26 @@ namespace GameCore
                 case "shotgun": return "shot_shotgun";
                 case "sniper": return "shot_sniper";
                 case "heavy": return "shot_heavy";
+                default: return "shot_rifle";
+            }
+        }
+
+        /// <summary>2026-12-23 (Yan: the gunshots "didn't help much"): the sound set by caliber and class, 3-6 real shots each (ArtSource/audio/import_gun_groups.py), instead of two per class.</summary>
+        public static string ShotGroup(WeaponDef db, WeaponFeel feel)
+        {
+            if (feel != null && feel.Rail) return "shot_rail";
+            string cat = CombatRules.Category(db), a = db?.AmmoType ?? "";
+            switch (cat)
+            {
+                case "shotgun": return "shot_shotgun";
+                case "sidearm":
+                    return a == ".45 ACP" ? "shot_45" : a == ".357 Mag" || a == ".44 Mag" ? "shot_magnum" : a == "12.7x55mm" ? "shot_heavy" : "shot_9mm";
+                case "smg": return a == ".45 ACP" || a == ".32 ACP" ? "shot_smg_big" : "shot_smg9";
+                case "assault":
+                    return a == "5.56x45mm" ? "shot_556" : a == "5.45x39mm" ? "shot_545" : a == "7.62x39mm" ? "shot_762" : a == "7.62x51mm" ? "shot_battle" : "shot_smg9";   // 9x39: the subsonic carbines sound like a heavy SMG
+                case "sniper":
+                    return a == ".50 BMG" || a == "12.7x55mm" ? "shot_50" : a == ".44 Mag" || a == ".45-70 Govt" ? "shot_lever" : a == "7.62x39mm" ? "shot_sks" : a == "9x39mm" ? "shot_battle" : "shot_bolt";
+                case "heavy": return "shot_lmg";
                 default: return "shot_rifle";
             }
         }

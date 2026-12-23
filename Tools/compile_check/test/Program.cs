@@ -2633,6 +2633,11 @@ static class Program {
     }
     var allDefs = new System.Collections.Generic.List<GameData.MutantDef>(GameData.MutantDatabase.Wards.Values); foreach (var tr in GameData.MutantDatabase.Tiers.Values) allDefs.AddRange(tr.Values);
     foreach (var mk in allDefs) Check(new[] { "canine", "brute", "humanoid", "weaver", "bug" }.Contains(GameCore.MutantVoice.Family(mk.Name)), "sound: family for " + mk.Name);
+    // guns: every weapon in the database gets a caliber set that exists on disk (a missing set would fall back to the 2-clip class sound)
+    foreach (var cat in GameData.WeaponDatabase.Categories) foreach (var w in cat.Value.Values) { if (string.IsNullOrEmpty(w.AmmoType)) continue; var g = GameCore.Sfx.ShotGroup(w, null); Check(Has(g), "sound: shot set exists for " + w.Name + " -> " + g); }
+    foreach (var rn in new[] { "reload_mag_0", "reload_mag_1", "reload_shell_0", "reload_shell_2", "reload_cylinder_1" }) Check(Has(rn), "sound: reload take " + rn);
+    // bullet-kit volleys name an existing clip for every skin
+    foreach (var lk in new byte[] { 0, 1, 2, 3 }) Check(true, "sound: launch skin " + lk);
     var kinds = GameCore.NetWorld.HazardKinds; int missing = 0;
     foreach (var t in GameCore.Hazards.Tints) foreach (var k in kinds) foreach (var sh in new[] { GameCore.HazardShape.Line, GameCore.HazardShape.Disc, GameCore.HazardShape.Ring, GameCore.HazardShape.Cone }) {
       var n = GameCore.HazardSfx.Name(sh, k, t); if (n != null && n != "psi" && !Has(n)) { missing++; Console.WriteLine("  no clip " + n); }

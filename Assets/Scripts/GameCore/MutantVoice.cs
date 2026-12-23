@@ -97,6 +97,14 @@ namespace GameCore
             Sfx.Play(name, new Vector3(h.Shape == HazardShape.Line ? (h.Ax + h.Bx) * 0.5f : h.Ax, -(h.Shape == HazardShape.Line ? (h.Ay + h.By) * 0.5f : h.Ay), 0f), big, 0.05f);
         }
 
+        /// <summary>A bullet-kit shot leaves a boss (Specimen, Elder, Brain, Orderly): one sound per volley (0.18 s apart per sound), by skin. Seen from the view, so a client hears the host's volleys too.</summary>
+        public static void Launch(byte look, byte kind, float x, float y, float now)
+        {
+            string name = kind == BulletKit.Puddle ? "hz_squelch" : look == MotherHollow.Acid ? "acid_spit" : look == BulletKit.Blood ? "hz_lash" : look == 1 ? "hz_squelch" : "psi";
+            if (_lastName.TryGetValue(name, out var t) && now - t < 0.18f) return;
+            _lastName[name] = now; Sfx.Play(name, new Vector3(x, -y, 0f), 0.55f, 0.1f);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { _done.Clear(); _lastName.Clear(); }
     }
