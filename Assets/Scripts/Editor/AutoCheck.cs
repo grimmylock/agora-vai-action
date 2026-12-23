@@ -16,7 +16,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-public static class AutoCheck
+public static partial class AutoCheck
 {
     static string _out, _case = "startup"; static readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>(); static int _lastFrame = -1;
     static readonly List<string> Prof = new List<string>();
@@ -164,6 +164,8 @@ public static class AutoCheck
         if (On("races")) yield return Races();
         if (On("low")) yield return LowLighting();
         if (On("moves")) yield return BossMoves();
+        if (On("weaver")) yield return WeaverTest();
+        if (On("gaunt")) { var gm = typeof(AutoCheck).GetMethod("GauntTest", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); if (gm != null) yield return (IEnumerator)gm.Invoke(null, null); else Prof.Add("gaunt: no GauntTest in this build"); }   // AutoCheckGaunt.cs exists only while the Gaunt fight is under test
     }
 
     // ---- boss moves: stay in the fight long enough for the changed move to happen, and record what the game says about it ----
@@ -246,6 +248,42 @@ public static class AutoCheck
             yield return null;
         }
         Prof.Add($"scrap king: throw {(seen ? $"seen at {w.Elapsed.TotalSeconds:F0} s ({danger}), shot king_throw.png" : "NOT TRIGGERED in 120 s")}");
+        try { TestingGround.Clear(); } catch { }
+    }
+
+    // The Mind Weaver: still between moves, shot from every side as reliably, frame rate in the web phase (phase 3, most strands).
+    static IEnumerator WeaverTest()
+    {
+        _case = "weaver"; TestingGround.Start(); TestingGround.WeaverFight(Player.Current); yield return Frames(120);
+        var f = WeaverBoss.Current; if (f == null || f.Unit == null) { Prof.Add("weaver: no fight (not tried)"); yield break; }
+        var u = f.Unit; Pic("weaver_start");
+        // 1. still: her position (tile + offset) over 20 s, started or not
+        var (x0, y0) = Ballistics.Pos(u); float minx = x0, maxx = x0, miny = y0, maxy = y0; var w = Stopwatch.StartNew();
+        while (w.Elapsed.TotalSeconds < 20) { Keep(); var (x, y) = Ballistics.Pos(u); minx = Mathf.Min(minx, x); maxx = Mathf.Max(maxx, x); miny = Mathf.Min(miny, y); maxy = Mathf.Max(maxy, y); yield return null; }
+        Prof.Add($"weaver still: centre {x0:F2},{y0:F2}; over 20 s x {minx:F2}..{maxx:F2}, y {miny:F2}..{maxy:F2} (want a spread of 0)");
+        // 2. hit width by direction: rounds from 6 tiles out, 3 heights, lateral offsets -4..4 step 0.1, at the player's pad
+        var bodies = new List<ICombatant> { u }; var sh = Player.Current; (x0, y0) = Ballistics.Pos(u);
+        var names = new[] { "from the east", "from the north-east", "from the north", "from the north-west", "from the west", "from the south-west", "from the south", "from the south-east" };
+        for (int d = 0; d < 8; d++)
+        {
+            float ang = d * Mathf.PI / 4f, ux = -Mathf.Cos(ang), uy = -Mathf.Sin(ang), px = -uy, py = ux;   // the round flies towards her from direction ang
+            var hits = new int[3]; float lo = 99, hi = -99; int n = 0, walls = 0;
+            for (int hi_ = 0; hi_ < 3; hi_++) for (float lat = -4f; lat <= 4.001f; lat += 0.1f)
+            {
+                float sx = x0 - ux * 6f + px * lat, sy = y0 - uy * 6f + py * lat; float hh = new[] { 0.25f, 0.5f, 0.8f }[hi_];
+                var hit = Ballistics.Trace(sh, sx, sy, ux, uy, 12f, hh, bodies);
+                if (hit.Wall) walls++;
+                if (hit.Unit == u) { hits[hi_]++; n++; lo = Mathf.Min(lo, lat); hi = Mathf.Max(hi, lat); }
+            }
+            Prof.Add($"weaver hit {names[d]}: {n} of 243 rounds hit (low {hits[0]}, mid {hits[1]}, high {hits[2]}), lateral {(n > 0 ? $"{lo:F1}..{hi:F1}" : "none")}, stopped by a wall {walls}");
+        }
+        // 3. phase 3 (the web): frame times for 25 s
+        u.Hp = (int)(WeaverBoss.MaxHp * 0.35f); for (int i = 0; i < 3; i++) WeaverBoss.OnDamaged(u); yield return Frames(30);
+        Put(Player.Current, WeaverBoss.HomeX - 9, WeaverBoss.HomeY); Pic("weaver_web_0");
+        var times = new List<double>(); var fw = Stopwatch.StartNew(); var last = Stopwatch.StartNew(); double shotAt = 6; int sn = 0;
+        while (fw.Elapsed.TotalSeconds < 25) { Keep(); u.Hp = Mathf.Max(u.Hp, 1); yield return null; times.Add(last.Elapsed.TotalMilliseconds); last.Restart(); if (fw.Elapsed.TotalSeconds > shotAt && sn < 3) { sn++; shotAt += 6; Pic("weaver_web_" + sn); } }
+        times.Sort(); double mean = times.Average(), p99 = times[(int)(times.Count * 0.99)];
+        Prof.Add($"weaver phase {f.Phase}: web strands {WeaverBoss.Threads.Count} threads, frames {times.Count} in 25 s, mean {mean:F1} ms, p99 {p99:F1} ms, worst {times.Last():F0} ms; shots weaver_web_*.png");
         try { TestingGround.Clear(); } catch { }
     }
 
