@@ -1,6 +1,7 @@
 // The Mind Weaver's threads (WeaverBoss.cs), drawn every frame from WeaverBoss.Threads with pooled 1x1 quads (no sprites):
 //   telegraph = a loose wavering strand being spun; taut = two strands braided round each other, humming; slack = limp yarn drooping and fading.
-// Ends are tied with small knots. Draw order: over the ground, under units (order 8-9 like the brain's lines). First-pass look (never run in Unity).
+// 2026-12-23 (Yan picked option C, 'Silk', from Tools/render/weaver_strands_compare.py): every strand is a pale core thread with a dark outline, vertices snapped to the 32 px grid,
+// fine side fibres and a dew bead running along it; the warm 'heart' ramp for heart strands. Ends are tied with small knots. Draw order: over the ground, under units (order 8-9 like the brain's lines). First-pass look (never run in Unity).
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -33,6 +34,27 @@ namespace GameCore
                     float qx = ax + dx * u + nx * off, qy = ay + dy * u + ny * off; Seg(px, py, qx, qy, width, col, order); px = qx; py = qy;
                 }
             }
+            // SILK (Yan's pick): dark outline + pale core, vertices on the pixel grid, 1 px fibres, dew beads. ramp: 0 violet, 1 warm (heart strands), 2 grey (residue).
+            float Snap(float v) => Mathf.Round(v * 32f) / 32f;
+            void Silk(float ax, float ay, float bx, float by, float amp, float wave, float phase, float sag, int ramp, float alpha = 1f, int order = 9, bool beads = true)
+            {
+                float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
+                Color oc = ramp == 1 ? new Color(0.24f, 0.08f, 0.14f, alpha) : ramp == 2 ? new Color(0.08f, 0.07f, 0.10f, alpha) : new Color(0.12f, 0.08f, 0.2f, alpha);
+                Color cc = ramp == 1 ? new Color(1f, 0.83f, 0.72f, alpha) : ramp == 2 ? new Color(0.6f, 0.57f, 0.67f, alpha) : new Color(0.96f, 0.93f, 1f, alpha);
+                Color fc = ramp == 1 ? new Color(0.85f, 0.36f, 0.44f, alpha) : ramp == 2 ? new Color(0.45f, 0.42f, 0.52f, alpha) : new Color(0.53f, 0.38f, 0.74f, alpha);
+                int steps = Mathf.Clamp(Mathf.CeilToInt(len / 0.7f), 2, 26); float nx = -dy / len, ny = dx / len, px = Snap(ax), py = Snap(ay);
+                for (int i = 1; i <= steps; i++)
+                {
+                    float u = i / (float)steps, env = Mathf.Sin(u * Mathf.PI), off = amp * env * Mathf.Sin(u * len / wave * 6.2832f + phase);
+                    float qx = Snap(ax + dx * u + nx * off), qy = Snap(ay + dy * u + ny * off + sag * env);
+                    Seg(px, py, qx, qy, 4f / 32f, oc, order); Seg(px, py, qx, qy, 2f / 32f, cc, order + 1);
+                    if (alpha > 0.5f) { float s = ((i * 7 + (int)ax) & 1) == 0 ? 1f : -1f, mx = (px + qx) / 2f, my = (py + qy) / 2f; Seg(Snap(mx + s * 2f / 32f), Snap(my - 2f / 32f), Snap(mx + s * 2f / 32f) + 1f / 32f, Snap(my - 2f / 32f), 1f / 32f, fc, order + 1); }   // fibres: one 1 px fleck a side
+                    px = qx; py = qy;
+                }
+                if (!beads) return;
+                int nb = Mathf.Max(1, Mathf.FloorToInt(len / 3.4f));                                  // dew beads running along it
+                for (int k = 0; k < nb; k++) { float u = (now * 0.5f + k / (float)nb + ax * 0.07f) % 1f, bx2 = Snap(ax + dx * u), by2 = Snap(ay + dy * u + sag * Mathf.Sin(u * Mathf.PI)); Seg(bx2 - 1f / 32f, by2, bx2 + 1f / 32f, by2, 3f / 32f, new Color(1f, 1f, 1f, alpha), order + 2); }
+            }
             var f = WeaverBoss.Current;
             if (f != null && !f.Gone)
             {
@@ -59,13 +81,13 @@ namespace GameCore
                         if (far && u1 < 1f)                                                                // from her hand to this thread's start: a weight on a cord, arcing
                         {
                             float tx = Mathf.Lerp(hx, ax, u1), ty = Mathf.Lerp(hy, ay, u1) - Mathf.Sin(u1 * Mathf.PI) * 0.9f;
-                            Strand(hx, hy, tx, ty, 0.3f, 1.2f, now * 9f, 0.05f, tc); Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
+                            Silk(hx, hy, tx, ty, 0.3f, 1.2f, now * 9f, 0f, 0, 0.8f, 9, false); Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
                         }
                         if (u2 > 0.02f)                                                                    // from its start across the floor: the tip flies on an arc, the cord trails loose behind it
                         {
                             float tx = ax + (bx - ax) * u2, ty = ay + (by - ay) * u2 - Mathf.Sin(u2 * Mathf.PI) * 0.7f * (1f - u2 * 0.4f);
                             float ox = own ? hx : ax, oy = own ? hy : ay;   // an own cord pays out from the raised hand, not from her base
-                            Strand(ox, oy, tx, ty, 0.32f * (1f - u2) + 0.06f, 1.1f, now * 8f + ax, 0.055f, tc); Strand(ox, oy, tx, ty, 0.22f * (1f - u2) + 0.04f, 1.6f, -now * 6f + ay, 0.035f, new Color(0.65f, 0.5f, 0.95f, 0.5f));
+                            Silk(ox, oy, tx, ty, 0.32f * (1f - u2) + 0.06f, 1.1f, now * 8f + ax, 0f, 0, 0.8f, 9, false);
                             Seg(tx - 0.09f, ty, tx + 0.09f, ty, 0.18f, new Color(1f, 0.92f, 1f, 0.95f), 10);
                         }
                         float ux = (bx - ax) / len, uy = (by - ay) / len;
@@ -73,30 +95,29 @@ namespace GameCore
                     }
                     else if (st == "taut" && t.Kind == "web")                                              // the phase 3 web: a dull, slightly sagging cord that hums when you touch it
                     {
-                        Strand(ax, ay, bx, by, 0.12f, 2.8f, ax * 0.7f + ay, 0.07f, new Color(0.62f, 0.5f, 0.82f, 0.9f), 9); Strand(ax, ay, bx, by, 0.08f, 1.9f, ay * 0.9f - ax, 0.04f, new Color(0.88f, 0.8f, 1f, 0.55f), 9);
+                        Silk(ax, ay, bx, by, 0.1f, 3.2f, ax * 0.7f + ay, 0.12f, 0, 1f, 9);
                     }
                     else if (st == "taut" && t.Kind == "heart")                                            // a heart strand: warm, glowing, breathing (cut it to open her)
                     {
                         float br = (0.65f + 0.35f * Mathf.Sin(now * 4f + ax)) * (WeaverBoss.HeartsCooling(f) ? 0.3f : 1f);   // W4 (Yan): dim while a cut heart's cooldown runs (cutting another does nothing then)
                         FxLights.Glow((ax + bx) * 0.5f, -(ay + by) * 0.5f, 2.5f, 0.7f * br, 1f, 0.6f, 0.65f);   // the heart strand lights the floor round it (boss brief task 1)
-                        Seg(ax, ay, bx, by, 0.26f, new Color(1f, 0.55f, 0.7f, 0.16f * br)); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f, 0.1f, new Color(1f, 0.8f, 0.7f, br), 10); Strand(ax, ay, bx, by, 0.1f, 2.2f, now * 2f + Mathf.PI, 0.07f, new Color(1f, 0.5f, 0.75f, br), 10);
+                        Seg(ax, ay, bx, by, 0.26f, new Color(1f, 0.55f, 0.7f, 0.16f * br)); Silk(ax, ay, bx, by, 0.1f, 2.2f, now * 2f, 0f, 1, Mathf.Max(0.35f, br), 10);
                     }
                     else if (st == "taut")                                                                 // landed: a rope of two strands twisted round each other, lying in a loose S (not a ruled line), humming
                     {
                         float hum = 0.03f * Mathf.Sin(now * 60f + ax * 3f), tw = now * 10f;
-                        Seg(ax, ay, bx, by, 0.12f, new Color(0.75f, 0.45f, 1f, 0.12f));
-                        Strand(ax, ay, bx, by, 0.15f + hum, 2.4f, 0.6f, 0.11f, new Color(1f, 0.86f, 0.95f, 1f), 10);
-                        Strand(ax, ay, bx, by, 0.15f + hum, 2.4f, 0.6f + 0.35f * Mathf.Sin(tw), 0.085f, new Color(0.82f, 0.62f, 1f, 1f), 10);
+                        Seg(ax, ay, bx, by, Mathf.Min(0.5f, t.Width * 2f), new Color(0.75f, 0.45f, 1f, 0.12f));   // the hum band = the strand's hit width (the foot adds 0.3 on top)
+                        Silk(ax, ay, bx, by, 0.1f + hum * 1.5f, 3.2f, Mathf.Floor(now * 15f) * 0.9f, 0f, 0, 1f, 10);
                     }
                     else if (st == "residue")                                                              // a sticky leftover: dull grey-violet, a bead of light crawling along it, fades out the last second
                     {
                         float fade = Mathf.Clamp01((t.GoneAt - now) / 1f), u = (now * 0.6f + ax * 0.13f) % 1f, bx2 = Mathf.Lerp(ax, bx, u), by2 = Mathf.Lerp(ay, by, u);
-                        Strand(ax, ay, bx, by, 0.12f, 0.8f, now * 1.5f + ax, 0.07f, new Color(0.5f, 0.42f, 0.62f, 0.7f * fade)); Seg(bx2 - 0.12f, by2, bx2 + 0.12f, by2, 0.12f, new Color(0.9f, 0.85f, 1f, 0.8f * fade), 10);
+                        Silk(ax, ay, bx, by, 0.1f, 0.8f, now * 1.5f + ax, 0.05f, 2, 0.7f * fade, 9, false); Seg(bx2 - 0.12f, by2, bx2 + 0.12f, by2, 0.12f, new Color(0.9f, 0.85f, 1f, 0.8f * fade), 10);
                     }
                     else                                                                                   // slack: goes limp, drifts and droops like loose yarn, fading
                     {
                         float fade = Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)), sag = 0.5f * (1f - fade) + 0.15f; var c = new Color(0.55f, 0.5f, 0.65f, 0.55f * fade);
-                        Strand(ax, ay + sag * 0.5f, bx, by + sag, 0.22f * (1f - fade) + 0.06f, 1.1f, now * 2f + ax, 0.045f, c);
+                        Silk(ax, ay + sag * 0.5f, bx, by + sag, 0.22f * (1f - fade) + 0.06f, 1.1f, now * 2f + ax, 0f, 0, 0.55f * fade, 9, false);
                     }
                     if ((st == "taut" || st == "slack") && Mathf.Abs(ay - (WeaverBoss.Hand(f).y)) < 1f && Mathf.Abs(ax - WeaverBoss.Hand(f).x) < 1f && t.Kind != "ghost")   // the end still in her raised hand: a loose cord hangs from it to where the thread lies
                     { float fd = st == "slack" ? Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)) : 1f; var (_, fy1) = Ballistics.Pos(f.Unit); Strand(ax, fy1 - WeaverBoss.HandUp, ax, ay, 0.22f, 1.4f, now * 3f, 0.06f, new Color(0.9f, 0.8f, 1f, 0.7f * fd)); }
