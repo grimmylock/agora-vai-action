@@ -252,11 +252,11 @@ namespace GameCore
             if (!show) return;
 
             var k = Keyboard.current;
-            UpdatePack();                                                             // Pack 1: I - the pack screen
-            UpdateHurt();
-            UpdateFade();                                                             // Story.Fade: the flashbang's white, the black before a load
-            UpdateSquadWheel(p);                                                      // 2026-12-18: the squad wheel on a held Z (HudView.Squad.cs)
-            UpdateScope(p);                                                           // 2026-11-16: the scope overlay while you aim through one (HudView.Scope.cs)                                                             // getting hit: the red edge and flash
+            using (Perf.Sec("Hud.Pack")) UpdatePack();                                                             // Pack 1: I - the pack screen
+            using (Perf.Sec("Hud.Hurt")) UpdateHurt();
+            using (Perf.Sec("Hud.Fade")) UpdateFade();                                                             // Story.Fade: the flashbang's white, the black before a load
+            using (Perf.Sec("Hud.Squad")) UpdateSquadWheel(p);                                                      // 2026-12-18: the squad wheel on a held Z (HudView.Squad.cs)
+            using (Perf.Sec("Hud.Scope")) UpdateScope(p);                                                           // 2026-11-16: the scope overlay while you aim through one (HudView.Scope.cs)                                                             // getting hit: the red edge and flash
             if (k != null && !GameState.Current.ModalOpen)
             {
                 // (I opens the pack screen now - HudView.Pack.cs; the old text panels stay hidden)
@@ -287,16 +287,16 @@ namespace GameCore
                 _pauseWarm = 3;
                 _paused.outlineWidth = 0.25f; _paused.outlineColor = new Color32(0, 0, 0, 255);
             }
-            bool pauseMenu = UpdatePauseMenu(p);                                     // 2026-11-18: the pause menu (HudView.Pause.cs), on either HUD style
+            bool pauseMenu; using (Perf.Sec("Hud.PauseMenu")) pauseMenu = UpdatePauseMenu(p);                                     // 2026-11-18: the pause menu (HudView.Pause.cs), on either HUD style
             _paused.gameObject.SetActive(Rt.On && Rt.Paused && !GameState.Current.ModalOpen && !pauseMenu);
 
-            UpdateTarget(p);
-            UpdatePrompts(p);     // Batch 123
-            UpdateBarks();        // Batch 129
-            UpdateNumbers();      // the testing ground's damage numbers
-            UpdateSiege();        // Tier 4: the Barrier's bar
-            UpdateBoss();         // Boss 1: the name card, his health bar
-            UpdateExamine(p);     // Batch 77
+            using (Perf.Sec("Hud.Target")) UpdateTarget(p);
+            using (Perf.Sec("Hud.Prompts")) UpdatePrompts(p);     // Batch 123
+            using (Perf.Sec("Hud.Barks")) UpdateBarks();        // Batch 129
+            using (Perf.Sec("Hud.Numbers")) UpdateNumbers();      // the testing ground's damage numbers
+            using (Perf.Sec("Hud.Siege")) UpdateSiege();        // Tier 4: the Barrier's bar
+            using (Perf.Sec("Hud.Boss")) UpdateBoss();         // Boss 1: the name card, his health bar
+            using (Perf.Sec("Hud.Examine")) UpdateExamine(p);     // Batch 77
 
             if (cardDue)
             {
@@ -366,7 +366,7 @@ namespace GameCore
                     _arts[i].text = i >= slots ? "<color=#3a3e41>X</color>" : id != null && GameData.ArtifactDatabase.All.TryGetValue(id, out var a) ? Short(a.Name) : "";
                 }
             }
-            UpdateRE4(p);       // 2026-11-18: the survival-horror HUD copies from all of the above (HudView.RE4.cs)
+            using (Perf.Sec("Hud.RE4")) UpdateRE4(p);       // 2026-11-18: the survival-horror HUD copies from all of the above (HudView.RE4.cs)
         }
 
         void UpdateTarget(Player p)
