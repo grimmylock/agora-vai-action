@@ -39,6 +39,7 @@ def main():
                 tr = [0.0 if i <= l0 else 1.0 if i >= l1 else (i - l0) / float(l1 - l0) for i in range(n)]; contact = l1
             else:
                 ext = [xr(a)[1] for a in arrs]; contact = int(np.argmax(ext[2:])) + 2; tr = [0.0] * n
+            if name == "Ward Hulk" and clip == "melee": contact = 5   # 2026-12-23: frame 5 is the fists-down slam; widest extent picks 3 (arms still raised)
             ms = timing(n, contact); strip(frs, os.path.join(AN, f"{slug}_{clip}.bytes"))
             kind = "bite" if False else clip
             d[kind] = f'                ["{kind}"] = new AttackAnim {{ Frames = {n}, W = {W}, H = {Hh}, Contact = {contact}, ContactMs = {sum(ms[:contact])}, TotalMs = {sum(ms)}, PivotY = {(margin + 16) / Hh:.5f}f, Ms = new[] {{ {", ".join(map(str, ms))} }}, Travel = new[] {{ {", ".join("%.2ff" % t for t in tr)} }} }},'
