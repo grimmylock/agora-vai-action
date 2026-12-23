@@ -49,12 +49,15 @@ namespace GameCore
             }
             for (int ch = chunks; ch < _grChunks.Count; ch++) _grChunks[ch].gameObject.SetActive(false);
 #endif
-            // the head: the old sprite's mouth, turned with the neck (40 degrees at most), mirrored to face away from it
+            // the head: a code-drawn maw, turned and squashed to the heading (below)
             if (_grHead == null) _grHead = NewSprite("GrinderHead", null, Color.white, _root, 2);
             var hs = GrinderHead(); _grHead.gameObject.SetActive(hs != null); if (hs == null) return;
-            float nx = sp[Mathf.Min(4, n - 1)].x - sp[0].x, ny = sp[Mathf.Min(4, n - 1)].y - sp[0].y; bool lookLeft = _grFace < 0f;
-            float ang = Mathf.Atan2(lookLeft ? ny : -ny, Mathf.Abs(nx) + 1e-3f) * Mathf.Rad2Deg; ang = Mathf.Clamp(ang, -40f, 40f);
-            _grHead.sprite = hs; _grHead.flipX = !lookLeft; _grHead.color = tint; _grHead.transform.position = sp[0]; _grHead.transform.rotation = Quaternion.Euler(0f, 0f, lookLeft ? ang : -ang);
+            // 2026-12-23 (Yan: "fix the grinder's mouth with code draw stuff ... make it so it fits the angle"): the code-drawn maw (grinder_body_test.py maw()) is a round mouth seen head-on; it points where the neck points
+            // (rotated to the heading) and is squashed along it by how far it faces away from the camera: straight down the screen = a full circle, sideways = an oval, up the screen = a flat dome (darker)
+            float nx = sp[0].x - sp[Mathf.Min(4, n - 1)].x, ny = sp[0].y - sp[Mathf.Min(4, n - 1)].y, nl = Mathf.Max(1e-3f, Mathf.Sqrt(nx * nx + ny * ny));
+            float toCam = 0.5f * (1f - ny / nl), sq = 0.35f + 0.65f * toCam;                                   // world y is up: ny < 0 = heading down the screen
+            _grHead.sprite = hs; _grHead.flipX = false; _grHead.color = new Color(tint.r * (0.65f + 0.35f * toCam), tint.g * (0.65f + 0.35f * toCam), tint.b * (0.65f + 0.35f * toCam), 1f);
+            _grHead.transform.position = sp[0]; _grHead.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(ny, nx) * Mathf.Rad2Deg); _grHead.transform.localScale = new Vector3(sq, 1f, 1f);
             _grHead.sortingOrder = TacticalGridView.SortAt(sp[0].y) + 12;
         }
 
