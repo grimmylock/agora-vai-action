@@ -159,3 +159,5 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
 
 - 2026-12-23 pause stutter: cause was SaveSystem.HasSave() parsing every save (6 s with 16 saves); it now only looks for a character file. Test: ESC opens instantly; LOAD still shows with saves.
+
+- Ward Hulk (2026-12-23): HP 10000 -> 3000; melee damage now lands on frame 5 (the fists-down slam) at 660 ms, was frame 3 (arms still raised) at 465 ms. Check in the morgue: the hit should land as the fists hit the ground. Co-op: the clip and the hit are host-side, nothing new to sync. Note: `ArtSource/export_room_mutants.py` picks the contact frame by widest extent and would regenerate 3 for the Hulk.

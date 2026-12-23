@@ -59,7 +59,7 @@ namespace GameData
             },
             ["Ward Hulk"] = new Dictionary<string, AttackAnim>
             {
-                ["melee"] = new AttackAnim { Frames = 13, W = 104, H = 80, Contact = 3, ContactMs = 465, TotalMs = 1760, PivotY = 0.26250f, Ms = new[] { 110, 155, 200, 80, 115, 120, 125, 130, 135, 140, 145, 150, 155 }, Travel = new[] { 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f } },
+                ["melee"] = new AttackAnim { Frames = 13, W = 104, H = 80, Contact = 5, ContactMs = 660, TotalMs = 1760, PivotY = 0.26250f, Ms = new[] { 110, 155, 200, 80, 115, 120, 125, 130, 135, 140, 145, 150, 155 }, Travel = new[] { 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f } },
             },
             ["Ward Crawler"] = new Dictionary<string, AttackAnim>
             {
