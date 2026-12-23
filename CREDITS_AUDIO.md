@@ -34,6 +34,17 @@ library's takes; the cuts kept in `ArtSource/audio/cc0/guns/`). Sounds not liste
 | [FPS Placeholder Sounds](https://opengameart.org/content/fps-placeholder-sounds) - **CC-BY 3.0** | Jack Menhorn | `hit_flesh_3` |
 | [Shotgun Shoot/Reload](https://opengameart.org/content/shotgun-shoot-reload) - **CC-BY 3.0** | Mike Koenig (via SoundBible) | `dryfire` |
 
+| [Monster snarls](https://opengameart.org/content/monster-snarls) | Snabisch | `mv_canine_*` (snarls) |
+| [Big scary troll sounds](https://opengameart.org/content/big-scary-troll-sounds) | System G6 | `mv_brute_alert` |
+| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) and [#2](https://opengameart.org/content/80-cc0-creture-sfx-2) | rubberduck | `mv_*` (all families), `hz_*` layers |
+| [Silent beast growls (4)](https://opengameart.org/content/silent-beast-growls4) | (as listed on the page) | `mv_canine_alert`, `mv_brute_alert` |
+| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck | `hz_splash`, `hz_slam_heavy`, `hz_water_rush`, `hz_squelch`, `mv_bug_die` |
+| [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | `hz_lash`, `hz_whoosh_heavy`, `hz_breath` |
+| [Mech Stomp / Step Sound](https://opengameart.org/content/mech-stomp-step-sound) | (as listed on the page) | `hz_slam_*`, `hz_boom`, `hz_charge` |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | `hz_slam_*`, `hz_boom`, `hz_burst` |
+
+2026-12-23 mutant voices (`mv_*`) and boss-move sounds (`hz_*`) are cut, pitched and layered by `ArtSource/audio/import_creatures.py` from the sources kept in `ArtSource/audio/cc0/creatures/`; every page above shows CC0.
+
 ## Music and ambience (supplied by Yan, 2026-11-17)
 Both are YouTube uploads that Yan gave us as files. **The licence terms have not been read** (the titles say "Royalty Free" / "for study, chill, sleep"; no licence text came with the files): check the upload pages before the game ships.
 They are credited on the main menu's Credits screen (`MainMenuUI.CreditsText`).

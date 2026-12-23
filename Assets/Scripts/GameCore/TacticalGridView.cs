@@ -328,6 +328,7 @@ namespace GameCore
                 _alertMarks[i].sprite = singing ? Radio(ChoirSong.Progress(enemy)) : calling ? Radio((Time.time - EncounterState.CallAt) / Rt.RoundSeconds) : breath ? Breath() : Bang();
                 _alertMarks[i].gameObject.SetActive(shown && enemy.IsAlive() && (red || yellow || calling || singing || breath));
                 if (!shown) continue;
+                if (red && enemy.IsAlive()) MutantVoice.Voice(enemy, MutantVoice.Say.Alert);   // 2026-12-23: the growl when it spots you (the red "!"; a client has SpottedAt from the snapshot)
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]);
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage

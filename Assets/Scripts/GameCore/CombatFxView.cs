@@ -443,7 +443,7 @@ namespace GameCore
                     break;
                 case "strike":
                     if (e.Actor != null) _lunge[e.Actor] = (now, dx, dy);
-                    Sfx.Play(e.Psi ? "psi" : "claw", from);
+                    Sfx.Play(e.Psi ? "psi" : "claw", from); MutantVoice.Voice(e.Actor as Mutant, MutantVoice.Say.Attack, Vision.Shows(e.Actor));
                     if (e.Psi) Puff("fx_hit_psi", from, 0.25f);
                     if (e.Hit) At(now + 0.09f, () => Wound(e, to, dx, dy, e.Psi));
                     break;
@@ -574,6 +574,7 @@ namespace GameCore
             Hurt(e.Target, dx, dy, psi);
             bool seen = e.Target is Player || Vision.Shows(e.Target);   // 2026-12-07 (Yan: hit effects and hurt sounds "in the air" with nobody there): a hit on a unit you cannot see made its puff and cry anyway
             if (seen) Sfx.Play(e.Target is Player ? "hurt" : "hit_flesh", at, 0.9f, 0.1f);
+            if (seen && e.Target is Mutant mv) MutantVoice.Voice(mv, e.Killed ? MutantVoice.Say.Die : MutantVoice.Say.Hurt);
             // 2026-12-02 (Yan: blood should be physical, and "only hits on a human target below 50% create the blood effect and the trickle"): a human above half health shows a spark and the flinch, no blood
             // (the armour did something); at or below half the wound throws droplets that fly, hit walls and floor and stain them (Blood.cs, DrawBlood); mutants and creature bosses keep the puff and splat
             int kind = psi || e.Target == null || !GameConstants.Gore ? 0 : Blood.Wound(e.Target, dx, -dy, e.Overkill + 100, e.Killed, e.Weapon, e.Part);   // 0 = the old puff and splat, 1 = a spark only, 2 = physical blood (a human boss bleeds on a share of the hits from 50 %, on all from 20 %)
@@ -1238,7 +1239,7 @@ namespace GameCore
                         _live.Add(new Particle { Sr = sr, Born = Time.time, Life = 0.24f, Frames = frames });
                     }
                     Burst(at, new Color(0.9f, 0.8f, 0.7f), 8, 2.2f, 0.3f);
-                    Sfx.Play(Random.value < 0.5f ? "claw_0" : "claw_1", from, 1f, 0.05f);
+                    Sfx.Play(Random.value < 0.5f ? "claw_0" : "claw_1", from, 1f, 0.05f); MutantVoice.Voice(e.Actor as Mutant, MutantVoice.Say.Attack, Vision.Shows(e.Actor));
                     if (e.Hit) { for (int k = 0; k < 4; k++) Puff("fx_hit_blood", to + new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0.2f, 0.8f), 0f), 0.4f, 0.3f, null, 1.6f); Burst(to + new Vector3(0f, 0.5f, 0f), new Color(0.6f, 0.06f, 0.08f), 14, 3f, 0.5f, 2); Shake(0.18f); Sfx.Play("hit_hard", to, 0.8f); }
                     else Shake(0.06f);
                     break;
