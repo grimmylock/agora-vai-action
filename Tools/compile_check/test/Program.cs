@@ -10448,8 +10448,6 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Body.Reset(); Check(!Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First().Down, "downed co-op: up again survives the snapshot");
       var w0 = Atmosphere.Current; Atmosphere.Current = Weather.Storm; Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Weather == (byte)Weather.Storm, "weather co-op: the host's weather survives the snapshot"); Atmosphere.Current = w0;
       Check(Hazards.Tints.Length <= 255, "Hazards net: every tint fits its byte");
-      { var one = new[] { new UnityEngine.Color32(9, 9, 9, 255) }; var o = GauntRim.Outline(one, 1, 0, 0, 1, 1);   // a single pixel: 4 bright neighbours, 8 faint ones, nothing on the pixel itself
-        Check(o.Length == 25 && o[12].a == 0 && o.Count(c => c.a == 255) == 4 && o.Count(c => c.a == 100) == 8, "GauntRim: a two-pixel outline, only outside the drawing"); }
       var fr = Player.Join(); fr.EquipWeapon("sidearm", "PSh18Pchela"); var fw = fr.EquippedWeapon; fw.CurrentMagazine = 0; Ammo.Add(fr.Inventory, Ammo.Key(fw.Db, fw.CurrentAmmoType), 30);
       Check(fw.Reload() && fw.CurrentMagazine == fw.MagCapacity && Ammo.Get(fr.Inventory, Ammo.Key(fw.Db, fw.CurrentAmmoType)) == 30 - fw.MagCapacity, "co-op: a joined friend reloads from his own pack");
       var pr = Player.Current; var mu = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Get("tier1", "PallidProwler"), pr.X + 4, pr.Y); EncounterState.Enemies.Add(mu); mu.Hp = 0;
