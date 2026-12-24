@@ -91,6 +91,7 @@ namespace GameCore
         // (CombatFx.SoundAt, not Sfx.Play: these run on the host only, and a joined friend hears them as fx events)
         static void Sound(string name, float x, float y, float vol = 1f) => CombatFx.SoundAt(name, Mathf.RoundToInt(x), Mathf.RoundToInt(y), vol);
         static void Shake(Player p, float amp = 0.3f) { var fx = CombatFx.Push("camshake", p, null); fx.Seconds = amp; fx.Now = true; }   // big blows only; one per player, on their own screen
+        public const int ChestUp = 4;   // her ribs are this many tiles above the tile her tail stands on: bursts on HER go there, not at the floor
         static void ShakeAll() { foreach (var p in Player.All) Shake(p); }
 
         public static Fight Spawn(int x, int y)
@@ -111,7 +112,7 @@ namespace GameCore
             if (u.Hp <= 1)
             {
                 u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(true);
-                Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", u.X, u.Y); Sound("weaver_snap", u.X, u.Y);
+                Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", u.X, u.Y - ChestUp); Sound("weaver_snap", u.X, u.Y);
                 GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
                 return;
             }
@@ -120,7 +121,7 @@ namespace GameCore
             f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(false);
             if (ph >= 2) BuildWeb(f, Time.time);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
-            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y);   // (boss fx pass: the crack bursts)
+            Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y - ChestUp);   // (boss fx pass: the crack bursts)
              Sound("weaver_crack", f.Unit.X, f.Unit.Y); ShakeAll();
             GameLog.Event(ph == 1 ? "The threads shiver and shrink back into her hands. She spins a finer net." : "She pulls the whole hall tight. The threads sing.");
         }
@@ -195,7 +196,7 @@ namespace GameCore
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
                 if (!_hinted && t.Cuttable != null && t.Kind != "residue" && t.Kind != "cord" && t.StateAt(now) == "taut") { _hinted = true; GameLog.Event("The glowing cyan threads can be cut: swing a blade through them. A bullet only parts the grey sticky leftovers."); }   // 2026-12-19: one-time hint
-                if (t.Cuttable != null && t.Cuttable.Cut && t.Kind == "heart" && now >= f.HeartCool) { f.OpenUntil = now + HeartWindow; f.HeartCool = now + HeartCooldown; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y); GameLog.Event("A strand to her hands parts. She sags, open."); }
+                if (t.Cuttable != null && t.Cuttable.Cut && t.Kind == "heart" && now >= f.HeartCool) { f.OpenUntil = now + HeartWindow; f.HeartCool = now + HeartCooldown; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_rune", f.Unit.X, f.Unit.Y - ChestUp); GameLog.Event("A strand to her hands parts. She sags, open."); }
                 if (t.Cuttable != null && t.Cuttable.Cut) { t.TautAt = t.SlackAt = now; t.GoneAt = t.Kind == "residue" ? now : now + 0.5f; t.Cuttable = null; t.Upd = null; }   // cut: it goes slack and falls
                 if (t.Residue && t.Kind != "residue" && now >= t.SlackAt && now < t.GoneAt) Leave(t, now);
                 if (now >= t.GoneAt) Threads.RemoveAt(i--);
@@ -418,7 +419,7 @@ namespace GameCore
                 bool cut = h.G.Cut || h.T.Cuttable == null, caught = d < 1.6f;
                 if (cut || caught || now >= h.Until || !p.IsAlive() || Rt.Untouchable(p))
                 {
-                    if (h.G.Cut) { f.OpenUntil = now + 0.8f; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y); GameLog.Event("The cord parts. She reels, open."); }
+                    if (h.G.Cut) { f.OpenUntil = now + 0.8f; f.Unit.IsAggroed = true; CombatFx.Push("stagger", f.Unit, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y - ChestUp); GameLog.Event("The cord parts. She reels, open."); }
                     if (caught && !Rt.Untouchable(p)) { BrainBoss.Hurt(p, SpindleDamage, "You are caught in her spindle"); Sound("weaver_crack", hx, hy); Shake(p); CombatFx.PxAt("weaver_arc", Mathf.RoundToInt(hx), Mathf.RoundToInt(hy)); Rt.MoveBy(p, -dx / d * 2.5f, -dy / d * 2.5f); }
                     h.T.SlackAt = now; h.T.TautAt = Mathf.Min(h.T.TautAt, now); h.T.GoneAt = now + 0.5f; h.T.Cuttable = null; Hooks.RemoveAt(i--); continue;
                 }

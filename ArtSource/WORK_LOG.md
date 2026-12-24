@@ -9293,3 +9293,5 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 ## RT 9nu - Mind Weaver polish to the Gaunt standard (2026-12-24)
 Yan asked (overnight) for more bosses to get Elder Gaunt's treatment. Clear faults only; damage, HP, timing and attacks unchanged; strand style C kept. `WeaverBoss.cs`: all sounds moved from host-only `Sfx.Play` to `CombatFx.SoundAt`; added sounds (wake, hook, spindle slam, puppet raise, rewire, death bursts and cry); `camshake` on cracks, death, spindle; the second fan/cradle volley has a throw pose and sound; the release frames show even while a volley's other move still winds; sag pose on a cut pull cord in phase 2 (was phase 3 only). `NetWorld.ApplyWeaver`: client strand widths match the host's (all were 0.2), name card, intro and death camera holds. Harness green (new checks in WeaverChecks). Not run in Unity, sounds not auditioned.
 
+
+From the baseline recording (8b2b6c46): her bursts moved from the tail tile to her ribs (`ChestUp` 4); `CombatFxView.Weaver.cs` drew the sweep wedge between the puppet-string ghost lines too, now only for two ghosts with the same start.
