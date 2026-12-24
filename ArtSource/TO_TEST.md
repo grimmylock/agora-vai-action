@@ -163,3 +163,6 @@ Host and client must be on the same build (the snapshot format changed several t
 - Ward Hulk (2026-12-23): HP 10000 -> 3000; melee damage now lands on frame 5 (the fists-down slam) at 660 ms, was frame 3 (arms still raised) at 465 ms. Check in the morgue: the hit should land as the fists hit the ground. Co-op: the clip and the hit are host-side, nothing new to sync. Note: `ArtSource/export_room_mutants.py` picks the contact frame by widest extent and would regenerate 3 for the Hulk.
 - [ ] Elder Gaunt, 2026-12-24 (harness only): at 75 % he throws his head back and points as the horde comes (no stun). The double ring and the wall crash shake the screen (too much? too little?). He now waits for a claw combo to end before calling.
   - [ ] **[2P]** The friend hears the Elder's rake claw, his screams, the rock breaks, pounds and burrows, and their screen shakes.
+
+- 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
+- 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.

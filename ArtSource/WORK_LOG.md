@@ -9286,3 +9286,6 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 - Screen shake (existing `camshake`) on the double ring, the 4-hit slam and the wall crash.
 - pt-BR bar name: "O GAUNT ANCIÃO" (was "O ELDER GAUNT").
 - Harness: new checks for the point pose, rake/pound frame timing, sound over co-op. Full run: ALL CHECKS PASSED. Not run in Unity.
+
+## 2026-12-24 Hazard marks were faint squares (found on the Gaunt baseline recording)
+`CombatFxView.Hazards.cs` used Unity's `Mathf.SmoothStep(a, b, t)` as a threshold step; it blends a..b by t. Every disc was ~0.28 alpha in the middle and ~0.06 out to the square corners (the "square light" round the player), rings had no hole. Fixed with `Edge()`; the eel-only 2.6x "ember" boost removed. Also: torn rake gouges, rock bursts on the double ring. Harness green; not seen in Unity. Lesson: check floor marks in Unity stills, the harness cannot see them.

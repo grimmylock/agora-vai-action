@@ -70,7 +70,8 @@ namespace GameCore
             void DrawRake(Hazard h, string st, float u, float fade)
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.25f + 0.45f * u : 0.7f * fade;
-                for (int k = -1; k <= 1; k++) { float ox = -dy * k * h.Width * 0.32f, oy = dx * k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.94f); Quad(h.Ax + ox, h.Ay + oy, h.Ax + ox + dx * l, h.Ay + oy + dy * l, 0.07f, new Color(0.93f, 0.88f, 0.74f, al), 3); }
+                for (int k = -1; k <= 1; k++) { float ox = -dy * k * h.Width * 0.32f, oy = dx * k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.94f); var cream = new Color(0.93f, 0.88f, 0.74f, al); float px = h.Ax + ox, py = h.Ay + oy;      // torn, not ruled: short jagged pieces that thin out
+                    for (float d = 0.6f; d - 0.6f < l; d += 0.6f) { float e = Mathf.Min(d, l), j = Mathf.Sin(e * 7.3f + k * 2.1f) * 0.11f, qx = h.Ax + ox + dx * e - dy * j, qy = h.Ay + oy + dy * e + dx * j; Quad(px, py, qx, qy, 0.11f - 0.07f * e / len, cream, 3); px = qx; py = qy; } }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
                 float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
                 for (int k = 0; k * 0.8f + 0.9f < len; k++)
@@ -96,7 +97,6 @@ namespace GameCore
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
                 Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
-                if (h.Tint == "ember" && st != "recovery") col.a = Mathf.Min(0.6f, col.a * 2.6f);   // 2026-12-11 (Yan's playtest: the eel "has no tells on its attacks anymore"): on the dark wet deck the faint tint vanished
                 switch (h.Shape)
                 {
                     case HazardShape.Line:

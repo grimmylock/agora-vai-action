@@ -187,9 +187,14 @@ namespace GameCore
             var (ex, ey) = Ballistics.Pos(e);
             var a = Hazards.Add(HazardShape.Disc, "disc", "pale", now, PoundTele, 0.2f, SlamDamage, e); a.R = SlamRadius; a.Hit = Blow(SlamDamage, 0.6f, "The slam catches you");
             var b = Hazards.Add(HazardShape.Ring, "ring", "pale", now, PoundTele + RingGap, 0.2f, RingDamage, e); b.R = SlamRadius + RingWidth * 0.5f; b.Width = RingWidth; b.Hit = Blow(RingDamage, 0.5f, "The second ring catches you");
-            foreach (var z in new[] { a, b }) { z.Ax = ex; z.Ay = ey; z.Sight = true; z.Once = true; bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; Pound(e); } }; }
+            foreach (var z in new[] { a, b }) { z.Ax = ex; z.Ay = ey; z.Sight = true; z.Once = true; bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; if (h.Shape == HazardShape.Ring) Debris(h.Ax, h.Ay, h.R); Pound(e); } }; }
             Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0.6f); _nextSlam = now + 9f;
             GameLog.Event("The Elder raises both fists over its head.");
+        }
+        // the second ring lands out there, not under him: rock bursts round it (before Pound, so a full snapshot drops these first and keeps its sound and shake)
+        static void Debris(float ax, float ay, float r)
+        {
+            for (int i = 0; i < 5; i++) { float a = i * Mathf.PI * 2f / 5f + 0.4f; int x = Mathf.FloorToInt(ax + Mathf.Cos(a) * r), y = Mathf.FloorToInt(ay + Mathf.Sin(a) * r); if (TerrainMap.CanEnterTile(x, y)) CombatFx.PxAt("gaunt_rock", x, y); }
         }
         static void Shake(float amp) { foreach (var q in Player.All) { var fx = CombatFx.Push("camshake", q, null); fx.Seconds = amp; fx.Now = true; } }
         static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Shake(0.2f); CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f); }
