@@ -9309,3 +9309,4 @@ Yan asked (overnight) for more bosses to get Elder Gaunt's treatment. Clear faul
 
 
 From the baseline recording (8b2b6c46): her bursts moved from the tail tile to her ribs (`ChestUp` 4); `CombatFxView.Weaver.cs` drew the sweep wedge between the puppet-string ghost lines too, now only for two ghosts with the same start.
+- From the Unity baseline stills: the pound ring's light filled the safe centre red (skipped for that ring), and the story's King stood beside the boss in the arena (hidden while a King fight exists).
