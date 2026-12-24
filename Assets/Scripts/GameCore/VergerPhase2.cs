@@ -20,13 +20,24 @@ namespace GameCore
         static Boss.Fight _glowFight;
 
         public static bool Active(Boss.Fight f) => f != null && f == _f && _t0 >= 0f && !_done;
-        public static bool InQte(Boss.Fight f) => Active(f) && _qte;
-        public static void Reset() { Done = false; _f = null; _t0 = -1f; _hat = _landed = _flash = _qte = _done = false; _presses = 0; _glowFight = null; }
+        public static bool InQte(Boss.Fight f) => Active(f) && _qte && !f.Broken && !f.Finished;
+        // co-op: bit 0 the hat is off, bit 1 phase 2 proper, bits 2-5 the red glow in 15ths (no other boss uses Extra for the Verger)
+        public static ushort NetExtra(Boss.Fight f) => f == null || f != _f ? (ushort)0 : (ushort)((_hat || Done ? 1 : 0) | (Done ? 2 : 0) | (Mathf.RoundToInt(Glow(f, Time.time) * 15f) << 2));
+        static float _netGlow;
+        public static void FromNet(Boss.Fight f, ushort extra)
+        {
+            if (f.Def != Boss.Verger || extra == 0) return;
+            _f = f; _netGlow = ((extra >> 2) & 15) / 15f; Done = (extra & 2) != 0;
+            var h = f.Unit; if ((extra & 1) != 0 && h.EquippedArmor != null && h.EquippedArmor.Name != "Verger Coat (bare)") h.EquippedArmor = Boss.BareOf(h.EquippedArmor);
+            if (Done && f.NetBeats != null && f.NetBeats.Count > 0 && Time.time >= _nextEmber) { _nextEmber = Time.time + 0.09f; Ember(f, 2); }
+        }
+        public static void Reset() { _netGlow = 0f; Done = false; _f = null; _t0 = -1f; _hat = _landed = _flash = _qte = _done = false; _presses = 0; _glowFight = null; }
 
         /// <summary>0..1 how red the scythe is: ramps through the rite and stays at 1.</summary>
         public static float Glow(Boss.Fight f, float now)
         {
             if (f == null || f != _f) return 0f;
+            if (f.Mirror) return _netGlow;
             if (Done || _done) return 1f;
             if (_t0 < 0f) return 0f; float t = now - _t0; return Mathf.Clamp01((t - RiteFrom) / (RiteTo - RiteFrom));
         }
@@ -40,7 +51,7 @@ namespace GameCore
         }
         public static float GlowOf(ICombatant u) { var f = Boss.Of(u); return f != null && f == _f ? Glow(f, Time.time) : 0f; }
         /// <summary>The ghost trail (TacticalGridView): phase 2, mid-move.</summary>
-        public static bool Ghosting(ICombatant u) { var f = Boss.Of(u); return f != null && f == _f && Done && f.Doing != null && !f.Broken && !f.Finished; }
+        public static bool Ghosting(ICombatant u) { var f = Boss.Of(u); return f != null && f == _f && Done && (f.Doing != null || f.NetBeats != null && f.NetBeats.Count > 0) && !f.Broken && !f.Finished; }
 
         public static void Begin(Boss.Fight f, float now)
         {
@@ -55,7 +66,7 @@ namespace GameCore
         {
             var f = _f; if (f == null || !InQte(f) || p == null) return false;
             _presses++; Boss.NameCard("MASH PARRY", _presses + " / " + MashNeed);
-            Sfx.Play("parry", null, 0.6f, 0.05f, 1f + _presses * 0.04f); return true;
+            CombatFx.SoundAt("parry", p.X, p.Y, 0.6f, 1f + _presses * 0.04f); return true;
         }
         /// <summary>ESC during the cutscene part jumps to the flash.</summary>
         public static bool Skip() { var f = _f; if (f == null || _t0 < 0f || _done || _qte || !Story.InCutscene) return false; if (!_hat) HatCome(f); _t0 = Mathf.Min(_t0, Time.time - RiteTo); return true; }
@@ -91,7 +102,7 @@ namespace GameCore
             if (!_hat && t >= HatOff) HatCome(f);
             if (_hat && !_landed && t >= HatOff + HatLand)
             {
-                _landed = true; var e = CombatFx.Push("vergerhat", h, null, null); e.Now = true; e.Rounds = 2; e.EndX = _hatAt.x; e.EndY = _hatAt.y; Sfx.Play("hook_catch", null, 0.5f, 0.05f, 0.7f);
+                _landed = true; var e = CombatFx.Push("vergerhat", h, null, null); e.Now = true; e.Rounds = 2; e.EndX = _hatAt.x; e.EndY = _hatAt.y; CombatFx.SoundAt("hook_catch", h.X, h.Y, 0.5f, 0.7f);
             }
             if (t < QteFrom)
             {
@@ -101,7 +112,7 @@ namespace GameCore
                 if (!_flash && t >= RiteTo)
                 {
                     _flash = true; Story.Fade(new Color(1f, 0.55f, 0.45f), 0.85f, 0.06f); Boss.HitStop(0.25f);
-                    Sfx.Play("boss_sting", null, 0.9f, 0f, 1.25f); Sfx.Play("boss_sting", null, 0.8f, 0f, 0.5f);          // ponytail: Yan finds the track later; this is the hook
+                    CombatFx.SoundAt("boss_sting", h.X, h.Y, 0.9f, 1.25f); CombatFx.SoundAt("boss_sting", h.X, h.Y, 0.8f, 0.5f);          // ponytail: Yan finds the track later; this is the hook
                     CombatFx.Push("aura", h, null, h.EquippedWeapon).Now = true; Ember(f, 4);
                 }
                 if (_flash && t >= RiteTo + 0.25f && Story.FadeAlpha > 0.05f) Story.Fade(new Color(1f, 0.55f, 0.45f), 0f, 0.5f);

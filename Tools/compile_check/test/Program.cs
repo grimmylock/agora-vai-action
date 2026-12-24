@@ -394,7 +394,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks();
+    NetChecks(); NetCardChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -428,7 +428,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -3466,8 +3466,14 @@ static class Program {
       Tick(25); var (bx2, by2) = Ballistics.Pos(p); float dist1 = (float)Math.Sqrt((hx0 - bx2) * (hx0 - bx2) + (hy0 - by2) * (hy0 - by2)); Check(dist1 < dist0 - 0.5f, $"Weaver: and reels you in ({dist0:0.0} -> {dist1:0.0} tiles)");
       for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, bx2, by2, 1f, 0f, 20f, 360f); Tick(2);
       Check(WeaverBoss.Hooks.Count == 0 && UnityEngine.Time.time < f.OpenUntil && WeaverBoss.DamageMult(b) == 2f, "Weaver: three melee hits cut it, you fall free and she is open (x2 damage)");
+      f.ActAt = -1f; f.CrackAt = -1f; f.Started = true; Check(WeaverBoss.ArtFrame == 1, "Weaver art: she sags when her pull cord is cut, in phase 2 too");
       UnityEngine.Time.time = f.OpenUntil + 0.1f; Check(WeaverBoss.DamageMult(b) == 1f, "Weaver: the window closes after 0.8 s"); }
     // puppets (Yan, 2026-12-10): the hall's dead husks; she flings threads up, they fall on the bodies, the bodies stand on the strings; a cut string drops a husk back to a body she can raise again
+    { // co-op (2026-12-24): her sounds ride the effect list, and the second fan volley has its own throw
+      WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("fan"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f; CombatFx.Pending.Clear(); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1);
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "sfx:weaver_throw"), "Weaver: the throw sound is an effect event (a friend hears it)");
+      CombatFx.Pending.Clear(); f.ActAt = -1f; UnityEngine.Time.time += 0.55f; Tick(1);
+      Check(f.ActAt >= 0f && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "sfx:weaver_throw"), "Weaver: the second fan volley has its own throw pose and sound"); f.Phase = 0; f.Moves.Clear(); }
     WeaverBoss.Threads.Clear(); WeaverBoss.LayBodies(f); var bodies = WeaverBoss.Bodies.ToList();
     Check(bodies.Count == WeaverBoss.BodyCount && bodies.All(q => !q.IsAlive() && EncounterState.Enemies.Contains(q) && q.Inventory.Items.Count == 0), $"Weaver: {WeaverBoss.BodyCount} dead husks lie in the hall, carrying nothing ({bodies.Count})");
     void CallPuppets() { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; }
@@ -3550,6 +3556,7 @@ static class Program {
         var msW = new System.IO.MemoryStream(); var bwW = new System.IO.BinaryWriter(msW); NetWorld.WriteWeaver(bwW); bwW.Flush();
         var inW = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(msW.ToArray()))); WeaverBoss.Reset(); NetWorld.ApplyWeaver(inW); var fwc = WeaverBoss.Current;
         Check(WeaverBoss.Threads.Count(th => th.Kind == "lash") == 3 && WeaverBoss.Threads.Count < 63, $"Weaver net (W2): with {63} threads up, the 3 attack threads all reach the client ({WeaverBoss.Threads.Count} sent)");
+        Check(WeaverBoss.Threads.Where(th => th.Kind == "web").All(th => th.Width == 0.14f) && WeaverBoss.Threads.Where(th => th.Kind == "lash").All(th => th.Width == 0.22f), "Weaver net: the client's strands are as wide as the host's");
         Check(fwc != null && WeaverBoss.HeartsCooling(fwc) && fwc.HeartCool > tw + WeaverBoss.HeartCooldown - 0.2f, "Weaver net (W4): a client sees the hearts cooling after a heart window opens");
         WeaverBoss.Reset(); var fS = WeaverBoss.Spawn(36, 23); fS.Started = true; fS.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fS.Unit); Check(fS.Phase == 1, "Weaver (W5): one huge hit from full to 30 % cracks once, to phase 2, not straight to 3");
       }
@@ -5562,6 +5569,29 @@ static class Program {
       { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon ?? (other.MeleeWeapon = other.MakeWeapon("melee", "TacticalHatchet")); h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void VergerCoopChecks() {   // 2026-12-24: what a joined friend gets of the duel: the wind-up pose, the glint, the counter, the hat off and red scythe, the Toll mark, the thrown scythe
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 97000f;
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Net.Host(); Net.OnJoin(7); var f = Boss.Spawn(Boss.Verger, px + 4, py); var h = f.Unit; h.IsAggroed = true; p.X = px; p.Y = py;
+      var toll = f.Def.Moves.First(m => m.Name == "Toll"); Boss.Begin(f, toll, UnityEngine.Time.time, 1f);
+      Check(Hazards.All.Any(z => z.Shape == HazardShape.Disc && z.R == Boss.TollRange && z.Harmless), "Verger Toll: a floor mark the size of the ring");
+      CombatFx.Pending.Clear(); Boss.Glint(f, true); Boss.NameCard("MASH PARRY", "3 / 8"); VergerPhase2.Begin(f, UnityEngine.Time.time); f.ChangeUntil = -1f; VergerPhase2.Finish(f, UnityEngine.Time.time, false); h.Hp = h.MaxHp / 3; f.ForceNext = null;
+      var sweep = f.Def.Moves.First(m => m.Name == "Sweep"); Boss.Begin(f, sweep, UnityEngine.Time.time, 1f); CombatFx.Push("glint", h, null, h.EquippedWeapon).Now = true;
+      VergerScythe.Throw(f, p); UnityEngine.Time.time += 0.1f; var snap = Net.EncodeSnapshot(); float sx = VergerScythe.FlyingOf(f).X, sy = VergerScythe.FlyingOf(f).Y;
+      Check(snap.Length <= NetWorld.Packet, $"Verger co-op: the snapshot fits ({snap.Length} bytes)");
+      Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); Hazards.Reset(); Melee.Air.Clear(); EncounterState.Enemies.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); CombatFx.Pending.Clear(); Net.OnSnapshot(snap);
+      var mf = Boss.Fights.FirstOrDefault(x => x.Mirror); var c = mf == null ? null : Melee.ChargeOf(mf.Unit); var beats = new System.Collections.Generic.List<Boss.Beat>(); Boss.BeatsOf(mf, beats);
+      Check(c != null && c.PoseKey == HeldPoseMath.VergerPoses && c.SwingFrom >= 0f && c.Move == sweep.Poses[0], "Verger co-op: the friend sees him wind the scythe up");
+      Check(CombatFx.Pending.Any(e => e.Kind == "glint"), "Verger co-op: the friend gets the glint");
+      Check(beats.Count == 2, $"Verger co-op: the counter over his head shows the blows to come ({beats.Count})");
+      Check(Boss.SplashTitle == "PHASE 2", "Verger co-op: the name cards reach the friend ");
+      Check(mf != null && mf.Phase == 2 && mf.Unit.EquippedArmor?.Name == "Verger Coat (bare)" && VergerPhase2.GlowOf(mf.Unit) > 0.9f, "Verger co-op: hat off and the scythe glows red");
+      var fl = Melee.Air.FirstOrDefault(a => a.Owned);
+      Check(fl != null && System.Math.Abs(fl.X - sx) < 0.01f && System.Math.Abs(fl.Y - sy) < 0.01f && VergerScythe.Away(mf.Unit.EquippedWeapon), "Verger co-op: the thrown scythe flies on the friend's screen, not in his hands");
+      int hp = Player.Current.Hp; Player.Current.X = (int)sx; Player.Current.Y = (int)sy; VergerScythe.Tick(0.05f); Check(Player.Current.Hp == hp, "Verger co-op: the friend's copy of the scythe never cuts");
+    } finally { Net.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Air.Clear(); EncounterState.Enemies.Clear(); Rt.On = false; }
   }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.HelpCalled = false; EncounterState.Caller = null; MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 97000f; UnityEngine.Time.unscaledTime = 97000f;
@@ -8079,6 +8109,20 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     public ulong LocalId => Id;
     public void SendToHost(byte[] d) { ToHost++; Last = d; }
     public void SendToClients(byte[] d) { ToClients++; Last = d; }
+  }
+  static void NetCardChecks() {   // 2026-12-24: psihit, stagger and boss name cards reach a joined friend
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Net.Host(); var q = Net.OnJoin(7); NetWorld.ResetHost(); NetWorld.ResetClient(); CombatFx.Pending.Clear();
+      var boss = new Mutant(BrainBoss.Name, px + 3, py, WeaverBoss.Def);                  // (a unit the snapshot does not list, like the brain or the Weaver)
+      CombatFx.Push("psihit", null, q, null).Now = true; CombatFx.Push("stagger", boss, null, null).Now = true; Boss.NameCard("THE BRAIN", "Break the vat");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.Write(bw, 0); bw.Flush(); ms.Position = 0; var rd = NetWorld.Read(new System.IO.BinaryReader(ms));
+      Boss.Reset(); Boss.SplashTitle = null; CombatFx.Pending.Clear(); Net.Mode = Net.Role.Client; NetWorld.Apply(rd);
+      Check(CombatFx.Pending.Any(e => e.Kind == "psihit" && e.Target == q), "co-op: a psi hit on the friend reaches their screen");
+      Check(CombatFx.Pending.Any(e => e.Kind == "stagger" && e.FromX == px + 3 && e.FromY == py), "co-op: a boss stagger reaches the friend, at its tile");
+      Check(Boss.SplashTitle == "THE BRAIN" && Boss.SplashSub == "Break the vat" && !CombatFx.Pending.Any(e => e.Px != null && e.Px.StartsWith("card:")), "co-op: the boss name card reaches the friend");
+    }
+    finally { Net.Reset(); NetWorld.ResetHost(); NetWorld.ResetClient(); Boss.Reset(); CombatFx.Pending.Clear(); }
   }
   static void NetChecks() {
     var link = new FakeLink(); Net.Link = link;

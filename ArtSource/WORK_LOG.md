@@ -9295,6 +9295,19 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the morning. Attacks, damage and HP untouched (his 12-14 "leave as is").
 - Co-op: `NetWorld` now sends the `glint`, `parry`, `stagger` and `aura` effects (a friend never saw any boss or enemy tell). The King's boss Extra carries red (bit 15). A client's King leaps on the jump slam (`KingHammer.MirrorAir`). Pound and jump landings use `CombatFx.SoundAt`.
 - Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
+- Harness ALL CHECKS PASSED. Not run in Unity. Not done: beat counter and Crush leap on a client; phase 2 "throws the crown down" has no pose.
+
+### 2026-12-24 - Verger polish and the shared duel-boss co-op
+
+Yan: "choose 3 other bosses and do them as well" (after Gaunt). Attacks, damage and HP untouched (his 12-14 "leave as is").
+- Co-op (all human duel bosses): a friend had no wind-up pose and no beat counter (`DuelNet.cs`, a block per boss in `WriteBosses`); dodge, hook chain, hat, psi hit and name cards now cross (on top of Scrap King's 1842b858 and Mind Weaver's b91def7b). Verger: hat off, red scythe, thrown scythe.
+- Verger: Toll ring mark (its test is now round, radius 6.3, was a square of 6 tiles); raised scythe and a bell note on the husk call; host-only sounds now reach friends; pt-BR for the husk call and throw; a quick-time left open by a reset no longer swallows the parry key.
+- Harness ALL CHECKS PASSED. `beatcheck`: blows land on the counter except the three feints, which is their design. Not run in Unity.
 - Harness ALL CHECKS PASSED. Not run in Unity. A client also sees the Crush leap (Extra bit 14). Not done: beat counter on a client; phase 2 "throws the crown down" has no pose.
+## RT 9nu - Mind Weaver polish to the Gaunt standard (2026-12-24)
+Yan asked (overnight) for more bosses to get Elder Gaunt's treatment. Clear faults only; damage, HP, timing and attacks unchanged; strand style C kept. `WeaverBoss.cs`: all sounds moved from host-only `Sfx.Play` to `CombatFx.SoundAt`; added sounds (wake, hook, spindle slam, puppet raise, rewire, death bursts and cry); `camshake` on cracks, death, spindle; the second fan/cradle volley has a throw pose and sound; the release frames show even while a volley's other move still winds; sag pose on a cut pull cord in phase 2 (was phase 3 only). `NetWorld.ApplyWeaver`: client strand widths match the host's (all were 0.2), name card, intro and death camera holds. Harness green (new checks in WeaverChecks). Not run in Unity, sounds not auditioned.
+
+
+From the baseline recording (8b2b6c46): her bursts moved from the tail tile to her ribs (`ChestUp` 4, then 3 after the second recording showed them on her head); `CombatFxView.Weaver.cs` drew the sweep wedge between the puppet-string ghost lines too, now only for two ghosts with the same start.
 - From the Unity baseline stills: the pound ring's light filled the safe centre red (skipped for that ring), and the story's King stood beside the boss in the arena (hidden while a King fight exists).
 - Second recording: the pound's safe middle still read warm and the grit (brown on brown planks) was invisible. The ember ring's soft rim now starts later and the grit is pale with a dark underside, most of it on the inner hit edge. Not yet seen in Unity.

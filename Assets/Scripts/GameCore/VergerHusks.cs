@@ -47,6 +47,8 @@ namespace GameCore
                 var hk = Husk.Make(f.Def.HuskTier, placed == 0); Husk.Shamble(hk); hk.X = x; hk.Y = y; hk.IsAggroed = true; Rt.SetOffset(hk, 0f, 0f); EncounterState.Enemies.Add(hk); occupied.Add((x, y)); placed++;
             }
             Banter.Say(h, "THE BELL CALLS THEM. COME.", 1);
+            var mc = Melee.ChargeOf(h); mc.Move = 0; mc.From = -1f; mc.Red = false; mc.SwingFrom = Time.time; f.CallUntil = Time.time + 1.2f;      // the scythe raised while he calls
+            CombatFx.SoundAt("boss_sting", h.X, h.Y, 0.7f, 0.5f);
             GameLog.Event(placed > 0 ? $"The Verger calls: {placed} husks come dragging in through the doors." : "The Verger calls, but nothing answers.");
             f.NextMoveAt = Time.time + 1.6f; return placed;
         }

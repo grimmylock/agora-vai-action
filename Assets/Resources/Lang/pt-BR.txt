@@ -3598,3 +3598,8 @@ The giant's arm	O braço do gigante
 The giant's scream	O grito do gigante
 The slam catches you	A pancada te atinge
 The slam's wave runs through you	A onda da pancada passa por você
+# Verger: the husk call and the throw (2026-12-24)
+THE BELL CALLS THEM. COME.	O SINO OS CHAMA. VENHAM.
+The Verger calls: {} husks come dragging in through the doors.	O Sacristão chama: {1} Husks entram se arrastando pelas portas.
+The Verger calls, but nothing answers.	O Sacristão chama, mas nada responde.
+SCYTHE THROW!	ARREMESSO DE FOICE!

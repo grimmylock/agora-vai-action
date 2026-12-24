@@ -66,9 +66,9 @@ namespace GameCore
         public static void TapFx(FxEvent e) { if (!Hosting || e == null) return; Fx.Add(new Tapped<FxEvent> { Seq = ++_seq, At = Time.time, V = e }); if (Fx.Count > 40) Fx.RemoveAt(0); }
 
         // ------------------------------------------------------------------ the wire
-        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8, Glint = 9, Parry = 10, Stagger = 11, Aura = 12;   // 2026-12-24: a friend never saw the white/red tell, the parry spark, the stagger or the phase aura
-        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : k == "glint" ? Glint : k == "parry" ? Parry : k == "stagger" ? Stagger : k == "aura" ? Aura : 0;
-        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : c == Glint ? "glint" : c == Parry ? "parry" : c == Stagger ? "stagger" : c == Aura ? "aura" : null;
+        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8, Glint = 9, Parry = 10, Stagger = 11, Aura = 12, Dodge = 13, HookChain = 14, VergerHat = 15, PsiHit = 16;   // 2026-12-24: the duel bosses' tells and effects never reached a friend (append only)
+        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : k == "glint" ? Glint : k == "parry" ? Parry : k == "stagger" ? Stagger : k == "aura" ? Aura : k == "dodge" ? Dodge : k == "hookchain" ? HookChain : k == "vergerhat" ? VergerHat : k == "psihit" ? PsiHit : 0;
+        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : c == Glint ? "glint" : c == Parry ? "parry" : c == Stagger ? "stagger" : c == Aura ? "aura" : c == Dodge ? "dodge" : c == HookChain ? "hookchain" : c == VergerHat ? "vergerhat" : c == PsiHit ? "psihit" : null;
         static void WriteRef(BinaryWriter w, ICombatant u)
         {
             if (u is Player p) { w.Write((byte)1); w.Write(Net.OwnerOf(p)); }
@@ -94,7 +94,7 @@ namespace GameCore
             foreach (var n in nums) { w.Write(n.Seq); WriteRef(w, n.V.who); w.Write((byte)n.V.kind); w.Write(n.V.text.Length > 24 ? n.V.text.Substring(0, 24) : n.V.text); }
             // the enemies come first in id terms (an effect may name one): give every enemy in the list an id before the effects are written
             Fx.RemoveAll(f => now - f.At > 0.6f);
-            var fx = Fx.Where(f => now - f.At < 0.3f && KindCode(f.V.Kind) > 0 && !(f.V.Kind != "px" && f.V.Actor == null)).ToList(); int nFx = System.Math.Max(0, System.Math.Min(8, (Room() - 150) / 42)); if (fx.Count > nFx) fx = fx.Skip(fx.Count - nFx).ToList();
+            var fx = Fx.Where(f => now - f.At < 0.3f && KindCode(f.V.Kind) > 0 && !(f.V.Kind != "px" && f.V.Kind != "psihit" && f.V.Kind != "stagger" && f.V.Actor == null)).ToList(); int nFx = System.Math.Max(0, System.Math.Min(8, (Room() - 150) / 42)); if (fx.Count > nFx) fx = fx.Skip(fx.Count - nFx).ToList();
             w.Write((byte)fx.Count);
             foreach (var f in fx)
             {
@@ -189,16 +189,17 @@ namespace GameCore
         static void WriteBosses(BinaryWriter w, List<Mutant> sent)
         {
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 120;            // the brain's block comes after
-            var fs = Boss.Fights.Where(f => !f.Gone && !f.Mirror && sent.Contains(f.Unit)).Take(System.Math.Max(0, System.Math.Min(3, room / 24))).ToList(); w.Write((byte)fs.Count); float now = Time.time;
+            var fs = Boss.Fights.Where(f => !f.Gone && !f.Mirror && sent.Contains(f.Unit)).Take(System.Math.Max(0, System.Math.Min(3, room / 56))).ToList(); w.Write((byte)fs.Count); float now = Time.time;
             foreach (var f in fs)
             {
                 w.Write((ushort)IdOf(f.Unit)); w.Write((byte)System.Math.Max(0, System.Array.IndexOf(Boss.Registry, f.Def)));
                 string clip = f.Clip ?? ""; if (clip.Length > 12) clip = clip.Substring(0, 12); w.Write(clip); w.Write(f.Clip != null ? (now - f.ClipT0) / Mathf.Max(0.01f, f.ClipScale) : 0f);
-                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0) | (now < f.BreatherUntil ? 128 : 0))); w.Write((byte)(Mathf.Clamp(Mathf.RoundToInt((f.BreatherUntil - now) * 10f), 0, 127) | (now < f.GuardUntil ? 128 : 0))); w.Write((ushort)(ArrayCommander.NetExtra(f) | FerrymanBoss.NetExtra(f) | KingHammer.NetExtra(f) | CalmArena.NetExtra(f)));   // 2026-12-11: how long the breather has left, so a mirror can time the inhale
+                w.Write((byte)((f.Broken ? 1 : 0) | (f.Finished ? 2 : 0) | (f.Beast ? 4 : 0) | (f.Phase == 2 ? 8 : 0) | (now < f.OpenUntil ? 16 : 0) | (now >= f.ExposedFrom && now < f.ExposedUntil ? 32 : 0) | (f.Stalking ? 64 : 0) | (now < f.BreatherUntil ? 128 : 0))); w.Write((byte)(Mathf.Clamp(Mathf.RoundToInt((f.BreatherUntil - now) * 10f), 0, 127) | (now < f.GuardUntil ? 128 : 0))); w.Write((ushort)(ArrayCommander.NetExtra(f) | FerrymanBoss.NetExtra(f) | KingHammer.NetExtra(f) | CalmArena.NetExtra(f) | VergerPhase2.NetExtra(f)));   // 2026-12-11: how long the breather has left, so a mirror can time the inhale
+                DuelNet.Write(w, f);
             }
         }
-        public class BossIn { public int Id, Def, Flags, Breath; public ushort Extra; public string Clip; public float T; }
-        static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte(), Extra = r.ReadUInt16() }); return l; }
+        public class BossIn { public int Id, Def, Flags, Breath; public ushort Extra; public string Clip; public float T; public DuelNet.In Duel; }
+        static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte(), Extra = r.ReadUInt16(), Duel = DuelNet.Read(r) }); return l; }
         /// <summary>On a client: a mirror Fight for each boss the host sent (never ticked: Boss.Tick skips mirrors), carrying the clip and the state the drawing and the HUD read.</summary>
         static void ApplyBosses(List<BossIn> bs)
         {
@@ -210,9 +211,10 @@ namespace GameCore
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
                 ArrayCommander.FromNet(f, b.Extra); FerrymanBoss.FromNet(f, b.Extra); KingHammer.FromNet(f, b.Extra); CalmArena.FromNet(f, b.Extra); f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
                 f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
-                bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + System.Math.Max(0.15f, (b.Breath & 127) / 10f) : -1f; { bool gd = (b.Breath & 128) != 0; if (gd && now >= f.GuardUntil) GameCore.Melee.ChargeOf(h).GuardAt = GameCore.Melee.T; f.GuardUntil = gd ? now + 0.2f : -1f; } keep.Add(f);      // the x2 window (glow) and the Orderly's roaming run
+                bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + System.Math.Max(0.15f, (b.Breath & 127) / 10f) : -1f; { bool gd = (b.Breath & 128) != 0; if (gd && now >= f.GuardUntil) GameCore.Melee.ChargeOf(h).GuardAt = GameCore.Melee.T; f.GuardUntil = gd ? now + 0.2f : -1f; } keep.Add(f); DuelNet.Apply(f, b.Duel); VergerPhase2.FromNet(f, b.Extra);      // the x2 window (glow) and the Orderly's roaming run
 
             }
+            foreach (var f in Boss.Fights) if (f.Mirror && !keep.Contains(f)) VergerScythe.FromNet(f, false, 0f, 0f, 0f);
             Boss.Fights.RemoveAll(f => f.Mirror && !keep.Contains(f));
         }
 
@@ -256,6 +258,8 @@ namespace GameCore
         }
         // ------------------------------------------------------------------ 2026-12-07: the Mind Weaver (boss audit: she was left out of the snapshot, so a joined friend saw an empty hall)
         // Her threads and her pose: per thread a kind, both ends (1/16 tile), its age, and when it goes taut / slack (1/100 s). The client's copy of the fight is dormant, like the brain's: it only draws.
+        // the widths WeaverBoss gives each kind (not sent): the client's warning band is as wide as the host's hit
+        static float WeaverWidth(string k) => k == "loom" ? 0.2f : k == "snare" ? 0.18f : k == "residue" ? 0.15f : k == "web" || k == "heart" ? 0.14f : k == "pull" || k == "cord" ? 0.12f : 0.22f;
         static readonly string[] WeaverKinds = { "lash", "fan", "sweep", "cradle", "loom", "snare", "pull", "cord", "ghost", "residue", "web", "heart" };
         public static void WriteWeaver(BinaryWriter w)
         {
@@ -292,12 +296,14 @@ namespace GameCore
         {
             var f = WeaverBoss.Current;
             if (o == null || !o.Has) { if (f != null && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); WeaverBoss.Threads.Clear(); } return; }
-            if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); }
+            if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); if (!o.Started) Story.Cutscene(WeaverBoss.HomeX + 0.5f, WeaverBoss.HomeY - 1.5f, 2.4f); }   // the intro hold, on the friend's camera too
+            if (o.Started && !f.Started) Boss.NameCard(WeaverBoss.Title, "Cut what holds you");
+            if (o.Dying && f.DyingAt < 0f) Story.Cutscene(f.Unit.X + 0.5f, f.Unit.Y - 2f, WeaverBoss.DeathFor + 0.4f);
             float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; if (!o.Dying) f.DyingAt = -1f; else if (f.DyingAt < 0f) f.DyingAt = now; f.Phase = o.Phase; f.Side = o.Side; if (o.Phase >= 2 && o.Open > 1.5f && f.OpenUntil < now) f.HeartCool = now - (WeaverBoss.HeartWindow - o.Open) + WeaverBoss.HeartCooldown;   // W4: a heart window just opened (a pull cut opens only 0.8 s): the client rebuilds the hearts' cooldown, no bytes added
             f.OpenUntil = now + o.Open; f.Unit.Hp = o.Hp; f.Unit.IsAggroed = o.Started; WeaverBoss.NetArt = o.Art;
             WeaverBoss.Threads.Clear();
             foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
-                GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });
+                GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = WeaverWidth(WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)]) });
         }
         // ------------------------------------------------------------------ 2026-12-07: the deck eel (EelDeck): state, the attack it is in, where its head / tail last slammed, the juveniles and cables, with every time as "seconds ago / from now"
         // (1/100 s) so a client's mirror, on its own clock, plays the same view. At most ~170 bytes. The client's deck is dormant (never ticked); the telegraphs ride the hazard block.
@@ -563,7 +569,7 @@ namespace GameCore
         }
 
         static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx, _seenBark; static bool _hostCam;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); BulletKit.Reset(); if (BossFrame.Current?.IsMirror == true) BossFrame.Reset(); }
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); BulletKit.Reset(); VergerScythe.Reset(); VergerPhase2.Reset(); if (BossFrame.Current?.IsMirror == true) BossFrame.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -603,7 +609,8 @@ namespace GameCore
             foreach (var f in o.Fx.OrderBy(x => x.Seq))
             {
                 if (f.Seq <= _seenFx) continue; _seenFx = f.Seq;
-                var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && actor == null) continue;
+                var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && f.Kind != PsiHit && f.Kind != Stagger && actor == null) continue;
+                if (f.Kind == Px && f.Px.StartsWith("card:")) { var c = f.Px.Substring(5).Split('\n'); Boss.NameCard(c[0], c.Length > 1 ? c[1] : ""); continue; }   // a boss name card (Boss.Splash)
                 var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
