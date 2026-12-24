@@ -9297,3 +9297,4 @@ Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the 
 - Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
 - Harness ALL CHECKS PASSED. Not run in Unity. A client also sees the Crush leap (Extra bit 14). Not done: beat counter on a client; phase 2 "throws the crown down" has no pose.
 - From the Unity baseline stills: the pound ring's light filled the safe centre red (skipped for that ring), and the story's King stood beside the boss in the arena (hidden while a King fight exists).
+- Second recording: the pound's safe middle still read warm and the grit (brown on brown planks) was invisible. The ember ring's soft rim now starts later and the grit is pale with a dark underside, most of it on the inner hit edge. Not yet seen in Unity.
