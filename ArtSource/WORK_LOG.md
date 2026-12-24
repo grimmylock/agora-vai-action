@@ -9296,3 +9296,4 @@ Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the 
 - Co-op: `NetWorld` now sends the `glint`, `parry`, `stagger` and `aura` effects (a friend never saw any boss or enemy tell). The King's boss Extra carries red (bit 15). A client's King leaps on the jump slam (`KingHammer.MirrorAir`). Pound and jump landings use `CombatFx.SoundAt`.
 - Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
 - Harness ALL CHECKS PASSED. Not run in Unity. A client also sees the Crush leap (Extra bit 14). Not done: beat counter on a client; phase 2 "throws the crown down" has no pose.
+- From the Unity baseline stills: the pound ring's light filled the safe centre red (skipped for that ring), and the story's King stood beside the boss in the arena (hidden while a King fight exists).

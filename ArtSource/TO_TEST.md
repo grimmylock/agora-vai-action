@@ -170,3 +170,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.
   - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam and the Crush.
+  - [ ] Ground pound: the ground round his feet stays clear (only the ring is red). Testing Ground: only one Scrap King at the Nest.
