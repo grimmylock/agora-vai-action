@@ -54,7 +54,7 @@ public static partial class AutoCheck
         return best < float.MaxValue;
     }
 
-    class Move { public string Name; public float Hp = 1f; public int Phase; public float Dist = 7f, Seconds = 4f; public bool Intro, Stay, Rock, Dark, Low, Friend; public Action<Mutant> Go; }
+    class Move { public string Name; public float Hp = 1f; public int Phase; public float Dist = 7f, Seconds = 4f; public bool Intro, Stay, Rock, Dark, Low, Friend; public int Glow = -1; public Action<Mutant> Go; }
 
     static IEnumerator GauntRec()
     {
@@ -62,6 +62,8 @@ public static partial class AutoCheck
         _mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); _mouse.MakeCurrent(); if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
         var moves = new List<Move> {
             new Move { Name = "01_intro", Intro = true, Seconds = 5f },
+            new Move { Name = "20_glow_none", Seconds = 7.5f, Glow = 0 }, new Move { Name = "21_glow_on_him", Seconds = 7.5f, Glow = 1 }, new Move { Name = "22_glow_spots", Seconds = 7.5f, Glow = 2 },
+            new Move { Name = "23_glow_both", Seconds = 7.5f, Glow = 3, Friend = true }, new Move { Name = "24_glow_both_alone", Seconds = 7.5f, Glow = 3 },
             new Move { Name = "00_dark", Dist = 6f, Seconds = 6f, Dark = true },
             new Move { Name = "13_rake_low", Seconds = 4f, Low = true, Go = e => GbCall("Rake", e, Player.Current, Time.time) },
             new Move { Name = "14_friend_host", Dist = 5f, Seconds = 8f, Friend = true, Go = e => GbCall("Rake", e, Player.Current, Time.time) },
@@ -87,6 +89,7 @@ public static partial class AutoCheck
             var dir = Path.Combine(_out, "rec", m.Name); Directory.CreateDirectory(dir);
             if (m.Low) { Lighting2D.Quality = 0; Lighting2D.On = false; }
             Player friend = null;
+            if (m.Glow >= 0) { UnityEngine.Random.InitState(7); }
             Tier3Annex.StartBossTest(m.Hp); bool wave = m.Name.Contains("horde"); if (GauntBoss.Current != null) Gb("_phase", wave ? 2 : m.Phase); yield return Idle(20);
             var w = System.Diagnostics.Stopwatch.StartNew(); while (GauntBoss.Current == null && w.Elapsed.TotalSeconds < 20) yield return null;
             var el = GauntBoss.Current; if (el == null) { Prof.Add($"gauntrec {m.Name}: the fight did not start"); continue; }
@@ -103,6 +106,16 @@ public static partial class AutoCheck
             else Put1(p, el, m.Dist);
             if (m.Friend) { friend = Player.Join(); Put(friend, p.X, p.Y + 2); ByOwner()[1UL] = friend; _wire.Clear(); Net.Link = new FakeLink(); Net.Mode = Net.Role.Host; }
             Prof.Add($"gauntrec {m.Name}: lighting quality {Lighting2D.Quality} (0 Low, 1 Medium, 2 High)");
+            int gx = 0, gy = 0;
+            if (m.Glow >= 0)
+            {
+                GauntGlow.OnHim = (m.Glow & 1) != 0; GauntGlow.Spots = (m.Glow & 2) != 0;
+                var a = TerrainMap.Landmarks.Find(l => l.Name == Tier3Annex.Arena); (gx, gy) = TerrainMap.FindNearestEnterable(a.X, a.Y);
+                el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); var (qx, qy) = TerrainMap.FindNearestEnterable(gx - 7, gy); Put(p, qx, qy); if (friend != null) Put(friend, qx, qy + 2);
+                var far = typeof(TacticalGridView).GetField("CameraMaxHalfHeightTiles", Priv); typeof(TacticalGridView).GetField("_zoom", Priv).SetValue(null, (float)far.GetRawConstantValue());
+                for (int i = 0; i < 90; i++) { Keep(); el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); AimAt(el); yield return null; }
+                Prof.Add($"gauntrec {m.Name}: glow on him {GauntGlow.OnHim}, spots {GauntGlow.Spots} ({GauntGlow.In().Count} spots), view half height {Camera.main.orthographicSize}");
+            }
             var inv = System.Globalization.CultureInfo.InvariantCulture; var log = new StringBuilder("frame,t,pose,attack,elder_hp,player_hp,hazards\n"); bool forced = false; float t0 = Time.time;
             for (int i = 0; i < (int)(m.Seconds * 30); i++)
             {
@@ -111,8 +124,9 @@ public static partial class AutoCheck
                 if (p.IsAlive()) p.Hp = p.MaxHp;
                 if (m.Stay && !MutantAttack.Playing(el) && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(el.X, el.Y)) > 2.2f) Put1(p, el, m.Dist);
                 AimAt(el);
+                if (m.Glow >= 0) { if (i < 135) { el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); } if (i >= 45) AimOff(el, 55f); if (i == 135) GbCall("Rake", el, p, Time.time); }
                 if (m.Dark && i >= 60) { if (i == 120) p.FlashlightOn = false; AimOff(el, 55f); }
-                if (m.Friend && i == 120) GbCall("DoubleRing", el, Time.time);
+                if (m.Friend && m.Glow < 0 && i == 120) GbCall("DoubleRing", el, Time.time);
                 if (friend != null) { friend.Hp = friend.MaxHp; _frame = i; if (i % 3 != 2) _wire.Add((i, Net.EncodeSnapshot())); }
                 yield return null;
                 Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
@@ -127,7 +141,7 @@ public static partial class AutoCheck
             Prof.Add($"gauntrec {m.Name}: {(int)(m.Seconds * 30)} frames, elder at {el.X},{el.Y}, player at {p.X},{p.Y}");
             if (m.Dark) p.FlashlightOn = true;
             if (m.Low) { Lighting2D.Quality = was; Lighting2D.On = was > 0; }
-            if (friend != null) yield return FriendReplay(el.Name, rt, tex);
+            if (friend != null) yield return FriendReplay(el.Name, rt, tex, (int)(m.Seconds * 30));
         }
         Time.captureFramerate = 0; UnityEngine.Object.DestroyImmediate(rt); SaveSystem.Root = null;
     }
@@ -152,10 +166,10 @@ public static partial class AutoCheck
         public void SendToClients(byte[] data) { }
     }
 
-    static IEnumerator FriendReplay(string elder, RenderTexture rt, Texture2D tex)
+    static IEnumerator FriendReplay(string elder, RenderTexture rt, Texture2D tex, int frames)
     {
         var dir = Path.Combine(_out, "rec", "15_friend_view"); Directory.CreateDirectory(dir);
-        var frames = (int)(8f * 30); _case = "gauntrec friend view";
+        _case = "gauntrec friend view";
         ByOwner().Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(1);
         ZoneTravel.EnterZone("bonfire_village"); Net.BecomeClient(); yield return Idle(10);
         int k = 0, found = 0;
