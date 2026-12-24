@@ -15,7 +15,19 @@ public static partial class AutoCheck
 {
     class Clip { public string Name; public float Seconds = 4f, Dist = 7f; public bool Intro, Free; public Action Setup, Go; }
 
-    static void PutNear(ICombatant e, float dist) { var (x, y) = TerrainMap.FindNearestEnterable(e.X - Mathf.RoundToInt(dist), e.Y); Put(Player.Current, x, y); Rt.SetOffset(Player.Current, 0f, 0f); }
+    // A tile `dist` from him in open floor (every tile on the way can be walked, so no wall in between), shorter if the room is small.
+    static void PutNear(ICombatant e, float dist)
+    {
+        for (float d = dist; d >= 1f; d -= 1f)
+            foreach (var deg in new[] { 180, 0, 90, 135, 45, 270, 225, 315, 160, 20, 110, 70 })
+            {
+                float cx = Mathf.Cos(deg * Mathf.Deg2Rad), cy = Mathf.Sin(deg * Mathf.Deg2Rad); bool open = true;
+                for (float t = 1f; t <= d + 0.01f && open; t += 0.5f) open = TerrainMap.CanEnterTile(e.X + Mathf.RoundToInt(cx * t), e.Y + Mathf.RoundToInt(cy * t));
+                if (!open) continue;
+                Put(Player.Current, e.X + Mathf.RoundToInt(cx * d), e.Y + Mathf.RoundToInt(cy * d)); Rt.SetOffset(Player.Current, 0f, 0f); return;
+            }
+        Put(Player.Current, e.X - 1, e.Y);
+    }
 
     static Boss.Fight Duel() => Boss.Fights.FirstOrDefault(f => !f.Finished);
 
@@ -35,6 +47,7 @@ public static partial class AutoCheck
         if (def.HuskWaves != null) list.Add(new Clip { Name = "husk_call", Seconds = 9f, Dist = 5f, Setup = () => Duel().Unit.Hp = (int)(def.Hp * (def.HuskWaves[0] - 0.02f)), Go = () => Duel().NextMoveAt = 0f });
         list.Add(new Clip { Name = "phase2_change", Seconds = def == Boss.Verger ? 12f : 5f, Dist = 3f, Go = () => Duel().Unit.Hp = (int)(def.Hp * 0.49f) });
         list.Add(new Clip { Name = "broken_at_zero", Seconds = 4f, Dist = 3f, Go = () => { var f = Duel(); f.Unit.Hp = 1; Boss.OnDamaged(f.Unit); } });
+        if (def == Boss.King) { var j = list.First(c => c.Name == "jump_slam"); list.Add(new Clip { Name = "jump_slam_p2", Seconds = j.Seconds, Dist = j.Dist, Go = j.Go, Setup = () => { var f = Duel(); f.Unit.Hp = (int)(def.Hp * 0.45f); Phase2(f); } }); }
         return list;
     }
 
