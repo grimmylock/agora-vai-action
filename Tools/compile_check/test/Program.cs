@@ -394,7 +394,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks();
+    NetChecks(); NetCardChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8073,6 +8073,20 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     public ulong LocalId => Id;
     public void SendToHost(byte[] d) { ToHost++; Last = d; }
     public void SendToClients(byte[] d) { ToClients++; Last = d; }
+  }
+  static void NetCardChecks() {   // 2026-12-24: psihit, stagger and boss name cards reach a joined friend
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Net.Host(); var q = Net.OnJoin(7); NetWorld.ResetHost(); NetWorld.ResetClient(); CombatFx.Pending.Clear();
+      var boss = new Mutant(BrainBoss.Name, px + 3, py, WeaverBoss.Def);                  // (a unit the snapshot does not list, like the brain or the Weaver)
+      CombatFx.Push("psihit", null, q, null).Now = true; CombatFx.Push("stagger", boss, null, null).Now = true; Boss.NameCard("THE BRAIN", "Break the vat");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.Write(bw, 0); bw.Flush(); ms.Position = 0; var rd = NetWorld.Read(new System.IO.BinaryReader(ms));
+      Boss.Reset(); Boss.SplashTitle = null; CombatFx.Pending.Clear(); Net.Mode = Net.Role.Client; NetWorld.Apply(rd);
+      Check(CombatFx.Pending.Any(e => e.Kind == "psihit" && e.Target == q), "co-op: a psi hit on the friend reaches their screen");
+      Check(CombatFx.Pending.Any(e => e.Kind == "stagger" && e.FromX == px + 3 && e.FromY == py), "co-op: a boss stagger reaches the friend, at its tile");
+      Check(Boss.SplashTitle == "THE BRAIN" && Boss.SplashSub == "Break the vat" && !CombatFx.Pending.Any(e => e.Px != null && e.Px.StartsWith("card:")), "co-op: the boss name card reaches the friend");
+    }
+    finally { Net.Reset(); NetWorld.ResetHost(); NetWorld.ResetClient(); Boss.Reset(); CombatFx.Pending.Clear(); }
   }
   static void NetChecks() {
     var link = new FakeLink(); Net.Link = link;

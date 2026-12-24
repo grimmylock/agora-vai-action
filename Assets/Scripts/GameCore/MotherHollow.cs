@@ -75,7 +75,7 @@ namespace GameCore
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
             f.Anchors = anchors.ToArray(); f.At = 0; f.HomeX = f.Anchors[0].x; f.HomeY = f.Anchors[0].y; u.X = f.HomeX; u.Y = f.HomeY;
             f.Telegraph = Telegraph; f.Act = Act;
-            f.OnStart = fr => { int n = LivingPlayers(); Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "TOO TALL TO BE HUNTED"; Boss.SplashAt = Time.unscaledTime; };
+            f.OnStart = fr => { int n = LivingPlayers(); Boss.NameCard(Name.ToUpperInvariant(), "TOO TALL TO BE HUNTED"); };
             f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); Lanes.Clear(); Later.Clear(); Charges.Clear(); foreach (var b in Brood) if (b.IsAlive()) b.IsAggroed = false; GameLog.Event("Its long legs fold under it, one joint at a time. In the dark the brood stops moving, then scatters."); };
             if (intro)
             {

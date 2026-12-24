@@ -141,7 +141,11 @@ namespace GameCore
 
         // the name card (HudView.Boss.cs reads it)
         public static string SplashTitle, SplashSub; public static float SplashAt = -99f, SplashSeconds = 3.2f;
-        internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
+        internal static void Splash(string title, string sub)
+        {
+            SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime;
+            if (Net.Mode == Net.Role.Host) NetWorld.TapFx(new FxEvent { Kind = "px", Px = "card:" + title + "\n" + sub });   // co-op: the friends see the card too (net only, not the host's effect list)
+        }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
         public static void Reset() { ArrayCommander.Reset(); MarshalBoss.Reset(); CalmVoiceBoss.Reset(); Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }

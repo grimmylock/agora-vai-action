@@ -66,9 +66,9 @@ namespace GameCore
         public static void TapFx(FxEvent e) { if (!Hosting || e == null) return; Fx.Add(new Tapped<FxEvent> { Seq = ++_seq, At = Time.time, V = e }); if (Fx.Count > 40) Fx.RemoveAt(0); }
 
         // ------------------------------------------------------------------ the wire
-        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8;
-        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : 0;
-        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : null;
+        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8, PsiHit = 9, Stagger = 10;
+        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : k == "psihit" ? PsiHit : k == "stagger" ? Stagger : 0;
+        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : c == PsiHit ? "psihit" : c == Stagger ? "stagger" : null;
         static void WriteRef(BinaryWriter w, ICombatant u)
         {
             if (u is Player p) { w.Write((byte)1); w.Write(Net.OwnerOf(p)); }
@@ -94,7 +94,7 @@ namespace GameCore
             foreach (var n in nums) { w.Write(n.Seq); WriteRef(w, n.V.who); w.Write((byte)n.V.kind); w.Write(n.V.text.Length > 24 ? n.V.text.Substring(0, 24) : n.V.text); }
             // the enemies come first in id terms (an effect may name one): give every enemy in the list an id before the effects are written
             Fx.RemoveAll(f => now - f.At > 0.6f);
-            var fx = Fx.Where(f => now - f.At < 0.3f && KindCode(f.V.Kind) > 0 && !(f.V.Kind != "px" && f.V.Actor == null)).ToList(); int nFx = System.Math.Max(0, System.Math.Min(8, (Room() - 150) / 42)); if (fx.Count > nFx) fx = fx.Skip(fx.Count - nFx).ToList();
+            var fx = Fx.Where(f => now - f.At < 0.3f && KindCode(f.V.Kind) > 0 && !(f.V.Kind != "px" && f.V.Kind != "psihit" && f.V.Kind != "stagger" && f.V.Actor == null)).ToList(); int nFx = System.Math.Max(0, System.Math.Min(8, (Room() - 150) / 42)); if (fx.Count > nFx) fx = fx.Skip(fx.Count - nFx).ToList();
             w.Write((byte)fx.Count);
             foreach (var f in fx)
             {
@@ -607,7 +607,8 @@ namespace GameCore
             foreach (var f in o.Fx.OrderBy(x => x.Seq))
             {
                 if (f.Seq <= _seenFx) continue; _seenFx = f.Seq;
-                var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && actor == null) continue;
+                var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && f.Kind != PsiHit && f.Kind != Stagger && actor == null) continue;
+                if (f.Kind == Px && f.Px.StartsWith("card:")) { var c = f.Px.Substring(5).Split('\n'); Boss.NameCard(c[0], c.Length > 1 ? c[1] : ""); continue; }   // a boss name card (Boss.Splash)
                 var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
