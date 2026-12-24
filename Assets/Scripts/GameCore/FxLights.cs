@@ -37,6 +37,14 @@ namespace GameCore
         /// Rebuilt, not added once: a client's hazards are new objects every snapshot (NetWorld.ApplyHazards), so there is no identity to "add once" to. Empty when the lights are off (Low).</summary>
         public static readonly List<L> Frame = new List<L>();
         public const int FrameMax = 6, HazardMax = 3;
+        /// <summary>Lights that are part of the place (GauntGlow), rebuilt every frame like Frame but with their own pool in the rig, so they never push out a hazard's glow.</summary>
+        public static readonly List<L> Scene = new List<L>();
+        public const int SceneMax = 14;
+        public static void SceneGlow(float x, float y, float r, float intensity, float cr, float cg, float cb)
+        {
+            if (!Lighting2D.On || Scene.Count >= SceneMax) return;
+            Scene.Add(new L { X = x, Y = y, R = r, I = intensity, Cr = cr, Cg = cg, Cb = cb, From = float.MinValue, Until = float.MaxValue });
+        }
         public static void Glow(float x, float y, float r, float intensity, float cr, float cg, float cb, float flicker = 0f)
         {
             if (!Lighting2D.On || Frame.Count >= FrameMax || intensity <= 0f) return;
@@ -62,6 +70,6 @@ namespace GameCore
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { All.Clear(); Frame.Clear(); }
+        static void Reset() { All.Clear(); Frame.Clear(); Scene.Clear(); }
     }
 }

@@ -334,6 +334,7 @@ namespace GameCore
         {
             float now = Time.time, u = TileUnits(); FxLights.Prune(now); int cap = Lighting2D.Quality >= 2 ? 8 : 4, k = 0;
             k = FxPool(FxLights.All, now, u, cap, k); k = FxPool(FxLights.Frame, now, u, cap, k);   // the short effects first, then the steady glows the views rebuilt this frame
+            k = FxPool(FxLights.Scene, now, u, k + FxLights.SceneMax, k);   // the place's own lights (GauntGlow), on top of the effect cap
             for (; k < _fx.Count; k++) _fx[k].gameObject.SetActive(false);
         }
         int FxPool(List<FxLights.L> all, float now, float u, int cap, int k)
