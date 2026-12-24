@@ -124,6 +124,8 @@ namespace GameCore
                         break;
                     case HazardShape.Ring:
                         { float outer = h.R + h.Width * 0.5f + 0.15f; Round(SoftRing(Mathf.Max(0f, h.R - h.Width * 0.5f - 0.15f) / outer), h.Ax, h.Ay, outer, col); }
+                        if (h.Tint == "ember" && st != "recovery") for (int k = 0; k < 30; k++)      // 2026-12-24 the Scrap King's ground pound (the only ember ring): the yard's grit hops in the band while he lifts and is thrown up when the hammer lands
+                        { float a = k * 2.399f, r = h.R + h.Width * 0.45f * Mathf.Sin(k * 1.7f), hop = st == "danger" ? 0.2f + 0.5f * Mathf.Abs(Mathf.Sin(k * 3.1f)) : Mathf.Abs(Mathf.Sin(now * 11f + k * 1.9f)) * 0.22f * u, qx = h.Ax + Mathf.Cos(a) * r, qy = h.Ay + Mathf.Sin(a) * r - hop, qs = 0.07f + 0.025f * (k % 3); Quad(qx - qs, qy, qx + qs, qy, qs * 2f, new Color(0.5f, 0.38f, 0.26f, st == "danger" ? 0.95f : 0.25f + 0.55f * u), 4); }
                         break;
                     default:                                                                                                    // CONE: a fan of soft rays
                         for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, 0.45f, col * new Color(1f, 1f, 1f, 0.7f), 3, true); }

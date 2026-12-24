@@ -9289,3 +9289,10 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 
 ## 2026-12-24 Hazard marks were faint squares (found on the Gaunt baseline recording)
 `CombatFxView.Hazards.cs` used Unity's `Mathf.SmoothStep(a, b, t)` as a threshold step; it blends a..b by t. Every disc was ~0.28 alpha in the middle and ~0.06 out to the square corners (the "square light" round the player), rings had no hole. Fixed with `Edge()`; the eel-only 2.6x "ember" boost removed. Also: torn rake gouges, rock bursts on the double ring. Harness green; not seen in Unity. Lesson: check floor marks in Unity stills, the harness cannot see them.
+
+## RT 9ns (2026-12-24): Scrap King polish, clear faults only
+
+Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the morning. Attacks, damage and HP untouched (his 12-14 "leave as is").
+- Co-op: `NetWorld` now sends the `glint`, `parry`, `stagger` and `aura` effects (a friend never saw any boss or enemy tell). The King's boss Extra carries red (bit 15). A client's King leaps on the jump slam (`KingHammer.MirrorAir`). Pound and jump landings use `CombatFx.SoundAt`.
+- Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
+- Harness ALL CHECKS PASSED. Not run in Unity. Not done: beat counter and Crush leap on a client; phase 2 "throws the crown down" has no pose.

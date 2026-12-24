@@ -5487,6 +5487,13 @@ static class Program {
         }
         Hazards.Reset(); Player.All.Remove(q2);
       }
+      { // 2026-12-24: what a joined friend sees of a duel: the tell, the parry, the stagger, the aura; a red wind-up stays red; the jump slam's arc
+        var mc = Melee.ChargeOf(h); mc.Move = 4; mc.SwingFrom = UnityEngine.Time.time - 0.5f; mc.Red = true; ushort ex = KingHammer.NetExtra(f); mc.Red = false; mc.Move = 0; KingHammer.FromNet(f, ex);
+        Check(mc.Red && mc.Move == 4 && System.Math.Abs(mc.Since(UnityEngine.Time.time) - 0.5f) < 0.03f || mc.Red && mc.Move == 4 && System.Math.Abs(UnityEngine.Time.time - mc.SwingFrom - 0.5f) < 0.03f, "King co-op: a red wind-up reaches a client as red, same pose and age");
+        var mir = new Boss.Fight { Def = Boss.King, Unit = h, Mirror = true }; var fights = Boss.Fights.ToList(); Boss.Fights.Clear(); Boss.Fights.Add(mir); Hazards.Reset();
+        var dz = Hazards.Add(HazardShape.Disc, "disc", "ember", UnityEngine.Time.time, 1.6f, 0.25f, 0, null); UnityEngine.Time.time = dz.TautAt - KingHammer.SlamAir * 0.5f;
+        Check(Boss.AirOf(h) > 1f, "King co-op: a client's King leaps with his jump slam disc"); Boss.Fights.Clear(); Boss.Fights.AddRange(fights); Hazards.Reset(); mc.SwingFrom = -1f;
+      }
       { // 2026-12-16 Spool's beyblade: a disc on him, he spins and drifts toward you, it reaches a client
         var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var sm = Boss.Spool.Moves.First(x => x.Name == "Beyblade"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
         Check(Hazards.All.Count == 1 && Hazards.All[0].Shape == HazardShape.Disc && !Hazards.All[0].Once && System.Math.Abs(Hazards.All[0].R - KingHammer.SpinR) < 0.01f, "Spool beyblade: one repeating disc round him");
@@ -8142,10 +8149,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       raider.Hp = 37; UnityEngine.Time.time = 9000f; UnityEngine.Time.unscaledTime = 9000f; sleeper.Alert = 0.6f; raider.SpottedAt = 8999f; EncounterState.Caller = raider; EncounterState.CallAt = 8998f;
       var shot = CombatFx.Push("shot", raider, p, p.EquippedWeapon); shot.Hit = true; shot.Now = true; shot.EndX = p.X + 0.5f; shot.EndY = p.Y + 0.4f;
       var pxe = new FxEvent { Kind = "px", Px = "splash", FromX = px + 2, FromY = py + 2, Now = true }; CombatFx.Add(pxe);
+      var tell = CombatFx.Push("glint", raider, null, rw == null ? null : p.EquippedWeapon); tell.Psi = true; tell.Now = true;
       GameLog.Write("The Raider shouts something about the road."); NetWorld.TapNumber(raider, "40 head", 1); Rt.SetSlow(true);
       var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
       Check(snap.Length < NetWorld.Packet, $"Co-op world: a snapshot with three enemies, a shot, a strip, a number and a line fits one packet ({snap.Length} bytes)");
-      Check(d.World != null && d.World.Enemies.Count == 3 && d.World.Slow && d.World.Logs.Count >= 1 && d.World.Nums.Count == 1 && d.World.Fx.Count == 2, $"Co-op world: the snapshot carries the enemies ({d.World?.Enemies.Count}), the clock {d.World?.Slow}, lines {d.World?.Logs.Count}, numbers {d.World?.Nums.Count}, effects {d.World?.Fx.Count})");
+      Check(d.World != null && d.World.Enemies.Count == 3 && d.World.Slow && d.World.Logs.Count >= 1 && d.World.Nums.Count == 1 && d.World.Fx.Count == 3, $"Co-op world: the snapshot carries the enemies ({d.World?.Enemies.Count}), the clock {d.World?.Slow}, lines {d.World?.Logs.Count}, numbers {d.World?.Nums.Count}, effects {d.World?.Fx.Count})");
       Net.Reset(); Net.Link = link; link.Id = 7; Rt.SetSlow(false); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); TestingGround.Numbers.Clear(); GameLog.Target = log; int lines0 = log.Lines;
       Net.OnSnapshot(snap);
       var mine = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(e => e.Faction == "Raiders"); var mm = EncounterState.Enemies.FirstOrDefault(e => !(e is HumanEnemy));
@@ -8154,6 +8162,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(EncounterState.Enemies.OfType<HumanEnemy>().Any(e => e.Faction == "Garrison" && !e.IsAggroed && Math.Abs(e.Alert - 0.6f) < 0.02f) && UnityEngine.Time.time - mine.SpottedAt < 2.5f && EncounterState.Caller == mine && EncounterState.CallAt >= 0f, "Co-op world: a sleeper stays asleep with its \"!\" filling (60%), the raider that just spotted you shows red and the one calling for backup shows its radio icon");
       var gotShot = CombatFx.Pending.FirstOrDefault(e => e.Kind == "shot");
       Check(gotShot != null && gotShot.Hit && gotShot.Actor == mine && gotShot.Target != null && Math.Abs(gotShot.EndX - (px + 0.5f)) < 0.01f && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "splash"), "Co-op world: the raider's shot (tracer, who, whom, where it came down) and the splash strip play on the client");
+      Check(CombatFx.Pending.Any(e => e.Kind == "glint" && e.Psi && e.Actor == mine), "Co-op world: the red tell plays on the client too (parry or dive)");
       Check(TestingGround.Numbers.Count == 1 && TestingGround.Numbers[0].Who == mine && TestingGround.Numbers[0].Text == "40 head" && log.Lines > lines0 && Rt.SlowMo, "Co-op world: the damage number rises off the mirrored raider, the host's log line arrives and bullet time is on");
       int fx0 = CombatFx.Pending.Count, nm0 = TestingGround.Numbers.Count; Net.OnSnapshot(snap);
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");

@@ -66,9 +66,9 @@ namespace GameCore
         public static void TapFx(FxEvent e) { if (!Hosting || e == null) return; Fx.Add(new Tapped<FxEvent> { Seq = ++_seq, At = Time.time, V = e }); if (Fx.Count > 40) Fx.RemoveAt(0); }
 
         // ------------------------------------------------------------------ the wire
-        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8;
-        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : 0;
-        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : null;
+        const int Shot = 1, Melee = 2, Strike = 3, Reload = 4, Impact = 5, Px = 6, Camshake = 7, Finisher = 8, Glint = 9, Parry = 10, Stagger = 11, Aura = 12;   // 2026-12-24: a friend never saw the white/red tell, the parry spark, the stagger or the phase aura
+        static int KindCode(string k) => k == "shot" ? Shot : k == "melee" ? Melee : k == "strike" ? Strike : k == "reload" ? Reload : k == "impact" ? Impact : k == "px" ? Px : k == "camshake" ? Camshake : k == "finisher" ? Finisher : k == "glint" ? Glint : k == "parry" ? Parry : k == "stagger" ? Stagger : k == "aura" ? Aura : 0;
+        static string KindName(int c) => c == Shot ? "shot" : c == Melee ? "melee" : c == Strike ? "strike" : c == Reload ? "reload" : c == Impact ? "impact" : c == Px ? "px" : c == Camshake ? "camshake" : c == Finisher ? "finisher" : c == Glint ? "glint" : c == Parry ? "parry" : c == Stagger ? "stagger" : c == Aura ? "aura" : null;
         static void WriteRef(BinaryWriter w, ICombatant u)
         {
             if (u is Player p) { w.Write((byte)1); w.Write(Net.OwnerOf(p)); }

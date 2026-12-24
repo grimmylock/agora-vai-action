@@ -115,7 +115,9 @@ namespace GameCore
         /// <summary>2026-11-23: how high a leaping move has him off the ground right now (tiles): rises to 1.3 tiles and comes down on the player as the blow lands.</summary>
         public static float AirOf(ICombatant u)
         {
-            if (!(Of(u) is Fight f) || f.Doing == null || f.Doing.Leap <= 0f || f.Broken || f.Finished) return 0f;
+            if (!(Of(u) is Fight f)) return 0f;
+            if (f.Mirror && f.Def == King) return KingHammer.MirrorAir(f);
+            if (f.Doing == null || f.Doing.Leap <= 0f || f.Broken || f.Finished) return 0f;
             float x = (Time.time - (f.StrikeAt - f.Doing.Leap)) / f.Doing.Leap; return x <= 0f || x >= 1f ? 0f : 1.3f * 4f * x * (1f - x);
         }
         public struct Beat { public float In; public bool Red; }
@@ -565,6 +567,7 @@ namespace GameCore
             if (fx == "drip") { OrderlyBoss.Drip(f); return; }
             if (f.Def.Hazard && fx != null) { f.StruckAt = Time.time; if (f.Def == SingerBoss.Def) SingerBoss.Land(f, m, fx, hi0); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Land(f, m, fx, hi0); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Land(f, m, fx, hi0); else if (f.Def == OrderlyBoss.Def) OrderlyBoss.Land(f, m, fx, hi0); if (f.Doing != null && f.HitsLeft > 1) { f.AimX = p.X; f.AimY = p.Y; } return; }   // 2026-12-07 the Pallid Elder: hazards (MotherHollow.cs); the next blow of a volley aims anew
             f.StruckAt = Time.time;
+            if (f.Def == King && m.Leap > 0f) KingHammer.Thud(f);      // the leaping Crush lands on the floor whether it catches you or not
             bool standsAndSwings = !f.Beast && ((m.Lunge <= 0f && m.Drag <= 0f) || (f.Def == Verger && m.Name != "Reaper's Rush" && m.Name != "Shoulder Bash"));      // (2026-11-23, again: "he doesn't move when the attacks are going off": the Verger stands still for every move but his Rush; the hook is a chain that carries)
             bool chainShot = f.Def == Verger && m.Drag > 0f && hi0 == 0;      // 2026-11-23 (Yan: "the Verger's attacks teleport him to the player, even if you space the attacks" ... "do the other bosses too"): every boss's plain swings no longer snap him to you at the hit - back out of the scythe's reach during the wind-up and it misses
             if (!f.Def.Rooted && !standsAndSwings) StepIn(h, p, m.Drag > 0f && hi0 == 0 ? HookGap : m.Lunge > 0f ? 0.8f : 0.9f);   // the hit comes with a step (a lunge: the whole rush; a hook: he stops at the blade's tip)

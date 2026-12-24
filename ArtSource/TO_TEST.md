@@ -131,7 +131,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **Boss fixes, 2026-12-22** (harness only; the first five solo):
   - [ ] **Calm Voice**: at each horde call he stands untouchable (rounds and blades ring off) until the horde is dead, 25 s at most, then says "Enough. My turn." Is it clear that he cannot be hurt? The slowing floor patches are violet now, not red: can you still see them on that floor?
   - [ ] **Marshal Varga**: rounds hit him whenever the revolver is in his hand (cover trips and the hammer fan). He was bulletproof 76 % of the fight, now about 31 %. Too easy with a rifle?
-  - [ ] **Scrap King**: the hammer throw glints red and he shouts its name, like his other unblockable moves.
+  - [ ] **Scrap King**: the hammer throw glints red like his other unblockable moves (no shouted name: that was wrong here).
   - [ ] **Hive**: run the torch dry, let go of the trigger: the tank fills back to a quarter in about 12 s, enough for one hatchery. Too generous or too slow?
   - [ ] **[2P]** Hive: when the torch carrier dies for good, the nearest friend standing gets the torch with what was left in the tank.
   - [ ] **[2P]** Any boss: you dive under a swing while a friend stands in it: it hits the friend, not you.
@@ -166,3 +166,7 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
 - 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.
+- [ ] **Scrap King polish, 2026-12-24** (harness only):
+  - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
+  - [ ] Crush: a thud and a small shake when he lands, even when it misses.
+  - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam (not on Crush yet).
