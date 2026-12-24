@@ -9304,3 +9304,8 @@ Yan: "choose 3 other bosses and do them as well" (after Gaunt). Attacks, damage 
 - Verger: Toll ring mark (its test is now round, radius 6.3, was a square of 6 tiles); raised scythe and a bell note on the husk call; host-only sounds now reach friends; pt-BR for the husk call and throw; a quick-time left open by a reset no longer swallows the parry key.
 - Harness ALL CHECKS PASSED. `beatcheck`: blows land on the counter except the three feints, which is their design. Not run in Unity.
 - Harness ALL CHECKS PASSED. Not run in Unity. A client also sees the Crush leap (Extra bit 14). Not done: beat counter on a client; phase 2 "throws the crown down" has no pose.
+## RT 9nu - Mind Weaver polish to the Gaunt standard (2026-12-24)
+Yan asked (overnight) for more bosses to get Elder Gaunt's treatment. Clear faults only; damage, HP, timing and attacks unchanged; strand style C kept. `WeaverBoss.cs`: all sounds moved from host-only `Sfx.Play` to `CombatFx.SoundAt`; added sounds (wake, hook, spindle slam, puppet raise, rewire, death bursts and cry); `camshake` on cracks, death, spindle; the second fan/cradle volley has a throw pose and sound; the release frames show even while a volley's other move still winds; sag pose on a cut pull cord in phase 2 (was phase 3 only). `NetWorld.ApplyWeaver`: client strand widths match the host's (all were 0.2), name card, intro and death camera holds. Harness green (new checks in WeaverChecks). Not run in Unity, sounds not auditioned.
+
+
+From the baseline recording (8b2b6c46): her bursts moved from the tail tile to her ribs (`ChestUp` 4); `CombatFxView.Weaver.cs` drew the sweep wedge between the puppet-string ghost lines too, now only for two ghosts with the same start.
