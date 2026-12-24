@@ -13,6 +13,8 @@ namespace GameCore
         static readonly Sprite[] _softRings = new Sprite[21];
         // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
         // inner = the hole as a share of the radius (0 = a disc, used by the rings); the rim wobbles a little with the angle so it reads as a stain, not a circle.
+        // 0 below `from`, 1 above `to`. (Unity's Mathf.SmoothStep(a, b, t) blends a..b by t, it is not this: used that way, every disc was a faint square.)
+        static float Edge(float from, float to, float v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, v));
         static Sprite SoftRound(float inner)
         {
             const int S = 64; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
@@ -20,8 +22,8 @@ namespace GameCore
             {
                 float dx = x - 31.5f, dy = y - 31.5f, d = Mathf.Sqrt(dx * dx + dy * dy) / 31.5f, ang = Mathf.Atan2(dy, dx);
                 float rim = 0.94f + 0.03f * Mathf.Sin(ang * 5f + 1.3f) + 0.02f * Mathf.Sin(ang * 11f);
-                float a = 1f - Mathf.SmoothStep(rim - 0.22f, rim, d);
-                if (inner > 0f) a *= Mathf.SmoothStep(inner * rim - 0.12f, inner * rim + 0.06f, d);
+                float a = 1f - Edge(rim - 0.22f, rim, d);
+                if (inner > 0f) a *= Edge(inner * rim - 0.12f, inner * rim + 0.06f, d);
                 px[y * S + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(a)));
             }
             tex.SetPixels32(px); tex.Apply(); return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
@@ -39,7 +41,7 @@ namespace GameCore
         {
             if (_laneSprite != null) return _laneSprite;
             const int S = 32; var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[S * S];
-            for (int y = 0; y < S; y++) { float e = Mathf.Abs(y - 15.5f) / 15.5f; byte a = (byte)(255f * (1f - Mathf.SmoothStep(0.55f, 1f, e))); for (int x = 0; x < S; x++) px[y * S + x] = new Color32(255, 255, 255, a); }
+            for (int y = 0; y < S; y++) { float e = Mathf.Abs(y - 15.5f) / 15.5f; byte a = (byte)(255f * (1f - Edge(0.55f, 1f, e))); for (int x = 0; x < S; x++) px[y * S + x] = new Color32(255, 255, 255, a); }
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
