@@ -53,7 +53,7 @@ namespace GameCore
         {
             int r = Mathf.Max(4, Mathf.RoundToInt(radius * 16f)); if (_rims.TryGetValue(r, out var hit) && hit != null) return hit;
             int s = 2 * r + 6; var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[s * s]; float c = (s - 1) * 0.5f;
-            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) - r; if (d > -1.5f && d <= 0.5f) px[y * s + x] = new Color32(255, 255, 255, 255); else if (d > 0.5f && d <= 2f) px[y * s + x] = new Color32(0, 0, 0, 220); }
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) - r; if (d > -2.5f && d <= 0.5f) px[y * s + x] = new Color32(255, 255, 255, 255); else if (d > 0.5f && d <= 2f) px[y * s + x] = new Color32(0, 0, 0, 220); }
             tex.SetPixels32(px); tex.Apply(); return _rims[r] = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
         }
         internal static Color HazardTint(string tint)
@@ -85,7 +85,7 @@ namespace GameCore
             void DrawRake(Hazard h, string st, float u, float fade)
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
-                var dirt = new Color(0.36f, 0.22f, 0.13f, st == "danger" ? al : 0.85f * al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.7f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
+                var dirt = new Color(0.62f, 0.36f, 0.18f, st == "danger" ? al : 0.9f * al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.7f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
                 for (int k = -1; k <= 1; k++)
                 {
                     float o = k * h.Width * 0.4f, l = len * g * (k == 0 ? 1f : 0.92f);
@@ -95,9 +95,9 @@ namespace GameCore
                         float px = h.Ax - dy * o + dx * a, py = h.Ay + dx * o + dy * a;
                         for (int i = 1; i <= 5; i++)
                         {
-                            float e = a + 1.7f * i / 5f; if (e > l) break; float w = 0.03f + 0.12f * Mathf.Sin(Mathf.PI * (i - 0.5f) / 5f), j = Mathf.Sin(e * 1.7f + k * 2.1f) * 0.05f, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
+                            float e = a + 1.7f * i / 5f; if (e > l) break; float w = 0.06f + 0.15f * Mathf.Sin(Mathf.PI * (i - 0.5f) / 5f), j = Mathf.Sin(e * 1.7f + k * 2.1f) * 0.05f, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
                             Quad(px, py, qx, qy, w, dirt, Floor);
-                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.045f, lip, FloorTop);
+                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.06f, lip, FloorTop);
                             if (i == 3 && k != 0) { float cx = qx - dy * k * 0.3f, cy = qy + dx * k * 0.3f; Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, Floor); }
                             px = qx; py = qy;
                         }
@@ -114,7 +114,7 @@ namespace GameCore
             // the Gaunt's marks on top of the faint fill: the edge of the real hit area from the first frame, and on the blow dust and rock chips thrown out to that edge (from the hazard itself, so a joined friend sees the same)
             void Bone(Hazard h, string st, float u, float fade)
             {
-                var edge = st == "telegraph" ? new Color(0.93f, 0.85f, 0.66f, 0.35f + 0.45f * u) : st == "danger" ? new Color(1f, 0.97f, 0.86f, 1f) : new Color(0.6f, 0.55f, 0.45f, 0.45f * fade);
+                var edge = st == "telegraph" ? new Color(0.93f, 0.85f, 0.66f, 0.65f + 0.35f * u) : st == "danger" ? new Color(1f, 0.97f, 0.86f, 1f) : new Color(0.75f, 0.68f, 0.52f, 0.6f * fade);
                 if (h.Shape == HazardShape.Line)
                 {
                     float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, from = st == "danger" ? h.FrontAt(now) : 0f;
@@ -123,14 +123,16 @@ namespace GameCore
                 }
                 if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
                 Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
-                float age = now - h.TautAt; if (age < 0f || age > 0.5f) return; float t = age / 0.5f, a = 1f - t * t; int chips = Mathf.Min(40, 8 + Mathf.RoundToInt((outer * outer - inner * inner) * 3f));
+                float age = now - h.TautAt; if (age < 0f || age > 0.6f) return; float t = age / 0.6f, a = 1f - t * t * t, fly = 1f - (1f - t) * (1f - t); int chips = Mathf.Min(36, 10 + Mathf.RoundToInt((outer * outer - inner * inner) * 2f));
+                int puffs = Mathf.RoundToInt(8f + outer * 3f);
+                for (int k = 0; k < puffs; k++) { float ang = (k + 0.3f) * Mathf.PI * 2f / puffs, rr = outer * (0.75f + 0.4f * fly); Round(DiscSprite(), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.35f * t, 0.35f + 0.4f * fly, new Color(0.62f, 0.5f, 0.36f, 0.9f * (1f - t)), 8); }
+                // shortcut: a swipe and a slam throw the same chips, only more of them over a wider disc
                 for (int k = 0; k < chips; k++)
                 {
-                    float ang = k * 2.399f, r0 = Mathf.Sqrt(Mathf.Lerp(inner * inner, outer * outer, (k + 0.5f) / chips)), rr = Mathf.Lerp(r0, Mathf.Min(outer, r0 + 0.7f), t), hop = Mathf.Sin(t * Mathf.PI) * (0.35f + 0.12f * (k % 4)), x = h.Ax + Mathf.Cos(ang) * rr, y = h.Ay + Mathf.Sin(ang) * rr - hop, q = 0.05f + 0.025f * (k % 3);
-                    Quad(x - q, y, x + q, y, q * 2f, k % 3 == 0 ? new Color(0.62f, 0.56f, 0.46f, a) : new Color(0.34f, 0.28f, 0.2f, a), 9);
+                    float ang = k * 2.399f, r0 = Mathf.Sqrt(Mathf.Lerp(inner * inner, outer * outer, (k + 0.5f) / chips)), rr = Mathf.Lerp(r0, outer + 0.3f + 0.15f * (k % 4), fly), hop = Mathf.Sin(t * Mathf.PI) * (0.5f + 0.18f * (k % 4)), x = h.Ax + Mathf.Cos(ang) * rr, y = h.Ay + Mathf.Sin(ang) * rr - hop, q = 0.09f + 0.035f * (k % 3);
+                    Quad(x - q - 0.05f, y + 0.03f, x + q + 0.05f, y + 0.03f, q * 2f + 0.1f, new Color(0.04f, 0.03f, 0.02f, a), 8);
+                    Quad(x - q, y, x + q, y, q * 2f, k % 3 == 0 ? new Color(0.95f, 0.9f, 0.76f, a) : new Color(0.68f, 0.54f, 0.36f, a), 9);
                 }
-                int puffs = Mathf.RoundToInt(6f + outer * 3f);
-                for (int k = 0; k < puffs; k++) { float ang = (k + 0.3f) * Mathf.PI * 2f / puffs, rr = outer * (0.6f + 0.4f * t); Round(DiscSprite(), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.25f * t, 0.25f + 0.35f * t, new Color(0.55f, 0.48f, 0.38f, 0.55f * (1f - t)), 8); }
             }
             DrawGauntGlow();
             void DrawGauntGlow()
