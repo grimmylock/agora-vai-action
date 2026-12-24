@@ -1,0 +1,132 @@
+// Boss baselines (2026-12-24): Mind Weaver, Scrap King, Verger. Every move in the code forced once in the real arena, same capture and log.csv as GauntRec.
+// Run: AUTOCHECK_PHASES=bossrec BOSSREC=weaver|king|verger AUTOCHECK_ONLY=none (BOSSCLIP=name,name limits it).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using GameCore;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public static partial class AutoCheck
+{
+    class Clip { public string Name; public float Seconds = 4f, Dist = 7f; public bool Intro, Free; public Action Setup, Go; }
+
+    static void PutNear(ICombatant e, float dist) { var (x, y) = TerrainMap.FindNearestEnterable(e.X - Mathf.RoundToInt(dist), e.Y); Put(Player.Current, x, y); Rt.SetOffset(Player.Current, 0f, 0f); }
+
+    static Boss.Fight Duel() => Boss.Fights.FirstOrDefault(f => !f.Finished);
+
+    static List<Clip> DuelClips(Boss.Def def)
+    {
+        var list = new List<Clip> { new Clip { Name = "intro", Intro = true, Seconds = 5f }, new Clip { Name = "walk_up", Seconds = 4f, Dist = 8f, Go = () => Duel().NextStep = 0f } };
+        foreach (var m in def.Moves)
+        {
+            float secs = m.Wind + 2.2f; for (int i = 1; i < m.Hits; i++) secs += Boss.GapBefore(m, i);
+            if (m.Effects != null) secs += 1.2f;
+            float dist = m.Name == "Jump slam" ? 5f : m.Name == "Ground pound" ? 3f : m.Name == "Toll" ? 3f : m.MinDist > 0f ? (m.MinDist + m.MaxDist) / 2f : m.Lunge > 0f ? Mathf.Min(m.Lunge, 4f) : 2f;
+            bool p2 = m.Phase2Only; float hp = m.BelowHp > 0f ? m.BelowHp - 0.05f : p2 ? 0.45f : 1f; var mv = m;
+            list.Add(new Clip { Name = m.Name.ToLowerInvariant().Replace(' ', '_').Replace("'", "") + (p2 ? "_p2" : ""), Seconds = secs, Dist = dist,
+                Setup = () => { var f = Duel(); f.Unit.Hp = (int)(def.Hp * hp); if (p2) Phase2(f); },
+                Go = () => { var f = Duel(); f.Strings = 0; f.NextStep = 0f; typeof(Boss).GetMethod("Begin", Priv).Invoke(null, new object[] { f, mv, Time.time, p2 && def != Boss.Verger ? 0.8f : 1f }); } });
+        }
+        if (def.HuskWaves != null) list.Add(new Clip { Name = "husk_call", Seconds = 9f, Dist = 5f, Setup = () => Duel().Unit.Hp = (int)(def.Hp * (def.HuskWaves[0] - 0.02f)), Go = () => Duel().NextMoveAt = 0f });
+        list.Add(new Clip { Name = "phase2_change", Seconds = def == Boss.Verger ? 12f : 5f, Dist = 3f, Go = () => Duel().Unit.Hp = (int)(def.Hp * 0.49f) });
+        list.Add(new Clip { Name = "broken_at_zero", Seconds = 4f, Dist = 3f, Go = () => { var f = Duel(); f.Unit.Hp = 1; Boss.OnDamaged(f.Unit); } });
+        return list;
+    }
+
+    // Put him in phase 2 without playing the change: the Verger's hat off and his afterimage on, as VergerPhase2 leaves him.
+    static void Phase2(Boss.Fight f)
+    {
+        f.Phase = 2; if (f.Def != Boss.Verger) return;
+        f.Unit.EquippedArmor = (ArmorDefOf(f.Unit.EquippedArmor));
+        VergerPhase2.Done = true;
+        foreach (var (n, v) in new (string, object)[] { ("_f", f), ("_done", true) }) typeof(VergerPhase2).GetField(n, BindingFlags.NonPublic | BindingFlags.Static)?.SetValue(null, v);
+    }
+    static GameData.ArmorDef ArmorDefOf(GameData.ArmorDef a) => (GameData.ArmorDef)typeof(Boss).GetMethod("Bare", Priv).Invoke(null, new object[] { a });
+
+    static void WeaverMove(string kind, float wind)
+    {
+        var f = WeaverBoss.Current; float w = Time.time + wind; f.Moves.Add(new WeaverBoss.Move { Kind = kind, WindUntil = w, DoneAt = w });
+        CombatFx.Push("charge", f.Unit, Player.Current, null).Now = true;
+        Sfx.Play("weaver_hum", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 0.8f, 0.05f);
+    }
+    static void WeaverHp(int phase, float hp) { var f = WeaverBoss.Current; f.Phase = phase; f.Unit.Hp = (int)(WeaverBoss.MaxHp * hp); }
+
+    static List<Clip> WeaverClips()
+    {
+        var list = new List<Clip> { new Clip { Name = "intro_idle", Intro = true, Seconds = 5f } };
+        foreach (var (k, wind, secs, phase) in new[] { ("lash", .65f, 3f, 0), ("fan", .65f, 3.5f, 0), ("sweep", .85f, 5f, 0), ("cradle", .8f, 6f, 0), ("loom", .8f, 6f, 1), ("snare", .85f, 6f, 1), ("pull", .8f, 6f, 1), ("puppets", .85f, 8f, 1) })
+            list.Add(new Clip { Name = k + (phase > 0 ? "_p2" : ""), Seconds = secs, Setup = () => WeaverHp(phase, phase == 0 ? 1f : .65f), Go = () => WeaverMove(k, wind) });
+        list.Add(new Clip { Name = "crack_70", Seconds = 3f, Setup = () => WeaverHp(0, .69f), Go = () => WeaverBoss.OnDamaged(WeaverBoss.Current.Unit) });
+        list.Add(new Clip { Name = "crack_40_web", Seconds = 7f, Setup = () => WeaverHp(1, .39f), Go = () => WeaverBoss.OnDamaged(WeaverBoss.Current.Unit) });
+        list.Add(new Clip { Name = "web_with_sweep_p3", Seconds = 7f, Setup = () => { WeaverHp(1, .39f); WeaverBoss.OnDamaged(WeaverBoss.Current.Unit); }, Go = () => WeaverMove("sweep", .85f) });
+        list.Add(new Clip { Name = "death", Seconds = 8f, Setup = () => WeaverHp(2, .05f), Go = () => { WeaverBoss.Current.Unit.Hp = 1; WeaverBoss.OnDamaged(WeaverBoss.Current.Unit); } });
+        return list;
+    }
+
+    static IEnumerator BossRec()
+    {
+        SaveSystem.Root = Path.Combine(Path.GetTempPath(), "autocheck_saves");
+        _mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); _mouse.MakeCurrent(); if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
+        var which = Environment.GetEnvironmentVariable("BOSSREC"); bool weaver = which == "weaver";
+        var clips = weaver ? WeaverClips() : DuelClips(which == "king" ? Boss.King : Boss.Verger);
+        var only = Environment.GetEnvironmentVariable("BOSSCLIP");
+        int W = 1440, H = 1080; var rt = new RenderTexture(W, H, 24); var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+        for (int n = 0; n < clips.Count; n++)
+        {
+            var c = clips[n]; var name = $"{n + 1:D2}_{c.Name}";
+            if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(c.Name)) continue;
+            _case = "bossrec " + which + " " + name; Time.captureFramerate = 0;
+            var dir = Path.Combine(_out, "rec", name); Directory.CreateDirectory(dir);
+            try { TestingGround.Clear(); } catch { }
+            ICombatant u = null; bool ready = false;
+            try
+            {
+                TestingGround.Start();
+                if (weaver) { TestingGround.WeaverFight(Player.Current); u = WeaverBoss.Current.Unit; }
+                else { if (which == "king") TestingGround.KingDuel(Player.Current); else TestingGround.VergerDuel(Player.Current); u = Duel().Unit; var f = Duel(); f.NextMoveAt = f.NextStep = 1e9f; }
+                ready = true;
+            }
+            catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); }
+            if (!ready) continue;
+            var p = Player.Current; if (weaver) WeaverBoss.Current.Next = 1e9f;
+            Time.captureFramerate = 30;
+            if (!c.Intro)
+            {
+                for (int i = 0; i < 150; i++) { Keep(); AimAt(u); if (i == 60) PutNear(u, c.Dist); yield return null; }     // the introduction and camera hold play out first
+                PutNear(u, c.Dist); try { c.Setup?.Invoke(); } catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); }
+                for (int i = 0; i < 10; i++) { Keep(); AimAt(u); yield return null; }
+            }
+            var inv = System.Globalization.CultureInfo.InvariantCulture; var log = new StringBuilder("frame,t,pose,attack,elder_hp,player_hp,hazards\n"); float t0 = Time.time;
+            Boss.Move prev = null; int prevHit = 0; float prevStrike = 0f;
+            for (int i = 0; i < (int)(c.Seconds * 30); i++)
+            {
+                if (i == 10 && c.Go != null) try { c.Go(); } catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); }
+                if (p.IsAlive()) p.Hp = p.MaxHp;
+                var f = weaver ? null : Duel();
+                if (f != null && f.Doing == null && c.Name != "husk_call") f.NextMoveAt = 1e9f;      // only the clip's own move
+                if (weaver && WeaverBoss.Current != null) WeaverBoss.Current.Next = 1e9f;
+                AimAt(u); yield return null;
+                Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
+                f = weaver ? null : Duel();
+                var (ex, ey) = Ballistics.Pos(u); var cam = Camera.main; var sp = cam.WorldToViewportPoint(new Vector3(ex, -ey, 0f));
+                string pose = f?.Doing?.Name ?? (weaver && WeaverBoss.Current != null && WeaverBoss.Current.Moves.Count > 0 ? WeaverBoss.Current.Moves[0].Kind : "");
+                log.Append(FormattableString.Invariant($"{i},{(Time.time - t0):F3},{pose},,{u.Hp},{p.Hp},\""));
+                foreach (var h in Hazards.All) log.Append(FormattableString.Invariant($"{h.Kind}:{h.Shape}:{(h.TautAt - Time.time):F3};"));
+                if (weaver) foreach (var th in WeaverBoss.Threads) log.Append(FormattableString.Invariant($"{th.Kind}:Thread:{(th.TautAt - Time.time):F3};"));
+                // a duel blow as a mark: seconds until it lands; 0.000 on the frame it has landed
+                if (prev != null && (f?.Doing != prev || prev.Hits - f.HitsLeft != prevHit) && prevStrike <= Time.time + 0.05f) log.Append($"hit{prevHit + 1}:Swing:0.000;");
+                else if (f?.Doing != null) log.Append(FormattableString.Invariant($"hit{f.Doing.Hits - f.HitsLeft + 1}:Swing:{Mathf.Max(0.001f, f.StrikeAt - Time.time):F3};"));
+                prev = f?.Doing; if (prev != null) { prevHit = prev.Hits - f.HitsLeft; prevStrike = f.StrikeAt; }
+                log.Append(FormattableString.Invariant($"\",{sp.x:F3},{sp.y:F3},{cam.orthographicSize:F2}\n"));
+            }
+            File.WriteAllText(Path.Combine(dir, "log.csv"), log.ToString());
+            Prof.Add($"bossrec {which} {name}: {(int)(c.Seconds * 30)} frames, boss at {u.X},{u.Y} hp {u.Hp}, player at {p.X},{p.Y}");
+        }
+        Time.captureFramerate = 0; UnityEngine.Object.DestroyImmediate(rt); try { TestingGround.Clear(); } catch { } SaveSystem.Root = null;
+    }
+}

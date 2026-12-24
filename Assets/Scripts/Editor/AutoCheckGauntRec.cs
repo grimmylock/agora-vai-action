@@ -20,8 +20,8 @@ public static partial class AutoCheck
     static Mouse _mouse;
 
     // Writing the mouse from the editor's update goes to the editor's buffers, so it is written again inside the game's own input update.
-    static Mutant _aimAt; static bool _hooked;
-    static void AimAt(Mutant e)
+    static ICombatant _aimAt; static bool _hooked;
+    static void AimAt(ICombatant e)
     {
         _aimAt = e; if (_hooked) return; _hooked = true;
         InputSystem.onAfterUpdate += () =>
