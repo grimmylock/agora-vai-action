@@ -361,7 +361,7 @@ namespace GameCore
         // New world sprites are lit the moment they are made (Lighting2D.OnSprite, called by TacticalGridView.PlaceStanding); this scan is only the safety net for everything else, every 3 s.
         void ApplyLit(SpriteRenderer sr)
         {
-            if (sr == null || _lit == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40 || sr.name == "HazardFloor") return;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
+            if (sr == null || _lit == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40 || sr.name == "HazardFloor" || sr.name == "HazardGlow") return;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
             _orig[sr] = sr.sharedMaterial; sr.sharedMaterial = _lit;
         }
         void Lit()

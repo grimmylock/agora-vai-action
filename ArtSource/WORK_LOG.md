@@ -9321,3 +9321,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-24 after the 2bcf4208 recording: hit chips were there but too small and dim to see on a claw swipe (now twice the size, black-backed, thrown past the edge, bigger dust); ring edges 2 px and stronger; rake soil lighter and wider. Not seen in Unity.
 
 2026-12-24 after the 06516c6c recording: hit chips are small pixel rocks with pixel dust (were square quads); a ring attack's far edge is 4 px; the gold objective square on "Gaunt Arena" is hidden while the Elder is fighting. Not seen in Unity.
+
+2026-12-24 (coordinator, after d131caf8): hit dust drawn at 2x with twice the puffs (was 4x, blocky pixels); the outer edge of a Gaunt ring attack is drawn with an unlit material (pool "HazardGlow") so the night does not grey it and nothing spills into the safe centre. Unity-only material code, not compiled by the harness, not seen in Unity.

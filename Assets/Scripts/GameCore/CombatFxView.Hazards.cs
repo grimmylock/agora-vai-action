@@ -8,8 +8,8 @@ namespace GameCore
 {
     public partial class CombatFxView
     {
-        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>(), _hzTop = new List<SpriteRenderer>(), _hzFloor = new List<SpriteRenderer>();
-        const int Floor = -1, FloorTop = -2;      // the Gaunt's marks: on the ground, under everything that stands, and never given the lit material (Light2DRig skips "HazardFloor") so they read in the dark
+        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>(), _hzTop = new List<SpriteRenderer>(), _hzFloor = new List<SpriteRenderer>(), _hzGlow = new List<SpriteRenderer>();
+        const int Floor = -1, FloorTop = -2, FloorGlow = -3;      // the Gaunt's marks: on the ground, under everything that stands (lit by the 2D lights like any sprite); FloorGlow is unlit, it shows in the dark by itself
         static Sprite _discSprite, _laneSprite;
         static readonly Sprite[] _softRings = new Sprite[21];
         // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
@@ -66,6 +66,14 @@ namespace GameCore
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { char c = rows[h - 1 - y][x]; if (c != '.') px[y * w + x] = c == '#' ? new Color32(30, 24, 20, 255) : c == 'm' ? new Color32(150, 125, 98, 255) : new Color32(228, 208, 172, 255); }
             tex.SetPixels32(px); tex.Apply(); return _rocks[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
         }
+        static UnityEngine.Material _unlit;
+        static void Unlit(SpriteRenderer sr)
+        {
+#if UNITY_5_3_OR_NEWER
+            if (_unlit == null) { var sh = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"); if (sh == null) sh = Shader.Find("Sprites/Default"); if (sh == null) return; _unlit = new UnityEngine.Material(sh); }
+            sr.sharedMaterial = _unlit;
+#endif
+        }
         internal static Color HazardTint(string tint)
         {
             switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "bone": return new Color(0.93f, 0.85f, 0.66f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
@@ -73,10 +81,11 @@ namespace GameCore
 
         void DrawHazards()
         {
-            int n = 0, top = 0, low = 0; float now = Time.time;
+            int n = 0, top = 0, low = 0, glow = 0; float now = Time.time;
             SpriteRenderer Next(int order)
             {
-                int at = order < 0 ? 59 - order : order >= 8 ? WorldArt.SortTop + order : order;      // (60/61: over the ground and the sun shadows, under WorldArt.SortBase)
+                int at = order == FloorGlow ? 60 : order < 0 ? 59 - order : order >= 8 ? WorldArt.SortTop + order : order;      // (60/61: over the ground and the sun shadows, under WorldArt.SortBase)
+                if (order == FloorGlow) { var g = Pooled(_hzGlow, glow++, "HazardGlow", at); if (g != null) { g.sortingOrder = at; Unlit(g); } return g; }
                 var sr = order < 0 ? Pooled(_hzFloor, low++, "HazardFloor", at) : order >= 8 ? Pooled(_hzTop, top++, "HazardTop", at) : Pooled(_hz, n++, "Hazard", at); if (sr != null) sr.sortingOrder = at; return sr;
             }
             void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3, bool soft = false)
@@ -136,12 +145,12 @@ namespace GameCore
                     return;
                 }
                 if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
-                // a ring's far edge lies outside your light, where the night dims it: wider and at full strength
-                if (inner > 0f) Round(RimSprite(outer, 4), h.Ax, h.Ay, 0.5f, st == "recovery" ? edge : new Color(1f, 0.96f, 0.84f, 1f), Floor); else Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
+                // a ring's far edge lies outside your light, where the night dims it: wider and unlit
+                if (inner > 0f) Round(RimSprite(outer, 4), h.Ax, h.Ay, 0.5f, edge, FloorGlow);      // its own light, spilling nothing into the safe centre else Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
                 float age = now - h.TautAt; if (age < 0f || age > 0.6f) return; float t = age / 0.6f, a = 1f - t * t * t, fly = 1f - (1f - t) * (1f - t); int chips = Mathf.Min(36, 10 + Mathf.RoundToInt((outer * outer - inner * inner) * 2f));
                 int puffs = Mathf.RoundToInt(8f + outer * 3f);
-                var puff = Strip("Sprites/Fx/fx_muzzle_puff", 3, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f));      // the muzzle puff, four times over (the cache is by path: same pixels per unit)
-                if (puff != null) for (int k = 0; k < puffs * 2; k++) { float ang = k * Mathf.PI / puffs, rr = outer * (0.7f + 0.15f * (k % 3) + 0.35f * fly); Put(puff[Mathf.Min(2, (int)(t * 3f) + k % 2)], h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.35f * t, 4f, new Color(0.85f, 0.72f, 0.54f, 1f - t * t), 8); }
+                var puff = Strip("Sprites/Fx/fx_muzzle_puff", 3, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f));      // the muzzle puff, twice over (the cache is by path: same pixels per unit)
+                if (puff != null) for (int k = 0; k < puffs * 4; k++) { float ang = k * Mathf.PI / (puffs * 2), rr = outer * (0.7f + 0.15f * (k % 3) + 0.35f * fly); Put(puff[Mathf.Min(2, (int)(t * 3f) + k % 2)], h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.35f * t, 2f, new Color(0.85f, 0.72f, 0.54f, 1f - t * t), 8); }
                 // shortcut: a swipe and a slam throw the same rocks, only more of them over a wider disc
                 for (int k = 0; k < chips; k++)
                 {
@@ -252,7 +261,7 @@ namespace GameCore
                 float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
                 Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
             }
-            HideFrom(_hz, n); HideFrom(_hzTop, top); HideFrom(_hzFloor, low);
+            HideFrom(_hz, n); HideFrom(_hzTop, top); HideFrom(_hzFloor, low); HideFrom(_hzGlow, glow);
         }
     }
 }
