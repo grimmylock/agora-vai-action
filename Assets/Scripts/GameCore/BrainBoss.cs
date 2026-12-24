@@ -151,7 +151,7 @@ namespace GameCore
         {
             f.Started = true; f.Next = Time.time + 1.2f; f.Unit.IsAggroed = true;
             EncounterState.InCombat = true;
-            Boss.NameCard(Name.ToUpperInvariant(), "Break the vat");
+            Boss.SplashTitle = Name.ToUpperInvariant(); Boss.SplashSub = "Break the vat"; Boss.SplashAt = Time.unscaledTime;
             GameLog.Event("Something in the vat opens its eyes.");
         }
 
