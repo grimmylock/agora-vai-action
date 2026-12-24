@@ -175,3 +175,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Husk call (75% and 35%): he raises the scythe and a low bell note sounds. Does it read?
   - [ ] Reaper's Zig (crop-swipe poses): still unjudged. Scythe held the right way at rest and mid-swing?
   - [ ] **[2P]** The friend sees his wind-ups, the glint, the counter over his head, the thrown scythe, the hat coming off, the red glow, name cards and MASH PARRY prompts (same for the other human bosses' wind-ups and counters), and can mash out of the chain.
+  - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam and the Crush.
