@@ -40,7 +40,7 @@ lines = []
 for f in forms:
     rim(shrink(Image.open(os.path.join(R, 'picks/game', f + '.png')), SCALE)).save(os.path.join(OUT, f + '_still.bytes'), format='PNG')
     ent = []; pix = {}
-    for kind in (("walk", "run", "bite") if f in NO_IDLE else ("walk", "run", "bite", "idle")):
+    for kind in (("walk", "run", "bite") if f in NO_IDLE else ("walk", "run", "bite", "idle")) + ("parry",):   # parry: the bladed-tail forms that have one (2026-12-24)
         if f + '_' + kind not in M: continue   # (idle: only the forms that have one yet)
         m = M[f + '_' + kind]; src = os.path.join(R, 'anim', f'{f}_{kind}_strip.png')
         a = np.array(Image.open(src).convert('RGBA'))
@@ -59,11 +59,11 @@ for f in forms:
     # strip (stand -> walk -> run -> stand, the end of a bite -> anything) picks up where the body is instead of at a frame chosen by the clock. A bite always starts at its frame 0 (its timing).
     for e in ent:
         to = e[0]
-        if to == 'bite': continue
+        if to in ('bite', 'parry'): continue
         fr = []
         for frm in pix:
             if frm == to: continue
-            src = pix[frm] if frm != 'bite' else pix[frm][-1:]   # (out of a bite only its last frame matters)
+            src = pix[frm] if frm not in ('bite', 'parry') else pix[frm][-1:]   # (out of a bite or a parry only its last frame matters)
             best = [int(np.argmin([pose_diff(x, y) for y in pix[to]])) for x in src]
             fr.append(f'["{frm}"] = new[] {{ {", ".join(map(str, best))} }}')
         e[1] += ', From = new Dictionary<string, int[]> { ' + ', '.join(fr) + ' }'

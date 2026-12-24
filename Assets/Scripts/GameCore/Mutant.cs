@@ -360,9 +360,11 @@ namespace GameCore
                 ? CombatRules.AnomalousDamage(raw, target.AnomDR)
                 : CombatRules.PhysicalDamage(raw, "Standard", target.PhysDR, Db?.ArmorPierce ?? 0f);
             if (Hound.Is(target)) damage = Hound.Guarded(target, damage);   // a Maw hound's hide
+            bool houndBite = Hound.Is(this), tAcid = target.StatusEffects.ToxicBleed, tBleed = target.StatusEffects.Bleeding;
+            if (houndBite) damage = Hound.BiteDamage(this, target, damage);   // 2026-12-24: more on a burning / bleeding target (per form)
             int hpBefore = target.Hp;
             target.Hp = System.Math.Max(0, target.Hp - damage);
-            if (Hound.Is(this)) Hound.Leech(this, hpBefore - target.Hp);   // a Maw hound heals on its bites
+            if (houndBite) Hound.Bit(this, target, hpBefore - target.Hp, tAcid || tBleed, tBleed);   // its leech, acid, bleed, kill heal (Hound.Bites)
             if (!psi && target is Player cp) CrownJob.Reprisal(this, cp, damage);          // the Crown of Scrap: a tenth of a bite or claw goes back
             fx.Hit = true; LastHit = true; fx.Killed = !target.IsAlive(); fx.Overkill = damage - hpBefore;
             GameLog.Write($"{Name} hits {who} for {damage} {(psi ? "psi " : "")}damage. {who} HP is now {target.Hp}.");
