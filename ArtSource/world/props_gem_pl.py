@@ -1,5 +1,5 @@
 # 2026-12-24 (Yan: the loose props "look different from the pixellab props, try using gemini"): rocks, stones and tyres drawn by Gemini with Pixel Lab props as the style picture (gem_pl/raw_*.png, gem_pl/cut.py);
-# Every new sprite is double density and fits the old variant's footprint, never stretched. NO_GEM=1 keeps the old art.
+# rubble and pipes too. Every new sprite is double density and fits the old variant's footprint, never stretched. NO_GEM=1 keeps the old art.
 import os
 import numpy as np
 from PIL import Image
@@ -7,7 +7,7 @@ from props import Prop, PROPS
 import prop_palette
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # name -> source pictures, cycled over the old variants
-SRC = {k: [f"gem_pl/raw_{k}_{c}" for c in v] for k, v in (("rock", "abcd"), ("tires", "abc"))}
+SRC = {k: [f"gem_pl/raw_{k}_{c}" for c in v] for k, v in (("rock", "abcd"), ("tires", "abc"), ("rubble", "ab"), ("pipes", "ab"))}
 SRC["stones"] = ["gem_pl/raw_rock_d"]
 def _tone(path):
     if "tires" in path: return 1                                                # dark enough as drawn

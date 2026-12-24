@@ -1228,7 +1228,7 @@ try:
 except ImportError:
     pass
 
-# 2026-12-24: rocks and tyres redrawn to sit with the Pixel Lab props (props_gem_pl.py)
+# 2026-12-24: rocks, tyres, rubble, pipes redrawn to sit with the Pixel Lab props (props_gem_pl.py)
 import props_gem_pl as _pg
 PROPS.update(_pg.NEW)
 
