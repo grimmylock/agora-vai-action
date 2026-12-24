@@ -9296,3 +9296,10 @@ Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the 
 - Co-op: `NetWorld` now sends the `glint`, `parry`, `stagger` and `aura` effects (a friend never saw any boss or enemy tell). The King's boss Extra carries red (bit 15). A client's King leaps on the jump slam (`KingHammer.MirrorAir`). Pound and jump landings use `CombatFx.SoundAt`.
 - Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
 - Harness ALL CHECKS PASSED. Not run in Unity. Not done: beat counter and Crush leap on a client; phase 2 "throws the crown down" has no pose.
+
+### 2026-12-24 - Verger polish and the shared duel-boss co-op
+
+Yan: "choose 3 other bosses and do them as well" (after Gaunt). Attacks, damage and HP untouched (his 12-14 "leave as is").
+- Co-op (all human duel bosses): a friend had no wind-up pose and no beat counter (`DuelNet.cs`, a block per boss in `WriteBosses`); dodge, hook chain, hat, psi hit and name cards now cross (on top of Scrap King's 1842b858 and Mind Weaver's b91def7b). Verger: hat off, red scythe, thrown scythe.
+- Verger: Toll ring mark (its test is now round, radius 6.3, was a square of 6 tiles); raised scythe and a bell note on the husk call; host-only sounds now reach friends; pt-BR for the husk call and throw; a quick-time left open by a reset no longer swallows the parry key.
+- Harness ALL CHECKS PASSED. `beatcheck`: blows land on the counter except the three feints, which is their design. Not run in Unity.

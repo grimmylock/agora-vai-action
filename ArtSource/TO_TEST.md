@@ -170,3 +170,8 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.
   - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam (not on Crush yet).
+- [ ] **Verger polish, 2026-12-24** (harness only):
+  - [ ] Toll: a pale ring on the floor shows how far the bell stroke reaches. Is it visible and the right size?
+  - [ ] Husk call (75% and 35%): he raises the scythe and a low bell note sounds. Does it read?
+  - [ ] Reaper's Zig (crop-swipe poses): still unjudged. Scythe held the right way at rest and mid-swing?
+  - [ ] **[2P]** The friend sees his wind-ups, the glint, the counter over his head, the thrown scythe, the hat coming off, the red glow, name cards and MASH PARRY prompts (same for the other human bosses' wind-ups and counters), and can mash out of the chain.
