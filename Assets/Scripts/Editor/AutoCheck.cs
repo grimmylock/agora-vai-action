@@ -164,6 +164,7 @@ public static partial class AutoCheck
         if (On("races")) yield return Races();
         if (On("moves")) yield return BossMoves();   // before "low": after the cases + low-lighting phase the Calm horde and the Marshal never engaged (2026-12-23, reproduced 2x; cause unknown, script state)
         if (!string.IsNullOrEmpty(ph) && On("gauntrec")) yield return GauntRec();
+        if (!string.IsNullOrEmpty(ph) && On("marks")) yield return Marks();
         if (On("pause")) yield return PauseTest();
         if (!string.IsNullOrEmpty(ph) && On("saves")) yield return SavesTest();
         if (On("low")) yield return LowLighting();
