@@ -168,7 +168,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
 
-- 2026-12-24 Elder Gaunt: thin cold light round him (too strong, too weak? if still hard to see, the cavern gets brighter next); warnings have crisp edges; the rake is claw marks in the dirt; dust and chips on claw, slam, ring, echo and burrow hits. Edges draw over units. Check on a joined friend too.
+- 2026-12-24 Elder Gaunt: thin cold light round him (too strong, too weak? if still hard to see, the cavern gets brighter next); warnings have crisp edges; the rake is claw marks in the dirt; dust and chips on claw, slam, ring, echo and burrow hits. Edges and rake marks lie under characters and props (the outline too); on Low lighting they dim with the night. Check on a joined friend too.
 - [ ] **Scrap King polish, 2026-12-24** (harness only):
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.

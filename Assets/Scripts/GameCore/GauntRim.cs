@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    /// <summary>2026-12-24: a thin cold light round the Elder Gaunt so he reads outside the flashlight. An outline made from whatever frame he shows (Yan's art is not touched), drawn as a child of his marker above the night, so it is
+    /// <summary>2026-12-24: a thin cold light round the Elder Gaunt so he reads outside the flashlight. An outline made from whatever frame he shows (Yan's art is not touched), drawn as an unlit child of his marker, so it is
     /// shown only where the marker is (co-op: the same on a friend's screen).</summary>
     public static class GauntRim
     {
@@ -24,8 +24,8 @@ namespace GameCore
             if (c == null)
             {
                 var go = new GameObject("GauntRim"); go.transform.SetParent(marker.transform, false); c = _child[marker] = go.AddComponent<SpriteRenderer>();
-                c.sortingOrder = WorldArt.SortTop - 2;      // over the night and left unlit by the 2D lights (Light2DRig skips this range)
             }
+            c.sortingOrder = Lighting2D.On ? marker.sortingOrder - 1 : WorldArt.SortTop - 2;      // just behind him, so whoever stands in front covers it; unlit (Light2DRig skips "GauntRim"). Low lighting: over the night overlay, or it would vanish
             c.enabled = true; c.sprite = s; c.flipX = marker.flipX; c.color = new Color(0.62f, 0.76f, 0.95f, Alpha * marker.color.a);
         }
 

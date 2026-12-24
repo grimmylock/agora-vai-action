@@ -8,7 +8,8 @@ namespace GameCore
 {
     public partial class CombatFxView
     {
-        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>(), _hzTop = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>(), _hzTop = new List<SpriteRenderer>(), _hzFloor = new List<SpriteRenderer>();
+        const int Floor = -1, FloorTop = -2;      // the Gaunt's marks: on the ground, under everything that stands, and never given the lit material (Light2DRig skips "HazardFloor") so they read in the dark
         static Sprite _discSprite, _laneSprite;
         static readonly Sprite[] _softRings = new Sprite[21];
         // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
@@ -62,8 +63,12 @@ namespace GameCore
 
         void DrawHazards()
         {
-            int n = 0, top = 0; float now = Time.time;
-            SpriteRenderer Next(int order) { var sr = order >= 8 ? Pooled(_hzTop, top++, "HazardTop", WorldArt.SortTop + order) : Pooled(_hz, n++, "Hazard", order); if (sr != null) sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order; return sr; }
+            int n = 0, top = 0, low = 0; float now = Time.time;
+            SpriteRenderer Next(int order)
+            {
+                int at = order < 0 ? 59 - order : order >= 8 ? WorldArt.SortTop + order : order;      // (60/61: over the ground and the sun shadows, under WorldArt.SortBase)
+                var sr = order < 0 ? Pooled(_hzFloor, low++, "HazardFloor", at) : order >= 8 ? Pooled(_hzTop, top++, "HazardTop", at) : Pooled(_hz, n++, "Hazard", at); if (sr != null) sr.sortingOrder = at; return sr;
+            }
             void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3, bool soft = false)
             {
                 float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
@@ -84,16 +89,16 @@ namespace GameCore
                 for (int k = -1; k <= 1; k++)
                 {
                     float o = k * h.Width * 0.4f, l = len * g * (k == 0 ? 1f : 0.92f);
-                    // torn, not ruled: the claw drags in strokes 1.7 tiles long, each thin at both ends and fat in the middle, with a gap before the next; drawn over the night so the earth shows in the dark
+                    // torn, not ruled: the claw drags in strokes 1.7 tiles long, each thin at both ends and fat in the middle, with a gap before the next; unlit so the earth shows in the dark
                     for (float a = 0.9f + 0.18f * (k + 1); a < l; a += 2f)
                     {
                         float px = h.Ax - dy * o + dx * a, py = h.Ay + dx * o + dy * a;
                         for (int i = 1; i <= 5; i++)
                         {
                             float e = a + 1.7f * i / 5f; if (e > l) break; float w = 0.03f + 0.12f * Mathf.Sin(Mathf.PI * (i - 0.5f) / 5f), j = Mathf.Sin(e * 1.7f + k * 2.1f) * 0.05f, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
-                            Quad(px, py, qx, qy, w, dirt, 8);
-                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.045f, lip, 9);
-                            if (i == 3 && k != 0) { float cx = qx - dy * k * 0.3f, cy = qy + dx * k * 0.3f; Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, 8); }
+                            Quad(px, py, qx, qy, w, dirt, Floor);
+                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.045f, lip, FloorTop);
+                            if (i == 3 && k != 0) { float cx = qx - dy * k * 0.3f, cy = qy + dx * k * 0.3f; Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, Floor); }
                             px = qx; py = qy;
                         }
                     }
@@ -113,11 +118,11 @@ namespace GameCore
                 if (h.Shape == HazardShape.Line)
                 {
                     float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, from = st == "danger" ? h.FrontAt(now) : 0f;
-                    for (int side = -1; side <= 1; side += 2) { float ox = -dy * side * h.Width * 0.5f, oy = dx * side * h.Width * 0.5f; Quad(h.Ax + dx * from + ox, h.Ay + dy * from + oy, h.Bx + ox, h.By + oy, 0.07f, edge, 8); }
+                    for (int side = -1; side <= 1; side += 2) { float ox = -dy * side * h.Width * 0.5f, oy = dx * side * h.Width * 0.5f; Quad(h.Ax + dx * from + ox, h.Ay + dy * from + oy, h.Bx + ox, h.By + oy, 0.07f, edge, Floor); }
                     return;
                 }
                 if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
-                Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, 8); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, 8);
+                Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
                 float age = now - h.TautAt; if (age < 0f || age > 0.5f) return; float t = age / 0.5f, a = 1f - t * t; int chips = Mathf.Min(40, 8 + Mathf.RoundToInt((outer * outer - inner * inner) * 3f));
                 for (int k = 0; k < chips; k++)
                 {
@@ -206,7 +211,7 @@ namespace GameCore
                 float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
                 Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
             }
-            HideFrom(_hz, n); HideFrom(_hzTop, top);
+            HideFrom(_hz, n); HideFrom(_hzTop, top); HideFrom(_hzFloor, low);
         }
     }
 }
