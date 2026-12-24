@@ -50,6 +50,7 @@ namespace GameCore
                 for (int i = 0; i < all.Count && n < HazardMax; i++)
                 {
                     var h = all[i]; string st = h.StateAt(now); float k;
+                    if (h.Shape == HazardShape.Ring) continue;      // a ring's centre is the safe hole: a light there paints it as danger
                     if (pass == 0) { if (st != "danger") continue; k = 1f; }
                     else { if (st != "telegraph") continue; float u = (now - h.Born) / UnityEngine.Mathf.Max(0.05f, h.TautAt - h.Born); if (u < 0.5f) continue; k = 0.35f * u; }
                     float cx = h.Ax, cy = h.Ay, r;
