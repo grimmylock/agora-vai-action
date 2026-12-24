@@ -23,11 +23,11 @@ public static partial class AutoCheck
     static ICombatant _aimAt; static bool _hooked;
     static void AimAt(ICombatant e)
     {
-        _aimAt = e; if (_hooked) return; _hooked = true;
+        _aimAt = e; _aimPoint = null; if (_hooked) return; _hooked = true;
         InputSystem.onAfterUpdate += () =>
         {
             var cam = Camera.main; if (cam == null || _aimAt == null || _mouse == null || InputState.currentUpdateType != InputUpdateType.Dynamic) return;
-            var (x, y) = Ballistics.Pos(_aimAt);
+            var (x, y) = _aimPoint ?? Ballistics.Pos(_aimAt);
             InputState.Change(_mouse.position, (Vector2)cam.WorldToScreenPoint(new Vector3(x, -y, 0f)));
         };
     }
@@ -54,7 +54,7 @@ public static partial class AutoCheck
         return best < float.MaxValue;
     }
 
-    class Move { public string Name; public float Hp = 1f; public int Phase; public float Dist = 7f, Seconds = 4f; public bool Intro, Stay, Rock; public Action<Mutant> Go; }
+    class Move { public string Name; public float Hp = 1f; public int Phase; public float Dist = 7f, Seconds = 4f; public bool Intro, Stay, Rock, Dark, Low, Friend; public Action<Mutant> Go; }
 
     static IEnumerator GauntRec()
     {
@@ -62,6 +62,9 @@ public static partial class AutoCheck
         _mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>(); _mouse.MakeCurrent(); if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
         var moves = new List<Move> {
             new Move { Name = "01_intro", Intro = true, Seconds = 5f },
+            new Move { Name = "00_dark", Dist = 6f, Seconds = 6f, Dark = true },
+            new Move { Name = "13_rake_low", Seconds = 4f, Low = true, Go = e => GbCall("Rake", e, Player.Current, Time.time) },
+            new Move { Name = "14_friend_host", Dist = 5f, Seconds = 8f, Friend = true, Go = e => GbCall("Rake", e, Player.Current, Time.time) },
             new Move { Name = "02_claw_2hit_p1", Dist = 1.4f, Stay = true, Seconds = 5f },
             new Move { Name = "03_rake_p1", Seconds = 4f, Go = e => GbCall("Rake", e, Player.Current, Time.time) },
             new Move { Name = "04_burrow_pack_p1", Seconds = 5f, Go = e => GbCall("Burrow", e, Time.time) },
@@ -76,11 +79,14 @@ public static partial class AutoCheck
         };
         var only = Environment.GetEnvironmentVariable("GAUNTREC");
         int W = 1440, H = 1080; var rt = new RenderTexture(W, H, 24); var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+        int was = Lighting2D.Quality;
         foreach (var m in moves)
         {
             if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(m.Name)) continue;
             _case = "gauntrec " + m.Name; Time.captureFramerate = 0;
             var dir = Path.Combine(_out, "rec", m.Name); Directory.CreateDirectory(dir);
+            if (m.Low) { Lighting2D.Quality = 0; Lighting2D.On = false; }
+            Player friend = null;
             Tier3Annex.StartBossTest(m.Hp); bool wave = m.Name.Contains("horde"); if (GauntBoss.Current != null) Gb("_phase", wave ? 2 : m.Phase); yield return Idle(20);
             var w = System.Diagnostics.Stopwatch.StartNew(); while (GauntBoss.Current == null && w.Elapsed.TotalSeconds < 20) yield return null;
             var el = GauntBoss.Current; if (el == null) { Prof.Add($"gauntrec {m.Name}: the fight did not start"); continue; }
@@ -95,6 +101,8 @@ public static partial class AutoCheck
                 for (int i = 0; i < (m.Go != null ? 2 : 20) && !m.Stay; i++) { Keep(); AimAt(el); yield return null; }
             }
             else Put1(p, el, m.Dist);
+            if (m.Friend) { friend = Player.Join(); Put(friend, p.X, p.Y + 2); ByOwner()[1UL] = friend; _wire.Clear(); Net.Link = new FakeLink(); Net.Mode = Net.Role.Host; }
+            Prof.Add($"gauntrec {m.Name}: lighting quality {Lighting2D.Quality} (0 Low, 1 Medium, 2 High)");
             var inv = System.Globalization.CultureInfo.InvariantCulture; var log = new StringBuilder("frame,t,pose,attack,elder_hp,player_hp,hazards\n"); bool forced = false; float t0 = Time.time;
             for (int i = 0; i < (int)(m.Seconds * 30); i++)
             {
@@ -102,7 +110,11 @@ public static partial class AutoCheck
                 if (i == 6 && m.Go != null && !forced) { forced = true; try { m.Go(el); } catch (Exception e) { Errors.Add($"[gauntrec {m.Name}] " + e); } }
                 if (p.IsAlive()) p.Hp = p.MaxHp;
                 if (m.Stay && !MutantAttack.Playing(el) && Vector2.Distance(new Vector2(p.X, p.Y), new Vector2(el.X, el.Y)) > 2.2f) Put1(p, el, m.Dist);
-                AimAt(el); yield return null;
+                AimAt(el);
+                if (m.Dark && i >= 60) { if (i == 120) p.FlashlightOn = false; AimOff(el, 55f); }
+                if (m.Friend && i == 120) GbCall("DoubleRing", el, Time.time);
+                if (friend != null) { friend.Hp = friend.MaxHp; _frame = i; if (i % 3 != 2) _wire.Add((i, Net.EncodeSnapshot())); }
+                yield return null;
                 Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
                 string pose = ""; try { pose = Gaunt.Pose(el) ?? ""; } catch { }
                 var (ex, ey) = Ballistics.Pos(el); var cam = Camera.main; var sp = cam.WorldToViewportPoint(new Vector3(ex, -ey, 0f));
@@ -113,8 +125,49 @@ public static partial class AutoCheck
             var mt = Rt.MouseTile(Mouse.current); Prof.Add($"gauntrec {m.Name}: mouse tile {mt}, look {Rt.Me.Look}, elder {Ballistics.Pos(el)}");
             File.WriteAllText(Path.Combine(dir, "log.csv"), log.ToString());
             Prof.Add($"gauntrec {m.Name}: {(int)(m.Seconds * 30)} frames, elder at {el.X},{el.Y}, player at {p.X},{p.Y}");
+            if (m.Dark) p.FlashlightOn = true;
+            if (m.Low) { Lighting2D.Quality = was; Lighting2D.On = was > 0; }
+            if (friend != null) yield return FriendReplay(el.Name, rt, tex);
         }
         Time.captureFramerate = 0; UnityEngine.Object.DestroyImmediate(rt); SaveSystem.Root = null;
+    }
+
+    static void AimOff(ICombatant e, float degrees)
+    {
+        var (px, py) = Ballistics.Pos(Player.Current); var (x, y) = Ballistics.Pos(e); var v = Quaternion.Euler(0, 0, degrees) * new Vector3(x - px, y - py, 0);
+        _aimPoint = (px + v.x, py + v.y);
+    }
+    static (float x, float y)? _aimPoint;
+
+    // The joined friend's view: the host run's snapshots fed to this same process as a client (player 1), no relay session.
+    static readonly List<(int frame, byte[] data)> _wire = new List<(int, byte[])>(); static int _frame;
+    static Dictionary<ulong, Player> ByOwner() => (Dictionary<ulong, Player>)typeof(Net).GetField("ByOwner", Priv).GetValue(null);
+    class FakeLink : INetLink
+    {
+        public void Host(Action<string> onCode, Action<string> onError) { }
+        public void Join(string code, Action onJoined, Action<string> onError) { }
+        public void Stop() { }
+        public ulong LocalId => 1UL;
+        public void SendToHost(byte[] data) { }
+        public void SendToClients(byte[] data) { }
+    }
+
+    static IEnumerator FriendReplay(string elder, RenderTexture rt, Texture2D tex)
+    {
+        var dir = Path.Combine(_out, "rec", "15_friend_view"); Directory.CreateDirectory(dir);
+        var frames = (int)(8f * 30); _case = "gauntrec friend view";
+        ByOwner().Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(1);
+        ZoneTravel.EnterZone("bonfire_village"); Net.BecomeClient(); yield return Idle(10);
+        int k = 0, found = 0;
+        for (int i = 0; i < frames; i++)
+        {
+            while (k < _wire.Count && _wire[k].frame <= i) { try { Net.OnSnapshot(_wire[k].data); } catch (Exception e) { Errors.Add("[friend view] " + e); } k++; }
+            var g = EncounterState.Enemies.FirstOrDefault(x => x.Name == elder); if (g != null) { found++; AimAt(g); }
+            yield return null;
+            Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
+        }
+        Prof.Add($"gauntrec friend view: {_wire.Count} snapshots, elder seen on the client in {found}/{frames} frames, players {Player.All.Count}, map {TerrainMap.ZoneId}");
+        Net.Mode = Net.Role.Off; Net.Link = null; Net.Reset();
     }
 
     // Stand `dist` tiles from him on the side the player comes in from (west), on the nearest tile that can be entered.
