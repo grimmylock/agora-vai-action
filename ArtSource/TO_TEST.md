@@ -186,3 +186,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
 
 - 2026-12-24 Two ways to light the Elder Gaunt, both OFF until Yan picks: dev key F2 steps none / cold light over him / glowing spots in the cavern / both (Medium or High lighting only). Which reads best? Check a joined friend sees the spots in the same places.
+- 2026-12-24 Elder Gaunt: hit chips look like rock? Far ring of the double slam readable? No gold square under him during the fight (host and friend).

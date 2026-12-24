@@ -46,15 +46,25 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHazardSprites() { _rims.Clear(); _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3); _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         // 2026-12-24 the Gaunt's marks ("bone") have crisp edges: a ring one world pixel wide in the tint and a dark line outside it (black survives the tint), drawn at 16 px a tile so it is never stretched.
         static readonly System.Collections.Generic.Dictionary<int, Sprite> _rims = new System.Collections.Generic.Dictionary<int, Sprite>();
-        static Sprite RimSprite(float radius)
+        static Sprite RimSprite(float radius, int thick = 2)
         {
-            int r = Mathf.Max(4, Mathf.RoundToInt(radius * 16f)); if (_rims.TryGetValue(r, out var hit) && hit != null) return hit;
+            int r = Mathf.Max(4, Mathf.RoundToInt(radius * 16f)), key = r * 8 + thick; if (_rims.TryGetValue(key, out var hit) && hit != null) return hit;
             int s = 2 * r + 6; var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[s * s]; float c = (s - 1) * 0.5f;
-            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) - r; if (d > -2.5f && d <= 0.5f) px[y * s + x] = new Color32(255, 255, 255, 255); else if (d > 0.5f && d <= 2f) px[y * s + x] = new Color32(0, 0, 0, 220); }
-            tex.SetPixels32(px); tex.Apply(); return _rims[r] = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) - r; if (d > -thick - 0.5f && d <= 0.5f) px[y * s + x] = new Color32(255, 255, 255, 255); else if (d > 0.5f && d <= 2f) px[y * s + x] = new Color32(0, 0, 0, 220); }
+            tex.SetPixels32(px); tex.Apply(); return _rims[key] = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
+        }
+        // 2026-12-24 the Gaunt's hit chips: three small rocks ('#' dark edge, 'm' stone, 'l' lit top), one pixel a 16th of a tile like the world (square quads read as squares)
+        static readonly string[][] RockShapes = { new[] { "..##..", ".#ll#.", "#llmm#", "#mmmm#", ".####." }, new[] { ".###.", "#llm#", "#mmm#", ".###." }, new[] { "...##..", ".##ll#.", "#lllmm#", "#mmmmm#", "#mmm##.", ".###..." } };
+        static readonly Sprite[] _rocks = new Sprite[3];
+        static Sprite RockSprite(int k)
+        {
+            if (_rocks[k] != null) return _rocks[k]; var rows = RockShapes[k]; int w = rows[0].Length, h = rows.Length;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { char c = rows[h - 1 - y][x]; if (c != '.') px[y * w + x] = c == '#' ? new Color32(30, 24, 20, 255) : c == 'm' ? new Color32(150, 125, 98, 255) : new Color32(228, 208, 172, 255); }
+            tex.SetPixels32(px); tex.Apply(); return _rocks[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
         }
         internal static Color HazardTint(string tint)
         {
@@ -112,6 +122,10 @@ namespace GameCore
                 }
             }
             // the Gaunt's marks on top of the faint fill: the edge of the real hit area from the first frame, and on the blow dust and rock chips thrown out to that edge (from the hazard itself, so a joined friend sees the same)
+            void Put(Sprite spr, float x, float y, float scale, Color col, int order)
+            {
+                var sr = Next(order); if (sr == null) return; sr.sprite = spr; sr.color = col; sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * scale;
+            }
             void Bone(Hazard h, string st, float u, float fade)
             {
                 var edge = st == "telegraph" ? new Color(0.93f, 0.85f, 0.66f, 0.65f + 0.35f * u) : st == "danger" ? new Color(1f, 0.97f, 0.86f, 1f) : new Color(0.75f, 0.68f, 0.52f, 0.6f * fade);
@@ -122,16 +136,17 @@ namespace GameCore
                     return;
                 }
                 if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
-                Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
+                // a ring's far edge lies outside your light, where the night dims it: wider and at full strength
+                if (inner > 0f) Round(RimSprite(outer, 4), h.Ax, h.Ay, 0.5f, st == "recovery" ? edge : new Color(1f, 0.96f, 0.84f, 1f), Floor); else Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
                 float age = now - h.TautAt; if (age < 0f || age > 0.6f) return; float t = age / 0.6f, a = 1f - t * t * t, fly = 1f - (1f - t) * (1f - t); int chips = Mathf.Min(36, 10 + Mathf.RoundToInt((outer * outer - inner * inner) * 2f));
                 int puffs = Mathf.RoundToInt(8f + outer * 3f);
-                for (int k = 0; k < puffs; k++) { float ang = (k + 0.3f) * Mathf.PI * 2f / puffs, rr = outer * (0.75f + 0.4f * fly); Round(DiscSprite(), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.35f * t, 0.35f + 0.4f * fly, new Color(0.62f, 0.5f, 0.36f, 0.9f * (1f - t)), 8); }
-                // shortcut: a swipe and a slam throw the same chips, only more of them over a wider disc
+                var puff = Strip("Sprites/Fx/fx_muzzle_puff", 3, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f));      // the muzzle puff, four times over (the cache is by path: same pixels per unit)
+                if (puff != null) for (int k = 0; k < puffs * 2; k++) { float ang = k * Mathf.PI / puffs, rr = outer * (0.7f + 0.15f * (k % 3) + 0.35f * fly); Put(puff[Mathf.Min(2, (int)(t * 3f) + k % 2)], h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.35f * t, 4f, new Color(0.85f, 0.72f, 0.54f, 1f - t * t), 8); }
+                // shortcut: a swipe and a slam throw the same rocks, only more of them over a wider disc
                 for (int k = 0; k < chips; k++)
                 {
-                    float ang = k * 2.399f, r0 = Mathf.Sqrt(Mathf.Lerp(inner * inner, outer * outer, (k + 0.5f) / chips)), rr = Mathf.Lerp(r0, outer + 0.3f + 0.15f * (k % 4), fly), hop = Mathf.Sin(t * Mathf.PI) * (0.5f + 0.18f * (k % 4)), x = h.Ax + Mathf.Cos(ang) * rr, y = h.Ay + Mathf.Sin(ang) * rr - hop, q = 0.09f + 0.035f * (k % 3);
-                    Quad(x - q - 0.05f, y + 0.03f, x + q + 0.05f, y + 0.03f, q * 2f + 0.1f, new Color(0.04f, 0.03f, 0.02f, a), 8);
-                    Quad(x - q, y, x + q, y, q * 2f, k % 3 == 0 ? new Color(0.95f, 0.9f, 0.76f, a) : new Color(0.68f, 0.54f, 0.36f, a), 9);
+                    float ang = k * 2.399f, r0 = Mathf.Sqrt(Mathf.Lerp(inner * inner, outer * outer, (k + 0.5f) / chips)), rr = Mathf.Lerp(r0, outer + 0.3f + 0.15f * (k % 4), fly), hop = Mathf.Sin(t * Mathf.PI) * (0.5f + 0.18f * (k % 4));
+                    Put(RockSprite(k % 3), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - hop, 1f, new Color(1f, 1f, 1f, a), 9);
                 }
             }
             DrawGauntGlow();

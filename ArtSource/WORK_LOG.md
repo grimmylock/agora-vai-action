@@ -9319,3 +9319,5 @@ From the baseline recording (8b2b6c46): her bursts moved from the tail tile to h
 Yan: "keep working on whatever you can". OnHim = cold point light over him; Spots = fungi and cracks placed from the arena's solid walls (same on every client, nothing sent). Scene lights have their own pool in Light2DRig. Off by default, F2 cycles. Harness: same 3 failures as realtime-proto. Not seen in Unity.
 
 2026-12-24 after the 2bcf4208 recording: hit chips were there but too small and dim to see on a claw swipe (now twice the size, black-backed, thrown past the edge, bigger dust); ring edges 2 px and stronger; rake soil lighter and wider. Not seen in Unity.
+
+2026-12-24 after the 06516c6c recording: hit chips are small pixel rocks with pixel dust (were square quads); a ring attack's far edge is 4 px; the gold objective square on "Gaunt Arena" is hidden while the Elder is fighting. Not seen in Unity.

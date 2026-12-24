@@ -386,7 +386,7 @@ namespace GameCore
             float pulse = 0.6f + 0.4f * Mathf.Sin(Time.time * 4f);
             foreach (var (sr, name) in _landmarkMarkers)
             {
-                bool goal = StorySystem.IsObjective(zoneId, name);
+                bool goal = StorySystem.IsObjective(zoneId, name) && !(name == Tier3Annex.Arena && GauntBoss.Shown != null);      // 2026-12-24: the gold square sat under the Elder all fight; you have found him by then
                 sr.color = goal ? new Color(1f, 0.8f, 0.2f, pulse) : new Color(0f, 0f, 0f, 0f);   // 2026-11-24 (Yan: yellow dots everywhere marking points of interest): only the current objective shows; the other landmarks draw nothing
                 sr.transform.localScale = Vector3.one * TileWorldSize * (goal ? 0.6f : 0.4f);
             }
