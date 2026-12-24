@@ -72,7 +72,7 @@ namespace GameCore
             if (!e.IsAlive()) { OnDeath(e); return; }
             float now = Time.time; float hpf = Fraction; var target = Rt.TargetOf(e, Player.Current);
             if (_charge != null) TickCharge(e, now);
-            if (_charge == null && now >= _moveEnd)                          // a phase waits for the move in progress
+            if (_charge == null && now >= _moveEnd && !MutantAttack.Playing(e))   // a phase waits for the move (or claw combo) in progress
             {
                 if (_phase < 1 && hpf <= 0.75f) { _phase = 1; StartWave(1, target); }
                 else if (_phase < 2 && hpf <= 0.40f) { _phase = 2; StartWave(2, target); Gaunt.Haste(e, 99999f, 1.25f, target); Gaunt.ForcePose(e, "roar", ElderClips.Seconds("roar")); GameLog.Event("The Elder throws back its head. Something in it breaks. It is faster now - and it is not going to call again: it is going to hunt."); }
@@ -137,7 +137,7 @@ namespace GameCore
                 z.Upd(z, now);
             }
             Gaunt.ForcePose(e, "rake", ElderClips.Seconds("rake"), t.X < e.X); Done(now, ElderClips.Seconds("rake"), 0.8f); _nextRake = now + (_phase == 0 ? 6f : 9f);
-            Sfx.Play("claw", TacticalGridView.GridToWorld(e.X, e.Y), 0.8f, 0.05f, 1f);
+            CombatFx.SoundAt("claw", e.X, e.Y, 0.8f, 1f);
         }
 
         // ---------------------------------------------------------------- the charge: he really runs the lane (tile, offset, hit shape and drawing together), nobody is moved to its end
@@ -169,17 +169,17 @@ namespace GameCore
         static void TickCharge(Mutant e, float now)
         {
             var c = _charge; var z = c.Lane; if (now < z.TautAt) return;
-            if (!c.Running) { c.Running = true; Gaunt.ForcePose(e, "run", z.SlackAt - now + 0.2f, c.Dx < 0f); Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.6f, 0.05f, 1.2f); }
+            if (!c.Running) { c.Running = true; Gaunt.ForcePose(e, "run", z.SlackAt - now + 0.2f, c.Dx < 0f); CombatFx.SoundAt("gaunt_scream", e.X, e.Y, 0.6f, 1.2f); }
             float d = z.FrontAt(now), x = z.Ax + c.Dx * d, y = z.Ay + c.Dy * d;
             for (float k = Mathf.Max(0f, d - 3f); k <= d + 0.6f; k += 0.2f) { int rx = Mathf.FloorToInt(z.Ax + c.Dx * k), ry = Mathf.FloorToInt(z.Ay + c.Dy * k); if (Rock(rx, ry) && !(c.Rock && now < z.SlackAt)) Break(rx, ry); }     // through them (phase 3)
             e.X = Mathf.FloorToInt(x); e.Y = Mathf.FloorToInt(y); Rt.SetOffset(e, x - e.X - 0.5f, y - e.Y - 0.5f); Rt.SetSlide(e, 0f, 0f);
             if (now < z.SlackAt) return;
             Rt.ReleaseSlide(e); _charge = null; if (c.Rock) Break(c.Rx, c.Ry);
             string pose = c.Wall ? "crash" : "smash"; float s = c.Wall ? CrashSeconds : SmashSeconds; Gaunt.ForcePose(e, pose, s, c.Dx < 0f); Done(now, s, 0.6f);
-            if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x + c.Dx * 0.6f), Mathf.FloorToInt(y + c.Dy * 0.6f)); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
-            Sfx.Play("explosion", TacticalGridView.GridToWorld(e.X, e.Y), 0.5f, 0.05f, 1f);
+            if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x + c.Dx * 0.6f), Mathf.FloorToInt(y + c.Dy * 0.6f)); Shake(0.3f); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
+            CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f);
         }
-        static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.4f, 0.1f, 1f); }
+        static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); CombatFx.SoundAt("explosion", x, y, 0.4f, 1f); }
 
         // ---------------------------------------------------------------- the double ring: get out, then get back in (or dive)
         static void DoubleRing(Mutant e, float now)
@@ -191,7 +191,8 @@ namespace GameCore
             Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0.6f); _nextSlam = now + 9f;
             GameLog.Event("The Elder raises both fists over its head.");
         }
-        static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Sfx.Play("explosion", TacticalGridView.GridToWorld(e.X, e.Y), 0.5f, 0.05f, 1f); }
+        static void Shake(float amp) { foreach (var q in Player.All) { var fx = CombatFx.Push("camshake", q, null); fx.Seconds = amp; fx.Now = true; } }
+        static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Shake(0.2f); CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f); }
         /// <summary>The 4-hit combo's own last blow (MutantAttack): one ring, the size of the first; ComboMarks lays the marker for it ahead of the blow.</summary>
         static void Slam(Mutant e)
         {
@@ -216,7 +217,7 @@ namespace GameCore
         }
         static void OpenBurrow()
         {
-            int x = Mathf.FloorToInt(_burrow.Ax), y = Mathf.FloorToInt(_burrow.Ay), n = 2 + Mathf.Max(0, CoopScale.Living - 1); _burrow = null; CombatFx.PxAt("gaunt_rock", x, y); Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.4f, 0.1f, 1f);
+            int x = Mathf.FloorToInt(_burrow.Ax), y = Mathf.FloorToInt(_burrow.Ay), n = 2 + Mathf.Max(0, CoopScale.Living - 1); _burrow = null; CombatFx.PxAt("gaunt_rock", x, y); CombatFx.SoundAt("explosion", x, y, 0.4f, 1f);
             for (int i = 0; i < n && Pack.Count < PackCap; i++)
             {
                 var m = Tier3Annex.Make(_phase >= 1 && i == 0 ? "tier2:VeilProwler" : "PallidProwler", x + i % 2, y + i / 2, Gaunt.CalledHpShare); m.IsAggroed = true; EncounterState.Enemies.Add(m); Pack.Add(m); Gaunt.Haste(m, 10f, 1.3f, _prey);
@@ -263,10 +264,11 @@ namespace GameCore
                 var m = Tier3Annex.Make(spec, bx + (k2 % 5) - 2, by + (k2 / 5 % 3) - 1, Gaunt.CalledHpShare); m.IsAggroed = true; EncounterState.Enemies.Add(m); Wave.Add(m);
                 if (target != null) Gaunt.Haste(m, 14f, 1.3f, target); k2++;
             }
+            if (n == 1) Gaunt.ForcePose(e, "scream", ElderClips.Seconds("scream"));       // the clip with the pointing arm (no stun, no cone); the 40 % call is followed by the roar
             _waveSize = Wave.Count; _shield = true; _shieldHp = e.Hp; _shieldUntil = Time.time + 30f;
             GameLog.Event(n == 1 ? "The Elder points. Out of the dark mouths of the cavern, north and south, something comes running - and the Elder goes still, breathing, listening."
                                  : "It points again. This time the whole cavern answers, and the Elder stands in the middle of it, breathing.");
-            Sfx.Play("gaunt_scream", TacticalGridView.GridToWorld(e.X, e.Y), 0.8f, 0.03f, 1f);
+            CombatFx.SoundAt("gaunt_scream", e.X, e.Y, 0.8f, 1f);
         }
 
         /// <summary>The call cuts off for good: every mutant in the cavern is held for three seconds and then loses its target.</summary>

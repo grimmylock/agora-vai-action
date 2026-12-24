@@ -73,6 +73,12 @@ namespace GameCore
             var e = Push("px", null, null); e.Px = name; e.FromX = x; e.FromY = y; e.EndX = toX; e.EndY = toY; e.Now = true;
         }
 
+        /// <summary>A world sound the friends hear too (a px event named "sfx:..."; the view plays it, volume and pitch ride in Seconds and EndY).</summary>
+        public static void SoundAt(string name, int x, int y, float vol = 1f, float pitch = 1f)
+        {
+            var e = Push("px", null, null); e.Px = "sfx:" + name; e.FromX = x; e.FromY = y; e.Seconds = vol; e.EndY = pitch; e.Now = true;
+        }
+
         public static FxEvent Push(string kind, ICombatant actor, ICombatant target, Weapon weapon = null)
         {
             var e = new FxEvent { Kind = kind, Actor = actor, Target = target, Weapon = weapon };

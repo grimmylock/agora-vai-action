@@ -9277,3 +9277,12 @@ Yan again: gunshots and reloads. Finding: 6 shot classes x 2 clips (every rifle 
 - Checks: `GauntFightChecks` plays the real fight in the real cavern. A bot that reads the marks 0.3 s late and only walks is caught by none in 90 s of each phase; standing still costs 13 / 58 / 15 blows a minute. The first numbers were NOT fair (the rake's lanes had no gap up close, the second ring came too soon) and were changed. Full harness green on the second run (the first failed only the world-upkeep time gate, 1.067 ms against 1, a check that runs before these).
 - Preview: `Tools/render/gaunt_clip.py` + `test.dll gauntclip`. 2026-12-23: passed the automatic Unity check (loads, no Console errors); nobody has played it. All damage numbers are first guesses.
 - Mutants alive at once (counted 2026-12-23, not changed): there is no cap on the two hordes (20 at 75 %, 31 at 40 %, the same as before this fight; each extra player adds 5 and 7), only on the dug-out packs (6). So 57 solo if nothing is ever killed; 32 when one dies every 1.5 s. Starting the Testing Ground fight below 40 % calls both hordes in the same instant: that is the 51 the Unity check saw.
+
+## 2026-12-24 - Elder Gaunt: the free fixes from the move audit
+
+Yan picked "keep his detail" and asked for overnight work. No new art, no numbers or telegraph style changed.
+- The 75 % horde call plays the scream clip (the pointing arm); before, he stood idle while the log said he pointed. A phase change now also waits for a claw combo to end.
+- Co-op: GauntBoss sounds were played on the host only. `CombatFx.SoundAt` sends them through the effect queue (volume and pitch ride in Seconds/EndY). Other bosses that call `Sfx.Play` from host-only code likely have the same gap (not checked). A snapshot full of effects (8 max) can still drop one.
+- Screen shake (existing `camshake`) on the double ring, the 4-hit slam and the wall crash.
+- pt-BR bar name: "O GAUNT ANCIÃO" (was "O ELDER GAUNT").
+- Harness: new checks for the point pose, rake/pound frame timing, sound over co-op. Full run: ALL CHECKS PASSED. Not run in Unity.

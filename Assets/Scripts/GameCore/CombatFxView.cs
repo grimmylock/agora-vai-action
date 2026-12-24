@@ -1052,6 +1052,7 @@ namespace GameCore
         static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f, ["ferry_bite"] = 139f, ["ferry_claw"] = 84f, ["ferry_reel"] = 157f };
         void PxAimed(FxEvent e, Vector3 from)
         {
+            if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
             if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
             var to = new Vector3(e.EndX, -e.EndY, 0f);
             if (PxMouth.Contains(e.Px)) from += e.Px == "elder_blob" ? new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.LobDX, MotherHollow.LobDY, 0f) : new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth (the mortar: the mouth thrown up, MotherHollow.LobMouth)

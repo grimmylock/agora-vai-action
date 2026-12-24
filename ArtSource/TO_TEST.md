@@ -161,3 +161,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-23 pause stutter: cause was SaveSystem.HasSave() parsing every save (6 s with 16 saves); it now only looks for a character file. Test: ESC opens instantly; LOAD still shows with saves.
 
 - Ward Hulk (2026-12-23): HP 10000 -> 3000; melee damage now lands on frame 5 (the fists-down slam) at 660 ms, was frame 3 (arms still raised) at 465 ms. Check in the morgue: the hit should land as the fists hit the ground. Co-op: the clip and the hit are host-side, nothing new to sync. Note: `ArtSource/export_room_mutants.py` picks the contact frame by widest extent and would regenerate 3 for the Hulk.
+- [ ] Elder Gaunt, 2026-12-24 (harness only): at 75 % he throws his head back and points as the horde comes (no stun). The double ring and the wall crash shake the screen (too much? too little?). He now waits for a claw combo to end before calling.
+  - [ ] **[2P]** The friend hears the Elder's rake claw, his screams, the rock breaks, pounds and burrows, and their screen shakes.
