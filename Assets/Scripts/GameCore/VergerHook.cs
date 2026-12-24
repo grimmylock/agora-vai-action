@@ -20,7 +20,7 @@ namespace GameCore
         public static bool MashInput(Player p)
         {
             if (_f == null || p != _v) return false;
-            _n++; Boss.NameCard("MASH PARRY", _n + " / " + Need); Sfx.Play("chain_drag", null, 0.6f, 0.04f, 1f + _n * 0.03f); return true;
+            _n++; Boss.NameCard("MASH PARRY", _n + " / " + Need); CombatFx.SoundAt("chain_drag", p.X, p.Y, 0.6f, 1f + _n * 0.03f); return true;
         }
         /// <summary>Every frame from Boss.Tick: true while the tug-of-war runs (he does nothing else).</summary>
         public static bool Tick(Boss.Fight f, float now)

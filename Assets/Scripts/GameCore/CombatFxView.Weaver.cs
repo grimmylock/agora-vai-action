@@ -62,7 +62,8 @@ namespace GameCore
                 var gh = new List<WeaverBoss.Thread>(); foreach (var t in WeaverBoss.Threads) if (t.Kind == "ghost" && t.StateAt(now) == "telegraph") gh.Add(t);
                 for (int gi = 0; gi + 1 < gh.Count; gi += 2)
                 {
-                    var g0 = gh[gi]; var g1 = gh[gi + 1]; float a0 = Mathf.Atan2(g0.By - g0.Ay, g0.Bx - g0.Ax), a1 = Mathf.Atan2(g1.By - g1.Ay, g1.Bx - g1.Ax), da = Mathf.DeltaAngle(a0 * Mathf.Rad2Deg, a1 * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                    var g0 = gh[gi]; var g1 = gh[gi + 1]; if (Mathf.Abs(g0.Ax - g1.Ax) > 0.1f || Mathf.Abs(g0.Ay - g1.Ay) > 0.1f) continue;   // the puppets' strings are ghosts too, but no sweep: they do not share a start
+                    float a0 = Mathf.Atan2(g0.By - g0.Ay, g0.Bx - g0.Ax), a1 = Mathf.Atan2(g1.By - g1.Ay, g1.Bx - g1.Ax), da = Mathf.DeltaAngle(a0 * Mathf.Rad2Deg, a1 * Mathf.Rad2Deg) * Mathf.Deg2Rad;
                     for (int k = 1; k < 12; k++) { float an = a0 + da * k / 12f, ln = WeaverBoss.WallLen(g0.Ax, g0.Ay, an * Mathf.Rad2Deg); Strand(g0.Ax, g0.Ay, g0.Ax + Mathf.Cos(an) * ln, g0.Ay + Mathf.Sin(an) * ln, 0.18f, 1.6f, now * 3f + k, 0.07f, new Color(0.7f, 0.5f, 1f, 0.12f), 8); }   // loose strands, not ruled rays
                 }
             }

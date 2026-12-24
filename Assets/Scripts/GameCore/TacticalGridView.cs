@@ -1091,13 +1091,13 @@ namespace GameCore
         void SpawnGhost(SpriteRenderer src)
         {
             if (src == null || Time.time < _ghostAt) return; _ghostAt = Time.time + 0.05f;
-            var go = new GameObject("Afterimage"); go.transform.position = src.transform.position; go.transform.rotation = src.transform.rotation; go.transform.localScale = src.transform.localScale;
+            var go = new GameObject("Afterimage"); go.transform.SetParent(_root.transform, false); go.transform.position = src.transform.position; go.transform.rotation = src.transform.rotation; go.transform.localScale = src.transform.localScale;
             var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = src.sprite; sr.flipX = src.flipX; sr.flipY = src.flipY; sr.sortingOrder = src.sortingOrder - 2; sr.color = new Color(1f, 0.4f, 0.35f, 0.3f);
             _ghosts.Add((sr, Time.time, 0.3f, 0.3f));
             var hv = Held(src); var gun = hv != null && hv.Visible ? hv.GunRenderer : null;                                  // and the scythe in his hands, where it is now
             if (gun != null && gun.sprite != null)
             {
-                var gg = new GameObject("AfterimageScythe"); gg.transform.position = gun.transform.position; gg.transform.rotation = gun.transform.rotation; gg.transform.localScale = gun.transform.lossyScale;
+                var gg = new GameObject("AfterimageScythe"); gg.transform.SetParent(_root.transform, false); gg.transform.position = gun.transform.position; gg.transform.rotation = gun.transform.rotation; gg.transform.localScale = gun.transform.lossyScale;
                 var gs = gg.AddComponent<SpriteRenderer>(); gs.sprite = gun.sprite; gs.flipX = gun.flipX; gs.flipY = gun.flipY; gs.sortingOrder = gun.sortingOrder - 2; gs.color = new Color(1f, 0.3f, 0.25f, 0.3f);
                 _ghosts.Add((gs, Time.time, 0.3f, 0.3f));
             }
@@ -1112,7 +1112,7 @@ namespace GameCore
         void SpawnHalo(SpriteRenderer src, float glow)
         {
             var hv = Held(src); var gun = hv != null && hv.Visible ? hv.GunRenderer : null; if (gun == null || gun.sprite == null) return;
-            var gg = new GameObject("ScytheGlow"); gg.transform.position = gun.transform.position; gg.transform.rotation = gun.transform.rotation; gg.transform.localScale = gun.transform.lossyScale * 1.18f;
+            var gg = new GameObject("ScytheGlow"); gg.transform.SetParent(_root.transform, false); gg.transform.position = gun.transform.position; gg.transform.rotation = gun.transform.rotation; gg.transform.localScale = gun.transform.lossyScale * 1.18f;
             var gs = gg.AddComponent<SpriteRenderer>(); gs.sprite = gun.sprite; gs.flipX = gun.flipX; gs.flipY = gun.flipY; gs.sortingOrder = gun.sortingOrder - 1; gs.color = new Color(1f, 0.15f, 0.08f, 0.4f * glow);
             _ghosts.Add((gs, Time.time, 0.06f, 0.4f * glow));
         }

@@ -1109,6 +1109,7 @@ namespace GameCore
             var sr = NewSprite(strip, frames?[0], tint ?? (strip.Contains("blood") ? new Color(0.7f, 0.13f, 0.16f) : strip.Contains("psi") ? new Color(0.75f, 0.42f, 1f) : new Color(1f, 0.8f, 0.3f)), _root, 9);
             sr.transform.position = new Vector3(at.x + Random.Range(-0.06f, 0.06f), at.y + Random.Range(-0.06f, 0.06f), 0f);
             sr.transform.localScale = Vector3.one * (frames == null ? 0.2f : scale);
+            if (tint.HasValue) sr.color = tint.Value;      // NewSprite paints a loaded strip white: an asked-for tint was lost (the Verger's red phase-2 motes showed purple)
             _live.Add(new Particle { Sr = sr, Born = Time.time, Life = life, Frames = frames, Vel = new Vector3(0f, rise, 0f), Fade = rise > 0f, Alpha = (tint ?? Color.white).a });
         }
 
