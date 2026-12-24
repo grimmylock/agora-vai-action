@@ -9289,3 +9289,7 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 
 ## 2026-12-24 Hazard marks were faint squares (found on the Gaunt baseline recording)
 `CombatFxView.Hazards.cs` used Unity's `Mathf.SmoothStep(a, b, t)` as a threshold step; it blends a..b by t. Every disc was ~0.28 alpha in the middle and ~0.06 out to the square corners (the "square light" round the player), rings had no hole. Fixed with `Edge()`; the eel-only 2.6x "ember" boost removed. Also: torn rake gouges, rock bursts on the double ring. Harness green; not seen in Unity. Lesson: check floor marks in Unity stills, the harness cannot see them.
+
+## RT 9nu - Mind Weaver polish to the Gaunt standard (2026-12-24)
+Yan asked (overnight) for more bosses to get Elder Gaunt's treatment. Clear faults only; damage, HP, timing and attacks unchanged; strand style C kept. `WeaverBoss.cs`: all sounds moved from host-only `Sfx.Play` to `CombatFx.SoundAt`; added sounds (wake, hook, spindle slam, puppet raise, rewire, death bursts and cry); `camshake` on cracks, death, spindle; the second fan/cradle volley has a throw pose and sound; the release frames show even while a volley's other move still winds; sag pose on a cut pull cord in phase 2 (was phase 3 only). `NetWorld.ApplyWeaver`: client strand widths match the host's (all were 0.2), name card, intro and death camera holds. Harness green (new checks in WeaverChecks). Not run in Unity, sounds not auditioned.
+

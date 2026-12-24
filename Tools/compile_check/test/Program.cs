@@ -3466,8 +3466,14 @@ static class Program {
       Tick(25); var (bx2, by2) = Ballistics.Pos(p); float dist1 = (float)Math.Sqrt((hx0 - bx2) * (hx0 - bx2) + (hy0 - by2) * (hy0 - by2)); Check(dist1 < dist0 - 0.5f, $"Weaver: and reels you in ({dist0:0.0} -> {dist1:0.0} tiles)");
       for (int i = 0; i < 3; i++) WeaverBoss.CutByMelee(p, bx2, by2, 1f, 0f, 20f, 360f); Tick(2);
       Check(WeaverBoss.Hooks.Count == 0 && UnityEngine.Time.time < f.OpenUntil && WeaverBoss.DamageMult(b) == 2f, "Weaver: three melee hits cut it, you fall free and she is open (x2 damage)");
+      f.ActAt = -1f; f.CrackAt = -1f; f.Started = true; Check(WeaverBoss.ArtFrame == 1, "Weaver art: she sags when her pull cord is cut, in phase 2 too");
       UnityEngine.Time.time = f.OpenUntil + 0.1f; Check(WeaverBoss.DamageMult(b) == 1f, "Weaver: the window closes after 0.8 s"); }
     // puppets (Yan, 2026-12-10): the hall's dead husks; she flings threads up, they fall on the bodies, the bodies stand on the strings; a cut string drops a husk back to a body she can raise again
+    { // co-op (2026-12-24): her sounds ride the effect list, and the second fan volley has its own throw
+      WeaverBoss.Threads.Clear(); f.Phase = 1; f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("fan"); f.Next = 0f; Tick(1); f.Next = UnityEngine.Time.time + 999f; CombatFx.Pending.Clear(); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1);
+      Check(CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "sfx:weaver_throw"), "Weaver: the throw sound is an effect event (a friend hears it)");
+      CombatFx.Pending.Clear(); f.ActAt = -1f; UnityEngine.Time.time += 0.55f; Tick(1);
+      Check(f.ActAt >= 0f && CombatFx.Pending.Any(e => e.Kind == "px" && e.Px == "sfx:weaver_throw"), "Weaver: the second fan volley has its own throw pose and sound"); f.Phase = 0; f.Moves.Clear(); }
     WeaverBoss.Threads.Clear(); WeaverBoss.LayBodies(f); var bodies = WeaverBoss.Bodies.ToList();
     Check(bodies.Count == WeaverBoss.BodyCount && bodies.All(q => !q.IsAlive() && EncounterState.Enemies.Contains(q) && q.Inventory.Items.Count == 0), $"Weaver: {WeaverBoss.BodyCount} dead husks lie in the hall, carrying nothing ({bodies.Count})");
     void CallPuppets() { f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("puppets"); f.Next = 0f; Tick(1); UnityEngine.Time.time = f.Moves.Max(m => m.WindUntil) + 0.01f; Tick(1); f.Moves.Clear(); f.Next = UnityEngine.Time.time + 999f; }
@@ -3550,6 +3556,7 @@ static class Program {
         var msW = new System.IO.MemoryStream(); var bwW = new System.IO.BinaryWriter(msW); NetWorld.WriteWeaver(bwW); bwW.Flush();
         var inW = NetWorld.ReadWeaver(new System.IO.BinaryReader(new System.IO.MemoryStream(msW.ToArray()))); WeaverBoss.Reset(); NetWorld.ApplyWeaver(inW); var fwc = WeaverBoss.Current;
         Check(WeaverBoss.Threads.Count(th => th.Kind == "lash") == 3 && WeaverBoss.Threads.Count < 63, $"Weaver net (W2): with {63} threads up, the 3 attack threads all reach the client ({WeaverBoss.Threads.Count} sent)");
+        Check(WeaverBoss.Threads.Where(th => th.Kind == "web").All(th => th.Width == 0.14f) && WeaverBoss.Threads.Where(th => th.Kind == "lash").All(th => th.Width == 0.22f), "Weaver net: the client's strands are as wide as the host's");
         Check(fwc != null && WeaverBoss.HeartsCooling(fwc) && fwc.HeartCool > tw + WeaverBoss.HeartCooldown - 0.2f, "Weaver net (W4): a client sees the hearts cooling after a heart window opens");
         WeaverBoss.Reset(); var fS = WeaverBoss.Spawn(36, 23); fS.Started = true; fS.Unit.Hp = WeaverBoss.MaxHp * 3 / 10; Boss.OnDamaged(fS.Unit); Check(fS.Phase == 1, "Weaver (W5): one huge hit from full to 30 % cracks once, to phase 2, not straight to 3");
       }

@@ -256,6 +256,8 @@ namespace GameCore
         }
         // ------------------------------------------------------------------ 2026-12-07: the Mind Weaver (boss audit: she was left out of the snapshot, so a joined friend saw an empty hall)
         // Her threads and her pose: per thread a kind, both ends (1/16 tile), its age, and when it goes taut / slack (1/100 s). The client's copy of the fight is dormant, like the brain's: it only draws.
+        // the widths WeaverBoss gives each kind (not sent): the client's warning band is as wide as the host's hit
+        static float WeaverWidth(string k) => k == "loom" ? 0.2f : k == "snare" ? 0.18f : k == "residue" ? 0.15f : k == "web" || k == "heart" ? 0.14f : k == "pull" || k == "cord" ? 0.12f : 0.22f;
         static readonly string[] WeaverKinds = { "lash", "fan", "sweep", "cradle", "loom", "snare", "pull", "cord", "ghost", "residue", "web", "heart" };
         public static void WriteWeaver(BinaryWriter w)
         {
@@ -292,12 +294,14 @@ namespace GameCore
         {
             var f = WeaverBoss.Current;
             if (o == null || !o.Has) { if (f != null && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); WeaverBoss.Threads.Clear(); } return; }
-            if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); }
+            if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); if (!o.Started) Story.Cutscene(WeaverBoss.HomeX + 0.5f, WeaverBoss.HomeY - 1.5f, 2.4f); }   // the intro hold, on the friend's camera too
+            if (o.Started && !f.Started) Boss.NameCard(WeaverBoss.Title, "Cut what holds you");
+            if (o.Dying && f.DyingAt < 0f) Story.Cutscene(f.Unit.X + 0.5f, f.Unit.Y - 2f, WeaverBoss.DeathFor + 0.4f);
             float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; if (!o.Dying) f.DyingAt = -1f; else if (f.DyingAt < 0f) f.DyingAt = now; f.Phase = o.Phase; f.Side = o.Side; if (o.Phase >= 2 && o.Open > 1.5f && f.OpenUntil < now) f.HeartCool = now - (WeaverBoss.HeartWindow - o.Open) + WeaverBoss.HeartCooldown;   // W4: a heart window just opened (a pull cut opens only 0.8 s): the client rebuilds the hearts' cooldown, no bytes added
             f.OpenUntil = now + o.Open; f.Unit.Hp = o.Hp; f.Unit.IsAggroed = o.Started; WeaverBoss.NetArt = o.Art;
             WeaverBoss.Threads.Clear();
             foreach (var t in o.Threads) WeaverBoss.Threads.Add(new WeaverBoss.Thread { Kind = WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)], Ax = t.ax, Ay = t.ay, Bx = t.bx, By = t.by, Born = now - t.age, TautAt = now + t.taut, SlackAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack,
-                GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = 0.2f });
+                GoneAt = t.slack == float.MaxValue ? float.MaxValue : now + t.slack + 0.8f, Snapped = true, Width = WeaverWidth(WeaverKinds[System.Math.Min(WeaverKinds.Length - 1, t.kind)]) });
         }
         // ------------------------------------------------------------------ 2026-12-07: the deck eel (EelDeck): state, the attack it is in, where its head / tail last slammed, the juveniles and cables, with every time as "seconds ago / from now"
         // (1/100 s) so a client's mirror, on its own clock, plays the same view. At most ~170 bytes. The client's deck is dormant (never ticked); the telegraphs ride the hazard block.
