@@ -9295,4 +9295,4 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the morning. Attacks, damage and HP untouched (his 12-14 "leave as is").
 - Co-op: `NetWorld` now sends the `glint`, `parry`, `stagger` and `aura` effects (a friend never saw any boss or enemy tell). The King's boss Extra carries red (bit 15). A client's King leaps on the jump slam (`KingHammer.MirrorAir`). Pound and jump landings use `CombatFx.SoundAt`.
 - Effects: ground pound has grit in its hit band (`CombatFxView.Hazards`) and a shake; the leaping Crush has a thud and shake on landing.
-- Harness ALL CHECKS PASSED. Not run in Unity. Not done: beat counter and Crush leap on a client; phase 2 "throws the crown down" has no pose.
+- Harness ALL CHECKS PASSED. Not run in Unity. A client also sees the Crush leap (Extra bit 14). Not done: beat counter on a client; phase 2 "throws the crown down" has no pose.

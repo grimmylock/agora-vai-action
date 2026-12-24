@@ -25,22 +25,25 @@ namespace GameCore
         }
         /// <summary>The bright spin hazard's position for the view, if any.</summary>
         public static bool Spinning() { float n = Time.time; for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Kind == "spin" && n >= z.TautAt && n < z.SlackAt) return true; } return false; }
-        // Co-op (2026-12-15): his own swing poses ride the boss block's Extra - pose + 1 (bits 0-2), winding up (bit 3), seconds since the wind-up / strike began in 0.02 s (bits 4-14), a red blow (bit 15) - so a client's mirror raises the same hammer.
+        // Co-op (2026-12-15): his own swing poses ride the boss block's Extra - pose + 1 (bits 0-2), winding up (bit 3), seconds since the wind-up / strike began in 0.02 s (bits 4-13), the leaping Crush (bit 14), a red blow (bit 15) - so a client's mirror raises the same hammer.
         public static ushort NetExtra(Boss.Fight f)
         {
             if (f == null || f.Def != Boss.King) return 0;
             var mc = Melee.ChargeOf(f.Unit); float now = Time.time; bool wind = mc.SwingFrom >= 0f; float age = now - (wind ? mc.SwingFrom : mc.SwungAt);
             if (age < 0f || age > 20f) return 0;
-            return (ushort)(((mc.Move & 7) + 1) | (wind ? 8 : 0) | (Mathf.Clamp(Mathf.RoundToInt(age * 50f), 0, 0x7FF) << 4) | (mc.Red ? 0x8000 : 0));
+            return (ushort)(((mc.Move & 7) + 1) | (wind ? 8 : 0) | (Mathf.Clamp(Mathf.RoundToInt(age * 50f), 0, 0x3FF) << 4) | (Leaps(f.Doing) ? 0x4000 : 0) | (mc.Red ? 0x8000 : 0));
         }
         public static void FromNet(Boss.Fight f, ushort x)
         {
             if (f == null || f.Def != Boss.King) return;
             var mc = Melee.ChargeOf(f.Unit); mc.PoseKey = HeldPoseMath.KingPoses; mc.Pace = f.Def.Pace; float now = Time.time;
             if ((x & 7) == 0) { mc.SwingFrom = -1f; return; }
-            float age = ((x >> 4) & 0x7FF) * 0.02f; mc.Red = (x & 0x8000) != 0; mc.Move = (x & 7) - 1; mc.From = -1f;
+            float age = ((x >> 4) & 0x3FF) * 0.02f; mc.Red = (x & 0x8000) != 0; mc.Move = (x & 7) - 1; mc.From = -1f;
             if ((x & 8) != 0) mc.SwingFrom = now - age; else { mc.SwingFrom = -1f; mc.SwungAt = now - age; }
+            // a mirror has no move, so it keeps the Crush's strike time (from the wind-up's age) for its arc; any other wind-up clears it
+            if ((x & 8) != 0) { var m = System.Array.Find(f.Def.Moves, Leaps); f.StrikeAt = (x & 0x4000) != 0 && m != null ? mc.SwingFrom + m.Wind * (f.Phase == 2 ? 0.8f : 1f) : 0f; }
         }
+        static bool Leaps(Boss.Move m) => m != null && m.Leap > 0f && m.Effects == null;   // the Crush (the jump slam's arc comes from its disc)
         public const float SlamR = 2.5f, SlamGap = 1.5f, SlamLock = 1.0f, SlamAir = 0.7f, SlamDanger = 0.25f;   // SlamLock: the disc stops following you this long before it goes bright (1.0 s - 0.3 s reaction at 4.4 tiles/s clears 2.5 R + 0.3 foot); SlamAir = the move's Leap, he jumps then
         static readonly System.Collections.Generic.List<Player> _slam = new System.Collections.Generic.List<Player>();   // who is still to be slammed, in order (host only; one King at a time)
         public static bool Is(string fx) => fx == "kpound" || fx == "kscrap" || fx == "khammer" || fx == "kjump" || fx == "vdash" || fx == "vzig" || fx == "vthrow" || fx == "sspin";
@@ -113,12 +116,13 @@ namespace GameCore
         /// <summary>The hammer meets the floor (the ground pound, and his leaping Crush): weight for everyone, friends included. The sound is a world sound so a joined friend hears it.</summary>
         public static void Thud(Boss.Fight f) { Boss.HitStop(0.06f); Shake(0.2f); CombatFx.SoundAt("hit_hard", f.Unit.X, f.Unit.Y, 1f, 0.6f); }
         static void Shake(float amp) { foreach (var q in Player.All) { var sh = CombatFx.Push("camshake", q, null); sh.Seconds = amp; sh.Now = true; } }      // camshake names its player: each screen shakes once
-        /// <summary>A client's King has no move (Doing is null), so his jump slam arc is read off the slam disc, which it does have: up SlamAir s before the disc goes bright.</summary>
+        /// <summary>A client's King has no move (Doing is null): the jump slam arc is read off the slam disc (up SlamAir s before it goes bright), the Crush's off the strike time FromNet kept.</summary>
         public static float MirrorAir(Boss.Fight f)
         {
             if (f.Broken || f.Finished) return 0f;
             for (int i = 0; i < Hazards.All.Count; i++) { var z = Hazards.All[i]; if (z.Kind != "disc" || z.Tint != "ember") continue; float x = (Time.time - (z.TautAt - SlamAir)) / SlamAir; if (x > 0f && x < 1f) return 1.3f * 4f * x * (1f - x); }
-            return 0f;
+            var m = System.Array.Find(f.Def.Moves, Leaps); if (m == null) return 0f;
+            float c = (Time.time - (f.StrikeAt - m.Leap)) / m.Leap; return c > 0f && c < 1f ? 1.3f * 4f * c * (1f - c) : 0f;
         }
 
         /// <summary>He comes down on the tile at (ax, ay), or the nearest free one within 2 (a Player on the centre does not block it; any other body does).</summary>

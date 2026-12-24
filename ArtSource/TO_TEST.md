@@ -169,4 +169,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **Scrap King polish, 2026-12-24** (harness only):
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.
-  - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam (not on Crush yet).
+  - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam and the Crush.

@@ -5492,7 +5492,13 @@ static class Program {
         Check(mc.Red && mc.Move == 4 && System.Math.Abs(mc.Since(UnityEngine.Time.time) - 0.5f) < 0.03f || mc.Red && mc.Move == 4 && System.Math.Abs(UnityEngine.Time.time - mc.SwingFrom - 0.5f) < 0.03f, "King co-op: a red wind-up reaches a client as red, same pose and age");
         var mir = new Boss.Fight { Def = Boss.King, Unit = h, Mirror = true }; var fights = Boss.Fights.ToList(); Boss.Fights.Clear(); Boss.Fights.Add(mir); Hazards.Reset();
         var dz = Hazards.Add(HazardShape.Disc, "disc", "ember", UnityEngine.Time.time, 1.6f, 0.25f, 0, null); UnityEngine.Time.time = dz.TautAt - KingHammer.SlamAir * 0.5f;
-        Check(Boss.AirOf(h) > 1f, "King co-op: a client's King leaps with his jump slam disc"); Boss.Fights.Clear(); Boss.Fights.AddRange(fights); Hazards.Reset(); mc.SwingFrom = -1f;
+        Check(Boss.AirOf(h) > 1f, "King co-op: a client's King leaps with his jump slam disc"); Boss.Fights.Clear(); Boss.Fights.AddRange(fights); Hazards.Reset();
+        var cr = Boss.King.Moves.First(x => x.Name == "Crush"); foreach (int ph in new[] { 1, 2 }) {
+          f.Doing = null; f.OpenUntil = f.BreatherUntil = -1f; f.Phase = ph; float t0 = UnityEngine.Time.time; Boss.Begin(f, cr, t0, ph == 2 ? 0.8f : 1f); UnityEngine.Time.time = t0 + 0.2f; ushort cx = KingHammer.NetExtra(f); float mid = f.StrikeAt - cr.Leap * 0.5f;
+          var cm = new Boss.Fight { Def = Boss.King, Unit = h, Mirror = true, Phase = ph }; Boss.Fights.Clear(); Boss.Fights.Add(cm); KingHammer.FromNet(cm, cx); UnityEngine.Time.time = mid;
+          Check(Boss.AirOf(h) > 1.2f, $"King co-op: a client sees the phase {ph} Crush leap"); Boss.Fights.Clear(); Boss.Fights.AddRange(fights); UnityEngine.Time.time += 5f; f.Doing = null;
+        }
+        f.Phase = 1; Hazards.Reset(); mc.SwingFrom = -1f;
       }
       { // 2026-12-16 Spool's beyblade: a disc on him, he spins and drifts toward you, it reaches a client
         var fsn = Boss.Spawn(Boss.Spool, px + 6, py); var sh = fsn.Unit; var sm = Boss.Spool.Moves.First(x => x.Name == "Beyblade"); Hazards.Reset(); fsn.Doing = null; fsn.OpenUntil = -1f; Rt.SetOffset(sh, 0f, 0f); p.X = px; p.Y = py; Rt.SetOffset(p, 0f, 0f); fsn.Phase = 1; Boss.Begin(fsn, sm, UnityEngine.Time.time, 1f);
