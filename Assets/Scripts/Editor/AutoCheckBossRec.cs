@@ -13,7 +13,7 @@ using UnityEngine.InputSystem;
 
 public static partial class AutoCheck
 {
-    class Clip { public string Name; public float Seconds = 4f, Dist = 7f; public bool Intro, Free; public Action Setup, Go; }
+    class Clip { public string Name; public float Seconds = 4f, Dist = 7f; public bool Intro, Free; public Action Setup, Go; public Action<int> Each; }
 
     // A tile `dist` from him in open floor (every tile on the way can be walked, so no wall in between), shorter if the room is small.
     static void PutNear(ICombatant e, float dist)
@@ -39,7 +39,7 @@ public static partial class AutoCheck
             float secs = m.Wind + 2.2f; for (int i = 1; i < m.Hits; i++) secs += Boss.GapBefore(m, i);
             if (m.Effects != null) secs += 1.2f;
             float dist = m.Name == "Jump slam" ? 5f : m.Name == "Ground pound" ? 3f : m.Name == "Toll" ? 3f : m.MinDist > 0f ? (m.MinDist + m.MaxDist) / 2f : m.Lunge > 0f ? Mathf.Min(m.Lunge, 4f) : 2f;
-            bool p2 = m.Phase2Only; float hp = m.BelowHp > 0f ? m.BelowHp - 0.05f : p2 ? 0.45f : 1f; var mv = m;
+            bool p2 = m.Phase2Only || (m.BelowHp > 0f && m.BelowHp <= 0.25f); float hp = m.BelowHp > 0f ? m.BelowHp - 0.05f : p2 ? 0.45f : 1f; var mv = m;
             list.Add(new Clip { Name = m.Name.ToLowerInvariant().Replace(' ', '_').Replace("'", "") + (p2 ? "_p2" : ""), Seconds = secs, Dist = dist,
                 Setup = () => { var f = Duel(); f.Unit.Hp = (int)(def.Hp * hp); if (p2) Phase2(f); },
                 Go = () => { var f = Duel(); f.Strings = 0; f.NextStep = 0f; typeof(Boss).GetMethod("Begin", Priv).Invoke(null, new object[] { f, mv, Time.time, p2 && def != Boss.Verger ? 0.8f : 1f }); } });
@@ -47,6 +47,17 @@ public static partial class AutoCheck
         if (def.HuskWaves != null) list.Add(new Clip { Name = "husk_call", Seconds = 9f, Dist = 5f, Setup = () => Duel().Unit.Hp = (int)(def.Hp * (def.HuskWaves[0] - 0.02f)), Go = () => Duel().NextMoveAt = 0f });
         list.Add(new Clip { Name = "phase2_change", Seconds = def == Boss.Verger ? 12f : 5f, Dist = 3f, Go = () => Duel().Unit.Hp = (int)(def.Hp * 0.49f) });
         list.Add(new Clip { Name = "broken_at_zero", Seconds = 4f, Dist = 3f, Go = () => { var f = Duel(); f.Unit.Hp = 1; Boss.OnDamaged(f.Unit); } });
+        if (def == Boss.Verger)
+        {
+            list.Add(new Clip { Name = "idle", Seconds = 4f, Dist = 6f });
+            var hook = list.First(c => c.Name == "hook"); bool begun = false;
+            list.Add(new Clip { Name = "hook_parried_mash", Seconds = 7f, Dist = hook.Dist, Setup = () => begun = false, Go = hook.Go, Each = i =>
+            {   // a perfect parry of the chain is what starts the tug-of-war; then 15 presses haul him in
+                var f = Duel(); if (!begun && f.Doing?.Name == "Hook" && f.StrikeAt - Time.time < 0.05f) { begun = true; VergerHook.Begin(f, Player.Current, Time.time); }
+                if (begun && i % 5 == 0) VergerHook.MashInput(Player.Current);
+            } });
+            var ch = list.First(c => c.Name == "phase2_change"); ch.Seconds = 14f; ch.Each = i => { if (i % 4 == 0) VergerPhase2.MashInput(Player.Current); };
+        }
         if (def == Boss.King) { var j = list.First(c => c.Name == "jump_slam"); list.Add(new Clip { Name = "jump_slam_p2", Seconds = j.Seconds, Dist = j.Dist, Go = j.Go, Setup = () => { var f = Duel(); f.Unit.Hp = (int)(def.Hp * 0.45f); Phase2(f); } }); }
         return list;
     }
@@ -123,6 +134,7 @@ public static partial class AutoCheck
                 var f = weaver ? null : Duel();
                 if (f != null && f.Doing == null && c.Name != "husk_call") f.NextMoveAt = 1e9f;      // only the clip's own move
                 if (weaver && WeaverBoss.Current != null) WeaverBoss.Current.Next = 1e9f;
+                if (c.Each != null) try { c.Each(i); } catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); c.Each = null; }
                 AimAt(u); yield return null;
                 Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
                 f = weaver ? null : Duel();
