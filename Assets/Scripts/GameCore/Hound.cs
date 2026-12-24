@@ -27,7 +27,7 @@ namespace GameCore
             public override string Faction => "Wanderers";   // like the hired partner: mutants and gangs that hate Wanderers go for it
         }
 
-        class State { public string Form; public Unit U; public ICombatant BitWho; public float BitAt = -99f; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
+        class State { public string Form; public Unit U; public ICombatant BitWho; public float BitAt = -99f, ParryAt = -99f; public float AwayUntil = -1f, NextStep, NextBite, NextPick, BiteStart = -1f, LastSlide = -99f, HurtAt = -99f, Pace = 4f; public int LastHp; public bool Following; public bool BiteHit, FaceLeft, Running, Free; public float OwnX, OwnY, OwnDx, OwnDy; public ICombatant Foe; }
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() { States.Clear(); _seen.Clear(); _biteAt.Clear(); _anim.Clear(); }
@@ -69,10 +69,72 @@ namespace GameCore
             {
                 var fx = CombatFx.Push("parry", target, attacker, null); fx.Now = true; fx.Hit = false;
                 if (attacker is Mutant am) { MutantAttack.Interrupt(am); CombatFx.Push("stagger", am, null, null).Now = true; }
-                return true;
+                Parried(target as Mutant, attacker); return true;
             }
             return Slips(attacker, target, r.dodge);
         }
+        // ---- what each form's bite and parry do (Yan, 2026-12-24: "add the unique interactions for each with the acid, bleed, heal on attack"). acid = chance a bite leaves Toxic Bleed,
+        // bleed = chance it opens a Bleeding wound (both tick 50 HP a 6 s round on an NPC, AnomalyEngine); vsAcid / vsBleed = bite damage on a target already burning / bleeding;
+        // feed = how much more the leech (RoleOf) heals off a hurt (acid or bleeding) target; killHeal = share of its max HP back when a bleeding target dies of its bite;
+        // parry = what a turned blow does to the attacker: "acid", "bleed", "heal" (it, 10 % max HP), "riposte" (an instant bite back), "saw" (bleed + heal).
+        public struct Bite { public float acid, bleed, vsAcid, vsBleed, feed, killHeal; public string parry; public string note; }
+        static Bite B(float acid, float bleed, float vsAcid, float vsBleed, float feed, float killHeal, string parry, string note) => new Bite { acid = acid, bleed = bleed, vsAcid = vsAcid, vsBleed = vsBleed, feed = feed, killHeal = killHeal, parry = parry, note = note };
+        public static readonly Dictionary<string, Bite> Bites = new Dictionary<string, Bite>
+        {
+            ["pallid_pallid"] = B(1.0f, 0f, 1.25f, 1f, 1f, 0f, null, "every bite burns; burning flesh takes a quarter more"),
+            ["pallid_maw"] = B(0.5f, 0f, 1.1f, 1f, 2f, 0f, null, "half its bites burn; it heals twice as much off burning flesh"),
+            ["pallid_veil"] = B(0.5f, 0.15f, 1.15f, 1f, 1f, 0f, null, "acid in the wounds: burning targets take more, some bites bleed"),
+            ["pallid_dread"] = B(0.5f, 0f, 1.1f, 1f, 1f, 0f, "acid", "half its bites burn; a parried attacker gets acid off the blade"),
+            ["maw_maw"] = B(0f, 0.5f, 1f, 1.1f, 2f, 0f, null, "half its bites bleed; it heals twice as much off bleeding prey"),
+            ["maw_pallid"] = B(0.3f, 0.3f, 1.1f, 1.1f, 1.5f, 0f, null, "bites bleed and burn; a target doing both feeds it well"),
+            ["maw_veil"] = B(0f, 0.5f, 1f, 1.15f, 1.5f, 0.2f, null, "half its bites bleed; a bleeding kill gives back a fifth of its health"),
+            ["maw_dread"] = B(0f, 0.3f, 1f, 1.1f, 1f, 0f, "heal", "bone armour: each parry mends it a little"),
+            ["veil_pallid"] = B(0.25f, 0.25f, 1.15f, 1.15f, 1f, 0f, null, "bites bleed or burn; hurt targets take more"),
+            ["veil_maw"] = B(0f, 0.5f, 1f, 1.15f, 1.5f, 0.25f, null, "throat bites bleed; a bleeding kill gives back a quarter of its health"),
+            ["veil_veil"] = B(0f, 0.4f, 1f, 1.3f, 1f, 0f, null, "it goes for the open wounds: bleeding targets take a third more"),
+            ["veil_dread"] = B(0f, 0.3f, 1f, 1.15f, 1f, 0f, "bleed", "the scythe tail: a parried attacker is cut open"),
+            ["dread_pallid"] = B(0.2f, 0f, 1.1f, 1f, 1f, 0f, "acid", "a parried attacker gets acid off the blade"),
+            ["dread_maw"] = B(0f, 0.3f, 1f, 1.15f, 1f, 0f, "saw", "the saw tail: a parried attacker bleeds and it heals"),
+            ["dread_veil"] = B(0f, 0.2f, 1f, 1.1f, 1f, 0f, "riposte", "a parry is answered at once with a bite"),
+            ["dread_dread"] = B(0f, 0f, 1f, 1f, 1f, 0f, "riposte", "the duelist: a parry is answered at once with a bite"),
+        };
+        public static Bite BiteOf(ICombatant hound) { var f = FormOfUnit(hound); return f != null && Bites.TryGetValue(f, out var b) ? b : default; }
+        /// <summary>Mutant.Attack, a hound's bite before damage: more against a burning / bleeding target.</summary>
+        public static int BiteDamage(ICombatant hound, ICombatant target, int damage)
+        {
+            var b = BiteOf(hound); float m = 1f;
+            if (target.StatusEffects.ToxicBleed && b.vsAcid > 0f) m *= b.vsAcid;
+            if (target.StatusEffects.Bleeding && b.vsBleed > 0f) m *= b.vsBleed;
+            return Mathf.RoundToInt(damage * m);
+        }
+        /// <summary>Mutant.Attack, after a hound's bite landed: the leech (more off a hurt target), then acid and bleed; a bleeding kill can heal it.</summary>
+        public static void Bit(ICombatant hound, ICombatant target, int dealt, bool wasHurt, bool wasBleeding)
+        {
+            if (!(hound is Mutant m) || !m.IsAlive()) return;
+            var b = BiteOf(hound); float l = RoleOf(FormOfUnit(hound)).leech * (wasHurt && b.feed > 0f ? b.feed : 1f);
+            if (l > 0f && dealt > 0) Heal(m, Mathf.Max(1, Mathf.RoundToInt(dealt * l)));
+            if (!target.IsAlive()) { if (wasBleeding && b.killHeal > 0f) Heal(m, Mathf.RoundToInt(m.MaxHp * b.killHeal)); return; }
+            if (b.acid > 0f && !target.StatusEffects.ToxicBleed && Roll() < b.acid) { target.StatusEffects.ToxicBleed = true; GameLog.Write("The acid burns into it."); }
+            if (b.bleed > 0f && !target.StatusEffects.Bleeding && Roll() < b.bleed) { target.StatusEffects.Bleeding = true; GameLog.Write("The bite opens a bleeding wound."); }
+        }
+        static void Heal(Mutant m, int hp) { if (hp > 0) m.Hp = Mathf.Min(m.MaxHp, m.Hp + hp); }
+        /// <summary>A blow was turned (Defends, TakeBlow, TakeWeaponBlow): the form's parry follow-up on the attacker; also starts its parry animation.</summary>
+        static void Parried(Mutant hound, ICombatant attacker)
+        {
+            if (hound == null) return;
+            foreach (var s in States.Values) if (s.U == hound) s.ParryAt = Time.time;
+            var b = BiteOf(hound); if (b.parry == null) return;
+            bool can = attacker != null && attacker.IsAlive();
+            switch (b.parry)
+            {
+                case "acid": if (can) { attacker.StatusEffects.ToxicBleed = true; GameLog.Write("Acid flies off the blade."); } break;
+                case "bleed": if (can) { attacker.StatusEffects.Bleeding = true; GameLog.Write("The tail cuts it open."); } break;
+                case "heal": Heal(hound, Mathf.RoundToInt(hound.MaxHp * 0.1f)); break;
+                case "saw": if (can) attacker.StatusEffects.Bleeding = true; Heal(hound, Mathf.RoundToInt(hound.MaxHp * 0.05f)); break;
+                case "riposte": if (can && CombatantUtil.IsAdjacent(hound, attacker)) hound.Attack(attacker); break;
+            }
+        }
+
         /// <summary>Gunplay.Resolve, a round about to land on a hound: only a dodge helps (a blade does not turn a round).</summary>
         public static bool DodgesShot(ICombatant shooter, ICombatant target) => Is(target) && Slips(shooter, target, RoleOf(FormOfUnit(target)).dodge);
         static bool Slips(ICombatant attacker, ICombatant target, float chance)
@@ -89,7 +151,7 @@ namespace GameCore
         {
             if (u == null || !u.IsAlive() || damage <= 0) return 0;
             var r = RoleOf(FormOfUnit(u));
-            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, null, null); fx.Now = true; fx.Hit = false; return 0; }
+            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, null, null); fx.Now = true; fx.Hit = false; Parried(u, null); return 0; }
             if (Slips(null, u, r.dodge)) return 0;
             int dealt = CombatRules.PhysicalDamage(Guarded(u, damage), "Standard", u.PhysDR); u.Hp = Mathf.Max(0, u.Hp - dealt);
             CombatFx.Push("stagger", u, null, null).Now = true; HurtBy(u);
@@ -103,7 +165,7 @@ namespace GameCore
         {
             if (u == null || !u.IsAlive() || boss?.EquippedWeapon == null) return;
             var r = RoleOf(FormOfUnit(u));
-            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, boss, null); fx.Now = true; fx.Hit = false; return; }
+            if (blow && r.parry > 0f && Roll() < r.parry) { var fx = CombatFx.Push("parry", u, boss, null); fx.Now = true; fx.Hit = false; Parried(u, boss); return; }
             if (Slips(boss, u, r.dodge)) return;
             int before = u.Hp; Parry.Unparryable = true; try { Melee.HitUnit(boss, boss.EquippedWeapon, u, 1f); } finally { Parry.Unparryable = false; }
             int lost = before - u.Hp; if (lost > 0 && r.guard > 0f && u.IsAlive()) u.Hp = Mathf.Min(u.MaxHp, u.Hp + Mathf.RoundToInt(lost * r.guard));
@@ -113,8 +175,6 @@ namespace GameCore
 
         /// <summary>Mutant.Attack, the damage a hound takes after its guard (Maw: thick hide).</summary>
         public static int Guarded(ICombatant target, int damage) { var g = RoleOf(FormOfUnit(target)).guard; return g > 0f ? Mathf.Max(1, Mathf.RoundToInt(damage * (1f - g))) : damage; }
-        /// <summary>Mutant.Attack, after a hound's bite landed: Maw lines heal a share of it.</summary>
-        public static void Leech(ICombatant attacker, int dealt) { var l = RoleOf(FormOfUnit(attacker)).leech; if (l > 0f && dealt > 0 && attacker is Mutant m && m.IsAlive()) m.Hp = Mathf.Min(m.MaxHp, m.Hp + Mathf.Max(1, Mathf.RoundToInt(dealt * l))); }
         static Dictionary<string, MutantDef> _defs; static Dictionary<string, string> _formOfName; static HashSet<MutantDef> _all;
         public static Dictionary<string, MutantDef> Defs { get { Build(); return _defs; } }
         static void Build()
@@ -128,7 +188,8 @@ namespace GameCore
                 {
                     Name = $"Hound ({a.title} / {b.title})", Tier = 2, Hp = Mathf.RoundToInt(BaseHp * (0.6f * a.hp + 0.4f * b.hp)), AttackDamage = Mathf.RoundToInt(BaseDamage * (0.6f * a.dmg + 0.4f * b.dmg)),
                     PhysDR = 0.6f * a.dr + 0.4f * b.dr, AnomDR = 0.15f, Ap = 4, Mp = Mathf.RoundToInt(0.6f * a.mp + 0.4f * b.mp), Ac = 12, AgilityMod = 1, Behavior = "pack",
-                    ToxicBite = a.toxic || b.toxic, ThroatLacerationChance = 0.6f * a.bleed + 0.4f * b.bleed, PanicThreshold = 0f,   // (in no tier table: no random pool ever rolls it)
+                    ToxicBite = false, ThroatLacerationChance = 0f, PanicThreshold = 0f,   // (acid and bleed come from Hound.Bites, per form)
+                      // (in no tier table: no random pool ever rolls it)
                 };
                 _defs[form] = d; _formOfName[d.Name] = form; _all.Add(d);
             }
@@ -305,6 +366,7 @@ namespace GameCore
             if (moved) { s.Free = true; s.LastSlide = Time.time; if (Mathf.Abs(hy) > 0.05f) s.FaceLeft = -hy * sg < 0f; }
             return moved;
         }
+        public const float ParrySeconds = 0.6f;   // how long its parry strip plays
         public const float FreeStop = 1.4f;   // it stops this far from your middle (tiles)
         static (float x, float y) Centre(ICombatant c) => Rt.Centre(c);
         static bool FreeMove(Unit u, float nx, float ny, float len) => Rt.WalkFree(u, nx, ny, len);
@@ -390,6 +452,11 @@ namespace GameCore
             {
                 var bite = StripOf(form, "bite");
                 if (bite != null) { int bi = Mathf.Clamp((int)((now - biteAt) / BiteSeconds * bite.Length), 0, bite.Length - 1); Showing(m, "bite", bi, now, 0f); return bite[bi]; }
+            }
+            if (s != null && now - s.ParryAt < ParrySeconds)   // 2026-12-24 (Yan: "an attack/parry animation for the bladed tail ones, that plays when they parry"): the tail block, if the form has one
+            {
+                var pa = StripOf(form, "parry");
+                if (pa != null) { int pi = Mathf.Clamp((int)((now - s.ParryAt) / ParrySeconds * pa.Length), 0, pa.Length - 1); Showing(m, "parry", pi, now, 0f); return pa[pi]; }
             }
             float last;
             if (s != null) last = s.LastSlide;

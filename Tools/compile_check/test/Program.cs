@@ -1715,6 +1715,17 @@ static class Program {
       mm = Dog("maw_maw"); mm.Hp = mm.MaxHp / 2; int mh = mm.Hp; foe.Hp = foe.MaxHp = 50000; mm.Attack(foe); bool healed = mm.Hp > mh;
       var r = Hound.RoleOf("veil_dread"); bool order = r.dodge > Hound.RoleOf("dread_veil").dodge && r.parry < Hound.RoleOf("dread_veil").parry;
       Check(parried && landed && dodged && took > 0 && took < tookPlain && healed && order, $"hound roles: Dread parries ({parried}, past the roll it lands {landed}), Veil dodges bites and rounds ({dodged}), Maw takes {took} where a Pallid takes {tookPlain} and heals on its bite ({healed}), slot 1 weighs more ({order})");
+      { // 2026-12-24 (Yan: "the unique interactions for each with the acid, bleed, heal on attack"): Pallid bites burn, Maw feeds on hurt prey, Dread parries hit back
+        roll = 0.05f; foe.Hp = foe.MaxHp = 50000; foe.StatusEffects.ToxicBleed = false; foe.StatusEffects.Bleeding = false; foe.X = p.X + 3; foe.Y = p.Y;
+        var pp2 = Dog("pallid_pallid"); pp2.Attack(foe); bool burns = foe.StatusEffects.ToxicBleed;
+        roll = 0.9f; var mw = Dog("maw_maw"); foe.StatusEffects.ToxicBleed = false; foe.StatusEffects.Bleeding = false;
+        mw.Hp = mw.MaxHp / 2; int a0 = mw.Hp, f0 = foe.Hp; mw.Attack(foe); int healPlain = mw.Hp - a0, hitPlain = f0 - foe.Hp;
+        foe.StatusEffects.Bleeding = true; mw.Hp = mw.MaxHp / 2; a0 = mw.Hp; f0 = foe.Hp; mw.Attack(foe); int healHurt = mw.Hp - a0, hitHurt = f0 - foe.Hp;
+        roll = 0.05f; foe.StatusEffects.ToxicBleed = false; var dp = Dog("dread_pallid"); foe.Attack(dp); bool acidParry = foe.StatusEffects.ToxicBleed;
+        var d2 = Dog("dread_dread"); int fr0 = foe.Hp; foe.Attack(d2); bool riposte = foe.Hp < fr0;
+        Check(burns && healPlain > 0 && healHurt >= healPlain * 2 - 2 && hitHurt > hitPlain && acidParry && riposte, $"hound bites: Pallid burns ({burns}), Maw heals {healPlain} -> {healHurt} and bites {hitPlain} -> {hitHurt} on bleeding prey, Dread+Pallid parry burns the attacker ({acidParry}), Dread+Dread ripostes ({riposte})");
+        foe.StatusEffects.ToxicBleed = false; foe.StatusEffects.Bleeding = false;
+      }
       { // boss hazards: a hound caught in one takes it (guard counts), a Dread parries a blow from the boss's body, a Veil slips it
         Hazards.Reset(); float T = UnityEngine.Time.time;
         int Caught(string f, float rl, bool blow) { roll = rl; var h = Dog(f); h.X = p.X + 6; h.Y = p.Y; Rt.SetOffset(h, 0f, 0f); int hp = h.Hp; var z = Hazards.Add(HazardShape.Disc, "slam", "acid", T - 2f, 0.6f, 5f, 400); z.Ax = h.X + 0.5f; z.Ay = h.Y + 0.5f; z.R = 1.5f; z.Sight = blow; Hazards.Tick(0.016f); Hazards.Reset(); return hp - h.Hp; }
