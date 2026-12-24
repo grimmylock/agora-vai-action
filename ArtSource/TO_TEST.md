@@ -175,3 +175,9 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Husk call (75% and 35%): he raises the scythe and a low bell note sounds. Does it read?
   - [ ] Reaper's Zig (crop-swipe poses): still unjudged. Scythe held the right way at rest and mid-swing?
   - [ ] **[2P]** The friend sees his wind-ups, the glint, the counter over his head, the thrown scythe, the hat coming off, the red glow, name cards and MASH PARRY prompts (same for the other human bosses' wind-ups and counters), and can mash out of the chain.
+  - [ ] **[2P]** The friend sees the white/red glint and the parry spark, hears the pound and jump-slam landings, sees him leap on the jump slam and the Crush.
+- 2026-12-24 Mind Weaver polish (side branch claude/project-thread-42dp79): sounds on every beat (throw, taut twang, hook sinking, spindle slam, puppets hauled up, strands creeping back, her wake and death cries), screen shake on the two cracks, her death and the spindle slam, she throws again for the second fan / net volley, she sags when her hook cord is cut in phase 2. **[2P]** the friend now hears her sounds, sees the name card and the intro / death camera hold.
+- 2026-12-24 Mind Weaver from the first recording: the crack / heart-cut / cord-cut bursts sit on her ribs (were at her tail); calling the puppets no longer draws a stray sweep fan. Harness only.
+  - [ ] Ground pound: the ground round his feet stays clear (only the ring is red). Testing Ground: only one Scrap King at the Nest.
+- 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
+- [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
