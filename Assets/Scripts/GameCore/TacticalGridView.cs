@@ -1381,6 +1381,7 @@ namespace GameCore
             else if (_fallTilted.Remove(marker)) marker.transform.localRotation = Quaternion.identity;                                        // the marker slot was reused by a unit that is not tipping: no stale tilt (reviewer, 2026-12-02)
             if (alive && Preacher.IsCore(unit)) live = Color.Lerp(live, Preacher.Cracked ? new Color(1f, 0.45f, 0.35f, live.a) : new Color(0.75f, 0.45f, 1f, live.a), Preacher.Glow(Preacher.Cracked));   // 2026-12-19: his core pulses violet through the sprite (whole-body tint; cracked: it stutters red)
             marker.color = alive ? live : new Color(0.35f, 0.32f, 0.3f, 0.9f);
+            GauntRim.Apply(marker, alive && unit is Mutant er && Gaunt.Is(er) && er.Db?.Name == Gaunt.ElderName);
         }
 
         // 16x24 frames, foot at pixel (7.5, 22) like the static p_campfire's pivot

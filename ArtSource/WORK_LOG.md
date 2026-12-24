@@ -9289,3 +9289,6 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 
 ## 2026-12-24 Hazard marks were faint squares (found on the Gaunt baseline recording)
 `CombatFxView.Hazards.cs` used Unity's `Mathf.SmoothStep(a, b, t)` as a threshold step; it blends a..b by t. Every disc was ~0.28 alpha in the middle and ~0.06 out to the square corners (the "square light" round the player), rings had no hole. Fixed with `Edge()`; the eel-only 2.6x "ember" boost removed. Also: torn rake gouges, rock bursts on the double ring. Harness green; not seen in Unity. Lesson: check floor marks in Unity stills, the harness cannot see them.
+
+## 2026-12-24 Elder Gaunt: visibility, warnings, impact (Yan: "ok, do 1 to 3")
+New hazard tint "bone" (Gaunt only; other bosses' marks unchanged): crisp 1 px rim and dark line at the hit area, lane edges, torn claw-mark rake, chips and dust thrown to the edge on the blow (drawn from the hazard, so clients get it). `GauntRim.cs`: a two-pixel cold outline made from his current frame, above the night. Marks at order >= 8 have their own sprite pool. Cavern light not changed. Harness green; not seen in Unity.

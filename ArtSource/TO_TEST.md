@@ -167,3 +167,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
 - 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
+
+- 2026-12-24 Elder Gaunt: thin cold light round him (too strong, too weak? if still hard to see, the cavern gets brighter next); warnings have crisp edges; the rake is claw marks in the dirt; dust and chips on claw, slam, ring, echo and burrow hits. Edges draw over units. Check on a joined friend too.

@@ -8,7 +8,7 @@ namespace GameCore
 {
     public partial class CombatFxView
     {
-        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>();
+        readonly List<SpriteRenderer> _hz = new List<SpriteRenderer>(), _hzTop = new List<SpriteRenderer>();
         static Sprite _discSprite, _laneSprite;
         static readonly Sprite[] _softRings = new Sprite[21];
         // Style B (Yan, 2026-12-07 for the eel, 2026-12-10 for every tint): a faint ground tint with a soft, slightly ragged rim; no edges, no dashes.
@@ -45,40 +45,82 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHazardSprites() { _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        static void ResetHazardSprites() { _rims.Clear(); _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        // 2026-12-24 the Gaunt's marks ("bone") have crisp edges: a ring one world pixel wide in the tint and a dark line outside it (black survives the tint), drawn at 16 px a tile so it is never stretched.
+        static readonly System.Collections.Generic.Dictionary<int, Sprite> _rims = new System.Collections.Generic.Dictionary<int, Sprite>();
+        static Sprite RimSprite(float radius)
+        {
+            int r = Mathf.Max(4, Mathf.RoundToInt(radius * 16f)); if (_rims.TryGetValue(r, out var hit) && hit != null) return hit;
+            int s = 2 * r + 6; var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[s * s]; float c = (s - 1) * 0.5f;
+            for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) - r; if (d > -1.5f && d <= 0.5f) px[y * s + x] = new Color32(255, 255, 255, 255); else if (d > 0.5f && d <= 2f) px[y * s + x] = new Color32(0, 0, 0, 220); }
+            tex.SetPixels32(px); tex.Apply(); return _rims[r] = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 16f);
+        }
         internal static Color HazardTint(string tint)
         {
-            switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
+            switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "bone": return new Color(0.93f, 0.85f, 0.66f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
         void DrawHazards()
         {
-            int n = 0; float now = Time.time;
+            int n = 0, top = 0; float now = Time.time;
+            SpriteRenderer Next(int order) { var sr = order >= 8 ? Pooled(_hzTop, top++, "HazardTop", WorldArt.SortTop + order) : Pooled(_hz, n++, "Hazard", order); if (sr != null) sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order; return sr; }
             void Quad(float ax, float ay, float bx, float by, float width, Color col, int order = 3, bool soft = false)
             {
                 float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;
-                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
+                var sr = Next(order); if (sr == null) return;
                 sr.sprite = soft ? LaneSprite() : White(); sr.color = col; sr.transform.position = W((ax + bx) / 2f, (ay + by) / 2f, 0.1f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg); sr.transform.localScale = new Vector3(len, width, 1f);
             }
             void Round(Sprite spr, float cx, float cy, float radius, Color col, int order = 3)
             {
-                var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
+                var sr = Next(order); if (sr == null) return;
                 sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
             }
-            // 2026-12-22 the Elder Gaunt's Bone Rake: three gouges are torn along the lane while it comes (they grow from his claw outward); then a bone shard stabs up every 0.8 tile, one after the other, and crumbles.
+            // 2026-12-24 the Elder Gaunt's Bone Rake: three claw marks are torn into the ground along the lane while it comes (dark trench, pale torn lip, thrown dirt; they grow from his claw outward); then a bone shard stabs up every 0.8 tile, one after the other, and crumbles.
             void DrawRake(Hazard h, string st, float u, float fade)
             {
-                float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.25f + 0.45f * u : 0.7f * fade;
-                for (int k = -1; k <= 1; k++) { float ox = -dy * k * h.Width * 0.32f, oy = dx * k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.94f); var cream = new Color(0.93f, 0.88f, 0.74f, al); float px = h.Ax + ox, py = h.Ay + oy;      // torn, not ruled: short jagged pieces that thin out
-                    for (float d = 0.6f; d - 0.6f < l; d += 0.6f) { float e = Mathf.Min(d, l), j = Mathf.Sin(e * 7.3f + k * 2.1f) * 0.11f, qx = h.Ax + ox + dx * e - dy * j, qy = h.Ay + oy + dy * e + dx * j; Quad(px, py, qx, qy, 0.11f - 0.07f * e / len, cream, 3); px = qx; py = qy; } }
+                float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
+                var dirt = new Color(0.06f, 0.04f, 0.03f, al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.75f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
+                for (int k = -1; k <= 1; k++)
+                {
+                    float o = k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.92f), px = h.Ax - dy * o, py = h.Ay + dx * o; int seg = 0;
+                    for (float d = 0.45f; d - 0.45f < l; d += 0.45f, seg++)
+                    {
+                        float e = Mathf.Min(d, l), j = Mathf.Sin(seg * 2.6f + k * 2.1f) * 0.05f, w = 0.24f - 0.18f * e / len, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
+                        Quad(px, py, qx, qy, w, dirt, 3);
+                        if (e > 0.9f) Quad(px - dy * w * 0.55f, py + dx * w * 0.55f, qx - dy * w * 0.55f, qy + dx * w * 0.55f, 0.07f, lip, 8);      // (not across his own legs)
+                        if (seg % 2 == 0) { float side = seg % 4 == 0 ? -1f : 1f, cx = qx - dy * side * (w * 0.5f + 0.14f), cy = qy + dx * side * (w * 0.5f + 0.14f); Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, 4); }
+                        px = qx; py = qy;
+                    }
+                }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
                 float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
                 for (int k = 0; k * 0.8f + 0.9f < len; k++)
                 {
                     float d = k * 0.8f + 0.9f, age = now - (h.TautAt + run * d / len); int f = Mathf.FloorToInt(age * PxFps); if (age < 0f || f >= shard.Length) continue; float off = (k % 2 == 0 ? 0.16f : -0.16f) * h.Width;
-                    var sr = Pooled(_hz, n++, "Hazard", 9); if (sr == null) return; sr.sortingOrder = WorldArt.SortTop + 9; sr.sprite = shard[f]; sr.color = Color.white; sr.transform.position = W(h.Ax + dx * d - dy * off, h.Ay + dy * d + dx * off, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one;
+                    var sr = Next(9); if (sr == null) return; sr.sprite = shard[f]; sr.color = Color.white; sr.transform.position = W(h.Ax + dx * d - dy * off, h.Ay + dy * d + dx * off, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one;
                 }
+            }
+            // the Gaunt's marks on top of the faint fill: the edge of the real hit area from the first frame, and on the blow dust and rock chips thrown out to that edge (from the hazard itself, so a joined friend sees the same)
+            void Bone(Hazard h, string st, float u, float fade)
+            {
+                var edge = st == "telegraph" ? new Color(0.93f, 0.85f, 0.66f, 0.35f + 0.45f * u) : st == "danger" ? new Color(1f, 0.97f, 0.86f, 1f) : new Color(0.6f, 0.55f, 0.45f, 0.45f * fade);
+                if (h.Shape == HazardShape.Line)
+                {
+                    float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, from = st == "danger" ? h.FrontAt(now) : 0f;
+                    for (int side = -1; side <= 1; side += 2) { float ox = -dy * side * h.Width * 0.5f, oy = dx * side * h.Width * 0.5f; Quad(h.Ax + dx * from + ox, h.Ay + dy * from + oy, h.Bx + ox, h.By + oy, 0.07f, edge, 8); }
+                    return;
+                }
+                if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
+                Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, 8); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, 8);
+                float age = now - h.TautAt; if (age < 0f || age > 0.5f) return; float t = age / 0.5f, a = 1f - t * t; int chips = Mathf.Min(40, 8 + Mathf.RoundToInt((outer * outer - inner * inner) * 3f));
+                for (int k = 0; k < chips; k++)
+                {
+                    float ang = k * 2.399f, r0 = Mathf.Sqrt(Mathf.Lerp(inner * inner, outer * outer, (k + 0.5f) / chips)), rr = Mathf.Lerp(r0, Mathf.Min(outer, r0 + 0.7f), t), hop = Mathf.Sin(t * Mathf.PI) * (0.35f + 0.12f * (k % 4)), x = h.Ax + Mathf.Cos(ang) * rr, y = h.Ay + Mathf.Sin(ang) * rr - hop, q = 0.05f + 0.025f * (k % 3);
+                    Quad(x - q, y, x + q, y, q * 2f, k % 3 == 0 ? new Color(0.62f, 0.56f, 0.46f, a) : new Color(0.34f, 0.28f, 0.2f, a), 9);
+                }
+                int puffs = Mathf.RoundToInt(6f + outer * 3f);
+                for (int k = 0; k < puffs; k++) { float ang = (k + 0.3f) * Mathf.PI * 2f / puffs, rr = outer * (0.6f + 0.4f * t); Round(DiscSprite(), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - 0.25f * t, 0.25f + 0.35f * t, new Color(0.55f, 0.48f, 0.38f, 0.55f * (1f - t)), 8); }
             }
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
@@ -94,6 +136,7 @@ namespace GameCore
                     continue;
                 }
                 if (h.Kind == "rake") { DrawRake(h, st, u, fade); continue; }
+                if (h.Tint == "bone") Bone(h, st, u, fade);
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
                 Color col = st == "telegraph" ? new Color(tint.r, tint.g, tint.b, 0.05f + 0.11f * u) : st == "danger" ? new Color(tint.r, tint.g, tint.b, 0.22f) : new Color(0.55f, 0.55f, 0.55f, 0.15f * fade);
                 if (h.Shape == HazardShape.Disc && h.R > 6f) col.a *= 0.5f;      // a huge disc (the mind pulse) must not wash the whole room
@@ -156,7 +199,7 @@ namespace GameCore
                 float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
                 Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
             }
-            HideFrom(_hz, n);
+            HideFrom(_hz, n); HideFrom(_hzTop, top);
         }
     }
 }

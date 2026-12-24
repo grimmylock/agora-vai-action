@@ -126,7 +126,7 @@ namespace GameCore
             float ang = AngleTo(e, t);
             for (int k = -1; k <= 1; k++)
             {
-                int side = k; var z = Hazards.Add(HazardShape.Line, "rake", "pale", now, RakeTele, RakeSeconds, RakeDamage, e); z.Width = RakeWidth; z.Once = true; z.Sweep = 1.2f; z.Hit = Blow(RakeDamage, 0f, "Bone shards tear through you");
+                int side = k; var z = Hazards.Add(HazardShape.Line, "rake", "bone", now, RakeTele, RakeSeconds, RakeDamage, e); z.Width = RakeWidth; z.Once = true; z.Sweep = 1.2f; z.Hit = Blow(RakeDamage, 0f, "Bone shards tear through you");
                 z.Upd = (h, n) =>
                 {
                     if (n >= h.TautAt - RakeLock && n > h.Born) return;                         // it stops following you before it goes off
@@ -146,7 +146,7 @@ namespace GameCore
         static void StartCharge(Mutant e, Player t, float now)
         {
             bool through = _phase >= 2; var c = _charge = new Charge(); float ang = AngleTo(e, t);
-            var z = c.Lane = Hazards.Add(HazardShape.Line, "charge", "pale", now, ChargeTele, 1f, ChargeDamage, e); z.Width = ChargeWidth; z.Once = true; z.Sweep = 1.4f; z.Hit = Blow(ChargeDamage, 0.8f, "The Elder runs you down");
+            var z = c.Lane = Hazards.Add(HazardShape.Line, "charge", "bone", now, ChargeTele, 1f, ChargeDamage, e); z.Width = ChargeWidth; z.Once = true; z.Sweep = 1.4f; z.Hit = Blow(ChargeDamage, 0.8f, "The Elder runs you down");
             z.Upd = (h, n) =>
             {
                 if (n >= h.TautAt - Hazards.AimLock && n > h.Born) return;
@@ -159,7 +159,7 @@ namespace GameCore
             z.Upd(z, now);
             if (!through)                                                    // the boulder it would hit: whoever leans on it is caught by the pieces
             {
-                var b = c.Burst = Hazards.Add(HazardShape.Disc, "burrow", "pale", now, ChargeTele, 0.25f, BurstDamage, e); b.Once = true; b.Hit = Blow(BurstDamage, 0.4f, "The boulder bursts over you");
+                var b = c.Burst = Hazards.Add(HazardShape.Disc, "burrow", "bone", now, ChargeTele, 0.25f, BurstDamage, e); b.Once = true; b.Hit = Blow(BurstDamage, 0.4f, "The boulder bursts over you");
                 b.Upd = (h, n) => { h.R = c.Rock ? RockBurst : 0f; h.Ax = c.Rx + 0.5f; h.Ay = c.Ry + 0.5f; if (!c.Rock) { h.Damage = 0; h.Hit = null; } else if (h.Hit == null) { h.Damage = BurstDamage; h.Hit = Blow(BurstDamage, 0.4f, "The boulder bursts over you"); } h.TautAt = z.SlackAt; h.SlackAt = h.TautAt + 0.25f; h.GoneAt = h.SlackAt + Hazards.Recovery; };
                 b.Upd(b, now);
             }
@@ -185,8 +185,8 @@ namespace GameCore
         static void DoubleRing(Mutant e, float now)
         {
             var (ex, ey) = Ballistics.Pos(e);
-            var a = Hazards.Add(HazardShape.Disc, "disc", "pale", now, PoundTele, 0.2f, SlamDamage, e); a.R = SlamRadius; a.Hit = Blow(SlamDamage, 0.6f, "The slam catches you");
-            var b = Hazards.Add(HazardShape.Ring, "ring", "pale", now, PoundTele + RingGap, 0.2f, RingDamage, e); b.R = SlamRadius + RingWidth * 0.5f; b.Width = RingWidth; b.Hit = Blow(RingDamage, 0.5f, "The second ring catches you");
+            var a = Hazards.Add(HazardShape.Disc, "disc", "bone", now, PoundTele, 0.2f, SlamDamage, e); a.R = SlamRadius; a.Hit = Blow(SlamDamage, 0.6f, "The slam catches you");
+            var b = Hazards.Add(HazardShape.Ring, "ring", "bone", now, PoundTele + RingGap, 0.2f, RingDamage, e); b.R = SlamRadius + RingWidth * 0.5f; b.Width = RingWidth; b.Hit = Blow(RingDamage, 0.5f, "The second ring catches you");
             foreach (var z in new[] { a, b }) { z.Ax = ex; z.Ay = ey; z.Sight = true; z.Once = true; bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; if (h.Shape == HazardShape.Ring) Debris(h.Ax, h.Ay, h.R); Pound(e); } }; }
             Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0.6f); _nextSlam = now + 9f;
             GameLog.Event("The Elder raises both fists over its head.");
@@ -217,7 +217,7 @@ namespace GameCore
             _nextBurrow = now + 14f; Pack.RemoveAll(m => !m.IsAlive()); if (Pack.Count >= PackCap || Hazards.Standing(_st).Count == 0) return;
             _prey = Farthest(e); var (px, py) = Ballistics.Pos(_prey); var m0 = Mouths().OrderBy(l => CombatantUtil.Distance(_prey, l.X, l.Y)).FirstOrDefault(); if (m0 == null) return;
             float dx = m0.X + 0.5f - px, dy = m0.Y + 0.5f - py, d = Mathf.Max(0.1f, Mathf.Sqrt(dx * dx + dy * dy)), k = Mathf.Min(d, BurrowOut) / d; var (bx, by) = TerrainMap.FindNearestEnterable(Mathf.FloorToInt(px + dx * k), Mathf.FloorToInt(py + dy * k));
-            var z = _burrow = Hazards.Add(HazardShape.Disc, "burrow", "pale", now, BurrowTele, 0.25f, BurrowDamage, e); z.R = BurrowRadius; z.Ax = bx + 0.5f; z.Ay = by + 0.5f; z.Once = true; z.Hit = Blow(BurrowDamage, 0.4f, "The ground bursts open under you");
+            var z = _burrow = Hazards.Add(HazardShape.Disc, "burrow", "bone", now, BurrowTele, 0.25f, BurrowDamage, e); z.R = BurrowRadius; z.Ax = bx + 0.5f; z.Ay = by + 0.5f; z.Once = true; z.Hit = Blow(BurrowDamage, 0.4f, "The ground bursts open under you");
             GameLog.Event("Something is digging. The ground is moving.");
         }
         static void OpenBurrow()
@@ -229,7 +229,7 @@ namespace GameCore
             }
         }
 
-        // 2026-12-11 (combo blows had no floor mark): the Elder's claws hit inside a disc of ClawReach round it, the combo's slam inside SlamRadius, and ComboMarks draws exactly those discs (pale, harmless: the blow itself
+        // 2026-12-11 (combo blows had no floor mark): the Elder's claws hit inside a disc of ClawReach round it, the combo's slam inside SlamRadius, and ComboMarks draws exactly those discs (bone, harmless: the blow itself
         // still comes from MutantAttack.ComboHit at the clip's contact time) so the mark is the hit area. Host-made, drawn on clients through the hazard snapshot.
         public const float ClawReach = 1.5f, ComboLead = 0.2f, ClawTele = 0.7f, SlamTele = 0.9f;
         static bool Reaches(Mutant e, Player p, float reach) { var (ex, ey) = Ballistics.Pos(e); var (px, py) = Ballistics.Pos(p); float dx = px - ex, dy = py - ey, r = reach + Hazards.HalfFoot; return dx * dx + dy * dy <= r * r; }
@@ -241,7 +241,7 @@ namespace GameCore
             if (!Owns(e) || _phase != 1 || Net.Mode == Net.Role.Client) return; var (ex, ey) = Ballistics.Pos(e); float best = 16f, tx = 0f, ty = 0f;
             foreach (var p in Hazards.Standing(_st)) { var (px, py) = Ballistics.Pos(p); float d2 = (px - ex) * (px - ex) + (py - ey) * (py - ey); if (d2 < best) { best = d2; tx = px - ex; ty = py - ey; } }
             if (best >= 16f) return; float d = Mathf.Sqrt(best), k = d > EchoReach ? EchoReach / d : 1f;
-            var z = Hazards.Add(HazardShape.Disc, "echo", "pale", Time.time, EchoDelay, 0.15f, EchoDamage, e); z.R = EchoRadius; z.Ax = ex + tx * k; z.Ay = ey + ty * k; z.Once = true; z.Hit = Blow(EchoDamage, 0f, "The claw's echo rakes you");
+            var z = Hazards.Add(HazardShape.Disc, "echo", "bone", Time.time, EchoDelay, 0.15f, EchoDamage, e); z.R = EchoRadius; z.Ax = ex + tx * k; z.Ay = ey + ty * k; z.Once = true; z.Hit = Blow(EchoDamage, 0f, "The claw's echo rakes you");
         }
         /// <summary>Called every frame of a combo: puts the next blow's disc down `ClawTele` / `SlamTele` seconds ahead of its contact (the first at once: the combo starts ComboLead early).</summary>
         public static void ComboMarks(Mutant e, float start, int[] contacts, bool slamLast, ref int made, float now)
@@ -250,7 +250,7 @@ namespace GameCore
             {
                 bool slam = slamLast && made == contacts.Length - 1; float at = start + contacts[made] / 1000f, tele = slam ? SlamTele : ClawTele;
                 if (made > 0 && now < at - tele) return;
-                var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, at - now, 0.2f, 0, e); z.R = slam ? SlamRadius : ClawReach; z.Sight = true;
+                var z = Hazards.Add(HazardShape.Disc, "disc", "bone", now, at - now, 0.2f, 0, e); z.R = slam ? SlamRadius : ClawReach; z.Sight = true;
                 z.Upd = (h, n) => { var (ex, ey) = Ballistics.Pos(e); h.Ax = ex; h.Ay = ey; }; z.Upd(z, now); made++;
             }
         }
