@@ -181,3 +181,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Ground pound: the ground round his feet stays clear (only the ring is red). Testing Ground: only one Scrap King at the Nest.
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
+- [ ] 2026-12-24 Scrap King ground pound: the edge of the safe middle is now a line of dust and grit (was pale squares). Does it read clearly on the dark floor, and is "inside is safe" obvious? The red square over his head at the hit is the red "can't parry, dive" glint, kept on purpose.

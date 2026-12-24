@@ -37,6 +37,7 @@ namespace GameCore
         }
         static Sprite DiscSprite() => _discSprite != null ? _discSprite : (_discSprite = SoftRound(0f));
         static Sprite SoftRing(float inner) { int k = Mathf.Clamp(Mathf.RoundToInt(inner * 20f), 0, 20); return _softRings[k] != null ? _softRings[k] : (_softRings[k] = SoftRound(k / 20f)); }
+        static readonly string[] GritNames = { "d_pebbles_0", "d_pebbles_1", "d_pebbles_2" };
         static Sprite LaneSprite()          // a 1x1-unit quad that fades out across its width (the long sides), solid along its length
         {
             if (_laneSprite != null) return _laneSprite;
@@ -65,6 +66,29 @@ namespace GameCore
             {
                 var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order >= 8 ? WorldArt.SortTop + order : order;
                 sr.sprite = spr; sr.color = col; sr.transform.position = W(cx, cy, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * 2f * radius;
+            }
+            // 2026-12-24 the Scrap King's ground pound (the only ember ring): a line of dust and grit on the inner edge (inside it is safe) with loose grit across the hit band. It hops while he lifts and is thrown up when the hammer lands.
+            void Put(Sprite spr, float x, float y, float scale, Color col, int order)
+            {
+                if (spr == null) return; var sr = Pooled(_hz, n++, "Hazard", order); if (sr == null) return; sr.sortingOrder = order;
+                sr.sprite = spr; sr.color = col; sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * scale;
+            }
+            void DrawGrit(Hazard h, string st, float u)
+            {
+                var puff = Strip("Sprites/Fx/fx_muzzle_puff", 3, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f));      // the cache is by path: same pixels per unit as the muzzle puffs, hence the scale of 4
+                bool hit = st == "danger"; float al = hit ? 1f : 0.55f + 0.45f * u, inner = h.R - h.Width * 0.5f;
+                var dust = new Color(1f, 0.89f, 0.68f, al); var grit = new Color(1f, 0.9f, 0.72f, al);
+                if (puff != null) for (int k = 0; k < 48; k++)
+                {
+                    float an = k * Mathf.PI / 24f, r = inner + 0.14f * Mathf.Abs(Mathf.Sin(k * 5.3f)), hop = hit ? 0.12f + 0.2f * Mathf.Abs(Mathf.Sin(k * 3.1f)) : Mathf.Abs(Mathf.Sin(now * 9f + k * 1.9f)) * 0.14f * u;
+                    Put(puff[k % 3], h.Ax + Mathf.Cos(an) * r, h.Ay + Mathf.Sin(an) * r, 4f, dust, 4);
+                    Put(puff[(k + 1) % 3], h.Ax + Mathf.Cos(an + 0.05f) * r, h.Ay + Mathf.Sin(an + 0.05f) * r - 0.06f - hop, 4f, dust, 5);
+                }
+                for (int k = 0; k < 64; k++)      // the first 40 sit along the edge, the rest lie out in the band
+                {
+                    float an = k < 40 ? k * Mathf.PI / 20f : k * 2.399f, r = k < 40 ? inner + 0.02f + 0.2f * Mathf.Abs(Mathf.Sin(k * 3.7f)) : inner + 0.05f + (h.Width - 0.2f) * Mathf.Abs(Mathf.Sin(k * 1.7f)), hop = hit ? 0.3f * Mathf.Abs(Mathf.Sin(k * 3.1f)) : 0f;
+                    Put(WorldArt.SpriteOf(WorldArt.Get(GritNames[k % 3])), h.Ax + Mathf.Cos(an) * r, h.Ay + Mathf.Sin(an) * r - hop, 1f, grit, 6);
+                }
             }
             // 2026-12-22 the Elder Gaunt's Bone Rake: three gouges are torn along the lane while it comes (they grow from his claw outward); then a bone shard stabs up every 0.8 tile, one after the other, and crumbles.
             void DrawRake(Hazard h, string st, float u, float fade)
@@ -124,8 +148,7 @@ namespace GameCore
                         break;
                     case HazardShape.Ring:
                         { float outer = h.R + h.Width * 0.5f + 0.15f; Round(SoftRing(h.Tint == "ember" ? 0.7f : Mathf.Max(0f, h.R - h.Width * 0.5f - 0.15f) / outer), h.Ax, h.Ay, outer, col); }      // ember (the King's pound): the soft rim starts later, so the safe middle stays untinted (full strength from ~3 tiles, hit from 2.6)
-                        if (h.Tint == "ember" && st != "recovery") for (int k = 0; k < 56; k++)      // 2026-12-24 the Scrap King's ground pound (the only ember ring): pale grit hops in the hit band while he lifts and is thrown up when the hammer lands. The first 32 stones sit on the inner edge: inside them is safe.
-                        { float a = k * 2.399f, r = k < 32 ? h.R - h.Width * 0.5f + 0.12f * Mathf.Abs(Mathf.Sin(k * 5.3f)) : h.R + h.Width * 0.4f * Mathf.Sin(k * 1.7f), an = k < 32 ? k * Mathf.PI / 16f : a, hop = st == "danger" ? 0.15f + (k < 32 ? 0.15f : 0.55f) * Mathf.Abs(Mathf.Sin(k * 3.1f)) : Mathf.Abs(Mathf.Sin(now * 11f + k * 1.9f)) * 0.18f * u, qx = h.Ax + Mathf.Cos(an) * r, qy = h.Ay + Mathf.Sin(an) * r - hop, qs = 0.09f + 0.03f * (k % 3); Quad(qx - qs, qy + 0.07f, qx + qs, qy + 0.07f, qs * 2f, new Color(0.12f, 0.09f, 0.07f, 0.7f), 4); Quad(qx - qs, qy, qx + qs, qy, qs * 1.6f, new Color(0.93f, 0.87f, 0.72f, st == "danger" ? 1f : 0.45f + 0.5f * u), 5); }
+                        if (h.Tint == "ember" && st != "recovery") DrawGrit(h, st, u);
                         break;
                     default:                                                                                                    // CONE: a fan of soft rays
                         for (int k = 0; k <= 8; k++) { float a = (h.Angle - h.Span * 0.5f + h.Span * k / 8f) * Mathf.Deg2Rad; Quad(h.Ax, h.Ay, h.Ax + Mathf.Cos(a) * h.R, h.Ay + Mathf.Sin(a) * h.R, 0.45f, col * new Color(1f, 1f, 1f, 0.7f), 3, true); }
