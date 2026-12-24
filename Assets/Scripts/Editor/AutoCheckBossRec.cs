@@ -88,6 +88,11 @@ public static partial class AutoCheck
         list.Add(new Clip { Name = "crack_70", Seconds = 3f, Setup = () => WeaverHp(0, .69f), Go = () => WeaverBoss.OnDamaged(WeaverBoss.Current.Unit) });
         list.Add(new Clip { Name = "crack_40_web", Seconds = 7f, Setup = () => WeaverHp(1, .39f), Go = () => WeaverBoss.OnDamaged(WeaverBoss.Current.Unit) });
         list.Add(new Clip { Name = "web_with_sweep_p3", Seconds = 7f, Setup = () => { WeaverHp(1, .39f); WeaverBoss.OnDamaged(WeaverBoss.Current.Unit); }, Go = () => WeaverMove("sweep", .85f) });
+        Action web = () => { WeaverHp(1, .39f); WeaverBoss.OnDamaged(WeaverBoss.Current.Unit); };
+        list.Add(new Clip { Name = "extra_residue_after_loom", Seconds = 12f, Setup = () => WeaverHp(1, .65f), Go = () => WeaverMove("loom", .8f) });
+        list.Add(new Clip { Name = "extra_cut_heart_strand", Seconds = 6f, Setup = web, Each = i => { if (i == 60) foreach (var t in WeaverBoss.Threads) if (t.Kind == "heart" && t.Cuttable != null) { t.Cuttable.Cut = true; break; } } });
+        list.Add(new Clip { Name = "extra_fan_p3", Seconds = 6f, Setup = web, Go = () => WeaverMove("fan", .65f) });
+        list.Add(new Clip { Name = "extra_wake_through_door", Intro = true, Seconds = 8f });
         list.Add(new Clip { Name = "death", Seconds = 8f, Setup = () => WeaverHp(2, .05f), Go = () => { WeaverBoss.Current.Unit.Hp = 1; WeaverBoss.OnDamaged(WeaverBoss.Current.Unit); } });
         return list;
     }
@@ -118,6 +123,28 @@ public static partial class AutoCheck
             catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); }
             if (!ready) continue;
             var p = Player.Current; if (weaver) WeaverBoss.Current.Next = 1e9f;
+            bool door = c.Name == "extra_wake_through_door"; var walk = new List<(int x, int y)>();
+            if (door)
+            {
+                WeaverBoss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; u = p;
+                // walk the floor from inside the hall out through a doorway: the first tile 3 steps beyond InHall, path back reversed
+                var from = new Dictionary<(int, int), (int, int)> { [(27, 23)] = (27, 23) }; var queue = new Queue<(int x, int y, int outside)>(); queue.Enqueue((27, 23, 0));
+                while (queue.Count > 0 && walk.Count == 0 && from.Count < 6000)
+                {
+                    var (x, y, o) = queue.Dequeue();
+                    if (o >= 4) { for (var q = (x, y); q != (27, 23) && true; q = from[q]) walk.Add(q); break; }
+                    foreach (var nb in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                        if (!from.ContainsKey(nb) && TerrainMap.CanEnterTile(nb.Item1, nb.Item2)) { from[nb] = (x, y); queue.Enqueue((nb.Item1, nb.Item2, WeaverBoss.InHall(nb.Item1, nb.Item2) ? 0 : o + 1)); }
+                }
+                if (walk.Count > 16) walk = walk.Take(16).ToList();
+                if (walk.Count == 0)
+                {   // the hall is shut (its doors are keyed): start at the reachable tile farthest from her, the doorway end
+                    var far = from.Keys.OrderByDescending(q => Mathf.Abs(q.Item1 - 36) + Mathf.Abs(q.Item2 - 23)).First();
+                    for (var q = far; q != (27, 23); q = from[q]) walk.Add(q);
+                    Prof.Add($"bossrec weaver door: hall floor reaches {from.Count} tiles, farthest {far}");
+                }
+                Prof.Add($"bossrec weaver door walk {walk.Count} from {(walk.Count > 0 ? walk[0] : (0, 0))}"); if (walk.Count > 0) Put(p, walk[0].x, walk[0].y);
+            }
             Time.captureFramerate = 30;
             if (!c.Intro)
             {
@@ -131,11 +158,12 @@ public static partial class AutoCheck
             {
                 if (i == 10 && c.Go != null) try { c.Go(); } catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); }
                 if (p.IsAlive()) p.Hp = p.MaxHp;
+                if (door) { if (i % 10 == 0 && i / 10 < walk.Count) Put(p, walk[i / 10].x, walk[i / 10].y); if (WeaverBoss.Current != null) u = WeaverBoss.Current.Unit; }
                 var f = weaver ? null : Duel();
                 if (f != null && f.Doing == null && c.Name != "husk_call") f.NextMoveAt = 1e9f;      // only the clip's own move
-                if (weaver && WeaverBoss.Current != null) WeaverBoss.Current.Next = 1e9f;
+                if (weaver && !door && WeaverBoss.Current != null) WeaverBoss.Current.Next = 1e9f;
                 if (c.Each != null) try { c.Each(i); } catch (Exception e) { Errors.Add($"[bossrec {name}] " + e); c.Each = null; }
-                AimAt(u); yield return null;
+                AimAt(door && u == (ICombatant)p ? null : u); yield return null;
                 Grab(Path.Combine(dir, $"f{i:D4}.jpg"), rt, tex);
                 f = weaver ? null : Duel();
                 var (ex, ey) = Ballistics.Pos(u); var cam = Camera.main; var sp = cam.WorldToViewportPoint(new Vector3(ex, -ey, 0f));
