@@ -109,12 +109,13 @@ public static partial class AutoCheck
             int gx = 0, gy = 0;
             if (m.Glow >= 0)
             {
-                GauntGlow.OnHim = (m.Glow & 1) != 0; GauntGlow.Spots = (m.Glow & 2) != 0;
+                var glow = typeof(GauntBoss).Assembly.GetType("GameCore.GauntGlow");   // by reflection: builds without the lighting options must still compile
+                if (glow != null) { glow.GetField("OnHim").SetValue(null, (m.Glow & 1) != 0); glow.GetField("Spots").SetValue(null, (m.Glow & 2) != 0); }
                 var a = TerrainMap.Landmarks.Find(l => l.Name == Tier3Annex.Arena); (gx, gy) = TerrainMap.FindNearestEnterable(a.X, a.Y);
                 el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); var (qx, qy) = TerrainMap.FindNearestEnterable(gx - 7, gy); Put(p, qx, qy); if (friend != null) Put(friend, qx, qy + 2);
                 var far = typeof(TacticalGridView).GetField("CameraMaxHalfHeightTiles", Priv); typeof(TacticalGridView).GetField("_zoom", Priv).SetValue(null, (float)far.GetRawConstantValue());
                 for (int i = 0; i < 90; i++) { Keep(); el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); AimAt(el); yield return null; }
-                Prof.Add($"gauntrec {m.Name}: glow on him {GauntGlow.OnHim}, spots {GauntGlow.Spots} ({GauntGlow.In().Count} spots), view half height {Camera.main.orthographicSize}");
+                Prof.Add($"gauntrec {m.Name}: lighting options available {glow != null}, view half height {Camera.main.orthographicSize}");
             }
             var inv = System.Globalization.CultureInfo.InvariantCulture; var log = new StringBuilder("frame,t,pose,attack,elder_hp,player_hp,hazards\n"); bool forced = false; float t0 = Time.time;
             for (int i = 0; i < (int)(m.Seconds * 30); i++)
