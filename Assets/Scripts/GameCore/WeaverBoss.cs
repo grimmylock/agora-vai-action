@@ -91,7 +91,7 @@ namespace GameCore
         // (CombatFx.SoundAt, not Sfx.Play: these run on the host only, and a joined friend hears them as fx events)
         static void Sound(string name, float x, float y, float vol = 1f) => CombatFx.SoundAt(name, Mathf.RoundToInt(x), Mathf.RoundToInt(y), vol);
         static void Shake(Player p, float amp = 0.3f) { var fx = CombatFx.Push("camshake", p, null); fx.Seconds = amp; fx.Now = true; }   // big blows only; one per player, on their own screen
-        public const int ChestUp = 4;   // her ribs are this many tiles above the tile her tail stands on: bursts on HER go there, not at the floor
+        public const int ChestUp = 3;   // her ribs are this many tiles above the tile her tail stands on: bursts on HER go there, not at the floor
         static void ShakeAll() { foreach (var p in Player.All) Shake(p); }
 
         public static Fight Spawn(int x, int y)
