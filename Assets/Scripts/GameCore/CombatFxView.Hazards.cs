@@ -80,17 +80,22 @@ namespace GameCore
             void DrawRake(Hazard h, string st, float u, float fade)
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
-                var dirt = new Color(0.06f, 0.04f, 0.03f, al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.75f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
+                var dirt = new Color(0.36f, 0.22f, 0.13f, st == "danger" ? al : 0.85f * al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.7f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
                 for (int k = -1; k <= 1; k++)
                 {
-                    float o = k * h.Width * 0.32f, l = len * g * (k == 0 ? 1f : 0.92f), px = h.Ax - dy * o, py = h.Ay + dx * o; int seg = 0;
-                    for (float d = 0.45f; d - 0.45f < l; d += 0.45f, seg++)
+                    float o = k * h.Width * 0.4f, l = len * g * (k == 0 ? 1f : 0.92f);
+                    // torn, not ruled: the claw drags in strokes 1.7 tiles long, each thin at both ends and fat in the middle, with a gap before the next; drawn over the night so the earth shows in the dark
+                    for (float a = 0.9f + 0.18f * (k + 1); a < l; a += 2f)
                     {
-                        float e = Mathf.Min(d, l), j = Mathf.Sin(seg * 2.6f + k * 2.1f) * 0.05f, w = 0.24f - 0.18f * e / len, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
-                        Quad(px, py, qx, qy, w, dirt, 3);
-                        if (e > 0.9f) Quad(px - dy * w * 0.55f, py + dx * w * 0.55f, qx - dy * w * 0.55f, qy + dx * w * 0.55f, 0.07f, lip, 8);      // (not across his own legs)
-                        if (seg % 2 == 0) { float side = seg % 4 == 0 ? -1f : 1f, cx = qx - dy * side * (w * 0.5f + 0.14f), cy = qy + dx * side * (w * 0.5f + 0.14f); Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, 4); }
-                        px = qx; py = qy;
+                        float px = h.Ax - dy * o + dx * a, py = h.Ay + dx * o + dy * a;
+                        for (int i = 1; i <= 5; i++)
+                        {
+                            float e = a + 1.7f * i / 5f; if (e > l) break; float w = 0.03f + 0.12f * Mathf.Sin(Mathf.PI * (i - 0.5f) / 5f), j = Mathf.Sin(e * 1.7f + k * 2.1f) * 0.05f, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
+                            Quad(px, py, qx, qy, w, dirt, 8);
+                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.045f, lip, 9);
+                            if (i == 3 && k != 0) { float cx = qx - dy * k * 0.3f, cy = qy + dx * k * 0.3f; Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, 8); }
+                            px = qx; py = qy;
+                        }
                     }
                 }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
