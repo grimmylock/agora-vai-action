@@ -394,7 +394,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks();
+    NetChecks(); NetCardChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -428,7 +428,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5557,6 +5557,29 @@ static class Program {
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
+  static void VergerCoopChecks() {   // 2026-12-24: what a joined friend gets of the duel: the wind-up pose, the glint, the counter, the hat off and red scythe, the Toll mark, the thrown scythe
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 97000f;
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Net.Host(); Net.OnJoin(7); var f = Boss.Spawn(Boss.Verger, px + 4, py); var h = f.Unit; h.IsAggroed = true; p.X = px; p.Y = py;
+      var toll = f.Def.Moves.First(m => m.Name == "Toll"); Boss.Begin(f, toll, UnityEngine.Time.time, 1f);
+      Check(Hazards.All.Any(z => z.Shape == HazardShape.Disc && z.R == Boss.TollRange && z.Harmless), "Verger Toll: a floor mark the size of the ring");
+      CombatFx.Pending.Clear(); Boss.Glint(f, true); Boss.NameCard("MASH PARRY", "3 / 8"); VergerPhase2.Begin(f, UnityEngine.Time.time); f.ChangeUntil = -1f; VergerPhase2.Finish(f, UnityEngine.Time.time, false); h.Hp = h.MaxHp / 3; f.ForceNext = null;
+      var sweep = f.Def.Moves.First(m => m.Name == "Sweep"); Boss.Begin(f, sweep, UnityEngine.Time.time, 1f); CombatFx.Push("glint", h, null, h.EquippedWeapon).Now = true;
+      VergerScythe.Throw(f, p); UnityEngine.Time.time += 0.1f; var snap = Net.EncodeSnapshot(); float sx = VergerScythe.FlyingOf(f).X, sy = VergerScythe.FlyingOf(f).Y;
+      Check(snap.Length <= NetWorld.Packet, $"Verger co-op: the snapshot fits ({snap.Length} bytes)");
+      Net.Reset(); Net.Link = link; link.Id = 7; Boss.Reset(); Hazards.Reset(); Melee.Air.Clear(); EncounterState.Enemies.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); CombatFx.Pending.Clear(); Net.OnSnapshot(snap);
+      var mf = Boss.Fights.FirstOrDefault(x => x.Mirror); var c = mf == null ? null : Melee.ChargeOf(mf.Unit); var beats = new System.Collections.Generic.List<Boss.Beat>(); Boss.BeatsOf(mf, beats);
+      Check(c != null && c.PoseKey == HeldPoseMath.VergerPoses && c.SwingFrom >= 0f && c.Move == sweep.Poses[0], "Verger co-op: the friend sees him wind the scythe up");
+      Check(CombatFx.Pending.Any(e => e.Kind == "glint"), "Verger co-op: the friend gets the glint");
+      Check(beats.Count == 2, $"Verger co-op: the counter over his head shows the blows to come ({beats.Count})");
+      Check(Boss.SplashTitle == "PHASE 2", "Verger co-op: the name cards reach the friend ");
+      Check(mf != null && mf.Phase == 2 && mf.Unit.EquippedArmor?.Name == "Verger Coat (bare)" && VergerPhase2.GlowOf(mf.Unit) > 0.9f, "Verger co-op: hat off and the scythe glows red");
+      var fl = Melee.Air.FirstOrDefault(a => a.Owned);
+      Check(fl != null && System.Math.Abs(fl.X - sx) < 0.01f && System.Math.Abs(fl.Y - sy) < 0.01f && VergerScythe.Away(mf.Unit.EquippedWeapon), "Verger co-op: the thrown scythe flies on the friend's screen, not in his hands");
+      int hp = Player.Current.Hp; Player.Current.X = (int)sx; Player.Current.Y = (int)sy; VergerScythe.Tick(0.05f); Check(Player.Current.Hp == hp, "Verger co-op: the friend's copy of the scythe never cuts");
+    } finally { Net.Reset(); Boss.Reset(); Hazards.Reset(); Melee.Air.Clear(); EncounterState.Enemies.Clear(); Rt.On = false; }
+  }
   static void VergerRedoChecks() {   // 2026-12-02 (Yan's first impressions of the Verger): husks instead of the radio, no standing still, shorter pauses, cooldowns, varied parry beats, the last-hit stagger
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.HelpCalled = false; EncounterState.Caller = null; MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 97000f; UnityEngine.Time.unscaledTime = 97000f;
     try {
@@ -8073,6 +8096,20 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     public ulong LocalId => Id;
     public void SendToHost(byte[] d) { ToHost++; Last = d; }
     public void SendToClients(byte[] d) { ToClients++; Last = d; }
+  }
+  static void NetCardChecks() {   // 2026-12-24: psihit, stagger and boss name cards reach a joined friend
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Net.Host(); var q = Net.OnJoin(7); NetWorld.ResetHost(); NetWorld.ResetClient(); CombatFx.Pending.Clear();
+      var boss = new Mutant(BrainBoss.Name, px + 3, py, WeaverBoss.Def);                  // (a unit the snapshot does not list, like the brain or the Weaver)
+      CombatFx.Push("psihit", null, q, null).Now = true; CombatFx.Push("stagger", boss, null, null).Now = true; Boss.NameCard("THE BRAIN", "Break the vat");
+      var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.Write(bw, 0); bw.Flush(); ms.Position = 0; var rd = NetWorld.Read(new System.IO.BinaryReader(ms));
+      Boss.Reset(); Boss.SplashTitle = null; CombatFx.Pending.Clear(); Net.Mode = Net.Role.Client; NetWorld.Apply(rd);
+      Check(CombatFx.Pending.Any(e => e.Kind == "psihit" && e.Target == q), "co-op: a psi hit on the friend reaches their screen");
+      Check(CombatFx.Pending.Any(e => e.Kind == "stagger" && e.FromX == px + 3 && e.FromY == py), "co-op: a boss stagger reaches the friend, at its tile");
+      Check(Boss.SplashTitle == "THE BRAIN" && Boss.SplashSub == "Break the vat" && !CombatFx.Pending.Any(e => e.Px != null && e.Px.StartsWith("card:")), "co-op: the boss name card reaches the friend");
+    }
+    finally { Net.Reset(); NetWorld.ResetHost(); NetWorld.ResetClient(); Boss.Reset(); CombatFx.Pending.Clear(); }
   }
   static void NetChecks() {
     var link = new FakeLink(); Net.Link = link;

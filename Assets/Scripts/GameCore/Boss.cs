@@ -99,6 +99,7 @@ namespace GameCore
             public int Parries; public float LastParryAt = -99f; public float FeintAt = -99f, FeintFor = -1f, FeintDelay; public string ForceNext; public int Waves; public readonly System.Collections.Generic.Dictionary<string, float> UsedAt = new System.Collections.Generic.Dictionary<string, float>();
             public float GlintDue = -1f;
             public float AwayUntil = -1f; public int AwayHp;   // 2026-12-22: withdrawn (Boss.Withdraw): nothing hurts him until then, his HP is held at AwayHp
+            public List<Beat> NetBeats; public float NetBeatsAt, CallUntil = -1f;   // a client's copy of the counter; the pose held while he calls
             public float GuardUntil = -1f, GuardCool; public float TrickleAt, FocusUntil, SnapCool; public Player Focus; public string Last1, Last2; public int RefX, RefY, OrbitDir = 1; public float RefT = -1f, OrbitFlipAt;   // 2026-12-11: his last two moves (never three alike), where the target stood and since when (a player who stands still gets a punish move), the way he circles
             public string Clip; public float ClipT0, ClipScale = 1f;   // the animation clip playing (VergerBoss.Clips) and when it started
             public int AimX, AimY;             // 2026-11-21: where the target stood when the move began (a spit lands there)
@@ -124,7 +125,8 @@ namespace GameCore
         /// <summary>2026-11-23 (Yan: a rhythm counter over the attacker's head, "2 attacks / mini delay / 2 attacks / mini delay / 1 attack"): every blow still to come in the move he is doing, as seconds from now (the spacing is the real timing) and whether it is a red one.</summary>
         public static void BeatsOf(Fight f, List<Beat> into)
         {
-            into.Clear(); if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone || f.Doing.NoCounter) return;
+            into.Clear(); if (f != null && f.Mirror && f.NetBeats != null) { foreach (var b in f.NetBeats) into.Add(new Beat { In = b.In - (Time.time - f.NetBeatsAt), Red = b.Red }); return; }
+            if (f == null || f.Doing == null || f.Broken || f.Finished || f.Gone || f.Doing.NoCounter) return;
             var m = f.Doing; float t = f.StrikeAt - Time.time; int i0 = m.Hits - f.HitsLeft;
             if (f.FeintDelay > 0f && Time.time - f.FeintAt < FeintSlide) t -= f.FeintDelay * (1f - Mathf.SmoothStep(0f, 1f, (Time.time - f.FeintAt) / FeintSlide));      // a feint: the marks start where they were and SLIDE back to the new time (not a jump)
             for (int i = i0; i < m.Hits; i++) { if (i > i0) t += GapBefore(m, i) * f.MoveSpeed; into.Add(new Beat { In = t, Red = Red(m, i) }); }
@@ -143,10 +145,14 @@ namespace GameCore
 
         // the name card (HudView.Boss.cs reads it)
         public static string SplashTitle, SplashSub; public static float SplashAt = -99f, SplashSeconds = 3.2f;
-        internal static void Splash(string title, string sub) { SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime; }
+        internal static void Splash(string title, string sub)
+        {
+            SplashTitle = title; SplashSub = sub; SplashAt = Time.unscaledTime;
+            if (Net.Mode == Net.Role.Host) NetWorld.TapFx(new FxEvent { Kind = "px", Px = "card:" + title + "\n" + sub });   // co-op: the friends see the card too (net only, not the host's effect list)
+        }
         public static void NameCard(string title, string sub) => Splash(title, sub);      // Boss 3's introduction shows its own card
 
-        public static void Reset() { ArrayCommander.Reset(); MarshalBoss.Reset(); CalmVoiceBoss.Reset(); Husk.Reset(); VergerScythe.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
+        public static void Reset() { ArrayCommander.Reset(); MarshalBoss.Reset(); CalmVoiceBoss.Reset(); Husk.Reset(); VergerScythe.Reset(); VergerPhase2.Reset(); VergerHook.Reset(); Parry.ResetExposed(); Sleepers.Clear(); Fights.Clear(); BossTrickle.Reset(); _stopUntil = -1f; _slowUntil = -1f; _momentAt = -99f; _holdUntil = -1f; Parry.Unparryable = false; SplashAt = -99f; }
 
         // ---------------- the first boss ----------------
 
@@ -338,7 +344,7 @@ namespace GameCore
             var h = f.Unit; float now = Time.time;
             // Visor 2: his wind-up is held through the glint, and the strike starts just before the hit lands
             var mc = Melee.ChargeOf(h); mc.PoseKey = f.Def.PoseKey; mc.Pace = f.Def.Pace;
-            if (f.Doing == null) mc.SwingFrom = -1f;
+            if (f.Doing == null && now >= f.CallUntil) mc.SwingFrom = -1f;
             else if (mc.SwingFrom >= 0f && now >= f.StrikeAt - HeldPoseMath.ChopOf(HeldPoseMath.StyleOf(mc.PoseKey), mc.Move) / mc.Pace) { float held = now - mc.SwingFrom; mc.SwingFrom = -1f; mc.SwungAt = now - Mathf.Min(held, HeldPoseMath.WindUp) / mc.Pace; }
             if (f.Doing != null && f.GlintDue >= 0f && now >= f.GlintDue) { f.GlintDue = -1f; Glint(f, Red(f.Doing, f.Doing.Hits - f.HitsLeft)); }
             if (Away(h)) h.Hp = f.AwayHp;
@@ -413,7 +419,7 @@ namespace GameCore
             if (f.Doing.Delays != null && f.FeintFor != f.StrikeAt && now >= f.StrikeAt - FeintLead && now < f.StrikeAt)      // 2026-12-02: a feint: this blow is held; the counter's mark slides back, the arm flicks, a tell sounds
             {
                 int fh = System.Math.Min(f.Doing.Hits - f.HitsLeft, f.Doing.Delays.Length - 1); float dl = f.Doing.Delays[fh]; f.FeintFor = f.StrikeAt + dl;
-                if (dl > 0f) { f.StrikeAt += dl; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(f.Doing, f.Doing.Hits - f.HitsLeft)); f.FeintAt = now; f.FeintDelay = dl; Melee.ChargeOf(h).FeintAt = now; Sfx.Play("swing", TacticalGridView.GridToWorld(h.X, h.Y), 0.55f, 0.03f, 0.55f); }
+                if (dl > 0f) { f.StrikeAt += dl; f.GlintDue = Mathf.Max(now, f.StrikeAt - LeadOf(f.Doing, f.Doing.Hits - f.HitsLeft)); f.FeintAt = now; f.FeintDelay = dl; Melee.ChargeOf(h).FeintAt = now; CombatFx.SoundAt("swing", h.X, h.Y, 0.55f, 0.55f); }
             }
             if (f.Def.Pursues && !f.Def.Rooted && f.Doing.Lunge <= 0f && f.Doing.Effects == null && now >= f.NextStep && now < f.StrikeAt - 0.12f && (dist > System.Math.Max(1f, f.Doing.MaxDist) || (f.Doing.Advance && dist > 1)))      // 2026-12-02 (Yan: "he just stands still if the player doesn't move" / the attacks whiff): he keeps closing during the wind-up and the pauses of a string
             { f.NextStep = now + f.Def.StepSeconds * 0.8f * speed; h.MoveToward(p.X, p.Y); }
@@ -529,6 +535,8 @@ namespace GameCore
             if (m.Effects != null && m.Effects.Contains("drip")) OrderlyBoss.DripBegins(f);         // the Orderly: how hurt he is when he starts squeezing the bag
             if (m.Clips != null) BossArt.Start(f, m.Clips[0], f.StrikeAt, speed);
             else if (m.Clip != null && !BossArt.Start(f, m.Clip, f.StrikeAt, speed)) VergerBoss.StartClip(f, m.Clip, f.StrikeAt, speed);                 // the beast's animation, timed so its hit frame lands on the strike
+            if (m.Effects != null && m.Effects[0] == "toll")   // 2026-12-24: the ring of the bell stroke on the floor (a mark only; Toll does the deafening)
+            { var (tx, ty) = Ballistics.Pos(f.Unit); var z = Hazards.Add(HazardShape.Disc, "disc", "pale", now, f.StrikeAt - now, 0.2f, 0, f); z.Ax = tx; z.Ay = ty; z.R = TollRange; }
             if (m.Call) Banter.Say(f.Unit, m.Name.ToUpperInvariant() + "!", 1);
         }
 
@@ -591,11 +599,12 @@ namespace GameCore
         /// <summary>2026-11-21 (the Verger's phase 2): he strikes the blade on the flagstones and it rings like the cathedral bell: every player within TollRange who is not under it (a dive) is deafened for 1.5 s and has their aim blown. No damage: the setup for the Hook.</summary>
         static void Toll(Fight f)
         {
-            var h = f.Unit; f.StruckAt = Time.time; Sfx.Play("boss_sting", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.02f, 1.6f); CombatFx.Push("stagger", h, null, null).Now = true;
+            var h = f.Unit; f.StruckAt = Time.time; CombatFx.SoundAt("boss_sting", h.X, h.Y, 0.8f, 1.6f); CombatFx.Push("stagger", h, null, null).Now = true;
             int n = 0;
             foreach (var q in Player.All.Where(q => q.IsAlive()))
             {
-                if (CombatantUtil.Distance(h, q) > TollRange || Rt.Untouchable(q) || Rt.Of(q).Diving) continue;
+                var (hx, hy) = Ballistics.Pos(h); var (qx, qy) = Ballistics.Pos(q);
+                if ((qx - hx) * (qx - hx) + (qy - hy) * (qy - hy) > (TollRange + Hazards.HalfFoot) * (TollRange + Hazards.HalfFoot) || Rt.Untouchable(q) || Rt.Of(q).Diving) continue;
                 var aim = Gunplay.AimOf(q); aim.Steady = 0f; aim.Bloom = Gunplay.PlayerMaxBloom; Body.Concuss(q, 1.5f); n++;
             }
             GameLog.Write(n > 0 ? "The scythe rings on the stone like the bell. Your ears give out." : "The scythe rings on the stone. You were under it.");
