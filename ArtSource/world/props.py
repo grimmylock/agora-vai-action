@@ -1267,3 +1267,5 @@ PROPS.update(_pn.NEW); VARIANTS.update(_pn.VARIANTS)
 # 2026-12-25: sandbags, logs and fence redrawn (props_runs.py), with their own outlines
 import props_runs as _pr
 PROPS.update(_pr.NEW); VARIANTS.update(_pr.VARIANTS)
+import props_polish as _pp
+PROPS.update(_pp.NEW)
