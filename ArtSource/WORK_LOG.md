@@ -9333,3 +9333,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 - Yan: "look into fixing some props in game too, the rocks, tires, stuff thats laying around that looks different from the pixellab props, try using gemini and a few examples if needed".
 - `ArtSource/world/props_gem_pl.py` + `gem_pl/` (Gemini drawings with Pixel Lab props as the style picture, cut by `gem_pl/cut.py`). Double density inside each old footprint, shared prop palette, rocks toned to about the old brightness; tiles and collision unchanged. `NO_GEM=1` packs the old art. Atlas rebuilt and copied into Resources.
 - Harness renders only; harness checks not run (no C# changed). Not seen in Unity.
+
+2026-12-25 item 4 (Yan: the cavern was mostly empty): merged the rock and tyre redraw (58c07da7); flat marks round the Elder's arena from TierDungeons.GauntArena.cs: three new free code-drawn decals (clawmarks, oldblood, oldbones, ground.py) plus bloodtrail; looks on plain floor only, so no collision, cover or path change. Rendered offline, not seen in Unity. The atlas was repacked.

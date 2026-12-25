@@ -5146,6 +5146,9 @@ static class Program {
           bool disc = CombatFxView.Rims(d, into) == 1 && System.Math.Abs(into[0].r - GauntBoss.ClawReach) < 0.01f;
           bool ring = CombatFxView.Rims(g, into) == 2 && into[0].thick == 4 && System.Math.Abs(into[1].r - GauntBoss.SlamRadius) < 0.01f && System.Math.Abs(into[0].r - GauntBoss.SlamRadius - GauntBoss.RingWidth) < 0.01f;
           Check(disc && ring, "GauntBoss: a claw disc asks for its warning edge; a ring asks for its far edge and the edge of the safe centre"); }
+         { var m = TierDungeons.TakenTunnels(); var a = m.Anchors["Gaunt Arena"]; int marks = 0, claws = 0, bad = 0;
+           for (int y = a.y - 17; y <= a.y + 17; y++) for (int x = a.x - 22; x <= a.x + 22; x++) if (y >= 0 && y < m.Looks.Length && x >= 0 && x < m.Looks[y].Length && WorldArt.IsDecal(m.Looks[y][x])) { marks++; if (m.Looks[y][x] == "clawmarks") claws++; if (TierDungeons.TakenPlan[y][x] != '.' && TierDungeons.TakenPlan[y][x] != ',') bad++; }
+           Check(marks > 70 && claws > 10 && bad <= 40, $"GauntBoss: the arena floor is dressed with flat marks ({marks} marks, {claws} claw marks, {bad} not on plain floor)"); }
          { var mv = ElderClips.Moves; var rk = mv["rake"]; var pd = mv["pound"];
            Check(rk.TotalMs == 1860 && mv["crouch"].TotalMs == 1100 && mv["crash"].TotalMs == 1800 && mv["smash"].TotalMs == 800 && pd.TotalMs == 2780, "GauntBoss: the heavier poses last exactly as long as before");
            Check(ElderClips.CellAt(rk, 1099f) == 3 && ElderClips.CellAt(rk, 1101f) == 4 && ElderClips.CellAt(rk, 1300f) == 4 && ElderClips.CellAt(pd, 1199f) != 5 && ElderClips.CellAt(pd, 1201f) == 5 && ElderClips.CellAt(pd, 1999f) != 5 && ElderClips.CellAt(pd, 2001f) == 5, "GauntBoss: the rake and both pounds still land at their old moments, and the hit cell is held"); }

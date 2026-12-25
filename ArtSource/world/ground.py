@@ -324,6 +324,56 @@ def glass(seed):                                   # broken glass: pale glints
     for _ in range(r.randint(6, 9)): px(im, r.randrange(10), r.randrange(7), r.choice((hx("#a7c0c4"), hx("#7f9599"), hx("#d6e2e0"))))
     return im
 
-DECALS = {"tuft": tuft, "flowers": flowers, "pebbles": pebbles, "leaves": leaves, "litter": litter, "bones": bones,
+def clawmarks(seed):
+    """three gouges dragged side by side into the rock (the Elder Gaunt's arena): a dark cut with a faint lit lip under it, thin at both ends"""
+    r = np.random.RandomState(seed); im = blank(26, 22); slope = [0.55, -0.45, 0.2][seed % 3]; bend = r.uniform(1.5, 3.0) * (1 if slope > 0 else -1)
+    for k in range(3):
+        n = int(r.randint(15, 20)); x0 = 3 + int(r.randint(0, 3)) + k; y0 = 11 - slope * n / 2 + (k - 1) * 5
+        for i in range(n):
+            u = i / (n - 1.0); x = x0 + i; y = int(round(y0 + slope * i - bend * np.sin(u * np.pi)))
+            thick = 2 if 0.2 < u < 0.75 else 1
+            for t in range(thick): px(im, x, y + t, hx("#120d0c", 235))
+            if 0.1 < u < 0.9: px(im, x, y + thick, hx("#7d7064", 150))
+    return im
+
+def oldblood(seed):
+    """blood that dried into the rock: a lopsided dull stain with a darker middle and a few thrown drops"""
+    r = np.random.RandomState(seed); im = blank(30, 24)
+    for c, size, spread in ((hx("#2e1210", 150), 5.0, 6), (hx("#3b1411", 175), 3.2, 4), (hx("#220c0b", 190), 2.0, 3)):
+        for k in range(5):
+            disc(im, 15 + r.uniform(-spread, spread), 12 + r.uniform(-spread, spread) * 0.6, size * r.uniform(0.45, 1.0), c, 0.6)
+    for k in range(9):
+        a = r.uniform(0, 6.28); d = r.uniform(8, 13)
+        x = int(15 + np.cos(a) * d); y = int(12 + np.sin(a) * d * 0.65)
+        px(im, x, y, hx("#33110f", 180)); px(im, x + 1, y, hx("#33110f", 140))
+    return im
+
+def oldbones(seed):
+    """what he left of them: a row of ribs, a couple of long bones and sometimes a skull, grey-brown so they sit in the floor and are not mistaken for loot"""
+    r = np.random.RandomState(seed); im = blank(30, 24)
+    lit, mid, dark = hx("#8d8272"), hx("#6b6155"), hx("#241d19", 210)
+    def bone(x0, y0, x1, y1, knob=True):
+        n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
+        for i in range(n):
+            x = int(round(x0 + (x1 - x0) * i / max(1, n - 1))); y = int(round(y0 + (y1 - y0) * i / max(1, n - 1)))
+            px(im, x, y + 1, dark); px(im, x, y, lit if i % 5 else mid)
+        if knob:
+            for x, y in ((x0, y0), (x1, y1)):
+                for dx, dy in ((0, -1), (0, 1)): px(im, int(x) + dx, int(y) + dy, mid)
+                px(im, int(x), int(y) + 2, dark)
+    ox = int(r.randint(3, 8)); oy = int(r.randint(3, 8))
+    for k in range(int(r.randint(3, 6))):                    # ribs
+        x = ox + k * 3
+        for i in range(7):
+            y = oy + i; xx = x + int(round(2.2 * np.sin(i / 6.0 * np.pi)))
+            px(im, xx + 1, y, dark); px(im, xx, y, mid if i in (0, 6) else lit)
+    bone(r.randint(2, 8), r.randint(16, 21), r.randint(12, 19), r.randint(14, 21))
+    bone(r.randint(17, 21), r.randint(12, 20), r.randint(23, 28), r.randint(4, 12))
+    if seed % 2:
+        sx, sy = 20, 15
+        disc(im, sx, sy + 1, 3.4, dark); disc(im, sx, sy, 3.0, lit); px(im, sx - 1, sy, dark); px(im, sx + 1, sy, dark); px(im, sx, sy + 2, dark)
+    return im
+
+DECALS = {"oldblood": oldblood, "oldbones": oldbones, "clawmarks": clawmarks, "tuft": tuft, "flowers": flowers, "pebbles": pebbles, "leaves": leaves, "litter": litter, "bones": bones,
           "puddle": puddle, "crack": crack, "oil": oilstain,
           "blood": blood, "splat": splat, "bloodtrail": bloodtrail, "grime": grime, "scorch": scorch, "papers": papers, "glass": glass}
