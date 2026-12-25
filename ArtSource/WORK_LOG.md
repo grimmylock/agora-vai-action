@@ -9335,3 +9335,7 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 Yan: the new pines look better; yellow trees next. Six airy yellow trees by Gemini (chat "Yellow Tree Sprites", no credits): `gem_pl/cut_yellow.py`, `props_leaf_gem.py`. They share the "tree" family with six of the old code-drawn green/rust drawings (14 in all, all swaying); "tree" joined `WorldArt.SpreadProps`. Birches, green and red leafy trees still to redraw. NOT run in Unity.
 ## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
+
+### Trees 4 (2026-12-25): birches, green and red leafy trees
+- Gemini sheets (birch, green, red), cut by `ArtSource/world/gem_pl/cut_sheet.py`. "tree" is now 18 drawings (6 yellow, 6 birch, 6 green, by turns), "redtree" 14 (7 and mirrors, now in `WorldArt.SpreadProps`); the code-drawn ones are no longer used by these two. Same wind frames as the pines; loose leaf specks removed; red toned to a darker rust.
+- Not run in Unity, not merged; waits for Yan's yes. The solid red forest-core ground (`redfoliage`) was not redrawn.

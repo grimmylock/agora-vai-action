@@ -1265,6 +1265,6 @@ for _k in list(PROPS):
 import props_pine_gem as _pn
 PROPS.update(_pn.NEW); VARIANTS.update(_pn.VARIANTS)
 
-# 2026-12-25: the yellow trees (props_leaf_gem.py) join the "tree" family
+# 2026-12-25: the leafy trees (props_leaf_gem.py)
 import props_leaf_gem as _lf
-PROPS["tree"] = _lf.family(PROPS["tree"]); VARIANTS["tree"] = 14
+PROPS.update(_lf.NEW); VARIANTS.update(_lf.VARIANTS)
