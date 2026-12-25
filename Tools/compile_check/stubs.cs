@@ -64,7 +64,8 @@ namespace UnityEngine
     public class Texture2D : Texture { public static Texture2D whiteTexture = null; public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public void Apply(bool updateMipmaps) {} public void Apply(bool updateMipmaps, bool makeNoLongerReadable) {} public void SetPixelData(Color32[] data, int mipLevel, int sourceDataStartIndex = 0) {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
     public enum TextureFormat { RGBA32 }
     public enum FilterMode { Point, Bilinear, Trilinear }
-    public class Material : Object {}
+    public class Shader : Object { public static Shader Find(string n) => null; }
+    public class Material : Object { public Material() {} public Material(Shader s) {} }
     public class Renderer : Component { public int sortingOrder, sortingLayerID; public string sortingLayerName; public bool enabled; public Material sharedMaterial; }
     public enum SpriteDrawMode { Simple, Sliced, Tiled }
     public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; public bool flipX, flipY; public SpriteDrawMode drawMode; public Vector2 size; }

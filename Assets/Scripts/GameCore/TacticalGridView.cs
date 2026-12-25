@@ -866,6 +866,8 @@ namespace GameCore
                 _held.Remove(m);
                 if (_groundShadows.TryGetValue(m, out var g) && g != null) Destroy(g.gameObject);
                 _groundShadows.Remove(m);
+                if (_xray.TryGetValue(m, out var xr) && xr != null) Destroy(xr.gameObject);
+                _xray.Remove(m);
                 Destroy(m.gameObject);
             }
         }
@@ -1155,9 +1157,9 @@ namespace GameCore
             if (!_world) return;
             _fadeNow.Clear();
             int ux = 0, foot = 0;
-            void Check(SpriteRenderer m)
+            bool Check(SpriteRenderer m)
             {
-                if (m == null || !m.gameObject.activeSelf) return;
+                if (m == null || !m.gameObject.activeSelf) return false;
                 var p = m.transform.position;
                 ux = Mathf.RoundToInt(p.x * TerrainArt.Px); foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
                 _covering.Clear();
@@ -1170,13 +1172,14 @@ namespace GameCore
                         if (e.st.Left < ux + 6 && e.st.Left + e.st.Spr.MW > ux - 6 && e.st.Top < foot && e.st.Top + e.st.Spr.MH > foot - 14 && Hides(e.st, ux, foot))
                             _covering.Add(e.sr);
                     }
-                if (_covering.Count == 0) return;
+                if (_covering.Count == 0) return false;
                 // 2026-12-25 (Unity check: 19 canopies at 22 % add up to solid): all the layers over one unit together stay at most 35 % opaque
                 float a = Mathf.Min(0.22f, 1f - Mathf.Pow(0.65f, 1f / _covering.Count));   // one layer: 0.22 as before (Yan, 2026-12-11: see into small buildings)
                 foreach (var sr in _covering) if (!_fadeNow.TryGetValue(sr, out float had) || a < had) _fadeNow[sr] = a;
+                return true;
             }
-            Check(_playerMarker);
-            foreach (var fm in _friendMarkers.Values) Check(fm);                         // 2026-12-11: a co-op friend behind a wall fades it for this view too
+            XRay(_playerMarker, Check(_playerMarker));
+            foreach (var fm in _friendMarkers.Values) XRay(fm, Check(fm));               // 2026-12-11: a co-op friend behind a wall fades it for this view too
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
             foreach (var sr in _fadeNow.Keys) _faded.Add(sr);
@@ -1190,6 +1193,29 @@ namespace GameCore
                 if (at >= 1f) _solid.Add(sr);
             }
             foreach (var sr in _solid) _faded.Remove(sr);
+        }
+
+        // 2026-12-25 (Unity check of the new trees: under 13 faded crowns you are still a dim shape): while something covers you or a friend,
+        // the same body picture is drawn again over it, unlit (your own colours, not dimmed by night or shade). Only for this view; enemies never get it.
+        private readonly Dictionary<SpriteRenderer, SpriteRenderer> _xray = new Dictionary<SpriteRenderer, SpriteRenderer>();
+        private static UnityEngine.Material _unlit;
+        private void XRay(SpriteRenderer m, bool covered)
+        {
+            if (m == null) return;
+            if (!_xray.TryGetValue(m, out var x) || x == null)
+            {
+                if (!covered) return;
+                x = CreateMarker("XRay", Color.clear, 1f, WorldArt.SortTop - 30, _root.transform, m.sprite);   // under fog and rain
+                if (_unlit == null) _unlit = new UnityEngine.Material(Shader.Find("Sprites/Default"));
+                x.sharedMaterial = _unlit; _xray[m] = x;
+            }
+            bool on = m.gameObject.activeSelf && m.enabled;
+            float at = on ? Mathf.MoveTowards(x.color.a, covered ? 0.55f : 0f, Time.deltaTime * 2.5f) : 0f;
+            x.enabled = at > 0f;
+            x.color = new Color(m.color.r, m.color.g, m.color.b, at);
+            if (at <= 0f) return;
+            x.sprite = m.sprite; x.flipX = m.flipX;
+            x.transform.position = m.transform.position; x.transform.rotation = m.transform.rotation; x.transform.localScale = m.transform.localScale;
         }
 
         private readonly List<SpriteRenderer> _covering = new List<SpriteRenderer>(), _solid = new List<SpriteRenderer>();
