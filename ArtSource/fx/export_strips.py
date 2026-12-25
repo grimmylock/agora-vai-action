@@ -159,8 +159,8 @@ def fit_strip(strip, S, n, name):
 
 GROUNDLINE = {"gaunt_pound", "gaunt_rock"}   # 2026-12-25: pixelfx leaves a flat row of stones and a dotted ring on its ground line; in game it read as a white line drawn across the floor and past walls
 
-def drop_ground_line(strip, S, first=2):
-    """thin things round the ground row (the middle of the frame) go; anything 9 px thick, the dust puffs, stays"""
+def drop_ground_line(strip, S, first=2, round_bottom=False):
+    """thin things round the ground row (the middle of the frame) go and the puffs get a bottom without the stones; anything 9 px thick, the dust, stays"""
     import numpy as np
     from PIL import ImageFilter
     a = np.array(strip); g = S // 2
@@ -168,6 +168,8 @@ def drop_ground_line(strip, S, first=2):
         f = a[:, i * S:(i + 1) * S]
         body = np.array(Image.fromarray(((f[..., 3] > 0) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(11))) > 0
         kill = ~body; kill[:g - 9] = False; kill[g + 14:] = False; f[kill] = 0
+        if not round_bottom: continue
+        t = g - 6; under = f[t:g + 14]; soft = f[t - 20:t][::-1].copy(); soft[under[..., 3] == 0] = 0; under[...] = soft   # the stones left along the bottom of the puffs read as dashes: the puff above, mirrored, instead
     return Image.fromarray(a)
 
 def export(name, fid, opts, lift):
@@ -227,7 +229,7 @@ def export(name, fid, opts, lift):
     if name in SCALE:    # a smaller copy of the same effect (nearest): the Scrap King's "little puff"
         k = SCALE[name]; S2 = int(S * k); strip = strip.resize((S2 * len(pick), S2), Image.NEAREST); S = S2
     strip, S = fit_strip(strip, S, len(pick), name)
-    if name in GROUNDLINE: strip = drop_ground_line(strip, S)
+    if name in GROUNDLINE: strip = drop_ground_line(strip, S, round_bottom=name == "gaunt_rock")
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

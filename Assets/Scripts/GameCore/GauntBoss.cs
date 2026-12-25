@@ -179,8 +179,8 @@ namespace GameCore
             Gaunt.ForcePose(e, "crouch", ChargeTele + 0.2f, t.X < e.X); _nextCharge = now + (through ? 13f : 10f); _next = float.MaxValue;
             GameLog.Event(through ? "The Elder drops low. It is going to run straight through everything." : "The Elder drops low and stares at the rock you are behind.");
         }
-        // 2026-12-25: into a wall his feet stop short of the lane's end, or the rock cuts off his head (the drawing reaches ~2 tiles ahead of his feet, ~3 above them). The lane, its hits and its timing are unchanged.
-        public const float CrashStandSide = 2.5f, CrashStandUp = 3f, CrashStandDown = 1f;
+        // 2026-12-25: into a wall his feet stop short of the lane's end, or the rock cuts off his head (the drawing reaches ~2 tiles ahead of his feet; going north the wall is behind the drawing, so less is needed). The lane, its hits and its timing are unchanged.
+        public const float CrashStandSide = 2.5f, CrashStandUp = 1.5f, CrashStandDown = 1f;
         static float BodyAt(Charge c, Hazard z, float front)
         {
             if (!c.Wall) return front;

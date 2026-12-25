@@ -9339,3 +9339,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-25 (Yan: variations, never more than 2 alike nearby): the three arena marks now have 16 drawings each, spread by tile with the props threads' SpreadIndex rule; bone heaps come in four kinds, mirrored or turned; bloodtrail dropped from the arena.
 
 2026-12-25 after the fixed_7 recording: claw smears and charge ghosts removed (they never sat on him); into a wall his body stops short of the lane end (lane, hits, timing unchanged) so the rock does not cut off his head; the flat ground line cut out of px_gaunt_rock and px_gaunt_pound (both only the Gaunt's; export_strips.py does it on re-export).
+
+2026-12-25 after fixed_8: going north he stops 1.5 tiles short (was 3); the stones along the bottom of the wall-crash dust (px_gaunt_rock) read as dashes and are replaced by the puff above them, mirrored.
