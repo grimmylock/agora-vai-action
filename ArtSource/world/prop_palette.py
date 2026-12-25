@@ -18,7 +18,7 @@ NCOL, STRENGTH, SMOOTH_SETS, SMOOTH_DIST = 48, 0.85, ("settle",), 12.0
 
 # which source set each prop name comes from: the last module in props.py's update chain that defines it
 CHAIN = [("props_v2", "NEW", "v2"), ("props_x2", "ALL", "x2"), ("props_barrier", "NEW", "barrier"), ("props_lab", "NEW", "lab"), ("props_cathedral", "NEW", "cathedral"),
-         ("props_morgue", "NEW", "morgue"), ("props_office_pl", "NEW", "office"), ("props_settle_pl", "NEW", "settle"), ("props_trees_pl", "NEW", "trees_pl"), ("props_gem_pl", "NEW", "gem")]
+         ("props_morgue", "NEW", "morgue"), ("props_office_pl", "NEW", "office"), ("props_settle_pl", "NEW", "settle"), ("props_trees_pl", "NEW", "trees_pl"), ("props_gem_pl", "NEW", "gem"), ("props_runs", "NEW", "gem")]
 
 def sources():
     import props
