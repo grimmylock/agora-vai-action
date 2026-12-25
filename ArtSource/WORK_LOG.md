@@ -9329,3 +9329,7 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-25 (Yan: "Do 1 through 4 now"): item 1 and 2. The light on the Gaunt is now always on for every player (radius 6, 0.55, pale blue-white; was 3.8, 0.9); cavern spots, F2 and GauntGlow.cs removed. Lighting Low has no 2D lights, so no light there.
 
 2026-12-25 item 3 (Yan: more weight): rake, crouch, crash, smash and pound hold the wind-up longer, snap and hold the hit cell (totals and hit moments unchanged); he leans back winding up and forward into the hit; fx_beast_slash as a claw smear on the hits; two ghosts behind the charge. All from the pose, so co-op needs nothing new. Not seen in Unity.
+## 2026-12-24 - Rocks, stones and tyres redrawn to sit with the Pixel Lab set (side branch, awaiting Yan)
+- Yan: "look into fixing some props in game too, the rocks, tires, stuff thats laying around that looks different from the pixellab props, try using gemini and a few examples if needed".
+- `ArtSource/world/props_gem_pl.py` + `gem_pl/` (Gemini drawings with Pixel Lab props as the style picture, cut by `gem_pl/cut.py`). Double density inside each old footprint, shared prop palette, rocks toned to about the old brightness; tiles and collision unchanged. `NO_GEM=1` packs the old art. Atlas rebuilt and copied into Resources.
+- Harness renders only; harness checks not run (no C# changed). Not seen in Unity.
