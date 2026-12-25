@@ -117,6 +117,61 @@ def fence_v(seed):
     _post(d, r, 4, 3, 16); _post(d, r, 4, 26, 39)
     return Prop(im, (6, 44), None, scale=2)
 
-NAMES = ("sandbags", "sandbags_v", "sandbags_c", "logs", "logs_v", "logs_c", "fence", "fence_torn", "fence_end", "fence_v")
+# pipes: the overhead heating line (two foil-wrapped pipes, post every few tiles), floor duct pipe and a small stack. Ends run off the canvas so tiles join.
+FOIL = [(52, 56, 59, 255), (80, 84, 86, 255), (108, 112, 113, 255), (136, 140, 139, 255), (168, 170, 166, 255)]
+CONC = [(74, 72, 66, 255), (104, 101, 92, 255), (134, 130, 119, 255)]
+
+def _tube(d, r, y, h, tones, w=32, seams=16, torn=0):
+    """a horizontal pipe: dark rim top and bottom, a lit upper third, seams and rivets; variants add torn foil"""
+    shade = [3, 4, 4, 3, 2, 2, 1, 1, 0, 0]
+    for j in range(h): d.line([(0, y + j), (w - 1, y + j)], fill=tones[max(0, min(len(tones) - 1, shade[j * len(shade) // h]))])
+    d.line([(0, y - 1), (w - 1, y - 1)], fill=DARK); d.line([(0, y + h), (w - 1, y + h)], fill=DARK)
+    off = r.randrange(seams)
+    for x in range(off, w, seams):
+        d.line([(x, y), (x, y + h - 1)], fill=tones[1]); d.line([(x + 1, y + 1), (x + 1, y + h - 2)], fill=tones[min(len(tones) - 1, 3)])
+        d.point((x - 2, y + 2), tones[0]); d.point((x - 2, y + h - 3), tones[0])
+    for _ in range(torn):
+        x = r.randrange(2, w - 10); n = r.randrange(4, 9)
+        for i in range(n):
+            top = y + 2 + (i in (0, n - 1)) + r.randrange(2); bot = y + h - 3 - r.randrange(2)
+            d.line([(x + i, top), (x + i, max(top, bot))], fill=RUST[i % 3 != 0]); d.point((x + i, top - 1), tones[4])
+    for _ in range(10): d.point((r.randrange(w), y + r.randrange(2, h - 1)), r.choice((tones[1], tones[2], RUST[1])))
+
+def _heat(seed, post):
+    r = random.Random(seed); v = (seed - 1000) // 77 % 7; im = Image.new("RGBA", (32, 44)); d = ImageDraw.Draw(im)
+    _tube(d, r, 2, 8, FOIL, torn=1 if v in (1, 4) else 0)
+    _tube(d, r, 12, 8, [FOIL[0]] + FOIL[:4], torn=1 if v in (2, 4) else 0)             # the farther one a step darker
+    if v == 3:                                                                          # a red valve wheel on top
+        d.rectangle([14, 0, 17, 3], fill=STEEL[2]); d.line([(11, 0), (20, 0)], fill=(176, 56, 40, 255)); d.line([(12, 1), (19, 1)], fill=(122, 36, 28, 255))
+    if v == 5:
+        for _ in range(16): d.point((r.randrange(32), r.choice((2, 2, 3, 12, 13))), MOSS[r.randrange(2)])
+    if v == 6:                                                                          # a mended sleeve
+        for y0 in (2, 12): d.rectangle([11, y0, 19, y0 + 7], fill=STEEL[1], outline=DARK); d.line([(12, y0 + 1), (18, y0 + 1)], fill=STEEL[3])
+    if post:
+        d.rectangle([6, 20, 25, 23], fill=CONC[1], outline=DARK); d.line([(7, 21), (24, 21)], fill=CONC[2])
+        d.rectangle([12, 24, 18, 42], fill=CONC[1], outline=DARK); d.line([(13, 24), (13, 41)], fill=CONC[2]); d.line([(17, 24), (17, 41)], fill=CONC[0])
+        for _ in range(8): d.point((r.randrange(13, 18), r.randrange(25, 41)), r.choice((CONC[0], RUST[0])))
+    return Prop(im, (16, 42), None, False, scale=2)
+
+def pipe(seed): return _heat(seed, False)
+def pipepost(seed): return _heat(seed, True)
+
+def floorpipe(seed):
+    r = random.Random(seed); im = Image.new("RGBA", (32, 14)); d = ImageDraw.Draw(im)
+    for x in (5, 23): d.rectangle([x, 9, x + 3, 12], fill=STEEL[0], outline=DARK)
+    _tube(d, r, 3, 7, STEEL[:1] + STEEL, seams=20, torn=1 if (seed - 1000) // 77 % 3 == 0 else 0)
+    return Prop(im, (16, 14), None, False, scale=2)
+
+def pipes(seed):
+    """three lengths of steel pipe stacked, the open ends showing (round hollow ends, so it never reads as logs)"""
+    r = random.Random(seed); im = Image.new("RGBA", (36, 26)); d = ImageDraw.Draw(im)
+    tones = [STEEL, [RUST[0], RUST[0], RUST[1], (156, 92, 52, 255)]][(seed - 1000) // 77 % 4 == 0]
+    for x, y in ((2, 13), (16, 13), (9, 4)):
+        x += r.randrange(3)
+        d.rounded_rectangle([x, y, x + 17, y + 10], 4, fill=tones[1], outline=DARK); d.line([(x + 3, y + 2), (x + 14, y + 2)], fill=tones[3]); d.line([(x + 3, y + 8), (x + 14, y + 8)], fill=tones[0])
+        d.ellipse([x, y, x + 8, y + 10], fill=tones[2], outline=DARK); d.ellipse([x + 2, y + 2, x + 6, y + 8], fill=DARK); d.line([(x + 3, y + 7), (x + 5, y + 7)], fill=tones[0])
+    return Prop(im, (18, 24), (15, 4, 2, -1), scale=2)
+
+NAMES = ("sandbags", "sandbags_v", "sandbags_c", "logs", "logs_v", "logs_c", "fence", "fence_torn", "fence_end", "fence_v", "pipe", "pipepost", "floorpipe", "pipes")
 NEW = {} if os.environ.get("NO_GEM") else {n: globals()[n] for n in NAMES}
 VARIANTS = {n: 16 for n in NEW}
