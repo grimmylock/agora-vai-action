@@ -11,9 +11,12 @@ SRC = {k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("rock", "tire
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("debris", "reeds", "pillar")})
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("tank", "bus", "apc", "flatcar", "busstop")})
 _WIDE = ("bus", "apc", "flatcar", "busstop")                                  # drawn at an angle: the old width is kept and the height follows
+# concrete runs, lying east-west and north-south (2026-12-25)
+SRC.update({f"{k}{s}": [f"gem_pl/raw_{k}{t}_{i:02d}" for i in range(16)] for k in ("jersey", "block") for s, t in (("", ""), ("_v", "v"))})
 SRC["redbush"] = SRC["bush"]                                                     # the same sixteen shapes in autumn colours
 VARIANTS = {k: len(v) for k, v in SRC.items()}
 def _tone(path, name):
+    if name.startswith(("jersey", "block")): return np.array([0.74, 0.73, 0.72])
     if name == "debris": return np.array([0.64, 0.68, 0.68])
     if name == "reeds": return np.array([0.72, 0.84, 0.72])                                  # dense beds: bright tips turned them into glitter
     if name in ("pillar", "tank", "bus", "apc", "flatcar", "busstop"): return np.array([0.82, 0.81, 0.8])
@@ -50,4 +53,14 @@ def _make(name, old, n_old):
         return Prop(im, (im.width // 2, max(0, round(im.height - foot))), o.shadow, o.tall, scale=2)
     return f
 NEW = {} if os.environ.get("NO_GEM") else {n: _make(n, PROPS[n], _OLD.get(n, 1)) for n in SRC}
-if not NEW: VARIANTS = {}
+def _corner(h, v):
+    """as props.corner, for the double-density pieces: the north-south top rises out of the east-west one"""
+    def f(seed):
+        a, b = NEW[h](seed), NEW[v](seed); top = b.im.height - 8
+        im = Image.new("RGBA", (max(a.im.width, b.im.width), a.im.height + top))
+        im.alpha_composite(b.im, (max(0, a.pivot[0] - b.pivot[0]), 0)); im.alpha_composite(a.im, (0, top))
+        return Prop(im, (a.pivot[0], a.pivot[1] + top), a.shadow, a.tall, scale=2)
+    return f
+if NEW:
+    for k in ("jersey", "block"): NEW[k + "_c"] = _corner(k, k + "_v"); VARIANTS[k + "_c"] = 16
+else: VARIANTS = {}

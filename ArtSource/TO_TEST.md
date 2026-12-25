@@ -186,3 +186,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] New bushes and dry brush (branch claude/project-thread-suovua): can you still see them well against grass, day and night?
 - [ ] New sandbags, log barricades and fences (branch claude/project-thread-suovua): do the pieces join, at corners too, and do they still read as cover?
 - [ ] New debris, reeds, pillars, tanks and vehicles (branch claude/project-thread-suovua): do the angled buses and carriers match where you actually get blocked?
+- [ ] New concrete barriers and block walls (side branch): do runs and corners join cleanly, and does the cover match what you see?
