@@ -138,7 +138,7 @@ def _tube(d, r, y, h, tones, w=32, seams=16, torn=0):
     for _ in range(10): d.point((r.randrange(w), y + r.randrange(2, h - 1)), r.choice((tones[1], tones[2], RUST[1])))
 
 def _heat(seed, post):
-    r = random.Random(seed); v = (seed - 1000) // 77 % 7; im = Image.new("RGBA", (32, 44)); d = ImageDraw.Draw(im)
+    r = random.Random(seed); v = (seed - 1000) // 77 % 7; im = Image.new("RGBA", (32, 58)); d = ImageDraw.Draw(im)
     _tube(d, r, 2, 8, FOIL, torn=1 if v in (1, 4) else 0)
     _tube(d, r, 12, 8, [FOIL[0]] + FOIL[:4], torn=1 if v in (2, 4) else 0)             # the farther one a step darker
     if v == 3:                                                                          # a red valve wheel on top
@@ -149,9 +149,9 @@ def _heat(seed, post):
         for y0 in (2, 12): d.rectangle([11, y0, 19, y0 + 7], fill=STEEL[1], outline=DARK); d.line([(12, y0 + 1), (18, y0 + 1)], fill=STEEL[3])
     if post:
         d.rectangle([6, 20, 25, 23], fill=CONC[1], outline=DARK); d.line([(7, 21), (24, 21)], fill=CONC[2])
-        d.rectangle([12, 24, 18, 42], fill=CONC[1], outline=DARK); d.line([(13, 24), (13, 41)], fill=CONC[2]); d.line([(17, 24), (17, 41)], fill=CONC[0])
-        for _ in range(8): d.point((r.randrange(13, 18), r.randrange(25, 41)), r.choice((CONC[0], RUST[0])))
-    return Prop(im, (16, 42), None, False, scale=2)
+        d.rectangle([12, 24, 18, 56], fill=CONC[1], outline=DARK); d.line([(13, 24), (13, 55)], fill=CONC[2]); d.line([(17, 24), (17, 55)], fill=CONC[0])
+        for _ in range(8): d.point((r.randrange(13, 18), r.randrange(25, 55)), r.choice((CONC[0], RUST[0])))
+    return Prop(im, (16, 56), None, True, scale=2)        # overhead: you walk under it, so it stands above your head and fades over you
 
 def pipe(seed): return _heat(seed, False)
 def pipepost(seed): return _heat(seed, True)

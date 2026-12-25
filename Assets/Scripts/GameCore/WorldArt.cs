@@ -570,7 +570,7 @@ namespace GameCore
                     if (k % 2 == 1) return false;                                   // the second tile of a pair: the first one's lathe covers it
                     bool pair = x + 1 < _w && _look[y * _w + x + 1] == "machine";
                     s = Pick("p_machine", H01(x - k, y, 3)) ?? s;                   // one look along the whole run
-                    if (pair) ox = 8;
+                    if (pair) ox = 8; else s = Get("p_machine1_" + SpreadIndex(x, y, 16)) ?? s;   // alone on its tile: the one-tile drawing (2026-12-25)
                     int kv = 0; while (y - kv - 1 >= 0 && _look[(y - kv - 1) * _w + x - k] == "machine") kv++;      // and a block several tiles deep: one lathe per two rows, centred on them
                     if (kv % 2 == 1) return false;
                     if (y + 1 < _h && _look[(y + 1) * _w + x - k] == "machine") oy = 8;
