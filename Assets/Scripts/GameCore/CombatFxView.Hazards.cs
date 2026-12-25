@@ -144,6 +144,28 @@ namespace GameCore
             {
                 var sr = Next(order); if (sr == null) return; sr.sprite = spr; sr.color = col; sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * scale;
             }
+            // 2026-12-25 (Yan: more weight): claw smears on the hit, ghosts behind the charge. All read off the mirrored boss's pose, so a joined friend sees them with nothing new on the wire.
+            void GauntWeight()
+            {
+                if (!(GauntBoss.Shown is Mutant m) || !m.IsAlive() || !Vision.Shows(m) || !(Gaunt.Pose(m) is string pose)) return;
+                float t = Gaunt.PoseMs(m), dir = UnitSprites.Flipped(m) ? -1f : 1f; var (bx, by) = Ballistics.Pos(m);
+                if (pose == "run")
+                {
+                    var body = Gaunt.Frame(m); if (body == null) return; float lean = GauntBoss.Lean(m);
+                    for (int k = 1; k <= 2; k++) Ghost(body, bx - dir * 0.9f * k, by, 0f, 1f, dir, new Color(0.75f, 0.72f, 0.68f, k == 1 ? 0.35f : 0.18f), lean * dir, 2);
+                    return;
+                }
+                float hit = pose == "rake" ? 1100f : pose == "pound" ? (t < 2000f ? 1200f : 2000f) : pose == "crash" || pose == "smash" ? 0f : -1f, age = t - hit;
+                if (hit < 0f || age < 0f || age >= 200f) return;
+                var slash = Strip("Sprites/Fx/fx_beast_slash", 4, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f)); if (slash == null) return;
+                var frame = slash[Mathf.Min(3, (int)(age / 50f))]; var tint = new Color(1f, 1f, 1f, 0.8f);      // (WeaponArt is 32 pixels a tile, his own; the pivot of his picture is his feet, at the tile point)
+                if (pose == "pound") for (int side = -1; side <= 1; side += 2) Ghost(frame, bx + side * 1.3f, by, 1.4f, 1f, side, tint, -35f * side, 9);
+                else Ghost(frame, bx + dir * 2.3f, by, 1.5f, 1f, dir, tint, -20f * dir, 9);
+            }
+            void Ghost(Sprite spr, float x, float y, float up, float scale, float dir, Color col, float turn, int order)
+            {
+                var sr = Next(order); if (sr == null) return; sr.sprite = spr; sr.color = col; sr.transform.position = W(x, y, up); sr.transform.rotation = Quaternion.Euler(0f, 0f, turn); sr.transform.localScale = new Vector3(scale * dir, scale, 1f);
+            }
             void Bone(Hazard h, string st, float u, float fade)
             {
                 var edge = st == "telegraph" ? new Color(0.93f, 0.85f, 0.66f, 0.65f + 0.35f * u) : st == "danger" ? new Color(1f, 0.97f, 0.86f, 1f) : new Color(0.75f, 0.68f, 0.52f, 0.6f * fade);
@@ -173,6 +195,7 @@ namespace GameCore
                     Put(RockSprite(k % 3), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - hop, 1f, new Color(1f, 1f, 1f, a), 9);
                 }
             }
+            GauntWeight();
             // 2026-12-25 (Yan picked the light on him): a soft cold light over the Elder, built from the mirrored boss so every player has it (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.
             if (GauntBoss.Shown is Mutant boss && boss.IsAlive() && Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)

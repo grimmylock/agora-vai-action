@@ -41,6 +41,8 @@ namespace GameCore
         static readonly int[] ScreamMs = { 200, 260, 300, 380, 380, 420, 380, 280 };
         /// <summary>True while it is mid-call: it stands and screams, it does not walk or strike (RtAi.TickMutant).</summary>
         public static bool Busy(Mutant m) => Is(m) && m.IsAlive() && (IsElder(m) ? Pose(m) != null : Pose(m) == "scream" || Pose(m) == "rise");   // the Elder stands for every pose it plays (scream, roar, rise, slam, shriek)
+        /// <summary>How long it has been in its pose, ms (a client's mirror reads the same: the pose's age rides the snapshot).</summary>
+        public static float PoseMs(Mutant m) => States.TryGetValue(m, out var s) ? (Time.time - s.PoseAt) * 1000f : 0f;
         /// <summary>The picture for the pose it is in right now, or null (the standing sprite / the walk / the attack take over).</summary>
         public static Sprite Frame(Mutant m)
         {

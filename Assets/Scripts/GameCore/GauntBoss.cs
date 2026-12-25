@@ -47,8 +47,21 @@ namespace GameCore
             foreach (var h in Hazards.All) if (h.Owner == Current && !h.Harmless && h.Kind != "burrow" && h.TautAt >= now) inSec = Mathf.Min(inSec, h.TautAt - now);
             return inSec < float.MaxValue;
         }
-        /// <summary>Degrees the drawing tips forward: the charge is his walk, played fast and leaning into it (host and client: it reads the pose).</summary>
-        public static float Lean(Mutant m) => Gaunt.IsElder(m) && Gaunt.Pose(m) == "run" ? -14f : 0f;
+        /// <summary>Degrees the drawing tips, back (+) as he winds up and forward (-) into the hit (host and client: it reads the pose). The times are the ones in ElderClips.Moves.</summary>
+        public static float Lean(Mutant m)
+        {
+            if (!Gaunt.IsElder(m)) return 0f; var pose = Gaunt.Pose(m); if (pose == null) return 0f; float t = Gaunt.PoseMs(m);
+            switch (pose)
+            {
+                case "run": return -14f;
+                case "rake": return t < 1100f ? 7f * Mathf.Clamp01(t / 700f) : t < 1320f ? -10f : 0f;
+                case "crouch": return 6f * Mathf.Clamp01(t / 600f);
+                case "pound": return t >= 1200f && t < 1380f || t >= 2000f && t < 2200f ? -8f : t >= 540f && t < 1140f || t >= 1500f && t < 1940f ? 5f : 0f;
+                case "crash": return t < 220f ? -16f : t < 1290f ? -6f : 0f;
+                case "smash": return t < 240f ? -10f : 0f;
+                default: return 0f;
+            }
+        }
         public static bool Enraged(Mutant m) => Owns(m) && _phase >= 2;
         /// <summary>Down on one knee after running into the wall.</summary>
         public static bool Crashed => Current != null && Gaunt.Pose(Current) == "crash";

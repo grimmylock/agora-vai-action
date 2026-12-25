@@ -188,3 +188,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-25 Elder Gaunt light: a soft light over him for host and friend, does not read as a halo (Medium or High lighting; none on Low).
 - 2026-12-24 Elder Gaunt: hit chips look like rock? Far ring of the double slam readable? No gold square under him during the fight (host and friend).
 - 2026-12-24 Elder Gaunt double slam: far ring edge stays cream in the dark (not grey), centre still reads safe; dust pixels match the rocks. No console errors from the unlit material.
+- 2026-12-25 Elder Gaunt moves: wind-ups read longer, hits feel heavy, smear sits at his claws (both facings), ghosts trail the charge, friend sees the same.

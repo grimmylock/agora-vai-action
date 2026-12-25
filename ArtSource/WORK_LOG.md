@@ -9327,3 +9327,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-25: d545be4d had dropped the warning edge of every Gaunt disc and the inner edge of its rings (a // comment in mid-line swallowed the calls; bone tint only, no other boss). Fixed; the far ring edge is dimmed; harness check added on which edges are asked for (it cannot see sprites).
 
 2026-12-25 (Yan: "Do 1 through 4 now"): item 1 and 2. The light on the Gaunt is now always on for every player (radius 6, 0.55, pale blue-white; was 3.8, 0.9); cavern spots, F2 and GauntGlow.cs removed. Lighting Low has no 2D lights, so no light there.
+
+2026-12-25 item 3 (Yan: more weight): rake, crouch, crash, smash and pound hold the wind-up longer, snap and hold the hit cell (totals and hit moments unchanged); he leans back winding up and forward into the hit; fx_beast_slash as a claw smear on the hits; two ghosts behind the charge. All from the pose, so co-op needs nothing new. Not seen in Unity.
