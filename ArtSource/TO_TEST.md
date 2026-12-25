@@ -190,3 +190,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-24 Elder Gaunt double slam: far ring edge stays cream in the dark (not grey), centre still reads safe; dust pixels match the rocks. No console errors from the unlit material.
 - 2026-12-25 Elder Gaunt moves: wind-ups read longer, hits feel heavy, smear sits at his claws (both facings), ghosts trail the charge, friend sees the same.
 - 2026-12-25 Elder Gaunt arena: claw marks, old blood and bones show on the floor, warnings still read over them, nothing blocks; new rocks look right.
+- 2026-12-25 Elder Gaunt: rake reads as claw marks; you are easy to find in the arena; late in the fight he stands out from the red adds.

@@ -39,7 +39,7 @@ namespace GameCore
         public const int FrameMax = 6, HazardMax = 3;
         /// <summary>A boss's own light (the Elder Gaunt's), rebuilt every frame like Frame but with their own pool in the rig, so they never push out a hazard's glow.</summary>
         public static readonly List<L> Scene = new List<L>();
-        public const int SceneMax = 2;
+        public const int SceneMax = 6;
         public static void SceneGlow(float x, float y, float r, float intensity, float cr, float cg, float cb)
         {
             if (!Lighting2D.On || Scene.Count >= SceneMax) return;

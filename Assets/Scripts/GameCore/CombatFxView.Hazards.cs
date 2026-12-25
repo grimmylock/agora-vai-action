@@ -46,7 +46,7 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3); _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3); _claw = null; _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         // 2026-12-24 the Gaunt's marks ("bone") have crisp edges: a ring one world pixel wide in the tint and a dark line outside it (black survives the tint), drawn at 16 px a tile so it is never stretched.
         static readonly System.Collections.Generic.Dictionary<int, Sprite> _rims = new System.Collections.Generic.Dictionary<int, Sprite>();
         static Sprite RimSprite(float radius, int thick = 2)
@@ -65,6 +65,30 @@ namespace GameCore
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { char c = rows[h - 1 - y][x]; if (c != '.') px[y * w + x] = c == '#' ? new Color32(30, 24, 20, 255) : c == 'm' ? new Color32(150, 125, 98, 255) : new Color32(228, 208, 172, 255); }
             tex.SetPixels32(px); tex.Apply(); return _rocks[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
+        }
+        static Sprite _claw;
+        static Sprite ClawSprite()
+        {
+            if (_claw != null) return _claw; const int w = 38, h = 18; var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
+            Color32 core = new Color32(20, 12, 10, 255), lip = new Color32(236, 218, 172, 255), edge = new Color32(140, 118, 88, 255);
+            void Put(int x, int y, Color32 c) { if (x >= 0 && x < w && y >= 0 && y < h) px[(h - 1 - y) * w + x] = c; }
+            var gouges = new[] { (6, 32, 2), (0, 37, 7), (4, 30, 12) };      // three claws side by side: from, to, row
+            foreach (var (x0, x1, y0) in gouges)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float s = Mathf.Sin(Mathf.PI * (x - x0) / (x1 - x0)); int y = y0 + Mathf.RoundToInt(3f - 3f * s), thick = s > 0.8f ? 2 : 1;
+                    for (int t = 0; t < thick; t++) Put(x, y + t, s > 0.35f ? core : edge);
+                    if (s > 0.35f) Put(x, y + thick, lip);
+                }
+            tex.SetPixels32(px); tex.Apply(); return _claw = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
+        }
+        /// <summary>2026-12-25 (Yan picked the light on him; players were lost in the dark): a soft cold light over the Elder and a small warm one on every player, only while his fight is on.
+        /// Built from the mirrored boss and the player list, so a joined friend sees the same (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.</summary>
+        internal static void GauntLights()
+        {
+            if (!(GauntBoss.Shown is Mutant boss) || !boss.IsAlive()) return;
+            if (Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
+            for (int i = 0; i < Player.All.Count; i++) { var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 2.6f, 0.45f, 1f, 0.86f, 0.66f); }
         }
         static UnityEngine.Material _unlit;
         static void Unlit(SpriteRenderer sr)
@@ -113,23 +137,11 @@ namespace GameCore
             void DrawRake(Hazard h, string st, float u, float fade)
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
-                var dirt = new Color(0.62f, 0.36f, 0.18f, st == "danger" ? al : 0.9f * al); var lip = new Color(0.93f, 0.85f, 0.66f, st == "danger" ? al : 0.7f * al); var clod = new Color(0.45f, 0.36f, 0.25f, al);
-                for (int k = -1; k <= 1; k++)
+                // 2026-12-25 (the brown strokes read as planks): claw marks torn along each lane, stamped from his feet outward, unlit so they show in the dark
+                var claw = ClawSprite(); var tint = st == "danger" ? new Color(1f, 1f, 1f, al) : new Color(0.9f, 0.86f, 0.76f, st == "telegraph" ? al : 0.7f * al); float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; int n = 0;
+                for (float a = 1f; a + 1.2f <= len * g; a += 2.5f, n++)
                 {
-                    float o = k * h.Width * 0.4f, l = len * g * (k == 0 ? 1f : 0.92f);
-                    // torn, not ruled: the claw drags in strokes 1.7 tiles long, each thin at both ends and fat in the middle, with a gap before the next; unlit so the earth shows in the dark
-                    for (float a = 0.9f + 0.18f * (k + 1); a < l; a += 2f)
-                    {
-                        float px = h.Ax - dy * o + dx * a, py = h.Ay + dx * o + dy * a;
-                        for (int i = 1; i <= 5; i++)
-                        {
-                            float e = a + 1.7f * i / 5f; if (e > l) break; float w = 0.06f + 0.15f * Mathf.Sin(Mathf.PI * (i - 0.5f) / 5f), j = Mathf.Sin(e * 1.7f + k * 2.1f) * 0.05f, qx = h.Ax - dy * (o + j) + dx * e, qy = h.Ay + dx * (o + j) + dy * e;
-                            Quad(px, py, qx, qy, w, dirt, Floor);
-                            if (i > 1 && i < 5) Quad(px - dy * w * 0.6f, py + dx * w * 0.6f, qx - dy * w * 0.6f, qy + dx * w * 0.6f, 0.06f, lip, FloorTop);
-                            if (i == 3 && k != 0) { float cx = qx - dy * k * 0.3f, cy = qy + dx * k * 0.3f; Quad(cx - 0.07f, cy, cx + 0.07f, cy, 0.12f, clod, Floor); }
-                            px = qx; py = qy;
-                        }
-                    }
+                    var c = Next(FloorGlow); if (c == null) return; c.sprite = claw; c.color = tint; c.transform.position = W(h.Ax + dx * (a + 1.2f), h.Ay + dy * (a + 1.2f), 0.1f); c.transform.rotation = Quaternion.Euler(0f, 0f, turn); c.transform.localScale = new Vector3(1f, n % 2 == 0 ? 1f : -1f, 1f);
                 }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
                 float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
@@ -173,8 +185,7 @@ namespace GameCore
                     Put(RockSprite(k % 3), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - hop, 1f, new Color(1f, 1f, 1f, a), 9);
                 }
             }
-            // 2026-12-25 (Yan picked the light on him): a soft cold light over the Elder, built from the mirrored boss so every player has it (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.
-            if (GauntBoss.Shown is Mutant boss && boss.IsAlive() && Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
+            GauntLights();
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
             {
