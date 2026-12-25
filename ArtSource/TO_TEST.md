@@ -181,5 +181,7 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Ground pound: the ground round his feet stays clear (only the ring is red). Testing Ground: only one Scrap King at the Nest.
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
-- [ ] New rocks, stones, tyres and rubble (branch claude/project-thread-suovua, not merged): walk past them in the scrapyard and perimeter. Do rocks still read as cover, and does the rubble read as walkable, in day and night?
-- [ ] New pines: no gap, no more than 2 alike side by side; they sway gently, neighbours out of step; walking behind one still fades it; no new stutter in dense forest (also with Lighting High: their ground shadows stay still). (branch claude/project-thread-0j8ll5)
+- [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
+- [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
+- [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
+- [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
