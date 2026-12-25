@@ -9335,3 +9335,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 - Harness renders only; harness checks not run (no C# changed). Not seen in Unity.
 
 2026-12-25 item 4 (Yan: the cavern was mostly empty): merged the rock and tyre redraw (58c07da7); flat marks round the Elder's arena from TierDungeons.GauntArena.cs: three new free code-drawn decals (clawmarks, oldblood, oldbones, ground.py) plus bloodtrail; looks on plain floor only, so no collision, cover or path change. Rendered offline, not seen in Unity. The atlas was repacked.
+
+2026-12-25 (Yan: variations, never more than 2 alike nearby): the three arena marks now have 16 drawings each, spread by tile with the props threads' SpreadIndex rule; bone heaps come in four kinds, mirrored or turned; bloodtrail dropped from the arena.

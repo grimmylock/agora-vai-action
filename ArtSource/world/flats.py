@@ -136,7 +136,7 @@ def all_flats():
     for v in range(4): t[f"d_tallgrass_dry_{v}"] = zone_style.grass(40 + v, dry=True)
     t["f_door_open_0"] = door_open(0); t["f_door_broken_0"] = door_broken(1)
     for name, fn in ground.DECALS.items():
-        for v in range(3): t[f"d_{name}_{v}"] = fn(100 + v * 13)
+        for v in range(16 if name in ("clawmarks", "oldblood", "oldbones") else 3): t[f"d_{name}_{v}"] = fn(100 + v * 13)      # the arena marks: many, spread by tile (WorldArt.SpreadIndex)
     return t
 
 if __name__ == "__main__":

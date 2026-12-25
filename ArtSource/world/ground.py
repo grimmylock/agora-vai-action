@@ -325,16 +325,17 @@ def glass(seed):                                   # broken glass: pale glints
     return im
 
 def clawmarks(seed):
-    """three gouges dragged side by side into the rock (the Elder Gaunt's arena): a dark cut with a faint lit lip under it, thin at both ends"""
-    r = np.random.RandomState(seed); im = blank(26, 22); slope = [0.55, -0.45, 0.2][seed % 3]; bend = r.uniform(1.5, 3.0) * (1 if slope > 0 else -1)
-    for k in range(3):
-        n = int(r.randint(15, 20)); x0 = 3 + int(r.randint(0, 3)) + k; y0 = 11 - slope * n / 2 + (k - 1) * 5
+    """gouges dragged side by side into the rock (the Elder Gaunt's arena): a dark cut with a faint lit lip under it, thin at both ends. 2 to 4 of them, at any of several slants"""
+    r = np.random.RandomState(seed); im = blank(30, 28); slope = [0.55, -0.45, 0.2, 0.9, -0.8, -0.15, 0.4, -0.3][(seed // 13) % 8]
+    bend = r.uniform(0.8, 3.2) * (1 if r.rand() < 0.5 else -1); count = int(r.randint(2, 5)); gap = int(r.randint(4, 6))
+    for k in range(count):
+        n = int(r.randint(10, 21)); x0 = 3 + int(r.randint(0, 5)) + k; y0 = 14 - slope * n / 2 + (k - (count - 1) / 2.0) * gap
         for i in range(n):
             u = i / (n - 1.0); x = x0 + i; y = int(round(y0 + slope * i - bend * np.sin(u * np.pi)))
             thick = 2 if 0.2 < u < 0.75 else 1
             for t in range(thick): px(im, x, y + t, hx("#120d0c", 235))
             if 0.1 < u < 0.9: px(im, x, y + thick, hx("#7d7064", 150))
-    return im
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if r.rand() < 0.5 else im
 
 def oldblood(seed):
     """blood that dried into the rock: a lopsided dull stain with a darker middle and a few thrown drops"""
@@ -349,8 +350,8 @@ def oldblood(seed):
     return im
 
 def oldbones(seed):
-    """what he left of them: a row of ribs, a couple of long bones and sometimes a skull, grey-brown so they sit in the floor and are not mistaken for loot"""
-    r = np.random.RandomState(seed); im = blank(30, 24)
+    """what he left of them, grey-brown so it sits in the floor and is not mistaken for loot: four kinds of heap (ribs, crossed long bones, a skull among bits, loose splinters), each mirrored or turned"""
+    r = np.random.RandomState(seed); im = blank(30, 24); kind = seed % 4
     lit, mid, dark = hx("#8d8272"), hx("#6b6155"), hx("#241d19", 210)
     def bone(x0, y0, x1, y1, knob=True):
         n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1
@@ -361,18 +362,31 @@ def oldbones(seed):
             for x, y in ((x0, y0), (x1, y1)):
                 for dx, dy in ((0, -1), (0, 1)): px(im, int(x) + dx, int(y) + dy, mid)
                 px(im, int(x), int(y) + 2, dark)
-    ox = int(r.randint(3, 8)); oy = int(r.randint(3, 8))
-    for k in range(int(r.randint(3, 6))):                    # ribs
-        x = ox + k * 3
-        for i in range(7):
-            y = oy + i; xx = x + int(round(2.2 * np.sin(i / 6.0 * np.pi)))
-            px(im, xx + 1, y, dark); px(im, xx, y, mid if i in (0, 6) else lit)
-    bone(r.randint(2, 8), r.randint(16, 21), r.randint(12, 19), r.randint(14, 21))
-    bone(r.randint(17, 21), r.randint(12, 20), r.randint(23, 28), r.randint(4, 12))
-    if seed % 2:
-        sx, sy = 20, 15
+    def skull(sx, sy):
         disc(im, sx, sy + 1, 3.4, dark); disc(im, sx, sy, 3.0, lit); px(im, sx - 1, sy, dark); px(im, sx + 1, sy, dark); px(im, sx, sy + 2, dark)
-    return im
+    def bits(n, x0, x1, y0, y1, long):
+        for k in range(n):
+            x = int(r.randint(x0, x1)); y = int(r.randint(y0, y1)); a = r.uniform(0, 3.14); l = r.uniform(2, long)
+            bone(x, y, x + np.cos(a) * l, y + np.sin(a) * l * 0.7, False)
+    if kind == 0:                                              # ribs, some broken off short, and a bone beside them
+        ox = int(r.randint(4, 9)); oy = int(r.randint(3, 7)); step = int(r.randint(3, 5)); tall = int(r.randint(5, 9)); lean = r.uniform(-0.5, 0.5)
+        for k in range(int(r.randint(3, 6))):
+            cut = int(r.randint(0, 3))
+            for i in range(tall - cut):
+                xx = ox + k * step + int(round(2.2 * np.sin(i / (tall - 1.0) * np.pi) + lean * i))
+                px(im, xx + 1, oy + i, dark); px(im, xx, oy + i, mid if i in (0, tall - 1) else lit)
+        bone(r.randint(3, 9), r.randint(18, 21), r.randint(16, 26), r.randint(16, 21))
+    elif kind == 1:                                            # long bones lying across each other
+        bone(r.randint(3, 9), r.randint(5, 10), r.randint(18, 26), r.randint(13, 20))
+        bone(r.randint(4, 10), r.randint(15, 20), r.randint(19, 26), r.randint(3, 10))
+        bits(int(r.randint(1, 4)), 3, 24, 3, 20, 5)
+    elif kind == 2:                                            # a skull among pieces
+        skull(int(r.randint(7, 22)), int(r.randint(7, 16))); bits(int(r.randint(3, 7)), 3, 24, 3, 20, 6)
+        bone(r.randint(3, 12), r.randint(17, 21), r.randint(14, 26), r.randint(15, 21))
+    else:                                                      # loose splinters
+        bits(int(r.randint(6, 12)), 3, 25, 3, 20, 7)
+    t = r.randint(0, 4)
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if t == 1 else im.transpose(Image.FLIP_TOP_BOTTOM) if t == 2 else im.transpose(Image.ROTATE_90) if t == 3 else im
 
 DECALS = {"oldblood": oldblood, "oldbones": oldbones, "clawmarks": clawmarks, "tuft": tuft, "flowers": flowers, "pebbles": pebbles, "leaves": leaves, "litter": litter, "bones": bones,
           "puddle": puddle, "crack": crack, "oil": oilstain,

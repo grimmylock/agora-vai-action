@@ -20,7 +20,7 @@ namespace GameCore
                     if (roll >= (nest ? 22 : patch == 0 ? 2 : 11)) continue;
                     int kind = DressHash(y, x + 37) % 10;
                     m.Looks[y][x] = nest ? (kind < 6 ? "oldbones" : "oldblood")
-                        : patch == 1 ? (kind < 7 ? "clawmarks" : "oldbones") : patch == 2 ? (kind < 5 ? "oldblood" : kind < 8 ? "bloodtrail" : "oldbones") : kind < 3 ? "oldbones" : kind < 8 ? "clawmarks" : "oldblood";
+                        : patch == 1 ? (kind < 7 ? "clawmarks" : "oldbones") : patch == 2 ? (kind < 7 ? "oldblood" : "oldbones") : kind < 3 ? "oldbones" : kind < 8 ? "clawmarks" : "oldblood";
                 }
         }
         static int DressHash(int a, int b) { unchecked { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ (h >> 13)) * 1274126177u; return (int)((h ^ (h >> 16)) & 0x7fffffff); } }

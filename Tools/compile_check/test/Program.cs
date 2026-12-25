@@ -5149,6 +5149,8 @@ static class Program {
          { var m = TierDungeons.TakenTunnels(); var a = m.Anchors["Gaunt Arena"]; int marks = 0, claws = 0, bad = 0;
            for (int y = a.y - 17; y <= a.y + 17; y++) for (int x = a.x - 22; x <= a.x + 22; x++) if (y >= 0 && y < m.Looks.Length && x >= 0 && x < m.Looks[y].Length && WorldArt.IsDecal(m.Looks[y][x])) { marks++; if (m.Looks[y][x] == "clawmarks") claws++; if (TierDungeons.TakenPlan[y][x] != '.' && TierDungeons.TakenPlan[y][x] != ',') bad++; }
            Check(marks > 70 && claws > 10 && bad <= 40, $"GauntBoss: the arena floor is dressed with flat marks ({marks} marks, {claws} claw marks, {bad} not on plain floor)"); }
+         { int worst = 0; for (int oy = 0; oy < 16; oy++) for (int ox = 0; ox < 16; ox++) { var seen = new int[16]; for (int y = oy; y < oy + 5; y++) for (int x = ox; x < ox + 5; x++) worst = System.Math.Max(worst, ++seen[WorldArt.SpreadIndex(x, y, 16)]); }
+           Check(worst <= 2, $"arena marks: no drawing more than twice in any 5x5 tiles ({worst})"); }
          { var mv = ElderClips.Moves; var rk = mv["rake"]; var pd = mv["pound"];
            Check(rk.TotalMs == 1860 && mv["crouch"].TotalMs == 1100 && mv["crash"].TotalMs == 1800 && mv["smash"].TotalMs == 800 && pd.TotalMs == 2780, "GauntBoss: the heavier poses last exactly as long as before");
            Check(ElderClips.CellAt(rk, 1099f) == 3 && ElderClips.CellAt(rk, 1101f) == 4 && ElderClips.CellAt(rk, 1300f) == 4 && ElderClips.CellAt(pd, 1199f) != 5 && ElderClips.CellAt(pd, 1201f) == 5 && ElderClips.CellAt(pd, 1999f) != 5 && ElderClips.CellAt(pd, 2001f) == 5, "GauntBoss: the rake and both pounds still land at their old moments, and the hit cell is held"); }
