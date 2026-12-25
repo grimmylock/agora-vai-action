@@ -648,7 +648,7 @@ namespace GameCore
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fadeRows = 3; _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
@@ -1096,6 +1096,7 @@ namespace GameCore
                 go.transform.SetParent(_standingRoot, false);
                 sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr);
             }
+            if (st.Fades && st.Spr.MH / 16 + 1 > _fadeRows) _fadeRows = st.Spr.MH / 16 + 1;
             sr.sprite = WorldArt.SpriteOf(st.Spr);
             sr.sortingOrder = st.Sort;
             sr.color = Color.white;
@@ -1147,6 +1148,7 @@ namespace GameCore
                 var c = sr.color; c.a = a0 * a; sr.color = c;
             }
         }
+        private int _fadeRows = 3;   // tiles below a unit to look for something tall enough to cover it: the tallest fading sprite seen (the overlap test below uses each one's own height)
         private void UpdateFades()
         {
             TickGhosts();
@@ -1158,7 +1160,7 @@ namespace GameCore
                 var p = m.transform.position;
                 int ux = Mathf.RoundToInt(p.x * TerrainArt.Px), foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
                 int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(-p.y);
-                for (int y = cy; y <= cy + 3; y++)
+                for (int y = cy; y <= cy + _fadeRows; y++)
                     for (int x = cx - 3; x <= cx + 3; x++)
                     {
                         if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) continue;
