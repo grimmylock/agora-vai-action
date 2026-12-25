@@ -96,6 +96,10 @@ namespace GameCore
         /// <summary>The sprite as seen on the 16 px map grid (masks, lights, harness blits): a double-density sprite is sampled one pixel in S.</summary>
         private static Color32 AtM(Spr s, int x, int y) => s.S == 1 ? At(s, x, y) : At(s, x * s.S + s.S / 2, y * s.S + s.S / 2);
 
+        /// <summary>Is the sprite drawn at (x, y), in map pixels from its top-left? (Sprites built at run time, "o:", count as filled.)</summary>
+        public static bool SolidAt(Spr s, int x, int y)
+            => x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
+
         private static readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         /// <summary>Unity sprite for an atlas entry, pivot at its ground contact point (cached).</summary>
         public static Sprite SpriteOf(Spr s)

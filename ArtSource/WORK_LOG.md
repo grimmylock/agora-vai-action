@@ -9330,3 +9330,6 @@ Yan: "The trees need to be redone remember, even the one on the image has a gap 
 
 ## Trees 2: tall trees fade from further (2026-12-25)
 The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, so a tree rooted further down hid you unfaded (also true of the old pines). `UpdateFades` now looks as far as the tallest fading sprite on the map; each sprite's own rectangle still decides, so short ones don't fade. NOT run in Unity.
+
+## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
+Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
