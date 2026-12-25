@@ -13,7 +13,7 @@ SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("lamp", "
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("rockfall", "rockfall_on", "roots", "cables", "trash", "engine", "machine")})
 SRC["rustbarrel"] = [f"gem_pl/raw_drums_{i:02d}" for i in range(16)]
 SRC["machine"] = [f"gem_pl/raw_mach_{i:02d}" for i in range(16)]
-_WIDE = ("bus", "apc", "flatcar", "busstop")                                  # drawn at an angle: the old width is kept and the height follows
+_WIDE = ("bus", "apc", "flatcar", "busstop", "machine", "rockfall")                                  # drawn at an angle: the old width is kept and the height follows; anything that blocks fills its old width
 # concrete runs, lying east-west and north-south (2026-12-25)
 SRC.update({f"{k}{s}": [f"gem_pl/raw_{k}{t}_{i:02d}" for i in range(16)] for k in ("jersey", "block") for s, t in (("", ""), ("_v", "v"))})
 SRC["redbush"] = SRC["bush"]                                                     # the same sixteen shapes in autumn colours
