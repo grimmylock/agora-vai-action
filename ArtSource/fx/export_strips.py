@@ -157,6 +157,19 @@ def fit_strip(strip, S, n, name):
     for i in range(n): out.paste(Image.fromarray(arr[i]), (i * S2, 0))
     return out, S2
 
+GROUNDLINE = {"gaunt_pound", "gaunt_rock"}   # 2026-12-25: pixelfx leaves a flat row of stones and a dotted ring on its ground line; in game it read as a white line drawn across the floor and past walls
+
+def drop_ground_line(strip, S, first=2):
+    """thin things round the ground row (the middle of the frame) go; anything 9 px thick, the dust puffs, stays"""
+    import numpy as np
+    from PIL import ImageFilter
+    a = np.array(strip); g = S // 2
+    for i in range(first, a.shape[1] // S):
+        f = a[:, i * S:(i + 1) * S]
+        body = np.array(Image.fromarray(((f[..., 3] > 0) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(11))) > 0
+        kill = ~body; kill[:g - 9] = False; kill[g + 14:] = False; f[kill] = 0
+    return Image.fromarray(a)
+
 def export(name, fid, opts, lift):
     opts = dict(opts); na = opts.pop("noActor", False)       # (2026-12-10) "noActor": render without pixelfx's stand-in character
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)] + (["--no-actor"] if na else []), cwd=PFX, check=True, capture_output=True)
@@ -214,6 +227,7 @@ def export(name, fid, opts, lift):
     if name in SCALE:    # a smaller copy of the same effect (nearest): the Scrap King's "little puff"
         k = SCALE[name]; S2 = int(S * k); strip = strip.resize((S2 * len(pick), S2), Image.NEAREST); S = S2
     strip, S = fit_strip(strip, S, len(pick), name)
+    if name in GROUNDLINE: strip = drop_ground_line(strip, S)
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

@@ -179,17 +179,26 @@ namespace GameCore
             Gaunt.ForcePose(e, "crouch", ChargeTele + 0.2f, t.X < e.X); _nextCharge = now + (through ? 13f : 10f); _next = float.MaxValue;
             GameLog.Event(through ? "The Elder drops low. It is going to run straight through everything." : "The Elder drops low and stares at the rock you are behind.");
         }
+        // 2026-12-25: into a wall his feet stop short of the lane's end, or the rock cuts off his head (the drawing reaches ~2 tiles ahead of his feet, ~3 above them). The lane, its hits and its timing are unchanged.
+        public const float CrashStandSide = 2.5f, CrashStandUp = 3f, CrashStandDown = 1f;
+        static float BodyAt(Charge c, Hazard z, float front)
+        {
+            if (!c.Wall) return front;
+            float len = Mathf.Sqrt((z.Bx - z.Ax) * (z.Bx - z.Ax) + (z.By - z.Ay) * (z.By - z.Ay)); if (len < 0.01f) return 0f;
+            float stand = CrashStandSide * Mathf.Abs(c.Dx) + (c.Dy < 0f ? CrashStandUp : CrashStandDown) * Mathf.Abs(c.Dy);
+            return front * Mathf.Max(0f, len - stand) / len;
+        }
         static void TickCharge(Mutant e, float now)
         {
             var c = _charge; var z = c.Lane; if (now < z.TautAt) return;
             if (!c.Running) { c.Running = true; Gaunt.ForcePose(e, "run", z.SlackAt - now + 0.2f, c.Dx < 0f); CombatFx.SoundAt("gaunt_scream", e.X, e.Y, 0.6f, 1.2f); }
-            float d = z.FrontAt(now), x = z.Ax + c.Dx * d, y = z.Ay + c.Dy * d;
+            float d = z.FrontAt(now), body = BodyAt(c, z, d), x = z.Ax + c.Dx * body, y = z.Ay + c.Dy * body;
             for (float k = Mathf.Max(0f, d - 3f); k <= d + 0.6f; k += 0.2f) { int rx = Mathf.FloorToInt(z.Ax + c.Dx * k), ry = Mathf.FloorToInt(z.Ay + c.Dy * k); if (Rock(rx, ry) && !(c.Rock && now < z.SlackAt)) Break(rx, ry); }     // through them (phase 3)
             e.X = Mathf.FloorToInt(x); e.Y = Mathf.FloorToInt(y); Rt.SetOffset(e, x - e.X - 0.5f, y - e.Y - 0.5f); Rt.SetSlide(e, 0f, 0f);
             if (now < z.SlackAt) return;
             Rt.ReleaseSlide(e); _charge = null; if (c.Rock) Break(c.Rx, c.Ry);
             string pose = c.Wall ? "crash" : "smash"; float s = c.Wall ? CrashSeconds : SmashSeconds; Gaunt.ForcePose(e, pose, s, c.Dx < 0f); Done(now, s, 0.6f);
-            if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x + c.Dx * 0.6f), Mathf.FloorToInt(y + c.Dy * 0.6f)); Shake(0.3f); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
+            if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(z.Bx + c.Dx * 0.6f), Mathf.FloorToInt(z.By + c.Dy * 0.6f)); Shake(0.3f); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
             CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f);
         }
         static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); CombatFx.SoundAt("explosion", x, y, 0.4f, 1f); }
