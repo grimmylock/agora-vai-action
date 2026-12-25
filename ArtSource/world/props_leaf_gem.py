@@ -18,6 +18,7 @@ def _palette():
     bark = p[:, 0] * 4 > p[:, 1] * 5                                               # Gemini's bark comes out orange here: a muted brown (the leaves are below this line)
     p[bark, 1] = np.maximum(p[bark, 1], p[bark, 0] * 4 // 5); p[bark, 2] = np.minimum(p[bark, 2], p[bark, 1] * 3 // 4)
     p[bark] = p[bark] * 3 // 4
+    p[~bark] = p[~bark] * 21 // 25                                                 # 2026-12-25 (Yan: "do that"): leaves a little darker
     return p
 _PAL = _palette()
 
