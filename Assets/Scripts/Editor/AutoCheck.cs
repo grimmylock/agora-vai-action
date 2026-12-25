@@ -166,6 +166,7 @@ public static partial class AutoCheck
         if (!string.IsNullOrEmpty(ph) && On("gauntrec")) yield return GauntRec();
         if (!string.IsNullOrEmpty(ph) && On("marks")) yield return Marks();
         if (!string.IsNullOrEmpty(ph) && On("bossrec")) yield return BossRec();
+        if (!string.IsNullOrEmpty(ph) && On("props")) yield return Props();
         if (On("pause")) yield return PauseTest();
         if (!string.IsNullOrEmpty(ph) && On("saves")) yield return SavesTest();
         if (On("low")) yield return LowLighting();
