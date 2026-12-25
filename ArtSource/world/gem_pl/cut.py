@@ -1,21 +1,52 @@
-# Cuts the Gemini sheets (chat "Pixel Art Replacement", 2026-12-24) into one transparent PNG per object. Input: screenshots of each sheet shown 1:1 on the Gemini page.
-# usage: cut.py sheet1_top (.jpg)
+# Cuts Gemini's 4x4 sheets (chat "Pixel Art Replacement", 2026-12-25) into raw_<family>_<00..15>.png. Input: each sheet shown 1:1 on the Gemini page,
+# screenshotted at its top and at its bottom. usage: cut.py <shots dir> (rubble_top.jpg, rubble_bottom.jpg, rock_..., tires_..., stones_...)
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage
-def cut(path, boxes):
-    a = np.array(Image.open(path).convert("RGB")).astype(int)
+for fam, (W, H) in {"rubble": (1344, 756), "rock": (1152, 864), "tires": (1152, 864), "stones": (1152, 864)}.items():
+    top, bot = (np.array(Image.open(f"{sys.argv[1]}/{fam}_{s}.jpg").convert("RGB")).astype(int) for s in ("top", "bottom"))
+    a = np.concatenate([top[:, :W], bot[len(bot) - (H - len(top)):, :W]])
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     fg = ndimage.binary_opening(~((r > 170) & (b > 170) & (g < 100)))
     edge = fg & ~ndimage.binary_erosion(fg, iterations=5)
     spill = np.clip(b - g, 0, None) * edge                                      # magenta bleeding into the edge (these subjects are all r >= g >= b): take it back out
     a = a - spill[..., None] * np.array([1, 0, 1])
     fg = ndimage.binary_erosion(fg) & ~((r - g > 60) & (b - g > 60))            # and one pixel off
-    for name, (x0, y0, x1, y1) in boxes.items():
-        m = fg[y0:y1, x0:x1]
-        if name.startswith("pipes"): lab = ndimage.label(m)[0]; m = lab == np.bincount(lab[m]).argmax()      # the box clips a neighbour
-        ys, xs = np.where(m)
-        out = np.dstack([a[y0:y1, x0:x1], m * 255]).astype(np.uint8)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        Image.fromarray(out, "RGBA").save(f"raw_{name}.png"); print(name, out.shape[1], out.shape[0])
-cut(sys.argv[1], {"rock_a": (20, 25, 310, 265), "rock_b": (320, 60, 640, 250), "rock_c": (655, 35, 955, 270), "rock_d": (965, 70, 1260, 250),
-                  "tires_a": (170, 275, 400, 520), "tires_b": (440, 280, 820, 515), "tires_c": (850, 300, 1200, 505)})
+    lab, n = ndimage.label(fg)
+    cell = [int(cy // (H / 4)) * 4 + int(cx // (W / 4)) for cy, cx in ndimage.center_of_mass(fg, lab, range(1, n + 1))]    # every loose piece belongs to the grid cell it sits in
+    for k in range(16):
+        m = np.isin(lab, [i + 1 for i in range(n) if cell[i] == k]); ys, xs = np.where(m)
+        out = np.dstack([a, m * 255]).astype(np.uint8)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        Image.fromarray(out, "RGBA").save(f"raw_{fam}_{k:02d}.png")
+    print(fam, "ok")
+
+# Coordinator, 2026-12-25: "vary or leave out that bigger stone", or dense rows look like a field of small rocks. Only rubble 1, 2, 3 and 5 keep Gemini's big blocks;
+# the others are flat spreads put together from the sheet's own blocks shrunk small (and on some, its brick or plank), with no big one.
+def pieces():
+    stone, bit = [], []
+    for k in range(16):
+        im = np.array(Image.open(f"raw_rubble_{k:02d}.png")); solid = im[..., 3] > 0
+        lab, n = ndimage.label(solid & (im[..., :3].astype(int).sum(-1) > 210))        # the dark outlines separate the blocks
+        for i in range(n):
+            m = ndimage.binary_dilation(lab == i + 1, iterations=2) & solid; ys, xs = np.where(m)
+            if m.sum() < 400: continue
+            p = np.dstack([im[..., :3], m * 255]).astype(np.uint8)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            c = im[lab == i + 1][:, :3].astype(int).mean(0)
+            (bit if c[0] - c[2] > 45 else stone).append(Image.fromarray(p, "RGBA"))
+    return stone, bit
+stone, bit = pieces(); stone = [p for p in stone if p.height > 0.6 * p.width and p.height >= 34]   # thin slivers shrink to hollow rings
+for k in [i for i in range(16) if i not in (1, 2, 3, 5)]:
+    rng = np.random.default_rng(100 + k); c = Image.new("RGBA", (300, 130)); put = []
+    for j in range(int(rng.integers(5, 9))):
+        for _ in range(40):                                                            # spread out, so it stays a scatter and not a heap
+            x, y = rng.uniform(-1, 1, 2)
+            if x * x + y * y <= 1 and all((x - u) ** 2 * 4 + (y - v) ** 2 > 0.45 for u, v in put): break
+        put.append((x, y))
+        p = stone[rng.integers(len(stone))]; w = int(rng.integers(48, 68)); h = max(1, round(p.height * w / p.width))
+        put[-1] = (x, y); p = p.resize((w, h), Image.LANCZOS)
+        c.alpha_composite(p, (int(150 + x * 112 - w / 2), int(65 + y * 40 - h / 2)))
+    if bit and k % 3 == 0:
+        p = bit[k // 3 % len(bit)]; c.alpha_composite(p, (int(rng.integers(30, 180)), int(rng.integers(50, 80))))
+    a = np.array(c); a[..., 3] = (a[..., 3] > 127) * 255
+    Image.fromarray(a, "RGBA").crop(Image.fromarray(a[..., 3]).getbbox()).save(f"raw_rubble_{k:02d}.png")
+print("rubble composed; pieces", len(stone), len(bit))

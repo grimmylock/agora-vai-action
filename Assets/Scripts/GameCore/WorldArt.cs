@@ -84,10 +84,21 @@ namespace GameCore
             return Get(family);
         }
 
+        /// <summary>Loose props that lie in heaps and fields: their drawing comes from the tile's position, not a dice roll, so it never clumps and is the same for every player and after a reload.</summary>
+        public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "pine" };
+        /// <summary>A lattice: with 13 or more drawings, any 5x5 tiles hold each at most twice.</summary>
+        public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;
+        private static Spr PickAt(string family, string look, int x, int y)
+            => System.Array.IndexOf(SpreadProps, look) >= 0 && _variants.TryGetValue(family, out int n) ? Get(family + "_" + SpreadIndex(x, y, n)) : Pick(family, H01(x, y, 3));
+
         // sprite px, y counted from the sprite's top
         private static Color32 At(Spr s, int x, int y) => _atlas[(_ah - 1 - (s.Y + y)) * _aw + s.X + x];
         /// <summary>The sprite as seen on the 16 px map grid (masks, lights, harness blits): a double-density sprite is sampled one pixel in S.</summary>
         private static Color32 AtM(Spr s, int x, int y) => s.S == 1 ? At(s, x, y) : At(s, x * s.S + s.S / 2, y * s.S + s.S / 2);
+
+        /// <summary>Is the sprite drawn at (x, y), in map pixels from its top-left? (Sprites built at run time, "o:", count as filled.)</summary>
+        public static bool SolidAt(Spr s, int x, int y)
+            => x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
 
         private static readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         /// <summary>Unity sprite for an atlas entry, pivot at its ground contact point (cached).</summary>
@@ -109,8 +120,6 @@ namespace GameCore
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
         // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): marks that lie in fields take their drawing from the tile, not a dice roll. The same rule and name as the props' (claude/project-thread-0j8ll5).
         static readonly string[] SpreadDecals = { "clawmarks", "oldblood", "oldbones" };
-        /// <summary>A lattice: with 13 or more drawings, any 5x5 tiles hold each at most twice.</summary>
-        public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
         private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
@@ -528,9 +537,9 @@ namespace GameCore
             if (_core[y * _w + x])
             {
                 float roll = H01(x, y, 15);
-                if (l == "foliage") s = roll < 0.6f ? Pick(H01(x, y, 16) < 0.35f ? "p_pine" : "p_tree", H01(x, y, 3)) : null;
-                else if (l == "redfoliage") s = roll < 0.6f ? Pick(H01(x, y, 16) < 0.2f ? "p_deadtree" : "p_redtree", H01(x, y, 3)) : null;
-                else if (l == "cliff") s = roll < 0.06f ? Pick("p_rock", H01(x, y, 3)) : roll < 0.09f ? Pick("p_bush", H01(x, y, 3)) : roll < 0.12f ? Pick("p_stones", H01(x, y, 3)) : null;   // Batch 127: scrub and pebbles too (a bare top read as a road)
+                if (l == "foliage") { string k = H01(x, y, 16) < 0.35f ? "pine" : "tree"; s = roll < 0.6f ? PickAt("p_" + k, k, x, y) : null; }
+                else if (l == "redfoliage") { string k = H01(x, y, 16) < 0.2f ? "deadtree" : "redtree"; s = roll < 0.6f ? PickAt("p_" + k, k, x, y) : null; }
+                else if (l == "cliff") s = roll < 0.06f ? PickAt("p_rock", "rock", x, y) : roll < 0.09f ? Pick("p_bush", H01(x, y, 3)) : roll < 0.12f ? PickAt("p_stones", "stones", x, y) : null;   // Batch 127: scrub and pebbles too (a bare top read as a road)
                 else if (l == "junk") s = roll < 0.35f ? Pick(roll < 0.12f ? "p_wreck" : "p_scrap", H01(x, y, 3)) : null;
                 if (s == null) return false;
                 st = new Standing { Spr = s, CellX = x, CellY = y, Fades = true, X = x * Px + 8 + (int)((H01(x, y, 4) - 0.5f) * 10), Y = y * Px + 13 - (int)(H01(x, y, 5) * 6) };
@@ -555,7 +564,7 @@ namespace GameCore
             else if (l != null && !Lines.Contains(l) && !Decal.Contains(l) && l != "platform" && l != "door_open" && l != "door_broken")
             {
                 string rl = RunLook(x, y, l);
-                s = Pick("p_" + rl, H01(x, y, 3)) ?? Pick("p_" + l, H01(x, y, 3));
+                s = PickAt("p_" + rl, rl, x, y) ?? PickAt("p_" + l, l, x, y);
                 if (l == "tower_conc" && Emplacement.ViewerUp(x, y)) s = Pick("p_tower_conc_open", H01(x, y, 3)) ?? s;   // the Barrier's watchtower seen from up on it: no roof, no front wall (Emplacement.ViewerUp)
                 if (l == "machine")                                                 // 2026-11-11: a lathe is nearly two tiles wide and maps place machines as blocks of adjacent tiles: a west-east run draws ONE lathe per pair of tiles, centred on the pair (the old way drew one per tile, overlapping)
                 {
@@ -575,6 +584,7 @@ namespace GameCore
                     bool patch = t.Type == TileType.Difficult;          // reeds/brush/rubble fields: break the rows up
                     if (patch && H01(x, y, 14) < 0.3f) return false;
                     ox = (int)((H01(x, y, 4) - 0.5f) * (patch ? 12 : 8)); oy = -(int)(H01(x, y, 5) * (patch ? 5 : 3));
+                    if (l == "rubble") { ox = (int)((H01(x, y, 4) - 0.5f) * 14); oy = 2 - (int)(H01(x, y, 5) * 10); }   // flat litter: scatter it wider so the tile rows don't show (drawing only)
                 }
             }
             if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot

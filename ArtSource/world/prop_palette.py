@@ -64,6 +64,7 @@ def _load():
 def apply(name, im, grade=True):
     """The prop picture `name` (props.PROPS key) in the shared palette; unchanged with NO_PROP_PALETTE=1 or without prop_palette.json."""
     if os.environ.get("NO_PROP_PALETTE") or not os.path.exists(JSON): return im
+    if name == "pine": return im                                                      # its own palette (props_pine_gem.py)
     c = _load(); s = c["src"].get(name, "old")
     if s not in c["grade"]: return im                                                  # a set added after the palette was made (the Pixel Lab trees) is drawn as it is
     fs, fv = c["grade"][s] if grade else (1.0, 1.0)

@@ -141,7 +141,7 @@ namespace GameCore
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
-        private readonly HashSet<SpriteRenderer> _fadeNow = new HashSet<SpriteRenderer>();
+        private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
         // Batch 31: time of day, weather and line of sight are drawn by AtmosphereView
         private AtmosphereView _atmo;
         private AtmosphereLook _look;
@@ -571,8 +571,28 @@ namespace GameCore
             }
         }
 
+        // 2026-12-25 (Yan: "a little animation for the trees to simulate wind"): upright, right, upright, left; the phase comes from the tile, so neighbours are out of step
+        // and a slow ripple crosses the forest. A few times a second, and only trees near the camera. Cosmetic: each machine's own clock.
+        private readonly Dictionary<int, Sprite[]> _sway = new Dictionary<int, Sprite[]>();
+        private float _swayAt;
+        private void SwayTrees()
+        {
+            var cam = Camera.main;
+            if (Time.time < _swayAt || cam == null) return;
+            _swayAt = Time.time + 0.1f;
+            var c = cam.transform.position;
+            foreach (var kv in _sway)
+            {
+                int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
+                if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
+                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                if (e.sr.sprite != f) e.sr.sprite = f;
+            }
+        }
+
         private void AnimateFires()
         {
+            SwayTrees();
             // Batch 68: campfires burn with the Pyre's flame (ArtSource/make_bonfire.py), offset per tile
             int gf = WorldArt.GrowthFrame;   // the growth's walls pulse with the floor (cosmetic, local clock)
             foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
@@ -628,7 +648,7 @@ namespace GameCore
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fadeRows = 3; _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
@@ -1066,7 +1086,7 @@ namespace GameCore
             if (!has)
             {
                 if (old.sr != null) { _faded.Remove(old.sr); Destroy(old.sr.gameObject); }
-                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key);
+                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key); _sway.Remove(key);
                 return;
             }
             var sr = old.sr;
@@ -1076,6 +1096,7 @@ namespace GameCore
                 go.transform.SetParent(_standingRoot, false);
                 sr = go.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(sr);
             }
+            if (st.Fades && st.Spr.MH / 16 + 1 > _fadeRows) _fadeRows = st.Spr.MH / 16 + 1;
             sr.sprite = WorldArt.SpriteOf(st.Spr);
             sr.sortingOrder = st.Sort;
             sr.color = Color.white;
@@ -1083,6 +1104,8 @@ namespace GameCore
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
+            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
@@ -1125,34 +1148,58 @@ namespace GameCore
                 var c = sr.color; c.a = a0 * a; sr.color = c;
             }
         }
+        private int _fadeRows = 3;   // tiles below a unit to look for something tall enough to cover it: the tallest fading sprite seen (the overlap test below uses each one's own height)
         private void UpdateFades()
         {
             TickGhosts();
             if (!_world) return;
             _fadeNow.Clear();
+            int ux = 0, foot = 0;
             void Check(SpriteRenderer m)
             {
                 if (m == null || !m.gameObject.activeSelf) return;
                 var p = m.transform.position;
-                int ux = Mathf.RoundToInt(p.x * TerrainArt.Px), foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
+                ux = Mathf.RoundToInt(p.x * TerrainArt.Px); foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
+                _covering.Clear();
                 int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(-p.y);
-                for (int y = cy; y <= cy + 3; y++)
+                for (int y = cy; y <= cy + _fadeRows; y++)
                     for (int x = cx - 3; x <= cx + 3; x++)
                     {
                         if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) continue;
                         if (!_standing.TryGetValue(y * TerrainMap.Width + x, out var e) || !e.st.Fades || e.st.Sort <= WorldArt.SortBase + foot) continue;
-                        if (e.st.Left < ux + 6 && e.st.Left + e.st.Spr.MW > ux - 6 && e.st.Top < foot && e.st.Top + e.st.Spr.MH > foot - 14)
-                            _fadeNow.Add(e.sr);
+                        if (e.st.Left < ux + 6 && e.st.Left + e.st.Spr.MW > ux - 6 && e.st.Top < foot && e.st.Top + e.st.Spr.MH > foot - 14 && Hides(e.st, ux, foot))
+                            _covering.Add(e.sr);
                     }
+                if (_covering.Count == 0) return;
+                // 2026-12-25 (Unity check: 19 canopies at 22 % add up to solid): all the layers over one unit together stay at most 35 % opaque
+                float a = Mathf.Min(0.22f, 1f - Mathf.Pow(0.65f, 1f / _covering.Count));   // one layer: 0.22 as before (Yan, 2026-12-11: see into small buildings)
+                foreach (var sr in _covering) if (!_fadeNow.TryGetValue(sr, out float had) || a < had) _fadeNow[sr] = a;
             }
             Check(_playerMarker);
             foreach (var fm in _friendMarkers.Values) Check(fm);                         // 2026-12-11: a co-op friend behind a wall fades it for this view too
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
-            foreach (var sr in _faded) if (sr != null && !_fadeNow.Contains(sr)) sr.color = Color.white;
-            foreach (var sr in _fadeNow) sr.color = new Color(1f, 1f, 1f, 0.22f);   // 2026-12-11 (Yan: hard to see into small buildings): 0.45 -> 0.22
-            _faded.Clear();
-            foreach (var sr in _fadeNow) _faded.Add(sr);
+            foreach (var sr in _fadeNow.Keys) _faded.Add(sr);
+            float step = Time.deltaTime * 4f;                                            // solid to see-through in about a quarter second, no snapping
+            _solid.Clear();
+            foreach (var sr in _faded)
+            {
+                if (sr == null) { _solid.Add(sr); continue; }
+                float to = _fadeNow.TryGetValue(sr, out float a) ? a : 1f, at = Mathf.MoveTowards(sr.color.a, to, step);
+                sr.color = new Color(1f, 1f, 1f, at);
+                if (at >= 1f) _solid.Add(sr);
+            }
+            foreach (var sr in _solid) _faded.Remove(sr);
+        }
+
+        private readonly List<SpriteRenderer> _covering = new List<SpriteRenderer>(), _solid = new List<SpriteRenderer>();
+        /// <summary>Does the picture itself cover the unit's box (not only its rectangle's empty corner)?</summary>
+        private static bool Hides(WorldArt.Standing st, int ux, int foot)
+        {
+            for (int dy = 1; dy <= 13; dy += 4)
+                for (int dx = -5; dx <= 5; dx += 5)
+                    if (WorldArt.SolidAt(st.Spr, ux + dx - st.Left, foot - dy - st.Top)) return true;
+            return false;
         }
 
 
