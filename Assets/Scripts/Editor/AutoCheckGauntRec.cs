@@ -117,6 +117,11 @@ public static partial class AutoCheck
                 for (int i = 0; i < 90; i++) { Keep(); el.X = gx; el.Y = gy; Rt.SetOffset(el, 0f, 0f); AimAt(el); yield return null; }
                 Prof.Add($"gauntrec {m.Name}: lighting options available {glow != null}, view half height {Camera.main.orthographicSize}");
             }
+            if (Environment.GetEnvironmentVariable("GAUNTGLOW") == "1" && m.Glow < 0)
+            {
+                var glow = typeof(GauntBoss).Assembly.GetType("GameCore.GauntGlow"); glow?.GetField("OnHim").SetValue(null, true);
+                Prof.Add($"gauntrec {m.Name}: light on him forced on: {glow != null}");
+            }
             var inv = System.Globalization.CultureInfo.InvariantCulture; var log = new StringBuilder("frame,t,pose,attack,elder_hp,player_hp,hazards\n"); bool forced = false; float t0 = Time.time;
             for (int i = 0; i < (int)(m.Seconds * 30); i++)
             {
