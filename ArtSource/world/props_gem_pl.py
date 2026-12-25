@@ -3,20 +3,19 @@
 import os
 import numpy as np
 from PIL import Image
-from props import Prop, PROPS
+from props import Prop, PROPS, VARIANTS as _OLD
 import prop_palette
 _HERE = os.path.dirname(os.path.abspath(__file__))
-# name -> source pictures, cycled over the old variants
-SRC = {k: [f"gem_pl/raw_{k}_{c}" for c in v] for k, v in (("rock", "abcd"), ("tires", "abc"), ("rubble", "ab"))}
-SRC["stones"] = ["gem_pl/raw_rock_d"]
+# 16 different drawings a family (Yan, 2026-12-25: no more than 2 of the same near each other; WorldArt.SpreadIndex picks them by tile)
+SRC = {k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("rock", "tires", "rubble", "stones")}
+VARIANTS = {k: 16 for k in SRC}
 def _tone(path):
     if "tires" in path: return 1                                                # dark enough as drawn
     if "rock" in path or "rubble" in path: return np.array([0.68, 0.67, 0.66])                      # near the old rocks' brightness, still a step lighter than the ground (cover)
     return np.array([0.82, 0.80, 0.77])
-def _fit(path, bw, bh, flip):
+def _fit(path, bw, bh):
     """into the box, never stretched: the source snapped to the shared prop palette, then each new pixel takes the colour that covers most of it (crisper than averaging; dark lines count 1.5x so outlines survive)"""
     im = Image.open(os.path.join(_HERE, path + ".png")).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox())
-    if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
     k = min(bw / im.width, bh / im.height); size = (max(1, round(im.width * k)), max(1, round(im.height * k)))
     a = np.array(im); m = a[..., 3] > 0; c = prop_palette._load()
     lab = prop_palette._rgb2lab(a[m][:, :3].astype(float) / 255 * _tone(path))      # as muted and warm as the Pixel Lab props beside them
@@ -27,11 +26,18 @@ def _fit(path, bw, bh, flip):
     out = np.dstack([c["rgb"][used][votes.argmax(0)], np.full(size[::-1], 255, np.uint8)])
     out[share(m) < 0.5] = 0
     return Image.fromarray(out, "RGBA")
-def _make(name, old):
+def _make(name, old, n_old):
+    """variant v is drawing v, in the footprint of one of the old variants: the tallest drawing gets the tallest old box, so none is shrunk into a shape it doesn't fit"""
+    olds = [old(1000 + v * 77) for v in range(n_old)]; boxes = [olds[v % n_old] for v in range(len(SRC[name]))]
+    def ratio(path): w, h = Image.open(os.path.join(_HERE, path + ".png")).size; return h / w
+    by_box = sorted(range(len(boxes)), key=lambda i: (boxes[i].im.height / boxes[i].im.width, i))
+    by_art = sorted(range(len(boxes)), key=lambda i: (ratio(SRC[name][i]), i))
+    box_of = {art: boxes[b] for art, b in zip(by_art, by_box)}
     def f(seed):
-        v = (seed - 1000) // 77; o = old(seed); d = 2 / getattr(o, "scale", 1)          # d: new sprite px per old sprite px
-        src = SRC[name]; im = _fit(src[v % len(src)], o.im.width * d, (o.im.height + 2) * d, (v // len(src)) % 2)
+        v = (seed - 1000) // 77; o = box_of[v]; d = 2 / getattr(o, "scale", 1)          # d: new sprite px per old sprite px
+        im = _fit(SRC[name][v], o.im.width * d, (o.im.height + 2) * d)
         foot = (o.im.height - o.pivot[1]) * d
         return Prop(im, (im.width // 2, max(0, round(im.height - foot))), o.shadow, o.tall, scale=2)
     return f
-NEW = {} if os.environ.get("NO_GEM") else {n: _make(n, PROPS[n]) for n in SRC}
+NEW = {} if os.environ.get("NO_GEM") else {n: _make(n, PROPS[n], _OLD.get(n, 1)) for n in SRC}
+if not NEW: VARIANTS = {}
