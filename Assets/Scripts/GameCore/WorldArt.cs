@@ -85,7 +85,7 @@ namespace GameCore
         }
 
         /// <summary>Loose props that lie in heaps and fields: their drawing comes from the tile's position, not a dice roll, so it never clumps and is the same for every player and after a reload.</summary>
-        public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "pine" };
+        public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "bush", "redbush", "brush", "pine" };
         /// <summary>A lattice: with 13 or more drawings, any 5x5 tiles hold each at most twice.</summary>
         public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;
         private static Spr PickAt(string family, string look, int x, int y)
@@ -533,7 +533,7 @@ namespace GameCore
                 float roll = H01(x, y, 15);
                 if (l == "foliage") { string k = H01(x, y, 16) < 0.35f ? "pine" : "tree"; s = roll < 0.6f ? PickAt("p_" + k, k, x, y) : null; }
                 else if (l == "redfoliage") { string k = H01(x, y, 16) < 0.2f ? "deadtree" : "redtree"; s = roll < 0.6f ? PickAt("p_" + k, k, x, y) : null; }
-                else if (l == "cliff") s = roll < 0.06f ? PickAt("p_rock", "rock", x, y) : roll < 0.09f ? Pick("p_bush", H01(x, y, 3)) : roll < 0.12f ? PickAt("p_stones", "stones", x, y) : null;   // Batch 127: scrub and pebbles too (a bare top read as a road)
+                else if (l == "cliff") s = roll < 0.06f ? PickAt("p_rock", "rock", x, y) : roll < 0.09f ? PickAt("p_bush", "bush", x, y) : roll < 0.12f ? PickAt("p_stones", "stones", x, y) : null;   // Batch 127: scrub and pebbles too (a bare top read as a road)
                 else if (l == "junk") s = roll < 0.35f ? Pick(roll < 0.12f ? "p_wreck" : "p_scrap", H01(x, y, 3)) : null;
                 if (s == null) return false;
                 st = new Standing { Spr = s, CellX = x, CellY = y, Fades = true, X = x * Px + 8 + (int)((H01(x, y, 4) - 0.5f) * 10), Y = y * Px + 13 - (int)(H01(x, y, 5) * 6) };

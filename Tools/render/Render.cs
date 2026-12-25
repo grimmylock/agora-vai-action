@@ -101,6 +101,19 @@ static class RenderMain {
       }
       return 0;
     }
+    if (Environment.GetEnvironmentVariable("PROP_USE") == "1") {   // 2026-12-25: every prop drawing each zone really draws: family, zone, count, copies side by side -> prop_use.tsv
+      var sb = new System.Text.StringBuilder();
+      foreach (var z in MacroMapDatabase.Zones) {
+        MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); if (!WorldArt.Ready) continue; WorldArt.ComposePreview(z.Id);
+        int w = TerrainMap.Width, h = TerrainMap.Height; var at = new string[w, h]; var cnt = new System.Collections.Generic.Dictionary<string, int>(); var side = new System.Collections.Generic.Dictionary<string, int>();
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+          if (!WorldArt.StandingAt(x, y, out var st) || st.Spr.Name.StartsWith("w_")) continue;
+          string f = System.Text.RegularExpressions.Regex.Replace(st.Spr.Name, "_\\d+$", ""); at[x, y] = f; cnt[f] = cnt.TryGetValue(f, out var n) ? n + 1 : 1;
+          if (x > 0 && at[x - 1, y] == f || y > 0 && at[x, y - 1] == f) side[f] = side.TryGetValue(f, out var m) ? m + 1 : 1; }
+        foreach (var c in cnt) sb.AppendLine($"{c.Key}\t{z.Id}\t{c.Value}\t{(side.TryGetValue(c.Key, out var s2) ? s2 : 0)}\t{(z.IsDungeon ? 1 : 0)}");
+      }
+      System.IO.File.WriteAllText($"{art}/prop_use.tsv", sb.ToString()); return 0;
+    }
     foreach (var id in args) {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;

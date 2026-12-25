@@ -9330,3 +9330,4 @@ Yan: "The trees need to be redone remember, even the one on the image has a gap 
 
 ## Trees 2: tall trees fade from further (2026-12-25)
 The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, so a tree rooted further down hid you unfaded (also true of the old pines). `UpdateFades` now looks as far as the tallest fading sprite on the map; each sprite's own rectangle still decides, so short ones don't fade. NOT run in Unity.
+- 2026-12-25 (prop check, Yan: "check all the props from the game to match them all"): 235 standing families listed by use (139 match, 57 small fix, 39 redraw; sheets in project files prop_check/). Batch 1: bush, redbush (bush shapes, autumn tone) and brush redrawn, 16 each, spread by tile. Renders only, not seen in Unity. Harness: 3 failures, all from the hound commit.
