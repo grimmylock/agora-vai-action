@@ -8,8 +8,8 @@ import prop_palette
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # 16 different drawings a family (Yan, 2026-12-25: no more than 2 of the same near each other; WorldArt.SpreadIndex picks them by tile)
 SRC = {k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("rock", "tires", "rubble", "stones", "bush", "brush")}
-SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("debris", "reeds")})
-SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("pillar", "tank", "bus", "apc", "flatcar", "busstop")})
+SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("debris", "reeds", "pillar")})
+SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("tank", "bus", "apc", "flatcar", "busstop")})
 _WIDE = ("bus", "apc", "flatcar", "busstop")                                  # drawn at an angle: the old width is kept and the height follows
 SRC["redbush"] = SRC["bush"]                                                     # the same sixteen shapes in autumn colours
 VARIANTS = {k: len(v) for k, v in SRC.items()}

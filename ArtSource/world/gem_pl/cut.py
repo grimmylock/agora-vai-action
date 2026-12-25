@@ -3,7 +3,7 @@
 import sys, numpy as np
 from PIL import Image
 from scipy import ndimage
-for fam, (W, H) in {"rubble": (1344, 756), "rock": (1152, 864), "tires": (1152, 864), "stones": (1152, 864), "bush": (1152, 864), "brush": (1152, 864), "debris": (1152, 864), "reeds": (1152, 864), "big": (1152, 864), "veh": (1152, 864)}.items():
+for fam, (W, H) in {"rubble": (1344, 756), "rock": (1152, 864), "tires": (1152, 864), "stones": (1152, 864), "bush": (1152, 864), "brush": (1152, 864), "debris": (1152, 864), "reeds": (1152, 864), "big": (1152, 864), "veh": (1152, 864), "pillar": (1152, 864)}.items():
     top, bot = (np.array(Image.open(f"{sys.argv[1]}/{fam}_{s}.jpg").convert("RGB")).astype(int) for s in ("top", "bottom"))
     a = np.concatenate([top[:, :W], bot[len(bot) - (H - len(top)):, :W]])
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -12,7 +12,7 @@ for fam, (W, H) in {"rubble": (1344, 756), "rock": (1152, 864), "tires": (1152, 
     spill = np.clip(b - g, 0, None) * edge                                      # magenta bleeding into the edge (these subjects are all r >= g >= b): take it back out
     a = a - spill[..., None] * np.array([1, 0, 1])
     if fam in ("bush", "brush"): a[..., 2] = np.minimum(a[..., 2], a[..., 1])     # leaves and straw have no blue: what is left is magenta, pink on the thin twigs
-    if fam in ("debris", "reeds", "big", "veh"): a[..., 2] = np.where(a[..., 0] > a[..., 1], np.minimum(a[..., 2], a[..., 1]), a[..., 2])     # pink (red and blue over green) is spill; a teal bus keeps its blue
+    if fam in ("debris", "reeds", "big", "veh", "pillar"): a[..., 2] = np.where(a[..., 0] > a[..., 1], np.minimum(a[..., 2], a[..., 1]), a[..., 2])     # pink (red and blue over green) is spill; a teal bus keeps its blue
     fg = ndimage.binary_erosion(fg) & ~((r - g > 60) & (b - g > 60))            # and one pixel off
     lab, n = ndimage.label(fg)
     cell = [int(cy // (H / 4)) * 4 + int(cx // (W / 4)) for cy, cx in ndimage.center_of_mass(fg, lab, range(1, n + 1))]    # every loose piece belongs to the grid cell it sits in
