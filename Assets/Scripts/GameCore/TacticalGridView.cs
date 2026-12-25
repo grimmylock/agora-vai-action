@@ -930,7 +930,8 @@ namespace GameCore
             marker.transform.position = _motion.Place(u, logical) + BossArt.Lunge(u);      // (the Verger's beast leans into each blow)
             float gl = Emplacement.LiftOf(u); if (gl > 0f) marker.transform.position += new Vector3(0f, gl, 0f);   // up on the Barrier's watchtower
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
-            if (Boss.Heaving(u)) { float hv0 = Time.time * 2.2f, heave = Mathf.Pow(Mathf.Abs(Mathf.Sin(hv0 * Mathf.PI)), 3f); marker.transform.position += new Vector3(0.012f * Mathf.Sin(Time.time * 31f) * heave, -0.07f + 0.05f * heave, 0f); }   // 2026-12-11: he slumps and heaves, a deep breath about every 0.45 s of rhythm (code-drawn, no art), a shudder at the top of each
+            if (u.IsAlive() && _held.TryGetValue(marker, out var dh) && dh.DuelBodySprite != null) marker.transform.position += dh.DuelOff;      // 2026-12-25: a duel boss steps into his blows (DuelPose); his shadow goes with him
+            else if (Boss.Heaving(u)) { float hv0 = Time.time * 2.2f, heave = Mathf.Pow(Mathf.Abs(Mathf.Sin(hv0 * Mathf.PI)), 3f); marker.transform.position += new Vector3(0.012f * Mathf.Sin(Time.time * 31f) * heave, -0.07f + 0.05f * heave, 0f); }   // 2026-12-11: he slumps and heaves, a deep breath about every 0.45 s of rhythm (code-drawn, no art), a shudder at the top of each
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
@@ -965,6 +966,7 @@ namespace GameCore
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
+            bool duel = up && hv != null && hv.DuelBodySprite != null; if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King and the Verger mid-move (DuelPose)
             // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
             if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
             {
@@ -975,7 +977,7 @@ namespace GameCore
             }
             else if (_slumpBase.TryGetValue(marker, out var sb0)) { marker.transform.localScale = sb0; _slumpBase.Remove(marker); }
             // 2026-11-23 (Yan: "pick 1 human sprite and do it only for it, as a test"): the Raider Jacket gets procedural life (UnitLife.cs); the marker's tilt is put back the moment it stops applying (a slot is reused)
-            if (up && !held && gl <= 0f && UnitLife.Applies(u) && !(u is Player lifeP && (Rt.Of(lifeP).Diving || Time.time < Rt.Of(lifeP).ProneUntil || Body.Down(lifeP))))
+            if (up && !held && !duel && gl <= 0f && UnitLife.Applies(u) && !(u is Player lifeP && (Rt.Of(lifeP).Diving || Time.time < Rt.Of(lifeP).ProneUntil || Body.Down(lifeP))))
             {
                 var (hdx, hdy) = _fx.LastHitDir(u); float travelX = 0f, trSpeed = 0f; if (_lifeLast.TryGetValue(marker, out var lastP)) { var tv = marker.transform.position - lastP; travelX = tv.x; trSpeed = Mathf.Sqrt(tv.x * tv.x + tv.y * tv.y) / Mathf.Max(Time.deltaTime, 0.0001f); _lifeSpd.TryGetValue(marker, out float sm0); sm0 += (trSpeed - sm0) * Mathf.Min(1f, Mathf.Max(Time.deltaTime, 0.0001f) / 0.12f); _lifeSpd[marker] = sm0; trSpeed = sm0; } /* smoothed: the drawn body is snapped to 1/16 tile, so a frame's travel flickers 0 / one pixel */ var (lo, lt) = UnitLife.Pose(u, _motion.IsMoving(u), wf >= 0, travelX, Time.time, hdx, 0f, trSpeed);
                 // 2026-11-23 (Yan: "exactly like the preview"): the preview leans the body about its FEET (bottom centre of the cell); a sprite turns about its pivot (the armor cells are centred), so the feet would slide sideways. Moving the body by the

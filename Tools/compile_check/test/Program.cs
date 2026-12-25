@@ -272,6 +272,7 @@ static class Program {
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
+    if (args.Length > 4 && args[0] == "duelframes") { DuelFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json king|verger "<move>" <aim degrees>: the new duel poses from the real fight, for Tools/render/duel_frames.py
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
     if (args.Length > 0 && args[0] == "mutanthits") { MutantHits(); return 0; }
@@ -428,7 +429,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5580,6 +5581,49 @@ static class Program {
       { f.SnapCool = 0f; f.Focus = other == p ? q : p; Hazards.Reset(); var pw = other.EquippedWeapon ?? other.MeleeWeapon ?? (other.MeleeWeapon = other.MakeWeapon("melee", "TacticalHatchet")); h.X = other.X + 1; h.Y = other.Y; Melee.Strike(other, pw, h, "Torso", 0f, null, 1f); Check(Hazards.All.Count == 1 && Hazards.All[0].Tint == "pale", "Visor co-op: a melee blow from the player he is not hunting brings the snap too"); }
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  // 2026-12-25: the Scrap King's and the Verger's new poses (DuelPose): the real fight on the host, and a friend's mirror fed by the real boss block 20 times a second. Per 1/60 s: host pose, client pose.
+  static void DuelRun(Boss.Def def, string mv, float deg, Action<Boss.Fight, float, DuelPose, DuelPose, float> frame, float tail = 0.6f) {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 500f; UnityEngine.Time.unscaledTime = 500f; const float dt = 1f / 60f; UnityEngine.Time.deltaTime = dt;
+    try {
+      p.Hp = p.MaxHp = 100000000; var f = Boss.Spawn(def, px + 2, py); var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
+      var copy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { IsKing = def == Boss.King, Sheet = def == Boss.King ? 0 : 1 }, cli = new DuelPose { IsKing = host.IsKing, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
+      float t0 = UnityEngine.Time.time + 0.2f, end = float.MaxValue; bool begun = false; float now() => UnityEngine.Time.time;
+      for (int i = 0; i < 60 * 20 && now() < end; i++) {
+        UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).DiveUntil = -1f;
+        if (!begun && now() >= t0) { begun = true; f.BreatherUntil = f.OpenUntil = -1f; Boss.Begin(f, m, now(), 1f); }
+        f.NextMoveAt = 1e9f; Boss.Tick(f, p); if (def == Boss.Verger) VergerScythe.Tick(dt); Hazards.Tick(dt);
+        if (begun && f.Doing == null && end == float.MaxValue) end = Math.Max(now(), Math.Min(f.OpenUntil, now() + 3f)) + tail;
+        if (i % 3 == 0) { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); DuelNet.Write(bw, f); bw.Flush(); ms.Position = 0; ushort ex = KingHammer.NetExtra(f); var got = DuelNet.Read(new System.IO.BinaryReader(ms)); got.Away = false; DuelNet.Apply(mir, got); KingHammer.FromNet(mir, ex); }
+        float In(Boss.Fight q) { Boss.BeatsOf(q, beats); return beats.Count > 0 ? beats[0].In : float.NaN; }
+        host.Update(Melee.ChargeOf(h), deg, In(f), now(), dt); cli.Update(Melee.ChargeOf(copy), deg, In(mir), now(), dt); frame(f, now() - t0, host, cli, dt);
+      }
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void DuelFrames(string path, string who, string mv, float deg) {   // for Tools/render/duel_frames.py: every number the view draws, and each body picture once (DUEL_ART = a folder with the two body sheets as RAW1)
+    string art = Environment.GetEnvironmentVariable("DUEL_ART"); UnityEngine.Resources.Hook = (q, t) => { string n = art + "/" + System.IO.Path.GetFileName(q) + ".raw"; return System.IO.File.Exists(n) ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(n) } : null; };
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder("{\"f\":["); var keys = new HashSet<int>(); int n0 = 0; string C(DuelPose.Pose q) { var (t, r, fl, d) = DuelPose.Cell(q); return FormattableString.Invariant($"[{q.H.x},{q.H.y},{t},{r},{(fl ? 1 : 0)},{d},{(DuelPose.Behind(q) ? 1 : 0)}]"); }
+    DuelRun(who == "king" ? Boss.King : Boss.Verger, mv, deg, (f, t, a, b, dt) => {
+      var p = a.Now; float g = a.IsKing ? 3.8f : 5f; int key = a.Acting ? a.BodyKey() : -1; if (key >= 0) keys.Add(key); var (ox, oy) = a.Offset(UnityEngine.Time.time); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(UnityEngine.Time.time, i * 0.022f)).Select(i => C(a.At(UnityEngine.Time.time - i * 0.022f)));
+      bool away = KingHammer.Away(f.Unit.EquippedWeapon) || VergerScythe.Away(f.Unit.EquippedWeapon);
+      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(p)},\"h2\":[{p.H.x + p.D.x * g},{p.H.y + p.D.y * g},{(p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * g > 1f ? 1 : 0)}],\"h1b\":{(p.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{key},\"off\":[{ox},{oy + Boss.AirOf(f.Unit)}],\"away\":{(away ? 1 : 0)},\"back\":{(a.Aim >= 3 ? 1 : 0)},\"red\":{(Melee.ChargeOf(f.Unit).Red ? 1 : 0)}}}")); });
+    sb.Append("],\"bodies\":{"); n0 = 0; foreach (int k in keys) { var c = DuelBody.Pixels(k); if (c == null) continue; var raw = new byte[c.Length * 4]; for (int i = 0; i < c.Length; i++) { raw[i * 4] = c[i].r; raw[i * 4 + 1] = c[i].g; raw[i * 4 + 2] = c[i].b; raw[i * 4 + 3] = c[i].a; } sb.Append(n0++ > 0 ? "," : "").Append($"\"{k}\":\"{Convert.ToBase64String(raw)}\""); }
+    System.IO.File.WriteAllText(path, sb.Append("}}").ToString()); Console.WriteLine("duelframes -> " + path);
+  }
+  static void DuelPoseChecks() {
+    foreach (var def in new[] { Boss.King, Boss.Verger }) foreach (var m in def.Moves) {
+      float worst = 0f, thin = 1f, small = 1f; int run = 0, longest = 0, moved = 0, bad = 0; string at = ""; int frames = 0; var past = new Queue<DuelPose.V>();
+      foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) { past.Clear(); run = 0; DuelRun(def, m.Name, deg, (f, t, a, b, dt) => {
+        frames++; var p = a.Now; var n = DuelPose.V.Cross(p.D, p.F); thin = Math.Min(thin, Math.Abs(n.z)); small = Math.Min(small, (float)Math.Sqrt(p.D.x * p.D.x + p.D.y * p.D.y)); var tip = p.H + p.D * 14f;
+        if (float.IsNaN(tip.x + tip.y + n.z)) bad++;
+        if (a.Acting) { moved++; int k = a.BodyKey(); if ((k >> 7 & 3) > 2 || (k >> 9 & 3) > 2 || k < 0) bad++; }
+        // the friend sees the same weapon, at most four frames (a snapshot and a bit) behind or ahead: his tip lies near the path the host's just drew or, in a strike, will draw
+        past.Enqueue(b.Now.H + b.Now.D * 14f); if (past.Count > 5) past.Dequeue(); var pl = past.ToArray(); float e = Enumerable.Range(1, pl.Length - 1).Select(i => { var u = pl[i] - pl[i - 1]; u.z = 0f; var w = tip - pl[i - 1]; w.z = 0f; float k = Math.Clamp(DuelPose.V.Dot(u, w) / Math.Max(1e-6f, DuelPose.V.Dot(u, u)), 0f, 1f); var r = w - u * k; return (float)Math.Sqrt(DuelPose.V.Dot(r, r)); }).DefaultIfEmpty(0f).Min(); if (past.Count < 5 || a.Striking(UnityEngine.Time.time, 0f) || a.Spins || e < 9f) run = 0; else { worst = Math.Max(worst, e); if (++run > longest) { longest = run; at = FormattableString.Invariant($"{deg} deg, {t:0.00} s"); } }
+      }, 0.2f); }
+      Check(bad == 0 && thin > 0.69f && small > 0.79f, $"Duel poses, {def.Name}, {m.Name}: the weapon always shows its broad side and its length (flat {thin:0.00}, long {small:0.00}, {bad} bad)");
+      Check(moved > frames / 4, $"Duel poses, {def.Name}, {m.Name}: his body acts too ({moved} of {frames} frames)");
+      Check(longest <= 4, $"Duel poses co-op, {def.Name}, {m.Name}: a friend sees the same swing (never more than half a tile apart for {longest} frames running, {at})");
+    }
   }
   static void VergerCoopChecks() {   // 2026-12-24: what a joined friend gets of the duel: the wind-up pose, the glint, the counter, the hat off and red scythe, the Toll mark, the thrown scythe
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 97000f;
