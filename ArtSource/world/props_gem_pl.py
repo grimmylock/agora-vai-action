@@ -1,5 +1,5 @@
 # 2026-12-24 (Yan: the loose props "look different from the pixellab props, try using gemini"): rocks, stones and tyres drawn by Gemini with Pixel Lab props as the style picture (gem_pl/raw_*.png, gem_pl/cut.py);
-# rubble and pipes too. Every new sprite is double density and fits the old variant's footprint, never stretched. NO_GEM=1 keeps the old art.
+# rubble too: low flat scatters, so the walkable tiles never read as cover. Every new sprite is double density and fits the old variant's footprint, never stretched. NO_GEM=1 keeps the old art.
 import os
 import numpy as np
 from PIL import Image
@@ -7,11 +7,11 @@ from props import Prop, PROPS
 import prop_palette
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # name -> source pictures, cycled over the old variants
-SRC = {k: [f"gem_pl/raw_{k}_{c}" for c in v] for k, v in (("rock", "abcd"), ("tires", "abc"), ("rubble", "ab"), ("pipes", "ab"))}
+SRC = {k: [f"gem_pl/raw_{k}_{c}" for c in v] for k, v in (("rock", "abcd"), ("tires", "abc"), ("rubble", "ab"))}
 SRC["stones"] = ["gem_pl/raw_rock_d"]
 def _tone(path):
     if "tires" in path: return 1                                                # dark enough as drawn
-    if "rock" in path: return np.array([0.68, 0.67, 0.66])                      # near the old rocks' brightness, still a step lighter than the ground (cover)
+    if "rock" in path or "rubble" in path: return np.array([0.68, 0.67, 0.66])                      # near the old rocks' brightness, still a step lighter than the ground (cover)
     return np.array([0.82, 0.80, 0.77])
 def _fit(path, bw, bh, flip):
     """into the box, never stretched: the source snapped to the shared prop palette, then each new pixel takes the colour that covers most of it (crisper than averaging; dark lines count 1.5x so outlines survive)"""
