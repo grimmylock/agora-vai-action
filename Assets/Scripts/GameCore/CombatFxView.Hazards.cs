@@ -74,6 +74,15 @@ namespace GameCore
             sr.sharedMaterial = _unlit;
 #endif
         }
+        // the Gaunt's warning edges (bone discs and rings): radius, thickness, layer. Pure, so the harness can ask which circles are drawn (it cannot see sprites).
+        static readonly (float r, int thick, int order)[] _rimList = new (float, int, int)[2];
+        internal static int Rims(Hazard h, (float r, int thick, int order)[] into)
+        {
+            if (h.R <= 0f) return 0;
+            float inner = h.Shape == HazardShape.Ring ? h.R - h.Width * 0.5f : 0f;
+            if (inner <= 0f) { into[0] = (h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R, 2, Floor); return 1; }
+            into[0] = (h.R + h.Width * 0.5f, 4, FloorGlow); into[1] = (inner, 2, Floor); return 2;
+        }
         internal static Color HazardTint(string tint)
         {
             switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "bone": return new Color(0.93f, 0.85f, 0.66f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
@@ -145,8 +154,14 @@ namespace GameCore
                     return;
                 }
                 if (h.R <= 0f) return; float inner = h.Shape == HazardShape.Ring ? Mathf.Max(0f, h.R - h.Width * 0.5f) : 0f, outer = h.Shape == HazardShape.Ring ? h.R + h.Width * 0.5f : h.R;
-                // a ring's far edge lies outside your light, where the night dims it: wider and unlit
-                if (inner > 0f) Round(RimSprite(outer, 4), h.Ax, h.Ay, 0.5f, edge, FloorGlow);      // its own light, spilling nothing into the safe centre else Round(RimSprite(outer), h.Ax, h.Ay, 0.5f, edge, Floor); if (inner > 0f) Round(RimSprite(inner), h.Ax, h.Ay, 0.5f, edge, Floor);
+                int rims = Rims(h, _rimList);
+                for (int i = 0; i < rims; i++)
+                {
+                    var (r, thick, order) = _rimList[i];
+                    // the far edge is unlit so the night cannot grey it; dimmed, or it is the brightest thing on screen
+                    var col = order == FloorGlow ? new Color(edge.r * 0.62f, edge.g * 0.57f, edge.b * 0.48f, edge.a * 0.85f) : edge;
+                    Round(RimSprite(r, thick), h.Ax, h.Ay, 0.5f, col, order);
+                }
                 float age = now - h.TautAt; if (age < 0f || age > 0.6f) return; float t = age / 0.6f, a = 1f - t * t * t, fly = 1f - (1f - t) * (1f - t); int chips = Mathf.Min(36, 10 + Mathf.RoundToInt((outer * outer - inner * inner) * 2f));
                 int puffs = Mathf.RoundToInt(8f + outer * 3f);
                 var puff = Strip("Sprites/Fx/fx_muzzle_puff", 3, WeaponArt.PixelsPerUnit, new Vector2(0.5f, 0.5f));      // the muzzle puff, twice over (the cache is by path: same pixels per unit)
