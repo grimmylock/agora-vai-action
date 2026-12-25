@@ -85,7 +85,7 @@ namespace GameCore
         }
 
         /// <summary>Loose props that lie in heaps and fields: their drawing comes from the tile's position, not a dice roll, so it never clumps and is the same for every player and after a reload.</summary>
-        public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "bush", "redbush", "brush", "pine", "sandbags", "sandbags_v", "sandbags_c", "logs", "logs_v", "logs_c", "fence", "fence_torn", "fence_end", "fence_v" };
+        public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "bush", "redbush", "brush", "debris", "reeds", "pillar", "pine", "sandbags", "sandbags_v", "sandbags_c", "logs", "logs_v", "logs_c", "fence", "fence_torn", "fence_end", "fence_v" };
         /// <summary>A lattice: with 13 or more drawings, any 5x5 tiles hold each at most twice.</summary>
         public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;
         private static Spr PickAt(string family, string look, int x, int y)

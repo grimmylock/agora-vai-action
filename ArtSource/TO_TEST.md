@@ -185,3 +185,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] New pines: no gap, no more than 2 alike side by side; they sway gently, neighbours out of step; walking behind one still fades it; no new stutter in dense forest (also with Lighting High: their ground shadows stay still). (branch claude/project-thread-0j8ll5)
 - [ ] New bushes and dry brush (branch claude/project-thread-suovua): can you still see them well against grass, day and night?
 - [ ] New sandbags, log barricades and fences (branch claude/project-thread-suovua): do the pieces join, at corners too, and do they still read as cover?
+- [ ] New debris, reeds, pillars, tanks and vehicles (branch claude/project-thread-suovua): do the angled buses and carriers match where you actually get blocked?
