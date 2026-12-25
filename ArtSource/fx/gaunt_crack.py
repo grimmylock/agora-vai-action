@@ -4,7 +4,8 @@ with dotted lips, read as barbed wire). Three whole lanes, 13 tiles long, 16 px 
 import random
 from PIL import Image, ImageDraw
 W, H, MID = 208, 24, 12
-GAP, DEEP, EMBER, HOT, LIP = (10, 6, 5, 255), (150, 66, 28, 255), (236, 132, 50, 255), (255, 188, 96, 255), (168, 142, 112, 255)
+GAP, DEEP, EMBER, HOT = (10, 6, 5, 255), (150, 66, 28, 255), (236, 132, 50, 255), (255, 188, 96, 255)
+# no pale lip: across the black gap it read as loose dashes lying beside the crack
 
 def walk(r, x0, y0, x1, lo, hi, step):
     """a jagged line: uneven runs, sharp turns"""
@@ -35,14 +36,9 @@ def lane(seed):
         if hot and r.random() < 0.6: d.line([a, b], fill=4, width=1)
     for f in forks: d.line(f[:2], fill=2)
     out = Image.new("RGBA", (W, H)); px = m.load(); o = out.load()
-    lit = [False] * W; x = 0
-    while x < W:                                                       # the far edge catches the light in stretches, not dots
-        n = r.randint(6, 18); on = r.random() < 0.55
-        lit[x:x + n] = [on] * len(lit[x:x + n]); x += n
     for y in range(H):
         for x in range(W):
             if px[x, y]: o[x, y] = {1: GAP, 2: DEEP, 3: EMBER, 4: HOT}[px[x, y]]
-            elif lit[x] and y + 1 < H and px[x, y + 1] and y < MID + 4: o[x, y] = LIP
     return out
 
 for v in range(3):
