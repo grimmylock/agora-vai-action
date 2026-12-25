@@ -5148,10 +5148,7 @@ static class Program {
           Check(disc && ring, "GauntBoss: a claw disc asks for its warning edge; a ring asks for its far edge and the edge of the safe centre"); }
         Hazards.Reset(); foreach (var k in new[] { "rake", "charge" }) { var z = Hazards.Add(HazardShape.Line, k, "bone", now, 1f, 0.5f, 100, e); z.Ax = e.X; z.Ay = e.Y; z.Bx = e.X - 8f; z.By = e.Y + 2f; z.Width = k == "rake" ? GauntBoss.RakeWidth : GauntBoss.ChargeWidth; z.Sweep = 1.2f; } foreach (var k in new[] { "echo", "burrow" }) { var z = Hazards.Add(HazardShape.Disc, k, "pale", now, 1f, 0.2f, 100, e); z.R = 1.2f; z.Ax = e.X - 3f; z.Ay = e.Y; }
         GameCore.Gaunt.ForcePose(e, "crouch", 2f, true); int rkx = -1, rky = -1; for (int y = 20; y < 65 && rkx < 0; y++) for (int x = 100; x < 145; x++) if (TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) { rkx = x; rky = y; break; }
-        var glow = GauntGlow.In().Select(s => (s.X, s.Y, s.Crack)).ToList();
-        Check(glow.Count >= 8 && glow.Count <= 60 && glow.Any(s => !s.Crack), $"GauntGlow: the arena gets its glowing spots ({glow.Count})");
-        TerrainMap.SetTileType(rkx, rky, TileType.Difficult, "rubble"); GauntGlow.Reset();
-        Check(glow.SequenceEqual(GauntGlow.In().Select(s => (s.X, s.Y, s.Crack))), "GauntGlow co-op: the same spots when worked out again, even after a boulder broke");
+        TerrainMap.SetTileType(rkx, rky, TileType.Difficult, "rubble");
         CombatFx.PxAt("gaunt_rock", rkx, rky); CombatFx.SoundAt("explosion", rkx, rky, 0.5f, 1.2f); bool hostFlip = UnitSprites.Flipped(e); int hostHp = e.Hp, hostPhase = GauntBoss.Phase; var haz = Hazards.All.Select(h => (h.Kind, h.Ax, h.Ay, h.Bx, h.By, h.Width, h.R)).ToList(); var (_, raw) = Snap(); int ex = e.X, ey = e.Y;
         Net.Reset(); Net.Link = link; link.Id = 7; GauntBoss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); MacroState.Current.CurrentZoneId = Tier3Annex.Zone; TerrainMap.BuildTerrainForZone(Tier3Annex.Zone); EncounterState.Enemies.Clear(); GauntBoss.Reset(); bool rock0 = TerrainMap.GetTile(rkx, rky).Type == TileType.HardCover;
         Net.OnSnapshot(raw); var c = GauntBoss.Shown;

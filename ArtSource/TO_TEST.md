@@ -185,6 +185,6 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
 
-- 2026-12-24 Two ways to light the Elder Gaunt, both OFF until Yan picks: dev key F2 steps none / cold light over him / glowing spots in the cavern / both (Medium or High lighting only). Which reads best? Check a joined friend sees the spots in the same places.
+- 2026-12-25 Elder Gaunt light: a soft light over him for host and friend, does not read as a halo (Medium or High lighting; none on Low).
 - 2026-12-24 Elder Gaunt: hit chips look like rock? Far ring of the double slam readable? No gold square under him during the fight (host and friend).
 - 2026-12-24 Elder Gaunt double slam: far ring edge stays cream in the dark (not grey), centre still reads safe; dust pixels match the rocks. No console errors from the unlit material.

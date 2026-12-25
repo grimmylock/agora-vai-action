@@ -9325,3 +9325,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-24 (coordinator, after d131caf8): hit dust drawn at 2x with twice the puffs (was 4x, blocky pixels); the outer edge of a Gaunt ring attack is drawn with an unlit material (pool "HazardGlow") so the night does not grey it and nothing spills into the safe centre. Unity-only material code, not compiled by the harness, not seen in Unity.
 
 2026-12-25: d545be4d had dropped the warning edge of every Gaunt disc and the inner edge of its rings (a // comment in mid-line swallowed the calls; bone tint only, no other boss). Fixed; the far ring edge is dimmed; harness check added on which edges are asked for (it cannot see sprites).
+
+2026-12-25 (Yan: "Do 1 through 4 now"): item 1 and 2. The light on the Gaunt is now always on for every player (radius 6, 0.55, pale blue-white; was 3.8, 0.9); cavern spots, F2 and GauntGlow.cs removed. Lighting Low has no 2D lights, so no light there.

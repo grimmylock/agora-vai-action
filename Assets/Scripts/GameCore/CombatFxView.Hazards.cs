@@ -173,30 +173,8 @@ namespace GameCore
                     Put(RockSprite(k % 3), h.Ax + Mathf.Cos(ang) * rr, h.Ay + Mathf.Sin(ang) * rr - hop, 1f, new Color(1f, 1f, 1f, a), 9);
                 }
             }
-            DrawGauntGlow();
-            void DrawGauntGlow()
-            {
-                if (GauntGlow.OnHim && GauntBoss.Shown is Mutant boss && boss.IsAlive() && Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1.3f, 3.8f, 0.9f, 0.55f, 0.7f, 1f); }
-                if (!GauntGlow.Spots || Player.Current == null) return; var spots = GauntGlow.In();
-                for (int i = 0; i < spots.Count; i++)
-                {
-                    var s = spots[i]; float dx = s.X - Player.Current.X, dy = s.Y - Player.Current.Y; if (dx * dx + dy * dy > 22f * 22f) continue;
-                    float x = s.X + 0.5f, y = s.Y + 0.5f, pulse = 0.85f + 0.15f * Mathf.Sin(now * 1.4f + i * 1.7f);
-                    if (dx * dx + dy * dy <= 15f * 15f) FxLights.SceneGlow(x, -y, s.Crack ? 2.6f : 3.4f, (s.Crack ? 0.55f : 0.75f) * pulse, 0.3f, 0.95f, 0.75f);
-                    if (s.Crack)
-                    {
-                        float px = x - 0.7f, py = y + 0.2f; var c = new Color(0.45f, 1f, 0.8f, 0.8f * pulse);
-                        for (int k = 1; k <= 5; k++) { float qx = x - 0.7f + 0.28f * k, qy = y + ((k + i) % 2 == 0 ? 0.18f : -0.14f) * (1f - 0.1f * k); Quad(px, py, qx, qy, k < 2 || k > 4 ? 0.05f : 0.09f, c, Floor); px = qx; py = qy; }
-                        continue;
-                    }
-                    for (int k = 0; k < 5; k++)      // a little clump of caps: a dark stem, a glowing cap, a pale point on it
-                    {
-                        float mx = x + Mathf.Cos(k * 2.4f + i) * 0.1f * k, my = y + Mathf.Sin(k * 2.4f + i) * 0.07f * k, q = 0.14f - 0.018f * k;
-                        Quad(mx - 0.03f, my + q * 0.7f, mx + 0.03f, my + q * 0.7f, q, new Color(0.16f, 0.35f, 0.3f, 1f), Floor);
-                        Quad(mx - q, my, mx + q, my, q, new Color(0.3f, 0.9f, 0.7f, pulse), FloorTop); Quad(mx - q * 0.35f, my - q * 0.3f, mx + q * 0.15f, my - q * 0.3f, q * 0.35f, new Color(0.85f, 1f, 0.95f, pulse), FloorTop);
-                    }
-                }
-            }
+            // 2026-12-25 (Yan picked the light on him): a soft cold light over the Elder, built from the mirrored boss so every player has it (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.
+            if (GauntBoss.Shown is Mutant boss && boss.IsAlive() && Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
             FxLights.FromHazards(Hazards.All, now, HazardTint);   // boss brief task 1: the brightest few hazards light the floor (client too: built from the mirrored hazards)
             foreach (var h in Hazards.All)
             {
