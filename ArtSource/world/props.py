@@ -1260,3 +1260,7 @@ _NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tre
 for _k in list(PROPS):
     if _k in _NO_RING: continue
     if _k in PROPS: PROPS[_k] = _hard_ring(PROPS[_k])
+
+# 2026-12-25: the pines (props_pine_gem.py), after every older pass so none of them repaints or outlines them
+import props_pine_gem as _pn
+PROPS.update(_pn.NEW); VARIANTS.update(_pn.VARIANTS)

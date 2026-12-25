@@ -571,8 +571,28 @@ namespace GameCore
             }
         }
 
+        // 2026-12-25 (Yan: "a little animation for the trees to simulate wind"): upright, right, upright, left; the phase comes from the tile, so neighbours are out of step
+        // and a slow ripple crosses the forest. A few times a second, and only trees near the camera. Cosmetic: each machine's own clock.
+        private readonly Dictionary<int, Sprite[]> _sway = new Dictionary<int, Sprite[]>();
+        private float _swayAt;
+        private void SwayTrees()
+        {
+            var cam = Camera.main;
+            if (Time.time < _swayAt || cam == null) return;
+            _swayAt = Time.time + 0.1f;
+            var c = cam.transform.position;
+            foreach (var kv in _sway)
+            {
+                int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
+                if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
+                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                if (e.sr.sprite != f) e.sr.sprite = f;
+            }
+        }
+
         private void AnimateFires()
         {
+            SwayTrees();
             // Batch 68: campfires burn with the Pyre's flame (ArtSource/make_bonfire.py), offset per tile
             int gf = WorldArt.GrowthFrame;   // the growth's walls pulse with the floor (cosmetic, local clock)
             foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
@@ -628,7 +648,7 @@ namespace GameCore
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
@@ -1066,7 +1086,7 @@ namespace GameCore
             if (!has)
             {
                 if (old.sr != null) { _faded.Remove(old.sr); Destroy(old.sr.gameObject); }
-                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key);
+                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key); _sway.Remove(key);
                 return;
             }
             var sr = old.sr;
@@ -1083,6 +1103,8 @@ namespace GameCore
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
+            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>

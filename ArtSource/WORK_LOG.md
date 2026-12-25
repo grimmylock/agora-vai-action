@@ -9319,3 +9319,10 @@ From the baseline recording (8b2b6c46): her bursts moved from the tail tile to h
 - Harness renders only; harness checks not run (no C# changed). Not seen in Unity.
 - Second commit: rubble and pipes from a third, chunkier Gemini sheet (rubble is walkable: check it does not read as cover). Debris stays the old art (the slab's rebar read as red legs/dots, not clearly better), as do logs, sandbags and dead brush. Before/after: `maps/renders/props_gemini/`.
 - After the Unity check (passed, 0 errors): the chunky rubble read as cover and the stacked pipes as a woodpile. Old pipes are back; rubble is now the low flat scatters from the second sheet, toned like the rocks.
+
+## Trees 1: new pines, wind (2026-12-25, branch claude/project-thread-0j8ll5)
+Yan: "The trees need to be redone remember, even the one on the image has a gap in the middle"; "not have more than 2 repeat itself near each other"; "3 to 5 frames ... a little animation for the threes to simulate wind".
+- The gap was in the old drawing (`zone_style.big_spruce` skips whole tier rows and draws trunk only at the foot).
+- 12 pines drawn by Gemini in Yan's Chrome (chat "Pine Tree Sprites", no credits), `gem_pl/cut_pines.py` + `props_pine_gem.py`: 32 px a tile, one shared scale and palette, 6 mirrored = 18 variants. "pine" is in `WorldArt.SpreadProps` (drawing from the tile: never more than 2 alike in 5x5, same for every player).
+- Wind: two extra frames per pine (`sway1_` / `sway2_` sprites) made by sliding whole pixel rows; `TacticalGridView.SwayTrees` cycles them near the camera, phase from the tile. Gemini's own 4 wind frames were tried and dropped: 71-81% of the pixels in the still lower half changed between frames (flicker). Visual only, nothing to sync.
+- Not done: the other tree types (waiting on Yan's look at the pines). Built on the props branch (claude/project-thread-suovua). NOT run in Unity.
