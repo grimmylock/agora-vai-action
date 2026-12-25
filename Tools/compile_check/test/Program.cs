@@ -330,6 +330,7 @@ static class Program {
     if (args.Contains("only72")) { Batch72Checks(); Console.WriteLine(fails == 0 ? "BATCH 72 CHECKS PASSED" : $"{fails} FAILURES"); return fails; }
     TerrainChecks(args);
     PropSpreadChecks();
+    CarWidthChecks();
     TierMapChecks();
     CombatChecks();
     EconomyChecks();
@@ -636,6 +637,43 @@ static class Program {
       Console.WriteLine($"  prop spread {look}: {n} drawings, densest 5x5 holds {dense}, most of one drawing {worst} ({where})");
       Check(n > 0 && worst <= 2, $"{look}: more than 2 of the same drawing within 5x5 tiles at {where}");
     }
+  }
+  // 2026-12-25 (Yan: cars "should block"): on every map a car or carrier is drawn no wider than the tiles it blocks, and widening them cuts nothing off
+  static void CarWidthChecks() {
+    var meta = System.IO.File.ReadAllLines("../../Assets/Resources/Sprites/world_atlas_meta.txt").Select(l => l.Split(' ')).Where(p => p[0].StartsWith("p_wreck_") || p[0].StartsWith("p_apc_") || p[0].StartsWith("p_van_")).ToList();
+    var wide = meta.GroupBy(p => (p[0].Split('_')[1], WorldArt.TilesWide(int.Parse(p[3])))).Select(g => g.Key).ToList();
+    Check(wide.Contains(("wreck", 1)) && wide.Contains(("wreck", 2)) && wide.Contains(("wreck", 3)), "there are wrecks 1, 2 and 3 tiles wide");
+    Check(wide.All(k => k.Item1 == "wreck" || k.Item2 == 3), "carrier and van drawings are 3 tiles wide");
+    var cars = new int[4]; int carriers = 0, parts = 0, cut = 0; string where = "";
+    foreach (var zone in MacroMapDatabase.Zones) {
+      TerrainMap.BuildTerrainForZone(zone.Id); int w = TerrainMap.Width, h = TerrainMap.Height;
+      string L(int x, int y) => x >= 0 && x < w ? TerrainMap.GetTile(x, y).Look : null;
+      bool Walk(int x, int y) { var t = TerrainMap.GetTile(x, y).Type; return t == TileType.Empty || t == TileType.Difficult || t == TileType.Door || t == TileType.DoorOpen; }
+      // open areas with the carparts blocked, then each carpart must not be what separates two of them
+      var area = new int[w, h]; int n = 0; var q = new Stack<(int, int)>();
+      for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (area[x, y] == 0 && Walk(x, y)) {
+        area[x, y] = ++n; q.Push((x, y));
+        while (q.Count > 0) { var (a, b) = q.Pop(); foreach (var (i, j) in new[] { (a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1) }) if (i >= 0 && j >= 0 && i < w && j < h && area[i, j] == 0 && Walk(i, j)) { area[i, j] = n; q.Push((i, j)); } }
+      }
+      for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        var l = L(x, y);
+        if (l == "carpart") {
+          parts++; Check(!Walk(x, y), $"carpart blocks at {zone.Id} {x},{y}");
+          var touch = new HashSet<int>(); foreach (var (i, j) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) }) if (i >= 0 && j >= 0 && i < w && j < h && area[i, j] > 0) touch.Add(area[i, j]);
+          if (touch.Count > 1) { cut++; where = $"{zone.Id} {x},{y}"; }
+        }
+        if (l != "wreck" && l != "apc" && l != "van") continue;
+        int tiles = 1 + (L(x - 1, y) == "carpart" ? 1 : 0) + (L(x + 1, y) == "carpart" ? 1 : 0);
+        if (l == "wreck") cars[tiles]++; else { carriers++; Check(tiles == 3, $"{l} blocks 3 tiles at {zone.Id} {x},{y} (got {tiles})"); }
+      }
+    }
+    Console.WriteLine($"  cars: {cars[1]} one tile, {cars[2]} two, {cars[3]} three; {carriers} carriers/vans; {parts} carpart tiles; {cut} splitting open ground {where}");
+    Check(cars[2] + cars[3] > 0 && cut == 0, $"widened cars cut nothing off ({where})");
+    TerrainMap.BuildTerrainForZone("abandoned_city");
+    (int x, int y) part = (-1, -1);
+    for (int y = 0; y < TerrainMap.Height && part.x < 0; y++) for (int x = 1; x < TerrainMap.Width - 2; x++)
+      if (TerrainMap.GetTile(x, y).Look == "carpart" && TerrainMap.GetTile(x, y).Type == TileType.HardCover && TerrainMap.GetTile(x + 1, y).Look == "wreck" && TerrainMap.GetTile(x + 2, y).Look == "carpart") { part = (x, y); break; }
+    Check(part.x >= 0 && TerrainMap.DamageTile(part.x, part.y, 9999) && Enumerable.Range(part.x, 3).All(x => TerrainMap.GetTile(x, part.y).Type == TileType.Difficult), "shooting one end of a car to rubble takes the whole car, leaving no unseen blockers");
   }
   static void SunMeshChecks() {
     var wall = new WorldArt.Spr { Name = "w_brick_0", W = 16, H = 48, PvX = 8, PvY = 47, S = 1 };   // 32 px face + 16 px cap

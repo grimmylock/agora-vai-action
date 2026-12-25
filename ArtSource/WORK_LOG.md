@@ -9342,3 +9342,8 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
 - 2026-12-25 (props batch 7, Gemini): rockfall and cleared rockfall, cables, hanging roots, trash, engines (4 drawings each, mirrored to 8), 16 oil drums, 16 factory machines.
 - 2026-12-25 (Unity check of cf9c16b3, matching drawings to blocking): single machines draw one tile wide; debris, lying tyres and reeds built into heaps and clumps so cover reads; pipeline raised on taller posts and fades over you; roots thicker and lighter; debris and engines lighter. Carrier and parked cars unchanged: needs more blocking tiles (Yan's call).
+
+## 2026-12-25 - parked cars and the carrier block their full width (Yan: "they should block")
+- `Grit.Widen`: a wreck/carrier/van adds "carpart" tiles (unseen, steel) beside it, 2 or 3 tiles in all, the same on every machine (map generation, so nothing to sync in co-op). A side tile stays open if it is next to a door or landmark, or if blocking it could cut a route; then a smaller wreck is drawn (`WorldArt` picks a drawing as wide as the blocked tiles). Carriers/vans with no room for 3 become wrecks.
+- Damage to any tile of a car counts on the middle one; when it breaks, the whole car goes to rubble.
+- Harness: 247 one-tile, 325 two, 62 three, 16 carriers/vans, no side tile splits open ground; only the 3 hound-commit failures. Not run in Unity. North-south cars are still 1 tile deep.

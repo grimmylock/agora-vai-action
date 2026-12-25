@@ -211,6 +211,9 @@ namespace GameCore
         {
             if (Emplacement.Hurt(x, y, amount)) return false;                          // a Barrier watchtower: its hit points are shared by all its walls
             var t = GetTile(x, y);
+            bool Car(int cx) => cx >= 0 && cx < Width && GetTile(cx, y).Look is string l && (l == "wreck" || l == "apc" || l == "van");
+            if (t.Look == "carpart") { if (Car(x - 1)) x--; else if (Car(x + 1)) x++; t = GetTile(x, y); }   // a car takes damage as one thing, on its middle tile
+            bool car = Car(x);
             bool wall = Barrier.IsWall(x, y);
             int max = wall ? Barrier.WallHp : TileRules.MaxIntegrity(t);
             if (max <= 0 || amount <= 0 || x < 0 || x >= Width || y < 0 || y >= Height) return false;
@@ -238,6 +241,7 @@ namespace GameCore
                 default:
                     SetTileType(x, y, TileType.Difficult, "rubble");
                     GameLog.Write(wall ? "A piece of the Barrier gives way." : $"The cover at ({x}, {y}) is shot to rubble.");
+                    if (car) foreach (int px in new[] { x - 1, x + 1 }) if (px >= 0 && px < Width && GetTile(px, y).Look == "carpart") { SetTileType(px, y, TileType.Difficult, "rubble"); DirtyTiles.Add((px, y)); }
                     break;
             }
             return true;

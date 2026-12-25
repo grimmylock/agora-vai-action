@@ -10,6 +10,50 @@ namespace GameCore
 {
     public static class Grit
     {
+        // 2026-12-25 (Yan: "they should block"): a car or carrier blocks the tiles it is drawn over. The extra tiles are "carpart" (undrawn steel); WorldArt draws a drawing as wide
+        // as the anchor plus its carparts, so where a tile has to stay open the car is simply a smaller one (a carrier or van then becomes a wreck).
+        static void Widen(MapLayout m, string zoneId, int x, int y, HashSet<(int, int)> spare)
+        {
+            string l = m.Looks[y][x];
+            if (l != "wreck" && l != "apc" && l != "van") return;
+            int roll = (int)((uint)(TerrainCanvas.Seed(zoneId) + x * 73856093 + y * 19349663) % 24);
+            int want = l != "wreck" || roll < 3 ? 3 : roll < 16 ? 2 : 1;   // the share of the 24 wreck drawings that are 3, 2 and 1 tiles wide
+            int got = 1, first = roll % 2 == 0 ? 1 : -1;
+            for (int i = 0; i < 2 && got < want; i++)
+            {
+                int nx = x + (i == 0 ? first : -first);
+                if (spare.Contains((nx, y))) { m.Looks[y][nx] = "carpart"; got++; }   // a car thinned out above: already blocks
+                else if (CanBlock(m, nx, y, x, y)) { m.Tiles[y][nx] = m.Tiles[y][x]; m.Looks[y][nx] = "carpart"; got++; }
+            }
+            if (got < 3 && l != "wreck") m.Looks[y][x] = "wreck";
+        }
+
+        static bool Open(MapLayout m, int x, int y)
+        {
+            if (y < 0 || y >= m.Tiles.Length || x < 0 || x >= m.Tiles[0].Length) return false;
+            string t = m.Tiles[y][x]; return t == "Empty" || t == "Difficult" || t.StartsWith("Door");
+        }
+        static readonly (int x, int y)[] Ring = { (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1) };   // even entries are the four sides
+        /// <summary>A plain open tile (no door beside it, no landmark within one tile) whose blocking cuts nothing off: the open tiles round it stay joined to each other without it.</summary>
+        static bool CanBlock(MapLayout m, int x, int y, int ax, int ay)
+        {
+            if (x < 1 || y < 1 || x >= m.Tiles[0].Length - 1 || y >= m.Tiles.Length - 1 || m.Tiles[y][x] != "Empty" || m.Looks[y][x] != null) return false;
+            if (m.Grounds?[y]?[x] == "Water" || (m.Heights != null && m.Heights[y][x] != m.Heights[ay][ax])) return false;
+            if (m.Anchors != null) foreach (var a in m.Anchors.Values) if (System.Math.Abs(a.x - x) <= 1 && System.Math.Abs(a.y - y) <= 1) return false;
+            for (int i = 0; i < 8; i += 2) if (m.Tiles[y + Ring[i].y][x + Ring[i].x].StartsWith("Door")) return false;
+            int groups = 0;   // runs of open ring tiles that touch a side of (x, y)
+            int start = 0; while (start < 8 && Open(m, x + Ring[start].x, y + Ring[start].y)) start++;
+            if (start == 8) return true;
+            bool side = false;
+            for (int k = 1; k <= 8; k++)
+            {
+                int i = (start + k) % 8;
+                if (Open(m, x + Ring[i].x, y + Ring[i].y)) side |= i % 2 == 0;
+                else { if (side) groups++; side = false; }
+            }
+            return groups <= 1;
+        }
+
         public static MapLayout Apply(MapLayout m, string zoneId, bool interior)
         {
             if (m?.Tiles == null) return m;
@@ -20,13 +64,14 @@ namespace GameCore
             // 2026-11-26 (Yan: "cars stacked on top of each other, happens in a lot of places"): a wreck, carrier or van sprite is 2-3 tiles wide, so two of them on neighbouring tiles drew one over the other.
             // Walking the map row by row, a wide prop with another kept one within 2 tiles across (or 1 down) becomes a small scrap part instead (same tile type, so walls and cover still block).
             {
-                var wide = new HashSet<string> { "wreck", "apc", "van", "sunktruck", "bus" }; var kept = new List<(int x, int y)>();
+                var wide = new HashSet<string> { "wreck", "apc", "van", "sunktruck", "bus" }; var kept = new List<(int x, int y)>(); var spare = new HashSet<(int, int)>();
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                 {
                     if (m.Looks[y][x] == null || !wide.Contains(m.Looks[y][x]) || m.Tiles[y][x] == "Empty") continue;
                     bool clash = false; foreach (var k in kept) if (System.Math.Abs(k.x - x) <= 2 && System.Math.Abs(k.y - y) <= 1) { clash = true; break; }
-                    if (clash) m.Looks[y][x] = "part"; else kept.Add((x, y));
+                    if (clash) { m.Looks[y][x] = "part"; spare.Add((x, y)); } else kept.Add((x, y));
                 }
+                foreach (var k in kept) Widen(m, zoneId, k.x, k.y, spare);
             }
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
                     if (m.Looks[y][x] == "light" || m.Looks[y][x] == "redlight") return m;   // hand-made plan

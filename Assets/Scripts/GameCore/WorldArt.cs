@@ -87,6 +87,15 @@ namespace GameCore
         /// <summary>Loose props that lie in heaps and fields: their drawing comes from the tile's position, not a dice roll, so it never clumps and is the same for every player and after a reload.</summary>
         public static readonly string[] SpreadProps = { "rubble", "rock", "stones", "tires", "bush", "redbush", "brush", "debris", "reeds", "pillar", "lamp", "rockfall", "rockfall_on", "roots", "cables", "trash", "engine", "machine", "rustbarrel", "pipe", "pipepost", "floorpipe", "pipes", "jersey", "jersey_v", "jersey_c", "block", "block_v", "block_c", "pine", "sandbags", "sandbags_v", "sandbags_c", "logs", "logs_v", "logs_c", "fence", "fence_torn", "fence_end", "fence_v" };
         /// <summary>A lattice: with 13 or more drawings, any 5x5 tiles hold each at most twice.</summary>
+        public static int TilesWide(int spriteWidth) => System.Math.Max(1, (spriteWidth + 16) / 32);   // of a double-density prop: a tile more than half covered counts
+        private static Spr WreckOfWidth(int tiles, float roll)
+        {
+            if (!_variants.TryGetValue("p_wreck", out int n)) return null;
+            int count = 0; for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide(c.W) == tiles) count++;
+            int pick = (int)(roll * count);
+            for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide(c.W) == tiles && pick-- == 0) return c;
+            return null;
+        }
         public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;
         private static Spr PickAt(string family, string look, int x, int y)
             => System.Array.IndexOf(SpreadProps, look) >= 0 && _variants.TryGetValue(family, out int n) ? Get(family + "_" + SpreadIndex(x, y, n)) : Pick(family, H01(x, y, 3));
@@ -576,6 +585,12 @@ namespace GameCore
                     if (y + 1 < _h && _look[(y + 1) * _w + x - k] == "machine") oy = 8;
                 }
                 else
+                if (l == "wreck" || l == "apc" || l == "van")                       // 2026-12-25: drawn exactly as wide as the tiles it blocks (Grit.Widen)
+                {
+                    bool left = x > 0 && _look[y * _w + x - 1] == "carpart", right = x + 1 < _w && _look[y * _w + x + 1] == "carpart";
+                    ox = (right ? 8 : 0) - (left ? 8 : 0);
+                    if (l == "wreck") s = WreckOfWidth(1 + (left ? 1 : 0) + (right ? 1 : 0), H01(x, y, 3)) ?? s;
+                }
                 if (s != null && FacingProps.Contains(l)) { var fc = Facing(x, y, l); if (fc != null) s = Pick("p_" + l + "_f" + fc, H01(x, y, 3)) ?? s; }   // 2026-11-10: furniture turns with the wall it stands against
                 if (s != null && Natural.Contains(l) && !InRun(x, y, l))         // pieces of a run stay in line
                 {
@@ -1202,7 +1217,7 @@ namespace GameCore
                 for (int x = 0; x < _w; x++)
                 {
                     string l = _look[y * _w + x];
-                    if (l == null || l == "part" || Lines.Contains(l) || Decal.Contains(l) || l == "platform" || l == "door_open" || l == "door_broken") continue;
+                    if (l == null || l == "part" || l == "carpart" || Lines.Contains(l) || Decal.Contains(l) || l == "platform" || l == "door_open" || l == "door_broken") continue;
                     var t = TileAt(x, y);
                     bool wall = t.Type == TileType.Door || t.Type == TileType.Solid && (BuiltWall.Contains(l) || Mass.Contains(l) || l == "window" || l == "metaldoor");
                     if (wall) { if (!StandingAt(x, y, out _) && !_buried[y * _w + x] && !_core[y * _w + x]) miss.Add($"wall {l} {WallKey(x, y)}"); }

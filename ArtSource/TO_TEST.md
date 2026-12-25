@@ -192,3 +192,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
 - [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
 - [ ] Props fit fix: single machines, reeds/debris as cover, raised pipeline (does it fade when you stand behind it?), roots and rubble at night.
+- [ ] Parked cars and the armored carrier block their whole width (harness only): walk and shoot at both ends of a car; nothing unseen blocks you, no doorway or road got closed; shoot one end to rubble and the whole car should go. [2P] the friend is blocked at the same places. (branch claude/project-thread-suovua)
