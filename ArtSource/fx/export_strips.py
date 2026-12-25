@@ -172,12 +172,17 @@ def drop_ground_line(strip, S, first=2, round_bottom=False):
         t = g - 6; under = f[t:g + 14]; soft = f[t - 20:t][::-1].copy(); soft[under[..., 3] == 0] = 0; under[...] = soft   # the stones left along the bottom of the puffs read as dashes: the puff above, mirrored, instead
     return Image.fromarray(a)
 
-def clear_base(strip, S, keep=12):
-    """2026-12-25 (Yan: wooden planks): the flat dust and dotted row under each Bone Rake shard stacked into rungs along the lane; only the shard's own foot stays"""
-    a = strip.load(); g = S // 2
+def clear_base(strip, S, keep=15):
+    """2026-12-25 (Yan: wooden planks): no flat dust or dotted row under a Bone Rake shard, and no ruler-straight bottom: the foot is broken in blocks, higher toward the sides"""
+    import random
+    r = random.Random(5); a = strip.load(); g = S // 2
+    foot = []
+    while len(foot) < S:
+        n = r.randint(3, 6); d = r.randint(-7, 2); foot += [d] * n
     for x in range(strip.width):
-        for y in range(g - 8, S):
-            if y >= g - 1 or abs(x % S - g) > keep: a[x, y] = (0, 0, 0, 0)
+        dx = x % S - g; cut = g + foot[x % S] - round(9 * (dx / keep) ** 2)
+        for y in range(g - 16, S):
+            if y >= cut or abs(dx) > keep and y >= g - 8: a[x, y] = (0, 0, 0, 0)
     return strip
 
 def export(name, fid, opts, lift):

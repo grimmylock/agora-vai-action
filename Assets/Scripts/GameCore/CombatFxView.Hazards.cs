@@ -46,7 +46,7 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3);  _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_cracks, 0, _cracks.Length); System.Array.Clear(_rocks, 0, 3);  _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         // 2026-12-24 the Gaunt's marks ("bone") have crisp edges: a ring one world pixel wide in the tint and a dark line outside it (black survives the tint), drawn at 16 px a tile so it is never stretched.
         static readonly System.Collections.Generic.Dictionary<int, Sprite> _rims = new System.Collections.Generic.Dictionary<int, Sprite>();
         static Sprite RimSprite(float radius, int thick = 2)
@@ -75,6 +75,16 @@ namespace GameCore
             for (int i = 0; i < Player.All.Count; i++) { if (Player.All[i].FlashlightOn) continue; var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 3.4f, 0.6f, 1f, 0.9f, 0.76f); }
         }
         static UnityEngine.Material _unlit;
+        const int CrackSteps = 26;   // half tiles (8 px) of a 13 tile lane
+        static readonly Sprite[,] _cracks = new Sprite[3, CrackSteps + 1];
+        // the first `steps` half tiles of lane drawing v (ArtSource/fx/gaunt_crack.py), pivot at its near end
+        static Sprite Crack(int v, int steps)
+        {
+            if (_cracks[v, steps] != null) return _cracks[v, steps];
+            var tex = Resources.Load<Texture2D>(v == 0 ? "Sprites/Fx/px_gaunt_crack0" : v == 1 ? "Sprites/Fx/px_gaunt_crack1" : "Sprites/Fx/px_gaunt_crack2"); if (tex == null) return null;
+            tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
+            return _cracks[v, steps] = Sprite.Create(tex, new Rect(0, 0, Mathf.Min(tex.width, steps * 8), tex.height), new Vector2(0f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+        }
         static void Unlit(SpriteRenderer sr)
         {
 #if UNITY_5_3_OR_NEWER
@@ -122,14 +132,11 @@ namespace GameCore
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
                 // 2026-12-25 (Yan: the strokes read as wooden planks): one jagged crack per lane splitting open from his feet outward, unlit so it shows in the dark
-                var crack = Strip("Sprites/Fx/px_gaunt_crack", 4, PxFull, new Vector2(0.5f, 0.5f));      // 1.5 tiles a piece, the ends join (ArtSource/fx/gaunt_crack.py)
-                int seed = Mathf.RoundToInt(h.Born * 10f);      // which pieces, in what order: per rake, the same on every machine and steady while it aims
-                var tint = st == "danger" ? Color.white : new Color(0.95f, 0.85f, 0.72f, st == "telegraph" ? al : 0.6f * al); float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
-                if (crack != null) for (int n = 0; 0.8f + n * 1.5f < len * g; n++)
-                {
-                    float a = Mathf.Min(0.8f + n * 1.5f + 0.75f, len - 0.75f);
-                    var c = Next(FloorGlow); if (c == null) return; c.sprite = crack[(seed + n * 3) & 3]; c.color = tint; c.transform.position = W(h.Ax + dx * a, h.Ay + dy * a, 0.1f); c.transform.rotation = Quaternion.Euler(0f, 0f, turn); c.transform.localScale = Vector3.one;
-                }
+                int seed = Mathf.RoundToInt(h.Born * 10f);      // which drawing each lane gets: per rake, the same on every machine and steady while it aims
+                var tint = st == "danger" ? Color.white : new Color(0.95f, 0.88f, 0.8f, st == "telegraph" ? al : 0.6f * al); float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                int shown = Mathf.Min(CrackSteps, Mathf.RoundToInt((len * g - 0.6f) * 2f)), mix = (seed + Mathf.RoundToInt(turn / 9f)) & 0x7fffffff;
+                var split = shown > 0 ? Crack(mix % 3, shown) : null;
+                if (split != null) { var c = Next(FloorGlow); if (c == null) return; c.sprite = split; c.color = tint; c.transform.position = W(h.Ax + dx * 0.6f, h.Ay + dy * 0.6f, 0.1f); c.transform.rotation = Quaternion.Euler(0f, 0f, turn); c.transform.localScale = new Vector3(1f, mix / 3 % 2 == 0 ? 1f : -1f, 1f); }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
                 float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
                 for (int k = 0; k * 0.8f + 0.9f < len; k++)
