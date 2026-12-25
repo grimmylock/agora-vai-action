@@ -9338,4 +9338,5 @@ Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nea
 
 ### Trees 4 (2026-12-25): birches, green and red leafy trees
 - Gemini sheets (birch, green, red), cut by `ArtSource/world/gem_pl/cut_sheet.py`. "tree" is now 18 drawings (6 yellow, 6 birch, 6 green, by turns), "redtree" 14 (7 and mirrors, now in `WorldArt.SpreadProps`); the code-drawn ones are no longer used by these two. Same wind frames as the pines; loose leaf specks removed; red toned to a darker rust.
+- Coordinator tuning after d1fd532d: greener greens, red at the old trees' brightness (`_tune`, RED_DIM and GREEN_SHIFT in props_leaf_gem.py; `git checkout d1fd532d -- ArtSource/world/props_leaf_gem.py` and pack to restore). Red ground left as it is. Colours only; harness not re-run.
 - Not run in Unity, not merged; waits for Yan's yes. The solid red forest-core ground (`redfoliage`) was not redrawn.
