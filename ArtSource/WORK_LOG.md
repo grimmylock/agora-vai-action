@@ -9330,3 +9330,6 @@ Yan: "The trees need to be redone remember, even the one on the image has a gap 
 
 ## Trees 2: tall trees fade from further (2026-12-25)
 The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, so a tree rooted further down hid you unfaded (also true of the old pines). `UpdateFades` now looks as far as the tallest fading sprite on the map; each sprite's own rectangle still decides, so short ones don't fade. NOT run in Unity.
+
+## Trees 3: yellow trees (2026-12-25)
+Yan: the new pines look better; yellow trees next. Six airy yellow trees by Gemini (chat "Yellow Tree Sprites", no credits): `gem_pl/cut_yellow.py`, `props_leaf_gem.py`. They share the "tree" family with six of the old code-drawn green/rust drawings (14 in all, all swaying); "tree" joined `WorldArt.SpreadProps`. Birches, green and red leafy trees still to redraw. NOT run in Unity.

@@ -20,17 +20,20 @@ def _palette():
     return p
 _PAL = _palette()
 
-def _fit(im):
+def _fit(im, pal=None, cover=0.5):
     """down by SCALE: each new pixel takes the palette colour covering most of it; then a one-pixel near-black ring."""
     a = np.array(im); m = a[..., 3] > 0
+    pal = _PAL if pal is None else pal
     size = (round(im.width * SCALE), round(im.height * SCALE))
-    idx = ((a[..., :3].astype(int)[..., None, :] - _PAL[None, None]) ** 2).sum(-1).argmin(-1); idx[~m] = -1
+    idx = ((a[..., :3].astype(int)[..., None, :] - pal[None, None]) ** 2).sum(-1).argmin(-1); idx[~m] = -1
     share = lambda mask: np.array(Image.fromarray(mask.astype(np.float32)).resize(size, Image.BOX))
-    votes = np.stack([share(idx == i) for i in range(len(_PAL))])
-    op = share(m) >= 0.5
-    rgb = _PAL[votes.argmax(0)]
+    votes = np.stack([share(idx == i) for i in range(len(pal))])
+    op = share(m) >= cover
+    rgb = pal[votes.argmax(0)]
     pad = np.pad(op, 1)
     edge = op & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    if cover < 0.5:                                                              # thin twigs have no inside: an outline would turn them black
+        inner = np.pad(op & ~edge, 1); edge &= inner[:-2, 1:-1] | inner[2:, 1:-1] | inner[1:-1, :-2] | inner[1:-1, 2:]
     rgb[edge] = OUT
     return np.dstack([rgb, op * 255]).astype(np.uint8)
 

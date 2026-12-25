@@ -1264,3 +1264,7 @@ for _k in list(PROPS):
 # 2026-12-25: the pines (props_pine_gem.py), after every older pass so none of them repaints or outlines them
 import props_pine_gem as _pn
 PROPS.update(_pn.NEW); VARIANTS.update(_pn.VARIANTS)
+
+# 2026-12-25: the yellow trees (props_leaf_gem.py) join the "tree" family
+import props_leaf_gem as _lf
+PROPS["tree"] = _lf.family(PROPS["tree"]); VARIANTS["tree"] = 14
