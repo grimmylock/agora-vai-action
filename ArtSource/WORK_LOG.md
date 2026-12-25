@@ -9343,3 +9343,5 @@ Yan: "keep working on whatever you can". OnHim = cold point light over him; Spot
 2026-12-25 after fixed_8: going north he stops 1.5 tiles short (was 3); the stones along the bottom of the wall-crash dust (px_gaunt_rock) read as dashes and are replaced by the puff above them, mirrored.
 
 2026-12-25 (coordinator, "Agreed" on the three faults): rake warning is now pixel claw marks along each lane (unlit), not brown bars; in the Elder's fight every player gets a small warm light (host and friend, Medium/High); the enraged Elder is tinted amber instead of red. Not seen in Unity.
+
+2026-12-25 after fixed_10: player light in the Elder fight stronger and wider (3.4 tiles, 1.0, was 2.6 and 0.45); four claw-mark drawings with uneven spacing and offset.

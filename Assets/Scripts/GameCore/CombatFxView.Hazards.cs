@@ -46,7 +46,7 @@ namespace GameCore
             tex.SetPixels32(px); tex.Apply(); return _laneSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3); _claw = null; _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
+        static void ResetHazardSprites() { _rims.Clear(); System.Array.Clear(_rocks, 0, 3); System.Array.Clear(_claws, 0, 4); _discSprite = null; _laneSprite = null; System.Array.Clear(_softRings, 0, _softRings.Length); }
         // 2026-12-24 the Gaunt's marks ("bone") have crisp edges: a ring one world pixel wide in the tint and a dark line outside it (black survives the tint), drawn at 16 px a tile so it is never stretched.
         static readonly System.Collections.Generic.Dictionary<int, Sprite> _rims = new System.Collections.Generic.Dictionary<int, Sprite>();
         static Sprite RimSprite(float radius, int thick = 2)
@@ -66,29 +66,30 @@ namespace GameCore
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { char c = rows[h - 1 - y][x]; if (c != '.') px[y * w + x] = c == '#' ? new Color32(30, 24, 20, 255) : c == 'm' ? new Color32(150, 125, 98, 255) : new Color32(228, 208, 172, 255); }
             tex.SetPixels32(px); tex.Apply(); return _rocks[k] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
         }
-        static Sprite _claw;
-        static Sprite ClawSprite()
+        static readonly Sprite[] _claws = new Sprite[4];
+        // three or two claws side by side: from, to, row
+        static readonly (int x0, int x1, int y)[][] Gouges = { new[] { (6, 32, 2), (0, 37, 7), (4, 30, 12) }, new[] { (2, 27, 1), (8, 37, 6), (3, 33, 12) }, new[] { (0, 33, 3), (7, 37, 10) }, new[] { (9, 36, 2), (3, 34, 6), (0, 22, 11), (25, 36, 12) } };
+        static Sprite ClawSprite(int v)
         {
-            if (_claw != null) return _claw; const int w = 38, h = 18; var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
+            if (_claws[v] != null) return _claws[v]; const int w = 38, h = 18; var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[w * h];
             Color32 core = new Color32(20, 12, 10, 255), lip = new Color32(236, 218, 172, 255), edge = new Color32(140, 118, 88, 255);
             void Put(int x, int y, Color32 c) { if (x >= 0 && x < w && y >= 0 && y < h) px[(h - 1 - y) * w + x] = c; }
-            var gouges = new[] { (6, 32, 2), (0, 37, 7), (4, 30, 12) };      // three claws side by side: from, to, row
-            foreach (var (x0, x1, y0) in gouges)
+            foreach (var (x0, x1, y0) in Gouges[v])
                 for (int x = x0; x <= x1; x++)
                 {
                     float s = Mathf.Sin(Mathf.PI * (x - x0) / (x1 - x0)); int y = y0 + Mathf.RoundToInt(3f - 3f * s), thick = s > 0.8f ? 2 : 1;
                     for (int t = 0; t < thick; t++) Put(x, y + t, s > 0.35f ? core : edge);
                     if (s > 0.35f) Put(x, y + thick, lip);
                 }
-            tex.SetPixels32(px); tex.Apply(); return _claw = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
+            tex.SetPixels32(px); tex.Apply(); return _claws[v] = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
         }
-        /// <summary>2026-12-25 (Yan picked the light on him; players were lost in the dark): a soft cold light over the Elder and a small warm one on every player, only while his fight is on.
+        /// <summary>2026-12-25 (Yan picked the light on him; players were lost in the dark): a soft cold light over the Elder and a warm one on every player, only while his fight is on.
         /// Built from the mirrored boss and the player list, so a joined friend sees the same (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.</summary>
         internal static void GauntLights()
         {
             if (!(GauntBoss.Shown is Mutant boss) || !boss.IsAlive()) return;
             if (Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
-            for (int i = 0; i < Player.All.Count; i++) { var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 2.6f, 0.45f, 1f, 0.86f, 0.66f); }
+            for (int i = 0; i < Player.All.Count; i++) { var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 3.4f, 1f, 1f, 0.9f, 0.76f); }
         }
         static UnityEngine.Material _unlit;
         static void Unlit(SpriteRenderer sr)
@@ -138,10 +139,12 @@ namespace GameCore
             {
                 float len = Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)); if (len < 0.1f) return; float dx = (h.Bx - h.Ax) / len, dy = (h.By - h.Ay) / len, g = st == "telegraph" ? Mathf.Clamp01(u * 1.6f) : 1f, al = st == "telegraph" ? 0.55f + 0.45f * u : fade;
                 // 2026-12-25 (the brown strokes read as planks): claw marks torn along each lane, stamped from his feet outward, unlit so they show in the dark
-                var claw = ClawSprite(); var tint = st == "danger" ? new Color(1f, 1f, 1f, al) : new Color(0.9f, 0.86f, 0.76f, st == "telegraph" ? al : 0.7f * al); float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; int n = 0;
-                for (float a = 1f; a + 1.2f <= len * g; a += 2.5f, n++)
+                int seed = Mathf.RoundToInt(h.Born * 10f);      // which drawings, in what order: per rake, the same on every machine and steady while it aims
+                var tint = st == "danger" ? new Color(1f, 1f, 1f, al) : new Color(0.9f, 0.86f, 0.76f, st == "telegraph" ? al : 0.7f * al); float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; int n = 0;
+                for (float a = 1f; a + 1.2f <= len * g; a += 2.3f + 0.2f * (((seed + n) * 7 & 0x7fffffff) % 4), n++)
                 {
-                    var c = Next(FloorGlow); if (c == null) return; c.sprite = claw; c.color = tint; c.transform.position = W(h.Ax + dx * (a + 1.2f), h.Ay + dy * (a + 1.2f), 0.1f); c.transform.rotation = Quaternion.Euler(0f, 0f, turn); c.transform.localScale = new Vector3(1f, n % 2 == 0 ? 1f : -1f, 1f);
+                    int mix = (seed + n * 5) & 0x7fffffff; float off = 0.07f * (mix % 3 - 1);
+                    var c = Next(FloorGlow); if (c == null) return; c.sprite = ClawSprite(mix % 4); c.color = tint; c.transform.position = W(h.Ax + dx * (a + 1.2f) - dy * off, h.Ay + dy * (a + 1.2f) + dx * off, 0.1f); c.transform.rotation = Quaternion.Euler(0f, 0f, turn); c.transform.localScale = new Vector3(1f, mix / 4 % 2 == 0 ? 1f : -1f, 1f);
                 }
                 if (st == "telegraph") return; var shard = Strip("Sprites/Fx/px_gaunt_spike", 0, PxHalf, new Vector2(0.5f, 0.5f)); if (shard == null) return;
                 float run = Mathf.Max(0.01f, h.SlackAt - h.TautAt);
