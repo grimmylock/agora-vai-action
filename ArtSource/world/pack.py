@@ -18,6 +18,8 @@ def collect():
             p = fn(1000 + v * 77); w = prop_weather.apply(n, p.im, v, getattr(p, "scale", 1))        # 2026-12-17: the clean code-drawn props weathered like the settled places (prop_weather.py; NO_PROP_WEATHER=1 = clean)
             p.im = prop_palette.apply(n, w, grade=w is p.im)                 # 2026-12-16: one shared palette for every prop (prop_palette.py; NO_PROP_PALETTE=1 = as drawn); a weathered prop is not graded again
             items.append((f"p_{n}_{v}", p.im, p.pivot, p.shadow, p.tall, getattr(p, "scale", 1)))
+            for k, f in enumerate(getattr(p, "sway", ()), 1):              # wind frames: same size and pivot (WorldArt sways any sprite that has them)
+                items.append((f"sway{k}_p_{n}_{v}", f, p.pivot, p.shadow, p.tall, getattr(p, "scale", 1)))
     for n, im in walls.all_tiles().items(): items.append((n, im, (8, im.height - 1), None, False))
     return items
 
