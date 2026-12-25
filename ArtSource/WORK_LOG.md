@@ -9361,3 +9361,5 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 
 ## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
+
+2026-12-25 Yan: "fix this" (rake warning looks like wooden planks) and "make the flashlight around 30% wider including the base, also make it so that it illuminates the player just a bit". Rake warning is now a glowing crack per lane (ArtSource/fx/gaunt_crack.py); the flat dust/dot row under each shard is gone (px_gaunt_spike). Flashlight cone 1.17 rad (was 0.9), 2D light 101/31 degrees (was 78/24), plus a soft light round the holder (all maps). Elder fight player light only for players with the flashlight off. Not run in Unity.

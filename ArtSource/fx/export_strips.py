@@ -172,6 +172,14 @@ def drop_ground_line(strip, S, first=2, round_bottom=False):
         t = g - 6; under = f[t:g + 14]; soft = f[t - 20:t][::-1].copy(); soft[under[..., 3] == 0] = 0; under[...] = soft   # the stones left along the bottom of the puffs read as dashes: the puff above, mirrored, instead
     return Image.fromarray(a)
 
+def clear_base(strip, S, keep=12):
+    """2026-12-25 (Yan: wooden planks): the flat dust and dotted row under each Bone Rake shard stacked into rungs along the lane; only the shard's own foot stays"""
+    a = strip.load(); g = S // 2
+    for x in range(strip.width):
+        for y in range(g - 8, S):
+            if y >= g - 1 or abs(x % S - g) > keep: a[x, y] = (0, 0, 0, 0)
+    return strip
+
 def export(name, fid, opts, lift):
     opts = dict(opts); na = opts.pop("noActor", False)       # (2026-12-10) "noActor": render without pixelfx's stand-in character
     subprocess.run(["node", "tools/render.mjs", fid, "--sheet", "--opts", json.dumps(opts)] + (["--no-actor"] if na else []), cwd=PFX, check=True, capture_output=True)
@@ -230,6 +238,7 @@ def export(name, fid, opts, lift):
         k = SCALE[name]; S2 = int(S * k); strip = strip.resize((S2 * len(pick), S2), Image.NEAREST); S = S2
     strip, S = fit_strip(strip, S, len(pick), name)
     if name in GROUNDLINE: strip = drop_ground_line(strip, S, round_bottom=name == "gaunt_rock")
+    if name == "gaunt_spike": strip = clear_base(strip, S)
     dst = os.path.join(OUT, f"px_{name}.png"); strip.save(dst)
     m = open(TEMPLATE).read()
     m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, count=1)

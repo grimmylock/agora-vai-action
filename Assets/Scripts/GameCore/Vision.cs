@@ -13,7 +13,7 @@ namespace GameCore
         public static int SenseRange(Player p) => System.Math.Max(8, System.Math.Min(MaxRadius, 14 + (p.Stats.P - 10)));
         public static bool Senses(Player p, Mutant e) => e.IsAlive() && !Companion.Is(e) && !EnemyAI.FriendlyToPlayer(e) && Shows(e)
             && CombatantUtil.Distance(p, e) <= SenseRange(p);
-        public const float ConeHalfAngle = 0.9f;            // radians, ~52 degrees either side of the aim (2026-12-17, Yan: "make the flashlight cone area 50% wider": was 0.6)
+        public const float ConeHalfAngle = 1.17f;           // radians, ~67 degrees either side of the aim (2026-12-25, Yan: "30% wider": was 0.9; 2026-12-17 was 0.6)
         // Yan's first real-time playtest ("make the entire screen seeable as long as im looking at it (so where the cursor is
         // pointing)"): a look cone toward the mouse, ~50 degrees either side, that sees as far as the day allows - the screen's
         // edge in daylight (30), less in rain, fog and dusk, nothing extra at night (the flashlight does that). All round you
