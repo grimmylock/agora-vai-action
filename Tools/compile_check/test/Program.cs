@@ -330,6 +330,7 @@ static class Program {
     if (args.Contains("dungeons")) { DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); Console.WriteLine(fails == 0 ? "DUNGEON CHECKS PASSED" : $"{fails} FAILURES"); return fails; }   // only the lock-and-key dungeons (quick: `dotnet /tmp/test.dll dungeons`)
     if (args.Contains("only72")) { Batch72Checks(); Console.WriteLine(fails == 0 ? "BATCH 72 CHECKS PASSED" : $"{fails} FAILURES"); return fails; }
     TerrainChecks(args);
+    PropSpreadChecks();
     TierMapChecks();
     CombatChecks();
     EconomyChecks();
@@ -618,6 +619,25 @@ static class Program {
   // the map overhaul: one map per tier. Its regions, exits, dungeons, arrival spots and stashes have to agree with the
   // zone graph, or you'd walk out of a hatch into the wrong region, or a squad would route through a wall.
   // GPU sun shadows (WorldArt.BuildSunMesh): a wall's face shears by height, its cap rows only move back; a far sprite is skipped.
+  // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): in any 5x5 tiles no loose prop drawing shows more than twice
+  static void PropSpreadChecks() {
+    var meta = System.IO.File.ReadAllLines("../../Assets/Resources/Sprites/world_atlas_meta.txt");
+    foreach (var look in WorldArt.SpreadProps) {
+      int n = meta.Count(l => l.StartsWith("p_" + look + "_") && char.IsDigit(l["p_".Length + look.Length + 1])), worst = 0, dense = 0; string where = "";
+      foreach (var zone in MacroMapDatabase.Zones) {
+        TerrainMap.BuildTerrainForZone(zone.Id); int w = TerrainMap.Width, h = TerrainMap.Height;
+        var v = new int[w, h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) v[x, y] = TerrainMap.GetTile(x, y).Look == look ? WorldArt.SpreadIndex(x, y, n) : -1;
+        for (int y = 0; y + 4 < h; y++) for (int x = 0; x + 4 < w; x++) {
+          var seen = new int[n]; int all = 0;
+          for (int j = 0; j < 5; j++) for (int i = 0; i < 5; i++) { int k = v[x + i, y + j]; if (k < 0) continue; all++; if (++seen[k] > worst) { worst = seen[k]; where = $"{zone.Id} {x},{y}"; } }
+          if (all > dense) dense = all;
+        }
+      }
+      Console.WriteLine($"  prop spread {look}: {n} drawings, densest 5x5 holds {dense}, most of one drawing {worst} ({where})");
+      Check(n > 0 && worst <= 2, $"{look}: more than 2 of the same drawing within 5x5 tiles at {where}");
+    }
+  }
   static void SunMeshChecks() {
     var wall = new WorldArt.Spr { Name = "w_brick_0", W = 16, H = 48, PvX = 8, PvY = 47, S = 1 };   // 32 px face + 16 px cap
     var pos = new List<UnityEngine.Vector3>(); var uv = new List<UnityEngine.Vector2>(); var fall = new List<float>(); var tri = new List<int>();

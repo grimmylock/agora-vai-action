@@ -187,3 +187,8 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Verger's reach went from 2.9 to 2.35 tiles (his hands are closer to the body now). Do hits land where the blade is? Up and down the blade looks shorter than sideways. Is he too easy?
   - [ ] Verger without his hat (phase 2), and his coat tail and scarf while he moves.
   - [ ] **[2P]** The friend sees the same poses, also on a guard and when the weapon is knocked aside.
+
+- [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
+- [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
+- [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
+- [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
