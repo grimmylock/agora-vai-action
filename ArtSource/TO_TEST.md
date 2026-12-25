@@ -187,6 +187,8 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Verger's reach went from 2.9 to 2.35 tiles (his hands are closer to the body now). Do hits land where the blade is? Up and down the blade looks shorter than sideways. Is he too easy?
   - [ ] Verger without his hat (phase 2), and his coat tail and scarf while he moves.
   - [ ] **[2P]** The friend sees the same poses, also on a guard and when the weapon is knocked aside.
+  - [ ] After the finisher the hammer / scythe lies on the floor at the body's feet, not standing up. **[2P]** for the friend too.
+  - [ ] No stutter the first time he does a move (Feint Cut and Hook were the worst). Is the cathedral's loading screen much longer?
 
 - [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
 - [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?

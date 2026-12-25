@@ -9343,3 +9343,10 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 
 ## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
+
+### Duel poses, after the first Unity check (2026-12-25)
+
+ce4f4a54 passed the Unity check (no console errors); recordings: boss_rework/duel_poses/unity_ce4f4a54. Fixed since:
+- A dead Scrap King's hammer / Verger's scythe stood up out of the body. It now falls to a spot at his feet and lies along the floor (`UnitMotionView`, `Part.Lies`), drawn with the same thin picture as in the fight (`DuelBody.Dropped`). Runs on each machine from the pose key the snapshot already sets, so a friend sees it too. Everyone else's dropped weapon is unchanged.
+- First Feint Cut 131 ms, first Hook 50 ms: `DuelBody.Warm` makes every body picture (240 King, 1782 Verger with and without hat) and loads the bosses' sounds behind the loading screen of their maps, or 2 ms a frame once he is drawn elsewhere (Testing Ground range). `DuelPoseChecks` plays every move and fails if a picture was not made beforehand. That the pictures caused the hitch is likely, not proven: the recheck must measure it. The cathedral's loading screen gets longer (estimate 2 s in the Editor).
+- realtime-proto 0112b117 merged in.

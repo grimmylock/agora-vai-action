@@ -1325,7 +1325,7 @@ namespace GameCore
         {
             DuelBodySprite = null; DuelOff = Vector3.zero; var mc = MeleeCharge; bool king = mc?.PoseKey == HeldPoseMath.KingPoses;
             if (!visible || mc == null || !king && mc.PoseKey != HeldPoseMath.VergerPoses || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != (king ? "Sledgehammer" : "VergerScythe") || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(king, 2, 4) == null) { _duel = null; return false; }
-            _duel ??= new DuelPose(); _duel.IsKing = king; _duel.Sheet = king ? 0 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
+            DuelBody.Warm(king, 2f); _duel ??= new DuelPose(); _duel.IsKing = king; _duel.Sheet = king ? 0 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
             float now = Melee.T, hitIn = float.NaN; for (int i = 0; i < Boss.Fights.Count; i++) if (Boss.Fights[i].Unit.EquippedWeapon == weapon) { Boss.BeatsOf(Boss.Fights[i], DuelBeats); if (DuelBeats.Count > 0) hitIn = DuelBeats[0].In; break; }
             _duel.Update(mc, _angle, hitIn, now, Time.deltaTime); var p = _duel.Now;

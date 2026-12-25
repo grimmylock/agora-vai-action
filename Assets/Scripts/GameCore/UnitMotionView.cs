@@ -33,6 +33,7 @@ namespace GameCore
             public float Jx, Jy;                    // joint on the torso (torso frame)
             public float RotOff;                    // how this limb lies relative to the torso (random per death)
             public bool Free;                       // torn off: no joint holding it
+            public bool Lies; public Vector3 LieP; public float LieRot;   // 2026-12-25: falls to this spot and stays (the Scrap King's hammer, the Verger's scythe)
             public int Row0, Col0, H, Wd;           // the rectangle of the body sprite this piece was cut from
         }
 
@@ -317,6 +318,12 @@ namespace GameCore
                 r.Gun.Rot = held.Angle; r.Gun.Sr.flipY = held.AimLeft;
                 r.Gun.V = new Vector3(dx * 0.8f + Random.Range(-0.5f, 0.5f), dy * 0.8f + Random.Range(-0.5f, 0.5f), 0f);
                 r.Gun.W = Random.Range(-500f, 500f);
+                var flat = DuelBody.Dropped(u, u is HumanEnemy dh ? dh.EquippedWeapon : null);
+                if (flat != null)                                               // 2026-12-25 (Unity check: it stood up out of the body): a long weapon lies along the floor at his feet, the blade away from him
+                {
+                    bool left = held.AimLeft; r.Gun.Sr.sprite = flat; r.Gun.Sr.flipY = !left; r.Gun.Lies = true; r.Gun.LieP = new Vector3(left ? 0.6f : -0.6f, -0.62f, 0f);
+                    r.Gun.LieRot = (left ? 180f : 0f) + Random.Range(-9f, 9f); r.Gun.Rot = r.Gun.LieRot + Mathf.DeltaAngle(r.Gun.LieRot, r.Gun.Rot);
+                }
             }
             s.Rag = r;
             MoveStainsToPieces(s, r, torn);
@@ -408,7 +415,8 @@ namespace GameCore
             Damp(t, 6f, dt);
             t.W += (r.Fall - t.Rot) * 90f * dt; t.W *= Mathf.Exp(-9f * dt); t.Rot += t.W * dt;
             foreach (var p in r.Pieces) Joint(p, t, r.K, dt);
-            if (r.Gun != null) { Damp(r.Gun, 5f, dt); r.Gun.W *= Mathf.Exp(-4f * dt); r.Gun.Rot += r.Gun.W * dt; }
+            if (r.Gun != null && r.Gun.Lies) { float k = 1f - Mathf.Exp(-9f * dt); r.Gun.P += (r.Gun.LieP - r.Gun.P) * k; r.Gun.Rot += (r.Gun.LieRot - r.Gun.Rot) * k; }
+            else if (r.Gun != null) { Damp(r.Gun, 5f, dt); r.Gun.W *= Mathf.Exp(-4f * dt); r.Gun.Rot += r.Gun.W * dt; }
         }
 
         private static void Damp(Part p, float friction, float dt)

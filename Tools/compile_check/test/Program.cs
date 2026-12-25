@@ -5631,6 +5631,11 @@ static class Program {
     System.IO.File.WriteAllText(path, sb.Append("}}").ToString()); Console.WriteLine("duelframes -> " + path);
   }
   static void DuelPoseChecks() {
+    foreach (var def in new[] { Boss.King, Boss.Verger }) {      // every body picture the real fight shows was made beforehand (DuelBody.Warm)
+      bool king = def == Boss.King; var sw = System.Diagnostics.Stopwatch.StartNew(); var all = DuelBody.Keys(king).ToList(); double ms = sw.Elapsed.TotalMilliseconds; var made = new HashSet<int>(all.Where(k => k >= 0)); var miss = new Dictionary<int, string>(); int shown = 0;
+      foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) if (q.Acting) { shown++; int k = q.BodyKey(); if (!made.Contains(k)) miss.TryAdd(k, FormattableString.Invariant($"{m.Name} {deg} {t:0.00}")); } }, 0.2f);
+      Console.WriteLine($"DUELWARM {def.Name}: {made.Count} pictures, {all.Count} steps, {ms:0} ms in the harness, {miss.Count} not made beforehand"); Check(miss.Count == 0, $"Duel poses, {def.Name}: every body picture is made before the fight ({miss.Count} missing: {string.Join("; ", miss.Take(9).Select(x => x.Value + " leg" + (x.Key >> 7 & 3) + " drop" + (x.Key >> 9 & 3) + " bow" + (x.Key >> 11 & 1) + " lx" + (x.Key >> 12 & 3) + " sc" + (x.Key >> 17 & 15) + " back" + (x.Key >> 2 & 1) + " side" + (x.Key >> 3 & 3) + " tw" + (x.Key >> 5 & 1)))})");
+    }
     foreach (var def in new[] { Boss.King, Boss.Verger }) foreach (var m in def.Moves) {
       float worst = 0f, thin = 1f, small = 1f; int run = 0, longest = 0, moved = 0, bad = 0; string at = ""; int frames = 0; var past = new Queue<DuelPose.V>();
       foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) { past.Clear(); run = 0; DuelRun(def, m.Name, deg, (f, t, a, b, dt) => {

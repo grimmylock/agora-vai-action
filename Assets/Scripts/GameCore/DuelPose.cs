@@ -100,6 +100,8 @@ namespace GameCore
         }
         Swing SwingOf(int p) { bool deep = Aim == 2 || Aim == 4; var alt = !deep ? null : IsKing ? (Aim == 4 ? KingUp : KingDeep)[p] : VergerDeep[p]; return alt ?? (IsKing ? King : Verger)[p]; }
 
+        public static int Moves(bool king) => (king ? King : Verger).Length;
+
         // ---------------- the weapon ----------------
         static float Sm(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
         static V See(V v) => new V(v.x, 0.6f * v.y + 0.8f * v.z, -0.8f * v.y + 0.6f * v.z);      // the camera's tilt
@@ -244,7 +246,48 @@ namespace GameCore
         public const int W = 44, H = 34, X0 = 14, Y0 = 14;            // the body's canvas; his sprite's corner sits at (X0, Y0) from the top left
         static readonly Dictionary<int, Sprite> Made = new Dictionary<int, Sprite>(); static readonly Sprite[][] Cells = new Sprite[2][]; static readonly Texture2D[] Sheets = new Texture2D[2]; static readonly Color32[][] Px = new Color32[2][];
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Made.Clear(); for (int i = 0; i < 2; i++) { Cells[i] = null; Sheets[i] = null; Px[i] = null; } }
+        static void Reset() { Made.Clear(); Todo[0] = Todo[1] = null; Ready[0] = Ready[1] = false; for (int i = 0; i < 2; i++) { Cells[i] = null; Sheets[i] = null; Px[i] = null; } }
+
+        // 2026-12-25 (Unity check: the first Feint Cut stopped the game 131 ms, the first Hook 50): every picture either boss needs is made before he fights: behind the loading screen on his own map
+        // (TacticalGridView.RebuildSteps), and wherever else he turns up, a little each frame from the moment he is drawn (HeldWeapon.ShowDuel; his name card is on screen then). His sounds too.
+        static readonly IEnumerator<int>[] Todo = new IEnumerator<int>[2]; static readonly bool[] Ready = new bool[2];
+        /// <summary>Works for up to `ms`; true when everything is made.</summary>
+        public static bool Warm(bool king, float ms)
+        {
+            int i = king ? 0 : 1; if (Ready[i]) return true; if (Weapon(king, 2, 4) == null) return Ready[i] = true;
+            if (Todo[i] == null) { Todo[i] = Keys(king).GetEnumerator(); foreach (var n in king ? KingSounds : VergerSounds) Sfx.Preload(n); return false; }
+            using (Perf.Sec("DuelWarm")) { float t0 = Time.realtimeSinceStartup; do { if (!Todo[i].MoveNext()) { Todo[i] = null; return Ready[i] = true; } if (Todo[i].Current >= 0) Body(Todo[i].Current); } while ((Time.realtimeSinceStartup - t0) * 1000f < ms); }
+            return false;
+        }
+        static readonly string[] KingSounds = { "swing", "parry", "boss_sting", "bucket_slam" }, VergerSounds = { "swing", "parry", "boss_sting", "chain_drag" };
+        /// <summary>Every body picture of his moves, found by playing them all: each move alone, then four more times on its heels, quick and slow (the feet take turns), from eight sides, with and without the hat. -1 = nothing new in this step.</summary>
+        public static IEnumerable<int> Keys(bool king)
+        {
+            var seen = new HashSet<int>(); int moves = DuelPose.Moves(king);
+            foreach (float deg in Aims) for (int m = 0; m < moves; m++)
+            {
+                var d = new DuelPose { IsKing = king, Sheet = king ? 0 : 1 }; var c = new Melee.Charge { Move = m }; float now = 100f;
+                for (int n = 0; n < 6; n++)
+                {
+                    if (n == 5) c.BrokenAt = now;                                                       // knocked aside
+                    float wind = n == 0 ? 0.9f : n == 5 ? 0f : n == 1 || n == 4 ? 0.4f : 0.57f, hit = now + wind; c.SwingFrom = wind > 0f ? now : -1f; bool swung = wind <= 0f;
+                    for (float end = hit + (n < 4 ? 0f : n == 4 ? 2.6f : 0.95f); now < end;)
+                    {
+                        float dt = Mathf.Abs(hit - now) < 0.2f ? 1f / 240f : 1f / 40f; now += dt;                // fine steps through the blow: some of its pictures last a sixtieth of a second
+                        if (!swung && now >= hit - 0.1f) { swung = true; c.SwingFrom = -1f; c.SwungAt = now; c.OpenFrom = hit + 0.2f; c.OpenUntil = hit + 2f; }
+                        d.Update(c, deg, hit - now, now, dt); int k = d.Acting ? d.BodyKey() : -1; if (k < 0 || !seen.Add(k)) yield return -1; else { yield return k; if (!king) yield return k ^ 3; }      // 1 and 2: with and without the hat
+                    }
+                    c.SwingFrom = -1f; if (n < 4) { now += 0.01f; d.Update(c, deg, 0f, now, 0.01f); }
+                }
+            }
+        }
+        static readonly float[] Aims = { 0f, 180f, -42f, 222f, -90f, 42f, 138f, 90f };
+        /// <summary>What lies beside him when he is dead: the same thin picture he fought with (null = not one of the two; the usual drop).</summary>
+        public static Sprite Dropped(ICombatant u, Weapon w)
+        {
+            if (u == null || w?.Db == null) return null; string k = Melee.ChargeOf(u).PoseKey; bool king = k == HeldPoseMath.KingPoses; if (!king && k != HeldPoseMath.VergerPoses) return null;
+            return WeaponArt.Identify(w.Db).Item2 == (king ? "Sledgehammer" : "VergerScythe") ? Weapon(king, 2, 4) : null;
+        }
 
         static Texture2D Load(string name)
         {

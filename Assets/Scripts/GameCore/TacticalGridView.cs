@@ -719,6 +719,9 @@ namespace GameCore
                 while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }
             }
             else _roofs = null;
+            bool kingHere = false; foreach (var lm in TerrainMap.Landmarks) if (lm.Name == Tier2Jobs.King) kingHere = true;
+            if (kingHere) while (!DuelBody.Warm(true, 30f)) yield return null;                       // the bosses' own maps: their pictures and sounds are made here, not at the first swing
+            if (mapId == CathedralJob.Zone) while (!DuelBody.Warm(false, 30f)) yield return null;
             HideStrayTexts();
 
             // Exits are fixed for the duration of this visit (recomputed only on zone entry / a
