@@ -10,14 +10,19 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = {k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("rock", "tires", "rubble", "stones", "bush", "brush")}
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("debris", "reeds", "pillar")})
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("lamp", "tank", "bus", "apc", "flatcar", "busstop")})
+SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("rockfall", "rockfall_on", "roots", "cables", "trash", "engine", "machine")})
+SRC["rustbarrel"] = [f"gem_pl/raw_drums_{i:02d}" for i in range(16)]
+SRC["machine"] = [f"gem_pl/raw_mach_{i:02d}" for i in range(16)]
 _WIDE = ("bus", "apc", "flatcar", "busstop")                                  # drawn at an angle: the old width is kept and the height follows
 # concrete runs, lying east-west and north-south (2026-12-25)
 SRC.update({f"{k}{s}": [f"gem_pl/raw_{k}{t}_{i:02d}" for i in range(16)] for k in ("jersey", "block") for s, t in (("", ""), ("_v", "v"))})
 SRC["redbush"] = SRC["bush"]                                                     # the same sixteen shapes in autumn colours
 SRC["lamp"] = SRC["lamp"][:3]                                                  # the fourth was drawn with its head broken off: floating pieces at game size
+for k in ("cables", "engine", "trash", "rockfall", "rockfall_on"): SRC[k] = SRC[k] + [s + "~" for s in SRC[k]]
 VARIANTS = {k: len(v) for k, v in SRC.items()}
 def _tone(path, name):
     if name.startswith(("jersey", "block")): return np.array([0.74, 0.73, 0.72])
+    if name == "trash": return np.array([0.68, 0.68, 0.68])
     if name == "debris": return np.array([0.64, 0.68, 0.68])
     if name == "reeds": return np.array([0.72, 0.84, 0.72])                                  # dense beds: bright tips turned them into glitter
     if name in ("pillar", "lamp", "fountain", "tank", "bus", "apc", "flatcar", "busstop"): return np.array([0.82, 0.81, 0.8])
@@ -29,7 +34,9 @@ def _tone(path, name):
     return np.array([0.82, 0.80, 0.77])
 def _fit(path, bw, bh, name):
     """into the box, never stretched: the source snapped to the shared prop palette, then each new pixel takes the colour that covers most of it (crisper than averaging; dark lines count 1.5x so outlines survive)"""
-    im = Image.open(os.path.join(_HERE, path + ".png")).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox())
+    im = Image.open(os.path.join(_HERE, path.rstrip("~") + ".png")).convert("RGBA")
+    if path.endswith("~"): im = im.transpose(Image.FLIP_LEFT_RIGHT)                # mirrored: a second drawing for free
+    im = im.crop(im.getchannel("A").getbbox())
     k = min(bw / im.width, bh / im.height); size = (max(1, round(im.width * k)), max(1, round(im.height * k)))
     a = np.array(im); m = a[..., 3] > 0; c = prop_palette._load()
     lab = prop_palette._rgb2lab(a[m][:, :3].astype(float) / 255 * _tone(path, name))      # as muted and warm as the Pixel Lab props beside them
@@ -43,7 +50,7 @@ def _fit(path, bw, bh, name):
 def _make(name, old, n_old):
     """variant v is drawing v, in the footprint of one of the old variants: the tallest drawing gets the tallest old box, so none is shrunk into a shape it doesn't fit"""
     olds = [old(1000 + v * 77) for v in range(n_old)]; boxes = [olds[v % n_old] for v in range(len(SRC[name]))]
-    def ratio(path): w, h = Image.open(os.path.join(_HERE, path + ".png")).size; return h / w
+    def ratio(path): w, h = Image.open(os.path.join(_HERE, path.rstrip("~") + ".png")).size; return h / w
     by_box = sorted(range(len(boxes)), key=lambda i: (boxes[i].im.height / boxes[i].im.width, i))
     by_art = sorted(range(len(boxes)), key=lambda i: (ratio(SRC[name][i]), i))
     box_of = {art: boxes[b] for art, b in zip(by_art, by_box)}

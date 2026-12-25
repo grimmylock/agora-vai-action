@@ -9340,3 +9340,4 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 
 ## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
+- 2026-12-25 (props batch 7, Gemini): rockfall and cleared rockfall, cables, hanging roots, trash, engines (4 drawings each, mirrored to 8), 16 oil drums, 16 factory machines.
