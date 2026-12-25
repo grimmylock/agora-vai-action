@@ -9,17 +9,18 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 # 16 different drawings a family (Yan, 2026-12-25: no more than 2 of the same near each other; WorldArt.SpreadIndex picks them by tile)
 SRC = {k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("rock", "tires", "rubble", "stones", "bush", "brush")}
 SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(16)] for k in ("debris", "reeds", "pillar")})
-SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("tank", "bus", "apc", "flatcar", "busstop")})
+SRC.update({k: [f"gem_pl/raw_{k}_{i:02d}" for i in range(4)] for k in ("lamp", "tank", "bus", "apc", "flatcar", "busstop")})
 _WIDE = ("bus", "apc", "flatcar", "busstop")                                  # drawn at an angle: the old width is kept and the height follows
 # concrete runs, lying east-west and north-south (2026-12-25)
 SRC.update({f"{k}{s}": [f"gem_pl/raw_{k}{t}_{i:02d}" for i in range(16)] for k in ("jersey", "block") for s, t in (("", ""), ("_v", "v"))})
 SRC["redbush"] = SRC["bush"]                                                     # the same sixteen shapes in autumn colours
+SRC["lamp"] = SRC["lamp"][:3]                                                  # the fourth was drawn with its head broken off: floating pieces at game size
 VARIANTS = {k: len(v) for k, v in SRC.items()}
 def _tone(path, name):
     if name.startswith(("jersey", "block")): return np.array([0.74, 0.73, 0.72])
     if name == "debris": return np.array([0.64, 0.68, 0.68])
     if name == "reeds": return np.array([0.72, 0.84, 0.72])                                  # dense beds: bright tips turned them into glitter
-    if name in ("pillar", "tank", "bus", "apc", "flatcar", "busstop"): return np.array([0.82, 0.81, 0.8])
+    if name in ("pillar", "lamp", "fountain", "tank", "bus", "apc", "flatcar", "busstop"): return np.array([0.82, 0.81, 0.8])
     if name == "redbush": return np.array([1.7, 1.2, 0.95])
     if name == "bush": return np.array([1.18, 1.3, 1.12])                    # lifted: at game size the drawn greens sank into the grass
     if name == "brush": return np.array([0.82, 0.86, 0.76])
@@ -48,9 +49,11 @@ def _make(name, old, n_old):
     box_of = {art: boxes[b] for art, b in zip(by_art, by_box)}
     def f(seed):
         v = (seed - 1000) // 77; o = box_of[v]; d = 2 / getattr(o, "scale", 1)          # d: new sprite px per old sprite px
-        im = _fit(SRC[name][v], o.im.width * d * (1.2 if "bush" in name else 1), (o.im.height + 2) * d * (1.2 if "bush" in name else 2 if name in _WIDE else 1), name)      # the drawn bushes are wider than tall: a fifth bigger keeps the old bulk
+        im = _fit(SRC[name][v], o.im.width * d * (1.2 if "bush" in name else 4 if name == "lamp" else 1), (o.im.height + 2) * d * (1.2 if "bush" in name else 2 if name in _WIDE else 1), name)      # the drawn bushes are wider than tall: a fifth bigger keeps the old bulk
         foot = (o.im.height - o.pivot[1]) * d
-        return Prop(im, (im.width // 2, max(0, round(im.height - foot))), o.shadow, o.tall, scale=2)
+        if name == "lamp": xs = np.where(np.array(im)[-6:, :, 3] > 0)[1]; px = int(round(xs.mean()))     # the pole, not the middle of pole plus arm
+        else: px = im.width // 2
+        return Prop(im, (px, max(0, round(im.height - foot))), o.shadow, o.tall, scale=2)
     return f
 NEW = {} if os.environ.get("NO_GEM") else {n: _make(n, PROPS[n], _OLD.get(n, 1)) for n in SRC}
 def _corner(h, v):
