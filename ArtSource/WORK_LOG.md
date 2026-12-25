@@ -9337,3 +9337,6 @@ The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, 
 - 2026-12-25 (props batch 4, Gemini): vehicles redrawn facing straight (the angled ones did not match what blocks); concrete barriers and block walls redrawn, 16 each way, corners composed. North-south barriers were drawn pointed: far end trimmed square in cut.py.
 - 2026-12-25 (props batch 5, code): heating line, floor pipe and pipe stack redrawn at double density (props_runs.py).
 - 2026-12-25 (props batch 6): street lamps redrawn (3 drawings). Tried and left old: fountain (tiles side by side, one basin per tile would repeat), culvert (old headwall with water reads better), boom barrier (new art too low in one tile).
+
+## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
+Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.

@@ -187,3 +187,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] New sandbags, log barricades and fences (branch claude/project-thread-suovua): do the pieces join, at corners too, and do they still read as cover?
 - [ ] New debris, reeds, pillars, tanks and vehicles (branch claude/project-thread-suovua): do the angled buses and carriers match where you actually get blocked?
 - [ ] New concrete barriers and block walls (side branch): do runs and corners join cleanly, and does the cover match what you see?
+- [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
+- [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
+- [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
+- [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
