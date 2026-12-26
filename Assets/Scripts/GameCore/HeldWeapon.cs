@@ -1289,13 +1289,13 @@ namespace GameCore
         // the front of the body, close to it, level, pointing to the side he faces (the game's own resting stance at aim 0 or 180, drawn in front of the body, shifted 3 px toward the torso) instead of following the mouse
         // round to straight up or down. Aiming (right mouse), firing, reloading and melee leave it. _restLeft = which side (from the aim's sideways part, kept when the aim is nearly vertical).
         readonly SpriteRenderer[] _swingParts = new SpriteRenderer[11];
-        public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _restVert, _restInit; float _restAng, _sideF; float _carryK; WeaponSpring.State _spring;
+        public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _upright, _restVert, _restInit; float _restAng, _sideF; float _carryK; WeaponSpring.State _spring;
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
-            _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? 2 : 0;
+            _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? _faceLeft ? 3 : 2 : 0;
             if (src == 0) { _mixWas = 0; return; }                                     // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
             if (_mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
             _mixWas = src; float k = (Time.time - _mixAt) / _mixLen;
@@ -1588,7 +1588,7 @@ namespace GameCore
             float local = Mathf.DeltaAngle(0f, _angle - bodyTurn);
             // 2026-11-23 (Yan: the weapon vibrates in the hand when looking nearly straight up or down): which side the gun is on flips with the sign of cos(aim); with the mouse right over the line that sign flickers every frame. A 3 degree dead band
             // keeps the side it had (the aim is pinned to just past vertical on that side).
-            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); if (Mathf.Abs(cl) < 0.05f) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
+            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); _upright = Mathf.Abs(cl) < (_suitRest && _upright ? 0.2f : 0.05f); if (_upright) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
             float since = mc != null ? mc.Since(now) : _suitRest ? 99f : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
             var sch = mc ?? MeleeCharge;                                                   // 2026-12-07: a gun-holder has no `mc` (melee only) but its execution poses live on the same Charge: they never played with a gun in hand
             var scriptBeat = sch?.Script(Melee.T);                                        // 2026-12-02: an execution's scripted pose, if one is playing (ExecPose)

@@ -996,7 +996,7 @@ namespace GameCore
             bool steps = false; if (up && hv != null)      // 2026-12-26 (Yan: "sideways and diagonal walking animations based on the shooting and melee ones"): new moves: standing, walking or crouched he is turned toward what he looks at, and crouched his feet step
             {
                 hv.StepAt = -1f;
-                if (hv.SuitOn && !duel && (bodyPose == null || bodyPose == "crouch"))
+                if (hv.SuitOn && !duel && (bodyPose == null || bodyPose == "crouch" || bodyPose == "crouch_h" && wf >= 0))
                 {
                     if (aim.HasValue) { float sx = aim.Value.x - marker.transform.position.x, sy = aim.Value.y - marker.transform.position.y, sn = sx / Mathf.Max(0.01f, Mathf.Sqrt(sx * sx + sy * sy)); if (Mathf.Abs(sn) > 0.34f) hv.Side = sn > 0f ? 1 : -1; else if (Mathf.Abs(sn) < 0.26f) hv.Side = 0; }
                     bool low = bodyPose != null; int crouch = low ? SuitBody.CrouchStep(wf >= 0 ? _motion.Stride(u) : -1f) : 0;
