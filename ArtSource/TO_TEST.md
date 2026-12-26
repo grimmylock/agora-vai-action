@@ -166,6 +166,9 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
 - 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.
+- 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
+
+- 2026-12-24 Elder Gaunt: warnings have crisp edges; the rake is claw marks in the dirt; dust and chips on claw, slam, ring, echo and burrow hits. Edges and rake marks lie under characters and props; on Low lighting they dim with the night. Check on a joined friend too.
 - [ ] **Scrap King polish, 2026-12-24** (harness only):
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.
@@ -190,7 +193,17 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] After the finisher the hammer / scythe lies on the floor at the body's feet, not standing up. **[2P]** for the friend too.
   - [ ] No stutter the first time he does a move (Feint Cut and Hook were the worst). Is the cathedral's loading screen much longer?
 
+
+- 2026-12-25 Elder Gaunt light: a soft light over him for host and friend, does not read as a halo (Medium or High lighting; none on Low).
+- 2026-12-24 Elder Gaunt: hit chips look like rock? Far ring of the double slam readable? No gold square under him during the fight (host and friend).
+- 2026-12-24 Elder Gaunt double slam: far ring edge stays cream in the dark (not grey), centre still reads safe; dust pixels match the rocks. No console errors from the unlit material.
+- 2026-12-25 Elder Gaunt moves: wind-ups read longer, hits feel heavy, smear sits at his claws (both facings), ghosts trail the charge, friend sees the same.
+- 2026-12-25 Elder Gaunt arena: claw marks, old blood and bones show on the floor, warnings still read over them, nothing blocks; new rocks look right.
+- 2026-12-25 Elder Gaunt: rake reads as claw marks; you are easy to find in the arena; late in the fight he stands out from the red adds.
 - [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
 - [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
 - [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
 - [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
+
+- [ ] Flashlight (all maps): cone 30% wider; your own character is a bit lit with it on, not a halo; Lighting Low still looks right.
+- [ ] Elder Gaunt rake: warning reads as a splitting, glowing crack in all directions; no flat rows under the bone shards.

@@ -118,8 +118,10 @@ namespace GameCore
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
         private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
         private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
+        // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): marks that lie in fields take their drawing from the tile, not a dice roll. The same rule and name as the props' (claude/project-thread-0j8ll5).
+        static readonly string[] SpreadDecals = { "clawmarks", "oldblood", "oldbones" };
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
-        private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter" };
+        private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
 
         private static string _zone;
@@ -1111,7 +1113,7 @@ namespace GameCore
             else if (t.Type == TileType.DoorOpen) s = Get(l == "door_broken" ? "f_door_broken_0" : "f_door_open_0");
             else if (l != null && Decal.Contains(l))
             {
-                s = Pick("d_" + l, H01(x, y, 7));
+                s = Array.IndexOf(SpreadDecals, l) >= 0 && _variants.TryGetValue("d_" + l, out int dn) ? Get("d_" + l + "_" + SpreadIndex(x, y, dn)) : Pick("d_" + l, H01(x, y, 7));
                 dx = (int)((H01(x, y, 8) - 0.5f) * 6); dy = (int)((H01(x, y, 10) - 0.5f) * 6);
             }
             else if (l == null && t.Look != "deepwater" && (t.Type == TileType.Empty || t.Type == TileType.Difficult && (_ground[y * _w + x] == GroundType.Water || _ground[y * _w + x] == GroundType.Mud)) && H01(x, y, 11) < (_ground[y * _w + x] == GroundType.Grass || _ground[y * _w + x] == GroundType.DarkGrass || _ground[y * _w + x] == GroundType.Mud ? 0.24f : 0.1f))

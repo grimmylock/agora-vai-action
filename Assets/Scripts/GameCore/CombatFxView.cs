@@ -343,7 +343,7 @@ namespace GameCore
                 if (p.Fade) { var c = p.Sr.color; c.a = p.Alpha * (1f - Mathf.Clamp01((t / p.Life - p.FadeFrom) / Mathf.Max(0.01f, 1f - p.FadeFrom))); p.Sr.color = c; }
             }
 
-            FxLights.Frame.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); DrawJet(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
+            FxLights.Frame.Clear(); FxLights.Scene.Clear(); DrawOrbs(); DrawBullets(); DrawSwarm(); DrawJet(); SpecimenCord(); DrawThreads(); DrawHazards();   // the views refill the steady glows every frame (FxLights.Frame)
             DrawRing();
             DrawPings();                                                           // 2026-12-18: squad pings
             DrawDeckFx();

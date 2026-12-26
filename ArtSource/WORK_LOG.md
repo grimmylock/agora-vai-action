@@ -9290,6 +9290,8 @@ Yan picked "keep his detail" and asked for overnight work. No new art, no number
 ## 2026-12-24 Hazard marks were faint squares (found on the Gaunt baseline recording)
 `CombatFxView.Hazards.cs` used Unity's `Mathf.SmoothStep(a, b, t)` as a threshold step; it blends a..b by t. Every disc was ~0.28 alpha in the middle and ~0.06 out to the square corners (the "square light" round the player), rings had no hole. Fixed with `Edge()`; the eel-only 2.6x "ember" boost removed. Also: torn rake gouges, rock bursts on the double ring. Harness green; not seen in Unity. Lesson: check floor marks in Unity stills, the harness cannot see them.
 
+## 2026-12-24 Elder Gaunt: visibility, warnings, impact (Yan: "ok, do 1 to 3")
+New hazard tint "bone" (Gaunt only; other bosses' marks unchanged): crisp 1 px rim and dark line at the hit area, lane edges, torn claw-mark rake, chips and dust thrown to the edge on the blow (drawn from the hazard, so clients get it). An outline round him was built and then removed (Yan: "doesn't read as light, it reads as an outline... we'll think of another solution"). Edges and rake marks are on the floor layer (order 60, "HazardFloor", skipped by Light2DRig so unlit), chips and dust stay on top. Cavern light not changed. Harness green; not seen in Unity.
 ## RT 9ns (2026-12-24): Scrap King polish, clear faults only
 
 Yan: "choose 3 other bosses and do them as well" (after Gaunt), reviewed in the morning. Attacks, damage and HP untouched (his 12-14 "leave as is").
@@ -9323,10 +9325,37 @@ Yan, after the previews: "yes, the verger too / but we also need a quality pass 
 - `Tools/render/duel_frames.py king|verger "<move>" out.png|out.gif` renders the game's own frames without Unity.
 - Harness: 3 failures, none about these two bosses (the hound bite clip, two pt-BR coverage lines for the hound). Not run in Unity. Not checked: cost of building a body picture the first time it is seen, inside Unity.
 
+
+## 2026-12-24 Elder Gaunt lighting options (`GauntGlow.cs`)
+Yan: "keep working on whatever you can". OnHim = cold point light over him; Spots = fungi and cracks placed from the arena's solid walls (same on every client, nothing sent). Scene lights have their own pool in Light2DRig. Off by default, F2 cycles. Harness: same 3 failures as realtime-proto. Not seen in Unity.
+
+2026-12-24 after the 2bcf4208 recording: hit chips were there but too small and dim to see on a claw swipe (now twice the size, black-backed, thrown past the edge, bigger dust); ring edges 2 px and stronger; rake soil lighter and wider. Not seen in Unity.
+
+2026-12-24 after the 06516c6c recording: hit chips are small pixel rocks with pixel dust (were square quads); a ring attack's far edge is 4 px; the gold objective square on "Gaunt Arena" is hidden while the Elder is fighting. Not seen in Unity.
+
+2026-12-24 (coordinator, after d131caf8): hit dust drawn at 2x with twice the puffs (was 4x, blocky pixels); the outer edge of a Gaunt ring attack is drawn with an unlit material (pool "HazardGlow") so the night does not grey it and nothing spills into the safe centre. Unity-only material code, not compiled by the harness, not seen in Unity.
+
+2026-12-25: d545be4d had dropped the warning edge of every Gaunt disc and the inner edge of its rings (a // comment in mid-line swallowed the calls; bone tint only, no other boss). Fixed; the far ring edge is dimmed; harness check added on which edges are asked for (it cannot see sprites).
+
+2026-12-25 (Yan: "Do 1 through 4 now"): item 1 and 2. The light on the Gaunt is now always on for every player (radius 6, 0.55, pale blue-white; was 3.8, 0.9); cavern spots, F2 and GauntGlow.cs removed. Lighting Low has no 2D lights, so no light there.
+
+2026-12-25 item 3 (Yan: more weight): rake, crouch, crash, smash and pound hold the wind-up longer, snap and hold the hit cell (totals and hit moments unchanged); he leans back winding up and forward into the hit; fx_beast_slash as a claw smear on the hits; two ghosts behind the charge. All from the pose, so co-op needs nothing new. Not seen in Unity.
 ## 2026-12-24 - Rocks, stones and tyres redrawn to sit with the Pixel Lab set (side branch, awaiting Yan)
 - Yan: "look into fixing some props in game too, the rocks, tires, stuff thats laying around that looks different from the pixellab props, try using gemini and a few examples if needed".
 - `ArtSource/world/props_gem_pl.py` + `gem_pl/` (Gemini drawings with Pixel Lab props as the style picture, cut by `gem_pl/cut.py`). Double density inside each old footprint, shared prop palette, rocks toned to about the old brightness; tiles and collision unchanged. `NO_GEM=1` packs the old art. Atlas rebuilt and copied into Resources.
 - Harness renders only; harness checks not run (no C# changed). Not seen in Unity.
+
+2026-12-25 item 4 (Yan: the cavern was mostly empty): merged the rock and tyre redraw (58c07da7); flat marks round the Elder's arena from TierDungeons.GauntArena.cs: three new free code-drawn decals (clawmarks, oldblood, oldbones, ground.py) plus bloodtrail; looks on plain floor only, so no collision, cover or path change. Rendered offline, not seen in Unity. The atlas was repacked.
+
+2026-12-25 (Yan: variations, never more than 2 alike nearby): the three arena marks now have 16 drawings each, spread by tile with the props threads' SpreadIndex rule; bone heaps come in four kinds, mirrored or turned; bloodtrail dropped from the arena.
+
+2026-12-25 after the fixed_7 recording: claw smears and charge ghosts removed (they never sat on him); into a wall his body stops short of the lane end (lane, hits, timing unchanged) so the rock does not cut off his head; the flat ground line cut out of px_gaunt_rock and px_gaunt_pound (both only the Gaunt's; export_strips.py does it on re-export).
+
+2026-12-25 after fixed_8: going north he stops 1.5 tiles short (was 3); the stones along the bottom of the wall-crash dust (px_gaunt_rock) read as dashes and are replaced by the puff above them, mirrored.
+
+2026-12-25 (coordinator, "Agreed" on the three faults): rake warning is now pixel claw marks along each lane (unlit), not brown bars; in the Elder's fight every player gets a small warm light (host and friend, Medium/High); the enraged Elder is tinted amber instead of red. Not seen in Unity.
+
+2026-12-25 after fixed_10: player light in the Elder fight stronger and wider (3.4 tiles, 1.0, was 2.6 and 0.45); four claw-mark drawings with uneven spacing and offset.
 - Second commit: rubble and pipes from a third, chunkier Gemini sheet (rubble is walkable: check it does not read as cover). Debris stays the old art (the slab's rebar read as red legs/dots, not clearly better), as do logs, sandbags and dead brush. Before/after: `maps/renders/props_gemini/`.
 - After the Unity check (passed, 0 errors): the chunky rubble read as cover and the stacked pipes as a woodpile. Old pipes are back; rubble is now the low flat scatters from the second sheet, toned like the rocks.
 
@@ -9350,3 +9379,9 @@ ce4f4a54 passed the Unity check (no console errors); recordings: boss_rework/due
 - A dead Scrap King's hammer / Verger's scythe stood up out of the body. It now falls to a spot at his feet and lies along the floor (`UnitMotionView`, `Part.Lies`), drawn with the same thin picture as in the fight (`DuelBody.Dropped`). Runs on each machine from the pose key the snapshot already sets, so a friend sees it too. Everyone else's dropped weapon is unchanged.
 - First Feint Cut 131 ms, first Hook 50 ms: `DuelBody.Warm` makes every body picture (240 King, 1782 Verger with and without hat) and loads the bosses' sounds behind the loading screen of their maps, or 2 ms a frame once he is drawn elsewhere (Testing Ground range). `DuelPoseChecks` plays every move and fails if a picture was not made beforehand. That the pictures caused the hitch is likely, not proven: the recheck must measure it. The cathedral's loading screen gets longer (estimate 2 s in the Editor).
 - realtime-proto 0112b117 merged in.
+
+2026-12-25 Yan: "fix this" (rake warning looks like wooden planks) and "make the flashlight around 30% wider including the base, also make it so that it illuminates the player just a bit". Rake warning is now a glowing crack per lane (ArtSource/fx/gaunt_crack.py); the flat dust/dot row under each shard is gone (px_gaunt_spike). Flashlight cone 1.17 rad (was 0.9), 2D light 101/31 degrees (was 78/24), plus a soft light round the holder (all maps). Elder fight player light only for players with the flashlight off. Not run in Unity.
+
+2026-12-25 after fixed_12: the crack read as barbed wire. Now one crooked split per lane (three drawings, 13 tiles, ArtSource/fx/gaunt_crack.py), width that swells and pinches, few long forks, no dotted lips; the shard feet end uneven instead of in a ruled line. Not run in Unity.
+
+2026-12-25 after fixed_13: the pale lip on the Bone Rake crack is gone (it read as loose dashes beside the split).

@@ -386,7 +386,7 @@ namespace GameCore
             float pulse = 0.6f + 0.4f * Mathf.Sin(Time.time * 4f);
             foreach (var (sr, name) in _landmarkMarkers)
             {
-                bool goal = StorySystem.IsObjective(zoneId, name);
+                bool goal = StorySystem.IsObjective(zoneId, name) && !(name == Tier3Annex.Arena && GauntBoss.Shown != null);      // 2026-12-24: the gold square sat under the Elder all fight; you have found him by then
                 sr.color = goal ? new Color(1f, 0.8f, 0.2f, pulse) : new Color(0f, 0f, 0f, 0f);   // 2026-11-24 (Yan: yellow dots everywhere marking points of interest): only the current objective shows; the other landmarks draw nothing
                 sr.transform.localScale = Vector3.one * TileWorldSize * (goal ? 0.6f : 0.4f);
             }
@@ -1427,7 +1427,7 @@ namespace GameCore
             else marker.flipX = unit is Mutant fm && BossFrame.Is(fm) ? UnitSprites.Flipped(fm) : BossArt.Drawn(unit) && BossArt.Flip(unit);        // the beast is drawn facing right and turns toward you
             if (BossArt.Drawn(unit) && unit is HumanEnemy lh) { float ln = BossArt.Lean(lh); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? ln : -ln); }   // a run leans forward (drawn facing right: clockwise)
             else marker.transform.localRotation = Quaternion.identity;   // (a pooled marker must not keep a boss's lean; the Gaunt and HD-mutant tilts below set their own)
-            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.Lean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (Gaunt.Shielded(gx)) live = Color.Lerp(live, new Color(0.55f, 0.85f, 1f, live.a), 0.35f + 0.25f * Mathf.Sin(Time.time * 9f)); if (Gaunt.Enraged(gx)) live = Color.Lerp(live, new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // a dead Gaunt tips over backwards (no death strip: done in code)
+            if (unit is Mutant gx && Gaunt.Is(gx)) { float tilt = Gaunt.DeathTilt(gx); tilt += GauntBoss.Lean(gx); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -tilt : tilt); if (Gaunt.Shielded(gx)) live = Color.Lerp(live, new Color(0.55f, 0.85f, 1f, live.a), 0.35f + 0.25f * Mathf.Sin(Time.time * 9f)); if (Gaunt.Enraged(gx)) live = Color.Lerp(live, Gaunt.IsElder(gx) ? new Color(1f, 0.8f, 0.3f, live.a) : new Color(1f, 0.55f, 0.5f, live.a), 0.5f); }   // (the Elder rages amber: red made him one with the red adds round him)   // a dead Gaunt tips over backwards (no death strip: done in code)
             if (unit is Mutant tm && !(unit is HumanEnemy) && !Gaunt.Is(tm) && art != null && art == UnitSprites.HD(tm.Db?.Name ?? tm.Name))
             { float dt = alive ? 0f : MutantDeath.Tilt(tm, tm.Db?.Name ?? tm.Name); marker.transform.localRotation = Quaternion.Euler(0f, 0f, marker.flipX ? -dt : dt); if (dt != 0f) _fallTilted.Add(marker); else _fallTilted.Remove(marker); }   // a code fall's tip (the Blind Maw)
             else if (_fallTilted.Remove(marker)) marker.transform.localRotation = Quaternion.identity;                                        // the marker slot was reused by a unit that is not tipping: no stale tilt (reviewer, 2026-12-02)
