@@ -29,7 +29,7 @@ public static partial class AutoCheck
                 TestingGround.Take(p, item, true);
                 foreach (bool nw in i < 2 ? new[] { true, false } : new[] { true }) foreach (int deg in new[] { 0, 315, 270, 45, 90, 180 })
                 {
-                    if (!nw && deg != 0 && deg != 270) continue; SuitPose.On = nw; Put(p, x0, y0); Keep(); MacroState.Current.Hour = 12f; TerrainMap.GroundItems.Clear(); yield return Frames(20); yield return SuitClip($"suit_{(nw ? "" : "old_")}{picks[i]}_{deg}", p, cat == "melee", deg);
+                    SuitPose.On = nw; Put(p, x0, y0); Keep(); MacroState.Current.Hour = 12f; TerrainMap.GroundItems.Clear(); yield return Frames(20); yield return SuitClip($"suit_{(nw ? "" : "old_")}{picks[i]}_{deg}", p, cat == "melee", deg);
                     TestingGround.RefillAmmo(p);
                 }
                 if (i < 2) { SuitPose.On = true; Put(p, x0, y0); Keep(); MacroState.Current.Hour = 12f; yield return Frames(20); yield return SuitClip($"suit_sneak_{picks[i]}_0", p, cat == "melee", 0); TestingGround.RefillAmmo(p); }
