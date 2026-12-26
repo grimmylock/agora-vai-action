@@ -1,0 +1,27 @@
+Console errors: 0 | freezes: 38
+suit: suit_FireAxe_0, 145 frames, new moves True, weapon Fire Axe
+suit: suit_FireAxe_315, 145 frames, new moves True, weapon Fire Axe
+suit: suit_FireAxe_270, 145 frames, new moves True, weapon Fire Axe
+suit: suit_FireAxe_45, 145 frames, new moves True, weapon Fire Axe
+suit: suit_FireAxe_90, 145 frames, new moves True, weapon Fire Axe
+suit: suit_FireAxe_180, 145 frames, new moves True, weapon Fire Axe
+suit: suit_old_FireAxe_0, 145 frames, new moves False, weapon Fire Axe
+suit: suit_old_FireAxe_315, 145 frames, new moves False, weapon Fire Axe
+suit: suit_old_FireAxe_270, 145 frames, new moves False, weapon Fire Axe
+suit: suit_old_FireAxe_45, 145 frames, new moves False, weapon Fire Axe
+suit: suit_old_FireAxe_90, 145 frames, new moves False, weapon Fire Axe
+suit: suit_old_FireAxe_180, 145 frames, new moves False, weapon Fire Axe
+suit: suit_sneak_FireAxe_0, 145 frames, new moves True, weapon Fire Axe
+suit: suit_VK74_0, 160 frames, new moves True, weapon VK-74
+suit: suit_VK74_315, 160 frames, new moves True, weapon VK-74
+suit: suit_VK74_270, 160 frames, new moves True, weapon VK-74
+suit: suit_VK74_45, 160 frames, new moves True, weapon VK-74
+suit: suit_VK74_90, 160 frames, new moves True, weapon VK-74
+suit: suit_VK74_180, 160 frames, new moves True, weapon VK-74
+suit: suit_old_VK74_0, 160 frames, new moves False, weapon VK-74
+suit: suit_old_VK74_315, 160 frames, new moves False, weapon VK-74
+suit: suit_old_VK74_270, 160 frames, new moves False, weapon VK-74
+suit: suit_old_VK74_45, 160 frames, new moves False, weapon VK-74
+suit: suit_old_VK74_90, 160 frames, new moves False, weapon VK-74
+suit: suit_old_VK74_180, 160 frames, new moves False, weapon VK-74
+suit: suit_sneak_VK74_0, 160 frames, new moves True, weapon VK-74
