@@ -213,3 +213,10 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - [ ] Flashlight (all maps): cone 30% wider; your own character is a bit lit with it on, not a halo; Lighting Low still looks right.
 - [ ] Elder Gaunt rake: warning reads as a splitting, glowing crack in all directions; no flat rows under the bone shards.
+
+- [ ] **Your own new moves, 2026-12-26** (harness only until the Unity recording passes): Testing Ground > Humans tab > "YOUR MOVES": NEW / TODAY'S. Off by default, everything else unchanged.
+  - [ ] Every melee weapon: click string, held swing, throw, guard, in all directions, standing and walking. Is the blade's edge in front, does the overhead go over the head when you aim up and down?
+  - [ ] Every long gun: raise, bursts, reload. Aimed down it sits at his side. Is the kick too much or too little?
+  - [ ] Does what the blade touches match what gets hit? (Reach is unchanged; the hands are drawn nearer the body.)
+  - [ ] **[2P]** A friend sees your swings (he never did before, in today's moves either) and both of you see the host's choice.
+  - Pistols and one-handed SMGs keep today's hold for now; enemies too.

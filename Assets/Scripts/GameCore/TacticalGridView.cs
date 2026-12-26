@@ -53,7 +53,7 @@ namespace GameCore
         private readonly List<SpriteRenderer> _enemyMarkers = new List<SpriteRenderer>();
         private CombatFxView _fx;
         private UnitMotionView _motion;   // Batch 24: walking, ragdolls   // Batch 22: muzzle flashes, tracers, recoil, hit flashes, reloads
-        private SpriteRenderer MarkerOf(ICombatant unit)
+        public SpriteRenderer MarkerOf(ICombatant unit)
         {
             if (unit == null) return null;
             if (unit == Player.Current) return _playerMarker;
@@ -273,7 +273,7 @@ namespace GameCore
             if (look.Rain > 0.75f) Sfx.Ambient("amb_storm"); else if (look.Rain > 0f) Sfx.Ambient("amb_rain"); else Sfx.Ambient(Sfx.AmbientFor(MacroState.Current.CurrentZoneId));   // the map overhaul: the region you stand in
             bool downNow = Body.Down(player);   // RT batch 2: down - lying on your side, gun dropped to the ground beside you
             PoseBody(_playerMarker, player, downNow);
-            Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose
+            Held(_playerMarker).Unit = player; Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose
             UseOf(Held(_playerMarker), player);
             Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
             UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
@@ -336,7 +336,7 @@ namespace GameCore
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose
-                    Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he);                 // Melee 2c: his swings and moves drive the pose
+                    Held(_enemyMarkers[i]).Unit = he; Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he);                 // Melee 2c: his swings and moves drive the pose
                     Held(_enemyMarkers[i]).Show(Execution.ShownWeapon(he, he.EquippedWeapon), he.EquippedArmor, _enemyMarkers[i].transform.position,
                         AimPoint(he, _enemyMarkers[i]), alive && he.Morale != "Surrendered" && !BossArt.Drawn(he), Away(_enemyMarkers[i]));   // (the Verger's beast has claws, no weapon or gloves to draw)
                 }
@@ -858,7 +858,7 @@ namespace GameCore
                 bool down = Body.Down(p);
                 PoseBody(m, p, down);
                 UseOf(Held(m), p);
-                Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
+                Held(m).Unit = p; Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
                 Held(m).Show(Execution.ShownWeapon(p, p.EquippedWeapon), p.EquippedArmor, m.transform.position, AimPoint(p, m), up && !down, Away(m), p.Gunslinging ? p.OffhandWeapon : null);
                 UnitParts.Apply(m, Held(m).ScriptBeat, Held(m).ScriptLeft);
                 EelGrip(Held(m), p);
@@ -984,13 +984,13 @@ namespace GameCore
             if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
-            string bodyPose = _held.TryGetValue(marker, out var hv) ? hv.BodyPose : null;
+            string bodyPose = _held.TryGetValue(marker, out var hv) ? hv.BodyPose : null; if (hv != null) hv.WalkLeg = wf + 1;
             if (bodyPose == null && up) bodyPose = StancePose(u, marker, wf >= 0);
             bodyPose = Entering(marker, bodyPose);
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
-            bool duel = up && hv != null && hv.DuelBodySprite != null; if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
+            bool duel = up && hv != null && hv.DuelBodySprite != null && !(u is Player && bodyPose != null); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
             // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
             if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
             {

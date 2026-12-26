@@ -1180,8 +1180,9 @@ namespace GameCore
         public void Recoil(WeaponFeel f, float scale)
         {
             if (_sel2) { _shotAt2 = Time.time; _kick2 = f.Kick * scale; _climb2 = f.Climb * scale; _recover2 = Mathf.Max(0.05f, f.Recover); _hold2 = f.Hold; return; }
-            _shotAt = Time.time; _kick = f.Kick * scale; _climb = f.Climb * scale; _recover = Mathf.Max(0.05f, f.Recover); _hold = f.Hold;
+            _heap = Mathf.Min(1f, Heap(Time.time) + 0.34f); _shotAt = Time.time; _kick = f.Kick * scale; _climb = f.Climb * scale; _recover = Mathf.Max(0.05f, f.Recover); _hold = f.Hold;
         }
+        float _heap; float Heap(float now) => _heap * (1f - SuitGun.Ramp(now - _shotAt, 0.1f, 0.45f));      // 2026-12-26: a burst piles up, then settles (SuitGun)
         public void Twitch()   // jammed: click, nothing
         {
             if (_sel2) { _shotAt2 = Time.time; _kick2 = 0.5f; _climb2 = -4f; _recover2 = 0.1f; _hold2 = 0f; return; }
@@ -1286,7 +1287,7 @@ namespace GameCore
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             ScriptBeat = null;                                                                                   // (set again below when a scripted pose plays this frame)
-            var clean = unitPos - LifeOff; float spd = 0f;
+            _slid = DuelOff; var clean = unitPos - LifeOff - _slid; float spd = 0f;
             if (_lastPos2.HasValue) { float mx = clean.x - _lastPos2.Value.x, my = clean.y - _lastPos2.Value.y, mv = Mathf.Min(Mathf.Sqrt(mx * mx + my * my), 0.5f); float dt = Mathf.Max(Time.deltaTime, 0.0001f); spd = mv / dt; _phase2 += mv * Mathf.PI * 2f / CycleTiles(spd); }
             _lastPos2 = clean; // 2026-11-23 (Yan: the walk and run animations do nothing in Unity): the body is drawn snapped to 1/16 tile (UnitMotionView.Place), so a frame's travel is 0 or one pixel and the raw speed flickers between 0 and 4x the real one; the amplitudes (rounded to whole pixels) then collapsed to nothing. Smoothed over 0.12 s it reads the true tiles per second.
             _spdSm += (spd - _spdSm) * Mathf.Min(1f, Mathf.Max(Time.deltaTime, 0.0001f) / 0.12f); spd = _spdSm;
@@ -1319,11 +1320,11 @@ namespace GameCore
         public static bool CarryInFrontWhenAway = false;
 
         // 2026-12-25: the Scrap King, the Verger and (2026-12-26) the Visor are posed by DuelPose (see there). False = none of them, or he fights with his old moves, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
-        DuelPose _duel; float _awayK; static readonly List<Boss.Beat> DuelBeats = new List<Boss.Beat>();
+        DuelPose _duel; public ICombatant Unit; public int WalkLeg; float _awayK; Vector3 _slid; static readonly List<Boss.Beat> DuelBeats = new List<Boss.Beat>();
         public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
-            DuelBodySprite = null; DuelOff = Vector3.zero; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
+            DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitPose.On && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return true; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
             if (!visible || mc == null || !mc.NewPoses || who < 0 || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != DuelPose.Weapons[who] || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(who, 2, 4) == null) { _duel = null; return false; }
             DuelBody.Warm(who, 2f); _duel ??= new DuelPose(); _duel.Who = who; _duel.Air = 0f; _duel.Sheet = king ? 0 : visor ? 3 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
@@ -1347,6 +1348,34 @@ namespace GameCore
             }
             if (_duel.Acting) { DuelBodySprite = DuelBody.Body(_duel.BodyKey()); var (ox, oy) = _duel.Offset(now); DuelOff = new Vector3(ox, oy, 0f); }
             return true;
+        }
+        /// <summary>2026-12-26: a player's melee weapon in the new moves (SuitPose.cs). False = no melee weapon in the hands, or they are busy with something else: the usual drawing.</summary>
+        bool ShowSuit(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
+        {
+            var mc = MeleeCharge; if (!visible || !(Unit is Player) || mc == null || mc.PoseKey != null || weapon?.Db == null || UseKind != null || JawHold || mc.ScriptKind != null && Melee.T >= mc.ScriptAt) return false;
+            var (cat, key) = WeaponArt.Identify(weapon.Db); if (cat != "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, _gun.transform.parent.localEulerAngles.z)) > 20f) return false;      // (turned over: a dive)
+            if (_duel == null || !_duel.Suit) _duel = new DuelPose(); _duel.Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)); _duel.Walk = WalkLeg;
+            if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x + _slid.x, ay = aimAt.Value.y - unitPos.y + _slid.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
+            float now = Melee.T; _duel.Update(mc, _angle, float.NaN, now, Time.deltaTime); var p = _duel.Now; var (sprite, g) = WeaponArt.For(cat, key); _g = g; _bs = 1f; BodyPose = null; Lean = 0f; _w2 = null; _carryK = 0f;
+            _mag.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _shell.gameObject.SetActive(false); _gun2.gameObject.SetActive(false); _item.gameObject.SetActive(false);
+            float bob = _duel.Acting ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
+            for (int i = 0; i < _smear.Length; i++)
+            {
+                float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), 0f); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
+            }
+            var (second, far) = _duel.Second(); float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;
+            for (int h = 0; h < 2; h++)
+            {
+                var sr = h == 0 ? _grip : _support; var at = h == 0 ? p.H : second; float depth = h == 0 ? p.H.z : far; sr.gameObject.SetActive(true); sr.sprite = HandSprite(armor, false); sr.flipX = sr.flipY = false; sr.sortingOrder = _base + (depth > 1f ? -2 + h : 3 + h);
+                sr.transform.localPosition = new Vector3(at.x / 16f, (at.y - 8f) / 16f + bob, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, rot * 0.6f);
+            }
+            if (_duel.Acting) { DuelBodySprite = SuitBody.Get(Unit, _duel.SuitKey()); var (ox, oy) = _duel.Offset(now); if (DuelBodySprite != null) DuelOff = new Vector3(ox, oy, 0f); }
+            return true;
+        }
+        /// <summary>The weapon's flat picture turned in space (seen from straight ahead it foreshortens by itself); its lower side is the edge.</summary>
+        void SuitBlade(SpriteRenderer r, Sprite s, DuelPose.Pose p, float bob)
+        {
+            r.sprite = s; r.flipX = r.flipY = false; r.sortingOrder = _base + (DuelPose.Behind(p) ? -3 : 2); r.transform.localPosition = new Vector3(p.H.x / 16f, (p.H.y - 8f) / 16f + bob, 0f); r.transform.localRotation = DuelPose.Turn(p); r.transform.localScale = Vector3.one;
         }
         void DuelBlade(SpriteRenderer r, DuelPose.Pose p, int who)
         {
@@ -1474,6 +1503,14 @@ namespace GameCore
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
+            bool suitGun = SuitPose.On && Unit is Player && cat != "melee" && _w2 == null && UseKind == null && !scriptBeat.HasValue && f.HasSupport && !float.IsNaN(g[2]) && Mathf.Abs(Mathf.DeltaAngle(0f, bodyTurn)) < 20f, suitHand = false;      // 2026-12-26: a long gun in the new moves
+            if (suitGun)
+            {
+                float rl = _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f; float[] mg = key != null && WeaponArt.Mag(cat, key).mag != null && WeaponMags.Points.TryGetValue(key, out var mpt) ? mpt : null; bool own = SuitGun.OwnReload(_reloadStyle, mg);
+                f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, local, 0f, 0f, 0f, since, own ? 1f : rl, _reloadStyle, _reloadTrips, mg ?? (WeaponArt.Clips.Contains(key) && WeaponMags.Points.TryGetValue(key, out var cp) ? cp : null), key: key), local, back, _bs, g, mg, WeaponArt.TopMags.Contains(key), _reloadStyle, rl,
+                    HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _kick, _climb, Heap(now), 1f - _carryK, WalkLeg, out int bodyKey, out suitHand);
+                if (_carryK < 0.9f) DuelBodySprite = SuitBody.Get(Unit, bodyKey);
+            }
             ScriptBeat = scriptBeat; ScriptLeft = f.Left;
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee") { var sdl = ExecPose.GunSupportDelta(sch.ScriptKind, cat, key, f.GunDeg, f.Left); f.SupX += sdl.x; f.SupY += sdl.y; }   // 2026-12-02: the support hand on THIS gun's fore-end (the animation was tuned with another gun)
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee" && sch.ScriptVictim && ExecPose.VictimGun(sch.ScriptKind)) { var rs = ExecPose.VictimReachShift(sch.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
@@ -1614,7 +1651,7 @@ namespace GameCore
             _magThrown = f.MagDropped;
 
             var hand = HandSprite(armor, cat != "melee");                            // RT 7c: a fist round a melee handle is the big glove, so it reads
-            _grip.sprite = hand; _support.sprite = hand;
+            _grip.sprite = hand; _support.sprite = hand; if (suitHand) _support.sortingOrder = _base + 3;
             _grip.flipX = _support.flipX = f.Left;                                    // cuff stays on the body side
             _grip.transform.localPosition = Local(f.GripX, f.GripY);
             _grip.transform.localRotation = Quaternion.Euler(0f, 0f, f.HandDeg);

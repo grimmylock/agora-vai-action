@@ -12,6 +12,7 @@ namespace GameCore
 {
     public class PlayerController : MonoBehaviour
     {
+        public static System.Func<Rt.Input> TestInput;      // the automatic Unity check plays the player (Editor/AutoCheckSuit.cs); null in the game
         private void Awake() { Radiant.Init(); ExecPose.Warm(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
 
         private void Update() { Perf.Frame(Time.unscaledDeltaTime); using (Perf.Sec("PlayerController.Update")) UpdateInner(); }
@@ -72,7 +73,7 @@ namespace GameCore
             if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
             if (panel || k == null) SquadWheel.Close(); else SquadWheel.Tick(k, m);              // 2026-12-18: Z held = the squad wheel, tapped = rest (below)
-            var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
+            var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; } if (TestInput != null) mine = TestInput();      // 2026-12-07: a scene may walk its actor
             using (Perf.Sec("Net.Tick")) Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
             if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
             if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)

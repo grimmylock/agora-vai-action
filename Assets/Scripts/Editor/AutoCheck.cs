@@ -168,6 +168,7 @@ public static partial class AutoCheck
         if (!string.IsNullOrEmpty(ph) && On("saves")) yield return SavesTest();
         if (On("low")) yield return LowLighting();
         if (On("weaver")) yield return WeaverTest();
+        if (!string.IsNullOrEmpty(ph) && On("suit")) yield return SuitTest();
         if (On("closeup")) yield return CloseUps();
         if (On("gaunt")) { var gm = typeof(AutoCheck).GetMethod("GauntTest", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); if (gm != null) yield return (IEnumerator)gm.Invoke(null, null); else Prof.Add("gaunt: no GauntTest in this build"); }   // AutoCheckGaunt.cs exists only while the Gaunt fight is under test
     }

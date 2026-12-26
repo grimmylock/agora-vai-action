@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public class DuelPose
+    public partial class DuelPose
     {
         public struct V { public float x, y, z; public V(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
             public static V operator +(V a, V b) => new V(a.x + b.x, a.y + b.y, a.z + b.z); public static V operator -(V a, V b) => new V(a.x - b.x, a.y - b.y, a.z - b.z); public static V operator *(V a, float k) => new V(a.x * k, a.y * k, a.z * k);
@@ -64,7 +64,7 @@ namespace GameCore
         static readonly float[] KingStand = { 4.5f, 5f, 66, 1, 0f };
 
         static Body B(int drop, int bow, int lean, int leg, float sl, int tw, float hop = 0f) => new Body { Drop = drop, Bow = bow, Lean = lean, Leg = leg, Sl = sl, Tw = tw, Hop = hop };
-        static (Body co, Body hit) KindOf(string k) => k switch
+        static (Body co, Body hit) KindOf(string k) => k[0] == 'p' && k[1] == '_' ? SuitKind(k) : k switch
         {
             "sweep" => (B(1, 0, -1, 1, -2.5f, -1), B(1, 0, 1, 0, 4f, 1)), "low" => (B(2, 0, -1, 1, -2f, -1), B(2, 1, 1, 0, 4.5f, 1)), "rise" => (B(2, 1, -1, 1, -2f, -1), B(0, 0, 1, 2, 4.5f, 1, 3f)),
             "spin" => (B(1, 0, -1, 1, -1f, -1), B(1, 0, 1, 0, 4f, 1)), "reap" => (B(0, 0, -1, 1, -3.5f, -1), B(2, 1, 1, 0, 6f, 1)), "slam" => (B(0, 0, -1, 1, -3f, -1), B(2, 1, 1, 0, 4.5f, 1)),
@@ -77,7 +77,7 @@ namespace GameCore
         public const int King = 0, Verger = 1, Visor = 2; public static readonly string[] Weapons = { "Sledgehammer", "VergerScythe", "SerratedTrenchKnife" };
         /// <summary>Which of them a pose set belongs to (Melee.Charge.PoseKey), -1 = none.</summary>
         public static int WhoOf(string poseKey) => poseKey == HeldPoseMath.KingPoses ? King : poseKey == HeldPoseMath.VergerPoses ? Verger : poseKey == HeldPoseMath.VisorPoses ? Visor : -1;
-        static Swing[] SetOf(int who) => who == King ? KingSet : who == Verger ? VergerSet : VisorSet;
+        static Swing[] SetOf(int who) => who >= Chop ? SuitSet(who) : who == King ? KingSet : who == Verger ? VergerSet : VisorSet;
         public int Who; bool IsKing => Who == King; bool IsVerger => Who == Verger; public int Sheet;      // Sheet: 0 the Scrap King, 1 the Verger, 2 the Verger with his hat off, 3 the Visor
         public float Air; public V Off;                            // the Visor: how high a leap has him (tiles, set by the view); his other hand
         public Pose Now; public Body Stance; public bool Acting;   // Acting: the body has a picture of its own this frame; otherwise the unit's usual frames (idle, walk) are drawn
@@ -88,7 +88,7 @@ namespace GameCore
         /// <summary>One frame. `deg` = the aim on screen; `hitIn` = seconds to the next blow while he winds up (NaN when it is not known).</summary>
         public void Update(Melee.Charge c, float deg, float hitIn, float now, float dt)
         {
-            Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : IsVerger ? HeldPoseMath.Style.Verger : HeldPoseMath.Style.Visor; int n = SetOf(Who).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
+            Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : IsVerger ? HeldPoseMath.Style.Verger : Who == Visor ? HeldPoseMath.Style.Visor : HeldPoseMath.Style.Chop; int n = SetOf(Who).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
             bool wind = c.SwingFrom >= 0f; float chop = HeldPoseMath.ChopOf(st, move) / pace, hitAt = c.SwungAt + HeldPoseMath.WindUp / pace + chop;
             if (wind && (!_wind || move != _pose)) Begin(move, Mathf.Min(now, c.SwingFrom), now);
             else if (!wind && c.SwungAt > _swung + 0.1f && !(_wind && move == _pose)) Begin(move, Mathf.Min(now, hitAt - chop), now);     // a swing with no wind-up of its own (the zigzag's later legs, the catch)
@@ -96,11 +96,11 @@ namespace GameCore
             if (_pose >= 0)
             {
                 if (wind) { _hit = float.IsNaN(hitIn) ? now + 9f : now + hitIn; _end = 0f; }
-                else if (c.SwungAt > _swung + 0.1f) { if (!_wind) _hit = hitAt; else if (_hit > now + 2f) _hit = now + chop; }      // the counter's own time stands: in a quick string the pose clock runs late
+                else if (c.SwungAt > _swung + 0.1f) { if (!_wind || Suit) _hit = hitAt; else if (_hit > now + 2f) _hit = now + chop; }      // the counter's own time stands: in a quick string the pose clock runs late
                 else if (_hit > now + (_wind ? 0f : 2f)) _pose = -1;                                 // the blow was called off
-                if (!wind) _end = Mathf.Max(_end, _hit + 0.35f);
+                if (!wind) _end = Mathf.Max(_end, _hit + (Suit ? HeldPoseMath.Follow : 0.35f));
                 if (!wind && c.OpenUntil > _hit) _end = Mathf.Max(_end, c.OpenUntil); _go = Mathf.Max(_t0 + 0.1f, _hit - s); if (!wind && s > 0.3f) _go = _hit - s;
-                if (c.BrokenAt > _t0 && now - c.BrokenAt < 0.9f || !wind && now > _end + 0.42f) _pose = -1;
+                if (c.BrokenAt > _t0 && now - c.BrokenAt < 0.9f || !wind && now > _end + Tail) _pose = -1;
             }
             if (c.SwungAt > -50f) _swung = c.SwungAt; _wind = wind;
             bool whirling = _pose >= 0 && SwingOf(_pose).Whirl; _vel = whirling && (wind || now < _hit) ? Mathf.MoveTowards(_vel, 1250f, 4200f * dt) : _vel * Mathf.Exp(-dt / 0.3f);
@@ -108,7 +108,7 @@ namespace GameCore
             _trem = c.FeintAt > 0f && now >= c.FeintAt && now < c.FeintAt + 0.4f ? -28f * Mathf.Sin((now - c.FeintAt) / 0.4f * Mathf.PI) * (Left ? -1f : 1f) : 0f;      // a held blow: the arm flicks
             var want = _pose >= 0 ? At(now) : Rest(c, now); if (_trem != 0f) want = Roll(want, _trem);
             Now = !_init || _strike || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f)));
-            Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Who == Visor) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true;
+            Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Suit) { Stance.Leg = Walk; Stance.Drop = Mathf.Min(Stance.Drop, 1); Stance.Hop = 0f; } if (OneHand) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true;
         }
         void Begin(int move, float t0, float now) { _prev = _pose >= 0 && now - _hit < 0.4f ? _pose : -1; _prevHit = _hit; _odd = _prev >= 0 && !_odd; _from = Now; _pose = move; _t0 = t0; _hit = now + 9f; _end = 0f; }
 
@@ -119,7 +119,7 @@ namespace GameCore
             if (!_init || Mathf.Abs(e - mid) > half + 5f) Aim = e < -67f ? 2 : e < -20f ? 1 : e <= 17f ? 0 : e <= 67f ? 3 : 4;      // 5 degrees of slack, so an aim on the line does not flicker
             if (Aim == 2 || Aim == 4) Left = false; else if (Mathf.Abs(_dx) > 0.05f) Left = _dx < 0f;
         }
-        Swing SwingOf(int p) { bool deep = Aim == 2 || Aim == 4; var alt = !deep ? null : IsKing ? (Aim == 4 ? KingUp : KingDeep)[p] : IsVerger ? VergerDeep[p] : (Aim == 4 ? VisorUp : VisorDeep)[p]; return alt ?? SetOf(Who)[p]; }
+        Swing SwingOf(int p) { bool deep = Aim == 2 || Aim == 4; var alt = !deep ? null : Suit ? Part(SuitAlt(Who, Aim == 4), p) : IsKing ? (Aim == 4 ? KingUp : KingDeep)[p] : IsVerger ? VergerDeep[p] : (Aim == 4 ? VisorUp : VisorDeep)[p]; return alt ?? SetOf(Who)[p]; }
 
         public static int Moves(int who) => SetOf(who).Length;
 
@@ -143,7 +143,7 @@ namespace GameCore
             var p = new V(Mathf.Sin(an), -Mathf.Cos(an), 0f); var r = V.Cross(d, p); var f = p * Mathf.Cos(ro) + r * Mathf.Sin(ro); float hx = q(0); if (Aim == 2) { d.x = -d.x; f.x = -f.x; hx = -hx; }
             return Mirror(Seen(Axes(new V(hx, q(1), behind ? 30f : -30f), d, f)));
         }
-        const float FlatMin = 0.72f, LongMin = 0.82f;      // players dodge on this shape: the shaft never points so far at us that it shrinks, and the weapon never shows only its edge
+        const float FlatMin = 0.72f, LongFull = 0.82f; static float LongMin = LongFull;      // players dodge on this shape: the shaft never points so far at us that it shrinks, and the weapon never shows only its edge
         static Pose Seen(Pose p)
         {
             var d = p.D; float l = Mathf.Sqrt(d.x * d.x + d.y * d.y); if (l > 1e-3f && l < LongMin) p = Axes(p.H, new V(d.x / l * LongMin, d.y / l * LongMin, (d.z < 0f ? -1f : 1f) * Mathf.Sqrt(1f - LongMin * LongMin)), p.F);
@@ -151,6 +151,7 @@ namespace GameCore
             float ph = Mathf.Atan2(f, n), lim = Mathf.Acos(Mathf.Min(FlatMin, a * 0.999f) / a), flip = n >= 0f ? 0f : Mathf.PI, r1 = Wrap(ph + lim + flip), r2 = Wrap(ph - lim + flip), r = Mathf.Abs(r1) < Mathf.Abs(r2) ? r1 : r2;
             p.F = p.F * Mathf.Cos(r) - nv * Mathf.Sin(r); return p;
         }
+        float Tail => Suit ? SuitTail : 0.42f; public bool OneHand => Who == Visor || Who == Chop || Who == Knife;
         static float Wrap(float r) => r - 2f * Mathf.PI * Mathf.Round(r / (2f * Mathf.PI));
         static Pose Roll(Pose p, float deg) { float c = Mathf.Cos(deg * Mathf.Deg2Rad), s = Mathf.Sin(deg * Mathf.Deg2Rad); V t(V v) => new V(v.x * c - v.y * s, v.x * s + v.y * c, v.z); p.D = t(p.D); p.F = t(p.F); return p; }
 
@@ -164,6 +165,8 @@ namespace GameCore
             else { s = Mathf.Sqrt(Mathf.Max(1e-9f, 1f + c - a - b)) * 2f; q = new Q { w = (p.D.y - p.F.x) / s, x = (n.x + p.D.z) / s, y = (n.y + p.F.z) / s, z = s / 4f }; }
             return q;
         }
+        /// <summary>The turn of a picture whose x runs along the shaft and whose lower side is the edge (Unity's z runs away from us).</summary>
+        public static Quaternion Turn(Pose p) { var q = Quat(new Pose { D = new V(p.D.x, p.D.y, -p.D.z), F = new V(-p.F.x, -p.F.y, p.F.z) }); return new Quaternion(q.x, q.y, q.z, q.w); }
         /// <summary>From one pose to the other by the shortest turn.</summary>
         public static Pose Mix(Pose a, Pose b, float k)
         {
@@ -174,8 +177,8 @@ namespace GameCore
         }
 
         bool Away => Aim >= 3;
-        Pose Stand() => IsKing ? Flat(KingStand, KingStand, 0f, Away) : Who == Visor ? Flat(VisorStand, VisorStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
-        Pose Rest(Melee.Charge c, float now) => now - c.BrokenAt < 0.9f ? Lerp3(K(-70, 40, 5, 9), K(-60, 40, 5, 9), 0f)                       // knocked aside
+        Pose Stand() => Suit ? Flat(SuitStand[Who - Chop], SuitStand[Who - Chop], 0f, Away) : IsKing ? Flat(KingStand, KingStand, 0f, Away) : Who == Visor ? Flat(VisorStand, VisorStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
+        Pose Rest(Melee.Charge c, float now) => Suit && Throwing(c, now) is Pose thrown ? thrown : now - c.BrokenAt < 0.9f ? Lerp3(K(-70, 40, 5, 9), K(-60, 40, 5, 9), 0f)                       // knocked aside
             : now - c.GuardAt < 0.5f ? Lerp3(K(-20, 24, 5, 6, 62), K(-10, 24, 5, 6, 62), 0f)                                                                  // the shaft held across him
             : c.OpenUntil > now && c.OpenFrom <= now ? Lerp3(K(30, -30, 5, 6), K(34, -30, 5, 6), 0f) : Stand();
         Pose Strike(int p, float k) { if (IsVerger && p == 0) return Flat(ReapCo[Aim], ReapHit[Aim], k, k < 0.4f != Away); var w = SwingOf(p); return Lerp3(w.Co, w.Hit, k); }
@@ -185,17 +188,23 @@ namespace GameCore
         /// <summary>The weapon at `now` (the ghosts of a strike ask for a moment ago).</summary>
         public Pose At(float now)
         {
+            if (!Suit || now < _go || now >= _hit) return Posed(now); LongMin = 0.5f; var p = Posed(now); LongMin = LongFull; return p;      // over his head, not round his side: for a frame it may point at us
+        }
+        Pose Posed(float now)
+        {
             var w = SwingOf(_pose);
-            if (w.Whirl) { var sp = Spun(Mathf.Max(0f, _lastNow - now)); float ti = now - _t0; _lastNow = Mathf.Max(_lastNow, now); if (_prev < 0 && ti < 0.3f) return Mix(_from, sp, Sm(ti / 0.3f)); return now < _hit + 0.7f ? sp : Mix(sp, Stand(), Sm((now - _hit - 0.7f) / 0.4f)); }
+            if (w.Whirl) { var sp = Spun(Mathf.Max(0f, _lastNow - now)); float ti = now - _t0; _lastNow = Mathf.Max(_lastNow, now); if (_prev < 0 && ti < 0.3f) return Mix(_from, sp, Sm(ti / 0.3f)); float on = Suit ? 0.1f : 0.7f; return now < _hit + on ? sp : Mix(sp, Stand(), Sm((now - _hit - on) / (Suit ? SuitTail : 0.4f))); }
             if (now < _hit)
             {
                 if (now >= _go) { float x = Mathf.Clamp01((now - _go) / Mathf.Max(0.02f, _hit - _go)); return Strike(_pose, _hit - _go > 0.4f ? Sm(x) : Mathf.Pow(x, 1.45f)); }
-                float t = now - _t0, span = Mathf.Min(_go - _t0, 2f), bl = Mathf.Min(0.42f, span * (span > 0.4f ? 0.75f : 1f)), lag = _prev < 0 ? 0f : span < 0.2f ? 0f : span < 0.4f ? 0.08f : 0.16f;
-                float k = Sm((t - lag) / Mathf.Max(0.06f, bl - lag + (span > 0.6f ? 0.1f : 0f))); var r = Mix(_prev >= 0 ? Follow(_prev, now - _prevHit) : _from, Strike(_pose, 0f), k);
+                float t = now - _t0, span = Mathf.Min(_go - _t0, 2f), bl = Suit ? Mathf.Min(HeldPoseMath.WindUp, span) : Mathf.Min(0.42f, span * (span > 0.4f ? 0.75f : 1f)), lag = _prev < 0 || Suit ? 0f : span < 0.2f ? 0f : span < 0.4f ? 0.08f : 0.16f;
+                float k = Sm((t - lag) / Mathf.Max(0.06f, bl - lag + (span > 0.6f && !Suit ? 0.1f : 0f))); var from = _prev >= 0 ? Follow(_prev, now - _prevHit) : _from;
+                if (Suit && Away && w.Kind == "p_down" && t < bl) { var top = Lerp3(K(-14, 100, 1, 16.5f), K(-14, 60, 1, 16.5f), 0f); float u = t / bl; return u < 0.6f ? Mix(from, top, Sm(u / 0.6f)) : Mix(top, Strike(_pose, 0f), Sm((u - 0.6f) / 0.4f)); }      // aimed away: up over his head first, then it drops behind his back
+                var r = Mix(from, Strike(_pose, 0f), k);
                 return t > bl + 0.15f ? Roll(r, 1.6f * Mathf.Sin(now * 31f)) : r;                 // the held wind-up trembles
             }
             float a = now - _hit; var e = Follow(_pose, a); if (now < _end) { e.H.y += 0.4f * Mathf.Sin(a * 7f) - Mathf.Min(1f, a) * 0.6f; return e; }      // spent: he breathes over it
-            return Mix(e, Stand(), Sm((now - _end) / 0.42f));
+            return Mix(e, Stand(), Sm((now - _end) / Tail));
         }
         float _lastNow;
 
@@ -203,19 +212,20 @@ namespace GameCore
         Body BodyAt(Melee.Charge c, float now, bool whirling)
         {
             var z = new Body(); Acting = false; Spins = false;
+            if (Suit && _pose < 0 && (c.ThrowFrom >= 0f || now - c.ThrewAt >= 0f && now - c.ThrewAt < 0.2f)) { Acting = true; return c.ThrowFrom < 0f ? new Body { Lean = 1, Tw = 1, Drop = 1, Sl = 2f } : new Body { Lean = now - c.ThrowFrom > 0.1f ? -1 : 0, Tw = -1, Sl = -1.5f * Sm((now - c.ThrowFrom) / 0.2f) }; }      // lifted to throw: he leans back under it, then goes with it
             if (_pose < 0) { if (now - c.BrokenAt < 0.9f && now >= c.BrokenAt) { Acting = true; float b = now - c.BrokenAt; return new Body { Drop = 1, Bow = b > 0.15f ? 1 : 0, Lean = -1, Tw = -1, Leg = b < 0.3f ? 1 : b < 0.6f ? 2 : 0, Sl = -4f * Sm(b / 0.2f) * (1f - Sm((b - 0.6f) / 0.3f)), Sc = 4, Lift = 2 }; } return z; }
             Acting = true;
             if (whirling)
             {
-                if (now < _hit + 0.45f) { Spins = true; int st = (int)(SpinDeg / 60f) & 3; z.Drop = 1; z.Leg = st == 1 ? 1 : st == 3 ? 2 : 0; z.Sl = 2f * Sm((now - _t0 - 0.5f) / 0.5f); z.Sc = -4; z.Lift = 3; return z; }
-                float dz = now - _hit - 0.45f; z.Drop = now < _end && dz % 0.8f < 0.4f ? 2 : 1; z.Bow = now < _end ? 1 : 0; z.Lean = dz < 1.05f && now < _end ? (dz % 0.7f < 0.35f ? 1 : -1) : 0; z.Sl = 2f * (1f - Sm((now - _end) / 0.4f)); return z;
+                if (now < _hit + (Suit ? 0.1f : 0.45f)) { Spins = true; int st = (int)(SpinDeg / 60f) & 3; z.Drop = 1; z.Leg = st == 1 ? 1 : st == 3 ? 2 : 0; z.Sl = 2f * Sm((now - _t0 - 0.5f) / 0.5f); z.Sc = -4; z.Lift = 3; return z; }
+                if (Suit) { Acting = false; return z; } float dz = now - _hit - 0.45f; z.Drop = now < _end && dz % 0.8f < 0.4f ? 2 : 1; z.Bow = now < _end ? 1 : 0; z.Lean = dz < 1.05f && now < _end ? (dz % 0.7f < 0.35f ? 1 : -1) : 0; z.Sl = 2f * (1f - Sm((now - _end) / 0.4f)); return z;
             }
             var kind = SwingOf(_pose).Kind; var (co, hi) = KindOf(kind); if (_odd) { co.Leg = Swap(co.Leg); hi.Leg = Swap(hi.Leg); }      // the feet take turns
             if (now >= _hit)
             {
                 float t = now - _hit; var h = hi; if (t < 0.12f) { h.Sc = -6; h.Lift = 4; return h; }
                 if (now < _end) { bool br = t % 1f < 0.5f; h.Hop = 0f; h.Leg = 0; h.Drop = hi.Drop > 0 && br && t > 0.5f ? 2 : 1; h.Bow = t > 0.3f ? 1 : 0; h.Sl = hi.Sl - (hi.Sl > 0f ? Mathf.Min(1f, t) : 0f); h.Sc = t < 0.22f ? -3 : t < 0.36f ? 2 : 0; h.Lift = t < 0.22f ? 2 : -2; return h; }
-                float k = (now - _end) / 0.4f; if (k >= 1f) { Acting = false; return z; }
+                float k = (now - _end) / (Tail - 0.02f); if (k >= 1f) { Acting = false; return z; }
                 z.Drop = k < 0.5f ? 1 : 0; z.Leg = k > 0.3f && k < 0.7f ? 1 : 0; z.Sl = (hi.Sl - (hi.Sl > 0f ? 1f : 0f)) * (1f - Sm(k)); z.Sc = k < 0.6f ? 2 : 0; z.Lift = -1; return z;
             }
             var ph = _prev >= 0 ? KindOf(SwingOf(_prev).Kind).hit : z;

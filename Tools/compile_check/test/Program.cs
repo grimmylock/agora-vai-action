@@ -273,6 +273,9 @@ static class Program {
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
     if (args.Length > 4 && args[0] == "duelframes") { DuelFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json king|verger "<move>" <aim degrees>: the new duel poses from the real fight, for Tools/render/duel_frames.py
+    if (args.Length > 0 && args[0] == "suitchecks") { SuitChecks(); return 0; }
+    if (args.Length > 5 && args[0] == "gunframes") { GunFrames(args[1], args[2], args[3], args[4], float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json category key suit degrees: Tools/render/suit_frames.py <category>:<key>
+    if (args.Length > 5 && args[0] == "suitframes") { SuitFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture), args[5]); return 0; }   // out.json <melee weapon key> "<suit>" <aim degrees> combo|held|throw|guard: an ordinary person's new melee moves, for Tools/render/suit_frames.py
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
     if (args.Length > 0 && args[0] == "mutanthits") { MutantHits(); return 0; }
@@ -430,7 +433,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); SuitChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5658,6 +5661,59 @@ static class Program {
     float o = 0f; NewMovesRun = false; DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { var (x, y) = Rt.Step(f.Unit); o = Math.Max(o, Math.Abs(x) + Math.Abs(y)); }); NewMovesRun = true; Check(o == 0f, "Visor with today's moves: no footwork");
     float wall = -9f; (int x, int y, TileType t)? put = null; try { DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { if (put == null) { put = (f.Unit.X - 1, f.Unit.Y, TerrainMap.GetTile(f.Unit.X - 1, f.Unit.Y).Type); TerrainMap.SetTileType(put.Value.x, put.Value.y, TileType.Solid); } var (px, py) = Ballistics.Pos(f.Unit); wall = Math.Max(wall, put.Value.x + 1f - px); }); } finally { if (put != null) TerrainMap.SetTileType(put.Value.x, put.Value.y, put.Value.t); }
     Check(wall > -9f && wall < 0f, $"Visor: a wall behind him stops the spring back ({wall:0.00} tiles past its face)");
+  }
+  static void SuitArt(string art) {   // the suits' sheets as RAW1 files in a folder (Tools/render/suit_frames.py writes them)
+    UnityEngine.Resources.Hook = (q, t) => { string n = art + "/" + System.IO.Path.GetFileName(q) + ".raw"; if (t != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(n)) return null; var x = new UnityEngine.Texture2D(2, 2); return UnityEngine.ImageConversion.LoadImage(x, System.IO.File.ReadAllBytes(n)) ? x : null; };
+  }
+  static string Bodies(string suit, IEnumerable<int> keys) { var sb = new System.Text.StringBuilder(); int n = 0; foreach (int k in keys) { var c = SuitBody.Pixels(suit, k); if (c == null) continue; var raw = new byte[c.Length * 4]; for (int i = 0; i < c.Length; i++) { raw[i * 4] = c[i].r; raw[i * 4 + 1] = c[i].g; raw[i * 4 + 2] = c[i].b; raw[i * 4 + 3] = c[i].a; } sb.Append(n++ > 0 ? "," : "").Append($"\"{k}\":\"{Convert.ToBase64String(raw)}\""); } return sb.ToString(); }
+  static void SuitRun(string key, float deg, string mode, Action<Player, DuelPose, float> frame, float fps = 60f) {   // the real mouse buttons (Melee.PlayerInput) on the real clock
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 500f; float dt = 1f / fps; UnityEngine.Time.deltaTime = dt;
+    try {
+      var w = W("melee", key); p.EquippedWeapon = w; float rad = deg * MathF.PI / 180f; var at = (Ballistics.Pos(p).x + 3f * MathF.Cos(rad), Ballistics.Pos(p).y - 3f * MathF.Sin(rad)); var d = new DuelPose { Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)) }; float end = mode == "combo" ? 3.2f : 1.7f;
+      for (float t = -0.2f; t < end; t += dt) {
+        UnityEngine.Time.time += dt; bool l = mode == "combo" ? t >= 0f && t < 2.2f && (t % 0.12f) < 0.06f : mode == "held" && t >= 0f && t < 0.6f, r = mode == "throw" && t >= 0f && t < 0.7f; if (mode == "guard" && t >= 0f && t < dt) Melee.ChargeOf(p).GuardAt = Melee.T; if (mode == "guard" && t >= 0.8f && t < 0.8f + dt) Melee.ChargeOf(p).BrokenAt = Melee.T;
+        Melee.PlayerInput(p, w, l, r, at); d.Update(Melee.ChargeOf(p), deg, float.NaN, Melee.T, dt); frame(p, d, t);
+      }
+    } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); }
+  }
+  static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
+    Check(!SuitPose.On, "New moves for the players: off by default");
+    foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
+      Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
+      SuitRun(key, 0f, mode, (p, d, t) => {
+        if (friend == null) { friend = Player.Join(); friend.EquippedWeapon = p.EquippedWeapon; his = new DuelPose { Who = d.Who }; }
+        if (t - sent >= 0.05f) { sent = t; SuitPose.On = true; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.On = false; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); if (!SuitPose.On) bad++; }
+        his.Update(Melee.ChargeOf(friend), 0f, float.NaN, Melee.T, 1f / 60f); if (d.Acting) acting++; if (his.Acting) seen++; if (d.Now.H.x * 0f != 0f || Math.Abs(d.Now.D.x * d.Now.D.x + d.Now.D.y * d.Now.D.y + d.Now.D.z * d.Now.D.z - 1f) > 0.02f) bad++; low = Math.Min(low, d.Now.H.y);
+      });
+      SuitPose.On = false; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
+    }
+    int guns = 0, far = 0; string who = ""; float jump = 0f;
+    foreach (string cat in new[] { "assault", "shotgun", "smg", "sniper", "heavy" }) foreach (var kv in WeaponDatabase.Categories[cat]) {
+      var g = WeaponArt.GripOf(cat, kv.Key); if (float.IsNaN(g[2])) continue; guns++; var fe = WeaponFeel.For(kv.Value); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(kv.Key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg);
+      for (float deg = -180f; deg < 180f; deg += 15f) { float px = 0f, py = 0f, pr = -1f; for (float r = 0f; r <= 1f; r += 0.01f) {
+        bool back = Math.Sin(deg * Math.PI / 180) > 0.3; var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, 1, mg, key: kv.Key), deg, back, bs, g, mg, WeaponArt.TopMags.Contains(kv.Key), fe.Reload, r, 1f - r, fe.Kick, fe.Climb, 1f - r, 1f, 0, out _, out _);
+        if (float.IsNaN(f.GunX + f.GunY + f.GunDeg + f.SupX + f.SupY) || Math.Abs(f.GunX - 8f) > 14f || Math.Abs(f.GunY - 8f) > 14f || Math.Abs(f.SupX - 8f) > 26f || Math.Abs(f.SupY - 8f) > 26f) { far++; who = $"{kv.Key} {deg} {r:0.00}"; }
+        if (own && pr >= 0f && r < 0.85f) jump = Math.Max(jump, MathF.Sqrt((f.SupX - px) * (f.SupX - px) + (f.SupY - py) * (f.SupY - py))); px = f.SupX; py = f.SupY; pr = r; } }
+    }
+    Check(guns > 25 && far == 0 && jump < 3.5f, $"New moves, {guns} long guns in every direction: hands and gun stay on him ({far} frames off {who}), the free hand never jumps ({jump:0.0} px in 1 % of a reload)");
+  }
+  static void GunFrames(string path, string cat, string key, string suit, float deg) {      // raised, three rounds, settle, reload: at the gun's own times
+    SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); var wp = W(cat, key); var fe = WeaponFeel.For(wp.Db); var g = WeaponArt.GripOf(cat, key); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg); int trips = fe.Reload == "tube" || fe.Reload == "cylinder" ? 4 : 1;
+    float gap = 60f / Math.Max(60f, Gunplay.For(wp).Rpm), rt = Gunplay.For(wp).ReloadTime, r0 = 2 * gap + 0.55f, shot = -9f, heap = 0f; int fired = 0, n = 0; var keys = new HashSet<int>(); var sb = new System.Text.StringBuilder();
+    for (float t = -0.3f; t < r0 + rt + 0.3f; t += 1f / 60f) {
+      float raise = Math.Clamp((t + 0.25f) / 0.12f, 0f, 1f), r = t < r0 ? 1f : (t - r0) / rt; float Heap() => heap * (1f - SuitGun.Ramp(t - shot, 0.1f, 0.45f)); if (r > 1f) r = 1f; if (fired < 3 && t >= fired * gap) { heap = Math.Min(1f, Heap() + 0.34f); shot = t; fired++; }
+      bool left = Math.Cos(deg * Math.PI / 180) < -1e-4, back = Math.Sin(deg * Math.PI / 180) > 0.3; float rest = WeaponCarry.RestAngle(cat, left), aim = rest + UnityEngine.Mathf.DeltaAngle(rest, deg) * raise;
+      var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, aim, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, trips, mg, key: key), aim, back, bs, g, mg, WeaponArt.TopMags.Contains(key), fe.Reload, r, HeldPoseMath.Recoil(t - shot, fe.Recover, fe.Hold), fe.Kick, fe.Climb, Heap(), raise, 0, out int body, out bool front); keys.Add(body);
+      sb.Append(n++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":[{f.GunX},{f.GunY},{f.GunDeg},{(f.Left ? 1 : 0)}],\"grip\":[{f.GripX},{f.GripY}],\"sup\":[{f.SupX},{f.SupY}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(front ? 1 : 0)},\"back\":{(back ? 1 : 0)},\"body\":{body},\"off\":[0,0],\"move\":{(r < 1f ? r * 100f : 0):0},\"shot\":{(t - shot < 0.034f ? 1 : 0)}}}")); }
+    System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("gunframes -> " + path);
+  }
+  static void SuitFrames(string path, string key, string suit, float deg, string mode) {
+    SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder(); var keys = new HashSet<int>(); int n0 = 0; var g = WeaponArt.GripOf("melee", key);
+    string C(DuelPose.Pose q) => FormattableString.Invariant($"[{q.H.x},{q.H.y},{q.D.x},{q.D.y},{q.F.x},{q.F.y},{(DuelPose.Behind(q) ? 1 : 0)}]");
+    SuitRun(key, deg, mode, (p, a, t) => {
+      var (h2, z2) = a.Second(); float now = Melee.T; int k = a.Acting ? a.SuitKey() : SuitBody.Key(a.Aim >= 3, 0, 0, 0, 0, 0, 0, 0); keys.Add(k); var (ox, oy) = a.Offset(now); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(now, i * DuelPose.SuitGhost)).Select(i => C(a.At(now - i * DuelPose.SuitGhost)));
+      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(a.Now)},\"h2\":[{h2.x},{h2.y},{(z2 > 1f ? 1 : 0)}],\"h1b\":{(a.Now.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{k},\"off\":[{ox},{oy}],\"back\":{(a.Aim >= 3 ? 1 : 0)},\"wind\":{(Melee.ChargeOf(p).SwingFrom >= 0f ? 1 : 0)},\"move\":{Melee.ChargeOf(p).Move}}}")); });
+    System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{g[0]},{g[1]}],\"dense\":{WeaponArt.Density(key)},\"scale\":{WeaponArt.Scale(key)},\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("suitframes -> " + path);
   }
   static float _prevStep;
   static void DuelPoseChecks() {

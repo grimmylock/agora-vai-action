@@ -9396,3 +9396,11 @@ Yan, on the four previews: "Visor for now"; earlier: "they lack movement in thei
 - Not for moves that make their own marks (line dash, knife throw): poses only. Grey ghosts trail the fast steps.
 - Co-op: position and leap height go in the boss block, 3 bytes while he moves; a friend's copy eases toward them. His leaps were not shown to a friend before; now they are, in both versions.
 - Harness: `VisorStepChecks` (on his spot at the hit, stopped by a wall, none in today's version, friend within 0.35 tiles). Not run in Unity.
+
+### The players' new moves, Testing Ground switch (2026-12-26, side branch)
+Yan: "The new scrap king and verger animations and 'model' are what i want for the player"; on the preview: "the leg movement doesn't look great on the shooting one, it cuts out and theres a few frames where it grows too big, the pixels are the wrong color"; "the axe is wielded the wrong way around ... the overhead from up and down animations doesn't really bring it that over the head"; then "work on the player/enemy npc animations until they're perfect, test and retest accordingly, im going to bed".
+- `SuitPose.cs` (new): `DuelPose` for ordinary people (three strings: knife, one-handed, two-handed) at the game's own times; the weapon's lower side is the edge and leads; `SuitBody` builds the body from the suit's own pictures (head and chest moved by whole pixels over standing or walking legs, no crouch or lunge legs, nothing stretched), any suit; `SuitGun` = the hold, recoil and magazine reload of a long gun on top of `HeldPoseMath.Frame`. Tube, clip and break reloads keep today's hand.
+- The switch `SuitPose.On`: Testing Ground, Humans tab, off by default. View only: hits, reach and timing are untouched.
+- Co-op: three bytes per player in the snapshot (winding, swung, lifting, threw, guard, broken, which swing, how long ago, and the host's switch). Friends' swings were never sent before. Shots and reloads were already sent.
+- Harness: `SuitChecks` (a friend fed only by the snapshot shows the same swings; every long gun in 24 directions), command `suitchecks`; strips with `Tools/render/suit_frames.py`. `AutoCheckSuit.cs` films it in Unity (`AUTOCHECK_PHASES=suit`).
+- Not done: pistols and one-handed guns, enemies, executions and item use (they keep today's poses). Not run in Unity.
