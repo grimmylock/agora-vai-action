@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace GameCore
 {
-    /// <summary>One frame. Places are character pixels (x right, y down, 8 = his middle, 15 = his feet). Low / Floor: how far the weapon is lowered to LowDeg, or laid down at his feet. Both: the weapon hand works too.</summary>
-    public struct ActPose { public int Body; public float X, Y, Deg, X2, Y2, Deg2, Low, LowDeg, Floor, ItemDeg, OffX, OffY; public bool Front, Both; public string Item; }
+    /// <summary>One frame. Places are character pixels (x right, y down, 8 = his middle, 15 = his feet). Low / Floor: how far the weapon is lowered to LowDeg (Hang: the grip at that height beside his hip, off his chest), or laid down at his feet. Both: the weapon hand works too.</summary>
+    public struct ActPose { public int Body; public float X, Y, Deg, X2, Y2, Deg2, Low, LowDeg, Hang, Floor, ItemDeg, OffX, OffY; public bool Front, Both; public string Item; }
 
     public static class SuitAct
     {
@@ -17,6 +17,9 @@ namespace GameCore
         public static string ItemOf(string throwable) => throwable == "fire" ? "molotov" : throwable;
         static float R(float r, float a, float b) => SuitGun.Ramp(r, a, b);
         static float L(float a, float b, float k) => a + (b - a) * k;
+        public static bool Using(Rt.Act a) => a >= Rt.Act.Medkit && a <= Rt.Act.Ration;
+        /// <summary>How long using one takes, as the moves are timed (Rt.UseSeconds; a splint's 4 s play the bandage's slower).</summary>
+        public static float UseTime(Rt.Act a) => a == Rt.Act.Medkit ? 4f : a == Rt.Act.Bandage ? 3f : a == Rt.Act.Syringe ? 1.5f : 2.5f;
         public static bool Holding(Rt.Act a) => a >= Rt.Act.Frag && a <= Rt.Act.Molotov;
 
         /// <summary>a: what; t: 0 .. 1 through it; age: seconds since it began here; deg: where it is aimed (0 right, 90 up the screen); side: the weapon's side (1 right, -1 left); dist: how far a vault goes (tiles).</summary>
@@ -26,6 +29,7 @@ namespace GameCore
             var p = new ActPose { Front = true, LowDeg = -40f, Deg = 90f }; float beltX = 8f - side * 5f, coilX = 8f - side * 6.5f;
             switch (a)
             {
+                case Rt.Act.Medkit: case Rt.Act.Bandage: case Rt.Act.Syringe: case Rt.Act.Ration: Use(ref p, a, t * UseTime(a), ds, si, back, beltX, ref cx, ref cy, ref hx, ref hy, ref tw, ref ch); break;
                 case Rt.Act.Frag: case Rt.Act.Flash: case Rt.Act.Smoke: case Rt.Act.Molotov:      // out of the belt and up beside his head, ready
                 {
                     float u = R(age, 0.06f, 0.3f); p.X = L(beltX, coilX, u) - side * 1.5f * Mathf.Sin(Mathf.PI * u); p.Y = L(12.5f, 4.5f, u) + (Mathf.Sin(now * 3f) > 0.3f ? 0.5f : 0f); p.Deg = u < 0.4f ? -90f : 90f; p.Item = age > 0.08f ? item : null; p.ItemDeg = side * 12f;
@@ -71,7 +75,7 @@ namespace GameCore
         /// <summary>A gun's frame with the act's hands: the gun sinks (or is laid down at his feet), the other hand goes its own way. k: 0 .. 1, eased in and out.</summary>
         public static void Lower(ref HeldFrame f, ActPose p, float k)
         {
-            float low = p.Low * k, fl = p.Floor * k, x0 = f.GunX, y0 = f.GunY; f.GunDeg = Mathf.LerpAngle(f.GunDeg, f.Left ? 180f - p.LowDeg : p.LowDeg, low); f.GunY += 1.5f * low * (p.LowDeg < 0f ? 1f : -1f);
+            float low = p.Low * k, fl = p.Floor * k, x0 = f.GunX, y0 = f.GunY; f.GunDeg = Mathf.LerpAngle(f.GunDeg, f.Left ? 180f - p.LowDeg : p.LowDeg, low); if (p.Hang > 0f) { f.GunX = L(f.GunX, 8f + (f.Left ? -5.5f : 5.5f), low); f.GunY = L(f.GunY, p.Hang, low); } else f.GunY += 1.5f * low * (p.LowDeg < 0f ? 1f : -1f);
             if (fl > 0f) { f.GunX = L(f.GunX, 8f + (f.Left ? 2f : -2f), fl); f.GunY = L(f.GunY, 16.5f, fl); f.GunDeg = Mathf.LerpAngle(f.GunDeg, f.Left ? 180f : 0f, fl); }
             f.GripX += f.GunX - x0; f.GripY += f.GunY - y0; if (p.Both) { f.GripX = L(f.GripX, p.X2, k); f.GripY = L(f.GripY, p.Y2, k); }
             if (!f.HasSupport) { f.HasSupport = true; f.SupX = p.X; f.SupY = p.Y; } f.SupX = L(f.SupX, p.X, k); f.SupY = L(f.SupY, p.Y, k); f.MagShown = true; f.MagDropped = false;
@@ -87,6 +91,43 @@ namespace GameCore
             p.Low = 0.6f; p.LowDeg = L(-40f, -75f, R(u, 0f, 0.07f) * (1f - R(u, 0.2f, 0.36f))); p.Front = sa < 0.3f || u < 0.05f;
             if (u < 0.03f) { cx = hx = -ds; ch = -si; } else if (u < 0.2f) { cx = ds; hx = 2 * ds; cy = hy = 1; if (ds == 0) hy = sa > 0f ? 0 : 2; ch = ds == 0 ? si : ds; } else if (u < 0.3f) { hx = ds; hy = 1; }
             float step = 2.5f * R(u, 0.02f, 0.08f) * (1f - R(u, 0.2f, 0.36f)); p.OffX = ca * step; p.OffY = sa * step;
+        }
+
+        /// <summary>Something out of the belt and used on himself, the weapon hanging low in the other hand. s: seconds since he began (UseTime at the end).</summary>
+        static void Use(ref ActPose p, Rt.Act a, float s, int ds, int si, bool back, float beltX, ref int cx, ref int cy, ref int hx, ref int hy, ref int tw, ref int ch)
+        {
+            float left = UseTime(a) - s; p.Low = R(s, 0f, 0.18f) * (1f - R(left, 0.18f, 0f)); p.LowDeg = -50f; p.Hang = 12f; p.Front = !back; p.X = beltX; p.Y = 12f; p.Deg = -90f; hy = 1; tw = ch = 0;
+            if (a == Rt.Act.Medkit)                                                                  // the kit up in front of him and opened, a shot in the thigh, then a dressing round the chest
+            {
+                if (s < 1.1f) { float u = R(s, 0.12f, 0.34f) * (1f - R(s, 0.92f, 1.08f)); p.X = L(beltX, 8f - si * 1f, u); p.Y = L(12f, 8.5f, u) + (s > 0.5f && s < 0.86f && s % 0.18f < 0.09f ? 0.5f : 0f); p.Item = s <= 0.12f || s >= 1f ? null : s > 0.42f && s < 0.9f ? "medkit_open" : "medkit"; if (p.Item == "medkit_open") p.Y += 3.5f; hy = u > 0.5f ? 2 : 1; cy = u > 0.5f ? 1 : 0; return; }
+                if (s < 1.9f) { Jab(ref p, s - 1.1f, si, beltX, ref cy, ref hy, ref hx, ref ch); return; }
+                Wrap(ref p, s - 1.9f, UseTime(a) - 1.9f, si, back, beltX, ref cx, ref cy, ref hx, ref hy, ref tw, ref ch); return;
+            }
+            if (a == Rt.Act.Bandage) { Wrap(ref p, s, UseTime(a), si, back, beltX, ref cx, ref cy, ref hx, ref hy, ref tw, ref ch); return; }
+            if (a == Rt.Act.Syringe) { Jab(ref p, Mathf.Max(0f, s - 0.15f), si, beltX, ref cy, ref hy, ref hx, ref ch); if (s > 1f) { hy = 0; hx = s < 1.2f ? -si : 0; tw = s < 1.2f ? si : 0; } return; }
+            // food: up to his mouth three times, the head dips to it; he chews with the hand held at his chest
+            float b = (s - 0.3f) / 0.62f, ph = b - Mathf.Floor(b), near = b < 0f || b >= 3f ? 0f : R(ph, 0f, 0.28f) * (1f - R(ph, 0.5f, 0.72f)), o = R(s, 0.1f, 0.3f) * R(left, 0.05f, 0.25f), sideX = back ? 8f - si * 5f : 8f - si * 1.5f + ds;
+            p.X = L(beltX, L(8f - si * 4f, sideX, near), o); p.Y = L(12f, L(10.5f, 7.5f, near), o); p.Deg = o > 0.5f ? 90f : -90f; p.Item = s > 0.1f && left > 0.12f ? "ration" : null; p.ItemDeg = si * -28f * near;
+            tw = ch = ds; hy = near > 0.9f ? 1 : near > 0.4f ? 0 : b > 0f && left > 0.2f && ph > 0.72f && (ph - 0.72f) % 0.14f < 0.07f ? 1 : 0;
+        }
+        /// <summary>A shot in the thigh: up beside his head, slammed down, held while it empties, pulled out. 0.85 s.</summary>
+        static void Jab(ref ActPose p, float s, int si, float beltX, ref int cy, ref int hy, ref int hx, ref int ch)
+        {
+            float up = R(s, 0f, 0.24f), dn = R(s, 0.32f, 0.38f), off = R(s, 0.7f, 0.82f), tx = 8f - si * 4f; p.X = L(L(L(beltX, 8f - si * 7f, up), tx, dn), beltX, off); p.Y = L(L(L(12f, 4f, up), 10f, dn), 12f, off) - 1.5f * Mathf.Sin(Mathf.PI * off); p.Deg = up > 0.4f && s < 0.32f ? 90f : -90f;
+            p.Item = s > 0.04f && s < 0.8f ? "syringe" : null; p.ItemDeg = s < 0.3f ? 90f - si * 15f : -90f;
+            if (s < 0.1f) hy = 1; else if (s < 0.34f) { cy = 0; hy = 0; hx = 0; ch = -si; } else if (s < 0.46f) { cy = 2; hy = 4; hx = -si; } else if (s < 0.7f) { cy = 1; hy = 2 + (s % 0.12f < 0.06f ? 1 : 0); hx = -si; } else { cy = 0; hy = 1; }
+        }
+        /// <summary>A roll round his chest, passed behind his back each turn, the shoulders giving way to it; pulled tight at the end.</summary>
+        static void Wrap(ref ActPose p, float s, float len, int si, bool back, float beltX, ref int cx, ref int cy, ref int hx, ref int hy, ref int tw, ref int ch)
+        {
+            float end = len - 0.62f; p.Item = s > 0.1f && s < len - 0.12f ? "bandage" : null; cy = 1; hy = 2;
+            if (s < end)
+            {
+                float u = R(s, 0.1f, 0.3f), turns = Mathf.Max(1f, Mathf.Round((end - 0.3f) / 0.62f)), w = Mathf.Max(0f, s - 0.3f) / (end - 0.3f) * turns * Mathf.PI * 2f, c = Mathf.Cos(w), n = Mathf.Sin(w);      // starts on the free hand's side, across the front, round behind
+                p.X = L(beltX, 8f - si * 6.5f * c, u); p.Y = L(12f, 9.5f + 1.5f * n, u); p.Front = back ? n < 0f : n >= 0f; int go = c > 0.45f ? -si : c < -0.45f ? si : 0; tw = 0; ch = back ? -go : go; hx = 0; p.Deg = n >= 0f ? (n > 0.5f ? 90f - si * 90f : -90f) : -90f; p.ItemDeg = p.X < 8f ? 0f : 180f; return;
+            }
+            float q = s - end, pull = R(q, 0.1f, 0.18f), rest = R(q, 0.42f, 0.6f); p.Front = !back; p.X = L(8f - si * (6.5f + 3f * pull), beltX, rest); p.Y = L(9.5f - 2.5f * pull + (q > 0.2f && q < 0.4f && q % 0.1f < 0.05f ? 0.5f : 0f), 12f, rest); p.Deg = rest > 0.5f ? -90f : si > 0 ? 180f : 0f; p.ItemDeg = si > 0 ? 0f : 180f; if (q > 0.12f && q < 0.42f) p.Item = "strip";
+            if (q < 0.1f) return; if (q < 0.24f) { cy = 2; hy = 4; cx = hx = si; ch = si; } else if (q < 0.42f) { cy = 1; hy = 2; hx = si; ch = si; } else { cy = 0; hy = 1; }
         }
 
         /// <summary>Down beside him, the weapon on the ground: presses on his chest, a shot from the belt, then pulls him up.</summary>
@@ -125,7 +166,7 @@ namespace GameCore
                 if (down && UnitSprites.Pose(p, "lying", true) == null) return;      // a suit with no lying picture: as before
                 if (down) { h.UseKind = null; h.Act = now - h.DownAt < FallTime ? Rt.Act.Fall : Rt.Act.Crawl; h.ActT = (now - h.DownAt) / FallTime; }
                 else if (now - h.DownAt < RiseTime) { h.Act = Rt.Act.Rise; h.ActT = (now - h.DownAt) / RiseTime; }
-                else if (!use) { h.Act = a; h.ActT = t; h.ActDeg = deg; }
+                else { h.UseKind = null; h.Act = a; h.ActT = t; h.ActDeg = deg; }
             }
             else if (h.SuitOn && u is HumanEnemy e && e.IsAlive())
             {

@@ -204,7 +204,7 @@ namespace GameCore
             var s = Of(p); float now = Time.time;
             if (Net.Mode == Net.Role.Client)
             {
-                float len = s.WireAct == Act.Revive ? ReviveSeconds : s.WireAct == Act.Interact ? InteractTime : s.WireAct == Act.Throw ? ThrowTime : s.WireAct == Act.Vault ? VaultTime : 0f;      // 20 snapshots a second: it runs on between two
+                float len = s.WireAct == Act.Revive ? ReviveSeconds : s.WireAct == Act.Interact ? InteractTime : s.WireAct == Act.Throw ? ThrowTime : s.WireAct == Act.Vault ? VaultTime : SuitAct.Using(s.WireAct) ? SuitAct.UseTime(s.WireAct) : 0f;      // 20 snapshots a second: it runs on between two
                 return (s.WireAct, len > 0f ? Mathf.Clamp01(s.WireActT + (now - s.WireActAt) / len) : s.WireActT, s.WireActDeg);
             }
             if (s.Vaulting) return (Act.Vault, Mathf.Clamp01((now - s.VaultFrom) / s.VaultLen), Mathf.Atan2(-s.VaultY, s.VaultX) * Mathf.Rad2Deg);

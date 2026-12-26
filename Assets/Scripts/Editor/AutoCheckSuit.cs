@@ -1,5 +1,5 @@
 // The players' new moves (SuitPose.cs) filmed in the real game (2026-12-26): AUTOCHECK_PHASES=suit. One picture sheet per weapon and aim in shots/suit_*.png: 30 frames a second, 12 across, 192x160 px a frame, cut round the player.
-// AUTOCHECK_SUIT=FireAxe,VK74 limits the weapons; AUTOCHECK_SUIT=acts films only the other actions (throw, search, revive, vault, crawl; soldiers' throw, vault, hands up: suit_act_*). Today's moves of the first two are filmed too (suit_old_*).
+// AUTOCHECK_SUIT=FireAxe,VK74 limits the weapons; AUTOCHECK_SUIT=acts films only the other actions (throw, search, revive, vault, crawl; soldiers' throw, vault, hands up: suit_act_*); AUTOCHECK_SUIT=use films items being used and two pistols (suit_use_*, suit_two_*). Today's moves of the first two are filmed too (suit_old_*).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -23,6 +23,7 @@ public static partial class AutoCheck
         try
         {
             if (only == null || only == "" || only == "acts") yield return SuitActs(p, x0, y0); if (only == "acts") yield break;
+            if (only == null || only == "" || only == "use") yield return SuitUses(p, x0, y0); if (only == "use") yield break;
             for (int i = 0; i < picks.Length; i++)
             {
                 string cat = WeaponDatabase.Categories.FirstOrDefault(c => c.Value.ContainsKey(picks[i])).Key; var item = cat == null ? null : ShopDatabase.Items.FirstOrDefault(d => d.Type == "weapon" && d.Name == WeaponDatabase.Categories[cat][picks[i]].Name);
@@ -102,6 +103,46 @@ public static partial class AutoCheck
             int dx = deg == 0 ? 1 : 0, dy = deg == 270 ? 1 : deg == 90 ? -1 : 0; Put(p, x0, y0); var he = Soldier(p); if (he == null) continue; he.X = x0 - 4 * dx; he.Y = y0 - 4 * dy; if (!TerrainMap.CanEnterTile(he.X, he.Y)) { Prof.Add("suit: no room for the soldier, " + deg); } Rt.SetOffset(he, 0f, 0f); yield return Frames(20);
             yield return SuitAction($"suit_act_toss_{deg}", he, 60, null, f => { RtAi.Hold(he, 1f); he.Hp = he.MaxHp; if (f == 6) Explosions.Throw(he, ConsumableDatabase.All["smokeGrenade"], p.X, p.Y); }, deg == 0 ? 3f : 1f); Explosions.Reset(); TerrainMap.Smoke.Clear(); yield return Frames(30);
             yield return SuitAction($"suit_act_surrender_{deg}", he, 60, null, f => { he.Hp = he.MaxHp; if (f == 6) { he.Morale = "Surrendered"; he.EquippedWeapon = null; } }); try { TestingGround.Clear(); } catch { }
+        }
+        Put(p, x0, y0);
+    }
+    // medkit, bandage, stim and food with a rifle, a pistol, an axe, bare hands, crouched and walking; then a pistol in each hand: held, fired in turn, each reloaded, an act, a dive
+    static IEnumerator SuitUses(Player p, int x0, int y0)
+    {
+        SuitPose.On = true; void Gun(string cat, string key) => TestingGround.Take(p, ShopDatabase.Items.First(d => d.Type == "weapon" && d.Name == WeaponDatabase.Categories[cat][key].Name), true);
+        (float x, float y) At(int deg, float far) { var q = Ballistics.Pos(p); float a = deg * Mathf.Deg2Rad; return (q.x + Mathf.Cos(a) * far, q.y - Mathf.Sin(a) * far); }
+        ConsumableDef Item(string kind) => ConsumableDatabase.All.Values.First(c => c.Throwable == null && !c.RepairKit && HeldPoseMath.UseKindOf(c.Id) == kind);
+        foreach (var (cat, gun, kind, degs, how) in new[] {
+            ("assault", "VK74", "medkit", new[] { 0, 270, 90, 180 }, ""), ("assault", "VK74", "bandage", new[] { 0, 270, 90 }, ""), ("assault", "VK74", "syringe", new[] { 0, 270, 90 }, ""), ("assault", "VK74", "ration", new[] { 0, 270, 90 }, ""),
+            ("sidearm", "WaldenP9", "bandage", new[] { 180 }, ""), ("sidearm", "WaldenP9", "ration", new[] { 0 }, ""), ("melee", "FireAxe", "medkit", new[] { 0, 270, 90 }, ""), ("melee", "HuntingKnife", "ration", new[] { 0 }, ""),
+            ("", "bare", "medkit", new[] { 0, 90 }, ""), ("assault", "VK74", "bandage", new[] { 0 }, "sneak"), ("assault", "VK74", "medkit", new[] { 0 }, "walk"), ("melee", "FireAxe", "ration", new[] { 180 }, "walk") })
+        {
+            if (cat != "") Gun(cat, gun); var had = p.EquippedWeapon; if (cat == "") p.EquippedWeapon = null; var d = Item(kind); int n = (int)(Rt.UseSeconds(d) * 30f) + 22;
+            foreach (int deg in degs)
+            {
+                Put(p, x0, y0); yield return Frames(45);
+                yield return SuitAction($"suit_use_{gun}_{kind}_{deg}{(how == "" ? "" : "_" + how)}", p, n, f => new Rt.Input { Mouse = At(deg, 4f), Sneak = how == "sneak", X = how == "walk" && f > 10 ? (deg == 0 ? 1f : -1f) : 0f }, f => { if (f == 6) { p.Hp = Mathf.Max(1, p.MaxHp / 2); Rt.BeginUse(p, d); } });
+                Rt.Of(p).UsingId = null;
+            }
+            p.EquippedWeapon = had;
+        }
+        foreach (string key in new[] { "PSh18Pchela", "WaldenP9" })
+        {
+            Gun("sidearm", key); TestingGround.GunslingerKit(p); if (!p.Gunslinging) { Prof.Add("suit: no second pistol with " + key); continue; }
+            int rl = (int)((Gunplay.For(p.EquippedWeapon).ReloadTime + Gunplay.For(p.OffhandWeapon).ReloadTime) * 30f);
+            foreach (int deg in key == "WaldenP9" ? new[] { 0, 270 } : new[] { 0, 315, 270, 45, 90, 180 })
+            {
+                Put(p, x0, y0); TestingGround.RefillAmmo(p); yield return Frames(45); float a = deg * Mathf.Deg2Rad; int walk = 54 + rl;
+                yield return SuitAction($"suit_two_{key}_{deg}", p, walk + 40, f => new Rt.Input { Mouse = At(deg, 4f), FireDown = f == 8 || f == 20 || f == 34 || f == walk + 12, Fire2Down = f == 14 || f == 26 || f == 34 || f == walk + 18 || key == "WaldenP9" && f == 70, Reload = f == 46, X = f >= walk ? Mathf.Round(Mathf.Cos(a)) : 0f, Y = f >= walk ? -Mathf.Round(Mathf.Sin(a)) : 0f });
+            }
+            if (key == "WaldenP9") continue; TestingGround.RefillAmmo(p); var band = Item("bandage");
+            foreach (int deg in new[] { 0, 90 })
+            {
+                Put(p, x0, y0); yield return Frames(45); yield return SuitAction($"suit_two_bandage_{deg}", p, 112, f => new Rt.Input { Mouse = At(deg, 4f) }, f => { if (f == 6) Rt.BeginUse(p, band); }); Rt.Of(p).UsingId = null;
+                Put(p, x0, y0); yield return Frames(45); var to = At(deg, 1f); yield return SuitAction($"suit_two_search_{deg}", p, 36, f => new Rt.Input { Mouse = At(deg, 4f) }, f => { if (f == 6) Rt.Reach(p, to.x - 0.5f, to.y - 0.5f); });
+            }
+            Put(p, x0, y0); yield return Frames(45); yield return SuitAction("suit_two_dive_0", p, 72, f => new Rt.Input { Mouse = At(0, 4f), X = f >= 6 && f < 10 ? 1f : 0f, Jump = f == 6, FireDown = f == 14 || f == 60, Fire2Down = f == 20 || f == 66 }, null, 1.5f);
+            p.StowOffhand();
         }
         Put(p, x0, y0);
     }

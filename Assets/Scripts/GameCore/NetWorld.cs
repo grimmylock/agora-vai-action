@@ -40,6 +40,10 @@ namespace GameCore
             foreach (var t in ArmorDatabase.Tiers) foreach (var a in t.Value) { _armIdx[a.Value] = _arm.Count; _arm.Add((t.Key, a.Key)); }
             _fac = FactionDatabase.Factions.Keys.ToList();
         }
+        /// <summary>2026-12-26: a player's gun (or second pistol) for the friends; `had` is kept while it is the same one.</summary>
+        public static ushort WeaponWire(Weapon w) { Tables(); return (ushort)Idx(_wepIdx, w?.Db); }
+        public static Weapon WeaponFromWire(Player p, int i, Weapon had) { Tables(); if (i >= _wep.Count) return null; var (cat, key) = _wep[i]; return had?.Db != null && had.Db == WeaponDatabase.Get(cat, key) ? had : p.MakeWeapon(cat, key); }
+        const int LeftHand = 0x8000;      // an effect's weapon is its player's second pistol
         public static ushort ArmorWire(ArmorDef a) { Tables(); int i = Idx(_armIdx, a); return (ushort)(i == 0xFFFF ? 0 : i + 1); }
         public static ArmorDef ArmorFromWire(int w) { Tables(); return w > 0 && w <= _arm.Count ? ArmorDatabase.Tiers[_arm[w - 1].tier][_arm[w - 1].key] : null; }
         static int Idx<T>(Dictionary<T, int> d, T k) => k != null && d.TryGetValue(k, out var i) ? i : 0xFFFF;
@@ -99,7 +103,7 @@ namespace GameCore
             foreach (var f in fx)
             {
                 var e = f.V; w.Write(f.Seq); w.Write((byte)KindCode(e.Kind)); WriteRef(w, e.Actor); WriteRef(w, e.Target);
-                var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)Idx(_wepIdx, wd));
+                var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)(Idx(_wepIdx, wd) | (e.Weapon != null && e.Actor is Player two && e.Weapon == two.OffhandWeapon ? LeftHand : 0)));
                 int fl = (e.Hit ? 1 : 0) | (e.Jammed ? 2 : 0) | (e.NoLos ? 4 : 0) | (e.Psi ? 8 : 0) | (e.Killed ? 16 : 0) | (e.Pellet ? 32 : 0) | (e.Flying ? 64 : 0) | (e.Landed ? 128 : 0); w.Write((byte)fl);
                 w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
                 if (e.Kind == "px") w.Write(e.Px ?? "");
@@ -614,7 +618,7 @@ namespace GameCore
                 if (f.Kind == Px && f.Px.StartsWith("card:")) { var c = f.Px.Substring(5).Split('\n'); Boss.NameCard(c[0], c.Length > 1 ? c[1] : ""); continue; }   // a boss name card (Boss.Splash)
                 var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
-                if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
+                int wi = f.Weapon == 0xFFFF ? 0xFFFF : f.Weapon & ~LeftHand; if (wi < _wep.Count && Player.Current != null) ev.Weapon = WeaponFromWire(Player.Current, wi, actor is Player his ? wi != f.Weapon ? his.OffhandWeapon : his.EquippedWeapon : null);      // his own one, so the hand that holds it kicks
                 if (f.Kind == Melee) GameCore.Melee.NetSwing(actor, f.Rounds);
                 CombatFx.Pending.Add(ev);
             }

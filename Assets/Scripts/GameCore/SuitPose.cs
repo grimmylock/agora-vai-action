@@ -204,6 +204,37 @@ namespace GameCore
         }
     }
 
+    /// <summary>A pistol in each hand (Gunslinger): each beside its own shoulder, so they read as two in every direction. One at a time is reloaded, the other waiting in the belt.</summary>
+    public static class SuitTwo
+    {
+        static float L(float a, float b, float k) => a + (b - a) * k;
+        /// <summary>One gun's place. f: the game's pose without recoil; hand: 1 the right hand, -1 the left; k: its recoil 1 .. 0.</summary>
+        static HeldFrame Slot(HeldFrame f, float aim, float hand, float k, float kick, float climb)
+        {
+            float side = f.Left ? -1f : 1f, a = aim * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), up = Mathf.DeltaAngle(0f, f.Left ? 180f - aim : aim), sep = hand * L(2.4f, 4.6f, Mathf.Abs(sa)), push = -2.4f * k * Mathf.Min(1.4f, kick / 0.92f), tilt = Mathf.Min(27f, climb * 0.8f) * k; if (up > 10f) tilt *= 1f - 1.6f * (up - 10f) / 80f;
+            float x = 8f + ca * (6.4f + push) + sep * sa + side * 2.5f * sa * Mathf.Abs(sa), y = 10.2f - sa * ((sa > 0f ? 4.4f : 2.6f) + push) + sep * ca, gx = f.GripX - f.GunX, gy = f.GripY - f.GunY; if (sep * ca < 0f) x -= 3f * ca * Mathf.Abs(ca);      // the far one a little behind the near one; aimed up or down the barrels, not the grips, sit evenly round him
+            f.GunX = x; f.GunY = y; f.GripX = x + gx; f.GripY = y + gy; f.GunDeg += side * tilt; f.HasSupport = false; return f;
+        }
+        /// <summary>f: the first gun as SuitGun.Pose has it (its reload), raw / raw2: both as the game holds them, without recoil. leftFirst: the first one is the left hand's (its turn to be reloaded). r: that reload (1 = none). k, k2: their recoils; act: 0 .. 1, the second hand is busy with something else; since2: seconds since the second gun fired.
+        /// Gives both frames, the second hand in f.SupX/Y, and the body.</summary>
+        public static HeldFrame Pose(HeldFrame f, HeldFrame raw, HeldFrame raw2, float aim, bool leftFirst, float r, float k, float kick, float climb, float k2, float kick2, float climb2, float act, float since2, bool back, int leg, ref int body, out bool near2)
+        {
+            float w = r >= 1f || r < 0f ? 0f : SuitGun.Ramp(r, 0f, 0.07f) * (1f - SuitGun.Ramp(r, 0.94f, 1f)), one = leftFirst ? -1f : 1f, side = f.Left ? -1f : 1f; var a = Slot(raw, aim, one, k, kick, climb); Two = Slot(raw2, aim, -one, k2, kick2, climb2);
+            float away = Mathf.Max(act, w * SuitGun.Ramp(since2, 0.2f, 0.4f)), gx = Two.GripX - Two.GunX, gy = Two.GripY - Two.GunY, sx = L(Two.GripX, f.SupX, w), sy = L(Two.GripY, f.SupY, w); near2 = Two.GunY > a.GunY + 0.5f;
+            Two.GunX = L(Two.GunX, 8f - side * 5f, away); Two.GunY = L(Two.GunY, 10f, away); Two.GunDeg = Mathf.LerpAngle(Two.GunDeg, -90f, away); Tucked = away > 0.5f; Two.GripX = Two.GunX + gx; Two.GripY = Two.GunY + gy;      // into the belt, behind him
+            f.GunX = L(a.GunX, f.GunX, w); f.GunY = L(a.GunY, f.GunY, w); f.GripX = L(a.GripX, f.GripX, w); f.GripY = L(a.GripY, f.GripY, w); f.GunDeg = Mathf.LerpAngle(a.GunDeg, f.GunDeg, w); f.HasSupport = true; f.SupX = sx; f.SupY = sy;
+            if (w < 0.5f)                                                                      // leans into it; the shoulder of the hand that fires gives way
+            {
+                float up = Mathf.DeltaAngle(0f, f.Left ? 180f - aim : aim), m = Mathf.Max(k, k2); int s = Mathf.Abs(up) > 66f ? 0 : (int)side, sh = m > 0.75f ? 2 : m > 0.3f ? 1 : 0, cx = 0, cy = 0, turn = s; bool right = (k >= k2) == !leftFirst;
+                if (s != 0) { cx = 1 - sh; if (sh > 0) turn = right ? s : 0; } else { cy = (sh > 0) == (up > 0f) ? 1 : 0; if (sh > 0) turn = right == back ? 1 : -1; }
+                body = SuitBody.Key(back, s, turn, leg, cx * s, cy, cx * s, cy);
+            }
+            return f;
+        }
+        /// <summary>The second gun of the last Pose.</summary>
+        public static HeldFrame Two; public static bool Tucked;
+    }
+
     public static class SuitPose
     {
         /// <summary>Everybody's new moves on this machine: the Testing Ground's switch, or what the host sent.</summary>
