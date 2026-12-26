@@ -5744,6 +5744,24 @@ static class Program {
         Check(worst < 0.35f, $"soldiers in a fight never jump on the screen ({worst:0.00} tiles in a frame at most, {at}; {raw:0.00} before the glide)"); Console.WriteLine($"SOLDIER JUMP drawn {worst:0.00} ({at}), before the glide {raw:0.00}");
       } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); }
     }
+    { // 2026-12-26 (found in Unity): whoever dies with a melee weapon in the new moves, at rest or mid-swing, falls and drops THAT weapon (GunSprite looked it up among the three bosses' weapons and threw)
+      var hook = UnityEngine.Resources.Hook; UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.Texture2D) && q.Contains("/weapon_") && !q.EndsWith("body") && !q.EndsWith("mag") && !q.EndsWith("cyl") ? new UnityEngine.Texture2D(16, 16) : hook?.Invoke(q, t); bool gore = GameConstants.Gore; int died = 0, swings = 0; string bad = "";
+      try {
+        GameConstants.Gore = false; Rt.On = true; SuitPose.On = true;
+        foreach (string key in new[] { "Hatchet", "FireAxe", "HuntingKnife" }) foreach (bool mine in new[] { true, false }) foreach (float dieAt in new[] { -1f, 0.05f, 0.2f, 1.5f }) {      // never swung, winding up / striking, going back, at rest again
+          var p = Arena(out int px, out int py); Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 700f; UnityEngine.Time.deltaTime = 1f / 60f; var he = new HumanEnemy("he", px + 1, py, "Raiders", "Rookie", null, null); ICombatant u = mine ? p : he; var w = W("melee", key); w.Owner = u; if (mine) p.EquippedWeapon = w; else he.EquippedWeapon = w;
+          var body = new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>(); var hv = new HeldWeaponView(body) { Unit = u, MeleeCharge = Melee.ChargeOf(u) }; bool acted = false; float from = UnityEngine.Time.time;
+          if (dieAt >= 0f) hv.MeleeCharge.SwungAt = Melee.T;
+          do { hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(4f, 0f, 0f), true); acted |= hv.DuelBodySprite != null || hv.GunRenderer.sprite != null && dieAt >= 0f && dieAt < 0.3f; UnityEngine.Time.time += 1f / 60f; } while (UnityEngine.Time.time - from < dieAt); if (acted) swings++;
+          var mv = new UnitMotionView(null, null); string how = $"{key} {(mine ? "player" : "soldier")} {dieAt:0.00}";
+          try {
+            mv.Kill(u, new UnityEngine.Sprite { texture = new UnityEngine.Texture2D(16, 16), rect = new UnityEngine.Rect(0, 0, 16, 16) }, hv, UnityEngine.Vector3.zero, 1f, 0f, 0, false); var want = WeaponArt.For("melee", key).sprite;
+            if (mv.Ragdolled(u) && want != null && hv.GunSprite == want) died++; else bad += $" {how}: ragdoll {mv.Ragdolled(u)}, weapon {(want == null ? "no art" : hv.GunSprite == null ? "none" : "wrong")};";
+          } catch (Exception ex) { bad += $" {how}: {ex.GetType().Name};"; }
+        }
+      } finally { UnityEngine.Resources.Hook = hook; GameConstants.Gore = gore; SuitPose.On = false; Rt.On = false; Rt.Reset(); Melee.Reset(); }
+      Check(died == 24 && swings == 12, $"New moves: a player or soldier who dies at rest or mid-swing falls and drops his own weapon ({died} of 24, {swings} mid-swing){bad}");
+    }
     ActChecks();
     { // 2026-12-26: crouched he steps: left, both, right, both; still = 1; every picture has its own key
       var steps = new[] { -1f, 0.1f, 0.3f, 0.6f, 0.8f, 1.1f }.Select(SuitBody.CrouchStep).ToArray(); var keys = new HashSet<int>(); int all = 0;

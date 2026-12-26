@@ -9492,3 +9492,7 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
+
+### New moves: dying with a melee weapon in hand (2026-12-26)
+- Found while filming executions in Unity: with the new moves on, `HeldWeaponView.GunSprite` looked the weapon up among the three bosses' (`DuelPose.Weapons[Who]`) while ordinary men have `Who` 3-5: IndexOutOfRange in `UnitMotionView.Kill`, so no ragdoll and no dropped weapon. Not only mid-swing: anybody HOLDING a melee weapon. Ordinary men now drop the picture in their hands. The other places that index by `Who` only ever get a boss (checked: HeldWeapon ShowDuel, DuelBody.Dropped/Weapon) or use the ordinary men's own tables (SuitStand, SuitSet, SuitAlt).
+- Harness: 24 deaths (player and soldier, axe / hatchet / knife, at rest, winding up, going back, after); the old code fails all 24. The stubs' GameObject and AddComponent now return real objects, so views can be tested. Every machine draws its own death, so co-op needs no data. Not run in Unity.
