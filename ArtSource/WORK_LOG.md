@@ -9436,3 +9436,9 @@ Yan: "can we make diagonal and sideways walking animations based on the shooting
 - Co-op: nothing new to send. Friends are drawn by the same code from what the snapshot already has (aim, sneaking, position; `ActChecks` covers sneaking).
 - Checked: the real `HeldWeaponView` in a private harness copy with working vector maths: hands and weapon in walk and run are the same numbers as today's in every compared frame (5 weapons, 5 directions). `suitchecks`. The full harness was not run and nothing was run in Unity. Filming: `AUTOCHECK_PHASES=suit AUTOCHECK_SUIT=walk`.
 - Not done: kneeling and sitting keep the front-on picture; Husks and suits with no crouch picture keep today's crouch.
+
+## Co-op: a joined player's weapons reach the host (2026-12-26)
+
+- Yan asked. The client never told the host what it held, so the host's body of a friend kept the starting pistol (its damage, rounds and parry were the pistol's). Y and Q also did nothing on a client (`PlayerController` returned first).
+- The Input packet now carries hand, second pistol and melee slot (gun, sight/laser, ammo load, rounds); `Net.ApplyKit` puts them on the host's body only when they change. The host counts the friend's ammo from the first report on.
+- Not synced: upgrades, wear, a thrown blade, the friend's own ammo counter. Harness `KitChecks` pass; the 3 known failures remain (hound, two pt-BR). Not run in Unity, no two-player session.

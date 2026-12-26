@@ -75,7 +75,11 @@ namespace GameCore
             if (panel || k == null) SquadWheel.Close(); else SquadWheel.Tick(k, m);              // 2026-12-18: Z held = the squad wheel, tapped = rest (below)
             var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; } if (TestInput != null) mine = TestInput();      // 2026-12-07: a scene may walk its actor
             using (Perf.Sec("Net.Tick")) Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
-            if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
+            if (Net.Client)                                          // the host's world is the only one: no tick here, the snapshot places you
+            {
+                if (!panel && k != null) { if (k.qKey.wasPressedThisFrame) player.CycleAmmoType(); if (k.yKey.wasPressedThisFrame) player.CycleWeapons(); }   // your own weapons: the next Input packet tells the host
+                return;
+            }
             if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)
             if (player.IsAlive()) { Squad.Apply(player, mine); using (Perf.Sec("Rt.PlayerTick")) Rt.PlayerTick(player, mine); }   // 2026-12-18: your squad's order and ping       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)

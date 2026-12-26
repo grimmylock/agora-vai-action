@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks();
+    NetChecks(); NetCardChecks(); KitChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8393,6 +8393,52 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     finally { Net.Reset(); NetWorld.ResetHost(); NetWorld.ResetClient(); Boss.Reset(); CombatFx.Pending.Clear(); }
   }
+  // Co-op: a friend's weapon changes reach the host in the Input packet (Net.ApplyKit)
+  static void KitChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7);
+      var pistol = q.EquippedWeapon; pistol.CurrentMagazine = 3;
+      Weapon Make(string cat, string key, int mag) { var w = p.MakeWeapon(cat, key); w.CurrentMagazine = mag; return w; }
+      void Send() { Net.OnInput(7, Net.EncodeInput(new Rt.Input { Kit = Net.KitOf(p) })); }
+
+      p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 0); p.OffhandWeapon = null; p.MeleeWeapon = null; Send();
+      Check(q.EquippedWeapon == pistol && pistol.CurrentMagazine == 3, "co-op weapons: the first report of the same pistol keeps the host's gun and its rounds");
+
+      var rifle = Make("assault", "VK74", 20); p.EquippedWeapon = rifle; p.MeleeWeapon = Make("melee", "Hatchet", 1);
+      var pool = Ammo.Key(rifle.Db, "Standard"); p.Inventory.AmmoReserve[pool] = 90; Send();
+      var w = q.EquippedWeapon;
+      Check(w != null && w != rifle && w.Db == rifle.Db && w.Owner == q && q.EquippedWeaponKey == "VK74" && q.EquippedWeaponCategory == "assault" && w.BaseDamage == rifle.BaseDamage && w.CurrentMagazine == 20 && Ammo.Get(q.Inventory, pool) == 90,
+            $"co-op weapons: the host gives a friend the rifle they drew ({w?.Name}, {w?.CurrentMagazine} + {Ammo.Get(q.Inventory, pool)})");
+      Check(q.MeleeWeapon?.Db == p.MeleeWeapon.Db && Parry.Guarding(q) == q.MeleeWeapon, "co-op weapons: and the blade they parry with");
+
+      w.CurrentMagazine = 5; p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 8); Send(); bool back = q.EquippedWeapon == pistol; p.EquippedWeapon = rifle; Send();
+      Check(back && q.EquippedWeapon == w && w.CurrentMagazine == 5 && Ammo.Get(q.Inventory, pool) == 90, "co-op weapons: switching away and back is not a free reload");
+
+      q.EquippedWeapon = null; Send();
+      Check(q.EquippedWeapon == null, "co-op weapons: what the host takes away is not put back by the next packet");
+
+      p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 8); p.OffhandWeapon = Make("sidearm", "PSh18Pchela", 8); p.ActivePerks.Add("Gunslinger"); Send(); p.ActivePerks.Remove("Gunslinger");
+      Check(q.Gunslinging && q.OffhandWeapon != null && q.OffhandWeapon != q.EquippedWeapon, "co-op weapons: a friend's two pistols are two guns on the host");
+      p.OffhandWeapon = null; Send();
+      Check(!q.Gunslinging && q.OffhandWeapon == null, "co-op weapons: and putting one away is too");
+
+      var kinds = Ammo.Kinds(rifle.Db);
+      if (kinds.Count > 1) {
+        p.EquippedWeapon = rifle; Send(); w = q.EquippedWeapon;
+        var other = Ammo.Key(rifle.Db, kinds[1]); rifle.CurrentAmmoType = kinds[1]; p.Inventory.AmmoReserve[other] = 40; int had = w.CurrentMagazine, std = Ammo.Get(q.Inventory, pool); Send();
+        Check(w.CurrentAmmoType == kinds[1] && Ammo.Get(q.Inventory, pool) == std + had && w.CurrentMagazine > 0 && w.CurrentMagazine + Ammo.Get(q.Inventory, other) == 40, "co-op weapons: a friend's other ammo load is loaded on the host");
+        rifle.CurrentAmmoType = "Standard";
+      }
+
+      link.Id = 7; Net.Reset(); Net.Link = link; Net.BecomeClient(); p.EquippedWeapon = rifle; Net.Tick(1f, default);
+      var sent = Net.DecodeInput(link.Last);
+      Check(sent.Kit != null && sent.Kit[0].Gun == NetWorld.WeaponWire(rifle), "co-op weapons: a client's packet says what they hold");
+      Check(Net.DecodeInput(Net.EncodeInput(new Rt.Input { Loading = true })).Kit == null, "co-op weapons: a packet without them changes nothing");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
+  }
+
   static void NetChecks() {
     var link = new FakeLink(); Net.Link = link;
     try {

@@ -41,6 +41,7 @@ namespace GameCore
             _fac = FactionDatabase.Factions.Keys.ToList();
         }
         /// <summary>2026-12-26: a player's gun (or second pistol) for the friends; `had` is kept while it is the same one.</summary>
+        public static (string cat, string key)? WeaponKey(int i) { Tables(); return i >= 0 && i < _wep.Count ? _wep[i] : ((string, string)?)null; }
         public static ushort WeaponWire(Weapon w) { Tables(); return (ushort)Idx(_wepIdx, w?.Db); }
         public static Weapon WeaponFromWire(Player p, int i, Weapon had) { Tables(); if (i >= _wep.Count) return null; var (cat, key) = _wep[i]; return had?.Db != null && had.Db == WeaponDatabase.Get(cat, key) ? had : p.MakeWeapon(cat, key); }
         const int LeftHand = 0x8000;      // an effect's weapon is its player's second pistol
