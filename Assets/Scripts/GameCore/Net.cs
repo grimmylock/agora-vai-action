@@ -131,7 +131,7 @@ namespace GameCore
             for (int slot = 0; slot < 3; slot++)
             {
                 var k = kit[slot]; var said = c.Said[slot];
-                if (said is Rt.KitGun o && o.Gun == k.Gun && o.Load == k.Load && o.Fit == k.Fit) continue;
+                if (said is Rt.KitGun o && o.Gun == k.Gun && o.Load == k.Load && o.Fit == k.Fit && o.Cond == k.Cond && o.Ups == k.Ups) continue;
                 if (slot == 0 && Emplacement.IsMounted(p)) continue;
                 c.Said[slot] = k;
                 var have = slot == 0 ? p.EquippedWeapon : slot == 1 ? p.OffhandWeapon : p.MeleeWeapon;
@@ -143,6 +143,7 @@ namespace GameCore
                 {
                     bool fresh = !c.Guns.TryGetValue((slot == 1, db), out w);
                     if (fresh) c.Guns[(slot == 1, db)] = w = p.MakeWeapon(id.Value.cat, id.Value.key);
+                    w.Condition = Conditions[Mathf.Min(k.Cond, Conditions.Length - 1)]; w.Upgrades = UpsFrom(k.Ups); w.ApplyUpgrades();
                     var loads = Ammo.Kinds(db);
                     string load = k.Load < loads.Count ? loads[k.Load] : "Standard";
                     bool gun = !CombatRules.IsMelee(w);
@@ -159,12 +160,16 @@ namespace GameCore
             }
         }
 
+        static readonly string[] Conditions = { ItemCondition.Working, ItemCondition.Dirty, ItemCondition.Damaged, ItemCondition.Broken };
+        static byte UpsWire(Weapon w) { int bits = 0, i = 0; foreach (var k in Upgrades.Weapon.Keys) { if (w?.Upgrades != null && w.Upgrades.Contains(k)) bits |= 1 << i; i++; } return (byte)bits; }
+        static List<string> UpsFrom(byte bits) => Upgrades.Weapon.Keys.Where((k, i) => (bits & 1 << i) != 0).ToList();
+
         /// <summary>Client: what you carry, for the host.</summary>
         public static Rt.KitGun[] KitOf(Player p)
         {
             Rt.KitGun One(Weapon w) => new Rt.KitGun
             {
-                Gun = NetWorld.WeaponWire(w), Fit = Optics.WireFit(w), Mag = (ushort)Mathf.Clamp(w?.CurrentMagazine ?? 0, 0, 65535),
+                Gun = NetWorld.WeaponWire(w), Fit = Optics.WireFit(w), Cond = (byte)Mathf.Max(0, System.Array.IndexOf(Conditions, w?.Condition)), Ups = UpsWire(w), Mag = (ushort)Mathf.Clamp(w?.CurrentMagazine ?? 0, 0, 65535),
                 Load = (byte)Mathf.Max(0, w?.Db == null ? 0 : Ammo.Kinds(w.Db).IndexOf(w.CurrentAmmoType)),
                 Reserve = (ushort)Mathf.Clamp(w?.Db == null ? 0 : Ammo.Get(p.Inventory, Ammo.Key(w.Db, w.CurrentAmmoType)), 0, 65535),
             };
@@ -387,7 +392,7 @@ namespace GameCore
             w.Write(unchecked((short)bits));
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
             w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom); w.Write(i.Order); w.Write((byte)i.Quick); w.Write((byte)(i.Loading ? 1 : 0));
-            if (i.Kit != null) foreach (var g in i.Kit) { w.Write(g.Gun); w.Write(g.Load); w.Write(g.Fit); w.Write(g.Mag); w.Write(g.Reserve); }
+            if (i.Kit != null) foreach (var g in i.Kit) { w.Write(g.Gun); w.Write(g.Load); w.Write(g.Fit); w.Write(g.Cond); w.Write(g.Ups); w.Write(g.Mag); w.Write(g.Reserve); }
             if (i.Kit != null) { w.Write(i.Dark); w.Write(i.Item); w.Write((byte)(i.Stock?.Length ?? 0)); if (i.Stock != null) w.Write(i.Stock); w.Write((ushort)(i.Sheet?.Length ?? 0)); if (i.Sheet != null) w.Write(i.Sheet); w.Write(i.Ack); w.Write((ushort)(i.Cmds?.Length ?? 0)); if (i.Cmds != null) w.Write(i.Cmds); }
             return ms.ToArray();
         }
@@ -404,7 +409,7 @@ namespace GameCore
             if (r.BaseStream.Position < r.BaseStream.Length) i.Order = r.ReadByte();   // 2026-12-18: the squad wheel's pick
             if (r.BaseStream.Position < r.BaseStream.Length) i.Quick = r.ReadByte();
             if (r.BaseStream.Position < r.BaseStream.Length) i.Loading = r.ReadByte() != 0;
-            if (r.BaseStream.Position < r.BaseStream.Length) { i.Kit = new Rt.KitGun[3]; for (int k = 0; k < 3; k++) i.Kit[k] = new Rt.KitGun { Gun = r.ReadUInt16(), Load = r.ReadByte(), Fit = r.ReadByte(), Mag = r.ReadUInt16(), Reserve = r.ReadUInt16() }; i.Dark = r.ReadBoolean(); i.Item = r.ReadByte(); i.Stock = r.ReadBytes(r.ReadByte()); int sheet = r.ReadUInt16(); if (sheet > 0) i.Sheet = r.ReadBytes(sheet); i.Ack = r.ReadInt32(); int cmds = r.ReadUInt16(); if (cmds > 0) i.Cmds = r.ReadBytes(cmds); }
+            if (r.BaseStream.Position < r.BaseStream.Length) { i.Kit = new Rt.KitGun[3]; for (int k = 0; k < 3; k++) i.Kit[k] = new Rt.KitGun { Gun = r.ReadUInt16(), Load = r.ReadByte(), Fit = r.ReadByte(), Cond = r.ReadByte(), Ups = r.ReadByte(), Mag = r.ReadUInt16(), Reserve = r.ReadUInt16() }; i.Dark = r.ReadBoolean(); i.Item = r.ReadByte(); i.Stock = r.ReadBytes(r.ReadByte()); int sheet = r.ReadUInt16(); if (sheet > 0) i.Sheet = r.ReadBytes(sheet); i.Ack = r.ReadInt32(); int cmds = r.ReadUInt16(); if (cmds > 0) i.Cmds = r.ReadBytes(cmds); }
             return i;
         }
 

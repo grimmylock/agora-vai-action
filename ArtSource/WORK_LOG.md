@@ -9482,3 +9482,10 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - G is run on the host for the friend (anomaly artifact, hidden paths, job clues); E pulls their blade out of cover; a thrown weapon leaves their hand on their own machine.
 - Still open: on a squad wipe a friend drops only consumables (their gear is on their machine), M shows the friend their own world map, weapon upgrades and repairs do not reach the host, wandering trader and companion hire are host-only.
 - Harness `SharedChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
+
+## Co-op, three bugs after step 4 (2026-12-26)
+
+- A friend's weapon wear and technician upgrades travel with their kit, so repairs and upgrades count on the host.
+- M and J ask the host for its world page and job log; long pages come in pieces.
+- Death and squad wipe follow the host's rule for a friend, run on their machine (one item wears on death; armor wears and half the pack drops on a wipe, and lies on the host's ground). Input packets are now sent fragmented (`NgoLink.cs`, not compiled by the harness).
+- Harness checks pass; 3 known failures remain. Not run in Unity, no two-player session.

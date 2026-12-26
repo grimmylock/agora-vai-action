@@ -10,8 +10,10 @@ namespace GameCore
 {
     public static partial class Net
     {
-        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10, CmdLog = 11, CmdSearch = 12;
-        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5, GiftQuest = 6, GiftRep = 7, GiftThrown = 8, GiftLog = 9;
+        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10, CmdLog = 11, CmdSearch = 12, CmdWorld = 13, CmdPack = 14;
+        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5, GiftQuest = 6, GiftRep = 7, GiftThrown = 8, GiftText = 9, GiftWear = 10, GiftWipe = 11;
+        const byte TextJobs = 0, TextWorld = 1;
+        static string _text = "";                        // client: the host's log or world page, arriving in pieces
         const int ItemBytes = 420;                       // what one snapshot spends on gifts, loot lists and ground items, split between the friends
 
         class Gift { public int Seq; public byte[] Data; }
@@ -21,7 +23,7 @@ namespace GameCore
         static readonly List<byte> _cmds = new List<byte>();
         public static HumanEnemy LootView;               // client: the body whose things are on your screen
 
-        static void ResetLoot() { _granted = 0; _ru = 0; _cmds.Clear(); LootView = null; }
+        static void ResetLoot() { _granted = 0; _ru = 0; _text = ""; _cmds.Clear(); LootView = null; }
 
         // ---------------- one item on the wire ----------------
 
@@ -95,9 +97,19 @@ namespace GameCore
         {
             var lines = Story.Objectives.Select(o => "> " + o.text).ToList();
             foreach (var a in Player.Current.ActiveQuests) lines.Add((GameData.QuestDatabase.Find(a.QuestId)?.Hook ?? a.QuestId) + ": " + string.Join(", ", a.DisplayText));
-            var t = lines.Count == 0 ? "No active quests." : string.Join("\n", lines);
-            return t.Length <= 350 ? t : t.Substring(0, 350) + "...";   // shortcut: a long list is cut; page it if the squad carries that many
+            return lines.Count == 0 ? "No active quests." : string.Join("\n", lines);
         }
+
+        /// <summary>A page too long for one snapshot, in pieces; the gift queue keeps them whole and in order.</summary>
+        static void SendText(Carried c, byte which, string text)
+        {
+            for (int i = 0; i < text.Length; i += 300) { var chunk = text.Substring(i, System.Math.Min(300, text.Length - i)); bool last = i + 300 >= text.Length; Queue(c, w => { w.Write(GiftText); w.Write(which); w.Write(last); w.Write(chunk); }); }
+        }
+
+        /// <summary>A friend died: one of their equipped things wears, on their machine.</summary>
+        public static void GuestWear(Player p) => Queue(Kits[p], w => w.Write(GiftWear));
+        /// <summary>The squad wiped: their armor wears and half their pack falls where they stood - they pick the half, the pack is theirs.</summary>
+        public static void GuestWipe(Player p) { int x = p.X, y = p.Y; var zone = TerrainMap.ZoneId; Queue(Kits[p], w => { w.Write(GiftWipe); w.Write(x); w.Write(y); w.Write(zone); }); }
 
         static void GiveAmmo(Player p, Carried c, string pool, int n)
         {
@@ -118,7 +130,15 @@ namespace GameCore
                 var item = cmd == CmdPut || cmd == CmdDrop ? ReadItem(r) : null;
                 var body = c.Looting;
                 if (cmd == CmdClose) c.Looting = null;
-                else if (cmd == CmdLog) { var text = QuestText(); Queue(c, w => { w.Write(GiftLog); w.Write(text); }); }
+                else if (cmd == CmdLog) SendText(c, TextJobs, QuestText());
+                else if (cmd == CmdWorld) SendText(c, TextWorld, WorldUI.Describe());
+                else if (cmd == CmdPack)
+                {
+                    int x = r.ReadInt32(), y = r.ReadInt32(); var zone = r.ReadString(); var items = new List<InventoryItem>();
+                    for (int n = r.ReadByte(); n > 0; n--) items.Add(ReadItem(r));
+                    foreach (var it in items) if (it.Type == "consumable" || it.Type == "key") p.RemoveItem(it.Id, System.Math.Max(1, it.Qty));
+                    Death.DropPackAt(x, y, zone, items);
+                }
                 else if (cmd == CmdSearch) { if (!Body.Down(p)) { Rt.Reach(p, p.X, p.Y); if (!AnomalyEngine.TrySearchAnomaly(p)) { ZoneTravel.SearchArea(p); QuestSystem.TryInvestigate(p); } } }
                 else if (cmd == CmdRu) { int d = r.ReadInt32(); p.Ru += d; c.Ru += d; }                        // spent or earned on their machine
                 else if (cmd == CmdStock) { byte w = r.ReadByte(); var kind = ItemId(w); int d = r.ReadInt32(); if (kind == null) continue; c.Stocked.Add(w); if (d > 0) p.AddItem(Consumable(kind, d)); else p.RemoveItem(kind, -d); }   // bought or sold
@@ -199,7 +219,14 @@ namespace GameCore
                 if (kind == GiftItem) { var it = ReadItem(r); p.AddItem(it); Melee.EquipIfEmptyHanded(p, it); }
                 else if (kind == GiftQuest) { p.QuestsCompleted++; if (r.ReadBoolean()) p.ArcsFinished++; p.GainXp(Player.QuestXp, "job done"); continue; }
                 else if (kind == GiftRep) { var faction = r.ReadString(); p.AdjustReputation(faction, r.ReadInt32()); continue; }
-                else if (kind == GiftLog) { ChoiceUI.Show("QUESTS", r.ReadString(), new List<string> { "Close" }, _ => { }); continue; }
+                else if (kind == GiftText)
+                {
+                    byte which = r.ReadByte(); bool last = r.ReadBoolean(); _text += r.ReadString();
+                    if (last) { if (which == TextWorld) WorldUI.Show(_text); else ChoiceUI.Show("QUESTS", _text, new List<string> { "Close" }, _ => { }); _text = ""; }
+                    continue;
+                }
+                else if (kind == GiftWear) { Death.WearOne(p); p.ApplyArmorModsForPlayer(); continue; }
+                else if (kind == GiftWipe) { int x = r.ReadInt32(), y = r.ReadInt32(); DropHalf(p, x, y, r.ReadString()); continue; }
                 else if (kind == GiftThrown) { if (NetWorld.WeaponWire(p.EquippedWeapon) == r.ReadUInt16()) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; } continue; }
                 else if (kind == GiftAmmo) { var pool = r.ReadString(); Ammo.Add(p.Inventory, pool, r.ReadInt32()); }
                 else if (kind == GiftRu) { int d = r.ReadInt32(); p.Ru += d; _ru += d; }
@@ -236,6 +263,18 @@ namespace GameCore
         public static void DropOnGround(InventoryItem it) => Command(CmdDrop, item: it);
         public static void CloseLoot() => Command(CmdClose);
         public static void AskQuests() => Command(CmdLog);
+        public static void AskWorld() => Command(CmdWorld);
+
+        /// <summary>Client, after a wipe: the host's rule, on your own things.</summary>
+        static void DropHalf(Player p, int x, int y, string zone)
+        {
+            if (p.EquippedArmor != null && !ItemCondition.IsBroken(p.EquippedArmorCondition)) { p.EquippedArmorCondition = ItemCondition.Worse(p.EquippedArmorCondition); p.ApplyArmorModsForPlayer(); }
+            var lost = p.Inventory.Items.OrderBy(_ => UnityEngine.Random.value).Take(System.Math.Min(255, p.Inventory.Items.Count / 2)).ToList();
+            if (lost.Count == 0) return;
+            foreach (var it in lost) p.Inventory.Items.Remove(it);
+            p.ApplyCarryEffects();
+            _cmds.AddRange(Bytes(w => { w.Write(CmdPack); w.Write(x); w.Write(y); w.Write(zone); w.Write((byte)lost.Count); foreach (var it in lost) WriteItem(w, it); }));
+        }
         public static void Search() => Command(CmdSearch);
 
         /// <summary>Client, each tick: money spent or earned here since the last one.</summary>

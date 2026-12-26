@@ -86,7 +86,7 @@ namespace GameCore
                     if (k.uKey.wasPressedThisFrame) player.ToggleFlashlight();
                     if (k.mKey.wasPressedThisFrame) WorldUI.Toggle();
                     if (k.bKey.wasPressedThisFrame) ShopUI.Toggle(); if (k.pKey.wasPressedThisFrame) CharacterUI.ShowSheet();
-                    if (k.jKey.wasPressedThisFrame) Net.AskQuests(); if (Keybinds.Pressed(k, Keybinds.Search)) Net.Search();
+                    if (k.jKey.wasPressedThisFrame) QuestUI.Toggle(); if (Keybinds.Pressed(k, Keybinds.Search)) Net.Search();
                 }
                 return;
             }

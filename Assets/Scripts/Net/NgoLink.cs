@@ -110,7 +110,7 @@ namespace GameCore
             _nm.CustomMessagingManager.SendNamedMessage(name, to, w, delivery);
         }
 
-        public void SendToHost(byte[] data) { if (_nm != null && _nm.IsConnectedClient && !_nm.IsServer) Send(InputMsg, data, new[] { NetworkManager.ServerClientId }, NetworkDelivery.ReliableSequenced); }
+        public void SendToHost(byte[] data) { if (_nm != null && _nm.IsConnectedClient && !_nm.IsServer) Send(InputMsg, data, new[] { NetworkManager.ServerClientId }, NetworkDelivery.ReliableFragmentedSequenced); }
 
         /// <summary>Every client but the host itself; a snapshot may drop (the next one is 50 ms behind).</summary>
         public void SendToClients(byte[] data)

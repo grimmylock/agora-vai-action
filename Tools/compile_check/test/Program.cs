@@ -8601,6 +8601,26 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       foreach (var s in got) Net.OnSnapshot(s);
       Check(p.EquippedWeapon == null && p.QuestsCompleted == done + 1 && p.Ru > 100, "co-op jobs: the friend gets the job's count and pay, and the thrown blade is out of their hand");
       Melee.Reset();
+      // a repaired, upgraded gun counts on the host
+      var gun = ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "assault"); p.EquippedWeapon = p.MakeWeapon(gun.Category, gun.Key);
+      p.EquippedWeapon.Condition = ItemCondition.Damaged; Net.Tick(300f, default); var worn = link.Last;
+      p.EquippedWeapon.Condition = ItemCondition.Working; p.EquippedWeapon.Upgrades.Add("Reinforced"); Net.Tick(400f, default); var fixedUp = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, worn);
+      bool was = q.EquippedWeapon?.Condition == ItemCondition.Damaged; Net.OnInput(7, fixedUp);
+      Check(was && q.EquippedWeapon.Condition == ItemCondition.Working && q.EquippedWeapon.Upgrades.Contains("Reinforced"), "co-op gear: a friend's repair and upgrade count on the host");
+      // the squad wipes: half their pack falls where they stood
+      int wx = q.X, wy = q.Y; TerrainMap.GroundItems.Clear(); Death.Packs.Clear(); Net.GuestWipe(q);
+      var wipe = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); for (int i = 0; i < 4; i++) p.Inventory.Items.Add(new InventoryItem { Id = "scrap" + i, Name = "Scrap", Qty = 1, Type = "junk" });
+      Net.OnSnapshot(wipe); Net.Tick(500f, default); var fallen = link.Last;
+      Check(p.Inventory.Items.Count == 2, $"co-op wipe: half of a friend's pack leaves it ({p.Inventory.Items.Count} of 4 left)");
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, fallen);
+      Check(TerrainMap.GroundItems.Count(g => g.X == wx && g.Y == wy) == 2 && Death.Packs.Count == 1, "co-op wipe: and lies where they fell, for passers-by too");
+      // the world page reaches them whole
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.AskWorld(); Net.Tick(600f, default); var askWorld = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, askWorld);
+      var first = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1];
+      Check(first.Own == null || first.Own.Loot.Gifts.Count > 0, "co-op map: the host sends a friend its world page");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
   }

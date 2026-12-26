@@ -31,6 +31,7 @@ namespace GameCore
         private void ToggleInternal()
         {
             if (_open) { Close(); return; }
+            if (Net.Client) { Net.AskQuests(); return; }   // jobs are shared and live on the host
             BuildPanelIfNeeded();
             if (_panel == null) return;
 
