@@ -1503,7 +1503,7 @@ namespace GameCore
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
-            bool suitGun = SuitPose.On && Unit is Player && cat != "melee" && _w2 == null && UseKind == null && !scriptBeat.HasValue && f.HasSupport && !float.IsNaN(g[2]) && Mathf.Abs(Mathf.DeltaAngle(0f, bodyTurn)) < 20f, suitHand = false;      // 2026-12-26: a long gun in the new moves
+            bool suitGun = SuitPose.On && Unit is Player && cat != "melee" && _w2 == null && UseKind == null && !scriptBeat.HasValue && f.HasSupport && Mathf.Abs(Mathf.DeltaAngle(0f, bodyTurn)) < 20f, suitHand = false;      // 2026-12-26: a gun in the new moves
             if (suitGun)
             {
                 float rl = _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f; float[] mg = key != null && WeaponArt.Mag(cat, key).mag != null && WeaponMags.Points.TryGetValue(key, out var mpt) ? mpt : null; bool own = SuitGun.OwnReload(_reloadStyle, mg);

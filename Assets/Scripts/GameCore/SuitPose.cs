@@ -118,11 +118,12 @@ namespace GameCore
         }
     }
 
-    /// <summary>A long gun in the new moves: held in front of the chest rather than at the face, the body backs it up (leans in, is knocked back, drops and shoves with the magazine). Built on the game's own hold for its class
+    /// <summary>A gun in the new moves: held in front of the chest rather than at the face, the body backs it up (leans in, is knocked back, drops and shoves with the magazine). Built on the game's own hold for its class
     /// (HeldPoseMath.Frame, with no recoil in it) and its own shot and reload times.</summary>
     public static class SuitGun
     {
         static readonly float[] HoldX = { 0.4f, 1.6f, -1.2f, 1.4f, 2.2f }, HoldY = { -0.9f, 1.4f, -1.1f, -1.5f, 0.9f };      // away from today's hold, aimed down .. level .. up (px, he faces right, y down)
+        static readonly float[] SmallX = { 3.6f, 5.4f, 6.4f, 5.6f, 6.4f }, SmallY = { 11.4f, 11.4f, 10.8f, 7.8f, 6f };      // a pistol in both hands: its own place, from his middle and from the top of the picture
         public static float Ramp(float r, float a, float b) { float q = Mathf.Clamp01((r - a) / (b - a)); return q * q * (3f - 2f * q); }
         static float Seq(float r, float[] kv) { for (int i = 2; i < kv.Length; i += 2) if (r <= kv[i]) return kv[i - 1] + (kv[i + 1] - kv[i - 1]) * Ramp(r, kv[i - 2], kv[i]); return kv[kv.Length - 1]; }
         static readonly float[] Tilts = { 0, 0, .09f, 30, .12f, 32, .16f, 20, .40f, 24, .52f, 24, .74f, 20, .80f, 18, .85f, 32, .88f, 20, .90f, 16, .94f, 20, .96f, 2, .975f, -4, 1, 0 },
@@ -134,10 +135,11 @@ namespace GameCore
         public static HeldFrame Pose(HeldFrame f, float aim, bool back, float bs, float[] g, float[] mag, bool topMag, string style, float r, float k, float kick, float climb, float heap, float raise, int leg, out int body, out bool handInFront)
         {
             float side = f.Left ? -1f : 1f, up = Mathf.DeltaAngle(0f, f.Left ? 180f - aim : aim), hu = 0.5f * bs, w = Ramp(raise, 0f, 1f); bool own = r >= 0f && r < 1f && OwnReload(style, mag); if (r < 0f) r = 1f;
-            float at = Mathf.Clamp((up + 90f) / 45f, 0f, 3.999f); int i = (int)at; float q = at - i, hx = HoldX[i] + (HoldX[i + 1] - HoldX[i]) * q, hy = HoldY[i] + (HoldY[i + 1] - HoldY[i]) * q;
-            k *= Mathf.Min(1.4f, kick / 0.92f); heap *= Mathf.Min(1f, kick / 0.92f); float tilt = Mathf.Min(1.6f, climb / 4.6f) * (6f * k + 4f * heap) + 6f * Mathf.Sin(Mathf.PI * w) * w, push = -2.4f * k - 0.8f * heap, lift = 0f;
+            float at = Mathf.Clamp((up + 90f) / 45f, 0f, 3.999f); int i = (int)at; float q = at - i, hx = HoldX[i] + (HoldX[i + 1] - HoldX[i]) * q, hy = HoldY[i] + (HoldY[i + 1] - HoldY[i]) * q; bool small = float.IsNaN(g[2]);      // small: one grip, the other hand cups it
+            if (small) { hx = SmallX[i] + (SmallX[i + 1] - SmallX[i]) * q - side * (f.GunX - 8f); hy = SmallY[i] + (SmallY[i + 1] - SmallY[i]) * q - f.GunY; f.HasSupport = true; }
+            k *= Mathf.Min(1.4f, kick / 0.92f); heap *= Mathf.Min(1f, kick / 0.92f); float tilt = (small ? Mathf.Min(27f, climb * 0.8f) * k + 3f * heap : Mathf.Min(1.6f, climb / 4.6f) * (6f * k + 4f * heap)) + 6f * Mathf.Sin(Mathf.PI * w) * w, push = -2.4f * k - 0.8f * heap, lift = 0f;
             if (own) { tilt += Seq(r, Tilts); push += Seq(r, Pushes); lift = Seq(r, Lifts); }
-            if (up > 45f) tilt *= 1f - 2f * (up - 45f) / 45f;                                  // aimed up the screen the muzzle tips outward, never over his face
+            if (small && up > 10f) tilt *= 1f - 1.6f * (up - 10f) / 80f; else if (up > 45f) tilt *= 1f - 2f * (up - 45f) / 45f;                                  // aimed up the screen the muzzle tips outward, never over his face
             f.GunDeg += side * tilt * w; float a = aim * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
 
             // the body: whole pixels; cx, hx toward the aim, cy, hy down, never above standing
@@ -157,12 +159,12 @@ namespace GameCore
             float gx = f.GunX, gy = f.GunY; f.GunX += (side * hx + ca * push) * w; f.GunY += (hy - sa * push - lift + 0.5f * cy) * w; gx = f.GunX - gx; gy = f.GunY - gy; f.GripX += gx; f.GripY += gy;
             float ma = f.GunDeg * Mathf.Deg2Rad, dx = Mathf.Cos(ma), dy = -Mathf.Sin(ma), nx = -dy * side, ny = dx * side; handInFront = false;      // along the barrel, and out of its underside
             float On(float x, float y, bool v) => v ? f.GunY + ((x - g[0]) * dy + (y - g[1]) * ny) * hu : f.GunX + ((x - g[0]) * dx + (y - g[1]) * nx) * hu;
-            float homeX = On(g[2], g[3] + 1.5f, false), homeY = On(g[2], g[3] + 1.5f, true);
+            float homeX = small ? f.GunX + dx * 0.9f + nx * 1.1f : On(g[2], g[3] + 1.5f, false), homeY = small ? f.GunY + dy * 0.9f + ny * 1.1f : On(g[2], g[3] + 1.5f, true);
             if (!own)
             {
                 float off = Mathf.Clamp01(Mathf.Min(r, 1f - r) / 0.06f), sx = f.SupX + gx, sy = f.SupY + gy; if (r >= 1f) off = 0f; off = 1f - (1f - off) * w; f.SupX = homeX + (sx - homeX) * off; f.SupY = homeY + (sy - homeY) * off; return f;      // the game's own hand on a tube, a clip or a jam
             }
-            float n = topMag ? -1f : 1f, seatX = On(mag[2], mag[3] + n, false), seatY = On(mag[2], mag[3] + n, true), underX = seatX + nx * 4.2f * n, underY = seatY + ny * 4.2f * n, beltX = 8f - side * 5.6f, beltY = 11.8f, chX = On(g[0] + 5.5f, g[1] - 3.5f, false), chY = On(g[0] + 5.5f, g[1] - 3.5f, true), hX, hY;
+            float n = topMag ? -1f : 1f, seatX = On(mag[2], mag[3] + n, false), seatY = On(mag[2], mag[3] + n, true), underX = seatX + nx * 4.2f * n, underY = seatY + ny * 4.2f * n, beltX = 8f - side * 5.6f, beltY = 11.8f, cg = small ? 1f : 5.5f, cu = small ? 5f : 3.5f, chX = On(g[0] + cg, g[1] - cu, false), chY = On(g[0] + cg, g[1] - cu, true), hX, hY;
             void To(float x0, float y0, float x1, float y1, float t, float dip) { hX = x0 + (x1 - x0) * t; hY = y0 + (y1 - y0) * t + dip; }
             if (r < 0.34f) To(homeX, homeY, beltX, beltY, Ramp(r, 0.12f, 0.32f), 1.2f * Mathf.Sin(Mathf.PI * Ramp(r, 0.12f, 0.32f)));
             else if (r < 0.50f) To(beltX, beltY, beltX, beltY, 0f, 1.2f * Mathf.Sin(Mathf.PI * Ramp(r, 0.36f, 0.5f)));      // digs in the pouch

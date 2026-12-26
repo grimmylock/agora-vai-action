@@ -5688,14 +5688,14 @@ static class Program {
       SuitPose.On = false; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
     }
     int guns = 0, far = 0; string who = ""; float jump = 0f;
-    foreach (string cat in new[] { "assault", "shotgun", "smg", "sniper", "heavy" }) foreach (var kv in WeaponDatabase.Categories[cat]) {
-      var g = WeaponArt.GripOf(cat, kv.Key); if (float.IsNaN(g[2])) continue; guns++; var fe = WeaponFeel.For(kv.Value); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(kv.Key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg);
+    foreach (string cat in new[] { "sidearm", "assault", "shotgun", "smg", "sniper", "heavy" }) foreach (var kv in WeaponDatabase.Categories[cat]) {
+      var g = WeaponArt.GripOf(cat, kv.Key); guns++; var fe = WeaponFeel.For(kv.Value); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(kv.Key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg);
       for (float deg = -180f; deg < 180f; deg += 15f) { float px = 0f, py = 0f, pr = -1f; for (float r = 0f; r <= 1f; r += 0.01f) {
         bool back = Math.Sin(deg * Math.PI / 180) > 0.3; var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, 1, mg, key: kv.Key), deg, back, bs, g, mg, WeaponArt.TopMags.Contains(kv.Key), fe.Reload, r, 1f - r, fe.Kick, fe.Climb, 1f - r, 1f, 0, out _, out _);
         if (float.IsNaN(f.GunX + f.GunY + f.GunDeg + f.SupX + f.SupY) || Math.Abs(f.GunX - 8f) > 14f || Math.Abs(f.GunY - 8f) > 14f || Math.Abs(f.SupX - 8f) > 26f || Math.Abs(f.SupY - 8f) > 26f) { far++; who = $"{kv.Key} {deg} {r:0.00}"; }
         if (own && pr >= 0f && r < 0.85f) jump = Math.Max(jump, MathF.Sqrt((f.SupX - px) * (f.SupX - px) + (f.SupY - py) * (f.SupY - py))); px = f.SupX; py = f.SupY; pr = r; } }
     }
-    Check(guns > 25 && far == 0 && jump < 3.5f, $"New moves, {guns} long guns in every direction: hands and gun stay on him ({far} frames off {who}), the free hand never jumps ({jump:0.0} px in 1 % of a reload)");
+    Check(guns > 25 && far == 0 && jump < 3.5f, $"New moves, {guns} guns in every direction: hands and gun stay on him ({far} frames off {who}), the free hand never jumps ({jump:0.0} px in 1 % of a reload)");
   }
   static void GunFrames(string path, string cat, string key, string suit, float deg) {      // raised, three rounds, settle, reload: at the gun's own times
     SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); var wp = W(cat, key); var fe = WeaponFeel.For(wp.Db); var g = WeaponArt.GripOf(cat, key); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg); int trips = fe.Reload == "tube" || fe.Reload == "cylinder" ? 4 : 1;
