@@ -71,6 +71,7 @@ namespace GameCore
 
         void LootTakeAll(Player p)
         {
+            if (Net.Client) { Net.TakeAll(); return; }   // co-op: the body is in the host's world; what you get comes back
             foreach (var it in _loot.Inventory.Items.ToList()) p.AddItem(it);
             _loot.Inventory.Items.Clear();
             foreach (var kv in _loot.Inventory.AmmoReserve.ToList()) Ammo.Add(p.Inventory, Ammo.Normalize(p, kv.Key), kv.Value);
@@ -83,6 +84,7 @@ namespace GameCore
         /// <summary>One thing from the body into your pack: at the cell you dropped it on if that is free there, else the first free spot (what doesn't fit waits on the strip under the bag).</summary>
         void LootTake(Player p, InventoryItem it, (int x, int y)? cell, bool rot)
         {
+            if (Net.Client) { Net.TakeItem(it.Id); return; }
             _loot.Inventory.Items.Remove(it);
             var before = p.Inventory.Items.ToList();
             p.AddItem(it);
@@ -99,6 +101,7 @@ namespace GameCore
             bool spot = cell.HasValue && Pack.FreeIn(Pack.BodyCols, rows, items, null, cell.Value.x, cell.Value.y, w, h);
             if (!p.RemoveItem(it.Id, System.Math.Max(1, it.Qty))) return false;
             items.Add(it);
+            if (Net.Client) Net.PutOnBody(it);
             if (spot) { it.GridX = cell.Value.x; it.GridY = cell.Value.y; }
             else if (!Pack.PlaceIn(Pack.BodyCols, rows, items, it)) { items.Remove(it); p.AddItem(it); GameLog.Write("There is no room on the body."); return false; }
             _packStamp = null; return true;
@@ -123,12 +126,12 @@ namespace GameCore
             foreach (var it in _loot.Inventory.Items.Where(i => i.GridX >= 0)) ItemImage(inner.transform, it, it.GridX * Cell, -it.GridY * Cell, it.Rot);
             float y0 = -48f - bh - 24f;
             var p = Player.Current;
-            if (_loot.Ru > 0) { Txt(box, "Ru", new Vector2(18, y0 - 4), new Vector2(300, 24), $"{_loot.Ru} RU", false, 15, Cream); Btn(box, "TakeRu", new Vector2(W - 118, y0), new Vector2(100, 28), "TAKE", 13, () => { p.Ru += _loot.Ru; _loot.Ru = 0; _packStamp = null; }); y0 -= 34f; }
+            if (_loot.Ru > 0) { Txt(box, "Ru", new Vector2(18, y0 - 4), new Vector2(300, 24), $"{_loot.Ru} RU", false, 15, Cream); Btn(box, "TakeRu", new Vector2(W - 118, y0), new Vector2(100, 28), "TAKE", 13, () => { if (Net.Client) { Net.TakeRu(); return; } p.Ru += _loot.Ru; _loot.Ru = 0; _packStamp = null; }); y0 -= 34f; }
             foreach (var kv in ammo)
             {
                 string type = kv.Key;
                 Txt(box, "Ammo", new Vector2(18, y0 - 4), new Vector2(300, 24), $"{Ammo.Label(Ammo.Normalize(p, type))} x{kv.Value}", false, 15, Cream);
-                Btn(box, "TakeAmmo", new Vector2(W - 118, y0), new Vector2(100, 28), "TAKE", 13, () => { Ammo.Add(p.Inventory, Ammo.Normalize(p, type), _loot.Inventory.AmmoReserve[type]); _loot.Inventory.AmmoReserve[type] = 0; _packStamp = null; });
+                Btn(box, "TakeAmmo", new Vector2(W - 118, y0), new Vector2(100, 28), "TAKE", 13, () => { if (Net.Client) { Net.TakeAmmo(type); return; } Ammo.Add(p.Inventory, Ammo.Normalize(p, type), _loot.Inventory.AmmoReserve[type]); _loot.Inventory.AmmoReserve[type] = 0; _packStamp = null; });
                 y0 -= 34f;
             }
             Btn(box, "TakeAll", new Vector2(18, -H + 46), new Vector2(150, 32), "TAKE ALL", 14, () => LootTakeAll(p));

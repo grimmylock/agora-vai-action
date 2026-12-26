@@ -367,7 +367,7 @@ namespace GameCore
 
             if (!RemoveItem(itemId, dropped)) return false;
 
-            TerrainMap.DropItem(X, Y, groundCopy);
+            if (Net.Client && this == Current) Net.DropOnGround(groundCopy); else TerrainMap.DropItem(X, Y, groundCopy);   // co-op: the ground is the host's
             GameLog.Write($"Dropped {groundCopy.Name} x{dropped} on the ground.");
             return true;
         }

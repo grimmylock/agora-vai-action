@@ -242,6 +242,7 @@ namespace GameCore
             public KitGun[] Kit;                                       // a joined friend's weapons: hand, second pistol, melee slot (null = not sent)
             public byte[] Stock; public bool Dark; public byte Item;   // with Kit: their consumables (Net.ItemWire, count pairs), flashlight off; Item = the consumable they just used (0 = none)
             public byte[] Sheet;                                       // with Kit: who their character is (Net.SheetOf), sent when it changes
+            public int Ack; public byte[] Cmds;                        // with Kit: the last gift taken, what they did with a body or the ground (NetLoot.cs)
         }
         /// <summary>Co-op: one carried weapon as a friend reports it (NetWorld.WeaponWire, ammo load, Optics.WireFit, rounds loaded and in reserve).</summary>
         public struct KitGun { public ushort Gun, Mag, Reserve; public byte Load, Fit; }

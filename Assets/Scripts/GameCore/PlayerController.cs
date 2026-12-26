@@ -94,6 +94,7 @@ namespace GameCore
                 var ji = Net.TakeInput(j); Squad.Apply(j, ji); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
                 if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
                 if (edge && (Emplacement.TryInteract(j) || Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
+                if (edge && Rt.DownedNear(j) == null && Net.FriendLoot(j)) continue;                       // their E on a body or on what lies at their feet
                 if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) is InteractiveObjectInstance near) { Rt.Reach(j, near.X, near.Y); InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
                 Rt.PlayerTick(j, Cine.ScriptFor(j) ?? (Story.InCutscene ? default : ji));                                // and in a cutscene they stand still, like the host
             }

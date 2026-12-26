@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8500,6 +8500,53 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Net.GuestId == null, "co-op character: the host's own character is not saved over");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); SaveSystem.CharacterId = SaveSystem.WorldId = null; SaveSystem.Root = was; try { System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(dir), true); } catch {} }
+  }
+
+  // Co-op: a friend loots bodies and the ground, both ways across the wire
+  static void LootChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear();
+      InventoryItem Item(string id, int qty = 1) { var i = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Id == id)); i.Qty = qty; return i; }
+      // the client's first packet
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); Net.Tick(100f, default); var hello = link.Last;
+      // host
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      var body = new HumanEnemy("dead", q.X + 1, q.Y, "Raiders", "Rookie", null, null); body.Hp = 0; EncounterState.Enemies.Add(body);
+      body.Inventory.Items.Clear(); body.Inventory.AmmoReserve.Clear(); var armorId = ShopDatabase.Items.First(x => x.Type == "armor").Id;
+      body.Inventory.Items.Add(Item(armorId)); body.Inventory.Items.Add(Item("bandage", 2)); body.Inventory.AmmoReserve[Ammo.Key("7.62x39mm", "Standard")] = 30; body.Ru = 250;
+      Check(Net.FriendLoot(q), "co-op loot: a friend's E opens the body next to them");
+      var snap = Net.EncodeSnapshot(); var own = Net.DecodeSnapshot(snap).Players[1].Own;
+      Check(snap.Length <= 1280 && own.Loot.Open && own.Loot.Items.Count == 2 && own.Loot.Ru == 250 && own.Loot.Ammo.Count == 1, $"co-op loot: and they are sent what is on it ({own.Loot.Items.Count} items, {snap.Length} bytes)");
+      // client opens it and takes all
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(Net.LootView != null && Net.LootView.Inventory.Items.Count == 2 && Net.LootView.Ru == 250, "co-op loot: the friend's loot screen holds it");
+      Net.TakeAll(); Net.Tick(200f, default); var take = link.Last;
+      // host gives it
+      EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(body);   // (the client half of this test emptied the list)
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello); Net.FriendLoot(q); Net.OnInput(7, take);
+      Check(body.Inventory.Items.Count == 0 && body.Ru == 0 && body.Inventory.AmmoReserve.Count == 0 && q.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 2), "co-op loot: it leaves the body once");
+      Net.OnInput(7, take);
+      Check(q.Inventory.Items.First(i => i.Id == "bandage").Qty == 2, "co-op loot: asking twice gives nothing twice");
+      // the friend receives it, even if the same snapshot arrives twice
+      var got = new List<byte[]>(); for (int i = 0; i < 3; i++) got.Add(Net.EncodeSnapshot());
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Ru = 0; p.Inventory.AmmoReserve.Clear(); foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.Inventory.Items.Count(i => i.Id == armorId) == 1 && p.Ru == 250 && Ammo.Get(p.Inventory, Ammo.Key("7.62x39mm", "Standard")) == 30 && p.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 2),
+            $"co-op loot: the armor, money, rounds and bandages arrive once ({p.Ru} RU, {p.Inventory.Items.Count} items)");
+      // drop it again: it lies on the host's ground, the friend sees it and can pick it up
+      var armor = p.Inventory.Items.First(i => i.Id == armorId); p.DropItem(armorId); Net.Tick(300f, default); var drop = link.Last;
+      Check(!p.Inventory.Items.Contains(armor) && TerrainMap.GroundItems.Count == 0, "co-op loot: a friend's drop leaves their pack and waits for the host");
+      EncounterState.Enemies.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello); Net.OnInput(7, drop);
+      Check(TerrainMap.GroundItems.Count == 1 && TerrainMap.GroundItems[0].X == q.X, "co-op loot: and lands at their feet on the host");
+      var seen = Net.EncodeSnapshot(); TerrainMap.GroundItems.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(seen);
+      Check(TerrainMap.GroundItems.Count == 1 && TerrainMap.GroundItems[0].Item.Id == armorId, "co-op loot: the friend sees what lies near them");
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello);
+      q.X = TerrainMap.GroundItems[0].X; q.Y = TerrainMap.GroundItems[0].Y; // earlier checks leave players behind, so the friend can spawn a tile off
+      Check(Net.FriendLoot(q) && TerrainMap.GroundItems.Count == 0 && Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(e => e.Owner == 7).Own.Loot.Gifts.Count == 1, "co-op loot: their E picks it up for them");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); }
   }
 
   static void NetChecks() {

@@ -9463,3 +9463,8 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - Yan: "plan, then fix coop". Plan: the friend's PC owns the character (ACTION_DESIGN co-op rules), the host owns the world. 1 own character, 2 looting and pickups, 3 money/XP/shop, 4 quests and the rest.
 - Join takes the last played character (a new saved one if there is none); the host gets a "sheet" (stats, rank, perks, pack, artifacts, mods) in the Input packet; the friend's own gear and rounds replace the stand-in pistol; their PC writes only its character file (every minute, on leaving, on quit, on disconnect), keeping the old one as .precoop. Position, companion, hound and world stay as they were. The host's own character is never written by a second window.
 - Harness `GuestChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
+
+## Co-op character, step 2: looting and pickups (2026-12-26)
+
+- A friend's E opens the body next to them or picks up what lies under them; the host holds the loot, so it is first come, first served. Take / put / drop / close go up as commands, taken things come down as numbered gifts repeated until acknowledged, so a lost packet neither loses nor doubles them (`NetLoot.cs`).
+- Harness `LootChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
