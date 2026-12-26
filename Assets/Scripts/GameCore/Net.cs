@@ -40,7 +40,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); _want = null; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -75,6 +75,7 @@ namespace GameCore
 
         public static void Leave()
         {
+            SaveGuest();
             Link?.Stop();
             foreach (var p in ByOwner.Values) { Player.All.Remove(p); Rt.Remote.Remove(p); }
             Reset();
@@ -112,7 +113,7 @@ namespace GameCore
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
             if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Item == 0) i.Item = prev.Item; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
-            if (i.Kit != null) { ApplyKit(p, i.Kit); ApplyStock(p, i.Stock); p.FlashlightOn = !i.Dark; }
+            if (i.Kit != null) { if (i.Sheet != null) ApplySheet(p, i.Sheet); ApplyKit(p, i.Kit); ApplyStock(p, i.Stock); p.FlashlightOn = !i.Dark; }
             Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + LoadingGrace : -1f;   // 2026-12-22: a friend building a map sends this every frame, but one blocking step (the ground paint) can run seconds on a slow PC: if they vanish, it lapses after LoadingGrace
             p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
         }
@@ -126,7 +127,7 @@ namespace GameCore
         /// shortcut: upgrades, wear and a throw don't travel back and forth; send them when characters travel with their owner.</summary>
         static void ApplyKit(Player p, Rt.KitGun[] kit)
         {
-            if (!Kits.TryGetValue(p, out var c)) Kits[p] = c = new Carried();
+            if (!Kits.TryGetValue(p, out var c)) { Kits[p] = c = new Carried(); p.EquippedWeapon = p.OffhandWeapon = p.MeleeWeapon = null; p.Inventory.AmmoReserve.Clear(); }   // the join stand-in pistol goes: from here it is their own gear and rounds
             for (int slot = 0; slot < 3; slot++)
             {
                 var k = kit[slot]; var said = c.Said[slot];
@@ -246,6 +247,74 @@ namespace GameCore
             foreach (var kv in have) if (kv.Value > 0) p.Inventory.Items.Add(Consumable(kv.Key, kv.Value));
         }
 
+        // ---------------- whose character: the friend's own, from and to their own machine (ACTION_DESIGN co-op rules) ----------------
+
+        public const float SaveEvery = 60f;
+        public static string GuestId;                  // client: the character file on this machine that the body in the host's game is
+        public static uint HostCharacter;              // client: a mark of the host's own character (two windows on one PC share the saves)
+        static byte[] _sheet; static float _sheetAt, _sheetAgain, _saveAt; static bool _backedUp;
+
+        /// <summary>Client, right after the join: your last played character. None yet = the new game just started is one.
+        /// ponytail: no list to pick from yet (asked Yan).</summary>
+        public static void TakeCharacter(System.Action<bool> newGame)
+        {
+            var last = SaveSystem.Slots().FirstOrDefault();
+            var had = last == null ? null : SaveSystem.ReadCharacter(last.CharacterId);
+            newGame(had?.Player == null);                                       // saved (a fresh character) only when there is none
+            if (had?.Player == null) { GuestId = SaveSystem.CharacterId; return; }
+            var spot = Player.Current;
+            var d = had.Player; d.Companion = null; d.HoundForm = null; d.X = spot?.X ?? d.X; d.Y = spot?.Y ?? d.Y;   // (they stay in your own game)
+            new Player(); Player.Current.ApplyLoadedData(d); Player.Current.CharacterName = had.Name;
+            GuestId = had.Id;
+        }
+
+        public static void SaveGuest()
+        {
+            if (Mode != Role.Client || GuestId == null) return;
+            if (SaveSystem.SaveGuest(GuestId, Player.Current, !_backedUp)) _backedUp = true;
+        }
+
+        public static uint Mark(string id) { if (id == null) return 0; uint h = 2166136261; foreach (var ch in id) h = (h ^ ch) * 16777619; return h; }
+
+        /// <summary>What the host needs to know about the character beyond what is in their hands.</summary>
+        public static byte[] SheetOf(Player p)
+        {
+            using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
+            w.Write(p.CharacterName ?? ""); w.Write(p.Stats.S); w.Write(p.Stats.P); w.Write(p.Stats.A); w.Write(p.Stats.I);
+            w.Write(p.Past ?? ""); w.Write(p.Rank ?? ""); w.Write(p.BonusMaxHp);
+            w.Write((byte)p.ActivePerks.Count); foreach (var k in p.ActivePerks) w.Write(k);
+            w.Write(p.Inventory.Backpack ?? ""); w.Write(p.ArmorMods.SlotA ?? ""); w.Write(p.ArmorMods.SlotB ?? "");
+            w.Write((byte)p.ArtifactSlots.Length); foreach (var a in p.ArtifactSlots) w.Write(a ?? "");
+            w.Write(Upgrades.Join(p.EquippedArmorUpgrades) ?? "");
+            w.Flush(); return ms.ToArray();
+        }
+
+        static void ApplySheet(Player p, byte[] data)
+        {
+            using var r = new BinaryReader(new MemoryStream(data));
+            string Text() { var t = r.ReadString(); return t.Length == 0 ? null : t; }
+            bool full = p.PermHP >= p.MaxHp;
+            p.CharacterName = SaveSystem.CleanName(r.ReadString()); p.Stats.S = r.ReadInt32(); p.Stats.P = r.ReadInt32(); p.Stats.A = r.ReadInt32(); p.Stats.I = r.ReadInt32();
+            p.Past = Backgrounds.Valid(Text()); p.Rank = Text() ?? "Rookie"; p.BonusMaxHp = r.ReadInt32();
+            p.ActivePerks.Clear(); for (int i = r.ReadByte(); i > 0; i--) p.ActivePerks.Add(r.ReadString());
+            p.Inventory.Backpack = Text(); p.ArmorMods.SlotA = Text(); p.ArmorMods.SlotB = Text();
+            int n = r.ReadByte(); for (int i = 0; i < n; i++) { var a = Text(); if (i < p.ArtifactSlots.Length) p.ArtifactSlots[i] = a; }
+            p.EquippedArmorUpgrades = Upgrades.Parse(Text());
+            p.ApplyArtifactStatBonuses(); p.ApplyCarryEffects();
+            if (full) p.PermHP = p.MaxHp; else p.PermHP = System.Math.Min(p.PermHP, p.MaxHp);
+        }
+
+        /// <summary>The sheet, when there is news in it (looked at once a second, and repeated every ten in case the host was not ready).</summary>
+        static byte[] SheetDue(Player p, float now)
+        {
+            if (now < _sheetAt) return null;
+            _sheetAt = now + 1f;
+            var s = SheetOf(p);
+            if (_sheet != null && now < _sheetAgain && _sheet.SequenceEqual(s)) return null;
+            _sheet = s; _sheetAgain = now + 10f;
+            return s;
+        }
+
         /// <summary>The input a joined player's tick uses; its presses are spent.</summary>
         public static Rt.Input TakeInput(Player p)
         {
@@ -264,7 +333,7 @@ namespace GameCore
         public static void Tick(float now, Rt.Input mine)
         {
             if (Link == null) return;
-            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
+            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.Sheet = SheetDue(me, now); if (now >= _saveAt) { if (_saveAt > 0f && !me.MeleeDrawn) SaveGuest(); _saveAt = now + SaveEvery; } mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
             else if (Mode == Role.Host && now >= _nextSnapshot) { _nextSnapshot = now + 1f / SnapshotHz; Link.SendToClients(EncodeSnapshot()); }
         }
 
@@ -276,6 +345,8 @@ namespace GameCore
             if (Mode != Role.Client || Player.Current == null) return;
             var s = DecodeSnapshot(data);
             if (!string.IsNullOrEmpty(s.Map) && s.Map != TerrainMap.ZoneId) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
+            HostCharacter = s.Host;
+            if (GuestId != null && Mark(GuestId) == s.Host) { GuestId = null; GameLog.Write("Co-op: that character is the host's own, so nothing is saved here."); }
             MacroState.Current.Hour = s.Hour; Atmosphere.Current = (Weather)s.Weather;   // 2026-12-10 (review B2): the host's weather (fog/storm/rain change the light, the flashlight and sight)
             var seen = new HashSet<ulong>();
             ulong me = Link?.LocalId ?? ulong.MaxValue;
@@ -315,7 +386,7 @@ namespace GameCore
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
             w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom); w.Write(i.Order); w.Write((byte)i.Quick); w.Write((byte)(i.Loading ? 1 : 0));
             if (i.Kit != null) foreach (var g in i.Kit) { w.Write(g.Gun); w.Write(g.Load); w.Write(g.Fit); w.Write(g.Mag); w.Write(g.Reserve); }
-            if (i.Kit != null) { w.Write(i.Dark); w.Write(i.Item); w.Write((byte)(i.Stock?.Length ?? 0)); if (i.Stock != null) w.Write(i.Stock); }
+            if (i.Kit != null) { w.Write(i.Dark); w.Write(i.Item); w.Write((byte)(i.Stock?.Length ?? 0)); if (i.Stock != null) w.Write(i.Stock); w.Write((ushort)(i.Sheet?.Length ?? 0)); if (i.Sheet != null) w.Write(i.Sheet); }
             return ms.ToArray();
         }
 
@@ -331,7 +402,7 @@ namespace GameCore
             if (r.BaseStream.Position < r.BaseStream.Length) i.Order = r.ReadByte();   // 2026-12-18: the squad wheel's pick
             if (r.BaseStream.Position < r.BaseStream.Length) i.Quick = r.ReadByte();
             if (r.BaseStream.Position < r.BaseStream.Length) i.Loading = r.ReadByte() != 0;
-            if (r.BaseStream.Position < r.BaseStream.Length) { i.Kit = new Rt.KitGun[3]; for (int k = 0; k < 3; k++) i.Kit[k] = new Rt.KitGun { Gun = r.ReadUInt16(), Load = r.ReadByte(), Fit = r.ReadByte(), Mag = r.ReadUInt16(), Reserve = r.ReadUInt16() }; i.Dark = r.ReadBoolean(); i.Item = r.ReadByte(); i.Stock = r.ReadBytes(r.ReadByte()); }
+            if (r.BaseStream.Position < r.BaseStream.Length) { i.Kit = new Rt.KitGun[3]; for (int k = 0; k < 3; k++) i.Kit[k] = new Rt.KitGun { Gun = r.ReadUInt16(), Load = r.ReadByte(), Fit = r.ReadByte(), Mag = r.ReadUInt16(), Reserve = r.ReadUInt16() }; i.Dark = r.ReadBoolean(); i.Item = r.ReadByte(); i.Stock = r.ReadBytes(r.ReadByte()); int sheet = r.ReadUInt16(); if (sheet > 0) i.Sheet = r.ReadBytes(sheet); }
             return i;
         }
 
@@ -340,13 +411,13 @@ namespace GameCore
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
             public byte Act, ActT, ActDeg; public bool Sneak;   // Rt.ActOf: what the hands do, how far (/255), which way (0 = where he aims, else 1.4 degree steps); crouched
             public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, RollLeft, DiveX, DiveY; public Own Own; }   // RT 7z: where they aim, the dive's moment
-        public class Snapshot { public string Map; public float Hour; public byte Weather; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
+        public class Snapshot { public string Map; public float Hour; public byte Weather; public uint Host; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
 
         public static byte[] EncodeSnapshot()
         {
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
             w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast));
-            w.Write((byte)Player.All.Count);
+            w.Write(Mark(SaveSystem.CharacterId)); w.Write((byte)Player.All.Count);
             foreach (var p in Player.All)
             {
                 var (ox, oy) = Rt.Offset(p);
@@ -368,7 +439,7 @@ namespace GameCore
         public static Snapshot DecodeSnapshot(byte[] data)
         {
             using var r = new BinaryReader(new MemoryStream(data));
-            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte() };
+            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte(), Host = r.ReadUInt32() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
             {

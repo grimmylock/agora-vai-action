@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8403,7 +8403,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       void Send() { Net.OnInput(7, Net.EncodeInput(new Rt.Input { Kit = Net.KitOf(p) })); }
 
       p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 0); p.OffhandWeapon = null; p.MeleeWeapon = null; Send();
-      Check(q.EquippedWeapon == pistol && pistol.CurrentMagazine == 3, "co-op weapons: the first report of the same pistol keeps the host's gun and its rounds");
+      Check(q.EquippedWeapon != pistol && q.EquippedWeapon?.Db == pistol.Db && q.EquippedWeapon.CurrentMagazine == 0 && Ammo.Get(q.Inventory, Ammo.Key(pistol.Db, "Standard")) == Ammo.Get(p.Inventory, Ammo.Key(pistol.Db, "Standard")), "co-op weapons: the first report replaces the stand-in pistol and its rounds with the friend's own");
+      pistol = q.EquippedWeapon; pistol.CurrentMagazine = 3;
 
       var rifle = Make("assault", "VK74", 20); p.EquippedWeapon = rifle; p.MeleeWeapon = Make("melee", "Hatchet", 1);
       var pool = Ammo.Key(rifle.Db, "Standard"); p.Inventory.AmmoReserve[pool] = 90; Send();
@@ -8462,6 +8463,43 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(!SaveSystem.Load("anything") && Net.Client, "co-op: a client cannot load a save over the host's game");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
+  }
+
+  // Co-op: the friend's own character goes to the host and is saved on their machine
+  static void GuestChecks() {
+    var link = new FakeLink(); var was = SaveSystem.Root;
+    var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "agora_guest_" + Guid.NewGuid().ToString("N"), "saves");
+    try {
+      SaveSystem.Root = dir; Net.Reset(); Net.Link = link;
+      GameBootstrap.StartNewGame(new CharacterSpec { Name = "Friend" }, null);
+      var id = SaveSystem.CharacterId; var p = Player.Current;
+      p.Ru = 4321; p.Rank = "Veteran"; p.ActivePerks.Add("QuickHands"); p.Inventory.Backpack = "backpack_small"; p.Stats.S = 14;
+      Check(SaveSystem.Save(), "co-op character: saved");
+      var worldBefore = System.IO.File.ReadAllText(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "worlds"))[0]);
+      int homeX = SaveSystem.ReadCharacter(id).Player.X;
+
+      link.Id = 7;
+      Net.TakeCharacter(fresh => GameBootstrap.StartNewGame(new CharacterSpec(), null, save: fresh)); Net.BecomeClient();
+      p = Player.Current;
+      Check(Net.GuestId == id && SaveSystem.Slots().Count == 1 && p.Ru == 4321 && p.Rank == "Veteran" && p.CharacterName == "Friend" && p.ActivePerks.Contains("QuickHands") && Player.All.Count == 1, $"co-op character: a friend joins as their own character ({p.CharacterName}, {p.Rank}, {p.Ru} RU)");
+
+      Net.Tick(100f, default); var first = link.Last;
+      p.Ru = 5000; p.X = homeX + 9; p.Hp = 0;
+      Net.SaveGuest();
+      var saved = SaveSystem.ReadCharacter(id).Player;
+      Check(saved.Ru == 5000 && saved.X == homeX && saved.PermHP >= 1, $"co-op character: their progress is saved on their machine, not where they stand or that they are down ({saved.Ru} RU)");
+      Check(System.IO.File.ReadAllText(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "worlds"))[0]) == worldBefore && System.IO.File.Exists(System.IO.Path.Combine(dir, "characters", id + ".json.precoop")), "co-op character: their own world is untouched and the old file is kept");
+
+      // the host's side
+      Net.Reset(); Net.Link = link; link.Id = 0; var host = new Player(); Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, first);
+      Check(q.CharacterName == "Friend" && q.Rank == "Veteran" && q.ActivePerks.Contains("QuickHands") && q.Stats.S == 14 && q.Inventory.Backpack == "backpack_small" && q.PermHP == q.MaxHp, $"co-op character: the host knows who joined ({q.CharacterName}, {q.Rank})");
+
+      // two windows on one PC: the host's own character is never written over by the client
+      SaveSystem.CharacterId = id; var snap = Net.EncodeSnapshot(); SaveSystem.CharacterId = null;
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.GuestId = id; Net.OnSnapshot(snap);
+      Check(Net.GuestId == null, "co-op character: the host's own character is not saved over");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); SaveSystem.CharacterId = SaveSystem.WorldId = null; SaveSystem.Root = was; try { System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(dir), true); } catch {} }
   }
 
   static void NetChecks() {

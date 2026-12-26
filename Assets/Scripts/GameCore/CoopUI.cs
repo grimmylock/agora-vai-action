@@ -50,7 +50,7 @@ namespace GameCore
             field.text = _code;
             field.onValueChanged.AddListener(v => _code = v);
             var join = UIBuildUtil.CreateButton(t, "JoinButton", new Vector2(0.63f, 0.26f), new Vector2(0.95f, 0.4f), "Join", () =>
-                Net.Join(_code, () => { hideMenu(); Close(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); }));
+                Net.Join(_code, () => { hideMenu(); Close(); Net.TakeCharacter(fresh => GameBootstrap.StartNewGame(new CharacterSpec(), null, save: fresh)); }));
             join.GetComponent<Image>().color = HudView.Lip;
 
             _status = UIBuildUtil.CreateText(t, "Status", new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.2f), "", 14, HudView.Dim, TextAlignmentOptions.Left);

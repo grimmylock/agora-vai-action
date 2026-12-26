@@ -241,6 +241,7 @@ namespace GameCore
             public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
             public KitGun[] Kit;                                       // a joined friend's weapons: hand, second pistol, melee slot (null = not sent)
             public byte[] Stock; public bool Dark; public byte Item;   // with Kit: their consumables (Net.ItemWire, count pairs), flashlight off; Item = the consumable they just used (0 = none)
+            public byte[] Sheet;                                       // with Kit: who their character is (Net.SheetOf), sent when it changes
         }
         /// <summary>Co-op: one carried weapon as a friend reports it (NetWorld.WeaponWire, ammo load, Optics.WireFit, rounds loaded and in reserve).</summary>
         public struct KitGun { public ushort Gun, Mag, Reserve; public byte Load, Fit; }

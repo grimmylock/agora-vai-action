@@ -97,6 +97,34 @@ namespace GameCore
             return name.Length == 0 ? "Scavenger" : name.Length > 20 ? name.Substring(0, 20) : name;
         }
 
+        public static CharacterSave ReadCharacter(string id)
+        {
+            if (Dir == null || string.IsNullOrEmpty(id) || !File.Exists(CharFile(id))) return null;
+            try { return JsonUtility.FromJson<CharacterSave>(NameMigration.Apply(File.ReadAllText(CharFile(id)))); }
+            catch (Exception e) { Debug.LogWarning($"SaveSystem: couldn't read a character: {e.Message}"); return null; }
+        }
+
+        /// <summary>Co-op: a joined player's own character, written on their own machine. Only the character file: their own world,
+        /// and where they stand in it (with their companion and hound), stay as that file had them. The first write of a session
+        /// keeps the old file beside it (.precoop).</summary>
+        public static bool SaveGuest(string id, Player player, bool keepBackup)
+        {
+            var had = ReadCharacter(id);
+            if (had?.Player == null || player == null) return false;
+            var d = player.CaptureSaveData();
+            d.X = had.Player.X; d.Y = had.Player.Y; d.WorldX = had.Player.WorldX; d.WorldY = had.Player.WorldY;
+            d.Companion = had.Player.Companion; d.HoundForm = had.Player.HoundForm;
+            d.PermHP = System.Math.Max(1, d.PermHP);   // saved while down or dead in the friend's game: never a character that loads dead
+            had.Player = d; had.SavedAtUtc = DateTime.UtcNow.ToString("o");
+            try
+            {
+                if (keepBackup) File.Copy(CharFile(id), CharFile(id) + ".precoop", true);
+                WriteSafe(CharFile(id), JsonUtility.ToJson(had, true));
+                return true;
+            }
+            catch (Exception e) { Debug.LogError($"SaveSystem.SaveGuest failed: {e}"); return false; }
+        }
+
         /// <summary>Deletes a character; its world goes too when no other character on this machine is in it.</summary>
         public static bool Delete(string characterId)
         {

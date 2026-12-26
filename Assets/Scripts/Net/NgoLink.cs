@@ -41,7 +41,7 @@ namespace GameCore
             _nm.OnClientDisconnectCallback += id =>
             {
                 if (_nm.IsServer) Net.OnLeave(id);
-                else { Net.Status = "Disconnected from the host."; GameLog.Write("Co-op: disconnected from the host."); }
+                else { Net.SaveGuest(); Net.Status = "Disconnected from the host."; GameLog.Write("Co-op: disconnected from the host."); }
             };
             return _nm;
         }

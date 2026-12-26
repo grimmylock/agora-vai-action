@@ -9457,3 +9457,9 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - Yan: "yeah, check coop". Fixed: the friend's ammo, jam, fire mode, stamina, Focus, armed grenade, wounds and consumable counts now come back from the host (a per-friend block in the snapshot, `Net.WriteOwn`/`ApplyOwn`); their consumables reach the host once per kind and keys 1-6 / pack USE are used there; U and M work; the camera leans to their crosshair; their pause menu no longer stops their clock or moves them; a client cannot load a save; going to the main menu leaves the session (`Net.Leave` was never called, so the next game stayed a frozen client).
 - Left for Yan (needs sync of the character or a design choice): picking up and looting, shop, quests, character sheet and perks, XP and money, saving the friend's character, G search, thrown melee weapons, artifacts.
 - Harness `KitChecks` pass; the 3 known failures remain. Not run in Unity, no two-player session.
+
+## Co-op character, step 1: the friend brings their own (2026-12-26)
+
+- Yan: "plan, then fix coop". Plan: the friend's PC owns the character (ACTION_DESIGN co-op rules), the host owns the world. 1 own character, 2 looting and pickups, 3 money/XP/shop, 4 quests and the rest.
+- Join takes the last played character (a new saved one if there is none); the host gets a "sheet" (stats, rank, perks, pack, artifacts, mods) in the Input packet; the friend's own gear and rounds replace the stand-in pistol; their PC writes only its character file (every minute, on leaving, on quit, on disconnect), keeping the old one as .precoop. Position, companion, hound and world stay as they were. The host's own character is never written by a second window.
+- Harness `GuestChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
