@@ -274,7 +274,7 @@ namespace GameCore
             bool downNow = Body.Down(player);   // RT batch 2: down - lying on your side, gun dropped to the ground beside you
             PoseBody(_playerMarker, player, downNow);
             Held(_playerMarker).Unit = player; Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose
-            UseOf(Held(_playerMarker), player);
+            SuitAct.Drive(Held(_playerMarker), player, downNow);
             Held(_playerMarker).Show(Execution.ShownWeapon(player, player.EquippedWeapon), player.EquippedArmor, _playerMarker.transform.position, AimPoint(player, _playerMarker), playerUp && !downNow, Away(_playerMarker), player.Gunslinging ? player.OffhandWeapon : null);
             UnitParts.Apply(_playerMarker, Held(_playerMarker).ScriptBeat, Held(_playerMarker).ScriptLeft);   // 2026-12-02: head and legs as their own pieces while a scripted pose asks for it
             EelGrip(Held(_playerMarker), player);
@@ -336,9 +336,9 @@ namespace GameCore
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose
-                    Held(_enemyMarkers[i]).Unit = he; Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he);                 // Melee 2c: his swings and moves drive the pose
+                    Held(_enemyMarkers[i]).Unit = he; Held(_enemyMarkers[i]).MeleeCharge = Melee.ChargeOf(he); SuitAct.Drive(Held(_enemyMarkers[i]), he, false);                 // Melee 2c: his swings and moves drive the pose
                     Held(_enemyMarkers[i]).Show(Execution.ShownWeapon(he, he.EquippedWeapon), he.EquippedArmor, _enemyMarkers[i].transform.position,
-                        AimPoint(he, _enemyMarkers[i]), alive && he.Morale != "Surrendered" && !BossArt.Drawn(he), Away(_enemyMarkers[i]));   // (the Verger's beast has claws, no weapon or gloves to draw)
+                        AimPoint(he, _enemyMarkers[i]), alive && (he.Morale != "Surrendered" || Held(_enemyMarkers[i]).SuitOn) && !BossArt.Drawn(he), Away(_enemyMarkers[i]));   // (the Verger's beast has claws, no weapon or gloves to draw)
                 }
                 else if (_held.TryGetValue(_enemyMarkers[i], out var stale)) stale.Show(null, null, Vector3.zero, null, false);   // slot reused by a mutant
             }
@@ -790,6 +790,7 @@ namespace GameCore
         /// the back sprite (UnitSprites.Away) and the held gun together, so the gun always points where the body faces.</summary>
         private Vector3? AimPoint(ICombatant u, SpriteRenderer m)
         {
+            if (_held.TryGetValue(m, out var ah) && ah.Act != Rt.Act.None && !float.IsNaN(ah.ActDeg)) return m.transform.position + new Vector3(3f * Mathf.Cos(ah.ActDeg * Mathf.Deg2Rad), 3f * Mathf.Sin(ah.ActDeg * Mathf.Deg2Rad), 0f);      // busy with something over there: he faces it, not the mouse
             { if (Execution.FacingFixed(u, out var fdx, out var fdy)) return m.transform.position + new Vector3(fdx * TileWorldSize, -fdy * TileWorldSize, 0f); var other = Execution.Counterpart(u); var om = other != null ? MarkerOf(other) : null; if (om != null) return om.transform.position; }   // 2026-12-02: in an execution the two face EACH OTHER (not the mouse, not the nearest player)
             if (Cine.FaceOf(u) is (float cfx, float cfy)) return new Vector3(cfx, -cfy, 0f);       // 2026-12-07: a scene's actor looks where the scene says (back to the camera at the reader)
             if (u is Player fp && fp != Player.Current)                       // a friend: their own crosshair (their Input packets / the snapshot)
@@ -823,7 +824,7 @@ namespace GameCore
             float tilt = down ? (UnitSprites.Pose(p, "lying", false) != null ? 0f : 90f) : pose.Active ? pose.Tilt : Held(marker).Lean + (_lifeTilted.Contains(marker) && _lifeTilt.TryGetValue(marker, out var lt0) ? lt0 : 0f);   // (2026-11-23: UnitLife's lean from the frame before - this line used to overwrite it with 0 for the player) Poses: the lying frame instead of turning the body
             marker.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
             if (!down && pose.Active) marker.transform.localScale = new Vector3(marker.transform.localScale.x * pose.SquashX, marker.transform.localScale.y * pose.SquashY, 1f);
-            bool flying = !down && pose.Active;   // 2026-12-16 (Yan: the shadow "flips with him when he jumps"): the whole dive (crouch, roll, landing) uses the ground copy, not only the airborne part - the child shadow turned with the rolling body
+            float hop = SuitPose.On && !down && !pose.Active ? Rt.Of(p).VaultLift : 0f; bool flying = !down && pose.Active || hop > 0.02f;   // 2026-12-16 (Yan: the shadow "flips with him when he jumps"): the whole dive (crouch, roll, landing) uses the ground copy, not only the airborne part - the child shadow turned with the rolling body
             if (_shadows.TryGetValue(marker, out var own) && own != null) own.enabled = !flying;
             if (!_groundShadows.TryGetValue(marker, out var g) || g == null)
             {
@@ -836,9 +837,9 @@ namespace GameCore
             g.enabled = flying;
             if (!flying) return;
             var c = marker.transform.position;
-            g.transform.position = new Vector3(c.x, c.y - pose.Lift - 7f / TerrainArt.Px * Mathf.Abs(Mathf.Cos(pose.Tilt * Mathf.Deg2Rad)), 0f);   // (Abs: upside down mid-roll it stays under him, not above)
-            g.transform.localScale = new Vector3(pose.Shadow, pose.Shadow, 1f);
-            g.sortingOrder = SortAt(c.y - pose.Lift) - 1;
+            g.transform.position = new Vector3(c.x, c.y - pose.Lift - hop - 7f / TerrainArt.Px * Mathf.Abs(Mathf.Cos(pose.Tilt * Mathf.Deg2Rad)), 0f);   // (Abs: upside down mid-roll it stays under him, not above)
+            g.transform.localScale = new Vector3(pose.Shadow, pose.Shadow, 1f) * (1f - 0.6f * hop);
+            g.sortingOrder = SortAt(c.y - pose.Lift - hop) - 1;
         }
         private readonly Dictionary<SpriteRenderer, SpriteRenderer> _groundShadows = new Dictionary<SpriteRenderer, SpriteRenderer>();
 
@@ -857,8 +858,7 @@ namespace GameCore
                 bool up = DrawUnit(p, m, new Color(0.3f, 0.85f, 1f));
                 bool down = Body.Down(p);
                 PoseBody(m, p, down);
-                UseOf(Held(m), p);
-                Held(m).Unit = p; Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
+                Held(m).Unit = p; SuitAct.Drive(Held(m), p, down); Held(m).MeleeCharge = Melee.ChargeOf(p);                                          // 2026-12-02: a friend's executions and swings pose too
                 Held(m).Show(Execution.ShownWeapon(p, p.EquippedWeapon), p.EquippedArmor, m.transform.position, AimPoint(p, m), up && !down, Away(m), p.Gunslinging ? p.OffhandWeapon : null);
                 UnitParts.Apply(m, Held(m).ScriptBeat, Held(m).ScriptLeft);
                 EelGrip(Held(m), p);
@@ -882,14 +882,6 @@ namespace GameCore
         /// <summary>Boss 3: while he holds the eel's jaws his gloves are on the two jaw tips (no weapon in sight).</summary>
         private static void EelGrip(HeldWeaponView h, Player p)
         {
-        }
-
-        /// <summary>Use: the item a player is using, for the hands (HeldWeaponView.UseKind/UseT).</summary>
-        private static void UseOf(HeldWeaponView h, Player p)
-        {
-            var s = Rt.On ? Rt.Of(p) : null;
-            h.UseKind = s?.UsingId != null ? HeldPoseMath.UseKindOf(s.UsingId) : null;
-            h.UseT = s != null && s.UseDone > s.UseFrom ? Mathf.Clamp01((Time.time - s.UseFrom) / (s.UseDone - s.UseFrom)) : 0f;
         }
 
         // ---- Poses (Yan: "keep all of them, wire them into the game"): the body's frame when no swing asks for one ----
@@ -952,6 +944,7 @@ namespace GameCore
             bool known = _motion.Known(u);
             var logical = GridToWorld(u.X, u.Y) + StandOffset(u);
             marker.transform.position = _motion.Place(u, logical) + BossArt.Lunge(u);      // (the Verger's beast leans into each blow)
+            float hop = 0f; if (SuitPose.On && u.IsAlive()) { if (u is Player vp) hop = Rt.Of(vp).VaultLift; else if (_held.TryGetValue(marker, out var ch) && ch.Act == Rt.Act.Climb) { hop = ch.Lift; marker.transform.position += new Vector3(0f, hop, 0f); } }      // over low cover
             float gl = Emplacement.LiftOf(u); if (gl > 0f) marker.transform.position += new Vector3(0f, gl, 0f);   // up on the Barrier's watchtower
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
             if (u.IsAlive() && _held.TryGetValue(marker, out var dh) && dh.DuelBodySprite != null) marker.transform.position += dh.DuelOff;      // 2026-12-25: a duel boss steps into his blows (DuelPose); his shadow goes with him
@@ -959,7 +952,7 @@ namespace GameCore
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
-            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y) + (BossArt.Drawn(u) ? 3 * TerrainArt.Px : 0);   // a giant boss draws over rocks and clutter up to 3 tiles in front of its feet (Yan: small rocks hid the big ones)
+            if (group != null) group.sortingOrder = held || carried || gl > 0f ? 31990 : SortAt(marker.transform.position.y - hop) + (hop > 0.02f ? TerrainArt.Px : 0) + (BossArt.Drawn(u) ? 3 * TerrainArt.Px : 0);   // a giant boss draws over rocks and clutter up to 3 tiles in front of its feet (Yan: small rocks hid the big ones)
             bool up = u.IsAlive() || _fx.DeathPending(u);
             if (!up && group != null) group.sortingOrder -= 24;   // 2026-12-08 (Yan's screenshot: a dead mutant drew over the player standing on it): a corpse lies under the living, whatever its row
             ApplyUnitArt(marker, u, up, fallback);
@@ -990,7 +983,7 @@ namespace GameCore
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
-            bool duel = up && hv != null && hv.DuelBodySprite != null && !(hv.SuitOn && bodyPose != null); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; hv.DuelAt = Time.time; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
+            bool duel = up && hv != null && hv.DuelBodySprite != null && (!(hv.SuitOn && bodyPose != null) || hv.ActBody); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; hv.DuelAt = Time.time; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
             // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
             if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
             {
@@ -1411,7 +1404,7 @@ namespace GameCore
             marker.sprite = walkArt != null ? walkArt : art != null ? art : (_spriteBeing != null ? _spriteBeing : GetWhiteSprite());
             marker.transform.localScale = Vector3.one * (art != null ? TileWorldSize : TileWorldSize * 0.7f) * (unit is Mutant gsc && Gaunt.Is(gsc) ? Gaunt.ArtScale : 1f) * (BossArt.Drawn(unit) ? BossArt.Scale(unit) : BossFrame.Is(unit) ? BossArt.ScaleOf(BossFrame.ArtKeyOf(unit)) : 1f);
             Color live = art != null ? Color.white : fallbackColor;
-            if (unit is HumanEnemy h && h.Morale == "Surrendered") live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
+            if (unit is HumanEnemy h && h.Morale == "Surrendered" && !SuitPose.On) live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
             if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh) * FerrymanBoss.Alpha(fh);   // a boss that blinked or burrowed fades in where it appears
             if (unit is Mutant wmu && WeaverBoss.Is(wmu)) live.a *= WeaverBoss.DeathFade();   // 2026-12-15: she fades out as her strands snap
             if (unit is Mutant sg && BossFrame.Is(sg)) live.a *= sg.Db == MotherHollow.Def ? MotherHollow.HopAlpha(sg) : SpecimenGrown.HopAlpha(sg);   // 2026-12-15: a frame boss gathering to hop flickers, then lands

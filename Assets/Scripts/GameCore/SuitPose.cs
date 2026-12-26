@@ -41,6 +41,9 @@ namespace GameCore
             float t = now - c.ThrewAt; if (t < 0f || t > HeldPoseMath.WhipTime) return null; return Lerp3(K(-16, 138, 1, 15.5f), K(0, -10, 9, 10), t / HeldPoseMath.WhipTime);
         }
 
+        /// <summary>His weapon hanging lower, or laid at his feet, while the other hand is busy (SuitAct).</summary>
+        public Pose Lowered(float low, float deg, float floor) { if (low <= 0f && floor <= 0f) return Now; Low[2] = deg; return Mix(Mix(Now, Flat(Low, Low, 0f, Away), low), Flat(OnFloor, OnFloor, 0f, Away), floor); }
+        static readonly float[] Low = { 5f, 5.5f, -40f, 1f, 0f }, OnFloor = { -3f, 0f, 0f, 1f, 0f };
         public const float SuitGhost = 0.011f;      // the ghosts behind a strike stay close to the blade
         /// <summary>The other hand: further up the shaft of a two-handed weapon, otherwise free (a guard, or thrown back). With how far behind him it is.</summary>
         public (V at, float depth) Second() { if (OneHand) return (Off, Off.z); return (Now.H + Now.D * 4.2f, Now.H.z + (0.6f * Now.D.y - 0.8f * Now.D.z) * 4.2f); }
@@ -60,8 +63,8 @@ namespace GameCore
         static readonly Dictionary<(string, int), Sprite> Made = new Dictionary<(string, int), Sprite>(); static readonly Dictionary<Texture2D, Color32[]> Texels = new Dictionary<Texture2D, Color32[]>(); static readonly Dictionary<(string, bool), Color32[][]> Cells = new Dictionary<(string, bool), Color32[][]>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { foreach (var s in Made.Values) if (s != null) { Object.Destroy(s.texture); Object.Destroy(s); } Made.Clear(); Texels.Clear(); Cells.Clear(); }
 
-        /// <summary>`head` / `chest`: which way they are turned (-1 .. 1 on the screen); cx, cy, hx, hy: chest and head moved, right and down.</summary>
-        public static int Key(bool back, int head, int chest, int leg, int cx, int cy, int hx, int hy) => (back ? 1 : 0) | (head + 1) << 1 | (chest + 1) << 3 | leg << 5 | (cx + 3) << 7 | (cy + 3) << 10 | (hx + 3) << 13 | (hy + 3) << 16; const int HuskBit = 1 << 19;
+        /// <summary>`head` / `chest`: which way they are turned (-1 .. 1 on the screen); cx, cy, hx, hy: chest and head moved, right and down (-3 .. 4); tuck: the legs drawn up under him.</summary>
+        public static int Key(bool back, int head, int chest, int leg, int cx, int cy, int hx, int hy, int tuck = 0) => tuck << 20 | (back ? 1 : 0) | (head + 1) << 1 | (chest + 1) << 3 | leg << 5 | (cx + 3) << 7 | (cy + 3) << 10 | (hx + 3) << 13 | (hy + 3) << 16; const int HuskBit = 1 << 19;
 
         /// <summary>null = this suit has no picture (the usual drawing is kept).</summary>
         public static Sprite Get(ICombatant u, int key)
@@ -74,10 +77,10 @@ namespace GameCore
         /// <summary>Rows bottom-up like every Unity texture.</summary>
         public static Color32[] Pixels(string suit, int key)
         {
-            var c = CellsOf(suit, (key & HuskBit) != 0); if (c == null) return null; int back = key & 1, head = (key >> 1 & 3) - 1, chest = (key >> 3 & 3) - 1, leg = key >> 5 & 3, cx = (key >> 7 & 7) - 3, cy = (key >> 10 & 7) - 3, hx = (key >> 13 & 7) - 3, hy = (key >> 16 & 7) - 3;
+            var c = CellsOf(suit, (key & HuskBit) != 0); if (c == null) return null; int back = key & 1, head = (key >> 1 & 3) - 1, chest = (key >> 3 & 3) - 1, leg = key >> 5 & 3, cx = (key >> 7 & 7) - 3, cy = (key >> 10 & 7) - 3, hx = (key >> 13 & 7) - 3, hy = (key >> 16 & 7) - 3, tuck = key >> 20 & 3;
             var o = new Color32[W * H]; var f = c[back * 3]; var other = c[3 - back * 3];
             void Put(int x, int y, Color32 v) { x += X0; y += Y0; if (v.a > 0 && x >= 0 && y >= 0 && x < W && y < H) o[(H - 1 - y) * W + x] = v; }
-            for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y, c[back * 3 + leg][y * 16 + x]);
+            for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
             for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, n)); }
             return o;
         }
@@ -94,15 +97,37 @@ namespace GameCore
             var b = other[y * 16 + x]; if (y < 7 && b.a > 0 && !Ink(b)) return b; for (int q = n > 0 ? 0 : 15; q >= 0 && q < 16; q += n) if (!Edge(p, q, y)) return p[y * 16 + q]; return own;
         }
 
+        /// <summary>Lying on his front, seen from above, his head toward `dir` (0 left, 1 right, 2 up, 3 down); kick 1 / 2: a leg drawn up a pixel; nod: his head sinks to his shoulders a pixel. Whole quarter turns of the suit's own lying picture. null = it has none.</summary>
+        public static Sprite Lying(ICombatant u, int dir, int kick, int nod)
+        {
+            var src = UnitSprites.Pose(u, "lying", true); if (src == null) return null; string suit = "lying " + UnitSprites.SuitOf(u, out _); int key = dir | kick << 2 | nod << 4; if (Made.TryGetValue((suit, key), out var s) && s != null) return s;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(LyingPixels(CellOf(src), dir, kick, nod)); t.Apply();
+            return Made[(suit, key)] = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2((X0 + 8f) / W, 1f - (Y0 + 8f) / H), 16f, 0, SpriteMeshType.FullRect);
+        }
+        public static Color32[] LyingPixels(Color32[] c, int dir, int kick, int nod)
+        {
+            var o = new Color32[W * H];
+            void Put(int x, int y, Color32 v) { if (v.a == 0) return; int q = dir == 0 ? x : dir == 1 ? 15 - x : dir == 2 ? 15 - y : y, r = dir < 2 ? y : dir == 2 ? x : 15 - x; q += X0; r += Y0; if (q >= 0 && r >= 0 && q < W && r < H) o[(H - 1 - r) * W + q] = v; }      // (drawn with his head to the left)
+            for (int x = 11; x < 16; x++) for (int y = 0; y < 16; y++) Put(x - (kick == (y < 9 ? 1 : 2) ? 1 : 0), y, c[y * 16 + x]);
+            for (int x = 6; x < 11; x++) for (int y = 0; y < 16; y++) Put(x, y, c[y * 16 + x]);
+            for (int x = 0; x < 6; x++) for (int y = 0; y < 16; y++) Put(x + nod, y, c[y * 16 + x]);
+            return o;
+        }
+
         static Color32[][] CellsOf(string suit, bool husk)
         {
             if (Cells.TryGetValue((suit, husk), out var c)) return c; c = new Color32[6][];
             for (int i = 0; i < 6; i++)
             {
-                var s = UnitSprites.SuitCell(suit, husk, i); var tex = s != null ? s.texture : null; var all = tex == null ? null : TexelsOf(tex); if (all == null) return Cells[(suit, husk)] = null;
-                var r = s.rect; float k = r.width / 16f; c[i] = new Color32[256]; for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) c[i][y * 16 + x] = all[(int)(r.y + (15 - y + 0.5f) * k) * tex.width + (int)(r.x + (x + 0.5f) * k)];      // (a doubled sheet: every second pixel)
+                c[i] = CellOf(UnitSprites.SuitCell(suit, husk, i)); if (c[i] == null) return Cells[(suit, husk)] = null;
             }
             return Cells[(suit, husk)] = c;
+        }
+        public static Color32[] CellOf(Sprite s)
+        {
+            var tex = s != null ? s.texture : null; var all = tex == null ? null : TexelsOf(tex); if (all == null) return null;
+            var r = s.rect; float k = r.width / 16f; var c = new Color32[256]; for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) c[y * 16 + x] = all[(int)(r.y + (15 - y + 0.5f) * k) * tex.width + (int)(r.x + (x + 0.5f) * k)];      // (a doubled sheet: every second pixel)
+            return c;
         }
         static Color32[] TexelsOf(Texture2D t)
         {

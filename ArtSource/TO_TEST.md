@@ -220,3 +220,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Does what the blade touches match what gets hit? (Reach is unchanged; the hands are drawn nearer the body.)
   - [ ] **[2P]** A friend sees your swings (he never did before, in today's moves either) and both of you see the host's choice.
   - [ ] Pistols and one-handed SMGs too. Ordinary soldiers use the same moves while the switch is on (bosses keep their own); is a swinging soldier as easy to read as before?
+- [ ] **New moves, the other actions, 2026-12-26** (same switch: Testing Ground > Humans tab > "NEW MOVES"): throw each grenade kind, a molotov, search a body, vault, get downed and crawl; do they read, and does the flying grenade help? Soldiers now wind up 0.4 s before a grenade leaves: fair? [2P] revive each other and watch the friend's vault, throw and search.

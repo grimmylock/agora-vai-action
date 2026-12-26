@@ -23,7 +23,7 @@ namespace GameCore
         public const float ScatterPerTile = 0.08f, ThrowSpeed = 14f, FragFuse = 1.1f, FlashFuse = 0.7f, FlashSeconds = 3f, KnockSeconds = 0.9f;
         public const int FlashRadius = 4;
 
-        class Pending { public ICombatant Thrower; public ConsumableDef Def; public int X, Y; public float At; }
+        class Pending { public ICombatant Thrower; public ConsumableDef Def; public int X, Y; public float At, Leaves; }
         static readonly List<Pending> Fuses = new List<Pending>();
         public static void Reset() { Fuses.Clear(); FirePools.Reset(); }
         /// <summary>Grenades in the air or burning their fuse (the harness and the HUD can look).</summary>
@@ -42,13 +42,17 @@ namespace GameCore
             }
             GameLog.Write($"{who} throw{(thrower is Player ? "" : "s")} the {def.Name}.");
             float fuse = def.Throwable == "frag" ? FragFuse : def.Throwable == "flash" ? FlashFuse : 0f;
-            if (!Rt.On || def.Throwable == "smoke") { Detonate(thrower, def, x, y); return; }   // the old turn-based game (and a smoke can, which has nothing to dodge) lands at once
-            Fuses.Add(new Pending { Thrower = thrower, Def = def, X = x, Y = y, At = Time.time + dist / ThrowSpeed + fuse });
+            float wind = SuitPose.On && thrower is HumanEnemy ? SuitAct.Windup : 0f;      // new moves: a soldier's arm goes back first
+            if (wind > 0f) RtAi.Hold((HumanEnemy)thrower, wind + 0.35f);
+            if (Rt.On && SuitPose.On) { var e = CombatFx.Push("px", thrower, null); e.Px = "lob:" + SuitAct.ItemOf(def.Throwable); e.EndX = x + 0.5f; e.EndY = y + 0.5f; e.Seconds = dist / ThrowSpeed + fuse; e.Rounds = Mathf.RoundToInt(wind * 100f); e.Now = true; }      // everybody sees it fly (CombatFxView.Lob)
+            if (!Rt.On || def.Throwable == "smoke" && !SuitPose.On) { Detonate(thrower, def, x, y); return; }   // the old turn-based game (and a smoke can, which has nothing to dodge) lands at once
+            Fuses.Add(new Pending { Thrower = thrower, Def = def, X = x, Y = y, At = Time.time + wind + dist / ThrowSpeed + fuse, Leaves = Time.time + wind });
         }
 
         /// <summary>Every frame in real time (Rt.WorldTick): grenades whose fuse has run out go off.</summary>
         public static void Tick()
         {
+            foreach (var f in Fuses) if (Time.time < f.Leaves && !f.Thrower.IsAlive()) { f.Leaves = 0f; f.X = f.Thrower.X; f.Y = f.Thrower.Y; }      // killed with his arm back: it falls at his feet
             for (int i = Fuses.Count - 1; i >= 0; i--)
                 if (Time.time >= Fuses[i].At) { var f = Fuses[i]; Fuses.RemoveAt(i); Detonate(f.Thrower, f.Def, f.X, f.Y); }
         }

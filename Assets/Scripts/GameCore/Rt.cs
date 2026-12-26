@@ -180,6 +180,7 @@ namespace GameCore
             public float ThrowReadyAt;                                // a grenade can leave the hand again at this time
             public Weapon ParryWeapon; public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
             public float BleedSince = -1f, ToxicSince = -1f, SecondWindUntil = -99f;   // 2026-11-23: when the bleeding / toxic bleed began (they clot by themselves), and the perfect parry's pause on both
+            public float ThrewAt = -99f, ReachedAt = -99f, ReachDeg = float.NaN, WireActT, WireActDeg = float.NaN, WireActAt; public Act WireAct;   // ActOf
             public float FiredAt = -99f;                              // 2026-11-23: when the trigger last went down (the held weapon leaves its carry pose for a moment: HeldWeaponView.Carry)
             public float GrabAt = -99f;                               // Boss 3: when the parry key last went down, weapon or not (the eel's bite is parried bare-handed)
             public bool Diving => DiveUntil >= 0f;
@@ -193,6 +194,32 @@ namespace GameCore
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         public static State Of(Player p) { if (p == null) return new State(); if (!States.TryGetValue(p, out var s)) States[p] = s = new State(); return s; }
         public static State Me => Of(Player.Current);
+
+        /// <summary>What a player's hands are busy with, for the drawing only (SuitAct). The first ones are sent to the friends (the host's snapshot, 4 bytes a player); from Toss on they are worked out on each machine.</summary>
+        public enum Act : byte { None, Medkit, Bandage, Syringe, Ration, Revive, Interact, Throw, Frag, Flash, Smoke, Molotov, Vault, Toss, Climb, Surrender, Fall, Rise, Crawl }
+        public const float InteractTime = 0.5f, ThrowTime = 0.4f;
+        /// <summary>The act, how far through it (0 .. 1), and which way (degrees, up the screen = 90; NaN = where he aims).</summary>
+        public static (Act act, float t, float deg) ActOf(Player p)
+        {
+            var s = Of(p); float now = Time.time;
+            if (Net.Mode == Net.Role.Client)
+            {
+                float len = s.WireAct == Act.Revive ? ReviveSeconds : s.WireAct == Act.Interact ? InteractTime : s.WireAct == Act.Throw ? ThrowTime : s.WireAct == Act.Vault ? VaultTime : 0f;      // 20 snapshots a second: it runs on between two
+                return (s.WireAct, len > 0f ? Mathf.Clamp01(s.WireActT + (now - s.WireActAt) / len) : s.WireActT, s.WireActDeg);
+            }
+            if (s.Vaulting) return (Act.Vault, Mathf.Clamp01((now - s.VaultFrom) / s.VaultLen), Mathf.Atan2(-s.VaultY, s.VaultX) * Mathf.Rad2Deg);
+            if (s.UsingId != null)
+                return (HeldPoseMath.UseKindOf(s.UsingId) switch { "medkit" => Act.Medkit, "bandage" => Act.Bandage, "syringe" => Act.Syringe, _ => Act.Ration }, s.UseDone > s.UseFrom ? Mathf.Clamp01((now - s.UseFrom) / (s.UseDone - s.UseFrom)) : 0f, float.NaN);
+            if (s.Reviving > 0f) { var o = DownedNear(p); return (Act.Revive, Mathf.Clamp01(s.Reviving / ReviveSeconds), o != null ? DegTo(p, Ballistics.Pos(o)) : float.NaN); }
+            if (now - s.ThrewAt < ThrowTime) return (Act.Throw, (now - s.ThrewAt) / ThrowTime, float.NaN);
+            if (p == Player.Current && CorpseLootUI.IsOpen) return (Act.Interact, now - s.ReachedAt < InteractTime * 0.5f ? (now - s.ReachedAt) / InteractTime : 0.5f, s.ReachDeg);      // he keeps rummaging while the window is open
+            if (now - s.ReachedAt < InteractTime) return (Act.Interact, (now - s.ReachedAt) / InteractTime, s.ReachDeg);
+            if (p.ArmedThrowable != null) return (p.ArmedThrowable switch { "molotov" => Act.Molotov, "flashbang" => Act.Flash, "smokeGrenade" => Act.Smoke, _ => Act.Frag }, 0f, float.NaN);
+            return (Act.None, 0f, float.NaN);
+        }
+        static float DegTo(ICombatant p, (float x, float y) at) { var (px, py) = Ballistics.Pos(p); float dx = at.x - px, dy = py - at.y; return dx * dx + dy * dy < 0.04f ? float.NaN : Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; }
+        /// <summary>E picked something up, searched or worked something at (x, y): he bends and reaches there.</summary>
+        public static void Reach(Player p, float x, float y) { var s = Of(p); s.ReachedAt = Time.time; s.ReachDeg = DegTo(p, (x + 0.5f, y + 0.5f)); }
 
         /// <summary>One frame of one player's controls - read from the keyboard and mouse for the local player (Read), or sent
         /// by a joined player. Everything Rt does with a player goes through this, never the devices directly.</summary>
@@ -576,7 +603,7 @@ namespace GameCore
             var (lx, ly) = ThrowLanding(p, i.Mouse.Value);
             if (!p.RemoveItem(def.Id, 1)) { p.ArmedThrowable = null; return; }
             s.ThrowReadyAt = Time.time + ThrowCooldown;
-            Explosions.Throw(p, def, lx, ly);
+            Explosions.Throw(p, def, lx, ly); s.ThrewAt = Time.time;
             if (Have(p, def.Id) <= 0) p.ArmedThrowable = null;
         }
 
