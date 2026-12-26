@@ -10,8 +10,8 @@ namespace GameCore
 {
     public static partial class Net
     {
-        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10;
-        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5;
+        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10, CmdLog = 11, CmdSearch = 12;
+        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5, GiftQuest = 6, GiftRep = 7, GiftThrown = 8, GiftLog = 9;
         const int ItemBytes = 420;                       // what one snapshot spends on gifts, loot lists and ground items, split between the friends
 
         class Gift { public int Seq; public byte[] Data; }
@@ -84,6 +84,21 @@ namespace GameCore
             Queue(Kits[p], w => { w.Write(GiftKill); w.Write(xp); w.Write((byte)System.Math.Max(0, rank)); w.Write((byte)tier); w.Write(named); });
         }
 
+        /// <summary>A job done, for a friend: their count, their XP.</summary>
+        public static void GuestQuest(Player p, bool arcDone) => Queue(Kits[p], w => { w.Write(GiftQuest); w.Write(arcDone); });
+        public static void GuestRep(Player p, string faction, int delta) => Queue(Kits[p], w => { w.Write(GiftRep); w.Write(faction); w.Write(delta); });
+        /// <summary>Their weapon left their hand in the host's world: it has to leave it on their machine too.</summary>
+        public static void GuestThrew(Player p, Weapon gun) { var wire = NetWorld.WeaponWire(gun); Queue(Kits[p], w => { w.Write(GiftThrown); w.Write(wire); }); }
+
+        /// <summary>Jobs are shared and live on the host, so its log is what a friend reads.</summary>
+        static string QuestText()
+        {
+            var lines = Story.Objectives.Select(o => "> " + o.text).ToList();
+            foreach (var a in Player.Current.ActiveQuests) lines.Add((GameData.QuestDatabase.Find(a.QuestId)?.Hook ?? a.QuestId) + ": " + string.Join(", ", a.DisplayText));
+            var t = lines.Count == 0 ? "No active quests." : string.Join("\n", lines);
+            return t.Length <= 350 ? t : t.Substring(0, 350) + "...";   // shortcut: a long list is cut; page it if the squad carries that many
+        }
+
         static void GiveAmmo(Player p, Carried c, string pool, int n)
         {
             if (p.Inventory.AmmoReserve.ContainsKey(pool)) Ammo.Add(p.Inventory, pool, n);
@@ -103,6 +118,8 @@ namespace GameCore
                 var item = cmd == CmdPut || cmd == CmdDrop ? ReadItem(r) : null;
                 var body = c.Looting;
                 if (cmd == CmdClose) c.Looting = null;
+                else if (cmd == CmdLog) { var text = QuestText(); Queue(c, w => { w.Write(GiftLog); w.Write(text); }); }
+                else if (cmd == CmdSearch) { if (!Body.Down(p)) { Rt.Reach(p, p.X, p.Y); if (!AnomalyEngine.TrySearchAnomaly(p)) { ZoneTravel.SearchArea(p); QuestSystem.TryInvestigate(p); } } }
                 else if (cmd == CmdRu) { int d = r.ReadInt32(); p.Ru += d; c.Ru += d; }                        // spent or earned on their machine
                 else if (cmd == CmdStock) { byte w = r.ReadByte(); var kind = ItemId(w); int d = r.ReadInt32(); if (kind == null) continue; c.Stocked.Add(w); if (d > 0) p.AddItem(Consumable(kind, d)); else p.RemoveItem(kind, -d); }   // bought or sold
                 else if (cmd == CmdAmmo) { var pool = r.ReadString(); int d = r.ReadInt32(); if (p.Inventory.AmmoReserve.TryGetValue(pool, out var had)) p.Inventory.AmmoReserve[pool] = System.Math.Max(0, had + d); }
@@ -179,7 +196,11 @@ namespace GameCore
                 _granted = seq;
                 using var r = new BinaryReader(new MemoryStream(data));
                 byte kind = r.ReadByte();
-                if (kind == GiftItem) p.AddItem(ReadItem(r));
+                if (kind == GiftItem) { var it = ReadItem(r); p.AddItem(it); Melee.EquipIfEmptyHanded(p, it); }
+                else if (kind == GiftQuest) { p.QuestsCompleted++; if (r.ReadBoolean()) p.ArcsFinished++; p.GainXp(Player.QuestXp, "job done"); continue; }
+                else if (kind == GiftRep) { var faction = r.ReadString(); p.AdjustReputation(faction, r.ReadInt32()); continue; }
+                else if (kind == GiftLog) { ChoiceUI.Show("QUESTS", r.ReadString(), new List<string> { "Close" }, _ => { }); continue; }
+                else if (kind == GiftThrown) { if (NetWorld.WeaponWire(p.EquippedWeapon) == r.ReadUInt16()) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; } continue; }
                 else if (kind == GiftAmmo) { var pool = r.ReadString(); Ammo.Add(p.Inventory, pool, r.ReadInt32()); }
                 else if (kind == GiftRu) { int d = r.ReadInt32(); p.Ru += d; _ru += d; }
                 else if (kind == GiftXp) { int xp = r.ReadInt32(); if (xp > 0) p.GainXp(xp); else p.LoseXp(-xp); continue; }
@@ -214,6 +235,8 @@ namespace GameCore
         public static void PutOnBody(InventoryItem it) => Command(CmdPut, item: it);
         public static void DropOnGround(InventoryItem it) => Command(CmdDrop, item: it);
         public static void CloseLoot() => Command(CmdClose);
+        public static void AskQuests() => Command(CmdLog);
+        public static void Search() => Command(CmdSearch);
 
         /// <summary>Client, each tick: money spent or earned here since the last one.</summary>
         static void ReportMoney(Player me) { int d = me.Ru - _ru; if (d == 0) return; _ru = me.Ru; _cmds.AddRange(Bytes(w => { w.Write(CmdRu); w.Write(d); })); }

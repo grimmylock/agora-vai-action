@@ -107,7 +107,7 @@ namespace GameCore
         public static bool AcceptQuest(string questId, Player who = null)
         {
             var q = QuestDatabase.Find(questId);
-            var player = who ?? Player.Current;
+            var player = who == null || Net.Guest(who) ? Player.Current : who;   // jobs are shared: a friend's yes goes in the host's log
             if (q == null || player == null || player.ActiveQuests.Any(a => a.QuestId == questId)) return false;
 
             string zoneId = q.ZoneId ?? MacroState.Current.CurrentZoneId;
@@ -257,11 +257,11 @@ namespace GameCore
         }
 
         /// <summary>F: a careful look around for the current zone's investigate objective.</summary>
-        public static void TryInvestigate()
+        public static void TryInvestigate(Player who = null)
         {
             var open = OpenClues().ToList();
             if (open.Count == 0) return;
-            var p = Player.Current;
+            var p = who ?? Player.Current;
             var (aq, o) = open.OrderBy(c => Dist(p, c.o.ClueX, c.o.ClueY)).First();
             int d = Dist(p, o.ClueX, o.ClueY);
             if (d <= 2 * ClueRange()) FindClue(aq, o);
@@ -406,7 +406,8 @@ namespace GameCore
             var q = QuestDatabase.Find(aq.QuestId);
             if (q == null) return;
 
-            if (q.Radiant) { player.NoteQuestDone(q); Radiant.Pay(player, q); return; }   // 2026-11-18: a radiant job pays what it said and can come again
+            var friends = Player.All.Where(Net.Guest).ToList();   // Yan: a shared job pays everyone, separately
+            if (q.Radiant) { foreach (var pl in friends.Prepend(player)) { pl.NoteQuestDone(q); Radiant.Pay(pl, q); } return; }   // 2026-11-18: a radiant job pays what it said and can come again
             int reward = ComputeQuestReward(q);
             if (aq.Complication == 5 && MacroState.Current.Day - aq.AcceptedDay > 2)
             {
@@ -414,7 +415,7 @@ namespace GameCore
                 GameLog.Event("[QUEST] You took too long - the pay is halved.");
             }
 
-            player.NoteQuestDone(q);
+            foreach (var pl in friends.Prepend(player)) pl.NoteQuestDone(q);
             if (q.Stage > 0)
             {
                 player.NpcArcStage[q.NpcId] = q.Stage + 1;
@@ -444,16 +445,13 @@ namespace GameCore
                             if (player.GetRepLevel(giver) == "Friendly") GameLog.Event($"[QUEST] The giver starts to short you, then thinks better of crossing a friend of the {giver}. Full pay.");
                             else { pay /= 2; GameLog.Event($"[QUEST] The giver shorts you - you're nobody to the {giver}. Half pay."); }
                         }
-                        player.Ru += pay;
-                        player.AdjustReputation(giver, giverRep * Player.RepPoint);
+                        foreach (var pl in friends.Prepend(player)) { pl.Ru += pay; pl.AdjustReputation(giver, giverRep * Player.RepPoint); }
                         WorldEvents.AddBox(giver, 1, "your work");
                         GameLog.Event($"Quest complete: {q.Hook} (+{pay} RU, +{giverRep} reputation with the {giver})");
                     }
                     else
                     {
-                        player.Ru += altPay;
-                        player.AdjustReputation(alt, Player.RepPoint);
-                        player.AdjustReputation(giver, -Player.RepPoint);
+                        foreach (var pl in friends.Prepend(player)) { pl.Ru += altPay; pl.AdjustReputation(alt, Player.RepPoint); pl.AdjustReputation(giver, -Player.RepPoint); }
                         WorldEvents.AddBox(alt, 1, "your work");
                         GameLog.Event($"Quest complete: {q.Hook} - you sold it to the {alt} (+{altPay} RU). The {giver} won't forget.");
                     }

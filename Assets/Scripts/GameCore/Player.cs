@@ -142,6 +142,7 @@ namespace GameCore
         public void AdjustReputation(string faction, int delta)
         {
             if (string.IsNullOrEmpty(faction) || delta == 0) return;
+            if (Net.Guest(this)) Net.GuestRep(this, faction, delta);
             faction = FactionDatabase.NormalizeFactionName(faction);
             int before = Reputation.TryGetValue(faction, out var s) ? s : 0;
             int after = System.Math.Max(-100, System.Math.Min(100, before + delta));

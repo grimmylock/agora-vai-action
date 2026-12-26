@@ -336,6 +336,7 @@ namespace GameCore
             Air.Add(new Flying { W = w, Item = ItemOf(w), By = p, X = px, Y = py, Dx = dx, Dy = dy, H = h, Left = st.ThrowRange * k,
                 Speed = st.ThrowSpeed * k, Blade = st.Blade, Deg = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg, Spin = dx >= 0f ? -900f : 900f });
             if (p.EquippedWeapon == w) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; }
+            if (Net.Guest(p)) Net.GuestThrew(p, w);
             GameLog.Write($"You throw the {w.Name}.");
             Sfx.Play("swing", TacticalGridView.GridToWorld(p.X, p.Y));
             if (!EncounterState.InCombat) Contact.ShotFrom(p);

@@ -151,6 +151,7 @@ namespace GameCore
 
         public void NoteQuestDone(QuestDef q)
         {
+            if (Net.Guest(this)) { Net.GuestQuest(this, q.Stage > 0 && !QuestDatabase.All.Any(o => o.NpcId == q.NpcId && o.Stage > q.Stage)); return; }
             QuestsCompleted++;
             if (q.Stage > 0 && !QuestDatabase.All.Any(o => o.NpcId == q.NpcId && o.Stage > q.Stage))
             {

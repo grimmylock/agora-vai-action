@@ -9475,3 +9475,10 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - The friend opens their own shop (B) and character sheet (P); bought or sold consumables and rounds are reported to the host.
 - Known gaps: a friend does not see the wandering trader, their one-off "today's stock" differs from the host's, weapon upgrades and repairs do not reach the host's damage numbers, only the host can hire the companion.
 - Harness `MoneyChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
+
+## Co-op character, step 4: jobs, search, thrown blades (2026-12-26)
+
+- Jobs are shared: a friend's yes goes in the host's log, the pay (money, XP, reputation, gear) goes to each player. J shows the friend the host's log. The turn-in choice (which side) is on the host's screen.
+- G is run on the host for the friend (anomaly artifact, hidden paths, job clues); E pulls their blade out of cover; a thrown weapon leaves their hand on their own machine.
+- Still open: on a squad wipe a friend drops only consumables (their gear is on their machine), M shows the friend their own world map, weapon upgrades and repairs do not reach the host, wandering trader and companion hire are host-only.
+- Harness `SharedChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.

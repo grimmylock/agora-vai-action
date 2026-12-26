@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8575,6 +8575,32 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(spent > 0 && p.Inventory.Items.Any(i => i.Id == "bandage"), "co-op money: a friend buys in their own shop");
       q = Join(); q.Ru = 1300; Net.OnInput(7, buy);   // (a fresh host body stands in for the one that was already there)
       Check(q.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 1) && q.Ru == 1300 - spent, $"co-op money: the host counts the bandage and the price ({q.Ru} RU)");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void SharedChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); p.ActiveQuests.Clear(); TerrainMap.GroundItems.Clear();
+      var blade = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "melee"));
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 100; p.AddItem(blade.Clone()); p.EquipWeaponFromInventory(blade.Id); Net.Tick(100f, default); var hello = link.Last;
+      Net.AskQuests(); Net.Tick(150f, default); var ask = link.Last;
+      // host: a friend's yes to a job goes in the shared log, its pay goes to both, and their thrown blade leaves their hand
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      var def = QuestDatabase.All.First(x => !x.Radiant && x.Category == QuestCategory.KillQuota);
+      Check(QuestSystem.AcceptQuest(def.Id, q) && p.ActiveQuests.Count == 1 && q.ActiveQuests.Count == 0, "co-op jobs: what a friend accepts is in the shared log");
+      Net.OnInput(7, ask);
+      int hostRu = p.Ru, friendRu = q.Ru;
+      for (int i = 0; i < 40 && p.ActiveQuests.Count > 0; i++) QuestSystem.OnKill(def.TargetKind, def.TargetTier, def.ZoneId ?? MacroState.Current.CurrentZoneId);
+      // (no canvas here: the turn-in choice takes its first option by itself)
+      Check(p.ActiveQuests.Count == 0 && p.Ru > hostRu && q.Ru > friendRu, $"co-op jobs: and it pays both (host +{p.Ru - hostRu}, friend +{q.Ru - friendRu})");
+      var w = q.EquippedWeapon; Melee.Throw(q, w, 1f, 0f, 0.5f);
+      var got = new List<byte[]> { Net.EncodeSnapshot(), Net.EncodeSnapshot() };
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); int done = p.QuestsCompleted; p.Ru = 0; Net.Tick(200f, default); p.Ru = 100;
+      foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.EquippedWeapon == null && p.QuestsCompleted == done + 1 && p.Ru > 100, "co-op jobs: the friend gets the job's count and pay, and the thrown blade is out of their hand");
+      Melee.Reset();
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
   }
