@@ -94,7 +94,7 @@ public static partial class AutoCheck
             if (bx < 0) { Prof.Add("suit: no low cover to vault, direction " + deg); continue; }
             foreach (var (cat, gun) in new[] { ("assault", "VK74"), ("melee", "FireAxe") }) { if (gun == "FireAxe" && deg != 0) continue; Gun(cat, gun); Put(p, bx - dx, by - dy); yield return Frames(45); yield return SuitAction($"suit_act_vault_{gun}_{deg}", p, 40, f => new Rt.Input { Mouse = At(deg, 4f), X = dx, Y = dy, Jump = f == 4 }, null, 1.5f); }
             Put(p, bx + 5 * dx + 3 * dy, by + 5 * dy + 3 * dx); var he = Soldier(p); if (he == null) continue; he.X = bx - dx; he.Y = by - dy; Rt.SetOffset(he, 0f, 0f); yield return Frames(20); int sx = he.X, sy = he.Y;
-            yield return SuitAction($"suit_act_climb_{deg}", he, 60, null, f => { RtAi.Hold(he, 1f); he.Hp = he.MaxHp; int k = f < 6 ? 0 : f < 26 ? 1 : 2; if (he.X != sx + k * dx || he.Y != sy + k * dy) { if (f == 6 || f == 26) { he.X = sx + k * dx; he.Y = sy + k * dy; } } }, 1.5f); try { TestingGround.Clear(); } catch { }
+            yield return SuitAction($"suit_act_climb_{deg}", he, 60, null, f => { RtAi.Hold(he, 1f); RtAi.Pin(he, 1f); he.Hp = he.MaxHp; int k = f < 6 ? 0 : f < 26 ? 1 : 2; if (he.X != sx + k * dx || he.Y != sy + k * dy) { if (f == 6 || f == 26) { he.X = sx + k * dx; he.Y = sy + k * dy; } } }, 1.5f); try { TestingGround.Clear(); } catch { }
         }
         // a soldier throws, then gives up
         foreach (int deg in new[] { 0, 270, 90 })

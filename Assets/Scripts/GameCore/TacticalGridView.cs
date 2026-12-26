@@ -793,7 +793,7 @@ namespace GameCore
             var at = AimRaw(u, m); if (!at.HasValue || !SuitPose.On || !_held.TryGetValue(m, out var h)) return at;
             float dx = at.Value.x - m.transform.position.x, dy = at.Value.y - m.transform.position.y, want = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; bool busy = h.Act != Rt.Act.None && !float.IsNaN(h.ActDeg);
             if (h.TurnFrame != Time.frameCount) { bool first = h.TurnFrame < 0; h.TurnFrame = Time.frameCount; h.Turning = !first && (busy || h.Turning && Mathf.Abs(Mathf.DeltaAngle(h.TurnDeg, want)) > 1f); h.TurnDeg = h.Turning ? h.TurnDeg + Mathf.Clamp(Mathf.DeltaAngle(h.TurnDeg, want), -1100f * Time.deltaTime, 1100f * Time.deltaTime) : want; }
-            if (!h.Turning) return at; float r = Mathf.Max(1f, Mathf.Sqrt(dx * dx + dy * dy)); return m.transform.position + new Vector3(r * Mathf.Cos(h.TurnDeg * Mathf.Deg2Rad), r * Mathf.Sin(h.TurnDeg * Mathf.Deg2Rad), 0f);      // he turns to it and back over a few frames, no snap
+            if (!h.Turning && !busy) return at; float r = Mathf.Max(1f, Mathf.Sqrt(dx * dx + dy * dy)); return m.transform.position + new Vector3(r * Mathf.Cos(h.TurnDeg * Mathf.Deg2Rad), r * Mathf.Sin(h.TurnDeg * Mathf.Deg2Rad), 0f);      // he turns to it and back over a few frames, no snap
         }
         private Vector3? AimRaw(ICombatant u, SpriteRenderer m)
         {
