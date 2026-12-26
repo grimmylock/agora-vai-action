@@ -9426,3 +9426,13 @@ Yan: "work on the player/enemy npc animations until they're perfect, test and re
 - The explosion and smoke pictures (up to 14,924 px wide) and their sounds are loaded with the map now (`RebuildSteps`, `FxWarm`, 34-44 ms in Unity) and not at the first bang.
 - Correction: the 0.6 s frame first blamed on the first throw is NOT the throw. The second film (cdf7bb00) names it: the hourly squad tick, `SquadManager.TickHour` 524 ms, of which `hour.resolve` 510 ms. Not touched here.
 - Second Unity film (cdf7bb00, 37 item and two-pistol clips, 39 action clips, 0 console errors), every clip looked at: the faults above are gone. One more fixed after it: throwing with an axe aimed down had the throwing hand on the axe's side (same cause as with items).
+
+## 2026-12-26 (afternoon): turned walking and running, a crouch that steps, the weapon at rest again, same switch
+Yan: "can we make diagonal and sideways walking animations based on the shooting and melee ones?"; on the first preview (weapon pointed where he goes): "the angled walk and sprites are good but the hand and weapon positions were better before, with the rested positions, the raised pistols", "same for the running"; "we need to mix both".
+- Standing, walking and running: head and chest turned toward what he looks at (`SuitBody`, up to a pixel), legs, hop, lean, hands and weapon are today's. Decided in `TacticalGridView.DrawUnit`; `HeldWeaponView.Side` has a dead band so the turn does not flicker.
+- Crouched and moving: his feet take turns, one lifted a pixel, the body a pixel lower while both are down (`SuitBody.CrouchStep`, his own crouch picture's legs). Before, he slid on still legs. The hands keep the feet's time (`HeldWeaponView.StepAt`).
+- Melee weapons at rest are held as before the new moves; a swing blends out of that hold in 0.05 s and back into it in 0.16 s (`HeldWeaponView.Show`).
+- Bug found and fixed: with the switch on, a gun never went back to rest. The aimed body switched the walk's "life" off, and that switch also forgot to lower the gun (`DrawUnit`, `hv.Carry`). The earlier films only filmed aiming, so it was missed.
+- Co-op: nothing new to send. Friends are drawn by the same code from what the snapshot already has (aim, sneaking, position; `ActChecks` covers sneaking).
+- Checked: the real `HeldWeaponView` in a private harness copy with working vector maths: hands and weapon in walk and run are the same numbers as today's in every compared frame (5 weapons, 5 directions). `suitchecks`. The full harness was not run and nothing was run in Unity. Filming: `AUTOCHECK_PHASES=suit AUTOCHECK_SUIT=walk`.
+- Not done: kneeling and sitting keep the front-on picture; Husks and suits with no crouch picture keep today's crouch.

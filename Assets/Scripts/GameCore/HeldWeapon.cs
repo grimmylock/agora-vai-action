@@ -1291,11 +1291,26 @@ namespace GameCore
         readonly SpriteRenderer[] _swingParts = new SpriteRenderer[11];
         public bool Carry, CarrySnap; bool _restLeft, _faceLeft, _restVert, _restInit; float _restAng, _sideF; float _carryK; WeaponSpring.State _spring;
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
+        /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
+        public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
+        {
+            _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? 2 : 0;
+            if (src == 0) { _mixWas = 0; return; }                                     // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
+            if (_mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
+            _mixWas = src; float k = (Time.time - _mixAt) / _mixLen;
+            for (int i = 0; i < 3; i++)
+            {
+                var r = i == 0 ? _gun : i == 1 ? _grip : _support; var tf = r.transform; var pos = tf.localPosition; var rot = r.flipX || r.flipY ? tf.localRotation * Quaternion.Euler(r.flipY ? 180f : 0f, r.flipX ? 180f : 0f, 0f) : tf.localRotation;      // a flip is half a turn, so the two drawings can be blended
+                if (k < 1f) { pos = Vector3.Lerp(_mixFrom[i].pos, pos, k); rot = Quaternion.Slerp(_mixFrom[i].rot, rot, k); r.flipX = r.flipY = false; tf.localPosition = pos; tf.localRotation = rot; }
+                _mixLast[i] = (pos, rot);
+            }
+        }
+        void ShowHands(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
             ScriptBeat = null;                                                                                   // (set again below when a scripted pose plays this frame)
             _slid = DuelOff; var clean = unitPos - LifeOff - _slid; float spd = 0f;
-            if (_lastPos2.HasValue) { float mx = clean.x - _lastPos2.Value.x, my = clean.y - _lastPos2.Value.y, mv = Mathf.Min(Mathf.Sqrt(mx * mx + my * my), 0.5f); float dt = Mathf.Max(Time.deltaTime, 0.0001f); spd = mv / dt; _phase2 += mv * Mathf.PI * 2f / CycleTiles(spd); }
+            if (_lastPos2.HasValue) { float mx = clean.x - _lastPos2.Value.x, my = clean.y - _lastPos2.Value.y, mv = Mathf.Min(Mathf.Sqrt(mx * mx + my * my), 0.5f); float dt = Mathf.Max(Time.deltaTime, 0.0001f); spd = mv / dt; _phase2 += mv * Mathf.PI * 2f / CycleTiles(spd); } if (StepAt >= 0f) _phase2 = (StepAt - 0.125f) * Mathf.PI * 2f;
             _lastPos2 = clean; // 2026-11-23 (Yan: the walk and run animations do nothing in Unity): the body is drawn snapped to 1/16 tile (UnitMotionView.Place), so a frame's travel is 0 or one pixel and the raw speed flickers between 0 and 4x the real one; the amplitudes (rounded to whole pixels) then collapsed to nothing. Smoothed over 0.12 s it reads the true tiles per second.
             _spdSm += (spd - _spdSm) * Mathf.Min(1f, Mathf.Max(Time.deltaTime, 0.0001f) / 0.12f); spd = _spdSm;
             float wk = LifeOn ? Mathf.Clamp01(spd / 1.5f) : 0f, rk = LifeOn ? Mathf.Clamp01((spd - 3.4f) / 1.0f) : 0f;
@@ -1311,7 +1326,7 @@ namespace GameCore
             // (gun, both hands, parts) slides along that arc on SCREEN axes (1 px each way and 1 up at the ends at a walk, 3 px and 2 up at a run) and the gun leans with the swing (5 degrees at a run)
             // 2026-11-23: the numbers come from the weapon's category (WeaponCarry): its own carry, walk and run swing; aiming or shooting while moving gets no swing, only a 1 px bob on each step
             var cd = WeaponCarry.Of(WeaponArt.Identify(weapon.Db).Item1); float s1 = Mathf.Sin(_phase2), amp = Mathf.Lerp(cd.WalkAmp, cd.RunAmp, _runK), up = Mathf.Lerp(cd.WalkLift, cd.RunLift, _runK);
-            float sw = carrying ? 1f : 0f, bobAim = carrying ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK);
+            float sw = carrying ? 1f : 0f, bobAim = carrying || StepAt >= 0f ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK);
             float dxp = Mathf.Round(s1 * amp * _walkK) * sw, liftp = Mathf.Round(s1 * s1 * up * _walkK) * sw - bobAim, th = -s1 * cd.RunTilt * _runK * sw;
             float carryDx = cd.ShiftPx * _sideF * _carryK, carryDrop = cd.DropPx * _carryK;                                  // close to the body: 3 px in toward the torso
             Vector3 Swing(Vector3 p) => new Vector3(p.x + (dxp + carryDx) / 16f, p.y + (liftp - carryDrop) / 16f, p.z);
@@ -1332,7 +1347,7 @@ namespace GameCore
         public float DuelAt = -9f; public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
-            DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitOn && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return true; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
+            DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitOn && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return _suitDrawn = true; if (_suitRest) return false; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
             if (!visible || mc == null || !mc.NewPoses || who < 0 || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != DuelPose.Weapons[who] || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(who, 2, 4) == null) { _duel = null; return false; }
             DuelBody.Warm(who, 2f); _duel ??= new DuelPose(); _duel.Who = who; _duel.Air = 0f; _duel.Sheet = king ? 0 : visor ? 3 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
@@ -1366,15 +1381,16 @@ namespace GameCore
             var (cat, key) = WeaponArt.Identify(weapon.Db); if (cat != "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, _gun.transform.parent.localEulerAngles.z)) > 20f) return false;      // (turned over: a dive)
             if (_duel == null || !_duel.Suit) _duel = new DuelPose(); _duel.Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)); _duel.Walk = WalkLeg;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x + _slid.x, ay = aimAt.Value.y - unitPos.y + _slid.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
-            float now = Melee.T; _duel.Update(mc, _angle, float.NaN, now, Time.deltaTime); var p = _duel.Now; var (sprite, g) = WeaponArt.For(cat, key); _g = g; _bs = 1f; BodyPose = null; Lean = 0f; _w2 = null; _carryK = 0f;
+            float now = Melee.T; _duel.Update(mc, _angle, float.NaN, now, Time.deltaTime); var p = _duel.Now; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act) || SuitAct.Holding(Act) || Act == Rt.Act.Throw || Act == Rt.Act.Toss) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
+            bool busy = Acting(side, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out var act); if (!busy && !_duel.Acting && now - mc.GuardAt >= 0.5f && now >= mc.OpenUntil) { _suitRest = true; return false; }      // at rest he holds it as he always did
+            var (sprite, g) = WeaponArt.For(cat, key); _g = g; _bs = 1f; BodyPose = null; Lean = 0f; _w2 = null; _carryK = 0f;
             _mag.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _shell.gameObject.SetActive(false); _gun2.gameObject.SetActive(false); _item.gameObject.SetActive(false);
-            float bob = _duel.Acting ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; bob -= BodyDrop / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
+            float bob = _duel.Acting || StepAt >= 0f ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; bob -= BodyDrop / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
             for (int i = 0; i < _smear.Length; i++)
             {
                 float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
             }
-            var (second, far) = _duel.Second(); ActPose act = default; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act) || SuitAct.Holding(Act) || Act == Rt.Act.Throw || Act == Rt.Act.Toss) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
-            bool busy = Acting(side, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out act);
+            var (second, far) = _duel.Second();
             if (busy) { p = _duel.Lowered(act.Low, act.LowDeg, act.Floor); SuitBlade(_gun, sprite, p, bob); var free = new DuelPose.V(act.X - 8f, 16f - act.Y - bob * 16f, act.Front ? -5f : 5f); second = second + (free - second) * _actK; far = act.Front ? -5f : 5f; }
             float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;
             for (int h = 0; h < 2; h++)
@@ -1511,7 +1527,7 @@ namespace GameCore
                 var cu = unitPos - LifeOff; float mx = _lastPos.HasValue ? cu.x - _lastPos.Value.x : 0f, my = _lastPos.HasValue ? cu.y - _lastPos.Value.y : 0f;   // (minus UnitLife's own 1 px hop)
                 float moved = Mathf.Min(Mathf.Sqrt(mx * mx + my * my), 0.5f); _lastPos = cu;   // (a jump - a new map - isn't a step)
                 float dt = Mathf.Max(Time.deltaTime, 0.0001f), walking = Mathf.Clamp01(_spdSm / 1.5f);   // 2026-11-23: the smoothed speed (Show), not this frame's snapped 0 / one-pixel travel
-                _stepPhase += moved * Mathf.PI * 2f / CycleTiles(_spdSm);
+                _stepPhase += moved * Mathf.PI * 2f / CycleTiles(_spdSm); if (StepAt >= 0f) _stepPhase = _phase2;
                 _swing = Mathf.MoveTowards(_swing, walking, dt * 4f);
                 var (rx, ry, lx, ly) = HeldPoseMath.FreeHands(_stepPhase, _swing, _runK);
                 _grip.transform.localPosition = Local(rx, ry); _grip.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);   // hanging, fingers down
@@ -1565,7 +1581,7 @@ namespace GameCore
             _gun2.transform.localScale = Vector3.one;
 
             // animation on top of the aim: recoil (back + muzzle climb), melee swing, reload tilt, clearing a jam
-            var mc = cat == "melee" ? MeleeCharge : null;
+            var mc = cat == "melee" && !_suitRest ? MeleeCharge : null;
             // RT 7z-c: the hands and guns are children of the body - when it's turned (a dive, lying down) the aim is taken in its
             // turned frame, so the guns still point at the target instead of turning with the body
             float bodyTurn = _gun.transform.parent != null ? _gun.transform.parent.localEulerAngles.z : 0f;
@@ -1573,7 +1589,7 @@ namespace GameCore
             // 2026-11-23 (Yan: the weapon vibrates in the hand when looking nearly straight up or down): which side the gun is on flips with the sign of cos(aim); with the mouse right over the line that sign flickers every frame. A 3 degree dead band
             // keeps the side it had (the aim is pinned to just past vertical on that side).
             { float cl = Mathf.Cos(local * Mathf.Deg2Rad); if (Mathf.Abs(cl) < 0.05f) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
-            float since = mc != null ? mc.Since(now) : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
+            float since = mc != null ? mc.Since(now) : _suitRest ? 99f : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
             var sch = mc ?? MeleeCharge;                                                   // 2026-12-07: a gun-holder has no `mc` (melee only) but its execution poses live on the same Charge: they never played with a gun in hand
             var scriptBeat = sch?.Script(Melee.T);                                        // 2026-12-02: an execution's scripted pose, if one is playing (ExecPose)
             HeldFrame At(float sw) => HeldPoseMath.Frame(cat, g, local, HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _climb, _kick, sw,

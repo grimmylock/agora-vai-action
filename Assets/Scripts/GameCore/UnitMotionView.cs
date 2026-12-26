@@ -138,6 +138,9 @@ namespace GameCore
 
         public bool IsMoving(ICombatant u) => u != null && _s.TryGetValue(u, out var s) && (s.Path.Count > 0 || Time.time - s.MovedAt < 0.12f);
 
+        /// <summary>How many foot cycles he has walked.</summary>
+        public float Stride(ICombatant u) => u != null && _s.TryGetValue(u, out var s) ? s.Stride : 0f;
+
         /// <summary>-1 standing, 0 = left foot up, 1 = right foot up. Stand, left, stand, right per tile.</summary>
         public int WalkFrame(ICombatant u)
         {

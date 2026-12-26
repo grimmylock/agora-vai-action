@@ -63,8 +63,10 @@ namespace GameCore
         static readonly Dictionary<(string, int), Sprite> Made = new Dictionary<(string, int), Sprite>(); static readonly Dictionary<Texture2D, Color32[]> Texels = new Dictionary<Texture2D, Color32[]>(); static readonly Dictionary<(string, bool), Color32[][]> Cells = new Dictionary<(string, bool), Color32[][]>();
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { foreach (var s in Made.Values) if (s != null) { Object.Destroy(s.texture); Object.Destroy(s); } Made.Clear(); Texels.Clear(); Cells.Clear(); }
 
-        /// <summary>`head` / `chest`: which way they are turned (-1 .. 1 on the screen); cx, cy, hx, hy: chest and head moved, right and down (-3 .. 4); tuck: the legs drawn up under him.</summary>
-        public static int Key(bool back, int head, int chest, int leg, int cx, int cy, int hx, int hy, int tuck = 0) => tuck << 20 | (back ? 1 : 0) | (head + 1) << 1 | (chest + 1) << 3 | leg << 5 | (cx + 3) << 7 | (cy + 3) << 10 | (hx + 3) << 13 | (hy + 3) << 16; const int HuskBit = 1 << 19;
+        /// <summary>`head` / `chest`: which way they are turned (-1 .. 1 on the screen); cx, cy, hx, hy: chest and head moved, right and down (-3 .. 4); tuck: the legs drawn up under him; crouch: 0 no, 1 crouched, 2 both feet down (a pixel lower), 3 / 4 the left / right one lifted (his own crouch picture's legs).</summary>
+        public static int Key(bool back, int head, int chest, int leg, int cx, int cy, int hx, int hy, int tuck = 0, int crouch = 0) => crouch << 22 | tuck << 20 | (back ? 1 : 0) | (head + 1) << 1 | (chest + 1) << 3 | leg << 5 | (cx + 3) << 7 | (cy + 3) << 10 | (hx + 3) << 13 | (hy + 3) << 16; const int HuskBit = 1 << 19;
+        /// <summary>The crouch for so many steps taken (UnitMotionView's stride; below 0 = not moving).</summary>
+        public static int CrouchStep(float stride) => stride < 0f ? 1 : ((int)(stride * 4f) & 3) switch { 0 => 3, 2 => 4, _ => 2 };
 
         /// <summary>null = this suit has no picture (the usual drawing is kept).</summary>
         public static Sprite Get(ICombatant u, int key)
@@ -77,10 +79,11 @@ namespace GameCore
         /// <summary>Rows bottom-up like every Unity texture.</summary>
         public static Color32[] Pixels(string suit, int key)
         {
-            var c = CellsOf(suit, (key & HuskBit) != 0); if (c == null) return null; int back = key & 1, head = (key >> 1 & 3) - 1, chest = (key >> 3 & 3) - 1, leg = key >> 5 & 3, cx = (key >> 7 & 7) - 3, cy = (key >> 10 & 7) - 3, hx = (key >> 13 & 7) - 3, hy = (key >> 16 & 7) - 3, tuck = key >> 20 & 3;
+            var c = CellsOf(suit, (key & HuskBit) != 0); if (c == null) return null; int back = key & 1, head = (key >> 1 & 3) - 1, chest = (key >> 3 & 3) - 1, leg = key >> 5 & 3, cx = (key >> 7 & 7) - 3, cy = (key >> 10 & 7) - 3, hx = (key >> 13 & 7) - 3, hy = (key >> 16 & 7) - 3, tuck = key >> 20 & 3, crouch = key >> 22 & 7; var low = crouch > 0 ? c[6 + back] : null; if (crouch > 0 && low == null) return null; if (low != null) { cy += crouch == 2 ? 2 : 1; hy += crouch == 2 ? 2 : 1; }
             var o = new Color32[W * H]; var f = c[back * 3]; var other = c[3 - back * 3];
             void Put(int x, int y, Color32 v) { x += X0; y += Y0; if (v.a > 0 && x >= 0 && y >= 0 && x < W && y < H) o[(H - 1 - y) * W + x] = v; }
-            for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
+            if (low != null) for (int y = 13; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - (crouch == (x < 8 ? 3 : 4) ? 1 : 0), low[y * 16 + x]);
+            else for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
             for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, n)); }
             return o;
         }
@@ -116,11 +119,12 @@ namespace GameCore
 
         static Color32[][] CellsOf(string suit, bool husk)
         {
-            if (Cells.TryGetValue((suit, husk), out var c)) return c; c = new Color32[6][];
+            if (Cells.TryGetValue((suit, husk), out var c)) return c; c = new Color32[8][];
             for (int i = 0; i < 6; i++)
             {
                 c[i] = CellOf(UnitSprites.SuitCell(suit, husk, i)); if (c[i] == null) return Cells[(suit, husk)] = null;
             }
+            for (int i = 0; i < 2 && !husk; i++) c[6 + i] = CellOf(UnitSprites.PoseCell(suit, "crouch", i == 1));      // (null: this suit has no crouch picture)
             return Cells[(suit, husk)] = c;
         }
         public static Color32[] CellOf(Sprite s)

@@ -1,5 +1,5 @@
 // The players' new moves (SuitPose.cs) filmed in the real game (2026-12-26): AUTOCHECK_PHASES=suit. One picture sheet per weapon and aim in shots/suit_*.png: 30 frames a second, 12 across, 192x160 px a frame, cut round the player.
-// AUTOCHECK_SUIT=FireAxe,VK74 limits the weapons; AUTOCHECK_SUIT=acts films only the other actions (throw, search, revive, vault, crawl; soldiers' throw, vault, hands up: suit_act_*); AUTOCHECK_SUIT=use films items being used and two pistols (suit_use_*, suit_two_*). Today's moves of the first two are filmed too (suit_old_*).
+// AUTOCHECK_SUIT=FireAxe,VK74 limits the weapons; AUTOCHECK_SUIT=acts films only the other actions (throw, search, revive, vault, crawl; soldiers' throw, vault, hands up: suit_act_*); AUTOCHECK_SUIT=walk films walking, running and crouching in 8 directions, the weapon at rest (suit_walk_*); AUTOCHECK_SUIT=use films items being used and two pistols (suit_use_*, suit_two_*). Today's moves of the first two are filmed too (suit_old_*).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,6 +24,7 @@ public static partial class AutoCheck
         {
             if (only == null || only == "" || only == "acts") yield return SuitActs(p, x0, y0); if (only == "acts") yield break;
             if (only == null || only == "" || only == "use") yield return SuitUses(p, x0, y0); if (only == "use") yield break;
+            if (only == null || only == "" || only == "walk") yield return SuitWalks(p, x0, y0); if (only == "walk") yield break;
             for (int i = 0; i < picks.Length; i++)
             {
                 string cat = WeaponDatabase.Categories.FirstOrDefault(c => c.Value.ContainsKey(picks[i])).Key; var item = cat == null ? null : ShopDatabase.Items.FirstOrDefault(d => d.Type == "weapon" && d.Name == WeaponDatabase.Categories[cat][picks[i]].Name);
@@ -143,6 +144,24 @@ public static partial class AutoCheck
             }
             Put(p, x0, y0); yield return Frames(45); yield return SuitAction("suit_two_dive_0", p, 72, f => new Rt.Input { Mouse = At(0, 4f), X = f >= 6 && f < 10 ? 1f : 0f, Jump = f == 6, FireDown = f == 14 || f == 60, Fire2Down = f == 20 || f == 66 }, null, 1.5f);
             p.StowOffhand();
+        }
+        Put(p, x0, y0);
+    }
+    // rested walk, run and crouch in 8 directions; then: aimed and lowered again, a swing out of the rest and back, and walking backwards
+    static IEnumerator SuitWalks(Player p, int x0, int y0)
+    {
+        SuitPose.On = true; (float x, float y) At(int deg) { var q = Ballistics.Pos(p); float a = deg * Mathf.Deg2Rad; return (q.x + Mathf.Cos(a) * 4f, q.y - Mathf.Sin(a) * 4f); }
+        foreach (var (cat, gun) in new[] { ("assault", "VK74"), ("sidearm", "WaldenP9"), ("melee", "FireAxe"), ("", "bare") })
+        {
+            if (cat != "") TestingGround.Take(p, ShopDatabase.Items.First(d => d.Type == "weapon" && d.Name == WeaponDatabase.Categories[cat][gun].Name), true); var had = p.EquippedWeapon; if (cat == "") p.EquippedWeapon = null;
+            foreach (string how in new[] { "walk", "run", "sneak" }) foreach (int deg in gun == "VK74" ? new[] { 0, 45, 90, 135, 180, 225, 270, 315 } : new[] { 0, 45, 225, 270 })
+            {
+                Put(p, x0, y0); yield return Frames(45); float a = deg * Mathf.Deg2Rad; bool still(int f) => f < 6 || f >= 42;
+                yield return SuitAction($"suit_walk_{gun}_{how}_{deg}", p, 54, f => new Rt.Input { Mouse = At(deg), Sneak = how == "sneak", Sprint = how == "run" && !still(f), X = still(f) ? 0f : Mathf.Round(Mathf.Cos(a) * 1.2f), Y = still(f) ? 0f : -Mathf.Round(Mathf.Sin(a) * 1.2f) });
+            }
+            if (gun == "VK74" || gun == "WaldenP9") foreach (int deg in new[] { 0, 90 }) { Put(p, x0, y0); yield return Frames(45); yield return SuitAction($"suit_walk_{gun}_aim_{deg}", p, 60, f => new Rt.Input { Mouse = At(deg), Aim = f >= 10 && f < 30 }); }
+            if (gun == "FireAxe") foreach (int deg in new[] { 0, 270, 90 }) { Put(p, x0, y0); yield return Frames(45); yield return SuitAction($"suit_walk_{gun}_swing_{deg}", p, 60, f => new Rt.Input { Mouse = At(deg), X = 1f, Fire = f >= 10 && f < 12, FireDown = f == 10 }); }
+            Put(p, x0, y0); yield return Frames(45); yield return SuitAction($"suit_walk_{gun}_backward", p, 54, f => new Rt.Input { Mouse = At(0), X = -1f }); p.EquippedWeapon = had;
         }
         Put(p, x0, y0);
     }

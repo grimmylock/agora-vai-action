@@ -5745,6 +5745,11 @@ static class Program {
       } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); }
     }
     ActChecks();
+    { // 2026-12-26: crouched he steps: left, both, right, both; still = 1; every picture has its own key
+      var steps = new[] { -1f, 0.1f, 0.3f, 0.6f, 0.8f, 1.1f }.Select(SuitBody.CrouchStep).ToArray(); var keys = new HashSet<int>(); int all = 0;
+      foreach (bool b in new[] { true, false }) for (int s = -1; s < 2; s++) for (int leg = 0; leg < 3; leg++) for (int tuck = 0; tuck < 4; tuck++) for (int cr = 0; cr < 5; cr++) { all++; keys.Add(SuitBody.Key(b, s, s, leg, 0, 0, 0, 0, tuck, cr)); }
+      Check(steps.SequenceEqual(new[] { 1, 3, 2, 4, 2, 3 }) && keys.Count == all, $"New moves, crouched: the feet take turns ({string.Join(",", steps)}), {keys.Count} of {all} pictures have their own key");
+    }
     { // a crowd: posing allocates nothing
       var d = new DuelPose { Who = DuelPose.Chop }; var c = new Melee.Charge(); c.SwungAt = 900f; Melee.Now = 900f; d.Update(c, 0f, float.NaN, 900f, 0.016f); long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0;
       for (int i = 0; i < 6000; i++) { if (i % 60 == 0) { c.SwungAt = Melee.Now; c.Move++; } Melee.Now += 0.016f; d.Update(c, i % 360, float.NaN, Melee.Now, 0.016f); key += d.SuitKey(); for (int g = 1; g < 4; g++) if (d.Striking(Melee.Now, g * 0.011f)) d.At(Melee.Now - g * 0.011f); }
