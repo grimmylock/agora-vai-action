@@ -3603,3 +3603,4 @@ THE BELL CALLS THEM. COME.	O SINO OS CHAMA. VENHAM.
 The Verger calls: {} husks come dragging in through the doors.	O Sacristão chama: {1} Husks entram se arrastando pelas portas.
 The Verger calls, but nothing answers.	O Sacristão chama, mas nada responde.
 SCYTHE THROW!	ARREMESSO DE FOICE!
+The host runs this game - leave it from the pause menu first.	O anfitrião comanda esta partida - saia dela pelo menu de pausa primeiro.

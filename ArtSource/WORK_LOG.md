@@ -9451,3 +9451,9 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - Fine: rests, raises and lowers of guns, swings out of and back to the rest, all three paces, walking backwards.
 - Second film (03dd03b2, 71 clips, 0 console errors): the axe is right; the crouched walk still leaned for a moment. Cause: `WalkFrame` is -1 not only when he stands but also between two steps, so the crouch code took every "both feet down" for standing still (no lean fix there, no sinking a pixel, hands out of step). It asks `IsMoving` now. The harness render feeds the steps directly and could not show it.
 - Third film (03d3e837, 71 clips, 0 console errors): the long lean is gone and he sinks between steps, but the diagonal crouch clips still showed ONE tilted frame at the start: `StancePose` was told `wf >= 0` too, so on the very first moving frame he was still "kneeling" and got the standing walk's lean. It gets `IsMoving` as well (switch off: the kneel ends at most a frame earlier).
+
+## Co-op check: what a joined player could not do or see (2026-12-26)
+
+- Yan: "yeah, check coop". Fixed: the friend's ammo, jam, fire mode, stamina, Focus, armed grenade, wounds and consumable counts now come back from the host (a per-friend block in the snapshot, `Net.WriteOwn`/`ApplyOwn`); their consumables reach the host once per kind and keys 1-6 / pack USE are used there; U and M work; the camera leans to their crosshair; their pause menu no longer stops their clock or moves them; a client cannot load a save; going to the main menu leaves the session (`Net.Leave` was never called, so the next game stayed a frozen client).
+- Left for Yan (needs sync of the character or a design choice): picking up and looting, shop, quests, character sheet and perks, XP and money, saving the friend's character, G search, thrown melee weapons, artifacts.
+- Harness `KitChecks` pass; the 3 known failures remain. Not run in Unity, no two-player session.

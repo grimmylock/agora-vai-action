@@ -8435,6 +8435,31 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var sent = Net.DecodeInput(link.Last);
       Check(sent.Kit != null && sent.Kit[0].Gun == NetWorld.WeaponWire(rifle), "co-op weapons: a client's packet says what they hold");
       Check(Net.DecodeInput(Net.EncodeInput(new Rt.Input { Loading = true })).Kit == null, "co-op weapons: a packet without them changes nothing");
+
+      // consumables, flashlight, and what only the friend's own screen shows: client packet -> host body -> snapshot -> client
+      int Qty(Player who, string id) => who.Inventory.Items.Where(x => x.Id == id).Sum(x => x.Qty);
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Body.Reset(); Rt.Reset();
+      p.OffhandWeapon = null; p.MeleeWeapon = null; p.Inventory.Items.RemoveAll(x => x.Type == "consumable"); p.AddItem(TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Id == "bandage"))); Qty(p, "bandage");
+      p.Inventory.Items.First(x => x.Id == "bandage").Qty = 3; rifle.CurrentMagazine = 20; p.EquippedWeapon = rifle; p.Inventory.AmmoReserve[pool] = 90; p.FlashlightOn = false;
+      p.UseConsumable("bandage");
+      Check(Qty(p, "bandage") == 3 && Rt.Of(p).UsingId == null, "co-op items: a client does not use it on its own");
+      Net.Tick(100f, new Rt.Input { Quick = 0 }); var first = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Body.Reset(); Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, first);
+      Check(Qty(q, "bandage") == 3 && !q.FlashlightOn, "co-op items: the host takes the friend's bandages and flashlight");
+      Rt.PlayerTick(q, Net.TakeInput(q));
+      Check(Rt.Of(q).UsingId == "bandage", "co-op items: and uses the one they asked for");
+      UnityEngine.Time.time += 10f; Rt.PlayerTick(q, Net.TakeInput(q));
+      Check(Qty(q, "bandage") == 2, "co-op items: the host's count goes down");
+      q.EquippedWeapon.CurrentMagazine = 7; q.EquippedWeapon.IsJammed = true; Rt.Of(q).Stamina = 40f; Body.Of(q).Fractured.Add("ArmL"); Body.Of(q).Hp["ArmL"] = Body.PartMax(q, "ArmL") / 2;
+      var snap = Net.EncodeSnapshot();
+      Check(snap.Length <= 1280 && Net.DecodeSnapshot(snap).Players[0].Own == null, $"co-op items: the snapshot fits ({snap.Length}) and only a friend carries the extra block");
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Body.Reset(); Rt.Reset(); rifle.CurrentMagazine = 20; rifle.IsJammed = false;
+      Net.OnSnapshot(snap);
+      Check(rifle.CurrentMagazine == 7 && rifle.IsJammed && Ammo.Get(p.Inventory, pool) == 90 && Qty(p, "bandage") == 2 && System.Math.Abs(Rt.Of(p).Stamina - 40f) < 1f,
+            $"co-op items: the friend's screen shows the host's rounds, items and stamina ({rifle.CurrentMagazine}+{Ammo.Get(p.Inventory, pool)}, {Qty(p, "bandage")} bandages, {Rt.Of(p).Stamina:0})");
+      Check(Body.Of(p).Fractured.Contains("ArmL") && System.Math.Abs(Body.Pct(p, "ArmL") - 0.5f) < 0.02f, "co-op items: and their wounds");
+      rifle.IsJammed = false;
+      Check(!SaveSystem.Load("anything") && Net.Client, "co-op: a client cannot load a save over the host's game");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
   }

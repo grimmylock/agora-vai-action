@@ -240,6 +240,7 @@ namespace GameCore
             public int Quick;                                          // quick slot key pressed, 1-6 (0 = none): uses Player.QuickId(Quick-1)
             public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
             public KitGun[] Kit;                                       // a joined friend's weapons: hand, second pistol, melee slot (null = not sent)
+            public byte[] Stock; public bool Dark; public byte Item;   // with Kit: their consumables (Net.ItemWire, count pairs), flashlight off; Item = the consumable they just used (0 = none)
         }
         /// <summary>Co-op: one carried weapon as a friend reports it (NetWorld.WeaponWire, ammo load, Optics.WireFit, rounds loaded and in reserve).</summary>
         public struct KitGun { public ushort Gun, Mag, Reserve; public byte Load, Fit; }
@@ -447,6 +448,7 @@ namespace GameCore
             float dt = Time.deltaTime;
             var s = Of(p);
             if (i.Quick > 0 && p.QuickId(i.Quick - 1) is string qid) p.UseConsumable(qid);     // keys 1-6, per player (a joined player sends it in the packet)
+            if (Net.ItemId(i.Item) is string used) p.UseConsumable(used);                      // a friend's key 1-6 or pack USE
             Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
             if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = i.Reload = i.Throw = false; }   // locked in it (and untouchable: Rt.Untouchable)
             if (s.Rolling) i.Fire = i.FireDown = i.Fire2Down = i.Aim = false;                  // 2026-12-16 (Yan: the floating hands): gun and hands are children of the body (HeldWeapon.cs Child) and spin with it, so the muzzle points off the aim: nothing fires for the roll's 0.3 s
@@ -555,14 +557,17 @@ namespace GameCore
             if (p.Gunslinging) TickOffhand(p, i, s, mw, dt, aim);
 
             camera:
-            // ---- camera looks toward the mouse; further when aiming, further still with a long gun ----
-            if (mw.HasValue)
-            {
-                var (px, py) = Ballistics.Pos(p);
-                float reach = s.Aiming ? Optics.Reach(w, CombatRules.Category(w?.Db) == "sniper" ? 0.75f : 0.5f) : 0.25f;   // a scope leans the camera further (Optics.cs)
-                s.Look = new Vector3((mw.Value.x - px) * reach, -(mw.Value.y - py) * reach, 0f);
-                s.PullEdge = PullEdgeOf(w);
-            }
+            Lean(p, s, mw);
+        }
+
+        /// <summary>The camera looks toward the mouse; further when aiming, further still with a long gun. A co-op client calls it for itself.</summary>
+        public static void Lean(Player p, State s, (float x, float y)? mw)
+        {
+            if (!mw.HasValue) return;
+            var w = p.EquippedWeapon; var (px, py) = Ballistics.Pos(p);
+            float reach = s.Aiming ? Optics.Reach(w, CombatRules.Category(w?.Db) == "sniper" ? 0.75f : 0.5f) : 0.25f;   // a scope leans the camera further (Optics.cs)
+            s.Look = new Vector3((mw.Value.x - px) * reach, -(mw.Value.y - py) * reach, 0f);
+            s.PullEdge = PullEdgeOf(w);
         }
 
         // ---- thrown grenades (2026-11-18, Yan: "let the player throw grenades, flashbangs and smokes too") ----

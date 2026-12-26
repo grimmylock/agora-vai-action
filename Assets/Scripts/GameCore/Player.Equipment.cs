@@ -395,6 +395,7 @@ namespace GameCore
         /// <summary>Ported from useConsumable(itemId).</summary>
         public void UseConsumable(string itemId)
         {
+            if (Net.Client && this == Current) { Net.WantUse(itemId); return; }   // co-op: the host uses it on your body there and sends the count back
             if (!ConsumableDatabase.All.TryGetValue(itemId, out var def))
             {
                 GameLog.Write("Consumable not recognized.");

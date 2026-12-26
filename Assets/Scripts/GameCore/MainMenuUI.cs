@@ -34,7 +34,7 @@ namespace GameCore
         /// <summary>Called from GameBootstrap at boot, and from PlayerController's future "back to
         /// menu" path if one is ever added - static so callers don't need to hold the component
         /// reference GameBootstrap added.</summary>
-        public static void Show() => _instance?.ShowInternal();
+        public static void Show() { if (Net.Mode != Net.Role.Off) Net.Leave(); _instance?.ShowInternal(); }   // the menu ends the co-op session: a client that stayed one would freeze its next game
 
         /// <summary>2026-12-07 (Yan: the pause menu has no configurations button): the Options panel straight over the paused game; Back closes the whole menu again.</summary>
         public static void OpenOptions() => _instance?.OpenOptionsInternal();
