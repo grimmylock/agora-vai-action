@@ -1051,6 +1051,7 @@ namespace GameCore
             ["zap_hit"] = 64f, ["ord_slash"] = 64f, ["ferry_hands"] = 32f, ["ferry_land"] = 32f,                          // the hands come up where you stand (1.5 tiles); the landing wave 2 tiles each way                                                                       // a landed juvenile is one tile; the grab's slash 1.75 tiles on you
         };
         static readonly Dictionary<string, float> PxStretch = new Dictionary<string, float> { ["ord_saw"] = 69f, ["ord_chop"] = 102f, ["ord_lash"] = 155f, ["ferry_bite"] = 139f, ["ferry_claw"] = 84f, ["ferry_reel"] = 157f };
+        public static readonly string[] BlastFx = { "small_explosion", "smoke_bomb" };      // loaded with the map (TacticalGridView.RebuildSteps)
         void PxAimed(FxEvent e, Vector3 from)
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt

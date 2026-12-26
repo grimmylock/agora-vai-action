@@ -72,6 +72,8 @@ namespace GameCore
             p.Body = SuitBody.Key(back, tw, ch, leg, cx, cy, hx, Mathf.Min(4, hy), tuck); return p;
         }
 
+        /// <summary>The gun hangs low enough beside him to be behind his body: a rifle's stock would hide his face and the item.</summary>
+        public static bool Hung(ActPose p, float k) => p.Hang > 0f && p.Low * k > 0.4f;
         /// <summary>A gun's frame with the act's hands: the gun sinks (or is laid down at his feet), the other hand goes its own way. k: 0 .. 1, eased in and out.</summary>
         public static void Lower(ref HeldFrame f, ActPose p, float k)
         {
@@ -94,9 +96,10 @@ namespace GameCore
         }
 
         /// <summary>Something out of the belt and used on himself, the weapon hanging low in the other hand. s: seconds since he began (UseTime at the end).</summary>
+        public const float UseDeg = -38f;      // how a weapon hangs while the other hand uses an item
         static void Use(ref ActPose p, Rt.Act a, float s, int ds, int si, bool back, float beltX, ref int cx, ref int cy, ref int hx, ref int hy, ref int tw, ref int ch)
         {
-            float left = UseTime(a) - s; p.Low = R(s, 0f, 0.18f) * (1f - R(left, 0.18f, 0f)); p.LowDeg = -50f; p.Hang = 12f; p.Front = !back; p.X = beltX; p.Y = 12f; p.Deg = -90f; hy = 1; tw = ch = 0;
+            float left = UseTime(a) - s; p.Low = R(s, 0f, 0.18f) * (1f - R(left, 0.18f, 0f)); p.LowDeg = UseDeg; p.Hang = 13.2f; p.Front = !back; p.X = beltX; p.Y = 12f; p.Deg = -90f; hy = 1; tw = ch = 0;
             if (a == Rt.Act.Medkit)                                                                  // the kit up in front of him and opened, a shot in the thigh, then a dressing round the chest
             {
                 if (s < 1.1f) { float u = R(s, 0.12f, 0.34f) * (1f - R(s, 0.92f, 1.08f)); p.X = L(beltX, 8f - si * 1f, u); p.Y = L(12f, 8.5f, u) + (s > 0.5f && s < 0.86f && s % 0.18f < 0.09f ? 0.5f : 0f); p.Item = s <= 0.12f || s >= 1f ? null : s > 0.42f && s < 0.9f ? "medkit_open" : "medkit"; if (p.Item == "medkit_open") p.Y += 3.5f; hy = u > 0.5f ? 2 : 1; cy = u > 0.5f ? 1 : 0; return; }

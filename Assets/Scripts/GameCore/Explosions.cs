@@ -90,7 +90,7 @@ namespace GameCore
 
         public static void Blast(int cx, int cy, int radius, int damage, ICombatant attacker, string label)
         {
-            Sfx.Play("explosion", TacticalGridView.GridToWorld(cx, cy), 1f, 0.08f);
+            using var sec = Perf.Sec("Blast"); Sfx.Play("explosion", TacticalGridView.GridToWorld(cx, cy), 1f, 0.08f);
             CombatFx.PxAt("small_explosion", cx, cy);   // RT fx 4: the frag, the barrel, a cooked-off grenade finally have a picture
             Noise.Make(cx, cy, Noise.Blast, attacker);   // Batch 47
             var victims = new List<ICombatant>();

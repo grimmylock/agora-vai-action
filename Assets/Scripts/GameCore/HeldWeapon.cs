@@ -1373,7 +1373,8 @@ namespace GameCore
             {
                 float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
             }
-            var (second, far) = _duel.Second(); ActPose act = default; bool busy = Acting(_duel.Left ? -1f : 1f, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out act);
+            var (second, far) = _duel.Second(); ActPose act = default; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act)) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
+            bool busy = Acting(side, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out act);
             if (busy) { p = _duel.Lowered(act.Low, act.LowDeg, act.Floor); SuitBlade(_gun, sprite, p, bob); var free = new DuelPose.V(act.X - 8f, 16f - act.Y - bob * 16f, act.Front ? -5f : 5f); second = second + (free - second) * _actK; far = act.Front ? -5f : 5f; }
             float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;
             for (int h = 0; h < 2; h++)
@@ -1597,7 +1598,7 @@ namespace GameCore
                 f = SuitTwo.Pose(f, HeldPoseMath.Frame(cat, g, local, 0f, 0f, 0f, since, 1f, "", 1), HeldPoseMath.Frame(cat2, WeaponArt.For(cat2, key2).Item2, local, 0f, 0f, 0f, 99f, 1f, "", 1), local, _leftFirst, _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f,
                     HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _kick, _climb, HeldPoseMath.Recoil(now - _shotAt2, _recover2, _hold2), _kick2, _climb2, busy ? _actK : 0f, now - _shotAt2, back, WalkLeg, ref bk, out near2); if (bk != 0) DuelBodySprite = SuitBody.Get(Unit, bk);
             }
-            if (busy) { SuitAct.Lower(ref f, act, _actK); suitHand = false; }
+            if (busy) { SuitAct.Lower(ref f, act, _actK); suitHand = false; if (SuitAct.Hung(act, _actK)) { _mag.sortingOrder = _base - 4; _gun.sortingOrder = _barrels.sortingOrder = _base - 3; _grip.sortingOrder = _base - 1; } }
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee") { var sdl = ExecPose.GunSupportDelta(sch.ScriptKind, cat, key, f.GunDeg, f.Left); f.SupX += sdl.x; f.SupY += sdl.y; }   // 2026-12-02: the support hand on THIS gun's fore-end (the animation was tuned with another gun)
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee" && sch.ScriptVictim && ExecPose.VictimGun(sch.ScriptKind)) { var rs = ExecPose.VictimReachShift(sch.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
