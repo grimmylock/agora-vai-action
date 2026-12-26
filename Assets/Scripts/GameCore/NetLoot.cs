@@ -10,17 +10,18 @@ namespace GameCore
 {
     public static partial class Net
     {
-        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7;
-        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3;
+        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10;
+        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5;
         const int ItemBytes = 420;                       // what one snapshot spends on gifts, loot lists and ground items, split between the friends
 
         class Gift { public int Seq; public byte[] Data; }
 
         static int _granted;                             // client: the last gift taken
+        static int _ru;                                  // client: the money the host already knows about; what differs from it goes up as a change
         static readonly List<byte> _cmds = new List<byte>();
         public static HumanEnemy LootView;               // client: the body whose things are on your screen
 
-        static void ResetLoot() { _granted = 0; _cmds.Clear(); LootView = null; }
+        static void ResetLoot() { _granted = 0; _ru = 0; _cmds.Clear(); LootView = null; }
 
         // ---------------- one item on the wire ----------------
 
@@ -52,19 +53,35 @@ namespace GameCore
             var ground = TerrainMap.GetGroundItemsAt(p.X, p.Y);
             if (ground.Count == 0) return false;
             Rt.Reach(p, p.X, p.Y);
-            foreach (var g in ground.ToList()) { Give(p, c, g.Item); TerrainMap.GroundItems.Remove(g); }
+            foreach (var g in ground.ToList()) { p.AddItem(g.Item.Clone()); TerrainMap.GroundItems.Remove(g); }
             Sfx.Play("pickup");
             return true;
         }
 
-        /// <summary>An item for a friend. Consumables and the rounds the host is counting go on their body here (and come back with
-        /// the next snapshot); everything else is theirs to keep, on their own machine.</summary>
-        static void Give(Player p, Carried c, InventoryItem it)
+        /// <summary>A friend's own character on the host: what it earns is kept on their machine.</summary>
+        public static bool Guest(Player p) => Mode == Role.Host && Kits.ContainsKey(p);
+
+        /// <summary>Player.AddItem for a friend. Consumables go on their body here (and come back with the next snapshot); true = the
+        /// item is theirs to keep, on their own machine (rounds the host is counting are added here too).</summary>
+        public static bool GuestItem(Player p, InventoryItem it)
         {
-            if (it.Type == "consumable") { p.AddItem(it.Clone()); return; }
-            if (it.Type == "ammo") { GiveAmmo(p, c, Ammo.Normalize(p, string.IsNullOrEmpty(it.Key) ? "Standard" : it.Key), System.Math.Max(1, it.Qty)); return; }
+            if (!Guest(p) || it.Type == "consumable") return false;
+            var c = Kits[p];
+            if (it.Type == "key") { Queue(c, w => { w.Write(GiftItem); WriteItem(w, it); }); return false; }   // a key is on both: the host's doors look for it on their body
+            if (it.Type == "ammo") { GiveAmmo(p, c, Ammo.Normalize(p, string.IsNullOrEmpty(it.Key) ? "Standard" : it.Key), System.Math.Max(1, it.Qty)); return true; }
             Queue(c, w => { w.Write(GiftItem); WriteItem(w, it); });
             GameLog.Write($"{p.CharacterName} picked up {it.Name}.");
+            return true;
+        }
+
+        public static void GuestXp(Player p, int xp) => Queue(Kits[p], w => { w.Write(GiftXp); w.Write(xp); });
+
+        /// <summary>A friend's kill: their XP and the things their rank milestones count.</summary>
+        public static void GuestKill(Player p, ICombatant target)
+        {
+            int rank = target is HumanEnemy h ? CombatRules.RankIndex(h.Rank) : 0, tier = target is Mutant m && m.Db != null ? m.Db.Tier : 0; bool named = target is Mutant n && n.Named;
+            int xp = Player.KillXp(target);
+            Queue(Kits[p], w => { w.Write(GiftKill); w.Write(xp); w.Write((byte)System.Math.Max(0, rank)); w.Write((byte)tier); w.Write(named); });
         }
 
         static void GiveAmmo(Player p, Carried c, string pool, int n)
@@ -86,17 +103,20 @@ namespace GameCore
                 var item = cmd == CmdPut || cmd == CmdDrop ? ReadItem(r) : null;
                 var body = c.Looting;
                 if (cmd == CmdClose) c.Looting = null;
+                else if (cmd == CmdRu) { int d = r.ReadInt32(); p.Ru += d; c.Ru += d; }                        // spent or earned on their machine
+                else if (cmd == CmdStock) { byte w = r.ReadByte(); var kind = ItemId(w); int d = r.ReadInt32(); if (kind == null) continue; c.Stocked.Add(w); if (d > 0) p.AddItem(Consumable(kind, d)); else p.RemoveItem(kind, -d); }   // bought or sold
+                else if (cmd == CmdAmmo) { var pool = r.ReadString(); int d = r.ReadInt32(); if (p.Inventory.AmmoReserve.TryGetValue(pool, out var had)) p.Inventory.AmmoReserve[pool] = System.Math.Max(0, had + d); }
                 else if (cmd == CmdDrop) { TakeFromBody(p, item); TerrainMap.DropItem(p.X, p.Y, item); }
                 else if (body == null) { if (cmd == CmdPut) { TakeFromBody(p, item); TerrainMap.DropItem(p.X, p.Y, item); } }   // the body is gone: what they put down lies at their feet
                 else if (cmd == CmdPut) { TakeFromBody(p, item); item.GridX = -1; body.Inventory.Items.Add(item); Pack.LayOut(body.Inventory.Items, Pack.BodyRows(body.Inventory.Items)); }
                 else
                 {
                     // first come, first served: only what is still there is given
-                    if (cmd == CmdTake && body.Inventory.Items.FirstOrDefault(i => i.Id == id) is InventoryItem it) { body.Inventory.Items.Remove(it); Give(p, c, it); }
-                    if (cmd == CmdTakeAll) { foreach (var i in body.Inventory.Items.ToList()) Give(p, c, i); body.Inventory.Items.Clear(); }
+                    if (cmd == CmdTake && body.Inventory.Items.FirstOrDefault(i => i.Id == id) is InventoryItem it) { body.Inventory.Items.Remove(it); p.AddItem(it); }
+                    if (cmd == CmdTakeAll) { foreach (var i in body.Inventory.Items.ToList()) p.AddItem(i); body.Inventory.Items.Clear(); }
                     if (cmd == CmdTakeAll || cmd == CmdTakeAmmo)
                         foreach (var kv in body.Inventory.AmmoReserve.Where(kv => kv.Value > 0 && (cmd == CmdTakeAll || kv.Key == id)).ToList()) { GiveAmmo(p, c, Ammo.Normalize(p, kv.Key), kv.Value); body.Inventory.AmmoReserve.Remove(kv.Key); }
-                    if ((cmd == CmdTakeAll || cmd == CmdTakeRu) && body.Ru > 0) { int ru = body.Ru; body.Ru = 0; Queue(c, w => { w.Write(GiftRu); w.Write(ru); }); }
+                    if ((cmd == CmdTakeAll || cmd == CmdTakeRu) && body.Ru > 0) { p.Ru += body.Ru; body.Ru = 0; }
                 }
             }
         }
@@ -107,6 +127,7 @@ namespace GameCore
         static void WriteLoot(BinaryWriter w, Player p, Carried c)
         {
             int room = ItemBytes / System.Math.Max(1, Kits.Count);
+            if (p.Ru != c.Ru) { int d = p.Ru - c.Ru; c.Ru = p.Ru; Queue(c, w => { w.Write(GiftRu); w.Write(d); }); }   // money moved on the host: loot, pay, a medic's fee
             var gifts = new List<Gift>(); foreach (var g in c.Gifts) { if (gifts.Count > 0 && g.Data.Length > room) break; gifts.Add(g); room -= g.Data.Length; if (gifts.Count >= 8) break; }
             w.Write((byte)gifts.Count); foreach (var g in gifts) { w.Write(g.Seq); w.Write((ushort)g.Data.Length); w.Write(g.Data); }
 
@@ -160,7 +181,13 @@ namespace GameCore
                 byte kind = r.ReadByte();
                 if (kind == GiftItem) p.AddItem(ReadItem(r));
                 else if (kind == GiftAmmo) { var pool = r.ReadString(); Ammo.Add(p.Inventory, pool, r.ReadInt32()); }
-                else if (kind == GiftRu) p.Ru += r.ReadInt32();
+                else if (kind == GiftRu) { int d = r.ReadInt32(); p.Ru += d; _ru += d; }
+                else if (kind == GiftXp) { int xp = r.ReadInt32(); if (xp > 0) p.GainXp(xp); else p.LoseXp(-xp); continue; }
+                else if (kind == GiftKill)
+                {
+                    int xp = r.ReadInt32(); p.MaxNpcRankKilled = System.Math.Max(p.MaxNpcRankKilled, r.ReadByte()); p.MaxMutantTierKilled = System.Math.Max(p.MaxMutantTierKilled, r.ReadByte()); if (r.ReadBoolean()) p.NamedKilled++;
+                    p.GainXp(xp); p.CheckRankUp(); continue;
+                }
                 Sfx.Play("pickup");
             }
 
@@ -187,5 +214,11 @@ namespace GameCore
         public static void PutOnBody(InventoryItem it) => Command(CmdPut, item: it);
         public static void DropOnGround(InventoryItem it) => Command(CmdDrop, item: it);
         public static void CloseLoot() => Command(CmdClose);
+
+        /// <summary>Client, each tick: money spent or earned here since the last one.</summary>
+        static void ReportMoney(Player me) { int d = me.Ru - _ru; if (d == 0) return; _ru = me.Ru; _cmds.AddRange(Bytes(w => { w.Write(CmdRu); w.Write(d); })); }
+        /// <summary>Client: a consumable or rounds bought (+) or sold (-); the host counts those for you.</summary>
+        public static void Traded(string consumableId, int d) { if (Client && ItemWire(consumableId) is var k && k > 0) _cmds.AddRange(Bytes(w => { w.Write(CmdStock); w.Write(k); w.Write(d); })); }
+        public static void TradedRounds(string pool, int d) { if (Client) _cmds.AddRange(Bytes(w => { w.Write(CmdAmmo); w.Write(pool); w.Write(d); })); }
     }
 }

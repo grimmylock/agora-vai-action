@@ -74,6 +74,7 @@ namespace GameCore
         public void GainXp(int xp, string why = null)
         {
             if (xp <= 0) return;
+            if (Net.Guest(this)) { Net.GuestXp(this, xp); return; }
             Exp += xp;
             if (why != null) GameLog.Write($"+{xp} XP: {why}.");
             CheckRankUp();
@@ -82,6 +83,7 @@ namespace GameCore
         /// <summary>Death costs XP toward the next rank - never a rank, never below 0.</summary>
         public void LoseXp(int xp)
         {
+            if (Net.Guest(this)) { if (xp > 0) Net.GuestXp(this, -xp); return; }
             int lost = System.Math.Min(Exp, System.Math.Max(0, xp));
             Exp -= lost;
             if (lost > 0) GameLog.Write($"-{lost} XP.");
@@ -90,6 +92,7 @@ namespace GameCore
         /// <summary>Pays any milestone newly met, then ranks up as far as the XP goes. Call after anything that can meet one.</summary>
         public void CheckRankUp()
         {
+            if (Net.Guest(this)) return;   // a friend ranks up on their own machine
             while (NextRank != null)
             {
                 var next = NextRank;
@@ -126,6 +129,7 @@ namespace GameCore
 
         public void NoteKill(ICombatant target)
         {
+            if (Net.Guest(this)) { Net.GuestKill(this, target); return; }
             if (target is HumanEnemy h) MaxNpcRankKilled = System.Math.Max(MaxNpcRankKilled, CombatRules.RankIndex(h.Rank));
             else if (target is Mutant m && m.Db != null) MaxMutantTierKilled = System.Math.Max(MaxMutantTierKilled, m.Db.Tier);
             var zone = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId);

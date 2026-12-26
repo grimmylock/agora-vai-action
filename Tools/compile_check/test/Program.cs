@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8547,6 +8547,36 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Net.FriendLoot(q) && TerrainMap.GroundItems.Count == 0 && Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(e => e.Owner == 7).Own.Loot.Gifts.Count == 1, "co-op loot: their E picks it up for them");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void MoneyChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      // the client, with 1000 RU of its own, and the host's body of them
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 1000; p.Exp = 0; Net.Tick(100f, default); var hello = link.Last;
+      Player Join() { Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var j = Net.OnJoin(7); Net.OnInput(7, hello); return j; }
+      var q = Join();
+      Check(q.Ru == 1000 && Net.Guest(q), $"co-op money: the host's body of a friend has their money ({q.Ru})");
+      // the host pays them, gives them a kill and a gun from a job
+      var gun = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon"));
+      var mate = new HumanEnemy("dead", q.X + 1, q.Y, "Raiders", "Veteran", null, null);
+      q.Ru += 300; q.NoteKill(mate); q.AddItem(gun); int want = Player.KillXp(mate);
+      Check(q.Exp == 0 && !q.Inventory.Items.Any(i => i.Id == gun.Id), "co-op money: what a friend earns is not kept on the host");
+      var got = new List<byte[]> { Net.EncodeSnapshot(), Net.EncodeSnapshot() };
+      // back on the client, still the same character
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Ru = 0; Net.Tick(200f, default);
+      p.Ru = 1000; p.Exp = 0; p.Inventory.Items.Clear(); Net.Tick(300f, default);
+      foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.Ru == 1300 && p.Exp == want && p.MaxNpcRankKilled >= CombatRules.RankIndex("Veteran") && p.Inventory.Items.Count(i => i.Id == gun.Id) == 1,
+            $"co-op money: they get the pay, the kill XP and the item once ({p.Ru} RU, {p.Exp} XP)");
+      // they buy a bandage in their own shop
+      ShopSystem.BuyItem("bandage"); int spent = 1300 - p.Ru; Net.Tick(400f, default); var buy = link.Last;
+      Check(spent > 0 && p.Inventory.Items.Any(i => i.Id == "bandage"), "co-op money: a friend buys in their own shop");
+      q = Join(); q.Ru = 1300; Net.OnInput(7, buy);   // (a fresh host body stands in for the one that was already there)
+      Check(q.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 1) && q.Ru == 1300 - spent, $"co-op money: the host counts the bandage and the price ({q.Ru} RU)");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
   }
 
   static void NetChecks() {

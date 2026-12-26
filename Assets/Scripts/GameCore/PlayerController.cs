@@ -79,11 +79,13 @@ namespace GameCore
             if (Net.Client)                                          // the host's world is the only one: no tick here, the snapshot places you
             {
                 Rt.Lean(player, Rt.Of(player), mine.Mouse);          // your camera leans with your own crosshair
+                if (TerrainMap.RegionAt(player.X, player.Y) is string here && GameData.MacroMapDatabase.SameMap(here, MacroState.Current.CurrentZoneId)) MacroState.Current.CurrentZoneId = here;   // which shop B opens
                 if (!panel && !Rt.Paused && k != null)
                 {
                     if (k.qKey.wasPressedThisFrame) player.CycleAmmoType(); if (k.yKey.wasPressedThisFrame) player.CycleWeapons();   // your own weapons: the next Input packet tells the host
                     if (k.uKey.wasPressedThisFrame) player.ToggleFlashlight();
                     if (k.mKey.wasPressedThisFrame) WorldUI.Toggle();
+                    if (k.bKey.wasPressedThisFrame) ShopUI.Toggle(); if (k.pKey.wasPressedThisFrame) CharacterUI.ShowSheet();
                 }
                 return;
             }

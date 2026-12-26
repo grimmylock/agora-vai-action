@@ -9468,3 +9468,10 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 - A friend's E opens the body next to them or picks up what lies under them; the host holds the loot, so it is first come, first served. Take / put / drop / close go up as commands, taken things come down as numbered gifts repeated until acknowledged, so a lost packet neither loses nor doubles them (`NetLoot.cs`).
 - Harness `LootChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.
+
+## Co-op character, step 3: money, XP, shop (2026-12-26)
+
+- Money moves both ways as changes: the host sends what its copy of the friend earns or spends (gifts), the friend sends what they spend or earn at home. XP and kill milestones on the host are forwarded to the friend, who ranks up on their own machine. Anything `AddItem` gives a friend on the host (lockers, job rewards) goes to their pack; keys stay on both.
+- The friend opens their own shop (B) and character sheet (P); bought or sold consumables and rounds are reported to the host.
+- Known gaps: a friend does not see the wandering trader, their one-off "today's stock" differs from the host's, weapon upgrades and repairs do not reach the host's damage numbers, only the host can hire the companion.
+- Harness `MoneyChecks` pass; 3 known failures remain. Not run in Unity, no two-player session.

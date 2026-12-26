@@ -24,6 +24,7 @@ namespace GameCore
 
         public static void Hire(Player p)
         {
+            if (Net.Client) { GameLog.Write("Only the host can hire help."); return; }
             if (Alive) { GameLog.Write($"{Current.Name} is already walking with you."); return; }
             if (p.Ru < HireCost) { GameLog.Write($"Hiring a Wanderer costs {HireCost} RU."); return; }
             string rank = CombatRules.RankIndex(p.Rank) >= CombatRules.RankIndex("Experienced") ? "Experienced" : "Rookie";

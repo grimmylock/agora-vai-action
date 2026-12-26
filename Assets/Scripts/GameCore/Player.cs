@@ -313,6 +313,7 @@ namespace GameCore
         /// <summary>Ported from addItem(item).</summary>
         public void AddItem(InventoryItem item)
         {
+            if (Net.GuestItem(this, item)) return;   // co-op: a friend keeps their things on their own machine
             // loose rounds go straight into the ammo stash (Key = ammo type)
             if (item.Type == "ammo")
             {

@@ -154,6 +154,7 @@ namespace GameCore
                 string key = AmmoKey(it);
                 int rounds = it.Rounds ?? RoundsPerBox(player.EquippedWeapon);
                 Ammo.Add(player.Inventory, key, rounds);
+                Net.TradedRounds(key, rounds);
                 GameLog.Write($"Bought {rounds} {Ammo.Label(key)}.");
             }
             else if (it.Type == "backpack")
@@ -164,6 +165,7 @@ namespace GameCore
             else
             {
                 player.AddItem(new InventoryItem { Id = it.GrantId ?? it.Id, Name = it.Name, WeightKg = it.WeightKg, Qty = 1, Type = it.Type, Price = it.Price, Category = it.Category, Key = it.Key });
+                if (it.Type == "consumable") Net.Traded(it.GrantId ?? it.Id, 1);
                 GameLog.Write($"Bought {it.Name} and added to inventory.");
             }
 
@@ -248,6 +250,7 @@ namespace GameCore
             int sellQty = System.Math.Min(qty, item.Qty);
             int total = GetSellValuePerUnit(item) * sellQty;
             if (!player.RemoveItem(itemId, sellQty)) return false;
+            if (item.Type == "consumable") Net.Traded(item.Id, -sellQty);
 
             player.Ru += total;
             GameLog.Write($"Sold {sellQty}x {item.Name} for {total} RU.");
