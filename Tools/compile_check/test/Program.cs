@@ -5695,6 +5695,16 @@ static class Program {
         Check(move == 5 && c != null && c.Move == 5 && Math.Abs(c.SwungAt - Melee.T) < 0.2f && copy.EquippedWeapon != null, $"New moves, a soldier's swing reaches a friend (swing {c?.Move} of {move}, copy {(copy != null ? "there" : "missing")})");
       } finally { Net.Reset(); Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
     }
+    { // 2026-12-26 (a Unity probe read soldiers jumping 1.4 tiles in a frame): where they are DRAWN (after Rt.Glide) never jumps; the tile step in between does, a diagonal one is 1.41
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); float worst = 0f, raw = 0f; string at = ""; UnityEngine.Time.time = 3000f; UnityEngine.Time.deltaTime = 1f / 60f; var men = new List<HumanEnemy>();
+      try {
+        foreach (var (key, dx, dy) in new[] { ("Hatchet", 6, 3), ("VK74", 7, -4), ("FireAxe", -6, 5), ("WaldenP9", -5, -6) }) { var he = new HumanEnemy(key, px + dx, py + dy, "Raiders", "Veteran", null, null); string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key; he.EquippedWeapon = W(cat, key); he.EquippedWeapon.Owner = he; he.EquippedWeapon.CurrentMagazine = he.EquippedWeapon.MagCapacity; he.IsAggroed = true; EncounterState.Enemies.Add(he); men.Add(he); }
+        var was = new Dictionary<HumanEnemy, (float x, float y)>(); float D((float x, float y) a, (float x, float y) b) => MathF.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        for (int i = 0; i < 60 * 40; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Body.Reset(); foreach (var m in men) m.Hp = m.MaxHp; if (i % 60 == 0) Contact.Spot(p); if (i % 400 == 0) { p.X = px + (i / 400 % 2 == 0 ? -5 : 6); p.Y = py + i / 400 % 3 * 2 - 2; } Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); foreach (var m in men) if (was.TryGetValue(m, out var w0)) raw = Math.Max(raw, D(w0, Ballistics.Pos(m)));
+          Rt.Glide(1f / 60f); CombatFx.Pending.Clear(); foreach (var m in men) { var q = Ballistics.Pos(m); if (was.TryGetValue(m, out var w) && D(w, q) > worst) { worst = D(w, q); at = $"{m.Name} at {i / 60f:0.0} s"; } was[m] = q; } }
+        Check(worst < 0.35f, $"soldiers in a fight never jump on the screen ({worst:0.00} tiles in a frame at most, {at}; {raw:0.00} before the glide)"); Console.WriteLine($"SOLDIER JUMP drawn {worst:0.00} ({at}), before the glide {raw:0.00}");
+      } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); }
+    }
     { // a crowd: posing allocates nothing
       var d = new DuelPose { Who = DuelPose.Chop }; var c = new Melee.Charge(); c.SwungAt = 900f; Melee.Now = 900f; d.Update(c, 0f, float.NaN, 900f, 0.016f); long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0;
       for (int i = 0; i < 6000; i++) { if (i % 60 == 0) { c.SwungAt = Melee.Now; c.Move++; } Melee.Now += 0.016f; d.Update(c, i % 360, float.NaN, Melee.Now, 0.016f); key += d.SuitKey(); for (int g = 1; g < 4; g++) if (d.Striking(Melee.Now, g * 0.011f)) d.At(Melee.Now - g * 0.011f); }
