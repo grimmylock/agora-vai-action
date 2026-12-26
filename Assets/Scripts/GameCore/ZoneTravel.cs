@@ -181,6 +181,8 @@ namespace GameCore
             }
 
             player.NoteZoneTier(zone.Tier);
+            foreach (var mate in Player.All)   // co-op: the friends come through with you (a client's own copy is placed by the next snapshot)
+                if (mate != player) { var at = TerrainMap.FindNearestEnterable(player.X + 1, player.Y); Rt.Teleport(mate, at.x, at.y); }
             Companion.OnEnterZone(player);   // Batch 69
             Hound.OnEnterZone();             // 2026-12-18: every player's hound
             StorySystem.OnEnterZone(zone);

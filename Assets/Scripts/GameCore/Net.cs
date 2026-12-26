@@ -40,7 +40,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); Clicks.Clear(); Moves.Clear(); _clientNow = _lastPlaced = 0f; _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -101,7 +101,7 @@ namespace GameCore
         public static void OnLeave(ulong owner)
         {
             if (!ByOwner.TryGetValue(owner, out var p)) return;
-            ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p);
+            ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p); Clicks.Remove(p);
             GameLog.Write("Co-op: a friend left.");
         }
 
@@ -112,6 +112,7 @@ namespace GameCore
         {
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
+            if (i.FireDown) { if (!Clicks.TryGetValue(p, out var q)) Clicks[p] = q = new List<(float, (float x, float y)?)>(); q.Add((Time.time, i.Mouse)); }
             if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Item == 0) i.Item = prev.Item; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
             if (i.Kit != null) { if (i.Sheet != null) ApplySheet(p, i.Sheet); ApplyKit(p, i.Kit); p.FlashlightOn = !i.Dark; Kits[p].Gifts.RemoveAll(g => g.Seq <= i.Ack); if (i.Cmds != null) RunCommands(p, i.Cmds); ApplyStock(p, i.Stock); }   // commands first: a kind just bought must not be seeded from the stock too
             Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + LoadingGrace : -1f;   // 2026-12-22: a friend building a map sends this every frame, but one blocking step (the ground paint) can run seconds on a slow PC: if they vanish, it lapses after LoadingGrace
@@ -328,7 +329,24 @@ namespace GameCore
             if (!Rt.Remote.TryGetValue(p, out var i)) return default;
             var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = held.Ping = false; held.Quick = 0; held.Item = 0; held.Pick1 = 0; held.Order = 0;
             Rt.Remote[p] = held;
+            Trigger(p, ref i);
             return i;
+        }
+
+        /// <summary>Host: clicks sent apart can arrive together, and the gun takes one a shot. Each waits (up to ClickWait) for the gun,
+        /// aimed where it was clicked.</summary>
+        static readonly Dictionary<Player, List<(float at, (float x, float y)? mouse)>> Clicks = new Dictionary<Player, List<(float, (float x, float y)?)>>();
+        const float ClickWait = 0.4f;
+        static void Trigger(Player p, ref Rt.Input i)
+        {
+            if (!Clicks.TryGetValue(p, out var q)) return;
+            var w = p.EquippedWeapon;
+            if (w == null || CombatRules.IsMelee(w) || p.ArmedThrowable != null) { q.Clear(); return; }   // a blade or a grenade: the press as it came
+            q.RemoveAll(c => Time.time - c.at > ClickWait);
+            i.FireDown = false;
+            var aim = Gunplay.AimOf(p);
+            if (q.Count == 0 || Time.time < aim.NextShot || aim.ReloadUntil >= 0f && aim.Loading <= 0) return;
+            i.FireDown = true; i.Mouse = q[0].mouse ?? i.Mouse; q.RemoveAt(0);
         }
 
         /// <summary>Client: the player a connection id stands for (you, or a mirror of someone else); null when unknown.</summary>
@@ -340,8 +358,38 @@ namespace GameCore
         public static void Tick(float now, Rt.Input mine)
         {
             if (Link == null) return;
-            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.Ack = _granted; ReportMoney(me); mine.Cmds = DrainCommands(); mine.Sheet = SheetDue(me, now); if (now >= _saveAt) { if (_saveAt > 0f && !me.MeleeDrawn) SaveGuest(); _saveAt = now + SaveEvery; } mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
+            if (Mode == Role.Client) { Glide(now); var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.Ack = _granted; ReportMoney(me); mine.Cmds = DrainCommands(); mine.Sheet = SheetDue(me, now); if (now >= _saveAt) { if (_saveAt > 0f && !me.MeleeDrawn) SaveGuest(); _saveAt = now + SaveEvery; } mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
             else if (Mode == Role.Host && now >= _nextSnapshot) { _nextSnapshot = now + 1f / SnapshotHz; Link.SendToClients(EncodeSnapshot()); }
+        }
+
+        // ---------------- client: smooth between snapshots ----------------
+
+        class Move { public float Fx, Fy, Tx, Ty, At, Over; }
+        static readonly Dictionary<Player, Move> Moves = new Dictionary<Player, Move>();
+        static float _clientNow, _lastPlaced;
+
+        /// <summary>A snapshot's place for a player: the tile is the host's at once (the rules read it), the picture walks there
+        /// over the time the next snapshot takes. shortcut: this smooths, it does not predict - your own body still answers
+        /// a key only after the round trip; prediction if that feels heavy on a real connection.</summary>
+        static void Place(Player p, PlayerEntry e)
+        {
+            var (ox, oy) = Rt.Offset(p); float fx = p.X + ox, fy = p.Y + oy, tx = e.X + e.Ox, ty = e.Y + e.Oy;
+            p.X = e.X; p.Y = e.Y;
+            if (!Moves.TryGetValue(p, out var m) || Mathf.Abs(tx - fx) + Mathf.Abs(ty - fy) > 2f) { Moves[p] = new Move { Fx = tx, Fy = ty, Tx = tx, Ty = ty }; Rt.SetOffset(p, e.Ox, e.Oy); return; }   // new, or moved too far to walk: there at once
+            m.Fx = fx; m.Fy = fy; m.Tx = tx; m.Ty = ty; m.At = _clientNow; m.Over = Mathf.Clamp(_clientNow - _lastPlaced, 1f / SnapshotHz, 0.2f);
+            Rt.SetOffset(p, fx - e.X, fy - e.Y);
+        }
+
+        /// <summary>Client, every frame.</summary>
+        static void Glide(float now)
+        {
+            _clientNow = now;
+            foreach (var kv in Moves)
+            {
+                var m = kv.Value; if (m.Over <= 0f) continue;
+                float t = Mathf.Clamp01((now - m.At) / m.Over);
+                Rt.SetOffset(kv.Key, Mathf.Lerp(m.Fx, m.Tx, t) - kv.Key.X, Mathf.Lerp(m.Fy, m.Ty, t) - kv.Key.Y);
+            }
         }
 
         // ---------------- client ----------------
@@ -363,7 +411,7 @@ namespace GameCore
                 if (e.Owner == me) p = Player.Current;
                 else if (!ByOwner.TryGetValue(e.Owner, out p)) ByOwner[e.Owner] = p = Player.Join();
                 seen.Add(e.Owner);
-                p.X = e.X; p.Y = e.Y; Rt.SetOffset(p, e.Ox, e.Oy);
+                Place(p, e);
                 p.Hp = e.Hp;
                 { var bs = Body.Of(p); bs.Down = e.Down; bs.BleedOut = e.BleedOut; bs.ConcussedUntil = e.Concuss > 0 ? Time.time + e.Concuss / 10f : -1f; }   // 2026-12-10 (review B1/B6): downed, the bleed-out left and a concussion, for the drawing and the HUD (the host decides them)
                 var st = Rt.Of(p); float now = Time.time;
@@ -373,11 +421,12 @@ namespace GameCore
                 if (e.HasAim && p != Player.Current) st.AimAt = (e.AimX, e.AimY);   // your own gun follows your own mouse
                 st.DiveUntil = e.DiveT >= 0f ? now + Rt.DiveTime - e.DiveT : -1f;
                 st.ProneUntil = now + e.ProneLeft; st.RollUntil = e.RollLeft > 0f ? now + e.RollLeft : -1f; st.DiveX = e.DiveX; st.DiveY = e.DiveY;
-                if (p != Player.Current) { p.EquippedWeapon = NetWorld.WeaponFromWire(p, e.Gun, p.EquippedWeapon); p.OffhandWeapon = NetWorld.WeaponFromWire(p, e.Gun2, p.OffhandWeapon); }
+                if (p != Player.Current) { p.EquippedWeapon = NetWorld.WeaponFromWire(p, e.Gun, p.EquippedWeapon); p.OffhandWeapon = NetWorld.WeaponFromWire(p, e.Gun2, p.OffhandWeapon); p.EquippedArmor = NetWorld.ArmorFromWire(e.Armor); }
                 if (p == Player.Current && e.Own != null) ApplyOwn(p, e);
                 if (p != Player.Current && p.EquippedWeapon != null) { p.EquippedWeapon.Optic = Optics.FromWire(Optics.WireOptic(e.Fit)); p.EquippedWeapon.Under = Optics.FromWire(Optics.WireUnder(e.Fit)); }   // their scope and laser show on their gun
             }
-            foreach (var gone in ByOwner.Keys.Where(k => !seen.Contains(k)).ToList()) { Player.All.Remove(ByOwner[gone]); ByOwner.Remove(gone); }
+            _lastPlaced = _clientNow;
+            foreach (var gone in ByOwner.Keys.Where(k => !seen.Contains(k)).ToList()) { Moves.Remove(ByOwner[gone]); Player.All.Remove(ByOwner[gone]); ByOwner.Remove(gone); }
             NetWorld.Apply(s.World);                                                       // the clock, lines, numbers, effects and the other enemies
         }
 
@@ -413,7 +462,7 @@ namespace GameCore
             return i;
         }
 
-        public class PlayerEntry { public ulong Owner; public int X, Y, Hp; public float Ox, Oy; public bool Aiming; public bool Flash = true; public byte Shield; public bool Down; public byte BleedOut, Concuss; public byte Swing, SwingMove, SwingAge;   // SuitPose.Write   // Down/BleedOut (whole s)/Concuss (0.1 s): 2026-12-10, review B1/B6   // Flash: their flashlight is on (Light2DRig lights it for everyone). Shield.cs: 0 none carried, 1+durability %, +128 raised
+        public class PlayerEntry { public ulong Owner; public ushort Armor; public int X, Y, Hp; public float Ox, Oy; public bool Aiming; public bool Flash = true; public byte Shield; public bool Down; public byte BleedOut, Concuss; public byte Swing, SwingMove, SwingAge;   // SuitPose.Write   // Down/BleedOut (whole s)/Concuss (0.1 s): 2026-12-10, review B1/B6   // Flash: their flashlight is on (Light2DRig lights it for everyone). Shield.cs: 0 none carried, 1+durability %, +128 raised
             public ushort Gun = 0xFFFF, Gun2 = 0xFFFF;   // 2026-12-26 NetWorld.WeaponWire: what is in their hands, and the second pistol
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
             public byte Act, ActT, ActDeg; public bool Sneak;   // Rt.ActOf: what the hands do, how far (/255), which way (0 = where he aims, else 1.4 degree steps); crouched
@@ -432,7 +481,7 @@ namespace GameCore
                 w.Write(OwnerOf(p)); w.Write(p.X); w.Write(p.Y); w.Write(ox); w.Write(oy); w.Write(p.Hp); w.Write(st.Aiming);
                 w.Write(st.AimAt.HasValue); w.Write(st.AimAt?.x ?? 0f); w.Write(st.AimAt?.y ?? 0f);
                 w.Write(st.Diving ? Rt.DiveTime - (st.DiveUntil - now) : -1f); w.Write(Mathf.Max(0f, st.ProneUntil - now)); w.Write(Mathf.Max(0f, st.RollUntil - now)); w.Write(st.DiveX); w.Write(st.DiveY);
-                w.Write(NetWorld.WeaponWire(p.EquippedWeapon)); w.Write(NetWorld.WeaponWire(p.Gunslinging ? p.OffhandWeapon : null)); w.Write(Optics.WireFit(p.EquippedWeapon)); w.Write(Shield.Wire(p)); w.Write(p.FlashlightOn);
+                w.Write(NetWorld.WeaponWire(p.EquippedWeapon)); w.Write(NetWorld.WeaponWire(p.Gunslinging ? p.OffhandWeapon : null)); w.Write(NetWorld.ArmorWire(p.EquippedArmor)); w.Write(Optics.WireFit(p.EquippedWeapon)); w.Write(Shield.Wire(p)); w.Write(p.FlashlightOn);
                 { var bs = Body.Of(p); w.Write(bs.Down); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt(bs.BleedOut), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt((bs.ConcussedUntil - now) * 10f), 0, 255)); }
                 { var (act, at, deg) = Rt.ActOf(p); w.Write((byte)act); w.Write((byte)Mathf.RoundToInt(at * 255f)); w.Write((byte)(float.IsNaN(deg) ? 0 : 1 + Mathf.RoundToInt(Mathf.Repeat(deg, 360f) * 255f / 360f) % 255)); w.Write(p.Sneaking); }
                 SuitPose.Write(w, p);
@@ -451,7 +500,7 @@ namespace GameCore
             for (int k = 0; k < n; k++)
             {
                 s.Players.Add(new PlayerEntry { Owner = r.ReadUInt64(), X = r.ReadInt32(), Y = r.ReadInt32(), Ox = r.ReadSingle(), Oy = r.ReadSingle(), Hp = r.ReadInt32(), Aiming = r.ReadBoolean(),
-                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), RollLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Gun = r.ReadUInt16(), Gun2 = r.ReadUInt16(), Fit = r.ReadByte(), Shield = r.ReadByte(), Flash = r.ReadBoolean(), Down = r.ReadBoolean(), BleedOut = r.ReadByte(), Concuss = r.ReadByte(), Act = r.ReadByte(), ActT = r.ReadByte(), ActDeg = r.ReadByte(), Sneak = r.ReadBoolean(), Swing = r.ReadByte(), SwingMove = r.ReadByte(), SwingAge = r.ReadByte() });
+                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), RollLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Gun = r.ReadUInt16(), Gun2 = r.ReadUInt16(), Armor = r.ReadUInt16(), Fit = r.ReadByte(), Shield = r.ReadByte(), Flash = r.ReadBoolean(), Down = r.ReadBoolean(), BleedOut = r.ReadByte(), Concuss = r.ReadByte(), Act = r.ReadByte(), ActT = r.ReadByte(), ActDeg = r.ReadByte(), Sneak = r.ReadBoolean(), Swing = r.ReadByte(), SwingMove = r.ReadByte(), SwingAge = r.ReadByte() });
                 if (r.ReadBoolean()) s.Players[k].Own = ReadOwn(r);
             }
             s.World = NetWorld.Read(r);

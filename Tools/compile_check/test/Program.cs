@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8623,6 +8623,35 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(first.Own == null || first.Own.Loot.Gifts.Count > 0, "co-op map: the host sends a friend its world page");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void SimChecks() {
+    var link = new FakeLink(); Net.Link = link; float time = UnityEngine.Time.time;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      var armor = ArmorDatabase.Tiers.First().Value.First().Value; p.EquippedArmor = armor;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7);
+      // the host changes map
+      int ox = q.X; ZoneTravel.EnterZone("scavengers_hub");
+      Check(Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y) <= 4, $"co-op sim: a map change takes the friend along (host {p.X},{p.Y}, friend {q.X},{q.Y})");
+      // two clicks that arrive together still fire twice, where they were aimed
+      var aim = Gunplay.AimOf(q); aim.NextShot = 0f; aim.ReloadUntil = -1f;
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(default));
+      var one = Net.TakeInput(q); aim.NextShot = UnityEngine.Time.time + 0.1f; var wait = Net.TakeInput(q); UnityEngine.Time.time += 0.15f; var two = Net.TakeInput(q); var none = Net.TakeInput(q);
+      Check(one.FireDown && one.Mouse.HasValue && !wait.FireDown && two.FireDown && two.Mouse.HasValue && !none.FireDown, "co-op sim: two clicks bunched by lag are two shots");
+      // the client: the host's armor, and a walk without jumps
+      var at = TerrainMap.FindNearestEnterable(p.X, p.Y); Rt.SetOffset(p, 0f, 0f); var a = Net.EncodeSnapshot(); Rt.SetOffset(p, 0.4f, 0f); var b = Net.EncodeSnapshot(); int hx = p.X;
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); var me = Player.Current; me.EquippedArmor = null;
+      Net.Tick(10f, default); Net.OnSnapshot(a);
+      var host = Player.All.First(o => o != me && o.X == hx && o.EquippedArmor != null);
+      Check(host.EquippedArmor == armor, "co-op sim: the friend sees what the host wears");
+      Net.Tick(10.05f, default); Net.OnSnapshot(b);
+      float before = Rt.Offset(host).x; Net.Tick(10.075f, default); float half = Rt.Offset(host).x; Net.Tick(10.2f, default); float end = Rt.Offset(host).x;
+      Check(Math.Abs(before) < 0.01f && half > 0.05f && half < 0.35f && Math.Abs(end - 0.4f) < 0.01f, $"co-op sim: between snapshots a body walks, it does not jump ({before:0.00} {half:0.00} {end:0.00})");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = time; }
   }
 
   static void NetChecks() {

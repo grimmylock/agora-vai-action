@@ -9492,3 +9492,8 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
+
+## Co-op, four faults from the simulated session (2026-12-26)
+
+- Map change: friends are moved beside the host (`ZoneTravel.EnterZone`). Armor: in each player's snapshot entry. Movement: the client walks each body to the snapshot's place over one snapshot interval (smoothing only, no prediction: a key still answers after the round trip plus up to one interval). Clicks: the host keeps each one up to 0.4 s for the gun, with its aim.
+- Harness `SimChecks` pass; 3 known failures remain. Not run in Unity; the two-copy simulation is to be repeated.
