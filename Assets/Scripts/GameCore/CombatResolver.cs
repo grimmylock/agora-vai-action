@@ -7,12 +7,12 @@ namespace GameCore
     public class CombatResolver : ICombatResolver
     {
         /// <summary>Ported from rollAttack(advantageState, modifier, targetAC).</summary>
-        public AttackRollResult RollAttack(string advantageState, int modifier, int targetAc, string breakdown = null)
+        public AttackRollResult RollAttack(string advantageState, int modifier, int targetAc)
         {
             var roll = DiceRoller.Roll2D10(advantageState);
             int total = roll.Chosen + modifier;
             bool hit = total >= targetAc;
-            GameLog.Write(DiceRoller.FormatRollLog(roll, modifier, targetAc, breakdown));
+            // no log line: the only caller is the hourly off-screen war, and 100 Console lines in one tick froze Unity for half a second
 
             return new AttackRollResult
             {

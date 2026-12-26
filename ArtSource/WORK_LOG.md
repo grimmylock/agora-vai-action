@@ -9426,3 +9426,6 @@ Yan: "work on the player/enemy npc animations until they're perfect, test and re
 - The explosion and smoke pictures (up to 14,924 px wide) and their sounds are loaded with the map now (`RebuildSteps`, `FxWarm`, 34-44 ms in Unity) and not at the first bang.
 - Correction: the 0.6 s frame first blamed on the first throw is NOT the throw. The second film (cdf7bb00) names it: the hourly squad tick, `SquadManager.TickHour` 524 ms, of which `hour.resolve` 510 ms. Not touched here.
 - Second Unity film (cdf7bb00, 37 item and two-pistol clips, 39 action clips, 0 console errors), every clip looked at: the faults above are gone. One more fixed after it: throwing with an axe aimed down had the throwing hand on the axe's side (same cause as with items).
+
+## Hourly half-second freeze (2026-12-26)
+Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen dice roll wrote a Console line (~1,900 in 72 ticks in the harness, up to 115 in one; each a Debug.Log, a pt-BR lookup and a co-op tap in Unity). The roll line in CombatResolver.RollAttack is gone (its only caller was the off-screen war): 502 lines in 72 ticks now. Harness check added. That this is the whole 510 ms is inferred, not measured in Unity. Co-op: the tick runs on the host only, nothing to sync.
