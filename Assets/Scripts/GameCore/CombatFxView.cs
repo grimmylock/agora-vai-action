@@ -315,7 +315,7 @@ namespace GameCore
             {
                 var m = _mags[i];
                 if (m.Sr == null) { _mags.RemoveAt(i--); continue; }
-                bool rest = HeldPoseMath.Fall(ref m.X, ref m.Y, ref m.Vx, ref m.Vy, ref m.Deg, ref m.Spin, m.Floor, dt, m.Brass ? 0f : 90f);
+                bool rest = HeldPoseMath.Fall(ref m.X, ref m.Y, ref m.Vx, ref m.Vy, ref m.Deg, ref m.Spin, m.Floor, dt, m.Brass || m.Sr.sprite.bounds.size.x > 0.5f ? 0f : 90f);      // (a gun he let go of lies flat too)
                 m.Sr.transform.position = new Vector3(m.X, m.Y, 0f);
                 m.Sr.transform.localRotation = Quaternion.Euler(0f, 0f, m.Deg);
                 if (!rest) continue;
@@ -1054,7 +1054,7 @@ namespace GameCore
         void PxAimed(FxEvent e, Vector3 from)
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
-            if (e.EndX < 0f) { PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf); return; }
+            if (e.EndX < 0f) { if (PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf) && e.Px == "smoke_bomb" && e.Rounds > 0) _live[_live.Count - 1].Born -= e.Rounds / PxFps; return; }      // the strip's first 10 frames are a bomb flying in: skipped when the can itself was seen in the air (Lob)
             var to = new Vector3(e.EndX, -e.EndY, 0f);
             if (PxMouth.Contains(e.Px)) from += e.Px == "elder_blob" ? new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.LobDX, MotherHollow.LobDY, 0f) : new Vector3(Mathf.Sign(to.x - from.x) * MotherHollow.MouthDX, MotherHollow.MouthDY, 0f);      // from his feet to his mouth (the mortar: the mouth thrown up, MotherHollow.LobMouth)
             if (e.Px == "flame_stream") { float ddx = to.x - from.x, ddy = to.y - from.y, dl = Mathf.Sqrt(ddx * ddx + ddy * ddy); if (dl > 0.1f) from += new Vector3(ddx / dl * 0.95f, ddy / dl * 0.95f, 0f); }   // 2026-12-17: the jet starts at the Morgue Torch's nozzle, about a tile out along the aim (the origin tile is the player's)

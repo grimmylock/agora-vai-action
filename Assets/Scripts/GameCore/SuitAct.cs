@@ -29,7 +29,7 @@ namespace GameCore
                 case Rt.Act.Frag: case Rt.Act.Flash: case Rt.Act.Smoke: case Rt.Act.Molotov:      // out of the belt and up beside his head, ready
                 {
                     float u = R(age, 0.06f, 0.3f); p.X = L(beltX, coilX, u) - side * 1.5f * Mathf.Sin(Mathf.PI * u); p.Y = L(12.5f, 4.5f, u) + (Mathf.Sin(now * 3f) > 0.3f ? 0.5f : 0f); p.Deg = u < 0.4f ? -90f : 90f; p.Item = age > 0.08f ? item : null; p.ItemDeg = side * 12f;
-                    p.Low = 0.6f * R(age, 0f, 0.15f); hy = age < 0.17f ? 1 : 0; ch = u > 0.5f ? -si : ds; if (ds == 0) ch = u > 0.5f ? -si : 0; break;
+                    p.Low = 0.6f; hy = age < 0.17f ? 1 : 0; ch = u > 0.5f ? -si : ds; if (ds == 0) ch = u > 0.5f ? -si : 0; break;
                 }
                 case Rt.Act.Throw: Hurl(ref p, t * Rt.ThrowTime, ca, sa, ds, si, beltX, coilX, ref cx, ref cy, ref hx, ref hy, ref ch); break;
                 case Rt.Act.Toss:                                                                    // a soldier: takes it out, leans back under it, throws

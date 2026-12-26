@@ -790,6 +790,13 @@ namespace GameCore
         /// the back sprite (UnitSprites.Away) and the held gun together, so the gun always points where the body faces.</summary>
         private Vector3? AimPoint(ICombatant u, SpriteRenderer m)
         {
+            var at = AimRaw(u, m); if (!at.HasValue || !SuitPose.On || !_held.TryGetValue(m, out var h)) return at;
+            float dx = at.Value.x - m.transform.position.x, dy = at.Value.y - m.transform.position.y, want = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; bool busy = h.Act != Rt.Act.None && !float.IsNaN(h.ActDeg);
+            if (h.TurnFrame != Time.frameCount) { bool first = h.TurnFrame < 0; h.TurnFrame = Time.frameCount; h.Turning = !first && (busy || h.Turning && Mathf.Abs(Mathf.DeltaAngle(h.TurnDeg, want)) > 1f); h.TurnDeg = h.Turning ? h.TurnDeg + Mathf.Clamp(Mathf.DeltaAngle(h.TurnDeg, want), -1100f * Time.deltaTime, 1100f * Time.deltaTime) : want; }
+            if (!h.Turning) return at; float r = Mathf.Max(1f, Mathf.Sqrt(dx * dx + dy * dy)); return m.transform.position + new Vector3(r * Mathf.Cos(h.TurnDeg * Mathf.Deg2Rad), r * Mathf.Sin(h.TurnDeg * Mathf.Deg2Rad), 0f);      // he turns to it and back over a few frames, no snap
+        }
+        private Vector3? AimRaw(ICombatant u, SpriteRenderer m)
+        {
             if (_held.TryGetValue(m, out var ah) && ah.Act != Rt.Act.None && !float.IsNaN(ah.ActDeg)) return m.transform.position + new Vector3(3f * Mathf.Cos(ah.ActDeg * Mathf.Deg2Rad), 3f * Mathf.Sin(ah.ActDeg * Mathf.Deg2Rad), 0f);      // busy with something over there: he faces it, not the mouse
             { if (Execution.FacingFixed(u, out var fdx, out var fdy)) return m.transform.position + new Vector3(fdx * TileWorldSize, -fdy * TileWorldSize, 0f); var other = Execution.Counterpart(u); var om = other != null ? MarkerOf(other) : null; if (om != null) return om.transform.position; }   // 2026-12-02: in an execution the two face EACH OTHER (not the mouse, not the nearest player)
             if (Cine.FaceOf(u) is (float cfx, float cfy)) return new Vector3(cfx, -cfy, 0f);       // 2026-12-07: a scene's actor looks where the scene says (back to the camera at the reader)
@@ -802,7 +809,7 @@ namespace GameCore
             }
             if (u is HumanEnemy h)
             {
-                if (h.IsAggroed && h.Morale != "Surrendered")
+                if (h.IsAggroed && (h.Morale != "Surrendered" || SuitPose.On))      // (hands up, he keeps his eyes on you)
                 {
                     Player best = null; int bd = int.MaxValue;                            // it aims at the NEAREST player (co-op: not always the one on this screen)
                     foreach (var q in Player.All) { if (!q.IsAlive()) continue; int d = (q.X - h.X) * (q.X - h.X) + (q.Y - h.Y) * (q.Y - h.Y); if (d < bd) { bd = d; best = q; } }
@@ -900,7 +907,7 @@ namespace GameCore
             float still = now - st.since;
             if (u is Player p)
             {
-                if (Body.Down(p)) return "lying";
+                if (Body.Down(p)) return _held.TryGetValue(marker, out var fh) && fh.SuitOn && !fh.WasDown ? null : "lying";      // new moves: he falls first (SuitAct)
                 if (p.Sneaking) return walking || still < 0.3f ? "crouch" : "kneel";
                 var aim = AimPoint(p, marker);
                 if (Rt.On && Rt.Of(p).Aiming && aim.HasValue && Lean(p, aim.Value.x - pos.x, aim.Value.y - pos.y) is string lean) return lean;
@@ -1156,7 +1163,7 @@ namespace GameCore
             int ux = 0, foot = 0;
             void Check(SpriteRenderer m)
             {
-                if (m == null || !m.gameObject.activeSelf) return;
+                if (m == null || !m.gameObject.activeSelf || _held.TryGetValue(m, out var oh) && (oh.Act == Rt.Act.Vault || oh.Act == Rt.Act.Climb)) return;      // the cover he is going over stays solid
                 var p = m.transform.position;
                 ux = Mathf.RoundToInt(p.x * TerrainArt.Px); foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
                 _covering.Clear();

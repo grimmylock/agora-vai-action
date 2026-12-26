@@ -62,7 +62,7 @@ namespace GameCore
             switch (def.Throwable)
             {
                 case "frag": Blast(x, y, ThrowRadius, 400, thrower, "frag blast"); break;
-                case "smoke": CombatFx.PxAt("smoke_bomb", x, y); TerrainMap.AddSmoke(x, y, ThrowRadius, 3); GameLog.Write("Thick smoke blocks sight through the area."); break;
+                case "smoke": CombatFx.PxAt("smoke_bomb", x, y); if (Rt.On && SuitPose.On) CombatFx.Pending[CombatFx.Pending.Count - 1].Rounds = 10; TerrainMap.AddSmoke(x, y, ThrowRadius, 3); GameLog.Write("Thick smoke blocks sight through the area."); break;
                 case "flash": Flash(x, y, FlashRadius); break;
                 case "fire": Sfx.Play("explosion", TacticalGridView.GridToWorld(x, y), 0.5f, 0.1f); FirePools.Add(x + 0.5f, y + 0.5f, thrower as Player); GameLog.Write("The bottle breaks and the ground catches fire."); break;   // 2026-12-18: the molotov (FirePools.cs)
             }

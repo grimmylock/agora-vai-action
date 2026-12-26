@@ -52,7 +52,7 @@ public static partial class AutoCheck
     {
         int f = 0, asked = -1; Rt.Input last = default; var cells = new List<Texture2D>();
         PlayerController.TestInput = () => { if (asked != f) { asked = f; last = input != null ? input(f) : default; } else { last.FireDown = last.Jump = last.Throw = false; } if (last.Mouse.HasValue) PlayerController.TestAt = new Vector3(last.Mouse.Value.x, -last.Mouse.Value.y, 0f); return last; };
-        for (; f < frames; f++) { Keep(); try { each?.Invoke(f); } catch (Exception e) { Errors.Add("[" + name + "] " + e); break; } yield return null; cells.Add(SuitCell(who, wide)); }
+        TerrainMap.GroundItems.Clear(); for (; f < frames; f++) { Keep(); MacroState.Current.Hour = 12f; try { each?.Invoke(f); } catch (Exception e) { Errors.Add("[" + name + "] " + e); break; } yield return null; cells.Add(SuitCell(who, wide)); }
         PlayerController.TestInput = null; PlayerController.TestAt = null; Prof.Add($"suit: {name}, {cells.Count} frames"); SuitSheet(name, cells);
     }
     static IEnumerator SuitActs(Player p, int x0, int y0)
@@ -101,7 +101,7 @@ public static partial class AutoCheck
         {
             int dx = deg == 0 ? 1 : 0, dy = deg == 270 ? 1 : deg == 90 ? -1 : 0; Put(p, x0, y0); var he = Soldier(p); if (he == null) continue; he.X = x0 - 4 * dx; he.Y = y0 - 4 * dy; if (!TerrainMap.CanEnterTile(he.X, he.Y)) { Prof.Add("suit: no room for the soldier, " + deg); } Rt.SetOffset(he, 0f, 0f); yield return Frames(20);
             yield return SuitAction($"suit_act_toss_{deg}", he, 60, null, f => { RtAi.Hold(he, 1f); he.Hp = he.MaxHp; if (f == 6) Explosions.Throw(he, ConsumableDatabase.All["smokeGrenade"], p.X, p.Y); }, deg == 0 ? 3f : 1f); Explosions.Reset(); TerrainMap.Smoke.Clear(); yield return Frames(30);
-            yield return SuitAction($"suit_act_surrender_{deg}", he, 60, null, f => { he.Hp = he.MaxHp; if (f == 6) he.Morale = "Surrendered"; }); try { TestingGround.Clear(); } catch { }
+            yield return SuitAction($"suit_act_surrender_{deg}", he, 60, null, f => { he.Hp = he.MaxHp; if (f == 6) { he.Morale = "Surrendered"; he.EquippedWeapon = null; } }); try { TestingGround.Clear(); } catch { }
         }
         Put(p, x0, y0);
     }

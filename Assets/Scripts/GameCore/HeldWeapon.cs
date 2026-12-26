@@ -1380,7 +1380,7 @@ namespace GameCore
         }
         // ---- 2026-12-26: what the hands do besides fighting (SuitAct), in the new moves; TacticalGridView says what each frame ----
         public bool WasDown; public float DownAt = -9f, Lift, ClimbAt = -9f, ClimbX, ClimbY, ClimbDx, ClimbDy;      // SuitAct.Drive's memory
-        public Rt.Act Act; public float ActT, ActDeg = float.NaN; Rt.Act _act; float _actK, _actAt = -99f, _actSwitch = -99f, _crawled; Vector3 _actPos, _actHand; string _actItem; int _crawlDir;
+        public bool Turning; public float TurnDeg; public int TurnFrame = -1; public Rt.Act Act; public float ActT, ActDeg = float.NaN; Rt.Act _act; float _actK, _actAt = -99f, _actSwitch = -99f, _crawled; Vector3 _actPos, _actHand; string _actItem; int _crawlDir;
         /// <summary>He is busy with one, and it moves the whole body (holding a grenade does not: he walks and crouches as ever).</summary>
         public bool ActBody => Act != Rt.Act.None && !(SuitAct.Holding(Act) && (WalkLeg > 0 || BodyDrop > 0f));
         public bool ActOn => Act != Rt.Act.None && DuelBodySprite != null;
