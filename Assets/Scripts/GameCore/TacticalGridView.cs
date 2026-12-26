@@ -987,13 +987,13 @@ namespace GameCore
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
             string bodyPose = _held.TryGetValue(marker, out var hv) ? hv.BodyPose : null; if (hv != null) hv.WalkLeg = wf + 1;
-            if (bodyPose == null && up) bodyPose = StancePose(u, marker, wf >= 0);
+            bool moving = _motion.IsMoving(u); if (bodyPose == null && up) bodyPose = StancePose(u, marker, moving);
             bodyPose = Entering(marker, bodyPose);
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
             bool duel = up && hv != null && hv.DuelBodySprite != null && (!(hv.SuitOn && bodyPose != null) || hv.ActBody); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; hv.DuelAt = Time.time; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
-            bool steps = false, moving = _motion.IsMoving(u); if (up && hv != null)      // 2026-12-26 (Yan: "sideways and diagonal walking animations based on the shooting and melee ones"): new moves: standing, walking or crouched he is turned toward what he looks at, and crouched his feet step
+            bool steps = false; if (up && hv != null)      // 2026-12-26 (Yan: "sideways and diagonal walking animations based on the shooting and melee ones"): new moves: standing, walking or crouched he is turned toward what he looks at, and crouched his feet step
             {
                 hv.StepAt = -1f;
                 if (hv.SuitOn && !duel && (bodyPose == null || bodyPose == "crouch" || bodyPose == "crouch_h" && moving))
