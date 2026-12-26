@@ -1452,6 +1452,7 @@ namespace GameCore
         /// panel is open or there's no mouse.</summary>
         private static Vector3? MouseWorld()
         {
+            if (PlayerController.TestAt.HasValue) return PlayerController.TestAt;
             var mouse = UnityEngine.InputSystem.Mouse.current;
             if (mouse == null || Camera.main == null || GameState.Current.ModalOpen) return null;
             return Camera.main.ScreenToWorldPoint(mouse.position.ReadValue());

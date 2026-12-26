@@ -8,6 +8,7 @@ using System.Linq;
 using GameCore;
 using GameData;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public static partial class AutoCheck
 {
@@ -17,6 +18,7 @@ public static partial class AutoCheck
         var only = Environment.GetEnvironmentVariable("AUTOCHECK_SUIT"); var picks = string.IsNullOrEmpty(only) ? new[] { "FireAxe", "VK74", "SteppeMachete", "HuntingKnife", "BayouPump", "SV2Strela", "VosaVz62", "PL74", "RK12Kuvalda", "WaldenP9" } : only.Split(',');
         _case = "suit"; TestingGround.Start(); yield return Idle(60); try { TestingGround.Clear(); } catch { } var p = Player.Current; int x0 = p.X, y0 = p.Y; Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f; float dt0 = Time.captureDeltaTime;
         var suit = ShopDatabase.Items.FirstOrDefault(d => d.Name == "Contractor Plate Carrier"); if (suit != null) TestingGround.Take(p, suit, true); else Prof.Add("suit: no Contractor Plate Carrier in the shop list (filmed in the starting clothes)");
+        if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>(); if (Mouse.current == null) InputSystem.AddDevice<Mouse>();      // batch mode has neither, and without a keyboard the world stands still
         _suitView = UnityEngine.Object.FindFirstObjectByType<TacticalGridView>(); Time.captureDeltaTime = 1f / 30f;
         try
         {
@@ -40,7 +42,7 @@ public static partial class AutoCheck
                 SuitSheet("suit_soldier_" + key, cells); try { TestingGround.Clear(); } catch { }
             }
         }
-        finally { PlayerController.TestInput = null; SuitPose.On = false; Time.captureDeltaTime = dt0; }
+        finally { PlayerController.TestInput = null; PlayerController.TestAt = null; SuitPose.On = false; Time.captureDeltaTime = dt0; }
     }
 
     // melee: four quick clicks, a held swing, then two swings while walking. A gun: raised, a burst, a reload, then walking on the aim with a second burst.
@@ -51,10 +53,10 @@ public static partial class AutoCheck
         PlayerController.TestInput = () =>
         {
             var pos = Ballistics.Pos(p); bool fire = melee ? t >= 0f && t < 1.7f && t % 0.13f < 0.06f || t >= 2.2f && t < 2.8f || t >= walk + 0.2f && t < walk + 0.9f && t % 0.13f < 0.06f : t >= 0.3f && t < 0.6f || t >= walk + 0.5f && t < walk + 0.8f;
-            var i = new Rt.Input { Mouse = (pos.x + dx * 4f, pos.y + dy * 4f), Aim = !melee && t >= 0f, Fire = fire, FireDown = fire && !was, Reload = !melee && t >= 1.2f && t < 1.2f + Time.deltaTime, X = t >= walk ? 1f : 0f }; was = fire; return i;
+            PlayerController.TestAt = new Vector3(pos.x + dx * 4f, -(pos.y + dy * 4f), 0f); var i = new Rt.Input { Mouse = (pos.x + dx * 4f, pos.y + dy * 4f), Aim = !melee && t >= 0f, Fire = fire, FireDown = fire && !was, Reload = !melee && t >= 1.2f && t < 1.2f + Time.deltaTime, X = t >= walk ? 1f : 0f }; was = fire; return i;
         };
         for (; t < end; t += 1f / 30f) { Keep(); yield return null; try { cells.Add(SuitCell(p)); } catch (Exception e) { Errors.Add("[" + name + "] " + e); break; } }
-        PlayerController.TestInput = null; int n = cells.Count; SuitSheet(name, cells); Prof.Add($"suit: {name}, {n} frames, new moves {SuitPose.On}, weapon {p.EquippedWeapon?.Db?.Name}");
+        PlayerController.TestInput = null; PlayerController.TestAt = null; int n = cells.Count; SuitSheet(name, cells); Prof.Add($"suit: {name}, {n} frames, new moves {SuitPose.On}, weapon {p.EquippedWeapon?.Db?.Name}");
     }
     static void SuitSheet(string name, List<Texture2D> cells)
     {
