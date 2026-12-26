@@ -5687,6 +5687,19 @@ static class Program {
       });
       SuitPose.On = false; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
     }
+    { // an ordinary soldier's swing on a joined friend's machine: the "melee" event starts the same swing
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 900f; var link = new FakeLink();
+      try {
+        Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); var he = new HumanEnemy("he", px + 1, py, "Raiders", "Rookie", null, null); he.EquippedWeapon = W("melee", "Hatchet"); he.EquippedWeapon.Owner = he; EncounterState.Enemies.Add(he); Melee.ChargeOf(he).Move = 4; he.EquippedWeapon.Fire(p); int move = Melee.ChargeOf(he).Move; var raw = Net.EncodeSnapshot();
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); EncounterState.Enemies.Clear(); Melee.Reset(); Net.OnSnapshot(raw); var copy = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); var c = copy == null ? null : Melee.ChargeOf(copy);
+        Check(move == 5 && c != null && c.Move == 5 && Math.Abs(c.SwungAt - Melee.T) < 0.2f && copy.EquippedWeapon != null, $"New moves, a soldier's swing reaches a friend (swing {c?.Move} of {move}, copy {(copy != null ? "there" : "missing")})");
+      } finally { Net.Reset(); Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    }
+    { // a crowd: posing allocates nothing
+      var d = new DuelPose { Who = DuelPose.Chop }; var c = new Melee.Charge(); c.SwungAt = 900f; Melee.Now = 900f; d.Update(c, 0f, float.NaN, 900f, 0.016f); long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0;
+      for (int i = 0; i < 6000; i++) { if (i % 60 == 0) { c.SwungAt = Melee.Now; c.Move++; } Melee.Now += 0.016f; d.Update(c, i % 360, float.NaN, Melee.Now, 0.016f); key += d.SuitKey(); for (int g = 1; g < 4; g++) if (d.Striking(Melee.Now, g * 0.011f)) d.At(Melee.Now - g * 0.011f); }
+      long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Melee.Now = -1f; Check(per < 64, $"New moves: {per} bytes of garbage a man a frame");
+    }
     int guns = 0, far = 0; string who = ""; float jump = 0f;
     foreach (string cat in new[] { "sidearm", "assault", "shotgun", "smg", "sniper", "heavy" }) foreach (var kv in WeaponDatabase.Categories[cat]) {
       var g = WeaponArt.GripOf(cat, kv.Key); guns++; var fe = WeaponFeel.For(kv.Value); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(kv.Key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg);

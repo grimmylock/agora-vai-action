@@ -122,7 +122,7 @@ namespace GameCore
     /// (HeldPoseMath.Frame, with no recoil in it) and its own shot and reload times.</summary>
     public static class SuitGun
     {
-        static readonly float[] HoldX = { 0.4f, 1.6f, -1.2f, 1.4f, 2.2f }, HoldY = { -0.9f, 1.4f, -1.1f, -1.5f, 0.9f };      // away from today's hold, aimed down .. level .. up (px, he faces right, y down)
+        static readonly float[] HoldX = { 0.4f, 1.6f, -1.2f, 1.4f, 2.2f }, HoldY = { -0.9f, 2f, -1.1f, -1.5f, 0.9f };      // away from today's hold, aimed down .. level .. up (px, he faces right, y down)
         static readonly float[] SmallX = { 3.6f, 5.4f, 6.4f, 5.6f, 6.4f }, SmallY = { 11.4f, 11.4f, 10.8f, 7.8f, 6f };      // a pistol in both hands: its own place, from his middle and from the top of the picture
         public static float Ramp(float r, float a, float b) { float q = Mathf.Clamp01((r - a) / (b - a)); return q * q * (3f - 2f * q); }
         static float Seq(float r, float[] kv) { for (int i = 2; i < kv.Length; i += 2) if (r <= kv[i]) return kv[i - 1] + (kv[i + 1] - kv[i - 1]) * Ramp(r, kv[i - 2], kv[i]); return kv[kv.Length - 1]; }

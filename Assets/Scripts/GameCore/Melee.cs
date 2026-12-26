@@ -283,6 +283,8 @@ namespace GameCore
             float dx = tx - ox, dy = ty - oy, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
             Pending.Add((now + HitDelay, by, w, dx, dy, 0.45f, 1f));
         }
+        /// <summary>A joined friend's machine: an ordinary man on the host just swung (the "melee" event). Pose only; a boss's poses come with his fight.</summary>
+        public static void NetSwing(ICombatant by, int move) { if (!(by is HumanEnemy) || Boss.Is(by)) return; var c = ChargeOf(by); c.Move = move; c.From = -1f; c.SwungAt = T; }
         /// <summary>2026-12-11: every pending NPC swing and how long until it lands (BossBeatsView draws the rhythm mark; reused list, no allocation).</summary>
         public static void NpcBeats(List<(ICombatant by, float inSec)> into) { into.Clear(); float now = T; for (int i = 0; i < Pending.Count; i++) { var q = Pending[i]; if (!(q.by is Player) && q.at >= now) into.Add((q.by, q.at - now)); } }
         /// <summary>Melee 2c: how long until a pending NPC swing from `by` lands (the bot in the duel sim reads it like a player reads

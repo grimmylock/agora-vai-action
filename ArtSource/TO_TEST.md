@@ -219,4 +219,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Every long gun: raise, bursts, reload. Aimed down it sits at his side. Is the kick too much or too little?
   - [ ] Does what the blade touches match what gets hit? (Reach is unchanged; the hands are drawn nearer the body.)
   - [ ] **[2P]** A friend sees your swings (he never did before, in today's moves either) and both of you see the host's choice.
-  - Pistols and one-handed SMGs keep today's hold for now; enemies too.
+  - [ ] Pistols and one-handed SMGs too. Ordinary soldiers use the same moves while the switch is on (bosses keep their own); is a swinging soldier as easy to read as before?

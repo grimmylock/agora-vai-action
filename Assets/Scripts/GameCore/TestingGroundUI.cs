@@ -64,7 +64,7 @@ namespace GameCore
             else if (_tab == 3)
             {
                 list.Add(("<color=#7fd4ff>DEBUG</color> Hitbox and frame view (F12): hit volumes, feet anchors, blow frames; , . step, [ ] clip, / free", new (string, System.Action)[] { (FrameDebug.On ? "Turn off" : "Turn on", FrameDebug.Toggle) }));
-                list.Add(("<color=#ffb04a>NEW</color> YOUR MOVES (melee swings, aiming, firing and reloading like the new Scrap King): " + (SuitPose.On ? "NEW" : "TODAY'S"), new (string, System.Action)[] { (SuitPose.On ? "Turn off" : "Turn on", () => SuitPose.On = !SuitPose.On) }));   // 2026-12-26
+                list.Add(("<color=#ffb04a>NEW</color> MOVES of you and the ordinary soldiers (melee swings, aiming, firing and reloading like the new Scrap King): " + (SuitPose.On ? "NEW" : "TODAY'S"), new (string, System.Action)[] { (SuitPose.On ? "Turn off" : "Turn on", () => SuitPose.On = !SuitPose.On) }));   // 2026-12-26
                 list.Add(("<color=#ffb04a>EXECUTION TEST</color> a man at 15 % health (SPACE or E next to him)", TestingGround.WoundedClasses.Select(c => (c, (System.Action)(() => TestingGround.SpawnWounded(p, c)))).ToArray()));
                 list.Add(("<color=#ffb04a>EXECUTION TEST</color> they are " + (TestingGround.WoundedAwake ? "AWAKE and fight back" : "ASLEEP and stand still"), new (string, System.Action)[] { ("Switch", () => TestingGround.WoundedAwake = !TestingGround.WoundedAwake) }));
                 list.Add(("<color=#ff5a3a>BOSS</color> The Scrap King - sledgehammer duel (goes to his Nest in the Scrapyard)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.KingDuel(p); }) }));   // Boss 5

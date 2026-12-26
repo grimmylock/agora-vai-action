@@ -614,6 +614,7 @@ namespace GameCore
                 var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
+                if (f.Kind == Melee) GameCore.Melee.NetSwing(actor, f.Rounds);
                 CombatFx.Pending.Add(ev);
             }
         }

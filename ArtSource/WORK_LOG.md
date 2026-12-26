@@ -9403,4 +9403,5 @@ Yan: "The new scrap king and verger animations and 'model' are what i want for t
 - The switch `SuitPose.On`: Testing Ground, Humans tab, off by default. View only: hits, reach and timing are untouched.
 - Co-op: three bytes per player in the snapshot (winding, swung, lifting, threw, guard, broken, which swing, how long ago, and the host's switch). Friends' swings were never sent before. Shots and reloads were already sent.
 - Harness: `SuitChecks` (a friend fed only by the snapshot shows the same swings; every long gun in 24 directions), command `suitchecks`; strips with `Tools/render/suit_frames.py`. `AutoCheckSuit.cs` films it in Unity (`AUTOCHECK_PHASES=suit`).
-- Not done: pistols and one-handed guns, enemies, executions and item use (they keep today's poses). Not run in Unity.
+- Then: pistols and one-handed guns, and ordinary soldiers with the same switch (`HeldWeaponView.SuitOn`; never bosses). A soldier's swing now reaches a joined friend with the "melee" event (`Melee.NetSwing`).
+- Not done: executions, item use, two pistols at once, crouched and lying poses (they keep today's). Not run in Unity.

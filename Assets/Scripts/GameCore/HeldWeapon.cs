@@ -1324,7 +1324,7 @@ namespace GameCore
         public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
-            DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitPose.On && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return true; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
+            DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitOn && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return true; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
             if (!visible || mc == null || !mc.NewPoses || who < 0 || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != DuelPose.Weapons[who] || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(who, 2, 4) == null) { _duel = null; return false; }
             DuelBody.Warm(who, 2f); _duel ??= new DuelPose(); _duel.Who = who; _duel.Air = 0f; _duel.Sheet = king ? 0 : visor ? 3 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
@@ -1350,9 +1350,11 @@ namespace GameCore
             return true;
         }
         /// <summary>2026-12-26: a player's melee weapon in the new moves (SuitPose.cs). False = no melee weapon in the hands, or they are busy with something else: the usual drawing.</summary>
+        /// <summary>He moves the new way: players and ordinary people (a boss has his own poses).</summary>
+        public bool SuitOn => SuitPose.On && (Unit is Player || Unit is HumanEnemy h && MeleeCharge?.PoseKey == null && !Boss.Is(h) && !BossArt.Drawn(h));
         bool ShowSuit(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
-            var mc = MeleeCharge; if (!visible || !(Unit is Player) || mc == null || mc.PoseKey != null || weapon?.Db == null || UseKind != null || JawHold || mc.ScriptKind != null && Melee.T >= mc.ScriptAt) return false;
+            var mc = MeleeCharge; if (!visible || mc == null || mc.PoseKey != null || weapon?.Db == null || UseKind != null || JawHold || mc.ScriptKind != null && Melee.T >= mc.ScriptAt) return false;
             var (cat, key) = WeaponArt.Identify(weapon.Db); if (cat != "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, _gun.transform.parent.localEulerAngles.z)) > 20f) return false;      // (turned over: a dive)
             if (_duel == null || !_duel.Suit) _duel = new DuelPose(); _duel.Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)); _duel.Walk = WalkLeg;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x + _slid.x, ay = aimAt.Value.y - unitPos.y + _slid.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
@@ -1503,11 +1505,11 @@ namespace GameCore
                 mc?.PoseKey ?? key, mc != null ? mc.Move : (int)(_swingAt * 7f), mc != null ? mc.From : -1f,
                 mc != null ? Melee.T - mc.GuardAt : 99f, mc != null ? Melee.T - mc.BrokenAt : 99f, mc != null ? mc.OpenK(Melee.T) : 0f, scriptBeat);
             var f = At(since);
-            bool suitGun = SuitPose.On && Unit is Player && cat != "melee" && _w2 == null && UseKind == null && !scriptBeat.HasValue && f.HasSupport && Mathf.Abs(Mathf.DeltaAngle(0f, bodyTurn)) < 20f, suitHand = false;      // 2026-12-26: a gun in the new moves
+            bool suitGun = SuitOn && cat != "melee" && _w2 == null && UseKind == null && !scriptBeat.HasValue && f.HasSupport && Mathf.Abs(Mathf.DeltaAngle(0f, bodyTurn)) < 20f, suitHand = false;      // 2026-12-26: a gun in the new moves
             if (suitGun)
             {
                 float rl = _reloadTime > 0f ? (now - _reloadAt) / _reloadTime : 1f; float[] mg = key != null && WeaponArt.Mag(cat, key).mag != null && WeaponMags.Points.TryGetValue(key, out var mpt) ? mpt : null; bool own = SuitGun.OwnReload(_reloadStyle, mg);
-                f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, local, 0f, 0f, 0f, since, own ? 1f : rl, _reloadStyle, _reloadTrips, mg ?? (WeaponArt.Clips.Contains(key) && WeaponMags.Points.TryGetValue(key, out var cp) ? cp : null), key: key), local, back, _bs, g, mg, WeaponArt.TopMags.Contains(key), _reloadStyle, rl,
+                f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, local, 0f, 0f, 0f, since, own ? 1f : rl, _reloadStyle, _reloadTrips, own ? null : mg ?? (WeaponArt.Clips.Contains(key) && WeaponMags.Points.TryGetValue(key, out var cp) ? cp : null), key: key), local, back, _bs, g, mg, WeaponArt.TopMags.Contains(key), _reloadStyle, rl,
                     HeldPoseMath.Recoil(now - _shotAt, _recover, _hold), _kick, _climb, Heap(now), 1f - _carryK, WalkLeg, out int bodyKey, out suitHand);
                 if (_carryK < 0.9f) DuelBodySprite = SuitBody.Get(Unit, bodyKey);
             }

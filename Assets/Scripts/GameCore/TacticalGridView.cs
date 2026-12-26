@@ -990,7 +990,7 @@ namespace GameCore
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
-            bool duel = up && hv != null && hv.DuelBodySprite != null && !(u is Player && bodyPose != null); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
+            bool duel = up && hv != null && hv.DuelBodySprite != null && !(hv.SuitOn && bodyPose != null); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
             // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
             if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
             {
