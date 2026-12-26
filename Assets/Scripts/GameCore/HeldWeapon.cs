@@ -1373,7 +1373,7 @@ namespace GameCore
             {
                 float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
             }
-            var (second, far) = _duel.Second(); ActPose act = default; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act)) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
+            var (second, far) = _duel.Second(); ActPose act = default; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act) || SuitAct.Holding(Act) || Act == Rt.Act.Throw || Act == Rt.Act.Toss) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
             bool busy = Acting(side, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out act);
             if (busy) { p = _duel.Lowered(act.Low, act.LowDeg, act.Floor); SuitBlade(_gun, sprite, p, bob); var free = new DuelPose.V(act.X - 8f, 16f - act.Y - bob * 16f, act.Front ? -5f : 5f); second = second + (free - second) * _actK; far = act.Front ? -5f : 5f; }
             float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;

@@ -723,7 +723,7 @@ namespace GameCore
             if (kingHere) while (!DuelBody.Warm(DuelPose.King, 30f)) yield return null;                       // the bosses' own maps: their pictures and sounds are made here, not at the first swing
             if (TestingGround.NewMoves && mapId == CathedralJob.Zone) while (!DuelBody.Warm(DuelPose.Verger, 30f)) yield return null;
             if (TestingGround.NewMoves && mapId == Boss.VisorLab) while (!DuelBody.Warm(DuelPose.Visor, 30f)) yield return null;
-            foreach (string fx in CombatFxView.BlastFx) { using (Perf.Sec("FxWarm")) CombatFxView.Strip("Sprites/Fx/px_" + fx, 0, CombatFxView.PxHalf, new Vector2(0.5f, 0.5f)); yield return null; }      // the first grenade of a session stopped the game: its picture (15,000 px wide) and sounds are loaded here
+            foreach (string fx in CombatFxView.BlastFx) { using (Perf.Sec("FxWarm")) CombatFxView.Strip("Sprites/Fx/px_" + fx, 0, CombatFxView.PxHalf, new Vector2(0.5f, 0.5f)); yield return null; }      // a grenade's pictures (15,000 px wide) and sounds, not at the first bang (35-45 ms)
             using (Perf.Sec("FxWarm")) { Sfx.Preload("explosion"); Sfx.Preload("smoke"); }
             HideStrayTexts();
 
