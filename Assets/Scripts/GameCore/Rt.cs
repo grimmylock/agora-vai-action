@@ -239,7 +239,10 @@ namespace GameCore
             public bool Loading;                                      // 2026-12-22: this machine is building a map (TacticalGridView.Loading): the host keeps its body untouchable meanwhile
             public int Quick;                                          // quick slot key pressed, 1-6 (0 = none): uses Player.QuickId(Quick-1)
             public bool Ping; public byte Order;                       // 2026-12-18: the middle mouse button pressed (a ping at the crosshair), the squad wheel's pick (Squad.Attack/Defend/Ignore, 0 = none)
+            public KitGun[] Kit;                                       // a joined friend's weapons: hand, second pistol, melee slot (null = not sent)
         }
+        /// <summary>Co-op: one carried weapon as a friend reports it (NetWorld.WeaponWire, ammo load, Optics.WireFit, rounds loaded and in reserve).</summary>
+        public struct KitGun { public ushort Gun, Mag, Reserve; public byte Load, Fit; }
         public static Input Read(Keyboard k, Mouse m) => new Input
         {
             X = (k.dKey.isPressed || k.rightArrowKey.isPressed ? 1 : 0) - (k.aKey.isPressed || k.leftArrowKey.isPressed ? 1 : 0),

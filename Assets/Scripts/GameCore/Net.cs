@@ -10,6 +10,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using GameData;
 using UnityEngine;
 
 namespace GameCore
@@ -39,7 +40,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -99,7 +100,7 @@ namespace GameCore
         public static void OnLeave(ulong owner)
         {
             if (!ByOwner.TryGetValue(owner, out var p)) return;
-            ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p);
+            ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p);
             GameLog.Write("Co-op: a friend left.");
         }
 
@@ -111,8 +112,62 @@ namespace GameCore
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
             if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
+            if (i.Kit != null) ApplyKit(p, i.Kit);
             Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + LoadingGrace : -1f;   // 2026-12-22: a friend building a map sends this every frame, but one blocking step (the ground paint) can run seconds on a slow PC: if they vanish, it lapses after LoadingGrace
             p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
+        }
+
+        // host: what each friend last said they carry, and the guns made for them (kept, so switching back is never a free reload)
+        class Carried { public Rt.KitGun?[] Said = new Rt.KitGun?[3]; public readonly Dictionary<(bool off, WeaponDef db), Weapon> Guns = new Dictionary<(bool, WeaponDef), Weapon>(); }
+        static readonly Dictionary<Player, Carried> Kits = new Dictionary<Player, Carried>();
+
+        /// <summary>A friend's weapons, put on the host's body of them - only when what they report changes, so a thrown blade or a
+        /// mounted gun on the host isn't undone by the next packet.
+        /// shortcut: upgrades, wear and a throw don't travel back and forth; send them when characters travel with their owner.</summary>
+        static void ApplyKit(Player p, Rt.KitGun[] kit)
+        {
+            if (!Kits.TryGetValue(p, out var c)) Kits[p] = c = new Carried();
+            for (int slot = 0; slot < 3; slot++)
+            {
+                var k = kit[slot]; var said = c.Said[slot];
+                if (said is Rt.KitGun o && o.Gun == k.Gun && o.Load == k.Load && o.Fit == k.Fit) continue;
+                if (slot == 0 && Emplacement.IsMounted(p)) continue;
+                c.Said[slot] = k;
+                var have = slot == 0 ? p.EquippedWeapon : slot == 1 ? p.OffhandWeapon : p.MeleeWeapon;
+                if (have?.Db != null) c.Guns[(slot == 1, have.Db)] = have;
+                var id = NetWorld.WeaponKey(k.Gun);
+                var db = id is (string cat0, string key0) ? WeaponDatabase.Get(cat0, key0) : null;
+                Weapon w = null;
+                if (db != null)
+                {
+                    bool fresh = !c.Guns.TryGetValue((slot == 1, db), out w);
+                    if (fresh) c.Guns[(slot == 1, db)] = w = p.MakeWeapon(id.Value.cat, id.Value.key);
+                    var loads = Ammo.Kinds(db);
+                    string load = k.Load < loads.Count ? loads[k.Load] : "Standard";
+                    bool gun = !CombatRules.IsMelee(w);
+                    string pool = Ammo.Key(db, load);
+                    if (gun && !p.Inventory.AmmoReserve.ContainsKey(pool)) p.Inventory.AmmoReserve[pool] = k.Reserve;   // first time only: the host counts their rounds from here
+                    if (fresh) { w.CurrentAmmoType = load; w.CurrentMagazine = gun ? Mathf.Min(k.Mag, w.MagCapacity) : 1; }
+                    else if (gun && load != w.CurrentAmmoType) { Ammo.Add(p.Inventory, Ammo.Key(db, w.CurrentAmmoType), w.CurrentMagazine); w.CurrentMagazine = 0; w.CurrentAmmoType = load; w.Reload(); }   // Q, as Player.CycleAmmoType
+                    w.Optic = Optics.FromWire(Optics.WireOptic(k.Fit)); w.Under = Optics.FromWire(Optics.WireUnder(k.Fit));
+                }
+                if (slot == 0) { p.EquippedWeapon = w; p.EquippedWeaponCategory = w == null ? null : id.Value.cat; p.EquippedWeaponKey = w == null ? null : id.Value.key; }
+                else if (slot == 1) { p.OffhandWeapon = w; p.OffhandKey = w == null ? null : id.Value.key; }
+                else { p.MeleeWeapon = w; p.MeleeKey = w == null ? null : id.Value.key; }
+                p.ApplyCarryEffects();
+            }
+        }
+
+        /// <summary>Client: what you carry, for the host.</summary>
+        public static Rt.KitGun[] KitOf(Player p)
+        {
+            Rt.KitGun One(Weapon w) => new Rt.KitGun
+            {
+                Gun = NetWorld.WeaponWire(w), Fit = Optics.WireFit(w), Mag = (ushort)Mathf.Clamp(w?.CurrentMagazine ?? 0, 0, 65535),
+                Load = (byte)Mathf.Max(0, w?.Db == null ? 0 : Ammo.Kinds(w.Db).IndexOf(w.CurrentAmmoType)),
+                Reserve = (ushort)Mathf.Clamp(w?.Db == null ? 0 : Ammo.Get(p.Inventory, Ammo.Key(w.Db, w.CurrentAmmoType)), 0, 65535),
+            };
+            return new[] { One(p.EquippedWeapon), One(p.Gunslinging ? p.OffhandWeapon : null), One(p.MeleeWeapon) };
         }
 
         /// <summary>The input a joined player's tick uses; its presses are spent.</summary>
@@ -133,7 +188,7 @@ namespace GameCore
         public static void Tick(float now, Rt.Input mine)
         {
             if (Link == null) return;
-            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
+            if (Mode == Role.Client) { var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { mine.Kit = KitOf(me); mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
             else if (Mode == Role.Host && now >= _nextSnapshot) { _nextSnapshot = now + 1f / SnapshotHz; Link.SendToClients(EncodeSnapshot()); }
         }
 
@@ -182,6 +237,7 @@ namespace GameCore
             w.Write(unchecked((short)bits));
             if (i.Mouse.HasValue) { w.Write(i.Mouse.Value.x); w.Write(i.Mouse.Value.y); }
             w.Write(i.PickSeq); w.Write(i.Pick1); w.Write(i.ArmorIx); w.Write(i.Phys); w.Write(i.Anom); w.Write(i.Order); w.Write((byte)i.Quick); w.Write((byte)(i.Loading ? 1 : 0));
+            if (i.Kit != null) foreach (var g in i.Kit) { w.Write(g.Gun); w.Write(g.Load); w.Write(g.Fit); w.Write(g.Mag); w.Write(g.Reserve); }
             return ms.ToArray();
         }
 
@@ -197,6 +253,7 @@ namespace GameCore
             if (r.BaseStream.Position < r.BaseStream.Length) i.Order = r.ReadByte();   // 2026-12-18: the squad wheel's pick
             if (r.BaseStream.Position < r.BaseStream.Length) i.Quick = r.ReadByte();
             if (r.BaseStream.Position < r.BaseStream.Length) i.Loading = r.ReadByte() != 0;
+            if (r.BaseStream.Position < r.BaseStream.Length) { i.Kit = new Rt.KitGun[3]; for (int k = 0; k < 3; k++) i.Kit[k] = new Rt.KitGun { Gun = r.ReadUInt16(), Load = r.ReadByte(), Fit = r.ReadByte(), Mag = r.ReadUInt16(), Reserve = r.ReadUInt16() }; }
             return i;
         }
 

@@ -164,7 +164,7 @@ namespace GameCore
         public Weapon OffhandWeapon;
         public string OffhandKey;
 
-        public bool Gunslinging => OffhandWeapon != null && (Net.Mode == Net.Role.Client && this != Current || CombatantUtil.HasPerk(this, "Gunslinger"))      // (a friend's copy knows no perks: the host sends the second pistol only when it is drawn)
+        public bool Gunslinging => OffhandWeapon != null && (Net.Mode != Net.Role.Off && this != Current || CombatantUtil.HasPerk(this, "Gunslinger"))      // (a friend's copy knows no perks, on either end: it gets the second pistol only when it is drawn)
             && CombatRules.Category(EquippedWeapon?.Db) == "sidearm";
 
         /// <summary>Puts a sidearm from the pack into the off hand (Gunslinger only); the old

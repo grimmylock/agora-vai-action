@@ -9426,3 +9426,9 @@ Yan: "work on the player/enemy npc animations until they're perfect, test and re
 - The explosion and smoke pictures (up to 14,924 px wide) and their sounds are loaded with the map now (`RebuildSteps`, `FxWarm`, 34-44 ms in Unity) and not at the first bang.
 - Correction: the 0.6 s frame first blamed on the first throw is NOT the throw. The second film (cdf7bb00) names it: the hourly squad tick, `SquadManager.TickHour` 524 ms, of which `hour.resolve` 510 ms. Not touched here.
 - Second Unity film (cdf7bb00, 37 item and two-pistol clips, 39 action clips, 0 console errors), every clip looked at: the faults above are gone. One more fixed after it: throwing with an axe aimed down had the throwing hand on the axe's side (same cause as with items).
+
+## Co-op: a joined player's weapons reach the host (2026-12-26)
+
+- Yan asked. The client never told the host what it held, so the host's body of a friend kept the starting pistol (its damage, rounds and parry were the pistol's). Y and Q also did nothing on a client (`PlayerController` returned first).
+- The Input packet now carries hand, second pistol and melee slot (gun, sight/laser, ammo load, rounds); `Net.ApplyKit` puts them on the host's body only when they change. The host counts the friend's ammo from the first report on.
+- Not synced: upgrades, wear, a thrown blade, the friend's own ammo counter. Harness `KitChecks` pass; the 3 known failures remain (hound, two pt-BR). Not run in Unity, no two-player session.
