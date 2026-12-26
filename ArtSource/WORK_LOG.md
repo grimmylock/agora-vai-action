@@ -9489,3 +9489,6 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 - M and J ask the host for its world page and job log; long pages come in pieces.
 - Death and squad wipe follow the host's rule for a friend, run on their machine (one item wears on death; armor wears and half the pack drops on a wipe, and lies on the host's ground). Input packets are now sent fragmented (`NgoLink.cs`, not compiled by the harness).
 - Harness checks pass; 3 known failures remain. Not run in Unity, no two-player session.
+
+## RT: Varga's revolver redrawn with Gemini (2026-12-26)
+Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
