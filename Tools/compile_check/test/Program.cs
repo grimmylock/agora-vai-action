@@ -5618,11 +5618,12 @@ static class Program {
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
   // 2026-12-25: the Scrap King's and the Verger's new poses (DuelPose): the real fight on the host, and a friend's mirror fed by the real boss block 20 times a second. Per 1/60 s: host pose, client pose.
+  static bool NewMovesRun = true; static HumanEnemy DuelCopy;
   static void DuelRun(Boss.Def def, string mv, float deg, Action<Boss.Fight, float, DuelPose, DuelPose, float> frame, float tail = 0.6f) {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 500f; UnityEngine.Time.unscaledTime = 500f; const float dt = 1f / 60f; UnityEngine.Time.deltaTime = dt;
     try {
-      p.Hp = p.MaxHp = 100000000; var f = Boss.Spawn(def, px + 2, py); var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
-      var copy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { IsKing = def == Boss.King, Sheet = def == Boss.King ? 0 : 1 }, cli = new DuelPose { IsKing = host.IsKing, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
+      p.Hp = p.MaxHp = 100000000; var f = Boss.Spawn(def, px + 2, py); f.NewMoves = NewMovesRun; var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
+      var copy = DuelCopy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { IsKing = def == Boss.King, Sheet = def == Boss.King ? 0 : 1 }, cli = new DuelPose { IsKing = host.IsKing, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
       float t0 = UnityEngine.Time.time + 0.2f, end = float.MaxValue; bool begun = false; float now() => UnityEngine.Time.time;
       for (int i = 0; i < 60 * 20 && now() < end; i++) {
         UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).DiveUntil = -1f;
@@ -5646,6 +5647,11 @@ static class Program {
     System.IO.File.WriteAllText(path, sb.Append("}}").ToString()); Console.WriteLine("duelframes -> " + path);
   }
   static void DuelPoseChecks() {
+    foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
+      NewMovesRun = nw; int same = 0, all = 0; float reach = 0f; var mv = def.Moves[0]; DuelRun(def, mv.Name, 0f, (f, t, a, b, dt) => { all++; var fr = Boss.Fights[0].Unit; reach = Melee.Shape(fr.EquippedWeapon, 0, fr).reach; if (Melee.ChargeOf(fr).NewPoses == nw && (DuelCopy == null || Melee.ChargeOf(DuelCopy).NewPoses == nw)) same++; }); NewMovesRun = true;
+      Check(all > 0 && same == all && DuelCopy != null, $"{def.Name}, {(nw ? "new" : "today's")} moves: host and friend draw the same version ({same} of {all} frames)");
+      if (def == Boss.Verger) Check(nw ? reach < 2.5f : reach > 2.8f, $"The Verger's reach with {(nw ? "new" : "today's")} moves: {reach:0.00} tiles");
+    }
     foreach (var def in new[] { Boss.King, Boss.Verger }) {      // every body picture the real fight shows was made beforehand (DuelBody.Warm)
       bool king = def == Boss.King; var sw = System.Diagnostics.Stopwatch.StartNew(); var all = DuelBody.Keys(king).ToList(); double ms = sw.Elapsed.TotalMilliseconds; var made = new HashSet<int>(all.Where(k => k >= 0)); var miss = new Dictionary<int, string>(); int shown = 0;
       foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) if (q.Acting) { shown++; int k = q.BodyKey(); if (!made.Contains(k)) miss.TryAdd(k, FormattableString.Invariant($"{m.Name} {deg} {t:0.00}")); } }, 0.2f);

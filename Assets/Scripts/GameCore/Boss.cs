@@ -90,7 +90,7 @@ namespace GameCore
 
         public class Fight
         {
-            public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f, CueFrom = -1f; public bool InhaleDone;
+            public bool NewMoves; public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f, CueFrom = -1f; public bool InhaleDone;
             public int Phase = 1;
             public float LungedFor = -1f; public Move Doing; public int HitsLeft; public float StrikeAt = -1f, NextMoveAt, NextStep, StaggerUntil = -1f;
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
@@ -343,7 +343,7 @@ namespace GameCore
             if (f.Stalking && f.Doing == null && f.Def == OrderlyBoss.Def) { OrderlyBoss.StalkTick(f); return; }   // 2026-11-21: the roaming stage (a move in progress, the catch, runs the normal way below)
             var h = f.Unit; float now = Time.time;
             // Visor 2: his wind-up is held through the glint, and the strike starts just before the hit lands
-            var mc = Melee.ChargeOf(h); mc.PoseKey = f.Def.PoseKey; mc.Pace = f.Def.Pace;
+            var mc = Melee.ChargeOf(h); mc.PoseKey = f.Def.PoseKey; mc.Pace = f.Def.Pace; mc.NewPoses = f.NewMoves;
             if (f.Doing == null && now >= f.CallUntil) mc.SwingFrom = -1f;
             else if (mc.SwingFrom >= 0f && now >= f.StrikeAt - HeldPoseMath.ChopOf(HeldPoseMath.StyleOf(mc.PoseKey), mc.Move) / mc.Pace) { float held = now - mc.SwingFrom; mc.SwingFrom = -1f; mc.SwungAt = now - Mathf.Min(held, HeldPoseMath.WindUp) / mc.Pace; }
             if (f.Doing != null && f.GlintDue >= 0f && now >= f.GlintDue) { f.GlintDue = -1f; Glint(f, Red(f.Doing, f.Doing.Hits - f.HitsLeft)); }

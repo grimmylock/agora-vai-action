@@ -18,7 +18,7 @@ namespace GameCore
             float now = Melee.T; var c = Melee.ChargeOf(f.Unit);
             bool wind = c.SwingFrom >= 0f, swung = !wind && c.Since(now) >= 0f && c.Since(now) < HeldPoseMath.SwingLength;
             var fl = VergerScythe.FlyingOf(f); bool feint = now - c.FeintAt < 0.4f;
-            w.Write((byte)((wind ? 1 : 0) | (swung ? 2 : 0) | (c.Red ? 4 : 0) | (feint ? 8 : 0) | (fl != null ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (now - c.GuardAt < 0.25f ? 64 : 0)));   // 32 / 64: his weapon was just knocked aside / he just raised his guard
+            w.Write((byte)((c.NewPoses ? 128 : 0) | (wind ? 1 : 0) | (swung ? 2 : 0) | (c.Red ? 4 : 0) | (feint ? 8 : 0) | (fl != null ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (now - c.GuardAt < 0.25f ? 64 : 0)));   // 32 / 64: his weapon was just knocked aside / he just raised his guard; 128: the new moves
             w.Write((byte)c.Move); w.Write(T(wind ? now - c.SwingFrom : swung ? now - c.SwungAt : 0f)); w.Write(T(now - c.FeintAt)); w.Write(T(c.OpenUntil - now));
             Boss.BeatsOf(f, _beats); int n = System.Math.Min(MaxBeats, _beats.Count); w.Write((byte)n);
             for (int i = 0; i < n; i++) w.Write((byte)(Mathf.Clamp(Mathf.RoundToInt(_beats[i].In * 20f), 0, 127) | (_beats[i].Red ? 128 : 0)));
@@ -38,7 +38,7 @@ namespace GameCore
         {
             if (i == null) return;
             float now = Melee.T; var c = Melee.ChargeOf(f.Unit);
-            c.PoseKey = f.Def.PoseKey; c.Pace = f.Def.Pace; c.Move = i.Move; c.From = -1f; c.Red = (i.Pose & 4) != 0;
+            c.PoseKey = f.Def.PoseKey; c.NewPoses = (i.Pose & 128) != 0; c.Pace = f.Def.Pace; c.Move = i.Move; c.From = -1f; c.Red = (i.Pose & 4) != 0;
             c.SwingFrom = (i.Pose & 1) != 0 ? now - i.Swing : -1f;
             c.SwungAt = (i.Pose & 2) != 0 ? now - i.Swing : -99f;
             c.FeintAt = (i.Pose & 8) != 0 ? now - i.Feint : -99f; f.FeintAt = (i.Pose & 8) != 0 ? Time.time - i.Feint : -99f;

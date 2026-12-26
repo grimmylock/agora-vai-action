@@ -168,14 +168,19 @@ namespace GameCore
         }
 
         /// <summary>Boss 5: the Scrap King at his Nest (the Scrapyard's tallest pile), sledgehammer (F parries).</summary>
-        public static void KingDuel(Player p)
+        public static void KingDuel(Player p) => KingFight(p, false);
+        /// <summary>2026-12-26 (Yan: "scrap king - test with new moves"): the same fight, drawn with the new poses (DuelPose). The Verger's below too. A joined friend sees whichever the host picked.</summary>
+        public static void KingDuelNew(Player p) => KingFight(p, true);
+        public static bool NewMoves;      // the last of these fights asked for was a new-moves one: the map load makes its pictures
+        static void KingFight(Player p, bool moves)
         {
-            var l = EnterArena("scrapyard", Tier2Jobs.King, 9, null, () => KingDuel(Player.Current), "king_done", "king_exiled");
-            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); Boss.Spawn(Boss.King, fx, fy).NextMoveAt = UnityEngine.Time.time + 1.6f; return; }
+            NewMoves = moves;
+            var l = EnterArena("scrapyard", Tier2Jobs.King, 9, null, () => KingFight(Player.Current, moves), "king_done", "king_exiled");
+            if (l == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); var g = Boss.Spawn(Boss.King, fx, fy); g.NewMoves = moves; g.NextMoveAt = UnityEngine.Time.time + 1.6f; return; }
             var (x, y) = TerrainMap.FindNearestEnterable(l.X, l.Y + 1);
-            var f = Boss.Spawn(Boss.King, x, y); f.NextMoveAt = UnityEngine.Time.time + 2.6f; Rt.SetOffset(f.Unit, 0f, 0f);
+            var f = Boss.Spawn(Boss.King, x, y); f.NewMoves = moves; f.NextMoveAt = UnityEngine.Time.time + 2.6f; Rt.SetOffset(f.Unit, 0f, 0f);
             Story.Cutscene(x + 0.5f, y + 0.5f, 2.0f);
-            ArenaLog("The Scrap King's Nest: the King on his pile with the sledgehammer (F parries).");
+            ArenaLog("The Scrap King's Nest: the King on his pile with the sledgehammer (F parries)." + (moves ? " New moves." : ""));
         }
 
         /// <summary>Boss: the Array Commander in the Antenna Grid's Control Bunker (shield while his guards live, Tolik's tackle, the 3-minute broadcast; F parries the white blows).</summary>
@@ -192,16 +197,19 @@ namespace GameCore
         public static void CathedralJobTest(Player p) => CathedralJob.StartTest(8);
 
         /// <summary>Boss 6: the Verger's duel on the range - him 6 tiles in front of you with the scythe (F parries).</summary>
-        public static void VergerDuel(Player p)
+        public static void VergerDuel(Player p) => VergerFight(p, false);
+        public static void VergerDuelNew(Player p) => VergerFight(p, true);
+        static void VergerFight(Player p, bool moves)
         {
+            NewMoves = moves;
             // 2026-11-23 (Yan: "make his entry in the bossfight testing grounds send us to the cathedral"): the cathedral itself, you at the doors, him walking down from the altar end (his introduction plays)
             Boss.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Story.Clear("verger_done");
             DungeonLairs.Skip(CathedralJob.Zone); MacroState.Current.CurrentZoneId = CathedralJob.Zone; ZoneTravel.EnterZone(CathedralJob.Zone);
             var door = CathedralJob.Mark("Cathedral Doors") ?? CathedralJob.Mark(CathedralJob.Rope); var altar = CathedralJob.Mark(CathedralJob.AltarMark) ?? CathedralJob.Mark(CathedralJob.Rope);
-            if (door == null || altar == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y); VergerBoss.Spawn(fx, fy, false); return; }
+            if (door == null || altar == null) { var (fx, fy) = TerrainMap.FindNearestEnterable(p.X + 6, p.Y); VergerBoss.Spawn(fx, fy, false).NewMoves = moves; return; }
             int k = 0; foreach (var q in Player.All) { int sx = System.Math.Sign(altar.X - door.X), sy = System.Math.Sign(altar.Y - door.Y); var (px, py) = TerrainMap.FindNearestEnterable(door.X + sx * 2 + k % 3, door.Y + sy * (2 + k / 3)); q.X = px; q.Y = py; Rt.SetOffset(q, 0f, 0f); k++; }
             var (x, y) = TerrainMap.FindNearestEnterable(altar.X, altar.Y + 1);
-            VergerBoss.Spawn(x, y, true);
+            VergerBoss.Spawn(x, y, true).NewMoves = moves;
             GameLog.Write("[TESTING GROUND] The abandoned cathedral: you at the doors, the Verger coming down the nave from the altar. Main menu > Testing Ground to come back.");
         }
 

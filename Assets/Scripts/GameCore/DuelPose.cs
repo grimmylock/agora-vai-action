@@ -1,6 +1,7 @@
 // 2026-12-25 (Yan, on the previews: "everything feels much more alive now"; then "yes, the verger too"): the Scrap King and the Verger, posed instead of tilted.
 // The weapon is a real 3D direction (shaft + blade) that swings round him, winds up behind him and drags through; the body answers it (steps, dips, throws his weight, hops) by moving whole pieces of his own
 // sprite by whole pixels. Nothing is stretched and no arms are drawn. DuelPose is the pure maths, one per unit; DuelBody builds the body picture and cuts the weapon pictures (art: ArtSource/make_duel_art.py).
+// 2026-12-26 (Yan: "add an alternate version of the scrap king to the game ... test with new moves"): only bosses with Boss.Fight.NewMoves use it (Testing Ground > "test with new moves"); everywhere else they fight as before.
 // View only: it reads the swing on Melee.Charge (which the snapshot carries: DuelNet, KingHammer.FromNet), so a friend's mirror plays the same moves. Hits, reach and timing are Boss.cs's, untouched.
 // Units: sprite pixels, 16 a tile, x from the middle of the body, y up from the feet; angles in degrees, azimuth from the aim (+ = his left), elevation from the floor.
 using System.Collections.Generic;
@@ -249,7 +250,7 @@ namespace GameCore
         static void Reset() { Made.Clear(); Todo[0] = Todo[1] = null; Ready[0] = Ready[1] = false; for (int i = 0; i < 2; i++) { Cells[i] = null; Sheets[i] = null; Px[i] = null; } }
 
         // 2026-12-25 (Unity check: the first Feint Cut stopped the game 131 ms, the first Hook 50): every picture either boss needs is made before he fights: behind the loading screen on his own map
-        // (TacticalGridView.RebuildSteps), and wherever else he turns up, a little each frame from the moment he is drawn (HeldWeapon.ShowDuel; his name card is on screen then). His sounds too.
+        // (TacticalGridView.RebuildSteps, for the Testing Ground's new-moves entries), and on a friend's machine a little each frame from the moment he is drawn (HeldWeapon.ShowDuel; his name card is on screen then). His sounds too.
         static readonly IEnumerator<int>[] Todo = new IEnumerator<int>[2]; static readonly bool[] Ready = new bool[2];
         /// <summary>Works for up to `ms`; true when everything is made.</summary>
         public static bool Warm(bool king, float ms)
@@ -285,7 +286,7 @@ namespace GameCore
         /// <summary>What lies beside him when he is dead: the same thin picture he fought with (null = not one of the two; the usual drop).</summary>
         public static Sprite Dropped(ICombatant u, Weapon w)
         {
-            if (u == null || w?.Db == null) return null; string k = Melee.ChargeOf(u).PoseKey; bool king = k == HeldPoseMath.KingPoses; if (!king && k != HeldPoseMath.VergerPoses) return null;
+            if (u == null || w?.Db == null || !Melee.ChargeOf(u).NewPoses) return null; string k = Melee.ChargeOf(u).PoseKey; bool king = k == HeldPoseMath.KingPoses; if (!king && k != HeldPoseMath.VergerPoses) return null;
             return WeaponArt.Identify(w.Db).Item2 == (king ? "Sledgehammer" : "VergerScythe") ? Weapon(king, 2, 4) : null;
         }
 

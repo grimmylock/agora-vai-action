@@ -77,12 +77,12 @@ namespace GameCore
             // 2026-12-15 the King: slam, wide sweep, rising (as the heavy set); ground pound, scrap throw, hammer spin do their damage as hazards (KingHammer), so these three only matter if a swing ever lands
             new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f), (1f, 360f, true, 1f), (1f, 60f, false, 1f), (1f, 360f, true, 1f) },
         };
-        public const float VergerReach = 0.8f;   // 2026-12-25: his hands stay by his body in the new poses (DuelPose), so his blows stop where the drawn blade does (2.9 -> 2.35 tiles, to your middle); a player's scythe is unchanged
+        public const float VergerReach = 0.8f;   // 2026-12-25: his hands stay by his body in the new poses (DuelPose), so his blows stop where the drawn blade does (2.9 -> 2.35 tiles, to your middle); a player's scythe and the Verger with his old moves are unchanged
         public static (float reach, float arc, bool all, float dmg) Shape(Weapon w, int move, ICombatant by = null)
         {
             var st = HeldPoseMath.StyleOf(by != null && ChargeOf(by).PoseKey != null ? ChargeOf(by).PoseKey : w?.Db != null ? KeyOf(w) : null); var row = Shapes[(int)st];
             var m = row[((move % row.Length) + row.Length) % row.Length];
-            return (For(w).Reach * m.reach * WeaponArt.Scale(w?.Db != null ? KeyOf(w) : null) * (by is HumanEnemy && st == HeldPoseMath.StyleOf(HeldPoseMath.VergerPoses) ? VergerReach : 1f), m.arc, m.all, m.dmg);       // 2026-11-23: the weapon is drawn bigger in the hand (WeaponArt.HandScale), so it reaches as far as it looks
+            return (For(w).Reach * m.reach * WeaponArt.Scale(w?.Db != null ? KeyOf(w) : null) * (by is HumanEnemy && st == HeldPoseMath.Style.Verger && ChargeOf(by).NewPoses ? VergerReach : 1f), m.arc, m.all, m.dmg);       // 2026-11-23: the weapon is drawn bigger in the hand (WeaponArt.HandScale), so it reaches as far as it looks
         }
         /// <summary>RT 7v: how long a blunt hit leaves a human dazed: the heavier, the longer (4 s for a 1 kg bat, 8 for the sledge).</summary>
         public static float ConcussSeconds(Weapon w) => Mathf.Clamp(3f + (w?.Db?.WeightKg ?? 1f) * 1.25f, 3f, 8f);
@@ -122,6 +122,7 @@ namespace GameCore
             }
             public bool Red;                                    // Melee 4: this swing can't be parried (a boss's red move): its smear is red
             public string PoseKey;
+            public bool NewPoses;                               // 2026-12-26: drawn by DuelPose (the Testing Ground's "test with new moves" bosses); Boss.Fight.NewMoves, DuelNet
             public float Pace = 1f;                             // Visor 4: how fast his swings play (0.5 = half speed: a strike you can see coming)
             public float Since(float now) => (now - SwungAt) * Pace;                              // Visor 2: a boss's own pose and shape set (HeldPoseMath.VisorPoses), else his weapon's       // Melee 2d: the parry guard went up; his guard was broken by a perfect parry
             public void Next(float now)

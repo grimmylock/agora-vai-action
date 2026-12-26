@@ -1318,13 +1318,13 @@ namespace GameCore
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
         public static bool CarryInFrontWhenAway = false;
 
-        // 2026-12-25: the Scrap King and the Verger are posed by DuelPose (see there). False = not one of them, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
+        // 2026-12-25: the Scrap King and the Verger are posed by DuelPose (see there). False = not one of them, or he fights with his old moves, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
         DuelPose _duel; float _awayK; static readonly List<Boss.Beat> DuelBeats = new List<Boss.Beat>();
         public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
             DuelBodySprite = null; DuelOff = Vector3.zero; var mc = MeleeCharge; bool king = mc?.PoseKey == HeldPoseMath.KingPoses;
-            if (!visible || mc == null || !king && mc.PoseKey != HeldPoseMath.VergerPoses || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != (king ? "Sledgehammer" : "VergerScythe") || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(king, 2, 4) == null) { _duel = null; return false; }
+            if (!visible || mc == null || !mc.NewPoses || !king && mc.PoseKey != HeldPoseMath.VergerPoses || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != (king ? "Sledgehammer" : "VergerScythe") || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(king, 2, 4) == null) { _duel = null; return false; }
             DuelBody.Warm(king, 2f); _duel ??= new DuelPose(); _duel.IsKing = king; _duel.Sheet = king ? 0 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
             float now = Melee.T, hitIn = float.NaN; for (int i = 0; i < Boss.Fights.Count; i++) if (Boss.Fights[i].Unit.EquippedWeapon == weapon) { Boss.BeatsOf(Boss.Fights[i], DuelBeats); if (DuelBeats.Count > 0) hitIn = DuelBeats[0].In; break; }
