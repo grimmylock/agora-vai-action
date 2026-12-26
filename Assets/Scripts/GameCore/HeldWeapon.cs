@@ -1321,7 +1321,7 @@ namespace GameCore
 
         // 2026-12-25: the Scrap King, the Verger and (2026-12-26) the Visor are posed by DuelPose (see there). False = none of them, or he fights with his old moves, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
         DuelPose _duel; public ICombatant Unit; public int WalkLeg; float _awayK; Vector3 _slid; static readonly List<Boss.Beat> DuelBeats = new List<Boss.Beat>();
-        public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
+        public float DuelAt = -9f; public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
             DuelBodySprite = null; DuelOff = Vector3.zero; if (SuitOn && ShowSuit(weapon, armor, unitPos, aimAt, visible)) return true; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;

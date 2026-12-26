@@ -399,7 +399,7 @@ namespace GameCore
             Vector3 from = marker != null ? marker.transform.position : TacticalGridView.GridToWorld(e.FromX, e.FromY);
             var targetMarker = e.Target != null ? _markerOf(e.Target) : null;
             Vector3 to = targetMarker != null ? targetMarker.transform.position : TacticalGridView.GridToWorld(e.ToX, e.ToY);
-            if (e.EndX >= 0f) to = new Vector3(e.EndX, -e.EndY, 0f);   // real-time fork: where the round really stopped
+            if (e.EndX >= 0f || e.Flying || e.Landed) to = new Vector3(e.EndX, -e.EndY, 0f);   // real-time fork: where the round really stopped (2026-12-26: past the map's west edge too: the gun jumped to point at tile 0,0)
             var (dx, dy) = Dir(from, to);
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
