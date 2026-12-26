@@ -1,14 +1,14 @@
-"""The Scrap King's and the Verger's new moves exactly as the game poses them (DuelPose.cs on the real Boss.cs fight; harness command `duelframes`), without Unity.
-python3 Tools/render/duel_frames.py king|verger "<move>" <out.png|out.gif> [aim degrees ...]      (run Tools/compile_check/runtest.sh once first, it builds /tmp/test.dll)"""
+"""The Scrap King's, the Verger's and the Visor's new moves exactly as the game poses them (DuelPose.cs on the real Boss.cs fight; harness command `duelframes`), without Unity.
+python3 Tools/render/duel_frames.py king|verger|visor "<move>" <out.png|out.gif> [aim degrees ...]      (run Tools/compile_check/runtest.sh once first, it builds /tmp/test.dll)"""
 import base64, json, math, os, struct, subprocess, sys, tempfile
 from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); DUEL = os.path.join(ROOT, 'Assets/Resources/Sprites/Duel'); S, BG = 4, (84, 74, 60, 255); W, H, CX, CY = 100, 92, 50, 62      # px a sprite pixel; the picture in sprite pixels; his feet
 sheet = lambda n: Image.open(os.path.join(DUEL, f'duel_{n}.bytes')).convert('RGBA')
-CELL = {'king': (88, 60, 16, 30), 'verger': (108, 62, 24, 44)}; GLOVES = {'king': ((42, 36, 32), (106, 74, 42)), 'verger': ((37, 37, 43), (58, 38, 24))}
+CELL = {'king': (88, 60, 16, 30), 'verger': (108, 62, 24, 44), 'visor': (72, 40, 14, 20)}; GLOVES = {'king': ((42, 36, 32), (106, 74, 42)), 'verger': ((37, 37, 43), (58, 38, 24)), 'visor': ((31, 34, 38), (42, 44, 48))}
 
 def frames(who, move, deg):
     art = tempfile.mkdtemp()
-    for n in ('king_body', 'verger_body'):
+    for n in ('king_body', 'verger_body', 'visor_body'):
         im = sheet(n); open(f'{art}/duel_{n}.raw', 'wb').write(b'RAW1' + struct.pack('<ii', *im.size) + im.transpose(Image.FLIP_TOP_BOTTOM).tobytes())
     out = art + '/f.json'; subprocess.run(['dotnet', '/tmp/test.dll', 'duelframes', out, who, move, str(deg)], check=True, env={**os.environ, 'DUEL_ART': art}, stdout=subprocess.DEVNULL); d = json.load(open(out))
     return d['f'], {int(k): Image.frombytes('RGBA', (44, 34), base64.b64decode(v)).transpose(Image.FLIP_TOP_BOTTOM) for k, v in d['bodies'].items()}
@@ -21,7 +21,7 @@ def glove(who):
     return im.resize((5 * S, 4 * S), Image.NEAREST)
 
 def draw(who, f, bodies, art):
-    c = Image.new('RGBA', (W * S, H * S), BG); ox, oy = f['off'][0] * 16, f['off'][1] * 16; ImageDraw.Draw(c).ellipse([(CX + ox - 5) * S, (CY - 2) * S, (CX + ox + 5) * S, (CY + 1) * S], fill=(62, 54, 44, 255)); at = lambda x, y: ((CX + ox + x) * S, (CY - oy - y) * S); w, h, gx, gy = CELL[who]
+    c = Image.new('RGBA', (W * S, H * S), BG); ox, oy = f['off'][0] * 16, f['off'][1] * 16; fl = CY - (oy - f['lift'] * 16); ImageDraw.Draw(c).ellipse([(CX + ox - 5) * S, (fl - 2) * S, (CX + ox + 5) * S, (fl + 1) * S], fill=(62, 54, 44, 255)); at = lambda x, y: ((CX + ox + x) * S, (CY - oy - y) * S); w, h, gx, gy = CELL[who]
     def blade(q, tint=None):
         x, y, t, r, flip, deg, _ = q; im = art.crop((t * w, r * h, t * w + w, r * h + h)); py = gy
         if flip: im = im.transpose(Image.FLIP_TOP_BOTTOM); py = h - gy

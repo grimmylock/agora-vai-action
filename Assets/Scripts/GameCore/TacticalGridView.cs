@@ -330,7 +330,7 @@ namespace GameCore
                 if (!shown) continue;
                 if (red && enemy.IsAlive()) MutantVoice.Voice(enemy, MutantVoice.Say.Alert);   // 2026-12-23: the growl when it spots you (the red "!"; a client has SpottedAt from the snapshot)
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
-                if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]);
+                if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]); else if (DuelStep.Dashing(enemy)) SpawnGhost(_enemyMarkers[i], 0.55f);      // 2026-12-26: the Visor's spring in and out
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
                 if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
@@ -720,8 +720,9 @@ namespace GameCore
             }
             else _roofs = null;
             bool kingHere = false; if (TestingGround.NewMoves) foreach (var lm in TerrainMap.Landmarks) if (lm.Name == Tier2Jobs.King) kingHere = true;
-            if (kingHere) while (!DuelBody.Warm(true, 30f)) yield return null;                       // the bosses' own maps: their pictures and sounds are made here, not at the first swing
-            if (TestingGround.NewMoves && mapId == CathedralJob.Zone) while (!DuelBody.Warm(false, 30f)) yield return null;
+            if (kingHere) while (!DuelBody.Warm(DuelPose.King, 30f)) yield return null;                       // the bosses' own maps: their pictures and sounds are made here, not at the first swing
+            if (TestingGround.NewMoves && mapId == CathedralJob.Zone) while (!DuelBody.Warm(DuelPose.Verger, 30f)) yield return null;
+            if (TestingGround.NewMoves && mapId == Boss.VisorLab) while (!DuelBody.Warm(DuelPose.Visor, 30f)) yield return null;
             HideStrayTexts();
 
             // Exits are fixed for the duration of this visit (recomputed only on zone entry / a
@@ -989,7 +990,7 @@ namespace GameCore
             if (hv != null) hv.BodyDrop = bodyPose != null && (bodyPose.StartsWith("crouch") || bodyPose.StartsWith("kneel") || bodyPose.StartsWith("sit") || bodyPose.StartsWith("stagger")) ? 1f : 0f;
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
-            bool duel = up && hv != null && hv.DuelBodySprite != null; if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King and the Verger mid-move (DuelPose)
+            bool duel = up && hv != null && hv.DuelBodySprite != null; if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
             // 2026-12-11: a boss with no kneel frame (the Verger's coat is a unique with no pose sheet) sags instead: the body squashes a tenth, wider, feet kept on the ground
             if (up && Boss.Heaving(u) && !posedArt && marker.sprite != null)
             {
@@ -1116,13 +1117,13 @@ namespace GameCore
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
         // 2026-11-23 (Yan: "the after-image as a low opacity version of himself"): a red-tinted copy of his marker sprite every 0.05 s while he swings, fading over 0.3 s (no ghost of the held scythe yet)
         readonly System.Collections.Generic.List<(SpriteRenderer sr, float born, float life, float a0)> _ghosts = new System.Collections.Generic.List<(SpriteRenderer, float, float, float)>(); float _ghostAt;
-        void SpawnGhost(SpriteRenderer src)
+        void SpawnGhost(SpriteRenderer src, float grey = 0f)
         {
             if (src == null || Time.time < _ghostAt) return; _ghostAt = Time.time + 0.05f;
             var go = new GameObject("Afterimage"); go.transform.SetParent(_root.transform, false); go.transform.position = src.transform.position; go.transform.rotation = src.transform.rotation; go.transform.localScale = src.transform.localScale;
-            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = src.sprite; sr.flipX = src.flipX; sr.flipY = src.flipY; sr.sortingOrder = src.sortingOrder - 2; sr.color = new Color(1f, 0.4f, 0.35f, 0.3f);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = src.sprite; sr.flipX = src.flipX; sr.flipY = src.flipY; sr.sortingOrder = src.sortingOrder - 2; sr.color = grey > 0f ? new Color(grey, grey, grey, 0.3f) : new Color(1f, 0.4f, 0.35f, 0.3f);
             _ghosts.Add((sr, Time.time, 0.3f, 0.3f));
-            var hv = Held(src); var gun = hv != null && hv.Visible ? hv.GunRenderer : null;                                  // and the scythe in his hands, where it is now
+            var hv = Held(src); var gun = hv != null && hv.Visible && grey <= 0f ? hv.GunRenderer : null;                                  // and the scythe in his hands, where it is now
             if (gun != null && gun.sprite != null)
             {
                 var gg = new GameObject("AfterimageScythe"); gg.transform.SetParent(_root.transform, false); gg.transform.position = gun.transform.position; gg.transform.rotation = gun.transform.rotation; gg.transform.localScale = gun.transform.lossyScale;

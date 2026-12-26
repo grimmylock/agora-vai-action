@@ -149,10 +149,13 @@ namespace GameCore
         static void ArenaLog(string what) => GameLog.Write("[TESTING GROUND] " + what + " Dying restarts it; pause menu > BACK TO RANGE to leave.");
 
         /// <summary>Boss 1: the Visor in Secret Lab Beta's hidden wing: the wall already broken, you at the corridor's near end, his body in black armour in its room (E on it pulls the hatchet and he gets up).</summary>
-        public static void VisorDuel(Player p)
+        public static void VisorDuel(Player p) => VisorFight(p, false);
+        public static void VisorDuelNew(Player p) => VisorFight(p, true);
+        static void VisorFight(Player p, bool moves)
         {
-            var l = EnterArena(Boss.VisorLab, Boss.VisorMark, 8, Boss.CrackedWall, () => VisorDuel(Player.Current), "visor_done");
-            if (l == null) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); Boss.WakeVisor(p, x, y); return; }
+            NewMoves = moves;      // (he gets up when you pull the hatchet: Boss.WakeVisor reads it)
+            var l = EnterArena(Boss.VisorLab, Boss.VisorMark, 8, Boss.CrackedWall, () => VisorFight(Player.Current, moves), "visor_done");
+            if (l == null) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y); Boss.WakeVisor(p, x, y).NewMoves = moves; return; }
             var w = TerrainMap.Landmarks.FirstOrDefault(m => m.Name == Boss.CrackedWall);
             if (w != null && TerrainMap.GetTile(w.X, w.Y).Type == TileType.Solid) TerrainMap.SetTileType(w.X, w.Y, TileType.Difficult, "rubble");
             ArenaLog("Secret Lab Beta, the hidden wing: the body in black armour lies ahead. E on it pulls the hatchet.");

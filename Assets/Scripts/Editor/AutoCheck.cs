@@ -149,7 +149,8 @@ public static partial class AutoCheck
             ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
             ("mother_hollow", TestingGround.MotherHollowFight), ("singer", TestingGround.SingerFight), ("ferryman", TestingGround.FerrymanFight),
             ("specimen", TestingGround.SpecimenGrownFight), ("excavator", TestingGround.ExcavatorFight), ("orderly", p => TestingGround.OrderlyFight(p)),
-            ("king", TestingGround.KingDuel), ("king_new", TestingGround.KingDuelNew), ("verger_new", TestingGround.VergerDuelNew), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
+            ("king", TestingGround.KingDuel), ("king_new", TestingGround.KingDuelNew), ("verger_new", TestingGround.VergerDuelNew), 
+            ("visor_new", p => { TestingGround.VisorDuelNew(p); var l = Lm(Boss.VisorMark); if (l != null) Boss.WakeVisor(p, l.X, l.Y); }), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
             ("eel_platform1", p => TestingGround.EelPlatformFight(p, 1)), ("eel_platform2", p => TestingGround.EelPlatformFight(p, 2)) };
         foreach (var (name, fight) in bosses)
         {

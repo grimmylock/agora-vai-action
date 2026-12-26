@@ -112,7 +112,7 @@ namespace GameCore
             {
                 bool human = e is HumanEnemy; var h = e as HumanEnemy; int a = human ? Idx(_wepIdx, h.EquippedWeapon?.Db) : Idx(_mutIdx, e.Db), b = human ? Idx(_armIdx, h.EquippedArmor) : 0xFFFF;
                 int fr = human ? ((System.Math.Max(0, _fac.IndexOf(h.FactionName)) << 3) | System.Math.Max(0, CombatRules.RankIndex(h.Rank))) : 0;
-                var (ox, oy) = Rt.Offset(e); bool alive = e.IsAlive() && e.Hp > 0;
+                var (ox, oy) = Rt.Offset(e); var (stx, sty) = Rt.Step(e); ox -= stx; oy -= sty;      /* a duel boss's footwork goes in his own block (DuelNet) */ bool alive = e.IsAlive() && e.Hp > 0;
                 bool spotted = now - e.SpottedAt < 2.5f, calling = EncounterState.Caller == e && EncounterState.CallAt >= 0f;      // the "!" over its head (yellow while it notices you, red when it spots you) and the radio icon
                 w.Write((ushort)IdOf(e)); w.Write((byte)((human ? 1 : 0) | (alive ? 2 : 0) | (e.IsAggroed ? 4 : 0) | (spotted ? 8 : 0) | (calling ? 16 : 0) | (e.IsCloaked ? 32 : 0) | (MutantAttack.NetState(e, now).code != 0 ? 64 : 0) | (Pose(e).code != 0 ? 128 : 0))); w.Write((ushort)a); w.Write((ushort)b); w.Write((byte)fr);
                 w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));

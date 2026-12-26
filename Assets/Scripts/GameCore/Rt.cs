@@ -23,12 +23,32 @@ namespace GameCore
         public static (float x, float y) Offset(ICombatant u)
         {
             var (sx, sy) = u != null && Slide.TryGetValue(u, out var sl) ? sl : (0f, 0f);
+            if (u != null && Feet.TryGetValue(u, out var ft)) { sx += ft.X; sy += ft.Y; }
             if (u != null && Off.TryGetValue(u, out var o)) return (o.x + sx, o.y + sy);
             if (u == null || u is Player) return (0f, 0f);
             int h = CombatantUtil.StableId(u) * 73856093;             // NPCs: the fixed spot of Batch 114 (RT 7z-d: stable, not GetHashCode)
             return (((h & 255) / 255f - 0.5f) * 0.55f + sx, -(((h >> 8) & 255) / 255f - 0.5f) * 0.4f + sy);
         }
         public static void SetOffset(ICombatant u, float x, float y) => Off[u] = (x, y);
+        // 2026-12-26: a duel boss's footwork (DuelStep: the Visor springs back and comes in again with every stab), on top of where he stands: part of Offset, so rounds, blades and the picture all agree. Kept out of the
+        // glide (which would smooth it away). The host sets it each frame; a friend's copy gets it 20 times a second and eases toward it (EaseStep). Air = how high a leap has him, for a friend's picture only.
+        class Footwork { public float X, Y, Air, ToX, ToY, ToAir, Speed; public bool Net; }
+        static readonly Dictionary<ICombatant, Footwork> Feet = new Dictionary<ICombatant, Footwork>();
+        public static (float x, float y) Step(ICombatant u) => u != null && Feet.TryGetValue(u, out var s) ? (s.X, s.Y) : (0f, 0f);
+        public static float StepAir(ICombatant u) => u != null && Feet.TryGetValue(u, out var s) ? s.Air : 0f;
+        /// <summary>How fast the footwork moves him now (tiles a second).</summary>
+        public static float StepSpeed(ICombatant u) => u != null && Feet.TryGetValue(u, out var s) ? s.Speed : 0f;
+        public static void SetStep(ICombatant u, float x, float y, float dt)
+        {
+            if (u == null) return; if (!Feet.TryGetValue(u, out var s)) { if (x == 0f && y == 0f) return; Feet[u] = s = new Footwork(); }
+            s.Speed = dt > 1e-5f ? Mathf.Sqrt((x - s.X) * (x - s.X) + (y - s.Y) * (y - s.Y)) / dt : 0f; s.X = x; s.Y = y; s.Net = false;
+        }
+        public static void SetStepNet(ICombatant u, float x, float y, float air) { if (u == null) return; if (!Feet.TryGetValue(u, out var s)) { if (x == 0f && y == 0f && air == 0f) return; Feet[u] = s = new Footwork(); } s.ToX = x; s.ToY = y; s.ToAir = air; s.Net = true; }
+        public static void EaseStep(ICombatant u, float dt)
+        {
+            if (!Feet.TryGetValue(u, out var s) || !s.Net || dt <= 0f) return; float k = 1f - Mathf.Exp(-dt / 0.03f), x = s.X, y = s.Y;
+            s.X += (s.ToX - s.X) * k; s.Y += (s.ToY - s.Y) * k; s.Air += (s.ToAir - s.Air) * k; s.Speed = Mathf.Sqrt((s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y)) / dt;
+        }
         // the first real-time playtest ("some of my shots seem to pass straight through them"): an NPC's tile changes in one jump
         // and its sprite used to walk over after it, so the body you shot at was up to a tile behind its hitbox. Now the jump is
         // undone as a slide that runs out at its walking speed (Glide), and everyone is drawn where the rounds see them.
@@ -37,7 +57,7 @@ namespace GameCore
         public static bool Free(ICombatant u) => On && u != null;     // drawn where it really is, no tile-to-tile walk
         /// <summary>Is this body still sliding to catch up with a tile jump (Glide)? That is what 'walking' looks like on screen, for NPCs and for co-op mirrors alike.</summary>
         /// <summary>2026-12-11: put a unit on a tile with no slide: a teleport, not a rush (the Visor's smoke step).</summary>
-        public static void Teleport(ICombatant u, int x, int y) { if (u == null) return; u.X = x; u.Y = y; SetOffset(u, 0f, 0f); Slide[u] = (0f, 0f); Was[u] = (x + 0.5f, y + 0.5f); }
+        public static void Teleport(ICombatant u, int x, int y) { if (u == null) return; u.X = x; u.Y = y; SetOffset(u, 0f, 0f); Feet.Remove(u); Slide[u] = (0f, 0f); Was[u] = (x + 0.5f, y + 0.5f); }
         public static bool Sliding(ICombatant u) => u != null && (Slide.TryGetValue(u, out var sl) && (sl.x != 0f || sl.y != 0f) || WalkedAt.TryGetValue(u, out var wt) && Time.time - wt < 0.1f);   // (a free walk counts as moving: MutantWalk plays its strip)
 
         // ---- free walking for NPCs (Yan, 2026-12-19: "can't they move 'freely' like human npcs?" - first the hound, then the mutants): a body walks anywhere inside the tiles like a player (Offset),
@@ -79,7 +99,7 @@ namespace GameCore
         static readonly HashSet<ICombatant> Held = new HashSet<ICombatant>();
         public static void HoldSlide(ICombatant u) { if (u != null) Held.Add(u); }
         public static void SetSlide(ICombatant u, float x, float y) { if (u != null) { Held.Add(u); Slide[u] = (x, y); } }
-        public static void ReleaseSlide(ICombatant u) { if (u != null) { Held.Remove(u); Slide[u] = (0f, 0f); var (rox, roy) = Offset(u); Was[u] = (u.X + 0.5f + rox, u.Y + 0.5f + roy); } }   // 2026-11-22 (Yan: the Veil "teleports" after its lunge): remember where it stands NOW instead of forgetting, so a step taken in the same frame still glides
+        public static void ReleaseSlide(ICombatant u) { if (u != null) { Held.Remove(u); Slide[u] = (0f, 0f); var (rox, roy) = Offset(u); var (fx, fy) = Step(u); Was[u] = (u.X + 0.5f + rox - fx, u.Y + 0.5f + roy - fy); } }   // 2026-11-22 (Yan: the Veil "teleports" after its lunge): remember where it stands NOW instead of forgetting, so a step taken in the same frame still glides
         /// <summary>Knocked down: sprawled for `seconds` like after a dive (can't move, a low target).</summary>
         public static void Knockdown(Player p, float seconds) { if (p == null) return; var s = Of(p); s.DiveUntil = -1f; s.RollUntil = -1f; s.ProneUntil = Mathf.Max(s.ProneUntil, Time.time + seconds); }
 
@@ -102,11 +122,12 @@ namespace GameCore
         {
             foreach (var e in EncounterState.Enemies)
             {
-                if (Held.Contains(e)) { var (hx, hy) = Slide.TryGetValue(e, out var hs) ? hs : (0f, 0f); var (hox, hoy) = Offset(e); Was[e] = (e.X + 0.5f + hox - hx, e.Y + 0.5f + hoy - hy); continue; }
+                EaseStep(e, dt); var (stx, sty) = Step(e);
+                if (Held.Contains(e)) { var (hx, hy) = Slide.TryGetValue(e, out var hs) ? hs : (0f, 0f); hx += stx; hy += sty; var (hox, hoy) = Offset(e); Was[e] = (e.X + 0.5f + hox - hx, e.Y + 0.5f + hoy - hy); continue; }
                 // Melee 2e (Yan: "characters teleporting around"): the spot inside the tile too (a step into reach before a swing),
                 // not only the tile - every jump of where he stands slides
                 var (sx, sy) = Slide.TryGetValue(e, out var sl) ? sl : (0f, 0f);
-                var (ox, oy) = Offset(e); float bx = e.X + 0.5f + ox - sx, by = e.Y + 0.5f + oy - sy;
+                var (ox, oy) = Offset(e); float bx = e.X + 0.5f + ox - sx - stx, by = e.Y + 0.5f + oy - sy - sty;
                 if (!Was.TryGetValue(e, out var w)) { Was[e] = (bx, by); continue; }
                 if (Mathf.Abs(w.x - bx) + Mathf.Abs(w.y - by) > 0.001f)
                 {
@@ -251,7 +272,7 @@ namespace GameCore
         /// <summary>2026-11-24 (static-state audit, STATICAUDIT=1): a New Game or a Load in the same session must start the real-time world from nothing - the minds of the old enemies, the round timer, the old players' states - but a joined friend's input stays (co-op joins before the world is built).</summary>
         public static void ResetWorld() { var keep = new List<KeyValuePair<Player, Input>>(Remote); Reset(); foreach (var kv in keep) Remote[kv.Key] = kv.Value; }
         public static void Reset() { Blood.Reset(); RtAi.Reset(); Execution.Reset(); Paused = false; Time.timeScale = 1f;   // (a restart from a screen that had stopped the clock, the perk pick over the death screen, must not leave it stopped)
-             States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); WeaverBoss.Reset(); ResetBossState(); _round = 0f; }
+             States.Clear(); Remote.Clear(); SlowMo = false; Body.Reset(); Off.Clear(); Feet.Clear(); Was.Clear(); Slide.Clear(); NextTurn.Clear(); Attention.Clear(); Explosions.Reset(); NpcFights.Reset(); Gunplay.Reset(); Melee.Reset(); Boss.Reset(); BrainBoss.Reset(); WeaverBoss.Reset(); ResetBossState(); _round = 0f; }
         /// <summary>A New Game / Load / harness reset must not keep what a creature boss remembers from the last fight (2026-12-07, boss audit: only Boss, Brain and Weaver were cleared; the rest relied on entering a zone).</summary>
         static void ResetBossState() { MotherHollow.OnEnterZone(null); SingerBoss.OnEnterZone(null); FerrymanBoss.OnEnterZone(null); ExcavatorBoss.OnEnterZone(null); OrderlyBoss.OnEnterZone(null); SpecimenGrown.OnEnterZone(null); ChoirBoss.Reset(); GauntBoss.Reset(); BossFrame.Reset(); BulletKit.Reset(); }
 

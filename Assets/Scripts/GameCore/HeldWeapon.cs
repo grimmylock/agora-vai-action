@@ -1174,7 +1174,7 @@ namespace GameCore
             else { lx = 0.35f * (g[4] - g[0]) / WeaponArt.PixelsPerUnit; ly = side * 0.35f * (g[1] - g[5]) / WeaponArt.PixelsPerUnit; }
             return Sel.transform.TransformPoint(new Vector3(lx, ly, 0f));
         }
-        public Sprite GunSprite => _duel != null ? WeaponArt.For("melee", _duel.IsKing ? "Sledgehammer" : "VergerScythe").sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a turned one)
+        public Sprite GunSprite => _duel != null ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a turned one)
         public SpriteRenderer GunRenderer => _gun;      // 2026-11-23: the Verger's afterimage copies the held scythe too
 
         public void Recoil(WeaponFeel f, float scale)
@@ -1318,39 +1318,39 @@ namespace GameCore
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
         public static bool CarryInFrontWhenAway = false;
 
-        // 2026-12-25: the Scrap King and the Verger are posed by DuelPose (see there). False = not one of them, or he fights with his old moves, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
+        // 2026-12-25: the Scrap King, the Verger and (2026-12-26) the Visor are posed by DuelPose (see there). False = none of them, or he fights with his old moves, or an execution's scripted pose is playing, or the art is missing: the usual drawing.
         DuelPose _duel; float _awayK; static readonly List<Boss.Beat> DuelBeats = new List<Boss.Beat>();
         public Sprite DuelBodySprite; public Vector3 DuelOff;                    // the body picture of a move and how far he is off his spot (TacticalGridView.DrawUnit puts them on the unit)
         bool ShowDuel(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible)
         {
-            DuelBodySprite = null; DuelOff = Vector3.zero; var mc = MeleeCharge; bool king = mc?.PoseKey == HeldPoseMath.KingPoses;
-            if (!visible || mc == null || !mc.NewPoses || !king && mc.PoseKey != HeldPoseMath.VergerPoses || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != (king ? "Sledgehammer" : "VergerScythe") || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(king, 2, 4) == null) { _duel = null; return false; }
-            DuelBody.Warm(king, 2f); _duel ??= new DuelPose(); _duel.IsKing = king; _duel.Sheet = king ? 0 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
+            DuelBodySprite = null; DuelOff = Vector3.zero; var mc = MeleeCharge; int who = DuelPose.WhoOf(mc?.PoseKey); bool king = who == DuelPose.King, visor = who == DuelPose.Visor;
+            if (!visible || mc == null || !mc.NewPoses || who < 0 || weapon?.Db == null || WeaponArt.Identify(weapon.Db).Item2 != DuelPose.Weapons[who] || mc.ScriptKind != null && Melee.T >= mc.ScriptAt || DuelBody.Weapon(who, 2, 4) == null) { _duel = null; return false; }
+            DuelBody.Warm(who, 2f); _duel ??= new DuelPose(); _duel.Who = who; _duel.Air = 0f; _duel.Sheet = king ? 0 : visor ? 3 : armor != null && armor.Name.Contains("bare") ? 2 : 1;
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x, ay = aimAt.Value.y - unitPos.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
-            float now = Melee.T, hitIn = float.NaN; for (int i = 0; i < Boss.Fights.Count; i++) if (Boss.Fights[i].Unit.EquippedWeapon == weapon) { Boss.BeatsOf(Boss.Fights[i], DuelBeats); if (DuelBeats.Count > 0) hitIn = DuelBeats[0].In; break; }
+            float now = Melee.T, hitIn = float.NaN; for (int i = 0; i < Boss.Fights.Count; i++) if (Boss.Fights[i].Unit.EquippedWeapon == weapon) { _duel.Air = Boss.AirOf(Boss.Fights[i].Unit); Boss.BeatsOf(Boss.Fights[i], DuelBeats); if (DuelBeats.Count > 0) hitIn = DuelBeats[0].In; break; }
             _duel.Update(mc, _angle, hitIn, now, Time.deltaTime); var p = _duel.Now;
             _mag.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _shell.gameObject.SetActive(false); _gun2.gameObject.SetActive(false); _item.gameObject.SetActive(false);
-            BodyPose = null; Lean = 0f; _w2 = null; _g = WeaponArt.For("melee", king ? "Sledgehammer" : "VergerScythe").Item2; _bs = 1f;
+            BodyPose = null; Lean = 0f; _w2 = null; _g = WeaponArt.For("melee", DuelPose.Weapons[who]).Item2; _bs = 1f;
             bool away = VergerScythe.Away(weapon) || KingHammer.Away(weapon); _awayK = Mathf.MoveTowards(_awayK, away ? 1f : 0f, Time.deltaTime / 0.22f);
-            _gun.gameObject.SetActive(!away); DuelBlade(_gun, p, king); _gun.color = VergerPhase2.Tint(weapon);
+            _gun.gameObject.SetActive(!away); DuelBlade(_gun, p, who); _gun.color = VergerPhase2.Tint(weapon);
             for (int i = 0; i < _smear.Length; i++)
             {
-                float back = (i + 1) * 0.022f; bool on = !away && _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; DuelBlade(_smear[i], _duel.At(now - back), king); _smear[i].sortingOrder = _base - 5;
+                float back = (i + 1) * 0.022f; bool on = !away && _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; DuelBlade(_smear[i], _duel.At(now - back), who); _smear[i].sortingOrder = _base - 5;
                 var col = mc.Red ? new Color(1f, 0.25f, 0.18f) : new Color(1f, 0.97f, 0.88f); col.a = 0.5f * (1f - i / (float)_smear.Length); _smear[i].color = col;
             }
-            float grip = king ? 3.8f : 5f, sd = Mathf.Cos(_angle * Mathf.Deg2Rad) * 1.5f, sway = 0.5f * Mathf.Sin(now * 6f), rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f; var second = p.H + p.D * grip; bool lowRight = p.H.x >= second.x;
-            for (int h = 0; h < 2; h++)                                                      // both fists on the shaft; empty, they fall to his sides
+            float grip = king ? 3.8f : 5f, sd = Mathf.Cos(_angle * Mathf.Deg2Rad) * 1.5f, sway = 0.5f * Mathf.Sin(now * 6f), rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f; var second = visor ? _duel.Off : p.H + p.D * grip; bool lowRight = p.H.x >= second.x;
+            for (int h = 0; h < 2; h++)                                                      // both fists on the shaft (the Visor's other one guards, or is thrown back); empty, they fall to his sides
             {
-                var sr = h == 0 ? _grip : _support; var at = h == 0 ? p.H : second; float depth = h == 0 ? p.H.z : p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * grip, rx = sd + ((h == 0) == lowRight ? 6.5f : -6.5f), ry = 4.5f + (h == 0 ? sway : -sway);
+                var sr = h == 0 ? _grip : _support; var at = h == 0 ? p.H : second; float depth = h == 0 ? p.H.z : visor ? second.z : p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * grip, rx = sd + ((h == 0) == lowRight ? 6.5f : -6.5f), ry = 4.5f + (h == 0 ? sway : -sway);
                 sr.gameObject.SetActive(true); sr.sprite = HandSprite(armor, false); sr.flipX = sr.flipY = false; sr.sortingOrder = _base + (depth > 1f && _awayK < 0.5f ? -2 + h : 3 + h);
                 sr.transform.localPosition = new Vector3(Mathf.Lerp(at.x, rx, _awayK) / 16f, (Mathf.Lerp(at.y, ry, _awayK) - 8f) / 16f, 0f); sr.transform.localRotation = Quaternion.Euler(0f, 0f, rot * 0.6f * (1f - _awayK));
             }
             if (_duel.Acting) { DuelBodySprite = DuelBody.Body(_duel.BodyKey()); var (ox, oy) = _duel.Offset(now); DuelOff = new Vector3(ox, oy, 0f); }
             return true;
         }
-        void DuelBlade(SpriteRenderer r, DuelPose.Pose p, bool king)
+        void DuelBlade(SpriteRenderer r, DuelPose.Pose p, int who)
         {
-            var (tilt, roll, flip, deg) = DuelPose.Cell(p); r.sprite = DuelBody.Weapon(king, tilt, roll); r.flipY = flip; r.sortingOrder = _base + (DuelPose.Behind(p) ? -3 : 2);
+            var (tilt, roll, flip, deg) = DuelPose.Cell(p); r.sprite = DuelBody.Weapon(who, tilt, roll); r.flipY = flip; r.sortingOrder = _base + (DuelPose.Behind(p) ? -3 : 2);
             r.transform.localPosition = new Vector3(p.H.x / 16f, (p.H.y - 8f) / 16f, 0f); r.transform.localRotation = Quaternion.Euler(0f, 0f, deg); r.transform.localScale = Vector3.one;
         }
         const float RestTurnSpeed = 900f, RestSideSpeed = 10f;     // degrees a second the resting angle turns to the new side; 1 / seconds for the sideways offset (full switch about 0.2 s)

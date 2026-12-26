@@ -5622,15 +5622,15 @@ static class Program {
   static void DuelRun(Boss.Def def, string mv, float deg, Action<Boss.Fight, float, DuelPose, DuelPose, float> frame, float tail = 0.6f) {
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 500f; UnityEngine.Time.unscaledTime = 500f; const float dt = 1f / 60f; UnityEngine.Time.deltaTime = dt;
     try {
-      p.Hp = p.MaxHp = 100000000; var f = Boss.Spawn(def, px + 2, py); f.NewMoves = NewMovesRun; var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
-      var copy = DuelCopy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { IsKing = def == Boss.King, Sheet = def == Boss.King ? 0 : 1 }, cli = new DuelPose { IsKing = host.IsKing, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
+      p.Hp = p.MaxHp = 100000000; float rad = deg * MathF.PI / 180f; var f = def == Boss.Visor ? Boss.Spawn(def, px - (int)MathF.Round(1.4f * MathF.Cos(rad)), py + (int)MathF.Round(1.4f * MathF.Sin(rad))) : Boss.Spawn(def, px + 2, py); f.NewMoves = NewMovesRun; if (def == Boss.Visor) { p.X = px; p.Y = py; Rt.SetOffset(f.Unit, 0f, 0f); } var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
+      var copy = DuelCopy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { Who = DuelPose.WhoOf(def.PoseKey), Sheet = def == Boss.King ? 0 : def == Boss.Visor ? 3 : 1 }, cli = new DuelPose { Who = host.Who, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
       float t0 = UnityEngine.Time.time + 0.2f, end = float.MaxValue; bool begun = false; float now() => UnityEngine.Time.time;
       for (int i = 0; i < 60 * 20 && now() < end; i++) {
         UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).DiveUntil = -1f;
         if (!begun && now() >= t0) { begun = true; f.BreatherUntil = f.OpenUntil = -1f; Boss.Begin(f, m, now(), 1f); }
         f.NextMoveAt = 1e9f; Boss.Tick(f, p); if (def == Boss.Verger) VergerScythe.Tick(dt); Hazards.Tick(dt);
         if (begun && f.Doing == null && end == float.MaxValue) end = Math.Max(now(), Math.Min(f.OpenUntil, now() + 3f)) + tail;
-        if (i % 3 == 0) { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); DuelNet.Write(bw, f); bw.Flush(); ms.Position = 0; ushort ex = KingHammer.NetExtra(f); var got = DuelNet.Read(new System.IO.BinaryReader(ms)); got.Away = false; DuelNet.Apply(mir, got); KingHammer.FromNet(mir, ex); }
+        if (i % 3 == 0) { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); DuelNet.Write(bw, f); bw.Flush(); ms.Position = 0; ushort ex = KingHammer.NetExtra(f); var got = DuelNet.Read(new System.IO.BinaryReader(ms)); got.Away = false; DuelNet.Apply(mir, got); KingHammer.FromNet(mir, ex); if (!Boss.Fights.Contains(mir)) Boss.Fights.Add(mir); } Rt.EaseStep(copy, dt); host.Air = Boss.AirOf(h); cli.Air = Boss.AirOf(copy);
         float In(Boss.Fight q) { Boss.BeatsOf(q, beats); return beats.Count > 0 ? beats[0].In : float.NaN; }
         host.Update(Melee.ChargeOf(h), deg, In(f), now(), dt); cli.Update(Melee.ChargeOf(copy), deg, In(mir), now(), dt); frame(f, now() - t0, host, cli, dt);
       }
@@ -5639,30 +5639,45 @@ static class Program {
   static void DuelFrames(string path, string who, string mv, float deg) {   // for Tools/render/duel_frames.py: every number the view draws, and each body picture once (DUEL_ART = a folder with the two body sheets as RAW1)
     string art = Environment.GetEnvironmentVariable("DUEL_ART"); UnityEngine.Resources.Hook = (q, t) => { string n = art + "/" + System.IO.Path.GetFileName(q) + ".raw"; return System.IO.File.Exists(n) ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(n) } : null; };
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder("{\"f\":["); var keys = new HashSet<int>(); int n0 = 0; string C(DuelPose.Pose q) { var (t, r, fl, d) = DuelPose.Cell(q); return FormattableString.Invariant($"[{q.H.x},{q.H.y},{t},{r},{(fl ? 1 : 0)},{d},{(DuelPose.Behind(q) ? 1 : 0)}]"); }
-    DuelRun(who == "king" ? Boss.King : Boss.Verger, mv, deg, (f, t, a, b, dt) => {
-      var p = a.Now; float g = a.IsKing ? 3.8f : 5f; int key = a.Acting ? a.BodyKey() : -1; if (key >= 0) keys.Add(key); var (ox, oy) = a.Offset(UnityEngine.Time.time); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(UnityEngine.Time.time, i * 0.022f)).Select(i => C(a.At(UnityEngine.Time.time - i * 0.022f)));
+    DuelRun(who == "king" ? Boss.King : who == "visor" ? Boss.Visor : Boss.Verger, mv, deg, (f, t, a, b, dt) => {
+      var p = a.Now; float g = a.Who == DuelPose.King ? 3.8f : 5f; bool vis = a.Who == DuelPose.Visor; var (stx, sty) = Rt.Step(f.Unit); var sec = vis ? a.Off : p.H + p.D * g; if (!vis) sec.z = p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * g; int key = a.Acting ? a.BodyKey() : -1; if (key >= 0) keys.Add(key); var (ox, oy) = a.Offset(UnityEngine.Time.time); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(UnityEngine.Time.time, i * 0.022f)).Select(i => C(a.At(UnityEngine.Time.time - i * 0.022f)));
       bool away = KingHammer.Away(f.Unit.EquippedWeapon) || VergerScythe.Away(f.Unit.EquippedWeapon);
-      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(p)},\"h2\":[{p.H.x + p.D.x * g},{p.H.y + p.D.y * g},{(p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * g > 1f ? 1 : 0)}],\"h1b\":{(p.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{key},\"off\":[{ox},{oy + Boss.AirOf(f.Unit)}],\"away\":{(away ? 1 : 0)},\"back\":{(a.Aim >= 3 ? 1 : 0)},\"red\":{(Melee.ChargeOf(f.Unit).Red ? 1 : 0)}}}")); });
+      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(p)},\"h2\":[{sec.x},{sec.y},{(sec.z > 1f ? 1 : 0)}],\"h1b\":{(p.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{key},\"off\":[{ox + stx},{oy - sty + Boss.AirOf(f.Unit)}],\"lift\":{oy + Boss.AirOf(f.Unit)},\"away\":{(away ? 1 : 0)},\"back\":{(a.Aim >= 3 ? 1 : 0)},\"red\":{(Melee.ChargeOf(f.Unit).Red ? 1 : 0)}}}")); });
     sb.Append("],\"bodies\":{"); n0 = 0; foreach (int k in keys) { var c = DuelBody.Pixels(k); if (c == null) continue; var raw = new byte[c.Length * 4]; for (int i = 0; i < c.Length; i++) { raw[i * 4] = c[i].r; raw[i * 4 + 1] = c[i].g; raw[i * 4 + 2] = c[i].b; raw[i * 4 + 3] = c[i].a; } sb.Append(n0++ > 0 ? "," : "").Append($"\"{k}\":\"{Convert.ToBase64String(raw)}\""); }
     System.IO.File.WriteAllText(path, sb.Append("}}").ToString()); Console.WriteLine("duelframes -> " + path);
   }
+  static void VisorStepChecks() {   // 2026-12-26: his springs back and in are where he is, at every hit he stands on his spot, a wall stops him, today's Visor does not do it, a friend sees the same place
+    foreach (string mv in new[] { "Flurry", "Stitch", "Feint flurry", "Slip and stab", "Execution" }) {
+      float far = 0f, atHit = 0f, apart = 0f, inWall = 0f; int hits = 0, run = 0, longest = 0, last = -1; float airH = 0f, airF = 0f; Boss.Fight fg = null; var trail = new Queue<(float x, float y)>();
+      foreach (float deg in new[] { 0f, 90f, 200f }) { last = -1; trail.Clear(); DuelRun(Boss.Visor, mv, deg, (f, t, a, b, dt) => {
+        fg = f; var (x, y) = Rt.Step(f.Unit); float l = MathF.Sqrt(x * x + y * y); far = Math.Max(far, l); if (last > 0 && f.HitsLeft < last || last > 0 && f.Doing == null) { hits++; atHit = Math.Max(atHit, Math.Min(l, _prevStep)); } _prevStep = l; last = f.Doing == null ? 0 : f.HitsLeft;
+        trail.Enqueue((x, y)); if (trail.Count > 9) trail.Dequeue(); var (cx, cy) = Rt.Step(DuelCopy); float e = trail.Min(q => MathF.Sqrt((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy))); apart = Math.Max(apart, e); airH = Math.Max(airH, Boss.AirOf(f.Unit)); airF = Math.Max(airF, Boss.AirOf(DuelCopy)); }); }
+      Check(far > 0.55f && far < 1.2f, $"Visor, {mv}: he springs back and in ({far:0.00} tiles)"); Check(hits >= 3 && atHit < 0.4f, $"Visor, {mv}: he is on his spot when the blow lands ({atHit:0.00} tiles off at worst, {hits} hits; the steps to the side are meant)");
+      Check(apart < 0.35f && Math.Abs(airH - airF) < 0.35f, $"Visor co-op, {mv}: a friend sees him where he is (at most {apart:0.00} tiles apart; leap {airH:0.0} / {airF:0.0})");
+    }
+    float o = 0f; NewMovesRun = false; DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { var (x, y) = Rt.Step(f.Unit); o = Math.Max(o, Math.Abs(x) + Math.Abs(y)); }); NewMovesRun = true; Check(o == 0f, "Visor with today's moves: no footwork");
+    float wall = -9f; (int x, int y, TileType t)? put = null; try { DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { if (put == null) { put = (f.Unit.X - 1, f.Unit.Y, TerrainMap.GetTile(f.Unit.X - 1, f.Unit.Y).Type); TerrainMap.SetTileType(put.Value.x, put.Value.y, TileType.Solid); } var (px, py) = Ballistics.Pos(f.Unit); wall = Math.Max(wall, put.Value.x + 1f - px); }); } finally { if (put != null) TerrainMap.SetTileType(put.Value.x, put.Value.y, put.Value.t); }
+    Check(wall > -9f && wall < 0f, $"Visor: a wall behind him stops the spring back ({wall:0.00} tiles past its face)");
+  }
+  static float _prevStep;
   static void DuelPoseChecks() {
-    foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
+    foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
       NewMovesRun = nw; int same = 0, all = 0; float reach = 0f; var mv = def.Moves[0]; DuelRun(def, mv.Name, 0f, (f, t, a, b, dt) => { all++; var fr = Boss.Fights[0].Unit; reach = Melee.Shape(fr.EquippedWeapon, 0, fr).reach; if (Melee.ChargeOf(fr).NewPoses == nw && (DuelCopy == null || Melee.ChargeOf(DuelCopy).NewPoses == nw)) same++; }); NewMovesRun = true;
       Check(all > 0 && same == all && DuelCopy != null, $"{def.Name}, {(nw ? "new" : "today's")} moves: host and friend draw the same version ({same} of {all} frames)");
       if (def == Boss.Verger) Check(nw ? reach < 2.5f : reach > 2.8f, $"The Verger's reach with {(nw ? "new" : "today's")} moves: {reach:0.00} tiles");
     }
-    foreach (var def in new[] { Boss.King, Boss.Verger }) {      // every body picture the real fight shows was made beforehand (DuelBody.Warm)
-      bool king = def == Boss.King; var sw = System.Diagnostics.Stopwatch.StartNew(); var all = DuelBody.Keys(king).ToList(); double ms = sw.Elapsed.TotalMilliseconds; var made = new HashSet<int>(all.Where(k => k >= 0)); var miss = new Dictionary<int, string>(); int shown = 0;
+    foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // every body picture the real fight shows was made beforehand (DuelBody.Warm)
+      var sw = System.Diagnostics.Stopwatch.StartNew(); var all = DuelBody.Keys(DuelPose.WhoOf(def.PoseKey)).ToList(); double ms = sw.Elapsed.TotalMilliseconds; var made = new HashSet<int>(all.Where(k => k >= 0)); var miss = new Dictionary<int, string>(); int shown = 0;
       foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) if (q.Acting) { shown++; int k = q.BodyKey(); if (!made.Contains(k)) miss.TryAdd(k, FormattableString.Invariant($"{m.Name} {deg} {t:0.00}")); } }, 0.2f);
       Console.WriteLine($"DUELWARM {def.Name}: {made.Count} pictures, {all.Count} steps, {ms:0} ms in the harness, {miss.Count} not made beforehand"); Check(miss.Count == 0, $"Duel poses, {def.Name}: every body picture is made before the fight ({miss.Count} missing: {string.Join("; ", miss.Take(9).Select(x => x.Value + " leg" + (x.Key >> 7 & 3) + " drop" + (x.Key >> 9 & 3) + " bow" + (x.Key >> 11 & 1) + " lx" + (x.Key >> 12 & 3) + " sc" + (x.Key >> 17 & 15) + " back" + (x.Key >> 2 & 1) + " side" + (x.Key >> 3 & 3) + " tw" + (x.Key >> 5 & 1)))})");
     }
-    foreach (var def in new[] { Boss.King, Boss.Verger }) foreach (var m in def.Moves) {
+    VisorStepChecks();
+    foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) foreach (var m in def.Moves) {
       float worst = 0f, thin = 1f, small = 1f; int run = 0, longest = 0, moved = 0, bad = 0; string at = ""; int frames = 0; var past = new Queue<DuelPose.V>();
       foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) { past.Clear(); run = 0; DuelRun(def, m.Name, deg, (f, t, a, b, dt) => {
         frames++; var p = a.Now; var n = DuelPose.V.Cross(p.D, p.F); thin = Math.Min(thin, Math.Abs(n.z)); small = Math.Min(small, (float)Math.Sqrt(p.D.x * p.D.x + p.D.y * p.D.y)); var tip = p.H + p.D * 14f;
         if (float.IsNaN(tip.x + tip.y + n.z)) bad++;
-        if (a.Acting) { moved++; int k = a.BodyKey(); if ((k >> 7 & 3) > 2 || (k >> 9 & 3) > 2 || k < 0) bad++; }
+        if (a.Acting) { moved++; int k = a.BodyKey(); if (def == Boss.Visor ? (k >> 7 & 15) > 8 : (k >> 7 & 3) > 2 || (k >> 9 & 3) > 2 || k < 0) bad++; }
         // the friend sees the same weapon, at most four frames (a snapshot and a bit) behind or ahead: his tip lies near the path the host's just drew or, in a strike, will draw
         past.Enqueue(b.Now.H + b.Now.D * 14f); if (past.Count > 5) past.Dequeue(); var pl = past.ToArray(); float e = Enumerable.Range(1, pl.Length - 1).Select(i => { var u = pl[i] - pl[i - 1]; u.z = 0f; var w = tip - pl[i - 1]; w.z = 0f; float k = Math.Clamp(DuelPose.V.Dot(u, w) / Math.Max(1e-6f, DuelPose.V.Dot(u, u)), 0f, 1f); var r = w - u * k; return (float)Math.Sqrt(DuelPose.V.Dot(r, r)); }).DefaultIfEmpty(0f).Min(); if (past.Count < 5 || a.Striking(UnityEngine.Time.time, 0f) || a.Spins || e < 9f) run = 0; else { worst = Math.Max(worst, e); if (++run > longest) { longest = run; at = FormattableString.Invariant($"{deg} deg, {t:0.00} s"); } }
       }, 0.2f); }

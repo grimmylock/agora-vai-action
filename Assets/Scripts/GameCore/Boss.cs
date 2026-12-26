@@ -90,7 +90,7 @@ namespace GameCore
 
         public class Fight
         {
-            public bool NewMoves; public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f, CueFrom = -1f; public bool InhaleDone;
+            public readonly DuelStep Feet = new DuelStep(); public bool NewMoves; public Def Def; public HumanEnemy Unit; public float MoveSpeed = 1f; public int Strings; public float BreatherUntil = -1f, CueFrom = -1f; public bool InhaleDone;
             public int Phase = 1;
             public float LungedFor = -1f; public Move Doing; public int HitsLeft; public float StrikeAt = -1f, NextMoveAt, NextStep, StaggerUntil = -1f;
             public bool Broken, Finished, Gone; public float LootedAt = -1f;
@@ -117,7 +117,7 @@ namespace GameCore
         public static float AirOf(ICombatant u)
         {
             if (!(Of(u) is Fight f)) return 0f;
-            if (f.Mirror && f.Def == King) return KingHammer.MirrorAir(f);
+            if (f.Mirror && f.Def == King) return KingHammer.MirrorAir(f); if (f.Mirror && f.Def == Visor) return Rt.StepAir(u);
             if (f.Doing == null || f.Doing.Leap <= 0f || f.Broken || f.Finished) return 0f;
             float x = (Time.time - (f.StrikeAt - f.Doing.Leap)) / f.Doing.Leap; return x <= 0f || x >= 1f ? 0f : 1.3f * 4f * x * (1f - x);
         }
@@ -342,6 +342,7 @@ namespace GameCore
             if (f.Mirror) return;                                                   // a client's copy: the host runs the fight
             if (f.Stalking && f.Doing == null && f.Def == OrderlyBoss.Def) { OrderlyBoss.StalkTick(f); return; }   // 2026-11-21: the roaming stage (a move in progress, the catch, runs the normal way below)
             var h = f.Unit; float now = Time.time;
+            f.Feet.Tick(f, p, now, Time.deltaTime);
             // Visor 2: his wind-up is held through the glint, and the strike starts just before the hit lands
             var mc = Melee.ChargeOf(h); mc.PoseKey = f.Def.PoseKey; mc.Pace = f.Def.Pace; mc.NewPoses = f.NewMoves;
             if (f.Doing == null && now >= f.CallUntil) mc.SwingFrom = -1f;
@@ -835,7 +836,7 @@ namespace GameCore
             GameLog.Event("You work the hatchet loose from the black armour. It comes free with a wet sound.");
             GameLog.Event("Behind the visor, a red light comes on.");
             Story.Cutscene(x + 0.5f, y + 0.5f, 2.4f);
-            var f = Spawn(Visor, x, y);
+            var f = Spawn(Visor, x, y); f.NewMoves = TestingGround.InArena && TestingGround.NewMoves;
             f.NextMoveAt = Time.time + 2.6f;                                       // he gets up slowly. Then he doesn't do anything slowly.
             return f;
         }

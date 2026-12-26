@@ -186,6 +186,11 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
 - [ ] **Scrap King and Verger, new moves** (Testing Ground > Humans tab > orange "TEST WITH NEW MOVES", right under each boss's normal entry; today's bosses are unchanged everywhere else). Fight both versions and compare:
   - [ ] **[2P]** The friend sees the version the host picked.
+- [ ] **The Visor, new moves** (Testing Ground > Humans tab > orange entry under the Visor's; pull the hatchet and he gets up). Harness and code renders only:
+  - [ ] He springs back up to 3/4 of a tile before each blow and comes in again. Can you still hit him in his wind-ups, and do bullets and blades land where you see him?
+  - [ ] Corners and walls: he never slides into one. Ice pick, Lunge and Execution: spring back, then the rush, one smooth motion.
+  - [ ] The longer knife: does it stop where his hits land? Knife throw and line dash still look right.
+  - [ ] **[2P]** The friend sees the same steps and leaps (his leaps were never shown to a friend before, today's version included).
   - [ ] Every attack: the body crouches, steps and lunges, the weapon follows your direction. Do the wind-ups still tell the moves apart in time to dodge?
   - [ ] Weapon and hands sit right on the body, the shadow follows, nothing jumps between two moves, when stunned, thrown, parried or executed.
   - [ ] Verger's reach went from 2.9 to 2.35 tiles (his hands are closer to the body now). Do hits land where the blade is? Up and down the blade looks shorter than sideways. Is he too easy?

@@ -3,6 +3,7 @@
 // sprite by whole pixels. Nothing is stretched and no arms are drawn. DuelPose is the pure maths, one per unit; DuelBody builds the body picture and cuts the weapon pictures (art: ArtSource/make_duel_art.py).
 // 2026-12-26 (Yan: "add an alternate version of the scrap king to the game ... test with new moves"): only bosses with Boss.Fight.NewMoves use it (Testing Ground > "test with new moves"); everywhere else they fight as before.
 // View only: it reads the swing on Melee.Charge (which the snapshot carries: DuelNet, KingHammer.FromNet), so a friend's mirror plays the same moves. Hits, reach and timing are Boss.cs's, untouched.
+// 2026-12-26 (Yan: "Visor for now"): the Visor, a knife fighter: one hand on the knife, the other guards or is thrown back; he stands on his own crouch / lunge / stagger legs. His steps are real (DuelStep), so the picture adds no slide of its own.
 // Units: sprite pixels, 16 a tile, x from the middle of the body, y up from the feet; angles in degrees, azimuth from the aim (+ = his left), elevation from the floor.
 using System.Collections.Generic;
 using UnityEngine;
@@ -24,7 +25,7 @@ namespace GameCore
         static Swing Whirl() => new Swing("spin", K(0, 0, 6, 6.5f), K(0, 0, 6, 6.5f), K(0, 0, 6, 6.5f)) { Whirl = true };
 
         // coil, hit, follow-through per pose number (HeldPoseMath.Moves). Deep = aimed straight at us or away, where the plain arc would only show the weapon's edge.
-        static readonly Swing[] King = {
+        static readonly Swing[] KingSet = {
             new Swing("slam", K(-14, 150, 2, 14), K(8, -26, 7, 6), K(8, -32, 7, 5)), new Swing("heave", K(-150, 6, 4, 6.5f), K(24, -6, 6.5f, 5.5f), K(96, -4, 5, 5.5f)), new Swing("rise", K(-105, -12, 4.5f, 3.5f), K(12, 34, 6.5f, 9), K(60, 76, 3.5f, 15)),
             new Swing("pound", K(-10, 118, 1, 17), K(6, -48, 6, 7), K(6, -52, 6, 6)), new Swing("fling", K(-25, -158, 5, 5), K(0, 28, 8, 11), K(0, 50, 6, 14)), Whirl() };
         static readonly Swing[] KingDeep = {
@@ -32,7 +33,7 @@ namespace GameCore
             new Swing("pound", K(-48, 112, 1, 17), K(-16, -46, 6, 7), K(-15, -50, 6, 6)), new Swing("fling", K(-60, -150, 5, 5), K(-30, 26, 8, 11), K(-34, 50, 6, 14)), null };
         static readonly Swing[] KingUp = {      // away from us it lands on the far side of him, not under his feet
             new Swing("slam", K(-42, 146, 2, 14), K(-18, -6, 7, 9), K(-16, -6, 7, 8)), null, KingDeep[2], new Swing("pound", K(-48, 112, 1, 17), K(-16, -6, 6, 10), K(-15, -6, 6, 9)), KingDeep[4], null };
-        static readonly Swing[] Verger = {
+        static readonly Swing[] VergerSet = {
             new Swing("reap", default, default, default), new Swing("sweep", K(-150, 14, 3.5f, 8), K(22, -4, 6, 5.5f), K(82, -2, 5, 5.5f)), new Swing("rise", K(-105, -10, 4.5f, 3), K(12, 38, 6.5f, 9), K(62, 74, 4, 14)),
             new Swing("hook", K(8, 14, 10, 8), K(-34, -12, 3.5f, 5.5f), K(-56, -10, 3, 6)), new Swing("spin", K(-130, 8, 4, 7), K(382, -2, 7, 6), K(440, 0, 5.5f, 6), 0.26f), new Swing("low", K(-125, 2, 4, 4.5f), K(24, -9, 6.5f, 3), K(80, -7, 5.5f, 3)),
             new Swing("sweep", K(140, 12, 3.5f, 8), K(-22, -4, 6, 5.5f), K(-84, 2, 5, 6.5f)), new Swing("pound", K(-12, 108, 1, 17), K(6, -44, 6.5f, 7), K(6, -48, 6.5f, 6)), Whirl(),
@@ -41,6 +42,20 @@ namespace GameCore
             new Swing("dash", K(-150, 14, 3.5f, 8), K(60, -5, 6.5f, 5), K(86, -2, 5, 5.5f)), new Swing("dash", K(130, -8, 4, 5), K(-60, 16, 6, 8), K(-84, 34, 4.5f, 11)) };
         static readonly Swing[] VergerDeep = { null, null, new Swing("rise", K(-100, -8, 4.5f, 3), K(38, 12, 6.5f, 8), K(82, 72, 4, 13)), null, null, new Swing("low", K(-96, 0, 4.5f, 4), K(24, -9, 6.5f, 3), K(80, -7, 5.5f, 3)), null,
             new Swing("pound", K(-48, 106, 1, 17), K(-18, -40, 6.5f, 7), K(-16, -44, 6.5f, 6)), null, null, null, null, null, new Swing("rise", K(-100, -30, 4.5f, 6), K(38, 12, 6.5f, 8), K(80, 60, 4, 12)), null, null };
+        // the Visor (HeldPoseMath.Moves): backhand, rising cut, ice pick, thrust, spin, execution, jab, cross, feint
+        static readonly Swing[] VisorSet = {
+            new Swing("slash", K(135, 10, 5, 10, 60), K(-14, -4, 10, 8, 50), K(-70, -10, 7, 7, 40)), new Swing("low", K(-70, -38, 5, 2.5f), K(4, 48, 9, 12), K(24, 78, 7, 16)), new Swing("pick", K(-10, -52, 1, 19), K(0, -44, 9.5f, 8), K(2, -58, 9, 5)),
+            new Swing("stab", K(-10, 0, -7, 7), K(0, 0, 11.5f, 8), K(0, -4, 10.5f, 7.5f)), new Swing("spin", K(120, 4, 5, 8, 30), K(-372, 0, 10, 8), K(-430, 0, 7, 8), 0.26f), new Swing("pick", K(-10, -50, -1, 21), K(0, -50, 9.5f, 5), K(0, -62, 9, 3)),
+            new Swing("jab", K(-22, 4, 0, 6.5f), K(0, 2, 10.5f, 8.5f), K(0, 0, 10, 8)), new Swing("slash", K(118, -14, 5, 4.5f), K(-10, 18, 10, 10), K(-66, 34, 7, 12)), new Swing("feint", K(-20, 80, 4, 18), K(-62, 8, 5, 8), K(-66, 0, 5, 7)) };
+        static readonly Swing[] VisorDeep = {      // the knife starts beside him, never hidden by him or over his visor
+            null, new Swing("low", K(-78, -26, 6, 3), K(-24, 40, 8, 11), K(-50, 62, 7.5f, 13)), new Swing("pick", K(-58, -48, 5, 18, 40), K(-26, -44, 9.5f, 8), K(-22, -58, 9, 5)), new Swing("stab", K(-105, 0, 7, 7, 100), K(-14, 0, 11.5f, 8, 12), K(-14, -4, 10.5f, 7.5f, 12)), null,
+            new Swing("pick", K(-50, -48, 5, 20, 40), K(-24, -50, 9.5f, 5), K(-22, -62, 9, 3)), new Swing("jab", K(-85, 4, 6.5f, 7, 75), K(-16, 2, 10.5f, 8.5f, 12), K(-16, 0, 9, 8, 12)), null, new Swing("feint", K(-62, 72, 6, 14), K(-62, 8, 5, 8), K(-66, 0, 5, 7)) };
+        static readonly Swing[] VisorUp = { null, VisorDeep[1], new Swing("pick", K(-58, -48, 5, 18, 40), K(-26, 0, 9.5f, 11), K(-24, -8, 9, 8)), VisorDeep[3], null, new Swing("pick", K(-50, -48, 5, 20, 40), K(-26, 0, 9.5f, 11), K(-24, -8, 9, 8)), VisorDeep[6], null, VisorDeep[8] };
+        static readonly float[] VisorStand = { 5.5f, 8f, -118, 1, Mathf.PI };
+        /// <summary>His feet, per pose (sprite pixels): how far he winds up behind his spot, how far the blow carries him, the hop on the way in, the step to the side (DuelStep makes it real; the hop is only drawn).</summary>
+        public static (float back, float hit, float hop, float side) TravelOf(int pose) => VisorSet[pose].Kind switch { "slash" => (-7f, 13f, 2f, 6f), "low" => (-6f, 13f, 8f, 5f), "pick" => (-7f, 13f, 0f, 0f), "stab" => (-9f, 17f, 1f, 0f), "jab" => (-6f, 11f, 2f, 6f), "spin" => (-5f, 13f, 3f, 0f), _ => (-4f, 6f, 2f, 6f) };
+        public static float StrikeSeconds(int pose) => VisorSet[pose].S > 0f ? VisorSet[pose].S : 0.16f;
+
         // the Reap and his stance are given on the screen, per aim (right, down-right, down, up-right, up): hand x, y, the shaft's angle, its length on screen, the blade's roll. Down is held in his other hand's side (mirrored).
         static readonly float[][] ReapCo = { new[] { -3.4f, 15.6f, 208, 1, .3f }, new[] { -3.2f, 15.8f, 200, 1, .3f }, new[] { -1f, 16.8f, 172, 1, .3f }, new[] { -3.2f, 15.4f, 210, 1, .3f }, new[] { 1f, 15.8f, 242, .95f, .4f } };
         static readonly float[][] ReapHit = { new[] { 11.2f, 5f, -6, 1, -.3f }, new[] { 10f, 3.6f, -34, 1, -.35f }, new[] { 4.6f, 3f, -70, .92f, -.5f }, new[] { 10.4f, 9.4f, 26, 1, -.3f }, new[] { 5f, 13.6f, 72, .95f, -.75f } };
@@ -59,7 +74,12 @@ namespace GameCore
         };
 
         // ---------------- state (one per drawn unit) ----------------
-        public bool IsKing; public int Sheet;                     // Sheet: 0 the Scrap King, 1 the Verger, 2 the Verger with his hat off
+        public const int King = 0, Verger = 1, Visor = 2; public static readonly string[] Weapons = { "Sledgehammer", "VergerScythe", "SerratedTrenchKnife" };
+        /// <summary>Which of them a pose set belongs to (Melee.Charge.PoseKey), -1 = none.</summary>
+        public static int WhoOf(string poseKey) => poseKey == HeldPoseMath.KingPoses ? King : poseKey == HeldPoseMath.VergerPoses ? Verger : poseKey == HeldPoseMath.VisorPoses ? Visor : -1;
+        static Swing[] SetOf(int who) => who == King ? KingSet : who == Verger ? VergerSet : VisorSet;
+        public int Who; bool IsKing => Who == King; bool IsVerger => Who == Verger; public int Sheet;      // Sheet: 0 the Scrap King, 1 the Verger, 2 the Verger with his hat off, 3 the Visor
+        public float Air; public V Off;                            // the Visor: how high a leap has him (tiles, set by the view); his other hand
         public Pose Now; public Body Stance; public bool Acting;   // Acting: the body has a picture of its own this frame; otherwise the unit's usual frames (idle, walk) are drawn
         public int Aim; public bool Left; public float SpinDeg; public bool Spins;
         int _pose = -1, _prev = -1; float _t0, _hit = -99f, _prevHit, _end, _go, _swung = -99f, _vel, _dx = 1f, _dy; bool _wind, _odd, _init, _strike; Pose _from; float _trem;
@@ -68,7 +88,7 @@ namespace GameCore
         /// <summary>One frame. `deg` = the aim on screen; `hitIn` = seconds to the next blow while he winds up (NaN when it is not known).</summary>
         public void Update(Melee.Charge c, float deg, float hitIn, float now, float dt)
         {
-            Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : HeldPoseMath.Style.Verger; int n = (IsKing ? King : Verger).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
+            Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : IsVerger ? HeldPoseMath.Style.Verger : HeldPoseMath.Style.Visor; int n = SetOf(Who).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
             bool wind = c.SwingFrom >= 0f; float chop = HeldPoseMath.ChopOf(st, move) / pace, hitAt = c.SwungAt + HeldPoseMath.WindUp / pace + chop;
             if (wind && (!_wind || move != _pose)) Begin(move, Mathf.Min(now, c.SwingFrom), now);
             else if (!wind && c.SwungAt > _swung + 0.1f && !(_wind && move == _pose)) Begin(move, Mathf.Min(now, hitAt - chop), now);     // a swing with no wind-up of its own (the zigzag's later legs, the catch)
@@ -87,8 +107,8 @@ namespace GameCore
             SpinDeg = whirling || _vel > 60f ? SpinDeg + _vel * dt : -90f; if (SpinDeg > 36000f) SpinDeg -= 36000f; _strike = _pose >= 0 && !whirling && now >= _go && now < _hit;
             _trem = c.FeintAt > 0f && now >= c.FeintAt && now < c.FeintAt + 0.4f ? -28f * Mathf.Sin((now - c.FeintAt) / 0.4f * Mathf.PI) * (Left ? -1f : 1f) : 0f;      // a held blow: the arm flicks
             var want = _pose >= 0 ? At(now) : Rest(c, now); if (_trem != 0f) want = Roll(want, _trem);
-            Now = !_init || _strike || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f))); _init = true;
-            Stance = BodyAt(c, now, whirling);
+            Now = !_init || _strike || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f)));
+            Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Who == Visor) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true;
         }
         void Begin(int move, float t0, float now) { _prev = _pose >= 0 && now - _hit < 0.4f ? _pose : -1; _prevHit = _hit; _odd = _prev >= 0 && !_odd; _from = Now; _pose = move; _t0 = t0; _hit = now + 9f; _end = 0f; }
 
@@ -99,9 +119,9 @@ namespace GameCore
             if (!_init || Mathf.Abs(e - mid) > half + 5f) Aim = e < -67f ? 2 : e < -20f ? 1 : e <= 17f ? 0 : e <= 67f ? 3 : 4;      // 5 degrees of slack, so an aim on the line does not flicker
             if (Aim == 2 || Aim == 4) Left = false; else if (Mathf.Abs(_dx) > 0.05f) Left = _dx < 0f;
         }
-        Swing SwingOf(int p) { bool deep = Aim == 2 || Aim == 4; var alt = !deep ? null : IsKing ? (Aim == 4 ? KingUp : KingDeep)[p] : VergerDeep[p]; return alt ?? (IsKing ? King : Verger)[p]; }
+        Swing SwingOf(int p) { bool deep = Aim == 2 || Aim == 4; var alt = !deep ? null : IsKing ? (Aim == 4 ? KingUp : KingDeep)[p] : IsVerger ? VergerDeep[p] : (Aim == 4 ? VisorUp : VisorDeep)[p]; return alt ?? SetOf(Who)[p]; }
 
-        public static int Moves(bool king) => (king ? King : Verger).Length;
+        public static int Moves(int who) => SetOf(who).Length;
 
         // ---------------- the weapon ----------------
         static float Sm(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
@@ -154,12 +174,12 @@ namespace GameCore
         }
 
         bool Away => Aim >= 3;
-        Pose Stand() => IsKing ? Flat(KingStand, KingStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
+        Pose Stand() => IsKing ? Flat(KingStand, KingStand, 0f, Away) : Who == Visor ? Flat(VisorStand, VisorStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
         Pose Rest(Melee.Charge c, float now) => now - c.BrokenAt < 0.9f ? Lerp3(K(-70, 40, 5, 9), K(-60, 40, 5, 9), 0f)                       // knocked aside
             : now - c.GuardAt < 0.5f ? Lerp3(K(-20, 24, 5, 6, 62), K(-10, 24, 5, 6, 62), 0f)                                                                  // the shaft held across him
             : c.OpenUntil > now && c.OpenFrom <= now ? Lerp3(K(30, -30, 5, 6), K(34, -30, 5, 6), 0f) : Stand();
-        Pose Strike(int p, float k) { if (!IsKing && p == 0) return Flat(ReapCo[Aim], ReapHit[Aim], k, k < 0.4f != Away); var w = SwingOf(p); return Lerp3(w.Co, w.Hit, k); }
-        Pose Follow(int p, float t) { t = Mathf.Clamp01((t - 0.07f) / 0.2f); float k = 1f - (1f - t) * (1f - t); if (!IsKing && p == 0) return Flat(ReapHit[Aim], ReapFo[Aim], k, Away); var w = SwingOf(p); return Lerp3(w.Hit, w.Fo, k); }
+        Pose Strike(int p, float k) { if (IsVerger && p == 0) return Flat(ReapCo[Aim], ReapHit[Aim], k, k < 0.4f != Away); var w = SwingOf(p); return Lerp3(w.Co, w.Hit, k); }
+        Pose Follow(int p, float t) { t = Mathf.Clamp01((t - 0.07f) / 0.2f); float k = 1f - (1f - t) * (1f - t); if (IsVerger && p == 0) return Flat(ReapHit[Aim], ReapFo[Aim], k, Away); var w = SwingOf(p); return Lerp3(w.Hit, w.Fo, k); }
         Pose Spun(float back) => Lerp3(K(SpinDeg - _vel * back, 0, 6, 6.5f), K(SpinDeg - _vel * back + 60f, 0, 6, 6.5f), 0f);
 
         /// <summary>The weapon at `now` (the ghosts of a strike ask for a moment ago).</summary>
@@ -215,6 +235,35 @@ namespace GameCore
             }
             return r;
         }
+        // ---------------- the Visor's body: Leg = 0 standing, 1 / 2 walking, 3 crouch, 4 half crouch, 5 lunge, 6 half lunge, 7 stagger back, 8 half of it ----------------
+        Body VisorAt(Melee.Charge c, float now)
+        {
+            var z = new Body { Tw = 1 }; Acting = Spins = false;
+            if (_pose < 0) { float b = now - c.BrokenAt; if (b >= 0f && b < 0.9f) { Acting = true; z.Tw = -1; z.Leg = b < 0.3f ? 7 : b < 0.6f ? 8 : 4; } return z; }
+            Acting = true; var kind = SwingOf(_pose).Kind; int wind = kind == "feint" ? 1 : -1;                // a feint opens forward and drops back
+            if (now >= _hit)
+            {
+                float t = now - _hit; z.Tw = -wind; if (now < _end) { z.Leg = t < 0.34f ? 5 : t < 0.75f ? 6 : 4; z.Bow = kind == "pick" && t < 0.34f ? 1 : 0; z.Hop = kind == "low" ? 4f * Mathf.Max(0f, 1f - t / 0.12f) : 0f; return z; }      // the deep lunge, held, then he gathers himself
+                float k = (now - _end) / 0.4f; z.Tw = 1; if (k >= 0.75f) { Acting = false; return z; } z.Leg = k < 0.35f ? 4 : 1; return z;
+            }
+            z.Tw = wind; if (Air > 0.19f) { z.Leg = _hit - now > 0.34f ? 6 : 3; return z; }                    // in the air: legs apart, then tucked before he lands
+            float t1 = now - _t0, span = _go - _t0;
+            if (now >= _go)
+            {
+                float k = Mathf.Clamp01((now - _go) / Mathf.Max(0.02f, _hit - _go)); if (k >= 0.3f) z.Tw = -wind; z.Hop = Mathf.Max(TravelOf(_pose).hop * 4f * k * (1f - k), kind == "low" ? 4f * k : 0f);
+                if (kind == "spin" || kind == "slash" && _hit - _t0 > 0.3f) { Spins = true; SpinDeg = -360f * k; }      // he turns all the way round behind the blade
+                int s5 = Mathf.Min(4, (int)(k * 5f)); z.Leg = kind == "spin" ? (s5 == 4 ? 5 : s5 == 1 ? 1 : s5 == 3 ? 2 : 6) : k < 0.4f ? 1 : k < 0.8f ? 6 : 5; return z;
+            }
+            if (span > 0.15f) { float k = Mathf.Clamp01(t1 / Mathf.Min(0.26f, span)); z.Hop = 16f * k * (1f - k); }      // springing back
+            if (_prev >= 0 && t1 < Mathf.Min(0.12f, span * 0.45f)) { z.Leg = 5; z.Tw = 1; return z; } if (_prev >= 0 && t1 < Mathf.Min(0.24f, span * 0.7f)) { z.Leg = 6; return z; }
+            bool early = span < 0.3f || t1 < Mathf.Max(0.16f, span * 0.45f); z.Leg = kind == "feint" ? 6 : early ? 4 : kind == "low" || kind == "spin" ? 3 : kind == "pick" || kind == "stab" ? 7 : 8; if (kind == "spin") z.Leg = 3; return z;
+        }
+        /// <summary>His free hand: up in front as a guard while he winds up, thrown back as the knife goes in.</summary>
+        V OtherHand()
+        {
+            float ax = Aim == 0 ? 1f : Aim == 1 || Aim == 3 ? 0.75f : 0f, ay = Aim == 0 ? 0f : Aim == 1 ? -0.66f : Aim == 2 ? -1f : Aim == 3 ? 0.66f : 1f, q = !Acting ? 3.5f : Stance.Tw < 0 ? 5.5f : -4f;
+            float x = ax * q + (ax == 0f ? 4f : 0f); if (Left) x = -x; return new V(x, 8f + 0.5f * ay * q + (q > 5f ? 1f : q < 0f ? -1f : 0f), ay * q + (q > 0f ? (ay > 0f ? 4f : -4f) : 0f));
+        }
         static int Swap(int leg) => leg == 1 ? 2 : leg == 2 ? 1 : 0;
 
         /// <summary>How far the whole man is moved off his spot, in tiles.</summary>
@@ -228,6 +277,7 @@ namespace GameCore
         {
             var b = Stance; float a = (Aim == 0 ? 0f : Aim == 1 ? -42f : Aim == 2 ? -90f : Aim == 3 ? 42f : 90f) + (Spins ? SpinDeg : 0f), c = Mathf.Cos(a * Mathf.Deg2Rad), s = Mathf.Sin(a * Mathf.Deg2Rad);
             int back = s > 0.3f ? 1 : 0, side = Mathf.Abs(c) < 0.4f ? 0 : c > 0f ? 1 : -1, dir = side != 0 ? side : Aim == 2 ? -1 : 1, m = Left ? -1 : 1, bow = b.Bow; if (side == 0 && (Aim == 2 || Aim == 4) && Aim == 2 && b.Lean > 0) bow = 1;
+            if (Who == Visor) return 3 | back << 2 | (side * m + 1) << 3 | (b.Tw >= 0 ? 1 : 0) << 5 | (dir * m > 0 ? 1 : 0) << 6 | b.Leg << 7 | b.Bow << 11;
             int lx = b.Lean * side * m, hx = lx * (b.Lean > 0 ? 2 : 1), sc = IsKing ? 0 : Mathf.Clamp(b.Sc, -6, 6) * dir * m, lift = sc == 0 ? 0 : b.Lift, lvl = Aim == 0 && !Spins ? 1 : 0;
             return Sheet | back << 2 | (side * m + 1) << 3 | (b.Tw >= 0 ? 1 : 0) << 5 | lvl << 6 | b.Leg << 7 | b.Drop << 9 | bow << 11 | (lx + 1) << 12 | (hx + 2) << 14 | (sc + 6) << 17 | (lift + 2) << 21;
         }
@@ -245,29 +295,30 @@ namespace GameCore
     public static class DuelBody
     {
         public const int W = 44, H = 34, X0 = 14, Y0 = 14;            // the body's canvas; his sprite's corner sits at (X0, Y0) from the top left
-        static readonly Dictionary<int, Sprite> Made = new Dictionary<int, Sprite>(); static readonly Sprite[][] Cells = new Sprite[2][]; static readonly Texture2D[] Sheets = new Texture2D[2]; static readonly Color32[][] Px = new Color32[2][];
+        static readonly Dictionary<int, Sprite> Made = new Dictionary<int, Sprite>(); static readonly Sprite[][] Cells = new Sprite[3][]; static readonly Texture2D[] Sheets = new Texture2D[3]; static readonly Color32[][] Px = new Color32[3][];      // King, Verger, Visor
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { Made.Clear(); Todo[0] = Todo[1] = null; Ready[0] = Ready[1] = false; for (int i = 0; i < 2; i++) { Cells[i] = null; Sheets[i] = null; Px[i] = null; } }
+        static void Reset() { Made.Clear(); for (int i = 0; i < 3; i++) { Todo[i] = null; Ready[i] = false; Cells[i] = null; Sheets[i] = null; Px[i] = null; } }
 
-        // 2026-12-25 (Unity check: the first Feint Cut stopped the game 131 ms, the first Hook 50): every picture either boss needs is made before he fights: behind the loading screen on his own map
+        // 2026-12-25 (Unity check: the first Feint Cut stopped the game 131 ms, the first Hook 50): every picture a boss needs is made before he fights: behind the loading screen on his own map
         // (TacticalGridView.RebuildSteps, for the Testing Ground's new-moves entries), and on a friend's machine a little each frame from the moment he is drawn (HeldWeapon.ShowDuel; his name card is on screen then). His sounds too.
-        static readonly IEnumerator<int>[] Todo = new IEnumerator<int>[2]; static readonly bool[] Ready = new bool[2];
+        static readonly IEnumerator<int>[] Todo = new IEnumerator<int>[3]; static readonly bool[] Ready = new bool[3];
         /// <summary>Works for up to `ms`; true when everything is made.</summary>
-        public static bool Warm(bool king, float ms)
+        public static bool Warm(int i, float ms)
         {
-            int i = king ? 0 : 1; if (Ready[i]) return true; if (Weapon(king, 2, 4) == null) return Ready[i] = true;
-            if (Todo[i] == null) { Todo[i] = Keys(king).GetEnumerator(); foreach (var n in king ? KingSounds : VergerSounds) Sfx.Preload(n); return false; }
+            if (Ready[i]) return true; if (Weapon(i, 2, 4) == null) return Ready[i] = true;
+            if (Todo[i] == null) { Todo[i] = Keys(i).GetEnumerator(); foreach (var n in Sounds[i]) Sfx.Preload(n); return false; }
             using (Perf.Sec("DuelWarm")) { float t0 = Time.realtimeSinceStartup; do { if (!Todo[i].MoveNext()) { Todo[i] = null; return Ready[i] = true; } if (Todo[i].Current >= 0) Body(Todo[i].Current); } while ((Time.realtimeSinceStartup - t0) * 1000f < ms); }
             return false;
         }
-        static readonly string[] KingSounds = { "swing", "parry", "boss_sting", "bucket_slam" }, VergerSounds = { "swing", "parry", "boss_sting", "chain_drag" };
+        static readonly string[][] Sounds = { new[] { "swing", "parry", "boss_sting", "bucket_slam" }, new[] { "swing", "parry", "boss_sting", "chain_drag" }, new[] { "swing", "parry", "boss_sting" } };
         /// <summary>Every body picture of his moves, found by playing them all: each move alone, then four more times on its heels, quick and slow (the feet take turns), from eight sides, with and without the hat. -1 = nothing new in this step.</summary>
-        public static IEnumerable<int> Keys(bool king)
+        public static IEnumerable<int> Keys(int who)
         {
-            var seen = new HashSet<int>(); int moves = DuelPose.Moves(king);
+            if (who == DuelPose.Visor) { for (int k = 0; k < 240; k++) { int leg = Mathf.Min(k / 24, 8), q = k % 24; yield return 3 | (q & 1) << 2 | q / 8 << 3 | (q >> 1 & 1) << 5 | (q >> 2 & 1) << 6 | (k >= 216 ? 5 : leg) << 7 | (k >= 216 ? 1 : 0) << 11; } yield break; }      // the Visor's are few: all there are (the last 24: a lunge with the head down)
+            bool king = who == DuelPose.King; var seen = new HashSet<int>(); int moves = DuelPose.Moves(who);
             foreach (float deg in Aims) for (int m = 0; m < moves; m++)
             {
-                var d = new DuelPose { IsKing = king, Sheet = king ? 0 : 1 }; var c = new Melee.Charge { Move = m }; float now = 100f;
+                var d = new DuelPose { Who = who, Sheet = king ? 0 : 1 }; var c = new Melee.Charge { Move = m }; float now = 100f;
                 for (int n = 0; n < 6; n++)
                 {
                     if (n == 5) c.BrokenAt = now;                                                       // knocked aside
@@ -283,25 +334,25 @@ namespace GameCore
             }
         }
         static readonly float[] Aims = { 0f, 180f, -42f, 222f, -90f, 42f, 138f, 90f };
-        /// <summary>What lies beside him when he is dead: the same thin picture he fought with (null = not one of the two; the usual drop).</summary>
+        /// <summary>What lies beside him when he is dead: the same thin picture he fought with (null = none of them; the usual drop).</summary>
         public static Sprite Dropped(ICombatant u, Weapon w)
         {
-            if (u == null || w?.Db == null || !Melee.ChargeOf(u).NewPoses) return null; string k = Melee.ChargeOf(u).PoseKey; bool king = k == HeldPoseMath.KingPoses; if (!king && k != HeldPoseMath.VergerPoses) return null;
-            return WeaponArt.Identify(w.Db).Item2 == (king ? "Sledgehammer" : "VergerScythe") ? Weapon(king, 2, 4) : null;
+            if (u == null || w?.Db == null || !Melee.ChargeOf(u).NewPoses) return null; int who = DuelPose.WhoOf(Melee.ChargeOf(u).PoseKey); return who >= 0 && WeaponArt.Identify(w.Db).Item2 == DuelPose.Weapons[who] ? Weapon(who, 2, 4) : null;
         }
 
+        static readonly string[] Names = { "king", "verger", "visor" }; static readonly (int w, int h, float gx, float gy)[] Cut = { (88, 60, 16f, 30f), (108, 62, 24f, 44f), (72, 40, 14f, 20f) };      // a weapon cell and the grip in it (make_duel_art.py)
         static Texture2D Load(string name)
         {
             var ta = Resources.Load<TextAsset>("Sprites/Duel/duel_" + name); if (ta == null) return null; var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); if (!t.LoadImage(ta.bytes)) return null;
             t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; return t;
         }
         /// <summary>One of the 45 weapon pictures; null when the sheet is missing (the old drawing is used).</summary>
-        public static Sprite Weapon(bool king, int tilt, int roll)
+        public static Sprite Weapon(int i, int tilt, int roll)
         {
-            int i = king ? 0 : 1; var c = Cells[i];
+            var c = Cells[i];
             if (c == null)
             {
-                var t = Load(king ? "king_weapon" : "verger_weapon"); if (t == null) return null; int w = king ? 88 : 108, h = king ? 60 : 62; float gx = king ? 16f : 24f, gy = king ? 30f : 44f; if (t.width != w * 5 || t.height != h * 9) return null; c = Cells[i] = new Sprite[45];
+                var t = Load(Names[i] + "_weapon"); if (t == null) return null; var (w, h, gx, gy) = Cut[i]; if (t.width != w * 5 || t.height != h * 9) return null; c = Cells[i] = new Sprite[45];
                 for (int r = 0; r < 9; r++) for (int k = 0; k < 5; k++) c[r * 5 + k] = Sprite.Create(t, new Rect(k * w, (8 - r) * h, w, h), new Vector2(gx / w, 1f - gy / h), 64f, 0, SpriteMeshType.FullRect);
             }
             return c[roll * 5 + tilt];
@@ -319,10 +370,16 @@ namespace GameCore
         /// <summary>The body for a stance (DuelPose.BodyKey), rows bottom-up like every Unity texture.</summary>
         public static Color32[] Pixels(int key)
         {
-            int sheet = key & 3, i = sheet == 0 ? 0 : 1; if (Px[i] == null) { Sheets[i] = Load(i == 0 ? "king_body" : "verger_body"); Px[i] = Sheets[i]?.GetPixels32(); } var src = Px[i]; if (src == null) return null; int sw = Sheets[i].width, sh = Sheets[i].height;
+            int sheet = key & 3, i = sheet == 0 ? 0 : sheet == 3 ? 2 : 1; if (Px[i] == null) { Sheets[i] = Load(Names[i] + "_body"); Px[i] = Sheets[i]?.GetPixels32(); } var src = Px[i]; if (src == null) return null; int sw = Sheets[i].width, sh = Sheets[i].height;
             int back = key >> 2 & 1, side = (key >> 3 & 3) - 1, tw = key >> 5 & 1, lvl = key >> 6 & 1, leg = key >> 7 & 3, drop = key >> 9 & 3, bow = key >> 11 & 1, lx = (key >> 12 & 3) - 1, hx = (key >> 14 & 7) - 2, sc = (key >> 17 & 15) - 6, lift = (key >> 21 & 7) - 2;
             int top = sheet == 2 ? 48 : 0, cell = (back * 6 + (side + 1) * 2 + tw) * 16; var o = new Color32[W * H];
             void Copy(int cx, int cy, int y0, int y1, int dx, int dy) { for (int y = y0; y < y1; y++) for (int x = 0; x < 16; x++) { var c = src[(sh - 1 - cy - y) * sw + cx + x]; if (c.a > 0) o[(H - 1 - Y0 - y - dy) * W + X0 + x + dx] = c; } }
+            if (sheet == 3)                                                                                       // the Visor: his own crouch / lunge / stagger legs, the turned chest and head on top where that pose carries them
+            {
+                leg = key >> 7 & 15; bow = key >> 11 & 1; int d = (key >> 6 & 1) == 1 ? 1 : -1, down = leg == 3 || leg == 7 ? 1 : 0; hx = d * (leg == 5 ? 2 : leg == 6 ? 1 : leg == 7 ? -2 : leg == 8 ? -1 : 0); lx = d * (leg == 5 ? 2 : leg == 6 ? 1 : leg == 7 ? -1 : 0);
+                if (leg < 3) Copy((back * 3 + leg) * 16, 32, 11, 16, 0, 0); else Copy((leg < 5 ? leg - 3 : 2 + (leg - 5) * 2 + (d > 0 ? 1 : 0)) * 16, 16 + back * 32, 11 + down, 16, 0, 0);
+                Copy(cell, 0, 7, 11, lx, down); Copy(cell, 0, 0, 7, hx, down + bow); return o;
+            }
             Copy(((back == 1 ? 3 : 0) + leg) * 16, top + 32, 12, 16, 0, 0);
             if (sc != 0) { int n = Mathf.Min(3, Mathf.Abs(sc) / 2 + 1), s = sc > 0 ? 1 : -1; Pts.Clear(); for (int q = 0; q < n; q++) { int x = X0 + (s > 0 ? 12 + q : 3 - q), y = Y0 + 12 - (q + 1) / 2; Pts.Add((x, y, Coat)); Pts.Add((x, y - 1, q > 0 ? CoatLight : Coat)); } Put(o); }      // the coat's tail
             Copy(cell, top + lvl * 16, 7, 12, lx, drop); Copy(cell, top + lvl * 16, 0, 7, hx, drop + bow);
