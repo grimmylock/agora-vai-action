@@ -10618,6 +10618,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // 2026-12-09: +4 KB slack: the day's squad refills (hour.refill ~19 MB/6000 ticks) draw different random numbers whenever the dungeon data changes; 48 -> 49 KB came from adding four lairs, no new per-tick code
     Check(sum / (ticks - 100) <= 1.0 && worst <= MaxMs && alKb <= AllocKbCap + 4, $"perf world upkeep: mean {sum / (ticks - 100):F3} <= 1 ms, worst {worst:F1} <= {MaxMs} ms, {alKb} <= {AllocKbCap + 4} KB per TickAwareness");
     if (Environment.GetEnvironmentVariable("PERFSPIKES") == "1") { Perf.Dump(); double hw = 0; for (int h = 0; h < 72; h++) { var t0 = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); hw = Math.Max(hw, t0.Elapsed.TotalMilliseconds); } Console.WriteLine($"PERFBUDGET TickHour x72: worst {hw:F1} ms | {Perf.Dump()}"); }
+    // 2026-12-26: the hourly squad tick froze Unity for half a second writing one Console line per off-screen dice roll (each a Debug.Log + translation there)
+    { int rolls = 0, lines = 0; GameLog.Observer = (en, shown, ev) => { lines++; if (en.StartsWith("Rolled ")) rolls++; };
+      for (int h = 0; h < 72; h++) SquadManager.TickHour(); GameLog.Observer = null; Console.WriteLine($"PERFBUDGET TickHour: {lines} log lines in 72 hours");
+      Check(rolls == 0, $"perf TickHour: no per-roll log lines ({rolls})"); }
     EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false; Rt.Reset(); GameLog.Quiet = false;
   }
   // 2026-12-08: Mutant.ChaseToward (the horde's chase: straight steps, a kept route, capped searches, pack mates ignored) reaches its target and never spends more than the frame's search budget.

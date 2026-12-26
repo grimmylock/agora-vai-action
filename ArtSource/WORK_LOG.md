@@ -9442,3 +9442,6 @@ Yan: "can we make diagonal and sideways walking animations based on the shooting
 - Yan asked. The client never told the host what it held, so the host's body of a friend kept the starting pistol (its damage, rounds and parry were the pistol's). Y and Q also did nothing on a client (`PlayerController` returned first).
 - The Input packet now carries hand, second pistol and melee slot (gun, sight/laser, ammo load, rounds); `Net.ApplyKit` puts them on the host's body only when they change. The host counts the friend's ammo from the first report on.
 - Not synced: upgrades, wear, a thrown blade, the friend's own ammo counter. Harness `KitChecks` pass; the 3 known failures remain (hound, two pt-BR). Not run in Unity, no two-player session.
+
+## Hourly half-second freeze (2026-12-26)
+Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen dice roll wrote a Console line (~1,900 in 72 ticks in the harness, up to 115 in one; each a Debug.Log, a pt-BR lookup and a co-op tap in Unity). The roll line in CombatResolver.RollAttack is gone (its only caller was the off-screen war): 502 lines in 72 ticks now. Harness check added. That this is the whole 510 ms is inferred, not measured in Unity. Co-op: the tick runs on the host only, nothing to sync.

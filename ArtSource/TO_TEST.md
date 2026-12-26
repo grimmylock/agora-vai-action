@@ -225,3 +225,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **New moves, walking, 2026-12-26** (same switch, harness only until the Unity recording passes): walk, run and crouch in every direction. Is the turned body right when you walk one way and look another? Does the crouch read as steps? Does the gun go back to rest after you stop aiming? Swing an axe out of the rest: any snap? [2P] does a crouching friend step too?
 
 - [ ] **[2P]** Co-op weapons (harness only): as the joined friend, press Y and Q, and change weapons in the pack. Does the host see the right gun, and do the shots hit as hard as that gun should? Known gaps: your own ammo counter does not move (it never did), and U (flashlight) probably does nothing for you.
+
+- [ ] **Hourly freeze, 2026-12-26** (harness only): stand in the open world through a few in-game hours (F10 is +1 hour): does the half-second freeze still happen? If it does, send the [PERF] HITCH line with SquadManager.TickHour.
