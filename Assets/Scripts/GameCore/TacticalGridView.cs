@@ -993,13 +993,13 @@ namespace GameCore
             bool posedArt = false;
             if (up && UnitSprites.Pose(u, bodyPose, away) is Sprite ps) { marker.sprite = ps; posedArt = true; }   // Melee 3 / Poses: the body's frame
             bool duel = up && hv != null && hv.DuelBodySprite != null && (!(hv.SuitOn && bodyPose != null) || hv.ActBody); if (duel) { marker.sprite = hv.DuelBodySprite; posedArt = true; hv.DuelAt = Time.time; }   // 2026-12-25: the Scrap King, the Verger and the Visor mid-move (DuelPose)
-            bool steps = false; if (up && hv != null)      // 2026-12-26 (Yan: "sideways and diagonal walking animations based on the shooting and melee ones"): new moves: standing, walking or crouched he is turned toward what he looks at, and crouched his feet step
+            bool steps = false, moving = _motion.IsMoving(u); if (up && hv != null)      // 2026-12-26 (Yan: "sideways and diagonal walking animations based on the shooting and melee ones"): new moves: standing, walking or crouched he is turned toward what he looks at, and crouched his feet step
             {
                 hv.StepAt = -1f;
-                if (hv.SuitOn && !duel && (bodyPose == null || bodyPose == "crouch" || bodyPose == "crouch_h" && wf >= 0))
+                if (hv.SuitOn && !duel && (bodyPose == null || bodyPose == "crouch" || bodyPose == "crouch_h" && moving))
                 {
                     if (aim.HasValue) { float sx = aim.Value.x - marker.transform.position.x, sy = aim.Value.y - marker.transform.position.y, sn = sx / Mathf.Max(0.01f, Mathf.Sqrt(sx * sx + sy * sy)); if (Mathf.Abs(sn) > 0.34f) hv.Side = sn > 0f ? 1 : -1; else if (Mathf.Abs(sn) < 0.26f) hv.Side = 0; }
-                    bool low = bodyPose != null; int crouch = low ? SuitBody.CrouchStep(wf >= 0 ? _motion.Stride(u) : -1f) : 0;
+                    bool low = bodyPose != null; int crouch = low ? SuitBody.CrouchStep(moving ? _motion.Stride(u) : -1f) : 0;
                     if (SuitBody.Get(u, SuitBody.Key(away, hv.Side, hv.Side, low ? 0 : wf + 1, 0, 0, 0, 0, 0, crouch)) is Sprite turned) { marker.sprite = turned; steps = low; if (crouch > 1) hv.StepAt = _motion.Stride(u); if (crouch == 2) hv.BodyDrop = 2f; }
                 }
             }
@@ -1015,7 +1015,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "pick 1 human sprite and do it only for it, as a test"): the Raider Jacket gets procedural life (UnitLife.cs); the marker's tilt is put back the moment it stops applying (a slot is reused)
             if (up && !held && !duel && gl <= 0f && UnitLife.Applies(u) && !(u is Player lifeP && (Rt.Of(lifeP).Diving || Time.time < Rt.Of(lifeP).ProneUntil || Body.Down(lifeP))))
             {
-                var (hdx, hdy) = _fx.LastHitDir(u); float travelX = 0f, trSpeed = 0f; if (_lifeLast.TryGetValue(marker, out var lastP)) { var tv = marker.transform.position - lastP; travelX = tv.x; trSpeed = Mathf.Sqrt(tv.x * tv.x + tv.y * tv.y) / Mathf.Max(Time.deltaTime, 0.0001f); _lifeSpd.TryGetValue(marker, out float sm0); sm0 += (trSpeed - sm0) * Mathf.Min(1f, Mathf.Max(Time.deltaTime, 0.0001f) / 0.12f); _lifeSpd[marker] = sm0; trSpeed = sm0; } /* smoothed: the drawn body is snapped to 1/16 tile, so a frame's travel flickers 0 / one pixel */ var (lo, lt) = UnitLife.Pose(u, !steps && _motion.IsMoving(u), !steps && wf >= 0, travelX, Time.time, hdx, 0f, trSpeed); if (hv != null && hv.SuitOn) lt *= Mathf.Clamp01((Time.time - hv.DuelAt - 0.25f) / 0.15f);      // the walk's lean snapped on and off between two swings
+                var (hdx, hdy) = _fx.LastHitDir(u); float travelX = 0f, trSpeed = 0f; if (_lifeLast.TryGetValue(marker, out var lastP)) { var tv = marker.transform.position - lastP; travelX = tv.x; trSpeed = Mathf.Sqrt(tv.x * tv.x + tv.y * tv.y) / Mathf.Max(Time.deltaTime, 0.0001f); _lifeSpd.TryGetValue(marker, out float sm0); sm0 += (trSpeed - sm0) * Mathf.Min(1f, Mathf.Max(Time.deltaTime, 0.0001f) / 0.12f); _lifeSpd[marker] = sm0; trSpeed = sm0; } /* smoothed: the drawn body is snapped to 1/16 tile, so a frame's travel flickers 0 / one pixel */ var (lo, lt) = UnitLife.Pose(u, !steps && moving, !steps && wf >= 0, travelX, Time.time, hdx, 0f, trSpeed); if (hv != null && hv.SuitOn) lt *= Mathf.Clamp01((Time.time - hv.DuelAt - 0.25f) / 0.15f);      // the walk's lean snapped on and off between two swings
                 // 2026-11-23 (Yan: "exactly like the preview"): the preview leans the body about its FEET (bottom centre of the cell); a sprite turns about its pivot (the armor cells are centred), so the feet would slide sideways. Moving the body by the
                 // difference keeps the feet where they are and the head leaning, as drawn.
                 if (Mathf.Abs(lt) > 0.01f && marker.sprite != null) { float fy = marker.sprite.bounds.min.y * marker.transform.lossyScale.y, tr = lt * Mathf.Deg2Rad; lo += new Vector3(fy * Mathf.Sin(tr), fy * (1f - Mathf.Cos(tr)), 0f); }
