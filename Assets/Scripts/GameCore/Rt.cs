@@ -159,6 +159,7 @@ namespace GameCore
             public float ThrowReadyAt;                                // a grenade can leave the hand again at this time
             public Weapon ParryWeapon; public float ParryAt = -99f, ParryReady;                  // Boss 1: when the parry key went down, when it can again
             public float BleedSince = -1f, ToxicSince = -1f, SecondWindUntil = -99f;   // 2026-11-23: when the bleeding / toxic bleed began (they clot by themselves), and the perfect parry's pause on both
+            public float ThrewAt = -99f, ReachedAt = -99f; public Act WireAct; public float WireActT;   // ActOf
             public float FiredAt = -99f;                              // 2026-11-23: when the trigger last went down (the held weapon leaves its carry pose for a moment: HeldWeaponView.Carry)
             public float GrabAt = -99f;                               // Boss 3: when the parry key last went down, weapon or not (the eel's bite is parried bare-handed)
             public bool Diving => DiveUntil >= 0f;
@@ -172,6 +173,26 @@ namespace GameCore
         static readonly Dictionary<Player, State> States = new Dictionary<Player, State>();
         public static State Of(Player p) { if (p == null) return new State(); if (!States.TryGetValue(p, out var s)) States[p] = s = new State(); return s; }
         public static State Me => Of(Player.Current);
+
+        /// <summary>What a player's hands are busy with, for the drawing only (body pose and free glove). On a joined friend's machine it comes from the host's snapshot.</summary>
+        public enum Act : byte { None, Medkit, Bandage, Syringe, Ration, Revive, Interact, Throw, Grenade, Molotov, Vault }
+        public const float InteractTime = 0.4f, ThrowTime = 0.4f;
+        public static (Act act, float t) ActOf(Player p)
+        {
+            var s = Of(p); float now = Time.time;
+            if (Net.Mode == Net.Role.Client) return (s.WireAct, s.WireActT);
+            if (s.Vaulting) return (Act.Vault, Mathf.Clamp01((now - s.VaultFrom) / s.VaultLen));
+            if (s.UsingId != null)
+                return (HeldPoseMath.UseKindOf(s.UsingId) switch { "medkit" => Act.Medkit, "bandage" => Act.Bandage, "syringe" => Act.Syringe, _ => Act.Ration },
+                    s.UseDone > s.UseFrom ? Mathf.Clamp01((now - s.UseFrom) / (s.UseDone - s.UseFrom)) : 0f);
+            if (s.Reviving > 0f) return (Act.Revive, Mathf.Clamp01(s.Reviving / ReviveSeconds));
+            if (now - s.ThrewAt < ThrowTime) return (Act.Throw, (now - s.ThrewAt) / ThrowTime);
+            if (now - s.ReachedAt < InteractTime) return (Act.Interact, (now - s.ReachedAt) / InteractTime);
+            if (p.ArmedThrowable != null) return (p.ArmedThrowable == "molotov" ? Act.Molotov : Act.Grenade, 0.5f);
+            return (Act.None, 0f);
+        }
+        /// <summary>E picked something up, searched or worked something: a short bend and reach.</summary>
+        public static void Reach(Player p) => Of(p).ReachedAt = Time.time;
 
         /// <summary>One frame of one player's controls - read from the keyboard and mouse for the local player (Read), or sent
         /// by a joined player. Everything Rt does with a player goes through this, never the devices directly.</summary>
@@ -556,6 +577,7 @@ namespace GameCore
             if (!p.RemoveItem(def.Id, 1)) { p.ArmedThrowable = null; return; }
             s.ThrowReadyAt = Time.time + ThrowCooldown;
             Explosions.Throw(p, def, lx, ly);
+            s.ThrewAt = Time.time;
             if (Have(p, def.Id) <= 0) p.ArmedThrowable = null;
         }
 

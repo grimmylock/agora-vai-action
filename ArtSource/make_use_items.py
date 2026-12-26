@@ -45,6 +45,23 @@ ITEMS = {
         "KccccCK",
         ".KKKKK.",
     ],
+    "grenade": [                # a frag: olive body, spoon and pin
+        "..ss..",
+        ".KKsK.",
+        "KoooOK",
+        "KooooK",
+        "KOoOOK",
+        ".KKKK.",
+    ],
+    "molotov": [                # a bottle with a burning rag
+        "..y..",
+        ".yRy.",
+        "..c..",
+        ".KGK.",
+        "KgGGK",
+        "KgGGK",
+        "KKKKK",
+    ],
 }
 def render(rows):
     w = max(len(r) for r in rows); im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -55,7 +72,7 @@ def render(rows):
     return im
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    sheet = Image.new("RGBA", (4 * 16 * 8 + 50, 16 * 8 + 20), hexc("#1b1d1f"))
+    sheet = Image.new("RGBA", (len(ITEMS) * 138 + 10, 16 * 8 + 20), hexc("#1b1d1f"))
     for i, (k, rows) in enumerate(ITEMS.items()):
         im = render(rows); im.save(os.path.join(OUT, f"use_{k}.png"))
         sheet.alpha_composite(im.resize((128, 128), Image.NEAREST), (10 + i * 138, 10))

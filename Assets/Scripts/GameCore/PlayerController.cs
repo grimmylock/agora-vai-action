@@ -82,7 +82,7 @@ namespace GameCore
                 var ji = Net.TakeInput(j); Squad.Apply(j, ji); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
                 if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
                 if (edge && (Emplacement.TryInteract(j) || Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
-                if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) != null) { InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
+                if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) != null) { Rt.Reach(j); InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
                 Rt.PlayerTick(j, Cine.ScriptFor(j) ?? (Story.InCutscene ? default : ji));                                // and in a cutscene they stand still, like the host
             }
             foreach (var dead in Player.All) if (!dead.IsAlive()) Execution.Abort(dead);          // 2026-12-02: an executor who died mid-way lets his victim go
@@ -98,16 +98,17 @@ namespace GameCore
                 var ground = TerrainMap.GetGroundItemsAt(player.X, player.Y);
                 if (Emplacement.TryInteract(player)) { }                                                                                                  // the Barrier's tower gun: E climbs up or down before anything else can take the press (a corpse or an item beside the nook used to eat it)
                 else if (Tier2Story.TryUseDoor(player) || TalkBox.Press(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
-                else if (corpse != null) { if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
+                else if (corpse != null) { Rt.Reach(player); if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
                 else if (ground.Count > 0)
                 {
+                    Rt.Reach(player);
                     foreach (var g in ground) { player.AddItem(g.Item); TerrainMap.GroundItems.Remove(g); }
                     GameLog.Write(ground.Count == 1 ? $"Picked up {ground[0].Item.Name}." : $"Picked up {ground.Count} items.");
                     Sfx.Play("pickup");
                     foreach (var g in ground) Melee.EquipIfEmptyHanded(player, g.Item);   // RT 7a: your thrown weapon back in hand
                 }
-                else if (Melee.PullLodged(player)) { }                                  // RT 7a: a blade stuck in cover next to you
-                else InteractionEngine.AttemptInteract(player);
+                else if (Melee.PullLodged(player)) Rt.Reach(player);                                  // RT 7a: a blade stuck in cover next to you
+                else { if (TerrainMap.GetNearbyInteractiveObject(player) != null) Rt.Reach(player); InteractionEngine.AttemptInteract(player); }
                 } catch (System.Exception ex) { Debug.LogError("[INPUT] E handler threw: " + ex); GameLog.Write("[DEV] E failed: " + ex.Message); }   // 2026-12-06 (Yan: NPC interaction does nothing): an exception here used to vanish into one red Console line
                 return;
             }

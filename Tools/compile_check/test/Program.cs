@@ -309,6 +309,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "crownduel") { CrownDuelFrames(args[1]); return 0; }
     if (args.Length > 3 && args[0] == "poseframes") { PoseFrames(args[1], args[2], args[3]); return 0; }   // 2026-12-16: dumps every pose of a style, wound up and struck, facing right: for Tools/render/pose_sheet.py
     if (args.Length > 1 && (args[0] == "kingslam" || args[0] == "visordash" || args[0] == "vergerzig" || args[0] == "spoolnet")) { KingSlamFrames(args[1], args[0] == "visordash", args[0] == "vergerzig", args[0] == "spoolnet"); return 0; }   // 2026-12-16: the Scrap King's jump slam (phase 1, then phase 2 with two players), two dodging bots: for Tools/render/king_slam.py
+    if (args.Length > 1 && args[0] == "allanims") { AllAnims(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "useframes") { UseFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "packdump") { PackDump(args[1]); return 0; }
     if (args.Length > 0 && args[0] == "beatcheck") { BeatCheck(); return 0; }
@@ -437,7 +438,7 @@ static class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
-    SwarmChecks(); SwarmRunChecks(); HiveChecks(); HiveFireChecks();
+    SwarmChecks(); SwarmRunChecks(); HiveChecks(); HiveFireChecks(); ActChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -2077,6 +2078,60 @@ static class Program {
 
   // Use: the item-use animations (HeldPoseMath.Frame + ApplyUse, as HeldWeaponView draws them) with a pistol in hand, facing right
   // and left, 2 s each -> Tools/render/use_anim.py
+  static void AllAnims(string path) {   // every player animation as per-frame numbers from the game's own functions, for a preview sheet
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
+    var p = Arena(out int px, out int py); var inv = System.Globalization.CultureInfo.InvariantCulture; string F(float v) => v.ToString("0.###", inv);
+    var sb = new System.Text.StringBuilder("["); bool first = true; const float fps = 30f;
+    var pistol = WeaponArt.GripOf("sidearm", "PSh18Pchela"); var rifle = WeaponArt.GripOf("assault", "VK74"); var axe = WeaponArt.GripOf("melee", "TacticalHatchet");
+    HeldFrame Aim() => HeldPoseMath.Frame("sidearm", pistol, 0f, 0f, 0f, 0f, 99f, 1f, "none", 1);
+    string H(HeldFrame f) => $"[{F(f.GunX)},{F(f.GunY)},{F(f.GunDeg)},{F(f.GripX)},{F(f.GripY)},{F(f.SupX)},{F(f.SupY)},{(f.HasSupport ? 1 : 0)},{(f.Left ? 1 : 0)},{(f.FlipBlade ? 1 : 0)}]";
+    string Fr(string pose, HeldFrame? h, string gun = "PSh18Pchela", string item = null, float ideg = 0f, float lift = 0f, float tilt = 0f, float sx = 1f, float sy = 1f, float ox = 0f, float shadow = 1f, float lean = 0f) =>
+      $"{{\"p\":\"{pose}\",\"h\":{(h.HasValue ? H(h.Value) : "null")},\"g\":\"{gun}\",\"i\":\"{item}\",\"id\":{F(ideg)},\"lift\":{F(lift)},\"tilt\":{F(tilt)},\"sx\":{F(sx)},\"sy\":{F(sy)},\"ox\":{F(ox)},\"sh\":{F(shadow)},\"lean\":{F(lean)}}}";
+    void Anim(string name, string status, int n, Func<int, string> frame) {
+      sb.Append(first ? "" : ",").Append($"{{\"name\":\"{name}\",\"status\":\"{status}\",\"frames\":[" + string.Join(",", Enumerable.Range(0, n).Select(frame)) + "]}"); first = false;
+    }
+    string Still(string pose, HeldFrame? h) => Fr(pose, h);
+    Anim("stand", "", 30, i => Still("", Aim()));
+    Anim("sneak still (kneel)", "", 30, i => Still(i < 4 ? "kneel_h" : "kneel", Aim()));
+    Anim("cover lean", "", 30, i => Still(i < 4 ? "lean_h_r" : "lean_r", Aim()));
+    Anim("idle sit", "", 30, i => Still(i < 4 ? "sit_h_r" : "sit_r", Aim()));
+    void Dive(string name, bool roll) {
+      Rt.On = true; Rt.Reset(); UnityEngine.Time.time = 7000f; Rt.SetOffset(p, 0f, 0f); p.X = px; p.Y = py; p.Rank = roll ? "Professional" : p.Rank; Rt.Of(p).Stamina = 100f;
+      var run = DiveRun(p, 1f / fps, 1f, 0f, roll);
+      Anim(name, "", run.Count, i => { var q = run[i].pose; return Fr("", Aim(), lift: q.Lift, tilt: q.Active ? q.Tilt : 0f, sx: q.Active ? q.SquashX : 1f, sy: q.Active ? q.SquashY : 1f, shadow: q.Active ? q.Shadow : 1f); });
+      Rt.On = false; Rt.SetSlow(false);
+    }
+    Dive("dive, prone, get up", false); Dive("roll", true);
+    Anim("vault", "improved: crouched", 24, i => Fr(i < 18 ? "crouch" : "", Aim(), lift: i < 18 ? Rt.VaultHeight * UnityEngine.Mathf.Sin(UnityEngine.Mathf.PI * i / 17f) : 0f));
+    var feel = WeaponFeel.For(WeaponDatabase.Categories["sidearm"]["PSh18Pchela"]);
+    Anim("shoot (recoil)", "", 24, i => Still("", HeldPoseMath.Frame("sidearm", pistol, 0f, HeldPoseMath.Recoil((i % 12) / fps, Math.Max(0.05f, feel.Recover), feel.Hold), feel.Climb, feel.Kick, 99f, 1f, "", 1)));
+    var rf = WeaponFeel.For(WeaponDatabase.Categories["assault"]["VK74"]); var mp = WeaponMags.Points.TryGetValue("VK74", out var pts) ? pts : null;
+    Anim("reload (rifle)", "", 66, i => Fr("", HeldPoseMath.Frame("assault", rifle, 0f, 0f, 0f, 0f, 99f, Math.Min(1f, i / 60f), rf.Reload, 1, mp, key: "VK74"), "VK74"));
+    Anim("clear a jam", "", 30, i => Still("", HeldPoseMath.Frame("sidearm", pistol, 0f, 0f, 0f, 0f, 99f, Math.Min(1f, i / 24f), "jam", 1)));
+    HeldFrame M(float since = 99f, float hold = -1f, float thr = -1f, float threw = 99f, float guard = 99f, float broke = 99f) =>
+      HeldPoseMath.Frame("melee", axe, 0f, 0f, 0f, 0f, since, 1f, "none", 1, null, hold, thr, threw, "TacticalHatchet", 0, -1f, guard, broke, 0f);
+    void Melee_(string name, int n, Func<int, HeldFrame> f) => Anim(name, "", n, i => { var h = f(i); return Fr(h.Body ?? "", h, "TacticalHatchet", lean: h.Lean); });
+    Melee_("melee swing", 30, i => M(since: i / fps));
+    Melee_("melee charge + swing", 48, i => i < 27 ? M(hold: i / fps) : M(since: HeldPoseMath.WindUp + (i - 27) / fps));
+    Melee_("weapon throw", 40, i => i < 21 ? M(thr: i / fps) : M(threw: (i - 21) / fps));
+    Melee_("guard (parry)", 30, i => M(guard: i / fps));
+    Melee_("guard broken", 30, i => M(broke: i / fps));
+    var kinds = new[] { (Rt.Act.Medkit, "use medkit", "", 2f), (Rt.Act.Bandage, "use bandage", "", 2f), (Rt.Act.Syringe, "use syringe", "", 1.5f), (Rt.Act.Ration, "eat / drink", "", 2f),
+      (Rt.Act.Revive, "revive a friend", "NEW", 2f), (Rt.Act.Interact, "E: pick up / search", "NEW", Rt.InteractTime), (Rt.Act.Grenade, "grenade in hand", "NEW", 1f), (Rt.Act.Molotov, "molotov in hand", "NEW", 1f), (Rt.Act.Throw, "throw grenade", "NEW", Rt.ThrowTime) };
+    foreach (var (act, name, status, secs) in kinds) {
+      int n = (int)(secs * fps), tail = act == Rt.Act.Throw || act == Rt.Act.Interact ? 9 : 0;
+      Anim(name, status, n + tail, i => {
+        if (i >= n) return Fr("", Aim());
+        float t = act == Rt.Act.Grenade || act == Rt.Act.Molotov ? 0.5f : i / (float)n; var f = Aim(); var kind = HeldPoseMath.ActKind(act);
+        float deg = HeldPoseMath.ApplyUse(ref f, kind, t); var pose = HeldPoseMath.ActPose(act, t, false) ?? "";
+        if (i < 4 && pose == "kneel") pose = "kneel_h";
+        return Fr(pose, f, item: HeldPoseMath.ActItem(kind, t), ideg: deg);
+      });
+    }
+    Anim("downed", "", 30, i => Fr("lying", null));
+    Anim("downed crawl", "NEW", 45, i => Fr("lying", null, ox: i / fps * 4f + (UnityEngine.Mathf.Repeat(i / fps * 2.2f, 1f) < 0.5f ? 1f : 0f)));
+    File.WriteAllText(path, sb.Append(']').ToString()); Console.WriteLine("all anims -> " + path);
+  }
   static void UseFrames(string path) {
     var g = WeaponArt.GripOf("sidearm", "PSh18Pchela"); var sb = new System.Text.StringBuilder("{\"grip\":[" + FormattableString.Invariant($"{g[0]},{g[1]}") + "],\"kinds\":[");
     var kinds = new[] { "bandage", "medkit", "syringe", "ration" };
@@ -5957,6 +6012,21 @@ static class Program {
       Check(same && cs.Count > 0, $"Pallid Elder co-op: every bullet (slick blobs, hose bolts) is at the same place on the client as on the host ({cs.Count})");
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
+  }
+  static void ActChecks() {   // what a player's hands are doing (Rt.ActOf): the drawing reads it, and a joined friend's machine gets it in the snapshot
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); UnityEngine.Time.time = 61000f;
+    var link = new FakeLink(); var s = Rt.Of(p);
+    s.Reviving = 1.5f; var (a, t) = Rt.ActOf(p); Check(a == Rt.Act.Revive && Math.Abs(t - 0.5f) < 0.01f, $"Act: holding E over a friend is a revive ({a} {t:0.00})");
+    s.Reviving = 0f; Rt.Reach(p); Check(Rt.ActOf(p).act == Rt.Act.Interact, "Act: E on a thing is a reach"); UnityEngine.Time.time += 1f; Check(Rt.ActOf(p).act == Rt.Act.None, "Act: the reach ends");
+    p.ArmedThrowable = "molotov"; Check(Rt.ActOf(p).act == Rt.Act.Molotov, "Act: a molotov in the hand"); p.ArmedThrowable = null; p.Sneaking = true; s.Reviving = 1.5f;
+    try {
+      Net.Link = link; Net.Host(); var snap = Net.EncodeSnapshot(); var e = Net.DecodeSnapshot(snap).Players[0];
+      Check((Rt.Act)e.Act == Rt.Act.Revive && e.ActT > 100 && e.ActT < 155 && e.Sneak, $"Act co-op: the snapshot carries the act, how far along and the crouch ({(Rt.Act)e.Act} {e.ActT})");
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Rt.Reset(); p.Sneaking = false; }
+    foreach (Rt.Act act in Enum.GetValues(typeof(Rt.Act))) {
+      var kind = HeldPoseMath.ActKind(act); if (kind == null) continue; var item = HeldPoseMath.ActItem(kind, 0.2f);
+      Check(item == null || System.IO.File.Exists(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Sprites", "Items", "use_" + item + ".png")), $"Act: {act} has its item picture");
+    }
   }
   static void SwarmChecks() {   // 2026-12-17: the Orderly swarm prototype (Swarm.cs): crowds in, bites (host), burns in the flame cone, fuel, the co-op block, cost
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear();

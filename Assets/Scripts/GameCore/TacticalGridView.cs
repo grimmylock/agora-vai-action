@@ -883,9 +883,9 @@ namespace GameCore
         /// <summary>Use: the item a player is using, for the hands (HeldWeaponView.UseKind/UseT).</summary>
         private static void UseOf(HeldWeaponView h, Player p)
         {
-            var s = Rt.On ? Rt.Of(p) : null;
-            h.UseKind = s?.UsingId != null ? HeldPoseMath.UseKindOf(s.UsingId) : null;
-            h.UseT = s != null && s.UseDone > s.UseFrom ? Mathf.Clamp01((Time.time - s.UseFrom) / (s.UseDone - s.UseFrom)) : 0f;
+            var (act, t) = Rt.On ? Rt.ActOf(p) : (Rt.Act.None, 0f);
+            h.UseKind = HeldPoseMath.ActKind(act);
+            h.UseT = t;
         }
 
         // ---- Poses (Yan: "keep all of them, wire them into the game"): the body's frame when no swing asks for one ----
@@ -905,6 +905,8 @@ namespace GameCore
             if (u is Player p)
             {
                 if (Body.Down(p)) return "lying";
+                var (act, at) = Rt.On ? Rt.ActOf(p) : (Rt.Act.None, 0f);
+                if (HeldPoseMath.ActPose(act, at, AimPoint(p, marker) is Vector3 to && to.x < pos.x) is string busy) return busy;
                 if (p.Sneaking) return walking || still < 0.3f ? "crouch" : "kneel";
                 var aim = AimPoint(p, marker);
                 if (Rt.On && Rt.Of(p).Aiming && aim.HasValue && Lean(p, aim.Value.x - pos.x, aim.Value.y - pos.y) is string lean) return lean;
@@ -973,6 +975,8 @@ namespace GameCore
                 var (hx, hy) = _fx.LastHitDir(u);
                 _motion.Kill(u, UnitSprites.For(u), known && _held.TryGetValue(marker, out var h) ? h : null, logical, hx, hy, 0, !known);
             }
+            if (u is Player crawler && Body.Down(crawler) && _motion.IsMoving(u) && Mathf.Repeat(Time.time * 2.2f, 1f) < 0.5f)
+                marker.transform.position += new Vector3(1f / 16f, 0f, 0f);   // crawling: inch along instead of sliding
             bool down = _motion.Ragdolled(u);
             _motion.SyncStains(u, marker, !down);
             UnitShadow(marker, !down, u);

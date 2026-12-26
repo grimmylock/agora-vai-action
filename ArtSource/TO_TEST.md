@@ -198,3 +198,5 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - [ ] Flashlight (all maps): cone 30% wider; your own character is a bit lit with it on, not a halo; Lighting Low still looks right.
 - [ ] Elder Gaunt rake: warning reads as a splitting, glowing crack in all directions; no flat rows under the bone shards.
+- [ ] **Player animations, 2026-12-26** (harness only; on branch claude/project-thread-ingqno, not in the game yet): grenade or molotov shows in your hand after T and you throw it with a short lunge; holding E over a downed friend kneels and pumps; E on an item, body or object does a short bend and reach; vaulting tucks into a crouch; crawling while downed inches along. Do they read at play distance? (the grenade is the smallest)
+  - [ ] **[2P]** The same seen on your friend, both ways, plus their medkit/bandage use and sneaking.

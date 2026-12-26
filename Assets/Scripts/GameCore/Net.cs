@@ -158,6 +158,7 @@ namespace GameCore
                 p.Hp = e.Hp;
                 { var bs = Body.Of(p); bs.Down = e.Down; bs.BleedOut = e.BleedOut; bs.ConcussedUntil = e.Concuss > 0 ? Time.time + e.Concuss / 10f : -1f; }   // 2026-12-10 (review B1/B6): downed, the bleed-out left and a concussion, for the drawing and the HUD (the host decides them)
                 var st = Rt.Of(p); float now = Time.time;
+                st.WireAct = (Rt.Act)e.Act; st.WireActT = e.ActT / 255f; p.Sneaking = e.Sneak;
                 st.Aiming = e.Aiming; GameCore.Shield.FromWire(st, e.Shield); if (p != Player.Current) p.FlashlightOn = e.Flash;   // yours is yours (U); friends' come with the snapshot
                 if (e.HasAim && p != Player.Current) st.AimAt = (e.AimX, e.AimY);   // your own gun follows your own mouse
                 st.DiveUntil = e.DiveT >= 0f ? now + Rt.DiveTime - e.DiveT : -1f;
@@ -197,7 +198,7 @@ namespace GameCore
             return i;
         }
 
-        public class PlayerEntry { public ulong Owner; public int X, Y, Hp; public float Ox, Oy; public bool Aiming; public bool Flash = true; public byte Shield; public bool Down; public byte BleedOut, Concuss;   // Down/BleedOut (whole s)/Concuss (0.1 s): 2026-12-10, review B1/B6   // Flash: their flashlight is on (Light2DRig lights it for everyone). Shield.cs: 0 none carried, 1+durability %, +128 raised
+        public class PlayerEntry { public ulong Owner; public int X, Y, Hp; public float Ox, Oy; public bool Aiming; public bool Flash = true; public byte Shield; public bool Down; public byte BleedOut, Concuss; public byte Act, ActT; public bool Sneak;   // Down/BleedOut (whole s)/Concuss (0.1 s): 2026-12-10, review B1/B6   // Flash: their flashlight is on (Light2DRig lights it for everyone). Shield.cs: 0 none carried, 1+durability %, +128 raised
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
             public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, RollLeft, DiveX, DiveY; }   // RT 7z: where they aim, the dive's moment
         public class Snapshot { public string Map; public float Hour; public byte Weather; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
@@ -216,6 +217,7 @@ namespace GameCore
                 w.Write(st.Diving ? Rt.DiveTime - (st.DiveUntil - now) : -1f); w.Write(Mathf.Max(0f, st.ProneUntil - now)); w.Write(Mathf.Max(0f, st.RollUntil - now)); w.Write(st.DiveX); w.Write(st.DiveY);
                 w.Write(Optics.WireFit(p.EquippedWeapon)); w.Write(Shield.Wire(p)); w.Write(p.FlashlightOn);
                 { var bs = Body.Of(p); w.Write(bs.Down); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt(bs.BleedOut), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.CeilToInt((bs.ConcussedUntil - now) * 10f), 0, 255)); }
+                { var (act, at) = Rt.ActOf(p); w.Write((byte)act); w.Write((byte)Mathf.RoundToInt(at * 255f)); w.Write(p.Sneaking); }
             }
             w.Flush();
             NetWorld.Write(w, (int)ms.Length);                                                        // the clock, log lines, numbers, effects and enemies, in what is left of the packet
@@ -229,7 +231,7 @@ namespace GameCore
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
                 s.Players.Add(new PlayerEntry { Owner = r.ReadUInt64(), X = r.ReadInt32(), Y = r.ReadInt32(), Ox = r.ReadSingle(), Oy = r.ReadSingle(), Hp = r.ReadInt32(), Aiming = r.ReadBoolean(),
-                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), RollLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Fit = r.ReadByte(), Shield = r.ReadByte(), Flash = r.ReadBoolean(), Down = r.ReadBoolean(), BleedOut = r.ReadByte(), Concuss = r.ReadByte() });
+                    HasAim = r.ReadBoolean(), AimX = r.ReadSingle(), AimY = r.ReadSingle(), DiveT = r.ReadSingle(), ProneLeft = r.ReadSingle(), RollLeft = r.ReadSingle(), DiveX = r.ReadSingle(), DiveY = r.ReadSingle(), Fit = r.ReadByte(), Shield = r.ReadByte(), Flash = r.ReadBoolean(), Down = r.ReadBoolean(), BleedOut = r.ReadByte(), Concuss = r.ReadByte(), Act = r.ReadByte(), ActT = r.ReadByte(), Sneak = r.ReadBoolean() });
             s.World = NetWorld.Read(r);
             return s;
         }

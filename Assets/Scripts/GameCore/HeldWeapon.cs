@@ -431,15 +431,29 @@ namespace GameCore
         /// <summary>Where the glove holds each item, in its 16x16 sprite's pixels (y down): the medkit by its handle, the roll by
         /// one end, the syringe by its plunger, the can at its base - so the item shows past the glove.</summary>
         public static (float x, float y) UseGrip(string kind) =>
-            kind == "medkit" ? (8f, 4.5f) : kind == "bandage" ? (4f, 8f) : kind == "syringe" ? (2f, 8f) : (8f, 11f);
+            kind == "grenade" || kind == "molotov" ? (8f, 12f) : kind == "medkit" ? (8f, 4.5f) : kind == "bandage" ? (4f, 8f) : kind == "syringe" ? (2f, 8f) : (8f, 11f);
         public static string UseKindOf(string id) =>
             id == null ? null : id.Contains("Medkit") ? "medkit" : id == "bandage" || id == "splint" ? "bandage" : id.Contains("Stim") ? "syringe" : "ration";
+        /// <summary>The use-pose name for what a player is doing (Rt.ActOf); null = hands stay on the weapon.</summary>
+        public static string ActKind(Rt.Act a) => a == Rt.Act.None || a == Rt.Act.Vault ? null : a == Rt.Act.Interact ? "interact"
+            : a == Rt.Act.Medkit ? "medkit" : a == Rt.Act.Bandage ? "bandage" : a == Rt.Act.Syringe ? "syringe" : a == Rt.Act.Ration ? "ration"
+            : a == Rt.Act.Revive ? "revive" : a == Rt.Act.Throw ? "throw" : a == Rt.Act.Grenade ? "grenade" : "molotov";
+        /// <summary>The body picture that goes with it (the suits' own pose frames); null = stand or walk as usual.</summary>
+        public static string ActPose(Rt.Act a, float t, bool left) =>
+            a == Rt.Act.Vault ? "crouch" : a == Rt.Act.Revive ? "kneel" : a == Rt.Act.Interact ? "crouch_h"
+            : a == Rt.Act.Throw ? (t < 0.45f ? "crouch_h" : left ? "lunge_h_l" : "lunge_h_r") : null;
+        /// <summary>The picture in the free glove (Sprites/Items/use_<name>.png); null = empty hand.</summary>
+        public static string ActItem(string kind, float t) => kind == "revive" || kind == "interact" ? null : kind == "throw" ? (t < 0.5f ? "grenade" : null) : kind;
         public static (float x, float y, float deg, float lower) UsePose(string kind, float t, bool left)
         {
             float k = Mathf.Clamp01(Mathf.Min(t / 0.12f, (1f - t) / 0.12f));                  // in and out
             float hx = ChestX + 2f, hy = ChestY + 1.5f, deg = 0f;                                 // where the hand starts: at the hip
             switch (kind)
             {
+                case "grenade": case "molotov": { hx = ChestX + 6.5f; hy = ChestY - 1f; break; }                     // held ready out beside the shoulder, clear of the body so it reads
+                case "throw": { float back = Mathf.Clamp01(t / 0.45f), go = Mathf.Clamp01((t - 0.45f) / 0.2f); hx = Mathf.Lerp(ChestX + 1f - 3f * back, ChestX + 7f, go); hy = Mathf.Lerp(ChestY - 6f * back, ChestY - 1f, go); deg = Mathf.Lerp(30f * back, -40f, go); break; }   // back and up, then over
+                case "revive": { hx = ChestX + 4f; hy = ChestY + 2f + 2f * Mathf.Abs(Mathf.Sin(t * 27f)); deg = -20f; break; }   // pumping down on them
+                case "interact": { float r = Mathf.Sin(t * Mathf.PI); hx = ChestX + 3f + 3f * r; hy = ChestY + 1.5f + r; break; }   // reach out and back
                 case "bandage": { float a = t * Mathf.PI * 2f * 3f; hx = ChestX + 1.5f + 1.6f * Mathf.Cos(a); hy = ChestY + 0.8f * Mathf.Sin(a); deg = 15f * Mathf.Sin(a); break; }
                 case "medkit": { hx = ChestX + 1.5f; hy = ChestY - 0.5f + 0.6f * Mathf.Abs(Mathf.Sin(t * 22f)); deg = -10f; break; }
                 case "syringe": { float jab = Mathf.Clamp01((t - 0.35f) / 0.06f); hx = ChestX + 2f - jab; hy = Mathf.Lerp(ChestY - 2.5f, ChestY + 2.5f, jab); deg = -70f; break; }
@@ -1445,7 +1459,7 @@ namespace GameCore
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {
                 float udeg = HeldPoseMath.ApplyUse(ref f, UseKind, UseT);
-                var isp = ItemSprite(UseKind);
+                var isp = HeldPoseMath.ActItem(UseKind, UseT) is string held ? ItemSprite(held) : null;
                 if (isp != null)
                 {
                     _item.gameObject.SetActive(true); _item.sprite = isp; _item.flipX = f.Left; _item.sortingOrder = _base + (back ? -2 : 3);

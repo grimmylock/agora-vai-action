@@ -9367,3 +9367,6 @@ Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nea
 2026-12-25 after fixed_12: the crack read as barbed wire. Now one crooked split per lane (three drawings, 13 tiles, ArtSource/fx/gaunt_crack.py), width that swells and pinches, few long forks, no dotted lips; the shard feet end uneven instead of in a ruled line. Not run in Unity.
 
 2026-12-25 after fixed_13: the pale lip on the Bone Rake crack is gone (it read as loose dashes beside the split).
+
+## 2026-12-26 - the missing player animations (Yan: "show me all curent player animations, add the missing ones first")
+`Rt.ActOf` says what a player's hands are doing (use item, revive, interact, throw, grenade held, vault); `HeldPoseMath.ActKind/ActPose/ActItem` turn it into the suits' existing pose frames + gloves; downed crawl inches in `TacticalGridView.DrawUnit`. Co-op: act, progress and sneaking go in the snapshot's player block (3 bytes), so a friend's item use and crouch are now visible too. New `use_grenade.png` / `use_molotov.png`. `dotnet test.dll allanims <json>` dumps every player animation. Harness: the new Act checks pass; 3 other checks fail (1 hound, 2 pt-BR lines). Not run in Unity. Still missing: sneaking on the move has no leg cycle (a single crouch frame, as before).
