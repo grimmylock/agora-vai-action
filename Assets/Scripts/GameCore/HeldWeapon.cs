@@ -1360,10 +1360,10 @@ namespace GameCore
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x + _slid.x, ay = aimAt.Value.y - unitPos.y + _slid.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
             float now = Melee.T; _duel.Update(mc, _angle, float.NaN, now, Time.deltaTime); var p = _duel.Now; var (sprite, g) = WeaponArt.For(cat, key); _g = g; _bs = 1f; BodyPose = null; Lean = 0f; _w2 = null; _carryK = 0f;
             _mag.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _shell.gameObject.SetActive(false); _gun2.gameObject.SetActive(false); _item.gameObject.SetActive(false);
-            float bob = _duel.Acting ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
+            float bob = _duel.Acting ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; bob -= BodyDrop / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
             for (int i = 0; i < _smear.Length; i++)
             {
-                float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), 0f); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
+                float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
             }
             var (second, far) = _duel.Second(); float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;
             for (int h = 0; h < 2; h++)

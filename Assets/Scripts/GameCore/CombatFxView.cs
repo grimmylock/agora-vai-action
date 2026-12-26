@@ -226,7 +226,6 @@ namespace GameCore
                     var col = feel.Rail ? RailColor : TracerColor; col.a = Mathf.Max(0.6f, feel.Tracer);
                     _rounds[r] = sr = NewSprite("Round", White(), col, _root, 8);
                 }
-                float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone);   // never behind the muzzle
                 float y = -(r.Y + Ballistics.FeetBelow + r.FeetAdj) + Gunplay.DrawH(r) * Ballistics.BodyTiles;
                 // Yan, 2026-11-13: "the bullets are coming from the character's head, around the eye area". The round flies at the crosshair's height from the shooter's feet position, so aiming up the screen
                 // starts it at head height. VISUAL ONLY (the hit maths is untouched): it is drawn leaving the gun's muzzle and eases onto its real line over the first RampTiles of flight.
@@ -235,6 +234,7 @@ namespace GameCore
                     var mk = r.Shooter != null ? _markerOf(r.Shooter) : null; var hv = mk != null ? _heldOf(mk)?.Use(r.W) : null;
                     _roundFrom[r] = st = hv != null && hv.Visible ? (hv.Muzzle() - new Vector3(r.X, y, 0f), r.Gone) : (Vector3.zero, r.Gone);
                 }
+                float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone - (st.off.x == 0f && st.off.y == 0f ? 0f : st.gone));   // never behind the muzzle (it was drawn across the gun: the head starts AT the muzzle)
                 float ease = Gunplay.DrawEase(r, st.gone, RampTiles);
                 float ox = st.off.x * ease, oy = st.off.y * ease;
                 sr.transform.position = new Vector3(r.X - r.Dx * back * 0.5f + ox, y + r.Dy * back * 0.5f + oy, 0f);

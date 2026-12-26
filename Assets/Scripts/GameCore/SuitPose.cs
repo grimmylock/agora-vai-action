@@ -140,6 +140,7 @@ namespace GameCore
             k *= Mathf.Min(1.4f, kick / 0.92f); heap *= Mathf.Min(1f, kick / 0.92f); float tilt = (small ? Mathf.Min(27f, climb * 0.8f) * k + 3f * heap : Mathf.Min(1.6f, climb / 4.6f) * (6f * k + 4f * heap)) + 6f * Mathf.Sin(Mathf.PI * w) * w, push = -2.4f * k - 0.8f * heap, lift = 0f;
             if (own) { tilt += Seq(r, Tilts); push += Seq(r, Pushes); lift = Seq(r, Lifts); }
             if (small && up > 10f) tilt *= 1f - 1.6f * (up - 10f) / 80f; else if (up > 45f) tilt *= 1f - 2f * (up - 45f) / 45f;                                  // aimed up the screen the muzzle tips outward, never over his face
+            if (up > 10f && r < 1f) { float had = side * Mathf.DeltaAngle(aim, f.GunDeg); if (had > 0f) f.GunDeg -= side * had * 1.6f * (up - 10f) / 80f * w; }      // the same for the game's own reload tilt (a revolver opened behind his head)
             f.GunDeg += side * tilt * w; float a = aim * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
 
             // the body: whole pixels; cx, hx toward the aim, cy, hy down, never above standing
