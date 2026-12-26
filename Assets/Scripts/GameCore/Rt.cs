@@ -966,7 +966,7 @@ namespace GameCore
 
         public static (float x, float y)? MouseTile(Mouse m)
         {
-            if (m == null || Camera.main == null || GameState.Current.ModalOpen) return null;
+            if (PlayerController.TestAt is Vector3 ta) return (ta.x, -ta.y); if (m == null || Camera.main == null || GameState.Current.ModalOpen) return null;
             var w = Camera.main.ScreenToWorldPoint(m.position.ReadValue());
             return (w.x, -w.y);
         }
