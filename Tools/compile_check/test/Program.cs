@@ -5715,8 +5715,26 @@ static class Program {
       long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Check(per < 16, $"New moves, the acts: {per} bytes of garbage a man a frame");
     } finally { SuitPose.On = false; Net.Reset(); Rt.On = false; Rt.Reset(); Body.Reset(); Explosions.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.Sneaking = false; Trim(); }
   }
+  static void SuitFacing() {      // 2026-12-27 (Yan: "looking up-left and up-right is inverted"): whatever part of the face shows is on the side he aims at, in eight directions, standing, with a gun and swinging
+    var face = new UnityEngine.Color32(200, 150, 110, 255); var hair = new UnityEngine.Color32(90, 60, 30, 255); var ink = new UnityEngine.Color32(20, 22, 23, 255); var hook = UnityEngine.Resources.Hook; var caches = typeof(UnitSprites).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var bodies = typeof(SuitBody).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    UnityEngine.Resources.Hook = (q, t) => { if (t != typeof(UnityEngine.Texture2D) || !q.StartsWith("Sprites/armor_") || q.Contains("unique") || q.EndsWith("_x2")) return null; var x = new UnityEngine.Texture2D(256, 192); var px = new UnityEngine.Color32[256 * 192]; for (int i = 0; i < px.Length; i++) { int c = i % 256 % 16, r = 15 - i / 256 % 16; px[i] = c < 4 || c > 11 ? default : c == 4 || c == 11 || r == 0 || r == 15 ? ink : q.Contains("back") ? hair : face; } x.SetPixels32(px); return x; };
+    try {
+      caches.Invoke(null, null); bodies.Invoke(null, null); string bad = "", suit = "Raider Jacket"; int seen = 0; var g = WeaponArt.GripOf("assault", "VK74"); var fe = WeaponFeel.For(W("assault", "VK74").Db);
+      for (int deg = 0; deg < 360; deg += 45) {
+        float c = MathF.Cos(deg * MathF.PI / 180f); int side = c > 0.34f ? 1 : c < -0.34f ? -1 : 0; bool back = UnitSprites.Away(UnityEngine.Vector3.zero, new UnityEngine.Vector3(c, MathF.Sin(deg * MathF.PI / 180f), 0f)); var keys = new List<(string how, int key)> { ("standing", SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) };
+        var f = SuitGun.Pose(HeldPoseMath.Frame("assault", g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, null, key: "VK74"), deg, back, 1f, g, null, false, fe.Reload, 1f, 0f, fe.Kick, fe.Climb, 0f, 1f, 0, out int gun, out _); keys.Add(("aiming", gun)); if (side != 0 && f.Left != side < 0) bad += $" {deg} gun;";
+        SuitRun("Hatchet", deg, "combo", (p, d, t) => { if (t >= 0.02f && keys.Count == 2 && d.Acting) keys.Add(("swinging", d.SuitKey())); });
+        foreach (var (how, key) in keys) {
+          var px = SuitBody.Pixels(suit, key); float fx = 0f, hx = 0f; int fn = 0, hn = 0; for (int i = 0; px != null && i < px.Length; i++) { int row = SuitBody.H - 1 - i / SuitBody.W - SuitBody.Y0; if (row > 6) continue; if (px[i].r == face.r) { fx += i % SuitBody.W; fn++; } else if (px[i].r == hair.r) { hx += i % SuitBody.W; hn++; } }
+          bool mixed = fn > 0 && hn > 0; int at = mixed ? Math.Sign(fx / fn - hx / hn) : 0; if (px == null || at != side || !mixed && (fn > 0) == back) bad += $" {deg} {how}: looks {at}, aims {side};"; else seen++;
+        }
+      }
+      Check(seen == 24 && bad == "", $"New moves: he looks the way he aims in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
+    } finally { UnityEngine.Resources.Hook = hook; caches.Invoke(null, null); bodies.Invoke(null, null); }
+  }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(!SuitPose.On, "New moves for the players: off by default");
+    SuitFacing();
     foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
       Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
       SuitRun(key, 0f, mode, (p, d, t) => {

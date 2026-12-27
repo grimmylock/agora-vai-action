@@ -84,7 +84,7 @@ namespace GameCore
             void Put(int x, int y, Color32 v) { x += X0; y += Y0; if (v.a > 0 && x >= 0 && y >= 0 && x < W && y < H) o[(H - 1 - y) * W + x] = v; }
             if (low != null) for (int y = 13; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - (crouch == (x < 8 ? 3 : 4) ? 1 : 0), low[y * 16 + x]);
             else for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
-            for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, n)); }
+            for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, back > 0 ? -n : n)); }      // from behind, a head turned right shows its back sliding left and the cheek coming in on the right
             return o;
         }
         static bool Ink(Color32 c) => c.r == 20 && c.g == 22 && c.b == 23;
