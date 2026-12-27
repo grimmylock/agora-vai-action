@@ -437,7 +437,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); FanChecks(); SuitChecks(); TopGunChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); FanChecks(); SuitChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks(); TopGunChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -5876,12 +5876,39 @@ static class Program {
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
     Check(!SuitPose.TopGuns, "Guns from above: off by default");
     var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
-    var missing = guns.Where(k => !TopGunArt.Guns.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_top.png")).ToList();
+    var missing = guns.Where(k => !TopGunArt.Guns.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_top.png") || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_topup.png")).ToList();
     Check(missing.Count == 0, $"Guns from above: every gun has its picture and table row (missing: {string.Join(", ", missing)})");
     var p = Arena(out int px, out int py); var friend = Player.Join();
     try {
       foreach (bool on in new[] { true, false }) { SuitPose.TopGuns = on; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.TopGuns = !on; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); Check(SuitPose.TopGuns == on && !SuitPose.On, $"Guns from above: a friend gets the host's switch ({on})"); }
     } finally { SuitPose.TopGuns = SuitPose.On = false; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    TopGunView();
+  }
+  static void TopGunView() {      // the view itself: the renderers HeldWeaponView sets (a first Unity run showed the gun at half size, 2026-12-27)
+    var hook = UnityEngine.Resources.Hook;
+    UnityEngine.Resources.Hook = (path, type) => {
+      var file = "../../Assets/Resources/" + path + ".png"; if (type != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(file)) return null;
+      var b = System.IO.File.ReadAllBytes(file); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return new UnityEngine.Texture2D(At(16), At(20));
+    };
+    var p = Arena(out int px, out int py); SuitPose.TopGuns = true; UnityEngine.Time.time = 5000f;
+    try {
+      foreach (string key in new[] { "Halden45Service", "VK74", "RangerP8", "PL74" }) foreach (bool up in new[] { false, true }) {
+        string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key;
+        var go = new UnityEngine.GameObject("body"); var body = go.AddComponent<UnityEngine.SpriteRenderer>(); body.sortingOrder = 100;
+        var view = new HeldWeaponView(body) { Unit = p };
+        view.Show(W(cat, key), null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, up ? 3f : -3f, 0f), true, up);
+        UnityEngine.SpriteRenderer R(string n) => (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+        var gun = R("_gun"); var grip = R("_grip"); var sup = R("_support"); string who = $"Guns from above, {key} {(up ? "up" : "down")}";
+        var sp = gun.sprite; Check(sp != null && sp.texture.width > 0 && sp.stubPpu > 0f, who + ": a picture is drawn"); if (sp == null || sp.stubPpu <= 0f) continue;
+        float ahead = sp.texture.width * (1f - sp.stubPivot.x) / sp.stubPpu, at = gun.transform.localPosition.y, dir = up ? 1f : -1f;
+        Check(Math.Abs(ahead - TopGunArt.Guns[key][up ? 8 : 2] / 16f) < 0.1f, $"{who}: drawn at the size the glove places were measured for ({ahead:0.00} tiles of barrel, table {TopGunArt.Guns[key][up ? 8 : 2] / 16f:0.00})");
+        Check(Math.Abs(view.MuzzleLocal().x - ahead) < 0.05f, $"{who}: the flash is at the picture's muzzle ({view.MuzzleLocal().x:0.00} vs {ahead:0.00} tiles)");
+        float s1 = (grip.transform.localPosition.y - at) * dir, s2 = (sup.transform.localPosition.y - at) * dir;
+        Check(Math.Abs(s1) < 0.02f && s2 >= 0f && s2 < 0.75f * ahead, $"{who}: grip glove at the grip, support glove on the gun short of the muzzle ({s1:0.00}, {s2:0.00} of {ahead:0.00})");
+        Check(up ? at + ahead > 0.5f : gun.sortingOrder > grip.sortingOrder && gun.sortingOrder > sup.sortingOrder && grip.sortingOrder > 100, up ? $"{who}: the barrel shows above the head ({at + ahead:0.00} tiles up)" : who + ": gloves under the gun, over the body");
+        Check(!up || gun.sortingOrder < 100 && grip.sortingOrder < gun.sortingOrder, who + ": behind the body, gloves under the gun");
+      }
+    } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; }
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(!SuitPose.On, "New moves for the players: off by default");

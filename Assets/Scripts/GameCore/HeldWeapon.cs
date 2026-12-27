@@ -1242,7 +1242,7 @@ namespace GameCore
         /// <summary>The muzzle in the gun's own space (the gun turns around its grip point).</summary>
         public Vector3 MuzzleLocal()
         {
-            if (!_sel2 && _topMuzzle >= 0f) return new Vector3(_topMuzzle / WeaponArt.PixelsPerUnit, 0f, 0f);
+            if (!_sel2 && _topMuzzle >= 0f) return new Vector3(_topMuzzle / 16f, 0f, 0f);
             var g = _sel2 ? _g2 : _g;
             if (g == null) return Vector3.zero;
             float side = Sel.flipY ? -1f : 1f;
@@ -1361,16 +1361,16 @@ namespace GameCore
             var (cat, key) = WeaponArt.Identify(weapon.Db);
             float turn = _gun.transform.parent != null ? _gun.transform.parent.localEulerAngles.z : 0f, local = Mathf.DeltaAngle(0f, _angle);
             if (cat == "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, turn)) > 1f || Mathf.Abs(Mathf.Abs(local) - 90f) > TopArc || !TopGunArt.Guns.TryGetValue(key, out var t)) return;
-            if (!TopCache.TryGetValue(key, out var sp) || sp == null)
+            bool up = local > 0f, small = cat == "sidearm"; int o = up ? 6 : 0; string id = up ? key + "_topup" : key + "_top";   // aimed up has its own picture: the tilt shows other faces
+            if (!TopCache.TryGetValue(id, out var sp) || sp == null)
             {
-                var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_top"); if (tx == null) return;
+                var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + id); if (tx == null) return;      // the pictures are 4 px per GAME px (1/16 tile), so 64 px per tile
                 tx.filterMode = FilterMode.Bilinear;
-                sp = TopCache[key] = Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(t[0], t[1]), WeaponArt.PixelsPerUnit * 4f, 0, SpriteMeshType.FullRect);
+                sp = TopCache[id] = Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(t[o], t[o + 1]), 16f * 4f, 0, SpriteMeshType.FullRect);
             }
-            bool up = local > 0f, small = cat == "sidearm";
             float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
             // the grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
-            float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[6] : (small ? 12.2f : 13.4f);
+            float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[12] : (small ? 12.2f : 13.4f);
             Vector3 grip = Local(ox - ca * kick, oy + sa * kick), along = new Vector3(ca, sa, 0f) / 16f, side = new Vector3(-sa, ca, 0f) / 16f;
             _gun.sprite = sp; _gun.flipX = _gun.flipY = false; _gun.sortingOrder = _base + (up ? -3 : 3);
             _gun.transform.localPosition = grip; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, local); _gun.transform.localScale = Vector3.one;
@@ -1378,10 +1378,10 @@ namespace GameCore
             for (int i = 0; i < 2; i++)
             {
                 var r = i == 0 ? _grip : _support; r.gameObject.SetActive(true); r.sprite = hand; r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2);
-                r.transform.localPosition = grip + along * (i == 0 ? 0f : t[3]) + side * t[4 + i]; r.transform.localRotation = Quaternion.identity;
+                r.transform.localPosition = grip + along * (i == 0 ? 0f : t[o + 3]) + side * t[o + 4 + i]; r.transform.localRotation = Quaternion.identity;
             }
             _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
-            _topMuzzle = t[2];
+            _topMuzzle = t[o + 2];
         }
 
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
