@@ -9637,3 +9637,6 @@ Cause: WeaponArt.ResetCaches did not clear PartCache, so a gun with a slide, pum
 
 ## 2026-12-27: smooth turning (v2 on every gun, bold dropped)
 Yan: "can't the weapon turn and rotate with the aim instead of snapping to position?", then "v2, bold looks bad / yes every gun". Within 45 degrees of straight up or down the gun rolls through 7 baked pictures (tiltbake.py, weapon_<Key>_tilt.png, TiltArt.cs) into the from-above one while grip and gloves glide to the from-above hold. Reload, jam, fanning ease back to the side view. The harness stub's Vector3 math was a no-op (operators returned the first value, one was zero): fixed; full-circle and reload jump checks added. Not run in Unity.
+
+## 2026-12-27 v2 gun reloads checked outside Unity: cap removed from moving parts
+Rendered every gun's reload through the game code (gloves not drawn). Positions match the old flat pictures. Found: the v2 wall on 46 moving layers (magazines, cylinders etc.) was drawn over the gun where a part is seated; `bake2.py` now drops wall pixels where the whole-gun picture has its own drawing. V2 PNGs rebaked. Not run in Unity.

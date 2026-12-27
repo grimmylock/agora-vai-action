@@ -32,7 +32,12 @@ def bake(key):
         if not os.path.exists(f): continue
         img = Image.open(f).convert('RGBA')
         if not (np.array(img)[..., 3] > 110).any(): continue
-        raise_walls(key, img, s in ('_hd', '_hdbody', '_body')).save(f'{W_DIR}V2/weapon_{key}{s}.png'); done.append(s)
+        out = np.array(raise_walls(key, img, s in ('_hd', '_hdbody', '_body')))
+        full = f'{W_DIR}weapon_{key}_hd.png'
+        if s != '_hd' and os.path.exists(full) and Image.open(full).size == img.size:      # a moving layer: no wall where the whole gun has its own drawing, or a seated part grows a cap over it
+            pad = lambda im: np.pad(np.array(im.convert('RGBA'))[..., 3] > 110, ((PAD, 0), (0, 0)))
+            out[..., 3][pad(Image.open(full)) & ~pad(img)] = 0
+        Image.fromarray(out, 'RGBA').save(f'{W_DIR}V2/weapon_{key}{s}.png'); done.append(s)
     print(key, *done, flush=True); return key
 if __name__ == '__main__':
     os.makedirs(W_DIR+'V2', exist_ok=True)
