@@ -7,7 +7,7 @@ import json, math, re, sys
 sys.path.insert(0, 'Tools/editor')
 P = 'Assets/Resources/Data/executions.json'
 GAP0, LAG, FIST = 13.6, 0.15, (12.5, 7.8)
-T0 = {'dodge_shot_vgun': 0.78, 'shotgun_headshot_vgun': 0.9, 'smg_burst_vgun': 0.5, 'heavy_burst_vgun': 0.62, 'assault_block_vgun': 0.56, 'sniper_kneel_vgun': 0.56}   # where the victim's reaction tail starts (kept)
+T0 = {'dodge_shot_vgun': 0.989, 'shotgun_headshot_vgun': 1.207, 'smg_burst_vgun': 0.63, 'heavy_burst_vgun': 0.828, 'assault_block_vgun': 0.72, 'sniper_kneel_vgun': 0.7}   # where the victim's reaction tail starts (kept)
 _hw = open('Assets/Scripts/GameCore/HeldWeapon.cs', encoding='utf8').read(); _gr = _hw[_hw.index('Dictionary<string, float[]> Grips = new'):]
 def _row(key): return re.search(r'\["' + key + r'"\]\s*=\s*new\[\]\s*\{([^}]*)\}', _gr).group(1)
 def fore(key, off):   # the support hand relative to the fist for this gun at this angle (a sidearm has no support point: the other hand rests near the grip)

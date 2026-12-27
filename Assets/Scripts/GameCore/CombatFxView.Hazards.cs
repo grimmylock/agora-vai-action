@@ -70,7 +70,8 @@ namespace GameCore
         /// Built from the mirrored boss and the player list, so a joined friend sees the same (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.</summary>
         internal static void GauntLights()
         {
-            if (!(GauntBoss.Shown is Mutant boss) || !boss.IsAlive()) return;
+            var boss = GauntBoss.Shown as Mutant ?? MotherHollow.Shown?.Unit;      // 2026-12-27: the Pallid Elder too
+            if (boss == null || !boss.IsAlive()) return;
             if (Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
             for (int i = 0; i < Player.All.Count; i++) { if (Player.All[i].FlashlightOn) continue; var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 3.4f, 0.6f, 1f, 0.9f, 0.76f); }
         }
@@ -106,6 +107,137 @@ namespace GameCore
             switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "bone": return new Color(0.93f, 0.85f, 0.66f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
+        // 2026-12-27 the Pallid Elder's tells and marks, all unlit so the dark cannot swallow them: acid gathering at his mouth while he winds up, a crisp rim at the real burn radius of every lobbed blob, drop and pool,
+        // the edges of the lanes from the burrows, and his maw when he stands outside your light. Built from the mirrored frame, bullets and hazards, so a joined friend sees the same.
+        readonly List<SpriteRenderer> _elder = new List<SpriteRenderer>(); float _elderWind = -1f;
+        internal struct Mark { public float X, Y, R, Left, K, Fade; public bool Drop; public int Seed; }      // Left: seconds until it lands (<= 0: down)
+        static readonly Mark[] Marks = new Mark[64];
+        /// <summary>Is (x, y) inside another mark of the same state (both falling or both down)? Then that bubble is left out: the group is one outline. Pure, for the harness.</summary>
+        internal static bool Covered(Mark[] marks, int count, int me, float x, float y)
+        {
+            for (int j = 0; j < count; j++)
+            {
+                if (j == me || marks[j].Left > 0f != marks[me].Left > 0f || marks[j].Drop && marks[j].Left <= 0f) continue;
+                float dx = x - marks[j].X, dy = y - marks[j].Y, r = marks[j].R - 0.2f; if (dx * dx + dy * dy < r * r) return true;
+            }
+            return false;
+        }
+        static readonly Sprite[] _bubbles = new Sprite[3];
+        static readonly int[] BubblePx = { 4, 5, 8 };
+        static Sprite BubbleSprite(int size)      // bubbles of acid, a 16th of a tile to the pixel
+        {
+            if (_bubbles[size] != null) return _bubbles[size]; int n = BubblePx[size]; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[n * n]; float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)); if (d > n * 0.5f) continue;
+                px[y * n + x] = x == 1 && y == n - 2 ? new Color32(235, 255, 180, 255) : d > n * 0.5f - 1.1f ? new Color32(150, 232, 62, 255) : new Color32(92, 170, 34, 255);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _bubbles[size] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 16f);
+        }
+        static readonly Dictionary<int, Sprite> _splats = new Dictionary<int, Sprite>();
+        static Sprite SplatSprite(float radius)      // a thin film of acid with a ragged edge inside the radius and a few darker and brighter patches
+        {
+            int r = Mathf.Max(4, Mathf.RoundToInt(radius * 16f)); if (_splats.TryGetValue(r, out var hit) && hit != null) return hit;
+            int n = 2 * r; var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[n * n]; float c = (n - 1) * 0.5f;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float dx = x - c, dy = y - c, d = Mathf.Sqrt(dx * dx + dy * dy), a = Mathf.Atan2(dy, dx), edge = r - 2f - 1.6f * Mathf.Sin(a * 7f) - 1.2f * Mathf.Sin(a * 11f + 1f); if (d > edge) continue;
+                float w = Mathf.Sin(dx * 0.55f + Mathf.Sin(dy * 0.31f) * 2f) + Mathf.Sin(dy * 0.47f - dx * 0.19f);
+                px[y * n + x] = w > 1.25f ? new Color32(176, 240, 90, 235) : w < -0.9f ? new Color32(48, 104, 22, 225) : new Color32(92, 168, 34, 210);
+            }
+            tex.SetPixels32(px); tex.Apply(); return _splats[r] = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 16f);
+        }
+        static Vector3 _corpseAt; static bool _corpseLeft; static string _corpseZone; static UnityEngine.Material _lit;
+        void DrawElder(float now)
+        {
+            int n = 0; var f = MotherHollow.Shown; var gc = HazardTint("acid");
+            void Put(Sprite spr, float x, float y, float sx, float sy, float turn, Color col, int order)
+            {
+                var sr = Pooled(_elder, n++, "Elder", order); if (sr == null) return; if (_lit == null) _lit = sr.sharedMaterial; sr.sortingOrder = order; sr.flipX = false; Unlit(sr); sr.sprite = spr; sr.color = col;
+                sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.Euler(0f, 0f, turn); sr.transform.localScale = new Vector3(sx, sy, 1f);
+            }
+            if (f != null && !f.Drained && f.Unit.IsAlive())
+            {
+                var (hx, hy) = Ballistics.Pos(f.Unit); float side = f.FaceLeft ? -1f : 1f; bool winding = f.Winding && !f.HoppingOut;
+                if (!winding) _elderWind = -1f; else if (_elderWind < 0f) _elderWind = now;
+                if (winding)
+                {
+                    bool lob = MotherHollow.LobKind(f.Doing); float mx = hx + side * (lob ? MotherHollow.LobDX : MotherHollow.MouthDX), my = hy - (lob ? MotherHollow.LobDY : MotherHollow.MouthDY);
+                    float g = Mathf.Clamp01((now - _elderWind) / Mathf.Max(0.2f, f.Doing == "" ? f.PulseWind : MotherHollow.WindOf(f.Doing))), r = 0.12f + 0.38f * g;
+                    Put(DiscSprite(), mx, my, r * 3.2f, r * 3.2f, 0f, new Color(gc.r, gc.g, gc.b, 0.2f + 0.3f * g), WorldArt.SortTop + 9);
+                    Put(AcidSprite(), mx, my, r * 1.4f, r * 1.4f, 0f, new Color(1f, 1f, 1f, 0.5f + 0.5f * g), WorldArt.SortTop + 10);
+                    for (int k = 0; k < 7; k++) { float a = k * 2.399f + now * 3f, d = (1f - (now * 2.2f + k / 7f) % 1f) * 1.1f; Put(White(), mx + Mathf.Cos(a) * d, my + Mathf.Sin(a) * d * 0.7f, 0.07f, 0.07f, 45f, new Color(gc.r, gc.g, gc.b, g), WorldArt.SortTop + 10); }
+                }
+                foreach (var h in Hazards.All)
+                {
+                    if (h.Kind != "lane" || h.Tint != "acid" || now >= h.SlackAt) continue;
+                    float dx = h.Bx - h.Ax, dy = h.By - h.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.1f) continue; float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, a = now >= h.TautAt - Hazards.AimLock ? 0.95f : 0.55f;
+                    for (int s = -1; s <= 1; s += 2) { float ox = -dy / len * s * h.Width * 0.5f, oy = dx / len * s * h.Width * 0.5f; Put(White(), (h.Ax + h.Bx) / 2f + ox, (h.Ay + h.By) / 2f + oy, len, 0.07f, turn, new Color(gc.r, gc.g, gc.b, a), 61); }
+                }
+            }
+            // the marks and pools, drawn as acid: a rim of boiling bubbles whose outer edge IS the burn radius, a splat inside that grows until it lands.
+            // Where marks overlap only the outline of the group is drawn (a bubble inside another mark is left out), and the next to land is the brightest.
+            int m = 0;
+            if (f != null) for (int i = 0; i < BulletKit.Count && m < Marks.Length; i++)
+            {
+                ref var b = ref BulletKit.Pool[i]; if (b.Dead || b.Look != MotherHollow.Acid || b.Kind != BulletKit.Puddle && b.Kind != BulletKit.Drop) continue;
+                float t = now - b.Born, land = b.Kind == BulletKit.Drop ? b.Hold : b.Acc < 0f ? -b.Speed / b.Acc : 0f; if (t < 0f || !BulletKit.Pos(b, Mathf.Max(t, land), out var x, out var y)) continue;
+                Marks[m++] = new Mark { X = x, Y = y, R = b.Radius, Left = land - t, K = Mathf.Clamp01(t / Mathf.Max(0.01f, land)), Fade = Mathf.Clamp01((b.Life - t) / (b.Kind == BulletKit.Drop ? Mathf.Max(0.01f, b.Life - land) : 1.2f)), Drop = b.Kind == BulletKit.Drop, Seed = b.Id };
+            }
+            float soonest = 99f; for (int i = 0; i < m; i++) if (Marks[i].Left > 0f && Marks[i].Left < soonest) soonest = Marks[i].Left;
+            for (int i = 0; i < m; i++)
+            {
+                var k = Marks[i]; bool flying = k.Left > 0f;
+                float al = flying ? Mathf.Lerp(1f, 0.6f, k.Left - soonest) : k.Fade;
+                if (flying) Put(SplatSprite(k.R), k.X, k.Y, k.K, k.K, k.Seed * 47 % 360, new Color(1f, 1f, 1f, 0.45f + 0.35f * k.K), 60);
+                else Put(SplatSprite(k.R), k.X, k.Y, 1f, 1f, k.Seed * 47 % 360, new Color(1f, 1f, 1f, (k.Drop ? 1f : 0.75f) * al), 60);
+                if (!flying && k.Drop) continue;      // (a drop is only a splash once it is down: it burns nothing any more)
+                int beads = Mathf.RoundToInt(k.R * 6.2832f * 16f / 4f);
+                for (int j = 0; j < beads; j++)
+                {
+                    int h; float a = j * 6.2832f / beads, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
+                    h = (j * j * 5 + j * 3 + k.Seed * 7) % 11; int size = h < 2 ? 2 : h < 6 ? 1 : 0; if (h > 6 && (int)(now * 5f + j % 3) % 3 == 0) size = 1;      // lumps of three sizes, some boiling
+                    float inset = BubblePx[size] / 32f, bx = k.X + cs * (k.R - inset), by = k.Y + sn * (k.R - inset);
+                    if (Covered(Marks, m, i, bx, by)) continue;
+                    Put(BubbleSprite(size), bx, by, 1f, 1f, 0f, new Color(1f, 1f, 1f, al), 61);
+                    if (h > 1) continue;      // drips and spatter that boil inside the edge
+                    Put(BubbleSprite(1), bx - cs * 0.22f, by - sn * 0.22f, 1f, 1f, 0f, new Color(1f, 1f, 1f, al * 0.9f), 61);
+                    if (h == 0) Put(BubbleSprite(0), bx - cs * 0.5f, by - sn * 0.5f, 1f, 1f, 0f, new Color(1f, 1f, 1f, al * (0.6f + 0.4f * Mathf.Sin(now * 7f + j))), 61);
+                }
+            }
+            // the crack's pulse is the one hit in the fight that cannot be walked away from (PulseDamage and a shove, out to PulseReach, through cover: only a dive or a roll passes it),
+            // so it is the loudest thing on the floor: while he gathers it, rings close in on him; then a solid bright front, its outer edge exactly where it hits.
+            if (f != null && !f.Drained && f.Winding && !f.HoppingOut && f.Doing == "")
+            {
+                var (hx, hy) = Ballistics.Pos(f.Unit); float g = Mathf.Clamp01((now - _elderWind) / Mathf.Max(0.2f, f.PulseWind));
+                for (int k = 0; k < 2; k++) { float u = (g * 2f + k * 0.5f) % 1f; Front(hx, hy, 5f - 3.5f * u, 0.2f, 0.4f + 0.6f * u); }
+            }
+            if (f != null) foreach (var w in BulletKit.Waves)
+            {
+                float r = (now - w.Start) * BulletKit.PulseSpeed; if (r <= 0f || r >= BulletKit.PulseReach) continue;
+                Front(w.X, w.Y, r, 0.35f, Mathf.Clamp01((BulletKit.PulseReach - r) / 2f));
+            }
+            void Front(float cx, float cy, float r, float thick, float al)
+            {
+                int n = Mathf.Min(160, 16 + (int)(r * 9f)); float len = r * 6.2832f / n * 1.15f;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = k * 6.2832f / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a), turn = -a * Mathf.Rad2Deg - 90f;
+                    Put(White(), cx + cs * (r - thick * 0.5f), cy + sn * (r - thick * 0.5f), len, thick, turn, new Color(0.72f, 1f, 0.3f, al), 61);
+                    Put(White(), cx + cs * (r - thick * 1.6f), cy + sn * (r - thick * 1.6f), len, thick * 1.2f, turn, new Color(0.24f, 0.55f, 0.1f, al * 0.6f), 61);      // the slosh behind the edge
+                    if ((k + (int)(now * 10f)) % 3 == 0) Put(BubbleSprite(k % 2 + 1), cx + cs * (r - thick), cy + sn * (r - thick), 1f, 1f, 0f, new Color(1f, 1f, 1f, al), 61);
+                }
+            }
+            // his body stays where he fell (the unit itself is removed when the death clip ends). This session only: not saved.
+            if (f != null && f.Drained) { var at = TacticalGridView.UnitPos(f.Unit); if (at.HasValue) { _corpseAt = at.Value; _corpseLeft = f.FaceLeft; _corpseZone = TerrainMap.ZoneId; } }
+            else if (f == null && _corpseZone != null && _corpseZone == TerrainMap.ZoneId && (Story.Has(MotherHollow.Done) || Net.Client))
+            {
+                var a = BossArt.Of(MotherHollow.ArtKey); var ds = a != null ? BossArt.Frames(a, "death") : null;
+                var sr = ds != null ? Pooled(_elder, n++, "Elder", 9) : null;
+                if (sr != null) { sr.sortingOrder = TacticalGridView.SortAt(_corpseAt.y) - 24; sr.sharedMaterial = _lit; sr.sprite = ds[ds.Length - 1]; sr.color = Color.white; sr.flipX = _corpseLeft; sr.transform.position = _corpseAt; sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * BossArt.ScaleOf(MotherHollow.ArtKey); }
+            }
+            HideFrom(_elder, n);
+        }
         void DrawHazards()
         {
             int n = 0, top = 0, low = 0, glow = 0; float now = Time.time;
@@ -251,14 +383,7 @@ namespace GameCore
                 if (!l.Down) { FxLights.Glow(lx, -(ly - 0.5f), 2.5f, 0.8f + 0.3f * pulse, lc.r, lc.g, lc.b, 0.2f); Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
-            // the Pallid Elder in the dark: only his maw shows
-            var ef = MotherHollow.Shown;
-            if (ef != null && !ef.Drained && ef.Unit.IsAlive() && !Vision.Shows(ef.Unit))
-            {
-                var (hx, hy) = Ballistics.Pos(ef.Unit);
-                float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
-                Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
-            }
+            DrawElder(now);
             HideFrom(_hz, n); HideFrom(_hzTop, top); HideFrom(_hzFloor, low); HideFrom(_hzGlow, glow);
         }
     }

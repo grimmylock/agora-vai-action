@@ -18,6 +18,7 @@ namespace GameCore
     public static class MotherHollow
     {
         public const string Lair = "Mutant Den", Zone = "secret_cave", Done = "mother_hollow_done", Trophy = "Pallid Elder's Skull", Name = "Pallid Elder", ArtKey = "pallid_elder"; public const byte Acid = 2;   // BulletKit Look 2: green blobs (CombatFxView.DrawBullets)
+        public const float ChestDown = 0.92f;      // seconds into the death clip when his chest hits the floor
         public const float WakeRange = 10f, BroodMinDistance = 9f, DeathFor = 2.4f;
         public const float MouthDX = 1.5f, MouthDY = 1.25f;           // tiles from his feet to his mouth, forward and up (the jet leaves from there)
         public const float LobDX = 0.8f, LobDY = 2.5f, LobSeconds = BulletKit.SlickFlight;   // the howl pose: head thrown up (measured on boss_pallid_elder_howl frame 4 at his 0.8 scale); lobs leave from here
@@ -34,10 +35,10 @@ namespace GameCore
 
         static readonly Dictionary<string, Pat> Pats = new Dictionary<string, Pat> { ["spit"] = Pat.Fan, ["dribble"] = Pat.Wave, ["hose"] = Pat.Hose, ["slick"] = Pat.Slick, ["drool"] = Pat.Curl, ["retch"] = Pat.GapRing, ["downpour"] = Pat.Rain };
         public static readonly string[][] Bag = { new[] { "spit", "dribble", "hose", "slick", "hop" }, new[] { "brood", "drool" }, new[] { "retch", "downpour" }, new[] { "crossfire" } };
-        static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
+        internal static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
         static readonly (int dx, int dy)[] MouthAt = { (-13, 5), (-8, 8), (14, 5) };                          // where the west, south and east burrows open on the den (secret_cave_v2.py), from the same mark
         public static float WindOf(string k) => k == "brood" ? 1.0f : k == "crossfire" ? 0.9f : k == "hose" || k == "slick" || k == "drool" || k == "retch" || k == "downpour" ? 0.6f : 0.55f;
-        static bool LobKind(string k) => k == "slick" || k == "drool" || k == "retch" || k == "downpour" || k == "brood" || k == "";   // head thrown up (the howl clip); the others lower the head (the beam clip)
+        public static bool LobKind(string k) => k == "slick" || k == "drool" || k == "retch" || k == "downpour" || k == "brood" || k == "";   // head thrown up (the howl clip); the others lower the head (the beam clip)
 
         public static BossFrame Current { get { var f = BossFrame.Current; return f != null && !f.IsMirror && f.Unit?.Db == Def ? f : null; } }
         public static BossFrame Shown { get { var f = BossFrame.Current; return f != null && f.Unit?.Db == Def ? f : null; } }
@@ -50,7 +51,7 @@ namespace GameCore
         static readonly List<(Hazard h, int mx, int my)> Lanes = new List<(Hazard, int, int)>();      // the markers of the move that is winding up (a howl or a crossfire: never together)
         static bool _spawnedHere; static int _stage; static float _dyingAt = -1f;
         public static bool Charging(ICombatant u) { if (Charges.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Charges.Count; i++) if (Charges[i].M == m) return true; return false; }
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f; }
 
         /// <summary>Rt.WorldTick: his own frame (the brood, the cracks, the end) and, once her time has come, wake him when a player comes near the den.</summary>
         public static void Tick(float dt)
@@ -68,7 +69,7 @@ namespace GameCore
 
         public static BossFrame Spawn(int x, int y, bool intro)
         {
-            var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0;
+            var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f;
             var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid";
             f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 5.2f; f.GapStep = 0.6f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
             f.Heavy = k => k == "hose" || k == "slick" || k == "brood" || k == "crossfire" || k == "hop"; f.BagByPhase = Bag; f.Wind = WindOf;
@@ -98,6 +99,8 @@ namespace GameCore
         /// <summary>A move begins winding up: the howl and the crossfire mark their lanes on the floor (faint lines from a burrow, aimed at you until just before the release).</summary>
         static void Telegraph(BossFrame f, BossFrame.Move m, Player t0)
         {
+            // 2026-12-27: one brood at a time (Yan on the Gaunt: constant adds he could not deal with). While any of the last one lives, the howl's turn goes to the drool.
+            if (m.Kind == "brood" && Brood.Any(b => b.IsAlive() && EncounterState.Enemies.Contains(b))) { m.Kind = "drool"; return; }
             if (m.Kind != "brood" && m.Kind != "crossfire") return;
             Lanes.Clear(); float now = Time.time, tele = m.WindUntil - now; var ts = Targets(f); if (ts.Count == 0) return;
             var all = Mouths(f);
@@ -119,7 +122,7 @@ namespace GameCore
         static void Act(BossFrame f, BossFrame.Move m, Player t, float now)
         {
             var h = f.Unit; var pos = TacticalGridView.GridToWorld(h.X, h.Y);
-            if (m.Kind == "brood") { Sfx.Play("mother_howl", pos, 1f, 0.04f); CombatFx.PxAt("elder_howl", h.X, h.Y); SendBrood(f, now); f.Done(m, now); return; }
+            if (m.Kind == "brood") { CombatFx.SoundAt("mother_howl", h.X, h.Y); Shake(0.1f); CombatFx.PxAt("elder_howl", h.X, h.Y); SendBrood(f, now); f.Done(m, now); return; }
             if (m.Kind == "crossfire")
             {
                 foreach (var (z, mx, my) in Lanes) { BulletKit.Emit(Pat.Fan, mx + 0.5f, my + 0.5f, 0f, z.Bx, z.By, f.Phase, f.Look); Sfx.Play("acid_spit", TacticalGridView.GridToWorld(mx, my), 0.9f, 0.05f); }
@@ -172,6 +175,8 @@ namespace GameCore
         static void TickFight(BossFrame f)
         {
             if (Net.Client) return; float now = Time.time;
+            if (f.At != _at) { if (!f.HoppingOut) { var from = f.Anchors[_at]; _at = f.At; Landed(f, from.x, from.y); } }      // (At changes when the hop is chosen, the landing is when HoppingOut ends)
+            if (_air) Touchdown(f);
             for (int i = 0; i < Later.Count; i++) if (now >= Later[i].at) { var r = Later[i].run; Later.RemoveAt(i--); r(); }
             for (int i = 0; i < Charges.Count; i++)                                                           // the Prowlers: down the lane at 6 tiles a second, then the usual brain takes over
             {
@@ -185,9 +190,22 @@ namespace GameCore
             }
             if (f.Phase > _stage)
             {
-                _stage = f.Phase; CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y);
-                if (_stage == 3) { Boss.Splash("PHASE 4", "The dark niches are open."); Sfx.Play("boss_sting", null, 0.8f, 0f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; GameLog.Event("Green light climbs its throat. The burrows round the den begin to glow."); }
+                _stage = f.Phase; CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y); Shake(0.2f); CombatFx.SoundAt("mother_howl", f.Unit.X, f.Unit.Y, 0.7f, 1.35f);
+                if (_stage == 3) { Boss.Splash("PHASE 4", "The dark niches are open."); CombatFx.SoundAt("boss_sting", f.Unit.X, f.Unit.Y, 0.8f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; GameLog.Event("Green light climbs its throat. The burrows round the den begin to glow."); }
             }
+        }
+
+        static int _at; static bool _thud, _air;
+        static void Shake(float amp) { foreach (var q in Player.All) { var fx = CombatFx.Push("camshake", q, null); fx.Seconds = amp; fx.Now = true; } }
+        /// <summary>The hop's end: the view draws the slide to the new anchor as a leap (LiftOf); this is the dust and the thud when it comes down.</summary>
+        static void Landed(BossFrame f, int fromX, int fromY)
+        {
+            CombatFx.SoundAt("hz_whoosh_heavy", fromX, fromY, 0.8f, 1f); CombatFx.PxAt("gaunt_rock", fromX, fromY); _air = true;
+        }
+        static void Touchdown(BossFrame f)
+        {
+            var u = f.Unit; var (ox, oy) = Rt.Offset(u); if (ox * ox + oy * oy > 0.25f) return;      // still sliding in
+            _air = false; CombatFx.PxAt("elder_slam", u.X, u.Y); CombatFx.SoundAt("hz_slam_dull", u.X, u.Y); Shake(0.15f);
         }
 
         /// <summary>The end: held at 1 HP while the death clip plays, then he is gone for good.</summary>
@@ -195,6 +213,7 @@ namespace GameCore
         {
             if (Net.Client) return;
             if (_dyingAt < 0f) _dyingAt = Time.time;
+            if (!_thud && Time.time - _dyingAt >= ChestDown) { _thud = true; CombatFx.PxAt("elder_slam", f.Unit.X, f.Unit.Y); CombatFx.PxAt("acid_splash", f.Unit.X + (f.FaceLeft ? -2 : 2), f.Unit.Y); CombatFx.SoundAt("hz_slam_heavy", f.Unit.X, f.Unit.Y); Shake(0.25f); }
             if (Time.time - _dyingAt < DeathFor) return;
             EncounterState.Enemies.Remove(f.Unit); BossFrame.Reset(); BulletKit.Reset(); Story.Set(Done);
             foreach (var p in Player.All) p.AddItem(new InventoryItem { Id = "mother_hollow_skull", Name = Trophy, Type = "misc", Qty = 1, WeightKg = 2.5f, Price = 1800 });
@@ -215,8 +234,14 @@ namespace GameCore
                 int di = a.Clips["death"].IndexAt(now - _deadAt); return ds[di < 0 ? ds.Length - 1 : Mathf.Min(di, ds.Length - 1)];
             }
             _deadAt = -1f;
-            if (f.HoppingOut) { var ws = BossArt.Frames(a, "walk"); if (ws != null) return ws[Mathf.Clamp(a.Clips["walk"].IndexAt(now), 0, ws.Length - 1)]; }
-            bool w = f.Winding;
+            // 2026-12-27: the hop is a coil, a leap and a landing (the coil re-uses the death clip's collapse frame: folded hind legs, head low)
+            float lift = LiftOf(f.Unit);
+            if (lift > 0.1f) { var ws = BossArt.Frames(a, "walk"); if (ws != null) return ws[Mathf.Min(LeapFrame, ws.Length - 1)]; }
+            if (f.HoppingOut && now >= _coilAt) { var cf = BossArt.Frames(a, "death"); if (cf != null && cf.Length > CoilFrame) return cf[CoilFrame]; }
+            if (!f.HoppingOut) _coilAt = now + CoilAfter;
+            if (f.Phase > _shown) _hurtFrom = now; _shown = f.Phase;                       // each crack flinches him before the howl
+            if (a.Clips.TryGetValue("hurt", out var hc)) { int hi = hc.IndexAt(now - _hurtFrom); if (now - _hurtFrom >= 0f && hi >= 0) { var hs = BossArt.Frames(a, "hurt"); if (hs != null) return hs[Mathf.Min(hi, hs.Length - 1)]; } }
+            bool w = f.Winding && !f.HoppingOut;
             if (w && !_wasWinding) { _windFrom = now; string d = f.Doing; _clip = LobKind(d) ? "howl" : "beam"; _windLen = d == "" ? f.PulseWind : WindOf(d); }
             _wasWinding = w;
             if (a.Clips.TryGetValue(_clip, out var c))
@@ -226,7 +251,16 @@ namespace GameCore
             }
             var ids = BossArt.Frames(a, "idle"); if (ids == null) return null; return ids[Mathf.Clamp(a.Clips["idle"].IndexAt(now), 0, ids.Length - 1)];
         }
-        /// <summary>1 while he stands; low while he gathers to hop (flickers), rising as he lands (TacticalGridView).</summary>
-        public static float HopAlpha(ICombatant u) { var f = Shown; if (f == null || f.Unit != u) return 1f; return f.HoppingOut ? 0.25f + 0.2f * Mathf.Sin(Time.time * 40f) : f.Landing ? 0.7f : 1f; }
+        const int LeapFrame = 5, CoilFrame = 2; const float CoilAfter = 0.2f;
+        static float _coilAt, _hurtFrom = -99f, _leap; static int _shown;
+        /// <summary>How high (tiles) he is drawn and hit while he leaps: an arc over the slide from one anchor to the next (the slide is his offset from the tile he has landed on, so it is the same on the host and a friend's screen).</summary>
+        public static float LiftOf(ICombatant u)
+        {
+            var f = Shown; if (f == null || f.Unit != u || f.Drained) return 0f;
+            var (ox, oy) = Rt.Offset(u); float len = Mathf.Sqrt(ox * ox + oy * oy);
+            if (len < 0.3f) { _leap = 0f; return 0f; }
+            _leap = Mathf.Max(_leap, len); float p = 1f - len / _leap;
+            return Mathf.Min(1.4f, _leap * 0.16f) * 4f * p * (1f - p);
+        }
     }
 }

@@ -57,7 +57,7 @@ namespace GameCore
         /// <param name="gripX">weapon-sprite pixel (32x16, half-size pixels) where the main hand closes</param>
         /// <param name="supportX">NaN = no support point (pistols cup the grip hand, melee is one-handed)</param>
         public const float MinSide = 2.5f;   // px the gripping hand stays out from the body's centre line, even aiming straight up or down
-        public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY)
+        public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY, bool onGrip = false)
         {
             float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Round(Mathf.Cos(a) * 1000f) / 1000f, s = Mathf.Round(Mathf.Sin(a) * 1000f) / 1000f;   // 2026-12-08 (rifle jitter without aiming): a level rifle puts the hand on a .5 pixel edge, so 1e-7 of float noise in the angle flipped its row; 3 decimals are far finer than a pixel and make the noise vanish
             bool left = c < -0.0001f;
@@ -79,7 +79,7 @@ namespace GameCore
             // the barrel pointed down at a slant, and nothing stopped it from sitting far above the head when the barrel pointed up (a rifle's foregrip is 10+ px from the grip). Now the hand stays ON the barrel's line and
             // slides back toward the grip until it is inside the body's band (no lower than the belt, no higher than SupportTopRow).
             float along = ax, baseY = p.GripY + ay * py;
-            if (ax > 0f)
+            if (ax > 0f && !onGrip)      // onGrip: a foregrip under the barrel (Trinta e Doze) - a hand slid back along the barrel holds nothing, so it stays put
             {
                 if (dy > 0.001f) along = Mathf.Min(along, (WaistTopRow + 1f - baseY) / dy);
                 else if (dy < -0.001f) along = Mathf.Min(along, (baseY - SupportTopRow) / -dy);
@@ -540,8 +540,9 @@ namespace GameCore
             float extra = side * (climb * k + swingDeg + ReloadTilt(style) * tip);
             float push = lunge - kick * k + jam.jolt;                       // + forward, - back (character px)
 
-            var pose = Compute(cat, angle + extra, g[0], g[1], g[2], g[3]);
-            if (pose.AimLeft != left) pose = Compute(cat, angle, g[0], g[1], g[2], g[3]);   // never flip sides mid-animation
+            bool onGrip = key == "TrintaEDoze";
+            var pose = Compute(cat, angle + extra, g[0], g[1], g[2], g[3], onGrip);
+            if (pose.AimLeft != left) pose = Compute(cat, angle, g[0], g[1], g[2], g[3], onGrip);   // never flip sides mid-animation
             float a = angle * Mathf.Deg2Rad;
             float ox = Mathf.Round(push * Mathf.Cos(a)), oy = Mathf.Round(-push * Mathf.Sin(a)) - Mathf.Round(jam.tap);   // the tap bumps it up
             bool free = false;                                              // the support hand is off the gun
@@ -664,7 +665,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "replace the current mini-sprites with the inventory ones ... reducing the size of the png and placing it in the characters hands"): the melee weapons are drawn from their inventory pictures too (weapon_<Key>_hd.png), k = the picture's content width / the old in-hand picture's (the same size on screen as before); grip and cutting point re-mapped by position on the weapon (ArtSource/weapons/melee_to_hd.py). The Tactical Hatchet stays Yan's own drawing.
             ["TacticalHatchet"] = 1.91f, ["HuntingKnife"] = 3.41f, ["SpetsnazSwitchblade"] = 3.47f, ["SteppeMachete"] = 2.00f, ["SerratedTrenchKnife"] = 2.86f, ["ObeliskRitualBlade"] = 2.54f, ["Hatchet"] = 2.77f, ["WoodenBaseballBat"] = 2.03f, ["Hammer"] = 2.59f, ["FireAxe"] = 2.07f, ["Sledgehammer"] = 1.94f, ["BarbedWireBat"] = 2.03f,   // k = the double-size picture's content width / the old in-hand picture's width (ArtSource/weapons/make_gun_x2.py prints the line; rules: ArtSource/weapons/WEAPON_SPRITE_RULES.md)
             ["RinaldiR6"] = 7.09f, ["HaldenLeverShotgun"] = 6.32f, ["FrontierLeverRifle"] = 6.00f, ["Nightwalker4570"] = 6.00f,
-            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["VargaRevolver"] = 6.53f, ["WaldenP9"] = 5.38f,
+            ["SperlingS96"] = 5.00f, ["Halden45Service"] = 5.71f, ["HaldenServiceRevolver"] = 5.26f, ["VargaRevolver"] = 6.53f, ["TrintaEDoze"] = 4.66f, ["WaldenP9"] = 5.38f,
             ["VK74"] = 5.79f, ["RangerP8"] = 5.95f, ["SKNKarabin"] = 5.67f, ["CorvanWasp9"] = 6.91f,
             ["G7RailPrototype"] = 5.50f,
             ["BlackHarrier"] = 5.78f,
@@ -778,6 +779,7 @@ namespace GameCore
             ["Smerch3"] = new[] { 13f, 5.9f, 24.5f, 2.9f, 28.6f, 3.5f },
             ["VK74"] = new[] { 14.2f, 9f, 28.5f, 4.4f, 42.7f, 3.9f },
             ["VKM"] = new[] { 14f, 7.2f, 28f, 3.7f, 42.7f, 3.4f },
+            ["TrintaEDoze"] = new[] { 3.65f, 9.2f, 20.6f, 9.4f, 26.0f, 2.8f },   // support hand on the foregrip (virtual px)
             ["Karusel5"] = new[] { 11.4f, 4.6f, 23.5f, 2.2f, 36.6f, 1.2f },
             ["TS9Tishina"] = new[] { 13f, 6.6f, 27f, 2.2f, 38.6f, 2.0f },
             ["TR30"] = new[] { 11.7f, 7.5f, 26.5f, 4.6f, 39.7f, 4.1f },
@@ -950,7 +952,7 @@ namespace GameCore
             // levers: the whole lever (lever_arc.py: loop + thick root) swings DEGREES (positive = loop tip down and forward) about its hinge (HammerPivot)
             ["FrontierLeverRifle"] = ("lever", 34f), ["HaldenLeverShotgun"] = ("lever", 34f), ["Nightwalker4570"] = ("lever", 34f),   // 
             ["M91Trekhlineyka"] = ("bolt", 18f), ["Sever98"] = ("bolt", 16f), ["SperlingS96"] = ("slide", 22f),   // (Yan, 2026-11-16: "use this version for now", the weapons_only2 GIF) a bolt handle: lifts, runs back, forward, down (travel = the run back in texture px)
-            ["HaldenServiceRevolver"] = ("hammer", 38f), ["VargaRevolver"] = ("hammer", 38f), ["RinaldiR6"] = ("hammer", 30f), ["RK12Kuvalda"] = ("hammer", 32f),   // a hammer: travel is DEGREES, it turns on its hinge (HammerPivot)
+            ["HaldenServiceRevolver"] = ("hammer", 38f), ["VargaRevolver"] = ("hammer", 38f), ["RinaldiR6"] = ("hammer", 30f), ["RK12Kuvalda"] = ("hammer", 32f), ["TrintaEDoze"] = ("hammer", 32f),   // a hammer: travel is DEGREES, it turns on its hinge (HammerPivot)
             ["WaldenP9"] = ("slide", 9f), ["SteppeEagle"] = ("slide", 8f), ["Corvan57"] = ("slide", 8f), ["SR21Gadyuka"] = ("slide", 9f), ["PSh18Pchela"] = ("slide", 8f), ["BlackHarrier"] = ("slide", 10f), ["SperlingS96"] = ("slide", 5f),   // the C96's barrel and bolt run back together
             ["BayouPump"] = ("pump", 26f), ["Hound13"] = ("pump", 25f), ["VK127Grom"] = ("bolt", 16f),
             ["Karusel5"] = ("hammer", 35f),   // 2026-11-16: the revolver carbine's hammer spur (ArtSource/weapons/gun_parts.json)
@@ -966,7 +968,7 @@ namespace GameCore
         /// <summary>The hinge a "hammer" part turns on, in TEXTURE px of the double-size picture (its part sprite has this point as its pivot).</summary>
         public static readonly Dictionary<string, (float x, float y)> HammerPivot = new Dictionary<string, (float, float)>
         {
-            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["VargaRevolver"] = (50f, 17f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f),
+            ["Karusel5"] = (88f, 9f), ["HaldenServiceRevolver"] = (41f, 15f), ["VargaRevolver"] = (50f, 17f), ["RinaldiR6"] = (40f, 17f), ["RK12Kuvalda"] = (33f, 26f), ["TrintaEDoze"] = (31f, 19f),
             ["FrontierLeverRifle"] = (87f, 29f), ["HaldenLeverShotgun"] = (90f, 36f), ["Nightwalker4570"] = (93f, 31f),
         };
         /// <summary>The SECOND moving part (2026-11-16, Yan: "build the second part renderer"): a gun may move one part through PartInfo (slide, pump, lever, bolt) and one more through this table, drawn by its own renderer.
@@ -1538,7 +1540,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "fix this" - the gun jumps from the carry to the aim; "in the run up preview the weapon is behind the npc"): the carry blends in and out (_carryK: raised in 0.12 s when you aim, lowered over 0.25 s; a trigger pull
             // snaps it up at once so the first shot leaves the muzzle where it is aimed), and from the moment it is mostly carried it is drawn IN FRONT of the body even when the body shows its back (the `back` layering used to hide it)
             { float dtc = Mathf.Max(Time.deltaTime, 0.0001f); float tgt = Carry && on && !CombatRules.IsMelee(weapon) ? 1f : 0f;
-              if (UseKind != null) { tgt = 0f; _carryK = 0f; }   // 2026-11-23 (Yan: the carry pose broke item use): using an item drops the carry at once, the use pose owns the hands
+              if (UseKind != null || MeleeCharge?.Script(Melee.T) != null) { tgt = 0f; _carryK = 0f; }   // (2026-12-27: an execution too: a carried pistol or SMG stays on one side of the body, so he shot away from a man on the other)   // 2026-11-23 (Yan: the carry pose broke item use): using an item drops the carry at once, the use pose owns the hands
               else if (tgt < 0.5f && CarrySnap) _carryK = 0f; else _carryK = Mathf.MoveTowards(_carryK, tgt, dtc / (tgt > _carryK ? 0.25f : 0.12f));
               if (_carryK > 0.5f && CarryInFrontWhenAway) back = false; }
             // RT 6g: the magazine just under the gun (a pistol's sits inside the grip, hidden by it until it slides out)
@@ -1799,7 +1801,7 @@ namespace GameCore
             _magThrown = f.MagDropped;
 
             var hand = HandSprite(armor, cat != "melee");                            // RT 7c: a fist round a melee handle is the big glove, so it reads
-            _grip.sprite = hand; _support.sprite = hand; if (suitHand) _support.sortingOrder = _base + 3;
+            _grip.sprite = hand; _support.sprite = key == "TrintaEDoze" ? HandSprite(armor, false) : hand; if (suitHand) _support.sortingOrder = _base + 3;
             _grip.flipX = _support.flipX = f.Left;                                    // cuff stays on the body side
             _grip.transform.localPosition = Local(f.GripX, f.GripY);
             _grip.transform.localRotation = Quaternion.Euler(0f, 0f, f.HandDeg);

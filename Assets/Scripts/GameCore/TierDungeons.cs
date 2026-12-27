@@ -67,7 +67,7 @@ namespace GameCore
                 ['R'] = ("Spring Gallery", null), ['G'] = ("Stash Nook", null),
                 ['N'] = ("Dark Niche West", null), ['S'] = ("Dark Niche South", null), ['T'] = ("Dark Niche East", null), ['Q'] = ("Mutant Den", null) };   // the lairs (DungeonLairs.cs)
             var stashes = new Dictionary<char, string>(LabLocks.StashesOf("secret_cave")) { ['K'] = "Stash Nook", ['J'] = "Wet Cache", ['V'] = "Spring Cache", ['X'] = "Silt Bank Box", ['O'] = "Survey Kit" };
-            return FloorPlan("secret_cave", LabPlans["secret_cave"], "cliff", CaveFloor, marks, stashes);
+            var cave = FloorPlan("secret_cave", LabPlans["secret_cave"], "cliff", CaveFloor, marks, stashes); DressElderDen(cave, LabPlans["secret_cave"]); return cave;
         }
 
         // Chapel Crypt: steps down from the chapel into burial passages, an ossuary, a collapsed side crypt,

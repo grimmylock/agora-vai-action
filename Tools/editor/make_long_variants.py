@@ -11,7 +11,7 @@ def iv(keys, t, c):
     while i < len(keys) - 1 and t >= keys[i + 1][0]: i += 1
     a = keys[i]; n = keys[i + 1] if i + 1 < len(keys) else a; u = sm((t - a[0]) / (n[0] - a[0])) if n[0] > a[0] else 0
     return a[c] + (n[c] - a[c]) * u
-def bump(t): return sm((t - 0.06) / 0.14) * (1 - sm((t - 0.78) / 0.2))   # deeper from the first swipe to the end of the stab, back to the shot's distance by 0.98
+def bump(t): return sm((t - 0.078) / 0.177) * (1 - sm((t - 0.989) / 0.255))   # deeper from the first swipe to the end of the stab, back to the shot's distance by 1.24
 b = K['dodge_shot']; d = copy.deepcopy(b); keys = b['feet']['keys']; end = keys[-1][0]
 ts = sorted({k[0] for k in keys} | {round(i * 0.05, 3) for i in range(int(end / 0.05) + 1)})
 d['feet']['keys'] = [[t, round(iv(keys, t, 1) - 0.95 * bump(t), 3), round(iv(keys, t, 2), 3)] for t in ts]

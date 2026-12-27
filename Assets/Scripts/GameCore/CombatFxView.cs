@@ -426,10 +426,11 @@ namespace GameCore
                     }
                     if (!e.AtEel && !(e.Flying && e.Actor is Player)) held?.AimAt(to, now + 0.35f + 0.07f * e.Rounds);
                     if (e.Jammed) { At(now + 0.03f, () => held?.Twitch()); Sfx.Play("dryfire", from); return; }
+                    float wait = held != null && held.ScriptBeat.HasValue ? 0f : 0.03f;   // an execution's gun is already on him: a wait here ran into the hit-stop, so the flash came after the freeze with the barrel already kicked up
                     for (int i = 0; i < e.Rounds; i++)
                     {
                         int n = i;
-                        At(now + 0.03f + 0.07f * i, () => SubShot(e, feel, held, from, to, n));
+                        At(now + wait + 0.07f * i, () => SubShot(e, feel, held, from, to, n));
                     }
                     break;
                 case "melee":
@@ -454,13 +455,15 @@ namespace GameCore
                     Wound(e, to, bx, by, false);
                     break;
                 case "charge":                                  // Boss 2: its eyes shut, it gathers itself
-                    Sfx.Play("psi", from, 0.5f, 0.05f, 0.7f);
+                    if (e.Actor == MotherHollow.Shown?.Unit) Sfx.Play("hz_breath", from, 0.6f, 0.05f, 0.8f); else Sfx.Play("psi", from, 0.5f, 0.05f, 0.7f);      // (the Elder is a beast: no psychic sounds or violet flashes)
                     break;
                 case "release":                                 // Boss 2: the eyes snap open - a flash at the brain
+                    if (e.Actor == MotherHollow.Shown?.Unit) break;      // (his mouth and the spit's own sound say it: DrawElder)
                     Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.22f, 0f, new Color(0.85f, 0.6f, 1f), 3.5f);
                     Sfx.Play("psi", from, 0.8f, 0.05f, 1.2f);
                     break;
                 case "pulse":                                   // Boss 2: the wave of force at a crack
+                    if (e.Actor == MotherHollow.Shown?.Unit) { Sfx.Play("hz_burst", from, 1f, 0.02f, 0.7f); Shake(0.35f); break; }      // (its ring is drawn acid green: DrawElder)
                     Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.4f, 0f, new Color(0.85f, 0.6f, 1f), 6f);
                     Sfx.Play("psi", from, 1f, 0.02f, 0.35f); Shake(0.35f);
                     break;
@@ -533,7 +536,7 @@ namespace GameCore
                     if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
                 }
                 if (e.Flying) return;                                          // RT 8: the round itself is drawn while it flies (TickRounds)
-                Tracer(muzzle, to, feel);
+                Tracer(muzzle, e.Hit && held != null && held.ScriptBeat.HasValue ? muzzle + Along(held) * Vector3.Distance(muzzle, to) : to, feel);   // (an execution's hit: straight out of the barrel, not down to his middle)
                 float rx = to.x - muzzle.x, ry = to.y - muzzle.y, rl = Mathf.Max(0.01f, Mathf.Sqrt(rx * rx + ry * ry));
                 if (e.CoverHit || e.Through) CoverImpact(e, rx / rl, ry / rl);
                 if (e.Hit && e.Target != null) Wound(e, to, rx / rl, ry / rl, false);
@@ -821,23 +824,24 @@ namespace GameCore
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
                     if (t >= 0f && t < 0.06f) HazardSfx.Launch(b.Look, b.Kind, x, y, now);   // 2026-12-23: the bullet-hell bosses' shots were silent
+                    if (b.Look == MotherHollow.Acid && (b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
                     var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
                     {
                         float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f;
                         if (t < flight)
                         {
-                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
+                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = ac ? null : Pooled(_kit, n++, "Mark", 8);      // (the Elder's acid draws a rim at its real radius: DrawElder)
                             if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
                             BulletKit.Pos(b, t + 0.03f, out var bx2, out var by2); sr.sprite = !bl && blobF != null ? KitFrame(blobF, t) : AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = !bl && blobF != null ? Quaternion.Euler(0f, 0f, Mathf.Atan2(-(by2 - y), bx2 - x) * Mathf.Rad2Deg) : Quaternion.identity; sr.transform.localScale = Vector3.one * (!bl && blobF != null ? 1f : 1.2f); continue;
                         }
                         float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
                         sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
-                        sr.transform.localScale = new Vector3(1f, 0.8f, 1f) * (b.Radius / 1.2f) * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;
+                        sr.transform.localScale = Vector3.one * b.Radius * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;      // (the sprite is 2 tiles across at scale 1: drawn as big as what burns)
                     }
                     if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
                     {
-                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0.35f + 0.5f * k) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0f) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
                         sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
                     }
                     bool fl = b.Look == SpecimenGrown.Flesh;                                      // the grown Specimen's own skin: blood and flesh, not the vat's violet
@@ -867,7 +871,7 @@ namespace GameCore
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
                 }
-                for (int i = 0; i < BulletKit.Waves.Count; i++)                                    // the cover pulse: a ring rolling out and fading
+                for (int i = 0; i < BulletKit.Waves.Count && !MotherHollow.Active; i++)         // the cover pulse: a ring rolling out and fading (the Elder draws his own, acid green and fine: DrawElder)
                 {
                     var w = BulletKit.Waves[i]; float r = Mathf.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed); var sr = Pooled(_kit, n++, "Wave", 8); if (sr == null) continue;
                     sr.sprite = ringF != null ? ringF[(int)(now * 10f) % 4] : White(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1.2f - r / BulletKit.PulseReach));
@@ -1094,6 +1098,9 @@ namespace GameCore
             return true;
         }
 
+        /// <summary>One unit along the barrel as drawn. Not grip to muzzle: the muzzle sits above the grip, on a pistol that line is 30 degrees off.</summary>
+        static Vector3 Along(HeldWeaponView held) => held.Gun.TransformDirection(new Vector3(1f, 0f, 0f));
+
         /// <summary>The muzzle: pixelfx flash and smoke by gun class; the old flash sprite if the strip isn't there.</summary>
         void Muzzle(FxEvent e, WeaponFeel feel, HeldWeaponView held, Vector3 muzzle, Vector3 to)
         {
@@ -1101,7 +1108,8 @@ namespace GameCore
             string px = cat == "shotgun" ? "muzzle_shotgun" : cat == "sidearm" ? "muzzle_pistol" : "muzzle_smg";
             // Yan, 2026-11-13: "it's coming basically from the hand". The ready-made strips are drawn round the frame's centre and the smoke and sparks trail BACK from it (the smg's reach a tile behind the
             // centre), so centred on a muzzle half a tile from the glove they cover the hand. Pushed forward along the aim so the burst starts at the barrel tip (tiles; my numbers, tune here).
-            float ox = to.x - muzzle.x, oy = to.y - muzzle.y, ol = Mathf.Max(0.01f, Mathf.Sqrt(ox * ox + oy * oy)), fwd = cat == "shotgun" ? 0.15f : cat == "sidearm" ? 0.25f : 0.5f;
+            bool script = held != null && held.ScriptBeat.HasValue; if (script) to = muzzle + Along(held);   // an execution, muzzle on the body: the line to his middle runs down past the barrel's end, so the burst follows the barrel
+            float ox = to.x - muzzle.x, oy = to.y - muzzle.y, ol = Mathf.Max(0.01f, Mathf.Sqrt(ox * ox + oy * oy)), fwd = cat == "shotgun" ? 0.15f : cat == "sidearm" ? 0.25f : script ? 0.28f : 0.5f;   // 0.28: the back of the smg strip's flame (9 px of 32) is on the barrel's end; an execution stops the frame there, so a gap shows
             var at = new Vector3(muzzle.x + ox / ol * fwd, muzzle.y + oy / ol * fwd, muzzle.z);
             if (!PxFx(px, at, ox, oy, PxHalf)) Flash(held, "fx_muzzle_" + feel.Flash, 0.06f, muzzle);
         }

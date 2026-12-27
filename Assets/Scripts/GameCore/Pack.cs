@@ -28,7 +28,7 @@ namespace GameCore
                     {
                         case "sidearm": return it.Key == "RK12Kuvalda" || it.Key == "SteppeEagle" || it.Key == "SperlingS96" ? (3, 2) : (2, 2);
                         case "smg": return (3, 2);
-                        case "shotgun": return it.Key == "Obrez66" ? (3, 2) : (5, 2);
+                        case "shotgun": return it.Key == "Obrez66" || it.Key == "TrintaEDoze" ? (3, 2) : (5, 2);
                         case "assault": return (5, 2);
                         case "sniper": return (6, 2);
                         case "heavy": return (6, 3);

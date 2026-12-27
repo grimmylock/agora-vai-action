@@ -9493,6 +9493,9 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
 
+## RT: the Trinta e Doze, a joke weapon (2026-12-27)
+Yan sent a photo of a homemade revolver that fires shotgun shells and asked for it as a joke weapon ("not bad, just a funny thing"), a small exception to the 12-22 freeze. Only the gun is taken from the photo. Picture drawn in code (`ArtSource/weapons/trinta/draw.py`, no paid credits), a normal shotgun-class gun with a five-shot cylinder: 340 damage, 90 rpm, 3.0 s reload, wide choke, big kick; Tier 2 shotgun pool (traders and loot). No new system; co-op uses the existing weapon sync, with a harness check. Render: `maps/renders/weapons/trinta_e_doze.png`. Harness: 3 failures (hound bite, pt-BR lines), none in weapons. Not run in Unity.
+
 ## Co-op, four faults from the simulated session (2026-12-26)
 
 - Map change: friends are moved beside the host (`ZoneTravel.EnterZone`). Armor: in each player's snapshot entry. Movement: the client walks each body to the snapshot's place over one snapshot interval (smoothing only, no prediction: a key still answers after the round trip plus up to one interval). Clicks: the host keeps each one up to 0.4 s for the gun, with its aim.
@@ -9508,6 +9511,13 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 - Found while filming executions in Unity: with the new moves on, `HeldWeaponView.GunSprite` looked the weapon up among the three bosses' (`DuelPose.Weapons[Who]`) while ordinary men have `Who` 3-5: IndexOutOfRange in `UnitMotionView.Kill`, so no ragdoll and no dropped weapon. Not only mid-swing: anybody HOLDING a melee weapon. Ordinary men now drop the picture in their hands. The other places that index by `Who` only ever get a boss (checked: HeldWeapon ShowDuel, DuelBody.Dropped/Weapon) or use the ordinary men's own tables (SuitStand, SuitSet, SuitAlt).
 - Harness: 24 deaths (player and soldier, axe / hatchet / knife, at rest, winding up, going back, after); the old code fails all 24. The stubs' GameObject and AddComponent now return real objects, so views can be tested. Every machine draws its own death, so co-op needs no data. Not run in Unity.
 
+
+### Executions slower and bigger (2026-12-26)
+- Yan, on the six Unity films: "executions look ok, i'd exagerate the moves a bit and make them a little slower so its more readable".
+- `executions.json`, all 18 kinds: 19-28 % longer (the sledgehammer crush 39 %: it was over in 1.15 s). The extra time is in the wind-up, a hold just before the blow, and the moment after the hit; the blow itself keeps its speed. Deeper lean and longer step back in the wind-up, a longer follow-through on the axe, stronger kick on the shots, bigger knock-back. Every aim key is unchanged; the victims' aims were solved again (`aim_victims.py`, `make_long_variants.py`, their constants follow the new times).
+- In play: the executor is untouchable and locked for about half a second longer, and on a Space kill the enemies who watch hold still as long as the execution plus 0.3 s. Bosses do not hold. Co-op: the host sends the kind and its age, both machines read the same file, so timing matches only with the same build on both.
+- The unarmed E execution (`Execution.Seconds`) has its own code and is unchanged.
+- Harness: checks tied to the old times now read them from the data. The editor test keeps its own copy of the old slash (`test_slash.json`). Not run in Unity.
 ### New moves: up-left and up-right were swapped (2026-12-27)
 - Yan, playing: "looking up-left and up-right is inverted, when i aim left he looks right and vice-versa" (NEW MOVES on). Only the body: the weapon pointed right. `SuitBody.Turned` slid the inside of the head and chest toward the aim and filled the gap with the other side's picture. From the front that is a turned head; from behind it put the cheek on the wrong side. From behind the slide now goes the other way.
 - Standing, walking, crouching, guns, melee and the other actions, for you, soldiers and co-op friends: they all draw through this one place, and nothing extra is sent. With NEW MOVES off there is no turned head, so no fault.
@@ -9524,9 +9534,6 @@ Yan approved the painted guns on preview sheets (2026-12-26): colour only on woo
 
 ## RT: knives 20% longer (2026-12-27)
 Yan: "knives 20% longer is enough". A slice of each blade is repeated in weapon_<knife>_hd.png (no resizing); cutting points in WeaponArt.Grips moved with them (Obelisk held just under 22 px so its executions don't change class). Reach unchanged. Visor duel art (baked) not rebuilt. Not seen in Unity.
-
-## 2026-12-27: longer Halden Service Revolver barrel
-Yan: "yes, longer barrel". 10 columns of plain barrel inserted in the five double-size layers (no resampling), muzzle point 23.8 -> 25.7. Old small pictures unchanged. Not seen in Unity.
 ## RT: shots at the Elder Gaunt burst at his feet or passed through him (2026-12-27)
 Yan (with a clip): "shot's auto-redirect to the base of his sprite if the aim is close enough to it, but if not they just pass through his sprite." Causes: (1) shared by every tall body: a landed round's effect was drawn at its GROUND point, and the shot event turned the player's gun toward the footing row (now `FxEvent.Lift`, the crosshair spot for the aimed body, the tracer climbs the whole way, the gun stays on the mouse); (2) Gaunts only: the hit shape sat 0.13 tile under the picture (`Ballistics.Feet` now scales by `Gaunt.ArtScale`); (3) Elder only: the outline came from the stand sprite and walk, not the Pixel Lab clips he is drawn with (idle joins it, pose clips are added while they play; spliced by hand from `make_hit_profiles.py` because a full regeneration changes unrelated bosses: check why before the next one). Co-op: the height rides the landed event's unused round-count byte. Harness: `GauntShotChecks`; 3 checks fail as before (hound bite, two pt-BR). Not run in Unity.
 
@@ -9553,6 +9560,23 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 - Two copies over 127.0.0.1, clean and with 80 ms +-30, 5% loss: every state compare matched; map change, host's armour, hire, job turn-in and kill XP worked; every click fired a shot. Laggy link: own movement starts about 300-350 ms after the key (median). Once in eight tries on the laggy link the friend's loot window did not open; the other seven opened.
 - Still Yan's to judge by playing (TO_TEST.md): feel, difficulty, two real PCs.
 
+## 2026-12-27: Pallid Elder to the Gaunt standard (finish only, free code art)
+Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rework/pallid_standard/PLAN.md. Judged from the Unity baseline of 919d1d65.
+- Hop: coil (death frame 2 re-used), leap (walk frame 5, lifted over the existing slide, hit outline follows), dust + thud. No flicker.
+- Tells: acid at the mouth on every wind-up; crisp unlit rims at the real radius (lobs, drops, pools) and lane edges; pool drawn at burn size (was ~1.1 tiles for 1.35 burn); crack ring green and fine instead of the brain's violet one; no psychic sounds/flashes on him.
+- Hurt clip on cracks (was never played). Howl/crack/landing/death sounds and shake reach every player. Soft light (as Gaunt). Maw glow unlit. Red "!" above him. Corpse stays (view only, not saved).
+- Den floor dressed (flat decals). Hit outline from idle + walk frames (only his entries in HitProfiles.cs changed).
+- DESIGN CHANGE: no second brood while one Prowler of the last one lives (the drool takes that turn).
+- Density probe: Elder sample 120 s -> 480 s a phase (phase 1 read 7-15 % on short samples; 10.9-14.7 % over 8 seeds of 480 s; threshold unchanged).
+- Full harness ALL CHECKS PASSED. Not run in Unity at the time of this entry; co-op only in the harness.
+
+## 2026-12-27: Pallid Elder, second round (from the first Unity recording)
+- Crack pulse redrawn: rings close in during the 1.1 s wind-up, then a solid acid front (outer edge = hit radius). Numbers unchanged: 150 damage, shove, 16 tiles, 8 tiles/s, goes through cover; only a dive or roll passes it.
+- Lob, drop and pool marks drawn as acid: rim of boiling bubbles (outer edge = burn radius), splat inside that grows to the landing; overlapping marks show one outline, next to land brightest; old landing ring gone.
+- He shows while his fight is on, lit or not, with the soft light (the dark showed only his mouth).
+- Den bones: only the rib and skull piles, fewer, none where he stands.
+- Left as is: the crack ring goes to 16 tiles because it does (150 damage and a shove). Harness green; not seen in Unity.
+
 ## Co-op, a friend's E lost under lag (2026-12-27)
 
 - The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
@@ -9567,6 +9591,40 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 ## 2026-12-27: friend's tracers and big boss health
 - The friend's instant line (6 tiles, the flying event's aim point) is replaced by drawn copies of the host's rounds (Gunplay.Ghost / FlyGhosts): same start, speed, reach and pellets, stopped by bodies and walls, no damage. Pellet spread and height are approximate.
 - A human boss with Def.Hp over 65535 sends its share of MaxHp in the 16-bit enemy record; no extra bytes. The co-op +60% is damage taken, not a bigger pool, so it never changes the number. Harness `TracerHpChecks`; not run in Unity.
+## 2026-12-27: joined friend's clock and boss bullets (found by the two-copy run)
+- A joined friend never ran `Boss.TickStop` or `BulletKit.Tick`: after the host's first hit-stop their game stayed at 0.05 speed (the crack front looked like a disc on him and hit unseen), and bullets and pulses never expired (violet ring round the corpse). Affects every boss with a hit-stop, and the kit bosses (Pallid Elder, Specimen, Orderly).
+- Fix: the client frame runs both (no hits there); leftovers are wiped when the boss drains or goes. Harness check drives `PlayerController` as a client and fails without the fix. Not yet seen in a two-copy run.
+## 2026-12-27 - Executions: the barrel points at the man it shoots (side branch claude/project-thread-9isnpw, with the slower executions)
+
+- Seen in the Unity films of both the old and the new executions: the shotgun fired about 45-65 degrees up, the pistol about 30. Two causes. (1) `CombatFxView.Play` waited 0.03 s before every shot; in an execution the cut's hit-stop (`Execution.DoCut`) starts at the same instant, so the flash came after the freeze, with the gun already in its recoil pose. No wait now while a scripted pose is playing. (2) `executions.json` kicked the gun up on the very frame of the shot: the aimed pose is now held 0.04 s past it, then the same recoil. Shotgun, pistol (all three kinds), rifle, SMG and sniper.
+- Shotgun and pistol: his feet end level with the victim's at the shot (they were 0.17-0.26 tiles off, which can only be aimed right from one side).
+- New harness check `ExecAimChecks` (`dotnet /tmp/test.dll execaim` prints it): every gun execution, from the left and from the right, the barrel's line crosses the victim within 2 px at the shot and for 0.034 s after. The old data failed 16 of its cases (up to 24 px).
+- Co-op: data and view only, nothing new to sync; both machines need the same build. Not checked: Unity, and a friend's screen (his copy of the pose can lag the shot by more than the 0.04 s held).
+- Harness: one failure, "Density probe: the Elder's phase 1 is never idle (7 %)", also on realtime-proto 7e3c421f without this change.
+- Unity (f1c6dbcb): full check passed, films right except the pistol with the player starting on the victim's right: he fired away from him. Cause: at rest a pistol or SMG is carried on one fixed side of the body (`HeldWeaponView`, `_carryK`), and the carry stayed on during an execution, so the side was right only when it happened to match; the SMG and the first half of the pistol dodge from the left had it too. The carry is now off while a scripted pose plays. `ExecAimChecks` now also runs `HeldWeaponView.Show` itself with the gun carried first, new moves on and off, both sides: 8 cases failed (half their frames), all pass now.
+- In the same films the shotgun's burst sprayed down his legs: it was aimed from the muzzle to his middle, and the muzzle is already on him. In an execution it follows the barrel now (view code, not seen in Unity yet).
+- Unity (7ec77387): full check passed, pistol, pump and SMG on the victim from both sides. Left over: the SMG's flash hung over his head, off the barrel. The burst followed the line from the grip to the muzzle, which is 10-17 degrees off the barrel on every SMG, 10 on the rifle and machine gun, 24 on the pistol, 4 on the shotgun and sniper. It now uses the gun's own direction, starts on the barrel's end (0.28 tiles instead of 0.5 for the strip shared by SMG, rifle, sniper and machine gun), and the tracer of a hit leaves straight out of the barrel. Executions only: ordinary fire keeps its 0.5, where the flash also starts about 0.2 tiles past the barrel. Not seen in Unity yet.
+## Trinta e Doze: the two faults from the Unity film (2026-12-27)
+
+The reload's cylinder swung only 2 px and hid behind the frame: this gun swings it 3.2. The off-hand's dark glove vanished on the
+black foregrip: it uses the big glove, and the code-drawn foregrip is lighter. Merged realtime-proto 7e3c421f; full harness
+passed. Not rechecked in Unity. The sprite is still the code-drawn one (Yan has not picked a Gemini one).
+
+## Trinta e Doze: the Clean sprite goes in, side branch only (2026-12-27)
+
+`weapons/gemini_trinta/cut.py` cuts clean.png into the pieces (density 4.66, so it is as long in the hand as before). The real
+cause of the missing swing-out: the `body` piece (hammer off) still held the cylinder, and it is drawn over the frame with the
+empty window. It is empty now, so the usual 2 px swing is enough (the 3.2 override is gone). Yan has NOT picked this sprite.
+
+## Trinta e Doze: the second hand stays on the foregrip in every direction (2026-12-27)
+
+Every two-handed gun keeps the off-hand inside the body's band (`HeldPoseMath.Compute`, 2026-11-21), sliding it back along the
+barrel when you aim up or down. On a foregrip that leaves the hand holding nothing, so this gun alone is exempt. Harness check
+added; full harness passed. Not rechecked in Unity.
+
+## 2026-12-27: longer Halden Service Revolver barrel
+Yan: "yes, longer barrel". 10 columns of plain barrel inserted in the five double-size layers (no resampling), muzzle point 23.8 -> 25.7. Old small pictures unchanged. Not seen in Unity.
 
 ## 2026-12-27: guns seen from above, test switch
-Yan picked the from-above view for aiming straight up or down, hands under the gun, and asked for an in-game test. 58 pictures (weapon_<Key>_top.png) and GameData/TopGunArt.cs baked by ArtSource/weapons/model3d/topbake.py; HeldWeaponView.ShowTop; switch SuitPose.TopGuns (one spare bit of the players' snapshot byte, so co-op gets the host's choice). No scope/bayonet from above; side view for reload, carry, two pistols, bosses. Full harness passed; not run in Unity.
+Yan picked the from-above view for aiming straight up or down, hands under the gun, and asked for an in-game test. 58 pictures (weapon_<Key>_top.png) and GameData/TopGunArt.cs baked by ArtSource/weapons/model3d/topbake.py; HeldWeaponView.ShowTop; switch SuitPose.TopGuns (spare bit of the players' snapshot byte). No scope/bayonet from above; side view for reload, carry, two pistols, bosses.
+First Unity check (73a0b593) failed: the pictures were made at 4 px per game px but loaded at 8, so the gun was half size (faint, gloves at the muzzle, hidden behind the head aimed up). Fixed; the harness now checks the scale against the gloves. Fix not yet run in Unity.

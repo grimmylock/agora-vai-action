@@ -181,7 +181,8 @@ namespace GameCore
         }
 
         /// <summary>Living enemies are only shown, described and targetable while seen; bodies stay put.</summary>
-        public static bool Shows(ICombatant u) => u == null || (u == Spotlight && u.IsAlive()) || !u.IsAlive() || Sees(u.X, u.Y) && !(u is Mutant m && m.HiddenByCloak());   // Batch 49: cloak hides
+        // 2026-12-27: the Pallid Elder always shows while his fight is on (with the soft light on him; in the dark he was a mouth and nothing else)
+        public static bool Shows(ICombatant u) => u == null || (u == Spotlight && u.IsAlive()) || MotherHollow.Shown is { } den && den.Unit == u && u.IsAlive() || !u.IsAlive() || Sees(u.X, u.Y) && !(u is Mutant m && m.HiddenByCloak());   // Batch 49: cloak hides
 
         /// <summary>Drawn as in sight (ignoring light): line of sight from the player's cell or one step from it.
         /// The overlay keeps lit-but-blocked cells dark; roofs come off rooms seen into.</summary>
