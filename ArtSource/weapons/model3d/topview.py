@@ -1,16 +1,16 @@
 # Guns aimed straight down / up, seen from above (Yan, 2026-12-27). Preview only.  OUT=dir/ python3 topview.py
 import os
 exec(open('model3.py').read().rsplit("if __name__ == '__main__':",1)[0].replace("import sys as _s; ARGS = _s.argv[1:]","ARGS=[]"))
-def top(key, aim, i, roll=1.45):
+def top(key, aim, i, roll=1.45, under=1.8):
     kind = 'short' if FLATG(key)['cat'] == 'sidearm' or FLATG(key)['g'][2] is None else 'long'; keep = dict(HOLD[kind])
     if aim == 'down': HOLD[kind][aim] = ((-1.0, 2.6) if kind == 'long' else (0.0, 3.8), .95, roll)          # in front of him
     elif kind == 'long':                                                                                    # straight behind him; a short gun is raised so its muzzle still clears the head
         w = FLATG(key); reach = (w['g'][4]-w['g'][0])*.5*w['scale']*w['boost']*.92
         HOLD[kind][aim] = ((0.0, min(12.5, max(7.8, 20-reach))), .92, roll)
     else: HOLD[kind][aim] = ((3.2, 8.6), .92, roll)                                                         # a pistol beside the head
-    g_ = globals(); old = g_['old3d']; g_['old3d'] = modelled; g_['MID'] = True                             # MID: wider parts and an outside rim, so a narrow top view still reads
+    g_ = globals(); old = g_['old3d']; g_['old3d'] = modelled; g_['MID'] = True; g_['UNDER'] = under if aim == 'down' else 0    # MID: wider parts and an outside rim, so a narrow top view still reads
     try: return gun('old', key, aim, i)
-    finally: g_['old3d'] = old; g_['MID'] = False; HOLD[kind].update(keep)
+    finally: g_['old3d'] = old; g_['MID'] = False; g_['UNDER'] = 0; HOLD[kind].update(keep)
 NOTES = {k: 'up: today shows more' for k in ('VosaVz62', 'CorvanWasp9', 'CorvanHornet45', 'CorvanGnatPDW', 'Smerch3', 'CorvanBullpup')}
 def family(cat, title, out):
     ks = [k for k in GUNS if FLATG(k)['cat'] == cat]
