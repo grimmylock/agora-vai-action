@@ -5934,6 +5934,34 @@ static class Program {
         Check(up ? at + ahead > 0.5f : gun.sortingOrder > grip.sortingOrder && gun.sortingOrder > sup.sortingOrder && grip.sortingOrder > 100, up ? $"{who}: the barrel shows above the head ({at + ahead:0.00} tiles up)" : who + ": gloves under the gun, over the body");
         Check(!up || gun.sortingOrder < 100 && grip.sortingOrder < gun.sortingOrder, who + ": behind the body, gloves under the gun");
       }
+      { // 2026-12-27 (Yan: turn with the aim instead of snapping): every gun has its in-between pictures, and a full circle in 1 degree steps never jumps, with the new moves off and on
+        var none = TopGunArt.Guns.Keys.Where(k => !TiltArt.Pivot.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_tilt.png")).ToList();
+        Check(none.Count == 0, $"Smooth turning: every gun has its pictures (missing: {string.Join(", ", none)})");
+        foreach (bool moves in new[] { false, true }) foreach (string key in new[] { "Halden45Service", "RinaldiR6", "VK74", "RangerP8", "PL74", "Obrez66" }) {
+          string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key; SuitPose.On = moves;
+          var go = new UnityEngine.GameObject("body"); var body = go.AddComponent<UnityEngine.SpriteRenderer>(); body.sortingOrder = 100; var view = new HeldWeaponView(body) { Unit = p }; var w = W(cat, key);
+          UnityEngine.SpriteRenderer R(string n) => (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+          float gunStep = 0f, handStep = 0f, muzzleStep = 0f; int pictures = 0; UnityEngine.Vector3 g0 = default, h0 = default, m0 = default; UnityEngine.Sprite last = null;
+          for (int deg = 0; deg <= 360; deg++) {
+            UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; float a = deg * MathF.PI / 180f;
+            view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f * MathF.Cos(a), 3f * MathF.Sin(a), 0f), true, MathF.Sin(a) > 0.25f);
+            var gun = R("_gun"); var at = gun.transform.localPosition; var hand = R("_grip").transform.localPosition; var mz = view.MuzzleLocal(); float c = MathF.Cos(a), s = MathF.Sin(a); mz.x *= gun.transform.localScale.x; mz.y *= gun.transform.localScale.y; float side = gun.flipY ? -1f : 1f;
+            var tip = new UnityEngine.Vector3(at.x + c * mz.x - s * mz.y, at.y + s * mz.x + c * mz.y, 0f);
+            if (deg > 0) { gunStep = Math.Max(gunStep, UnityEngine.Vector3.Distance(at, g0)); handStep = Math.Max(handStep, UnityEngine.Vector3.Distance(hand, h0)); muzzleStep = Math.Max(muzzleStep, UnityEngine.Vector3.Distance(tip, m0)); }
+            if (gun.sprite != last) { pictures++; last = gun.sprite; } g0 = at; h0 = hand; m0 = tip;
+          }
+          // reload and back while aimed straight down: the gun eases to the side view and returns, no jump either way
+          float reloadStep = 0f; bool side0 = false; UnityEngine.Time.time += 5f; for (int i = 0; i < 30; i++) { UnityEngine.Time.time += 1f / 60f; view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, -3f, 0f), true); } g0 = R("_gun").transform.localPosition;
+          for (int i = 0; i < 120; i++) {
+            if (i == 0) view.StartReload(WeaponFeel.For(w.Db), w.MagCapacity, 1f);
+            UnityEngine.Time.time += 1f / 60f; view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, -3f, 0f), true);
+            var at = R("_gun").transform.localPosition; reloadStep = Math.Max(reloadStep, UnityEngine.Vector3.Distance(at, g0)); g0 = at; if (i == 30) side0 = MathF.Abs(at.x) > 0.1f;
+          }
+          Check(side0 && MathF.Abs(g0.x) < 0.2f && reloadStep < 0.16f, $"Smooth turning, {key}: a reload goes to the side view and back without a jump ({reloadStep:0.00} tiles a frame at most, side during it: {side0}, after {g0.x:0.00})");
+          Check(gunStep < 0.14f && handStep < 0.19f && muzzleStep < 0.2f && pictures > 10, $"Smooth turning, {key}{(moves ? " (new moves)" : "")}: no jump in a full circle (largest step per degree: gun {gunStep:0.00}, hand {handStep:0.00}, muzzle {muzzleStep:0.00} tiles; {pictures} pictures)");
+        }
+        SuitPose.On = false;
+      }
     } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; SuitPose.TopGuns = true; }   // (empties the caches this check filled)
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)

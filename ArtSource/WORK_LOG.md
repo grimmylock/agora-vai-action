@@ -9634,3 +9634,6 @@ Yan: the build "only added the seen from above and not all the other angles and 
 
 ## 2026-12-27: GUN MODELS did not change in Yan's game
 Cause: WeaponArt.ResetCaches did not clear PartCache, so a gun with a slide, pump, lever, bolt or hammer drawn before the switch flipped kept its old body and part. Fixed (also the thrown-melee sprite cache); harness flips the switch after drawing every layer. Switch now on by default (coordinator's call). Not run in Unity.
+
+## 2026-12-27: smooth turning (v2 on every gun, bold dropped)
+Yan: "can't the weapon turn and rotate with the aim instead of snapping to position?", then "v2, bold looks bad / yes every gun". Within 45 degrees of straight up or down the gun rolls through 7 baked pictures (tiltbake.py, weapon_<Key>_tilt.png, TiltArt.cs) into the from-above one while grip and gloves glide to the from-above hold. Reload, jam, fanning ease back to the side view. The harness stub's Vector3 math was a no-op (operators returned the first value, one was zero): fixed; full-circle and reload jump checks added. Not run in Unity.

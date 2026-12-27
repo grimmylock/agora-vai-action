@@ -1125,7 +1125,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { HandCache.Clear(); ItemSprites.Clear(); TopCache.Clear(); }
+        private static void ResetCaches() { HandCache.Clear(); ItemSprites.Clear(); TiltCache.Clear(); }
 
 
         private float _shotAt = -99f, _kick, _climb, _recover, _hold;
@@ -1251,7 +1251,7 @@ namespace GameCore
         /// <summary>The muzzle in the gun's own space (the gun turns around its grip point).</summary>
         public Vector3 MuzzleLocal()
         {
-            if (!_sel2 && _topMuzzle >= 0f) return new Vector3(_topMuzzle / 16f, 0f, 0f);
+            if (!_sel2 && _tiltMuzzle.HasValue) return _tiltMuzzle.Value;
             var g = _sel2 ? _g2 : _g;
             if (g == null) return Vector3.zero;
             float side = Sel.flipY ? -1f : 1f;
@@ -1335,7 +1335,7 @@ namespace GameCore
             float k = Mathf.Max(Time.deltaTime, 0.0001f) * 6f; _walkK = Mathf.MoveTowards(_walkK, wk, k); _runK = Mathf.MoveTowards(_runK, rk, k);
             StartAct(clean); if (Act == Rt.Act.Crawl && ShowCrawl(armor, clean) || Act == Rt.Act.Fall && ShowFall(armor, back)) return;
             if (ShowDuel(weapon, armor, unitPos, aimAt, visible)) return;
-            _topMuzzle = -1f; ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowTop(weapon, armor, visible, offhand);
+            _tiltMuzzle = null; ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowTop(weapon, armor, visible, offhand);
             if (weapon != null && (VergerScythe.Away(weapon) || KingHammer.Away(weapon))) { _gun.gameObject.SetActive(false); foreach (var sm in _smear) sm.gameObject.SetActive(false); }       // 2026-12-02: the scythe is in the air (Melee.Air): the hands stay where the throw left them, the blade is not in them
             if (UseKind != null || _actK > 0f) return;                                                               // using an item: no walk/run swing on top of the use pose (it moved the glove off the item and the free-arm hang replaced it)
             bool carrying = _carryK > 0.01f;
@@ -1357,40 +1357,62 @@ namespace GameCore
             _swingParts[0] = _gun; _swingParts[1] = _gun2; _swingParts[2] = _grip; _swingParts[3] = _support; _swingParts[4] = _mag; _swingParts[5] = _barrels; _swingParts[6] = _part2; _swingParts[7] = _optic; _swingParts[8] = _under; _swingParts[9] = _magHd; _swingParts[10] = _shell;   // 2026-11-24 (stutter hunt): a cached array, not a new one every frame for every visible unit
             foreach (var r in _swingParts) if (r != null && r.gameObject.activeSelf && !(freeArm && r == _support)) { r.transform.localPosition = Swing(r.transform.localPosition); r.transform.localRotation = Quaternion.Euler(0f, 0f, r.transform.localEulerAngles.z + th); }
         }
-        // 2026-12-27 (Yan): a gun aimed straight down or up (within 22.5 degrees) is drawn as seen from above, the gloves UNDER it on the grip and handguard. Testing Ground switch (SuitPose.TopGuns).
-        // Aiming and firing only: carrying, reloading, jams, item use, two pistols and bosses keep the side view. No scope or bayonet is drawn from above. View only.
-        public const float TopArc = 22.5f;
-        float _topMuzzle = -1f;
-        static readonly Dictionary<string, Sprite> TopCache = new Dictionary<string, Sprite>();
+        // 2026-12-27 (Yan: "can't the weapon turn and rotate with the aim instead of snapping"): within TiltArc of straight down or up a gun rolls bit by bit toward its from-above picture
+        // and its grip glides to the from-above hold, so nothing jumps sides at the vertical. k 0 = the ordinary side view, 1 = seen from above, gloves UNDER it. TiltArt frames are the steps between.
+        // Reload, jam, carry and fanning ease back to the side view; item use and executions drop to it at once; two pistols and bosses never leave it. Testing Ground switch (SuitPose.TopGuns). View only.
+        public const float TiltArc = 45f;
+        float _tiltGate = 1f; Vector3? _tiltMuzzle;
+        static readonly Dictionary<string, Sprite[]> TiltCache = new Dictionary<string, Sprite[]>();      // [0..6] the in-between frames, [7] from above aimed down, [8] aimed up
+        static Sprite[] TiltSprites(string key, float[] t)
+        {
+            if (TiltCache.TryGetValue(key, out var have) && have[0] != null) return have;
+            var tilt = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_tilt"); var down = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_top"); var up = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_topup");
+            if (tilt == null || down == null || up == null || !TiltArt.Pivot.TryGetValue(key, out var pv)) return null;
+            tilt.filterMode = down.filterMode = up.filterMode = FilterMode.Bilinear; var sp = new Sprite[TiltArt.Frames + 2]; int h = tilt.height / TiltArt.Frames;      // all 4 px per GAME px (1/16 tile): 64 px per tile
+            for (int i = 0; i < TiltArt.Frames; i++) sp[i] = Sprite.Create(tilt, new Rect(0, tilt.height - (i + 1) * h, tilt.width, h), new Vector2(pv.x, pv.y), 64f, 0, SpriteMeshType.FullRect);
+            sp[TiltArt.Frames] = Sprite.Create(down, new Rect(0, 0, down.width, down.height), new Vector2(t[0], t[1]), 64f, 0, SpriteMeshType.FullRect);
+            sp[TiltArt.Frames + 1] = Sprite.Create(up, new Rect(0, 0, up.width, up.height), new Vector2(t[6], t[7]), 64f, 0, SpriteMeshType.FullRect);
+            return TiltCache[key] = sp;
+        }
         void ShowTop(Weapon weapon, ArmorDef armor, bool visible, Weapon offhand)
         {
-            if (!SuitPose.TopGuns || !visible || weapon?.Db == null || offhand?.Db != null || !_gun.gameObject.activeSelf || UseKind != null || _actK > 0f || ScriptBeat.HasValue || GunStage > 0 || JawHold || _carryK > 0.1f) return;
-            if (_reloadTime > 0f && Time.time < _reloadAt + _reloadTime) return;
+            if (!SuitPose.TopGuns || !visible || weapon?.Db == null || !_gun.gameObject.activeSelf) return;
             if (!(Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))) return;
             var (cat, key) = WeaponArt.Identify(weapon.Db);
             float turn = _gun.transform.parent != null ? _gun.transform.parent.localEulerAngles.z : 0f, local = Mathf.DeltaAngle(0f, _angle);
-            if (cat == "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, turn)) > 1f || Mathf.Abs(Mathf.Abs(local) - 90f) > TopArc || !TopGunArt.Guns.TryGetValue(key, out var t)) return;
-            bool up = local > 0f, small = cat == "sidearm"; int o = up ? 6 : 0; string id = up ? key + "_topup" : key + "_top";   // aimed up has its own picture: the tilt shows other faces
-            if (!TopCache.TryGetValue(id, out var sp) || sp == null)
-            {
-                var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + id); if (tx == null) return;      // the pictures are 4 px per GAME px (1/16 tile), so 64 px per tile
-                tx.filterMode = FilterMode.Bilinear;
-                sp = TopCache[id] = Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(t[o], t[o + 1]), 16f * 4f, 0, SpriteMeshType.FullRect);
-            }
+            if (cat == "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, turn)) > 1f || !TopGunArt.Guns.TryGetValue(key, out var t)) return;
+            var frames = TiltSprites(key, t); if (frames == null) return;      // (loaded the first time the gun is in hand, not at the first shot)
+            if (offhand?.Db != null || UseKind != null || _actK > 0f || ScriptBeat.HasValue || JawHold) { _tiltGate = 0f; return; }
+            bool busy = GunStage > 0 || _reloadTime > 0f && Time.time < _reloadAt + _reloadTime;
+            _tiltGate = Mathf.MoveTowards(_tiltGate, busy ? 0f : 1f, Time.deltaTime / 0.15f);
+            float x = Mathf.Clamp01((TiltArc - Mathf.Abs(Mathf.Abs(local) - 90f)) / TiltArc), k = x * x * (3f - 2f * x) * _tiltGate * (1f - _carryK);
+            if (k <= 0.001f) return;
+            bool up = local > 0f, small = cat == "sidearm"; int o = up ? 6 : 0, n = Mathf.RoundToInt(k * (TiltArt.Frames + 1));
             float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
-            // the grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
+            // the from-above grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
             float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[12] : (small ? 12.2f : 13.4f);
             Vector3 grip = Local(ox - ca * kick, oy + sa * kick), along = new Vector3(ca, sa, 0f) / 16f, side = new Vector3(-sa, ca, 0f) / 16f;
-            _gun.sprite = sp; _gun.flipX = _gun.flipY = false; _gun.sortingOrder = _base + (up ? -3 : 3);
-            _gun.transform.localPosition = grip; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, local); _gun.transform.localScale = Vector3.one;
-            var hand = HandSprite(armor, true);
+            Vector3 was = _gun.transform.localPosition, now = Vector3.Lerp(was, grip, k), shift = now - was;
+            var g0 = _grip.gameObject.activeSelf ? _grip.transform.localPosition : was; var g1 = _support.gameObject.activeSelf ? _support.transform.localPosition : g0;
+            if (n == 0)       // still the ordinary picture: it and its loose parts glide together
+                foreach (var r in new[] { _gun, _mag, _magHd, _barrels, _part2, _optic, _under, _shell }) { if (r.gameObject.activeSelf) r.transform.localPosition += shift; }
+            else
+            {
+                float flip = _gun.flipY ? -1f : 1f, rot = _gun.transform.localEulerAngles.z;
+                var side0 = _g == null ? Vector3.zero : new Vector3((_g[4] - _g[0]) * _bs, flip * (_g[1] - _g[5]) * _bs, 0f) / WeaponArt.PixelsPerUnit;
+                _tiltMuzzle = Vector3.Lerp(side0, new Vector3(t[o + 2] / 16f, 0f, 0f), k);
+                _gun.sprite = frames[n <= TiltArt.Frames ? n - 1 : TiltArt.Frames + (up ? 1 : 0)]; _gun.flipX = false; if (n > TiltArt.Frames) _gun.flipY = false;
+                _gun.transform.localPosition = now; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(rot, local, k)); _gun.transform.localScale = Vector3.one;
+                _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
+            }
+            bool over = k >= 0.5f;      // past half way the hands are the from-above ones, under the gun
+            if (over) _gun.sortingOrder = _base + (up ? -3 : 3);
             for (int i = 0; i < 2; i++)
             {
-                var r = i == 0 ? _grip : _support; r.gameObject.SetActive(true); r.sprite = hand; r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2);
-                r.transform.localPosition = grip + along * (i == 0 ? 0f : t[o + 3]) + side * t[o + 4 + i]; r.transform.localRotation = Quaternion.identity;
+                var r = i == 0 ? _grip : _support; var from = i == 0 ? g0 : g1;
+                if (over) { r.gameObject.SetActive(true); r.sprite = HandSprite(armor, true); r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2); r.transform.localRotation = Quaternion.identity; }
+                if (r.gameObject.activeSelf) r.transform.localPosition = Vector3.Lerp(from, grip + along * (i == 0 ? 0f : t[o + 3]) + side * t[o + 4 + i], k);
             }
-            _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
-            _topMuzzle = t[o + 2];
         }
 
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
