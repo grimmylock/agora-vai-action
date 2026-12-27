@@ -1,32 +1,44 @@
 # The in-between pictures for smooth turning (Yan, 2026-12-27): each gun rolled from the side view toward the from-above view.
 # weapon_<Key>_tilt.png = 7 frames stacked (k = 1/8 .. 7/8; k = 0 is the game's own v2 picture, k = 1 is weapon_<Key>_top/_topup),
-# 4 px per game px, barrel to the right, the grip on the same pixel in every frame. Writes GameData/TiltArt.cs.  python3 tiltbake.py
-exec(open('topview.py').read().rsplit("if __name__ == '__main__':", 1)[0])
-BOLD = 0
-src = open('model3.py').read(); src = src[src.index('def build(key):'):src.index('SS = 4 ')]
-src = src.replace('(key, MID)', '(key, MID, BOLD)').replace('BUILT[key, MID]', 'BUILT[key, MID, BOLD]').replace('if MID and name not in THIN: z = z*1.7', 'if BOLD and name not in THIN: z = z*BOLD\n        elif MID and name not in THIN: z = z*1.7')
-exec(src)
-ROOT = os.path.abspath('../../..'); N = 8
+# barrel to the right, the grip on the same pixel in every frame. Writes GameData/TiltArt.cs.  python3 tiltbake.py
+# The frames are made exactly like the v2 side picture (bake2.py: the drawing on the face, at its own pixel size, walls behind it), with the
+# face squashed and the walls rising as it rolls, so nothing changes look at the handover (Yan: "a very noticeable POP").
+exec(open('bake2.py').read().rsplit("if __name__ == '__main__':", 1)[0].replace("exec(open('model3.py').read()", "exec(open('model3.py').read().replace('steps = 33', 'steps = STEPS').replace('if MID and name not in THIN: z = z*1.7', 'z = z if name in THIN else z*BOLD')", 1))
+STEPS, BOLD, N = 33, 1, 8
+def frame(key, k):
+    """the gun rolled k of the way to the from-above view, on a canvas with room round the drawing; returns picture, grip pixel"""
+    global STEPS, BOLD
+    img = Image.open(f'{W_DIR}weapon_{key}_hd.png').convert('RGBA'); w = weapon(key); gx, gy = w['g'][0]*w['dense'], w['g'][1]*w['dense']
+    STEPS, BOLD = (33, 1) if k == 0 else (97, 1 + .7*k)
+    OVERRIDE[key] = img; BUILT.pop((key, MID), None)
+    try: P, C_ = build(key)
+    finally: OVERRIDE.pop(key, None); BUILT.pop((key, MID), None)
+    P = P.reshape(STEPS, 16, -1, 3); zh = P[-1, ..., 2]
+    phi = 1.45*min(1, 1.08*k); c, s = np.cos(phi), np.sin(phi); back = zh[None] - P[..., 2]          # how far behind the face
+    U = P[..., 0]; V = gy + (P[..., 1] - gy)*c - back*LIFT*(1-k) - (zh[None]*(1-k) - P[..., 2])*s          # ends centred on the drawing, where the from-above picture sits
+    pad = img.height//2; h, W_ = img.height + 2*pad, img.width + 8
+    px = np.floor((U.ravel()+4)*4).astype(int); py = np.floor((V.ravel()+pad)*4).astype(int); ok = (px >= 0) & (py >= 0) & (px < W_*4) & (py < h*4)
+    assert ok.all(), key + ': cut off by the canvas'
+    buf = np.zeros((h*4, W_*4, 4), np.float32); buf[py, px, :3] = C_.reshape(-1, 3); buf[py, px, 3] = 1          # nearer steps come later and win
+    b = buf.reshape(h, 4, W_, 4, 4).sum((1, 3)); n = b[..., 3]; rgb = b[..., :3]/np.maximum(n, 1)[..., None]
+    on = n >= 7
+    if k > .5:                                           # the from-above picture's dark rim, as wide as one of its pixels
+        out = ndi.binary_dilation(on, iterations=max(1, round(w['dense']*max(0, k-.5)))) & ~ndi.binary_fill_holes(on)
+        rgb[out] = KK[:3]; on = on | out
+    return np.dstack([rgb, np.where(on, 255, 0)]).astype(np.uint8), (gx+4, gy+pad)
 def bake(key):
-    global BOLD
-    frames = []; d = np.array([1.0, 0, 0]); o = np.array([0.0, 6.0, 0.0])
-    for i in range(1, N):
-        k = i/N; phi = 1.45*k; BOLD = 1 + .7*k              # parts widen toward the from-above picture's own width
-        im = modelled(key, o, d, np.array([0, np.cos(phi), np.sin(phi)])); BUILT.pop((key, MID, BOLD), None)
-        a = np.array(im); on = a[..., 3] > 0
-        if k > .5:                                           # the from-above picture's dark rim
-            out = ndi.binary_dilation(on) & ~on & ~ndi.binary_fill_holes(on)
-            for ax in (0, 1): out &= ~((np.roll(on, 1, ax) | np.roll(on, 2, ax)) & (np.roll(on, -1, ax) | np.roll(on, -2, ax)))
-            a[out] = KK
-        frames.append(a)
-    px, py = int((o[0]+8+OX)*S), int((OY+16-o[1])*S)
+    frames = []
+    for i in range(1, N): a, (px, py) = frame(key, i/N); frames.append(a)
     ys, xs = np.nonzero(np.max([f[..., 3] for f in frames], 0))
-    assert xs.min() > 0 and xs.max() < W*S-1 and ys.min() > 0 and ys.max() < H*S-1, key + ': cut off by the canvas'
     x0, x1, y0, y1 = xs.min()-1, xs.max()+2, ys.min()-1, ys.max()+2
     Image.fromarray(np.vstack([f[y0:y1, x0:x1] for f in frames]), 'RGBA').save(f'{ROOT}/Assets/Resources/Sprites/Weapons/weapon_{key}_tilt.png')
     return key, ((px-x0)/(x1-x0), 1 - (py-y0)/(y1-y0)), (x1-x0)*(y1-y0)*(N-1)*4
 if __name__ == '__main__':
-    with Pool(3) as p: rows = p.map(bake, [k for k in GUNS if FLATG(k)['cat'] != 'melee'])
+    for k in ('PSh18Pchela', 'VK74', 'RK12Kuvalda'):      # k = 0 must be the v2 picture itself, pixel for pixel
+        a, (px, py) = frame(k, 0); old = np.array(Image.open(f'{W_DIR}V2/weapon_{k}_hd.png').convert('RGBA'))
+        x, y = 4, round(py - weapon(k)['g'][1]*weapon(k)['dense']) - PAD; got = a[y:y+old.shape[0], x:x+old.shape[1]]
+        both = (got[..., 3] > 0) | (old[..., 3] > 0); assert (got[both] != old[both]).any(1).mean() < .001, k + ': frame 0 differs from the v2 picture'
+    with Pool(3) as p: rows = p.map(bake, [k for k in GUNS if FLATG(k)['cat'] != 'melee'], chunksize=1)
     body = ''.join(f'            ["{k}"] = ({v[0]:.4f}f, {v[1]:.4f}f),\n' for k, v, _ in sorted(rows))
     open(f'{ROOT}/Assets/Scripts/GameData/TiltArt.cs', 'w').write('''using System.Collections.Generic;
 

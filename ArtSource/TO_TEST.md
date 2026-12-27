@@ -273,3 +273,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - v2 gun reloads (after the cap fix): magazines, cylinders, break actions and tube shells have no raised lip over the gun when seated (try PPZ Zubr, Tambour-12, RK-12).
 
 - Smooth gun turning, not confirmed in Unity yet: (1) reloads in game, also aiming straight up or down and on the other player's screen; (2) a friend's gun turning on the HOST's screen.
+
+- Gun turning, pop fix: aim slowly from level to straight down and up with a pistol and a rifle; no jump from the side picture to the angled ones. Watch the very last step into the from-above picture, memory/hitch when first drawing a gun.

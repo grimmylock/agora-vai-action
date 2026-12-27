@@ -1368,8 +1368,8 @@ namespace GameCore
             if (TiltCache.TryGetValue(key, out var have) && have[0] != null) return have;
             var tilt = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_tilt"); var down = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_top"); var up = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_topup");
             if (tilt == null || down == null || up == null || !TiltArt.Pivot.TryGetValue(key, out var pv)) return null;
-            tilt.filterMode = down.filterMode = up.filterMode = FilterMode.Bilinear; var sp = new Sprite[TiltArt.Frames + 2]; int h = tilt.height / TiltArt.Frames;      // all 4 px per GAME px (1/16 tile): 64 px per tile
-            for (int i = 0; i < TiltArt.Frames; i++) sp[i] = Sprite.Create(tilt, new Rect(0, tilt.height - (i + 1) * h, tilt.width, h), new Vector2(pv.x, pv.y), 64f, 0, SpriteMeshType.FullRect);
+            tilt.filterMode = down.filterMode = up.filterMode = FilterMode.Point; var sp = new Sprite[TiltArt.Frames + 2]; int h = tilt.height / TiltArt.Frames;      // the frames are at the side picture's own pixel size; the from-above pictures 4 px per game px (64 per tile)
+            for (int i = 0; i < TiltArt.Frames; i++) sp[i] = Sprite.Create(tilt, new Rect(0, tilt.height - (i + 1) * h, tilt.width, h), new Vector2(pv.x, pv.y), WeaponArt.PixelsPerUnit * WeaponArt.Density(key), 0, SpriteMeshType.FullRect);
             sp[TiltArt.Frames] = Sprite.Create(down, new Rect(0, 0, down.width, down.height), new Vector2(t[0], t[1]), 64f, 0, SpriteMeshType.FullRect);
             sp[TiltArt.Frames + 1] = Sprite.Create(up, new Rect(0, 0, up.width, up.height), new Vector2(t[6], t[7]), 64f, 0, SpriteMeshType.FullRect);
             return TiltCache[key] = sp;
@@ -1400,9 +1400,9 @@ namespace GameCore
             {
                 float flip = _gun.flipY ? -1f : 1f, rot = _gun.transform.localEulerAngles.z;
                 var side0 = _g == null ? Vector3.zero : new Vector3((_g[4] - _g[0]) * _bs, flip * (_g[1] - _g[5]) * _bs, 0f) / WeaponArt.PixelsPerUnit;
-                _tiltMuzzle = Vector3.Lerp(side0, new Vector3(t[o + 2] / 16f, 0f, 0f), k);
+                _tiltMuzzle = Vector3.Lerp(side0, new Vector3(t[o + 2] / 16f, 0f, 0f), k) / (n <= TiltArt.Frames ? _bs : 1f);   // the frames keep the long gun's size boost as a scale
                 _gun.sprite = frames[n <= TiltArt.Frames ? n - 1 : TiltArt.Frames + (up ? 1 : 0)]; _gun.flipX = false; if (n > TiltArt.Frames) _gun.flipY = false;
-                _gun.transform.localPosition = now; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(rot, local, k)); _gun.transform.localScale = Vector3.one;
+                _gun.transform.localPosition = now; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpAngle(rot, local, k)); _gun.transform.localScale = n <= TiltArt.Frames ? new Vector3(_bs, _bs, 1f) : Vector3.one;
                 _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
             }
             bool over = k >= 0.5f;      // past half way the hands are the from-above ones, under the gun

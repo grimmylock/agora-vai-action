@@ -9640,3 +9640,6 @@ Yan: "can't the weapon turn and rotate with the aim instead of snapping to posit
 
 ## 2026-12-27 v2 gun reloads checked outside Unity: cap removed from moving parts
 Rendered every gun's reload through the game code (gloves not drawn). Positions match the old flat pictures. Found: the v2 wall on 46 moving layers (magazines, cylinders etc.) was drawn over the gun where a part is seated; `bake2.py` now drops wall pixels where the whole-gun picture has its own drawing. V2 PNGs rebaked. Not run in Unity.
+
+## 2026-12-27 Pop when the gun starts to turn (Yan's clip: "a very noticeable POP ... sideways version to the angled versions")
+The tilt frames were a separate 4 px render of the model (flat colours, no outline, bilinear) next to the drawn side picture. Now made like the v2 side picture, at its pixel size, face = the drawing squashed, walls rising; point filtered; `tiltbake.py` asserts frame 0 equals the v2 picture. The last step into the from-above picture is still the biggest change. The earlier check only measured movement, not looks. Not run in Unity.
