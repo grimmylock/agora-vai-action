@@ -342,8 +342,7 @@ namespace GameCore
             var (ux, uy) = Centre(u); var (gx, gy) = Centre(t);
             float dx = gx - ux, dy = gy - uy, dist = Mathf.Sqrt(dx * dx + dy * dy), stop = owner ? FreeStop : 0.9f;
             if (dist <= stop && s.Free) return;
-            var grid = GameServices.Grid;
-            if (dist > stop && grid != null && grid.CheckLineOfSight(u.X, u.Y, t.X, t.Y) && FreeMove(u, dx / dist, dy / dist, Mathf.Min(s.Pace * Time.deltaTime, dist - stop)))
+            if (dist > stop && Rt.ClearWalk(u, t.X, t.Y) && FreeMove(u, dx / dist, dy / dist, Mathf.Min(s.Pace * Time.deltaTime, dist - stop)))
             {
                 s.Free = true; s.LastSlide = now; if (Mathf.Abs(dx) > 0.05f) s.FaceLeft = dx < 0f; s.NextStep = now + 0.5f / s.Pace; return;
             }

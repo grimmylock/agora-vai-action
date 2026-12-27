@@ -605,6 +605,7 @@ namespace GameCore
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
+            if (GauntBoss.Shown != null) foreach (var g in Mirror.Values) if (g.Name == Gaunt.Name) g.MaxHp = GauntBoss.MiniHp;   // during his fight every small Gaunt is a mini: its bar is out of 1000
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);

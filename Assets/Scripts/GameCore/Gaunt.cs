@@ -26,7 +26,7 @@ namespace GameCore
         // the wild Gaunt calls a smaller, shorter drive; the Elder drives a whole horde (range tiles, drive seconds, speed factor, seconds between calls)
         static (float range, float drive, float haste, float every) Kit(Mutant m) => IsElder(m) ? (22f, 12f, 1.45f, 10f) : (12f, 7f, 1.3f, 16f);
 
-        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, ShieldUntil = -1f, RageUntil = -1f; public Player Target; public string Pose; public bool? Left; public bool WasAlive = true; }
+        class State { public float NextCall = -1f, PoseUntil = -1f, PoseAt = -1f, DiedAt = -1f, EffectAt = -1f, RageUntil = -1f; public Player Target; public string Pose; public bool? Left; public bool WasAlive = true; }
         static readonly Dictionary<Mutant, State> States = new Dictionary<Mutant, State>();
         static readonly Dictionary<Mutant, (float until, Player target, float haste)> Driven = new Dictionary<Mutant, (float, Player, float)>();
 
@@ -102,24 +102,22 @@ namespace GameCore
         public static bool FaceOverride(Mutant m, out bool left) { left = false; if (Pose(m) == null || !(States[m].Left is bool l)) return false; left = l; return true; }
 
         // ---- co-op: the host sends the pose and its age (in 1/20 s); a client's mirror plays it the same way (NetWorld) ----
-        // code: bit 0 a pose plays, bit 1 it faces left (only the poses from FirstFaced on), bit 2 the horde shield, bit 3 enraged, bits 4-7 which pose (2026-12-22; before, a client saw the scream for all of them)
+        // code: bit 0 a pose plays, bit 1 it faces left (only the poses from FirstFaced on), bit 3 enraged, bits 4-7 which pose (2026-12-22; before, a client saw the scream for all of them)
         static readonly string[] NetPoses = { "scream", "roar", "rise", "slam", "shriek", "rake", "crouch", "run", "crash", "smash", "pound" }; const int FirstFaced = 5;   // (appended only, 16 at most)
-        public static (byte code, byte t20) NetPose(Mutant e)       // code: bit 0 = a pose plays, bit 2 (4) = the Elder's horde shield is up (2026-12-11: it tints the body, so a client has to know)
+        public static (byte code, byte t20) NetPose(Mutant e)       // code: bit 0 = a pose plays
         {
             if (!Is(e)) return (0, 0);
-            byte sh = (byte)((GauntBoss.Shielded(e) ? 4 : 0) | (GauntBoss.Enraged(e) ? 8 : 0));   // bit 3 (8) = enraged (phase 3 tint, 2026-12-14)
+            byte sh = (byte)(GauntBoss.Enraged(e) ? 8 : 0);   // bit 3 (8) = enraged (phase 3 tint, 2026-12-14)
             if (!(Pose(e) is string p) || !States.TryGetValue(e, out var s)) return (sh, 0);
             return ((byte)(1 | sh | (s.Left == true ? 2 : 0) | System.Math.Max(0, System.Array.IndexOf(NetPoses, p)) << 4), (byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - s.PoseAt) * 20f), 0, 255));
         }
-        /// <summary>The Elder's shield is up (host: the fight's flag; a client's mirror: what the snapshot said last).</summary>
         /// <summary>Enraged tint: the host's phase, or (a client's mirror) what the snapshot said last.</summary>
         public static bool Enraged(Mutant m) => GauntBoss.Enraged(m) || States.TryGetValue(m, out var s) && Time.time < s.RageUntil;
-        public static bool Shielded(Mutant m) => GauntBoss.Shielded(m) || States.TryGetValue(m, out var s) && Time.time < s.ShieldUntil;
         public static void Mirror(Mutant m, int code, float age)
         {
             if (!Is(m)) return;
-            if (code == 0) { if (States.TryGetValue(m, out var s0)) { s0.PoseUntil = -1f; s0.ShieldUntil = -1f; s0.RageUntil = -1f; } return; }
-            var s = Of(m); s.ShieldUntil = (code & 4) != 0 ? Time.time + 0.3f : -1f; s.RageUntil = (code & 8) != 0 ? Time.time + 0.3f : -1f;
+            if (code == 0) { if (States.TryGetValue(m, out var s0)) { s0.PoseUntil = -1f; s0.RageUntil = -1f; } return; }
+            var s = Of(m); s.RageUntil = (code & 8) != 0 ? Time.time + 0.3f : -1f;
             if ((code & 1) == 0) { s.PoseUntil = -1f; return; }
             int pi = Mathf.Min(code >> 4, NetPoses.Length - 1); s.Pose = NetPoses[pi]; s.Left = pi >= FirstFaced ? (code & 2) != 0 : (bool?)null; s.PoseAt = Time.time - age; s.PoseUntil = Time.time + 0.3f;       // renewed every snapshot while the host still shows it
         }
@@ -188,10 +186,10 @@ namespace GameCore
                 if (!g.IsAlive()) s.EffectAt = -1f;                                                                      // killed mid-scream: nothing happens
                 if (g.IsAlive() == false)
                 {
-                    if (s.WasAlive) { s.WasAlive = false; s.DiedAt = now; Falter(); }
+                    if (s.WasAlive) { s.WasAlive = false; s.DiedAt = now; if (GauntBoss.Current == null) Falter(); }   // (a mini-gaunt's death must not stall the Elder's own hurry)
                     continue;
                 }
-                if (!g.IsAggroed || now < s.NextCall || Net.Mode == Net.Role.Client || GauntBoss.Owns(g)) continue;   // (the boss fight scripts the Elder's moves)
+                if (!g.IsAggroed || now < s.NextCall || Net.Mode == Net.Role.Client || GauntBoss.Current != null) continue;   // (the boss fight scripts the Elder's moves, and his mini-gaunts do not call)
                 var p = Rt.TargetOf(g, Player.Current);
                 if (p == null || !p.IsAlive() || CombatantUtil.Distance(g, p) > Kit(g).range) continue;
                 var grid = GameServices.Grid;

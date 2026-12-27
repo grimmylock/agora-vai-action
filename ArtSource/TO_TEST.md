@@ -149,19 +149,19 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - [ ] **Elder Gaunt, the new fight, 2026-12-22** (Testing Ground > BOSS The Elder Gaunt; also from 75 % / 40 %):
   - [ ] Phase 1: Bone Rake. Can you see the gap between the three lanes in time, and do the bone shards look right on that floor? A boulder must stop a lane.
-  - [ ] Phase 1-2: the ground bubbles near you, then Prowlers climb out. Fair warning, or annoying?
+  - [ ] ~~Phase 1-2 ground bubbles and Prowler packs~~ removed 2026-12-27 (mini-gaunts, see the bottom).
   - [ ] Phase 2: he coils and charges. Hiding behind a boulder must get you hurt; the boulder is gone after it. Does the sped-up walk pass for a run?
   - [ ] Phase 2, not confirmed by the Unity check (its log cannot tell them from the other claw marks): claw marks open a second later where you stood. Do they appear, and are they readable among the claw discs?
   - [ ] Phase 3: bait the charge into the cavern wall: he kneels 1.8 s. Long enough to be worth it?
   - [ ] Phase 3, not confirmed by the Unity check either: both fists, twice. Out of the first ring, back in for the second. Does his second pound match the second ring?
   - [ ] The boulder burst (`gaunt_rock`) and the pound (`gaunt_pound`): does the picture match the marked area it goes off in (burst radius 1.9 tiles, first ring 3.8)? They are drawn at a fixed size, not scaled to the area.
   - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
-  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
+  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; charges go for whoever stands farthest away.
 
 - 2026-12-23 pause stutter: cause was SaveSystem.HasSave() parsing every save (6 s with 16 saves); it now only looks for a character file. Test: ESC opens instantly; LOAD still shows with saves.
 
 - Ward Hulk (2026-12-23): HP 10000 -> 3000; melee damage now lands on frame 5 (the fists-down slam) at 660 ms, was frame 3 (arms still raised) at 465 ms. Check in the morgue: the hit should land as the fists hit the ground. Co-op: the clip and the hit are host-side, nothing new to sync. Note: `ArtSource/export_room_mutants.py` picks the contact frame by widest extent and would regenerate 3 for the Hulk.
-- [ ] Elder Gaunt, 2026-12-24 (harness only): at 75 % he throws his head back and points as the horde comes (no stun). The double ring and the wall crash shake the screen (too much? too little?). He now waits for a claw combo to end before calling.
+- [ ] Elder Gaunt, 2026-12-24 (harness only): The double ring and the wall crash shake the screen (too much? too little?).
   - [ ] **[2P]** The friend hears the Elder's rake claw, his screams, the rock breaks, pounds and burrows, and their screen shakes.
 
 - 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
@@ -234,5 +234,20 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **[2P]** Co-op step 4 (harness only), as the joined friend: take a job from a board or a person: does it show in the host's J, and in yours? When it is done, do you both get paid? Press G near an anomaly with an artifact: does it reach your pack? Throw a blade: does it leave your hand, and can you get it back with E (on the floor and stuck in cover)? Buy and equip an artifact and a perk: does anything change?
 - [ ] **[2P]** Co-op, after step 4 (harness only), as the joined friend: repair and upgrade your gun: does it hit as hard as yours should? Press M and J: do you see the host's world and jobs? Die with a friend still up, then wipe: does your gear wear, and does half your pack lie where you fell?
 - [ ] **Marshal Varga's new revolver picture** (Gemini B, 2026-12-26): in his hand it sits in the glove, the muzzle flash comes from the barrel end, the hammer cocks cleanly, and fanning the hammer still lines up. Seen only in the Python held preview.
+- [ ] **[2P]** Co-op after the simulated session (harness only): change map as host: does the friend come with you? As the friend: does the host wear their suit on your screen, does your own walk look smooth, and do quick clicks on a laggy link all fire?
+- [ ] **[2P]** Co-op, hire and turn-in (harness only), as the joined friend: hire the Wanderer from a shop (B, Hire): do they walk with you, and can you dismiss them? Finish a job yourself: is the turn-in question on your screen? Do you both get XP from a kill near each other, a bit less than solo? Do job items you pick up count at turn-in?
+- [ ] **New moves, looking up-left and up-right** (2026-12-27, harness only): with NEW MOVES on, aim, walk and swing in all four diagonals. Does the head look the way you aim? **[2P]** The same for a friend.
+- [ ] **New moves, upright while aiming** (2026-12-27, harness only): aim each gun class around you and fire. Is he upright, does the stock stay on the shoulder, does the recoil still feel strong enough?
+- [ ] **Morgue doorway flicker, 2026-12-27** (harness only): in the Hospital Morgue, stand well inside a Dissection or Cold Storage room, off to one side of its door, with a Hulk in the corridor. Does it walk in through the door without flickering in and out or jumping? Also lure any mutant round a wall corner, and your hound too. **[2P]** does the friend see the same?
+- [ ] **Painted guns and fatter barrels, 2026-12-27** (pictures only, not seen in Unity): Testing Ground armory. Painted: Kaban-12, TR-30, HR36K, VK-74 Obelisk, PPZ Zubr, Bayou Pump, NA-94, Corvan LMG, Marksman, Sayan-12, Tambour-12; fatter barrels: Sayan-12, Kaban-12, Karusel-5; Wasp-9 stray dot gone. For each: the hand, the pack picture, a reload (does the loose magazine match the gun's colour?), Bayou's pump, Karusel's hammer and reload, Tambour's drum, Zubr's tube magazine. Do rounds still leave from the barrel end?
+- **Knives 20% longer (2026-12-27, Yan):** the four knives' blades are 20% longer, same handles. Look at them in the hand, mid-swing and thrown/stuck; the Visor (old moves), Marshal Varga and the Array Commander share these pictures, so theirs grew too. Hit reach unchanged.
 - [ ] **Shots on the Elder Gaunt** (2026-12-27, harness only; F6 shows the hit outline): aim at his feet, chest, head and raised arms from left, right and below. Does the blood burst on the crosshair, not at his feet? Does the tracer climb straight to it, and does your gun stay on the crosshair while firing? Do rounds past him miss? Same quick look on the Pallid Elder, a Brute and one tall boss (the landing height is shared code). Co-op: the friend's blood lands at height too **[2P]**.
 - [ ] **The Great Bell** (2026-12-27, harness only): shoot its posts, sides and crown. It had a tiny hit column before.
+- [ ] **Elder Gaunt, mini-gaunts, 2026-12-27** (side branch `claude/gaunt-minis`, harness only; Testing Ground > BOSS The Elder Gaunt):
+  - [ ] First call at 30 s: two small Gaunts claw out of the floor, he walks to the middle. No Prowlers or Veil Prowlers at any point, and no call for a minute or while one is alive.
+  - [ ] Is 1,000 HP right for a mini-gaunt with your gun, and are two enough (or too many)? Their claws have floor marks and hit for half a wild Gaunt: dodgeable?
+  - [ ] During the call: he stands mid-cavern throwing a longer rake and ground bursts under you (20 s at most). Readable while two minis are on you? He is not shielded.
+  - [ ] Mini-gaunt art is the wild Gaunt at its normal size (not shrunk). Can you tell it from the Elder at a glance? Does its health bar look right, also on a joined friend?
+  - [ ] Phase 1 has only the rake between calls now (the packs are gone). Too empty?
+  - [ ] **[2P]** Three mini-gaunts with two players; the friend sees them climb out, shoot them, and sees every mark.
+- [ ] **Varga's revolver fanned from the hip** (2026-12-27, side branch claude/project-thread-nx4l32-fan): hold the trigger without aiming = all six at ~353 rpm with the free hand slapping the hammer; aimed = one shot a click; NEW MOVES off and on; holding fire through a reload does not cut it. **[2P]** the friend fires and sees the same. Harness + Python previews only.
