@@ -57,7 +57,7 @@ def old3d(key, o, d2, flat):
           d2[2]*P[:, 0]+flat[2]*P[:, 1]+abs(n[2])*P[:, 2], Cc)
     return rim(b)
 
-UNDER = 0      # >0: the gun is drawn over the gloves, which sit this many game px to each side (from-above, aimed down)
+UNDER = 0      # set by topview.py (seen from above): 1 = gloves under the gun, 2 = gloves wrapped over it
 def gun(mode, key, aim, i):
     man = MAN; w = FLATG(key); kind = pick(w)
     k, since = w['a'][str(DEG[aim])][i][8:10]; (hx_, hy), ln, roll = HOLD[kind][aim]; th = math.radians(DEG[aim]); ca, sa = math.cos(th), math.sin(th); mir = aim == 'down'
@@ -74,8 +74,18 @@ def gun(mode, key, aim, i):
     second = at(w['g'][2], w['g'][3]+1.5) if w['g'][2] is not None else o + d2*.9 - flat*1.1
     shove = round(k*(1.4 if w['kick'] >= 1.5 else .8)); body, back = body_still(man, aim, True, -round(shove*ca), round(shove*sa))
     hands = Image.new('RGBA', C); gl = glove(man); gl = gl.transpose(Image.FLIP_LEFT_RIGHT) if mir else gl
-    for h, sx in ((second, 1), (o, -1)): place(hands, gl, h + np.array([sx*UNDER, 0, 0]))
-    c = stack(gim, hands, body) if back else stack(body, hands, gim) if UNDER else stack(body, gim, hands)
+    if UNDER:                                   # seen from above: gloves under the gun, on the grip and handguard, half showing past its edge
+        sup = min(w['g'][2]-w['g'][0], .6*(w['g'][4]-w['g'][0]))*s_ if w['g'][2] is not None else .6
+        sa_ = np.array(gim)[..., 3] > 110
+        for dist, side in ((0.0, -1), (sup, 1)):                # his right hand on the grip, his left further along
+            h = o + d2*dist; px, py = (h[0]+8+OX)*S, (OY+16-h[1])*S
+            cols = np.where(sa_[max(0, int(py)-S):int(py)+S+1].any(0))[0]; cols = cols[np.abs(cols-px) < 5*S]
+            edge = (cols.min() if side < 0 else cols.max()+1) if len(cols) else px
+            hands.alpha_composite(gl, (max(0, round(edge - gl.width/2 + side*S*.8) if UNDER == 1 else round(px - gl.width/2 + side*S*.5)), round(py - gl.height/2)))
+    else:
+        for h in (second, o): place(hands, gl, h)
+    if UNDER == 1: c = stack(hands, gim, body) if back else stack(body, hands, gim)
+    else: c = stack(gim, hands, body) if back else stack(body, gim, hands)
     if kind == 'long' and aim == 'down-right': c.alpha_composite(body.crop((0, 0, C[0], (OY+7-round(shove*-sa))*S)))
     m = at(w['g'][4], w['g'][5]); flash(c, w['cat'], since, ((m[0]+8+OX)*S, (OY+16-m[1])*S), DEG[aim]); return c
 
