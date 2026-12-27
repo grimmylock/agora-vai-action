@@ -9492,3 +9492,6 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
+
+## RT: the approved gun paint goes into the game (2026-12-27)
+Yan approved the painted guns on preview sheets (2026-12-26): colour only on wood / polymer parts ending on a dark line, muted; Gnat PDW and Corvan Bullpup stay black; Bayou Pump keeps its detailed drawing; Sayan-12, Kaban-12, Karusel-5 barrels thicker; Wasp-9 loses its stray dot. PNGs only: every double-size layer (menu picture, body, magazine, moving part) of those guns. Canvases and grip / muzzle points unchanged (Karusel's barrel axis sits 1 texture px higher). The painting scripts are in the project files (weapon_previews/lightened/), not the repo: re-running a gun's own generator drops its paint. Not seen in Unity.
