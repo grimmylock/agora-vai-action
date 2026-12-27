@@ -270,15 +270,16 @@ namespace GameCore
             (EquippedWeapon, MeleeWeapon) = (MeleeWeapon, EquippedWeapon); (EquippedWeaponKey, MeleeKey) = (MeleeKey, EquippedWeaponKey); EquippedWeaponCategory = _parkedCat;
             ApplyCarryEffects();
         }
+        public void DrawMelee()
+        {
+            _parkedCat = EquippedWeaponCategory; (EquippedWeapon, MeleeWeapon) = (MeleeWeapon, EquippedWeapon); (EquippedWeaponKey, MeleeKey) = (MeleeKey, EquippedWeaponKey); EquippedWeaponCategory = "melee"; MeleeDrawn = true;
+            ApplyCarryEffects();
+        }
         public bool CycleWeapons()
         {
             if (MeleeDrawn) { UndrawMelee(); if (GunsSwapped) { SwapWeapons(); GunsSwapped = false; } else GameLog.Write($"You draw your {EquippedWeapon?.Name ?? "weapon"}."); return true; }
             if (!GunsSwapped && SecondaryWeapon != null) { GunsSwapped = SwapWeapons(); return GunsSwapped; }
-            if (MeleeWeapon != null)
-            {
-                _parkedCat = EquippedWeaponCategory; (EquippedWeapon, MeleeWeapon) = (MeleeWeapon, EquippedWeapon); (EquippedWeaponKey, MeleeKey) = (MeleeKey, EquippedWeaponKey); EquippedWeaponCategory = "melee"; MeleeDrawn = true;
-                GameLog.Write($"You draw your {EquippedWeapon.Name}."); ApplyCarryEffects(); return true;
-            }
+            if (MeleeWeapon != null) { DrawMelee(); GameLog.Write($"You draw your {EquippedWeapon.Name}."); return true; }
             if (GunsSwapped) { GunsSwapped = false; return SwapWeapons(); }
             GameLog.Write("No second or melee weapon."); return false;
         }

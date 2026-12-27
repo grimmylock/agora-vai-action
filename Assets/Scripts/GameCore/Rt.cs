@@ -78,6 +78,13 @@ namespace GameCore
             if (moved) WalkedAt[u] = Time.time; else ReleaseSlide(u);
             return moved;
         }
+        /// <summary>A straight line to tile (tx, ty) from where it stands. No while a tile step is still sliding in (it is drawn on another tile than it holds): walking free then would drag it
+        /// back to that tile and undo the step, every step, for good - the Hulk flickering behind the morgue's doorway (Yan, 2026-12-27).</summary>
+        public static bool ClearWalk(Mutant u, int tx, int ty)
+        {
+            var (ux, uy) = Centre(u);
+            return Mathf.FloorToInt(ux) == u.X && Mathf.FloorToInt(uy) == u.Y && GameServices.Grid != null && GameServices.Grid.CheckLineOfSight(u.X, u.Y, tx, ty);
+        }
         /// <summary>Walks toward `t` at `speed` tiles a second this frame when it has a clear line to it, stopping `stop` tiles from its middle; true if it walked.</summary>
         public static bool WalkFreeTo(Mutant u, ICombatant t, float speed, float stop)
         {
@@ -87,9 +94,8 @@ namespace GameCore
         /// <summary>The same toward a point (gx, gy) in tile (tx, ty): a tile goal's middle.</summary>
         public static bool WalkFreeTo(Mutant u, float gx, float gy, int tx, int ty, float speed, float stop)
         {
-            var grid = GameServices.Grid; if (grid == null) return false;
             var (ux, uy) = Centre(u); float dx = gx - ux, dy = gy - uy, d = Mathf.Sqrt(dx * dx + dy * dy);
-            if (d <= stop || !grid.CheckLineOfSight(u.X, u.Y, tx, ty)) return false;
+            if (d <= stop || !ClearWalk(u, tx, ty)) return false;
             if (!WalkFree(u, dx / d, dy / d, Mathf.Min(speed * Time.deltaTime, d - stop))) return false;
             if (Mathf.Abs(dx) > 0.05f) u.FaceToward(tx, u.Y);
             return true;
@@ -548,8 +554,8 @@ namespace GameCore
             if (i.Mode) CycleFireMode(p, w, s);
             int fmode = Gunplay.HasModes(w) ? s.FireMode : 0; bool trigger;
             if (fmode == 1) { if (w.CurrentMagazine <= 0 || aim.ReloadUntil >= 0f) s.BurstLeft = 0; else if (i.FireDown && s.BurstLeft <= 0) s.BurstLeft = Gunplay.BurstRounds; trigger = s.BurstLeft > 0; }   // a burst runs to its end once pulled
-            else { s.BurstLeft = 0; trigger = fmode == 2 ? i.FireDown : hd.Auto ? i.Fire : i.FireDown; }
-            if (trigger && aim.Loading > 0) StopLoading(p, w, aim);   // RT 6h: a tube or lever fires what's in; a revolver closes first
+            else { s.BurstLeft = 0; trigger = fmode == 2 ? i.FireDown : hd.Auto || Gunplay.Fans(w, s.Aiming) ? i.Fire : i.FireDown; }
+            if (trigger && aim.Loading > 0 && (i.FireDown || !Gunplay.Fans(w, s.Aiming))) StopLoading(p, w, aim);   // RT 6h: a tube or lever fires what's in; a revolver closes first
             if (trigger && s.UsingId != null) { s.UsingId = null; GameLog.Write("You stop to shoot."); }
             if (trigger && !s.Shielded && w != null && mw.HasValue && aim.ReloadUntil < 0f && Time.time >= aim.NextShot)
             {
@@ -736,7 +742,7 @@ namespace GameCore
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
             bool tower = Emplacement.IsMounted(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
-            Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimFeetAdj = 0f; }
+            Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimUnit = over; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimUnit = null; Gunplay.AimFeetAdj = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
             TurnLoop.CheckCombatEnd();

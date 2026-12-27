@@ -174,11 +174,11 @@ namespace GameCore
                     // single fight from being free, without the swings AdjustReputation's
                     // Hostile-lockout guard already exists to prevent (see its doc comment).
                     ((Player)attacker).AdjustReputation(npcKilled.FactionName, -10);   // 2026-12-10 (review A3): the killer pays, not the host   // file 00 §12: a skirmish -1, several kills -2/-3
-                    QuestSystem.OnKill("NPC", QuestSystem.NpcRankBucket(npcKilled.Rank), MacroState.Current.CurrentZoneId, SquadManager.QuestIdOf(npcKilled));
+                    QuestSystem.Finisher = attacker as Player; QuestSystem.OnKill("NPC", QuestSystem.NpcRankBucket(npcKilled.Rank), MacroState.Current.CurrentZoneId, SquadManager.QuestIdOf(npcKilled));
                 }
                 else if (target is Mutant mutantKilled)
                 {
-                    QuestSystem.OnKill("Mutant", mutantKilled.Db?.Tier ?? 1, MacroState.Current.CurrentZoneId);
+                    QuestSystem.Finisher = attacker as Player; QuestSystem.OnKill("Mutant", mutantKilled.Db?.Tier ?? 1, MacroState.Current.CurrentZoneId);
                 }
 
             }

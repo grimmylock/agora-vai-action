@@ -95,13 +95,13 @@ def draw():
     o.line((124, 33, 172, 33), fill=TUBE[1])
     part(over, mask_of([(121, 43), (164, 43), (158, 48), (121, 49)]), STEEL, hi=2, lo=2, rust=5)
 
-    # foregrip: clamped under the barrel, a black ribbed tube
+    # foregrip: clamped under the barrel, a ribbed tube, light enough that the dark glove reads on it
     part(over, mask_of(box=(137, 43, 164, 51), r=2), STEEL, hi=2, lo=3, wear=4)
-    part(over, mask_of([(141, 51), (160, 51), (162, 93), (143, 94)]), BLACK, hi=2, lo=3)
+    part(over, mask_of([(141, 51), (160, 51), (162, 93), (143, 94)]), TUBE, hi=2, lo=3)
     o = ImageDraw.Draw(over)
-    for x, col in ((144, BLACK[3]), (145, BLACK[4]), (146, BLACK[3]), (156, BLACK[1]), (157, BLACK[1]), (158, BLACK[0])): o.line((x, 53, x + 2, 91), fill=col)
-    for y in range(60, 86, 6): o.line((143, y, 160, y), fill=BLACK[0])
-    part(over, mask_of(box=(139, 92, 165, 98), r=3), BLACK, hi=2, lo=2)
+    for x, col in ((144, TUBE[3]), (145, TUBE[4]), (146, TUBE[3]), (156, TUBE[1]), (157, TUBE[1]), (158, TUBE[0])): o.line((x, 53, x + 2, 91), fill=col)
+    for y in range(60, 86, 6): o.line((143, y, 160, y), fill=TUBE[0])
+    part(over, mask_of(box=(139, 92, 165, 98), r=3), TUBE, hi=2, lo=2)
     part(over, mask_of(box=(148, 45, 153, 49), r=2), BARE, hi=1, lo=1)
     return under, hammer, cyl, over
 
