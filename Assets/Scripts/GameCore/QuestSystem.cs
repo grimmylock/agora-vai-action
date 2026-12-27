@@ -262,6 +262,7 @@ namespace GameCore
             var open = OpenClues().ToList();
             if (open.Count == 0) return;
             var p = who ?? Player.Current;
+            Finisher = p;
             var (aq, o) = open.OrderBy(c => Dist(p, c.o.ClueX, c.o.ClueY)).First();
             int d = Dist(p, o.ClueX, o.ClueY);
             if (d <= 2 * ClueRange()) FindClue(aq, o);
@@ -399,6 +400,8 @@ namespace GameCore
             return (giver, alt);
         }
 
+        public static Player Finisher;   // co-op: whose kill or search is being counted right now
+
         private static void CompleteQuest(Player player, ActiveQuest aq)
         {
             player.ActiveQuests.Remove(aq);
@@ -430,7 +433,8 @@ namespace GameCore
             int altPay = aq.Complication == 6 ? reward * 3 / 2 : reward;   // complication 6: the rival bids higher
             int giverRep = q.Stage > 0 ? 2 : 1;
             int pay = reward;
-            ChoiceUI.Show($"JOB DONE: {q.Hook}",
+            var chooser = Finisher != null && friends.Contains(Finisher) ? Finisher : player;   // whoever finished it says where it goes
+            TalkBox.Ask(chooser, $"JOB DONE: {q.Hook}",
                 aq.Complication == 6 ? $"The {alt} heard what you've got and bid higher than the {giver}." : $"Turn it in to the {giver} as agreed - or take it to the {alt} instead.",
                 new List<string>
                 {

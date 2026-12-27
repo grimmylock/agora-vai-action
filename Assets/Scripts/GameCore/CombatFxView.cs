@@ -235,7 +235,8 @@ namespace GameCore
                     _roundFrom[r] = st = hv != null && hv.Visible ? (hv.Muzzle() - new Vector3(r.X, y, 0f), r.Gone) : (Vector3.zero, r.Gone);
                 }
                 float len = Mathf.Clamp(r.Speed * 0.012f, 0.25f, 1.2f), back = Mathf.Min(len, r.Gone - (st.off.x == 0f && st.off.y == 0f ? 0f : st.gone));   // never behind the muzzle (it was drawn across the gun: the head starts AT the muzzle)
-                float ease = Gunplay.DrawEase(r, st.gone, RampTiles);
+                float lift = Gunplay.DrawH(r) * Ballistics.BodyTiles - Ballistics.FeetBelow - r.FeetAdj;
+                float ease = Gunplay.DrawEase(r, st.gone, r.AimDist > 0f && lift > 0.5f ? Mathf.Max(RampTiles, r.AimDist) : RampTiles);   // high on a tall body: climb the whole way, not along the floor to its feet and then up
                 float ox = st.off.x * ease, oy = st.off.y * ease;
                 sr.transform.position = new Vector3(r.X - r.Dx * back * 0.5f + ox, y + r.Dy * back * 0.5f + oy, 0f);
                 sr.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-r.Dy, r.Dx) * Mathf.Rad2Deg);
@@ -399,7 +400,7 @@ namespace GameCore
             Vector3 from = marker != null ? marker.transform.position : TacticalGridView.GridToWorld(e.FromX, e.FromY);
             var targetMarker = e.Target != null ? _markerOf(e.Target) : null;
             Vector3 to = targetMarker != null ? targetMarker.transform.position : TacticalGridView.GridToWorld(e.ToX, e.ToY);
-            if (e.EndX >= 0f || e.Flying || e.Landed) to = new Vector3(e.EndX, -e.EndY, 0f);   // real-time fork: where the round really stopped (2026-12-26: past the map's west edge too: the gun jumped to point at tile 0,0)
+            if (e.EndX >= 0f || e.Flying || e.Landed) to = new Vector3(e.EndX, -e.EndY + e.Lift, 0f);   // real-time fork: where the round really stopped (2026-12-26: past the map's west edge too: the gun jumped to point at tile 0,0)
             var (dx, dy) = Dir(from, to);
             var feel = WeaponFeel.For(e.Weapon?.Db);
 
@@ -409,7 +410,7 @@ namespace GameCore
             if (e.Kind == "px") { PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {
-                if (e.Kind == "deflect" && e.Target != null && targetMarker != null) to = targetMarker.transform.position;
+                if (e.Kind == "deflect" && e.Target != null && targetMarker != null && e.Lift < 0.5f) to = targetMarker.transform.position;
                 BossFx(e, from, to);
                 return;
             }
@@ -423,7 +424,7 @@ namespace GameCore
                         if (e.Hit && e.Target != null) Wound(e, to, lx / ll, ly / ll, false);
                         break;
                     }
-                    if (!e.AtEel) held?.AimAt(to, now + 0.35f + 0.07f * e.Rounds);
+                    if (!e.AtEel && !(e.Flying && e.Actor is Player)) held?.AimAt(to, now + 0.35f + 0.07f * e.Rounds);
                     if (e.Jammed) { At(now + 0.03f, () => held?.Twitch()); Sfx.Play("dryfire", from); return; }
                     for (int i = 0; i < e.Rounds; i++)
                     {
