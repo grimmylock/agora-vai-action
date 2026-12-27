@@ -9550,6 +9550,23 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 - Two copies over 127.0.0.1, clean and with 80 ms +-30, 5% loss: every state compare matched; map change, host's armour, hire, job turn-in and kill XP worked; every click fired a shot. Laggy link: own movement starts about 300-350 ms after the key (median). Once in eight tries on the laggy link the friend's loot window did not open; the other seven opened.
 - Still Yan's to judge by playing (TO_TEST.md): feel, difficulty, two real PCs.
 
+## 2026-12-27: Pallid Elder to the Gaunt standard (finish only, free code art)
+Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rework/pallid_standard/PLAN.md. Judged from the Unity baseline of 919d1d65.
+- Hop: coil (death frame 2 re-used), leap (walk frame 5, lifted over the existing slide, hit outline follows), dust + thud. No flicker.
+- Tells: acid at the mouth on every wind-up; crisp unlit rims at the real radius (lobs, drops, pools) and lane edges; pool drawn at burn size (was ~1.1 tiles for 1.35 burn); crack ring green and fine instead of the brain's violet one; no psychic sounds/flashes on him.
+- Hurt clip on cracks (was never played). Howl/crack/landing/death sounds and shake reach every player. Soft light (as Gaunt). Maw glow unlit. Red "!" above him. Corpse stays (view only, not saved).
+- Den floor dressed (flat decals). Hit outline from idle + walk frames (only his entries in HitProfiles.cs changed).
+- DESIGN CHANGE: no second brood while one Prowler of the last one lives (the drool takes that turn).
+- Density probe: Elder sample 120 s -> 480 s a phase (phase 1 read 7-15 % on short samples; 10.9-14.7 % over 8 seeds of 480 s; threshold unchanged).
+- Full harness ALL CHECKS PASSED. Not run in Unity at the time of this entry; co-op only in the harness.
+
+## 2026-12-27: Pallid Elder, second round (from the first Unity recording)
+- Crack pulse redrawn: rings close in during the 1.1 s wind-up, then a solid acid front (outer edge = hit radius). Numbers unchanged: 150 damage, shove, 16 tiles, 8 tiles/s, goes through cover; only a dive or roll passes it.
+- Lob, drop and pool marks drawn as acid: rim of boiling bubbles (outer edge = burn radius), splat inside that grows to the landing; overlapping marks show one outline, next to land brightest; old landing ring gone.
+- He shows while his fight is on, lit or not, with the soft light (the dark showed only his mouth).
+- Den bones: only the rib and skull piles, fewer, none where he stands.
+- Left as is: the crack ring goes to 16 tiles because it does (150 damage and a shove). Harness green; not seen in Unity.
+
 ## Co-op, a friend's E lost under lag (2026-12-27)
 
 - The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
@@ -9564,3 +9581,6 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 ## 2026-12-27: friend's tracers and big boss health
 - The friend's instant line (6 tiles, the flying event's aim point) is replaced by drawn copies of the host's rounds (Gunplay.Ghost / FlyGhosts): same start, speed, reach and pellets, stopped by bodies and walls, no damage. Pellet spread and height are approximate.
 - A human boss with Def.Hp over 65535 sends its share of MaxHp in the 16-bit enemy record; no extra bytes. The co-op +60% is damage taken, not a bigger pool, so it never changes the number. Harness `TracerHpChecks`; not run in Unity.
+## 2026-12-27: joined friend's clock and boss bullets (found by the two-copy run)
+- A joined friend never ran `Boss.TickStop` or `BulletKit.Tick`: after the host's first hit-stop their game stayed at 0.05 speed (the crack front looked like a disc on him and hit unseen), and bullets and pulses never expired (violet ring round the corpse). Affects every boss with a hit-stop, and the kit bosses (Pallid Elder, Specimen, Orderly).
+- Fix: the client frame runs both (no hits there); leftovers are wiped when the boss drains or goes. Harness check drives `PlayerController` as a client and fails without the fix. Not yet seen in a two-copy run.

@@ -136,7 +136,7 @@ namespace GameCore
             // in clear daylight the blob leans away from the sun and stretches like the props' cast shadows
             float kx = 0f, ky = 0f; bool sun = _world && WorldArt.Sun(out kx, out ky);
             float lean = sun ? kx : 0f;
-            s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px, 0f);
+            s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
@@ -332,7 +332,7 @@ namespace GameCore
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]); else if (DuelStep.Dashing(enemy)) SpawnGhost(_enemyMarkers[i], 0.55f);      // 2026-12-26: the Visor's spring in and out
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
-                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
+                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (BossFrame.Is(enemy) ? new Vector3(0f, Mathf.Max(0f, GameData.HitProfiles.Height(enemy.Name) - 0.8f), 0f) : Vector3.zero) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose
@@ -958,6 +958,7 @@ namespace GameCore
             float air = Boss.AirOf(u); if (air > 0f) marker.transform.position += new Vector3(0f, air, 0f);          // 2026-11-23: the Visor's ice-pick and execution leap and fall on you
             if (u.IsAlive() && _held.TryGetValue(marker, out var dh) && dh.DuelBodySprite != null) marker.transform.position += dh.DuelOff;      // 2026-12-25: a duel boss steps into his blows (DuelPose); his shadow goes with him
             else if (Boss.Heaving(u)) { float hv0 = Time.time * 2.2f, heave = Mathf.Pow(Mathf.Abs(Mathf.Sin(hv0 * Mathf.PI)), 3f); marker.transform.position += new Vector3(0.012f * Mathf.Sin(Time.time * 31f) * heave, -0.07f + 0.05f * heave, 0f); }   // 2026-12-11: he slumps and heaves, a deep breath about every 0.45 s of rhythm (code-drawn, no art), a shudder at the top of each
+            float leap = MotherHollow.LiftOf(u); if (leap > 0f) { marker.transform.position += new Vector3(0f, leap, 0f); hop = leap; }      // the Pallid Elder's leap: sorted and shadowed where he stands below
             bool held = false;
             var group = marker.GetComponent<UnityEngine.Rendering.SortingGroup>();
             bool carried = false;
@@ -1427,7 +1428,7 @@ namespace GameCore
             if (unit is HumanEnemy h && h.Morale == "Surrendered" && !SuitPose.On) live = new Color(0.7f, 0.75f, 0.9f, 0.85f);   // hands up
             if (BossArt.Drawn(unit) && unit is HumanEnemy fh) live.a *= BossArt.Fade(fh) * FerrymanBoss.Alpha(fh);   // a boss that blinked or burrowed fades in where it appears
             if (unit is Mutant wmu && WeaverBoss.Is(wmu)) live.a *= WeaverBoss.DeathFade();   // 2026-12-15: she fades out as her strands snap
-            if (unit is Mutant sg && BossFrame.Is(sg)) live.a *= sg.Db == MotherHollow.Def ? MotherHollow.HopAlpha(sg) : SpecimenGrown.HopAlpha(sg);   // 2026-12-15: a frame boss gathering to hop flickers, then lands
+            if (unit is Mutant sg && BossFrame.Is(sg) && sg.Db != MotherHollow.Def) live.a *= SpecimenGrown.HopAlpha(sg);   // 2026-12-15: a frame boss gathering to hop flickers, then lands (the Pallid Elder leaps instead)
             if (BossArt.Drawn(unit) && BossArt.WindowGlow(unit) > 0f) live = Color.Lerp(live, new Color(1f, 0.78f, 0.5f), 0.4f * BossArt.WindowGlow(unit));   // 2026-12-07: a hazard boss's x2 window is lit warm while it lasts (a tint on the drawing, nothing recoloured)
             if (unit is Mutant nm && nm.Named) { live = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.2f), 0.35f + 0.25f * Mathf.Sin(Time.time * 3f)); marker.transform.localScale *= 1.2f; }
             if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && !BossFrame.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
