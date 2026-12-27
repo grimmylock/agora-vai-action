@@ -8,7 +8,7 @@ def R_(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 #  name, outline in picture px (later parts win), section, half width in picture px (true to the real gun; x FAT below), run
 #  section: round = circular (barrel, cylinder, tubes), soft = rounded sides (wood, grips), box = flat sides with a bevel
 #  run: 'v' = rounded across its height (parts lying along the gun), 'h' = across its width (grips, magazines)
-FAT = 1.85
+FAT = 1.3
 GUNS = {
  'BlackHarrier': [
   ('frame',          R_(0, 23, 75, 46),                                   'box',   6.0, 'v'),
@@ -56,6 +56,40 @@ GUNS = {
   ('pistol grip',    [(77, 36), (93, 36), (88, 58), (86, 76), (71, 72), (74, 60)], 'soft', 4.2, 'h'),
   ('magazine',       [(110, 34), (132, 34), (137, 60), (147, 84), (134, 99), (127, 96), (116, 68)], 'box', 3.8, 'h'),
  ]}
+def auto(slide, frame, guard, grip, *extra, sw=6.5, gw=7.5):
+    """a self-loading pistol: boxy slide, narrower frame, thin guard and trigger, rounded grip. Boxes are (x0, y0, x1, y1)."""
+    x0, y0, x1, y1 = guard
+    return [('frame', R_(*frame), 'box', sw*.9, 'v'), ('slide', R_(*slide), 'box', sw, 'v'), ('trigger guard', R_(*guard), 'box', 2.6, 'v'),
+            ('trigger', R_(x0+5, y0, x0+13, y1-4), 'box', 1.6, 'v'), ('grip', grip, 'soft', gw, 'h'), *extra]
+def bit(name, x0, y0, x1, y1, hw, sec='box'): return (name, R_(x0, y0, x1, y1), sec, hw, 'v')
+GUNS.update({
+ 'PSh18Pchela': auto((6, 8, 99, 24), (6, 23, 74, 30), (43, 28, 72, 46), [(12, 28), (44, 28), (42, 36), (33, 44), (27, 75), (4, 74), (5, 60), (12, 42)],
+    bit('rear sight', 8, 4, 18, 9, 4), bit('front sight', 86, 4, 94, 9, 1.5), sw=5.0, gw=6.0),
+ 'WaldenP9': auto((3, 7, 118, 21), (3, 20, 117, 31), (43, 29, 78, 46), [(5, 30), (45, 30), (40, 40), (34, 60), (33, 80), (4, 78), (6, 55), (13, 40)],
+    bit('rear sight', 8, 3, 16, 8, 4), bit('front sight', 108, 3, 116, 8, 1.5), sw=5.0, gw=6.0),
+ 'Halden45Service': auto((12, 7, 123, 24), (4, 22, 99, 33), (37, 30, 63, 45), [(12, 24), (38, 24), (34, 40), (25, 76), (3, 75), (10, 52), (13, 34)],
+    bit('rear sight', 22, 3, 30, 8, 4), bit('front sight', 112, 3, 120, 8, 1.5), bit('hammer', 7, 9, 16, 18, 2, 'box'), sw=5.0, gw=6.0),
+ 'SR21Gadyuka': auto((6, 8, 114, 24), (6, 22, 100, 33), (36, 30, 70, 48), [(8, 30), (38, 30), (35, 45), (29, 76), (5, 75), (6, 55), (12, 38)],
+    bit('rear sight', 17, 3, 25, 9, 4), bit('front sight', 102, 4, 110, 9, 1.5), sw=5.0, gw=6.0),
+ 'Corvan57': auto((4, 5, 93, 19), (4, 18, 90, 28), (29, 26, 52, 40), [(5, 26), (31, 26), (28, 36), (22, 65), (3, 64), (4, 50), (10, 33)],
+    bit('rear sight', 8, 2, 17, 6, 4), bit('front sight', 82, 2, 90, 6, 1.5), sw=4.6, gw=5.5),
+ 'SteppeEagle': [bit('frame', 5, 26, 80, 40, 7.5), bit('slide', 12, 7, 94, 31, 8.5), bit('barrel', 91, 7, 149, 31, 7.5), bit('under rail', 55, 30, 136, 36, 4.5),
+    bit('rear sight', 17, 3, 26, 9, 4), bit('front sight', 136, 2, 144, 9, 1.5), bit('hammer', 6, 9, 17, 20, 2),
+    bit('trigger guard', 41, 34, 66, 57, 2.8), bit('trigger', 46, 34, 54, 52, 1.8), ('grip', [(14, 30), (43, 30), (40, 50), (36, 82), (8, 82), (10, 62), (16, 42)], 'soft', 9.5, 'h')],
+ 'SperlingS96': [bit('upper', 10, 12, 71, 26, 4.5), bit('magazine box', 22, 24, 67, 48, 5.5), ('barrel', R_(70, 11, 120, 18), 'round', 3.6, 'v'),
+    bit('sights', 18, 4, 36, 13, 3), bit('front sight', 107, 4, 114, 11, 1.2), bit('hammer', 10, 8, 20, 24, 2.5),
+    bit('trigger guard', 35, 33, 52, 46, 2.5), ('grip', [(12, 42), (30, 42), (26, 55), (20, 76), (5, 73), (6, 62), (12, 50)], 'round', 7.0, 'h')],
+ 'HaldenServiceRevolver': [bit('frame', 16, 6, 79, 42, 5.5), ('barrel', R_(77, 8, 126, 18), 'round', 4.6, 'v'), ('ejector rod', R_(78, 18, 96, 23), 'round', 1.8, 'v'),
+    bit('front sight', 111, 2, 122, 9, 1.4), bit('hammer', 22, 4, 45, 15, 2.2), ('cylinder', R_(48, 9, 71, 30), 'round', 11.0, 'v'),
+    bit('trigger guard', 40, 38, 66, 55, 2.4), ('grip', [(17, 30), (34, 30), (32, 42), (22, 56), (22, 72), (3, 73), (4, 58), (12, 40)], 'round', 8.0, 'h'), bit('lanyard ring', 9, 72, 23, 83, 1.5)],
+ 'RinaldiR6': [bit('frame', 30, 9, 84, 52, 6.0), ('barrel shroud', R_(82, 9, 158, 30), 'soft', 6.5, 'v'), bit('under rail', 119, 29, 158, 37, 4.5),
+    bit('front sight', 140, 2, 154, 10, 1.6), bit('rear sight', 40, 3, 52, 10, 4), bit('hammer', 20, 10, 36, 24, 2.2), ('cylinder', R_(49, 13, 76, 36), 'round', 11.5, 'v'),
+    bit('trigger guard', 45, 40, 70, 58, 2.6), ('grip', [(17, 28), (40, 32), (38, 48), (26, 60), (20, 83), (3, 75), (8, 58), (16, 44)], 'soft', 8.5, 'h')],
+})
+GUNS['VargaRevolver'] = [bit('frame', 44, 7, 94, 43, 5.5), ('barrel', R_(92, 7, 185, 19), 'round', 5.8, 'v'), ('ejector rod', R_(92, 17, 148, 23), 'round', 2.8, 'v'),
+    bit('front sight', 169, 2, 181, 9, 1.4), bit('hammer', 36, 6, 53, 22, 2.4), ('cylinder', R_(59, 9, 85, 34), 'round', 12.5, 'v'),
+    bit('trigger guard', 49, 40, 74, 56, 2.6), ('grip', [(30, 31), (49, 32), (49, 47), (37, 52), (37, 77), (3, 77), (12, 58), (20, 42)], 'round', 8.5, 'h')]
+D['weapons'].setdefault('VargaRevolver', dict(D['weapons']['HaldenServiceRevolver'], name="Varga's Frontier Revolver", g=[3.5, 8.8, None, None, 28.2, 2.3], dense=6.53, scale=1.0))   # newer than frames.json.gz
 def runs_frac(mask, axis):
     """for every pixel of a part: (distance from its run's middle, half the run), along columns ('v') or rows ('h')"""
     m = mask if axis == 'v' else mask.T; off = np.zeros(m.shape); half = np.ones(m.shape)
@@ -75,7 +109,12 @@ def calm_rk12(a):
     for x0 in (93, 118, 143): a[13:18, x0:x0+19] = (16, 17, 19, 255)
     for y0, y1, x0, x1 in ((8, 11, 89, 156), (33, 37, 93, 167)):
         a[y0:y1, x0:x1] = (*(steel*.75).astype(np.uint8), 255)
-REPAINT = {'RK12Kuvalda': calm_rk12}
+def vents(*boxes):
+    def paint(a):
+        for x0, y0, x1, y1 in boxes:                                     # a vent has a barrel behind it: a dark recess, not a window
+            gap = np.zeros(a.shape[:2], bool); gap[y0:y1, x0:x1] = True; a[gap & (a[..., 3] <= 110)] = (16, 17, 19, 255)
+    return paint
+REPAINT = {'RK12Kuvalda': calm_rk12, 'RinaldiR6': vents((86, 12, 154, 20))}
 def build(key):
     """-> points (u, v in picture px, depth in picture px), colours"""
     if key in BUILT: return BUILT[key]
@@ -112,7 +151,7 @@ def build(key):
         if sec != 'box':                                                  # round things catch the light on top and fall off below
             shade = np.where(off_v < 0, 1.0, 1-.24*off_v); face[m] *= shade[m][:, None]
     light = np.clip(.92 - .28*v_t, .58, 1.08); wall = wall*light[..., None]
-    wl = wall @ LUM; wall = np.where((wl < 40)[..., None], wall*(40/np.maximum(wl, 1))[..., None], wall)
+    wl = wall @ LUM; floor = np.where(v_t < -.2, 68, 30); wall = np.where((wl < floor)[..., None], wall*(floor/np.maximum(wl, 1))[..., None], wall)      # a lit top edge keeps black guns readable
     face = np.clip(face, 0, 255); wall = np.clip(wall, 0, 255)
     ys, xs = np.nonzero(on); P = []; C = []
     mix = (face[on] @ LUM).mean()*.6 + (wall[on] @ LUM).mean()*.4        # what the camera gets: never lighter than the drawing
@@ -121,6 +160,8 @@ def build(key):
     steps = 33
     for q in np.linspace(-1, 1, steps):
         src = face if q == 1 else wall
+        if abs(q) < .3: src = np.where((v_t < -.2)[..., None], np.minimum(255, wall*1.3+8), wall)      # a highlight down the middle of the top
+        elif .55 < abs(q) < 1: src = wall*.85
         for du, dv in subs: P.append(np.stack([xs+du, ys+dv, zh[ys, xs]*q], 1)); C.append(src[ys, xs].astype(np.uint8))
     BUILT[key] = (np.concatenate(P), np.concatenate(C)); return BUILT[key]
 SS = 3
@@ -151,6 +192,17 @@ def frame3(key, i, half):
         y = 44 + r*(cw+4); d.text((6, y+cw//2), lab, font=F3, fill=INK)
         for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3(m, key, a, i), half), (lw+x*cw, y))
     return o
+def family(keys, title, path):
+    """one sheet: each weapon today (flat) left, modelled right, five aims"""
+    rows = []
+    for k in keys:
+        half = 24; cw = half*2*S; ch = 30*S; lw = 190; o = Image.new('RGB', (lw+10*cw+14, ch+3), DARK); d = ImageDraw.Draw(o); d.text((6, ch//2-8), FLATG(k)['name'], font=F3, fill=INK)
+        for n, mode in enumerate(('flat', 'model')):
+            for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3(mode, k, a, 0), half).crop((0, (cw-ch)//2, cw, (cw+ch)//2)), (lw+n*(5*cw+14)+x*cw, 0))
+        rows.append(o)
+    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MODELLED right   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
+    for r in rows: s.paste(r, (0, y)); y += r.height
+    s.save(path)
 def tone(key, mode):
     """mean brightness of the weapon's own pixels at game size, every aim (black outline left out)"""
     w = FLATG(key); tot = []
@@ -163,16 +215,18 @@ def tone(key, mode):
     return float(np.mean(tot))
 if __name__ == '__main__':
     out = os.environ.get('OUT', '_out/'); os.makedirs(out, exist_ok=True)
-    if 'check' in ARGS:
-        for k in GUNS:                                                    # big: modelled only, every aim, ready and at the shot
+    keys = [a for a in ARGS if a in GUNS] or list(GUNS)
+    if 'family' in ARGS: family([k for k in keys if FLATG(k)['cat'] == 'sidearm'], 'Pistols', out+'family_pistols.png')
+    elif 'check' in ARGS:
+        for k in keys:                                                    # big: modelled only, every aim, ready and at the shot
             o = Image.new('RGB', (5*440, 2*440), BG)
             for r, i in enumerate((0, 11)):
                 for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3('model', k, a, i), 22).resize((352, 352), Image.NEAREST).crop((0, 0, 352, 352)).resize((440, 440), Image.NEAREST), (x*440, r*440))
             o.save(out+f'check_{k}.png')
     else:
-        for k in GUNS: print(k, 'brightness flat %.0f modelled %.0f' % (tone(k, 'flat'), tone(k, 'model')))
+        for k in keys: print(k, 'brightness flat %.0f modelled %.0f' % (tone(k, 'flat'), tone(k, 'model')))
         with Pool(4) as p:
-            for k in GUNS:
+            for k in keys:
                 frame3(k, 0, 28).save(out+f'{k}_stills.png')
                 fs = p.starmap(frame3, [(k, i, 36) for i in range(6, 36)])
                 pal = Image.new('RGB', (fs[0].width, fs[0].height*3))
