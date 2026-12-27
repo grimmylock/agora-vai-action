@@ -9492,3 +9492,13 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
+
+## RT: Elder Gaunt, mini-gaunts instead of hordes (2026-12-27, side branch `claude/gaunt-minis`)
+Yan, at half health: "the constant mutant spawns is too much, also remove the veil-prowlers... Make it so he only smalls mini-gaunts every minute, (1000 Hp each) and only if there are none alive, also during the mutant horde call he should stay in the middle of the arena lauching high range attacks similar to the ones he has right now" ("smalls" read as summons).
+- Gone from this fight: the 75 % and 40 % hordes, the shield, the burrow packs (Pallid and Veil Prowlers), and Gaunt calls by the small ones.
+- Call: first at 30 s, then at most once a minute and only when none is alive; 2 mini-gaunts solo, +1 per extra living player, 1,000 HP (effective HP scales in co-op like any mutant), half a wild Gaunt's damage, floor marks before each claw.
+- During a call (20 s at most) he walks to the middle, does not claw, and throws long rakes and ground bursts (double ring if you are next to him).
+- Guesses of ours, not his: the count, the 30 s, the 20 s, the half damage. All constants at the top of `GauntBoss.cs`.
+- Phase 1 is gentler: a standing bot takes 5 blows a minute instead of 13 (the packs made the rest); the check asks for 4 there now.
+- Damage-budget sim (bot holds still, pours a flat DPS into adds first, then the Elder; no misses, armour or reloads): 400/600/900 DPS before 322/211/139 s, after 298/192/126 s; adds 63-77 before (31 alive at once), 4-10 after (2 at once).
+- Not run in Unity. Full harness: the hound and two older pt-BR failures remain (not from this change).
