@@ -271,3 +271,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **Guns turn smoothly with the aim** (2026-12-27, harness only, NOT in realtime-proto; same GUN MODELS switch, on by default): sweep the mouse a full circle with a pistol, revolver, rifle, shotgun, heavy; standing and walking; NEW MOVES off and on. Any jump of gun, hands or flash? Does the change from hd side picture to the 4 px tilt pictures show as a blur or size change? Fire while turning near straight up/down; reload and two pistols there. Hitch when first drawing a gun? **[2P]** the friend sees your gun turn and you see theirs.
 
 - v2 gun reloads (after the cap fix): magazines, cylinders, break actions and tube shells have no raised lip over the gun when seated (try PPZ Zubr, Tambour-12, RK-12).
+
+- Smooth gun turning, not confirmed in Unity yet: (1) reloads in game, also aiming straight up or down and on the other player's screen; (2) a friend's gun turning on the HOST's screen.
