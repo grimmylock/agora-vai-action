@@ -79,8 +79,8 @@ GUNS.update({
  'SperlingS96': [bit('upper', 10, 12, 71, 26, 4.5), bit('magazine box', 22, 24, 67, 48, 5.5), ('barrel', R_(70, 11, 120, 18), 'round', 3.6, 'v'),
     bit('sights', 18, 4, 36, 13, 3), bit('front sight', 107, 4, 114, 11, 1.2), bit('hammer', 10, 8, 20, 24, 2.5),
     bit('trigger guard', 35, 33, 52, 46, 2.5), ('grip', [(12, 42), (30, 42), (26, 55), (20, 76), (5, 73), (6, 62), (12, 50)], 'round', 7.0, 'h')],
- 'HaldenServiceRevolver': [bit('frame', 16, 6, 79, 42, 5.5), ('barrel', R_(77, 8, 126, 18), 'round', 4.6, 'v'), ('ejector rod', R_(78, 18, 96, 23), 'round', 1.8, 'v'),
-    bit('front sight', 111, 2, 122, 9, 1.4), bit('hammer', 22, 4, 45, 15, 2.2), ('cylinder', R_(48, 9, 71, 30), 'round', 11.0, 'v'),
+ 'HaldenServiceRevolver': [bit('frame', 16, 6, 79, 42, 5.5), ('barrel', R_(77, 8, 136, 18), 'round', 4.6, 'v'), ('ejector rod', R_(78, 18, 96, 23), 'round', 1.8, 'v'),
+    bit('front sight', 121, 2, 132, 9, 1.4), bit('hammer', 22, 4, 45, 15, 2.2), ('cylinder', R_(48, 9, 71, 30), 'round', 11.0, 'v'),
     bit('trigger guard', 40, 38, 66, 55, 2.4), ('grip', [(17, 30), (34, 30), (32, 42), (22, 56), (22, 72), (3, 73), (4, 58), (12, 40)], 'round', 8.0, 'h'), bit('lanyard ring', 9, 72, 23, 83, 1.5)],
  'RinaldiR6': [bit('frame', 30, 9, 84, 52, 6.0), ('barrel shroud', R_(82, 9, 158, 30), 'soft', 6.5, 'v'), bit('under rail', 119, 29, 158, 37, 4.5),
     bit('front sight', 140, 2, 154, 10, 1.6), bit('rear sight', 40, 3, 52, 10, 4), bit('hammer', 20, 10, 36, 24, 2.2), ('cylinder', R_(49, 13, 76, 36), 'round', 11.5, 'v'),
@@ -90,6 +90,7 @@ GUNS['VargaRevolver'] = [bit('frame', 44, 7, 94, 43, 5.5), ('barrel', R_(92, 7, 
     bit('front sight', 169, 2, 181, 9, 1.4), bit('hammer', 36, 6, 53, 22, 2.4), ('cylinder', R_(59, 9, 85, 34), 'round', 12.5, 'v'),
     bit('trigger guard', 49, 40, 74, 56, 2.6), ('grip', [(30, 31), (49, 32), (49, 47), (37, 52), (37, 77), (3, 77), (12, 58), (20, 42)], 'round', 8.5, 'h')]
 D['weapons'].setdefault('VargaRevolver', dict(D['weapons']['HaldenServiceRevolver'], name="Varga's Frontier Revolver", g=[3.5, 8.8, None, None, 28.2, 2.3], dense=6.53, scale=1.0))   # newer than frames.json.gz
+D['weapons']['HaldenServiceRevolver']['g'][4] = 25.7      # longer barrel; frames.json.gz is older
 exec(open('long.py').read())
 exec(open('big.py').read())
 SLIM = {k: .95 for k in ('PSh18Pchela', 'WaldenP9', 'Halden45Service', 'SR21Gadyuka', 'Corvan57')}; SLIM.update(SteppeEagle=.9, RinaldiR6=1.0)   # pistols: thinner, or the guard gap closes aimed down
@@ -129,6 +130,7 @@ def build(key):
     parts = GUNS[key]
     for n, (_, poly, *_r) in enumerate(parts):
         m = Image.new('1', (W_, H_)); ImageDraw.Draw(m).polygon([tuple(p) for p in poly], fill=1); label[np.array(m) & on] = n
+    if not (label >= 0).any(): label[on] = 0                             # a small reload layer no outline covers
     loose = on & (label < 0)                                             # outline pixels just outside a polygon join the nearest part
     if loose.any():
         iy, ix = ndi.distance_transform_edt(label < 0, return_distances=False, return_indices=True); label[loose] = label[iy[loose], ix[loose]]
@@ -208,8 +210,8 @@ def modelled(key, o, d2, flat):
     return Image.fromarray(body, 'RGBA')
 def gun3(mode, key, aim, i):
     global EDGE, MID
-    if mode not in ('model', 'edge', 'mid'): return gun(mode, key, aim, i)
-    EDGE, MID = mode == 'edge', mode == 'mid'
+    if mode not in ('model', 'edge', 'mid', 'midedge'): return gun(mode, key, aim, i)
+    EDGE, MID = mode in ('edge', 'midedge'), mode in ('mid', 'midedge')
     held = dict(HOLD['short']), dict(HOLD['long'])
     if MID:                                                             # turned a little more, so the top shows
         for k_ in ('short', 'long'):
@@ -233,12 +235,12 @@ def family(keys, title, path):
     rows = []
     for k in keys:
         half = 24; cw = half*2*S; ch = 30*S; lw = 230; o = Image.new('RGB', (lw+15*cw+28, ch+3), DARK); d = ImageDraw.Draw(o); d.text((6, ch//2-8), FLATG(k)['name'], font=F3, fill=INK)
-        for n, mode in enumerate(('flat', 'model', 'edge')):
-            if mode == 'edge' and not black(k): continue
+        for n, mode in enumerate(('flat', 'mid', 'midedge')):
+            if mode == 'midedge' and not black(k): continue
             for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3(mode, k, a, 0), half).crop((0, (cw-ch)//2, cw, (cw+ch)//2)), (lw+n*(5*cw+14)+x*cw, 0))
         if k in NOTES: d.text((6, ch//2+12), NOTES[k], font=F3, fill=(255, 170, 120))
         rows.append(o)
-    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MODELLED middle, MODELLED + TOP EDGE right (black guns only)   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
+    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MIDDLE version, MIDDLE + TOP EDGE right (black guns only)   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
     for r in rows: s.paste(r, (0, y)); y += r.height
     s.save(path)
 def tone(key, mode):

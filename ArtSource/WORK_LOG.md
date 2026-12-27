@@ -9498,3 +9498,6 @@ Yan approved the painted guns on preview sheets (2026-12-26): colour only on woo
 
 ## RT: knives 20% longer (2026-12-27)
 Yan: "knives 20% longer is enough". A slice of each blade is repeated in weapon_<knife>_hd.png (no resizing); cutting points in WeaponArt.Grips moved with them (Obelisk held just under 22 px so its executions don't change class). Reach unchanged. Visor duel art (baked) not rebuilt. Not seen in Unity.
+
+## 2026-12-27: longer Halden Service Revolver barrel
+Yan: "yes, longer barrel". 10 columns of plain barrel inserted in the five double-size layers (no resampling), muzzle point 23.8 -> 25.7. Old small pictures unchanged. Not seen in Unity.
