@@ -122,7 +122,8 @@ if __name__ == '__main__':
         for y in range(H):
             if full.getpixel((x, y)) != body.getpixel((x, y)): shown.putpixel((x, y), 255)
     part_png = blank(); part_png.paste(full, (0, 0), shown)
+    body = stack(under, over)                                       # in the game the window is EMPTY: the cylinder is its own sprite
     for name, im in (('hd', full), ('body', body), ('part', part_png), ('hdbody', frame), ('hdcyl', cyl)):
         im.save(os.path.join(OUT, f'weapon_TrintaEDoze_{name}.png'))
-    assert stack(body, part_png).tobytes() == full.tobytes()                     # hammer piece + body = the gun
+    assert stack(under, cyl, over, part_png).tobytes() == full.tobytes()         # the pieces make the gun
     print(full.size, full.getbbox())

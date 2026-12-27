@@ -29,7 +29,7 @@ Regenerate with `python3 ArtSource/weapons/make_weapon_status.py`. **Reworked** 
 | Obrez66 | Obrez-66 | shotgun | Sawed-off TOZ-66 | 45 | 115 | https://commons.wikimedia.org/wiki/File:Weapon_made_from_a_shotgun.png (Public domain) | 6.65 |
 | HaldenLeverShotgun | Halden Lever Shotgun | shotgun | Winchester 1887 | 85 | 138 | https://commons.wikimedia.org/wiki/File:M1887_LH_noBG.png (CC BY-SA 4.0) | 6.32 |
 | Hound13 | Hound 13 | shotgun | Chaser 13 | 100 | 144 | https://commons.wikimedia.org/wiki/File:Mossberg_Maverick_88.png (CC BY-SA 4.0) | 6.00 |
-| TrintaEDoze | Trinta e Doze | shotgun |  | 45 | 115 | none on file | 6.80 |
+| TrintaEDoze | Trinta e Doze | shotgun |  | 45 | 115 | none on file | 4.66 |
 | RangerP8 | Ranger P8 | shotgun | Remington 870 | 106 | 147 | https://commons.wikimedia.org/wiki/File:Remington_870_Wmaster.jpg (CC BY-SA 4.0) | 5.95 |
 | Karusel5 | Karusel-5 | shotgun | Rossi Circuit Judge (revolver carbine, shotgun rounds) | ? | None | none on file | 6.61 |
 | MorgueTorch | Morgue Torch | shotgun |  | ? | None | none on file | 5.75 |

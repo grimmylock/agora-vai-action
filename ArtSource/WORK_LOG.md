@@ -9562,3 +9562,9 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 The reload's cylinder swung only 2 px and hid behind the frame: this gun swings it 3.2. The off-hand's dark glove vanished on the
 black foregrip: it uses the big glove, and the code-drawn foregrip is lighter. Merged realtime-proto 7e3c421f; full harness
 passed. Not rechecked in Unity. The sprite is still the code-drawn one (Yan has not picked a Gemini one).
+
+## Trinta e Doze: the Clean sprite goes in, side branch only (2026-12-27)
+
+`weapons/gemini_trinta/cut.py` cuts clean.png into the pieces (density 4.66, so it is as long in the hand as before). The real
+cause of the missing swing-out: the `body` piece (hammer off) still held the cylinder, and it is drawn over the frame with the
+empty window. It is empty now, so the usual 2 px swing is enough (the 3.2 override is gone). Yan has NOT picked this sprite.
