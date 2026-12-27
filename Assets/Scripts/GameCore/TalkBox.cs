@@ -112,7 +112,7 @@ namespace GameCore
 
         static bool Local(Player p) => p == null || p == Player.Current || Net.Mode != Net.Role.Host;
 
-        public class Page { public int Seq; public float At; public string Title, Body; public List<string> Opts; public Action<int> Pick; }
+        public class Page { public int Seq; public float At; public string Title, Body; public List<string> Opts; public Action<int> Pick; public bool MustAnswer; }
         public static readonly Dictionary<Player, Page> Pages = new Dictionary<Player, Page>();
         static int _seq;
 
@@ -124,6 +124,14 @@ namespace GameCore
             Pages[p] = new Page { Seq = ++_seq, At = UnityEngine.Time.time, Title = title, Body = body, Opts = opts, Pick = run };
         }
 
+        /// <summary>A question that has to get an answer (a job's turn-in): a friend who never answers, or leaves, takes the first.</summary>
+        public static void Ask(Player p, string title, string body, List<string> opts, Action<int> pick)
+        {
+            Show(p, title, body, opts, pick);
+            if (!Local(p) && Pages.TryGetValue(p, out var pg)) pg.MustAnswer = true;
+        }
+        public static void Drop(Player p) { if (p != null && Pages.TryGetValue(p, out var pg)) { Pages.Remove(p); if (pg.MustAnswer) pg.Pick(0); } }
+
         /// <summary>Host: a friend answered page `seq` with option `idx` (a stale or repeated answer does nothing).</summary>
         public static void Pick(Player p, int seq, int idx)
         {
@@ -134,15 +142,15 @@ namespace GameCore
         // ---------------- the wire ----------------
         public class PageIn { public ulong Owner; public int Seq; public string Title, Body; public List<string> Opts = new List<string>(); }
         static string Cut(string s, int n) => s == null ? "" : s.Length > n ? s.Substring(0, n) : s;
-        public static int NetReserve() { Pages.Where(kv => UnityEngine.Time.time - kv.Value.At > 60f).Select(kv => kv.Key).ToList().ForEach(k => Pages.Remove(k)); return 420 * System.Math.Min(2, Pages.Count); }
+        public static int NetReserve() { Pages.Where(kv => UnityEngine.Time.time - kv.Value.At > 60f).Select(kv => kv.Key).ToList().ForEach(Drop); return 420 * System.Math.Min(2, Pages.Count); }
 
         public static void Write(BinaryWriter w)
         {
             var l = Pages.Where(kv => Net.OwnerOf(kv.Key) != 0UL).Take(2).ToList(); w.Write((byte)l.Count);
             foreach (var kv in l)
             {
-                var pg = kv.Value; w.Write(Net.OwnerOf(kv.Key)); w.Write(pg.Seq); w.Write(Cut(pg.Title, 24)); w.Write(Cut(pg.Body, 140));
-                int n = System.Math.Min(5, pg.Opts.Count); w.Write((byte)n); for (int i = 0; i < n; i++) w.Write(Cut(pg.Opts[i], 36));
+                var pg = kv.Value; w.Write(Net.OwnerOf(kv.Key)); w.Write(pg.Seq); w.Write(Cut(pg.Title, 48)); w.Write(Cut(pg.Body, 140));
+                int n = System.Math.Min(5, pg.Opts.Count); w.Write((byte)n); for (int i = 0; i < n; i++) w.Write(Cut(pg.Opts[i], n <= 2 ? 90 : 36));
             }
         }
         public static List<PageIn> Read(BinaryReader r)

@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8561,7 +8561,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       // the host pays them, gives them a kill and a gun from a job
       var gun = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon"));
       var mate = new HumanEnemy("dead", q.X + 1, q.Y, "Raiders", "Veteran", null, null);
-      q.Ru += 300; q.NoteKill(mate); q.AddItem(gun); int want = Player.KillXp(mate);
+      q.Ru += 300; q.NoteKill(mate); q.AddItem(gun); int want = (int)Math.Round(Player.KillXp(mate) * Player.CoopKillShare);
       Check(q.Exp == 0 && !q.Inventory.Items.Any(i => i.Id == gun.Id), "co-op money: what a friend earns is not kept on the host");
       var got = new List<byte[]> { Net.EncodeSnapshot(), Net.EncodeSnapshot() };
       // back on the client, still the same character
@@ -8623,6 +8623,70 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(first.Own == null || first.Own.Loot.Gifts.Count > 0, "co-op map: the host sends a friend its world page");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void SimChecks() {
+    var link = new FakeLink(); Net.Link = link; float time = UnityEngine.Time.time;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      var armor = ArmorDatabase.Tiers.First().Value.First().Value; p.EquippedArmor = armor;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7);
+      // the host changes map
+      int ox = q.X; ZoneTravel.EnterZone("scavengers_hub");
+      Check(Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y) <= 4, $"co-op sim: a map change takes the friend along (host {p.X},{p.Y}, friend {q.X},{q.Y})");
+      // two clicks that arrive together still fire twice, where they were aimed
+      var aim = Gunplay.AimOf(q); aim.NextShot = 0f; aim.ReloadUntil = -1f;
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(default));
+      var one = Net.TakeInput(q); aim.NextShot = UnityEngine.Time.time + 0.1f; var wait = Net.TakeInput(q); UnityEngine.Time.time += 0.15f; var two = Net.TakeInput(q); var none = Net.TakeInput(q);
+      Check(one.FireDown && one.Mouse.HasValue && !wait.FireDown && two.FireDown && two.Mouse.HasValue && !none.FireDown, "co-op sim: two clicks bunched by lag are two shots");
+      // the client: the host's armor, and a walk without jumps
+      var at = TerrainMap.FindNearestEnterable(p.X, p.Y); Rt.SetOffset(p, 0f, 0f); var a = Net.EncodeSnapshot(); Rt.SetOffset(p, 0.4f, 0f); var b = Net.EncodeSnapshot(); int hx = p.X;
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); var me = Player.Current; me.EquippedArmor = null;
+      Net.Tick(10f, default); Net.OnSnapshot(a);
+      var host = Player.All.First(o => o != me && o.X == hx && o.EquippedArmor != null);
+      Check(host.EquippedArmor == armor, "co-op sim: the friend sees what the host wears");
+      Net.Tick(10.05f, default); Net.OnSnapshot(b);
+      float before = Rt.Offset(host).x; Net.Tick(10.075f, default); float half = Rt.Offset(host).x; Net.Tick(10.2f, default); float end = Rt.Offset(host).x;
+      Check(Math.Abs(before) < 0.01f && half > 0.05f && half < 0.35f && Math.Abs(end - 0.4f) < 0.01f, $"co-op sim: between snapshots a body walks, it does not jump ({before:0.00} {half:0.00} {end:0.00})");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = time; }
+  }
+
+  static void ReviewChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); p.ActiveQuests.Clear(); Companion.Current = null;
+      var blade = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "melee"));
+      var note = new InventoryItem { Id = "test_note", Name = "Note", Type = "key", Qty = 1 };
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 100000; p.Inventory.Items.Add(note.Clone()); Net.Tick(100f, default); var hello = link.Last;
+      Net.HireHelp(); Net.Tick(110f, default); var hire = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      Check(q.Inventory.Items.Any(i => i.Id == "test_note"), "co-op review: a key the friend already carries is on the host's body of them");
+      // XP is shared, a bit less each
+      int hx = p.Exp; var foe = new HumanEnemy("dead", p.X + 2, p.Y, "Raiders", "Veteran", null, null); int share = (int)Math.Round(Player.KillXp(foe) * Player.CoopKillShare);
+      var before = p.Rank; p.NoteKill(foe);
+      Check(share > 0 && share < Player.KillXp(foe) && (p.Exp == hx + share || p.Rank != before), $"co-op review: a kill pays everyone near it a bit less ({p.Exp - hx} of {Player.KillXp(foe)})");
+      Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1].Own.Loot.Gifts.Count >= 1, "co-op review: the friend's share is sent to them");
+      // hiring
+      Net.OnInput(7, hire);
+      Check(Companion.Alive && Companion.Owner == q && q.Ru == 100000 - Companion.HireCost, $"co-op review: a friend hires help, who is theirs, at their cost ({q.Ru})");
+      var own = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1].Own;
+      Check(own.PartnerMine && own.Partner == Companion.Current.Name, "co-op review: and their shop is told");
+      // a job they finish is theirs to turn in
+      var def = QuestDatabase.All.First(x => !x.Radiant && x.Category == QuestCategory.KillQuota);
+      QuestSystem.AcceptQuest(def.Id, q); TalkBox.Pages.Clear(); int ru = p.Ru, fru = q.Ru;
+      QuestSystem.Finisher = q;
+      for (int i = 0; i < 40 && p.ActiveQuests.Count > 0; i++) QuestSystem.OnKill(def.TargetKind, def.TargetTier, def.ZoneId ?? MacroState.Current.CurrentZoneId);
+      Check(TalkBox.Pages.TryGetValue(q, out var pg) && pg.Opts.Count == 2 && p.Ru == ru, "co-op review: the friend who finishes a job is the one asked where it goes");
+      Net.OnLeave(7);
+      Check(p.Ru > ru, "co-op review: and if they leave without answering, it still pays");
+      // a save made with the blade out keeps gun and blade in their own slots
+      p.MeleeWeapon = p.MakeWeapon(blade.Category, blade.Key); var gun = p.EquippedWeapon; var held = p.MeleeWeapon; p.DrawMelee(); p.UndrawMelee();
+      Check(p.EquippedWeapon == gun && p.MeleeWeapon == held, "co-op review: stowing the blade for a save and drawing it again is clean");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); Companion.Current = null; Companion.Owner = null; QuestSystem.Finisher = null; TalkBox.Pages.Clear(); }
   }
 
   static void NetChecks() {
