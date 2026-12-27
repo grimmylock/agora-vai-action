@@ -847,10 +847,9 @@ namespace GameCore
         public const float SmokeAfter = 3f;
 
         /// <summary>Every frame: the hit-stop wears off; a looted boss's smoke grenade.</summary>
-        public static void TickAll()
+        /// <summary>Let go of a hit-stop or a slow moment once it is over. A joined friend runs this too (PlayerController): they copy the host's stops.</summary>
+        public static void TickStop()
         {
-            VergerScythe.Tick(Time.deltaTime);
-            for (int i = 0; i < Fights.Count; i++) BossTrickle.Tick(Fights[i]);
             if (_stopUntil >= 0f && Time.unscaledTime >= _stopUntil)
             {
                 _stopUntil = -1f;
@@ -861,6 +860,13 @@ namespace GameCore
                 _slowUntil = -1f;
                 if (!Rt.Paused) Time.timeScale = Rt.SlowMo ? Rt.SlowScale : 1f;
             }
+        }
+
+        public static void TickAll()
+        {
+            VergerScythe.Tick(Time.deltaTime);
+            for (int i = 0; i < Fights.Count; i++) BossTrickle.Tick(Fights[i]);
+            TickStop();
             foreach (var f in Fights.Where(f => f.Finished && !f.Gone && f.Def.Vanishes && f.LootedAt >= 0f && Time.time - f.LootedAt >= SmokeAfter).ToList())
             {
                 f.Gone = true;

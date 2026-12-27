@@ -9570,3 +9570,7 @@ Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rew
 ## Co-op, a friend's E lost under lag (2026-12-27)
 
 - The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
+
+## 2026-12-27: joined friend's clock and boss bullets (found by the two-copy run)
+- A joined friend never ran `Boss.TickStop` or `BulletKit.Tick`: after the host's first hit-stop their game stayed at 0.05 speed (the crack front looked like a disc on him and hit unseen), and bullets and pulses never expired (violet ring round the corpse). Affects every boss with a hit-stop, and the kit bosses (Pallid Elder, Specimen, Orderly).
+- Fix: the client frame runs both (no hits there); leftovers are wiped when the boss drains or goes. Harness check drives `PlayerController` as a client and fails without the fix. Not yet seen in a two-copy run.

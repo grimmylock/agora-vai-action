@@ -6339,6 +6339,20 @@ static class Program {
       var cs = BulletSpots(); bool same = cs.Count == hostSpots.Count; foreach (var kv in hostSpots) { same &= cs.TryGetValue(kv.Key, out var q) && Math.Abs(q.x - kv.Value.x) < 0.02f && Math.Abs(q.y - kv.Value.y) < 0.02f; }
       Check(same && cs.Count > 0, $"Pallid Elder co-op: every bullet (slick blobs, hose bolts) is at the same place on the client as on the host ({cs.Count})");
       { Rt.Glide(dt); cu.X += 8; float up = 0f; for (int i = 0; i < 90; i++) { Rt.Glide(dt); up = Math.Max(up, MotherHollow.LiftOf(cu)); } Check(up > 0.6f && MotherHollow.LiftOf(cu) == 0f, $"Pallid Elder co-op: the client's copy leaps too when the host's moves him ({up:0.00} tiles)"); cu.X -= 8; }
+      { // 2026-12-27 the friend's own frame (PlayerController): the host's hit-stop ends, the crack's front travels, entries run out, and no hit is decided here
+        var pc = new PlayerController(); var frame = typeof(PlayerController).GetMethod("UpdateInner", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var me = Player.Current; bool modal = GameState.Current.ModalOpen; GameState.Current.ModalOpen = true; int hp = me.Hp; float t0 = UnityEngine.Time.time, u0 = UnityEngine.Time.unscaledTime;
+        void Frames(float secs) { for (float t = 0; t < secs; t += dt) { float step = dt * UnityEngine.Time.timeScale; UnityEngine.Time.deltaTime = step; UnityEngine.Time.time += step; UnityEngine.Time.unscaledTime += dt; frame.Invoke(pc, null); } }
+        NetWorld.ApplyBullets(new NetWorld.BulletsIn { Has = true, Id = -1 }); Boss.HitStopPublic(0.25f);
+        BulletKit.ApplyPulse(new PatternEvent { Seq = 999999, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = cu.X + 0.5f, Oy = cu.Y + 0.5f });
+        Frames(1f); float r = BulletKit.Waves.Count == 1 ? (UnityEngine.Time.time - BulletKit.Waves[0].Start) * BulletKit.PulseSpeed : -1f;
+        Check(UnityEngine.Time.timeScale == 1f && r > 4f && r < BulletKit.PulseReach, $"Pallid Elder co-op: the friend's hit-stop ends and the crack's front travels (clock x{UnityEngine.Time.timeScale}, front {r:0.0} tiles)");
+        Frames(20f); Check(BulletKit.Waves.Count == 0 && BulletKit.Count == 0 && me.Hp == hp, $"Pallid Elder co-op: the friend's bullets and pulses run out as the host's do, and hurt nobody there ({BulletKit.Waves.Count} waves, {BulletKit.Count} bullets, hp {me.Hp}/{hp})");
+        BulletKit.ApplyPulse(new PatternEvent { Seq = 999998, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = cu.X, Oy = cu.Y }); NetWorld.ApplyBullets(new NetWorld.BulletsIn());
+        Check(BulletKit.Waves.Count == 0, "Pallid Elder co-op: nothing of his is left in the friend's air once he is gone");
+        GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f; NetWorld.ApplyBullets(d.World.Bullets); Net.OnSnapshot(snap); cf = BossFrame.Current; cu = cf?.Unit;
+        BulletKit.Reset(); NetWorld.ApplyBullets(d.World.Bullets);
+      }
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
   }
