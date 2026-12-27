@@ -5722,14 +5722,14 @@ static class Program {
       caches.Invoke(null, null); bodies.Invoke(null, null); string bad = "", suit = "Raider Jacket"; int seen = 0; var g = WeaponArt.GripOf("assault", "VK74"); var fe = WeaponFeel.For(W("assault", "VK74").Db);
       for (int deg = 0; deg < 360; deg += 45) {
         float c = MathF.Cos(deg * MathF.PI / 180f); int side = c > 0.34f ? 1 : c < -0.34f ? -1 : 0; bool back = UnitSprites.Away(UnityEngine.Vector3.zero, new UnityEngine.Vector3(c, MathF.Sin(deg * MathF.PI / 180f), 0f)); var keys = new List<(string how, int key)> { ("standing", SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) };
-        var f = SuitGun.Pose(HeldPoseMath.Frame("assault", g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, null, key: "VK74"), deg, back, 1f, g, null, false, fe.Reload, 1f, 0f, fe.Kick, fe.Climb, 0f, 1f, 0, out int gun, out _); keys.Add(("aiming", gun)); if (side != 0 && f.Left != side < 0) bad += $" {deg} gun;";
+        var f = SuitGun.Pose(HeldPoseMath.Frame("assault", g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, null, key: "VK74"), deg, back, 1f, g, null, false, fe.Reload, 1f, 0f, fe.Kick, fe.Climb, 0f, 1f, 0, out int gun, out _); keys.Add(("aiming", gun)); if (side != 0 && f.Left != side < 0) bad += $" {deg} gun;"; if (gun != SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) bad += $" {deg} leans while aiming;"; SuitTwo.Pose(f, f, f, deg, false, 1f, 0f, fe.Kick, fe.Climb, 0f, fe.Kick, fe.Climb, 0f, 9f, back, 0, ref gun, out _); if (gun != keys[0].key) bad += $" {deg} leans with two pistols;";
         SuitRun("Hatchet", deg, "combo", (p, d, t) => { if (t >= 0.02f && keys.Count == 2 && d.Acting) keys.Add(("swinging", d.SuitKey())); });
         foreach (var (how, key) in keys) {
           var px = SuitBody.Pixels(suit, key); float fx = 0f, hx = 0f; int fn = 0, hn = 0; for (int i = 0; px != null && i < px.Length; i++) { int row = SuitBody.H - 1 - i / SuitBody.W - SuitBody.Y0; if (row > 6) continue; if (px[i].r == face.r) { fx += i % SuitBody.W; fn++; } else if (px[i].r == hair.r) { hx += i % SuitBody.W; hn++; } }
           bool mixed = fn > 0 && hn > 0; int at = mixed ? Math.Sign(fx / fn - hx / hn) : 0; if (px == null || at != side || !mixed && (fn > 0) == back) bad += $" {deg} {how}: looks {at}, aims {side};"; else seen++;
         }
       }
-      Check(seen == 24 && bad == "", $"New moves: he looks the way he aims in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
+      Check(seen == 24 && bad == "", $"New moves: he looks the way he aims and stands upright, in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
     } finally { UnityEngine.Resources.Hook = hook; caches.Invoke(null, null); bodies.Invoke(null, null); }
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)

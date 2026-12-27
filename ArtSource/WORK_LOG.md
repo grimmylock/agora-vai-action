@@ -9501,3 +9501,8 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 - Yan, playing: "looking up-left and up-right is inverted, when i aim left he looks right and vice-versa" (NEW MOVES on). Only the body: the weapon pointed right. `SuitBody.Turned` slid the inside of the head and chest toward the aim and filled the gap with the other side's picture. From the front that is a turned head; from behind it put the cheek on the wrong side. From behind the slide now goes the other way.
 - Standing, walking, crouching, guns, melee and the other actions, for you, soldiers and co-op friends: they all draw through this one place, and nothing extra is sent. With NEW MOVES off there is no turned head, so no fault.
 - Harness `SuitFacing`: eight directions, standing, aiming and swinging; the old code fails 6 of 24, all up-left and up-right. Not run in Unity.
+
+### New moves: no lean while aiming a gun (2026-12-27)
+- Yan: "i don't like how he leans foward during aiming, that can be removed". With a gun up (two pistols too) the chest and head stay over the legs in every direction, for you, soldiers and friends. The gun and hands stay where they were: the stock still sits on the shoulder. Recoil still knocks him back a pixel to where it did before; aimed straight down only the gun kicks now, because his part of it was the lean coming off.
+- Not touched: melee, reloads, and leaning out from behind cover right beside you (an older, separate pose, in both the old and the new moves).
+- Harness `SuitFacing` also checks upright in eight directions. Looked at in the Python redraw (six gun classes, eight directions, at rest and firing). Not run in Unity.
