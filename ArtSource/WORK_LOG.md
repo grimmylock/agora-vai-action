@@ -9568,3 +9568,9 @@ passed. Not rechecked in Unity. The sprite is still the code-drawn one (Yan has 
 `weapons/gemini_trinta/cut.py` cuts clean.png into the pieces (density 4.66, so it is as long in the hand as before). The real
 cause of the missing swing-out: the `body` piece (hammer off) still held the cylinder, and it is drawn over the frame with the
 empty window. It is empty now, so the usual 2 px swing is enough (the 3.2 override is gone). Yan has NOT picked this sprite.
+
+## Trinta e Doze: the second hand stays on the foregrip in every direction (2026-12-27)
+
+Every two-handed gun keeps the off-hand inside the body's band (`HeldPoseMath.Compute`, 2026-11-21), sliding it back along the
+barrel when you aim up or down. On a foregrip that leaves the hand holding nothing, so this gun alone is exempt. Harness check
+added; full harness passed. Not rechecked in Unity.

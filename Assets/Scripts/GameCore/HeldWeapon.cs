@@ -57,7 +57,7 @@ namespace GameCore
         /// <param name="gripX">weapon-sprite pixel (32x16, half-size pixels) where the main hand closes</param>
         /// <param name="supportX">NaN = no support point (pistols cup the grip hand, melee is one-handed)</param>
         public const float MinSide = 2.5f;   // px the gripping hand stays out from the body's centre line, even aiming straight up or down
-        public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY)
+        public static HeldPose Compute(string category, float angleDeg, float gripX, float gripY, float supportX, float supportY, bool onGrip = false)
         {
             float a = angleDeg * Mathf.Deg2Rad, c = Mathf.Round(Mathf.Cos(a) * 1000f) / 1000f, s = Mathf.Round(Mathf.Sin(a) * 1000f) / 1000f;   // 2026-12-08 (rifle jitter without aiming): a level rifle puts the hand on a .5 pixel edge, so 1e-7 of float noise in the angle flipped its row; 3 decimals are far finer than a pixel and make the noise vanish
             bool left = c < -0.0001f;
@@ -79,7 +79,7 @@ namespace GameCore
             // the barrel pointed down at a slant, and nothing stopped it from sitting far above the head when the barrel pointed up (a rifle's foregrip is 10+ px from the grip). Now the hand stays ON the barrel's line and
             // slides back toward the grip until it is inside the body's band (no lower than the belt, no higher than SupportTopRow).
             float along = ax, baseY = p.GripY + ay * py;
-            if (ax > 0f)
+            if (ax > 0f && !onGrip)      // onGrip: a foregrip under the barrel (Trinta e Doze) - a hand slid back along the barrel holds nothing, so it stays put
             {
                 if (dy > 0.001f) along = Mathf.Min(along, (WaistTopRow + 1f - baseY) / dy);
                 else if (dy < -0.001f) along = Mathf.Min(along, (baseY - SupportTopRow) / -dy);
@@ -540,8 +540,9 @@ namespace GameCore
             float extra = side * (climb * k + swingDeg + ReloadTilt(style) * tip);
             float push = lunge - kick * k + jam.jolt;                       // + forward, - back (character px)
 
-            var pose = Compute(cat, angle + extra, g[0], g[1], g[2], g[3]);
-            if (pose.AimLeft != left) pose = Compute(cat, angle, g[0], g[1], g[2], g[3]);   // never flip sides mid-animation
+            bool onGrip = key == "TrintaEDoze";
+            var pose = Compute(cat, angle + extra, g[0], g[1], g[2], g[3], onGrip);
+            if (pose.AimLeft != left) pose = Compute(cat, angle, g[0], g[1], g[2], g[3], onGrip);   // never flip sides mid-animation
             float a = angle * Mathf.Deg2Rad;
             float ox = Mathf.Round(push * Mathf.Cos(a)), oy = Mathf.Round(-push * Mathf.Sin(a)) - Mathf.Round(jam.tap);   // the tap bumps it up
             bool free = false;                                              // the support hand is off the gun

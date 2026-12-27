@@ -5797,6 +5797,8 @@ static class Program {
       { Trim(); Net.Reset(); Rt.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7);   // 2026-12-27: the Trinta e Doze
         var t = W("shotgun", "TrintaEDoze"); t.Owner = p; p.EquippedWeapon = t; p.OffhandWeapon = null; var raw = Net.EncodeSnapshot(); Trim(); Net.Reset(); Rt.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(raw); var f = Player.All.Count > 1 ? Player.All[1] : null;
         Check(f?.EquippedWeapon?.Db == t.Db && Gunplay.For(t).Pellets == 6 && Gunplay.Revolver(t) && WeaponArt.HasGrip("TrintaEDoze"), $"Trinta e Doze: a shotgun-pellet revolver, and a friend sees it in your hands ({f?.EquippedWeapon?.Name})"); }
+      { var g = WeaponArt.GripOf("shotgun", "TrintaEDoze"); var off = new List<float>(); for (int d = 0; d < 360; d += 45) { var h = HeldPoseMath.Frame("shotgun", g, d, 0f, 0f, 0f, 99f, -1f, "cylinder", 1, null, key: "TrintaEDoze"); off.Add(MathF.Sqrt((h.SupX - h.GripX) * (h.SupX - h.GripX) + (h.SupY - h.GripY) * (h.SupY - h.GripY))); }
+        Check(off.Min() > 7f && off.Max() - off.Min() < 2.5f, $"Trinta e Doze: the second hand stays on the foregrip in eight directions ({off.Min():0.0} to {off.Max():0.0} px from the first)"); }
       Check(maxLen <= 1280, $"New moves: the biggest packet is {maxLen} bytes of 1280");
       long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0; for (int i = 0; i < 6000; i++) key += SuitAct.Get((Rt.Act)(1 + i % 17), i % 100 / 100f, i % 50 / 30f, i * 7 % 360, 1f, i % 2 == 0, 0, i * 0.016f, 0f, null).Body;
       long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Check(per < 16, $"New moves, the acts: {per} bytes of garbage a man a frame");
