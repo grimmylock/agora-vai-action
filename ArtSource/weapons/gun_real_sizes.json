@@ -1,4 +1,5 @@
 {
+ "TrintaEDoze": [45, "homemade 12g revolver"],
  "_note": "The REAL overall length (cm) of the real gun each game gun is drawn from, in the state the picture shows (stock folded/extended as its guns/<Key>.py header says). APPROXIMATE, from memory of published specs, NOT verified against sources: Yan reviews the chart (WEAPON_SIZE_CHART.png) and corrects any value. make_gun_x2.py turns it into the picture length: px = 102 * (cm / 29) ** 0.28, capped at 156 (Yan, 2026-11-13: sizes relative to the real world; the exponent compresses the real range 16-145 cm into 86-156 px; anchored on the Rinaldi = 29 cm = 102 px, the rifles then come out at 142-144 px as approved).",
  "RinaldiR6": [
   29,

@@ -9492,3 +9492,6 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
+
+## RT: the Trinta e Doze, a joke weapon (2026-12-27)
+Yan sent a photo of a homemade revolver that fires shotgun shells and asked for it as a joke weapon ("not bad, just a funny thing"), a small exception to the 12-22 freeze. Only the gun is taken from the photo. Picture drawn in code (`ArtSource/weapons/trinta/draw.py`, no paid credits), a normal shotgun-class gun with a five-shot cylinder: 340 damage, 90 rpm, 3.0 s reload, wide choke, big kick; Tier 2 shotgun pool (traders and loot). No new system; co-op uses the existing weapon sync, with a harness check. Render: `maps/renders/weapons/trinta_e_doze.png`. Harness: 3 failures (hound bite, pt-BR lines), none in weapons. Not run in Unity.
