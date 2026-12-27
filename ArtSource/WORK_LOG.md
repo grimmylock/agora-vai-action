@@ -9496,3 +9496,11 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 ### New moves: dying with a melee weapon in hand (2026-12-26)
 - Found while filming executions in Unity: with the new moves on, `HeldWeaponView.GunSprite` looked the weapon up among the three bosses' (`DuelPose.Weapons[Who]`) while ordinary men have `Who` 3-5: IndexOutOfRange in `UnitMotionView.Kill`, so no ragdoll and no dropped weapon. Not only mid-swing: anybody HOLDING a melee weapon. Ordinary men now drop the picture in their hands. The other places that index by `Who` only ever get a boss (checked: HeldWeapon ShowDuel, DuelBody.Dropped/Weapon) or use the ordinary men's own tables (SuitStand, SuitSet, SuitAlt).
 - Harness: 24 deaths (player and soldier, axe / hatchet / knife, at rest, winding up, going back, after); the old code fails all 24. The stubs' GameObject and AddComponent now return real objects, so views can be tested. Every machine draws its own death, so co-op needs no data. Not run in Unity.
+
+
+### Executions slower and bigger (2026-12-26)
+- Yan, on the six Unity films: "executions look ok, i'd exagerate the moves a bit and make them a little slower so its more readable".
+- `executions.json`, all 18 kinds: 19-28 % longer (the sledgehammer crush 39 %: it was over in 1.15 s). The extra time is in the wind-up, a hold just before the blow, and the moment after the hit; the blow itself keeps its speed. Deeper lean and longer step back in the wind-up, a longer follow-through on the axe, stronger kick on the shots, bigger knock-back. Every aim key is unchanged; the victims' aims were solved again (`aim_victims.py`, `make_long_variants.py`, their constants follow the new times).
+- In play: the executor is untouchable and locked for about half a second longer, and on a Space kill the enemies who watch hold still as long as the execution plus 0.3 s. Bosses do not hold. Co-op: the host sends the kind and its age, both machines read the same file, so timing matches only with the same build on both.
+- The unarmed E execution (`Execution.Seconds`) has its own code and is unchanged.
+- Harness: checks tied to the old times now read them from the data. The editor test keeps its own copy of the old slash (`test_slash.json`). Not run in Unity.

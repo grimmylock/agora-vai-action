@@ -3,7 +3,9 @@
 // It writes <out_dir>/edited_executions.json (what Save produced after a pile of edits) and screenshots. Then check the saved file against the GAME:
 //   mkdir -p $D/Assets/Resources/Data && cp <out_dir>/edited_executions.json $D/Assets/Resources/Data/executions.json && (cd $D && dotnet /tmp/test.dll execframes f.json) && node Tools/editor/test_exec_eval.js <out_dir>/edited_executions.json $D/f.json
 const path = require('path'), fs = require('fs'), assert = require('assert'); const { chromium } = require('playwright');
-const out = process.argv[2] || '/tmp'; const url = 'file://' + path.resolve(__dirname, 'exec_editor.html');
+const out = process.argv[2] || '/tmp'; const kept = require('./test_slash.json');   // the slash as it was on 2026-12-26: the steps below name its key times, so retiming the game's slash must not break them
+const url = 'file://' + path.resolve(out, 'exec_editor_test.html'); { const h = fs.readFileSync(path.resolve(__dirname, 'exec_editor.html'), 'utf8'), data = fs.readFileSync(path.resolve(__dirname, '../../Assets/Resources/Data/executions.json'), 'utf8');
+  assert(h.includes(data), 'exec_editor.html is out of date: run build_exec_editor.py'); const j = JSON.parse(data); j.kinds.slash = kept; fs.writeFileSync(path.resolve(out, 'exec_editor_test.html'), h.replace(data, () => JSON.stringify(j))); }
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL ' + m); } else console.log('ok   ' + m); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 (async () => {
