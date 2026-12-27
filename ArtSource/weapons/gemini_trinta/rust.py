@@ -8,8 +8,8 @@ from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 base = np.array(Image.open(os.path.join(D, 'take3.png')))
 jj, ii = np.nonzero(base[..., 3]); h, w = jj.max() + 1 - jj.min(), ii.max() + 1 - ii.min()
-for name, src in (('rust_light', 'rust_light_raw'), ('rust_heavy', 'rust_heavy_raw')):
-    a = np.array(Image.open(os.path.join(D, src + '.jpg')).convert('RGB'))[:740, :1328].astype(float)
+for name, src in (('rust_light', 'rust_light_raw'), ('rust_heavy', 'rust_heavy_raw'), ('clean', 'clean_raw')):
+    a = np.array(Image.open(os.path.join(D, src + '.jpg')).convert('RGB'))[:600 if name == 'clean' else 740, :1072 if name == 'clean' else 1328].astype(float)
     on = ~((a[..., 0] > 150) & (a[..., 2] > 150) & (a[..., 1] < 110))
     ys, xs = np.nonzero(on); x0, y0 = xs.min(), ys.min(); px, py = (xs.max() + 1 - x0) / w, (ys.max() + 1 - y0) / h
     out = base.copy(); hit = 0
@@ -28,3 +28,6 @@ rust = (r - b > 35) & (r - g > 25)                                  # orange onl
 rust[:, :int(ii.min() + w * .36)] &= (r - g > 40)[:, :int(ii.min() + w * .36)]
 a[rust, :3] = a[rust, :3] * (0.72, 0.78, 0.9) + (2, 2, 2)
 Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(os.path.join(D, 'rust_b.png'))
+# clean.png (2026-12-27, Yan: judged in hand, the small detail reads as noise): Gemini's big-shapes redraw, cut to 24 tones
+c = Image.open(os.path.join(D, 'clean.png'))
+c.quantize(24, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert('RGBA').save(os.path.join(D, 'clean.png'))
