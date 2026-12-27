@@ -9643,3 +9643,6 @@ Rendered every gun's reload through the game code (gloves not drawn). Positions 
 
 ## 2026-12-27 Pop when the gun starts to turn (Yan's clip: "a very noticeable POP ... sideways version to the angled versions")
 The tilt frames were a separate 4 px render of the model (flat colours, no outline, bilinear) next to the drawn side picture. Now made like the v2 side picture, at its pixel size, face = the drawing squashed, walls rising; point filtered; `tiltbake.py` asserts frame 0 equals the v2 picture. The last step into the from-above picture is still the biggest change. The earlier check only measured movement, not looks. Not run in Unity.
+
+## 2026-12-27 Melee swings follow the aim up and down (Yan: "melee weapons are bugged as well attacking down and up")
+NEW MOVES off: `HeldPoseMath.MeleeFrame` only mirrored left/right, so aimed up or down the swing went sideways, and near the vertical it flipped sides mid-swing. The hands and weapon are now turned about the chest toward the aim during wind-up and swing (players and soldiers; not bosses, throws, the whirlwind or executions), and a swing near the vertical keeps one side. View only; hits already used the aim. Not caused by the gun work. Not run in Unity.

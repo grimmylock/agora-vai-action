@@ -275,3 +275,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - Smooth gun turning, not confirmed in Unity yet: (1) reloads in game, also aiming straight up or down and on the other player's screen; (2) a friend's gun turning on the HOST's screen.
 
 - Gun turning, pop fix: aim slowly from level to straight down and up with a pistol and a rifle; no jump from the side picture to the angled ones. Watch the very last step into the from-above picture, memory/hitch when first drawing a gun.
+
+- Melee with NEW MOVES off: swing an axe and a knife aimed straight up, down and diagonal, standing and walking; also a soldier swinging at you from above/below, and on the friend's screen.

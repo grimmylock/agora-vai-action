@@ -5890,6 +5890,12 @@ static class Program {
       var file = "../../Assets/Resources/" + path + ".png"; if (type != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(file)) return null;
       var b = System.IO.File.ReadAllBytes(file); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return new UnityEngine.Texture2D(At(16), At(20));
     };
+    { // 2026-12-27 (Yan: "melee weapons are bugged ... attacking down and up"): at the blow the fist is out toward the aim, whichever way that is
+      foreach (var key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) { var st = HeldPoseMath.StyleOf(key); var g = WeaponArt.GripOf("melee", key); var off = new List<float>();
+        foreach (var deg in new[] { 0f, 45f, 90f, 135f, 180f, -135f, -90f, -45f }) { var f = HeldPoseMath.Frame("melee", g, deg, 0f, 0f, 0f, HeldPoseMath.WindUp + HeldPoseMath.ChopOf(st, 0), -1f, "", 1, key: key);
+          off.Add(Math.Abs(UnityEngine.Mathf.DeltaAngle(deg, MathF.Atan2(HeldPoseMath.ChestY - f.GripY, f.GripX - 8f) * 180f / MathF.PI))); }
+        Check(off.Max() < 40f, $"Melee aimed up and down, {key}: the fist at the blow is within {off.Max():0} degrees of the aim in eight directions"); }
+    }
     var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
     { // every held picture has its V2 twin, V2Pad rows taller, and the switch leaves the grip where it was
       string dir = "../../Assets/Resources/Sprites/Weapons/"; var bad = new List<string>(); int moved = 0, seen = 0;

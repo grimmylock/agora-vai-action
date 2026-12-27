@@ -413,6 +413,12 @@ namespace GameCore
                     ? 0.45f + 0.55f * Mathf.Abs(Mathf.Cos(deg * Mathf.Deg2Rad)) : 1f,   // a sweep foreshortens as it comes at the camera
                 Lean = side * lean, Thrown = throwHold < 0f && sinceThrow >= 0f && sinceThrow < WhipTime && sinceThrow >= 0.5f * WhipTime,
             };
+            // 2026-12-27 (Yan's clip: "melee weapons are bugged ... attacking down and up"): the swing above is drawn side-on, so a player's or soldier's is turned about the chest toward the aim; at rest it is not turned
+            if (!script.HasValue && throwHold < 0f && sinceThrow >= WhipTime && (st == Style.Chop || st == Style.Heavy || st == Style.Knife) && !IsWhirl(st, move))
+            {
+                float w = swingHold >= 0f ? Mathf.Clamp01(swingHold / 0.1f) : sinceSwing >= 0f ? Mathf.Clamp01((SwingLength - sinceSwing) / 0.15f) : 0f;
+                if (w > 0f) Turn(ref fr, Mathf.DeltaAngle(left ? 180f : 0f, angle) * w);
+            }
             if (script.HasValue && script.Value.AbsK > 0f)                                // 2026-12-02: the floating hands placed in the cell (ExecPose.Beat.AbsK): on a wrist, at a throat, on a weapon
             {
                 var asb = script.Value; float ak = Mathf.Clamp01(asb.AbsK);
@@ -422,6 +428,13 @@ namespace GameCore
             }
             if (script.HasValue && (script.Value.Wx != 0f || script.Value.Wy != 0f)) { fr.GunX += left ? -script.Value.Wx : script.Value.Wx; fr.GunY += script.Value.Wy; }   // 2026-12-02 (editor): the weapon moved off the fist (the grip and the hands stay)
             return fr;
+        }
+        /// <summary>The hands and weapon turned `deg` (counterclockwise on screen) about the chest.</summary>
+        static void Turn(ref HeldFrame f, float deg)
+        {
+            float c = Mathf.Cos(deg * Mathf.Deg2Rad), s = Mathf.Sin(deg * Mathf.Deg2Rad);
+            void At(ref float x, ref float y) { float dx = x - 8f, dy = ChestY - y; x = 8f + dx * c - dy * s; y = ChestY - (dx * s + dy * c); }
+            At(ref f.GunX, ref f.GunY); At(ref f.GripX, ref f.GripY); At(ref f.SupX, ref f.SupY); f.GunDeg += deg; f.HandDeg += deg;
         }
         // ---- Use (Yan: "healing doesn't have an animation right now"): while you use an item (Rt.BeginUse .. UseDone) your weapon
         // dips and the free glove works with the item (Sprites/Items/use_<kind>.png, ArtSource/make_use_items.py): a bandage or
@@ -1664,7 +1677,8 @@ namespace GameCore
             float local = Mathf.DeltaAngle(0f, _angle - bodyTurn);
             // 2026-11-23 (Yan: the weapon vibrates in the hand when looking nearly straight up or down): which side the gun is on flips with the sign of cos(aim); with the mouse right over the line that sign flickers every frame. A 3 degree dead band
             // keeps the side it had (the aim is pinned to just past vertical on that side).
-            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); _upright = Mathf.Abs(cl) < (_suitRest && _upright ? 0.2f : 0.05f); if (_upright) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
+            { float cl = Mathf.Cos(local * Mathf.Deg2Rad); bool swinging = mc != null && (mc.SwingFrom >= 0f || Melee.T - mc.SwungAt < HeldPoseMath.SwingLength);   // a swing near the vertical keeps one side (his lunge sways him across it)
+              _upright = Mathf.Abs(cl) < (swinging ? 0.35f : _suitRest && _upright ? 0.2f : 0.05f); if (_upright) { float sg = Mathf.Sin(local * Mathf.Deg2Rad) >= 0f ? 1f : -1f; _faceLeft = VerticalLeft(sg > 0f); local = sg * (90f + (_faceLeft ? 0.1f : -0.1f)); } else _faceLeft = cl < 0f; }
             float since = mc != null ? mc.Since(now) : _suitRest ? 99f : now - _swingAt, hold = mc != null && mc.SwingFrom >= 0f ? now - mc.SwingFrom : -1f;
             var sch = mc ?? MeleeCharge;                                                   // 2026-12-07: a gun-holder has no `mc` (melee only) but its execution poses live on the same Charge: they never played with a gun in hand
             var scriptBeat = sch?.Script(Melee.T);                                        // 2026-12-02: an execution's scripted pose, if one is playing (ExecPose)
