@@ -84,7 +84,7 @@ namespace GameCore
             void Put(int x, int y, Color32 v) { x += X0; y += Y0; if (v.a > 0 && x >= 0 && y >= 0 && x < W && y < H) o[(H - 1 - y) * W + x] = v; }
             if (low != null) for (int y = 13; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - (crouch == (x < 8 ? 3 : 4) ? 1 : 0), low[y * 16 + x]);
             else for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
-            for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, n)); }
+            for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, back > 0 ? -n : n)); }      // from behind, a head turned right shows its back sliding left and the cheek coming in on the right
             return o;
         }
         static bool Ink(Color32 c) => c.r == 20 && c.g == 22 && c.b == 23;
@@ -175,7 +175,7 @@ namespace GameCore
             // the body: whole pixels; cx, hx toward the aim, cy, hy down, never above standing
             int s = Mathf.Abs(up) > 66f ? 0 : (int)side, cx = 0, cy = 1, hdx = 0, hdy = 1, tw = 1;
             if (raise < 0.75f) hdy = raise < 0.1f ? 1 : 2;                                     // dips under the gun as it comes up
-            else if (!own || r > 0.96f) { int sh = k > 0.75f ? 2 : k > 0.3f ? 1 : 0; if (s != 0) { cx = hdx = 1 - sh; cy = hdy = 0; } else cy = hdy = (sh > 0) == (up > 0f) ? 1 : 0; }      // leans into it, each round knocks him back (up or down the screen when he aims along it)
+            else if (!own || r > 0.96f) { int sh = k > 0.75f ? 2 : k > 0.3f ? 1 : 0; cx = hdx = s != 0 && sh > 1 ? -1 : 0; cy = hdy = s == 0 && sh > 0 && up > 0f ? 1 : 0; }      // upright (Yan, 2026-12-27: no leaning forward while aiming), each round knocks him back
             else if (r < 0.05f) cy = hdy = 0;
             else if (r < 0.16f) { cy = r > 0.09f ? 1 : 0; hdy = 1 + cy; }                      // the old magazine is thrown clear: he drops with it
             else if (r < 0.34f) { cx = -1; tw = 0; }                                           // turns to the belt, chin down
@@ -227,10 +227,10 @@ namespace GameCore
             float away = Mathf.Max(act, w * SuitGun.Ramp(since2, 0.2f, 0.4f)), gx = Two.GripX - Two.GunX, gy = Two.GripY - Two.GunY, sx = L(Two.GripX, f.SupX, w), sy = L(Two.GripY, f.SupY, w); near2 = Two.GunY > a.GunY + 0.5f;
             Two.GunX = L(Two.GunX, 8f - side * 5f, away); Two.GunY = L(Two.GunY, 10f, away); Two.GunDeg = Mathf.LerpAngle(Two.GunDeg, -90f, away); Tucked = away > 0.5f; Two.GripX = Two.GunX + gx; Two.GripY = Two.GunY + gy;      // into the belt, behind him
             f.GunX = L(a.GunX, f.GunX, w); f.GunY = L(a.GunY, f.GunY, w); f.GripX = L(a.GripX, f.GripX, w); f.GripY = L(a.GripY, f.GripY, w); f.GunDeg = Mathf.LerpAngle(a.GunDeg, f.GunDeg, w); f.HasSupport = true; f.SupX = sx; f.SupY = sy;
-            if (w < 0.5f)                                                                      // leans into it; the shoulder of the hand that fires gives way
+            if (w < 0.5f)                                                                      // upright; the shoulder of the hand that fires gives way
             {
                 float up = Mathf.DeltaAngle(0f, f.Left ? 180f - aim : aim), m = Mathf.Max(k, k2); int s = Mathf.Abs(up) > 66f ? 0 : (int)side, sh = m > 0.75f ? 2 : m > 0.3f ? 1 : 0, cx = 0, cy = 0, turn = s; bool right = (k >= k2) == !leftFirst;
-                if (s != 0) { cx = 1 - sh; if (sh > 0) turn = right ? s : 0; } else { cy = (sh > 0) == (up > 0f) ? 1 : 0; if (sh > 0) turn = right == back ? 1 : -1; }
+                if (s != 0) { cx = sh > 1 ? -1 : 0; if (sh > 0) turn = right ? s : 0; } else { cy = sh > 0 && up > 0f ? 1 : 0; if (sh > 0) turn = right == back ? 1 : -1; }
                 body = SuitBody.Key(back, s, turn, leg, cx * s, cy, cx * s, cy);
             }
             return f;
@@ -247,16 +247,18 @@ namespace GameCore
         public static void Write(System.IO.BinaryWriter w, Player p)
         {
             var c = Melee.ChargeOf(p); float now = Melee.T, since = now - c.SwungAt; bool wind = c.SwingFrom >= 0f, lift = !wind && c.ThrowFrom >= 0f, threw = !wind && !lift && now - c.ThrewAt < 0.25f, swung = !wind && !lift && !threw && since >= 0f && since < HeldPoseMath.SwingLength;
-            w.Write((byte)((wind ? 1 : 0) | (swung ? 2 : 0) | (lift ? 4 : 0) | (threw ? 8 : 0) | (now - c.GuardAt < 0.25f ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (On ? 128 : 0))); w.Write((byte)(c.Move & 255));
+            w.Write((byte)((wind ? 1 : 0) | (swung ? 2 : 0) | (lift ? 4 : 0) | (threw ? 8 : 0) | (now - c.GuardAt < 0.25f ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (TopGuns ? 64 : 0) | (On ? 128 : 0))); w.Write((byte)(c.Move & 255));
             w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((wind ? now - c.SwingFrom : swung ? since : lift ? now - c.ThrowFrom : threw ? now - c.ThrewAt : 0f) * 100f), 0, 255));
         }
         /// <summary>On a friend's machine. A swing already under way keeps its own clock unless it is more than 60 ms off, so it does not stutter 20 times a second.</summary>
         public static void Apply(Player p, int bits, int move, int age)
         {
-            On = (bits & 128) != 0; var c = Melee.ChargeOf(p); float now = Melee.T, at = now - age / 100f; float Keep(float had) => Mathf.Abs(had - at) < 0.06f || age == 255 && had >= 0f && had < at ? had : at;
+            On = (bits & 128) != 0; TopGuns = (bits & 64) != 0; var c = Melee.ChargeOf(p); float now = Melee.T, at = now - age / 100f; float Keep(float had) => Mathf.Abs(had - at) < 0.06f || age == 255 && had >= 0f && had < at ? had : at;
             if (move != (c.Move & 255)) c.From = -1f; c.Move = move; bool wind = (bits & 1) != 0, lift = (bits & 4) != 0; c.SwingFrom = wind ? Keep(c.SwingFrom) : -1f; c.ThrowFrom = lift ? Keep(c.ThrowFrom) : -1f;
             if ((bits & 2) != 0) c.SwungAt = Keep(c.SwungAt); if ((bits & 8) != 0) c.ThrewAt = Keep(c.ThrewAt); if ((bits & 16) != 0 && now - c.GuardAt > 0.5f) c.GuardAt = now; if ((bits & 32) != 0 && now - c.BrokenAt > 0.5f) c.BrokenAt = now;
         }
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => On = false;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => On = TopGuns = false;
+        /// <summary>2026-12-27: guns aimed straight down or up are seen from above (HeldWeaponView.ShowTop). Testing Ground switch; sent to a friend with On.</summary>
+        public static bool TopGuns;
     }
 }

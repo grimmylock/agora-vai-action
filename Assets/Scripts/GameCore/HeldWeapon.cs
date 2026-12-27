@@ -468,6 +468,12 @@ namespace GameCore
             f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (along * ce - 3.1f * se)); f.SupY = Mathf.Round(f.GunY - (along * se + 3.1f * ce) - 0.5f) + 0.5f;
             f.GunDeg += side * 4f * Mathf.Sin(ph * Mathf.PI * 2f); f.GripY += 0.5f * Mathf.Sin(ph * Mathf.PI);       // the revolver bucks with every slap
         }
+        /// <summary>A player fanning from the hip (2026-12-27): seconds into the slap of the last shot for ApplyGunslinger stage 3, or -1. In bullet time his shots come closer together on the game clock, so the slap speeds up with them.</summary>
+        public static float FanT(Weapon w, bool aiming, float since)
+        {
+            float t = since / (Rt.SlowMo ? Rt.SlowScale : 1f);
+            return Gunplay.Fans(w, aiming) && t >= 0f && t < MarshalBoss.FanShotGap * 1.3f ? t : -1f;     // (1.3: a late frame between two shots must not drop the hand)
+        }
         public static float ApplyUse(ref HeldFrame f, string kind, float t)
         {
             var (ux, uy, udeg, lower) = UsePose(kind, t, f.Left);
@@ -1108,7 +1114,7 @@ namespace GameCore
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { HandCache.Clear(); ItemSprites.Clear(); }
+        private static void ResetCaches() { HandCache.Clear(); ItemSprites.Clear(); TopCache.Clear(); }
 
 
         private float _shotAt = -99f, _kick, _climb, _recover, _hold;
@@ -1174,7 +1180,7 @@ namespace GameCore
             else { lx = 0.35f * (g[4] - g[0]) / WeaponArt.PixelsPerUnit; ly = side * 0.35f * (g[1] - g[5]) / WeaponArt.PixelsPerUnit; }
             return Sel.transform.TransformPoint(new Vector3(lx, ly, 0f));
         }
-        public Sprite GunSprite => _duel != null ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a turned one)
+        public Sprite GunSprite => _duel != null && !_duel.Suit ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a boss's turned one; the ordinary new moves hold the plain one, and any melee weapon)
         public SpriteRenderer GunRenderer => _gun;      // 2026-11-23: the Verger's afterimage copies the held scythe too
 
         public void Recoil(WeaponFeel f, float scale)
@@ -1234,6 +1240,7 @@ namespace GameCore
         /// <summary>The muzzle in the gun's own space (the gun turns around its grip point).</summary>
         public Vector3 MuzzleLocal()
         {
+            if (!_sel2 && _topMuzzle >= 0f) return new Vector3(_topMuzzle / WeaponArt.PixelsPerUnit, 0f, 0f);
             var g = _sel2 ? _g2 : _g;
             if (g == null) return Vector3.zero;
             float side = Sel.flipY ? -1f : 1f;
@@ -1317,7 +1324,7 @@ namespace GameCore
             float k = Mathf.Max(Time.deltaTime, 0.0001f) * 6f; _walkK = Mathf.MoveTowards(_walkK, wk, k); _runK = Mathf.MoveTowards(_runK, rk, k);
             StartAct(clean); if (Act == Rt.Act.Crawl && ShowCrawl(armor, clean) || Act == Rt.Act.Fall && ShowFall(armor, back)) return;
             if (ShowDuel(weapon, armor, unitPos, aimAt, visible)) return;
-            ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand);
+            _topMuzzle = -1f; ShowCore(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowTop(weapon, armor, visible, offhand);
             if (weapon != null && (VergerScythe.Away(weapon) || KingHammer.Away(weapon))) { _gun.gameObject.SetActive(false); foreach (var sm in _smear) sm.gameObject.SetActive(false); }       // 2026-12-02: the scythe is in the air (Melee.Air): the hands stay where the throw left them, the blade is not in them
             if (UseKind != null || _actK > 0f) return;                                                               // using an item: no walk/run swing on top of the use pose (it moved the glove off the item and the free-arm hang replaced it)
             bool carrying = _carryK > 0.01f;
@@ -1339,6 +1346,42 @@ namespace GameCore
             _swingParts[0] = _gun; _swingParts[1] = _gun2; _swingParts[2] = _grip; _swingParts[3] = _support; _swingParts[4] = _mag; _swingParts[5] = _barrels; _swingParts[6] = _part2; _swingParts[7] = _optic; _swingParts[8] = _under; _swingParts[9] = _magHd; _swingParts[10] = _shell;   // 2026-11-24 (stutter hunt): a cached array, not a new one every frame for every visible unit
             foreach (var r in _swingParts) if (r != null && r.gameObject.activeSelf && !(freeArm && r == _support)) { r.transform.localPosition = Swing(r.transform.localPosition); r.transform.localRotation = Quaternion.Euler(0f, 0f, r.transform.localEulerAngles.z + th); }
         }
+        // 2026-12-27 (Yan): a gun aimed straight down or up (within 22.5 degrees) is drawn as seen from above, the gloves UNDER it on the grip and handguard. Testing Ground switch (SuitPose.TopGuns).
+        // Aiming and firing only: carrying, reloading, jams, item use, two pistols and bosses keep the side view. No scope or bayonet is drawn from above. View only.
+        public const float TopArc = 22.5f;
+        float _topMuzzle = -1f;
+        static readonly Dictionary<string, Sprite> TopCache = new Dictionary<string, Sprite>();
+        void ShowTop(Weapon weapon, ArmorDef armor, bool visible, Weapon offhand)
+        {
+            if (!SuitPose.TopGuns || !visible || weapon?.Db == null || offhand?.Db != null || !_gun.gameObject.activeSelf || UseKind != null || _actK > 0f || ScriptBeat.HasValue || GunStage > 0 || JawHold || _carryK > 0.1f) return;
+            if (_reloadTime > 0f && Time.time < _reloadAt + _reloadTime) return;
+            if (!(Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))) return;
+            var (cat, key) = WeaponArt.Identify(weapon.Db);
+            float turn = _gun.transform.parent != null ? _gun.transform.parent.localEulerAngles.z : 0f, local = Mathf.DeltaAngle(0f, _angle);
+            if (cat == "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, turn)) > 1f || Mathf.Abs(Mathf.Abs(local) - 90f) > TopArc || !TopGunArt.Guns.TryGetValue(key, out var t)) return;
+            if (!TopCache.TryGetValue(key, out var sp) || sp == null)
+            {
+                var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_top"); if (tx == null) return;
+                tx.filterMode = FilterMode.Bilinear;
+                sp = TopCache[key] = Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(t[0], t[1]), WeaponArt.PixelsPerUnit * 4f, 0, SpriteMeshType.FullRect);
+            }
+            bool up = local > 0f, small = cat == "sidearm";
+            float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
+            // the grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
+            float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[6] : (small ? 12.2f : 13.4f);
+            Vector3 grip = Local(ox - ca * kick, oy + sa * kick), along = new Vector3(ca, sa, 0f) / 16f, side = new Vector3(-sa, ca, 0f) / 16f;
+            _gun.sprite = sp; _gun.flipX = _gun.flipY = false; _gun.sortingOrder = _base + (up ? -3 : 3);
+            _gun.transform.localPosition = grip; _gun.transform.localRotation = Quaternion.Euler(0f, 0f, local); _gun.transform.localScale = Vector3.one;
+            var hand = HandSprite(armor, true);
+            for (int i = 0; i < 2; i++)
+            {
+                var r = i == 0 ? _grip : _support; r.gameObject.SetActive(true); r.sprite = hand; r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2);
+                r.transform.localPosition = grip + along * (i == 0 ? 0f : t[3]) + side * t[4 + i]; r.transform.localRotation = Quaternion.identity;
+            }
+            _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
+            _topMuzzle = t[2];
+        }
+
         /// <summary>2026-12-02 (Yan: "the weapon is in front of the character sprite even if they're facing north" is back): off (the default), a carried gun sorts behind a body that shows its back, like an aimed one. On is the 2026-11-23 rule (9cy), which drew the carried gun in front of a body seen from behind.</summary>
         public static bool CarryInFrontWhenAway = false;
 
@@ -1619,6 +1662,8 @@ namespace GameCore
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee" && sch.ScriptVictim && ExecPose.VictimGun(sch.ScriptKind)) { var rs = ExecPose.VictimReachShift(sch.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (GunStage > 0) HeldPoseMath.ApplyGunslinger(ref f, GunStage, GunT);
+            else if (Unit is Player fp && _w2 == null && UseKind == null && !scriptBeat.HasValue && !(_reloadTime > 0f && now < _reloadAt + _reloadTime)
+                && HeldPoseMath.FanT(weapon, Rt.Of(fp).Aiming, now - _shotAt) is float ft && ft >= 0f) { HeldPoseMath.ApplyGunslinger(ref f, 3, ft); suitHand = f.HasSupport && suitGun; }
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {
                 float udeg = HeldPoseMath.ApplyUse(ref f, UseKind, UseT);

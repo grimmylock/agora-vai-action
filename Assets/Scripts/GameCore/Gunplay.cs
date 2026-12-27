@@ -341,6 +341,7 @@ namespace GameCore
             public float X, Y, Dx, Dy, H, Up, Gone, Range, Speed, Wait, X0, Y0, Through = 1f;
             public int CoverX = -1, CoverY = -1, Pellets = 1;
             public float FeetAdj;                              // the aimed body's ground line minus a man's (Ballistics.Feet - FeetBelow): -0.5 for a creature boss, so the tracer is drawn at the height the hit model reads (drawing only)
+            public ICombatant AimUnit;                         // the body under a player's crosshair when it fired (drawing only)
             public float AimDist;                              // distance to the body aimed at (0 = unknown: NPC shots keep the muzzle ramp)
             public bool Ambush, First, AtEel, OnBody = true;                  // AtEel: aimed at the eel (it may hit the parts of its body that are in the air)
             public Ballistics.Hit Hit;                         // set when it lands
@@ -384,9 +385,11 @@ namespace GameCore
             return 1f - 0.5f * System.Math.Min(1f, (dist - start) / (reach - start));
         }
 
-        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
+        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): from the hip they fan full auto while the trigger is held (2026-12-27, Yan: "full auto when not aimed ... similar to the sheriff"), aimed they cycle one click at their listed rate.</summary>
         public static readonly HashSet<string> Fanners = new HashSet<string> { "Varga's Frontier Revolver" };
-        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && (Levers.Contains(w.Db.Name) || Fanners.Contains(w.Db.Name)) ? 3f : 1f;
+        public const float FanRpm = 60f / MarshalBoss.FanShotGap;   // the Marshal's own fan, ~353 rpm: tune here
+        public static bool Fans(Weapon w, bool aiming) => !aiming && w?.Db != null && Fanners.Contains(w.Db.Name);
+        public static float HipRate(Weapon w, bool aiming) => Fans(w, aiming) ? FanRpm / For(w).Rpm : !aiming && w?.Db != null && Levers.Contains(w.Db.Name) ? 3f : 1f;
 
         /// <summary>The numbers the pack screen shows for a gun (like the armor line): damage, rate, reload, reach, steadied spread, and the hip-fire trick if it has one.</summary>
         public static string Stats(Weapon w)
@@ -399,6 +402,7 @@ namespace GameCore
         }
         public static readonly List<Round> Flying = new List<Round>();
         public static float AimFeetAdj;                        // set with AimDist by the player's fire code (drawing only)
+        public static ICombatant AimUnit;                      // with AimDist (drawing only)
         public static float AimDist;                           // set by the player's fire code: how far the body under the crosshair is (drawing only)
         public static bool AimOnBody = true;                   // false while a player's crosshair is on no body: the round is then DRAWN straight out of the muzzle (visual only, see DrawH / DrawEase)
         /// <summary>Height the round is drawn at: the real one (aim height + climb) over a body, else the height it left the gun at - a shot at empty floor never rises or fans above the gun (Yan, 2026-12-10).</summary>
@@ -436,12 +440,12 @@ namespace GameCore
                 float side = (aimSide + Gauss() * hd.Choke) * 0.0174533f, up = (aimUp + Gauss() * hd.Choke) * 0.0174533f;
                 float c = (float)System.Math.Cos(side), s = (float)System.Math.Sin(side);
                 var r = new Round { Shooter = shooter, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = dx * c - dy * s, Dy = dx * s + dy * c,
-                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist, FeetAdj = AimFeetAdj };
+                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist, AimUnit = AimUnit, FeetAdj = AimFeetAdj };
                 Flying.Add(r); rounds.Add(r);
             }
             // the trigger pull itself: flash, sound, kick, casing (CombatFxView); the gun points along the shot
             CombatFx.Add(new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Flying = true, AtEel = AimAtEel,
-                EndX = x0 + dx * 6f, EndY = y0 + dy * 6f, FromX = shooter.X, FromY = shooter.Y });
+                EndX = x0 + dx * 6f, EndY = y0 + dy * 6f, FromX = shooter.X, FromY = shooter.Y, ToX = UnityEngine.Mathf.RoundToInt(x0 * 16f), ToY = UnityEngine.Mathf.RoundToInt(y0 * 16f) });   // (To: the muzzle tile point in 1/16, for a friend's drawn copy)
             if (!CombatRules.IsMelee(w)) Noise.Make(shooter.X, shooter.Y, w.Db != null && w.Db.InnateSuppressor ? Noise.Suppressed : Noise.Shot, shooter);
             return rounds;
         }
@@ -470,12 +474,37 @@ namespace GameCore
                 hit.Through = r.Through; hit.CoverX = r.CoverX; hit.CoverY = r.CoverY; hit.Dist = r.Gone;
                 if (hit.Unit != null && r.Pierce > 0 && hit.Part != "Shield" && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
                 {
-                    Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
+                    Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets, r);
                     (r.Hurt ?? (r.Hurt = new HashSet<ICombatant>())).Add(hit.Unit); r.Pierce--; r.Through *= r.PierceMul; r.First = false;
                     continue;
                 }
                 Flying.RemoveAt(i--);
                 Land(r, hit);
+            }
+        }
+
+        /// <summary>A joined friend: the host flies the rounds, so the friend's machine flies drawn copies of them from the shot event. Same speed, reach and stops; they hurt nothing and leave no mark.</summary>
+        public static void Ghost(FxEvent e)
+        {
+            var w = e.Weapon; if (w == null || e.Actor == null) return;
+            var hd = For(w); float x0 = e.ToX / 16f, y0 = e.ToY / 16f, dx = e.EndX - x0, dy = e.EndY - y0, l = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return;
+            for (int p = 0; p < hd.Pellets; p++)
+            {
+                float a = UnityEngine.Mathf.Atan2(dy, dx) + (hd.Pellets > 1 ? Gauss() * hd.Choke * 0.0174533f : 0f);
+                Flying.Add(new Round { Shooter = e.Actor, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = UnityEngine.Mathf.Cos(a), Dy = UnityEngine.Mathf.Sin(a), H = 0.45f, OnBody = false,
+                    Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = e.Delay, Pellets = hd.Pellets, First = p == 0 });
+            }
+        }
+        public static void FlyGhosts(float dt)
+        {
+            for (int i = 0; i < Flying.Count; i++)
+            {
+                var r = Flying[i];
+                if (r.Map != TerrainMap.ZoneId) { Flying.RemoveAt(i--); continue; }
+                if (r.Wait > 0f) { r.Wait -= dt; continue; }
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, System.Math.Min(r.Speed * dt, r.Range - r.Gone), r.H, Targets(r.Shooter));
+                r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;
+                if (hit.Unit != null || hit.Wall || hit.Cover || r.Gone >= r.Range - 0.001f) Flying.RemoveAt(i--);
             }
         }
 
@@ -486,7 +515,7 @@ namespace GameCore
         {
             r.Hit = hit;
             var shooter = r.Shooter;
-            Resolve(shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
+            Resolve(shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets, r);
             if (!r.First) return;
             if (!(shooter is Player))
                 foreach (var pl in Player.All)                                                  // co-op: whoever it just missed
@@ -515,7 +544,7 @@ namespace GameCore
 
         /// <summary>Damage (armor as before: CombatRules.PhysicalDamage), aggro, death hooks and the shot's effects.</summary>
         public static System.Action<ICombatant, Weapon, Ballistics.Hit> Probe;   // the harness listens to where every round ends (RTBAL=7); nothing in the game sets it
-        static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets)
+        static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets, Round r = null)
         {
             Probe?.Invoke(shooter, w, hit); if (first && shooter is Player) WeaverBoss.CutByShot(shooter, hit.EndX, hit.EndY);
             var fx = new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Pellet = !first, Landed = true,
@@ -527,13 +556,18 @@ namespace GameCore
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
             }
             var target = hit.Unit;
+            if (target != null && r != null)                  // drawn where the tracer is: at its height, and on the crosshair's spot when that is the body it was aimed at
+            {
+                fx.Lift = DrawH(r) * Ballistics.BodyTiles - Ballistics.FeetBelow - r.FeetAdj;
+                if (target == r.AimUnit) { fx.EndX = r.X0 + r.Dx * r.AimDist; fx.EndY = r.Y0 + r.Dy * r.AimDist; }
+            }
             if (target != null && Hound.DodgesShot(shooter, target)) { fx.Landed = false; CombatFx.Add(fx); return; }   // 2026-12-20: a Veil/Pallid hound slips the round
             if (target is Player shp && hit.Part == "Shield")                              // riot shield: the round is spent on the plate
             {
                 Shield.Absorb(shp, RoundDamage(w, "Torso", hit.Dist, pellets) * hit.Through * (CombatRules.IsShotgun(w) ? Shield.ShotgunMul : 1f));
                 fx.Kind = "deflect"; fx.Target = shp; fx.Landed = false; CombatFx.Add(fx); return;
             }
-            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || GauntBoss.Shielded(target) || ArrayCommander.Shielded(target) || Preacher.Shielded(target) || Lurker.LanternHit(target)))   /* 2026-12-16: a Ferryman under water: the round hits its lantern (it surfaces blind) */   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
+            if (target != null && (Boss.Deflects(target) || Tier2Story.ShieldsElder(shooter, target) || ArrayCommander.Shielded(target) || Preacher.Shielded(target) || Lurker.LanternHit(target)))   /* 2026-12-16: a Ferryman under water: the round hits its lantern (it surfaces blind) */   // Boss 1: he swats it away unless he's staggered; "Taken": the Elder Gaunt shrugs off the soldiers' rounds
             {
                 fx.Kind = "deflect"; fx.Target = target; fx.Landed = false; Boss.OnDeflect(target); VisorFocus.Shot(target, shooter);
                 CombatFx.Add(fx);

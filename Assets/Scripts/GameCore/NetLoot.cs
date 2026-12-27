@@ -10,8 +10,8 @@ namespace GameCore
 {
     public static partial class Net
     {
-        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10, CmdLog = 11, CmdSearch = 12, CmdWorld = 13, CmdPack = 14;
-        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5, GiftQuest = 6, GiftRep = 7, GiftThrown = 8, GiftText = 9, GiftWear = 10, GiftWipe = 11;
+        const byte CmdTake = 1, CmdTakeAll = 2, CmdTakeRu = 3, CmdTakeAmmo = 4, CmdPut = 5, CmdDrop = 6, CmdClose = 7, CmdRu = 8, CmdStock = 9, CmdAmmo = 10, CmdLog = 11, CmdSearch = 12, CmdWorld = 13, CmdPack = 14, CmdHire = 15, CmdDismiss = 16;
+        const byte GiftItem = 1, GiftAmmo = 2, GiftRu = 3, GiftXp = 4, GiftKill = 5, GiftQuest = 6, GiftRep = 7, GiftThrown = 8, GiftText = 9, GiftWear = 10, GiftWipe = 11, GiftRemove = 12;
         const byte TextJobs = 0, TextWorld = 1;
         static string _text = "";                        // client: the host's log or world page, arriving in pieces
         const int ItemBytes = 420;                       // what one snapshot spends on gifts, loot lists and ground items, split between the friends
@@ -69,21 +69,25 @@ namespace GameCore
         {
             if (!Guest(p) || it.Type == "consumable") return false;
             var c = Kits[p];
-            if (it.Type == "key") { Queue(c, w => { w.Write(GiftItem); WriteItem(w, it); }); return false; }   // a key is on both: the host's doors look for it on their body
+            if (Mirrored(it)) { Queue(c, w => { w.Write(GiftItem); WriteItem(w, it); }); return false; }   // on both: the host's doors and jobs look for it on their body
             if (it.Type == "ammo") { GiveAmmo(p, c, Ammo.Normalize(p, string.IsNullOrEmpty(it.Key) ? "Standard" : it.Key), System.Math.Max(1, it.Qty)); return true; }
             Queue(c, w => { w.Write(GiftItem); WriteItem(w, it); });
             GameLog.Write($"{p.CharacterName} picked up {it.Name}.");
             return true;
         }
 
+        /// <summary>Keys and oddments (job things, trophies): the friend owns them, and the host's copy of their body carries them too,
+        /// because doors and turn-ins look there. Their sheet says which they have; the host says when it takes one.</summary>
+        public static bool Mirrored(InventoryItem it) => it.Type == "key" || it.Type == "misc";
+        public static void GuestRemove(Player p, string id, int qty) => Queue(Kits[p], w => { w.Write(GiftRemove); w.Write(id); w.Write(qty); });
+
         public static void GuestXp(Player p, int xp) => Queue(Kits[p], w => { w.Write(GiftXp); w.Write(xp); });
 
-        /// <summary>A friend's kill: their XP and the things their rank milestones count.</summary>
+        /// <summary>A friend's kill: the things their rank milestones count (the XP is shared out apart).</summary>
         public static void GuestKill(Player p, ICombatant target)
         {
             int rank = target is HumanEnemy h ? CombatRules.RankIndex(h.Rank) : 0, tier = target is Mutant m && m.Db != null ? m.Db.Tier : 0; bool named = target is Mutant n && n.Named;
-            int xp = Player.KillXp(target);
-            Queue(Kits[p], w => { w.Write(GiftKill); w.Write(xp); w.Write((byte)System.Math.Max(0, rank)); w.Write((byte)tier); w.Write(named); });
+            Queue(Kits[p], w => { w.Write(GiftKill); w.Write((byte)System.Math.Max(0, rank)); w.Write((byte)tier); w.Write(named); });
         }
 
         /// <summary>A job done, for a friend: their count, their XP.</summary>
@@ -131,12 +135,14 @@ namespace GameCore
                 var body = c.Looting;
                 if (cmd == CmdClose) c.Looting = null;
                 else if (cmd == CmdLog) SendText(c, TextJobs, QuestText());
+                else if (cmd == CmdHire) Companion.Hire(p);
+                else if (cmd == CmdDismiss) { if (Companion.Owner == p) Companion.Dismiss(); }
                 else if (cmd == CmdWorld) SendText(c, TextWorld, WorldUI.Describe());
                 else if (cmd == CmdPack)
                 {
                     int x = r.ReadInt32(), y = r.ReadInt32(); var zone = r.ReadString(); var items = new List<InventoryItem>();
                     for (int n = r.ReadByte(); n > 0; n--) items.Add(ReadItem(r));
-                    foreach (var it in items) if (it.Type == "consumable" || it.Type == "key") p.RemoveItem(it.Id, System.Math.Max(1, it.Qty));
+                    foreach (var it in items) if (it.Type == "consumable") p.RemoveItem(it.Id, System.Math.Max(1, it.Qty));
                     Death.DropPackAt(x, y, zone, items);
                 }
                 else if (cmd == CmdSearch) { if (!Body.Down(p)) { Rt.Reach(p, p.X, p.Y); if (!AnomalyEngine.TrySearchAnomaly(p)) { ZoneTravel.SearchArea(p); QuestSystem.TryInvestigate(p); } } }
@@ -225,6 +231,7 @@ namespace GameCore
                     if (last) { if (which == TextWorld) WorldUI.Show(_text); else ChoiceUI.Show("QUESTS", _text, new List<string> { "Close" }, _ => { }); _text = ""; }
                     continue;
                 }
+                else if (kind == GiftRemove) { var id = r.ReadString(); p.RemoveItem(id, r.ReadInt32()); continue; }
                 else if (kind == GiftWear) { Death.WearOne(p); p.ApplyArmorModsForPlayer(); continue; }
                 else if (kind == GiftWipe) { int x = r.ReadInt32(), y = r.ReadInt32(); DropHalf(p, x, y, r.ReadString()); continue; }
                 else if (kind == GiftThrown) { if (NetWorld.WeaponWire(p.EquippedWeapon) == r.ReadUInt16()) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; } continue; }
@@ -233,8 +240,8 @@ namespace GameCore
                 else if (kind == GiftXp) { int xp = r.ReadInt32(); if (xp > 0) p.GainXp(xp); else p.LoseXp(-xp); continue; }
                 else if (kind == GiftKill)
                 {
-                    int xp = r.ReadInt32(); p.MaxNpcRankKilled = System.Math.Max(p.MaxNpcRankKilled, r.ReadByte()); p.MaxMutantTierKilled = System.Math.Max(p.MaxMutantTierKilled, r.ReadByte()); if (r.ReadBoolean()) p.NamedKilled++;
-                    p.GainXp(xp); p.CheckRankUp(); continue;
+                    p.MaxNpcRankKilled = System.Math.Max(p.MaxNpcRankKilled, r.ReadByte()); p.MaxMutantTierKilled = System.Math.Max(p.MaxMutantTierKilled, r.ReadByte()); if (r.ReadBoolean()) p.NamedKilled++;
+                    p.CheckRankUp(); continue;
                 }
                 Sfx.Play("pickup");
             }
@@ -264,6 +271,9 @@ namespace GameCore
         public static void CloseLoot() => Command(CmdClose);
         public static void AskQuests() => Command(CmdLog);
         public static void AskWorld() => Command(CmdWorld);
+        public static void HireHelp() => Command(CmdHire);
+        public static void DismissHelp() => Command(CmdDismiss);
+        public static string Partner; public static int PartnerHp; public static bool PartnerMine;   // client: the squad's hired hand, for the shop's Hire tab
 
         /// <summary>Client, after a wipe: the host's rule, on your own things.</summary>
         static void DropHalf(Player p, int x, int y, string zone)

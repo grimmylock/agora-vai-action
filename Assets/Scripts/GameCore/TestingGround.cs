@@ -528,10 +528,13 @@ namespace GameCore
 
         /// <summary>Every frame on the range (Rt.WorldTick): dummies stay put and unaware, heal or stand up again, and HP lost
         /// without a Note becomes a number too.</summary>
+        /// <summary>Old damage numbers go. A joined friend runs only this of Tick.</summary>
+        public static void ExpireNumbers() { float now = T; for (int i = Numbers.Count - 1; i >= 0; i--) if (now - Numbers[i].At > NumberSeconds) Numbers.RemoveAt(i); }
+
         public static void Tick()
         {
             float now = T;
-            Numbers.RemoveAll(n => now - n.At > NumberSeconds);
+            ExpireNumbers();
             foreach (var e in EncounterState.Enemies.ToList())
             {
                 int hp = e.Hp, last = LastHp.TryGetValue(e, out var l) ? l : hp, noted = Noted.TryGetValue(e, out var n) ? n : 0;

@@ -348,6 +348,7 @@ namespace GameCore
             int idx = Inventory.Items.FindIndex(i => i.Id == itemId);
             if (idx < 0) return false;
             var it = Inventory.Items[idx];
+            if (Net.Guest(this) && Net.Mirrored(it)) Net.GuestRemove(this, itemId, qty);   // a job took it: gone from their machine too
             if (it.Qty <= qty) Inventory.Items.RemoveAt(idx);
             else it.Qty -= qty;
             ApplyCarryEffects();

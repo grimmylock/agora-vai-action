@@ -166,6 +166,10 @@ namespace GameCore
                     }
                 }
             }
+            else if (_tab == Tab.Hire && Net.Client && Net.Partner != null)   // the hired hand is in the host's world: what the snapshot says of them
+            {
+                _rows.Add(new Row { Label = $"{Net.Partner} walks with the squad ({Net.PartnerHp} HP)", Price = "", Afford = Net.PartnerMine, DoLabel = "DISMISS", Desc = "A Wanderer walks with you, holds fire while you sneak and fights beside you.", Do = () => { if (Net.PartnerMine) Net.DismissHelp(); } });
+            }
             else if (_tab == Tab.Hire)
             {
                 bool has = Companion.Alive;
