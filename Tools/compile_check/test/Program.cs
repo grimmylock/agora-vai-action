@@ -2790,6 +2790,19 @@ static class Program {
           float a = Side(hd), c = Side(hp), miss = Ahead(hd) < 0f && Ahead(hp) < 0f ? 99f : a * c <= 0f ? 0f : Math.Min(Math.Abs(a), Math.Abs(c));
           if (print) Console.WriteLine($"{kind,-22} {gun,-16} {(m > 0 ? "L>R" : "R>L")} {(left ? "left" : "right")} t {t:0.000} barrel {Math.Atan2(-uy, Math.Abs(ux)) * 180 / Math.PI,5:0} lean {f.Lean,4:0} vic ({dx:0.0},{dy:0.0}) head {a,5:0.0} hips {c,5:0.0} miss {miss:0.0}");
           if (miss > worst) { worst = miss; at = $"{(m > 0 ? "from the left" : "from the right")}, {t:0.000} s"; } }
+        // the same through the view that draws it (HeldWeaponView.Show), the gun carried at rest before it starts, as in the game: a carried pistol or SMG sits on one fixed side of the body, whichever way he faces
+        int wrong = 0, seen = 0; string first = ""; var hook = UnityEngine.Resources.Hook; bool on = SuitPose.On; float time0 = UnityEngine.Time.time, dt0 = UnityEngine.Time.deltaTime;
+        try {
+          UnityEngine.Resources.Hook = (q, ty) => ty == typeof(UnityEngine.Texture2D) && q.Contains("/weapon_") ? new UnityEngine.Texture2D(16, 16) : hook?.Invoke(q, ty); UnityEngine.Time.deltaTime = 1f / 60f;
+          foreach (bool suit in new[] { false, true }) foreach (int m in new[] { 1, -1 }) {
+            SuitPose.On = suit; UnityEngine.Time.time = 700f; var w = W(cat, gun); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { MeleeCharge = new Melee.Charge(), Carry = true };
+            for (int i = 0; i < 40; i++) { hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(m, 0f, 0f), true); UnityEngine.Time.time += 1f / 60f; }
+            hv.MeleeCharge.ScriptKind = kind; hv.MeleeCharge.ScriptAt = Melee.T; float cut = ExecPose.Timing(kind).Cut;
+            for (float t = 0f; t < cut + 0.1f; t += 1f / 60f) {
+              float dx = m * (ExecPose.RelX / 16f + ExecPose.VictimMove(kind, t).along - ExecPose.Move(kind, t).along); hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(dx, 0f, 0f), true); UnityEngine.Time.time += 1f / 60f;
+              if (Math.Abs(dx) < 0.3f) continue; seen++; if (hv.AimLeft != dx < 0f) { wrong++; if (first == "") first = $", first {t:0.00} s from the {(m > 0 ? "left" : "right")}, new moves {(suit ? "on" : "off")}"; } } }
+        } finally { UnityEngine.Resources.Hook = hook; SuitPose.On = on; UnityEngine.Time.time = time0; UnityEngine.Time.deltaTime = dt0; }
+        Check(wrong == 0 && seen > 100, $"Execution aim {kind}/{gun}: as drawn, the gun is on the victim's side from start to shot ({wrong} of {seen} frames wrong{first})");
         Check(worst <= 2f, $"Execution aim {kind}/{gun}: the barrel points at the victim when it fires (worst miss {worst:0.0} px {at})");
       }
   }
