@@ -827,13 +827,13 @@ namespace GameCore
                         float flight = b.Acc < 0f ? -b.Speed / b.Acc : 0f;
                         if (t < flight)
                         {
-                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = Pooled(_kit, n++, "Mark", 8);
+                            BulletKit.Pos(b, flight, out var lx, out var ly); float k = t / Mathf.Max(0.01f, flight); var ring = ac ? null : Pooled(_kit, n++, "Mark", 8);      // (the Elder's acid draws a rim at its real radius: DrawElder)
                             if (ring != null) { ring.sprite = ringF != null ? ringF[anim] : White(); ring.color = new Color(AcidTint.r, AcidTint.g, AcidTint.b, 0.3f + 0.5f * k); ring.transform.position = W(lx, ly, 0f); ring.transform.rotation = Quaternion.identity; ring.transform.localScale = new Vector3(1f, 0.75f, 1f) * (b.Radius * (1.4f - 0.4f * k)); }
                             BulletKit.Pos(b, t + 0.03f, out var bx2, out var by2); sr.sprite = !bl && blobF != null ? KitFrame(blobF, t) : AcidSprite(); sr.color = bl ? BloodTint : Color.white; sr.transform.position = W(x, y, 0.35f + 2.6f * Mathf.Sin(Mathf.PI * k)); sr.transform.rotation = !bl && blobF != null ? Quaternion.Euler(0f, 0f, Mathf.Atan2(-(by2 - y), bx2 - x) * Mathf.Rad2Deg) : Quaternion.identity; sr.transform.localScale = Vector3.one * (!bl && blobF != null ? 1f : 1.2f); continue;
                         }
                         float age = t - flight, left = b.Life - t, wob = 1f + 0.04f * Mathf.Sin(now * 5f + i);
                         sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
-                        sr.transform.localScale = new Vector3(1f, 0.8f, 1f) * (b.Radius / 1.2f) * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;
+                        sr.transform.localScale = Vector3.one * b.Radius * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;      // (the sprite is 2 tiles across at scale 1: drawn as big as what burns)
                     }
                     if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
                     {

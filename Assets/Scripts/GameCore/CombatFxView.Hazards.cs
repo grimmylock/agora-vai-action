@@ -70,7 +70,8 @@ namespace GameCore
         /// Built from the mirrored boss and the player list, so a joined friend sees the same (Medium and High only, like all the 2D lights). Wide and weak, or it reads as a halo.</summary>
         internal static void GauntLights()
         {
-            if (!(GauntBoss.Shown is Mutant boss) || !boss.IsAlive()) return;
+            var boss = GauntBoss.Shown as Mutant ?? MotherHollow.Shown?.Unit;      // 2026-12-27: the Pallid Elder too
+            if (boss == null || !boss.IsAlive()) return;
             if (Vision.Shows(boss)) { var (bx, by) = Ballistics.Pos(boss); FxLights.SceneGlow(bx, -by + 1f, 6f, 0.55f, 0.72f, 0.8f, 0.95f); }
             for (int i = 0; i < Player.All.Count; i++) { if (Player.All[i].FlashlightOn) continue; var (x, y) = Ballistics.Pos(Player.All[i]); FxLights.SceneGlow(x, -y + 0.6f, 3.4f, 0.6f, 1f, 0.9f, 0.76f); }
         }
@@ -106,6 +107,51 @@ namespace GameCore
             switch (tint) { case "psy": return new Color(0.7f, 0.28f, 0.95f); case "amber": return new Color(1f, 0.72f, 0.2f); case "lantern": return new Color(0.3f, 0.9f, 0.85f); case "web": return new Color(0.82f, 0.7f, 1f); case "pale": return new Color(0.92f, 0.92f, 0.92f); case "bone": return new Color(0.93f, 0.85f, 0.66f); case "volt": return new Color(0.45f, 0.75f, 1f); case "ember": return new Color(1f, 0.25f, 0.2f); case "tide": return new Color(0.15f, 0.45f, 0.85f); case "flood": return new Color(0.1f, 0.5f, 0.6f); default: return new Color(0.55f, 0.95f, 0.2f); }
         }
 
+        // 2026-12-27 the Pallid Elder's tells and marks, all unlit so the dark cannot swallow them: acid gathering at his mouth while he winds up, a crisp rim at the real burn radius of every lobbed blob, drop and pool,
+        // the edges of the lanes from the burrows, and his maw when he stands outside your light. Built from the mirrored frame, bullets and hazards, so a joined friend sees the same.
+        readonly List<SpriteRenderer> _elder = new List<SpriteRenderer>(); float _elderWind = -1f;
+        void DrawElder(float now)
+        {
+            int n = 0; var f = MotherHollow.Shown; var gc = HazardTint("acid");
+            void Put(Sprite spr, float x, float y, float sx, float sy, float turn, Color col, int order)
+            {
+                var sr = Pooled(_elder, n++, "Elder", order); if (sr == null) return; sr.sortingOrder = order; Unlit(sr); sr.sprite = spr; sr.color = col;
+                sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.Euler(0f, 0f, turn); sr.transform.localScale = new Vector3(sx, sy, 1f);
+            }
+            if (f != null && !f.Drained && f.Unit.IsAlive())
+            {
+                var (hx, hy) = Ballistics.Pos(f.Unit); float side = f.FaceLeft ? -1f : 1f; bool winding = f.Winding && !f.HoppingOut;
+                if (!winding) _elderWind = -1f; else if (_elderWind < 0f) _elderWind = now;
+                if (winding)
+                {
+                    bool lob = MotherHollow.LobKind(f.Doing); float mx = hx + side * (lob ? MotherHollow.LobDX : MotherHollow.MouthDX), my = hy - (lob ? MotherHollow.LobDY : MotherHollow.MouthDY);
+                    float g = Mathf.Clamp01((now - _elderWind) / Mathf.Max(0.2f, f.Doing == "" ? f.PulseWind : MotherHollow.WindOf(f.Doing))), r = 0.12f + 0.38f * g;
+                    Put(DiscSprite(), mx, my, r * 3.2f, r * 3.2f, 0f, new Color(gc.r, gc.g, gc.b, 0.2f + 0.3f * g), WorldArt.SortTop + 9);
+                    Put(AcidSprite(), mx, my, r * 1.4f, r * 1.4f, 0f, new Color(1f, 1f, 1f, 0.5f + 0.5f * g), WorldArt.SortTop + 10);
+                    for (int k = 0; k < 7; k++) { float a = k * 2.399f + now * 3f, d = (1f - (now * 2.2f + k / 7f) % 1f) * 1.1f; Put(White(), mx + Mathf.Cos(a) * d, my + Mathf.Sin(a) * d * 0.7f, 0.07f, 0.07f, 45f, new Color(gc.r, gc.g, gc.b, g), WorldArt.SortTop + 10); }
+                }
+                else if (!Vision.Shows(f.Unit))
+                {
+                    float mx = hx + side * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY, pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
+                    Put(DiscSprite(), mx, my, 1.8f, 1.8f, 0f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), WorldArt.SortTop + 9); Put(DiscSprite(), mx, my, 0.8f, 0.8f, 0f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), WorldArt.SortTop + 10);
+                }
+                foreach (var h in Hazards.All)
+                {
+                    if (h.Kind != "lane" || h.Tint != "acid" || now >= h.SlackAt) continue;
+                    float dx = h.Bx - h.Ax, dy = h.By - h.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.1f) continue; float turn = -Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, a = now >= h.TautAt - Hazards.AimLock ? 0.95f : 0.55f;
+                    for (int s = -1; s <= 1; s += 2) { float ox = -dy / len * s * h.Width * 0.5f, oy = dx / len * s * h.Width * 0.5f; Put(White(), (h.Ax + h.Bx) / 2f + ox, (h.Ay + h.By) / 2f + oy, len, 0.07f, turn, new Color(gc.r, gc.g, gc.b, a), 61); }
+                }
+            }
+            if (f != null) for (int i = 0; i < BulletKit.Count; i++)
+            {
+                ref var b = ref BulletKit.Pool[i]; if (b.Dead || b.Look != MotherHollow.Acid || b.Kind != BulletKit.Puddle && b.Kind != BulletKit.Drop) continue;
+                float t = now - b.Born, land = b.Kind == BulletKit.Drop ? b.Hold : b.Acc < 0f ? -b.Speed / b.Acc : 0f; if (t < 0f || !BulletKit.Pos(b, Mathf.Max(t, land), out var x, out var y)) continue;
+                float k = Mathf.Clamp01(t / Mathf.Max(0.01f, land)), al = t < land ? 0.55f + 0.45f * k : Mathf.Clamp01((b.Life - t) / 1.2f) * 0.85f;
+                Put(RimSprite(b.Radius), x, y, 1f, 1f, 0f, new Color(gc.r, gc.g, gc.b, al), 61);
+                if (t < land) Put(RimSprite(Mathf.Max(0.25f, Mathf.Round(b.Radius * k * 8f) / 8f), 1), x, y, 1f, 1f, 0f, new Color(gc.r, gc.g, gc.b, 0.6f), 61);      // fills outward: when it reaches the rim, it lands
+            }
+            HideFrom(_elder, n);
+        }
         void DrawHazards()
         {
             int n = 0, top = 0, low = 0, glow = 0; float now = Time.time;
@@ -251,14 +297,7 @@ namespace GameCore
                 if (!l.Down) { FxLights.Glow(lx, -(ly - 0.5f), 2.5f, 0.8f + 0.3f * pulse, lc.r, lc.g, lc.b, 0.2f); Round(DiscSprite(), lx, ly - 0.5f, 0.45f, new Color(lc.r, lc.g, lc.b, 0.25f + 0.2f * pulse), 9); Round(DiscSprite(), lx, ly - 0.5f, 0.2f, new Color(1f, 0.95f, 0.7f, 0.9f), 10); }
                 else Round(RingSprite(), lx, ly - 0.5f, 0.35f, new Color(0.5f, 0.5f, 0.5f, 0.45f), 9);
             }
-            // the Pallid Elder in the dark: only his maw shows
-            var ef = MotherHollow.Shown;
-            if (ef != null && !ef.Drained && ef.Unit.IsAlive() && !Vision.Shows(ef.Unit))
-            {
-                var (hx, hy) = Ballistics.Pos(ef.Unit);
-                float mx = hx + (ef.FaceLeft ? -1f : 1f) * MotherHollow.MouthDX, my = hy - MotherHollow.MouthDY; var gc = HazardTint("acid"); float pulse = 0.5f + 0.5f * Mathf.Sin(now * 3.2f);
-                Round(DiscSprite(), mx, my, 0.9f, new Color(gc.r, gc.g, gc.b, 0.10f + 0.06f * pulse), 9); Round(DiscSprite(), mx, my, 0.4f, new Color(gc.r, gc.g, gc.b, 0.55f + 0.25f * pulse), 10);
-            }
+            DrawElder(now);
             HideFrom(_hz, n); HideFrom(_hzTop, top); HideFrom(_hzFloor, low); HideFrom(_hzGlow, glow);
         }
     }

@@ -199,7 +199,12 @@ for _k, _s in _sc.items():
     if not _m or not os.path.exists(_f): continue
     _im = np.array(Image.open(_f).convert('RGBA'))[..., 3] > 0; _w = _im.shape[1] // int(_m.group(1))
     _ppt = int(round(32 / _s * _im.shape[0] / int(_re.search(r'\["%s"\] = new Art \{[^\n]*? H = (\d+)' % _k, _ba).group(1))))   # a strip baked smaller (bake_orderly_small.py) keeps its world size
-    E_['boss:' + _k] = profile(_im[:, 0:_w], _ppt); make_runs('boss:' + _k, _im[:, 0:_w], [], _ppt, mirror=False)
+    _stand = _im[:, 0:_w]
+    if _k == 'pallid_elder':   # 2026-12-27: shots passed through him while he walked (84 % covered): every idle and walk picture counts
+        _wk = np.array(Image.open(os.path.join(R, 'Mutants', 'anim', 'boss_pallid_elder_walk.bytes')).convert('RGBA'))[..., 3] > 0
+        for _st in (_im, _wk):
+            for _i in range(_st.shape[1] // _w): _stand = _stand | _st[:, _i * _w:(_i + 1) * _w]
+    E_['boss:' + _k] = profile(_stand, _ppt); make_runs('boss:' + _k, _stand, [], _ppt, mirror=False)
     for _cm in _re.finditer(r'"boss_%s_(\w+)", Frames = (\d+)' % _k, _ba):       # 2026-11-22: while a boss's attack clip plays its outline gains that clip's (every frame)
         _clip, _n = _cm.group(1), int(_cm.group(2))
         if _clip in ('idle', 'walk', 'run', 'drive', 'hurt', 'death') or _clip.endswith('_b') or (_k, _clip) in (('specimen_v2', 'laser'), ('specimen_v2', 'mind'), ('specimen_v2', 'orbs'), ('specimen_eye', 'charge'), ('grinder', 'spit')): continue   # (clips with the effect baked in: a beam, a ring, a spray: not body)
