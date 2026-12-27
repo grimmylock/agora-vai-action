@@ -1174,7 +1174,7 @@ namespace GameCore
             else { lx = 0.35f * (g[4] - g[0]) / WeaponArt.PixelsPerUnit; ly = side * 0.35f * (g[1] - g[5]) / WeaponArt.PixelsPerUnit; }
             return Sel.transform.TransformPoint(new Vector3(lx, ly, 0f));
         }
-        public Sprite GunSprite => _duel != null ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a turned one)
+        public Sprite GunSprite => _duel != null && !_duel.Suit ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a boss's turned one; the ordinary new moves hold the plain one, and any melee weapon)
         public SpriteRenderer GunRenderer => _gun;      // 2026-11-23: the Verger's afterimage copies the held scythe too
 
         public void Recoil(WeaponFeel f, float scale)

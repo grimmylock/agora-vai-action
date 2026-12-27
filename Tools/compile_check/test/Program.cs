@@ -5715,8 +5715,26 @@ static class Program {
       long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Check(per < 16, $"New moves, the acts: {per} bytes of garbage a man a frame");
     } finally { SuitPose.On = false; Net.Reset(); Rt.On = false; Rt.Reset(); Body.Reset(); Explosions.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.Sneaking = false; Trim(); }
   }
+  static void SuitFacing() {      // 2026-12-27 (Yan: "looking up-left and up-right is inverted"): whatever part of the face shows is on the side he aims at, in eight directions, standing, with a gun and swinging
+    var face = new UnityEngine.Color32(200, 150, 110, 255); var hair = new UnityEngine.Color32(90, 60, 30, 255); var ink = new UnityEngine.Color32(20, 22, 23, 255); var hook = UnityEngine.Resources.Hook; var caches = typeof(UnitSprites).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var bodies = typeof(SuitBody).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    UnityEngine.Resources.Hook = (q, t) => { if (t != typeof(UnityEngine.Texture2D) || !q.StartsWith("Sprites/armor_") || q.Contains("unique") || q.EndsWith("_x2")) return null; var x = new UnityEngine.Texture2D(256, 192); var px = new UnityEngine.Color32[256 * 192]; for (int i = 0; i < px.Length; i++) { int c = i % 256 % 16, r = 15 - i / 256 % 16; px[i] = c < 4 || c > 11 ? default : c == 4 || c == 11 || r == 0 || r == 15 ? ink : q.Contains("back") ? hair : face; } x.SetPixels32(px); return x; };
+    try {
+      caches.Invoke(null, null); bodies.Invoke(null, null); string bad = "", suit = "Raider Jacket"; int seen = 0; var g = WeaponArt.GripOf("assault", "VK74"); var fe = WeaponFeel.For(W("assault", "VK74").Db);
+      for (int deg = 0; deg < 360; deg += 45) {
+        float c = MathF.Cos(deg * MathF.PI / 180f); int side = c > 0.34f ? 1 : c < -0.34f ? -1 : 0; bool back = UnitSprites.Away(UnityEngine.Vector3.zero, new UnityEngine.Vector3(c, MathF.Sin(deg * MathF.PI / 180f), 0f)); var keys = new List<(string how, int key)> { ("standing", SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) };
+        var f = SuitGun.Pose(HeldPoseMath.Frame("assault", g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, null, key: "VK74"), deg, back, 1f, g, null, false, fe.Reload, 1f, 0f, fe.Kick, fe.Climb, 0f, 1f, 0, out int gun, out _); keys.Add(("aiming", gun)); if (side != 0 && f.Left != side < 0) bad += $" {deg} gun;"; if (gun != SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) bad += $" {deg} leans while aiming;"; SuitTwo.Pose(f, f, f, deg, false, 1f, 0f, fe.Kick, fe.Climb, 0f, fe.Kick, fe.Climb, 0f, 9f, back, 0, ref gun, out _); if (gun != keys[0].key) bad += $" {deg} leans with two pistols;";
+        SuitRun("Hatchet", deg, "combo", (p, d, t) => { if (t >= 0.02f && keys.Count == 2 && d.Acting) keys.Add(("swinging", d.SuitKey())); });
+        foreach (var (how, key) in keys) {
+          var px = SuitBody.Pixels(suit, key); float fx = 0f, hx = 0f; int fn = 0, hn = 0; for (int i = 0; px != null && i < px.Length; i++) { int row = SuitBody.H - 1 - i / SuitBody.W - SuitBody.Y0; if (row > 6) continue; if (px[i].r == face.r) { fx += i % SuitBody.W; fn++; } else if (px[i].r == hair.r) { hx += i % SuitBody.W; hn++; } }
+          bool mixed = fn > 0 && hn > 0; int at = mixed ? Math.Sign(fx / fn - hx / hn) : 0; if (px == null || at != side || !mixed && (fn > 0) == back) bad += $" {deg} {how}: looks {at}, aims {side};"; else seen++;
+        }
+      }
+      Check(seen == 24 && bad == "", $"New moves: he looks the way he aims and stands upright, in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
+    } finally { UnityEngine.Resources.Hook = hook; caches.Invoke(null, null); bodies.Invoke(null, null); }
+  }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(!SuitPose.On, "New moves for the players: off by default");
+    SuitFacing();
     foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
       Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
       SuitRun(key, 0f, mode, (p, d, t) => {
@@ -5743,6 +5761,24 @@ static class Program {
           Rt.Glide(1f / 60f); CombatFx.Pending.Clear(); foreach (var m in men) { var q = Ballistics.Pos(m); if (was.TryGetValue(m, out var w) && D(w, q) > worst) { worst = D(w, q); at = $"{m.Name} at {i / 60f:0.0} s"; } was[m] = q; } }
         Check(worst < 0.35f, $"soldiers in a fight never jump on the screen ({worst:0.00} tiles in a frame at most, {at}; {raw:0.00} before the glide)"); Console.WriteLine($"SOLDIER JUMP drawn {worst:0.00} ({at}), before the glide {raw:0.00}");
       } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); }
+    }
+    { // 2026-12-26 (found in Unity): whoever dies with a melee weapon in the new moves, at rest or mid-swing, falls and drops THAT weapon (GunSprite looked it up among the three bosses' weapons and threw)
+      var hook = UnityEngine.Resources.Hook; UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.Texture2D) && q.Contains("/weapon_") && !q.EndsWith("body") && !q.EndsWith("mag") && !q.EndsWith("cyl") ? new UnityEngine.Texture2D(16, 16) : hook?.Invoke(q, t); bool gore = GameConstants.Gore; int died = 0, swings = 0; string bad = "";
+      try {
+        GameConstants.Gore = false; Rt.On = true; SuitPose.On = true;
+        foreach (string key in new[] { "Hatchet", "FireAxe", "HuntingKnife" }) foreach (bool mine in new[] { true, false }) foreach (float dieAt in new[] { -1f, 0.05f, 0.2f, 1.5f }) {      // never swung, winding up / striking, going back, at rest again
+          var p = Arena(out int px, out int py); Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 700f; UnityEngine.Time.deltaTime = 1f / 60f; var he = new HumanEnemy("he", px + 1, py, "Raiders", "Rookie", null, null); ICombatant u = mine ? p : he; var w = W("melee", key); w.Owner = u; if (mine) p.EquippedWeapon = w; else he.EquippedWeapon = w;
+          var body = new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>(); var hv = new HeldWeaponView(body) { Unit = u, MeleeCharge = Melee.ChargeOf(u) }; bool acted = false; float from = UnityEngine.Time.time;
+          if (dieAt >= 0f) hv.MeleeCharge.SwungAt = Melee.T;
+          do { hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(4f, 0f, 0f), true); acted |= hv.DuelBodySprite != null || hv.GunRenderer.sprite != null && dieAt >= 0f && dieAt < 0.3f; UnityEngine.Time.time += 1f / 60f; } while (UnityEngine.Time.time - from < dieAt); if (acted) swings++;
+          var mv = new UnitMotionView(null, null); string how = $"{key} {(mine ? "player" : "soldier")} {dieAt:0.00}";
+          try {
+            mv.Kill(u, new UnityEngine.Sprite { texture = new UnityEngine.Texture2D(16, 16), rect = new UnityEngine.Rect(0, 0, 16, 16) }, hv, UnityEngine.Vector3.zero, 1f, 0f, 0, false); var want = WeaponArt.For("melee", key).sprite;
+            if (mv.Ragdolled(u) && want != null && hv.GunSprite == want) died++; else bad += $" {how}: ragdoll {mv.Ragdolled(u)}, weapon {(want == null ? "no art" : hv.GunSprite == null ? "none" : "wrong")};";
+          } catch (Exception ex) { bad += $" {how}: {ex.GetType().Name};"; }
+        }
+      } finally { UnityEngine.Resources.Hook = hook; GameConstants.Gore = gore; SuitPose.On = false; Rt.On = false; Rt.Reset(); Melee.Reset(); }
+      Check(died == 24 && swings == 12, $"New moves: a player or soldier who dies at rest or mid-swing falls and drops his own weapon ({died} of 24, {swings} mid-swing){bad}");
     }
     ActChecks();
     { // 2026-12-26: crouched he steps: left, both, right, both; still = 1; every picture has its own key

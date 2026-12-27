@@ -9504,3 +9504,16 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 - Review fixes: job keys and oddments are on both the friend's machine and the host's copy of them (turn-ins saw neither); a save with a blade drawn stored gun and blade swapped; a visit could mark the friend's own jobs.
 - A friend can hire the Wanderer (who then walks with them) and is asked how to turn in a job they finish.
 - Harness: the hound bite check still fails (not ours); the Portuguese checks pass. Not run in Unity.
+### New moves: dying with a melee weapon in hand (2026-12-26)
+- Found while filming executions in Unity: with the new moves on, `HeldWeaponView.GunSprite` looked the weapon up among the three bosses' (`DuelPose.Weapons[Who]`) while ordinary men have `Who` 3-5: IndexOutOfRange in `UnitMotionView.Kill`, so no ragdoll and no dropped weapon. Not only mid-swing: anybody HOLDING a melee weapon. Ordinary men now drop the picture in their hands. The other places that index by `Who` only ever get a boss (checked: HeldWeapon ShowDuel, DuelBody.Dropped/Weapon) or use the ordinary men's own tables (SuitStand, SuitSet, SuitAlt).
+- Harness: 24 deaths (player and soldier, axe / hatchet / knife, at rest, winding up, going back, after); the old code fails all 24. The stubs' GameObject and AddComponent now return real objects, so views can be tested. Every machine draws its own death, so co-op needs no data. Not run in Unity.
+
+### New moves: up-left and up-right were swapped (2026-12-27)
+- Yan, playing: "looking up-left and up-right is inverted, when i aim left he looks right and vice-versa" (NEW MOVES on). Only the body: the weapon pointed right. `SuitBody.Turned` slid the inside of the head and chest toward the aim and filled the gap with the other side's picture. From the front that is a turned head; from behind it put the cheek on the wrong side. From behind the slide now goes the other way.
+- Standing, walking, crouching, guns, melee and the other actions, for you, soldiers and co-op friends: they all draw through this one place, and nothing extra is sent. With NEW MOVES off there is no turned head, so no fault.
+- Harness `SuitFacing`: eight directions, standing, aiming and swinging; the old code fails 6 of 24, all up-left and up-right. Not run in Unity.
+
+### New moves: no lean while aiming a gun (2026-12-27)
+- Yan: "i don't like how he leans foward during aiming, that can be removed". With a gun up (two pistols too) the chest and head stay over the legs in every direction, for you, soldiers and friends. The gun and hands stay where they were: the stock still sits on the shoulder. Recoil still knocks him back a pixel to where it did before; aimed straight down only the gun kicks now, because his part of it was the lean coming off.
+- Not touched: melee, reloads, and leaning out from behind cover right beside you (an older, separate pose, in both the old and the new moves).
+- Harness `SuitFacing` also checks upright in eight directions. Looked at in the Python redraw (six gun classes, eight directions, at rest and firing). Not run in Unity.
