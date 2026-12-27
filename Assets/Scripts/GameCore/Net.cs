@@ -40,7 +40,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); Partner = null; Clicks.Clear(); Moves.Clear(); _clientNow = _lastPlaced = 0f; _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); Partner = null; Clicks.Clear(); UseSent.Clear(); UseGiven.Clear(); Tapped.Clear(); Moves.Clear(); _clientNow = _lastPlaced = 0f; _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -102,7 +102,7 @@ namespace GameCore
         public static void OnLeave(ulong owner)
         {
             if (!ByOwner.TryGetValue(owner, out var p)) return;
-            TalkBox.Drop(p); ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p); Clicks.Remove(p);
+            TalkBox.Drop(p); ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p); Clicks.Remove(p); UseSent.Remove(p); UseGiven.Remove(p); Tapped.Remove(p);
             GameLog.Write("Co-op: a friend left.");
         }
 
@@ -114,7 +114,8 @@ namespace GameCore
             if (Mode != Role.Host || !ByOwner.TryGetValue(owner, out var p)) return;
             var i = DecodeInput(data);
             if (i.FireDown) { if (!Clicks.TryGetValue(p, out var q)) Clicks[p] = q = new List<(float, (float x, float y)?)>(); q.Add((Time.time, i.Mouse)); }
-            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Item == 0) i.Item = prev.Item; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
+            if (i.Use) { if (UseSent.Add(p)) Tapped.Add(p); } else UseSent.Remove(p);   // E is sent as held: a short press can be overtaken by its release before the host's next frame
+            if (Rt.Remote.TryGetValue(p, out var prev)) { i.FireDown |= prev.FireDown; i.Fire2Down |= prev.Fire2Down; i.Parry |= prev.Parry; i.Throw |= prev.Throw; i.Jump |= prev.Jump; i.Reload |= prev.Reload; i.Ping |= prev.Ping; i.BulletTime |= prev.BulletTime; i.Mode |= prev.Mode; if (i.Quick == 0) i.Quick = prev.Quick; if (i.Item == 0) i.Item = prev.Item; if (i.Order == 0) i.Order = prev.Order; if (i.Pick1 == 0) { i.Pick1 = prev.Pick1; i.PickSeq = prev.PickSeq; } }
             if (i.Kit != null) { if (i.Sheet != null) ApplySheet(p, i.Sheet); ApplyKit(p, i.Kit); p.FlashlightOn = !i.Dark; Kits[p].Gifts.RemoveAll(g => g.Seq <= i.Ack); if (i.Cmds != null) RunCommands(p, i.Cmds); ApplyStock(p, i.Stock); }   // commands first: a kind just bought must not be seeded from the stock too
             Rt.Remote[p] = i; Rt.Of(p).LoadingUntil = i.Loading ? Time.time + LoadingGrace : -1f;   // 2026-12-22: a friend building a map sends this every frame, but one blocking step (the ground paint) can run seconds on a slow PC: if they vanish, it lapses after LoadingGrace
             p.EquippedArmor = NetWorld.ArmorFromWire(i.ArmorIx); p.PhysDR = i.Phys / 200f; p.AnomDR = i.Anom / 200f;   // 2026-12-15: the host's body of a friend wears the friend's armor (head gear by its name, DR as the friend computes it with mods and condition)
@@ -334,14 +335,21 @@ namespace GameCore
         public static Rt.Input TakeInput(Player p)
         {
             if (!Rt.Remote.TryGetValue(p, out var i)) return default;
-            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = held.Ping = false; held.Quick = 0; held.Item = 0; held.Pick1 = 0; held.Order = 0;
+            var held = i; held.FireDown = held.Fire2Down = held.Parry = held.Throw = held.BulletTime = held.Jump = held.Reload = held.Ping = held.Mode = false; held.Quick = 0; held.Item = 0; held.Pick1 = 0; held.Order = 0;
             Rt.Remote[p] = held;
             Trigger(p, ref i);
+            if (Tapped.Contains(p))
+            {
+                if (UseGiven.Contains(p)) i.Use = false;              // let go and pressed again since the last frame: one frame up, so the new press is seen
+                else { i.Use = true; Tapped.Remove(p); }
+            }
+            if (i.Use) UseGiven.Add(p); else UseGiven.Remove(p);
             return i;
         }
 
         /// <summary>Host: clicks sent apart can arrive together, and the gun takes one a shot. Each waits (up to ClickWait) for the gun,
         /// aimed where it was clicked.</summary>
+        static readonly HashSet<Player> UseSent = new HashSet<Player>(), UseGiven = new HashSet<Player>(), Tapped = new HashSet<Player>();   // E: down in the last packet / in the last frame's input / pressed and not yet given
         static readonly Dictionary<Player, List<(float at, (float x, float y)? mouse)>> Clicks = new Dictionary<Player, List<(float, (float x, float y)?)>>();
         const float ClickWait = 0.4f;
         static void Trigger(Player p, ref Rt.Input i)

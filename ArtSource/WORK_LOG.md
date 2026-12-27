@@ -9565,3 +9565,7 @@ Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rew
 - He shows while his fight is on, lit or not, with the soft light (the dark showed only his mouth).
 - Den bones: only the rib and skull piles, fewer, none where he stands.
 - Left as is: the crack ring goes to 16 tiles because it does (150 damage and a shove). Harness green; not seen in Unity.
+
+## Co-op, a friend's E lost under lag (2026-12-27)
+
+- The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.

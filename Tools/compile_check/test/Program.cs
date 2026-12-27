@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8847,6 +8847,25 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(p.EquippedWeapon == gun && p.MeleeWeapon == held, "co-op review: stowing the blade for a save and drawing it again is clean");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); Companion.Current = null; Companion.Owner = null; QuestSystem.Finisher = null; TalkBox.Pages.Clear(); }
+  }
+
+  static void TapChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7);
+      void Send(Rt.Input i) => Net.OnInput(7, Net.EncodeInput(i));
+      // lag: the press and the release arrive between two host frames
+      Send(new Rt.Input { Use = true }); Send(new Rt.Input { Use = true }); Send(default);
+      var a = Net.TakeInput(q); var b = Net.TakeInput(q);
+      Check(a.Use && !b.Use, "co-op tap: an E pressed and let go between two host frames still counts, once");
+      // held, then let go and pressed again within one host frame: the host must see it come up
+      Send(new Rt.Input { Use = true }); var c = Net.TakeInput(q); Send(default); Send(new Rt.Input { Use = true }); var d = Net.TakeInput(q); var e = Net.TakeInput(q); var f2 = Net.TakeInput(q);
+      Check(c.Use && !d.Use && e.Use && f2.Use, "co-op tap: a second press is a new press, and holding stays held");
+      Send(new Rt.Input { Mode = true, BulletTime = true }); Send(default);
+      var g = Net.TakeInput(q); var h = Net.TakeInput(q);
+      Check(g.Mode && g.BulletTime && !h.Mode && !h.BulletTime, "co-op tap: the fire-mode and slow-time keys survive the same way, once");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
   }
 
   static void NetChecks() {
