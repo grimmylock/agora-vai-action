@@ -445,7 +445,7 @@ namespace GameCore
             }
             // the trigger pull itself: flash, sound, kick, casing (CombatFxView); the gun points along the shot
             CombatFx.Add(new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Flying = true, AtEel = AimAtEel,
-                EndX = x0 + dx * 6f, EndY = y0 + dy * 6f, FromX = shooter.X, FromY = shooter.Y });
+                EndX = x0 + dx * 6f, EndY = y0 + dy * 6f, FromX = shooter.X, FromY = shooter.Y, ToX = UnityEngine.Mathf.RoundToInt(x0 * 16f), ToY = UnityEngine.Mathf.RoundToInt(y0 * 16f) });   // (To: the muzzle tile point in 1/16, for a friend's drawn copy)
             if (!CombatRules.IsMelee(w)) Noise.Make(shooter.X, shooter.Y, w.Db != null && w.Db.InnateSuppressor ? Noise.Suppressed : Noise.Shot, shooter);
             return rounds;
         }
@@ -480,6 +480,31 @@ namespace GameCore
                 }
                 Flying.RemoveAt(i--);
                 Land(r, hit);
+            }
+        }
+
+        /// <summary>A joined friend: the host flies the rounds, so the friend's machine flies drawn copies of them from the shot event. Same speed, reach and stops; they hurt nothing and leave no mark.</summary>
+        public static void Ghost(FxEvent e)
+        {
+            var w = e.Weapon; if (w == null || e.Actor == null) return;
+            var hd = For(w); float x0 = e.ToX / 16f, y0 = e.ToY / 16f, dx = e.EndX - x0, dy = e.EndY - y0, l = UnityEngine.Mathf.Sqrt(dx * dx + dy * dy); if (l < 0.01f) return;
+            for (int p = 0; p < hd.Pellets; p++)
+            {
+                float a = UnityEngine.Mathf.Atan2(dy, dx) + (hd.Pellets > 1 ? Gauss() * hd.Choke * 0.0174533f : 0f);
+                Flying.Add(new Round { Shooter = e.Actor, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = UnityEngine.Mathf.Cos(a), Dy = UnityEngine.Mathf.Sin(a), H = 0.45f, OnBody = false,
+                    Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = e.Delay, Pellets = hd.Pellets, First = p == 0 });
+            }
+        }
+        public static void FlyGhosts(float dt)
+        {
+            for (int i = 0; i < Flying.Count; i++)
+            {
+                var r = Flying[i];
+                if (r.Map != TerrainMap.ZoneId) { Flying.RemoveAt(i--); continue; }
+                if (r.Wait > 0f) { r.Wait -= dt; continue; }
+                var hit = Ballistics.Trace(r.Shooter, r.X, r.Y, r.Dx, r.Dy, System.Math.Min(r.Speed * dt, r.Range - r.Gone), r.H, Targets(r.Shooter));
+                r.X = hit.EndX; r.Y = hit.EndY; r.Gone += hit.Dist;
+                if (hit.Unit != null || hit.Wall || hit.Cover || r.Gone >= r.Range - 0.001f) Flying.RemoveAt(i--);
             }
         }
 

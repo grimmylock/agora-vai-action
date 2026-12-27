@@ -9560,3 +9560,7 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 
 ## 2026-12-27: a joined friend sees thrown and stuck weapons
 - The snapshot's last block (NetWorld.WriteThrown) carries weapons in the air, stuck in a body or in cover, and lying where they fell (10-15 bytes each, at most 16). It takes only the room left over, so it pushes nothing out; in a crowd that fills the packet (about 55+ enemies sent) the friend sees none until it thins. Only players throw; the Verger's scythe was already synced. Harness `ThrownChecks`; not run in Unity.
+
+## 2026-12-27: friend's tracers and big boss health
+- The friend's instant line (6 tiles, the flying event's aim point) is replaced by drawn copies of the host's rounds (Gunplay.Ghost / FlyGhosts): same start, speed, reach and pellets, stopped by bodies and walls, no damage. Pellet spread and height are approximate.
+- A human boss with Def.Hp over 65535 sends its share of MaxHp in the 16-bit enemy record; no extra bytes. The co-op +60% is damage taken, not a bigger pool, so it never changes the number. Harness `TracerHpChecks`; not run in Unity.

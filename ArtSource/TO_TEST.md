@@ -256,3 +256,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **[2P]** Co-op throws: host and friend each throw a blade (into a man, into a wooden wall, onto the floor): the other sees it fly, stick and fall; pull it out and pick it up: it goes from both screens.
 - Known small gap (not built): **[2P]** NPC idle small talk only triggers near the host, so a friend away from the host hears none.
 - Known limit: in a crowd that fills the snapshot (about 55+ enemies sent) the friend sees no thrown or lying weapons until it thins; the nearest to a friend are sent first. Kept on purpose: enemies matter more.
+- [ ] **[2P]** Co-op, as the friend: your shots and enemies' look like the host's flying streaks; the Ferryman's (and Verger's, Array Commander's) health bar moves from the first hit and matches the host's.

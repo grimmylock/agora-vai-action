@@ -121,7 +121,7 @@ namespace GameCore
                 var (ox, oy) = Rt.Offset(e); var (stx, sty) = Rt.Step(e); ox -= stx; oy -= sty;      /* a duel boss's footwork goes in his own block (DuelNet) */ bool alive = e.IsAlive() && e.Hp > 0;
                 bool spotted = now - e.SpottedAt < 2.5f, calling = EncounterState.Caller == e && EncounterState.CallAt >= 0f;      // the "!" over its head (yellow while it notices you, red when it spots you) and the radio icon
                 w.Write((ushort)IdOf(e)); w.Write((byte)((human ? 1 : 0) | (alive ? 2 : 0) | (e.IsAggroed ? 4 : 0) | (spotted ? 8 : 0) | (calling ? 16 : 0) | (e.IsCloaked ? 32 : 0) | (MutantAttack.NetState(e, now).code != 0 ? 64 : 0) | (Pose(e).code != 0 ? 128 : 0))); w.Write((ushort)a); w.Write((ushort)b); w.Write((byte)fr);
-                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
+                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : BigBoss(Boss.Of(e)) ? Mathf.Clamp((int)((e.Hp * 65535L + e.MaxHp - 1) / System.Math.Max(1, e.MaxHp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
                 var at = MutantAttack.NetState(e, now); if (at.code != 0) { w.Write(at.code); w.Write(at.t20); w.Write(at.d1); w.Write(at.d2); }      // 2026-11-12: the canines' attack animation, only while one plays
                 var gp = Pose(e); if (gp.code != 0) { w.Write(gp.code); w.Write(gp.t20); }                                                 // 2026-11-16: the Gaunt's scream / point (1 / 2) and how long ago it began
             }
@@ -208,6 +208,8 @@ namespace GameCore
         }
         public class BossIn { public int Id, Def, Flags, Breath; public ushort Extra; public string Clip; public float T; public DuelNet.In Duel; }
         static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte(), Extra = r.ReadUInt16(), Duel = DuelNet.Read(r) }); return l; }
+        /// <summary>A human boss with more health than the 16 bits of an enemy record: its record carries the share of MaxHp instead (both sides know from the Def).</summary>
+        static bool BigBoss(Boss.Fight f) => f != null && f.Def.Hp > 65535;
         /// <summary>On a client: a mirror Fight for each boss the host sent (never ticked: Boss.Tick skips mirrors), carrying the clip and the state the drawing and the HUD read.</summary>
         static void ApplyBosses(List<BossIn> bs)
         {
@@ -217,6 +219,7 @@ namespace GameCore
                 if (!Mirror.TryGetValue(b.Id, out var m) || !(m is HumanEnemy h) || b.Def >= Boss.Registry.Length) continue;
                 var f = Boss.Fights.FirstOrDefault(x => x.Mirror && x.Unit == h);
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
+                if (BigBoss(f)) h.Hp = (int)(h.Hp * (long)h.MaxHp / 65535);                          // (the record just wrote the share into Hp: ApplyBosses runs after the enemies)
                 ArrayCommander.FromNet(f, b.Extra); FerrymanBoss.FromNet(f, b.Extra); KingHammer.FromNet(f, b.Extra); CalmArena.FromNet(f, b.Extra); f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
                 f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
                 bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + System.Math.Max(0.15f, (b.Breath & 127) / 10f) : -1f; { bool gd = (b.Breath & 128) != 0; if (gd && now >= f.GuardUntil) GameCore.Melee.ChargeOf(h).GuardAt = GameCore.Melee.T; f.GuardUntil = gd ? now + 0.2f : -1f; } keep.Add(f); DuelNet.Apply(f, b.Duel); VergerPhase2.FromNet(f, b.Extra);      // the x2 window (glow) and the Orderly's roaming run
@@ -696,6 +699,7 @@ namespace GameCore
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 int wi = f.Weapon == 0xFFFF ? 0xFFFF : f.Weapon & ~LeftHand; if (wi < _wep.Count && Player.Current != null) ev.Weapon = WeaponFromWire(Player.Current, wi, actor is Player his ? wi != f.Weapon ? his.OffhandWeapon : his.EquippedWeapon : null);      // his own one, so the hand that holds it kicks
                 if (f.Kind == Melee) GameCore.Melee.NetSwing(actor, f.Rounds);
+                if (f.Kind == Shot && ev.Flying) Gunplay.Ghost(ev);                                   // the host flies the round; this machine draws its own copy
                 CombatFx.Pending.Add(ev);
             }
         }

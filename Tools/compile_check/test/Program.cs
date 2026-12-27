@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks(); ThrownChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks(); ThrownChecks(); TracerHpChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8859,10 +8859,6 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       dark.SetValue(null, true); Frames(0.2f); bool alive = (bool)dark.GetValue(null); fer.Finished = true; Frames(0.2f); FerrymanBoss.FromNet(fer, 0);
       Check(alive && !(bool)dark.GetValue(null), "co-op friend's frame: the Ferryman's deck stays dark while he lives and lights again after");
       Boss.Fights.Remove(fer);
-      // shots: the host flies the rounds, so the friend's copy draws a tracer
-      var shot = new FxEvent { Kind = "shot", Flying = true };
-      bool friend = CombatFxView.RoundFollows(shot); Net.Mode = Net.Role.Host; bool host = CombatFxView.RoundFollows(shot);
-      Check(!friend && host, "co-op friend's frame: a shot gets an instant tracer for the friend and a flying round on the host");
       GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f;
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BulletKit.Reset(); Hazards.Reset(); Swarm.Reset(); FirePools.Reset(); Boss.Fights.RemoveAll(f => f.Mirror); EncounterState.Enemies.Clear(); }
   }
@@ -8917,6 +8913,32 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Friend(); Check(len <= NetWorld.Packet && seenEnemies == before && seenFloor.Count <= NetWorld.ThrownMax, $"co-op throws: in a crowd they push no enemy out of the snapshot ({seenEnemies}/{before} enemies, {seenFloor.Count} weapons, {len} bytes)");
       Console.WriteLine($"  [thrown] crowd snapshot {len} bytes, {seenEnemies} enemies, {seenFloor.Count} of {Melee.OnFloor.Count} lying weapons");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; Melee.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); }
+  }
+
+  // 2026-12-27: a friend's rounds fly like the host's, and a boss with more than 65535 HP reads right
+  static void TracerHpChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Gunplay.Reset(); EncounterState.Enemies.Clear(); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var p = Player.Current; var q = Net.OnJoin(7); NetWorld.ResetHost(); UnityEngine.Time.time = 63000f;
+      // tracers
+      var gun = p.MakeWeapon("assault", WeaponDatabase.Categories["assault"].Keys.First()); CombatFx.Pending.Clear(); Gunplay.Shoot(p, gun, 1f, 0f, 0.45f, 0f, false);
+      var host = Gunplay.Flying[0]; var shot = CombatFx.Pending.First(e => e.Kind == "shot"); float speed = host.Speed, reach = host.Range, x0 = host.X0, y0 = host.Y0;
+      var w = Net.DecodeSnapshot(Net.EncodeSnapshot()).World; var keep = EncounterState.Enemies.ToList(); Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); Net.Mode = Net.Role.Client; NetWorld.ResetClient(); NetWorld.Apply(w);
+      var g = Gunplay.Flying.Count == 1 ? Gunplay.Flying[0] : null;
+      Check(g != null && Math.Abs(g.X0 - x0) < 0.07f && Math.Abs(g.Y0 - y0) < 0.07f && g.Speed == speed && g.Range == reach && g.Dx > 0.99f, $"co-op tracer: the friend's copy of a shot is a round with the host's start, speed and reach ({Gunplay.Flying.Count} rounds)");
+      float hp = p.Hp; Gunplay.FlyGhosts(0.02f); Check(g != null && Gunplay.Flying.Contains(g) && Math.Abs(g.Gone - speed * 0.02f) < 0.01f, $"co-op tracer: it flies, it is not an instant line ({g?.Gone:0.00} tiles after 20 ms)");
+      for (int i = 0; i < 300; i++) Gunplay.FlyGhosts(0.02f); Check(Gunplay.Flying.Count == 0 && p.Hp == hp, "co-op tracer: it ends and hurts nothing");
+      Net.Mode = Net.Role.Host; EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(keep);
+      // boss health
+      foreach (var def in Boss.Registry.Where(d => d.Hp > 65535))
+      {
+        Boss.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); NetWorld.ResetHost(); var f = Boss.Spawn(def, px + 4, py); var u = f.Unit; u.Hp = u.MaxHp * 9 / 10; int want = u.Hp;
+        var bw = Net.DecodeSnapshot(Net.EncodeSnapshot()).World; var fights = Boss.Fights.ToList(); var en = EncounterState.Enemies.ToList(); Boss.Fights.Clear(); EncounterState.Enemies.Clear(); Net.Mode = Net.Role.Client; NetWorld.ResetClient(); NetWorld.Apply(bw); NetWorld.Apply(bw);
+        var m = Boss.Fights.FirstOrDefault(x => x.Mirror)?.Unit;
+        Check(m != null && m.MaxHp == u.MaxHp && Math.Abs(m.Hp - want) <= u.MaxHp / 30000, $"co-op boss bar: {def.Name} reads {m?.Hp}/{m?.MaxHp} on the friend, host {want}/{u.MaxHp}");
+        Net.Mode = Net.Role.Host; Boss.Fights.Clear(); Boss.Fights.AddRange(fights); EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(en);
+      }
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Boss.Reset(); Gunplay.Reset(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); }
   }
 
   static void TapChecks() {
