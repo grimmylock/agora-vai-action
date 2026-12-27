@@ -534,7 +534,7 @@ namespace GameCore
                     if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
                 }
                 if (e.Flying) return;                                          // RT 8: the round itself is drawn while it flies (TickRounds)
-                Tracer(muzzle, to, feel);
+                Tracer(muzzle, e.Hit && held != null && held.ScriptBeat.HasValue ? muzzle + Along(held) * Vector3.Distance(muzzle, to) : to, feel);   // (an execution's hit: straight out of the barrel, not down to his middle)
                 float rx = to.x - muzzle.x, ry = to.y - muzzle.y, rl = Mathf.Max(0.01f, Mathf.Sqrt(rx * rx + ry * ry));
                 if (e.CoverHit || e.Through) CoverImpact(e, rx / rl, ry / rl);
                 if (e.Hit && e.Target != null) Wound(e, to, rx / rl, ry / rl, false);
@@ -1095,6 +1095,9 @@ namespace GameCore
             return true;
         }
 
+        /// <summary>One unit along the barrel as drawn. Not grip to muzzle: the muzzle sits above the grip, on a pistol that line is 30 degrees off.</summary>
+        static Vector3 Along(HeldWeaponView held) => held.Gun.TransformDirection(new Vector3(1f, 0f, 0f));
+
         /// <summary>The muzzle: pixelfx flash and smoke by gun class; the old flash sprite if the strip isn't there.</summary>
         void Muzzle(FxEvent e, WeaponFeel feel, HeldWeaponView held, Vector3 muzzle, Vector3 to)
         {
@@ -1102,8 +1105,8 @@ namespace GameCore
             string px = cat == "shotgun" ? "muzzle_shotgun" : cat == "sidearm" ? "muzzle_pistol" : "muzzle_smg";
             // Yan, 2026-11-13: "it's coming basically from the hand". The ready-made strips are drawn round the frame's centre and the smoke and sparks trail BACK from it (the smg's reach a tile behind the
             // centre), so centred on a muzzle half a tile from the glove they cover the hand. Pushed forward along the aim so the burst starts at the barrel tip (tiles; my numbers, tune here).
-            if (held != null && held.ScriptBeat.HasValue) { var gp = held.Gun.position; to = muzzle + (muzzle - gp); }   // an execution, muzzle on the body: the line to his middle runs down past the barrel's end, so the burst follows the barrel
-            float ox = to.x - muzzle.x, oy = to.y - muzzle.y, ol = Mathf.Max(0.01f, Mathf.Sqrt(ox * ox + oy * oy)), fwd = cat == "shotgun" ? 0.15f : cat == "sidearm" ? 0.25f : 0.5f;
+            bool script = held != null && held.ScriptBeat.HasValue; if (script) to = muzzle + Along(held);   // an execution, muzzle on the body: the line to his middle runs down past the barrel's end, so the burst follows the barrel
+            float ox = to.x - muzzle.x, oy = to.y - muzzle.y, ol = Mathf.Max(0.01f, Mathf.Sqrt(ox * ox + oy * oy)), fwd = cat == "shotgun" ? 0.15f : cat == "sidearm" ? 0.25f : script ? 0.28f : 0.5f;   // 0.28: the back of the smg strip's flame (9 px of 32) is on the barrel's end; an execution stops the frame there, so a gap shows
             var at = new Vector3(muzzle.x + ox / ol * fwd, muzzle.y + oy / ol * fwd, muzzle.z);
             if (!PxFx(px, at, ox, oy, PxHalf)) Flash(held, "fx_muzzle_" + feel.Flash, 0.06f, muzzle);
         }
