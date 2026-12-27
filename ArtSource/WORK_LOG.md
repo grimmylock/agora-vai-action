@@ -9628,3 +9628,6 @@ Yan: "yes, longer barrel". 10 columns of plain barrel inserted in the five doubl
 ## 2026-12-27: guns seen from above, test switch
 Yan picked the from-above view for aiming straight up or down, hands under the gun, and asked for an in-game test. 58 pictures (weapon_<Key>_top.png) and GameData/TopGunArt.cs baked by ArtSource/weapons/model3d/topbake.py; HeldWeaponView.ShowTop; switch SuitPose.TopGuns (spare bit of the players' snapshot byte). No scope/bayonet from above; side view for reload, carry, two pistols, bosses.
 First Unity check (73a0b593) failed: the pictures were made at 4 px per game px but loaded at 8, so the gun was half size (faint, gloves at the muzzle, hidden behind the head aimed up). Fixed; the harness now checks the scale against the gloves. Fix not yet run in Unity.
+
+## 2026-12-27: v2 gun models wired into every angle and reload
+Yan: the build "only added the seen from above and not all the other angles and new gun models". bake2.py writes Sprites/Weapons/V2/<same name>.png (the drawing untouched, modelled walls above it, 8 rows taller) for every gun's held layers and six blunt weapons; blades keep their drawing. WeaponArt loads them behind the same switch as the from-above view. At game size the side and diagonal views differ very little from today; told Yan. Not run in Unity.

@@ -259,6 +259,7 @@ namespace GameCore
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => On = TopGuns = false;
         /// <summary>2026-12-27: guns aimed straight down or up are seen from above (HeldWeaponView.ShowTop). Testing Ground switch; sent to a friend with On.</summary>
-        public static bool TopGuns;
+        public static bool TopGuns { get => _topGuns; set { if (value == _topGuns) return; _topGuns = value; WeaponArt.ResetCaches(); } }   // (the held pictures change with it)
+        static bool _topGuns;
     }
 }

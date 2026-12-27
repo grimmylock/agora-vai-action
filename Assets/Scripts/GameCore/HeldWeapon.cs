@@ -821,8 +821,17 @@ namespace GameCore
         private static Dictionary<WeaponDef, (string cat, string key)> _index;
         // Batch 29: the project enters Play mode without a domain reload, so statics survive between
         // runs while the sprites/textures they point at are destroyed - clear the caches each run.
+        /// <summary>2026-12-27 (Yan: "new gun models" in every angle): with NEW GUN MODELS on (SuitPose.TopGuns, which clears these caches) every held picture comes from Sprites/Weapons/V2: the same drawing, its modelled walls
+        /// showing above it, V2Pad rows taller at the top (ArtSource/weapons/model3d/bake2.py). Guns and blunt melee have them; a blade has none and keeps its picture.</summary>
+        public const int V2Pad = 8;
+        static Texture2D Tex(string file, out int pad)
+        {
+            pad = 0; if (SuitPose.TopGuns) { var t = Resources.Load<Texture2D>("Sprites/Weapons/V2/weapon_" + file); if (t != null) { pad = V2Pad; return t; } }
+            return Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + file);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); Part2Cache.Clear(); }   // (review A12: Part2Cache was missed)
+        internal static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); Part2Cache.Clear(); }   // (review A12: Part2Cache was missed)
 
 
         public static (string cat, string key) Identify(WeaponDef db)
@@ -849,19 +858,19 @@ namespace GameCore
                 float dense = Density(key);
                 Sprite LoadHd(string part)
                 {
-                    var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_hd" + part);
+                    var tx = Tex(key + "_hd" + part, out int pad);
                     if (tx == null) return null;
                     tx.filterMode = FilterMode.Bilinear;
-                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(g[0] * dense / tx.width, 1f - g[1] * dense / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
+                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(g[0] * dense / tx.width, 1f - (g[1] * dense + pad) / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
                 }
                 return MagCache[key] = (LoadHd("body"), LoadHd("mag"));
             }
             Sprite Load(string part)
             {
-                var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_" + part);
+                var tex = Tex(key + "_" + part, out int pad);
                 if (tex == null) return null;
                 tex.filterMode = FilterMode.Point;
-                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] / tex.width, 1f - g[1] / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] / tex.width, 1f - (g[1] + pad) / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
             }
             return MagCache[key] = (Load("body"), Load("mag"));
         }
@@ -877,10 +886,10 @@ namespace GameCore
                 float dense = Density(key); var gh = For(cat, key).grip;
                 Sprite LoadHd(string part)
                 {
-                    var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_hd" + part);
+                    var tx = Tex(key + "_hd" + part, out int pad);
                     if (tx == null) return null;
                     tx.filterMode = FilterMode.Bilinear;
-                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(gh[0] * dense / tx.width, 1f - gh[1] * dense / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
+                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(gh[0] * dense / tx.width, 1f - (gh[1] * dense + pad) / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
                 }
                 var hc = LoadHd("cyl");
                 return CylCache[key] = hc == null ? (null, null) : (LoadHd("body"), hc);
@@ -892,10 +901,10 @@ namespace GameCore
         private static Sprite Part(string cat, string key, string part)
         {
             var g = For(cat, key).grip;
-            var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_" + part);
+            var tex = Tex(key + "_" + part, out int pad);
             if (tex == null) return null;
             tex.filterMode = FilterMode.Point;
-            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] / tex.width, 1f - g[1] / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] / tex.width, 1f - (g[1] + pad) / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
         /// <summary>RT 6j: the magazine as a loose object - its sprite turned round its own middle (WeaponMags.Points).</summary>
@@ -904,10 +913,10 @@ namespace GameCore
             if (key == null || !WeaponMags.Points.TryGetValue(key, out var mp)) return null;
             if (LooseCache.TryGetValue(key, out var hit)) return hit;
             float dn = Density(key);                                                      // the double-size guns: their own magazine picture (texture px = virtual px x density)
-            var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + (dn > 1f ? "_hdmag" : "_mag"));
+            var tex = Tex(key + (dn > 1f ? "_hdmag" : "_mag"), out int pad);
             if (tex == null) return LooseCache[key] = null;
             tex.filterMode = dn > 1f ? FilterMode.Bilinear : FilterMode.Point;
-            return LooseCache[key] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(mp[2] * dn / tex.width, 1f - mp[3] * dn / tex.height), PixelsPerUnit * dn, 0, SpriteMeshType.FullRect);
+            return LooseCache[key] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(mp[2] * dn / tex.width, 1f - (mp[3] * dn + pad) / tex.height), PixelsPerUnit * dn, 0, SpriteMeshType.FullRect);
         }
         private static readonly Dictionary<string, Sprite> LooseCache = new Dictionary<string, Sprite>();
 
@@ -923,20 +932,20 @@ namespace GameCore
                 float dense = Density(key);
                 Sprite LoadHd(string part, float px, float py)
                 {
-                    var tx = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_hd" + part);
+                    var tx = Tex(key + "_hd" + part, out int pad);
                     if (tx == null) return null;
                     tx.filterMode = FilterMode.Bilinear;
-                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(px / tx.width, 1f - py / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
+                    return Sprite.Create(tx, new Rect(0, 0, tx.width, tx.height), new Vector2(px / tx.width, 1f - (py + pad) / tx.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
                 }
                 var bars = LoadHd("barrels", h.x * dense, h.y * dense);
                 return BreakCache[key] = bars == null ? (null, null, 0f, 0f) : (LoadHd("body", g[0] * dense, g[1] * dense), bars, h.x, h.y);
             }
             Sprite Load(string part, float px, float py)
             {
-                var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_" + part);
+                var tex = Tex(key + "_" + part, out int pad);
                 if (tex == null) return null;
                 tex.filterMode = FilterMode.Point;
-                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(px / tex.width, 1f - py / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(px / tex.width, 1f - (py + pad) / tex.height), PixelsPerUnit, 0, SpriteMeshType.FullRect);
             }
             return BreakCache[key] = (Load("body", g[0], g[1]), Load("barrels", h.x, h.y), h.x, h.y);
         }
@@ -989,12 +998,12 @@ namespace GameCore
         {
             if (key == null || !Part2Info.TryGetValue(key, out var info)) return null;
             if (Part2Cache.TryGetValue(key, out var hit)) return hit;
-            var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_part2");
+            var tex = Tex(key + "_part2", out int pad);
             if (tex == null) return Part2Cache[key] = null;
             tex.filterMode = FilterMode.Bilinear;
             var g = For(null, key).grip; float dense = Density(key);
             var pv = info.style == "charge" ? (g[0] * dense, g[1] * dense) : (info.px, info.py);          // a handle slides with the gun's own pivot; a hammer or trigger turns on its own
-            return Part2Cache[key] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(pv.Item1 / tex.width, 1f - pv.Item2 / tex.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
+            return Part2Cache[key] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(pv.Item1 / tex.width, 1f - (pv.Item2 + pad) / tex.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
         }
         private static readonly Dictionary<string, (Sprite, Sprite)> PartCache = new Dictionary<string, (Sprite, Sprite)>();
         public static (Sprite body, Sprite part, string style, float travel) Parts(string cat, string key)
@@ -1006,11 +1015,11 @@ namespace GameCore
                 var g = For(cat, key).grip; float dense = Density(key);
                 Sprite Load(string kind)
                 {
-                    var tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + "_" + kind);
+                    var tex = Tex(key + "_" + kind, out int pad);
                     if (tex == null) return null;
                     tex.filterMode = FilterMode.Bilinear;
                     var hp = kind == "part" && (info.style == "hammer" || info.style == "lever") && HammerPivot.TryGetValue(key, out var hv) ? hv : (g[0] * dense, g[1] * dense);   // a hammer turns on its own hinge: that is the part sprite's pivot
-                    return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(hp.Item1 / tex.width, 1f - hp.Item2 / tex.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
+                    return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(hp.Item1 / tex.width, 1f - (hp.Item2 + pad) / tex.height), PixelsPerUnit * dense, 0, SpriteMeshType.FullRect);
                 }
                 PartCache[key] = sp = (Load("body"), Load("part"));
             }
@@ -1088,17 +1097,17 @@ namespace GameCore
             string id = key ?? "cat_" + cat;
             if (Cache.TryGetValue(id, out var hit)) return hit;
             float dense = Density(key);
-            var tex = key != null ? Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key + (dense > 1f ? "_hd" : "")) : null;
-            if (tex == null && dense > 1f) { dense = 1f; tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_" + key); }        // no big picture: the small one at its own scale
+            int pad = 0; var tex = key != null ? Tex(key + (dense > 1f ? "_hd" : ""), out pad) : null;
+            if (tex == null && dense > 1f) { dense = 1f; tex = Tex(key, out pad); }        // no big picture: the small one at its own scale
             bool own = tex != null;
-            if (!own) { dense = 1f; tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_cat_" + cat); }
+            if (!own) { dense = 1f; pad = 0; tex = Resources.Load<Texture2D>("Sprites/Weapons/weapon_cat_" + cat); }
             var g = own && Grips.TryGetValue(key, out var kg) ? kg : Grips.TryGetValue("cat_" + cat, out var cg) ? cg : Grips["cat_assault"];
             float hs = own ? Scale(key) : 1f; if (hs != 1f) g = new[] { g[0], g[1], g[2], g[3], g[0] + (g[4] - g[0]) * hs, g[1] + (g[5] - g[1]) * hs };      // bigger in hand: the cutting point moves out with the blade
             Sprite s = null;
             if (tex != null)
             {
                 tex.filterMode = dense > 1f ? FilterMode.Bilinear : FilterMode.Point;   // 2026-11-15: the guns used at the SpriteCook still's own size (about 6 texture px per old-pixel) are drawn smaller than their picture: bilinear, so they shrink smoothly instead of being sampled to noise
-                s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] * dense / tex.width, 1f - g[1] * dense / tex.height), PixelsPerUnit * dense / hs, 0, SpriteMeshType.FullRect);   // grip in virtual px = texture px / dense
+                s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(g[0] * dense / tex.width, 1f - (g[1] * dense + pad) / tex.height), PixelsPerUnit * dense / hs, 0, SpriteMeshType.FullRect);   // grip in virtual px = texture px / dense
             }
             return Cache[id] = (s, g);
         }

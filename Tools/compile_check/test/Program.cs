@@ -5890,7 +5890,23 @@ static class Program {
       var file = "../../Assets/Resources/" + path + ".png"; if (type != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(file)) return null;
       var b = System.IO.File.ReadAllBytes(file); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return new UnityEngine.Texture2D(At(16), At(20));
     };
-    var p = Arena(out int px, out int py); SuitPose.TopGuns = true; UnityEngine.Time.time = 5000f;
+    var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
+    { // every held picture has its V2 twin, V2Pad rows taller, and the switch leaves the grip where it was
+      string dir = "../../Assets/Resources/Sprites/Weapons/"; var bad = new List<string>(); int moved = 0, seen = 0;
+      (int w, int h) Size(string f) { var b = System.IO.File.ReadAllBytes(f); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return (At(16), At(20)); }
+      foreach (var cat in WeaponDatabase.Categories) foreach (var key in cat.Value.Keys) {
+        bool gun = cat.Key != "melee" && key != "TrintaEDoze" && key != "MorgueTorch", blunt = new[] { "WoodenBaseballBat", "Hammer", "Sledgehammer", "BarbedWireBat", "FireAxe", "Hatchet" }.Contains(key); if (!gun && !blunt) continue;
+        foreach (var layer in new[] { "_hd", "_hdbody", "_hdmag", "_hdcyl", "_hdbarrels", "_body", "_part", "_part2" }) {
+          var old = dir + "weapon_" + key + layer + ".png"; var v2 = dir + "V2/weapon_" + key + layer + ".png"; if (!System.IO.File.Exists(old)) continue;
+          if (!System.IO.File.Exists(v2) || Size(v2).w != Size(old).w || Size(v2).h != Size(old).h + WeaponArt.V2Pad) bad.Add(key + layer);
+        }
+        SuitPose.TopGuns = false; var a = WeaponArt.For(cat.Key, key).sprite; SuitPose.TopGuns = true; var b2 = WeaponArt.For(cat.Key, key).sprite; if (a == null || b2 == null) continue; seen++;
+        if (b2.texture.height != a.texture.height + WeaponArt.V2Pad || Math.Abs((1f - b2.stubPivot.y) * b2.texture.height - WeaponArt.V2Pad - (1f - a.stubPivot.y) * a.texture.height) > 0.01f) moved++;
+      }
+      Check(bad.Count == 0, $"New gun models: every held picture has its twin at the right size (bad: {string.Join(", ", bad.Take(8))})");
+      Check(seen >= 60 && moved == 0, $"New gun models: the switch swaps the picture and keeps the grip ({seen} weapons, {moved} moved or unchanged)");
+    }
+    SuitPose.TopGuns = true;
     try {
       foreach (string key in new[] { "Halden45Service", "VK74", "RangerP8", "PL74" }) foreach (bool up in new[] { false, true }) {
         string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key;
