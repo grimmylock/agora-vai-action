@@ -93,6 +93,7 @@ D['weapons'].setdefault('VargaRevolver', dict(D['weapons']['HaldenServiceRevolve
 exec(open('long.py').read())
 exec(open('big.py').read())
 SLIM = {k: .95 for k in ('PSh18Pchela', 'WaldenP9', 'Halden45Service', 'SR21Gadyuka', 'Corvan57')}; SLIM.update(SteppeEagle=.9, RinaldiR6=1.0)   # pistols: thinner, or the guard gap closes aimed down
+exec(open('melee.py').read())
 def runs_frac(mask, axis):
     """for every pixel of a part: (distance from its run's middle, half the run), along columns ('v') or rows ('h')"""
     m = mask if axis == 'v' else mask.T; off = np.zeros(m.shape); half = np.ones(m.shape)
@@ -120,7 +121,7 @@ def vents(*boxes):
 REPAINT = {'RK12Kuvalda': calm_rk12, 'RinaldiR6': vents((86, 12, 154, 20))}
 def build(key):
     """-> points (u, v in picture px, depth in picture px), colours"""
-    if key in BUILT: return BUILT[key]
+    if (key, MID) in BUILT: return BUILT[key, MID]
     a = np.array(weapon(key)['img']); on = a[..., 3] > 110; H_, W_ = on.shape
     drawn = a[on][:, :3] @ LUM
     if key in REPAINT: REPAINT[key](a); on = a[..., 3] > 110
@@ -141,8 +142,10 @@ def build(key):
         off, half = runs_frac(m, ax); t = np.clip(np.abs(off)/half, 0, .97); W = hw*SLIM.get(key, FAT)
         if sec == 'round': z = np.minimum(W, half*FAT) * np.sqrt(1-t*t)
         elif sec == 'slab': z = np.full(off.shape, float(W))
+        elif sec == 'blade': z = W*np.clip((1 - np.where(half > 0, off/half, 0))/1.4, .2, 1)      # thick at the spine, thin at the cutting edge
         elif sec == 'soft': z = W*(1-t**3)**.5
         else: z = np.where(half-np.abs(off) < 1.5, W*.7, W)
+        if MID and name not in THIN: z = z*1.7
         zh[m] = np.maximum(z[m], 1.0)
         inner = m & ~edge & (lum > 30)
         if inner.sum() < 4: inner = m & (lum >= np.percentile(lum[m], 60))
@@ -167,9 +170,13 @@ def build(key):
         src = face if q == 1 else wall
         if abs(q) < .3: src = np.where((v_t < -.2)[..., None], np.minimum(255, wall*1.3+8), wall)      # a highlight down the middle of the top
         elif .55 < abs(q) < 1: src = wall*.85
+        if MID:                       # the drawing stays on the near part of each side; only the real top and underside get their own shade
+            src = face if abs(q) > .7 else np.where((v_t < -.55)[..., None], np.minimum(255, wall*1.15+12), np.where((v_t > .5)[..., None], wall*.6, wall))
         for du, dv in subs: P.append(np.stack([xs+du, ys+dv, zh[ys, xs]*q], 1)); C.append(src[ys, xs].astype(np.uint8))
-    BUILT[key] = (np.concatenate(P), np.concatenate(C)); return BUILT[key]
+    BUILT[key, MID] = (np.concatenate(P), np.concatenate(C)); return BUILT[key, MID]
 SS = 4      # average like today's flat picture (4x then box down)
+MID = False       # coordinator's ask: the drawing on the face, but real width showing on top and underneath
+THIN = ('guard', 'trigger', 'front sight', 'rear sight', 'lanyard ring', 'hammer', 'knuckles')   # never widened: these hold the open gaps
 EDGE = False      # Yan: a thin lighter line along the top of the black guns, so their shape shows
 def black(key):
     a = np.array(weapon(key)['img']); c = a[a[..., 3] > 110][:, :3].astype(float)
@@ -193,16 +200,25 @@ def modelled(key, o, d2, flat):
     on |= (cov >= .15) & (cov >= np.roll(cov, 1, 0)) & (cov >= np.roll(cov, -1, 0)) & (np.roll(cov, 1, 0) < .4) & (np.roll(cov, -1, 0) < .4)    # hair-thin parts don't break up
     body = np.dstack([rgb, np.where(on, 255, 0)]).astype(np.uint8)
     if EDGE and black(key): top_edge(body, on, flat)
+    if MID:                                                           # a dark rim round the OUTSIDE only, never into a hole or a narrow gap
+        out = ndi.binary_dilation(on) & ~on & ~ndi.binary_fill_holes(on)
+        for ax in (0, 1): out &= ~((np.roll(on, 1, ax) | np.roll(on, 2, ax)) & (np.roll(on, -1, ax) | np.roll(on, -2, ax)))
+        body[out] = KK
     # no added outline: the drawing has its own, one more pixel fattens every part
     return Image.fromarray(body, 'RGBA')
 def gun3(mode, key, aim, i):
-    global EDGE
-    if mode not in ('model', 'edge'): return gun(mode, key, aim, i)
-    EDGE = mode == 'edge'
+    global EDGE, MID
+    if mode not in ('model', 'edge', 'mid'): return gun(mode, key, aim, i)
+    EDGE, MID = mode == 'edge', mode == 'mid'
+    held = dict(HOLD['short']), dict(HOLD['long'])
+    if MID:                                                             # turned a little more, so the top shows
+        for k_ in ('short', 'long'):
+            for a_, (p_, ln_, r_) in list(HOLD[k_].items()): HOLD[k_][a_] = (p_, ln_, r_+.08)
     keep = globals()['old3d']; globals()['old3d'] = modelled
     hold = HOLD['short']['down']; HOLD['short']['down'] = (hold[0], hold[1], .22)      # aimed straight down, less side shows, so the trigger guard stays open
     try: return gun('old', key, aim, i)
-    finally: globals()['old3d'] = keep; HOLD['short']['down'] = hold
+    finally:
+        globals()['old3d'] = keep; HOLD['short'].update(held[0]); HOLD['long'].update(held[1])
 MODES3 = [('flat', 'FLAT (today)'), ('old', 'OLD 3D'), ('model', 'MODELLED')]
 def frame3(key, i, half):
     cw = half*2*S; lw = 150; o = Image.new('RGB', (lw+cw*5, 44+cw*3+8), DARK); d = ImageDraw.Draw(o); d.text((8, 6), FLATG(key)['name'], font=F3, fill=INK)
