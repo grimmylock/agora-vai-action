@@ -722,11 +722,11 @@ namespace GameCore
             ["cat_heavy"]   = new[] { 11.5f, 10.5f, 24f, 7.5f, 32f, 7f },
             // Batch 29: every weapon hand-pixelled (ArtSource/weapons/hand, exported by export_hand.py)
             // RT 7v: the melee set pixelled by hand from Yan's references (ArtSource/weapons/hand/melee_px.py), on 32x16 canvases
-            ["HuntingKnife"] = new[] { 5.5f, 4.5f, float.NaN, float.NaN, 17f, 4.5f },
-            ["SpetsnazSwitchblade"] = new[] { 5f, 4.5f, float.NaN, float.NaN, 16.5f, 4.5f },
+            ["HuntingKnife"] = new[] { 5.5f, 4.5f, float.NaN, float.NaN, 18.8f, 4.5f },
+            ["SpetsnazSwitchblade"] = new[] { 5f, 4.5f, float.NaN, float.NaN, 18.2f, 4.5f },
             ["SteppeMachete"] = new[] { 5f, 8f, float.NaN, float.NaN, 30.5f, 6.5f },
-            ["SerratedTrenchKnife"] = new[] { 5f, 4.5f, float.NaN, float.NaN, 21.5f, 5f },
-            ["ObeliskRitualBlade"] = new[] { 4.5f, 6.5f, float.NaN, float.NaN, 23.5f, 6f },
+            ["SerratedTrenchKnife"] = new[] { 5f, 4.5f, float.NaN, float.NaN, 24f, 5f },
+            ["ObeliskRitualBlade"] = new[] { 4.5f, 6.5f, float.NaN, float.NaN, 26.4f, 6f },   // under 22 px from the grip: past it ExecPose.VictimClassOf calls it melee_long
             ["Hatchet"] = new[] { 6f, 4.5f, float.NaN, float.NaN, 21f, 8.5f },
             ["FireAxe"] = new[] { 5f, 7.5f, float.NaN, float.NaN, 29f, 12.5f },
             ["Hammer"] = new[] { 6.5f, 5.5f, float.NaN, float.NaN, 19.5f, 9f },
