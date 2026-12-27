@@ -1501,7 +1501,7 @@ namespace GameCore
             // 2026-11-23 (Yan: "fix this" - the gun jumps from the carry to the aim; "in the run up preview the weapon is behind the npc"): the carry blends in and out (_carryK: raised in 0.12 s when you aim, lowered over 0.25 s; a trigger pull
             // snaps it up at once so the first shot leaves the muzzle where it is aimed), and from the moment it is mostly carried it is drawn IN FRONT of the body even when the body shows its back (the `back` layering used to hide it)
             { float dtc = Mathf.Max(Time.deltaTime, 0.0001f); float tgt = Carry && on && !CombatRules.IsMelee(weapon) ? 1f : 0f;
-              if (UseKind != null) { tgt = 0f; _carryK = 0f; }   // 2026-11-23 (Yan: the carry pose broke item use): using an item drops the carry at once, the use pose owns the hands
+              if (UseKind != null || MeleeCharge?.Script(Melee.T) != null) { tgt = 0f; _carryK = 0f; }   // (2026-12-27: an execution too: a carried pistol or SMG stays on one side of the body, so he shot away from a man on the other)   // 2026-11-23 (Yan: the carry pose broke item use): using an item drops the carry at once, the use pose owns the hands
               else if (tgt < 0.5f && CarrySnap) _carryK = 0f; else _carryK = Mathf.MoveTowards(_carryK, tgt, dtc / (tgt > _carryK ? 0.25f : 0.12f));
               if (_carryK > 0.5f && CarryInFrontWhenAway) back = false; }
             // RT 6g: the magazine just under the gun (a pistol's sits inside the grip, hidden by it until it slides out)
