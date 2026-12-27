@@ -67,7 +67,9 @@ def union_profile(k, name, ppt):
         if os.path.exists(fn):
             st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
             if st.shape[1] % 8 == 0: cuts += [st[:, i * (st.shape[1] // 8):(i + 1) * (st.shape[1] // 8)] for i in range(8)]
-    make_runs(name, stand, [c for c in cuts if c.any()], ppt, mirror=False); collect_attacks(name, k, ppt, stand.shape)   # the runs are as the picture is DRAWN (a Ward faces left); the game mirrors them with the marker's flipX, like the sprite
+    elder = k == 'elder_gaunt'                                               # 2026-12-27: his picture in a fight is the Pixel Lab clips (ElderClips), not the stand sprite: idle joins the outline, every other clip its own
+    if elder: st = np.array(Image.open(f'{R}/Mutants/anim/{k}_idle.bytes').convert('RGBA'))[..., 3] > 0; cuts += [st[:, i * (st.shape[1] // 8):(i + 1) * (st.shape[1] // 8)] for i in range(8)]
+    make_runs(name, stand, [c for c in cuts if c.any()], ppt, mirror=False, pivot=elder); collect_attacks(name, k, ppt, stand.shape)   # the runs are as the picture is DRAWN (a Ward faces left); the game mirrors them with the marker's flipX, like the sprite
     for a in cuts:
         if not a.any(): continue
         l, r = profile_lr(a, ppt)
@@ -141,15 +143,15 @@ def frame_runs(f, ppt, ground_from_bottom, gap=4, minw=3):
     for i in range(1, len(rows) - 1):                                                # a one-row hole inside the body is closed from below (the air under a leap stays empty)
         if not rows[i] and rows[i - 1] and rows[i + 1]: rows[i] = rows[i - 1]
     return rows
-def make_attack_runs(name, kind, frames, ppt, body_key_frames):
+def make_attack_runs(name, kind, frames, ppt, body_key_frames, pivot=False):
     if not frames: return
     W = max([f.shape[1] for f in frames] + [body_key_frames[0]]) + 4; H = max([f.shape[0] for f in frames] + [body_key_frames[1]]) + 2
     m = np.zeros((H, W), bool)
-    for f in frames: m |= _core(_align(f, W, H))
+    for f in frames: m |= _core(_align(f, W, H, pivot))
     ATTACK_RUNS[name + '|' + kind] = _runs_of(m, ppt)
 def collect_attacks(name, k, ppt, stand_shape):
     atab = _ATT
-    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
+    for kind in (('scream', 'roar', 'rise', 'shriek') if name == 'Elder Gaunt' else ()) + ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
         fn = f'{R}/Mutants/anim/{k}_{kind}.bytes'
         if not os.path.exists(fn): continue
         st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
@@ -164,7 +166,7 @@ def collect_attacks(name, k, ppt, stand_shape):
             if not mm: continue
             n = int(mm.group(1)); idx = range(n)
         if st.shape[1] % n: continue
-        w = st.shape[1] // n; make_attack_runs(name, kind, [st[:, i * w:(i + 1) * w] for i in idx if st[:, i * w:(i + 1) * w].any()], ppt, stand_shape)
+        w = st.shape[1] // n; make_attack_runs(name, kind, [st[:, i * w:(i + 1) * w] for i in idx if st[:, i * w:(i + 1) * w].any()], ppt, stand_shape, name == 'Elder Gaunt')
 at = np.array(Image.open(f'{R}/armor_atlas_x2.png').convert('RGBA'))[..., 3] > 0; E_['human'] = profile(at[0:32, 0:32], 32, tight=False)
 for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler'), ('ferryman', 'Ferryman'), ('choir', 'Choir')]:
     E_[n] = union_profile(k, n, 43 if k in ('gaunt', 'elder_gaunt') else 32)   # 2026-11-17: the Gaunts are drawn at 32/43 of their art (Gaunt.ArtScale)

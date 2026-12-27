@@ -420,6 +420,7 @@ static class Program {
 
     RadiantChecks();
     GauntChecks();
+    GauntShotChecks();
     GunfeelChecks();
     DiveChecks();
     GunslingerChecks();
@@ -1229,6 +1230,34 @@ static class Program {
   // sidesteps orbs, dives through pulses and beams; the vat loses HP at a steady rate (the bot's gunfire) so every phase shows.
   // Frames at 15 fps: the vat's sheet cell, orbs (kind, heading), beams, the pulse, thrown cover, cover gone or landed, the log.
   // The Testing Ground's way in (Yan: "make the bossfight work in the testing ground similar to the brain boss, where you get teleported to the arena and fight it")
+  // 2026-12-27 (Yan: shots at the Elder Gaunt "auto-redirect to the base of his sprite ... if not they just pass through"): a round aimed at his feet, chest or head hits him and is shown landing at the
+  // crosshair; aimed clear of him it does not. For the host and a joined friend, and the landing height rides the snapshot.
+  static void GauntShotChecks() {
+    Net.Reset(); Rt.Reset(); UnityEngine.Random.InitState(5); var p = Arena(out int px, out int py); var q = Player.Join(); Rt.On = true;
+    var m = new Mutant(Gaunt.ElderName, px + 2, py, Gaunt.ElderDef); m.Hp = m.MaxHp = 10000000; m.IsAggroed = true; var bad = new List<string>(); FxEvent landed = null; var aimed = (x: 0f, y: 0f);
+    foreach (var who in new[] { p, q }) {
+      who.HealPermanent(1000000); who.EquippedWeapon = W("sniper", "SKNKarabin"); who.EquippedWeapon.Owner = who;
+      foreach (var (dx, dy) in new[] { (-6, 0), (6, 0), (0, 5), (-5, 4) }) foreach (var (name, h, off) in new[] { ("feet", 0.15f, 0f), ("chest", 1.3f, 0f), ("head", 2.3f, 0f), ("over his head", 3.6f, 0f), ("beside him", 1.3f, 3.5f) }) {
+        Rt.Reset(); EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(m); Vision.Spotlight = m; Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time += 5f; UnityEngine.Time.deltaTime = 0.02f;
+        who.X = m.X + dx; who.Y = m.Y + dy; Rt.SetOffset(who, 0f, 0f); who.EquippedWeapon.CurrentMagazine = 5; who.EquippedWeapon.IsJammed = false;
+        var (mx, my) = Ballistics.Pos(m); var rr = GameData.HitProfiles.RunsAt(Gaunt.ElderName, h); float on = off != 0f || rr == null ? off : OnSprite(Gaunt.ElderName, h, UnitSprites.Flipped(m));
+        if (name == "over his head" && dx == 0 || name == "beside him" && dy == 0 || name == "beside him" && dx * dy != 0) continue;
+        var at = (x: mx + on, y: my + Ballistics.Feet(m) - h); bool miss = name == "over his head" || name == "beside him"; int hp = m.Hp;
+        for (int k = 0; k < 90; k++) { UnityEngine.Time.time += 0.02f; Rt.PlayerTick(who, new Rt.Input { Aim = true, Mouse = at }); }      // steady first
+        CombatFx.Pending.Clear(); Rt.PlayerTick(who, new Rt.Input { Aim = true, Fire = true, FireDown = true, Mouse = at }); Gunplay.LandAll();
+        bool hit = m.Hp < hp; var fx = CombatFx.Pending.LastOrDefault(e => e.Kind == "shot" && e.Landed && e.Target == m);
+        string tag = $"{(who == p ? "host" : "friend")} from {dx},{dy} at {name}";
+        if (hit == miss) bad.Add(tag + (miss ? " hit" : " missed"));
+        else if (!miss) { float err = Math.Max(Math.Abs(fx.EndX - at.x), Math.Abs(-fx.EndY + fx.Lift - -at.y)); if (err > 0.6f) bad.Add($"{tag} drawn {err:0.0} tiles off"); else { landed = fx; aimed = at; } }
+      }
+    }
+    Check(bad.Count == 0, "Elder Gaunt: rounds at his feet, chest and head hit and land on the crosshair, rounds past him miss (host and friend): " + string.Join("; ", bad));
+    var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); CombatFx.Pending.Clear(); float lift = landed?.Lift ?? 0f; if (landed != null) CombatFx.Add(landed);
+    var got = Net.DecodeSnapshot(Net.EncodeSnapshot()).World?.Fx.LastOrDefault(f => f.Target != 0);   // a landed round's height travels in the round-count byte
+    Check(got != null && lift > 1f && Math.Abs((got.Rounds - 128) / 16f - lift) < 0.1f, $"Elder Gaunt: a joined friend is sent the landing height ({(got?.Rounds - 128) / 16f:0.00} of {lift:0.00})");
+    Net.Reset(); Rt.Reset(); Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); Player.All.Remove(q);
+  }
+
   static void EelChecks() {
     UnityEngine.Random.InitState(int.TryParse(Environment.GetEnvironmentVariable("HARNESS_SEED"), out var hs) ? hs : 7);   // 2026-11-10: this run is random (bots, coils); re-seeded so earlier checks cannot shift it
     
@@ -1508,7 +1537,7 @@ static class Program {
         Boss.Reset(); EncounterState.Enemies.Clear(); }
       foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
         EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; Lurker.LanternHit(mm); EncounterState.Enemies.Add(mm);   /* (a Ferryman surfaced: its whole body; under water it is the lantern, LurkerChoirChecks) */ Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
-          for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(def.Name, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.1f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(mx + px0, my + Ballistics.FeetBelow - hh) != mm) missed.Add(def.Name + (fl ? " flipped" : "") + " h" + hh.ToString("0.0")); } } }
+          for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(def.Name, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.1f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(mx + px0, my + Ballistics.Feet(mm) - hh) != mm) missed.Add(def.Name + (fl ? " flipped" : "") + " h" + hh.ToString("0.0")); } } }
           EncounterState.Enemies.Clear(); } }
       Vision.Spotlight = null; pp2.X = pp2.X;
       { int shotsOk = 0, shotsBad = 0; var badShots = new List<string>(); pp2.X = apx0; pp2.Y = apy0; for (int yy = pp2.Y - 9; yy <= pp2.Y + 9; yy++) for (int xx = pp2.X - 9; xx <= pp2.X + 12; xx++) TerrainMap.SetTileType(xx, yy, TileType.Empty);   // rounds up the screen: through the middle of the outline = a hit, half a tile past its far edge = a miss
@@ -1526,7 +1555,7 @@ static class Program {
           for (int k3 = 0; k3 < 60 * 8 && !during; k3++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; RtAi.TickMutant(gm, pp2); Rt.Glide(dt); CombatFx.Pending.Clear(); string kd = MutantAttack.KindOf(gm);
             if (kd != null && kindSeen == null) { kindSeen = kd; float ht3 = GameData.HitProfiles.Height(def.Name);
               for (float hh = 0.2f; hh < ht3; hh += 0.08f) { var bd = GameData.HitProfiles.RunsAt(def.Name, hh); var at3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, hh); if (at3 == null || at3.Length < 2) continue; float bmax = 0f; if (bd != null) for (int i = 0; i < bd.Length; i++) bmax = Math.Max(bmax, Math.Abs(bd[i])); float amax = 0f; for (int i = 0; i < at3.Length; i++) amax = Math.Max(amax, Math.Abs(at3[i])); if (amax > bmax + 0.25f && amax - bmax > farX) { farX = amax; farH = hh; } }
-              if (farX > 0f) { var (gx, gy) = Ballistics.Pos(gm); bool fl3 = UnitSprites.Flipped(gm); var ar3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, farH); float ext = 0f; foreach (var v in ar3) if (Math.Abs(v) > Math.Abs(ext)) ext = v; float inn = ext - Math.Sign(ext) * 0.03f; float px3 = gx + (fl3 ? -inn : inn); during = Rt.UnitUnder(px3, gy + Ballistics.FeetBelow - farH) == gm; } } }
+              if (farX > 0f) { var (gx, gy) = Ballistics.Pos(gm); bool fl3 = UnitSprites.Flipped(gm); var ar3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, farH); float ext = 0f; foreach (var v in ar3) if (Math.Abs(v) > Math.Abs(ext)) ext = v; float inn = ext - Math.Sign(ext) * 0.03f; float px3 = gx + (fl3 ? -inn : inn); during = Rt.UnitUnder(px3, gy + Ballistics.Feet(gm) - farH) == gm; } } }
           gl.Add($"{def.Name}: attack {kindSeen ?? "none"}, reach {farX:0.00} at {farH:0.00}, arm hittable during it: {during}"); EncounterState.Enemies.Clear(); }
         Console.WriteLine("  " + string.Join(" | ", gl)); Check(gl.All(x => x.EndsWith("True")), "the Gaunts' outline gains their attack's reach while it plays (" + string.Join(" | ", gl) + ")"); }
       { var bl = new List<string>(); int bdone = 0; // the bosses: while an attack clip plays, the far end of its outline is under the crosshair (2026-11-22)

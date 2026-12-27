@@ -82,6 +82,7 @@ namespace GameCore
         }
 
         /// <summary>The host's part of a snapshot. `used` = bytes already written (the players and the eel).</summary>
+        static bool Lifted(string kind, bool landed) => kind == "deflect" || kind == "shot" && landed;   // these have no round count: its byte carries the landing height
         public static void Write(BinaryWriter w, int used)
         {
             Tables(); float now = Time.time; w.Flush();
@@ -106,7 +107,7 @@ namespace GameCore
                 var e = f.V; w.Write(f.Seq); w.Write((byte)KindCode(e.Kind)); WriteRef(w, e.Actor); WriteRef(w, e.Target);
                 var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)(Idx(_wepIdx, wd) | (e.Weapon != null && e.Actor is Player two && e.Weapon == two.OffhandWeapon ? LeftHand : 0)));
                 int fl = (e.Hit ? 1 : 0) | (e.Jammed ? 2 : 0) | (e.NoLos ? 4 : 0) | (e.Psi ? 8 : 0) | (e.Killed ? 16 : 0) | (e.Pellet ? 32 : 0) | (e.Flying ? 64 : 0) | (e.Landed ? 128 : 0); w.Write((byte)fl);
-                w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
+                w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : Lifted(e.Kind, e.Landed) ? Mathf.Clamp(Mathf.RoundToInt(e.Lift * 16f) + 128, 0, 255) : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
@@ -617,7 +618,8 @@ namespace GameCore
                 if (f.Seq <= _seenFx) continue; _seenFx = f.Seq;
                 var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && f.Kind != PsiHit && f.Kind != Stagger && actor == null) continue;
                 if (f.Kind == Px && f.Px.StartsWith("card:")) { var c = f.Px.Substring(5).Split('\n'); Boss.NameCard(c[0], c.Length > 1 ? c[1] : ""); continue; }   // a boss name card (Boss.Splash)
-                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
+                bool lifted = Lifted(KindName(f.Kind), (f.Flags & 128) != 0);
+                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = lifted || f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, Lift = lifted ? (f.Rounds - 128) / 16f : 0f, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
                 int wi = f.Weapon == 0xFFFF ? 0xFFFF : f.Weapon & ~LeftHand; if (wi < _wep.Count && Player.Current != null) ev.Weapon = WeaponFromWire(Player.Current, wi, actor is Player his ? wi != f.Weapon ? his.OffhandWeapon : his.EquippedWeapon : null);      // his own one, so the hand that holds it kicks
                 if (f.Kind == Melee) GameCore.Melee.NetSwing(actor, f.Rounds);

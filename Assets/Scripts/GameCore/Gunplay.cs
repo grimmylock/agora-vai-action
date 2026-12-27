@@ -341,6 +341,7 @@ namespace GameCore
             public float X, Y, Dx, Dy, H, Up, Gone, Range, Speed, Wait, X0, Y0, Through = 1f;
             public int CoverX = -1, CoverY = -1, Pellets = 1;
             public float FeetAdj;                              // the aimed body's ground line minus a man's (Ballistics.Feet - FeetBelow): -0.5 for a creature boss, so the tracer is drawn at the height the hit model reads (drawing only)
+            public ICombatant AimUnit;                         // the body under a player's crosshair when it fired (drawing only)
             public float AimDist;                              // distance to the body aimed at (0 = unknown: NPC shots keep the muzzle ramp)
             public bool Ambush, First, AtEel, OnBody = true;                  // AtEel: aimed at the eel (it may hit the parts of its body that are in the air)
             public Ballistics.Hit Hit;                         // set when it lands
@@ -399,6 +400,7 @@ namespace GameCore
         }
         public static readonly List<Round> Flying = new List<Round>();
         public static float AimFeetAdj;                        // set with AimDist by the player's fire code (drawing only)
+        public static ICombatant AimUnit;                      // with AimDist (drawing only)
         public static float AimDist;                           // set by the player's fire code: how far the body under the crosshair is (drawing only)
         public static bool AimOnBody = true;                   // false while a player's crosshair is on no body: the round is then DRAWN straight out of the muzzle (visual only, see DrawH / DrawEase)
         /// <summary>Height the round is drawn at: the real one (aim height + climb) over a body, else the height it left the gun at - a shot at empty floor never rises or fans above the gun (Yan, 2026-12-10).</summary>
@@ -436,7 +438,7 @@ namespace GameCore
                 float side = (aimSide + Gauss() * hd.Choke) * 0.0174533f, up = (aimUp + Gauss() * hd.Choke) * 0.0174533f;
                 float c = (float)System.Math.Cos(side), s = (float)System.Math.Sin(side);
                 var r = new Round { Shooter = shooter, W = w, Map = TerrainMap.ZoneId, X = x0, Y = y0, X0 = x0, Y0 = y0, Dx = dx * c - dy * s, Dy = dx * s + dy * c,
-                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist, FeetAdj = AimFeetAdj };
+                    H = h, Up = (float)System.Math.Tan(up) + AimUp, Range = hd.Reach, Speed = System.Math.Max(5f, hd.Speed), Wait = delay, Pellets = hd.Pellets, Ambush = ambush, First = p == 0, Pierce = PierceOf(w).targets - 1, PierceMul = PierceOf(w).mul, AtEel = AimAtEel, OnBody = AimOnBody, AimDist = AimDist, AimUnit = AimUnit, FeetAdj = AimFeetAdj };
                 Flying.Add(r); rounds.Add(r);
             }
             // the trigger pull itself: flash, sound, kick, casing (CombatFxView); the gun points along the shot
@@ -470,7 +472,7 @@ namespace GameCore
                 hit.Through = r.Through; hit.CoverX = r.CoverX; hit.CoverY = r.CoverY; hit.Dist = r.Gone;
                 if (hit.Unit != null && r.Pierce > 0 && hit.Part != "Shield" && !hit.Wall && !Boss.Deflects(hit.Unit))     // through the body and on (a wall or a deflecting boss stops it)
                 {
-                    Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
+                    Resolve(r.Shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets, r);
                     (r.Hurt ?? (r.Hurt = new HashSet<ICombatant>())).Add(hit.Unit); r.Pierce--; r.Through *= r.PierceMul; r.First = false;
                     continue;
                 }
@@ -486,7 +488,7 @@ namespace GameCore
         {
             r.Hit = hit;
             var shooter = r.Shooter;
-            Resolve(shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets);
+            Resolve(shooter, r.W, hit, r.Ambush, r.First, 0f, r.Pellets, r);
             if (!r.First) return;
             if (!(shooter is Player))
                 foreach (var pl in Player.All)                                                  // co-op: whoever it just missed
@@ -515,7 +517,7 @@ namespace GameCore
 
         /// <summary>Damage (armor as before: CombatRules.PhysicalDamage), aggro, death hooks and the shot's effects.</summary>
         public static System.Action<ICombatant, Weapon, Ballistics.Hit> Probe;   // the harness listens to where every round ends (RTBAL=7); nothing in the game sets it
-        static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets)
+        static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets, Round r = null)
         {
             Probe?.Invoke(shooter, w, hit); if (first && shooter is Player) WeaverBoss.CutByShot(shooter, hit.EndX, hit.EndY);
             var fx = new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Pellet = !first, Landed = true,
@@ -527,6 +529,11 @@ namespace GameCore
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
             }
             var target = hit.Unit;
+            if (target != null && r != null)                  // drawn where the tracer is: at its height, and on the crosshair's spot when that is the body it was aimed at
+            {
+                fx.Lift = DrawH(r) * Ballistics.BodyTiles - Ballistics.FeetBelow - r.FeetAdj;
+                if (target == r.AimUnit) { fx.EndX = r.X0 + r.Dx * r.AimDist; fx.EndY = r.Y0 + r.Dy * r.AimDist; }
+            }
             if (target != null && Hound.DodgesShot(shooter, target)) { fx.Landed = false; CombatFx.Add(fx); return; }   // 2026-12-20: a Veil/Pallid hound slips the round
             if (target is Player shp && hit.Part == "Shield")                              // riot shield: the round is spent on the plate
             {
