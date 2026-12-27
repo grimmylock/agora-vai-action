@@ -5110,15 +5110,10 @@ static class Program {
       if (elder != null) {
         Check(GauntBoss.Owns(elder) && GauntBoss.Phase == 0, "GauntBoss: the cavern Elder is run by the boss module, phase 1");
         p.X = elder.X - 8; p.Y = elder.Y; int e0 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.74f); GauntBoss.Tick(0.1f);
-        int w1 = EncounterState.Enemies.Count - e0; int hp1 = elder.Hp;
-        Check(GauntBoss.Phase == 1 && w1 >= 20 && GauntBoss.Shielded(elder), $"GauntBoss: at 75% the first wave comes ({w1}) and the Elder is sealed");
-        Check(GameCore.Gaunt.Pose(elder) == "scream" && CombatFx.Pending.Any(f => f.Px == "sfx:gaunt_scream"), $"GauntBoss: he points while he calls the first horde (pose {GameCore.Gaunt.Pose(elder)})");
-        GauntBoss.Tick(0.1f); Check(elder.Hp >= hp1, "GauntBoss: sealed, it cannot lose more health");
-        foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0;
-        UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f); Check(!GauntBoss.Shielded(elder), "GauntBoss: the wave is dead: the seal breaks");
-        EncounterState.Enemies.RemoveAll(m => m != elder && !m.IsAlive()); int e1 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.39f); GauntBoss.Tick(0.1f);
-        Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count - e1 >= 30 && GauntBoss.Shielded(elder), $"GauntBoss: at 40% the bigger wave ({EncounterState.Enemies.Count - e1}), the Elder enraged and sealed");
-        foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f);
+        Check(GauntBoss.Phase == 1 && EncounterState.Enemies.Count == e0, "GauntBoss: at 75% the next phase, and no horde");
+        elder.Hp = (int)(elder.MaxHp * 0.39f); UnityEngine.Time.time += 3f; GauntBoss.Tick(0.1f);
+        Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count == e0, "GauntBoss: at 40% enraged, no horde");
+        foreach (var m in GauntBoss.Minis) m.Hp = 0; UnityEngine.Time.time += 25f; GauntBoss.Tick(0.1f);
         p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); Hazards.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam" || e.Px == "gaunt_shriek" || e.Px == "gaunt_stun"); }
         Check(!spikes, "GauntBoss: no ice effects any more (2026-12-21)");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
@@ -5192,14 +5187,14 @@ static class Program {
     try {
       GauntRun[] still = new GauntRun[3], dodge = new GauntRun[3]; var fr = new[] { 1f, 0.6f, 0.3f };
       for (int i = 0; i < 3; i++) { dodge[i] = GauntPlay(p, fr[i], 90f, 11 + i, (q, e) => GauntDodge(q, e)); still[i] = GauntPlay(p, fr[i], 60f, 21 + i, (q, e) => (0f, 0f)); Console.WriteLine($"   phase {i + 1}: made {S(dodge[i].Made)} | the dodging bot is caught by {S(dodge[i].Hits)} | standing still {S(still[i].Hits)} (made {S(still[i].Made)}) blows {still[i].Blows} / {dodge[i].Blows} | step {dodge[i].MaxStep:0.00} crashes {dodge[i].Crashes} rocks {dodge[i].Rocks0} poses {string.Join(",", dodge[i].Poses)}"); }
-      Check(G(dodge[0].Made, "rake") >= 9 && G(dodge[0].Made, "burrow") >= 2 && G(dodge[0].Made, "charge") + G(dodge[0].Made, "echo") + G(dodge[0].Made, "ring") == 0, "Gaunt phase 1: Bone Rake and the ground opening, nothing of the later phases");
+      Check(G(dodge[0].Made, "rake") >= 9 && G(dodge[0].Made, "charge") + G(dodge[0].Made, "echo") == 0, "Gaunt phase 1: Bone Rake, nothing of the later phases");
       Check(G(dodge[1].Made, "charge") >= 2 && G(dodge[1].Made, "echo") >= 1 && G(dodge[1].Made, "rake") >= 3 && G(dodge[1].Made, "ring") == 0, "Gaunt phase 2: the charge and the claw's echo join in");
-      Check(G(dodge[2].Made, "charge") >= 3 && G(dodge[2].Made, "ring") >= 1 && G(dodge[2].Made, "rake") + G(dodge[2].Made, "echo") + G(dodge[2].Made, "burrow") == 0 && dodge[2].Crashes >= 2, "Gaunt phase 3: charges that end in the wall (he kneels) and the double ring");
+      Check(G(dodge[2].Made, "charge") >= 3 && G(dodge[2].Made, "ring") >= 1 && G(dodge[2].Made, "echo") == 0 && dodge[2].Crashes >= 2, "Gaunt phase 3: charges that end in the wall (he kneels) and the double ring");
       Check(dodge.Concat(still).All(r => !r.Odd && !r.Poses.Contains("shriek")), "Gaunt: no ice in any phase");
       { var pound = GameCore.ElderClips.Get("pound"); var rake = GameCore.ElderClips.Get("rake"); int At(GameCore.ElderClips.Clip c, float s) => GameCore.ElderClips.CellAt(c, s * 1000f);
         Check(At(rake, GauntBoss.RakeTele - 0.01f) != 4 && At(rake, GauntBoss.RakeTele + 0.01f) == 4 && new[] { GauntBoss.PoundTele, GauntBoss.PoundTele + GauntBoss.RingGap }.All(s => At(pound, s - 0.01f) != 5 && At(pound, s + 0.01f) == 5), "Gaunt timing: the rake and both pounds land on the frame the blow is drawn"); }
       Check(dodge.Concat(still).All(r => r.MaxStep <= GauntBoss.ChargeSpeed / 32f * 1.15f + 0.05f), $"Gaunt: he never jumps: the longest step in a frame is his charge ({dodge.Concat(still).Max(r => r.MaxStep):0.00} tiles)");
-      for (int i = 0; i < 3; i++) { int made = dodge[i].Made.Where(k => k.Key != "mark").Sum(k => k.Value), hurt = dodge[i].Hits.Values.Sum(); Check(hurt * 8 <= made, $"Gaunt phase {i + 1}: a player who walks out of the marks (no dive) is seldom caught ({hurt} of {made})"); Check(still[i].Blows >= 6 && dodge[i].Blows * 2 <= still[i].Blows, $"Gaunt phase {i + 1}: standing still is punished, moving pays ({still[i].Blows} blows a minute standing, {dodge[i].Blows} in a minute and a half moving)"); }
+      for (int i = 0; i < 3; i++) { int made = dodge[i].Made.Where(k => k.Key != "mark").Sum(k => k.Value), hurt = dodge[i].Hits.Values.Sum(); Check(hurt * 8 <= made, $"Gaunt phase {i + 1}: a player who walks out of the marks (no dive) is seldom caught ({hurt} of {made})"); Check(still[i].Blows >= (i == 0 ? 4 : 6) && dodge[i].Blows * 2 <= still[i].Blows, $"Gaunt phase {i + 1}: standing still is punished, moving pays ({still[i].Blows} blows a minute standing, {dodge[i].Blows} in a minute and a half moving)"); }
 
       // the boulders: they stop the rake; the phase 2 charge breaks the first one and stops there; the phase 3 charge does not stop
       { var e = GauntStart(p, 1f, 3); (int x, int y)? spot = null; for (int y = 25; y < 60 && spot == null; y++) for (int x = 105; x < 140 && spot == null; x++) { bool free = true; for (int k = -7; k <= 5 && free; k++) if (k != 0) free = TerrainMap.CanEnterTile(x + k, y) && TerrainMap.CanEnterTile(x + k, y + 1) && TerrainMap.CanEnterTile(x + k, y - 1); if (free && TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) spot = (x, y); }
@@ -5248,10 +5243,42 @@ static class Program {
         bool lit0 = Lighting2D.On; Lighting2D.On = true; var fl = Player.All.Select(q => q.FlashlightOn).ToList(); foreach (var q in Player.All) q.FlashlightOn = false; FxLights.Scene.Clear(); CombatFxView.GauntLights(); Lighting2D.On = lit0; for (int i = 0; i < fl.Count; i++) Player.All[i].FlashlightOn = fl[i];      // (a player with the flashlight on is lit by it, not by the fight)
         Check(FxLights.Scene.Count >= Player.All.Count && FxLights.Scene.Count <= FxLights.SceneMax && Player.All.Count >= 2, $"Gaunt co-op: the friend lights him and every player from what arrived ({FxLights.Scene.Count} lights, {Player.All.Count} players)"); FxLights.Scene.Clear();
         Net.Reset(); }
-      // two players: the pack comes for the farthest one, one Prowler more; the charge goes for the farthest one
-      { var q = Player.All.Count > 1 ? Player.All[1] : Player.Join(); p = Player.All[0]; var e = GauntStart(p, 1f, 31); q.HealPermanent(1000000); e.Hp = e.MaxHp; Hazard bz = null; int pack = 0;
-        for (int i = 0; i < 4000 && pack == 0; i++) { UnityEngine.Time.time += 0.02f; p.Hp = p.MaxHp; q.Hp = q.MaxHp; Body.Reset(); p.X = e.X - 3; p.Y = e.Y; q.X = e.X - 14; q.Y = e.Y; Rt.SetOffset(q, 0f, 0f); GauntBoss.Tick(0.02f); bz = bz ?? Hazards.All.FirstOrDefault(h => h.Kind == "burrow"); if (bz != null) pack = EncounterState.Enemies.OfType<Mutant>().Count(m => m != e && m.IsAlive()); Hazards.Tick(0.02f); }
-        Check(bz != null && System.Math.Abs(bz.Ax - q.X) < System.Math.Abs(bz.Ax - p.X) && pack == 3, $"Gaunt co-op: the ground opens by the player farthest from him, three come out for two players ({pack})"); }
+      // the call (Yan, 2026-12-27): mini-gaunts in place of hordes and packs, never two calls a minute nor over a live one, the Elder walks to the middle and strikes from there
+      Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); p = Player.All[0];      // (the round trip above restarted the game as a client)
+      foreach (var frac in new[] { 1f, 0.3f }) { var e = GauntStart(p, frac, 41); var mid = GauntBoss.Middle; int calls = 0, others = 0; float callAt = -99f, endAt = -99f, firstAt = -1f, arrived = -1f, step = 0f, start = UnityEngine.Time.time, lastGap = 999f, longest = 0f; bool was = false, clawed = false; var kinds = new HashSet<string>(); var seen = new HashSet<Hazard>(); int hp = e.Hp, maxAlive = 0, fullHp = 0;
+        for (float t = 0f; t < 200f; t += 1f / 32f) {
+          float now = UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; Body.Reset(); p.X = mid.x - 9; p.Y = mid.y; Rt.SetOffset(p, 0f, 0f);
+          var (x0, y0) = Ballistics.Pos(e); Rt.WorldTick(p); Rt.Glide(1f / 32f); var (x1, y1) = Ballistics.Pos(e); if (GauntBoss.Calling) step = System.Math.Max(step, System.Math.Abs(x1 - x0) + System.Math.Abs(y1 - y0));
+          others += EncounterState.Enemies.OfType<Mutant>().Count(m => m != e && m.IsAlive() && !GauntBoss.IsMini(m)); maxAlive = System.Math.Max(maxAlive, GauntBoss.Minis.Count);
+          if (GauntBoss.Calling && !was) { calls++; if (firstAt < 0f) firstAt = now - start; else lastGap = System.Math.Min(lastGap, now - callAt); callAt = now; fullHp = GauntBoss.Minis.Count(m => m.Hp == GauntBoss.MiniHp && m.MaxHp == GauntBoss.MiniHp); }
+          if (!GauntBoss.Calling && was) longest = System.Math.Max(longest, now - callAt);
+          was = GauntBoss.Calling;
+          if (GauntBoss.Calling) { if ((e.X, e.Y) == mid && arrived < 0f) arrived = now - callAt; clawed |= MutantAttack.Playing(e); foreach (var h in Hazards.All) if (h.Owner == e && seen.Add(h)) kinds.Add(h.Kind); }
+          // the first call's minis live 25 s (the call must give up at CallHold); the later ones die after 8
+          if (GauntBoss.Minis.Count > 0 && now - callAt > (calls == 1 ? 25f : 8f)) foreach (var m in GauntBoss.Minis) m.Hp = 0;
+        }
+        Console.WriteLine($"   call ({(int)(frac * 100)} %): {calls} calls, first at {firstAt:0} s, shortest gap {lastGap:0} s, longest {longest:0.0} s, at middle after {arrived:0.0} s, minis {maxAlive} ({fullHp} at full), thrown from there: {string.Join(",", kinds)}");
+        Check(calls >= 2 && firstAt >= GauntBoss.FirstCall - 0.1f && firstAt < GauntBoss.FirstCall + 8f && lastGap >= GauntBoss.CallEvery - 0.1f, "Gaunt call: the first after 30 s, never two within a minute");
+        Check(maxAlive == GauntBoss.MiniSolo && fullHp == GauntBoss.MiniSolo && others == 0, $"Gaunt call: two mini-gaunts of {GauntBoss.MiniHp} HP solo and no other adds, ever");
+        Check(longest > 19f && longest <= GauntBoss.CallHold + 0.1f && arrived >= 0f && !clawed && step <= 0.3f, $"Gaunt call: he walks (no blink) to the middle, holds it without claws, {longest:0.0} s at most");
+        Check(kinds.Contains("rake") && kinds.Contains("burrow"), "Gaunt call: from the middle he throws long rakes and bursts the floor under you"); }
+      // none is called while one is alive
+      { var e = GauntStart(p, 1f, 43); int hp = e.Hp, calls = 0; bool was = false; for (float t = 0f; t < 150f; t += 1f / 32f) { UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; Body.Reset(); GauntBoss.Tick(1f / 32f); Hazards.Tick(1f / 32f); if (GauntBoss.Calling && !was) calls++; was = GauntBoss.Calling; }
+        Check(calls == 1 && GauntBoss.Minis.Count == GauntBoss.MiniSolo, $"Gaunt call: with a mini-gaunt alive he does not call again ({calls} call in 150 s)"); }
+      // a mini-gaunt's own blows: a floor mark before each, half the wild Gaunt's damage
+      { var e = GauntStart(p, 1f, 45); int hp = e.Hp; for (int i = 0; i < 32 * 40 && GauntBoss.Minis.Count == 0; i++) { UnityEngine.Time.time += 1f / 32f; GauntBoss.Tick(1f / 32f); }
+        var m = GauntBoss.Minis[0]; UnityEngine.Time.time += 5f; Hazards.Reset(); p.X = m.X + 1; p.Y = m.Y; Rt.SetOffset(p, 0f, 0f); float next = 0f, t0 = UnityEngine.Time.time; int blows = 0, marks = 0, worst = 0; float markAt = -1f, hitAt = -1f; var known = new HashSet<Hazard>(); p.PhysDR = 0f;
+        for (int i = 0; i < 96; i++) { UnityEngine.Time.time += 1f / 32f; int before = p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; Body.Reset(); MutantAttack.Update(m, p, UnityEngine.Time.time, ref next); Hazards.Tick(1f / 32f); foreach (var h in Hazards.All) if (h.Owner == m && known.Add(h)) { marks++; if (markAt < 0f) markAt = h.TautAt; } if (p.Hp < before) { blows++; if (hitAt < 0f) hitAt = UnityEngine.Time.time; worst = System.Math.Max(worst, before - p.Hp); } if (marks > 0 && !MutantAttack.Playing(m)) break; }
+        Check(marks >= 2 && blows >= 1 && System.Math.Abs(markAt - hitAt) < 0.08f && worst <= m.Db.AttackDamage * MutantAttack.ComboHitShare * GauntBoss.MiniHitShare + 1, $"Mini-gaunt: {marks} marked blows, the mark goes bright as it lands, at most {worst} damage a blow"); }
+      // two players and co-op: one more mini-gaunt, and the friend sees them climb out, the Elder in the middle and his marks, inside one packet
+      { var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); p = Player.All[0]; var q = Player.All.Count > 1 ? Player.All[1] : Player.Join(); var e = GauntStart(p, 1f, 31); q.HealPermanent(1000000); int hp = e.Hp; bool marked = false;
+        for (int i = 0; i < 32 * 60 && !marked; i++) { UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; q.Hp = q.MaxHp; Body.Reset(); p.X = GauntBoss.Middle.x - 9; p.Y = GauntBoss.Middle.y; q.X = p.X; q.Y = p.Y + 2; Rt.WorldTick(p); Rt.Glide(1f / 32f); marked = GauntBoss.Calling && (e.X, e.Y) == GauntBoss.Middle && Hazards.All.Any(h => h.Kind == "rake" || h.Kind == "burrow"); }
+        var minis = GauntBoss.Minis.Select(m => (m.X, m.Y)).ToList(); var marks = Hazards.All.Select(h => h.Kind).OrderBy(k => k).ToList(); var mid = GauntBoss.Middle; var snap = Net.EncodeSnapshot();
+        Check(marked && minis.Count == GauntBoss.MiniSolo + GauntBoss.MiniPerExtra, $"Gaunt co-op: three mini-gaunts for two players ({minis.Count})");
+        Net.Reset(); Net.Link = link; link.Id = 7; GauntBoss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); MacroState.Current.CurrentZoneId = Tier3Annex.Zone; TerrainMap.BuildTerrainForZone(Tier3Annex.Zone); EncounterState.Enemies.Clear(); Net.OnSnapshot(snap);
+        var small = EncounterState.Enemies.OfType<Mutant>().Where(m => m.Db?.Name == GameCore.Gaunt.Name).ToList(); var c = GauntBoss.Shown; Check(small.Count > 0 && small.All(m => m.MaxHp == GauntBoss.MiniHp), "Gaunt co-op: the friend's mini-gaunt bars are out of 1000");
+        Check(snap.Length <= NetWorld.Packet && small.Count == minis.Count && small.All(m => minis.Contains((m.X, m.Y))) && c != null && (c.X, c.Y) == mid && marks.SequenceEqual(Hazards.All.Select(h => h.Kind).OrderBy(k => k)), $"Gaunt co-op: the friend gets the mini-gaunts, the Elder in the middle and all his marks ({small.Count} minis, {Hazards.All.Count}/{marks.Count} marks, {snap.Length} bytes)");
+        Net.Reset(); }
     } finally { Net.Reset(); Rt.On = false; GauntBoss.Reset(); Hazards.Reset(); Tier3Annex.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Vision.Spotlight = null; UnityEngine.Time.time = clock0 + 5000f; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
 
@@ -5275,7 +5302,7 @@ static class Program {
       GameCore.GauntBoss.Reset(); GameCore.GauntBoss.Begin(e);
       Check(GameCore.GauntBoss.ComboKind(e) == "combo2" && GameCore.Gaunt.Busy(e), "Elder: phase 1 fights in 2-hit combos, and it stands up first (rise pose)");
       e.Hp = (int)(e.MaxHp * 0.7f); GameCore.GauntBoss.Tick(0.1f); Check(GameCore.GauntBoss.ComboKind(e) == "combo3", "Elder: below 75 % it fights in 3-hit combos");
-      foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GameCore.GauntBoss.Tick(0.1f);
+      foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f;
       e.Hp = (int)(e.MaxHp * 0.35f); GameCore.GauntBoss.Tick(0.1f); Check(GameCore.GauntBoss.ComboKind(e) == "combo4" && GameCore.Gaunt.Pose(e) == "roar", "Elder: below 40 % it roars and fights in 4-hit combos");
       foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GameCore.GauntBoss.Tick(0.1f);
       p.X = e.X - 1; p.Y = e.Y; p.Hp = p.MaxHp; float next = 0f; bool played = false; float t0 = UnityEngine.Time.time;
@@ -5283,8 +5310,8 @@ static class Program {
       Check(played && p.Hp < p.MaxHp, $"Elder: the 4-hit combo plays next to a player and hurts (hp {p.Hp}/{p.MaxHp})");
       // 2026-12-22 (boss review): the enraged slam waits for a claw combo to end, and it counts armour
       { Net.Mode = Net.Role.Host; Hazards.Reset(); Body.Reset(); p.HealPermanent(1000000); next = 0f; int slams = 0, mid = 0; var known = new HashSet<Hazard>();
-        for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
-          foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
+        for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; Body.Reset(); if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
+          foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && h.Kind != "burrow" && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
         Check(slams >= 3 && mid == 0, $"Elder: the telegraphed slam never starts inside a claw combo ({mid} of {slams})");
         p.Hp = p.MaxHp; Hazards.HurtPhys(p, GameCore.GauntBoss.SlamDamage, "t"); int plain = p.MaxHp - p.Hp; p.Hp = p.MaxHp; Hazards.Reset(); float dr0 = p.PhysDR; p.PhysDR = 0.5f; Rt.Of(p).ProneUntil = 0f; p.X = e.X - 1; p.Y = e.Y; GameCore.GauntBoss.SlamAt(e); int armoured = p.MaxHp - p.Hp; p.PhysDR = dr0; p.Hp = p.MaxHp; Net.Mode = Net.Role.Off;
         Check(armoured > 0 && armoured < GameCore.GauntBoss.SlamDamage && armoured <= plain, $"Elder: armour counts against the slam ({armoured} of {GameCore.GauntBoss.SlamDamage})"); }
@@ -6984,8 +7011,7 @@ static class Program {
     Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
     Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath"); Check(mf != null && Boss.Guarding(mf.Unit), "Co-op guard: the client's mirror shows the boss's guard");
     Check(mf != null && System.Math.Abs(mf.BreatherUntil - (UnityEngine.Time.time + 3f)) < 0.3f && Boss.Heaving(mf.Unit), "Co-op breather: the mirror gets the time left (so it slumps and times the inhale like the host)");
-    { var gr = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gr, 8, 0f); bool rage = Gaunt.Enraged(gr) && !Gaunt.Shielded(gr); Gaunt.Mirror(gr, 4, 0f); Check(rage && !Gaunt.Enraged(gr), "Co-op: the Elder's enraged tint rides the Gaunt pose code (bit 8)"); }
-    { var gm = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gm, 4, 0f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == null, "Co-op: the Elder's shield rides the Gaunt pose code (a client tints it)"); Gaunt.Mirror(gm, 5, 0.1f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == "scream", "Co-op: a shield and a pose together"); Gaunt.Mirror(gm, 0, 0f); Check(!Gaunt.Shielded(gm), "Co-op: the shield drops with the code"); }
+    { var gr = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gr, 8, 0f); bool rage = Gaunt.Enraged(gr); Gaunt.Mirror(gr, 4, 0f); Check(rage && !Gaunt.Enraged(gr), "Co-op: the Elder's enraged tint rides the Gaunt pose code (bit 8)"); }
     Boss.Reset();
   }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)

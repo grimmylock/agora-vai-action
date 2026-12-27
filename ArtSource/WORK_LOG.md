@@ -9529,3 +9529,12 @@ Yan (with a clip): "shot's auto-redirect to the base of his sprite if the aim is
 
 ## RT: hitboxes of the other big bodies, measured against the drawn pictures (2026-12-27)
 Share of each frame's opaque pixels a crosshair counts as on the body (with the player's 0.14 tile padding), worst frame. Big mutants (Brute, Dread, Wards, small Gaunt, Choir, canines): 86 % or more, left alone. Creature bosses: Orderly 87 (hurt) to 100, the Choir boss 94+, Specimen rematch 82+ (its `mind` clip is a ring effect, excluded on purpose), left alone. **The Great Bell had no outline** (a 0.5 x 1 tile column): added to `make_hit_profiles.py`, spliced in; the script also handles the Orderly's baked-small strips now. Not edited (other account): Ferryman walk 69 / hurt 73, Grinder hurt 56 / walk 82 (spit 67, effect baked in), Pallid Elder walk 84; brain in the vat 97; Mind Weaver 79. Those boss outlines come from idle's first frame only.
+## RT: Elder Gaunt, mini-gaunts instead of hordes (2026-12-27, side branch `claude/gaunt-minis`)
+Yan, at half health: "the constant mutant spawns is too much, also remove the veil-prowlers... Make it so he only smalls mini-gaunts every minute, (1000 Hp each) and only if there are none alive, also during the mutant horde call he should stay in the middle of the arena lauching high range attacks similar to the ones he has right now" ("smalls" read as summons).
+- Gone from this fight: the 75 % and 40 % hordes, the shield, the burrow packs (Pallid and Veil Prowlers), and Gaunt calls by the small ones.
+- Call: first at 30 s, then at most once a minute and only when none is alive; 2 mini-gaunts solo, +1 per extra living player, 1,000 HP (effective HP scales in co-op like any mutant), half a wild Gaunt's damage, floor marks before each claw.
+- During a call (20 s at most) he walks to the middle, does not claw, and throws long rakes and ground bursts (double ring if you are next to him).
+- Guesses of ours, not his: the count, the 30 s, the 20 s, the half damage. All constants at the top of `GauntBoss.cs`.
+- Phase 1 is gentler: a standing bot takes 5 blows a minute instead of 13 (the packs made the rest); the check asks for 4 there now.
+- Damage-budget sim (bot holds still, pours a flat DPS into adds first, then the Elder; no misses, armour or reloads): 400/600/900 DPS before 322/211/139 s, after 298/192/126 s; adds 63-77 before (31 alive at once), 4-10 after (2 at once).
+- Not run in Unity. Full harness: the hound and two older pt-BR failures remain (not from this change).

@@ -65,6 +65,13 @@ namespace GameCore
             float now = Time.time;
             if (m.StatusEffects.Prone || Hive.Is(m)) return;                                              // 2026-12-17: a hatchery never moves or strikes (Hive.cs)
             if (Gaunt.Busy(m)) return;                                                                     // a Gaunt mid-call stands and screams
+            if (GauntBoss.Rally(m) is (int rx, int ry))                                                    // 2026-12-27: the Elder's call: he walks to the middle of his cavern and stands there (no claws)
+            {
+                if ((m.X, m.Y) == (rx, ry)) return;
+                if (Rt.WalkFreeTo(m, rx + 0.5f, ry + 0.5f, rx, ry, Speed(m) * 1.6f, 0.05f)) { s.Free = true; return; }
+                if (now >= s.NextStep) { if (s.Free) { s.Free = false; Rt.ReleaseSlide(m); } s.NextStep = now + 1f / (Speed(m) * 1.6f); m.ChaseToward(rx, ry); }
+                return;
+            }
             if (Lurker.Tick(m, p) || ChoirSong.Tick(m, p)) return;                                       // 2026-12-16: the Ferryman runs its own water hunt; a singing Choir stands
             bool clips = MutantAttack.Has(m);
             if (!clips && s.StrikeAt >= 0f)                                                                  // 2026-11-22 (Yan: "hitting me without the animations playing, without any cooldown"): a mutant with no attack clips winds up first (the white tell: parry it), stands still, and strikes only if you are still in reach
