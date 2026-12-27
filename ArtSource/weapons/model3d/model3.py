@@ -91,6 +91,7 @@ GUNS['VargaRevolver'] = [bit('frame', 44, 7, 94, 43, 5.5), ('barrel', R_(92, 7, 
     bit('trigger guard', 49, 40, 74, 56, 2.6), ('grip', [(30, 31), (49, 32), (49, 47), (37, 52), (37, 77), (3, 77), (12, 58), (20, 42)], 'round', 8.5, 'h')]
 D['weapons'].setdefault('VargaRevolver', dict(D['weapons']['HaldenServiceRevolver'], name="Varga's Frontier Revolver", g=[3.5, 8.8, None, None, 28.2, 2.3], dense=6.53, scale=1.0))   # newer than frames.json.gz
 exec(open('long.py').read())
+exec(open('big.py').read())
 SLIM = {k: .95 for k in ('PSh18Pchela', 'WaldenP9', 'Halden45Service', 'SR21Gadyuka', 'Corvan57')}; SLIM.update(SteppeEagle=.9, RinaldiR6=1.0)   # pistols: thinner, or the guard gap closes aimed down
 def runs_frac(mask, axis):
     """for every pixel of a part: (distance from its run's middle, half the run), along columns ('v') or rows ('h')"""
@@ -151,9 +152,6 @@ def build(key):
         off_v = runs_frac(m, 'v')[0]/np.maximum(runs_frac(m, 'v')[1], 1)          # -1 top .. 1 bottom
         v_t[m] = off_v[m]; wall[m] = base[m]
         strip = m & edge & (lum < 48)                                    # the drawing's black outline is not part of the surface
-        face[strip] = near[strip]
-        if sec != 'box':                                                  # round things catch the light on top and fall off below
-            shade = np.where(off_v < 0, 1.0, 1-.24*off_v); face[m] *= shade[m][:, None]
     light = np.clip(.92 - .28*v_t, .58, 1.08); wall = wall*light[..., None]
     wl = wall @ LUM; floor = np.where(v_t < -.2, 68, 30); wall = np.where((wl < floor)[..., None], wall*(floor/np.maximum(wl, 1))[..., None], wall)      # a lit top edge keeps black guns readable
     for n, part in enumerate(parts):                                     # the slide's top edge a little lighter, so it reads apart from the grip
@@ -162,8 +160,8 @@ def build(key):
     face = np.clip(face, 0, 255); wall = np.clip(wall, 0, 255)
     ys, xs = np.nonzero(on); P = []; C = []
     mix = (face[on] @ LUM).mean()*.6 + (wall[on] @ LUM).mean()*.4        # what the camera gets: never lighter than the drawing
-    g = min(1.0, np.median(drawn)/max(1, np.median(face[on] @ LUM)), drawn.mean()/mix); face *= g; wall *= g
-    subs = [(i/3+1/6, j/3+1/6) for i in range(3) for j in range(3)]
+    g = min(1.0, drawn.mean()/mix); wall *= g      # the face is the drawing, untouched
+    subs = [(i/4+1/8, j/4+1/8) for i in range(4) for j in range(4)]
     steps = 33
     for q in np.linspace(-1, 1, steps):
         src = face if q == 1 else wall
@@ -171,7 +169,17 @@ def build(key):
         elif .55 < abs(q) < 1: src = wall*.85
         for du, dv in subs: P.append(np.stack([xs+du, ys+dv, zh[ys, xs]*q], 1)); C.append(src[ys, xs].astype(np.uint8))
     BUILT[key] = (np.concatenate(P), np.concatenate(C)); return BUILT[key]
-SS = 3
+SS = 4      # average like today's flat picture (4x then box down)
+EDGE = False      # Yan: a thin lighter line along the top of the black guns, so their shape shows
+def black(key):
+    a = np.array(weapon(key)['img']); c = a[a[..., 3] > 110][:, :3].astype(float)
+    return np.median(c @ LUM) <= 60 and np.mean(c @ LUM < 85) >= .7 and np.median(c.max(1)-c.min(1)) <= 20
+def top_edge(body, on, flat):
+    u = np.array([-flat[1], flat[0]]); u = np.rint(u/max(1e-6, np.abs(u).max())).astype(int)      # one step "up" the gun, as (row, col)
+    at = lambda a, k: np.roll(a, (-k*u[0], -k*u[1]), (0, 1))
+    rgb = body[..., :3].astype(float); lum = rgb @ LUM; dark = (lum < 70) & (rgb.max(2)-rgb.min(2) < 34)
+    top = on & ~at(on, 1) & at(on, -1) & dark & at(dark, -1)
+    body[..., :3][top] = np.clip(np.maximum(rgb, at(rgb, -1))[top] + 36, 0, 255)
 def modelled(key, o, d2, flat):
     w = FLATG(key); P, C_ = build(key); k = .5/w['dense']*w['scale']*w['boost']          # char px per picture px
     n = np.cross(d2, flat); n = n if n[2] >= 0 else -n
@@ -184,10 +192,13 @@ def modelled(key, o, d2, flat):
     on = cov >= .4
     on |= (cov >= .15) & (cov >= np.roll(cov, 1, 0)) & (cov >= np.roll(cov, -1, 0)) & (np.roll(cov, 1, 0) < .4) & (np.roll(cov, -1, 0) < .4)    # hair-thin parts don't break up
     body = np.dstack([rgb, np.where(on, 255, 0)]).astype(np.uint8)
-    out = ndi.binary_dilation(on) & ~on; body[out] = KK
+    if EDGE and black(key): top_edge(body, on, flat)
+    # no added outline: the drawing has its own, one more pixel fattens every part
     return Image.fromarray(body, 'RGBA')
 def gun3(mode, key, aim, i):
-    if mode != 'model': return gun(mode, key, aim, i)
+    global EDGE
+    if mode not in ('model', 'edge'): return gun(mode, key, aim, i)
+    EDGE = mode == 'edge'
     keep = globals()['old3d']; globals()['old3d'] = modelled
     hold = HOLD['short']['down']; HOLD['short']['down'] = (hold[0], hold[1], .22)      # aimed straight down, less side shows, so the trigger guard stays open
     try: return gun('old', key, aim, i)
@@ -205,12 +216,13 @@ def family(keys, title, path):
     """one sheet: each weapon today (flat) left, modelled right, five aims"""
     rows = []
     for k in keys:
-        half = 24; cw = half*2*S; ch = 30*S; lw = 190; o = Image.new('RGB', (lw+10*cw+14, ch+3), DARK); d = ImageDraw.Draw(o); d.text((6, ch//2-8), FLATG(k)['name'], font=F3, fill=INK)
-        for n, mode in enumerate(('flat', 'model')):
+        half = 24; cw = half*2*S; ch = 30*S; lw = 230; o = Image.new('RGB', (lw+15*cw+28, ch+3), DARK); d = ImageDraw.Draw(o); d.text((6, ch//2-8), FLATG(k)['name'], font=F3, fill=INK)
+        for n, mode in enumerate(('flat', 'model', 'edge')):
+            if mode == 'edge' and not black(k): continue
             for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3(mode, k, a, 0), half).crop((0, (cw-ch)//2, cw, (cw+ch)//2)), (lw+n*(5*cw+14)+x*cw, 0))
         if k in NOTES: d.text((6, ch//2+12), NOTES[k], font=F3, fill=(255, 170, 120))
         rows.append(o)
-    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MODELLED right   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
+    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MODELLED middle, MODELLED + TOP EDGE right (black guns only)   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
     for r in rows: s.paste(r, (0, y)); y += r.height
     s.save(path)
 def tone(key, mode):
@@ -227,7 +239,7 @@ if __name__ == '__main__':
     out = os.environ.get('OUT', '_out/'); os.makedirs(out, exist_ok=True)
     keys = [a for a in ARGS if a in GUNS] or list(GUNS)
     if 'family' in ARGS:
-        for name, cat, title in (('pistols', 'sidearm', 'Pistols'), ('smgs', 'smg', 'SMGs'), ('rifles', 'assault', 'Rifles')):
+        for name, cat, title in (('pistols', 'sidearm', 'Pistols'), ('smgs', 'smg', 'SMGs'), ('rifles', 'assault', 'Rifles'), ('shotguns', 'shotgun', 'Shotguns'), ('snipers', 'sniper', 'Sniper rifles'), ('heavy', 'heavy', 'Heavy guns')):
             ks = [k for k in keys if FLATG(k)['cat'] == cat]
             if ks: family(ks, title, out+f'family_{name}.png')
     elif 'check' in ARGS:
