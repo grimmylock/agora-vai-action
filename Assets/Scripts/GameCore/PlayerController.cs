@@ -83,7 +83,7 @@ namespace GameCore
                 Rt.Lean(player, Rt.Of(player), mine.Mouse);          // your camera leans with your own crosshair
                 if (TerrainMap.RegionAt(player.X, player.Y) is string here && GameData.MacroMapDatabase.SameMap(here, MacroState.Current.CurrentZoneId)) MacroState.Current.CurrentZoneId = here;   // which shop B opens
                 // the rest of Rt.WorldTick that only moves or clears what this screen draws (each decides hits on the host only)
-                Swarm.Tick(Time.deltaTime); FirePools.Tick(Time.time); Hazards.Tick(Time.deltaTime); FerrymanBoss.Tick(Time.deltaTime); TestingGround.ExpireNumbers();
+                Swarm.Tick(Time.deltaTime); FirePools.Tick(Time.time); Hazards.Tick(Time.deltaTime); FerrymanBoss.Tick(Time.deltaTime); TestingGround.ExpireNumbers(); Melee.NetTick(Time.deltaTime);
                 if (!panel && !Rt.Paused && k != null)
                 {
                     if (k.qKey.wasPressedThisFrame) player.CycleAmmoType(); if (k.yKey.wasPressedThisFrame) player.CycleWeapons();   // your own weapons: the next Input packet tells the host

@@ -424,6 +424,9 @@ namespace GameCore
             OnFloor.RemoveAll(l => !TerrainMap.GroundItems.Contains(l.G));                          // picked up
         }
 
+        /// <summary>A joined friend: a weapon in the air moves on between the host's snapshots (nothing is hit here).</summary>
+        public static void NetTick(float dt) { for (int i = 0; i < Air.Count; i++) { var f = Air[i]; if (f.Owned) continue; f.X += f.Dx * f.Speed * dt; f.Y += f.Dy * f.Speed * dt; f.Deg += f.Spin * dt; } }
+
         /// <summary>Onto the floor as an ordinary ground item (tile under the point), drawn where it fell.</summary>
         public static void Drop(InventoryItem item, float x, float y, float deg)
         {

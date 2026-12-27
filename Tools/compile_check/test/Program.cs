@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks(); ThrownChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8865,6 +8865,54 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(!friend && host, "co-op friend's frame: a shot gets an instant tracer for the friend and a flying round on the host");
       GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f;
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BulletKit.Reset(); Hazards.Reset(); Swarm.Reset(); FirePools.Reset(); Boss.Fights.RemoveAll(f => f.Mirror); EncounterState.Enemies.Clear(); }
+  }
+
+  // 2026-12-27: thrown and stuck weapons reach a joined friend (NetWorld.WriteThrown)
+  static void ThrownChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); Melee.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var p = Player.Current; var q = Net.OnJoin(7); NetWorld.ResetHost(); UnityEngine.Time.time = 61000f;
+      var key = WeaponDatabase.Categories["melee"].Keys.First(k => Melee.For(p.MakeWeapon("melee", k)).Blade);
+      var seenAir = new List<Melee.Flying>(); var seenCover = new List<Melee.Lodged>(); var seenBody = new List<Melee.Stuck>(); var seenFloor = new List<Melee.Lying>(); int seenEnemies = 0, len = 0; bool reset = true;
+      var scythe = new Melee.Flying { Owned = true, Item = new InventoryItem { Key = key, Category = "melee" } };
+      void Friend() {   // what the friend's machine would hold after this snapshot; the host's lists are put back
+        var snap = Net.EncodeSnapshot(); len = snap.Length; var w = Net.DecodeSnapshot(snap).World;
+        var air = Melee.Air.ToList(); var cov = Melee.InCover.ToList(); var bod = Melee.InBodies.ToList(); var flo = Melee.OnFloor.ToList(); var en = EncounterState.Enemies.ToList();
+        Net.Mode = Net.Role.Client; EncounterState.Enemies.Clear(); if (reset) { NetWorld.ResetClient(); reset = false; }
+        Melee.Air.Clear(); Melee.Air.Add(scythe); Melee.Air.AddRange(seenAir); NetWorld.Apply(w);
+        Check(Melee.Air.Contains(scythe), "co-op throws: the Verger's scythe (synced with him) is left in the air"); Melee.Air.Remove(scythe);
+        seenAir = Melee.Air.ToList(); seenCover = Melee.InCover.ToList(); seenBody = Melee.InBodies.ToList(); seenFloor = Melee.OnFloor.ToList(); seenEnemies = w.Enemies.Count;
+        Net.Mode = Net.Role.Host; Melee.Air.Clear(); Melee.Air.AddRange(air); Melee.InCover.Clear(); Melee.InCover.AddRange(cov); Melee.InBodies.Clear(); Melee.InBodies.AddRange(bod); Melee.OnFloor.Clear(); Melee.OnFloor.AddRange(flo); EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(en);
+      }
+      void Host(float secs) { for (float t = 0; t < secs; t += 0.02f) { UnityEngine.Time.time += 0.02f; Melee.Tick(0.02f); } }
+      // the host throws
+      var wp = p.MakeWeapon("melee", key); p.EquippedWeapon = wp; Melee.Throw(p, wp, 1f, 0f, 0.45f); Host(0.06f); Friend();
+      var ha = Melee.Air.Count == 1 ? Melee.Air[0] : null; var ca = seenAir.Count == 1 ? seenAir[0] : null;
+      Check(ha != null && ca != null && ca.Item.Key == key && Math.Abs(ca.X - ha.X) < 0.07f && Math.Abs(ca.Y - ha.Y) < 0.07f && ca.Dx > 0.99f, $"co-op throws: the host's thrown blade is in the friend's air ({seenAir.Count}, {ca?.Item.Key})");
+      float x0 = ca?.X ?? 0f; var air0 = Melee.Air.ToList(); if (ca != null) { Melee.Air.Clear(); Melee.Air.Add(ca); Melee.NetTick(0.05f); Melee.Air.Clear(); Melee.Air.AddRange(air0); }
+      Check(ca != null && ca.X > x0 + 0.2f, "co-op throws: and flies on between snapshots");
+      Host(0.02f); Friend(); Check(seenAir.Count == 1 && ReferenceEquals(seenAir[0], ca), "co-op throws: the same object next snapshot (the view keeps its sprite)");
+      Host(3f); Friend(); Check(Melee.Air.Count == 0 && seenAir.Count == 0 && Melee.OnFloor.Count == 1 && seenFloor.Count == 1 && seenFloor[0].G.Item.Key == key, $"co-op throws: it lands and lies on the friend's floor too ({seenFloor.Count})");
+      // the friend throws (their right button, held and let go, on the host) into a man: it stays in him, then he pulls it out
+      var man = new HumanEnemy("target", q.X + 3, q.Y, "Raiders", "Rookie", null, null); man.MaxHp = man.Hp = 100000; EncounterState.Enemies.Add(man);
+      var wq = q.MakeWeapon("melee", key); q.EquippedWeapon = wq; var (mx, my) = Ballistics.Pos(man);
+      Melee.PlayerInput(q, wq, false, true, (mx, my)); UnityEngine.Time.time += 1.5f; Melee.PlayerInput(q, wq, false, false, (mx, my)); Host(0.8f); Friend();
+      Check(Melee.InBodies.Count == 1 && seenBody.Count == 1 && seenBody[0].Item.Key == key && seenBody[0].In != man && seenBody[0].In.Name != null, $"co-op throws: the friend's blade sticks in the man on both machines ({Melee.InBodies.Count}/{seenBody.Count})");
+      Host(Melee.PullAfter + Melee.PullTime + 0.2f); Friend(); Check(Melee.InBodies.Count == 0 && seenBody.Count == 0 && seenFloor.Count == 2, $"co-op throws: he pulls it out and it drops, on both ({seenBody.Count} in him, {seenFloor.Count} on the floor)");
+      // stuck in cover, pulled out by the friend
+      Melee.InCover.Add(new Melee.Lodged { Item = Melee.ItemOf(wq), X = q.X + 1, Y = q.Y, Wx = q.X + 1.2f, Wy = q.Y + 0.5f, Deg = 30f }); Friend();
+      Check(seenCover.Count == 1 && seenCover[0].X == q.X + 1 && seenCover[0].Item.Name == wq.Db.Name && Math.Abs(seenCover[0].Wx - q.X - 1.2f) < 0.07f, "co-op throws: a blade stuck in cover shows for the friend (and its E prompt)");
+      Check(Melee.PullLodged(q), "co-op throws: the friend pulls it out"); Friend(); Check(seenCover.Count == 0, "co-op throws: and it is gone from their cover");
+      // picked up off the floor
+      var lying = Melee.OnFloor[0].G; TerrainMap.GroundItems.Remove(lying); Friend(); Check(seenFloor.Count == 1, $"co-op throws: a blade picked off the floor is gone for the friend ({seenFloor.Count})");
+      // a full packet: they take only what is left over
+      for (int i = 0; i < 70; i++) EncounterState.Enemies.Add(new HumanEnemy("crowd", q.X + 4 + i % 10, q.Y + i / 10, "Raiders", "Rookie", null, null));
+      Friend(); int before = seenEnemies;
+      for (int i = 0; i < 20; i++) Melee.Drop(Melee.ItemOf(wq), q.X + 0.5f, q.Y + 0.5f, 0f);
+      Friend(); Check(len <= NetWorld.Packet && seenEnemies == before && seenFloor.Count <= NetWorld.ThrownMax, $"co-op throws: in a crowd they push no enemy out of the snapshot ({seenEnemies}/{before} enemies, {seenFloor.Count} weapons, {len} bytes)");
+      Console.WriteLine($"  [thrown] crowd snapshot {len} bytes, {seenEnemies} enemies, {seenFloor.Count} of {Melee.OnFloor.Count} lying weapons");
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Melee.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); }
   }
 
   static void TapChecks() {
