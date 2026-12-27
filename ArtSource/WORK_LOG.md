@@ -9541,3 +9541,11 @@ Yan, at half health: "the constant mutant spawns is too much, also remove the ve
 
 ## RT: Varga's revolver fans full auto from the hip (2026-12-27)
 Yan: "full auto when not aimed and it should play the fanning animation similar to the sheriff". Held trigger from the hip = full auto at the Marshal's own gap (`Gunplay.FanRpm`, was x3 clicks = 450 rpm); aimed unchanged. Players reuse `ApplyGunslinger` stage 3 off each shot (`HeldPoseMath.FanT`), so a friend sees it from the synced shot and aim flag. No extra spread added: hip is already about 3x looser than aimed. A second Varga in the off hand (Gunslinger) does not fan. Harness: FanChecks pass, 3 older failures (hound, pt-BR). Not run in Unity.
+
+## RT: combined build of 2026-12-27, checked in Unity on Yan's PC
+Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 415f1eee, morgue flicker 545badb7, painted guns and longer knives dc1d4dd6, Gaunt hit shape 4396302c, mini-gaunts 5670f399, Varga fanning 3a7cf9c9. Only the two log files conflicted (both sides kept).
+- Harness passes. The Pallid Elder "phase 1 is never idle" line read 7% against a gate of 8% on the first run; with a five times longer sample it reads 12% and everything passes.
+- Full Unity check: 0 console errors. Load and frame hitches are like the earlier full runs (Yan's own editor was open).
+- Filmed and looked at: new moves in all eight aims (standing, walking, crouching, shooting, swinging), soldiers dying with axe, hatchet and knife, Gaunt shots at feet, chest and head (all hit; above him misses; a rock in front of his feet blocks low rounds), first mini-gaunt call at 30 s (2 minis, no prowlers, he holds the middle), Hulk through the morgue door, Varga fanning, painted guns and knives.
+- Two copies over 127.0.0.1, clean and with 80 ms +-30, 5% loss: every state compare matched; map change, host's armour, hire, job turn-in and kill XP worked; every click fired a shot. Laggy link: own movement starts about 300-350 ms after the key (median). Once in eight tries on the laggy link the friend's loot window did not open; the other seven opened.
+- Still Yan's to judge by playing (TO_TEST.md): feel, difficulty, two real PCs.
