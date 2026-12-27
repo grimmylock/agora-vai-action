@@ -9549,3 +9549,13 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 - Filmed and looked at: new moves in all eight aims (standing, walking, crouching, shooting, swinging), soldiers dying with axe, hatchet and knife, Gaunt shots at feet, chest and head (all hit; above him misses; a rock in front of his feet blocks low rounds), first mini-gaunt call at 30 s (2 minis, no prowlers, he holds the middle), Hulk through the morgue door, Varga fanning, painted guns and knives.
 - Two copies over 127.0.0.1, clean and with 80 ms +-30, 5% loss: every state compare matched; map change, host's armour, hire, job turn-in and kill XP worked; every click fired a shot. Laggy link: own movement starts about 300-350 ms after the key (median). Once in eight tries on the laggy link the friend's loot window did not open; the other seven opened.
 - Still Yan's to judge by playing (TO_TEST.md): feel, difficulty, two real PCs.
+
+## 2026-12-27: Pallid Elder to the Gaunt standard (finish only, free code art)
+Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rework/pallid_standard/PLAN.md. Judged from the Unity baseline of 919d1d65.
+- Hop: coil (death frame 2 re-used), leap (walk frame 5, lifted over the existing slide, hit outline follows), dust + thud. No flicker.
+- Tells: acid at the mouth on every wind-up; crisp unlit rims at the real radius (lobs, drops, pools) and lane edges; pool drawn at burn size (was ~1.1 tiles for 1.35 burn); crack ring green and fine instead of the brain's violet one; no psychic sounds/flashes on him.
+- Hurt clip on cracks (was never played). Howl/crack/landing/death sounds and shake reach every player. Soft light (as Gaunt). Maw glow unlit. Red "!" above him. Corpse stays (view only, not saved).
+- Den floor dressed (flat decals). Hit outline from idle + walk frames (only his entries in HitProfiles.cs changed).
+- DESIGN CHANGE: no second brood while one Prowler of the last one lives (the drool takes that turn).
+- Density probe: Elder sample 120 s -> 480 s a phase (phase 1 read 7-15 % on short samples; 10.9-14.7 % over 8 seeds of 480 s; threshold unchanged).
+- Full harness ALL CHECKS PASSED. Not run in Unity at the time of this entry; co-op only in the harness.

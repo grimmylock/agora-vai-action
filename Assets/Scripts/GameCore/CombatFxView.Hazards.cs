@@ -110,12 +110,13 @@ namespace GameCore
         // 2026-12-27 the Pallid Elder's tells and marks, all unlit so the dark cannot swallow them: acid gathering at his mouth while he winds up, a crisp rim at the real burn radius of every lobbed blob, drop and pool,
         // the edges of the lanes from the burrows, and his maw when he stands outside your light. Built from the mirrored frame, bullets and hazards, so a joined friend sees the same.
         readonly List<SpriteRenderer> _elder = new List<SpriteRenderer>(); float _elderWind = -1f;
+        static Vector3 _corpseAt; static bool _corpseLeft; static string _corpseZone; static UnityEngine.Material _lit;
         void DrawElder(float now)
         {
             int n = 0; var f = MotherHollow.Shown; var gc = HazardTint("acid");
             void Put(Sprite spr, float x, float y, float sx, float sy, float turn, Color col, int order)
             {
-                var sr = Pooled(_elder, n++, "Elder", order); if (sr == null) return; sr.sortingOrder = order; Unlit(sr); sr.sprite = spr; sr.color = col;
+                var sr = Pooled(_elder, n++, "Elder", order); if (sr == null) return; if (_lit == null) _lit = sr.sharedMaterial; sr.sortingOrder = order; sr.flipX = false; Unlit(sr); sr.sprite = spr; sr.color = col;
                 sr.transform.position = W(x, y, 0.1f); sr.transform.rotation = Quaternion.Euler(0f, 0f, turn); sr.transform.localScale = new Vector3(sx, sy, 1f);
             }
             if (f != null && !f.Drained && f.Unit.IsAlive())
@@ -149,6 +150,19 @@ namespace GameCore
                 float k = Mathf.Clamp01(t / Mathf.Max(0.01f, land)), al = t < land ? 0.55f + 0.45f * k : Mathf.Clamp01((b.Life - t) / 1.2f) * 0.85f;
                 Put(RimSprite(b.Radius), x, y, 1f, 1f, 0f, new Color(gc.r, gc.g, gc.b, al), 61);
                 if (t < land) Put(RimSprite(Mathf.Max(0.25f, Mathf.Round(b.Radius * k * 8f) / 8f), 1), x, y, 1f, 1f, 0f, new Color(gc.r, gc.g, gc.b, 0.6f), 61);      // fills outward: when it reaches the rim, it lands
+            }
+            if (f != null) foreach (var w in BulletKit.Waves)      // the crack's cover pulse: a fine acid ring (was the brain's violet one, blown up into a huge blocky hoop)
+            {
+                float r = (now - w.Start) * BulletKit.PulseSpeed; if (r <= 0f || r >= BulletKit.PulseReach) continue; int dots = Mathf.Min(150, 12 + (int)(r * 9f));
+                for (int k = 0; k < dots; k++) { float a = k * 6.2832f / dots; Put(White(), w.X + Mathf.Cos(a) * r, w.Y + Mathf.Sin(a) * r, 0.19f, 0.07f, -a * Mathf.Rad2Deg - 90f, new Color(gc.r, gc.g, gc.b, 0.9f * (1f - r / BulletKit.PulseReach)), 61); }
+            }
+            // his body stays where he fell (the unit itself is removed when the death clip ends). This session only: not saved.
+            if (f != null && f.Drained) { var at = TacticalGridView.UnitPos(f.Unit); if (at.HasValue) { _corpseAt = at.Value; _corpseLeft = f.FaceLeft; _corpseZone = TerrainMap.ZoneId; } }
+            else if (f == null && _corpseZone != null && _corpseZone == TerrainMap.ZoneId && (Story.Has(MotherHollow.Done) || Net.Client))
+            {
+                var a = BossArt.Of(MotherHollow.ArtKey); var ds = a != null ? BossArt.Frames(a, "death") : null;
+                var sr = ds != null ? Pooled(_elder, n++, "Elder", 9) : null;
+                if (sr != null) { sr.sortingOrder = TacticalGridView.SortAt(_corpseAt.y) - 24; sr.sharedMaterial = _lit; sr.sprite = ds[ds.Length - 1]; sr.color = Color.white; sr.flipX = _corpseLeft; sr.transform.position = _corpseAt; sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * BossArt.ScaleOf(MotherHollow.ArtKey); }
             }
             HideFrom(_elder, n);
         }

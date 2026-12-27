@@ -332,7 +332,7 @@ namespace GameCore
                 bool alive = DrawUnit(enemy, _enemyMarkers[i], Companion.Is(enemy) ? new Color(0.45f, 1f, 0.55f) : new Color(1f, 0.25f, 0.2f));
                 if (VergerPhase2.Ghosting(enemy)) SpawnGhost(_enemyMarkers[i]); else if (DuelStep.Dashing(enemy)) SpawnGhost(_enemyMarkers[i], 0.55f);      // 2026-12-26: the Visor's spring in and out
                 if (VergerPhase2.GlowOf(enemy) is float gl && gl > 0.25f) SpawnHalo(_enemyMarkers[i], gl);                                          // 2026-11-23: the Verger's low-opacity afterimage
-                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
+                if (_alertMarks[i].gameObject.activeSelf) { _alertMarks[i].color = calling || singing || breath ? Color.white : red ? BangRed : BangYellow; _alertMarks[i].transform.position = Above(_enemyMarkers[i]) + (BossFrame.Is(enemy) ? new Vector3(0f, Mathf.Max(0f, GameData.HitProfiles.Height(enemy.Name) - 0.8f), 0f) : Vector3.zero) + (breath ? new Vector3(0f, 0.06f * Mathf.Sin(Time.time * 4f), 0f) : Vector3.zero); }
                 if (enemy is HumanEnemy he)   // aware enemies point at the player, the rest where they look (Batch 128); corpses and the surrendered drop it
                 {
                     Held(_enemyMarkers[i]).GunStage = MarshalBoss.StageOf(he, out float gunT); Held(_enemyMarkers[i]).GunT = gunT;      // 2026-12-14 the Marshal's gunslinger pose

@@ -454,13 +454,15 @@ namespace GameCore
                     Wound(e, to, bx, by, false);
                     break;
                 case "charge":                                  // Boss 2: its eyes shut, it gathers itself
-                    Sfx.Play("psi", from, 0.5f, 0.05f, 0.7f);
+                    if (e.Actor == MotherHollow.Shown?.Unit) Sfx.Play("hz_breath", from, 0.6f, 0.05f, 0.8f); else Sfx.Play("psi", from, 0.5f, 0.05f, 0.7f);      // (the Elder is a beast: no psychic sounds or violet flashes)
                     break;
                 case "release":                                 // Boss 2: the eyes snap open - a flash at the brain
+                    if (e.Actor == MotherHollow.Shown?.Unit) break;      // (his mouth and the spit's own sound say it: DrawElder)
                     Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.22f, 0f, new Color(0.85f, 0.6f, 1f), 3.5f);
                     Sfx.Play("psi", from, 0.8f, 0.05f, 1.2f);
                     break;
                 case "pulse":                                   // Boss 2: the wave of force at a crack
+                    if (e.Actor == MotherHollow.Shown?.Unit) { Sfx.Play("hz_burst", from, 1f, 0.02f, 0.7f); Shake(0.35f); break; }      // (its ring is drawn acid green: DrawElder)
                     Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.4f, 0f, new Color(0.85f, 0.6f, 1f), 6f);
                     Sfx.Play("psi", from, 1f, 0.02f, 0.35f); Shake(0.35f);
                     break;
@@ -837,7 +839,7 @@ namespace GameCore
                     }
                     if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
                     {
-                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0.35f + 0.5f * k) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
+                        float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0f) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
                         sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
                     }
                     bool fl = b.Look == SpecimenGrown.Flesh;                                      // the grown Specimen's own skin: blood and flesh, not the vat's violet
@@ -867,7 +869,7 @@ namespace GameCore
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
                 }
-                for (int i = 0; i < BulletKit.Waves.Count; i++)                                    // the cover pulse: a ring rolling out and fading
+                for (int i = 0; i < BulletKit.Waves.Count && !MotherHollow.Active; i++)         // the cover pulse: a ring rolling out and fading (the Elder draws his own, acid green and fine: DrawElder)
                 {
                     var w = BulletKit.Waves[i]; float r = Mathf.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed); var sr = Pooled(_kit, n++, "Wave", 8); if (sr == null) continue;
                     sr.sprite = ringF != null ? ringF[(int)(now * 10f) % 4] : White(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1.2f - r / BulletKit.PulseReach));

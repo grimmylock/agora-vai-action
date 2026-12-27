@@ -100,7 +100,7 @@ namespace GameCore
         static void Telegraph(BossFrame f, BossFrame.Move m, Player t0)
         {
             // 2026-12-27: one brood at a time (Yan on the Gaunt: constant adds he could not deal with). While any of the last one lives, the howl's turn goes to the drool.
-            if (m.Kind == "brood" && Brood.Count > 0) { m.Kind = "drool"; return; }
+            if (m.Kind == "brood" && Brood.Any(b => b.IsAlive() && EncounterState.Enemies.Contains(b))) { m.Kind = "drool"; return; }
             if (m.Kind != "brood" && m.Kind != "crossfire") return;
             Lanes.Clear(); float now = Time.time, tele = m.WindUntil - now; var ts = Targets(f); if (ts.Count == 0) return;
             var all = Mouths(f);

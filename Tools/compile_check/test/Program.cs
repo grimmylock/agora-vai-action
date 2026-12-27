@@ -6301,6 +6301,24 @@ static class Program {
       Check(right && f.FaceLeft, "Pallid Elder co-op scaling: between moves he swivels to the nearest player");
       Player.All.Remove(q2); EncounterState.Enemies.Remove(u); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
     }
+    // 2026-12-27 the Gaunt standard: the hop is a leap he is hit on, the landing thuds for every player, one brood at a time, the howl is heard by friends, the den is dressed
+    {
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
+      f = MotherHollow.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; p.X = px + 8; p.Y = py + 6; Rt.SetOffset(p, 0f, 0f); Rt.Glide(dt);
+      f.Bag.Clear(); f.Bag.Add("hop"); f.Next = 0f; float top = 0f; bool feet = true; CombatFx.Pending.Clear(); var from = (u.X, u.Y); var heard = new HashSet<string>();
+      for (float t = 0; t < 3f; t += dt) { HostStep(dt); MotherHollow.Tick(dt); Rt.Glide(dt); float up = MotherHollow.LiftOf(u); top = Math.Max(top, up); feet &= Math.Abs(Ballistics.Feet(u) + up) < 1e-4f; foreach (var e in CombatFx.Pending) if (e.Px != null) heard.Add(e.Px); if (f.Next < 1e8f && f.At != 0 && !f.HoppingOut) f.Next = 1e9f; }
+      Check((u.X, u.Y) != from && top > 0.6f && feet && MotherHollow.LiftOf(u) == 0f, $"Pallid Elder: the hop is a leap (up to {top:0.00} tiles), the shots' target rises with the picture, and he ends on the ground");
+      Check(heard.Contains("elder_slam") && heard.Contains("sfx:hz_slam_dull") && heard.Contains("sfx:hz_whoosh_heavy"), $"Pallid Elder: take-off and landing are dust and sound that reach a friend ({string.Join(",", heard)})");
+      var pup = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], px - 9, py + 8); EncounterState.Enemies.Add(pup); MotherHollow.Brood.Add(pup);
+      f.Moves.Clear(); f.Phase = 1; f.Bag.Clear(); f.Bag.Add("brood"); f.Next = 0f; HostStep(dt);
+      Check(f.Moves.Count > 0 && f.Moves.All(mv => mv.Kind != "brood"), "Pallid Elder: no second brood while the last one lives");
+      pup.Hp = 0; EncounterState.Enemies.Remove(pup); MotherHollow.Tick(dt); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("brood"); f.Next = 0f; CombatFx.Pending.Clear(); HostStep(dt);
+      Check(f.Moves.Any(mv => mv.Kind == "brood"), "Pallid Elder: once they are dead he can howl again");
+      for (float t = 0; t < 1.5f; t += dt) HostStep(dt); Check(CombatFx.Pending.Any(e => e.Px == "sfx:mother_howl"), "Pallid Elder: a joined friend hears the howl");
+      var cave = TierDungeons.SecretCave(); var den = cave.Anchors[MotherHollow.Lair]; int marks = 0; for (int y = den.y - 13; y <= den.y + 13; y++) for (int x = den.x - 13; x <= den.x + 13; x++) if (y >= 0 && y < cave.Looks.Length && x >= 0 && x < cave.Looks[y].Length && cave.Looks[y][x] is "oldbones" or "oldblood" or "clawmarks") marks++;
+      Check(marks > 25, $"Pallid Elder: the den floor is dressed with flat marks ({marks})");
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
+    }
     // co-op: the host's snapshot builds the Elder mirror from the database, the frame, where he faces and the same bullets (a slick, a hose) at the same places on a client
     EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
     var link = new FakeLink(); Net.Link = link;
@@ -6317,6 +6335,7 @@ static class Program {
       Check(cf != null && cf.Winding && cf.Doing == "hose" && BulletKit.Count == hostN && hostN > 20, $"Pallid Elder co-op: the client sees the wind-up and expands the same {hostN} bullets ({BulletKit.Count})");
       var cs = BulletSpots(); bool same = cs.Count == hostSpots.Count; foreach (var kv in hostSpots) { same &= cs.TryGetValue(kv.Key, out var q) && Math.Abs(q.x - kv.Value.x) < 0.02f && Math.Abs(q.y - kv.Value.y) < 0.02f; }
       Check(same && cs.Count > 0, $"Pallid Elder co-op: every bullet (slick blobs, hose bolts) is at the same place on the client as on the host ({cs.Count})");
+      { Rt.Glide(dt); cu.X += 8; float up = 0f; for (int i = 0; i < 90; i++) { Rt.Glide(dt); up = Math.Max(up, MotherHollow.LiftOf(cu)); } Check(up > 0.6f && MotherHollow.LiftOf(cu) == 0f, $"Pallid Elder co-op: the client's copy leaps too when the host's moves him ({up:0.00} tiles)"); cu.X -= 8; }
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
   }
@@ -9680,11 +9699,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     { // the Pallid Elder (the second remade boss) at his own pacing, against the same bot: he is the first boss, so he should be calmer than the brain, never idle
       BossFrame.Current = null; EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); var ef = MotherHollow.Spawn(px, py - 5, false); ef.Started = true;
-      Console.WriteLine("  the Pallid Elder (own bag and pacing; his brood is part of it but not counted here; 120 s a phase):"); float elSum = 0f;
+      Console.WriteLine("  the Pallid Elder (own bag and pacing; his brood is part of it but not counted here; 480 s a phase):"); float elSum = 0f;
       for (int ph = 0; ph <= 3; ph++) {
         BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); ef.Phase = ph; ef.Moves.Clear(); ef.Bag.Clear(); ef.Next = 0f; ef.PulseAt = -1f;
         int hits = 0, frames = 0, threat = 0; long live = 0; int hp = p.Hp;
-        for (float t = 0; t < 120f; t += dt) {
+        for (float t = 0; t < 480f; t += dt) {      // 2026-12-27: 480 s, was 120: phase 1 read 7-15 % on 120 s samples (10.9-14.7 % over 8 seeds of 480 s); its howl sends Prowlers, which this bot shoots at once
           Bot(); HostStep(dt); MotherHollow.Tick(dt); foreach (var br in MotherHollow.Brood.ToList()) { br.Hp = 0; EncounterState.Enemies.Remove(br); } frames++; if (p.Hp < hp) hits++; p.Hp = p.MaxHp; hp = p.Hp;
           var (x, y) = Ballistics.Pos(p); bool th = false; for (float tau = 0f; tau <= 1f && !th; tau += 0.1f) th = Hot(x, y, tau); if (th) threat++;
           for (int i = 0; i < BulletKit.Count; i++) if (BulletKit.Live(BulletKit.Pool[i], UnityEngine.Time.time - BulletKit.Pool[i].Born)) live++;
