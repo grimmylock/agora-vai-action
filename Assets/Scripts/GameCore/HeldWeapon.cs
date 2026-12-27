@@ -752,7 +752,7 @@ namespace GameCore
             ["PSh18Pchela"] = new[] { 6.3f, 10.3f, float.NaN, float.NaN, 19.8f, 3.5f },
             ["WaldenP9"] = new[] { 5.7f, 10.5f, float.NaN, float.NaN, 21.7f, 3.4f },
             ["Halden45Service"] = new[] { 5.2f, 10f, float.NaN, float.NaN, 21.7f, 3.2f },
-            ["HaldenServiceRevolver"] = new[] { 4.3f, 10.1f, float.NaN, float.NaN, 23.8f, 2.3f },
+            ["HaldenServiceRevolver"] = new[] { 4.3f, 10.1f, float.NaN, float.NaN, 25.7f, 2.3f },   // 2026-12-27: barrel 10 px longer (Yan)
             ["VargaRevolver"] = new[] { 3.5f, 8.8f, float.NaN, float.NaN, 28.2f, 2.3f },   // 2026-12-26 (Gemini art, 188x80 hd)
             ["SR21Gadyuka"] = new[] { 4.8f, 9.6f, float.NaN, float.NaN, 19.8f, 3.7f },
             ["BlackHarrier"] = new[] { 5.2f, 9.3f, float.NaN, float.NaN, 22.7f, 5.2f },

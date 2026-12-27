@@ -9621,3 +9621,6 @@ empty window. It is empty now, so the usual 2 px swing is enough (the 3.2 overri
 Every two-handed gun keeps the off-hand inside the body's band (`HeldPoseMath.Compute`, 2026-11-21), sliding it back along the
 barrel when you aim up or down. On a foregrip that leaves the hand holding nothing, so this gun alone is exempt. Harness check
 added; full harness passed. Not rechecked in Unity.
+
+## 2026-12-27: longer Halden Service Revolver barrel
+Yan: "yes, longer barrel". 10 columns of plain barrel inserted in the five double-size layers (no resampling), muzzle point 23.8 -> 25.7. Old small pictures unchanged. Not seen in Unity.

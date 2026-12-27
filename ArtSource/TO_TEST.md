@@ -265,3 +265,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] 2026-12-27 Co-op, as the joined friend: after any boss hit-stop the game runs at normal speed again; the Pallid Elder's crack front travels; no ring or bullets left after a kill. Same for Specimen and Orderly bullets (they now stop at walls on your screen).
 
 - Trinta e Doze, after the first film: on a reload the cylinder leaves the frame window where you can see it; the second glove is visible on the foregrip.
+- [ ] **Halden Service Revolver barrel 10 px longer** (2026-12-27, Yan asked): hold, fire and reload it facing all ways; the muzzle flash should start at the barrel tip; the laser still sits under the barrel.
