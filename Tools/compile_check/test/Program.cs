@@ -8906,6 +8906,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Melee.PullLodged(q), "co-op throws: the friend pulls it out"); Friend(); Check(seenCover.Count == 0, "co-op throws: and it is gone from their cover");
       // picked up off the floor
       var lying = Melee.OnFloor[0].G; TerrainMap.GroundItems.Remove(lying); Friend(); Check(seenFloor.Count == 1, $"co-op throws: a blade picked off the floor is gone for the friend ({seenFloor.Count})");
+      // the nearest come first, and a throw is heard by the friend
+      Melee.Drop(Melee.ItemOf(wq), q.X + 9.5f, q.Y + 0.5f, 0f); Melee.Drop(Melee.ItemOf(wq), q.X + 1.5f, q.Y + 0.5f, 0f); Friend();
+      Check(seenFloor.Count == 3 && Math.Abs(seenFloor[0].Wx - q.X) < 3f && seenFloor[2].Wx - q.X > 7f, $"co-op throws: the weapons nearest the friend go first ({string.Join(", ", seenFloor.Select(g => (g.Wx - q.X).ToString("0.0")))})");
+      CombatFx.Pending.Clear(); p.EquippedWeapon = wp; Melee.Throw(p, wp, 1f, 0f, 0.45f); Check(CombatFx.Pending.Any(e => e.Px == "sfx:swing"), "co-op throws: the throw's sound goes to the friend"); Host(3f);
       // a full packet: they take only what is left over
       for (int i = 0; i < 70; i++) EncounterState.Enemies.Add(new HumanEnemy("crowd", q.X + 4 + i % 10, q.Y + i / 10, "Raiders", "Rookie", null, null));
       Friend(); int before = seenEnemies;

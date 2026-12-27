@@ -587,6 +587,14 @@ namespace GameCore
         static readonly Dictionary<int, object> ThrownById = new Dictionary<int, object>();   // client: the object drawn for each id (the view keeps its sprite by object)
         static readonly List<(object o, int kind, InventoryItem item)> _thrown = new List<(object, int, InventoryItem)>();
         static bool NearFriend(float x, float y) { for (int i = 0; i < Player.All.Count; i++) { var p = Player.All[i]; if (p != Player.Current && System.Math.Abs(p.X - x) <= 20f && System.Math.Abs(p.Y - y) <= 14f) return true; } return false; }
+        static readonly System.Comparison<(object o, int kind, InventoryItem item)> ByFriend = (a, b) => FriendDist(a.o).CompareTo(FriendDist(b.o));
+        static float FriendDist(object o)
+        {
+            float x, y;
+            if (o is GameCore.Melee.Flying f) { x = f.X; y = f.Y; } else if (o is GameCore.Melee.Lodged l) { x = l.Wx; y = l.Wy; } else if (o is GameCore.Melee.Stuck s) { x = s.In.X; y = s.In.Y; } else { var g = (GameCore.Melee.Lying)o; x = g.Wx; y = g.Wy; }
+            float best = 1e9f; for (int i = 0; i < Player.All.Count; i++) { var p = Player.All[i]; if (p != Player.Current) best = System.Math.Min(best, (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y)); }
+            return best;
+        }
         static void WriteThrown(BinaryWriter w)
         {
             _thrown.Clear();
@@ -594,6 +602,7 @@ namespace GameCore
             for (int i = 0; i < GameCore.Melee.InBodies.Count; i++) _thrown.Add((GameCore.Melee.InBodies[i], 2, GameCore.Melee.InBodies[i].Item));
             for (int i = 0; i < GameCore.Melee.InCover.Count; i++) if (NearFriend(GameCore.Melee.InCover[i].X, GameCore.Melee.InCover[i].Y)) _thrown.Add((GameCore.Melee.InCover[i], 1, GameCore.Melee.InCover[i].Item));
             for (int i = GameCore.Melee.OnFloor.Count - 1; i >= 0; i--) if (TerrainMap.GroundItems.Contains(GameCore.Melee.OnFloor[i].G) && NearFriend(GameCore.Melee.OnFloor[i].Wx, GameCore.Melee.OnFloor[i].Wy)) _thrown.Add((GameCore.Melee.OnFloor[i], 3, GameCore.Melee.OnFloor[i].G.Item));
+            _thrown.Sort(ByFriend);                                                             // the nearest to a friend first: they are what a full packet keeps
             w.Flush(); int n = System.Math.Max(0, System.Math.Min(System.Math.Min(ThrownMax, _thrown.Count), (Packet - (int)w.BaseStream.Length - 1) / ThrownBytes));
             w.Write((byte)n);
             short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);

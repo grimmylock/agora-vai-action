@@ -338,7 +338,7 @@ namespace GameCore
             if (p.EquippedWeapon == w) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; }
             if (Net.Guest(p)) Net.GuestThrew(p, w);
             GameLog.Write($"You throw the {w.Name}.");
-            Sfx.Play("swing", TacticalGridView.GridToWorld(p.X, p.Y));
+            CombatFx.SoundAt("swing", p.X, p.Y);
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
         }
 
@@ -389,12 +389,12 @@ namespace GameCore
                     if (f.Blade && hit.CoverX >= 0 && Materials.Pierced(mat))
                     {
                         InCover.Add(new Lodged { Item = f.Item, X = hit.CoverX, Y = hit.CoverY, Wx = hit.EndX, Wy = hit.EndY, Deg = f.Deg });
-                        Sfx.Play("hit_wood", TacticalGridView.GridToWorld(hit.CoverX, hit.CoverY));
+                        CombatFx.SoundAt("hit_wood", hit.CoverX, hit.CoverY);
                     }
                     else
                     {
                         Drop(f.Item, hit.EndX - f.Dx * 0.6f, hit.EndY - f.Dy * 0.6f, f.Deg);                                  // bounced back onto the floor
-                        Sfx.Play(mat == Material.Wood ? "hit_wood" : mat == Material.Tin ? "hit_tin" : "hit_concrete", TacticalGridView.GridToWorld(hit.CoverX >= 0 ? hit.CoverX : (int)hit.EndX, hit.CoverY >= 0 ? hit.CoverY : (int)hit.EndY));
+                        CombatFx.SoundAt(mat == Material.Wood ? "hit_wood" : mat == Material.Tin ? "hit_tin" : "hit_concrete", hit.CoverX >= 0 ? hit.CoverX : (int)hit.EndX, hit.CoverY >= 0 ? hit.CoverY : (int)hit.EndY);
                     }
                     continue;
                 }
@@ -456,7 +456,7 @@ namespace GameCore
             InCover.Remove(l);
             p.AddItem(l.Item);
             GameLog.Write($"You pull the {l.Item.Name} out.");
-            Sfx.Play("pickup");
+            CombatFx.SoundAt("pickup", p.X, p.Y);
             EquipIfEmptyHanded(p, l.Item);
             return true;
         }
