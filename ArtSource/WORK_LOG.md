@@ -9559,3 +9559,9 @@ Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rew
 - DESIGN CHANGE: no second brood while one Prowler of the last one lives (the drool takes that turn).
 - Density probe: Elder sample 120 s -> 480 s a phase (phase 1 read 7-15 % on short samples; 10.9-14.7 % over 8 seeds of 480 s; threshold unchanged).
 - Full harness ALL CHECKS PASSED. Not run in Unity at the time of this entry; co-op only in the harness.
+
+## 2026-12-27: Pallid Elder, second round (from the first Unity recording)
+- Lob, drop and pool marks drawn as acid: rim of boiling bubbles (outer edge = burn radius), splat inside that grows to the landing; overlapping marks show one outline, next to land brightest; old landing ring gone.
+- He shows while his fight is on, lit or not, with the soft light (the dark showed only his mouth).
+- Den bones: only the rib and skull piles, fewer, none where he stands.
+- Left as is: the crack ring goes to 16 tiles because it does (150 damage and a shove). Harness green; not seen in Unity.

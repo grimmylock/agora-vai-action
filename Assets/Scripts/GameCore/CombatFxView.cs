@@ -823,6 +823,7 @@ namespace GameCore
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
                     if (t >= 0f && t < 0.06f) HazardSfx.Launch(b.Look, b.Kind, x, y, now);   // 2026-12-23: the bullet-hell bosses' shots were silent
+                    if (b.Look == MotherHollow.Acid && (b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
                     var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
                     {

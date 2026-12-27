@@ -31,11 +31,14 @@ namespace GameCore
                 for (int x = a.x - 13; x <= a.x + 13; x++)
                 {
                     if (y < 0 || y >= plan.Length || x < 0 || x >= plan[y].Length || plan[y][x] != '.' && plan[y][x] != ',' || m.Looks[y][x] != null) continue;
+                    bool stand = false; foreach (var (dx, dy) in MotherHollow.AnchorAt) stand |= System.Math.Abs(x - a.x - dx) <= 3 && System.Math.Abs(y - a.y - dy) <= 2;      // (bones beside him read as antlers on his back)
                     int d2 = (x - a.x) * (x - a.x) + (y - a.y) * (y - a.y), roll = DressHash(x, y) % 100, patch = DressHash(x / 5 + 311, y / 5) % 4; if (d2 > 13 * 13) continue;
-                    bool nest = d2 <= 16;
-                    if (roll >= (nest ? 20 : patch == 0 ? 2 : 10)) continue;
+                    if (roll >= (patch == 0 ? 2 : 9)) continue;
                     int kind = DressHash(y, x + 17) % 10;
-                    m.Looks[y][x] = nest ? (kind < 7 ? "oldbones" : "oldblood") : patch == 1 ? (kind < 6 ? "clawmarks" : "oldbones") : patch == 2 ? (kind < 6 ? "oldbones" : "oldblood") : kind < 4 ? "oldbones" : kind < 8 ? "clawmarks" : "oldblood";
+                    var look = patch == 1 ? "clawmarks" : patch == 2 ? "oldblood" : kind < 5 ? "clawmarks" : "oldblood";
+                    // bone piles only where the drawing for this tile is a full one (ribs or a skull: the even ones); the others read as X marks
+                    if (kind % 3 == 0 && !stand && WorldArt.SpreadIndex(x, y, 16) % 2 == 0) look = "oldbones";
+                    m.Looks[y][x] = look;
                 }
         }
         static int DressHash(int a, int b) { unchecked { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ (h >> 13)) * 1274126177u; return (int)((h ^ (h >> 16)) & 0x7fffffff); } }

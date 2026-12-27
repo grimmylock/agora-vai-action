@@ -6307,6 +6307,7 @@ static class Program {
       f = MotherHollow.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; p.X = px + 8; p.Y = py + 6; Rt.SetOffset(p, 0f, 0f); Rt.Glide(dt);
       f.Bag.Clear(); f.Bag.Add("hop"); f.Next = 0f; float top = 0f; bool feet = true; CombatFx.Pending.Clear(); var from = (u.X, u.Y); var heard = new HashSet<string>();
       for (float t = 0; t < 3f; t += dt) { HostStep(dt); MotherHollow.Tick(dt); Rt.Glide(dt); float up = MotherHollow.LiftOf(u); top = Math.Max(top, up); feet &= Math.Abs(Ballistics.Feet(u) + up) < 1e-4f; foreach (var e in CombatFx.Pending) if (e.Px != null) heard.Add(e.Px); if (f.Next < 1e8f && f.At != 0 && !f.HoppingOut) f.Next = 1e9f; }
+      Check(Vision.Shows(u), "Pallid Elder: he shows while the fight is on, lit or not");
       Check((u.X, u.Y) != from && top > 0.6f && feet && MotherHollow.LiftOf(u) == 0f, $"Pallid Elder: the hop is a leap (up to {top:0.00} tiles), the shots' target rises with the picture, and he ends on the ground");
       Check(heard.Contains("elder_slam") && heard.Contains("sfx:hz_slam_dull") && heard.Contains("sfx:hz_whoosh_heavy"), $"Pallid Elder: take-off and landing are dust and sound that reach a friend ({string.Join(",", heard)})");
       var pup = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], px - 9, py + 8); EncounterState.Enemies.Add(pup); MotherHollow.Brood.Add(pup);
@@ -6317,6 +6318,8 @@ static class Program {
       for (float t = 0; t < 1.5f; t += dt) HostStep(dt); Check(CombatFx.Pending.Any(e => e.Px == "sfx:mother_howl"), "Pallid Elder: a joined friend hears the howl");
       var cave = TierDungeons.SecretCave(); var den = cave.Anchors[MotherHollow.Lair]; int marks = 0; for (int y = den.y - 13; y <= den.y + 13; y++) for (int x = den.x - 13; x <= den.x + 13; x++) if (y >= 0 && y < cave.Looks.Length && x >= 0 && x < cave.Looks[y].Length && cave.Looks[y][x] is "oldbones" or "oldblood" or "clawmarks") marks++;
       Check(marks > 25, $"Pallid Elder: the den floor is dressed with flat marks ({marks})");
+      var two = new[] { new CombatFxView.Mark { X = 0f, Y = 0f, R = 1.2f, Left = 0.5f, Drop = true }, new CombatFxView.Mark { X = 1f, Y = 0f, R = 1.2f, Left = 1f, Drop = true } };
+      Check(CombatFxView.Covered(two, 2, 1, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 0, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 1, 2f, 0f), "Pallid Elder: overlapping acid marks draw one outline, the next to land on top");
       EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
     }
     // co-op: the host's snapshot builds the Elder mirror from the database, the frame, where he faces and the same bullets (a slick, a hose) at the same places on a client

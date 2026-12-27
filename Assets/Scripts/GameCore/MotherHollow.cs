@@ -35,7 +35,7 @@ namespace GameCore
 
         static readonly Dictionary<string, Pat> Pats = new Dictionary<string, Pat> { ["spit"] = Pat.Fan, ["dribble"] = Pat.Wave, ["hose"] = Pat.Hose, ["slick"] = Pat.Slick, ["drool"] = Pat.Curl, ["retch"] = Pat.GapRing, ["downpour"] = Pat.Rain };
         public static readonly string[][] Bag = { new[] { "spit", "dribble", "hose", "slick", "hop" }, new[] { "brood", "drool" }, new[] { "retch", "downpour" }, new[] { "crossfire" } };
-        static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
+        internal static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
         static readonly (int dx, int dy)[] MouthAt = { (-13, 5), (-8, 8), (14, 5) };                          // where the west, south and east burrows open on the den (secret_cave_v2.py), from the same mark
         public static float WindOf(string k) => k == "brood" ? 1.0f : k == "crossfire" ? 0.9f : k == "hose" || k == "slick" || k == "drool" || k == "retch" || k == "downpour" ? 0.6f : 0.55f;
         public static bool LobKind(string k) => k == "slick" || k == "drool" || k == "retch" || k == "downpour" || k == "brood" || k == "";   // head thrown up (the howl clip); the others lower the head (the beam clip)
