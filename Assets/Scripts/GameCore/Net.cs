@@ -40,7 +40,7 @@ namespace GameCore
 
         public static bool Client => Mode == Role.Client;
 
-        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); Clicks.Clear(); Moves.Clear(); _clientNow = _lastPlaced = 0f; _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
+        public static void Reset() { Mode = Role.Off; Code = ""; Status = ""; ByOwner.Clear(); Kits.Clear(); ResetLoot(); Partner = null; Clicks.Clear(); Moves.Clear(); _clientNow = _lastPlaced = 0f; _want = null; GuestId = null; HostCharacter = 0; _sheet = null; _sheetAt = _sheetAgain = _saveAt = 0f; _backedUp = false; _nextSnapshot = 0f; NetWorld.ResetHost(); NetWorld.ResetClient(); TalkBox.Reset(); }
 
         // ---------------- starting and stopping ----------------
 
@@ -76,6 +76,7 @@ namespace GameCore
         public static void Leave()
         {
             SaveGuest();
+            foreach (var p in ByOwner.Values.ToList()) TalkBox.Drop(p);   // an unanswered turn-in still pays
             Link?.Stop();
             foreach (var p in ByOwner.Values) { Player.All.Remove(p); Rt.Remote.Remove(p); }
             Reset();
@@ -101,7 +102,7 @@ namespace GameCore
         public static void OnLeave(ulong owner)
         {
             if (!ByOwner.TryGetValue(owner, out var p)) return;
-            ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p); Clicks.Remove(p);
+            TalkBox.Drop(p); ByOwner.Remove(owner); Player.All.Remove(p); Rt.Remote.Remove(p); Kits.Remove(p); Clicks.Remove(p);
             GameLog.Write("Co-op: a friend left.");
         }
 
@@ -209,7 +210,7 @@ namespace GameCore
         }
 
         /// <summary>What the host keeps for a friend and only that friend's screen needs: rounds, stamina, what's in the hand, wounds, consumables.</summary>
-        public class Own { public ushort Mag, Reserve, Mag2; public byte Load, Flags, Stamina, Focus, Armed, Broken, Fractured; public byte[] Parts, Stock; public LootIn Loot; }
+        public class Own { public string Partner; public ushort PartnerHp; public bool PartnerMine; public ushort Mag, Reserve, Mag2; public byte Load, Flags, Stamina, Focus, Armed, Broken, Fractured; public byte[] Parts, Stock; public LootIn Loot; }
 
         static void WriteOwn(BinaryWriter w, Player p)
         {
@@ -227,16 +228,18 @@ namespace GameCore
             w.Write((byte)broken); w.Write((byte)fract);
             foreach (var part in Body.Parts) w.Write((byte)Mathf.Clamp(Mathf.CeilToInt(Body.Pct(p, part) * 255f), 0, 255));
             var stock = StockOf(p); w.Write((byte)stock.Length); w.Write(stock);
+            w.Write(Companion.Alive ? Companion.Current.Name : ""); w.Write((ushort)(Companion.Alive ? Mathf.Clamp(Companion.Current.Hp, 0, 65535) : 0)); w.Write(Companion.Owner == p);
             WriteLoot(w, p, Kits[p]);
         }
 
         static Own ReadOwn(BinaryReader r) => new Own { Mag = r.ReadUInt16(), Reserve = r.ReadUInt16(), Mag2 = r.ReadUInt16(), Load = r.ReadByte(), Flags = r.ReadByte(), Stamina = r.ReadByte(), Focus = r.ReadByte(),
-            Armed = r.ReadByte(), Broken = r.ReadByte(), Fractured = r.ReadByte(), Parts = r.ReadBytes(6), Stock = r.ReadBytes(r.ReadByte()), Loot = ReadLoot(r) };
+            Armed = r.ReadByte(), Broken = r.ReadByte(), Fractured = r.ReadByte(), Parts = r.ReadBytes(6), Stock = r.ReadBytes(r.ReadByte()), Partner = r.ReadString(), PartnerHp = r.ReadUInt16(), PartnerMine = r.ReadBoolean(), Loot = ReadLoot(r) };
 
         /// <summary>Client: put it on yourself. Rounds only when the host is talking about the gun and load in your hand.</summary>
         static void ApplyOwn(Player p, PlayerEntry e)
         {
-            var o = e.Own; ApplyLoot(p, o.Loot);   // gifts first: the host's counts below include them
+            var o = e.Own; Partner = o.Partner.Length == 0 ? null : o.Partner; PartnerHp = o.PartnerHp; PartnerMine = o.PartnerMine;
+            ApplyLoot(p, o.Loot);   // gifts first: the host's counts below include them
             var st = Rt.Of(p); var g = p.EquippedWeapon; var off = p.OffhandWeapon;
             if (g?.Db != null && !CombatRules.IsMelee(g) && e.Gun == NetWorld.WeaponWire(g) && Mathf.Max(0, Ammo.Kinds(g.Db).IndexOf(g.CurrentAmmoType)) == o.Load)
             { g.CurrentMagazine = o.Mag; p.Inventory.AmmoReserve[Ammo.Key(g.Db, g.CurrentAmmoType)] = o.Reserve; g.IsJammed = (o.Flags & 1) != 0; }
@@ -279,7 +282,9 @@ namespace GameCore
         public static void SaveGuest()
         {
             if (Mode != Role.Client || GuestId == null) return;
-            if (SaveSystem.SaveGuest(GuestId, Player.Current, !_backedUp)) _backedUp = true;
+            var me = Player.Current; bool drawn = me != null && me.MeleeDrawn; if (drawn) me.UndrawMelee();   // the file holds gun and blade each in its own slot
+            if (SaveSystem.SaveGuest(GuestId, me, !_backedUp)) _backedUp = true;
+            if (drawn) me.DrawMelee();
         }
 
         public static uint Mark(string id) { if (id == null) return 0; uint h = 2166136261; foreach (var ch in id) h = (h ^ ch) * 16777619; return h; }
@@ -294,6 +299,7 @@ namespace GameCore
             w.Write(p.Inventory.Backpack ?? ""); w.Write(p.ArmorMods.SlotA ?? ""); w.Write(p.ArmorMods.SlotB ?? "");
             w.Write((byte)p.ArtifactSlots.Length); foreach (var a in p.ArtifactSlots) w.Write(a ?? "");
             w.Write(Upgrades.Join(p.EquippedArmorUpgrades) ?? "");
+            var kept = p.Inventory.Items.Where(Mirrored).Take(40).ToList(); w.Write((byte)kept.Count); foreach (var it in kept) WriteItem(w, it);
             w.Flush(); return ms.ToArray();
         }
 
@@ -308,6 +314,7 @@ namespace GameCore
             p.Inventory.Backpack = Text(); p.ArmorMods.SlotA = Text(); p.ArmorMods.SlotB = Text();
             int n = r.ReadByte(); for (int i = 0; i < n; i++) { var a = Text(); if (i < p.ArtifactSlots.Length) p.ArtifactSlots[i] = a; }
             p.EquippedArmorUpgrades = Upgrades.Parse(Text());
+            p.Inventory.Items.RemoveAll(Mirrored); for (int i = r.ReadByte(); i > 0; i--) p.Inventory.Items.Add(ReadItem(r));
             p.ApplyArtifactStatBonuses(); p.ApplyCarryEffects();
             if (full) p.PermHP = p.MaxHp; else p.PermHP = System.Math.Min(p.PermHP, p.MaxHp);
         }
@@ -358,7 +365,7 @@ namespace GameCore
         public static void Tick(float now, Rt.Input mine)
         {
             if (Link == null) return;
-            if (Mode == Role.Client) { Glide(now); var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.Ack = _granted; ReportMoney(me); mine.Cmds = DrainCommands(); mine.Sheet = SheetDue(me, now); if (now >= _saveAt) { if (_saveAt > 0f && !me.MeleeDrawn) SaveGuest(); _saveAt = now + SaveEvery; } mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
+            if (Mode == Role.Client) { Glide(now); var pk = TalkBox.ClientPick(); mine.PickSeq = (byte)pk.seq; mine.Pick1 = (byte)pk.pick1; var me = Player.Current; if (me != null) { if (mine.Quick > 0) { _want ??= me.QuickId(mine.Quick - 1); mine.Quick = 0; } mine.Item = ItemWire(_want); _want = null; mine.Stock = StockOf(me); mine.Dark = !me.FlashlightOn; mine.Kit = KitOf(me); mine.Ack = _granted; ReportMoney(me); mine.Cmds = DrainCommands(); mine.Sheet = SheetDue(me, now); if (now >= _saveAt) { if (_saveAt > 0f) SaveGuest(); _saveAt = now + SaveEvery; } mine.ArmorIx = NetWorld.ArmorWire(me.EquippedArmor); mine.Phys = (byte)Mathf.Clamp(me.PhysDR * 200f, 0, 255); mine.Anom = (byte)Mathf.Clamp(me.AnomDR * 200f, 0, 255); } Link.SendToHost(EncodeInput(mine)); }
             else if (Mode == Role.Host && now >= _nextSnapshot) { _nextSnapshot = now + 1f / SnapshotHz; Link.SendToClients(EncodeSnapshot()); }
         }
 

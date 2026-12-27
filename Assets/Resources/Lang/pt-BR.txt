@@ -3606,3 +3606,8 @@ SCYTHE THROW!	ARREMESSO DE FOICE!
 The host runs this game - leave it from the pause menu first.	O anfitrião comanda esta partida - saia dela pelo menu de pausa primeiro.
 Co-op: that character is the host's own, so nothing is saved here.	Co-op: esse personagem é o do próprio anfitrião, então nada é salvo aqui.
 Only the host can hire help.	Só o anfitrião pode contratar ajuda.
+Acid flies off the blade.	Ácido espirra da lâmina.
+The acid burns into it.	O ácido corrói a carne.
+The bite opens a bleeding wound.	A mordida abre um ferimento que sangra.
+The tail cuts it open.	A cauda o rasga.
+{} walks with the squad ({} HP)	{1} anda com o esquadrão ({2} HP)

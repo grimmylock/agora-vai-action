@@ -9497,3 +9497,10 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 
 - Map change: friends are moved beside the host (`ZoneTravel.EnterZone`). Armor: in each player's snapshot entry. Movement: the client walks each body to the snapshot's place over one snapshot interval (smoothing only, no prediction: a key still answers after the round trip plus up to one interval). Clicks: the host keeps each one up to 0.4 s for the gun, with its aim.
 - Harness `SimChecks` pass; 3 known failures remain. Not run in Unity; the two-copy simulation is to be repeated.
+
+## Co-op, review fixes, hiring, turn-in, shared XP (2026-12-27)
+
+- Yan: kill XP to everyone, "but reduce xp a bit" (ours: 80% each within 30 tiles, co-op only; `Player.CoopKillShare`). Bleed-out 10 s solo / 30 s with a friend was already in the code.
+- Review fixes: job keys and oddments are on both the friend's machine and the host's copy of them (turn-ins saw neither); a save with a blade drawn stored gun and blade swapped; a visit could mark the friend's own jobs.
+- A friend can hire the Wanderer (who then walks with them) and is asked how to turn in a job they finish.
+- Harness: the hound bite check still fails (not ours); the Portuguese checks pass. Not run in Unity.

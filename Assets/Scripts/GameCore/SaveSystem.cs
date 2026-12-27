@@ -113,7 +113,7 @@ namespace GameCore
             if (had?.Player == null || player == null) return false;
             var d = player.CaptureSaveData();
             d.X = had.Player.X; d.Y = had.Player.Y; d.WorldX = had.Player.WorldX; d.WorldY = had.Player.WorldY;
-            d.Companion = had.Player.Companion; d.HoundForm = had.Player.HoundForm;
+            d.Companion = had.Player.Companion; d.HoundForm = had.Player.HoundForm; d.ActiveQuests = had.Player.ActiveQuests;   // (jobs belong to a world: a visit never touches their own)
             d.PermHP = System.Math.Max(1, d.PermHP);   // saved while down or dead in the friend's game: never a character that loads dead
             had.Player = d; had.SavedAtUtc = DateTime.UtcNow.ToString("o");
             try
