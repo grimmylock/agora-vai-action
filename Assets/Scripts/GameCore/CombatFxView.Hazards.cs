@@ -206,10 +206,28 @@ namespace GameCore
                     if (h == 0) Put(BubbleSprite(0), bx - cs * 0.5f, by - sn * 0.5f, 1f, 1f, 0f, new Color(1f, 1f, 1f, al * (0.6f + 0.4f * Mathf.Sin(now * 7f + j))), 61);
                 }
             }
-            if (f != null) foreach (var w in BulletKit.Waves)      // the crack's cover pulse: a fine acid ring (was the brain's violet one, blown up into a huge blocky hoop)
+            // the crack's pulse is the one hit in the fight that cannot be walked away from (PulseDamage and a shove, out to PulseReach, through cover: only a dive or a roll passes it),
+            // so it is the loudest thing on the floor: while he gathers it, rings close in on him; then a solid bright front, its outer edge exactly where it hits.
+            if (f != null && !f.Drained && f.Winding && !f.HoppingOut && f.Doing == "")
             {
-                float r = (now - w.Start) * BulletKit.PulseSpeed; if (r <= 0f || r >= BulletKit.PulseReach) continue; int dots = Mathf.Min(150, 12 + (int)(r * 9f));
-                for (int k = 0; k < dots; k++) { float a = k * 6.2832f / dots; Put(White(), w.X + Mathf.Cos(a) * r, w.Y + Mathf.Sin(a) * r, 0.19f, 0.07f, -a * Mathf.Rad2Deg - 90f, new Color(gc.r, gc.g, gc.b, 0.9f * (1f - r / BulletKit.PulseReach)), 61); }
+                var (hx, hy) = Ballistics.Pos(f.Unit); float g = Mathf.Clamp01((now - _elderWind) / Mathf.Max(0.2f, f.PulseWind));
+                for (int k = 0; k < 2; k++) { float u = (g * 2f + k * 0.5f) % 1f; Front(hx, hy, 5f - 3.5f * u, 0.2f, 0.4f + 0.6f * u); }
+            }
+            if (f != null) foreach (var w in BulletKit.Waves)
+            {
+                float r = (now - w.Start) * BulletKit.PulseSpeed; if (r <= 0f || r >= BulletKit.PulseReach) continue;
+                Front(w.X, w.Y, r, 0.35f, Mathf.Clamp01((BulletKit.PulseReach - r) / 2f));
+            }
+            void Front(float cx, float cy, float r, float thick, float al)
+            {
+                int n = Mathf.Min(160, 16 + (int)(r * 9f)); float len = r * 6.2832f / n * 1.15f;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = k * 6.2832f / n, cs = Mathf.Cos(a), sn = Mathf.Sin(a), turn = -a * Mathf.Rad2Deg - 90f;
+                    Put(White(), cx + cs * (r - thick * 0.5f), cy + sn * (r - thick * 0.5f), len, thick, turn, new Color(0.72f, 1f, 0.3f, al), 61);
+                    Put(White(), cx + cs * (r - thick * 1.6f), cy + sn * (r - thick * 1.6f), len, thick * 1.2f, turn, new Color(0.24f, 0.55f, 0.1f, al * 0.6f), 61);      // the slosh behind the edge
+                    if ((k + (int)(now * 10f)) % 3 == 0) Put(BubbleSprite(k % 2 + 1), cx + cs * (r - thick), cy + sn * (r - thick), 1f, 1f, 0f, new Color(1f, 1f, 1f, al), 61);
+                }
             }
             // his body stays where he fell (the unit itself is removed when the death clip ends). This session only: not saved.
             if (f != null && f.Drained) { var at = TacticalGridView.UnitPos(f.Unit); if (at.HasValue) { _corpseAt = at.Value; _corpseLeft = f.FaceLeft; _corpseZone = TerrainMap.ZoneId; } }

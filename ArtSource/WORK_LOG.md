@@ -9561,6 +9561,7 @@ Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rew
 - Full harness ALL CHECKS PASSED. Not run in Unity at the time of this entry; co-op only in the harness.
 
 ## 2026-12-27: Pallid Elder, second round (from the first Unity recording)
+- Crack pulse redrawn: rings close in during the 1.1 s wind-up, then a solid acid front (outer edge = hit radius). Numbers unchanged: 150 damage, shove, 16 tiles, 8 tiles/s, goes through cover; only a dive or roll passes it.
 - Lob, drop and pool marks drawn as acid: rim of boiling bubbles (outer edge = burn radius), splat inside that grows to the landing; overlapping marks show one outline, next to land brightest; old landing ring gone.
 - He shows while his fight is on, lit or not, with the soft light (the dark showed only his mouth).
 - Den bones: only the rib and skull piles, fewer, none where he stands.
