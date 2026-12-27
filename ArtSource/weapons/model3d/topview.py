@@ -14,7 +14,7 @@ def top(key, aim, i, roll=1.45, hands=1):
 NOTES = {k: 'up: today shows more' for k in ('VosaVz62', 'CorvanWasp9', 'CorvanHornet45', 'CorvanGnatPDW', 'Smerch3', 'CorvanBullpup')}
 def family(cat, title, out):
     ks = [k for k in GUNS if FLATG(k)['cat'] == cat]
-    half = 30; cw = half*2*S; ch = 46*S; lw = 240
+    half = 30; cw = half*2*S; ch = 54*S; lw = 240
     o = Image.new('RGB', (lw+4*cw+40, 48+len(ks)*(ch+4)), DARK); d = ImageDraw.Draw(o)
     d.text((8, 5), title+': aimed straight DOWN and UP', font=F3, fill=INK)
     for x, lab in enumerate(['down: today', 'down: from above', 'up: today', 'up: from above']): d.text((lw+x*cw+(40 if x > 1 else 0)+8, 28), lab, font=F3, fill=INK)
