@@ -235,12 +235,12 @@ def family(keys, title, path):
     rows = []
     for k in keys:
         half = 24; cw = half*2*S; ch = 30*S; lw = 230; o = Image.new('RGB', (lw+15*cw+28, ch+3), DARK); d = ImageDraw.Draw(o); d.text((6, ch//2-8), FLATG(k)['name'], font=F3, fill=INK)
-        for n, mode in enumerate(('flat', 'mid', 'midedge')):
-            if mode == 'midedge' and not black(k): continue
+        for n, mode in enumerate(('flat', 'model', 'edge')):
+            if mode == 'edge' and not black(k): continue
             for x, (_, a) in enumerate(AIMS): o.paste(crop(gun3(mode, k, a, 0), half).crop((0, (cw-ch)//2, cw, (cw+ch)//2)), (lw+n*(5*cw+14)+x*cw, 0))
         if k in NOTES: d.text((6, ch//2+12), NOTES[k], font=F3, fill=(255, 170, 120))
         rows.append(o)
-    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, MIDDLE version, MIDDLE + TOP EDGE right (black guns only)   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
+    s = Image.new('RGB', (rows[0].width, 26+sum(r.height for r in rows)), DARK); ImageDraw.Draw(s).text((6, 5), title+': TODAY left, V2 middle, V2 + TOP EDGE right (black guns only)   (right, down-right, down, up-right, up)', font=F3, fill=INK); y = 26
     for r in rows: s.paste(r, (0, y)); y += r.height
     s.save(path)
 def tone(key, mode):

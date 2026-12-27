@@ -4,7 +4,7 @@ s=s.replace(a,'    if (args.Length > 1 && args[0] == "reloadframes") { ReloadFra
 m='''  static void ReloadFrames(string path) {
     System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
     var sb = new System.Text.StringBuilder("{"); int gi = 0;
-    foreach (var (cat, key) in new[] { ("sidearm","RK12Kuvalda"), ("sidearm","PSh18Pchela"), ("assault","VK74"), ("shotgun","RangerP8"), ("shotgun","Tambour12") }) {
+    foreach (var cat in new[] { "sidearm", "smg", "assault", "shotgun", "sniper", "heavy" }) foreach (var key in WeaponDatabase.Categories[cat].Keys) { if (key == "MorgueTorch") continue;
       var db = WeaponDatabase.Categories[cat][key]; var feel = WeaponFeel.For(db); var g = WeaponArt.GripOf(cat, key);
       WeaponMags.Points.TryGetValue(key, out var mp);
       int cap = db.CylinderCapacity > 0 ? (int)db.CylinderCapacity : 6; int trips = feel.Reload == "tube" || feel.Reload == "cylinder" ? Math.Clamp(cap / 2, 2, 4) : 1;
@@ -21,7 +21,7 @@ m='''  static void ReloadFrames(string path) {
           float open = pi.style == "slide" ? Math.Max(f.PartOpen, WeaponArt.SlideLock(true, true, r)) : 0f;
           float slide = pi.style == null || pi.style == "hammer" ? 0f : Math.Max(WeaponArt.PartPhase(pi.style, since), open) * pi.travel;
           float charge = feel.Reload == "mag" ? WeaponArt.ChargeRack(r) * 6f : 0f;
-          sb.Append($"{(i > 0 ? "," : "")}[{f.GunX},{f.GunY},{f.GunDeg},{f.GripX},{f.GripY},{f.SupX},{f.SupY},{(f.HasSupport ? 1 : 0)},{f.MagDX},{f.MagDY},{(f.MagShown ? 1 : 0)},{f.CylDX},{f.CylDY},{slide},{charge},{(f.ShellInHand ? 1 : 0)},{(f.Left ? 1 : 0)}]");
+          sb.Append($"{(i > 0 ? "," : "")}[{f.GunX},{f.GunY},{f.GunDeg},{f.GripX},{f.GripY},{f.SupX},{f.SupY},{(f.HasSupport ? 1 : 0)},{f.MagDX},{f.MagDY},{(f.MagShown ? 1 : 0)},{f.CylDX},{f.CylDY},{slide},{charge},{(f.ShellInHand ? 1 : 0)},{(f.Left ? 1 : 0)},{f.BreakDeg},{(pi.style == "lever" || pi.style == "hammer" ? (f.Left ? -1f : 1f) * WeaponArt.PartPhase(pi.style, since) * pi.travel : 0f)}]");
         }
         sb.Append("]");
       }
