@@ -6319,7 +6319,7 @@ static class Program {
       var cave = TierDungeons.SecretCave(); var den = cave.Anchors[MotherHollow.Lair]; int marks = 0; for (int y = den.y - 13; y <= den.y + 13; y++) for (int x = den.x - 13; x <= den.x + 13; x++) if (y >= 0 && y < cave.Looks.Length && x >= 0 && x < cave.Looks[y].Length && cave.Looks[y][x] is "oldbones" or "oldblood" or "clawmarks") marks++;
       Check(marks > 25, $"Pallid Elder: the den floor is dressed with flat marks ({marks})");
       var two = new[] { new CombatFxView.Mark { X = 0f, Y = 0f, R = 1.2f, Left = 0.5f, Drop = true }, new CombatFxView.Mark { X = 1f, Y = 0f, R = 1.2f, Left = 1f, Drop = true } };
-      Check(CombatFxView.Covered(two, 2, 1, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 0, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 1, 2f, 0f), "Pallid Elder: overlapping acid marks draw one outline, the next to land on top");
+      Check(CombatFxView.Covered(two, 2, 1, 0.5f, 0f) && CombatFxView.Covered(two, 2, 0, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 1, 2f, 0f), "Pallid Elder: overlapping acid marks draw one outline");
       EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
     }
     // co-op: the host's snapshot builds the Elder mirror from the database, the frame, where he faces and the same bullets (a slick, a hose) at the same places on a client

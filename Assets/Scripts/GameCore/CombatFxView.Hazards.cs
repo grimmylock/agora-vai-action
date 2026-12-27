@@ -112,13 +112,12 @@ namespace GameCore
         readonly List<SpriteRenderer> _elder = new List<SpriteRenderer>(); float _elderWind = -1f;
         internal struct Mark { public float X, Y, R, Left, K, Fade; public bool Drop; public int Seed; }      // Left: seconds until it lands (<= 0: down)
         static readonly Mark[] Marks = new Mark[64];
-        /// <summary>Is (x, y) inside another mark of the same kind of danger that comes first (sooner to land, or an earlier pool)? Pure, for the harness.</summary>
+        /// <summary>Is (x, y) inside another mark of the same state (both falling or both down)? Then that bubble is left out: the group is one outline. Pure, for the harness.</summary>
         internal static bool Covered(Mark[] marks, int count, int me, float x, float y)
         {
             for (int j = 0; j < count; j++)
             {
                 if (j == me || marks[j].Left > 0f != marks[me].Left > 0f || marks[j].Drop && marks[j].Left <= 0f) continue;
-                if (marks[me].Left > 0f && (marks[j].Left > marks[me].Left || marks[j].Left == marks[me].Left && j > me)) continue;
                 float dx = x - marks[j].X, dy = y - marks[j].Y, r = marks[j].R - 0.2f; if (dx * dx + dy * dy < r * r) return true;
             }
             return false;
@@ -177,7 +176,7 @@ namespace GameCore
                 }
             }
             // the marks and pools, drawn as acid: a rim of boiling bubbles whose outer edge IS the burn radius, a splat inside that grows until it lands.
-            // Where marks overlap only the outline of the group is drawn (a bubble inside a mark that lands sooner is left out), and the next to land is the brightest.
+            // Where marks overlap only the outline of the group is drawn (a bubble inside another mark is left out), and the next to land is the brightest.
             int m = 0;
             if (f != null) for (int i = 0; i < BulletKit.Count && m < Marks.Length; i++)
             {
