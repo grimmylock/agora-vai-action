@@ -5874,14 +5874,14 @@ static class Program {
     Rt.On = false; Rt.Reset();
   }
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
-    Check(!SuitPose.TopGuns, "Guns from above: off by default");
+    Check(SuitPose.TopGuns, "New gun models: on by default");
     var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
     var missing = guns.Where(k => !TopGunArt.Guns.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_top.png") || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_topup.png")).ToList();
     Check(missing.Count == 0, $"Guns from above: every gun has its picture and table row (missing: {string.Join(", ", missing)})");
     var p = Arena(out int px, out int py); var friend = Player.Join();
     try {
       foreach (bool on in new[] { true, false }) { SuitPose.TopGuns = on; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.TopGuns = !on; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); Check(SuitPose.TopGuns == on && !SuitPose.On, $"Guns from above: a friend gets the host's switch ({on})"); }
-    } finally { SuitPose.TopGuns = SuitPose.On = false; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    } finally { SuitPose.TopGuns = true; SuitPose.On = false; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
     TopGunView();
   }
   static void TopGunView() {      // the view itself: the renderers HeldWeaponView sets (a first Unity run showed the gun at half size, 2026-12-27)
@@ -5906,7 +5906,17 @@ static class Program {
       Check(bad.Count == 0, $"New gun models: every held picture has its twin at the right size (bad: {string.Join(", ", bad.Take(8))})");
       Check(seen >= 60 && moved == 0, $"New gun models: the switch swaps the picture and keeps the grip ({seen} weapons, {moved} moved or unchanged)");
     }
-    SuitPose.TopGuns = true;
+    { // 2026-12-27 (Yan's clip: the models "didn't change"): flip the switch AFTER every layer of every gun has been drawn once; none may stay the old picture
+      var stale = new List<string>(); int swapped = 0;
+      List<(string, UnityEngine.Sprite)> Layers(string cat, string key) {
+        var (mb, mm) = WeaponArt.Mag(cat, key); var (cb, cc) = WeaponArt.Cylinder(cat, key); var br = WeaponArt.Break(cat, key); var pt = WeaponArt.Parts(cat, key);
+        return new List<(string, UnityEngine.Sprite)> { ("gun", WeaponArt.For(cat, key).sprite), ("magbody", mb), ("mag", mm), ("cylbody", cb), ("cyl", cc), ("breakbody", br.body), ("barrels", br.barrels), ("partbody", pt.body), ("part", pt.part), ("part2", WeaponArt.Part2Sprite(key)), ("loosemag", WeaponArt.LooseMag(key)) };
+      }
+      var all = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys.Select(k => (cat: c.Key, key: k))).Where(g => g.key != "TrintaEDoze" && g.key != "MorgueTorch").ToList();
+      SuitPose.TopGuns = false; var old = all.Select(g => Layers(g.cat, g.key)).ToList(); SuitPose.TopGuns = true;
+      for (int i = 0; i < all.Count; i++) { var now = Layers(all[i].cat, all[i].key); for (int j = 0; j < now.Count; j++) if (now[j].Item2 != null && old[i][j].Item2 != null) { if (now[j].Item2.texture.height == old[i][j].Item2.texture.height + WeaponArt.V2Pad) swapped++; else stale.Add(all[i].key + " " + now[j].Item1); } }
+      Check(swapped > 100 && stale.Count == 0, $"New gun models: flipping the switch after a gun was drawn changes every layer ({swapped} swapped, stale: {string.Join(", ", stale.Take(8))})");
+    }
     try {
       foreach (string key in new[] { "Halden45Service", "VK74", "RangerP8", "PL74" }) foreach (bool up in new[] { false, true }) {
         string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key;
@@ -5924,7 +5934,7 @@ static class Program {
         Check(up ? at + ahead > 0.5f : gun.sortingOrder > grip.sortingOrder && gun.sortingOrder > sup.sortingOrder && grip.sortingOrder > 100, up ? $"{who}: the barrel shows above the head ({at + ahead:0.00} tiles up)" : who + ": gloves under the gun, over the body");
         Check(!up || gun.sortingOrder < 100 && grip.sortingOrder < gun.sortingOrder, who + ": behind the body, gloves under the gun");
       }
-    } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; }
+    } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; SuitPose.TopGuns = true; }   // (empties the caches this check filled)
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(!SuitPose.On, "New moves for the players: off by default");

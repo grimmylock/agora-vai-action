@@ -257,9 +257,9 @@ namespace GameCore
             if (move != (c.Move & 255)) c.From = -1f; c.Move = move; bool wind = (bits & 1) != 0, lift = (bits & 4) != 0; c.SwingFrom = wind ? Keep(c.SwingFrom) : -1f; c.ThrowFrom = lift ? Keep(c.ThrowFrom) : -1f;
             if ((bits & 2) != 0) c.SwungAt = Keep(c.SwungAt); if ((bits & 8) != 0) c.ThrewAt = Keep(c.ThrewAt); if ((bits & 16) != 0 && now - c.GuardAt > 0.5f) c.GuardAt = now; if ((bits & 32) != 0 && now - c.BrokenAt > 0.5f) c.BrokenAt = now;
         }
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => On = TopGuns = false;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = false; TopGuns = true; }
         /// <summary>2026-12-27: guns aimed straight down or up are seen from above (HeldWeaponView.ShowTop). Testing Ground switch; sent to a friend with On.</summary>
         public static bool TopGuns { get => _topGuns; set { if (value == _topGuns) return; _topGuns = value; WeaponArt.ResetCaches(); } }   // (the held pictures change with it)
-        static bool _topGuns;
+        static bool _topGuns = true;   // on by default: Yan picked v2 (2026-12-27)
     }
 }

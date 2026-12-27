@@ -9631,3 +9631,6 @@ First Unity check (73a0b593) failed: the pictures were made at 4 px per game px 
 
 ## 2026-12-27: v2 gun models wired into every angle and reload
 Yan: the build "only added the seen from above and not all the other angles and new gun models". bake2.py writes Sprites/Weapons/V2/<same name>.png (the drawing untouched, modelled walls above it, 8 rows taller) for every gun's held layers and six blunt weapons; blades keep their drawing. WeaponArt loads them behind the same switch as the from-above view. At game size the side and diagonal views differ very little from today; told Yan. Not run in Unity.
+
+## 2026-12-27: GUN MODELS did not change in Yan's game
+Cause: WeaponArt.ResetCaches did not clear PartCache, so a gun with a slide, pump, lever, bolt or hammer drawn before the switch flipped kept its old body and part. Fixed (also the thrown-melee sprite cache); harness flips the switch after drawing every layer. Switch now on by default (coordinator's call). Not run in Unity.

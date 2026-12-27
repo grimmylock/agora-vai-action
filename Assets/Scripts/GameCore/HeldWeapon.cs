@@ -831,7 +831,7 @@ namespace GameCore
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); Part2Cache.Clear(); }   // (review A12: Part2Cache was missed)
+        internal static void ResetCaches() { Cache.Clear(); MagCache.Clear(); BreakCache.Clear(); LooseCache.Clear(); CylCache.Clear(); Part2Cache.Clear(); PartCache.Clear(); }   // (every picture cache: a missed one serves the old picture after the GUN MODELS switch)
 
 
         public static (string cat, string key) Identify(WeaponDef db)
