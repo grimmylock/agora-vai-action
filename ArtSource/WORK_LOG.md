@@ -9553,3 +9553,7 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 ## Co-op, a friend's E lost under lag (2026-12-27)
 
 - The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
+
+## 2026-12-27: what a joined friend's frame was missing from Rt.WorldTick
+- The friend returns before Rt.WorldTick. Their frame now also runs: hit-stop release and BulletKit (the shared part of 2f2adec6), the swarm sim (their bugs never appeared), molotov pool / floor mark / damage number expiry, the Ferryman's darkness lifting. Their shots (and enemies') now draw a short instant tracer: the host flies the rounds, so they saw none. No hits are decided on the friend's side. Harness `ClientFrameChecks`; not run in Unity.
+- Still not shown to a friend (needs syncing, not built): thrown weapons and stuck blades, the Verger's flying scythe.

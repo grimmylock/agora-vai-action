@@ -508,6 +508,7 @@ namespace GameCore
                 f.Unit = m; f.Phase = o.Phase; f.Started = (o.Flags & 1) != 0; f.Drained = (o.Flags & 2) != 0; f.MWinding = (o.Flags & 4) != 0; f.HopUntil = (o.Flags & 8) != 0 ? now : -1f; f.LandUntil = (o.Flags & 16) != 0 ? now : -1f; f.FaceLeft = (o.Flags & 32) != 0; f.MMoving = (o.Flags & 64) != 0; f.MDoing = o.Doing;
             }
             else if (!o.Has && BossFrame.Current?.IsMirror == true) BossFrame.Reset();
+            if (!o.Has || (o.Flags & 2) != 0) { BulletKit.Count = 0; BulletKit.Waves.Clear(); }      // the host wipes the air when the boss drains or goes: so does the friend
             foreach (var e in o.Events) { var x = e; x.Start = now - e.Start; BulletKit.Apply(x); }
             foreach (var e in o.Pulses) { var x = e; x.Start = now - e.Start; BulletKit.ApplyPulse(x); }
         }
@@ -523,7 +524,7 @@ namespace GameCore
             }
             return l;
         }
-        /// <summary>On a client: the hazard list is the host's (rebuilt each snapshot; Hazards.Tick only expires them there).</summary>
+        /// <summary>On a client: the hazard list is the host's (rebuilt each snapshot; the friend's frame runs Hazards.Tick, which only expires them there).</summary>
         public static void ApplyHazards(List<HazardIn> l)
         {
             if (l == null) return; Hazards.All.Clear(); float now = Time.time;

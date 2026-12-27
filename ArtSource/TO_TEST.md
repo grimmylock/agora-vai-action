@@ -252,3 +252,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] **[2P]** Three mini-gaunts with two players; the friend sees them climb out, shoot them, and sees every mark.
 - [ ] **Varga's revolver fanned from the hip** (2026-12-27, side branch claude/project-thread-nx4l32-fan): hold the trigger without aiming = all six at ~353 rpm with the free hand slapping the hammer; aimed = one shot a click; NEW MOVES off and on; holding fire through a reload does not cut it. **[2P]** the friend fires and sees the same. Harness + Python previews only.
 - [ ] **[2P]** Co-op on a bad link, as the joined friend: tap E quickly at bodies, doors, people and items: does every press do something?
+- [ ] **[2P]** Co-op, as the joined friend: the clock is normal after a boss hit-stop; you see tracers from your gun, the host's and enemies'; the morgue swarm moves and can be burnt; the Ferryman's deck lights again after the kill.

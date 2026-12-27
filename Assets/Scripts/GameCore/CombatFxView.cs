@@ -215,6 +215,9 @@ namespace GameCore
         private readonly Dictionary<Gunplay.Round, SpriteRenderer> _rounds = new Dictionary<Gunplay.Round, SpriteRenderer>();
         private readonly Dictionary<Gunplay.Round, (Vector3 off, float gone)> _roundFrom = new Dictionary<Gunplay.Round, (Vector3, float)>();   // where the drawn round started relative to its real line
         const float RampTiles = 1.5f;   // the length over which a round settles onto its real line (at the start for NPC shots, at the end for a player's shot at a body)
+        /// <summary>A joined friend has no rounds in Gunplay.Flying (the host flies them): their shot gets an instant tracer instead.</summary>
+        public static bool RoundFollows(FxEvent e) => e.Flying && !Net.Client;
+
         private void TickRounds()
         {
             foreach (var r in Gunplay.Flying)
@@ -532,7 +535,7 @@ namespace GameCore
                     }
                     if (e.Actor is Player && feel.Shake > 0f) { _shakeAt = Time.time; _shakeAmp = feel.Shake; }
                 }
-                if (e.Flying) return;                                          // RT 8: the round itself is drawn while it flies (TickRounds)
+                if (RoundFollows(e)) return;                                   // RT 8: the round itself is drawn while it flies (TickRounds)
                 Tracer(muzzle, to, feel);
                 float rx = to.x - muzzle.x, ry = to.y - muzzle.y, rl = Mathf.Max(0.01f, Mathf.Sqrt(rx * rx + ry * ry));
                 if (e.CoverHit || e.Through) CoverImpact(e, rx / rl, ry / rl);

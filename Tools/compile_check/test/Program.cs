@@ -400,7 +400,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -8825,6 +8825,46 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(p.EquippedWeapon == gun && p.MeleeWeapon == held, "co-op review: stowing the blade for a save and drawing it again is clean");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); Companion.Current = null; Companion.Owner = null; QuestSystem.Finisher = null; TalkBox.Pages.Clear(); }
+  }
+
+  // 2026-12-27: a joined friend returns before Rt.WorldTick, so their own frame (PlayerController) must move or clear what their screen draws
+  static void ClientFrameChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient();
+      var pc = new PlayerController(); var frame = typeof(PlayerController).GetMethod("UpdateInner", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+      var me = Player.Current; bool modal = GameState.Current.ModalOpen; GameState.Current.ModalOpen = true; int hp = me.Hp; float t0 = UnityEngine.Time.time, u0 = UnityEngine.Time.unscaledTime; const float dt = 1f / 30f;
+      void Frames(float secs) { for (float t = 0; t < secs; t += dt) { float step = dt * UnityEngine.Time.timeScale; UnityEngine.Time.deltaTime = step; UnityEngine.Time.time += step; UnityEngine.Time.unscaledTime += dt; frame.Invoke(pc, null); } }
+      // hit-stop, crack pulse, bullets
+      UnityEngine.Time.time = 52000f; BulletKit.Reset(); Boss.HitStopPublic(0.25f);
+      BulletKit.ApplyPulse(new PatternEvent { Seq = 999999, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = px + 3.5f, Oy = py + 0.5f });
+      Frames(1f); float r = BulletKit.Waves.Count == 1 ? (UnityEngine.Time.time - BulletKit.Waves[0].Start) * BulletKit.PulseSpeed : -1f;
+      Check(UnityEngine.Time.timeScale == 1f && r > 4f && r < BulletKit.PulseReach, $"co-op friend's frame: the hit-stop ends and a boss pulse travels (clock x{UnityEngine.Time.timeScale}, front {r:0.0} tiles)");
+      Frames(20f); Check(BulletKit.Waves.Count == 0 && me.Hp == hp, $"co-op friend's frame: the pulse runs out and hurts nobody there ({BulletKit.Waves.Count} waves, hp {me.Hp}/{hp})");
+      BulletKit.ApplyPulse(new PatternEvent { Seq = 999998, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = px, Oy = py }); NetWorld.ApplyBullets(new NetWorld.BulletsIn());
+      Check(BulletKit.Waves.Count == 0, "co-op friend's frame: nothing of a boss is left in the air once he is gone");
+      // the swarm: started by the snapshot, run by the friend's own frame
+      Swarm.Reset(); NetWorld.ApplySwarm(new NetWorld.SwarmIn { On = true, Run = false, Epoch = 1, X = px - 10, Y = py, Target = 120, Seed = 5 });
+      int b0 = Swarm.Alive; var x0 = (float[])Swarm.X.Clone(); Frames(3f); int moved = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i] && Math.Abs(Swarm.X[i] - x0[i]) > 0.3f) moved++;
+      Check(Swarm.Alive == 120 && moved > 30 && me.Hp == hp, $"co-op friend's frame: the swarm streams in and moves, and does not bite there ({b0} -> {Swarm.Alive}, {moved} moved, hp {me.Hp}/{hp})");
+      Swarm.Stop();
+      // molotov pools, floor marks, damage numbers run out
+      FirePools.Reset(); FirePools.ApplyNet(new System.Collections.Generic.List<FirePools.Pool> { new FirePools.Pool { X = px, Y = py, Until = UnityEngine.Time.time + 0.5f } });
+      Hazards.Reset(); Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 0.2f, 0.3f, 0, null).R = 2f;
+      TestingGround.Numbers.Clear(); TestingGround.Numbers.Add(new TestingGround.Number { Who = me, Text = "5", At = UnityEngine.Time.time - TestingGround.NumberSeconds });
+      Frames(2f); Check(FirePools.All.Count == 0 && Hazards.All.Count == 0 && TestingGround.Numbers.Count == 0 && me.Hp == hp, $"co-op friend's frame: pools, floor marks and damage numbers run out ({FirePools.All.Count}, {Hazards.All.Count}, {TestingGround.Numbers.Count})");
+      // the Ferryman's dark deck lights again once he is dead, and the body's snapshots do not put it out again
+      var dark = typeof(FerrymanBoss).GetField("_dark", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+      var fer = new Boss.Fight { Def = FerrymanBoss.Def, Mirror = true, Unit = new HumanEnemy("Ferryman", px + 2, py, "Raiders", "Expert", null, null) }; Boss.Fights.Add(fer);
+      dark.SetValue(null, true); Frames(0.2f); bool alive = (bool)dark.GetValue(null); fer.Finished = true; Frames(0.2f); FerrymanBoss.FromNet(fer, 0);
+      Check(alive && !(bool)dark.GetValue(null), "co-op friend's frame: the Ferryman's deck stays dark while he lives and lights again after");
+      Boss.Fights.Remove(fer);
+      // shots: the host flies the rounds, so the friend's copy draws a tracer
+      var shot = new FxEvent { Kind = "shot", Flying = true };
+      bool friend = CombatFxView.RoundFollows(shot); Net.Mode = Net.Role.Host; bool host = CombatFxView.RoundFollows(shot);
+      Check(!friend && host, "co-op friend's frame: a shot gets an instant tracer for the friend and a flying round on the host");
+      GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f;
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; BulletKit.Reset(); Hazards.Reset(); Swarm.Reset(); FirePools.Reset(); Boss.Fights.RemoveAll(f => f.Mirror); EncounterState.Enemies.Clear(); }
   }
 
   static void TapChecks() {
