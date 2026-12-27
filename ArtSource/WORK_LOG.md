@@ -9495,3 +9495,6 @@ Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B
 
 ## RT: the approved gun paint goes into the game (2026-12-27)
 Yan approved the painted guns on preview sheets (2026-12-26): colour only on wood / polymer parts ending on a dark line, muted; Gnat PDW and Corvan Bullpup stay black; Bayou Pump keeps its detailed drawing; Sayan-12, Kaban-12, Karusel-5 barrels thicker; Wasp-9 loses its stray dot. PNGs only: every double-size layer (menu picture, body, magazine, moving part) of those guns. Canvases and grip / muzzle points unchanged (Karusel's barrel axis sits 1 texture px higher). The painting scripts are in the project files (weapon_previews/lightened/), not the repo: re-running a gun's own generator drops its paint. Not seen in Unity.
+
+## RT: knives 20% longer (2026-12-27)
+Yan: "knives 20% longer is enough". A slice of each blade is repeated in weapon_<knife>_hd.png (no resizing); cutting points in WeaponArt.Grips moved with them (Obelisk held just under 22 px so its executions don't change class). Reach unchanged. Visor duel art (baked) not rebuilt. Not seen in Unity.
