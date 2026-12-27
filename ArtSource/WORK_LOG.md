@@ -9493,6 +9493,9 @@ Unity measured SquadManager.TickHour 524 ms (hour.resolve 510). Every off-screen
 ## RT: Varga's revolver redrawn with Gemini (2026-12-26)
 Yan: the sheriff's revolver "doesn't hold up well", try Gemini; picked version B, "just clean up the pixels below the barrel". `ArtSource/weapons/gemini_varga/install.py` (source screen grab + 180 px version beside it), Dense 4.5 -> 6.53 so the size on screen is unchanged, new grip/muzzle/hammer pivot in `HeldWeapon.cs`. No paid credits. Harness: 3 failures (hound bite, pt-BR lines), none in weapons; Python held preview checked. Not run in Unity. Sprite only, nothing to sync for co-op.
 
+## RT: the Trinta e Doze, a joke weapon (2026-12-27)
+Yan sent a photo of a homemade revolver that fires shotgun shells and asked for it as a joke weapon ("not bad, just a funny thing"), a small exception to the 12-22 freeze. Only the gun is taken from the photo. Picture drawn in code (`ArtSource/weapons/trinta/draw.py`, no paid credits), a normal shotgun-class gun with a five-shot cylinder: 340 damage, 90 rpm, 3.0 s reload, wide choke, big kick; Tier 2 shotgun pool (traders and loot). No new system; co-op uses the existing weapon sync, with a harness check. Render: `maps/renders/weapons/trinta_e_doze.png`. Harness: 3 failures (hound bite, pt-BR lines), none in weapons. Not run in Unity.
+
 ## Co-op, four faults from the simulated session (2026-12-26)
 
 - Map change: friends are moved beside the host (`ZoneTravel.EnterZone`). Armor: in each player's snapshot entry. Movement: the client walks each body to the snapshot's place over one snapshot interval (smoothing only, no prediction: a key still answers after the round trip plus up to one interval). Clicks: the host keeps each one up to 0.4 s for the gun, with its aim.
@@ -9601,3 +9604,20 @@ Yan: "lets try pallid elder next, plan then do it". Plan: project files boss_rew
 - Unity (f1c6dbcb): full check passed, films right except the pistol with the player starting on the victim's right: he fired away from him. Cause: at rest a pistol or SMG is carried on one fixed side of the body (`HeldWeaponView`, `_carryK`), and the carry stayed on during an execution, so the side was right only when it happened to match; the SMG and the first half of the pistol dodge from the left had it too. The carry is now off while a scripted pose plays. `ExecAimChecks` now also runs `HeldWeaponView.Show` itself with the gun carried first, new moves on and off, both sides: 8 cases failed (half their frames), all pass now.
 - In the same films the shotgun's burst sprayed down his legs: it was aimed from the muzzle to his middle, and the muzzle is already on him. In an execution it follows the barrel now (view code, not seen in Unity yet).
 - Unity (7ec77387): full check passed, pistol, pump and SMG on the victim from both sides. Left over: the SMG's flash hung over his head, off the barrel. The burst followed the line from the grip to the muzzle, which is 10-17 degrees off the barrel on every SMG, 10 on the rifle and machine gun, 24 on the pistol, 4 on the shotgun and sniper. It now uses the gun's own direction, starts on the barrel's end (0.28 tiles instead of 0.5 for the strip shared by SMG, rifle, sniper and machine gun), and the tracer of a hit leaves straight out of the barrel. Executions only: ordinary fire keeps its 0.5, where the flash also starts about 0.2 tiles past the barrel. Not seen in Unity yet.
+## Trinta e Doze: the two faults from the Unity film (2026-12-27)
+
+The reload's cylinder swung only 2 px and hid behind the frame: this gun swings it 3.2. The off-hand's dark glove vanished on the
+black foregrip: it uses the big glove, and the code-drawn foregrip is lighter. Merged realtime-proto 7e3c421f; full harness
+passed. Not rechecked in Unity. The sprite is still the code-drawn one (Yan has not picked a Gemini one).
+
+## Trinta e Doze: the Clean sprite goes in, side branch only (2026-12-27)
+
+`weapons/gemini_trinta/cut.py` cuts clean.png into the pieces (density 4.66, so it is as long in the hand as before). The real
+cause of the missing swing-out: the `body` piece (hammer off) still held the cylinder, and it is drawn over the frame with the
+empty window. It is empty now, so the usual 2 px swing is enough (the 3.2 override is gone). Yan has NOT picked this sprite.
+
+## Trinta e Doze: the second hand stays on the foregrip in every direction (2026-12-27)
+
+Every two-handed gun keeps the off-hand inside the body's band (`HeldPoseMath.Compute`, 2026-11-21), sliding it back along the
+barrel when you aim up or down. On a foregrip that leaves the hand holding nothing, so this gun alone is exempt. Harness check
+added; full harness passed. Not rechecked in Unity.

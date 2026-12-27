@@ -75,6 +75,7 @@ namespace GameCore
             ["Halden Lever Shotgun"] = (1.00f, 0.58f),
             ["Hound 13"] = (1.00f, 0.59f),
             ["Ranger P8"] = (1.00f, 0.59f),
+            ["Trinta e Doze"] = (1.00f, 0.55f),
             ["Karusel-5"] = (1.00f, 0.57f),
             ["Bayou Pump"] = (1.00f, 0.51f),
             ["Morgue Torch"] = (1.00f, 0.51f),
@@ -112,7 +113,7 @@ namespace GameCore
         }
 
         // RT 6d: a shotgun's pellets leave as one shot (the aim spread moves the whole pattern) and spread round it by the choke, degrees
-        public static readonly Dictionary<string, float> Choke = new Dictionary<string, float> { ["Obrez-66"] = 2.4f, ["Sever-34 O/U"] = 1.1f, ["Halden Lever Shotgun"] = 1.8f };
+        public static readonly Dictionary<string, float> Choke = new Dictionary<string, float> { ["Obrez-66"] = 2.4f, ["Sever-34 O/U"] = 1.1f, ["Halden Lever Shotgun"] = 1.8f, ["Trinta e Doze"] = 2.4f };
 
         // per gun: rounds/min, automatic, reload s, steadied spread (deg), seconds to steady, kick (deg a shot)
         public static readonly Dictionary<string, (float rpm, bool auto, float reload, float steady, float steadyTime, float kick)> Guns =
@@ -168,6 +169,7 @@ namespace GameCore
             ["Hound 13"]                = (75, false, 2.6f, 1.3f, 0.50f, 6.0f),
             ["Ranger P8"]               = (80, false, 2.8f, 1.2f, 0.50f, 6.0f),
             ["Karusel-5"]               = (130, false, 2.4f, 1.3f, 0.50f, 6.0f),   // five shots from a cylinder: faster than a pump, a wider spread
+            ["Trinta e Doze"]           = (90,  false, 3.0f, 1.7f, 0.40f, 9.0f),   // a hand cannon: quick to raise, wide, kicks like a mule
             ["Bayou Pump"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
             ["Morgue Torch"]              = (75, false, 3.0f, 1.2f, 0.55f, 6.0f),
             ["Sever-34 O/U"]            = (150, false, 2.2f, 1.0f, 0.50f, 7.0f),

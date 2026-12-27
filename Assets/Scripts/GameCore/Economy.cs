@@ -57,7 +57,7 @@ namespace GameCore
                 ["melee"] = P(100, 180, "Spetsnaz Switchblade", "Hatchet", "Wooden Baseball Bat"),
                 ["sidearm"] = P(400, 700, "Walden P9", "Halden .45 Service"),
                 ["smg"] = P(500, 800, "PPZ Zubr"),
-                ["shotgun"] = P(500, 900, "Halden Lever Shotgun", "Hound 13", "Ranger P8"),
+                ["shotgun"] = P(500, 900, "Halden Lever Shotgun", "Hound 13", "Ranger P8", "Trinta e Doze"),
                 ["assault"] = P(900, 1400, "Smerch-3", "VK-74", "VKM"),
                 ["sniper"] = P(1000, 1500, "SKN Karabin"),
                 ["mod"] = P(400, 800, "Ceramic Plates", "Titanium Grid", "Artifact Pouch"),
