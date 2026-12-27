@@ -9560,3 +9560,11 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 ## Co-op, a friend's E lost under lag (2026-12-27)
 
 - The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
+
+## 2026-12-27 - Executions: the barrel points at the man it shoots (side branch claude/project-thread-9isnpw, with the slower executions)
+
+- Seen in the Unity films of both the old and the new executions: the shotgun fired about 45-65 degrees up, the pistol about 30. Two causes. (1) `CombatFxView.Play` waited 0.03 s before every shot; in an execution the cut's hit-stop (`Execution.DoCut`) starts at the same instant, so the flash came after the freeze, with the gun already in its recoil pose. No wait now while a scripted pose is playing. (2) `executions.json` kicked the gun up on the very frame of the shot: the aimed pose is now held 0.04 s past it, then the same recoil. Shotgun, pistol (all three kinds), rifle, SMG and sniper.
+- Shotgun and pistol: his feet end level with the victim's at the shot (they were 0.17-0.26 tiles off, which can only be aimed right from one side).
+- New harness check `ExecAimChecks` (`dotnet /tmp/test.dll execaim` prints it): every gun execution, from the left and from the right, the barrel's line crosses the victim within 2 px at the shot and for 0.034 s after. The old data failed 16 of its cases (up to 24 px).
+- Co-op: data and view only, nothing new to sync; both machines need the same build. Not checked: Unity, and a friend's screen (his copy of the pose can lag the shot by more than the 0.04 s held).
+- Harness: one failure, "Density probe: the Elder's phase 1 is never idle (7 %)", also on realtime-proto 7e3c421f without this change.

@@ -426,10 +426,11 @@ namespace GameCore
                     }
                     if (!e.AtEel && !(e.Flying && e.Actor is Player)) held?.AimAt(to, now + 0.35f + 0.07f * e.Rounds);
                     if (e.Jammed) { At(now + 0.03f, () => held?.Twitch()); Sfx.Play("dryfire", from); return; }
+                    float wait = held != null && held.ScriptBeat.HasValue ? 0f : 0.03f;   // an execution's gun is already on him: a wait here ran into the hit-stop, so the flash came after the freeze with the barrel already kicked up
                     for (int i = 0; i < e.Rounds; i++)
                     {
                         int n = i;
-                        At(now + 0.03f + 0.07f * i, () => SubShot(e, feel, held, from, to, n));
+                        At(now + wait + 0.07f * i, () => SubShot(e, feel, held, from, to, n));
                     }
                     break;
                 case "melee":

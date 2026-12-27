@@ -289,6 +289,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "restframes") { RestFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "weaponstates") { WeaponStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeframes") { MeleeFrames(args[1]); return 0; }
+    if (args.Length > 0 && args[0] == "execaim") { ExecPose.LoadData(System.IO.File.ReadAllText(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"))); ExecAimChecks(true); return 0; }
     if (args.Length > 1 && args[0] == "execframes") { ExecFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "gunlist") { var sb = new System.Text.StringBuilder(); foreach (var c in GameData.WeaponDatabase.Categories) foreach (var w in c.Value) sb.AppendLine(c.Key + " " + w.Key); System.IO.File.WriteAllText(args[1], sb.ToString()); Console.WriteLine("gunlist -> " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "execjson") { System.IO.File.WriteAllText(args[1], ExecPose.ToJson()); Console.WriteLine("execjson -> " + args[1]); return 0; }
@@ -468,7 +469,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); DoorStallChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecAimChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); DoorStallChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -2772,6 +2773,26 @@ static class Program {
     } finally { ExecPose.UseData = true; ExecPose.UnloadData(); }
   }
   // 2026-12-02: execution of an open human (Execution.cs)
+  // 2026-12-27: in every gun execution the barrel's line crosses the victim (head to hips, his lean counted) when a round goes off and for the 0.04 s after it in which the flash is first drawn, from either side of him
+  static void ExecAimChecks(bool print = false) {
+    (float x, float y) Turn(float x, float y, float deg) { double r = deg * Math.PI / 180; x -= 8f; y -= 8f; return ((float)(8 + x * Math.Cos(r) + y * Math.Sin(r)), (float)(8 - x * Math.Sin(r) + y * Math.Cos(r))); }   // a unit's lean turns its 16 px cell about the middle (y down)
+    foreach (var (cat, gun) in new[] { ("sidearm", "Halden45Service"), ("sidearm", "WaldenP9"), ("shotgun", "Kaban12"), ("shotgun", "BayouPump"), ("smg", "CorvanWasp9"), ("assault", "VK74"), ("sniper", "SV2Strela"), ("heavy", "CorvanLMG") })
+      foreach (var kind in ExecPose.CustomKinds().Where(k => ExecPose.Route(cat, "melee_blade") is string r && (k == r || k == r + "_vgun" || k == r + "_long"))) {
+        float worst = 0f; string at = "";
+        foreach (int m in new[] { 1, -1 }) foreach (var ev in ExecPose.EventsOf(kind).Where(v => v.Kind == "shot")) foreach (float late in new[] { 0f, 0.017f, 0.034f }) {
+          float t = ev.T + late; var (eA, eS) = ExecPose.Move(kind, t); eA += ExecPose.ReachDelta(kind, t, cat, gun); var (vA, vS) = ExecPose.VictimMove(kind, t);
+          float dx = m * (ExecPose.RelX + (vA - eA) * 16f), dy = m * (vS - eS) * 16f; bool left = dx < 0f;                                  // the victim's cell from the executor's, on screen (y down): "side" is up when he starts on the right
+          ExecPose.Sample(kind, false, t, out var b, Math.Abs(dx), dy); var f = HeldPoseMath.Frame(cat, null, left ? 180f : 0f, 0f, 0f, 0f, 99f, 1f, null, 0, key: gun, script: b);
+          ExecPose.Sample(kind, true, t, out var vb, Math.Abs(dx), -dy); var vf = HeldPoseMath.Frame("melee", null, left ? 0f : 180f, 0f, 0f, 0f, 99f, 1f, null, 0, key: "HuntingKnife", script: vb);
+          double d = f.GunDeg * Math.PI / 180; var g0 = Turn(f.GunX, f.GunY, f.Lean); var g1 = Turn(f.GunX + (float)Math.Cos(d) * 10f, f.GunY - (float)Math.Sin(d) * 10f, f.Lean);
+          var hd = Turn(8f, 4f, vf.Lean); var hp = Turn(8f, 11f, vf.Lean); float ux = (g1.x - g0.x) / 10f, uy = (g1.y - g0.y) / 10f;
+          float Side((float x, float y) q) => (q.x + dx - g0.x) * uy - (q.y + dy - g0.y) * ux; float Ahead((float x, float y) q) => (q.x + dx - g0.x) * ux + (q.y + dy - g0.y) * uy;
+          float a = Side(hd), c = Side(hp), miss = Ahead(hd) < 0f && Ahead(hp) < 0f ? 99f : a * c <= 0f ? 0f : Math.Min(Math.Abs(a), Math.Abs(c));
+          if (print) Console.WriteLine($"{kind,-22} {gun,-16} {(m > 0 ? "L>R" : "R>L")} {(left ? "left" : "right")} t {t:0.000} barrel {Math.Atan2(-uy, Math.Abs(ux)) * 180 / Math.PI,5:0} lean {f.Lean,4:0} vic ({dx:0.0},{dy:0.0}) head {a,5:0.0} hips {c,5:0.0} miss {miss:0.0}");
+          if (miss > worst) { worst = miss; at = $"{(m > 0 ? "from the left" : "from the right")}, {t:0.000} s"; } }
+        Check(worst <= 2f, $"Execution aim {kind}/{gun}: the barrel points at the victim when it fires (worst miss {worst:0.0} px {at})");
+      }
+  }
   static void ExecutionChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
