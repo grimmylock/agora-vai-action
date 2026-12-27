@@ -554,8 +554,8 @@ namespace GameCore
             if (i.Mode) CycleFireMode(p, w, s);
             int fmode = Gunplay.HasModes(w) ? s.FireMode : 0; bool trigger;
             if (fmode == 1) { if (w.CurrentMagazine <= 0 || aim.ReloadUntil >= 0f) s.BurstLeft = 0; else if (i.FireDown && s.BurstLeft <= 0) s.BurstLeft = Gunplay.BurstRounds; trigger = s.BurstLeft > 0; }   // a burst runs to its end once pulled
-            else { s.BurstLeft = 0; trigger = fmode == 2 ? i.FireDown : hd.Auto ? i.Fire : i.FireDown; }
-            if (trigger && aim.Loading > 0) StopLoading(p, w, aim);   // RT 6h: a tube or lever fires what's in; a revolver closes first
+            else { s.BurstLeft = 0; trigger = fmode == 2 ? i.FireDown : hd.Auto || Gunplay.Fans(w, s.Aiming) ? i.Fire : i.FireDown; }
+            if (trigger && aim.Loading > 0 && (i.FireDown || !Gunplay.Fans(w, s.Aiming))) StopLoading(p, w, aim);   // RT 6h: a tube or lever fires what's in; a revolver closes first
             if (trigger && s.UsingId != null) { s.UsingId = null; GameLog.Write("You stop to shoot."); }
             if (trigger && !s.Shielded && w != null && mw.HasValue && aim.ReloadUntil < 0f && Time.time >= aim.NextShot)
             {

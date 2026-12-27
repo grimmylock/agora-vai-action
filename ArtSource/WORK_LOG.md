@@ -9538,3 +9538,6 @@ Yan, at half health: "the constant mutant spawns is too much, also remove the ve
 - Phase 1 is gentler: a standing bot takes 5 blows a minute instead of 13 (the packs made the rest); the check asks for 4 there now.
 - Damage-budget sim (bot holds still, pours a flat DPS into adds first, then the Elder; no misses, armour or reloads): 400/600/900 DPS before 322/211/139 s, after 298/192/126 s; adds 63-77 before (31 alive at once), 4-10 after (2 at once).
 - Not run in Unity. Full harness: the hound and two older pt-BR failures remain (not from this change).
+
+## RT: Varga's revolver fans full auto from the hip (2026-12-27)
+Yan: "full auto when not aimed and it should play the fanning animation similar to the sheriff". Held trigger from the hip = full auto at the Marshal's own gap (`Gunplay.FanRpm`, was x3 clicks = 450 rpm); aimed unchanged. Players reuse `ApplyGunslinger` stage 3 off each shot (`HeldPoseMath.FanT`), so a friend sees it from the synced shot and aim flag. No extra spread added: hip is already about 3x looser than aimed. A second Varga in the off hand (Gunslinger) does not fan. Harness: FanChecks pass, 3 older failures (hound, pt-BR). Not run in Unity.

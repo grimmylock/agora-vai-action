@@ -435,7 +435,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); SuitChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); FanChecks(); SuitChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -1195,6 +1195,8 @@ static class Program {
         var brass = new System.Collections.Generic.List<float[]>(); var rnd = new Random(7);
         for (int i = 0; i < n; i++) {
           var f = style == "shot" ? HeldPoseMath.Frame(cat, g, 12f, HeldPoseMath.Recoil(i / 30f, Math.Max(0.05f, feel.Recover), feel.Hold), feel.Climb, feel.Kick, 99f, 1f, "", 1) : HeldPoseMath.Frame(cat, g, 12f, 0f, 0f, 0f, 99f, i / 30f / secs, style, trips, mp, key: key);
+          if (style == "shot" && key == "VargaRevolver" && Environment.GetEnvironmentVariable("FAN") == "1") {      // fanned from the hip: a round every FanShotGap
+            float since = (i / 30f) % MarshalBoss.FanShotGap; f = HeldPoseMath.Frame(cat, g, 0f, HeldPoseMath.Recoil(since, Math.Max(0.05f, feel.Recover), feel.Hold), feel.Climb, feel.Kick, 99f, 1f, "", 1); HeldPoseMath.ApplyGunslinger(ref f, 3, since); }
           if (f.MagDropped && !thrown && mp != null) {
             thrown = true;
             double a = f.GunDeg * Math.PI / 180, vx = (mp[2] - g[0]) * 0.5, vy = (mp[3] - g[1]) * 0.5 * (f.Left ? -1 : 1);
@@ -5814,6 +5816,23 @@ static class Program {
       Check(seen == 24 && bad == "", $"New moves: he looks the way he aims and stands upright, in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
     } finally { UnityEngine.Resources.Hook = hook; caches.Invoke(null, null); bodies.Invoke(null, null); }
   }
+  static void FanChecks() {      // 2026-12-27 (Yan): Varga's revolver in a player's hands is full auto from the hip, fanned like the Marshal's
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 1300f;
+    for (int y = py - 2; y <= py + 2; y++) for (int x = px - 2; x <= px + 14; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    var q = Player.Join(); q.X = px + 1; q.Y = py; q.EquipWeapon("sidearm", "VargaRevolver"); var w = q.EquippedWeapon; var mouse = (px + 10f, py + 0.5f);      // a joined friend: the host runs his trigger from the input packet
+    int Hold(float secs, bool aim, bool press, bool reload = false) { int shots = 0; for (int i = 0; i < (int)(secs * 60); i++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        int m = w.CurrentMagazine; Rt.PlayerTick(q, Net.DecodeInput(Net.EncodeInput(new Rt.Input { Fire = true, FireDown = press && i == 0, Aim = aim, Reload = reload && i == 0, Mouse = mouse }))); if (w.CurrentMagazine < m) shots += m - w.CurrentMagazine; CombatFx.Pending.Clear(); } return shots; }
+    w.CurrentMagazine = 6; int first = Hold(0.45f, false, true), rest = Hold(0.6f, false, false);
+    Check(first == 3 && rest == 3 && w.CurrentMagazine == 0, $"Varga co-op: a friend holding the trigger from the hip fans all six at the Marshal's rate ({first} in the first 0.45 s, {rest} after)");
+    w.CurrentMagazine = 6; Hold(0.6f, true, false); UnityEngine.Time.time += 1f; int aimed = Hold(1f, true, true);
+    Check(aimed == 1, $"Varga: aimed, a held trigger still fires once ({aimed})");
+    w.CurrentMagazine = 0; q.AddItem(new InventoryItem { Id = "ammo45", Name = "ammo", Type = "ammo", Qty = 60, WeightKg = 0f }); int again = Hold(4f, false, false, true);
+    Check(again > 0 || w.CurrentMagazine == 6, $"Varga: a held trigger does not cut the reload short ({again} fired after it, {w.CurrentMagazine} left)");
+    float g = MarshalBoss.FanShotGap; Check(HeldPoseMath.FanT(w, false, 0.05f) == 0.05f && HeldPoseMath.FanT(w, true, 0.05f) < 0f && HeldPoseMath.FanT(w, false, g * 2f) < 0f, "Varga: the fanning hand plays from the hip after a shot, not aimed and not at rest");
+    var hd = Gunplay.For(w); var a = new Gunplay.Aim { Steady = 1f }; float tight = Gunplay.Spread(hd, a, 0, false); a.Steady = 0.25f; float hip = Gunplay.Spread(hd, a, 0, false);
+    Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
+    Rt.On = false; Rt.Reset();
+  }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(!SuitPose.On, "New moves for the players: off by default");
     SuitFacing();
@@ -5901,11 +5920,13 @@ static class Program {
         o.Append(m++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":{G(f)},\"gun2\":{G(q)},\"near2\":{(near2 ? 1 : 0)},\"tuck\":{(SuitTwo.Tucked ? 1 : 0)},\"grip\":[{f.GripX},{f.GripY},{(left ? 180 : 0)}],\"sup\":[{f.SupX},{f.SupY},{(left ? 180 : 0)}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(front ? 1 : 0)},\"back\":{(back ? 1 : 0)},\"body\":{body},\"off\":[0,0],\"move\":0,\"shot\":{(t - Math.Max(sa1, sa2) < 0.034f ? 1 : 0)}}}")); }
       System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + o + "],\"bodies\":{" + Bodies(suit, ks) + "}}"); return;
     }
-    float gap = 60f / Math.Max(60f, Gunplay.For(wp).Rpm), rt = Gunplay.For(wp).ReloadTime, r0 = 2 * gap + 0.55f, shot = -9f, heap = 0f; int fired = 0, n = 0; var keys = new HashSet<int>(); var sb = new System.Text.StringBuilder();
+    bool fan = Environment.GetEnvironmentVariable("FAN") == "1"; int shots = fan ? 6 : 3;      // FAN=1: six rounds fanned from the hip (Varga's revolver)
+    float gap = fan ? MarshalBoss.FanShotGap : 60f / Math.Max(60f, Gunplay.For(wp).Rpm), rt = Gunplay.For(wp).ReloadTime, r0 = (shots - 1) * gap + 0.55f, shot = -9f, heap = 0f; int fired = 0, n = 0; var keys = new HashSet<int>(); var sb = new System.Text.StringBuilder();
     for (float t = -0.3f; t < r0 + rt + 0.3f; t += 1f / 60f) {
-      float raise = Math.Clamp((t + 0.25f) / 0.12f, 0f, 1f), r = t < r0 ? 1f : (t - r0) / rt; float Heap() => heap * (1f - SuitGun.Ramp(t - shot, 0.1f, 0.45f)); if (r > 1f) r = 1f; if (fired < 3 && t >= fired * gap) { heap = Math.Min(1f, Heap() + 0.34f); shot = t; fired++; }
+      float raise = Math.Clamp((t + 0.25f) / 0.12f, 0f, 1f), r = t < r0 ? 1f : (t - r0) / rt; float Heap() => heap * (1f - SuitGun.Ramp(t - shot, 0.1f, 0.45f)); if (r > 1f) r = 1f; if (fired < shots && t >= fired * gap) { heap = Math.Min(1f, Heap() + 0.34f); shot = t; fired++; }
       bool left = Math.Cos(deg * Math.PI / 180) < -1e-4, back = Math.Sin(deg * Math.PI / 180) > 0.3; float rest = WeaponCarry.RestAngle(cat, left), aim = rest + UnityEngine.Mathf.DeltaAngle(rest, deg) * raise;
       var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, aim, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, trips, mg, key: key), aim, back, bs, g, mg, WeaponArt.TopMags.Contains(key), fe.Reload, r, HeldPoseMath.Recoil(t - shot, fe.Recover, fe.Hold), fe.Kick, fe.Climb, Heap(), raise, 0, out int body, out bool front); keys.Add(body);
+      if (fan && t - shot >= 0f && t - shot < gap * 1.3f) HeldPoseMath.ApplyGunslinger(ref f, 3, t - shot);
       sb.Append(n++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":[{f.GunX},{f.GunY},{f.GunDeg},{(f.Left ? 1 : 0)}],\"grip\":[{f.GripX},{f.GripY}],\"sup\":[{f.SupX},{f.SupY}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(front ? 1 : 0)},\"back\":{(back ? 1 : 0)},\"body\":{body},\"off\":[0,0],\"move\":{(r < 1f ? r * 100f : 0):0},\"shot\":{(t - shot < 0.034f ? 1 : 0)}}}")); }
     System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("gunframes -> " + path);
   }
@@ -10279,7 +10300,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       pp.EquipWeapon("sniper", "Nightwalker4570"); var nw = pp.EquippedWeapon; pp.EquipWeapon("assault", "VK74"); var vk = pp.EquippedWeapon;
       Check(Gunplay.HipRate(nw, false) == 3f && Gunplay.HipRate(nw, true) == 1f && Gunplay.HipRate(vk, false) == 1f, "lever guns fire three times as fast from the hip, aimed they do not");
       pp.EquipWeapon("sidearm", "VargaRevolver"); var hr = pp.EquippedWeapon; pp.EquipWeapon("sidearm", "HaldenServiceRevolver"); var hd2 = pp.EquippedWeapon;
-      Check(Gunplay.HipRate(hr, false) == 3f && Gunplay.HipRate(hr, true) == 1f && Gunplay.HipRate(hd2, false) == 1f, "Varga's revolver fans from the hip (x3), aimed it does not; the double-action Halden never fans");
+      Check(System.Math.Abs(Gunplay.HipRate(hr, false) * Gunplay.For(hr).Rpm - Gunplay.FanRpm) < 0.1f && Gunplay.HipRate(hr, true) == 1f && !Gunplay.Fans(hd2, false), "Varga's revolver fans from the hip (the Marshal's rate), aimed it does not; the double-action Halden never fans");
       Check(Gunplay.Stats(hr).Contains("fans the hammer") && Gunplay.Stats(vk).Contains("rpm") && !Gunplay.Stats(vk).Contains("hip"), "pack stats line: revolver shows its fanning, a rifle does not");
       { pp.Inventory.Items.Clear(); pp.MeleeWeapon = null; pp.SecondaryWeapon = null; pp.EquipWeapon("assault", "VK74"); var rifleW = pp.EquippedWeapon;
         pp.MeleeWeapon = pp.MakeWeapon("melee", "HuntingKnife"); pp.MeleeKey = "HuntingKnife";
