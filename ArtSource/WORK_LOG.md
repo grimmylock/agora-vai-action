@@ -9549,3 +9549,7 @@ Merged on realtime-proto 8a36b351: co-op 80c263a6, new-moves facing/aim/death 41
 - Filmed and looked at: new moves in all eight aims (standing, walking, crouching, shooting, swinging), soldiers dying with axe, hatchet and knife, Gaunt shots at feet, chest and head (all hit; above him misses; a rock in front of his feet blocks low rounds), first mini-gaunt call at 30 s (2 minis, no prowlers, he holds the middle), Hulk through the morgue door, Varga fanning, painted guns and knives.
 - Two copies over 127.0.0.1, clean and with 80 ms +-30, 5% loss: every state compare matched; map change, host's armour, hire, job turn-in and kill XP worked; every click fired a shot. Laggy link: own movement starts about 300-350 ms after the key (median). Once in eight tries on the laggy link the friend's loot window did not open; the other seven opened.
 - Still Yan's to judge by playing (TO_TEST.md): feel, difficulty, two real PCs.
+
+## Co-op, a friend's E lost under lag (2026-12-27)
+
+- The simulated session lost 1 of 8 loot presses. E travels as a held key; when packets bunch up, the release reached the host before the next frame and replaced the press. The host now latches it (also the fire-mode and bullet-time keys). Harness `TapChecks`; not run in Unity.
