@@ -78,6 +78,13 @@ namespace GameCore
             if (moved) WalkedAt[u] = Time.time; else ReleaseSlide(u);
             return moved;
         }
+        /// <summary>A straight line to tile (tx, ty) from where it stands. No while a tile step is still sliding in (it is drawn on another tile than it holds): walking free then would drag it
+        /// back to that tile and undo the step, every step, for good - the Hulk flickering behind the morgue's doorway (Yan, 2026-12-27).</summary>
+        public static bool ClearWalk(Mutant u, int tx, int ty)
+        {
+            var (ux, uy) = Centre(u);
+            return Mathf.FloorToInt(ux) == u.X && Mathf.FloorToInt(uy) == u.Y && GameServices.Grid != null && GameServices.Grid.CheckLineOfSight(u.X, u.Y, tx, ty);
+        }
         /// <summary>Walks toward `t` at `speed` tiles a second this frame when it has a clear line to it, stopping `stop` tiles from its middle; true if it walked.</summary>
         public static bool WalkFreeTo(Mutant u, ICombatant t, float speed, float stop)
         {
@@ -87,9 +94,8 @@ namespace GameCore
         /// <summary>The same toward a point (gx, gy) in tile (tx, ty): a tile goal's middle.</summary>
         public static bool WalkFreeTo(Mutant u, float gx, float gy, int tx, int ty, float speed, float stop)
         {
-            var grid = GameServices.Grid; if (grid == null) return false;
             var (ux, uy) = Centre(u); float dx = gx - ux, dy = gy - uy, d = Mathf.Sqrt(dx * dx + dy * dy);
-            if (d <= stop || !grid.CheckLineOfSight(u.X, u.Y, tx, ty)) return false;
+            if (d <= stop || !ClearWalk(u, tx, ty)) return false;
             if (!WalkFree(u, dx / d, dy / d, Mathf.Min(speed * Time.deltaTime, d - stop))) return false;
             if (Mathf.Abs(dx) > 0.05f) u.FaceToward(tx, u.Y);
             return true;

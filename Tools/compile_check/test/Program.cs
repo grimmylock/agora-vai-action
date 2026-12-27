@@ -467,7 +467,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); DoorStallChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -4418,6 +4418,25 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
   // Mutant walk animation (2026-11-11): the picture follows the clock from the moment the walk began, loops after 8, and a walk only counts while the body is sliding (plus a short hold).
+  // 2026-12-27 (Yan's morgue clip: the Ward Hulk "phasing in and out very jittery ... kinda behind a door"): a walking mutant behind a doorway with no line to you from its own tile used to
+  // loop forever: it stepped into the door tile, saw you from there, and the free walk dragged it straight back before the step had slid in. The real Dissection Middle door; the joined player's copy too.
+  static void DoorStallChecks() {
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue");
+    EncounterState.Enemies.Clear(); MutantAttack.Reset(); Hound.Reset(); p.X = 65; p.Y = 9; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000);
+    var h = new Mutant("Ward Hulk", 60, 15, MutantDatabase.Wards["Ward Hulk"]) { IsAggroed = true }; EncounterState.Enemies.Add(h); EncounterState.InCombat = true; Rt.SetOffset(h, -0.1f, -0.04f);
+    TerrainMap.SetTileType(60, 14, TileType.DoorOpen); Vision.Reset();
+    var wire = new List<byte[]>(); var host = new List<bool>(); bool through = false;
+    for (int k = 0; k < 600 && !through; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+      Contact.Spot(p); Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); Vision.Update(p, 1);
+      host.Add(Vision.Shows(h)); var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.Write(bw, 0); bw.Flush(); wire.Add(ms.ToArray());
+      through = h.Y <= 12; }
+    int Flips(List<bool> l) => l.Zip(l.Skip(1), (a, b) => a != b ? 1 : 0).Sum();
+    Check(through && Flips(host) <= 1, $"door stall: the Hulk comes in through the door and does not flicker (through {through}, at {h.X},{h.Y}, visibility changed {Flips(host)} times)");
+    var friend = new List<bool>(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetHost(); NetWorld.ResetClient(); Net.Mode = Net.Role.Client;
+    foreach (var bytes in wire) { NetWorld.Apply(NetWorld.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes)))); var m = EncounterState.Enemies.FirstOrDefault(e => e.Db?.Name == "Ward Hulk"); friend.Add(m != null && Vision.Shows(m)); }
+    Net.Mode = Net.Role.Off; NetWorld.ResetClient(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; MutantAttack.Reset(); Vision.Reset(); Rt.On = false;
+    Check(friend.SequenceEqual(host), $"door stall, co-op: a joined player sees the same (host changed {Flips(host)} times, friend {Flips(friend)})");
+  }
   static void MutantWalkChecks() {
     Check(MutantWalk.FrameAt(10f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.124f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.126f, 10f) == 1, "MutantWalk: picture 0 for the first 125 ms, then picture 1");
     Check(MutantWalk.FrameAt(10f + 8 * MutantWalk.FrameSeconds + 0.01f, 10f) == 0 && MutantWalk.FrameAt(10f + 7.5f * MutantWalk.FrameSeconds, 10f) == 7, "MutantWalk: eight pictures, then round to the first");
@@ -11548,16 +11567,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var brute = new Mutant("Blight Brute", px + 10, py + 2, MutantDatabase.Get("tier4", "BlightBrute")) { IsAggroed = true };
       EncounterState.Enemies.Add(maw); EncounterState.Enemies.Add(brute); EncounterState.InCombat = true; Contact.Spot(p);
       UnityEngine.Time.deltaTime = 0.05f; UnityEngine.Time.time = 3000f;
-      int reachedAt = -1, strikes = 0, hp = p.Hp;
+      int reachedAt = -1, bruteThen = 0, strikes = 0, hp = p.Hp;
       for (int f = 0; f < 200; f++) {   // RT 7a: long enough that a later arrival (random timing) still leaves time to bite
         Rt.WorldTick(p); UnityEngine.Time.time += 0.05f;
-        if (reachedAt < 0 && CombatantUtil.IsAdjacent(maw, p)) reachedAt = f;
+        if (reachedAt < 0 && CombatantUtil.IsAdjacent(maw, p)) { reachedAt = f; bruteThen = CombatantUtil.Distance(brute, p); }
         if (p.Hp < hp) strikes++;
         p.HealPermanent(100); Body.Reset(); hp = p.Hp;
       }
       Check(reachedAt > 0 && reachedAt <= 100, $"the Blind Maw runs 10 tiles to you in {reachedAt * 0.05f:0.0} s");
       Check(strikes >= 1 && strikes <= 18, $"then bites on its own clock ({strikes} landed in 10 s, the Maw and the Brute together)");   // no dice since the first playtest: every strike in reach lands
-      Check(CombatantUtil.Distance(brute, p) > CombatantUtil.Distance(maw, p) || CombatantUtil.IsAdjacent(brute, p), $"the Brute is slower (brute {CombatantUtil.Distance(brute, p)}, maw {CombatantUtil.Distance(maw, p)})");
+      Check(bruteThen > 1, $"the Brute is slower: still {bruteThen} tiles off when the Maw gets to you");   // (not where they stand at the end: the Maw circles, so that was a coin toss)
       EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = 0f; UnityEngine.Time.deltaTime = 0f;
     }
     Rt.On = false;   // turn-based again: lethal damage kills
