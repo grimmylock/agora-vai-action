@@ -1255,6 +1255,13 @@ static class Program {
     var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); CombatFx.Pending.Clear(); float lift = landed?.Lift ?? 0f; if (landed != null) CombatFx.Add(landed);
     var got = Net.DecodeSnapshot(Net.EncodeSnapshot()).World?.Fx.LastOrDefault(f => f.Target != 0);   // a landed round's height travels in the round-count byte
     Check(got != null && lift > 1f && Math.Abs((got.Rounds - 128) / 16f - lift) < 0.1f, $"Elder Gaunt: a joined friend is sent the landing height ({(got?.Rounds - 128) / 16f:0.00} of {lift:0.00})");
+    // the same day: the Great Bell had no outline at all (a 0.5 x 1 tile column under a 2 x 2.4 tile picture)
+    var bell = new Mutant(ChoirBoss.Name, px + 3, py, ChoirBoss.Def); bell.IsAggroed = true; EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(bell); Vision.Spotlight = bell; var (cx, cy) = Ballistics.Pos(bell); var off2 = new List<string>();
+    foreach (var (ox, h, want) in new[] { (0.9f, 1.3f, true), (-0.9f, 1.3f, true), (0f, 2.2f, true), (1.6f, 1.3f, false), (0f, 3.0f, false) }) {
+      bool under = Rt.UnitUnder(cx + ox, cy + Ballistics.Feet(bell) - h) == bell, shot = Ballistics.Trace(p, cx + ox, cy + 5f, 0f, -1f, 10f, h, new ICombatant[] { bell }).Unit == bell;
+      if (under != want || shot != want) off2.Add($"x {ox} h {h}: crosshair {under}, round {shot}");
+    }
+    Check(off2.Count == 0, "The Great Bell: its posts and crown can be aimed at and hit, past them it is a miss: " + string.Join("; ", off2));
     Net.Reset(); Rt.Reset(); Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); Player.All.Remove(q);
   }
 
