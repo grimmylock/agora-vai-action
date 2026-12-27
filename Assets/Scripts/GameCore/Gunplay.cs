@@ -384,9 +384,11 @@ namespace GameCore
             return 1f - 0.5f * System.Math.Min(1f, (dist - start) / (reach - start));
         }
 
-        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): thumbing the hammer from the hip fires three times as fast, aimed they cycle at their listed rate. Same shape as the lever guns.</summary>
+        /// <summary>Single-action revolvers (Varga's only) (2026-12-15, Yan: the boss's revolver fans; the Halden is a double action and does not): from the hip they fan full auto while the trigger is held (2026-12-27, Yan: "full auto when not aimed ... similar to the sheriff"), aimed they cycle one click at their listed rate.</summary>
         public static readonly HashSet<string> Fanners = new HashSet<string> { "Varga's Frontier Revolver" };
-        public static float HipRate(Weapon w, bool aiming) => !aiming && w?.Db != null && (Levers.Contains(w.Db.Name) || Fanners.Contains(w.Db.Name)) ? 3f : 1f;
+        public const float FanRpm = 60f / MarshalBoss.FanShotGap;   // the Marshal's own fan, ~353 rpm: tune here
+        public static bool Fans(Weapon w, bool aiming) => !aiming && w?.Db != null && Fanners.Contains(w.Db.Name);
+        public static float HipRate(Weapon w, bool aiming) => Fans(w, aiming) ? FanRpm / For(w).Rpm : !aiming && w?.Db != null && Levers.Contains(w.Db.Name) ? 3f : 1f;
 
         /// <summary>The numbers the pack screen shows for a gun (like the armor line): damage, rate, reload, reach, steadied spread, and the hip-fire trick if it has one.</summary>
         public static string Stats(Weapon w)

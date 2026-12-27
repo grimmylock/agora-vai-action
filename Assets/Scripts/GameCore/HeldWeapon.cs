@@ -468,6 +468,12 @@ namespace GameCore
             f.HasSupport = true; f.SupX = Mathf.Round(f.GunX + side * (along * ce - 3.1f * se)); f.SupY = Mathf.Round(f.GunY - (along * se + 3.1f * ce) - 0.5f) + 0.5f;
             f.GunDeg += side * 4f * Mathf.Sin(ph * Mathf.PI * 2f); f.GripY += 0.5f * Mathf.Sin(ph * Mathf.PI);       // the revolver bucks with every slap
         }
+        /// <summary>A player fanning from the hip (2026-12-27): seconds into the slap of the last shot for ApplyGunslinger stage 3, or -1. In bullet time his shots come closer together on the game clock, so the slap speeds up with them.</summary>
+        public static float FanT(Weapon w, bool aiming, float since)
+        {
+            float t = since / (Rt.SlowMo ? Rt.SlowScale : 1f);
+            return Gunplay.Fans(w, aiming) && t >= 0f && t < MarshalBoss.FanShotGap * 1.3f ? t : -1f;     // (1.3: a late frame between two shots must not drop the hand)
+        }
         public static float ApplyUse(ref HeldFrame f, string kind, float t)
         {
             var (ux, uy, udeg, lower) = UsePose(kind, t, f.Left);
@@ -1619,6 +1625,8 @@ namespace GameCore
             if (scriptBeat.HasValue && scriptBeat.Value.AbsK > 0f && sch != null && sch.ScriptKind != null && cat != "melee" && sch.ScriptVictim && ExecPose.VictimGun(sch.ScriptKind)) { var rs = ExecPose.VictimReachShift(sch.ScriptKind, cat, key, f.GunDeg); f.GunX += rs.x; f.GunY += rs.y; f.GripX += rs.x; f.GripY += rs.y; var fe = ExecPose.ForeEnd(cat, key, f.GunDeg, f.Left); if (fe.ok) { f.SupX = Mathf.Round(f.GripX + fe.x); f.SupY = Mathf.Round(f.GripY + fe.y - 0.5f) + 0.5f; } }   // 2026-12-03: a victim's gun is held by ITS fore-end, whatever gun he has
             if (mc != null && Melee.T - mc.FeintAt < 0.4f && Melee.T >= mc.FeintAt) HeldPoseMath.ApplyFeint(ref f, (Melee.T - mc.FeintAt) / 0.4f);      // a held blow (the Verger's feint): the arm flicks
             if (GunStage > 0) HeldPoseMath.ApplyGunslinger(ref f, GunStage, GunT);
+            else if (Unit is Player fp && _w2 == null && UseKind == null && !scriptBeat.HasValue && !(_reloadTime > 0f && now < _reloadAt + _reloadTime)
+                && HeldPoseMath.FanT(weapon, Rt.Of(fp).Aiming, now - _shotAt) is float ft && ft >= 0f) { HeldPoseMath.ApplyGunslinger(ref f, 3, ft); suitHand = f.HasSupport && suitGun; }
             if (UseKind != null)                                                       // Use: the weapon dips, the free hand works the item
             {
                 float udeg = HeldPoseMath.ApplyUse(ref f, UseKind, UseT);
