@@ -9682,3 +9682,6 @@ ArtSource/weapons/model3d/live_skin.py: the hand-written part outlines now only 
 
 ## 2026-12-28 - live 3D SMGs, and lighter gun models (Yan: "continue but make sure the parts are movable, like the magazines for reloads")
 live_smgs.py: Vosa, Zubr, Wasp-9, Hornet, Gnat. Magazines leave and return on reload, triggers pull, charging handles run (Vosa and Zubr with each shot and on reload; Wasp, Hornet, Gnat on reload only; Wasp and Hornet on the left side, as real). All live guns re-exported with about half the triangles (outline steps 1 px, longer pieces); same look side by side. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - the RK-12 wears its drawing too (Yan, to "I can redo it the same way if you want": "try")
+live_export.py rewritten on live_hand.Model + live_skin: body, hammer, trigger, crane and drum traced on the drawing; chambers, brass, flutes and pin added after. Same groups and pivots, so drum swing, ejection and hands are unchanged. Removed the RK left/right triangle-count check (live_hand.py asserts it). Harness gun checks pass; not run in Unity. Old model: git show e753125d:Assets/Resources/Models/rk12_mesh.bytes (+ atlas).

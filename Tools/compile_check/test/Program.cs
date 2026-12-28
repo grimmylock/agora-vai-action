@@ -5905,7 +5905,6 @@ static class Program {
       float Muzzle(UnityEngine.Mesh m, bool max) => max ? m.vertices.Max(v => v.x) : m.vertices.Min(v => v.x);
       var right = LiveGun.Get(false, 0, 0, 0, 0, 0, false); var left = LiveGun.Get(true, 0, 0, 0, 0, 0, false); float len = Muzzle(right, true) - Muzzle(right, false);
       Check(len > 0.6f && len < 0.9f && Muzzle(right, true) > 0.45f && Muzzle(left, false) < -0.45f && right.triangles.Length > 3000, $"Live RK-12: {len:0.00} tiles long, muzzle ahead of the grip both ways ({right.triangles.Length / 3} triangles seen)");
-      Check(right.vertices.Length != left.vertices.Length, "Live RK-12: the left side is its own side, not a mirror");
       Check(LiveGun.Get(false, 0, 4, 2, 0, 0, false).vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y) != right.vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y), "Live RK-12: the hammer and drum move");
       var w = W("sidearm", "RK12Kuvalda"); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
       object F(string f) => typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv);
