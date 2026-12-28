@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 from live_lib import Gun, R, setup
 from live_skin import skin
+from live_tops import TOPS, band
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/')
 class Model:
@@ -40,7 +41,7 @@ class Model:
         for poly, spot in erase:                       # right-only levers: the left side shows plain metal there
             m = Image.new('1', (W, H)); ImageDraw.Draw(m).polygon(poly, fill=1); m = np.array(m)
             left[m] = s.col(*spot)
-        dg = bpy.context.evaluated_depsgraph_get(); parts = []; swatches = []
+        dg = bpy.context.evaluated_depsgraph_get(); parts = []; swatches = []; bands = {}; feats = TOPS.get(s.key)
         for name, o in g.parts.items():
             group, tex, col = s.meta[name]
             me = o.evaluated_get(dg).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); o.evaluated_get(dg).to_mesh_clear()
@@ -49,8 +50,10 @@ class Model:
                 if not long: break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
+            if feats is not None and tex and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
+                if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue
                 if tex and abs(n.y) > s.skin: tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
                 hi = 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
                 k = hi if n.z > .9 else (1+hi)/2 if n.z > .4 else .55 if n.z < -.85 else .72 if n.z < -.4 else .84 if abs(n.x) > .8 else 1.0
@@ -58,11 +61,15 @@ class Model:
                 if c not in swatches: swatches.append(c)
                 tris.append(([v.co.copy() for v in f.verts], swatches.index(c)))
             bm.free(); parts.append((group, tris))
-        per = W//4; AH = 2*H+4*((len(swatches)+per-1)//per)
+        per = W//4; AH = 2*H+4*((len(swatches)+per-1)//per); top = {}
+        for name, (pic, lo, hi) in bands.items(): top[name] = (AH+1, pic, lo, hi); AH += len(pic)+2      # a spare row each side, so bands do not bleed
         atlas = np.zeros((AH, W, 4), np.uint8); atlas[..., 3] = 255; atlas[:H, :, :3] = right; atlas[H:2*H, :, :3] = left
         for i, c in enumerate(swatches): x, y = (i % per)*4, 2*H+(i//per)*4; atlas[y:y+4, x:x+4, :3] = c
+        for y0, pic, lo, hi in top.values(): atlas[y0-1:y0+len(pic)+1, :, :3] = np.concatenate([pic[:1], pic, pic[-1:]])
         cx, cz = s.gx-W/2, H/2-s.gy
         def uv(co, sw):
+            if isinstance(sw, str):
+                y0, pic, lo, hi = top[sw]; return ((co.x+W/2)/W, 1-(y0+.5+(hi-co.y)/(hi-lo+1e-6)*(len(pic)-1))/AH)
             if sw < 0: return ((co.x+W/2)/W, 1-((-sw-1)*H+H/2-co.z)/AH)
             return (((sw % per)*4+2)/W, 1-(2*H+(sw//per)*4+2)/AH)
         out = [(group, np.array([(v.x-cx, v.y, v.z-cz, *uv(v, sw)) for vs, sw in tris for v in vs], np.float32)) for group, tris in parts]

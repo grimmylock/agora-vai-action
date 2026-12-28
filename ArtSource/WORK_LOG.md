@@ -9685,3 +9685,6 @@ live_smgs.py: Vosa, Zubr, Wasp-9, Hornet, Gnat. Magazines leave and return on re
 
 ## 2026-12-28 - the RK-12 wears its drawing too (Yan, to "I can redo it the same way if you want": "try")
 live_export.py rewritten on live_hand.Model + live_skin: body, hammer, trigger, crane and drum traced on the drawing; chambers, brass, flutes and pin added after. Same groups and pivots, so drum swing, ejection and hands are unchanged. Removed the RK left/right triangle-count check (live_hand.py asserts it). Harness gun checks pass; not run in Unity. Old model: git show e753125d:Assets/Resources/Models/rk12_mesh.bytes (+ atlas).
+
+## 2026-12-28 - painted tops on four live guns (Yan: "the top of the weapons still look a bit underbaked"; also "still unsure on the black outline lines")
+live_tops.py: a picture per part for the faces seen from above (the drawing colour per column, lit ridge, darker edges, a few real features). RK-12, Halden .45, Wasp-9, VK-74 only. Outline A/B/C is a preview only (project files weapon_previews/real3d/tops_abc_*.png), nothing baked: waits for Yan pick. Harness gun checks pass; not run in Unity.

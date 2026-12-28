@@ -1,0 +1,47 @@
+# 2026-12-28 (Yan: "the top of the weapons still look a bit underbaked"): the faces seen from above get their own picture, one band a part: the drawing's colour under each column,
+# a lit ridge, darker edges (no black lines), then the gun's real top features as a few big shapes. Coordinates: x = drawing px, y = sideways px from the middle (+ = the left side).
+import math, numpy as np
+from PIL import Image, ImageDraw
+from scipy import ndimage
+
+DARK, HOLE, LIT, BRASS = .5, .28, 1.45, None
+# (part, x0, x1, y0, y1, k): that rectangle of the part's top is its own colour x k
+TOPS = {
+    'Halden45Service': [('slide', 30, 112, -.9, .9, .72), ('slide', 56, 74, -4.6, -1, HOLE), ('slide', 119, 124, -5, 5, LIT), ('slide', 17, 24, -4, 4, .75),
+                        ('rear sight', 25, 30, -.9, .9, HOLE), ('front sight', 115, 120, -.6, .6, 1.9)],
+    'CorvanWasp9': [('cocking tube', 153, 198, -.8, .8, DARK), ('receiver', 96, 101, -6, 6, .7), ('receiver', 141, 146, -6, 6, .7), ('receiver', 118, 140, -5, -1.6, HOLE),
+                    ('rear sight', 98, 103, -1.4, 1.4, HOLE), ('front sight', 208, 214, -1.4, 1.4, HOLE), ('stock rails', 30, 76, -1.2, 1.2, .62), ('buttstock', 4, 10, -5, 5, .6),
+                    ('end cap', 80, 84, -6, 6, .7), ('handguard', 156, 162, -2, 2, DARK), ('handguard', 170, 176, -2, 2, DARK), ('handguard', 184, 190, -2, 2, DARK)],
+    'VK74': [('top cover', 92, 96, -5, 5, LIT), ('top cover', 106, 110, -5, 5, LIT), ('top cover', 120, 124, -5, 5, LIT), ('receiver', 117, 137, -5, -2.4, HOLE),
+             ('sight leaf', 138, 143, -.7, .7, HOLE), ('upper wood', 162, 167, -1.6, 1.6, HOLE), ('upper wood', 172, 177, -1.6, 1.6, HOLE), ('front post', 225, 228, -1, 1, 1.8),
+             ('brake', 234, 236, -4, 4, DARK), ('brake', 240, 242, -4, 4, DARK)],
+    'RK12Kuvalda': [('top strap', 46, 86, -1, 1, .6)] + [('shroud', x, x+3, -5, 5, DARK) for x in range(98, 162, 8)] + [('rear sight', 34, 44, -1.2, 1.2, HOLE),
+                    ('front sight', 160, 165, -.8, .8, 1.8), ('hammer', 16, 24, -1, 1, .7)],
+}
+
+def band(g, name, bm, col, features):
+    """(rgb picture, ymin, ymax) for the top of one part, as wide as the drawing"""
+    W, H = g.W, g.H; A = g.A; on = A[..., 3] > 110
+    ys = [v.co.y for v in bm.verts]; lo, hi = min(ys), max(ys); xs = [v.co.x+g.CX for v in bm.verts]; x0, x1 = min(xs), max(xs)
+    im = Image.new('1', (W, H)); d = ImageDraw.Draw(im)
+    for f in bm.faces: d.polygon([(v.co.x+g.CX, g.CY-v.co.z) for v in f.verts], fill=1, outline=1)
+    mask = np.array(im) & on; lum = A[..., :3] @ np.array([.3, .59, .11])
+    base = np.tile(np.array(col, float), (W, 1)); have = np.zeros(W, bool)
+    for x in range(W):
+        rows = np.nonzero(mask[:, x] & (lum[:, x] > 30))[0][:7]
+        if len(rows): base[x] = np.median(A[rows, x, :3], 0); have[x] = True
+    if have.any():
+        i = ndimage.distance_transform_edt(~have, return_distances=False, return_indices=True)[0]; base = base[i]
+    base = ndimage.median_filter(base, size=(7, 1), mode='nearest')
+    base *= np.maximum(1, 56/np.maximum(base @ np.array([.3, .59, .11]), 1))[:, None]      # black guns: the top still has to show its shading
+    n = max(3, int(math.ceil(hi-lo))+1); pic = np.zeros((n, W, 3))
+    for r in range(n):
+        t = abs(r/(n-1)*2-1)                  # 0 on the ridge, 1 at the edge
+        pic[r] = base*1.28+9 if t < .28 else base*1.06+3 if t < .68 else base*.72
+    for x in (int(x0), int(x0)+1, int(x1)-1): pic[:, min(W-1, max(0, x))] *= .7          # a seam where the part ends
+    mid = (lo+hi)/2
+    for part, fx0, fx1, fy0, fy1, k in features:
+        if part != name: continue
+        r0, r1 = sorted(int(round((hi-(mid+y))/(hi-lo+1e-6)*(n-1))) for y in (fy0, fy1))
+        flat = np.median(base[fx0:fx1], 0); pic[max(0, r0):r1+1, fx0:fx1] = flat*k+(6 if k > 1 else 0)
+    return np.clip(pic, 0, 255).astype(np.uint8), lo, hi
