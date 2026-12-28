@@ -6055,9 +6055,25 @@ static class Program {
       }
     } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; SuitPose.TopGuns = true; }   // (empties the caches this check filled)
   }
+  /// <summary>2026-12-28: a melee weapon changed for another at any moment of a swing, for the player, a joined friend's copy and a soldier: SwingOf read the old weapon's swing number in the new one's shorter set, every frame.</summary>
+  static void SwitchChecks() {
+    var keys = WeaponDatabase.Categories["melee"].Keys.ToList(); int pairs = 0, thrown = 0; string first = ""; bool on0 = SuitPose.On; SuitPose.On = true; var hook0 = UnityEngine.Resources.Hook;
+    var p = Arena(out int px, out int py); Rt.On = true; var friend = Player.Join();
+    try {
+      UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.TextAsset) && q.StartsWith("Models/") && System.IO.File.Exists("../../Assets/Resources/" + q + ".bytes") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + q + ".bytes") } : hook0?.Invoke(q, t);
+      foreach (bool live in new[] { false, true }) foreach (int who in new[] { 0, 1, 2 }) foreach (string a in keys) foreach (string b in keys) { if (a == b) continue; pairs++; LiveGun.On = live;
+        foreach (int move in new[] { 0, 1, 2, 3 }) foreach (float at in new[] { 0.1f, 0.27f, 0.4f, 0.55f }) {
+          Melee.Reset(); UnityEngine.Time.time = 900f; UnityEngine.Time.deltaTime = 1f / 60f; ICombatant u = who == 2 ? friend : p; if (who == 1) u = new HumanEnemy("s", px, py, "Raiders", "Veteran", WeaponDatabase.Categories["melee"][a], null);
+          var c = Melee.ChargeOf(u); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = u, MeleeCharge = c }; Weapon wa = W("melee", a), wb = W("melee", b); c.Move = move; c.SwungAt = 900.02f;
+          try { for (float t = 0f; t < 1.1f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; if (t > at && t - 1f / 60f <= at && move == 3) { c.SwingFrom = UnityEngine.Time.time; } hv.Show(t < at ? wa : wb, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); } }
+          catch (Exception e) { thrown++; if (first == "") first = $"{(live ? "3D " : "")}{(who == 1 ? "soldier" : who == 2 ? "friend" : "player")} {a} to {b}, swing {move} at {at}: {e.GetType().Name}"; } } }
+    } finally { LiveGun.On = false; UnityEngine.Resources.Hook = hook0; SuitPose.On = on0; Rt.On = false; Rt.Reset(); Melee.Reset(); WeaponArt.ResetCaches(); }
+    Check(pairs > 200 && thrown == 0, $"New moves: any melee weapon changed for any other mid-swing ({pairs} pairs, {thrown} errors {first})");
+  }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(SuitPose.On, "New moves for the players and soldiers: on by default");
     SwingChecks();
+    SwitchChecks();
     SuitFacing();
     foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
       Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
