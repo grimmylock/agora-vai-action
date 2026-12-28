@@ -32,7 +32,7 @@ def loops(mask):
         found.append(loop)
     return found
 
-def simplify(pts, eps=.5):
+def simplify(pts, eps=1.0):
     def rdp(a):
         if len(a) < 3: return a
         p0, p1 = np.array(a[0], float), np.array(a[-1], float); d = p1-p0; n = np.hypot(*d); rel = np.array(a, float)-p0
@@ -93,7 +93,7 @@ def skin(m):
         kind, a = m.raw[name]; px = g.A[mask][:, :3].astype(float); lum = px @ [.3, .59, .11]
         inner = px[(lum > 30) & (lum < np.percentile(lum, 80))]; col = tuple(np.median(inner if len(inner) else px, 0))
         if name == 'charging handle': g.add(name+' slot', slab(g, mask, 1.0), (16, 16, 20)); m.meta[name+' slot'] = (0, False, np.array((16, 16, 20), float))     # what shows when it runs back
-        if kind == 'tube': g.tube(name, a['x0'], a['x1'], a['v'], a['r'], col, seg=max(a['seg'], 14))
+        if kind == 'tube': g.tube(name, a['x0'], a['x1'], a['v'], a['r'], col, seg=max(a['seg'], 10))
         else: g.add(name, slab(g, mask, a['hw']), col)
         m.meta[name] = (group, True, np.array(col, float))
 

@@ -45,7 +45,7 @@ class Model:
             group, tex, col = s.meta[name]
             me = o.evaluated_get(dg).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); o.evaluated_get(dg).to_mesh_clear()
             for _ in range(4):     # small triangles sort properly far-to-near
-                long = [e for e in bm.edges if e.calc_length() > 9]
+                long = [e for e in bm.edges if e.calc_length() > 16]
                 if not long: break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
