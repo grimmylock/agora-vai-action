@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace GameCore
 {
-    /// <summary>2026-12-28 TEST (Yan: "isn't it a 3d model?"): guns as real models instead of pictures, one of each kind so far. Resources/Models/*_mesh.bytes (ArtSource/weapons/model3d/live_export.py the RK-12, live_parts.py the rest) is posed, turned
+    /// <summary>2026-12-28 TEST (Yan: "isn't it a 3d model?"): guns as real models instead of pictures, one of each kind so far. Resources/Models/*_mesh.bytes (ArtSource/weapons/model3d/live_export.py the RK-12, live_hand.py the rest) is posed, turned
     /// and flattened here into an ordinary 2D mesh, far triangles first, so it draws and sorts like a sprite: no depth buffer, no special renderer features. View only; off by default (Testing Ground).</summary>
     public static class LiveGun
     {
         public const string Key = "RK12Kuvalda";
-        public static readonly string[] Others = { };      // hand-modelled guns beside the RK-12; one goes in when its model is up to its standard
+        public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka" };      // hand-modelled, beside the RK-12
         public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
         static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
@@ -21,7 +21,7 @@ namespace GameCore
         sealed class Part { public int Group; public Vector3[] V; public Vector2[] U; }
         sealed class Model { public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
         static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>();      // null = tried and missing
-        static float[] _piv;                                                                     // the RK-12's hinges
+        static float[] _piv;                                                                     // the hinges of the model being posed
         static readonly Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh> Cache = new Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -42,7 +42,6 @@ namespace GameCore
             var m = new Model { Flat = new UnityEngine.Material(flat) { mainTexture = tex }, PerTile = PixelsPerTile(key) };
             if (lit != null) m.Lit = new UnityEngine.Material(lit) { mainTexture = tex };
             m.Parts = Read(mesh.bytes, out m.Piv);
-            if (key == Key) _piv = m.Piv;
             return Models[key] = m;
         }
 
@@ -80,15 +79,15 @@ namespace GameCore
         }
 
         /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
-        public static UnityEngine.Mesh Get(string key, bool left, int roll, Move part, Move mag, Move handle)
-            => Build(key, (left ? 1 : 0) + 2 * roll, part, mag, handle, left, roll, 0, 0, 0, 0, false);
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle)
+            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * hammer), part, mag, handle, left, roll, hammer, 0, 0, 0, false);
 
         static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
         {
             var id = (key, pose, part, mag, handle);
             if (Cache.TryGetValue(id, out var have) && have != null) return have;
             if (Cache.Count >= CacheMax) { foreach (var m in Cache.Values) Object.Destroy(m); Cache.Clear(); }
-            var model = For(key); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            var model = For(key); _piv = model.Piv; var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
             foreach (var p in model.Parts)
             {
                 if (empty && p.Group == 4) continue;
@@ -135,7 +134,7 @@ namespace GameCore
         /// <summary>A glove's place on the posed model, in the same tiles as Get's mesh: the grip hand, the support hand, or (cylinder) under the drum, which it follows as it swings out.</summary>
         public static Vector3 Hand(bool support, bool cylinder, bool left, int roll, int swing)
         {
-            var v = !support ? GripAt : cylinder ? new Vector3(DrumAlong, 0f, _piv[4] - DrumUnder) : SupportAt;
+            _piv = For(Key).Piv; var v = !support ? GripAt : cylinder ? new Vector3(DrumAlong, 0f, _piv[4] - DrumUnder) : SupportAt;
             v = Pose(v, support && cylinder ? 3 : 0, left, roll, 0, 0, swing, 0);
             return new Vector3(v.x / PixelsPerTile(Key), v.z / PixelsPerTile(Key), 0f);
         }

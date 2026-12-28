@@ -5928,11 +5928,13 @@ static class Program {
       LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
       foreach (var (cat, key) in new[] { ("sidearm", "SteppeEagle"), ("assault", "VK74"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka") })
       {
-        if (!LiveGun.Has(key)) continue; bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
         float Sum(UnityEngine.Mesh m) => m.vertices.Sum(v => v.x + 3f * v.y);
-        var rest = LiveGun.Get(key, false, 0, default, default, default);
-        Check(rest.triangles.Length > 1500 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");
-        Check(Sum(LiveGun.Get(key, false, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, default)) != Sum(rest), $"Live {key}: its slide, bolt or magazine moves");
+        var rest = LiveGun.Get(key, false, 0, 0, default, default, default);
+        Check(rest.triangles.Length > 1500 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");
+        Check(LiveGun.Get(key, true, 0, 0, default, default, default).triangles.Length != rest.triangles.Length, $"Live {key}: its left side is its own, not a mirror");
+        Check(LiveGun.Get(key, false, 0, 4, default, default, default).vertices.Sum(v => v.x + v.y) != rest.vertices.Sum(v => v.x + v.y), $"Live {key}: the trigger or hammer moves");
+        Check(Sum(LiveGun.Get(key, false, 0, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, default)) != Sum(rest), $"Live {key}: its slide, bolt or magazine moves");
         var gun = W(cat, key); var held = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
         T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
         void Frame() { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); }
