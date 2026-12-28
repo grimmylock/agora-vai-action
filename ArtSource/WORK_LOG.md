@@ -9652,3 +9652,6 @@ The gun jumped up to half a tile on the way up when the side it is held on chang
 
 ## 2026-12-28 - live RK-12 test (Yan: "push it to realtime and i'll see it")
 The RK-12 modelled in Blender (ArtSource/weapons/model3d/live_lib.py, live_export.py -> Resources/Models/) and drawn live by GameCore/LiveGun.cs: posed, turned and flattened into a 2D mesh, far triangles first. Both sides are their own, hammer/trigger/drum/reload move, rails squared. Off by default (Testing Ground switch, sent to a friend in the free top bit of the swing number). Harness: all pass but the old density probe. NOT run in Unity. Desert Eagle slide stays real (Yan).
+
+## 2026-12-28 - live RK-12 hands (Yan: "the hand positions and stuff is messed up")
+Gloves go to points on the model (LiveGun.Hand): the grip point of the drawing sat on the front edge of the grip. Grip and support hand moved back onto it, close in from both sides seen from above, support follows the drum in a reload. A hand away from the gun keeps its animation. Only with the model on. Full harness: only the older Density probe failure. Not run in Unity, so the cause of what Yan saw is not confirmed.

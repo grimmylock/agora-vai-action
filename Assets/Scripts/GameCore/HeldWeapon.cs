@@ -1152,6 +1152,7 @@ namespace GameCore
         private Vector3 _aimOverride;
         private float _aimUntil = -99f;
         private float[] _g;          // grip/support/muzzle points of the sprite on show
+        float _topK;                 // how far into the from-above view the gun is (ShowTop)
         float _bs = 1f;              // 2026-11-18: this weapon's size boost (WeaponArt.Boost); Ppu = the pixels per unit the loose parts are laid out with
         float Ppu => WeaponArt.PixelsPerUnit / _bs;
 
@@ -1352,7 +1353,27 @@ namespace GameCore
             _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty);
             _live.sharedMaterial = LiveGun.Material(Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
+            LiveHands(left, rot, roll, swing);
         }
+        /// <summary>2026-12-28 (Yan: "the hand positions and stuff is messed up"): with the model on show the gloves go to points on it. Seen from above they close in on the grip from both sides.
+        /// A hand that is away from the gun (hanging while carried, fetching rounds from the belt) is left where its animation put it.</summary>
+        void LiveHands(bool left, float rot, int roll, int swing)
+        {
+            float a = (left ? rot - 180f : rot) * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a), aim = rot * Mathf.Deg2Rad;
+            Vector3 gun = _gun.transform.localPosition, along = new Vector3(Mathf.Cos(aim), Mathf.Sin(aim), 0f), side = new Vector3(-along.y, along.x, 0f);
+            Vector3 On(bool support, bool drum) { var v = LiveGun.Hand(support, drum, left, roll, swing) * _bs; return gun + new Vector3(v.x * c - v.y * s, v.x * s + v.y * c, 0f); }
+            for (int i = 0; i < 2; i++)
+            {
+                var r = i == 0 ? _grip : _support; if (!r.gameObject.activeSelf || i == 1 && _gun2.gameObject.activeSelf) continue;
+                var tf = r.transform; Vector3 had = tf.localPosition, to = On(i == 1, false); float far = Vector3.Distance(had, gun);
+                if (_topK > 0f)
+                    to = Vector3.Lerp(to, gun + along * Vector3.Dot(On(false, false) - gun, along) + side * (Vector3.Dot(had - gun, side) < 0f ? -TopHandSide : TopHandSide), _topK);
+                else if (i == 1 && swing > 0 && Vector3.Distance(had, On(true, true)) < 0.2f) to = On(true, true);
+                else if (far > 0.12f) continue;
+                tf.localPosition = to;
+            }
+        }
+        const float TopHandSide = 0.09f;     // tiles from the gun's line to each glove seen from above: they overlap the gun and peek out both sides
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible);
@@ -1424,6 +1445,7 @@ namespace GameCore
         }
         void ShowTop(Weapon weapon, ArmorDef armor, bool visible, Weapon offhand)
         {
+            _topK = 0f;
             if (!SuitPose.TopGuns || !visible || weapon?.Db == null || !_gun.gameObject.activeSelf) return;
             if (!(Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))) return;
             var (cat, key) = WeaponArt.Identify(weapon.Db);
@@ -1435,6 +1457,7 @@ namespace GameCore
             _tiltGate = Mathf.MoveTowards(_tiltGate, busy ? 0f : 1f, Time.deltaTime / 0.15f);
             float x = Mathf.Clamp01((TiltArc - Mathf.Abs(Mathf.Abs(local) - 90f)) / TiltArc), k = x * x * (3f - 2f * x) * _tiltGate * (1f - _carryK);
             if (k <= 0.001f) return;
+            _topK = k;
             bool up = local > 0f, small = cat == "sidearm"; int o = up ? 6 : 0, n = Mathf.RoundToInt(k * (TiltArt.Frames + 1));
             float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
             // the from-above grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)

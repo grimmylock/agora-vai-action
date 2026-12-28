@@ -96,6 +96,18 @@ namespace GameCore
             return Cache[key] = mesh;
         }
 
+        // where the gloves go, on the model itself (drawing pixels from the grip pivot, which sits on the grip's FRONT edge: x = along the gun, z = up)
+        static readonly Vector3 GripAt = new Vector3(-13.5f, 0f, 1f), SupportAt = new Vector3(-2f, 0f, -11f);
+        const float DrumAlong = 32f, DrumUnder = 8f;
+
+        /// <summary>A glove's place on the posed model, in the same tiles as Get's mesh: the grip hand, the support hand, or (cylinder) under the drum, which it follows as it swings out.</summary>
+        public static Vector3 Hand(bool support, bool cylinder, bool left, int roll, int swing)
+        {
+            var v = !support ? GripAt : cylinder ? new Vector3(DrumAlong, 0f, _piv[4] - DrumUnder) : SupportAt;
+            v = Pose(v, support && cylinder ? 3 : 0, left, roll, 0, 0, swing, 0);
+            return new Vector3(v.x / PixelsPerTile, v.z / PixelsPerTile, 0f);
+        }
+
         static Vector3 Pose(Vector3 v, int group, bool left, int roll, int hammer, int turn, int swing, int eject)
         {
             if (group == 1) v = AboutY(v, _piv[0], _piv[1], -hammer * 9.5f);

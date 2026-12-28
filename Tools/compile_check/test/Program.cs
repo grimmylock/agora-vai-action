@@ -5914,6 +5914,17 @@ static class Program {
       Check(!((UnityEngine.SpriteRenderer)F("_gun")).enabled && ((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: the model is in the hand instead of the picture, through a reload");
       Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; LiveGun.On = false; var friend = Player.All.Count > 1 ? Player.All[1] : p; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge);
       Check(LiveGun.On, "Live RK-12: a friend gets the host's switch");
+      var off = new List<string>(); LiveGun.On = true;       // (Yan: "the hand positions and stuff is messed up"): the gloves sit on the model at every aim
+      foreach (var d in new[] { 0, 45, 90, 135, 180, -135, -90, -45 })
+      {
+        float cos = MathF.Cos(d * MathF.PI / 180f), sin = MathF.Sin(d * MathF.PI / 180f);
+        for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f * cos, 3f * sin, 0f), true, d > 0 && d < 180); }
+        var g = ((UnityEngine.SpriteRenderer)F("_gun")).transform.localPosition;
+        (float along, float side) At(string f) { var at = ((UnityEngine.SpriteRenderer)F(f)).transform.localPosition; return ((at.x - g.x) * cos + (at.y - g.y) * sin, (at.y - g.y) * cos - (at.x - g.x) * sin); }
+        var (a0, s0) = At("_grip"); var (a1, s1) = At("_support");
+        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) > 0.07f && s0 * s1 < 0f && Math.Abs(s0) < 0.11f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
+      }
+      Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim, from both sides above and below " + string.Join("; ", off));
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
