@@ -11,7 +11,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/
 class Model:
     def __init__(s, key, dense, grip):
         setup(); s.key = key; s.g = Gun(key); s.gx, s.gy = grip[0]*dense, grip[1]*dense
-        s.meta = {}; s.pivots = [0, 0, 0, 0]
+        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None      # drum: (axis, crane) drawing heights of a revolver's cylinder
     def col(s, x, y, w=4, h=3): return s.g.colour(R(x, y, x+w, y+h))       # the drawing's colour round a spot
     def _done(s, name, group, tex, col): s.meta[name] = (group, tex, np.array(col, float))
     def prism(s, name, poly, hw, col=None, group=0, tex=False, rad=.8, seg=1, top=1, y=0):
@@ -62,7 +62,7 @@ class Model:
             return (((sw % per)*4+2)/W, 1-(2*H+(sw//per)*4+2)/AH)
         out = [(group, np.array([(v.x-cx, v.y, v.z-cz, *uv(v, sw)) for vs, sw in tris for v in vs], np.float32)) for group, tris in parts]
         Image.fromarray(atlas).save(OUT+f'live_{s.key}_atlas.bytes', 'PNG')
-        p = s.pivots; piv = [p[0]-W/2-cx, H/2-p[1]-cz, p[2]-W/2-cx, H/2-p[3]-cz, 0, 0]
+        p = s.pivots; piv = [p[0]-W/2-cx, H/2-p[1]-cz, p[2]-W/2-cx, H/2-p[3]-cz, *([H/2-v-cz for v in s.drum] if s.drum else (0, 0))]
         with open(OUT+f'live_{s.key}_mesh.bytes', 'wb') as f:
             f.write(struct.pack('<i6f', len(out), *piv))
             for group, v5 in out: f.write(struct.pack('<ii', group, len(v5)//3)); f.write(v5.tobytes())
@@ -202,6 +202,7 @@ def mosin():
     for x in (90, 188): m.ball(f'screw {x}', x, 20 if x > 100 else 22, 4.6, 1.2, steel)      # LEFT side
     return m.export()
 
+
 def draw(model, deg, z, size, roll=None):
     """the way LiveGun draws it (at rest, magazine in), textured per pixel, far triangles first"""
     out, atlas = model; AH, AW = atlas.shape[:2]; left = math.cos(math.radians(deg)) < -1e-6
@@ -227,7 +228,8 @@ def draw(model, deg, z, size, roll=None):
         im[y0:y1, x0:x1][k] = atlas[np.clip(((1-v)*AH).astype(int), 0, AH-1)[k], np.clip((u*AW).astype(int), 0, AW-1)[k], :3]
     return Image.fromarray(im)
 
-GUNS = {'SteppeEagle': eagle, 'VK74': vk74, 'Kaban12': kaban, 'M91Trekhlineyka': mosin}
+from live_pistols import PISTOLS
+GUNS = {'SteppeEagle': eagle, 'VK74': vk74, 'Kaban12': kaban, 'M91Trekhlineyka': mosin, **{k: (lambda f=f: f(Model)) for k, f in PISTOLS.items()}}
 def load(path):
     """a mesh file back as (parts, atlas), for the preview"""
     d = open(path+'_mesh.bytes', 'rb').read(); n = struct.unpack_from('<i', d)[0]; o = 28; out = []

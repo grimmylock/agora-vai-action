@@ -9,7 +9,8 @@ namespace GameCore
     public static class LiveGun
     {
         public const string Key = "RK12Kuvalda";
-        public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka" };      // hand-modelled, beside the RK-12
+        public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka",      // hand-modelled, beside the RK-12
+            "BlackHarrier", "PSh18Pchela", "WaldenP9", "Halden45Service", "SR21Gadyuka", "Corvan57", "SperlingS96", "HaldenServiceRevolver", "RinaldiR6", "VargaRevolver" };
         public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
         static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
@@ -79,8 +80,10 @@ namespace GameCore
         }
 
         /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
-        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle)
-            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * hammer), part, mag, handle, left, roll, hammer, 0, 0, 0, false);
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0, int swing = 0)
+            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * swing))), part, mag, handle, left, roll, hammer, turn, swing, 0, false);
+        /// <summary>It has a cylinder that turns and swings out (the file gives its axis).</summary>
+        public static bool Revolver(string key) => Loaded(key) && For(key).Piv[4] != 0f;
 
         static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
         {

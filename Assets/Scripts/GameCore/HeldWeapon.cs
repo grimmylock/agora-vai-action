@@ -1350,7 +1350,9 @@ namespace GameCore
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
             if (key != LiveGun.Key)
             {
-                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, Piece(_mag, key, rot, left, false), Piece(_magHd, key, rot, left, true), Piece(_part2, key, rot, left, false));
+                var mag = Piece(_magHd, key, rot, left, true); bool drum = LiveGun.Revolver(key);      // a revolver's flat cylinder slides out of its window; the model's swings out on its crane
+                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, Piece(_mag, key, rot, left, false), mag, Piece(_part2, key, rot, left, false),
+                    drum ? turn : 0, drum ? Mathf.RoundToInt(6f * Mathf.Clamp01(Mathf.Sqrt(mag.X * mag.X + mag.Y * mag.Y) / (2f * WeaponArt.Density(key)))) : 0);
                 return;
             }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
