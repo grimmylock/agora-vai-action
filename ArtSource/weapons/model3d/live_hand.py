@@ -11,7 +11,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/
 class Model:
     def __init__(s, key, dense, grip):
         setup(); s.key = key; s.g = Gun(key); s.gx, s.gy = grip[0]*dense, grip[1]*dense
-        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None      # drum: (axis, crane) drawing heights of a revolver's cylinder
+        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
+        # drum: (axis, crane) drawing heights of a revolver's cylinder
     def col(s, x, y, w=4, h=3): return s.g.colour(R(x, y, x+w, y+h))       # the drawing's colour round a spot
     def _done(s, name, group, tex, col): s.meta[name] = (group, tex, np.array(col, float))
     def prism(s, name, poly, hw, col=None, group=0, tex=False, rad=.8, seg=1, top=1, y=0):
@@ -21,8 +22,8 @@ class Model:
         for m in o.modifiers:
             m.segments = seg
         s._done(name, group, tex, col)
-    def tube(s, name, x0, x1, v, r, col, group=0, y=0, seg=14):
-        s.g.tube(name, x0, x1, v, r, col, y=y, seg=seg); s._done(name, group, False, col)
+    def tube(s, name, x0, x1, v, r, col, group=0, y=0, seg=14, tex=False):
+        s.g.tube(name, x0, x1, v, r, col, y=y, seg=seg); s._done(name, group, tex, col)
     def ball(s, name, x, v, y, r, col, group=0):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation(s.g.pt(x, v, y)))
         s.g.add(name, bm, col); s._done(name, group, False, col)
@@ -46,7 +47,7 @@ class Model:
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
             for f in bm.faces:
                 n = f.normal
-                if tex and abs(n.y) > .85: tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
+                if tex and abs(n.y) > s.skin: tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
                 hi = 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
                 k = hi if n.z > .9 else (1+hi)/2 if n.z > .4 else .55 if n.z < -.85 else .72 if n.z < -.4 else .84 if abs(n.x) > .8 else 1.0
                 c = tuple(int(v) for v in np.clip(col*k+(8 if k > 1.2 else 0), 0, 255))

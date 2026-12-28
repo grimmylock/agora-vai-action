@@ -9667,3 +9667,6 @@ HeldWeaponView.ShowTop: no more side offsets (TopGunArt t[4], t[5] now unused); 
 
 ## 2026-12-28 - live 3D pistols and revolvers
 Ten guns hand-modelled from their drawings (ArtSource/weapons/model3d/live_pistols.py): Black Harrier, PSh-18, Walden P9, Halden .45, SR-21, Corvan 5.7, Sperling S-96, Halden revolver, Rinaldi R6, Varga. Same switch, off by default. The revolvers with a flat cylinder layer swing the drum out on the model; Varga only turns it. Gloves on these follow the flat gun (only the RK-12 moves them to model points). Harness gun checks pass. Not run in Unity.
+
+## 2026-12-28 - Halden .45, Black Harrier, Varga redone (Yan: "bugged barrel", "lost some of the detail")
+Cause: barrels, cylinder and several parts were flat colour, not the drawing, and outlines were rough. Now every part is traced on the drawing and wears it on the sides, bevels and round parts included (live_hand.py Model.skin). Harness gun checks pass; not run in Unity.
