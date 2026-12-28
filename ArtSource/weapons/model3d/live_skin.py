@@ -70,7 +70,7 @@ def skin(m):
         group = m.meta[name][0]
         hidden = group == 11 and m.key not in SHOWN_MAG or name.startswith('under barrel')
         twin = any(b and b.get('y') == -a.get('y', 0) and {**b, 'y': a.get('y')} == a for _, b in m.raw.values())
-        if hidden or FLAT.match(name) or a.get('y', 0) > 0 and not twin: keep.add(name)     # LEFT-only pins and levers stay; the right's are in the drawing
+        if hidden or FLAT.match(name) or a.get('y', 0) > 0 and not twin and name != 'crane latch': keep.add(name)     # LEFT-only pins and levers stay; the right's are in the drawing
         elif kind == 'prism' and a['y'] == 0: regions.append((group, a['hw'], name, a['poly']))
         elif kind == 'tube' and a['y'] == 0 and a['x1']-a['x0'] >= 2: tubes.append((group, a['r'], name, a))
     label = np.zeros(on.shape, int); names = []
