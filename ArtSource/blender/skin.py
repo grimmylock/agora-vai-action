@@ -100,10 +100,10 @@ def rock(x, y, z, rx, ry, rz, col, rough=.28, sub=1, cuts=0):    # sub=0: 12 cor
         if v.co.z + z < 0: v.co.z = -z
     bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); c = rnd.choice(col)
     return emit(bm, c)
-def chunk(x, y, z0, w, dep, h, col, jit=.16):
+def chunk(x, y, z0, w, dep, h, col, jit=.16, prof=None):
     """A faceted stone: the hull of three jittered rings (foot, shoulder, flat top), so its faces are few, big and flat."""
     bm = bmesh.new(); turn = rnd.uniform(0, 1)
-    for k, r, n in ((0, .9, 6), (rnd.uniform(.5, .68), 1.0, 6), (1.0, .6, 4)):
+    for k, r, n in prof or ((0, .9, 6), (rnd.uniform(.5, .68), 1.0, 6), (1.0, .6, 4)):
         for i in range(n):
             a = (i + turn + rnd.uniform(-.2, .2)) / n * math.tau
             bm.verts.new((x + math.cos(a) * w / 2 * r * rnd.uniform(1 - jit, 1 + jit), y + math.sin(a) * dep / 2 * r * rnd.uniform(1 - jit, 1 + jit), z0 + h * max(0, k + (rnd.uniform(-.1, .1) if k else 0))))
@@ -168,6 +168,7 @@ PACK = []
 
 # ------------------------------------------------------------ cave walls: the whole map's rock as ONE curved mass, then cut into one picture a tile (w_rock_<x>_<y>)
 WH = 16
+CLIFF = rgb('4c4d52', '57585c', '636466')                                # one rock, sides and top: close tones, so the form reads and not each stone
 ROCKMAP = [l for l in open(f'{HERE}/taken_rock.txt').read().split('\n') if l]     # Tools/render: DUMPROCK=ArtSource/blender/taken_rock.txt (# rock, D door)
 MH, MW = len(ROCKMAP), len(ROCKMAP[0])
 SOFT, WARP, LAP = 11.0, 3.0, 5.0                                                              # the same numbers as WorldArt.RockAt (GameCore/WorldArt.Skin.cs): drawn and solid agree
@@ -195,28 +196,22 @@ def walls():
     band = 52 + 4 * edge                                                            # the rock fades into the dark along a wandering line, not a tile edge
     cap = solid & (deep > 3.2) & (deep < band)
     clear(); rnd.seed(77); SINK = {k: [] for k in ('v', 'f', 'col', 'nrm', 'pos')}
-    # ---- the top: flat broken plates, a pixel grid cut to the curve
-    g = np.random.default_rng(11); cell = 12
-    pts = (np.stack(np.meshgrid(np.arange(-1, H // cell + 2), np.arange(-1, W // cell + 2), indexing='ij'), -1) + g.random((H // cell + 3, W // cell + 3, 2)) * .9) * cell
-    cj, ci = (Y // cell).astype(int) + 1, (X // cell).astype(int) + 1; best = np.full((H, W), 1e9); second = best.copy(); who = np.zeros((H, W), int)
-    for dj in (-1, 0, 1):
-        for di in (-1, 0, 1):
-            a, b = np.clip(cj + dj, 0, pts.shape[0] - 1), np.clip(ci + di, 0, pts.shape[1] - 1)
-            d = np.hypot(Y - pts[a, b, 0], X - pts[a, b, 1]); near = d < best
-            second = np.where(near, best, np.minimum(second, d)); who = np.where(near, a * 1000 + b, who); best = np.minimum(best, d)
-    crease = (second - best) < 1.0
-    capc = np.array(CAP[1]); shade = .9 + .2 * ((who * 2654435761 % 97) / 97.0)
-    ccol = capc[None, None, :] * np.where(crease & (edge > .5), .8, shade)[..., None]
-    fade = np.clip((band - deep) / 34, 0, 1)
-    ccol = ccol * fade[..., None] + np.array(hx('121213')) * (1 - fade[..., None])
-    ys, xs = np.nonzero(cap)
-    for j, i in zip(ys.tolist(), xs.tolist()):                                      # one quad a map px
-        base = len(SINK['v']); y0 = H - 1 - j; z = WH - .6
+    # ---- the top: the SAME stones as the sides (same ramp, size and relief), lying on the mass and sinking into the dark further in
+    def mix(c, f): return tuple(v * f + d * (1 - f) for v, d in zip(c, hx('121213')))
+    def fade(j, i): return min(1.0, max(0.0, (band[j, i] - deep[j, i]) / 30))
+    for j, i in zip(*[a.tolist() for a in np.nonzero(cap)]):                        # the bed under them, so a gap reads as a crevice
+        base = len(SINK['v']); y0 = H - 1 - j; z = WH - 6.5
         SINK['v'] += [(i, y0 + z, z), (i + 1, y0 + z, z), (i + 1, y0 + 1 + z, z), (i, y0 + 1 + z, z)]; SINK['f'].append([base, base + 1, base + 2, base + 3])
-        c = (*ccol[j, i], 1); SINK['col'] += [c] * 4; SINK['nrm'] += [(.5, .5, 1, 1)] * 4; SINK['pos'] += [(z, 0, 0, 1)] * 4
+        c = (*mix(CLIFF[0], fade(j, i)), 1); SINK['col'] += [c] * 4; SINK['nrm'] += [(.5, .5, 1, 1)] * 4; SINK['pos'] += [(z, 0, 0, 1)] * 4
+    for gj in range(0, H, 10):
+        for gi in range(0, W, 12):
+            j = min(H - 1, max(0, gj + rnd.randrange(-3, 4))); i = min(W - 1, max(0, gi + (gj // 10 % 2) * 6 + rnd.randrange(-3, 4)))
+            if not solid[j, i] or deep[j, i] < 4 or deep[j, i] > band[j, i] + 3: continue
+            f = fade(j, i); w = rnd.uniform(13, 19); z0 = WH - 7 + rnd.uniform(-1, 1)
+            chunk(i + .5, H - j - .5, z0, w, rnd.uniform(11, 15), rnd.uniform(4.5, 7.5), [mix(tuple(v * .86 for v in c), f) for c in CLIFF], jit=.2)   # (x .86: the sun lights a top harder than a side)
     # ---- behind the stones: dark, so no gap shows the floor through the wall
     for j, i in zip(*[a.tolist() for a in np.nonzero(solid & (deep > 6) & (deep < 9))]):
-        box(i, H - 1 - j, 0, i + 1, H - j, WH - 1.5, hx('232327'), shade=False)
+        box(i, H - 1 - j, 0, i + 1, H - j, WH - 7, hx('232327'), shade=False)
     # ---- the face and the ragged rim: broken stones of many sizes stood along the curve
     gy, gx = np.gradient(ndimage.gaussian_filter(solid.astype(float), 3))
     border = solid & (deep <= 1.5)
@@ -229,16 +224,20 @@ def walls():
         taken[a0:a1, b0:b1] |= disc[a0 - j + r:a1 - j + r, b0 - i + r:b1 - i + r]
         nx, ny = gx[j, i], -gy[j, i]; L = math.hypot(nx, ny) or 1; nx /= L; ny /= L          # into the rock, y north
         x, y = i + .5, H - j - .5
-        w = rnd.uniform(8, 15); d = rnd.uniform(7.5, 10); hh = rnd.uniform(.35, .85) * 13.5      # big, so they touch: a wall of broken blocks, not teeth
-        chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, ROCK[1:5])
-        chunk(x + nx * 4.8 + rnd.uniform(-2.5, 2.5), y + ny * 4.8, max(0, hh - 3), w * rnd.uniform(.75, 1.05), d * .9, 14.8 - max(0, hh - 3) - .3, ROCK[2:5])
+        w = rnd.uniform(7.5, 14); d = rnd.uniform(7.5, 10); hh = rnd.uniform(.62, 1.0) * 13.5   # upright broken slabs, steep sides: a face, not a heap
+        chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, CLIFF, jit=.13, prof=((0, 1.0, 6), (rnd.uniform(.72, .85), .97, 6), (1.0, .72, 4)))
+        chunk(x + nx * 5.5 + rnd.uniform(-2.5, 2.5), y + ny * 5.5, 9, w * rnd.uniform(1.1, 1.4), d, 14.8 - 9 - rnd.uniform(0, 1.5), CLIFF)      # the rolled-over edge
         if rnd.random() < .1: chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
     gathered(); SINK = None
 
     S = 2
     col, n, z, a = render(W, H, S)                                                  # (the rock's far north rows are deep dark: nothing is lost above the map)
+    side = 1 - np.clip((n[..., 2] - .15) / .55, 0, 1)                                # 0 on a top, 1 on an upright face (the true normal, before softening)
+    col = col * (1 - side * (.52 - .30 * np.clip(z / (WH - 3), 0, 1)))[..., None]    # faces in shade, darkest at the foot: that is what gives the height
+    lip = a & (z > 9) & (side < .3) & np.roll((side > .5) | ~a, -3, 0)               # the edge where top turns to side catches the light
+    col = np.where(lip[..., None], col * 1.2, col)
     n = n * .55 + np.array((0, 0, .45))
-    c, nn = finish(col, n, z, a, seed=4242, ao=True)
+    c, nn = finish(col, n, z, a, seed=4242, ao=False)
     # a soft shadow on the floor at the foot
     sol2 = solid.repeat(S, 0).repeat(S, 1)
     near = ndimage.distance_transform_edt(~sol2)
@@ -450,6 +449,84 @@ def door(kind):
             box(3, yf - 1.6, opening[2] + 4.5, 13, yf - 1.1, opening[2] + 5.7, light, shade=False)
     sprite(name, build, 1)
 
+# ------------------------------------------------------------ floor marks: today's footprint, given shape (1 px a map px: the ground is painted at that)
+def shaped(name):
+    """Blood, oil, scratches, cracks, scraps: a height field over the mark's own pixels, so a lamp rakes across it. Bones: real little bones along the drawn ones."""
+    t = today(name); h, w = t.shape[:2]; a = t[..., 3] > 0; L = lum(t); kind = name.split('_')[1]
+    clear(); rnd.seed(zlib.crc32(name.encode()))
+    if kind in ('bones', 'oldbones'):
+        bone = a & (L > 60)
+        for j, i in zip(*np.nonzero(bone)):
+            c = tuple(t[j, i, :3] / 255); n = bone[max(0, j - 1):j + 2, max(0, i - 1):i + 2].sum()       # an end of a bone has few neighbours: a knob
+            r = 1.05 if n <= 2 else .74
+            rock(i + .5, h - j - .5, .6, r, r, r, [c], rough=.06, sub=1)
+        col, nr, z, got = render(w, h, 1)
+        shadow = a & ~got
+        col = np.where(shadow[..., None], t[..., :3] / 255.0, col); nr = np.where(shadow[..., None], np.array((0., 0., 1.)), nr)
+        al = np.where(got, 1.0, np.where(shadow, t[..., 3] / 255.0, 0))
+    else:
+        from scipy import ndimage
+        d = ndimage.distance_transform_edt(np.pad(a, 1))[1:-1, 1:-1]
+        if kind in ('clawmarks', 'crack'): height = np.where(a, np.where(L < 45, -1.3, 1.0), 0.0)        # a trench, its thrown-up lip
+        else: height = np.where(a, np.minimum(d, 3.0) * (.9 if kind in ('blood', 'bloodtrail', 'pebbles', 'litter') else .25), 0.0)
+        hp = np.pad(height, 1, mode='edge'); corner = (hp[:-1, :-1] + hp[1:, :-1] + hp[:-1, 1:] + hp[1:, 1:]) / 4
+        bm = bmesh.new(); tone = []
+        for j, i in zip(*np.nonzero(a)):
+            v = [bm.verts.new((i + x, h - j - 1 + y, corner[j + 1 - y, i + x])) for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            bm.faces.new(v); tone.append(tuple(t[j, i, :3] / 255))
+        bm.normal_update(); me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free()
+        A = {k: me.attributes.new(k, 'FLOAT_COLOR', 'CORNER') for k in ('col', 'nrm', 'pos')}
+        for p_, c in zip(me.polygons, tone):
+            n = np.array(p_.normal); k = 1 + .35 * float(n @ SUN - SUN[2])                                # flat paint stays its own colour; a slope lights or shades
+            if kind in ('blood', 'bloodtrail') and float(n @ SUN) > .9: k += .25                           # wet: a small gleam on the side of the lamp
+            for li in p_.loop_indices: A['col'].data[li].color = (*[min(1, v * k) for v in c], 1); A['nrm'].data[li].color = (*(n * .5 + .5), 1); A['pos'].data[li].color = (0, 0, 0, 1)
+        scene.collection.objects.link(bpy.data.objects.new('m', me))
+        col, nr, z, got = render(w, h, 1)
+        al = np.where(a, t[..., 3] / 255.0, 0)
+        nr = np.where(got[..., None], nr, np.array((0., 0., 1.)))
+        col = np.where(got[..., None], col, t[..., :3] / 255.0)
+    c = np.dstack([np.clip(col, 0, 1), al]); n = normals_png(nr, al > 0)
+    PACK.append((name, c, n, tuple(META[name][2:])))
+
+# ------------------------------------------------------------ lamps and the door's card reader: the game draws these itself (not from the atlas), so each gets its own file
+def rod(a, b, r, col, seg=8):
+    a, b = Vector(a), Vector(b); d = b - a; bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Vector((0, 0, 1)).rotation_difference(d).to_matrix())
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2); return emit(bm, col)
+def own(name, build, w, h, s=2):
+    clear(); rnd.seed(zlib.crc32(name.encode())); build()
+    col, n, z, a = render(w, h, s)
+    c, _ = finish(col, n, z, a, seed=7, grime=.6, ao=False, rim=.45)
+    Image.fromarray((c * 255 + .5).astype(np.uint8), 'RGBA').save(f'{OUT}/Props/blender_{name}.bytes', 'PNG')
+YELLOW = hx('d9ad1c'); BLACK = hx('232326')
+def b_worklight(lit):
+    def build():                                                     # 16 x 20 map px, feet at y 1, the panel turned to the WEST (the game flips it for the other way)
+        hub = (8, 3.6, 8)
+        for foot in ((2.6, 1.6, 0), (13.4, 1.6, 0), (9, 6.5, 0)): rod(foot, hub, .55, YELLOW); rod((foot[0], foot[1], 0), (foot[0], foot[1], .7), .8, BLACK); rod(((foot[0] + 8) / 2, (foot[1] + 3.6) / 2, 4), (8, 3.6, 3), .28, YELLOW)
+        rod(hub, (8, 3.6, 13), .65, YELLOW); rod((8, 3.6, 5.5), (8, 3.6, 8.5), .95, BLACK)
+        turn = -.55
+        box(4.2, 2.4, 12.4, 11.6, 4.8, 17.4, BLACK, bev=.6, rot=turn)
+        ax = Vector((math.cos(turn), math.sin(turn), 0)); out = Vector((math.sin(turn), -math.cos(turn), 0)); mid = Vector((7.9, 3.6, 14.9)) + out * 1.35
+        face = hx('fff3c4') if lit else hx('6d7880')
+        box(mid.x - 3, mid.y - .15, mid.z - 1.8, mid.x + 3, mid.y + .15, mid.z + 1.8, face, rot=turn, shade=False)
+        if not lit: rod(mid - ax * 1.8 + out * .3 + Vector((0, 0, -1.2)), mid - ax * .2 + out * .3 + Vector((0, 0, 1.2)), .25, hx('aab4ba'), 4)   # the glass catches a little
+        for dx in (-1, 1): p = Vector((7.9, 3.6, 0)) + ax * dx * 4.1; rod((p.x, p.y, 12.6), (p.x, p.y, 16), .4, YELLOW)
+        rod((5.5, 4, 17.4), (5.5, 4, 18.4), .35, YELLOW); rod((5.5, 4, 18.4), (10, 3, 18.4), .35, YELLOW); rod((10, 3, 18.4), (10, 3, 17.4), .35, YELLOW)
+        for p, q in (((10.5, 4.6, 13), (12, 5, 8)), ((12, 5, 8), (11.2, 5, 2)), ((11.2, 5, 2), (13.8, 3, .2))): rod(p, q, .25, BLACK, 6)
+    return build
+def b_beacon(lit):
+    def build():                                                     # 10 x 12 map px; the game hangs it with its centre 5 px up: horn below, red dome above
+        box(2.2, 1, .2, 7.8, 3.5, 3.2, hx('1b1b1e'), bev=.8); cyl(5, 1, 1.2, 2.4, 1.3, hx('46505a'), 10)
+        box(2.4, .8, 3.4, 7.6, 3.8, 5, hx('d8d4c4'), bev=.4); box(3.4, .5, 3.8, 6.6, .9, 4.6, hx('b01a1a'), shade=False)
+        dome = hx('ff4a32') if lit else hx('6a1614')
+        cyl(5, 2.2, 5, 6.6, 2.3, dome, 12); rock(5, 2.2, 6.6, 2.3, 2.3, 1.9, [dome], rough=.02, sub=1)
+        box(3.6, -.4, 6.6, 4.5, 0, 7.6, hx('ffd0c0') if lit else hx('a0504a'), shade=False)
+    return build
+def b_reader():                                                      # 7 x 10 map px, centred on (3.5, 5): the case, the face, the slot and the lamp's socket
+    box(1.1, 1, 1.3, 5.9, 2.4, 8.7, hx('80868a'), bev=.5); box(2, .6, 2.6, 5, 1.2, 7, hx('383d40'))
+    for x, z in ((1.7, 2), (5.3, 2), (1.7, 8), (5.3, 8)): rod((x, 1.2, z), (x, .6, z), .35, hx('c0c4c4'), 6)
+
 # ------------------------------------------------------------ floors: 128 x 128 map px, wraps both ways, 1 px a map px (the ground is painted at that)
 G = 128
 def tile(n):
@@ -511,6 +588,9 @@ family('p_rock_', b_rock); family('p_block_', b_block); family('p_pillar_', b_pi
 family('p_rustbarrel_', b_barrel); family('p_rubble_', b_rubble)
 sprite('p_stash_footlocker_0', b_footlocker(False), 2); sprite('p_stash_footlocker_open_0', b_footlocker(True), 2)
 for k in ('badgedoor', 'badgedoor_on', 'dooropen'): door(k)
+for n in sorted(k for k in META if k.startswith('d_') and k.split('_')[1] in ('blood', 'bloodtrail', 'oldblood', 'clawmarks', 'bones', 'oldbones', 'crack', 'litter', 'oil', 'pebbles')): shaped(n)
+own('worklight_off', b_worklight(False), 16, 20); own('worklight_on', b_worklight(True), 16, 20)
+own('beacon_off', b_beacon(False), 10, 12); own('beacon_on', b_beacon(True), 10, 12); own('reader', b_reader, 7, 10)
 tile(256); ground('g_cavefloor_pl', g_cave); tile(128); ground('g_concrete_pl', g_concrete)
 
 # pack: shelves, 1024 wide; meta lines as ArtSource/world/pack.py writes them

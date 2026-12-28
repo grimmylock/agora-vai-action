@@ -5918,6 +5918,11 @@ static class Program {
     var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
     var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
     Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
+    var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
+    var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
+    var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
+    var own = new[] { "worklight_off", "worklight_on", "beacon_off", "beacon_on", "reader" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
+    Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the lamps and card reader have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
     const string Z = WorldArt.SkinZone;
     try {
       foreach (bool on in new[] { true, false }) {

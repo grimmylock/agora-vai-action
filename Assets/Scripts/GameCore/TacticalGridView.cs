@@ -1563,6 +1563,8 @@ namespace GameCore
             float W = DoorReader.W, H = DoorReader.H;
             Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
             Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
+            var own = WorldArt.OwnSprite("reader"); _reader[0].sprite = own != null ? own : GetWhiteSprite();                                        // the Blender map: a modelled case in place of the three rectangles
+            if (own != null) { Put(0, 0f, 0f, 0.5f, 0.5f, Color.white); _reader[1].gameObject.SetActive(false); _reader[2].gameObject.SetActive(false); }
             Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
             Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
             Put(5, (hx - rx) / px, (hy - ry) / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f)); _reader[5].gameObject.SetActive(held);               // the card, held between the fingers
@@ -1595,6 +1597,13 @@ namespace GameCore
                 Part(4, 0f, 0f, 5f, 2f, new Color(0.86f, 0.84f, 0.78f)); Part(5, 0f, 0f, 3f, 1f, new Color(0.7f, 0.1f, 0.1f));                                               // the cream base and its red label
                 Part(6, 0f, 2.5f, 4f, 3f, dome); Part(7, 0f, 4.5f, 2f, 1f, dome);                                                                                            // the dome
                 Part(8, alarm ? Mathf.Round(Mathf.Cos(a)) : 0f, 3f, 1f, 1f, alarm ? new Color(1f, 0.8f, 0.7f) : new Color(0.45f, 0.2f, 0.2f));                                                                                    // the highlight sweeping round it
+                var own = WorldArt.OwnSprite(alarm ? "beacon_on" : "beacon_off", 5f / 12f);   // the Blender map: one modelled lamp in place of the flat rectangles (glow and beam stay)
+                if (own != null)
+                {
+                    for (int k = 2; k < BcnParts; k++) _bcn[b + k].gameObject.SetActive(k == 4);
+                    var body = _bcn[b + 4]; body.sprite = own; Part(4, 0f, 0f, 0.5f, 0.5f, alarm ? Color.Lerp(new Color(0.72f, 0.72f, 0.72f), Color.white, lens) : Color.white);   // 2 sprite px to a map px
+                }
+                else { for (int k = 2; k < BcnParts; k++) _bcn[b + k].gameObject.SetActive(true); _bcn[b + 4].sprite = GetWhiteSprite(); }
                 var bm = _bcn[b]; bool beam = alarm && !Lighting2D.On; bm.gameObject.SetActive(beam);
                 var pc = p + new Vector3(0f, 2.5f * px, 0f);
                 if (beam) { float len = 5f * tw; bm.transform.position = pc + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }

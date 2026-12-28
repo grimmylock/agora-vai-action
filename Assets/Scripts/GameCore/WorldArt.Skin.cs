@@ -22,6 +22,22 @@ namespace GameCore
         public static Texture2D SkinTexture { get; private set; }
         public static Texture2D SkinNormals { get; private set; }
 
+        // the pictures the VIEW draws itself (the corridor's lamps, the card reader), Blender version: Resources/Sprites/Props/blender_<name>.bytes
+        public static Texture2D OwnTexture(string name)
+        {
+            var png = Resources.Load<TextAsset>("Sprites/Props/blender_" + name); if (png == null) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(png.bytes); t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; return t;
+        }
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _own = new System.Collections.Generic.Dictionary<string, Sprite>();
+        /// <summary>One sprite pixel = one world unit (the caller scales it). Null when the map is not wearing the skin.</summary>
+        public static Sprite OwnSprite(string name, float pivotY = 0.5f)
+        {
+            if (!SkinOn) return null;
+            if (_own.TryGetValue(name, out var s) && s != null) return s;
+            var t = OwnTexture(name); if (t == null) return null;
+            return _own[name] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, pivotY), 1f, 0, SpriteMeshType.FullRect);
+        }
+
         private static void LoadSkin()
         {
             if (_skinTried) return;
