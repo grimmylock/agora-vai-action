@@ -27,6 +27,20 @@ class Model:
         s._done(name, group, tex, col); s.raw[name] = ('prism', dict(poly=poly, hw=hw, y=y))
     def tube(s, name, x0, x1, v, r, col, group=0, y=0, seg=14, tex=False):
         s.g.tube(name, x0, x1, v, r, col, y=y, seg=seg); s._done(name, group, tex, col); s.raw[name] = ('tube', dict(x0=x0, x1=x1, v=v, r=r, y=y, seg=seg))
+    def lathe(s, name, x0, x1, v, group=0, seg=28):
+        """a round drum on the gun's own axis: one body whose outline from the side is the drawing's (its lower edge, turned all the way round)"""
+        on = s.g.A[..., 3] > 110; xs = np.arange(x0, x1+1)
+        low = [(float(x), float(np.nonzero(on[:int(v*2), min(x, x1-1)])[0].max()+1-v)) for x in xs]
+        def rdp(a):
+            p, q = np.array(a[0]), np.array(a[-1]); d = q-p; far = [abs(d[0]*(c[1]-p[1])-d[1]*(c[0]-p[0]))/np.hypot(*d) for c in a]; i = int(np.argmax(far))
+            return rdp(a[:i+1])[:-1]+rdp(a[i:]) if far[i] > .45 else [a[0], a[-1]]
+        prof = rdp(low); bm = bmesh.new()
+        rings = [[bm.verts.new(s.g.pt(x, v-r*math.sin(t), r*math.cos(t))) for t in np.linspace(0, 2*math.pi, seg, endpoint=False)] for x, r in prof]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg): bm.faces.new((a[i], a[(i+1) % seg], b[(i+1) % seg], b[i]))
+        bm.faces.new(rings[0]); bm.faces.new(rings[-1][::-1])
+        col = s.col(int((x0+x1)/2), int(v), 6, 6); s.g.add(name, bm, col); s._done(name, group, True, col)
+        s.raw[name] = ('lathe', dict(poly=[(x, v-r) for x, r in prof]+[(x, v+r) for x, r in prof[::-1]]))
     def ball(s, name, x, v, y, r, col, group=0):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation(s.g.pt(x, v, y)))
         s.g.add(name, bm, col); s._done(name, group, False, col); s.raw[name] = ('ball', dict(x=x, v=v, y=y, r=r))
@@ -62,7 +76,7 @@ class Model:
             for f in bm.faces:
                 n = f.normal
                 if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue
-                if tex and abs(n.y) > (.8 if thin else s.skin): tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
+                if tex and abs(n.y) > (.8 if thin else .08 if name in s.raw and s.raw[name][0] == 'lathe' else s.skin): tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
                 hi = 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
                 k = hi if n.z > .9 else (1+hi)/2 if n.z > .4 else .55 if n.z < -.85 else .72 if n.z < -.4 else .84 if abs(n.x) > .8 else 1.0
                 c = tuple(int(v) for v in np.clip(col*k+(8 if k > 1.2 else 0), 0, 255))
@@ -230,7 +244,7 @@ def draw(model, deg, z, size, roll=None):
             p = t[:, :3].copy()
             if left: p[:, :2] *= -1
             y = p[:, 1]*np.cos(roll)-p[:, 2]*np.sin(roll); h = p[:, 1]*np.sin(roll)+p[:, 2]*np.cos(roll); x = p[:, 0]
-            if (x[1]-x[0])*(h[2]-h[0])-(x[2]-x[0])*(h[1]-h[0]) <= 0: continue
+            if (x[1]-x[0])*(h[2]-h[0])-(x[2]-x[0])*(h[1]-h[0]) <= 1e-3: continue
             tri.append((y.mean(), (x*np.cos(a)+h*np.sin(a))*z, (x*np.sin(a)-h*np.cos(a))*z, t[:, 3:]))
     ox = size/2-(min(q[1].min() for q in tri)+max(q[1].max() for q in tri))/2; oy = size/2-(min(q[2].min() for q in tri)+max(q[2].max() for q in tri))/2
     tri = [(q[0], q[1]+ox, q[2]+oy, q[3]) for q in tri]

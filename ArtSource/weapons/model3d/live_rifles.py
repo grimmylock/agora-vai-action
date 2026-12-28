@@ -121,7 +121,7 @@ RIFLES = {
                 ('b upper barrel', (107, 4, 237, 10), 3.8, 10), ('b lower barrel', (156, 10, 237, 16), 3.8, 10), ('b forend', (107, 9, 157, 19), 5.0, 10), ('b hammer', (75, 5, 85, 10), 2.4, 1), ('b guard', (76, 20, 88, 27), 1.8),
                 ('b trigger', (79, 20, 83, 25), 1.0, 2)],
     'Tambour12': [('p butt', [(4, 11), (15, 14), (17, 42), (11, 42), (8, 28)], 3.6), ('b stock bar', (14, 16, 68, 24), 2.4), ('p receiver', [(65, 16), (82, 5), (108, 5), (108, 20), (65, 24)], 4.8), ('b top', (108, 5, 127, 13), 4.0),
-                  ('t barrel', (128, 193, 12.5, 3.2)), ('p grip', [(81, 20), (97, 20), (92, 46), (78, 46)], 4.2), ('b guard', (96, 20, 110, 31), 1.8), ('b trigger', (101, 21, 105, 28), 1.0, 2), ('t drum', (102, 106, 26.5, 12.5), 11), ('t drum two', (106, 110, 26.5, 15.5), 11), ('t drum three', (110, 129, 26.5, 17.0), 11), ('t drum four', (129, 133, 26.5, 15.0), 11), ('t drum five', (133, 135, 26.5, 11.0), 11),
+                  ('t barrel', (128, 193, 12.5, 3.2)), ('p grip', [(81, 20), (97, 20), (92, 46), (78, 46)], 4.2), ('b guard', (96, 20, 110, 31), 1.8), ('b trigger', (101, 21, 105, 28), 1.0, 2), ('o drum', (103, 135, 26.5), 11),
                   ('p foregrip', [(152, 15), (166, 15), (169, 37), (157, 37)], 4.0)],
     'SP14Warden': [('p stock', [(4, 22), (10, 21), (42, 21), (62, 11), (78, 10), (78, 18), (62, 20), (42, 27), (16, 27), (19, 40), (8, 41), (7, 30), (4, 28)], 3.0), ('b receiver', (74, 9, 120, 26), 5.0),
                    ('b handguard', (120, 9, 199, 30), 6.2), ('t barrel', (197, 243, 19, 2.8)), ('t magazine tube', (197, 241, 24.5, 2.6)), ('b front sight', (226, 8, 233, 17), 1.4), ('p grip', [(60, 23), (76, 23), (72, 48), (60, 47)], 4.4),
@@ -171,6 +171,7 @@ def build(Model, key):
     if key in BOXES: m.prism('magazine', hang_box(m.g, key), 5.0, (64, 76, 46), 11, True, .6)
     for row in RIFLES[key]:
         kind, name = row[0].split(' ', 1); what, rest = row[1], row[2:]
+        if kind == 'o': m.lathe(name, *what, *rest); continue      # a drum, turned from its drawn outline
         if kind == 't': x0, x1, v, r = what; m.tube(name, x0, x1, v, r, (50, 52, 58), rest[0] if rest else 0, tex=True)
         else:
             hw, group = rest[0], rest[1] if len(rest) > 1 else 0

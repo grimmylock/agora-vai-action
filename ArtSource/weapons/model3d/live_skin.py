@@ -72,6 +72,7 @@ def skin(m):
         hidden = group == 11 and m.key not in SHOWN_MAG or name.startswith('under barrel')
         twin = any(b and b.get('y') == -a.get('y', 0) and {**b, 'y': a.get('y')} == a for _, b in m.raw.values())
         if hidden or FLAT.match(name) or a.get('y', 0) > 0 and not twin and name != 'crane latch': keep.add(name)     # LEFT-only pins and levers stay; the right's are in the drawing
+        elif kind == 'lathe': keep.add(name); regions.append((group, 99, name, a['poly']))      # already its own shape: it only claims its pixels
         elif kind == 'prism' and a['y'] == 0: regions.append((group, a['hw'], name, a['poly']))
         elif kind == 'tube' and a['y'] == 0 and a['x1']-a['x0'] >= 2: tubes.append((group, a['r'], name, a))
     label = np.zeros(on.shape, int); names = []
@@ -91,7 +92,9 @@ def skin(m):
         if not mask.any(): continue
         group = m.meta[name][0]
         if group == 0: mask = ndimage.binary_dilation(mask) & on        # still parts lap a pixel over their neighbours: no hairline gaps
-        kind, a = m.raw[name]; px = g.A[mask][:, :3].astype(float); lum = px @ [.3, .59, .11]
+        kind, a = m.raw[name]
+        if kind == 'lathe': continue
+        px = g.A[mask][:, :3].astype(float); lum = px @ [.3, .59, .11]
         inner = px[(lum > 30) & (lum < np.percentile(lum, 80))]; col = tuple(np.median(inner if len(inner) else px, 0))
         if name == 'charging handle': g.add(name+' slot', slab(g, mask, 1.0), (16, 16, 20)); m.meta[name+' slot'] = (0, False, np.array((16, 16, 20), float))     # what shows when it runs back
         if kind == 'tube': g.tube(name, a['x0'], a['x1'], a['v'], a['r'], col, seg=max(a['seg'], 10))
