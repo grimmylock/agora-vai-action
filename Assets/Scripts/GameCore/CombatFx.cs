@@ -31,6 +31,7 @@ namespace GameCore
         // Real-time fork: a round resolved now (Gunplay) plays at once, not queued a beat apart behind the turn's other events;
         // it ends exactly where the round stopped (tile space, y down). Pellet = a shotgun's extra pellet: tracer only.
         public bool Now, Pellet;
+        public float Lift;             // a round that landed on a body: tiles above (EndX, -EndY) where it is DRAWN landing (without it a shot at a tall boss burst at its feet)
         public bool AtEel;             // aimed at the eel: the gun stays on the crosshair (its round is aimed at the part's footing)
         public bool Flying, Landed;    // RT 8: the trigger pull (flash, kick, no tracer) / where a flying round came down (impact only)
         public float Delay, EndX = -1f, EndY = -1f;
@@ -128,6 +129,7 @@ namespace GameCore
             ["Karusel5"] = f => { f.Reload = "tube"; f.ReloadTime = 1.4f; f.Casing = null; },   // a revolver carbine: the shells go in round by round through a loading gate, the spent ones stay in the cylinder (the revolver pose would hold a long gun straight up)
             ["HaldenAM50Sledge"] = f => { f.Flash = 4; f.Shake = 0.15f; },
             ["RK12Kuvalda"] = f => { f.Shake = 0.08f; f.Kick *= 1.7f; f.Climb *= 1.8f; f.Hold = 0.12f; f.Recover *= 1.3f; },   // Yan, 2026-11-16: hits hard, long gap between shots: the gun goes up fast and stays up a moment
+            ["TrintaEDoze"] = f => { f.Shake = 0.1f; f.Kick *= 1.6f; f.Climb *= 1.8f; f.Hold = 0.14f; f.Recover *= 1.3f; },   // the joke is the kick: up it goes
             ["SperlingS96"] = f => { f.Reload = "clip"; f.ReloadTime = 1.7f; },                    // Yan, 2026-11-16: the S-96 is loaded from the top with a stripper clip
             ["SteppeEagle"] = f => { f.Kick *= 1.5f; f.Climb *= 1.7f; f.Hold = 0.10f; f.Recover *= 1.2f; },
         };

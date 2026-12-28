@@ -67,6 +67,9 @@ namespace GameCore
             "Experienced" => 200, "Professional" => 300, "Veteran" => 400, "Expert" => 600, "Master" => 2500, "Legend" => 6000, _ => 0,   // the top two: a long way
         };
         public const int QuestXp = 50;
+        // co-op (Yan, 2026-12-27: "everyone, but reduce xp a bit"): everyone near the kill gets this share of its XP. Both numbers are ours, tune freely.
+        public const float CoopKillShare = 0.8f;
+        public const int KillShareRange = 30;   // tiles from the body
         public static int KillXp(ICombatant t) => t is HumanEnemy pb && WeaverBoss.Bodies.Contains(pb) ? 0   // the Weaver's strung-up dead rise again and again: no XP (Yan, 2026-12-10)
             : t is HumanEnemy h ? 5 + 5 * CombatRules.RankIndex(h.Rank) : t is Mutant m && m.Db != null ? 5 * m.Db.Tier : 0;
         public List<string> MilestonesDone = new List<string>();   // "Rank:text", each paid once
@@ -74,6 +77,7 @@ namespace GameCore
         public void GainXp(int xp, string why = null)
         {
             if (xp <= 0) return;
+            if (Net.Guest(this)) { Net.GuestXp(this, xp); return; }
             Exp += xp;
             if (why != null) GameLog.Write($"+{xp} XP: {why}.");
             CheckRankUp();
@@ -82,6 +86,7 @@ namespace GameCore
         /// <summary>Death costs XP toward the next rank - never a rank, never below 0.</summary>
         public void LoseXp(int xp)
         {
+            if (Net.Guest(this)) { if (xp > 0) Net.GuestXp(this, -xp); return; }
             int lost = System.Math.Min(Exp, System.Math.Max(0, xp));
             Exp -= lost;
             if (lost > 0) GameLog.Write($"-{lost} XP.");
@@ -90,6 +95,7 @@ namespace GameCore
         /// <summary>Pays any milestone newly met, then ranks up as far as the XP goes. Call after anything that can meet one.</summary>
         public void CheckRankUp()
         {
+            if (Net.Guest(this)) return;   // a friend ranks up on their own machine
             while (NextRank != null)
             {
                 var next = NextRank;
@@ -126,6 +132,7 @@ namespace GameCore
 
         public void NoteKill(ICombatant target)
         {
+            if (Net.Guest(this)) { Net.GuestKill(this, target); ShareKillXp(target); return; }
             if (target is HumanEnemy h) MaxNpcRankKilled = System.Math.Max(MaxNpcRankKilled, CombatRules.RankIndex(h.Rank));
             else if (target is Mutant m && m.Db != null) MaxMutantTierKilled = System.Math.Max(MaxMutantTierKilled, m.Db.Tier);
             var zone = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId);
@@ -142,11 +149,20 @@ namespace GameCore
                 DungeonsCleared.Add(map.Id);
                 GameLog.Write($"[DUNGEON CLEARED] {map.Name} ({DungeonsCleared.Count} so far).");
             }
-            GainXp(KillXp(target));
+            ShareKillXp(target);
+        }
+
+        void ShareKillXp(ICombatant target)
+        {
+            int xp = KillXp(target);
+            if (Player.All.Count < 2 || xp <= 0) { GainXp(xp); return; }
+            int share = System.Math.Max(1, (int)System.Math.Round(xp * CoopKillShare));
+            foreach (var p in Player.All) if (p == this || p.IsAlive() && CombatantUtil.Distance(p, target) <= KillShareRange) p.GainXp(share);
         }
 
         public void NoteQuestDone(QuestDef q)
         {
+            if (Net.Guest(this)) { Net.GuestQuest(this, q.Stage > 0 && !QuestDatabase.All.Any(o => o.NpcId == q.NpcId && o.Stage > q.Stage)); return; }
             QuestsCompleted++;
             if (q.Stage > 0 && !QuestDatabase.All.Any(o => o.NpcId == q.NpcId && o.Stage > q.Stage))
             {
@@ -164,7 +180,7 @@ namespace GameCore
         public Weapon OffhandWeapon;
         public string OffhandKey;
 
-        public bool Gunslinging => OffhandWeapon != null && CombatantUtil.HasPerk(this, "Gunslinger")
+        public bool Gunslinging => OffhandWeapon != null && (Net.Mode != Net.Role.Off && this != Current || CombatantUtil.HasPerk(this, "Gunslinger"))      // (a friend's copy knows no perks, on either end: it gets the second pistol only when it is drawn)
             && CombatRules.Category(EquippedWeapon?.Db) == "sidearm";
 
         /// <summary>Puts a sidearm from the pack into the off hand (Gunslinger only); the old

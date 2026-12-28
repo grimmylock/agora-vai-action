@@ -67,7 +67,9 @@ def union_profile(k, name, ppt):
         if os.path.exists(fn):
             st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
             if st.shape[1] % 8 == 0: cuts += [st[:, i * (st.shape[1] // 8):(i + 1) * (st.shape[1] // 8)] for i in range(8)]
-    make_runs(name, stand, [c for c in cuts if c.any()], ppt, mirror=False); collect_attacks(name, k, ppt, stand.shape)   # the runs are as the picture is DRAWN (a Ward faces left); the game mirrors them with the marker's flipX, like the sprite
+    elder = k == 'elder_gaunt'                                               # 2026-12-27: his picture in a fight is the Pixel Lab clips (ElderClips), not the stand sprite: idle joins the outline, every other clip its own
+    if elder: st = np.array(Image.open(f'{R}/Mutants/anim/{k}_idle.bytes').convert('RGBA'))[..., 3] > 0; cuts += [st[:, i * (st.shape[1] // 8):(i + 1) * (st.shape[1] // 8)] for i in range(8)]
+    make_runs(name, stand, [c for c in cuts if c.any()], ppt, mirror=False, pivot=elder); collect_attacks(name, k, ppt, stand.shape)   # the runs are as the picture is DRAWN (a Ward faces left); the game mirrors them with the marker's flipX, like the sprite
     for a in cuts:
         if not a.any(): continue
         l, r = profile_lr(a, ppt)
@@ -141,15 +143,15 @@ def frame_runs(f, ppt, ground_from_bottom, gap=4, minw=3):
     for i in range(1, len(rows) - 1):                                                # a one-row hole inside the body is closed from below (the air under a leap stays empty)
         if not rows[i] and rows[i - 1] and rows[i + 1]: rows[i] = rows[i - 1]
     return rows
-def make_attack_runs(name, kind, frames, ppt, body_key_frames):
+def make_attack_runs(name, kind, frames, ppt, body_key_frames, pivot=False):
     if not frames: return
     W = max([f.shape[1] for f in frames] + [body_key_frames[0]]) + 4; H = max([f.shape[0] for f in frames] + [body_key_frames[1]]) + 2
     m = np.zeros((H, W), bool)
-    for f in frames: m |= _core(_align(f, W, H))
+    for f in frames: m |= _core(_align(f, W, H, pivot))
     ATTACK_RUNS[name + '|' + kind] = _runs_of(m, ppt)
 def collect_attacks(name, k, ppt, stand_shape):
     atab = _ATT
-    for kind in ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
+    for kind in (('scream', 'roar', 'rise', 'shriek') if name == 'Elder Gaunt' else ()) + ('bite', 'bite2', 'melee', 'claw', 'swipe', 'slam', 'throw', 'pounce', 'spit', 'stab', 'combo2', 'combo3', 'combo4', 'grab'):   # (grab: the Choir, 2026-12-16)
         fn = f'{R}/Mutants/anim/{k}_{kind}.bytes'
         if not os.path.exists(fn): continue
         st = np.array(Image.open(fn).convert('RGBA'))[..., 3] > 0
@@ -164,7 +166,7 @@ def collect_attacks(name, k, ppt, stand_shape):
             if not mm: continue
             n = int(mm.group(1)); idx = range(n)
         if st.shape[1] % n: continue
-        w = st.shape[1] // n; make_attack_runs(name, kind, [st[:, i * w:(i + 1) * w] for i in idx if st[:, i * w:(i + 1) * w].any()], ppt, stand_shape)
+        w = st.shape[1] // n; make_attack_runs(name, kind, [st[:, i * w:(i + 1) * w] for i in idx if st[:, i * w:(i + 1) * w].any()], ppt, stand_shape, name == 'Elder Gaunt')
 at = np.array(Image.open(f'{R}/armor_atlas_x2.png').convert('RGBA'))[..., 3] > 0; E_['human'] = profile(at[0:32, 0:32], 32, tight=False)
 for k, n in [('pallid_prowler', 'Pallid Prowler'), ('blind_maw', 'Blind Maw'), ('veil_prowler', 'Veil Prowler'), ('dread_prowler', 'Dread Prowler'), ('blight_brute', 'Blight Brute'), ('gaunt', 'Gaunt'), ('elder_gaunt', 'Elder Gaunt'), ('ward_wretch', 'Ward Wretch'), ('ward_hulk', 'Ward Hulk'), ('ward_crawler', 'Ward Crawler'), ('ferryman', 'Ferryman'), ('choir', 'Choir')]:
     E_[n] = union_profile(k, n, 43 if k in ('gaunt', 'elder_gaunt') else 32)   # 2026-11-17: the Gaunts are drawn at 32/43 of their art (Gaunt.ArtScale)
@@ -175,6 +177,8 @@ for _n, _cells in (('Ferryman|sub', [0]), ('Ferryman|bite', range(18, 24))):
     _u = np.zeros((_fl.shape[0], _fw), bool)
     for _i in _cells: _u |= _fl[:, _i * _fw:(_i + 1) * _fw]
     E_[_n] = profile(_u, 32, tight=False); RUNS[_n] = _runs_of(_u, 32, minw=1)
+_gb = np.array(Image.open(f'{R}/Mutants/mutant_hd_the_great_bell.png').convert('RGBA'))[..., 3] > 0   # 2026-12-27: it had no outline: a 0.5 x 1 tile column under a 2 x 2.4 tile picture
+E_['The Great Bell'] = profile(_gb, 32); make_runs('The Great Bell', _gb, [], 32, pivot=True)
 ma = np.array(Image.open(f'{R}/mutant_atlas.png').convert('RGBA'))[..., 3] > 0
 for i, n in {2: 'Swarm', 10: 'Void Weaver'}.items(): E_[n] = profile(ma[:, i * 16:(i + 1) * 16], 16); make_runs(n, ma[:, i * 16:(i + 1) * 16], [], 16)
 # 2026-12-10 (Yan: "mind weaver only has a hitbox at the very bottom of the sprite"): the Mind Weaver is drawn from boss_weaver.png (six 240x320 cast frames, 32 px a tile, the pivot (the unit's tile middle) 8 px above the cell's bottom:
@@ -194,7 +198,13 @@ for _k, _s in _sc.items():
     _m = _re.search(r'"boss_%s_idle", Frames = (\d+)' % _k, _ba); _f = os.path.join(R, 'Mutants', 'anim', 'boss_%s_idle.bytes' % _k)
     if not _m or not os.path.exists(_f): continue
     _im = np.array(Image.open(_f).convert('RGBA'))[..., 3] > 0; _w = _im.shape[1] // int(_m.group(1))
-    E_['boss:' + _k] = profile(_im[:, 0:_w], int(round(32 / _s))); make_runs('boss:' + _k, _im[:, 0:_w], [], int(round(32 / _s)), mirror=False)
+    _ppt = int(round(32 / _s * _im.shape[0] / int(_re.search(r'\["%s"\] = new Art \{[^\n]*? H = (\d+)' % _k, _ba).group(1))))   # a strip baked smaller (bake_orderly_small.py) keeps its world size
+    _stand = _im[:, 0:_w]
+    if _k == 'pallid_elder':   # 2026-12-27: shots passed through him while he walked (84 % covered): every idle and walk picture counts
+        _wk = np.array(Image.open(os.path.join(R, 'Mutants', 'anim', 'boss_pallid_elder_walk.bytes')).convert('RGBA'))[..., 3] > 0
+        for _st in (_im, _wk):
+            for _i in range(_st.shape[1] // _w): _stand = _stand | _st[:, _i * _w:(_i + 1) * _w]
+    E_['boss:' + _k] = profile(_stand, _ppt); make_runs('boss:' + _k, _stand, [], _ppt, mirror=False)
     for _cm in _re.finditer(r'"boss_%s_(\w+)", Frames = (\d+)' % _k, _ba):       # 2026-11-22: while a boss's attack clip plays its outline gains that clip's (every frame)
         _clip, _n = _cm.group(1), int(_cm.group(2))
         if _clip in ('idle', 'walk', 'run', 'drive', 'hurt', 'death') or _clip.endswith('_b') or (_k, _clip) in (('specimen_v2', 'laser'), ('specimen_v2', 'mind'), ('specimen_v2', 'orbs'), ('specimen_eye', 'charge'), ('grinder', 'spit')): continue   # (clips with the effect baked in: a beam, a ring, a spray: not body)

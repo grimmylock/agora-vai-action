@@ -40,6 +40,11 @@ namespace GameCore
             foreach (var t in ArmorDatabase.Tiers) foreach (var a in t.Value) { _armIdx[a.Value] = _arm.Count; _arm.Add((t.Key, a.Key)); }
             _fac = FactionDatabase.Factions.Keys.ToList();
         }
+        /// <summary>2026-12-26: a player's gun (or second pistol) for the friends; `had` is kept while it is the same one.</summary>
+        public static (string cat, string key)? WeaponKey(int i) { Tables(); return i >= 0 && i < _wep.Count ? _wep[i] : ((string, string)?)null; }
+        public static ushort WeaponWire(Weapon w) { Tables(); return (ushort)Idx(_wepIdx, w?.Db); }
+        public static Weapon WeaponFromWire(Player p, int i, Weapon had) { Tables(); if (i >= _wep.Count) return null; var (cat, key) = _wep[i]; return had?.Db != null && had.Db == WeaponDatabase.Get(cat, key) ? had : p.MakeWeapon(cat, key); }
+        const int LeftHand = 0x8000;      // an effect's weapon is its player's second pistol
         public static ushort ArmorWire(ArmorDef a) { Tables(); int i = Idx(_armIdx, a); return (ushort)(i == 0xFFFF ? 0 : i + 1); }
         public static ArmorDef ArmorFromWire(int w) { Tables(); return w > 0 && w <= _arm.Count ? ArmorDatabase.Tiers[_arm[w - 1].tier][_arm[w - 1].key] : null; }
         static int Idx<T>(Dictionary<T, int> d, T k) => k != null && d.TryGetValue(k, out var i) ? i : 0xFFFF;
@@ -77,6 +82,7 @@ namespace GameCore
         }
 
         /// <summary>The host's part of a snapshot. `used` = bytes already written (the players and the eel).</summary>
+        static bool Lifted(string kind, bool landed) => kind == "deflect" || kind == "shot" && landed;   // these have no round count: its byte carries the landing height
         public static void Write(BinaryWriter w, int used)
         {
             Tables(); float now = Time.time; w.Flush();
@@ -99,9 +105,9 @@ namespace GameCore
             foreach (var f in fx)
             {
                 var e = f.V; w.Write(f.Seq); w.Write((byte)KindCode(e.Kind)); WriteRef(w, e.Actor); WriteRef(w, e.Target);
-                var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)Idx(_wepIdx, wd));
+                var wd = e.Weapon?.Db ?? (e.Actor as HumanEnemy)?.EquippedWeapon?.Db ?? (e.Actor as Player)?.EquippedWeapon?.Db; w.Write((ushort)(Idx(_wepIdx, wd) | (e.Weapon != null && e.Actor is Player two && e.Weapon == two.OffhandWeapon ? LeftHand : 0)));
                 int fl = (e.Hit ? 1 : 0) | (e.Jammed ? 2 : 0) | (e.NoLos ? 4 : 0) | (e.Psi ? 8 : 0) | (e.Killed ? 16 : 0) | (e.Pellet ? 32 : 0) | (e.Flying ? 64 : 0) | (e.Landed ? 128 : 0); w.Write((byte)fl);
-                w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
+                w.Write((byte)(e.Kind == "finisher" && e.HeadOff ? 99 : Lifted(e.Kind, e.Landed) ? Mathf.Clamp(Mathf.RoundToInt(e.Lift * 16f) + 128, 0, 255) : e.Rounds)); w.Write((short)e.FromX); w.Write((short)e.FromY); w.Write((short)e.ToX); w.Write((short)e.ToY); w.Write(e.EndX); w.Write(e.EndY); w.Write((short)System.Math.Min(e.Overkill, 30000)); w.Write(e.Seconds);
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
@@ -112,10 +118,10 @@ namespace GameCore
             {
                 bool human = e is HumanEnemy; var h = e as HumanEnemy; int a = human ? Idx(_wepIdx, h.EquippedWeapon?.Db) : Idx(_mutIdx, e.Db), b = human ? Idx(_armIdx, h.EquippedArmor) : 0xFFFF;
                 int fr = human ? ((System.Math.Max(0, _fac.IndexOf(h.FactionName)) << 3) | System.Math.Max(0, CombatRules.RankIndex(h.Rank))) : 0;
-                var (ox, oy) = Rt.Offset(e); bool alive = e.IsAlive() && e.Hp > 0;
+                var (ox, oy) = Rt.Offset(e); var (stx, sty) = Rt.Step(e); ox -= stx; oy -= sty;      /* a duel boss's footwork goes in his own block (DuelNet) */ bool alive = e.IsAlive() && e.Hp > 0;
                 bool spotted = now - e.SpottedAt < 2.5f, calling = EncounterState.Caller == e && EncounterState.CallAt >= 0f;      // the "!" over its head (yellow while it notices you, red when it spots you) and the radio icon
                 w.Write((ushort)IdOf(e)); w.Write((byte)((human ? 1 : 0) | (alive ? 2 : 0) | (e.IsAggroed ? 4 : 0) | (spotted ? 8 : 0) | (calling ? 16 : 0) | (e.IsCloaked ? 32 : 0) | (MutantAttack.NetState(e, now).code != 0 ? 64 : 0) | (Pose(e).code != 0 ? 128 : 0))); w.Write((ushort)a); w.Write((ushort)b); w.Write((byte)fr);
-                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
+                w.Write((short)e.X); w.Write((short)e.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(ox * 127f), -127, 127)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(oy * 127f), -127, 127)); w.Write((ushort)(!human && e.Db != null && e.Db.Hp > 20000 ? Mathf.Clamp((int)(e.Hp * 65535L / System.Math.Max(e.MaxHp, e.Db.Hp)), 0, 65535) : BigBoss(Boss.Of(e)) ? Mathf.Clamp((int)((e.Hp * 65535L + e.MaxHp - 1) / System.Math.Max(1, e.MaxHp)), 0, 65535) : Mathf.Clamp(e.Hp, 0, 65535))); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(e.Alert * 100f), 0, 100));
                 var at = MutantAttack.NetState(e, now); if (at.code != 0) { w.Write(at.code); w.Write(at.t20); w.Write(at.d1); w.Write(at.d2); }      // 2026-11-12: the canines' attack animation, only while one plays
                 var gp = Pose(e); if (gp.code != 0) { w.Write(gp.code); w.Write(gp.t20); }                                                 // 2026-11-16: the Gaunt's scream / point (1 / 2) and how long ago it began
             }
@@ -135,11 +141,13 @@ namespace GameCore
             { byte pb = Preacher.NetBits(); w.Write(pb); if ((pb & 1) != 0) { var (px, py) = Preacher.NetPos(); w.Write(px); w.Write(py); } }   // 2026-12-19: the Preacher's bar (bits) and his tile
             w.Write(Tier5Story.NetBits());                                                      // 2026-12-14: the Tier 5 hangar door is blown (1 byte)
             w.Write(LabLocks.Mask());                                                           // 2026-12-08: the dungeon keys held (levers, gates, drains and the rest are keys), 2 bytes
+            WriteThrown(w);                                                                     // thrown and stuck weapons: last, in whatever room is left, so it pushes nothing else out
             // forget the ids of enemies that are gone
             foreach (var gone in Ids.Keys.Where(k => !(k is Player) && !EncounterState.Enemies.Contains(k as Mutant)).ToList()) Ids.Remove(gone);
         }
         /// <summary>The pose slot of an enemy record: the Gaunt's scream / point, the Ferryman's phase (Lurker), the Choir's song (2026-12-16); (0, 0) = none.</summary>
-        static (byte code, byte t20) Pose(Mutant e) => Hound.Is(e) ? Hound.NetPose(e) : Gaunt.Is(e) ? Gaunt.NetPose(e) : Lurker.Is(e) ? Lurker.NetPose(e) : ChoirSong.NetPose(e);
+        const byte GaveUp = 200;      // a human's slot: he has surrendered
+        static (byte code, byte t20) Pose(Mutant e) => e is HumanEnemy he ? (he.Morale == "Surrendered" ? GaveUp : (byte)0, (byte)0) : Hound.Is(e) ? Hound.NetPose(e) : Gaunt.Is(e) ? Gaunt.NetPose(e) : Lurker.Is(e) ? Lurker.NetPose(e) : ChoirSong.NetPose(e);
         // ------------------------------------------------------------------ 2026-11-21: the duel bosses (Boss.cs) among the enemies just sent: which boss, the clip it plays (a creature boss's drawing, BossArt) and how far into it, its state.
         // So a client draws Mother Hollow as Mother Hollow (not a plain body) and its boss bar works. The fight itself stays the host's.
         // ------------------------------------------------------------------ 2026-12-07: the story's barks (a line over a head) and the host's locked camera (Story.CamLock: the Gaunt's scene, the Annex, any later scene that is not a Cine one) with the spotlight on a unit.
@@ -200,6 +208,8 @@ namespace GameCore
         }
         public class BossIn { public int Id, Def, Flags, Breath; public ushort Extra; public string Clip; public float T; public DuelNet.In Duel; }
         static List<BossIn> ReadBosses(BinaryReader r) { var l = new List<BossIn>(); int n = r.ReadByte(); for (int i = 0; i < n; i++) l.Add(new BossIn { Id = r.ReadUInt16(), Def = r.ReadByte(), Clip = r.ReadString(), T = r.ReadSingle(), Flags = r.ReadByte(), Breath = r.ReadByte(), Extra = r.ReadUInt16(), Duel = DuelNet.Read(r) }); return l; }
+        /// <summary>A human boss with more health than the 16 bits of an enemy record: its record carries the share of MaxHp instead (both sides know from the Def).</summary>
+        static bool BigBoss(Boss.Fight f) => f != null && f.Def.Hp > 65535;
         /// <summary>On a client: a mirror Fight for each boss the host sent (never ticked: Boss.Tick skips mirrors), carrying the clip and the state the drawing and the HUD read.</summary>
         static void ApplyBosses(List<BossIn> bs)
         {
@@ -209,6 +219,7 @@ namespace GameCore
                 if (!Mirror.TryGetValue(b.Id, out var m) || !(m is HumanEnemy h) || b.Def >= Boss.Registry.Length) continue;
                 var f = Boss.Fights.FirstOrDefault(x => x.Mirror && x.Unit == h);
                 if (f == null) { f = new Boss.Fight { Def = Boss.Registry[b.Def], Unit = h, Started = now, Mirror = true }; Boss.Fights.Add(f); h.MaxHp = System.Math.Max(h.MaxHp, f.Def.Hp); h.Unkillable = true; }
+                if (BigBoss(f)) h.Hp = (int)(h.Hp * (long)h.MaxHp / 65535);                          // (the record just wrote the share into Hp: ApplyBosses runs after the enemies)
                 ArrayCommander.FromNet(f, b.Extra); FerrymanBoss.FromNet(f, b.Extra); KingHammer.FromNet(f, b.Extra); CalmArena.FromNet(f, b.Extra); f.Clip = b.Clip.Length > 0 ? b.Clip : null; f.ClipT0 = now - b.T; f.ClipScale = 1f;
                 f.Broken = (b.Flags & 1) != 0; f.Finished = (b.Flags & 2) != 0; f.Beast = (b.Flags & 4) != 0; f.Phase = (b.Flags & 8) != 0 ? 2 : 1; f.OpenUntil = (b.Flags & 16) != 0 ? now + 0.2f : -1f;
                 bool ex = (b.Flags & 32) != 0; f.ExposedFrom = ex ? now - 0.01f : -1f; f.ExposedUntil = ex ? now + 0.4f : -1f; f.Stalking = (b.Flags & 64) != 0; f.BreatherUntil = (b.Flags & 128) != 0 ? now + System.Math.Max(0.15f, (b.Breath & 127) / 10f) : -1f; { bool gd = (b.Breath & 128) != 0; if (gd && now >= f.GuardUntil) GameCore.Melee.ChargeOf(h).GuardAt = GameCore.Melee.T; f.GuardUntil = gd ? now + 0.2f : -1f; } keep.Add(f); DuelNet.Apply(f, b.Duel); VergerPhase2.FromNet(f, b.Extra);      // the x2 window (glow) and the Orderly's roaming run
@@ -501,6 +512,7 @@ namespace GameCore
                 f.Unit = m; f.Phase = o.Phase; f.Started = (o.Flags & 1) != 0; f.Drained = (o.Flags & 2) != 0; f.MWinding = (o.Flags & 4) != 0; f.HopUntil = (o.Flags & 8) != 0 ? now : -1f; f.LandUntil = (o.Flags & 16) != 0 ? now : -1f; f.FaceLeft = (o.Flags & 32) != 0; f.MMoving = (o.Flags & 64) != 0; f.MDoing = o.Doing;
             }
             else if (!o.Has && BossFrame.Current?.IsMirror == true) BossFrame.Reset();
+            if (!o.Has || (o.Flags & 2) != 0) { BulletKit.Count = 0; BulletKit.Waves.Clear(); }      // the host wipes the air when the boss drains or goes: so does the friend
             foreach (var e in o.Events) { var x = e; x.Start = now - e.Start; BulletKit.Apply(x); }
             foreach (var e in o.Pulses) { var x = e; x.Start = now - e.Start; BulletKit.ApplyPulse(x); }
         }
@@ -516,7 +528,7 @@ namespace GameCore
             }
             return l;
         }
-        /// <summary>On a client: the hazard list is the host's (rebuilt each snapshot; Hazards.Tick only expires them there).</summary>
+        /// <summary>On a client: the hazard list is the host's (rebuilt each snapshot; the friend's frame runs Hazards.Tick, which only expires them there).</summary>
         public static void ApplyHazards(List<HazardIn> l)
         {
             if (l == null) return; Hazards.All.Clear(); float now = Time.time;
@@ -537,7 +549,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public List<ThrownIn> Thrown; public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -564,12 +576,82 @@ namespace GameCore
             o.Bullets = ReadBullets(r);
             o.Swarm = ReadSwarm(r);
             o.Eel = ReadEel(r);
-            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.PrB = r.ReadByte(); if ((o.PrB & 1) != 0) { o.PrX = r.ReadInt16(); o.PrY = r.ReadInt16(); } o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16();
+            o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.PrB = r.ReadByte(); if ((o.PrB & 1) != 0) { o.PrX = r.ReadInt16(); o.PrY = r.ReadInt16(); } o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16(); o.Thrown = ReadThrown(r);
             return o;
         }
 
         static readonly Dictionary<int, Mutant> Mirror = new Dictionary<int, Mutant>(); static int _seenLog, _seenNum, _seenFx, _seenBark; static bool _hostCam;
-        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); BulletKit.Reset(); VergerScythe.Reset(); VergerPhase2.Reset(); if (BossFrame.Current?.IsMirror == true) BossFrame.Reset(); }
+        // ------------------------------------------------------------------ 2026-12-27: thrown weapons (in the air, stuck in a body or in cover, lying where they fell). Melee.cs runs them on the host; a friend only draws.
+        // Per entry: id, kind, weapon index, then: air = x, y, spin angle, heading, speed, height (15 bytes in all); cover = tile, point, angle (15); body = the enemy, angle, side + pulling (10); floor = point, angle (11).
+        public class ThrownIn { public int Id, Kind, Wep, Unit, Tx, Ty, Flags; public float X, Y, Deg, Dir, Speed, H; }
+        public const int ThrownMax = 16, ThrownBytes = 15;
+        class Tag { public ushort Id; }
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, Tag> ThrownTags = new System.Runtime.CompilerServices.ConditionalWeakTable<object, Tag>(); static ushort _nextThrown;
+        static readonly Dictionary<int, object> ThrownById = new Dictionary<int, object>();   // client: the object drawn for each id (the view keeps its sprite by object)
+        static readonly List<(object o, int kind, InventoryItem item)> _thrown = new List<(object, int, InventoryItem)>();
+        static bool NearFriend(float x, float y) { for (int i = 0; i < Player.All.Count; i++) { var p = Player.All[i]; if (p != Player.Current && System.Math.Abs(p.X - x) <= 20f && System.Math.Abs(p.Y - y) <= 14f) return true; } return false; }
+        static readonly System.Comparison<(object o, int kind, InventoryItem item)> ByFriend = (a, b) => FriendDist(a.o).CompareTo(FriendDist(b.o));
+        static float FriendDist(object o)
+        {
+            float x, y;
+            if (o is GameCore.Melee.Flying f) { x = f.X; y = f.Y; } else if (o is GameCore.Melee.Lodged l) { x = l.Wx; y = l.Wy; } else if (o is GameCore.Melee.Stuck s) { x = s.In.X; y = s.In.Y; } else { var g = (GameCore.Melee.Lying)o; x = g.Wx; y = g.Wy; }
+            float best = 1e9f; for (int i = 0; i < Player.All.Count; i++) { var p = Player.All[i]; if (p != Player.Current) best = System.Math.Min(best, (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y)); }
+            return best;
+        }
+        static void WriteThrown(BinaryWriter w)
+        {
+            _thrown.Clear();
+            for (int i = 0; i < GameCore.Melee.Air.Count; i++) if (!GameCore.Melee.Air[i].Owned) _thrown.Add((GameCore.Melee.Air[i], 0, GameCore.Melee.Air[i].Item));   // (an owned one is the Verger's scythe: it travels with him)
+            for (int i = 0; i < GameCore.Melee.InBodies.Count; i++) _thrown.Add((GameCore.Melee.InBodies[i], 2, GameCore.Melee.InBodies[i].Item));
+            for (int i = 0; i < GameCore.Melee.InCover.Count; i++) if (NearFriend(GameCore.Melee.InCover[i].X, GameCore.Melee.InCover[i].Y)) _thrown.Add((GameCore.Melee.InCover[i], 1, GameCore.Melee.InCover[i].Item));
+            for (int i = GameCore.Melee.OnFloor.Count - 1; i >= 0; i--) if (TerrainMap.GroundItems.Contains(GameCore.Melee.OnFloor[i].G) && NearFriend(GameCore.Melee.OnFloor[i].Wx, GameCore.Melee.OnFloor[i].Wy)) _thrown.Add((GameCore.Melee.OnFloor[i], 3, GameCore.Melee.OnFloor[i].G.Item));
+            _thrown.Sort(ByFriend);                                                             // the nearest to a friend first: they are what a full packet keeps
+            w.Flush(); int n = System.Math.Max(0, System.Math.Min(System.Math.Min(ThrownMax, _thrown.Count), (Packet - (int)w.BaseStream.Length - 1) / ThrownBytes));
+            w.Write((byte)n);
+            short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000);
+            for (int i = 0; i < n; i++)
+            {
+                var (o, kind, item) = _thrown[i];
+                if (!ThrownTags.TryGetValue(o, out var tag)) { tag = new Tag { Id = ++_nextThrown }; ThrownTags.Add(o, tag); }
+                w.Write(tag.Id); w.Write((byte)kind); w.Write((ushort)Idx(_wepIdx, WeaponDatabase.Get(item.Category ?? "melee", item.Key)));
+                if (o is GameCore.Melee.Flying f) { w.Write(Q(f.X)); w.Write(Q(f.Y)); w.Write((short)Mathf.RoundToInt(Mathf.Repeat(f.Deg, 360f))); w.Write((short)Mathf.RoundToInt(Mathf.Atan2(f.Dy, f.Dx) * Mathf.Rad2Deg)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(f.Speed * 4f), 0, 255)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(f.H * 100f), 0, 255)); }
+                else if (o is GameCore.Melee.Lodged l) { w.Write((short)l.X); w.Write((short)l.Y); w.Write(Q(l.Wx)); w.Write(Q(l.Wy)); w.Write((short)Mathf.RoundToInt(l.Deg)); }
+                else if (o is GameCore.Melee.Stuck s) { w.Write((ushort)IdOf(s.In)); w.Write((short)Mathf.RoundToInt(s.Deg)); w.Write((byte)((s.Side >= 0f ? 1 : 0) | (s.Pulling ? 2 : 0))); }
+                else { var g = (GameCore.Melee.Lying)o; w.Write(Q(g.Wx)); w.Write(Q(g.Wy)); w.Write((short)Mathf.RoundToInt(g.Deg)); }
+            }
+        }
+        static List<ThrownIn> ReadThrown(BinaryReader r)
+        {
+            int n = r.ReadByte(); var l = new List<ThrownIn>(n); float P() => r.ReadInt16() / 16f;
+            for (int i = 0; i < n; i++)
+            {
+                var t = new ThrownIn { Id = r.ReadUInt16(), Kind = r.ReadByte(), Wep = r.ReadUInt16() };
+                if (t.Kind == 0) { t.X = P(); t.Y = P(); t.Deg = r.ReadInt16(); t.Dir = r.ReadInt16(); t.Speed = r.ReadByte() / 4f; t.H = r.ReadByte() / 100f; }
+                else if (t.Kind == 1) { t.Tx = r.ReadInt16(); t.Ty = r.ReadInt16(); t.X = P(); t.Y = P(); t.Deg = r.ReadInt16(); }
+                else if (t.Kind == 2) { t.Unit = r.ReadUInt16(); t.Deg = r.ReadInt16(); t.Flags = r.ReadByte(); }
+                else { t.X = P(); t.Y = P(); t.Deg = r.ReadInt16(); }
+                l.Add(t);
+            }
+            return l;
+        }
+        /// <summary>On a client: Melee's lists are the host's, rebuilt each snapshot (the objects kept by id). The Verger's scythe in Air is left alone.</summary>
+        static void ApplyThrown(List<ThrownIn> l)
+        {
+            GameCore.Melee.Air.RemoveAll(f => !f.Owned); GameCore.Melee.InBodies.Clear(); GameCore.Melee.InCover.Clear(); GameCore.Melee.OnFloor.Clear();
+            if (l == null) return; Tables();
+            foreach (var t in l)
+            {
+                if (t.Wep >= _wep.Count) continue;
+                var (cat, key) = _wep[t.Wep]; ThrownById.TryGetValue(t.Id, out var had);
+                InventoryItem Item() => new InventoryItem { Id = $"weapon_{cat}_{key}", Name = WeaponDatabase.Get(cat, key).Name, Type = "weapon", Category = cat, Key = key, Qty = 1 };
+                if (t.Kind == 0) { var f = had as GameCore.Melee.Flying ?? new GameCore.Melee.Flying { Item = Item() }; float a = t.Dir * Mathf.Deg2Rad; f.X = t.X; f.Y = t.Y; f.Dx = Mathf.Cos(a); f.Dy = Mathf.Sin(a); f.Deg = t.Deg; f.Spin = f.Dx >= 0f ? -900f : 900f; f.Speed = t.Speed; f.H = t.H; GameCore.Melee.Air.Add(f); ThrownById[t.Id] = f; }
+                else if (t.Kind == 1) { var c = had as GameCore.Melee.Lodged ?? new GameCore.Melee.Lodged { Item = Item() }; c.X = t.Tx; c.Y = t.Ty; c.Wx = t.X; c.Wy = t.Y; c.Deg = t.Deg; GameCore.Melee.InCover.Add(c); ThrownById[t.Id] = c; }
+                else if (t.Kind == 2) { if (!Mirror.TryGetValue(t.Unit, out var m)) continue; var s = had as GameCore.Melee.Stuck ?? new GameCore.Melee.Stuck { Item = Item() }; s.In = m; s.Deg = t.Deg; s.Side = (t.Flags & 1) != 0 ? 1f : -1f; s.Pulling = (t.Flags & 2) != 0; GameCore.Melee.InBodies.Add(s); ThrownById[t.Id] = s; }
+                else { var g = had as GameCore.Melee.Lying ?? new GameCore.Melee.Lying { G = new GroundItem { Item = Item() } }; g.G.X = Mathf.FloorToInt(t.X); g.G.Y = Mathf.FloorToInt(t.Y); g.Wx = t.X; g.Wy = t.Y; g.Deg = t.Deg; GameCore.Melee.OnFloor.Add(g); ThrownById[t.Id] = g; }
+            }
+        }
+
+        public static void ResetClient() { Boss.Fights.RemoveAll(f => f.Mirror); ApplyThrown(null); ThrownById.Clear(); Mirror.Clear(); ApplyProps(new PropsIn()); _seenLog = _seenNum = _seenFx = _seenBark = 0; _hostCam = false; DoorAnim.ResetClient(); Execution.Reset(); BulletKit.Reset(); VergerScythe.Reset(); VergerPhase2.Reset(); if (BossFrame.Current?.IsMirror == true) BossFrame.Reset(); }
         static ICombatant Resolve(byte t, ulong id) => t == 1 ? Net.PlayerOf(id) : t == 2 && Mirror.TryGetValue((int)id, out var m) ? m : null;
 
         /// <summary>On a client: the clock, the lines, the numbers, the effects and the enemies of the host's snapshot.</summary>
@@ -594,14 +676,15 @@ namespace GameCore
                     else { if (e.A >= _mut.Count) continue; var (tier, key) = _mut[e.A]; m = tier == "special" ? (key == "specimen" ? new Mutant(SpecimenGrown.Name, e.X, e.Y, SpecimenGrown.BrainDef) : key == "pallid_elder" ? new Mutant(MotherHollow.Name, e.X, e.Y, MotherHollow.Def) : key == "orderly" ? new Mutant(OrderlyFrame.Name, e.X, e.Y, OrderlyFrame.Def) : new Mutant(Gaunt.ElderName, e.X, e.Y, Gaunt.ElderDef)) : tier == "hound" ? new Mutant(Hound.DefOf(key).Name, e.X, e.Y, Hound.DefOf(key)) : tier == "ward" ? new Mutant(MutantDatabase.Wards[key].Name, e.X, e.Y, MutantDatabase.Wards[key]) : new Mutant(key, e.X, e.Y, MutantDatabase.Get(tier, key)); }
                     Mirror[e.Id] = m; EncounterState.Enemies.Add(m);
                 }
-                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 20000 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); Hound.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
+                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 20000 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m is HumanEnemy hs && (e.GPose == GaveUp) != (hs.Morale == "Surrendered")) { hs.Morale = e.GPose == GaveUp ? "Surrendered" : "Steady"; if (e.GPose == GaveUp) hs.EquippedWeapon = null; } if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); Hound.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
+            if (GauntBoss.Shown != null) foreach (var g in Mirror.Values) if (g.Name == Gaunt.Name) g.MaxHp = GauntBoss.MiniHp;   // during his fight every small Gaunt is a mini: its bar is out of 1000
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
+            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); ApplyThrown(o.Thrown); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)
@@ -611,9 +694,12 @@ namespace GameCore
                 if (f.Seq <= _seenFx) continue; _seenFx = f.Seq;
                 var actor = Resolve(f.ActorT, f.Actor); if (f.Kind != Px && f.Kind != PsiHit && f.Kind != Stagger && actor == null) continue;
                 if (f.Kind == Px && f.Px.StartsWith("card:")) { var c = f.Px.Substring(5).Split('\n'); Boss.NameCard(c[0], c.Length > 1 ? c[1] : ""); continue; }   // a boss name card (Boss.Splash)
-                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
+                bool lifted = Lifted(KindName(f.Kind), (f.Flags & 128) != 0);
+                var ev = new FxEvent { Kind = KindName(f.Kind), Actor = actor, Target = Resolve(f.TargetT, f.Target), Rounds = lifted || f.Kind == Finisher && f.Rounds == 99 ? 1 : f.Rounds, Lift = lifted ? (f.Rounds - 128) / 16f : 0f, HeadOff = f.Kind == Finisher && f.Rounds == 99, Hit = (f.Flags & 1) != 0, Jammed = (f.Flags & 2) != 0, NoLos = (f.Flags & 4) != 0, Psi = (f.Flags & 8) != 0, Killed = (f.Flags & 16) != 0,
                     Pellet = (f.Flags & 32) != 0, Flying = (f.Flags & 64) != 0, Landed = (f.Flags & 128) != 0, FromX = f.FromX, FromY = f.FromY, ToX = f.ToX, ToY = f.ToY, EndX = f.EndX, EndY = f.EndY, Overkill = f.Overkill, Seconds = f.Seconds, Px = f.Px, Now = true };
-                if (f.Weapon < _wep.Count && Player.Current != null) { var (cat, key) = _wep[f.Weapon]; ev.Weapon = Player.Current.MakeWeapon(cat, key); }
+                int wi = f.Weapon == 0xFFFF ? 0xFFFF : f.Weapon & ~LeftHand; if (wi < _wep.Count && Player.Current != null) ev.Weapon = WeaponFromWire(Player.Current, wi, actor is Player his ? wi != f.Weapon ? his.OffhandWeapon : his.EquippedWeapon : null);      // his own one, so the hand that holds it kicks
+                if (f.Kind == Melee) GameCore.Melee.NetSwing(actor, f.Rounds);
+                if (f.Kind == Shot && ev.Flying) Gunplay.Ghost(ev);                                   // the host flies the round; this machine draws its own copy
                 CombatFx.Pending.Add(ev);
             }
         }

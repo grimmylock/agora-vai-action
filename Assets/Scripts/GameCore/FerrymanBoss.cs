@@ -77,7 +77,7 @@ namespace GameCore
         public static float DamageMult(ICombatant u) => Under(Boss.Of(u)) ? SubScale : 1f;
         public static float Alpha(ICombatant u) { if (_sub.Count == 0 || !(Boss.Of(u) is Boss.Fight f) || !_sub.TryGetValue(f, out var s)) return 1f; float k = Time.time - s.at; return s.on ? 1f - Mathf.Clamp01(k / SinkFade) : Mathf.Clamp01(k / SurfaceFade); }
         public static ushort NetExtra(Boss.Fight f) => f != null && f.Def == Def && Under(f) ? (ushort)1 : (ushort)0;
-        public static void FromNet(Boss.Fight f, ushort x) { if (f == null || f.Def != Def) return; SetSub(f, (x & 1) != 0); Darken(); }
+        public static void FromNet(Boss.Fight f, ushort x) { if (f == null || f.Def != Def) return; SetSub(f, (x & 1) != 0); if (!f.Finished) Darken(); }
 
         public static void Tick(float dt)
         {

@@ -12,8 +12,10 @@ namespace GameCore
 {
     public class PlayerController : MonoBehaviour
     {
+        public static Vector3? TestAt; public static System.Func<Rt.Input> TestInput;      // the automatic Unity check plays the player (Editor/AutoCheckSuit.cs); null in the game
         private void Awake() { Radiant.Init(); ExecPose.Warm(); Rt.On = true; Rt.Reset(); Time.timeScale = 1f; }   // real-time fork: the game runs on the clock (Rt.cs); the harness stays turn-based
 
+        private void OnApplicationQuit() => Net.SaveGuest();   // co-op: a joined player's own character
         private void Update() { Perf.Frame(Time.unscaledDeltaTime); using (Perf.Sec("PlayerController.Update")) UpdateInner(); }
         private void UpdateInner()
         {
@@ -68,13 +70,30 @@ namespace GameCore
             if (k == null && !panel) return;
             if (k != null && k.eKey.wasPressedThisFrame && (panel || Rt.Paused || !player.IsAlive() || Body.Down(player)))   // 2026-11-29 (Yan: E did nothing): say why, once per press
             { string why = panel ? "a panel or cutscene is open (ModalOpen=" + GameState.Current.ModalOpen + ", cutscene=" + Story.InCutscene + ")" : Rt.Paused ? "the game is paused" : !player.IsAlive() ? "you are dead" : "you are down"; Debug.Log("[INPUT] E ignored: " + why); }
-            if (!panel && k.escapeKey.wasPressedThisFrame && Time.frameCount != HudView.PackClosedFrame && (Rt.Paused || !HudView.CloseOldPanels())) { Rt.Paused = !Rt.Paused; Time.timeScale = Rt.Paused ? 0f : Rt.SlowMo ? Rt.SlowScale : 1f; }   // ESC pauses; nothing else does
+            if (!panel && k.escapeKey.wasPressedThisFrame && Time.frameCount != HudView.PackClosedFrame && (Rt.Paused || !HudView.CloseOldPanels())) { Rt.Paused = !Rt.Paused; Time.timeScale = Rt.Paused && !Net.Client ? 0f : Rt.SlowMo ? Rt.SlowScale : 1f; }   // ESC pauses; nothing else does
             if (Story.InCutscene && !Net.Client && k != null && k.escapeKey.wasPressedThisFrame) { VergerPhase2.Skip(); }     // ESC skips the eel's introduction, or the Verger's hat-and-scythe rite
             if (Rt.Paused && !Net.Client) return;                   // ponytail: ESC still pauses a host's whole world (Yan's rule: no pausing in co-op - with the menu work)
             if (panel || k == null) SquadWheel.Close(); else SquadWheel.Tick(k, m);              // 2026-12-18: Z held = the squad wheel, tapped = rest (below)
-            var mine = panel || k == null ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; }      // 2026-12-07: a scene may walk its actor
+            var mine = panel || k == null || Net.Client && Rt.Paused ? default : Rt.Read(k, m); mine.Skip = Cine.LocalSkip; if (Cine.ScriptFor(player) is Rt.Input si) { si.Skip = Cine.LocalSkip; mine = si; } if (TestInput != null) mine = TestInput();      // 2026-12-07: a scene may walk its actor
             using (Perf.Sec("Net.Tick")) Net.Tick(Time.unscaledTime, mine);                       // RT 7y: a client sends this; a host sends snapshots
-            if (Net.Client) return;                                  // the host's world is the only one: no tick here, the snapshot places you
+            if (Net.Client)                                          // the host's world is the only one: no tick here, the snapshot places you
+            {
+                // ...but what the snapshot only starts must still run out here: the host's hit-stops (or this clock stays at 0.05) and the boss bullets and crack pulses (no hits: the host decides those)
+                Boss.TickStop(); BulletKit.Tick(Time.deltaTime);
+                Rt.Lean(player, Rt.Of(player), mine.Mouse);          // your camera leans with your own crosshair
+                if (TerrainMap.RegionAt(player.X, player.Y) is string here && GameData.MacroMapDatabase.SameMap(here, MacroState.Current.CurrentZoneId)) MacroState.Current.CurrentZoneId = here;   // which shop B opens
+                // the rest of Rt.WorldTick that only moves or clears what this screen draws (each decides hits on the host only)
+                Swarm.Tick(Time.deltaTime); FirePools.Tick(Time.time); Hazards.Tick(Time.deltaTime); FerrymanBoss.Tick(Time.deltaTime); TestingGround.ExpireNumbers(); Melee.NetTick(Time.deltaTime); Gunplay.FlyGhosts(Time.deltaTime);
+                if (!panel && !Rt.Paused && k != null)
+                {
+                    if (k.qKey.wasPressedThisFrame) player.CycleAmmoType(); if (k.yKey.wasPressedThisFrame) player.CycleWeapons();   // your own weapons: the next Input packet tells the host
+                    if (k.uKey.wasPressedThisFrame) player.ToggleFlashlight();
+                    if (k.mKey.wasPressedThisFrame) WorldUI.Toggle();
+                    if (k.bKey.wasPressedThisFrame) ShopUI.Toggle(); if (k.pKey.wasPressedThisFrame) CharacterUI.ShowSheet();
+                    if (k.jKey.wasPressedThisFrame) QuestUI.Toggle(); if (Keybinds.Pressed(k, Keybinds.Search)) Net.Search();
+                }
+                return;
+            }
             if (Time.frameCount % 30 == 0) foreach (var j in Player.All) if (j != player || !HudView.PackOpen) Pack.DropOverflow(j);   // nothing is carried outside the bag (a friend's pack is never open on the host)
             if (player.IsAlive()) { Squad.Apply(player, mine); using (Perf.Sec("Rt.PlayerTick")) Rt.PlayerTick(player, mine); }   // 2026-12-18: your squad's order and ping       // co-op: the local player's devices become one Input packet
             foreach (var j in Player.All) if (j != player && j.IsAlive())                         // joined players, on their last packet (presses spent once)
@@ -82,7 +101,9 @@ namespace GameCore
                 var ji = Net.TakeInput(j); Squad.Apply(j, ji); bool edge = ji.Use && !_remoteUse.Contains(j); if (ji.Use) _remoteUse.Add(j); else _remoteUse.Remove(j);
                 if (ji.Pick1 > 0) TalkBox.Pick(j, ji.PickSeq, ji.Pick1 - 1);
                 if (edge && (Emplacement.TryInteract(j) || Tier2Story.TryUseDoor(j) || Execution.TryStart(j) || TalkBox.Press(j))) continue;       // 2026-12-02: a friend's E on an open human is an execution too                                      // a friend presses E at the crewman on the slab: the eel's cutscene
-                if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) != null) { InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
+                if (edge && Rt.DownedNear(j) == null && Net.FriendLoot(j)) continue;                       // their E on a body or on what lies at their feet
+                if (edge && !Body.Down(j) && Melee.PullLodged(j)) { Rt.Reach(j, j.X, j.Y); continue; }     // their blade, stuck in cover
+                if (edge && !Body.Down(j) && Rt.DownedNear(j) == null && TerrainMap.GetNearbyInteractiveObject(j) is InteractiveObjectInstance near) { Rt.Reach(j, near.X, near.Y); InteractionEngine.AttemptInteract(j); continue; }   // 2026-12-08: a friend's E at a locker, lever or pump (it only ever worked for the host)
                 Rt.PlayerTick(j, Cine.ScriptFor(j) ?? (Story.InCutscene ? default : ji));                                // and in a cutscene they stand still, like the host
             }
             foreach (var dead in Player.All) if (!dead.IsAlive()) Execution.Abort(dead);          // 2026-12-02: an executor who died mid-way lets his victim go
@@ -98,20 +119,21 @@ namespace GameCore
                 var ground = TerrainMap.GetGroundItemsAt(player.X, player.Y);
                 if (Emplacement.TryInteract(player)) { }                                                                                                  // the Barrier's tower gun: E climbs up or down before anything else can take the press (a corpse or an item beside the nook used to eat it)
                 else if (Tier2Story.TryUseDoor(player) || TalkBox.Press(player)) { }                                             // Boss 3: the crewman on the slab: examine him (the introduction) instead of looting
-                else if (corpse != null) { if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
+                else if (corpse != null) { Rt.Reach(player, corpse.X, corpse.Y); if (!Boss.TryWake(player, corpse)) CorpseLootUI.Open(corpse); }   // Boss 1: the Visor's body
                 else if (ground.Count > 0)
                 {
+                    Rt.Reach(player, player.X, player.Y);
                     foreach (var g in ground) { player.AddItem(g.Item); TerrainMap.GroundItems.Remove(g); }
                     GameLog.Write(ground.Count == 1 ? $"Picked up {ground[0].Item.Name}." : $"Picked up {ground.Count} items.");
                     Sfx.Play("pickup");
                     foreach (var g in ground) Melee.EquipIfEmptyHanded(player, g.Item);   // RT 7a: your thrown weapon back in hand
                 }
-                else if (Melee.PullLodged(player)) { }                                  // RT 7a: a blade stuck in cover next to you
-                else InteractionEngine.AttemptInteract(player);
+                else if (Melee.PullLodged(player)) Rt.Reach(player, player.X, player.Y);                                  // RT 7a: a blade stuck in cover next to you
+                else { if (TerrainMap.GetNearbyInteractiveObject(player) is InteractiveObjectInstance near) Rt.Reach(player, near.X, near.Y); InteractionEngine.AttemptInteract(player); }
                 } catch (System.Exception ex) { Debug.LogError("[INPUT] E handler threw: " + ex); GameLog.Write("[DEV] E failed: " + ex.Message); }   // 2026-12-06 (Yan: NPC interaction does nothing): an exception here used to vanish into one red Console line
                 return;
             }
-            if (Keybinds.Pressed(k, Keybinds.Search)) { if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
+            if (Keybinds.Pressed(k, Keybinds.Search)) { Rt.Reach(player, player.X, player.Y); if (!AnomalyEngine.TrySearchAnomaly(player)) { ZoneTravel.SearchArea(); QuestSystem.TryInvestigate(); } return; }
             if (k.qKey.wasPressedThisFrame) { player.CycleAmmoType(); return; }
             if (k.yKey.wasPressedThisFrame) { player.CycleWeapons(); return; }
             if (!Rt.On && k.zKey.wasPressedThisFrame && !EncounterState.InCombat) { WorldDays.Rest(); return; }   // turn-based only; in real time Z is the squad (hold: the wheel, tap: the hound's special; Yan, 2026-12-20: "unbind rest from Z") - rest has no key in real time yet

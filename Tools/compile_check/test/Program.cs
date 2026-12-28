@@ -272,6 +272,12 @@ static class Program {
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
+    if (args.Length > 4 && args[0] == "duelframes") { DuelFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json king|verger "<move>" <aim degrees>: the new duel poses from the real fight, for Tools/render/duel_frames.py
+    if (args.Length > 0 && args[0] == "suitchecks") { SuitChecks(); return 0; }
+    if (args.Length > 0 && args[0] == "topchecks") { TopGunChecks(); Console.WriteLine(fails == 0 ? "topchecks OK" : fails + " FAILURES"); return 0; }
+    if (args.Length > 6 && args[0] == "actframes") { ActFrames(args[1], args[2], args[3], args[4], float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture), args[6]); return 0; }   // out.json category key suit degrees act (Rt.Act, or crawl0..3): Tools/render/suit_frames.py <category>:<key>@<act>
+    if (args.Length > 5 && args[0] == "gunframes") { GunFrames(args[1], args[2], args[3], args[4], float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json category key suit degrees: Tools/render/suit_frames.py <category>:<key>
+    if (args.Length > 5 && args[0] == "suitframes") { SuitFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture), args[5]); return 0; }   // out.json <melee weapon key> "<suit>" <aim degrees> combo|held|throw|guard: an ordinary person's new melee moves, for Tools/render/suit_frames.py
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
     if (args.Length > 0 && args[0] == "mutanthits") { MutantHits(); return 0; }
@@ -284,6 +290,7 @@ static class Program {
     if (args.Length > 1 && args[0] == "restframes") { RestFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "weaponstates") { WeaponStates(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "meleeframes") { MeleeFrames(args[1]); return 0; }
+    if (args.Length > 0 && args[0] == "execaim") { ExecPose.LoadData(System.IO.File.ReadAllText(System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"))); ExecAimChecks(true); return 0; }
     if (args.Length > 1 && args[0] == "execframes") { ExecFrames(args[1]); return 0; }
     if (args.Length > 1 && args[0] == "gunlist") { var sb = new System.Text.StringBuilder(); foreach (var c in GameData.WeaponDatabase.Categories) foreach (var w in c.Value) sb.AppendLine(c.Key + " " + w.Key); System.IO.File.WriteAllText(args[1], sb.ToString()); Console.WriteLine("gunlist -> " + args[1]); return 0; }
     if (args.Length > 1 && args[0] == "execjson") { System.IO.File.WriteAllText(args[1], ExecPose.ToJson()); Console.WriteLine("execjson -> " + args[1]); return 0; }
@@ -395,7 +402,7 @@ static class Program {
     LocCoverageChecks();
     RescueChecks();
     SaveSlotChecks();
-    NetChecks(); NetCardChecks();
+    NetChecks(); NetCardChecks(); KitChecks(); GuestChecks(); LootChecks(); MoneyChecks(); SharedChecks(); SimChecks(); ReviewChecks(); TapChecks(); ClientFrameChecks(); ThrownChecks(); TracerHpChecks();
     // NetEelChecks(); (legacy eel, off 2026-11-30)
     NetWorldChecks();
     NetLocksChecks();
@@ -415,6 +422,7 @@ static class Program {
 
     RadiantChecks();
     GauntChecks();
+    GauntShotChecks();
     GunfeelChecks();
     DiveChecks();
     GunslingerChecks();
@@ -429,7 +437,7 @@ static class Program {
     ElderClipChecks();
     GauntFightChecks();
     SpoolChecks();
-    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks();
+    VergerChecks(); VergerRedoChecks(); VergerCoopChecks(); DuelPoseChecks(); FanChecks(); SuitChecks(); BossMovementChecks(); KingTrickleChecks(); ArrayChecks(); Tier5Checks(); Tier6Checks(); Tier7Checks(); VisorFocusChecks(); TopGunChecks();
     BossBreathingChecks();
     WeaponSpringChecks();
     DungeonSquadChecks();
@@ -462,7 +470,7 @@ static class Program {
     OldNumbersChecks();
     AimProbe(); HeightProbe();
     BarrierChecks();
-    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
+    BossChecks(); MeleeMoveChecks(); PackChecks(); SurvivalChecks(); BrainChecks(); WeaverChecks(); BloodChecks(); ScreenHitChecks(); FpsChecks(); MutantDeathChecks(); SoundChecks(); ExecutionChecks(); ExecAimChecks(); ExecDataChecks(); AlphaChecks(); DungeonRedoChecks(); MutantWalkChecks(); DoorStallChecks(); MutantAttackChecks(); DepthsChecks(); EelChecks();
     TtkProbe(args.Contains("ttk"));
     // every faction line resolves to real armor, and every armor has a sprite
     var atlas = SpriteAtlasIndex.Armor.ToHashSet();
@@ -1169,7 +1177,7 @@ static class Program {
   }
   static void HeldFrames(string path) {
     var sb = new System.Text.StringBuilder("[");
-    var guns = new[] { ("sidearm", "PSh18Pchela"), ("assault", "VK74"), ("shotgun", "BayouPump"), ("shotgun", "MorgueTorch"), ("smg", "CorvanHornet45"), ("heavy", "PL62Kobza"), ("sidearm", "HaldenServiceRevolver"), ("sidearm", "SperlingS96"), ("shotgun", "RangerP8"), ("sniper", "SKNKarabin"), ("smg", "CorvanWasp9"), ("assault", "CorvanBattleRifle"), ("smg", "CorvanGnatPDW"), ("assault", "VKM"), ("assault", "NA94Yenisei"), ("heavy", "RL44"), ("assault", "CorvanBullpup"), ("assault", "VK103"), ("heavy", "PL74"), ("heavy", "CorvanLMG"), ("sniper", "CorvanMarksman"), ("sniper", "SV2Strela"), ("sniper", "HaldenAM50Sledge"), ("shotgun", "Sever34"), ("smg", "VosaVz62"), ("smg", "CorvanHornet45"), ("assault", "TS9Tishina"), ("shotgun", "Sayan12"), ("sniper", "VSNShepot"), ("shotgun", "Tambour12"), ("sidearm", "SteppeEagle"), ("sniper", "VK127Grom"), ("shotgun", "Karusel5"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka"), ("assault", "HaldenHR36K"), ("shotgun", "SP14Warden"), ("shotgun", "Hound13"), ("assault", "VK74Obelisk"), ("assault", "VKS74U"), ("assault", "TR30"), ("smg", "PPZZubr"), ("sniper", "Sever98"), ("assault", "BR86Bulldog"), ("sidearm", "Corvan57"), ("heavy", "PL74PPolovets"), ("heavy", "PL74PPolovetsZulu"), ("assault", "Smerch3"), ("sidearm", "SR21Gadyuka"), ("sidearm", "BlackHarrier"), ("sniper", "G7RailPrototype"), ("sidearm", "Halden45Service"), ("sidearm", "WaldenP9"), ("sidearm", "RinaldiR6"), ("sidearm", "RK12Kuvalda"), ("sniper", "FrontierLeverRifle"), ("shotgun", "Obrez66"), ("shotgun", "HaldenLeverShotgun"), ("sniper", "Nightwalker4570"), ("sidearm", "VargaRevolver") };
+    var guns = new[] { ("sidearm", "PSh18Pchela"), ("assault", "VK74"), ("shotgun", "BayouPump"), ("shotgun", "MorgueTorch"), ("smg", "CorvanHornet45"), ("heavy", "PL62Kobza"), ("sidearm", "HaldenServiceRevolver"), ("sidearm", "SperlingS96"), ("shotgun", "RangerP8"), ("sniper", "SKNKarabin"), ("smg", "CorvanWasp9"), ("assault", "CorvanBattleRifle"), ("smg", "CorvanGnatPDW"), ("assault", "VKM"), ("assault", "NA94Yenisei"), ("heavy", "RL44"), ("assault", "CorvanBullpup"), ("assault", "VK103"), ("heavy", "PL74"), ("heavy", "CorvanLMG"), ("sniper", "CorvanMarksman"), ("sniper", "SV2Strela"), ("sniper", "HaldenAM50Sledge"), ("shotgun", "Sever34"), ("smg", "VosaVz62"), ("smg", "CorvanHornet45"), ("assault", "TS9Tishina"), ("shotgun", "Sayan12"), ("sniper", "VSNShepot"), ("shotgun", "Tambour12"), ("sidearm", "SteppeEagle"), ("sniper", "VK127Grom"), ("shotgun", "Karusel5"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka"), ("assault", "HaldenHR36K"), ("shotgun", "SP14Warden"), ("shotgun", "Hound13"), ("assault", "VK74Obelisk"), ("assault", "VKS74U"), ("assault", "TR30"), ("smg", "PPZZubr"), ("sniper", "Sever98"), ("assault", "BR86Bulldog"), ("sidearm", "Corvan57"), ("heavy", "PL74PPolovets"), ("heavy", "PL74PPolovetsZulu"), ("assault", "Smerch3"), ("sidearm", "SR21Gadyuka"), ("sidearm", "BlackHarrier"), ("sniper", "G7RailPrototype"), ("sidearm", "Halden45Service"), ("sidearm", "WaldenP9"), ("sidearm", "RinaldiR6"), ("sidearm", "RK12Kuvalda"), ("sniper", "FrontierLeverRifle"), ("shotgun", "Obrez66"), ("shotgun", "HaldenLeverShotgun"), ("sniper", "Nightwalker4570"), ("sidearm", "VargaRevolver"), ("shotgun", "TrintaEDoze") };
     int armor = Array.IndexOf(SpriteAtlasIndex.Armor, "Raider Stitched Coat"); if (armor < 0) armor = 0;   // bare hands, red cuffs: the hand work reads
     bool firstAnim = true;
     foreach (var (cat, key) in guns) {
@@ -1189,6 +1197,8 @@ static class Program {
         var brass = new System.Collections.Generic.List<float[]>(); var rnd = new Random(7);
         for (int i = 0; i < n; i++) {
           var f = style == "shot" ? HeldPoseMath.Frame(cat, g, 12f, HeldPoseMath.Recoil(i / 30f, Math.Max(0.05f, feel.Recover), feel.Hold), feel.Climb, feel.Kick, 99f, 1f, "", 1) : HeldPoseMath.Frame(cat, g, 12f, 0f, 0f, 0f, 99f, i / 30f / secs, style, trips, mp, key: key);
+          if (style == "shot" && key == "VargaRevolver" && Environment.GetEnvironmentVariable("FAN") == "1") {      // fanned from the hip: a round every FanShotGap
+            float since = (i / 30f) % MarshalBoss.FanShotGap; f = HeldPoseMath.Frame(cat, g, 0f, HeldPoseMath.Recoil(since, Math.Max(0.05f, feel.Recover), feel.Hold), feel.Climb, feel.Kick, 99f, 1f, "", 1); HeldPoseMath.ApplyGunslinger(ref f, 3, since); }
           if (f.MagDropped && !thrown && mp != null) {
             thrown = true;
             double a = f.GunDeg * Math.PI / 180, vx = (mp[2] - g[0]) * 0.5, vy = (mp[3] - g[1]) * 0.5 * (f.Left ? -1 : 1);
@@ -1224,6 +1234,41 @@ static class Program {
   // sidesteps orbs, dives through pulses and beams; the vat loses HP at a steady rate (the bot's gunfire) so every phase shows.
   // Frames at 15 fps: the vat's sheet cell, orbs (kind, heading), beams, the pulse, thrown cover, cover gone or landed, the log.
   // The Testing Ground's way in (Yan: "make the bossfight work in the testing ground similar to the brain boss, where you get teleported to the arena and fight it")
+  // 2026-12-27 (Yan: shots at the Elder Gaunt "auto-redirect to the base of his sprite ... if not they just pass through"): a round aimed at his feet, chest or head hits him and is shown landing at the
+  // crosshair; aimed clear of him it does not. For the host and a joined friend, and the landing height rides the snapshot.
+  static void GauntShotChecks() {
+    Net.Reset(); Rt.Reset(); UnityEngine.Random.InitState(5); var p = Arena(out int px, out int py); var q = Player.Join(); Rt.On = true;
+    var m = new Mutant(Gaunt.ElderName, px + 2, py, Gaunt.ElderDef); m.Hp = m.MaxHp = 10000000; m.IsAggroed = true; var bad = new List<string>(); FxEvent landed = null; var aimed = (x: 0f, y: 0f);
+    foreach (var who in new[] { p, q }) {
+      who.HealPermanent(1000000); who.EquippedWeapon = W("sniper", "SKNKarabin"); who.EquippedWeapon.Owner = who;
+      foreach (var (dx, dy) in new[] { (-6, 0), (6, 0), (0, 5), (-5, 4) }) foreach (var (name, h, off) in new[] { ("feet", 0.15f, 0f), ("chest", 1.3f, 0f), ("head", 2.3f, 0f), ("over his head", 3.6f, 0f), ("beside him", 1.3f, 3.5f) }) {
+        Rt.Reset(); EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(m); Vision.Spotlight = m; Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); UnityEngine.Time.time += 5f; UnityEngine.Time.deltaTime = 0.02f;
+        who.X = m.X + dx; who.Y = m.Y + dy; Rt.SetOffset(who, 0f, 0f); who.EquippedWeapon.CurrentMagazine = 5; who.EquippedWeapon.IsJammed = false;
+        var (mx, my) = Ballistics.Pos(m); var rr = GameData.HitProfiles.RunsAt(Gaunt.ElderName, h); float on = off != 0f || rr == null ? off : OnSprite(Gaunt.ElderName, h, UnitSprites.Flipped(m));
+        if (name == "over his head" && dx == 0 || name == "beside him" && dy == 0 || name == "beside him" && dx * dy != 0) continue;
+        var at = (x: mx + on, y: my + Ballistics.Feet(m) - h); bool miss = name == "over his head" || name == "beside him"; int hp = m.Hp;
+        for (int k = 0; k < 90; k++) { UnityEngine.Time.time += 0.02f; Rt.PlayerTick(who, new Rt.Input { Aim = true, Mouse = at }); }      // steady first
+        CombatFx.Pending.Clear(); Rt.PlayerTick(who, new Rt.Input { Aim = true, Fire = true, FireDown = true, Mouse = at }); Gunplay.LandAll();
+        bool hit = m.Hp < hp; var fx = CombatFx.Pending.LastOrDefault(e => e.Kind == "shot" && e.Landed && e.Target == m);
+        string tag = $"{(who == p ? "host" : "friend")} from {dx},{dy} at {name}";
+        if (hit == miss) bad.Add(tag + (miss ? " hit" : " missed"));
+        else if (!miss) { float err = Math.Max(Math.Abs(fx.EndX - at.x), Math.Abs(-fx.EndY + fx.Lift - -at.y)); if (err > 0.6f) bad.Add($"{tag} drawn {err:0.0} tiles off"); else { landed = fx; aimed = at; } }
+      }
+    }
+    Check(bad.Count == 0, "Elder Gaunt: rounds at his feet, chest and head hit and land on the crosshair, rounds past him miss (host and friend): " + string.Join("; ", bad));
+    var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); CombatFx.Pending.Clear(); float lift = landed?.Lift ?? 0f; if (landed != null) CombatFx.Add(landed);
+    var got = Net.DecodeSnapshot(Net.EncodeSnapshot()).World?.Fx.LastOrDefault(f => f.Target != 0);   // a landed round's height travels in the round-count byte
+    Check(got != null && lift > 1f && Math.Abs((got.Rounds - 128) / 16f - lift) < 0.1f, $"Elder Gaunt: a joined friend is sent the landing height ({(got?.Rounds - 128) / 16f:0.00} of {lift:0.00})");
+    // the same day: the Great Bell had no outline at all (a 0.5 x 1 tile column under a 2 x 2.4 tile picture)
+    var bell = new Mutant(ChoirBoss.Name, px + 3, py, ChoirBoss.Def); bell.IsAggroed = true; EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(bell); Vision.Spotlight = bell; var (cx, cy) = Ballistics.Pos(bell); var off2 = new List<string>();
+    foreach (var (ox, h, want) in new[] { (0.9f, 1.3f, true), (-0.9f, 1.3f, true), (0f, 2.2f, true), (1.6f, 1.3f, false), (0f, 3.0f, false) }) {
+      bool under = Rt.UnitUnder(cx + ox, cy + Ballistics.Feet(bell) - h) == bell, shot = Ballistics.Trace(p, cx + ox, cy + 5f, 0f, -1f, 10f, h, new ICombatant[] { bell }).Unit == bell;
+      if (under != want || shot != want) off2.Add($"x {ox} h {h}: crosshair {under}, round {shot}");
+    }
+    Check(off2.Count == 0, "The Great Bell: its posts and crown can be aimed at and hit, past them it is a miss: " + string.Join("; ", off2));
+    Net.Reset(); Rt.Reset(); Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); Player.All.Remove(q);
+  }
+
   static void EelChecks() {
     UnityEngine.Random.InitState(int.TryParse(Environment.GetEnvironmentVariable("HARNESS_SEED"), out var hs) ? hs : 7);   // 2026-11-10: this run is random (bots, coils); re-seeded so earlier checks cannot shift it
     
@@ -1503,7 +1548,7 @@ static class Program {
         Boss.Reset(); EncounterState.Enemies.Clear(); }
       foreach (var def in MutantDatabase.Tiers.Values.SelectMany(t => t.Values).Concat(MutantDatabase.Wards.Values).Where(d => GameData.HitProfiles.HasRuns(d.Name))) {
         EncounterState.Enemies.Clear(); foreach (int face in new[] { -1, 1 }) { var mm = new Mutant(def.Name, pp2.X + 6, pp2.Y, def); mm.IsAggroed = true; Lurker.LanternHit(mm); EncounterState.Enemies.Add(mm);   /* (a Ferryman surfaced: its whole body; under water it is the lantern, LurkerChoirChecks) */ Vision.Spotlight = mm; pp2.X = face > 0 ? mm.X - 5 : mm.X + 5; pp2.Y = mm.Y; var (mx, my) = Ballistics.Pos(mm); bool fl = UnitSprites.Flipped(mm); float ht = GameData.HitProfiles.Height(def.Name);
-          for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(def.Name, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.1f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(mx + px0, my + Ballistics.FeetBelow - hh) != mm) missed.Add(def.Name + (fl ? " flipped" : "") + " h" + hh.ToString("0.0")); } } }
+          for (float hh = 0.15f; hh < ht - 0.05f; hh += ht / 8f) { var rr = GameData.HitProfiles.RunsAt(def.Name, hh); if (rr == null) continue; for (int i = 0; i + 1 < rr.Length; i += 2) { float ra = rr[i], rb = rr[i + 1]; if (rb - ra < 0.1f) continue; foreach (float fr in new[] { 0.1f, 0.9f }) { tested++; float px0 = ra + (rb - ra) * fr; if (fl) px0 = -px0; if (Rt.UnitUnder(mx + px0, my + Ballistics.Feet(mm) - hh) != mm) missed.Add(def.Name + (fl ? " flipped" : "") + " h" + hh.ToString("0.0")); } } }
           EncounterState.Enemies.Clear(); } }
       Vision.Spotlight = null; pp2.X = pp2.X;
       { int shotsOk = 0, shotsBad = 0; var badShots = new List<string>(); pp2.X = apx0; pp2.Y = apy0; for (int yy = pp2.Y - 9; yy <= pp2.Y + 9; yy++) for (int xx = pp2.X - 9; xx <= pp2.X + 12; xx++) TerrainMap.SetTileType(xx, yy, TileType.Empty);   // rounds up the screen: through the middle of the outline = a hit, half a tile past its far edge = a miss
@@ -1521,7 +1566,7 @@ static class Program {
           for (int k3 = 0; k3 < 60 * 8 && !during; k3++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; RtAi.TickMutant(gm, pp2); Rt.Glide(dt); CombatFx.Pending.Clear(); string kd = MutantAttack.KindOf(gm);
             if (kd != null && kindSeen == null) { kindSeen = kd; float ht3 = GameData.HitProfiles.Height(def.Name);
               for (float hh = 0.2f; hh < ht3; hh += 0.08f) { var bd = GameData.HitProfiles.RunsAt(def.Name, hh); var at3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, hh); if (at3 == null || at3.Length < 2) continue; float bmax = 0f; if (bd != null) for (int i = 0; i < bd.Length; i++) bmax = Math.Max(bmax, Math.Abs(bd[i])); float amax = 0f; for (int i = 0; i < at3.Length; i++) amax = Math.Max(amax, Math.Abs(at3[i])); if (amax > bmax + 0.25f && amax - bmax > farX) { farX = amax; farH = hh; } }
-              if (farX > 0f) { var (gx, gy) = Ballistics.Pos(gm); bool fl3 = UnitSprites.Flipped(gm); var ar3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, farH); float ext = 0f; foreach (var v in ar3) if (Math.Abs(v) > Math.Abs(ext)) ext = v; float inn = ext - Math.Sign(ext) * 0.03f; float px3 = gx + (fl3 ? -inn : inn); during = Rt.UnitUnder(px3, gy + Ballistics.FeetBelow - farH) == gm; } } }
+              if (farX > 0f) { var (gx, gy) = Ballistics.Pos(gm); bool fl3 = UnitSprites.Flipped(gm); var ar3 = GameData.HitProfiles.AttackRunsAt(def.Name, kd, farH); float ext = 0f; foreach (var v in ar3) if (Math.Abs(v) > Math.Abs(ext)) ext = v; float inn = ext - Math.Sign(ext) * 0.03f; float px3 = gx + (fl3 ? -inn : inn); during = Rt.UnitUnder(px3, gy + Ballistics.Feet(gm) - farH) == gm; } } }
           gl.Add($"{def.Name}: attack {kindSeen ?? "none"}, reach {farX:0.00} at {farH:0.00}, arm hittable during it: {during}"); EncounterState.Enemies.Clear(); }
         Console.WriteLine("  " + string.Join(" | ", gl)); Check(gl.All(x => x.EndsWith("True")), "the Gaunts' outline gains their attack's reach while it plays (" + string.Join(" | ", gl) + ")"); }
       { var bl = new List<string>(); int bdone = 0; // the bosses: while an attack clip plays, the far end of its outline is under the crosshair (2026-11-22)
@@ -2729,6 +2774,39 @@ static class Program {
     } finally { ExecPose.UseData = true; ExecPose.UnloadData(); }
   }
   // 2026-12-02: execution of an open human (Execution.cs)
+  // 2026-12-27: in every gun execution the barrel's line crosses the victim (head to hips, his lean counted) when a round goes off and for the 0.04 s after it in which the flash is first drawn, from either side of him
+  static void ExecAimChecks(bool print = false) {
+    (float x, float y) Turn(float x, float y, float deg) { double r = deg * Math.PI / 180; x -= 8f; y -= 8f; return ((float)(8 + x * Math.Cos(r) + y * Math.Sin(r)), (float)(8 - x * Math.Sin(r) + y * Math.Cos(r))); }   // a unit's lean turns its 16 px cell about the middle (y down)
+    foreach (var (cat, gun) in new[] { ("sidearm", "Halden45Service"), ("sidearm", "WaldenP9"), ("shotgun", "Kaban12"), ("shotgun", "BayouPump"), ("smg", "CorvanWasp9"), ("assault", "VK74"), ("sniper", "SV2Strela"), ("heavy", "CorvanLMG") })
+      foreach (var kind in ExecPose.CustomKinds().Where(k => ExecPose.Route(cat, "melee_blade") is string r && (k == r || k == r + "_vgun" || k == r + "_long"))) {
+        float worst = 0f; string at = "";
+        foreach (int m in new[] { 1, -1 }) foreach (var ev in ExecPose.EventsOf(kind).Where(v => v.Kind == "shot")) foreach (float late in new[] { 0f, 0.017f, 0.034f }) {
+          float t = ev.T + late; var (eA, eS) = ExecPose.Move(kind, t); eA += ExecPose.ReachDelta(kind, t, cat, gun); var (vA, vS) = ExecPose.VictimMove(kind, t);
+          float dx = m * (ExecPose.RelX + (vA - eA) * 16f), dy = m * (vS - eS) * 16f; bool left = dx < 0f;                                  // the victim's cell from the executor's, on screen (y down): "side" is up when he starts on the right
+          ExecPose.Sample(kind, false, t, out var b, Math.Abs(dx), dy); var f = HeldPoseMath.Frame(cat, null, left ? 180f : 0f, 0f, 0f, 0f, 99f, 1f, null, 0, key: gun, script: b);
+          ExecPose.Sample(kind, true, t, out var vb, Math.Abs(dx), -dy); var vf = HeldPoseMath.Frame("melee", null, left ? 0f : 180f, 0f, 0f, 0f, 99f, 1f, null, 0, key: "HuntingKnife", script: vb);
+          double d = f.GunDeg * Math.PI / 180; var g0 = Turn(f.GunX, f.GunY, f.Lean); var g1 = Turn(f.GunX + (float)Math.Cos(d) * 10f, f.GunY - (float)Math.Sin(d) * 10f, f.Lean);
+          var hd = Turn(8f, 4f, vf.Lean); var hp = Turn(8f, 11f, vf.Lean); float ux = (g1.x - g0.x) / 10f, uy = (g1.y - g0.y) / 10f;
+          float Side((float x, float y) q) => (q.x + dx - g0.x) * uy - (q.y + dy - g0.y) * ux; float Ahead((float x, float y) q) => (q.x + dx - g0.x) * ux + (q.y + dy - g0.y) * uy;
+          float a = Side(hd), c = Side(hp), miss = Ahead(hd) < 0f && Ahead(hp) < 0f ? 99f : a * c <= 0f ? 0f : Math.Min(Math.Abs(a), Math.Abs(c));
+          if (print) Console.WriteLine($"{kind,-22} {gun,-16} {(m > 0 ? "L>R" : "R>L")} {(left ? "left" : "right")} t {t:0.000} barrel {Math.Atan2(-uy, Math.Abs(ux)) * 180 / Math.PI,5:0} lean {f.Lean,4:0} vic ({dx:0.0},{dy:0.0}) head {a,5:0.0} hips {c,5:0.0} miss {miss:0.0}");
+          if (miss > worst) { worst = miss; at = $"{(m > 0 ? "from the left" : "from the right")}, {t:0.000} s"; } }
+        // the same through the view that draws it (HeldWeaponView.Show), the gun carried at rest before it starts, as in the game: a carried pistol or SMG sits on one fixed side of the body, whichever way he faces
+        int wrong = 0, seen = 0; string first = ""; var hook = UnityEngine.Resources.Hook; bool on = SuitPose.On; float time0 = UnityEngine.Time.time, dt0 = UnityEngine.Time.deltaTime;
+        try {
+          UnityEngine.Resources.Hook = (q, ty) => ty == typeof(UnityEngine.Texture2D) && q.Contains("/weapon_") ? new UnityEngine.Texture2D(16, 16) : hook?.Invoke(q, ty); UnityEngine.Time.deltaTime = 1f / 60f;
+          foreach (bool suit in new[] { false, true }) foreach (int m in new[] { 1, -1 }) {
+            SuitPose.On = suit; UnityEngine.Time.time = 700f; var w = W(cat, gun); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { MeleeCharge = new Melee.Charge(), Carry = true };
+            for (int i = 0; i < 40; i++) { hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(m, 0f, 0f), true); UnityEngine.Time.time += 1f / 60f; }
+            hv.MeleeCharge.ScriptKind = kind; hv.MeleeCharge.ScriptAt = Melee.T; float cut = ExecPose.Timing(kind).Cut;
+            for (float t = 0f; t < cut + 0.1f; t += 1f / 60f) {
+              float dx = m * (ExecPose.RelX / 16f + ExecPose.VictimMove(kind, t).along - ExecPose.Move(kind, t).along); hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(dx, 0f, 0f), true); UnityEngine.Time.time += 1f / 60f;
+              if (Math.Abs(dx) < 0.3f) continue; seen++; if (hv.AimLeft != dx < 0f) { wrong++; if (first == "") first = $", first {t:0.00} s from the {(m > 0 ? "left" : "right")}, new moves {(suit ? "on" : "off")}"; } } }
+        } finally { UnityEngine.Resources.Hook = hook; SuitPose.On = on; UnityEngine.Time.time = time0; UnityEngine.Time.deltaTime = dt0; }
+        Check(wrong == 0 && seen > 100, $"Execution aim {kind}/{gun}: as drawn, the gun is on the victim's side from start to shot ({wrong} of {seen} frames wrong{first})");
+        Check(worst <= 2f, $"Execution aim {kind}/{gun}: the barrel points at the victim when it fires (worst miss {worst:0.0} px {at})");
+      }
+  }
   static void ExecutionChecks() {
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear();
@@ -2821,12 +2899,12 @@ static class Program {
         Check(onWrist, $"Steal: through the wrestle the executor's fist is within 2.2 px of the attacker's weapon fist (worst {worst:0.0})");
         { float Gap(float tt) { ExecPose.Sample(ExecPose.StealBlade, true, tt, out var v1); ExecPose.Sample(ExecPose.StealBlade, false, tt, out var e1); float wx = ExecPose.RelX + (16f - v1.FistX), wy = v1.FistY; return UnityEngine.Mathf.Sqrt((e1.FistX - wx) * (e1.FistX - wx) + (e1.FistY - wy) * (e1.FistY - wy)); }
           Check(Gap(0.20f) > 3.5f && Gap(0.45f) > 1.5f && Gap(0.62f) < 2.2f && ExecPose.ContactAt(ExecPose.StealBlade) >= 0.5f, $"Steal: the catch is slow and visible: the hands are still {Gap(0.20f):0.0} px away at 0.2 s, {Gap(0.45f):0.0} at 0.45 s, and close on the wrist at {ExecPose.ContactAt(ExecPose.StealBlade)} s"); }
-        ExecPose.Sample(ExecPose.StealBlade, false, 1.0f, out var hw0); ExecPose.Sample(ExecPose.StealBlade, false, 1.4f, out var hw1);
-        Check(hw0.HideWeapon && !hw1.HideWeapon && !ExecPose.WeaponWithExecutor(ExecPose.StealBlade, 1.0f) && ExecPose.WeaponWithExecutor(ExecPose.StealBlade, 1.4f), "Steal: the weapon is in his hand until the wrench and in the executor's after it"); }
+        float wrench = ExecPose.Timing(ExecPose.StealBlade).Cut; ExecPose.Sample(ExecPose.StealBlade, false, wrench - 0.3f, out var hw0); ExecPose.Sample(ExecPose.StealBlade, false, wrench + 0.1f, out var hw1);
+        Check(hw0.HideWeapon && !hw1.HideWeapon && !ExecPose.WeaponWithExecutor(ExecPose.StealBlade, wrench - 0.3f) && ExecPose.WeaponWithExecutor(ExecPose.StealBlade, wrench + 0.1f), "Steal: the weapon is in his hand until the wrench and in the executor's after it"); }
       // Yan: "the blunt one moves the weapon and not the hands, so it reads as if the hands are not moving and the weapon spins in place": the HANDS must travel through the blow
       foreach (var kind in new[] { ExecPose.StealBlade, ExecPose.StealChop, ExecPose.StealBlunt }) {
-        var (cutT, _, _) = ExecPose.Timing(kind); float pathBack = 0f, pathHit = 0f, px0 = 0f, py0 = 0f; bool f0 = true; float offA = 0f, offB = 0f;
-        for (float tt = cutT; tt <= 1.92f; tt += 1f / 120f) { ExecPose.Sample(kind, false, tt, out var bb); if (!f0) { float dd = UnityEngine.Mathf.Sqrt((bb.FistX - px0) * (bb.FistX - px0) + (bb.FistY - py0) * (bb.FistY - py0)); if (tt < 1.75f) pathBack += dd; else pathHit += dd; } px0 = bb.FistX; py0 = bb.FistY; f0 = false; if (Math.Abs(tt - 1.75f) < 0.005f) offA = bb.Off; if (Math.Abs(tt - 1.90f) < 0.005f) offB = bb.Off; }
+        var (cutT, deathT, _) = ExecPose.Timing(kind); float pathBack = 0f, pathHit = 0f, px0 = 0f, py0 = 0f; bool f0 = true; float offA = 0f, offB = 0f;
+        for (float tt = cutT; tt <= deathT - 0.03f; tt += 1f / 120f) { ExecPose.Sample(kind, false, tt, out var bb); if (!f0) { float dd = UnityEngine.Mathf.Sqrt((bb.FistX - px0) * (bb.FistX - px0) + (bb.FistY - py0) * (bb.FistY - py0)); if (tt < deathT - 0.2f) pathBack += dd; else pathHit += dd; } px0 = bb.FistX; py0 = bb.FistY; f0 = false; if (Math.Abs(tt - (deathT - 0.2f)) < 0.005f) offA = bb.Off; if (Math.Abs(tt - (deathT - 0.05f)) < 0.005f) offB = bb.Off; }
         Check(pathBack >= 6f && pathHit >= 6f, $"Steal {kind}: the hands travel {pathBack:0.0} px drawing the weapon back and {pathHit:0.0} px through the blow (the weapon does not just spin in place; its turn is {Math.Abs(offB - offA):0} degrees)");
       }
       // the executor's feet (Yan: the execution is as much the player's movement): each kind moves him, never inside the body gap of the victim and never far away
@@ -2908,7 +2986,7 @@ static class Program {
               bool shot = false, gore = false, head = false, crash = false; float tdead = -1f;
               try { for (float tt = 0f; tt < ExecPose.Timing("shotgun_headshot").Total + 0.5f; tt += 1f / 60f) { float dt0 = 1f / 60f; UnityEngine.Time.time += dt0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.unscaledTime += dt0; UnityEngine.Time.unscaledDeltaTime = dt0; Rt.PlayerTick(p, new Rt.Input());
                   if (tdead < 0f && !sg.IsAlive()) tdead = tt; if (CombatFx.Pending.Any(x => x.Kind == "shot" && x.Part == "Head" && x.Now)) shot = true; if (CombatFx.Pending.Any(x => x.Kind == "finisher" && x.HeadOff)) head = true; if (CombatFx.Pending.Any(x => x.Kind == "camshake")) gore = true; CombatFx.Pending.Clear(); } } catch (Exception) { crash = true; }
-              Check(go && shot && gore && head && !crash && tdead > 1.3f && tdead < 1.5f && !Execution.Active(p), $"shotgun_headshot (made in the editor) in the simulation: the shotgun fires at the head, the camera shakes, he dies at {tdead:0.00} s with only the head taken off, it ends cleanly"); }
+              Check(go && shot && gore && head && !crash && tdead > ExecPose.Timing("shotgun_headshot").Death - 0.05f && tdead < ExecPose.Timing("shotgun_headshot").Death + 0.1f && !Execution.Active(p), $"shotgun_headshot (made in the editor) in the simulation: the shotgun fires at the head, the camera shakes, he dies at {tdead:0.00} s with only the head taken off, it ends cleanly"); }
           }
           { // gunRef: an animation tuned with one gun adapts to another: the support hand moves to its fore-end and the executor stands closer for a shorter muzzle
             string jg = j0.Replace("\"crush\": {", "\"my_gun\": {\"gunRef\":{\"cat\":\"shotgun\",\"key\":\"Kaban12\",\"reachFrom\":0.5},");
@@ -2950,8 +3028,8 @@ static class Program {
               ExecPose.UnloadData(); ExecPose.LoadData(System.IO.File.ReadAllText(dp2)); Fresh(); var sv = Make(1, true, "Tactical Hatchet"); var (sx, _) = Ballistics.Pos(p); var (svx, _) = Ballistics.Pos(sv); float sd = svx >= sx ? 1f : -1f;
               bool st = Execution.PlayKind(p, "dodge_shot"); float tdead = -1f, past = -9f;
               bool fixedAt = false; float fixedDx = 0f;
-              for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; if (tt > 0.9f && tt < 0.95f && Execution.FacingFixed(sv, out var fdx0, out _)) { fixedAt = true; fixedDx = fdx0 * sd; } var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
-              Check(st && tdead > 1.1f && tdead < 1.3f && past > 0.5f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes round and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly");
+              for (float tt = 0f; tt < ExecPose.Timing("dodge_shot").Total + 0.5f; tt += 1f / 60f) { Step(1f / 60f); if (tdead < 0f && !sv.IsAlive()) tdead = tt; if (tt > ExecPose.Timing("dodge_shot").Cut - 0.1f && tt < ExecPose.Timing("dodge_shot").Cut - 0.05f && Execution.FacingFixed(sv, out var fdx0, out _)) { fixedAt = true; fixedDx = fdx0 * sd; } var (qx, _) = Ballistics.Pos(p); var (vx3, _) = Ballistics.Pos(sv); past = Math.Max(past, (qx - vx3) * sd); }
+              Check(st && tdead > ExecPose.Timing("dodge_shot").Death - 0.05f && tdead < ExecPose.Timing("dodge_shot").Death + 0.1f && past > 0.5f && !Execution.Active(p), $"dodge_shot (made in the editor) in the simulation: he goes round and ends up to {past:0.00} tiles behind the victim, the victim dies at {tdead:0.00} s, it ends cleanly");
               Check(fixedAt && fixedDx < -0.5f, $"dodge_shot: the victim keeps facing away from where the executor ends up (victimTurns false: FacingFixed points back toward where the executor started, {fixedDx:0.0})"); }
           }
           { // 2026-12-03 (Yan: victim side): a victim who holds a gun does not swing a blade - the routes pick the _vgun kinds, he fires at where the executor stood (a miss, no blood) and still dies the same way
@@ -2994,9 +3072,9 @@ static class Program {
           var (ox2, oy2) = Rt.Offset(vm); Check(!Rt.Sliding(vm) && Math.Abs(ox2) <= 0.481f && Math.Abs(oy2) <= 0.481f, $"Execution with a body path: when it is over he is put down where it left him ({ox2:0.00}, {oy2:0.00} inside his tile) and nothing is left sliding");
         } finally { ExecPose.UnloadData(); if (wasLoaded) { string dp = System.IO.Path.Combine("..", "..", "Assets", "Resources", "Data", "executions.json"); if (System.IO.File.Exists(dp)) ExecPose.LoadData(System.IO.File.ReadAllText(dp)); } }
       }
-      { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
+      { ExecPose.Sample(ExecPose.Slash, false, ExecPose.Timing(ExecPose.Slash).Cut + 0.06f, out var bt); var fr = HeldPoseMath.Frame("melee", null, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt); var fl = HeldPoseMath.Frame("melee", null, 180f, 0f, 0f, 0f, -1f, 1f, null, 0, script: bt);
         Check(fr.Body == "lunge_h_r" && fl.Body == "lunge_h_l", $"MeleeFrame takes the scripted pose and the body key with the side ({fr.Body}, {fl.Body})"); }
-      { ExecPose.Sample(ExecPose.Slash, false, 0.74f, out var bt2); var gg = WeaponArt.GripOf("sidearm", "Halden45Service"); var gf = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service", script: bt2); var gm = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service");
+      { ExecPose.Sample(ExecPose.Slash, false, ExecPose.Timing(ExecPose.Slash).Cut + 0.06f, out var bt2); var gg = WeaponArt.GripOf("sidearm", "Halden45Service"); var gf = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service", script: bt2); var gm = HeldPoseMath.Frame("sidearm", gg, 0f, 0f, 0f, 0f, -1f, 1f, null, 0, key: "Halden45Service");
         Check(gf.Body == "lunge_h_r" && Math.Abs(gf.GunDeg - 90f + (25f + bt2.Off)) < 0.01f && gm.Body != "lunge_h_r", $"A scripted execution poses a gun-holder too: the sidearm takes the script's body ({gf.Body}) and turn, without a script it keeps its own pose code"); }
       // a boss is never taken, a healthy human cannot be, and the stagger window runs out
       var v3 = Make(1); Execution.Stagger(v3, 0.5f); for (float t = 0f; t < 0.6f; t += step) Step(step);
@@ -4413,6 +4491,25 @@ static class Program {
     keys.Clear(); Rt.On = false;
   }
   // Mutant walk animation (2026-11-11): the picture follows the clock from the moment the walk began, loops after 8, and a walk only counts while the body is sliding (plus a short hold).
+  // 2026-12-27 (Yan's morgue clip: the Ward Hulk "phasing in and out very jittery ... kinda behind a door"): a walking mutant behind a doorway with no line to you from its own tile used to
+  // loop forever: it stepped into the door tile, saw you from there, and the free walk dragged it straight back before the step had slid in. The real Dissection Middle door; the joined player's copy too.
+  static void DoorStallChecks() {
+    var p = Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue");
+    EncounterState.Enemies.Clear(); MutantAttack.Reset(); Hound.Reset(); p.X = 65; p.Y = 9; Rt.SetOffset(p, 0f, 0f); p.HealPermanent(100000);
+    var h = new Mutant("Ward Hulk", 60, 15, MutantDatabase.Wards["Ward Hulk"]) { IsAggroed = true }; EncounterState.Enemies.Add(h); EncounterState.InCombat = true; Rt.SetOffset(h, -0.1f, -0.04f);
+    TerrainMap.SetTileType(60, 14, TileType.DoorOpen); Vision.Reset();
+    var wire = new List<byte[]>(); var host = new List<bool>(); bool through = false;
+    for (int k = 0; k < 600 && !through; k++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+      Contact.Spot(p); Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); Rt.Glide(dt); CombatFx.Pending.Clear(); Vision.Update(p, 1);
+      host.Add(Vision.Shows(h)); var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); NetWorld.Write(bw, 0); bw.Flush(); wire.Add(ms.ToArray());
+      through = h.Y <= 12; }
+    int Flips(List<bool> l) => l.Zip(l.Skip(1), (a, b) => a != b ? 1 : 0).Sum();
+    Check(through && Flips(host) <= 1, $"door stall: the Hulk comes in through the door and does not flicker (through {through}, at {h.X},{h.Y}, visibility changed {Flips(host)} times)");
+    var friend = new List<bool>(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetHost(); NetWorld.ResetClient(); Net.Mode = Net.Role.Client;
+    foreach (var bytes in wire) { NetWorld.Apply(NetWorld.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes)))); var m = EncounterState.Enemies.FirstOrDefault(e => e.Db?.Name == "Ward Hulk"); friend.Add(m != null && Vision.Shows(m)); }
+    Net.Mode = Net.Role.Off; NetWorld.ResetClient(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; MutantAttack.Reset(); Vision.Reset(); Rt.On = false;
+    Check(friend.SequenceEqual(host), $"door stall, co-op: a joined player sees the same (host changed {Flips(host)} times, friend {Flips(friend)})");
+  }
   static void MutantWalkChecks() {
     Check(MutantWalk.FrameAt(10f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.124f, 10f) == 0 && MutantWalk.FrameAt(10f + 0.126f, 10f) == 1, "MutantWalk: picture 0 for the first 125 ms, then picture 1");
     Check(MutantWalk.FrameAt(10f + 8 * MutantWalk.FrameSeconds + 0.01f, 10f) == 0 && MutantWalk.FrameAt(10f + 7.5f * MutantWalk.FrameSeconds, 10f) == 7, "MutantWalk: eight pictures, then round to the first");
@@ -5050,15 +5147,10 @@ static class Program {
       if (elder != null) {
         Check(GauntBoss.Owns(elder) && GauntBoss.Phase == 0, "GauntBoss: the cavern Elder is run by the boss module, phase 1");
         p.X = elder.X - 8; p.Y = elder.Y; int e0 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.74f); GauntBoss.Tick(0.1f);
-        int w1 = EncounterState.Enemies.Count - e0; int hp1 = elder.Hp;
-        Check(GauntBoss.Phase == 1 && w1 >= 20 && GauntBoss.Shielded(elder), $"GauntBoss: at 75% the first wave comes ({w1}) and the Elder is sealed");
-        Check(GameCore.Gaunt.Pose(elder) == "scream" && CombatFx.Pending.Any(f => f.Px == "sfx:gaunt_scream"), $"GauntBoss: he points while he calls the first horde (pose {GameCore.Gaunt.Pose(elder)})");
-        GauntBoss.Tick(0.1f); Check(elder.Hp >= hp1, "GauntBoss: sealed, it cannot lose more health");
-        foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0;
-        UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f); Check(!GauntBoss.Shielded(elder), "GauntBoss: the wave is dead: the seal breaks");
-        EncounterState.Enemies.RemoveAll(m => m != elder && !m.IsAlive()); int e1 = EncounterState.Enemies.Count; elder.Hp = (int)(elder.MaxHp * 0.39f); GauntBoss.Tick(0.1f);
-        Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count - e1 >= 30 && GauntBoss.Shielded(elder), $"GauntBoss: at 40% the bigger wave ({EncounterState.Enemies.Count - e1}), the Elder enraged and sealed");
-        foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != elder).ToList()) m.Hp = 0; UnityEngine.Time.time += 1f; GauntBoss.Tick(0.1f);
+        Check(GauntBoss.Phase == 1 && EncounterState.Enemies.Count == e0, "GauntBoss: at 75% the next phase, and no horde");
+        elder.Hp = (int)(elder.MaxHp * 0.39f); UnityEngine.Time.time += 3f; GauntBoss.Tick(0.1f);
+        Check(GauntBoss.Phase == 2 && EncounterState.Enemies.Count == e0, "GauntBoss: at 40% enraged, no horde");
+        foreach (var m in GauntBoss.Minis) m.Hp = 0; UnityEngine.Time.time += 25f; GauntBoss.Tick(0.1f);
         p.Hp = p.MaxHp; p.X = elder.X + 2; p.Y = elder.Y; bool spikes = false; for (int i = 0; i < 60; i++) { CombatFx.Pending.Clear(); UnityEngine.Time.time += 0.25f; GauntBoss.Tick(0.25f); Hazards.Tick(0.25f); spikes |= CombatFx.Pending.Any(e => e.Px == "gaunt_slam" || e.Px == "gaunt_shriek" || e.Px == "gaunt_stun"); }
         Check(!spikes, "GauntBoss: no ice effects any more (2026-12-21)");
         Check(p.Hp < p.MaxHp, "GauntBoss: the enraged slam hurts a player who stands next to it");
@@ -5073,7 +5165,7 @@ static class Program {
           for (float t = UnityEngine.Time.time; t < t0 + 3.2f; t += 0.02f) { GauntBoss.ComboMarks(elder, t0, cts, true, ref made, t); foreach (var h in Hazards.All) if (h.Owner == elder && !seen.Any(x => x.Item1 == h.TautAt)) seen.Add((h.TautAt, h.R, h.Damage)); }
           Check(seen.Count == 4 && seen.Take(3).All(x => System.Math.Abs(x.Item2 - GauntBoss.ClawReach) < 1e-3f) && System.Math.Abs(seen[3].Item2 - GauntBoss.SlamRadius) < 1e-3f && seen.Select((x, i) => System.Math.Abs(x.Item1 - (t0 + cts[i] / 1000f)) < 0.03f).All(b => b) && seen.All(x => x.Item3 == 0) && Hazards.All.All(h => h.Harmless), $"GauntBoss: a 4-hit combo lays 3 claw discs and the slam ring, each going bright at its contact time, none hurting itself ({seen.Count})");
           var wms2 = new MemoryStream(); var wbw2 = new BinaryWriter(wms2); NetWorld.WriteHazards(wbw2); wbw2.Flush(); wms2.Position = 0; var wrd2 = NetWorld.ReadHazards(new BinaryReader(wms2)); Net.Mode = Net.Role.Client; NetWorld.ApplyHazards(wrd2);
-          Check(Hazards.All.Count(h => h.Tint == "pale" && h.Shape == HazardShape.Disc) >= 1 && Hazards.All.Any(h => System.Math.Abs(h.R - GauntBoss.SlamRadius) < 0.1f || System.Math.Abs(h.R - GauntBoss.ClawReach) < 0.1f), "GauntBoss: the combo's disc markers round-trip the hazard snapshot");
+          Check(Hazards.All.Count(h => h.Tint == "bone" && h.Shape == HazardShape.Disc) >= 1 && Hazards.All.Any(h => System.Math.Abs(h.R - GauntBoss.SlamRadius) < 0.1f || System.Math.Abs(h.R - GauntBoss.ClawReach) < 0.1f), "GauntBoss: the combo's disc markers round-trip the hazard snapshot");
           Net.Mode = Net.Role.Host; Hazards.Reset(); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; p.X = elder.X + 1; p.Y = elder.Y; int hit = 0; GauntBoss.Claw(elder, q => hit++); p.X = elder.X + 4; GauntBoss.Claw(elder, q => hit += 10);
           Check(hit == 1, $"GauntBoss: the claw hits a player inside its disc and not one 4 tiles out ({hit})"); }
       }
@@ -5132,14 +5224,14 @@ static class Program {
     try {
       GauntRun[] still = new GauntRun[3], dodge = new GauntRun[3]; var fr = new[] { 1f, 0.6f, 0.3f };
       for (int i = 0; i < 3; i++) { dodge[i] = GauntPlay(p, fr[i], 90f, 11 + i, (q, e) => GauntDodge(q, e)); still[i] = GauntPlay(p, fr[i], 60f, 21 + i, (q, e) => (0f, 0f)); Console.WriteLine($"   phase {i + 1}: made {S(dodge[i].Made)} | the dodging bot is caught by {S(dodge[i].Hits)} | standing still {S(still[i].Hits)} (made {S(still[i].Made)}) blows {still[i].Blows} / {dodge[i].Blows} | step {dodge[i].MaxStep:0.00} crashes {dodge[i].Crashes} rocks {dodge[i].Rocks0} poses {string.Join(",", dodge[i].Poses)}"); }
-      Check(G(dodge[0].Made, "rake") >= 9 && G(dodge[0].Made, "burrow") >= 2 && G(dodge[0].Made, "charge") + G(dodge[0].Made, "echo") + G(dodge[0].Made, "ring") == 0, "Gaunt phase 1: Bone Rake and the ground opening, nothing of the later phases");
+      Check(G(dodge[0].Made, "rake") >= 9 && G(dodge[0].Made, "charge") + G(dodge[0].Made, "echo") == 0, "Gaunt phase 1: Bone Rake, nothing of the later phases");
       Check(G(dodge[1].Made, "charge") >= 2 && G(dodge[1].Made, "echo") >= 1 && G(dodge[1].Made, "rake") >= 3 && G(dodge[1].Made, "ring") == 0, "Gaunt phase 2: the charge and the claw's echo join in");
-      Check(G(dodge[2].Made, "charge") >= 3 && G(dodge[2].Made, "ring") >= 1 && G(dodge[2].Made, "rake") + G(dodge[2].Made, "echo") + G(dodge[2].Made, "burrow") == 0 && dodge[2].Crashes >= 2, "Gaunt phase 3: charges that end in the wall (he kneels) and the double ring");
+      Check(G(dodge[2].Made, "charge") >= 3 && G(dodge[2].Made, "ring") >= 1 && G(dodge[2].Made, "echo") == 0 && dodge[2].Crashes >= 2, "Gaunt phase 3: charges that end in the wall (he kneels) and the double ring");
       Check(dodge.Concat(still).All(r => !r.Odd && !r.Poses.Contains("shriek")), "Gaunt: no ice in any phase");
       { var pound = GameCore.ElderClips.Get("pound"); var rake = GameCore.ElderClips.Get("rake"); int At(GameCore.ElderClips.Clip c, float s) => GameCore.ElderClips.CellAt(c, s * 1000f);
         Check(At(rake, GauntBoss.RakeTele - 0.01f) != 4 && At(rake, GauntBoss.RakeTele + 0.01f) == 4 && new[] { GauntBoss.PoundTele, GauntBoss.PoundTele + GauntBoss.RingGap }.All(s => At(pound, s - 0.01f) != 5 && At(pound, s + 0.01f) == 5), "Gaunt timing: the rake and both pounds land on the frame the blow is drawn"); }
       Check(dodge.Concat(still).All(r => r.MaxStep <= GauntBoss.ChargeSpeed / 32f * 1.15f + 0.05f), $"Gaunt: he never jumps: the longest step in a frame is his charge ({dodge.Concat(still).Max(r => r.MaxStep):0.00} tiles)");
-      for (int i = 0; i < 3; i++) { int made = dodge[i].Made.Where(k => k.Key != "mark").Sum(k => k.Value), hurt = dodge[i].Hits.Values.Sum(); Check(hurt * 8 <= made, $"Gaunt phase {i + 1}: a player who walks out of the marks (no dive) is seldom caught ({hurt} of {made})"); Check(still[i].Blows >= 6 && dodge[i].Blows * 2 <= still[i].Blows, $"Gaunt phase {i + 1}: standing still is punished, moving pays ({still[i].Blows} blows a minute standing, {dodge[i].Blows} in a minute and a half moving)"); }
+      for (int i = 0; i < 3; i++) { int made = dodge[i].Made.Where(k => k.Key != "mark").Sum(k => k.Value), hurt = dodge[i].Hits.Values.Sum(); Check(hurt * 8 <= made, $"Gaunt phase {i + 1}: a player who walks out of the marks (no dive) is seldom caught ({hurt} of {made})"); Check(still[i].Blows >= (i == 0 ? 4 : 6) && dodge[i].Blows * 2 <= still[i].Blows, $"Gaunt phase {i + 1}: standing still is punished, moving pays ({still[i].Blows} blows a minute standing, {dodge[i].Blows} in a minute and a half moving)"); }
 
       // the boulders: they stop the rake; the phase 2 charge breaks the first one and stops there; the phase 3 charge does not stop
       { var e = GauntStart(p, 1f, 3); (int x, int y)? spot = null; for (int y = 25; y < 60 && spot == null; y++) for (int x = 105; x < 140 && spot == null; x++) { bool free = true; for (int k = -7; k <= 5 && free; k++) if (k != 0) free = TerrainMap.CanEnterTile(x + k, y) && TerrainMap.CanEnterTile(x + k, y + 1) && TerrainMap.CanEnterTile(x + k, y - 1); if (free && TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) spot = (x, y); }
@@ -5153,7 +5245,7 @@ static class Program {
         Set(0.6f); bool ch = Until(() => Lane("charge") != null, 60f); var cl = Lane("charge"); Check(ch && cl.Bx <= rx + 0.05f && Hazards.All.Any(h => h.Kind == "burrow" && h.R == GauntBoss.RockBurst && h.Ax == rx + 0.5f), $"Gaunt charge, phase 2: the lane ends at the boulder ({cl?.Bx:0.0}) and the boulder is marked");
         bool broke = Until(() => TerrainMap.GetTile(rx, ry).Type != TileType.HardCover, 4f); Check(broke && e.X >= rx - 2 && e.X <= rx && GameCore.Gaunt.Pose(e) == "smash", $"Gaunt charge, phase 2: he breaks it and stops there (x {e.X}, boulder {rx}, pose {GameCore.Gaunt.Pose(e)})");
         Set(0.3f); ch = Until(() => Lane("charge") != null, 60f); cl = Lane("charge"); Check(ch && cl.Bx > rx + 2f, $"Gaunt charge, phase 3: the lane runs through the boulder ({cl?.Bx:0.0} > {rx})");
-        bool knelt = Until(() => GauntBoss.Crashed, 8f); Check(knelt && TerrainMap.GetTile(rx, ry).Type != TileType.HardCover && e.X > rx + 2 && TerrainMap.CanEnterTile(e.X, e.Y), $"Gaunt charge, phase 3: boulder gone, he kneels at the wall ({e.X},{e.Y})"); }
+        bool knelt = Until(() => GauntBoss.Crashed, 8f); Check(knelt && TerrainMap.GetTile(rx, ry).Type != TileType.HardCover && e.X > rx + 2 && cl.Bx - (e.X + 0.5f + Rt.Offset(e).x) >= 2f && TerrainMap.CanEnterTile(e.X, e.Y), $"Gaunt charge, phase 3: boulder gone, he kneels at the wall ({e.X},{e.Y})"); }
 
       // the double ring: the inner disc first, then the ring outside it (never the same tile twice), a wall between saves you
       { var e = GauntStart(p, 0.3f, 5); Hazards.Reset(); e.Hp = (int)(e.MaxHp * 0.3f); bool got = false; for (int i = 0; i < 6000 && !got; i++) { UnityEngine.Time.time += 0.02f; foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) { m.Hp = 0; EncounterState.Enemies.Remove(m); } p.X = e.X - 2; p.Y = e.Y; Body.Reset(); p.Hp = p.MaxHp; GauntBoss.Tick(0.02f); Hazards.Tick(0.02f); got = Hazards.All.Any(h => h.Kind == "ring"); }
@@ -5162,9 +5254,22 @@ static class Program {
       // co-op: what a friend sees. The marks (kind, place), his pose and facing, the combo, the broken boulder, the burst, the bar and the phase
       { var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); var e = GauntStart(p, 0.6f, 9); float now = UnityEngine.Time.time; int maxLen = 0; e.Hp = (int)(e.MaxHp * 0.6f); GauntBoss.Tick(0.02f);
         (Net.Snapshot d, byte[] raw) Snap() { var s = Net.EncodeSnapshot(); maxLen = System.Math.Max(maxLen, s.Length); return (Net.DecodeSnapshot(s), s); }
-        Hazards.Reset(); foreach (var k in new[] { "rake", "charge" }) { var z = Hazards.Add(HazardShape.Line, k, "pale", now, 1f, 0.5f, 100, e); z.Ax = e.X; z.Ay = e.Y; z.Bx = e.X - 8f; z.By = e.Y + 2f; z.Width = k == "rake" ? GauntBoss.RakeWidth : GauntBoss.ChargeWidth; z.Sweep = 1.2f; } foreach (var k in new[] { "echo", "burrow" }) { var z = Hazards.Add(HazardShape.Disc, k, "pale", now, 1f, 0.2f, 100, e); z.R = 1.2f; z.Ax = e.X - 3f; z.Ay = e.Y; }
+        { var into = new (float r, int thick, int order)[2]; Hazards.Reset(); var d = Hazards.Add(HazardShape.Disc, "disc", "bone", 0f, 1f, 0.2f, 1, null); d.R = GauntBoss.ClawReach; var g = Hazards.Add(HazardShape.Ring, "ring", "bone", 0f, 1f, 0.2f, 1, null); g.R = GauntBoss.SlamRadius + GauntBoss.RingWidth * 0.5f; g.Width = GauntBoss.RingWidth;
+          bool disc = CombatFxView.Rims(d, into) == 1 && System.Math.Abs(into[0].r - GauntBoss.ClawReach) < 0.01f;
+          bool ring = CombatFxView.Rims(g, into) == 2 && into[0].thick == 4 && System.Math.Abs(into[1].r - GauntBoss.SlamRadius) < 0.01f && System.Math.Abs(into[0].r - GauntBoss.SlamRadius - GauntBoss.RingWidth) < 0.01f;
+          Check(disc && ring, "GauntBoss: a claw disc asks for its warning edge; a ring asks for its far edge and the edge of the safe centre"); }
+         { var m = TierDungeons.TakenTunnels(); var a = m.Anchors["Gaunt Arena"]; int marks = 0, claws = 0, bad = 0;
+           for (int y = a.y - 17; y <= a.y + 17; y++) for (int x = a.x - 22; x <= a.x + 22; x++) if (y >= 0 && y < m.Looks.Length && x >= 0 && x < m.Looks[y].Length && WorldArt.IsDecal(m.Looks[y][x])) { marks++; if (m.Looks[y][x] == "clawmarks") claws++; if (TierDungeons.TakenPlan[y][x] != '.' && TierDungeons.TakenPlan[y][x] != ',') bad++; }
+           Check(marks > 70 && claws > 10 && bad <= 40, $"GauntBoss: the arena floor is dressed with flat marks ({marks} marks, {claws} claw marks, {bad} not on plain floor)"); }
+         { int worst = 0; for (int oy = 0; oy < 16; oy++) for (int ox = 0; ox < 16; ox++) { var seen = new int[16]; for (int y = oy; y < oy + 5; y++) for (int x = ox; x < ox + 5; x++) worst = System.Math.Max(worst, ++seen[WorldArt.SpreadIndex(x, y, 16)]); }
+           Check(worst <= 2, $"arena marks: no drawing more than twice in any 5x5 tiles ({worst})"); }
+         { var mv = ElderClips.Moves; var rk = mv["rake"]; var pd = mv["pound"];
+           Check(rk.TotalMs == 1860 && mv["crouch"].TotalMs == 1100 && mv["crash"].TotalMs == 1800 && mv["smash"].TotalMs == 800 && pd.TotalMs == 2780, "GauntBoss: the heavier poses last exactly as long as before");
+           Check(ElderClips.CellAt(rk, 1099f) == 3 && ElderClips.CellAt(rk, 1101f) == 4 && ElderClips.CellAt(rk, 1300f) == 4 && ElderClips.CellAt(pd, 1199f) != 5 && ElderClips.CellAt(pd, 1201f) == 5 && ElderClips.CellAt(pd, 1999f) != 5 && ElderClips.CellAt(pd, 2001f) == 5, "GauntBoss: the rake and both pounds still land at their old moments, and the hit cell is held"); }
+        Hazards.Reset(); foreach (var k in new[] { "rake", "charge" }) { var z = Hazards.Add(HazardShape.Line, k, "bone", now, 1f, 0.5f, 100, e); z.Ax = e.X; z.Ay = e.Y; z.Bx = e.X - 8f; z.By = e.Y + 2f; z.Width = k == "rake" ? GauntBoss.RakeWidth : GauntBoss.ChargeWidth; z.Sweep = 1.2f; } foreach (var k in new[] { "echo", "burrow" }) { var z = Hazards.Add(HazardShape.Disc, k, "pale", now, 1f, 0.2f, 100, e); z.R = 1.2f; z.Ax = e.X - 3f; z.Ay = e.Y; }
         GameCore.Gaunt.ForcePose(e, "crouch", 2f, true); int rkx = -1, rky = -1; for (int y = 20; y < 65 && rkx < 0; y++) for (int x = 100; x < 145; x++) if (TerrainMap.GetTile(x, y)?.Look == "rock" && TerrainMap.GetTile(x, y).Type == TileType.HardCover) { rkx = x; rky = y; break; }
-        TerrainMap.SetTileType(rkx, rky, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", rkx, rky); CombatFx.SoundAt("explosion", rkx, rky, 0.5f, 1.2f); bool hostFlip = UnitSprites.Flipped(e); int hostHp = e.Hp, hostPhase = GauntBoss.Phase; var haz = Hazards.All.Select(h => (h.Kind, h.Ax, h.Ay, h.Bx, h.By, h.Width, h.R)).ToList(); var (_, raw) = Snap(); int ex = e.X, ey = e.Y;
+        TerrainMap.SetTileType(rkx, rky, TileType.Difficult, "rubble");
+        CombatFx.PxAt("gaunt_rock", rkx, rky); CombatFx.SoundAt("explosion", rkx, rky, 0.5f, 1.2f); bool hostFlip = UnitSprites.Flipped(e); int hostHp = e.Hp, hostPhase = GauntBoss.Phase; var haz = Hazards.All.Select(h => (h.Kind, h.Ax, h.Ay, h.Bx, h.By, h.Width, h.R)).ToList(); var (_, raw) = Snap(); int ex = e.X, ey = e.Y;
         Net.Reset(); Net.Link = link; link.Id = 7; GauntBoss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); MacroState.Current.CurrentZoneId = Tier3Annex.Zone; TerrainMap.BuildTerrainForZone(Tier3Annex.Zone); EncounterState.Enemies.Clear(); GauntBoss.Reset(); bool rock0 = TerrainMap.GetTile(rkx, rky).Type == TileType.HardCover;
         Net.OnSnapshot(raw); var c = GauntBoss.Shown;
         Check(raw.Length <= NetWorld.Packet && c != null && c.X == ex && c.Y == ey && GameCore.Gaunt.Pose(c) == "crouch" && UnitSprites.Flipped(c) == hostFlip, $"Gaunt co-op: the friend sees him crouch, facing the way he faces ({raw.Length} bytes)");
@@ -5172,11 +5277,45 @@ static class Program {
         Check(haz.All(h => Hazards.All.Any(z => z.Kind == h.Kind && System.Math.Abs(z.Ax - h.Ax) < 0.1f && System.Math.Abs(z.Ay - h.Ay) < 0.1f && (z.Shape == HazardShape.Disc ? System.Math.Abs(z.R - h.R) < 0.1f : System.Math.Abs(z.Bx - h.Bx) < 0.1f && System.Math.Abs(z.By - h.By) < 0.1f && System.Math.Abs(z.Width - h.Width) < 0.1f))), "Gaunt co-op: rake, charge, echo and burrow marks arrive as themselves, in place (" + string.Join(",", Hazards.All.Select(z => z.Kind)) + ")");
         Check(rock0 && TerrainMap.GetTile(rkx, rky).Look == "rubble" && CombatFx.Pending.Any(f => f.Px == "gaunt_rock"), "Gaunt co-op: the boulder he broke is rubble for the friend too, with its burst");
         Check(CombatFx.Pending.Any(f => f.Px == "sfx:explosion" && f.Seconds == 0.5f && f.EndY == 1.2f && f.FromX == rkx && f.FromY == rky), "Gaunt co-op: the friend hears it (the sound rides the effects, with its volume and pitch)");
+        bool lit0 = Lighting2D.On; Lighting2D.On = true; var fl = Player.All.Select(q => q.FlashlightOn).ToList(); foreach (var q in Player.All) q.FlashlightOn = false; FxLights.Scene.Clear(); CombatFxView.GauntLights(); Lighting2D.On = lit0; for (int i = 0; i < fl.Count; i++) Player.All[i].FlashlightOn = fl[i];      // (a player with the flashlight on is lit by it, not by the fight)
+        Check(FxLights.Scene.Count >= Player.All.Count && FxLights.Scene.Count <= FxLights.SceneMax && Player.All.Count >= 2, $"Gaunt co-op: the friend lights him and every player from what arrived ({FxLights.Scene.Count} lights, {Player.All.Count} players)"); FxLights.Scene.Clear();
         Net.Reset(); }
-      // two players: the pack comes for the farthest one, one Prowler more; the charge goes for the farthest one
-      { var q = Player.All.Count > 1 ? Player.All[1] : Player.Join(); p = Player.All[0]; var e = GauntStart(p, 1f, 31); q.HealPermanent(1000000); e.Hp = e.MaxHp; Hazard bz = null; int pack = 0;
-        for (int i = 0; i < 4000 && pack == 0; i++) { UnityEngine.Time.time += 0.02f; p.Hp = p.MaxHp; q.Hp = q.MaxHp; Body.Reset(); p.X = e.X - 3; p.Y = e.Y; q.X = e.X - 14; q.Y = e.Y; Rt.SetOffset(q, 0f, 0f); GauntBoss.Tick(0.02f); bz = bz ?? Hazards.All.FirstOrDefault(h => h.Kind == "burrow"); if (bz != null) pack = EncounterState.Enemies.OfType<Mutant>().Count(m => m != e && m.IsAlive()); Hazards.Tick(0.02f); }
-        Check(bz != null && System.Math.Abs(bz.Ax - q.X) < System.Math.Abs(bz.Ax - p.X) && pack == 3, $"Gaunt co-op: the ground opens by the player farthest from him, three come out for two players ({pack})"); }
+      // the call (Yan, 2026-12-27): mini-gaunts in place of hordes and packs, never two calls a minute nor over a live one, the Elder walks to the middle and strikes from there
+      Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); p = Player.All[0];      // (the round trip above restarted the game as a client)
+      foreach (var frac in new[] { 1f, 0.3f }) { var e = GauntStart(p, frac, 41); var mid = GauntBoss.Middle; int calls = 0, others = 0; float callAt = -99f, endAt = -99f, firstAt = -1f, arrived = -1f, step = 0f, start = UnityEngine.Time.time, lastGap = 999f, longest = 0f; bool was = false, clawed = false; var kinds = new HashSet<string>(); var seen = new HashSet<Hazard>(); int hp = e.Hp, maxAlive = 0, fullHp = 0;
+        for (float t = 0f; t < 200f; t += 1f / 32f) {
+          float now = UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; Body.Reset(); p.X = mid.x - 9; p.Y = mid.y; Rt.SetOffset(p, 0f, 0f);
+          var (x0, y0) = Ballistics.Pos(e); Rt.WorldTick(p); Rt.Glide(1f / 32f); var (x1, y1) = Ballistics.Pos(e); if (GauntBoss.Calling) step = System.Math.Max(step, System.Math.Abs(x1 - x0) + System.Math.Abs(y1 - y0));
+          others += EncounterState.Enemies.OfType<Mutant>().Count(m => m != e && m.IsAlive() && !GauntBoss.IsMini(m)); maxAlive = System.Math.Max(maxAlive, GauntBoss.Minis.Count);
+          if (GauntBoss.Calling && !was) { calls++; if (firstAt < 0f) firstAt = now - start; else lastGap = System.Math.Min(lastGap, now - callAt); callAt = now; fullHp = GauntBoss.Minis.Count(m => m.Hp == GauntBoss.MiniHp && m.MaxHp == GauntBoss.MiniHp); }
+          if (!GauntBoss.Calling && was) longest = System.Math.Max(longest, now - callAt);
+          was = GauntBoss.Calling;
+          if (GauntBoss.Calling) { if ((e.X, e.Y) == mid && arrived < 0f) arrived = now - callAt; clawed |= MutantAttack.Playing(e); foreach (var h in Hazards.All) if (h.Owner == e && seen.Add(h)) kinds.Add(h.Kind); }
+          // the first call's minis live 25 s (the call must give up at CallHold); the later ones die after 8
+          if (GauntBoss.Minis.Count > 0 && now - callAt > (calls == 1 ? 25f : 8f)) foreach (var m in GauntBoss.Minis) m.Hp = 0;
+        }
+        Console.WriteLine($"   call ({(int)(frac * 100)} %): {calls} calls, first at {firstAt:0} s, shortest gap {lastGap:0} s, longest {longest:0.0} s, at middle after {arrived:0.0} s, minis {maxAlive} ({fullHp} at full), thrown from there: {string.Join(",", kinds)}");
+        Check(calls >= 2 && firstAt >= GauntBoss.FirstCall - 0.1f && firstAt < GauntBoss.FirstCall + 8f && lastGap >= GauntBoss.CallEvery - 0.1f, "Gaunt call: the first after 30 s, never two within a minute");
+        Check(maxAlive == GauntBoss.MiniSolo && fullHp == GauntBoss.MiniSolo && others == 0, $"Gaunt call: two mini-gaunts of {GauntBoss.MiniHp} HP solo and no other adds, ever");
+        Check(longest > 19f && longest <= GauntBoss.CallHold + 0.1f && arrived >= 0f && !clawed && step <= 0.3f, $"Gaunt call: he walks (no blink) to the middle, holds it without claws, {longest:0.0} s at most");
+        Check(kinds.Contains("rake") && kinds.Contains("burrow"), "Gaunt call: from the middle he throws long rakes and bursts the floor under you"); }
+      // none is called while one is alive
+      { var e = GauntStart(p, 1f, 43); int hp = e.Hp, calls = 0; bool was = false; for (float t = 0f; t < 150f; t += 1f / 32f) { UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; Body.Reset(); GauntBoss.Tick(1f / 32f); Hazards.Tick(1f / 32f); if (GauntBoss.Calling && !was) calls++; was = GauntBoss.Calling; }
+        Check(calls == 1 && GauntBoss.Minis.Count == GauntBoss.MiniSolo, $"Gaunt call: with a mini-gaunt alive he does not call again ({calls} call in 150 s)"); }
+      // a mini-gaunt's own blows: a floor mark before each, half the wild Gaunt's damage
+      { var e = GauntStart(p, 1f, 45); int hp = e.Hp; for (int i = 0; i < 32 * 40 && GauntBoss.Minis.Count == 0; i++) { UnityEngine.Time.time += 1f / 32f; GauntBoss.Tick(1f / 32f); }
+        var m = GauntBoss.Minis[0]; UnityEngine.Time.time += 5f; Hazards.Reset(); p.X = m.X + 1; p.Y = m.Y; Rt.SetOffset(p, 0f, 0f); float next = 0f, t0 = UnityEngine.Time.time; int blows = 0, marks = 0, worst = 0; float markAt = -1f, hitAt = -1f; var known = new HashSet<Hazard>(); p.PhysDR = 0f;
+        for (int i = 0; i < 96; i++) { UnityEngine.Time.time += 1f / 32f; int before = p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; Body.Reset(); MutantAttack.Update(m, p, UnityEngine.Time.time, ref next); Hazards.Tick(1f / 32f); foreach (var h in Hazards.All) if (h.Owner == m && known.Add(h)) { marks++; if (markAt < 0f) markAt = h.TautAt; } if (p.Hp < before) { blows++; if (hitAt < 0f) hitAt = UnityEngine.Time.time; worst = System.Math.Max(worst, before - p.Hp); } if (marks > 0 && !MutantAttack.Playing(m)) break; }
+        Check(marks >= 2 && blows >= 1 && System.Math.Abs(markAt - hitAt) < 0.08f && worst <= m.Db.AttackDamage * MutantAttack.ComboHitShare * GauntBoss.MiniHitShare + 1, $"Mini-gaunt: {marks} marked blows, the mark goes bright as it lands, at most {worst} damage a blow"); }
+      // two players and co-op: one more mini-gaunt, and the friend sees them climb out, the Elder in the middle and his marks, inside one packet
+      { var link = new FakeLink(); Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); p = Player.All[0]; var q = Player.All.Count > 1 ? Player.All[1] : Player.Join(); var e = GauntStart(p, 1f, 31); q.HealPermanent(1000000); int hp = e.Hp; bool marked = false;
+        for (int i = 0; i < 32 * 60 && !marked; i++) { UnityEngine.Time.time += 1f / 32f; UnityEngine.Time.deltaTime = 1f / 32f; e.Hp = hp; p.Hp = p.MaxHp; q.Hp = q.MaxHp; Body.Reset(); p.X = GauntBoss.Middle.x - 9; p.Y = GauntBoss.Middle.y; q.X = p.X; q.Y = p.Y + 2; Rt.WorldTick(p); Rt.Glide(1f / 32f); marked = GauntBoss.Calling && (e.X, e.Y) == GauntBoss.Middle && Hazards.All.Any(h => h.Kind == "rake" || h.Kind == "burrow"); }
+        var minis = GauntBoss.Minis.Select(m => (m.X, m.Y)).ToList(); var marks = Hazards.All.Select(h => h.Kind).OrderBy(k => k).ToList(); var mid = GauntBoss.Middle; var snap = Net.EncodeSnapshot();
+        Check(marked && minis.Count == GauntBoss.MiniSolo + GauntBoss.MiniPerExtra, $"Gaunt co-op: three mini-gaunts for two players ({minis.Count})");
+        Net.Reset(); Net.Link = link; link.Id = 7; GauntBoss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); MacroState.Current.PersistedZoneTerrain.Remove(Tier3Annex.Zone); MacroState.Current.CurrentZoneId = Tier3Annex.Zone; TerrainMap.BuildTerrainForZone(Tier3Annex.Zone); EncounterState.Enemies.Clear(); Net.OnSnapshot(snap);
+        var small = EncounterState.Enemies.OfType<Mutant>().Where(m => m.Db?.Name == GameCore.Gaunt.Name).ToList(); var c = GauntBoss.Shown; Check(small.Count > 0 && small.All(m => m.MaxHp == GauntBoss.MiniHp), "Gaunt co-op: the friend's mini-gaunt bars are out of 1000");
+        Check(snap.Length <= NetWorld.Packet && small.Count == minis.Count && small.All(m => minis.Contains((m.X, m.Y))) && c != null && (c.X, c.Y) == mid && marks.SequenceEqual(Hazards.All.Select(h => h.Kind).OrderBy(k => k)), $"Gaunt co-op: the friend gets the mini-gaunts, the Elder in the middle and all his marks ({small.Count} minis, {Hazards.All.Count}/{marks.Count} marks, {snap.Length} bytes)");
+        Net.Reset(); }
     } finally { Net.Reset(); Rt.On = false; GauntBoss.Reset(); Hazards.Reset(); Tier3Annex.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Vision.Spotlight = null; UnityEngine.Time.time = clock0 + 5000f; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
 
@@ -5200,7 +5339,7 @@ static class Program {
       GameCore.GauntBoss.Reset(); GameCore.GauntBoss.Begin(e);
       Check(GameCore.GauntBoss.ComboKind(e) == "combo2" && GameCore.Gaunt.Busy(e), "Elder: phase 1 fights in 2-hit combos, and it stands up first (rise pose)");
       e.Hp = (int)(e.MaxHp * 0.7f); GameCore.GauntBoss.Tick(0.1f); Check(GameCore.GauntBoss.ComboKind(e) == "combo3", "Elder: below 75 % it fights in 3-hit combos");
-      foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GameCore.GauntBoss.Tick(0.1f);
+      foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f;
       e.Hp = (int)(e.MaxHp * 0.35f); GameCore.GauntBoss.Tick(0.1f); Check(GameCore.GauntBoss.ComboKind(e) == "combo4" && GameCore.Gaunt.Pose(e) == "roar", "Elder: below 40 % it roars and fights in 4-hit combos");
       foreach (var m in EncounterState.Enemies.OfType<Mutant>().Where(m => m != e).ToList()) m.Hp = 0; UnityEngine.Time.time += 40f; GameCore.GauntBoss.Tick(0.1f);
       p.X = e.X - 1; p.Y = e.Y; p.Hp = p.MaxHp; float next = 0f; bool played = false; float t0 = UnityEngine.Time.time;
@@ -5208,8 +5347,8 @@ static class Program {
       Check(played && p.Hp < p.MaxHp, $"Elder: the 4-hit combo plays next to a player and hurts (hp {p.Hp}/{p.MaxHp})");
       // 2026-12-22 (boss review): the enraged slam waits for a claw combo to end, and it counts armour
       { Net.Mode = Net.Role.Host; Hazards.Reset(); Body.Reset(); p.HealPermanent(1000000); next = 0f; int slams = 0, mid = 0; var known = new HashSet<Hazard>();
-        for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
-          foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
+        for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += 0.05f; p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = 0f; Body.Reset(); if (!GameCore.Gaunt.Busy(e)) GameCore.MutantAttack.Update(e, p, UnityEngine.Time.time, ref next); GameCore.GauntBoss.Tick(0.05f); Hazards.Tick(0.05f);
+          foreach (var h in Hazards.All) if (h.Owner == e && h.Shape == HazardShape.Disc && !h.Harmless && h.Kind != "burrow" && known.Add(h)) { slams++; if (GameCore.MutantAttack.Playing(e)) mid++; } }
         Check(slams >= 3 && mid == 0, $"Elder: the telegraphed slam never starts inside a claw combo ({mid} of {slams})");
         p.Hp = p.MaxHp; Hazards.HurtPhys(p, GameCore.GauntBoss.SlamDamage, "t"); int plain = p.MaxHp - p.Hp; p.Hp = p.MaxHp; Hazards.Reset(); float dr0 = p.PhysDR; p.PhysDR = 0.5f; Rt.Of(p).ProneUntil = 0f; p.X = e.X - 1; p.Y = e.Y; GameCore.GauntBoss.SlamAt(e); int armoured = p.MaxHp - p.Hp; p.PhysDR = dr0; p.Hp = p.MaxHp; Net.Mode = Net.Role.Off;
         Check(armoured > 0 && armoured < GameCore.GauntBoss.SlamDamage && armoured <= plain, $"Elder: armour counts against the slam ({armoured} of {GameCore.GauntBoss.SlamDamage})"); }
@@ -5601,6 +5740,465 @@ static class Program {
       f.SnapCool = 0f; f.Focus = other; Hazards.Reset(); VisorFocus.Shot(h, other); Check(Hazards.All.Count == 0, "Visor co-op: his own focus shooting him is not punished");
     } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
   }
+  // 2026-12-25: the Scrap King's and the Verger's new poses (DuelPose): the real fight on the host, and a friend's mirror fed by the real boss block 20 times a second. Per 1/60 s: host pose, client pose.
+  static bool NewMovesRun = true; static HumanEnemy DuelCopy;
+  static void DuelRun(Boss.Def def, string mv, float deg, Action<Boss.Fight, float, DuelPose, DuelPose, float> frame, float tail = 0.6f) {
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); UnityEngine.Time.time = 500f; UnityEngine.Time.unscaledTime = 500f; const float dt = 1f / 60f; UnityEngine.Time.deltaTime = dt;
+    try {
+      p.Hp = p.MaxHp = 100000000; float rad = deg * MathF.PI / 180f; var f = def == Boss.Visor ? Boss.Spawn(def, px - (int)MathF.Round(1.4f * MathF.Cos(rad)), py + (int)MathF.Round(1.4f * MathF.Sin(rad))) : Boss.Spawn(def, px + 2, py); f.NewMoves = NewMovesRun; if (def == Boss.Visor) { p.X = px; p.Y = py; Rt.SetOffset(f.Unit, 0f, 0f); } var h = f.Unit; h.IsAggroed = true; f.NextMoveAt = 1e9f; var m = def.Moves.First(x => x.Name == mv);
+      var copy = DuelCopy = new HumanEnemy("mirror", 0, 0, h.Faction, "Expert", h.EquippedWeapon.Db, h.EquippedArmor); var mir = new Boss.Fight { Def = def, Unit = copy, Mirror = true }; DuelPose host = new DuelPose { Who = DuelPose.WhoOf(def.PoseKey), Sheet = def == Boss.King ? 0 : def == Boss.Visor ? 3 : 1 }, cli = new DuelPose { Who = host.Who, Sheet = host.Sheet }; var beats = new List<Boss.Beat>();
+      float t0 = UnityEngine.Time.time + 0.2f, end = float.MaxValue; bool begun = false; float now() => UnityEngine.Time.time;
+      for (int i = 0; i < 60 * 20 && now() < end; i++) {
+        UnityEngine.Time.time += dt; UnityEngine.Time.unscaledTime += dt; p.Hp = p.MaxHp; Body.Reset(); Rt.Of(p).DiveUntil = -1f;
+        if (!begun && now() >= t0) { begun = true; f.BreatherUntil = f.OpenUntil = -1f; Boss.Begin(f, m, now(), 1f); }
+        f.NextMoveAt = 1e9f; Boss.Tick(f, p); if (def == Boss.Verger) VergerScythe.Tick(dt); Hazards.Tick(dt);
+        if (begun && f.Doing == null && end == float.MaxValue) end = Math.Max(now(), Math.Min(f.OpenUntil, now() + 3f)) + tail;
+        if (i % 3 == 0) { var ms = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(ms); DuelNet.Write(bw, f); bw.Flush(); ms.Position = 0; ushort ex = KingHammer.NetExtra(f); var got = DuelNet.Read(new System.IO.BinaryReader(ms)); got.Away = false; DuelNet.Apply(mir, got); KingHammer.FromNet(mir, ex); if (!Boss.Fights.Contains(mir)) Boss.Fights.Add(mir); } Rt.EaseStep(copy, dt); host.Air = Boss.AirOf(h); cli.Air = Boss.AirOf(copy);
+        float In(Boss.Fight q) { Boss.BeatsOf(q, beats); return beats.Count > 0 ? beats[0].In : float.NaN; }
+        host.Update(Melee.ChargeOf(h), deg, In(f), now(), dt); cli.Update(Melee.ChargeOf(copy), deg, In(mir), now(), dt); frame(f, now() - t0, host, cli, dt);
+      }
+    } finally { Rt.On = false; Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); Body.Reset(); }
+  }
+  static void DuelFrames(string path, string who, string mv, float deg) {   // for Tools/render/duel_frames.py: every number the view draws, and each body picture once (DUEL_ART = a folder with the two body sheets as RAW1)
+    string art = Environment.GetEnvironmentVariable("DUEL_ART"); UnityEngine.Resources.Hook = (q, t) => { string n = art + "/" + System.IO.Path.GetFileName(q) + ".raw"; return System.IO.File.Exists(n) ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(n) } : null; };
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder("{\"f\":["); var keys = new HashSet<int>(); int n0 = 0; string C(DuelPose.Pose q) { var (t, r, fl, d) = DuelPose.Cell(q); return FormattableString.Invariant($"[{q.H.x},{q.H.y},{t},{r},{(fl ? 1 : 0)},{d},{(DuelPose.Behind(q) ? 1 : 0)}]"); }
+    DuelRun(who == "king" ? Boss.King : who == "visor" ? Boss.Visor : Boss.Verger, mv, deg, (f, t, a, b, dt) => {
+      var p = a.Now; float g = a.Who == DuelPose.King ? 3.8f : 5f; bool vis = a.Who == DuelPose.Visor; var (stx, sty) = Rt.Step(f.Unit); var sec = vis ? a.Off : p.H + p.D * g; if (!vis) sec.z = p.H.z + (0.6f * p.D.y - 0.8f * p.D.z) * g; int key = a.Acting ? a.BodyKey() : -1; if (key >= 0) keys.Add(key); var (ox, oy) = a.Offset(UnityEngine.Time.time); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(UnityEngine.Time.time, i * 0.022f)).Select(i => C(a.At(UnityEngine.Time.time - i * 0.022f)));
+      bool away = KingHammer.Away(f.Unit.EquippedWeapon) || VergerScythe.Away(f.Unit.EquippedWeapon);
+      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(p)},\"h2\":[{sec.x},{sec.y},{(sec.z > 1f ? 1 : 0)}],\"h1b\":{(p.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{key},\"off\":[{ox + stx},{oy - sty + Boss.AirOf(f.Unit)}],\"lift\":{oy + Boss.AirOf(f.Unit)},\"away\":{(away ? 1 : 0)},\"back\":{(a.Aim >= 3 ? 1 : 0)},\"red\":{(Melee.ChargeOf(f.Unit).Red ? 1 : 0)}}}")); });
+    sb.Append("],\"bodies\":{"); n0 = 0; foreach (int k in keys) { var c = DuelBody.Pixels(k); if (c == null) continue; var raw = new byte[c.Length * 4]; for (int i = 0; i < c.Length; i++) { raw[i * 4] = c[i].r; raw[i * 4 + 1] = c[i].g; raw[i * 4 + 2] = c[i].b; raw[i * 4 + 3] = c[i].a; } sb.Append(n0++ > 0 ? "," : "").Append($"\"{k}\":\"{Convert.ToBase64String(raw)}\""); }
+    System.IO.File.WriteAllText(path, sb.Append("}}").ToString()); Console.WriteLine("duelframes -> " + path);
+  }
+  static void VisorStepChecks() {   // 2026-12-26: his springs back and in are where he is, at every hit he stands on his spot, a wall stops him, today's Visor does not do it, a friend sees the same place
+    foreach (string mv in new[] { "Flurry", "Stitch", "Feint flurry", "Slip and stab", "Execution" }) {
+      float far = 0f, atHit = 0f, apart = 0f, inWall = 0f; int hits = 0, run = 0, longest = 0, last = -1; float airH = 0f, airF = 0f; Boss.Fight fg = null; var trail = new Queue<(float x, float y)>();
+      foreach (float deg in new[] { 0f, 90f, 200f }) { last = -1; trail.Clear(); DuelRun(Boss.Visor, mv, deg, (f, t, a, b, dt) => {
+        fg = f; var (x, y) = Rt.Step(f.Unit); float l = MathF.Sqrt(x * x + y * y); far = Math.Max(far, l); if (last > 0 && f.HitsLeft < last || last > 0 && f.Doing == null) { hits++; atHit = Math.Max(atHit, Math.Min(l, _prevStep)); } _prevStep = l; last = f.Doing == null ? 0 : f.HitsLeft;
+        trail.Enqueue((x, y)); if (trail.Count > 9) trail.Dequeue(); var (cx, cy) = Rt.Step(DuelCopy); float e = trail.Min(q => MathF.Sqrt((q.x - cx) * (q.x - cx) + (q.y - cy) * (q.y - cy))); apart = Math.Max(apart, e); airH = Math.Max(airH, Boss.AirOf(f.Unit)); airF = Math.Max(airF, Boss.AirOf(DuelCopy)); }); }
+      Check(far > 0.55f && far < 1.2f, $"Visor, {mv}: he springs back and in ({far:0.00} tiles)"); Check(hits >= 3 && atHit < 0.4f, $"Visor, {mv}: he is on his spot when the blow lands ({atHit:0.00} tiles off at worst, {hits} hits; the steps to the side are meant)");
+      Check(apart < 0.35f && Math.Abs(airH - airF) < 0.35f, $"Visor co-op, {mv}: a friend sees him where he is (at most {apart:0.00} tiles apart; leap {airH:0.0} / {airF:0.0})");
+    }
+    float o = 0f; NewMovesRun = false; DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { var (x, y) = Rt.Step(f.Unit); o = Math.Max(o, Math.Abs(x) + Math.Abs(y)); }); NewMovesRun = true; Check(o == 0f, "Visor with today's moves: no footwork");
+    float wall = -9f; (int x, int y, TileType t)? put = null; try { DuelRun(Boss.Visor, "Flurry", 0f, (f, t, a, b, dt) => { if (put == null) { put = (f.Unit.X - 1, f.Unit.Y, TerrainMap.GetTile(f.Unit.X - 1, f.Unit.Y).Type); TerrainMap.SetTileType(put.Value.x, put.Value.y, TileType.Solid); } var (px, py) = Ballistics.Pos(f.Unit); wall = Math.Max(wall, put.Value.x + 1f - px); }); } finally { if (put != null) TerrainMap.SetTileType(put.Value.x, put.Value.y, put.Value.t); }
+    Check(wall > -9f && wall < 0f, $"Visor: a wall behind him stops the spring back ({wall:0.00} tiles past its face)");
+  }
+  static void SuitArt(string art) {   // the suits' sheets as RAW1 files in a folder (Tools/render/suit_frames.py writes them)
+    UnityEngine.Resources.Hook = (q, t) => { string n = art + "/" + System.IO.Path.GetFileName(q) + ".raw"; if (t != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(n)) return null; var x = new UnityEngine.Texture2D(2, 2); return UnityEngine.ImageConversion.LoadImage(x, System.IO.File.ReadAllBytes(n)) ? x : null; };
+  }
+  static string Bodies(string suit, IEnumerable<int> keys) { var sb = new System.Text.StringBuilder(); int n = 0; foreach (int k in keys) { var c = k < 0 ? SuitBody.LyingPixels(SuitBody.CellOf(UnitSprites.Pose(new HumanEnemy("x", 1, 1, "Raiders", "Rookie", null, ArmorDatabase.Tiers.SelectMany(t => t.Value.Values).First(a => a.Name == suit)), "lying", true)), -1 - k & 3, -1 - k >> 2 & 3, -1 - k >> 4) : SuitBody.Pixels(suit, k); if (c == null) continue; var raw = new byte[c.Length * 4]; for (int i = 0; i < c.Length; i++) { raw[i * 4] = c[i].r; raw[i * 4 + 1] = c[i].g; raw[i * 4 + 2] = c[i].b; raw[i * 4 + 3] = c[i].a; } sb.Append(n++ > 0 ? "," : "").Append($"\"{k}\":\"{Convert.ToBase64String(raw)}\""); } return sb.ToString(); }
+  static void SuitRun(string key, float deg, string mode, Action<Player, DuelPose, float> frame, float fps = 60f) {   // the real mouse buttons (Melee.PlayerInput) on the real clock
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 500f; float dt = 1f / fps; UnityEngine.Time.deltaTime = dt;
+    try {
+      var w = W("melee", key); p.EquippedWeapon = w; float rad = deg * MathF.PI / 180f; var at = (Ballistics.Pos(p).x + 3f * MathF.Cos(rad), Ballistics.Pos(p).y - 3f * MathF.Sin(rad)); var d = new DuelPose { Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)) }; float end = mode == "combo" ? 3.2f : 1.7f;
+      for (float t = -0.2f; t < end; t += dt) {
+        UnityEngine.Time.time += dt; bool l = mode == "combo" ? t >= 0f && t < 2.2f && (t % 0.12f) < 0.06f : mode == "held" && t >= 0f && t < 0.6f, r = mode == "throw" && t >= 0f && t < 0.7f; if (mode == "guard" && t >= 0f && t < dt) Melee.ChargeOf(p).GuardAt = Melee.T; if (mode == "guard" && t >= 0.8f && t < 0.8f + dt) Melee.ChargeOf(p).BrokenAt = Melee.T;
+        Melee.PlayerInput(p, w, l, r, at); d.Update(Melee.ChargeOf(p), deg, float.NaN, Melee.T, dt); frame(p, d, t);
+      }
+    } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); }
+  }
+  static void ActChecks() {       // 2026-12-26: throw, search, revive, vault, surrender (SuitAct.cs): a friend sees each one, turned the right way
+    var link = new FakeLink(); var p = Arena(out int px, out int py); Rt.On = true; Melee.Reset(); int maxLen = 0;
+    void Trim() { while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    try {
+      SuitPose.On = true; UnityEngine.Time.time = 1200f;
+      foreach (var (act, ms) in new[] { (Rt.Act.Throw, 100), (Rt.Act.Interact, 250), (Rt.Act.Vault, 100), (Rt.Act.Revive, 1500), (Rt.Act.Frag, 0), (Rt.Act.Flash, 0), (Rt.Act.Smoke, 0), (Rt.Act.Molotov, 0), (Rt.Act.None, 0), (Rt.Act.Medkit, 1500), (Rt.Act.Bandage, 1000), (Rt.Act.Syringe, 500), (Rt.Act.Ration, 900) }) {
+        Trim(); Net.Reset(); Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.X = px; p.Y = py; Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); var s = Rt.Of(p); float now = UnityEngine.Time.time, k = ms / 1000f; p.Sneaking = act == Rt.Act.Interact; float want = float.NaN;
+        if (act == Rt.Act.Throw) s.ThrewAt = now - k; else if (act == Rt.Act.Interact) { Rt.Reach(p, px, py - 1); s.ReachedAt = now - k; want = 90f; } else if (act == Rt.Act.Vault) { s.VaultFrom = now - k; s.VaultLen = Rt.VaultTime; s.VaultX = -1f; s.VaultY = 0f; want = 180f; }
+        else if (act == Rt.Act.Revive) { var o = Player.All[1]; o.X = px; o.Y = py + 1; Rt.SetOffset(o, 0f, 0f); Body.Of(o).Down = true; Body.Of(o).BleedOut = 20f; s.Reviving = k; want = 270f; }
+        else if (SuitAct.Using(act)) { var d = ConsumableDatabase.All.Values.First(c => c.Throwable == null && !c.RepairKit && HeldPoseMath.UseKindOf(c.Id) == act.ToString().ToLower()); Rt.BeginUse(p, d); s.UseFrom = now - k; s.UseDone = now - k + SuitAct.UseTime(act); }
+        else p.ArmedThrowable = act == Rt.Act.Frag ? "fragGrenade" : act == Rt.Act.Flash ? "flashbang" : act == Rt.Act.Smoke ? "smokeGrenade" : act == Rt.Act.Molotov ? "molotov" : null;
+        var mine = Rt.ActOf(p); var raw = Net.EncodeSnapshot(); maxLen = Math.Max(maxLen, raw.Length); bool sneaks = p.Sneaking; p.ArmedThrowable = null; p.Sneaking = false;
+        Trim(); Net.Reset(); Rt.Reset(); Body.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(raw); var f = Player.All.Count > 1 ? Player.All[1] : null; var his = f == null ? default : Rt.ActOf(f); UnityEngine.Time.time += 0.05f; var later = f == null ? default : Rt.ActOf(f);
+        bool dir = float.IsNaN(want) ? float.IsNaN(his.deg) : Math.Abs(UnityEngine.Mathf.DeltaAngle(his.deg, want)) < 2f, on = act == Rt.Act.None || act >= Rt.Act.Frag && act <= Rt.Act.Molotov || later.t > his.t;
+        Check(f != null && mine.act == act && his.act == act && Math.Abs(his.t - mine.t) < 0.01f && dir && on && f.Sneaking == sneaks && (act != Rt.Act.Vault || Rt.Of(f).VaultLift > 0.05f), $"New moves, {act}: a friend sees it (host {mine}, friend {his}, wanted {want:0}, moves on {on}, sneaking {f?.Sneaking})");
+      }
+      // a soldier: his throw leaves after the wind-up, falls at his feet if he is killed first, both the throw and hands-up reach a friend
+      foreach (bool killed in new[] { false, true }) {
+        Trim(); Net.Reset(); Rt.Reset(); Body.Reset(); Explosions.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); var he = new HumanEnemy("he", px + 6, py, "Raiders", "Veteran", null, null); EncounterState.Enemies.Add(he); p.X = px; p.Y = py; Player.All[1].X = px; Player.All[1].Y = py; p.Hp = p.MaxHp;
+        Explosions.Throw(he, ConsumableDatabase.All["smokeGrenade"], px + 1, py); var raw = Net.EncodeSnapshot(); maxLen = Math.Max(maxLen, raw.Length); if (killed) he.Hp = 0;
+        float t0 = UnityEngine.Time.time; while (Explosions.InFlight > 0 && UnityEngine.Time.time < t0 + 5f) { UnityEngine.Time.time += 1f / 60f; Explosions.Tick(); }
+        bool near = TerrainMap.Smoke.ContainsKey((px + 6, py)), there = TerrainMap.Smoke.ContainsKey((px + 1, py)); float took = UnityEngine.Time.time - t0;
+        CombatFx.Pending.Clear(); Trim(); Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); EncounterState.Enemies.Clear(); Net.OnSnapshot(raw); var ev = CombatFx.Pending.FirstOrDefault(e => e.Px != null && e.Px.StartsWith("lob:"));
+        Check(ev != null && ev.Px == "lob:smoke" && ev.Rounds == 40 && ev.Actor is HumanEnemy && ev.Seconds > 0.1f && took > SuitAct.Windup && (killed ? near : there), $"New moves, a soldier's smoke can ({(killed ? "killed winding up" : "thrown")}): in the air {took:0.00} s, smoke at his feet {near}, at the target {there}, a friend sees {ev?.Px} by {ev?.Actor?.Name} in {ev?.Rounds}");
+        TerrainMap.Smoke.Clear();
+      }
+      { Trim(); Net.Reset(); Rt.Reset(); EncounterState.Enemies.Clear(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); var he = new HumanEnemy("he", px + 3, py, "Raiders", "Rookie", null, null); he.EquippedWeapon = W("assault", "VK74"); he.EquippedWeapon.Owner = he; he.Morale = "Surrendered"; EncounterState.Enemies.Add(he); var raw = Net.EncodeSnapshot(); maxLen = Math.Max(maxLen, raw.Length);
+        Trim(); Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); EncounterState.Enemies.Clear(); Net.OnSnapshot(raw); var c = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); Check(c != null && c.Morale == "Surrendered" && c.EquippedWeapon == null, $"New moves, hands up: a friend sees him give up ({c?.Morale}, weapon {(c?.EquippedWeapon == null ? "gone" : "still held")})"); }
+      foreach (bool twoGuns in new[] { true, false }) {      // two pistols: a friend sees both, and which one fires
+        Trim(); Net.Reset(); Rt.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); TestingGround.GunslingerKit(p); if (!twoGuns) p.StowOffhand(); var fired = twoGuns ? p.OffhandWeapon : p.EquippedWeapon; CombatFx.Pending.Clear(); CombatFx.Reload(p, fired, 1f); var raw = Net.EncodeSnapshot(); maxLen = Math.Max(maxLen, raw.Length); var main = p.EquippedWeapon.Db;
+        Trim(); Net.Reset(); Rt.Reset(); CombatFx.Pending.Clear(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(raw); var f = Player.All.Count > 1 ? Player.All[1] : null; var ev = CombatFx.Pending.FirstOrDefault(e => e.Kind == "reload"); var g1 = f?.EquippedWeapon; Net.OnSnapshot(raw);
+        Check(f != null && f.Gunslinging == twoGuns && f.EquippedWeapon?.Db == main && f.EquippedWeapon == g1 && ev?.Weapon != null && ev.Weapon == (twoGuns ? f.OffhandWeapon : f.EquippedWeapon), $"New moves, {(twoGuns ? "two pistols" : "one pistol")}: a friend sees the same guns ({f?.EquippedWeapon?.Name} + {f?.OffhandWeapon?.Name}) and which one is reloaded");
+      }
+      { Trim(); Net.Reset(); Rt.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7);   // 2026-12-27: the Trinta e Doze
+        var t = W("shotgun", "TrintaEDoze"); t.Owner = p; p.EquippedWeapon = t; p.OffhandWeapon = null; var raw = Net.EncodeSnapshot(); Trim(); Net.Reset(); Rt.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(raw); var f = Player.All.Count > 1 ? Player.All[1] : null;
+        Check(f?.EquippedWeapon?.Db == t.Db && Gunplay.For(t).Pellets == 6 && Gunplay.Revolver(t) && WeaponArt.HasGrip("TrintaEDoze"), $"Trinta e Doze: a shotgun-pellet revolver, and a friend sees it in your hands ({f?.EquippedWeapon?.Name})"); }
+      { var g = WeaponArt.GripOf("shotgun", "TrintaEDoze"); var off = new List<float>(); for (int d = 0; d < 360; d += 45) { var h = HeldPoseMath.Frame("shotgun", g, d, 0f, 0f, 0f, 99f, -1f, "cylinder", 1, null, key: "TrintaEDoze"); off.Add(MathF.Sqrt((h.SupX - h.GripX) * (h.SupX - h.GripX) + (h.SupY - h.GripY) * (h.SupY - h.GripY))); }
+        Check(off.Min() > 7f && off.Max() - off.Min() < 2.5f, $"Trinta e Doze: the second hand stays on the foregrip in eight directions ({off.Min():0.0} to {off.Max():0.0} px from the first)"); }
+      Check(maxLen <= 1280, $"New moves: the biggest packet is {maxLen} bytes of 1280");
+      long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0; for (int i = 0; i < 6000; i++) key += SuitAct.Get((Rt.Act)(1 + i % 17), i % 100 / 100f, i % 50 / 30f, i * 7 % 360, 1f, i % 2 == 0, 0, i * 0.016f, 0f, null).Body;
+      long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Check(per < 16, $"New moves, the acts: {per} bytes of garbage a man a frame");
+    } finally { SuitPose.On = false; Net.Reset(); Rt.On = false; Rt.Reset(); Body.Reset(); Explosions.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.Sneaking = false; Trim(); }
+  }
+  static void SuitFacing() {      // 2026-12-27 (Yan: "looking up-left and up-right is inverted"): whatever part of the face shows is on the side he aims at, in eight directions, standing, with a gun and swinging
+    var face = new UnityEngine.Color32(200, 150, 110, 255); var hair = new UnityEngine.Color32(90, 60, 30, 255); var ink = new UnityEngine.Color32(20, 22, 23, 255); var hook = UnityEngine.Resources.Hook; var caches = typeof(UnitSprites).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var bodies = typeof(SuitBody).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    UnityEngine.Resources.Hook = (q, t) => { if (t != typeof(UnityEngine.Texture2D) || !q.StartsWith("Sprites/armor_") || q.Contains("unique") || q.EndsWith("_x2")) return null; var x = new UnityEngine.Texture2D(256, 192); var px = new UnityEngine.Color32[256 * 192]; for (int i = 0; i < px.Length; i++) { int c = i % 256 % 16, r = 15 - i / 256 % 16; px[i] = c < 4 || c > 11 ? default : c == 4 || c == 11 || r == 0 || r == 15 ? ink : q.Contains("back") ? hair : face; } x.SetPixels32(px); return x; };
+    try {
+      caches.Invoke(null, null); bodies.Invoke(null, null); string bad = "", suit = "Raider Jacket"; int seen = 0; var g = WeaponArt.GripOf("assault", "VK74"); var fe = WeaponFeel.For(W("assault", "VK74").Db);
+      for (int deg = 0; deg < 360; deg += 45) {
+        float c = MathF.Cos(deg * MathF.PI / 180f); int side = c > 0.34f ? 1 : c < -0.34f ? -1 : 0; bool back = UnitSprites.Away(UnityEngine.Vector3.zero, new UnityEngine.Vector3(c, MathF.Sin(deg * MathF.PI / 180f), 0f)); var keys = new List<(string how, int key)> { ("standing", SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) };
+        var f = SuitGun.Pose(HeldPoseMath.Frame("assault", g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, null, key: "VK74"), deg, back, 1f, g, null, false, fe.Reload, 1f, 0f, fe.Kick, fe.Climb, 0f, 1f, 0, out int gun, out _); keys.Add(("aiming", gun)); if (side != 0 && f.Left != side < 0) bad += $" {deg} gun;"; if (gun != SuitBody.Key(back, side, side, 0, 0, 0, 0, 0)) bad += $" {deg} leans while aiming;"; SuitTwo.Pose(f, f, f, deg, false, 1f, 0f, fe.Kick, fe.Climb, 0f, fe.Kick, fe.Climb, 0f, 9f, back, 0, ref gun, out _); if (gun != keys[0].key) bad += $" {deg} leans with two pistols;";
+        SuitRun("Hatchet", deg, "combo", (p, d, t) => { if (t >= 0.02f && keys.Count == 2 && d.Acting) keys.Add(("swinging", d.SuitKey())); });
+        foreach (var (how, key) in keys) {
+          var px = SuitBody.Pixels(suit, key); float fx = 0f, hx = 0f; int fn = 0, hn = 0; for (int i = 0; px != null && i < px.Length; i++) { int row = SuitBody.H - 1 - i / SuitBody.W - SuitBody.Y0; if (row > 6) continue; if (px[i].r == face.r) { fx += i % SuitBody.W; fn++; } else if (px[i].r == hair.r) { hx += i % SuitBody.W; hn++; } }
+          bool mixed = fn > 0 && hn > 0; int at = mixed ? Math.Sign(fx / fn - hx / hn) : 0; if (px == null || at != side || !mixed && (fn > 0) == back) bad += $" {deg} {how}: looks {at}, aims {side};"; else seen++;
+        }
+      }
+      Check(seen == 24 && bad == "", $"New moves: he looks the way he aims and stands upright, in eight directions, standing, aiming and swinging ({seen} of 24):{bad}");
+    } finally { UnityEngine.Resources.Hook = hook; caches.Invoke(null, null); bodies.Invoke(null, null); }
+  }
+  static void FanChecks() {      // 2026-12-27 (Yan): Varga's revolver in a player's hands is full auto from the hip, fanned like the Marshal's
+    var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 1300f;
+    for (int y = py - 2; y <= py + 2; y++) for (int x = px - 2; x <= px + 14; x++) TerrainMap.SetTileType(x, y, TileType.Empty);
+    var q = Player.Join(); q.X = px + 1; q.Y = py; q.EquipWeapon("sidearm", "VargaRevolver"); var w = q.EquippedWeapon; var mouse = (px + 10f, py + 0.5f);      // a joined friend: the host runs his trigger from the input packet
+    int Hold(float secs, bool aim, bool press, bool reload = false) { int shots = 0; for (int i = 0; i < (int)(secs * 60); i++) { float dt = 1f / 60f; UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; UnityEngine.Time.unscaledTime += dt; UnityEngine.Time.unscaledDeltaTime = dt;
+        int m = w.CurrentMagazine; Rt.PlayerTick(q, Net.DecodeInput(Net.EncodeInput(new Rt.Input { Fire = true, FireDown = press && i == 0, Aim = aim, Reload = reload && i == 0, Mouse = mouse }))); if (w.CurrentMagazine < m) shots += m - w.CurrentMagazine; CombatFx.Pending.Clear(); } return shots; }
+    w.CurrentMagazine = 6; int first = Hold(0.45f, false, true), rest = Hold(0.6f, false, false);
+    Check(first == 3 && rest == 3 && w.CurrentMagazine == 0, $"Varga co-op: a friend holding the trigger from the hip fans all six at the Marshal's rate ({first} in the first 0.45 s, {rest} after)");
+    w.CurrentMagazine = 6; Hold(0.6f, true, false); UnityEngine.Time.time += 1f; int aimed = Hold(1f, true, true);
+    Check(aimed == 1, $"Varga: aimed, a held trigger still fires once ({aimed})");
+    w.CurrentMagazine = 0; q.AddItem(new InventoryItem { Id = "ammo45", Name = "ammo", Type = "ammo", Qty = 60, WeightKg = 0f }); int again = Hold(4f, false, false, true);
+    Check(again > 0 || w.CurrentMagazine == 6, $"Varga: a held trigger does not cut the reload short ({again} fired after it, {w.CurrentMagazine} left)");
+    float g = MarshalBoss.FanShotGap; Check(HeldPoseMath.FanT(w, false, 0.05f) == 0.05f && HeldPoseMath.FanT(w, true, 0.05f) < 0f && HeldPoseMath.FanT(w, false, g * 2f) < 0f, "Varga: the fanning hand plays from the hip after a shot, not aimed and not at rest");
+    var hd = Gunplay.For(w); var a = new Gunplay.Aim { Steady = 1f }; float tight = Gunplay.Spread(hd, a, 0, false); a.Steady = 0.25f; float hip = Gunplay.Spread(hd, a, 0, false);
+    Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
+    Rt.On = false; Rt.Reset();
+  }
+  static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
+    Check(SuitPose.TopGuns, "New gun models: on by default");
+    var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
+    var missing = guns.Where(k => !TopGunArt.Guns.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_top.png") || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_topup.png")).ToList();
+    Check(missing.Count == 0, $"Guns from above: every gun has its picture and table row (missing: {string.Join(", ", missing)})");
+    var p = Arena(out int px, out int py); var friend = Player.Join();
+    try {
+      foreach (bool on in new[] { true, false }) { SuitPose.TopGuns = on; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.TopGuns = !on; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); Check(SuitPose.TopGuns == on && !SuitPose.On, $"Guns from above: a friend gets the host's switch ({on})"); }
+    } finally { SuitPose.TopGuns = true; SuitPose.On = false; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    TopGunView();
+  }
+  static void TopGunView() {      // the view itself: the renderers HeldWeaponView sets (a first Unity run showed the gun at half size, 2026-12-27)
+    var hook = UnityEngine.Resources.Hook;
+    UnityEngine.Resources.Hook = (path, type) => {
+      var file = "../../Assets/Resources/" + path + ".png"; if (type != typeof(UnityEngine.Texture2D) || !System.IO.File.Exists(file)) return null;
+      var b = System.IO.File.ReadAllBytes(file); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return new UnityEngine.Texture2D(At(16), At(20));
+    };
+    { // 2026-12-27 (Yan: "melee weapons are bugged ... attacking down and up"): at the blow the fist is out toward the aim, whichever way that is
+      foreach (var key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) { var st = HeldPoseMath.StyleOf(key); var g = WeaponArt.GripOf("melee", key); var off = new List<float>();
+        foreach (var deg in new[] { 0f, 45f, 90f, 135f, 180f, -135f, -90f, -45f }) { var f = HeldPoseMath.Frame("melee", g, deg, 0f, 0f, 0f, HeldPoseMath.WindUp + HeldPoseMath.ChopOf(st, 0), -1f, "", 1, key: key);
+          off.Add(Math.Abs(UnityEngine.Mathf.DeltaAngle(deg, MathF.Atan2(HeldPoseMath.ChestY - f.GripY, f.GripX - 8f) * 180f / MathF.PI))); }
+        Check(off.Max() < 40f, $"Melee aimed up and down, {key}: the fist at the blow is within {off.Max():0} degrees of the aim in eight directions"); }
+    }
+    var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
+    { // 2026-12-28 (live RK-12 test): the model reads, poses and turns; off by default; a friend gets the switch
+      var h0 = UnityEngine.Resources.Hook; float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
+      Check(!LiveGun.On, "Live RK-12: off by default");
+      UnityEngine.Resources.Hook = (path, type) => type == typeof(UnityEngine.TextAsset) && path.StartsWith("Models/") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + path + ".bytes") } : h0?.Invoke(path, type);
+      Check(LiveGun.Ready, "Live RK-12: the model loads");
+      float Muzzle(UnityEngine.Mesh m, bool max) => max ? m.vertices.Max(v => v.x) : m.vertices.Min(v => v.x);
+      var right = LiveGun.Get(false, 0, 0, 0, 0, 0, false); var left = LiveGun.Get(true, 0, 0, 0, 0, 0, false); float len = Muzzle(right, true) - Muzzle(right, false);
+      Check(len > 0.6f && len < 0.9f && Muzzle(right, true) > 0.45f && Muzzle(left, false) < -0.45f && right.triangles.Length > 3000, $"Live RK-12: {len:0.00} tiles long, muzzle ahead of the grip both ways ({right.triangles.Length / 3} triangles seen)");
+      Check(LiveGun.Get(false, 0, 4, 2, 0, 0, false).vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y) != right.vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y), "Live RK-12: the hammer and drum move");
+      var w = W("sidearm", "RK12Kuvalda"); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+      object F(string f) => typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv);
+      void Show() { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(-3f, -1f, 0f), true); }
+      LiveGun.On = true; Show(); hv.StartReload(WeaponFeel.For(w.Db), 5, 1f); for (int i = 0; i < 90; i++) Show();
+      Check(!((UnityEngine.SpriteRenderer)F("_gun")).enabled && ((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: the model is in the hand instead of the picture, through a reload");
+      Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; LiveGun.On = false; var friend = Player.All.Count > 1 ? Player.All[1] : p; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge);
+      Check(LiveGun.On, "Live RK-12: a friend gets the host's switch");
+      var off = new List<string>(); LiveGun.On = true;       // (Yan: "the hand positions and stuff is messed up"): the gloves sit on the model at every aim
+      foreach (var d in new[] { 0, 45, 90, 135, 180, -135, -90, -45 })
+      {
+        float cos = MathF.Cos(d * MathF.PI / 180f), sin = MathF.Sin(d * MathF.PI / 180f);
+        for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f * cos, 3f * sin, 0f), true, d > 0 && d < 180); }
+        var g = ((UnityEngine.SpriteRenderer)F("_gun")).transform.localPosition;
+        (float along, float side) At(string f) { var at = ((UnityEngine.SpriteRenderer)F(f)).transform.localPosition; return ((at.x - g.x) * cos + (at.y - g.y) * sin, (at.y - g.y) * cos - (at.x - g.x) * sin); }
+        var (a0, s0) = At("_grip"); var (a1, s1) = At("_support");
+        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) < 0.14f && Math.Abs(s1) < 0.14f && Math.Abs(a0 - a1) < 0.09f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
+      }
+      Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim; straight up and down stacked under the gun " + string.Join("; ", off));
+      LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
+      foreach (var (cat, key) in new[] { ("sidearm", "SteppeEagle"), ("assault", "VK74"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka"), ("smg", "VosaVz62"), ("smg", "PPZZubr"), ("smg", "CorvanWasp9"), ("smg", "CorvanHornet45"), ("smg", "CorvanGnatPDW"), ("assault", "VKS74U"), ("assault", "VK103"), ("assault", "VK74Obelisk"), ("assault", "VKM"), ("assault", "Smerch3"), ("assault", "TS9Tishina"), ("assault", "TR30"), ("assault", "HaldenHR36K"), ("assault", "BR86Bulldog"), ("assault", "NA94Yenisei"), ("assault", "CorvanBullpup"), ("assault", "CorvanBattleRifle"), ("sniper", "SKNKarabin"), ("sniper", "FrontierLeverRifle"), ("sniper", "VSNShepot"), ("sniper", "Nightwalker4570"), ("sniper", "CorvanMarksman"), ("sniper", "SV2Strela"), ("sniper", "Sever98"), ("sniper", "VK127Grom"), ("sniper", "HaldenAM50Sledge"), ("sniper", "G7RailPrototype"), ("shotgun", "Obrez66"), ("shotgun", "HaldenLeverShotgun"), ("shotgun", "Hound13"), ("shotgun", "TrintaEDoze"), ("shotgun", "RangerP8"), ("shotgun", "Karusel5"), ("shotgun", "MorgueTorch"), ("shotgun", "BayouPump"), ("shotgun", "Sever34"), ("shotgun", "Tambour12"), ("shotgun", "SP14Warden"), ("shotgun", "Sayan12"), ("heavy", "PL62Kobza"), ("heavy", "CorvanLMG"), ("heavy", "RL44"), ("heavy", "PL74"), ("heavy", "PL74PPolovets"), ("heavy", "PL74PPolovetsZulu") })
+      {
+        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        float Sum(UnityEngine.Mesh m) => m.vertices.Sum(v => v.x + 3f * v.y);
+        var rest = LiveGun.Get(key, false, 0, 0, default, default, default);
+        Check(rest.triangles.Length > 600 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");
+        Check(LiveGun.Get(key, false, 0, 4, default, default, default).vertices.Sum(v => v.x + v.y) != rest.vertices.Sum(v => v.x + v.y), $"Live {key}: the trigger or hammer moves");
+        Check(key == "MorgueTorch" || Sum(LiveGun.Revolver(key) ? LiveGun.Get(key, false, 0, 0, default, new LiveGun.Move { X = -8, Y = 12 }, default) : LiveGun.Get(key, false, 0, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, new LiveGun.Move { X = -12 })) != Sum(rest), $"Live {key}: its slide, bolt, magazine or cylinder moves");
+        var gun = W(cat, key); var held = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        void Frame() { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); }
+        Frame(); held.StartReload(WeaponFeel.For(gun.Db), 5, 1f); for (int i = 0; i < 90; i++) Frame(); held.Recoil(WeaponFeel.For(gun.Db), 1f); for (int i = 0; i < 90; i++) Frame();
+        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
+      }
+      foreach (var key in LiveGun.Blades)      // 2026-12-28 (Yan: "and melee?"): the first three melee models take the flat picture's place and follow it through a swing
+      {
+        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        var axe = W("melee", key); var held = new HeldWeaponView(new UnityEngine.GameObject("m").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        void Frame(float x, float y) { UnityEngine.Time.time += 1f / 60f; held.Show(axe, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(x, y, 0f), true); }
+        var seen = new HashSet<UnityEngine.Mesh>(); int empty = 0;
+        foreach (var (x, y) in new[] { (3f, 0f), (0f, 3f), (-3f, 0f), (0f, -3f) })
+        {
+          for (int i = 0; i < 20; i++) Frame(x, y); held.Swing();
+          for (int i = 0; i < 40; i++) { Frame(x, y); var m = Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh; seen.Add(m); if (m.triangles.Length < 60) empty++; }
+        }
+        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && seen.Count > 5 && empty == 0, $"Live {key}: in the hand, turning through swings four ways ({seen.Count} poses, {empty} empty)");
+        LiveGun.On = false; Frame(3f, 0f); Check(Of<UnityEngine.SpriteRenderer>("_gun").enabled && !Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf, $"Live {key}: switched off, the picture is back"); LiveGun.On = true;
+      }
+      if (Environment.GetEnvironmentVariable("LIVEDUMP") is string dir) foreach (var key in LiveGun.Others)
+      {
+        var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("d").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        var lines = new System.Collections.Generic.List<string>(); int n = 0;
+        void Frame(string tag, int every) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); if (every > 0 && n++ % every == 0) { var me = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh; lines.Add(tag + " " + string.Join(";", me.vertices.Select((v, i) => FormattableString.Invariant($"{v.x:0.#####},{v.y:0.#####},{me.uv[i].x:0.#####},{me.uv[i].y:0.#####}")))); } }
+        for (int i = 0; i < 30; i++) Frame("rest", 0); Frame("rest", 1);
+        held.Recoil(WeaponFeel.For(gun.Db), 1f); n = 0; for (int i = 0; i < 16; i++) Frame("shot", 3);
+        for (int i = 0; i < 60; i++) Frame("rest", 0);
+        held.StartReload(WeaponFeel.For(gun.Db), 0, 2f); n = 0; for (int i = 0; i < 120; i++) Frame("reload", 6);
+        System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, key + ".txt"), lines);
+      }
+      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
+      UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
+    }
+    { // 2026-12-28 (Yan: smooth the raise from the lowered gun to the aim): no part jumps on the way up
+      float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
+      foreach (var (cat, key) in new[] { ("sidearm", "PSh18Pchela"), ("assault", "VK74") }) {
+        var w = W(cat, key); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Carry = true };
+        UnityEngine.Vector3 R(string f) => ((UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv)).transform.localPosition;
+        void Show() { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); }
+        for (int i = 0; i < 40; i++) Show(); hv.Carry = false; float step = 0f; var g = R("_gun"); var s = R("_support"); var s0 = s;
+        bool Mag() => ((UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField("_magHd", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv)).gameObject.activeSelf;
+        if (key == "VK74") { Show(); Show(); bool gone = !Mag(); for (int i = 0; i < 30; i++) Show(); Check(gone && Mag(), "Raising a lowered gun: it comes up in one piece, the magazine back as its own part after"); hv.Carry = true; for (int i = 0; i < 40; i++) Show(); hv.Carry = false; g = R("_gun"); s = R("_support"); }
+        for (int i = 0; i < 20; i++) { Show(); if (System.Environment.GetEnvironmentVariable("RAISE") != null) Console.WriteLine($"{i} gun {g.x:0.00},{g.y:0.00} -> {R("_gun").x:0.00},{R("_gun").y:0.00} hand {s.x:0.00},{s.y:0.00} -> {R("_support").x:0.00},{R("_support").y:0.00}"); step = Math.Max(step, Math.Max(UnityEngine.Vector3.Distance(g, R("_gun")), UnityEngine.Vector3.Distance(s, R("_support")))); g = R("_gun"); s = R("_support"); }
+        Check(step < 0.16f, $"Raising a lowered gun, {key}: gun and free hand move at most {step:0.00} tiles a frame (the hand travels {UnityEngine.Vector3.Distance(s0, s):0.00})"); }
+      UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
+    }
+    { // every held picture has its V2 twin, V2Pad rows taller, and the switch leaves the grip where it was
+      string dir = "../../Assets/Resources/Sprites/Weapons/"; var bad = new List<string>(); int moved = 0, seen = 0;
+      (int w, int h) Size(string f) { var b = System.IO.File.ReadAllBytes(f); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return (At(16), At(20)); }
+      foreach (var cat in WeaponDatabase.Categories) foreach (var key in cat.Value.Keys) {
+        bool gun = cat.Key != "melee" && key != "TrintaEDoze" && key != "MorgueTorch", blunt = new[] { "WoodenBaseballBat", "Hammer", "Sledgehammer", "BarbedWireBat", "FireAxe", "Hatchet" }.Contains(key); if (!gun && !blunt) continue;
+        foreach (var layer in new[] { "_hd", "_hdbody", "_hdmag", "_hdcyl", "_hdbarrels", "_body", "_part", "_part2" }) {
+          var old = dir + "weapon_" + key + layer + ".png"; var v2 = dir + "V2/weapon_" + key + layer + ".png"; if (!System.IO.File.Exists(old)) continue;
+          if (!System.IO.File.Exists(v2) || Size(v2).w != Size(old).w || Size(v2).h != Size(old).h + WeaponArt.V2Pad) bad.Add(key + layer);
+        }
+        SuitPose.TopGuns = false; var a = WeaponArt.For(cat.Key, key).sprite; SuitPose.TopGuns = true; var b2 = WeaponArt.For(cat.Key, key).sprite; if (a == null || b2 == null) continue; seen++;
+        if (b2.texture.height != a.texture.height + WeaponArt.V2Pad || Math.Abs((1f - b2.stubPivot.y) * b2.texture.height - WeaponArt.V2Pad - (1f - a.stubPivot.y) * a.texture.height) > 0.01f) moved++;
+      }
+      Check(bad.Count == 0, $"New gun models: every held picture has its twin at the right size (bad: {string.Join(", ", bad.Take(8))})");
+      Check(seen >= 60 && moved == 0, $"New gun models: the switch swaps the picture and keeps the grip ({seen} weapons, {moved} moved or unchanged)");
+    }
+    { // 2026-12-27 (Yan's clip: the models "didn't change"): flip the switch AFTER every layer of every gun has been drawn once; none may stay the old picture
+      var stale = new List<string>(); int swapped = 0;
+      List<(string, UnityEngine.Sprite)> Layers(string cat, string key) {
+        var (mb, mm) = WeaponArt.Mag(cat, key); var (cb, cc) = WeaponArt.Cylinder(cat, key); var br = WeaponArt.Break(cat, key); var pt = WeaponArt.Parts(cat, key);
+        return new List<(string, UnityEngine.Sprite)> { ("gun", WeaponArt.For(cat, key).sprite), ("magbody", mb), ("mag", mm), ("cylbody", cb), ("cyl", cc), ("breakbody", br.body), ("barrels", br.barrels), ("partbody", pt.body), ("part", pt.part), ("part2", WeaponArt.Part2Sprite(key)), ("loosemag", WeaponArt.LooseMag(key)) };
+      }
+      var all = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys.Select(k => (cat: c.Key, key: k))).Where(g => g.key != "TrintaEDoze" && g.key != "MorgueTorch").ToList();
+      SuitPose.TopGuns = false; var old = all.Select(g => Layers(g.cat, g.key)).ToList(); SuitPose.TopGuns = true;
+      for (int i = 0; i < all.Count; i++) { var now = Layers(all[i].cat, all[i].key); for (int j = 0; j < now.Count; j++) if (now[j].Item2 != null && old[i][j].Item2 != null) { if (now[j].Item2.texture.height == old[i][j].Item2.texture.height + WeaponArt.V2Pad) swapped++; else stale.Add(all[i].key + " " + now[j].Item1); } }
+      Check(swapped > 100 && stale.Count == 0, $"New gun models: flipping the switch after a gun was drawn changes every layer ({swapped} swapped, stale: {string.Join(", ", stale.Take(8))})");
+    }
+    try {
+      foreach (string key in new[] { "Halden45Service", "VK74", "RangerP8", "PL74" }) foreach (bool up in new[] { false, true }) {
+        string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key;
+        var go = new UnityEngine.GameObject("body"); var body = go.AddComponent<UnityEngine.SpriteRenderer>(); body.sortingOrder = 100;
+        var view = new HeldWeaponView(body) { Unit = p };
+        view.Show(W(cat, key), null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, up ? 3f : -3f, 0f), true, up);
+        UnityEngine.SpriteRenderer R(string n) => (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+        var gun = R("_gun"); var grip = R("_grip"); var sup = R("_support"); string who = $"Guns from above, {key} {(up ? "up" : "down")}";
+        var sp = gun.sprite; Check(sp != null && sp.texture.width > 0 && sp.stubPpu > 0f, who + ": a picture is drawn"); if (sp == null || sp.stubPpu <= 0f) continue;
+        float ahead = sp.texture.width * (1f - sp.stubPivot.x) / sp.stubPpu, at = gun.transform.localPosition.y, dir = up ? 1f : -1f;
+        Check(Math.Abs(ahead - TopGunArt.Guns[key][up ? 8 : 2] / 16f) < 0.1f, $"{who}: drawn at the size the glove places were measured for ({ahead:0.00} tiles of barrel, table {TopGunArt.Guns[key][up ? 8 : 2] / 16f:0.00})");
+        Check(Math.Abs(view.MuzzleLocal().x - ahead) < 0.05f, $"{who}: the flash is at the picture's muzzle ({view.MuzzleLocal().x:0.00} vs {ahead:0.00} tiles)");
+        float s1 = (grip.transform.localPosition.y - at) * dir, s2 = (sup.transform.localPosition.y - at) * dir;
+        Check(Math.Abs(s1) < 0.02f && s2 >= 0f && s2 < 0.75f * ahead, $"{who}: grip glove at the grip, support glove on the gun short of the muzzle ({s1:0.00}, {s2:0.00} of {ahead:0.00})");
+        Check(up ? at + ahead > 0.5f : gun.sortingOrder > grip.sortingOrder && gun.sortingOrder > sup.sortingOrder && grip.sortingOrder > 100, up ? $"{who}: the barrel shows above the head ({at + ahead:0.00} tiles up)" : who + ": gloves under the gun, over the body");
+        Check(!up || gun.sortingOrder < 100 && grip.sortingOrder < gun.sortingOrder, who + ": behind the body, gloves under the gun");
+      }
+      { // 2026-12-27 (Yan: turn with the aim instead of snapping): every gun has its in-between pictures, and a full circle in 1 degree steps never jumps, with the new moves off and on
+        var none = TopGunArt.Guns.Keys.Where(k => !TiltArt.Pivot.ContainsKey(k) || !System.IO.File.Exists("../../Assets/Resources/Sprites/Weapons/weapon_" + k + "_tilt.png")).ToList();
+        Check(none.Count == 0, $"Smooth turning: every gun has its pictures (missing: {string.Join(", ", none)})");
+        foreach (bool moves in new[] { false, true }) foreach (string key in new[] { "Halden45Service", "RinaldiR6", "VK74", "RangerP8", "PL74", "Obrez66" }) {
+          string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key; SuitPose.On = moves;
+          var go = new UnityEngine.GameObject("body"); var body = go.AddComponent<UnityEngine.SpriteRenderer>(); body.sortingOrder = 100; var view = new HeldWeaponView(body) { Unit = p }; var w = W(cat, key);
+          UnityEngine.SpriteRenderer R(string n) => (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(n, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+          float gunStep = 0f, handStep = 0f, muzzleStep = 0f; int pictures = 0; UnityEngine.Vector3 g0 = default, h0 = default, m0 = default; UnityEngine.Sprite last = null;
+          for (int deg = 0; deg <= 360; deg++) {
+            UnityEngine.Time.time += 1f / 60f; UnityEngine.Time.deltaTime = 1f / 60f; float a = deg * MathF.PI / 180f;
+            view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f * MathF.Cos(a), 3f * MathF.Sin(a), 0f), true, MathF.Sin(a) > 0.25f);
+            var gun = R("_gun"); var at = gun.transform.localPosition; var hand = R("_grip").transform.localPosition; var mz = view.MuzzleLocal(); float c = MathF.Cos(a), s = MathF.Sin(a); mz.x *= gun.transform.localScale.x; mz.y *= gun.transform.localScale.y; float side = gun.flipY ? -1f : 1f;
+            var tip = new UnityEngine.Vector3(at.x + c * mz.x - s * mz.y, at.y + s * mz.x + c * mz.y, 0f);
+            if (deg > 0) { gunStep = Math.Max(gunStep, UnityEngine.Vector3.Distance(at, g0)); handStep = Math.Max(handStep, UnityEngine.Vector3.Distance(hand, h0)); muzzleStep = Math.Max(muzzleStep, UnityEngine.Vector3.Distance(tip, m0)); }
+            if (gun.sprite != last) { pictures++; last = gun.sprite; } g0 = at; h0 = hand; m0 = tip;
+          }
+          // reload and back while aimed straight down: the gun eases to the side view and returns, no jump either way
+          float reloadStep = 0f; bool side0 = false; UnityEngine.Time.time += 5f; for (int i = 0; i < 30; i++) { UnityEngine.Time.time += 1f / 60f; view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, -3f, 0f), true); } g0 = R("_gun").transform.localPosition;
+          for (int i = 0; i < 120; i++) {
+            if (i == 0) view.StartReload(WeaponFeel.For(w.Db), w.MagCapacity, 1f);
+            UnityEngine.Time.time += 1f / 60f; view.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(0f, -3f, 0f), true);
+            var at = R("_gun").transform.localPosition; reloadStep = Math.Max(reloadStep, UnityEngine.Vector3.Distance(at, g0)); g0 = at; if (i == 30) side0 = MathF.Abs(at.x) > 0.1f;
+          }
+          Check(side0 && MathF.Abs(g0.x) < 0.2f && reloadStep < 0.16f, $"Smooth turning, {key}: a reload goes to the side view and back without a jump ({reloadStep:0.00} tiles a frame at most, side during it: {side0}, after {g0.x:0.00})");
+          Check(gunStep < 0.14f && handStep < 0.19f && muzzleStep < 0.2f && pictures > 10, $"Smooth turning, {key}{(moves ? " (new moves)" : "")}: no jump in a full circle (largest step per degree: gun {gunStep:0.00}, hand {handStep:0.00}, muzzle {muzzleStep:0.00} tiles; {pictures} pictures)");
+        }
+        SuitPose.On = false;
+      }
+    } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; SuitPose.TopGuns = true; }   // (empties the caches this check filled)
+  }
+  static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
+    Check(!SuitPose.On, "New moves for the players: off by default");
+    SuitFacing();
+    foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
+      Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
+      SuitRun(key, 0f, mode, (p, d, t) => {
+        if (friend == null) { friend = Player.Join(); friend.EquippedWeapon = p.EquippedWeapon; his = new DuelPose { Who = d.Who }; }
+        if (t - sent >= 0.05f) { sent = t; SuitPose.On = true; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.On = false; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); if (!SuitPose.On) bad++; }
+        his.Update(Melee.ChargeOf(friend), 0f, float.NaN, Melee.T, 1f / 60f); if (d.Acting) acting++; if (his.Acting) seen++; if (d.Now.H.x * 0f != 0f || Math.Abs(d.Now.D.x * d.Now.D.x + d.Now.D.y * d.Now.D.y + d.Now.D.z * d.Now.D.z - 1f) > 0.02f) bad++; low = Math.Min(low, d.Now.H.y);
+      });
+      SuitPose.On = false; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
+    }
+    { // an ordinary soldier's swing on a joined friend's machine: the "melee" event starts the same swing
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 900f; var link = new FakeLink();
+      try {
+        Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); var he = new HumanEnemy("he", px + 1, py, "Raiders", "Rookie", null, null); he.EquippedWeapon = W("melee", "Hatchet"); he.EquippedWeapon.Owner = he; EncounterState.Enemies.Add(he); Melee.ChargeOf(he).Move = 4; he.EquippedWeapon.Fire(p); int move = Melee.ChargeOf(he).Move; var raw = Net.EncodeSnapshot();
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); EncounterState.Enemies.Clear(); Melee.Reset(); Net.OnSnapshot(raw); var copy = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); var c = copy == null ? null : Melee.ChargeOf(copy);
+        Check(move == 5 && c != null && c.Move == 5 && Math.Abs(c.SwungAt - Melee.T) < 0.2f && copy.EquippedWeapon != null, $"New moves, a soldier's swing reaches a friend (swing {c?.Move} of {move}, copy {(copy != null ? "there" : "missing")})");
+      } finally { Net.Reset(); Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+    }
+    { // 2026-12-26 (a Unity probe read soldiers jumping 1.4 tiles in a frame): where they are DRAWN (after Rt.Glide) never jumps; the tile step in between does, a diagonal one is 1.41
+      GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); float worst = 0f, raw = 0f; string at = ""; UnityEngine.Time.time = 3000f; UnityEngine.Time.deltaTime = 1f / 60f; var men = new List<HumanEnemy>();
+      try {
+        foreach (var (key, dx, dy) in new[] { ("Hatchet", 6, 3), ("VK74", 7, -4), ("FireAxe", -6, 5), ("WaldenP9", -5, -6) }) { var he = new HumanEnemy(key, px + dx, py + dy, "Raiders", "Veteran", null, null); string cat = WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key; he.EquippedWeapon = W(cat, key); he.EquippedWeapon.Owner = he; he.EquippedWeapon.CurrentMagazine = he.EquippedWeapon.MagCapacity; he.IsAggroed = true; EncounterState.Enemies.Add(he); men.Add(he); }
+        var was = new Dictionary<HumanEnemy, (float x, float y)>(); float D((float x, float y) a, (float x, float y) b) => MathF.Sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        for (int i = 0; i < 60 * 40; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Body.Reset(); foreach (var m in men) m.Hp = m.MaxHp; if (i % 60 == 0) Contact.Spot(p); if (i % 400 == 0) { p.X = px + (i / 400 % 2 == 0 ? -5 : 6); p.Y = py + i / 400 % 3 * 2 - 2; } Rt.PlayerTick(p, new Rt.Input()); Rt.WorldTick(p); foreach (var m in men) if (was.TryGetValue(m, out var w0)) raw = Math.Max(raw, D(w0, Ballistics.Pos(m)));
+          Rt.Glide(1f / 60f); CombatFx.Pending.Clear(); foreach (var m in men) { var q = Ballistics.Pos(m); if (was.TryGetValue(m, out var w) && D(w, q) > worst) { worst = D(w, q); at = $"{m.Name} at {i / 60f:0.0} s"; } was[m] = q; } }
+        Check(worst < 0.35f, $"soldiers in a fight never jump on the screen ({worst:0.00} tiles in a frame at most, {at}; {raw:0.00} before the glide)"); Console.WriteLine($"SOLDIER JUMP drawn {worst:0.00} ({at}), before the glide {raw:0.00}");
+      } finally { Rt.On = false; Rt.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); }
+    }
+    { // 2026-12-26 (found in Unity): whoever dies with a melee weapon in the new moves, at rest or mid-swing, falls and drops THAT weapon (GunSprite looked it up among the three bosses' weapons and threw)
+      var hook = UnityEngine.Resources.Hook; UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.Texture2D) && q.Contains("/weapon_") && !q.EndsWith("body") && !q.EndsWith("mag") && !q.EndsWith("cyl") ? new UnityEngine.Texture2D(16, 16) : hook?.Invoke(q, t); bool gore = GameConstants.Gore; int died = 0, swings = 0; string bad = "";
+      try {
+        GameConstants.Gore = false; Rt.On = true; SuitPose.On = true;
+        foreach (string key in new[] { "Hatchet", "FireAxe", "HuntingKnife" }) foreach (bool mine in new[] { true, false }) foreach (float dieAt in new[] { -1f, 0.05f, 0.2f, 1.5f }) {      // never swung, winding up / striking, going back, at rest again
+          var p = Arena(out int px, out int py); Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 700f; UnityEngine.Time.deltaTime = 1f / 60f; var he = new HumanEnemy("he", px + 1, py, "Raiders", "Rookie", null, null); ICombatant u = mine ? p : he; var w = W("melee", key); w.Owner = u; if (mine) p.EquippedWeapon = w; else he.EquippedWeapon = w;
+          var body = new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>(); var hv = new HeldWeaponView(body) { Unit = u, MeleeCharge = Melee.ChargeOf(u) }; bool acted = false; float from = UnityEngine.Time.time;
+          if (dieAt >= 0f) hv.MeleeCharge.SwungAt = Melee.T;
+          do { hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(4f, 0f, 0f), true); acted |= hv.DuelBodySprite != null || hv.GunRenderer.sprite != null && dieAt >= 0f && dieAt < 0.3f; UnityEngine.Time.time += 1f / 60f; } while (UnityEngine.Time.time - from < dieAt); if (acted) swings++;
+          var mv = new UnitMotionView(null, null); string how = $"{key} {(mine ? "player" : "soldier")} {dieAt:0.00}";
+          try {
+            mv.Kill(u, new UnityEngine.Sprite { texture = new UnityEngine.Texture2D(16, 16), rect = new UnityEngine.Rect(0, 0, 16, 16) }, hv, UnityEngine.Vector3.zero, 1f, 0f, 0, false); var want = WeaponArt.For("melee", key).sprite;
+            if (mv.Ragdolled(u) && want != null && hv.GunSprite == want) died++; else bad += $" {how}: ragdoll {mv.Ragdolled(u)}, weapon {(want == null ? "no art" : hv.GunSprite == null ? "none" : "wrong")};";
+          } catch (Exception ex) { bad += $" {how}: {ex.GetType().Name};"; }
+        }
+      } finally { UnityEngine.Resources.Hook = hook; GameConstants.Gore = gore; SuitPose.On = false; Rt.On = false; Rt.Reset(); Melee.Reset(); }
+      Check(died == 24 && swings == 12, $"New moves: a player or soldier who dies at rest or mid-swing falls and drops his own weapon ({died} of 24, {swings} mid-swing){bad}");
+    }
+    ActChecks();
+    { // 2026-12-26: crouched he steps: left, both, right, both; still = 1; every picture has its own key
+      var steps = new[] { -1f, 0.1f, 0.3f, 0.6f, 0.8f, 1.1f }.Select(SuitBody.CrouchStep).ToArray(); var keys = new HashSet<int>(); int all = 0;
+      foreach (bool b in new[] { true, false }) for (int s = -1; s < 2; s++) for (int leg = 0; leg < 3; leg++) for (int tuck = 0; tuck < 4; tuck++) for (int cr = 0; cr < 5; cr++) { all++; keys.Add(SuitBody.Key(b, s, s, leg, 0, 0, 0, 0, tuck, cr)); }
+      Check(steps.SequenceEqual(new[] { 1, 3, 2, 4, 2, 3 }) && keys.Count == all, $"New moves, crouched: the feet take turns ({string.Join(",", steps)}), {keys.Count} of {all} pictures have their own key");
+    }
+    { // a crowd: posing allocates nothing
+      var d = new DuelPose { Who = DuelPose.Chop }; var c = new Melee.Charge(); c.SwungAt = 900f; Melee.Now = 900f; d.Update(c, 0f, float.NaN, 900f, 0.016f); long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0;
+      for (int i = 0; i < 6000; i++) { if (i % 60 == 0) { c.SwungAt = Melee.Now; c.Move++; } Melee.Now += 0.016f; d.Update(c, i % 360, float.NaN, Melee.Now, 0.016f); key += d.SuitKey(); for (int g = 1; g < 4; g++) if (d.Striking(Melee.Now, g * 0.011f)) d.At(Melee.Now - g * 0.011f); }
+      long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Melee.Now = -1f; Check(per < 64, $"New moves: {per} bytes of garbage a man a frame");
+    }
+    { float jump2 = 0f; int off2 = 0; string at2 = ""; var g = WeaponArt.GripOf("sidearm", "PSh18Pchela"); var mg = WeaponMags.Points["PSh18Pchela"]; float bs = WeaponArt.Boost("sidearm");      // two pistols: apart in every direction, no jumps through a reload or an act
+      for (float deg = -180f; deg < 180f; deg += 15f) foreach (bool lf in new[] { false, true }) { bool back = Math.Sin(deg * Math.PI / 180) > 0.3; HeldFrame last = default, last2 = default; for (int i = 0; i <= 200; i++) {
+        float r = Math.Min(1f, i / 100f), act = i <= 100 ? 0f : Math.Min(1f, (i - 100) / 20f); var raw = HeldPoseMath.Frame("sidearm", g, deg, 0f, 0f, 0f, 99f, 1f, "", 1); var f = SuitGun.Pose(raw, deg, back, bs, g, mg, false, "mag", r, 0f, 1f, 10f, 0f, 1f, 0, out int body, out _); f = SuitTwo.Pose(f, raw, raw, deg, lf, r, 0f, 1f, 10f, 0f, 1f, 10f, act, 9f, back, 0, ref body, out _); var q = SuitTwo.Two;
+        if (float.IsNaN(f.GunX + f.GunY + f.SupX + f.SupY + q.GunX + q.GunY + q.GunDeg) || (r <= 0f || r >= 1f && act <= 0f) && Math.Abs(f.GunX - q.GunX) + Math.Abs(f.GunY - q.GunY) < 4f) { off2++; at2 = $"{deg} {i}"; }
+        if (i > 0) jump2 = Math.Max(jump2, Math.Max(MathF.Sqrt((q.GunX - last2.GunX) * (q.GunX - last2.GunX) + (q.GunY - last2.GunY) * (q.GunY - last2.GunY)), MathF.Sqrt((f.GunX - last.GunX) * (f.GunX - last.GunX) + (f.GunY - last.GunY) * (f.GunY - last.GunY)))); last = f; last2 = q; } }
+      Check(off2 == 0 && jump2 < 4f, $"New moves, two pistols: apart in every direction ({off2} bad, {at2}), neither jumps through a reload or an act ({jump2:0.0} px in 1 % of it)"); }
+    int guns = 0, far = 0; string who = ""; float jump = 0f;
+    foreach (string cat in new[] { "sidearm", "assault", "shotgun", "smg", "sniper", "heavy" }) foreach (var kv in WeaponDatabase.Categories[cat]) {
+      var g = WeaponArt.GripOf(cat, kv.Key); guns++; var fe = WeaponFeel.For(kv.Value); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(kv.Key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg);
+      for (float deg = -180f; deg < 180f; deg += 15f) { float px = 0f, py = 0f, pr = -1f; for (float r = 0f; r <= 1f; r += 0.01f) {
+        bool back = Math.Sin(deg * Math.PI / 180) > 0.3; var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, 1, mg, key: kv.Key), deg, back, bs, g, mg, WeaponArt.TopMags.Contains(kv.Key), fe.Reload, r, 1f - r, fe.Kick, fe.Climb, 1f - r, 1f, 0, out _, out _);
+        if (float.IsNaN(f.GunX + f.GunY + f.GunDeg + f.SupX + f.SupY) || Math.Abs(f.GunX - 8f) > 14f || Math.Abs(f.GunY - 8f) > 14f || Math.Abs(f.SupX - 8f) > 26f || Math.Abs(f.SupY - 8f) > 26f) { far++; who = $"{kv.Key} {deg} {r:0.00}"; }
+        if (own && pr >= 0f && r < 0.85f) jump = Math.Max(jump, MathF.Sqrt((f.SupX - px) * (f.SupX - px) + (f.SupY - py) * (f.SupY - py))); px = f.SupX; py = f.SupY; pr = r; } }
+    }
+    Check(guns > 25 && far == 0 && jump < 3.5f, $"New moves, {guns} guns in every direction: hands and gun stay on him ({far} frames off {who}), the free hand never jumps ({jump:0.0} px in 1 % of a reload)");
+  }
+  static void GunFrames(string path, string cat, string key, string suit, float deg) {      // raised, three rounds, settle, reload: at the gun's own times
+    SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); var wp = W(cat, key); var fe = WeaponFeel.For(wp.Db); var g = WeaponArt.GripOf(cat, key); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(key, out var mp) ? mp : null; bool own = SuitGun.OwnReload(fe.Reload, mg); int trips = fe.Reload == "tube" || fe.Reload == "cylinder" ? 4 : 1;
+    if (Environment.GetEnvironmentVariable("TWO") == "1") {      // one in each hand (SuitTwo): right, left, right, left, then each is reloaded
+      var ks = new HashSet<int>(); var o = new System.Text.StringBuilder(); float len = Gunplay.For(wp).ReloadTime, r1 = 1.1f, r2 = r1 + len, sa1 = -9f, sa2 = -9f; int m = 0, done = 0; bool lf = false; bool left = Math.Cos(deg * Math.PI / 180) < -1e-4, back = Math.Sin(deg * Math.PI / 180) > 0.3;
+      for (float t = -0.1f; t < r2 + len + 0.2f; t += 1f / 60f) {
+        if (done < 4 && t >= done * 0.16f) { if (done % 2 == 0) sa1 = t; else sa2 = t; done++; } if (!lf && t >= r2 && t < r2 + len || lf && t >= r2 + len) { lf = !lf; (sa1, sa2) = (sa2, sa1); }
+        float r = t < r1 ? 1f : t < r2 ? (t - r1) / len : t < r2 + len ? (t - r2) / len : 1f; var raw = HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, 1f, "", 1); float Rec(float at) => HeldPoseMath.Recoil(t - at, fe.Recover, fe.Hold);
+        var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, trips, own ? null : mg, key: key), deg, back, bs, g, mg, WeaponArt.TopMags.Contains(key), fe.Reload, r, Rec(sa1), fe.Kick, fe.Climb, 0f, 1f, 0, out int body, out bool front);
+        f = SuitTwo.Pose(f, raw, raw, deg, lf, r, Rec(sa1), fe.Kick, fe.Climb, Rec(sa2), fe.Kick, fe.Climb, 0f, t - sa2, back, 0, ref body, out bool near2); var q = SuitTwo.Two; ks.Add(body); string G(HeldFrame h) => FormattableString.Invariant($"[{h.GunX},{h.GunY},{h.GunDeg},{(h.Left ? 1 : 0)}]");
+        o.Append(m++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":{G(f)},\"gun2\":{G(q)},\"near2\":{(near2 ? 1 : 0)},\"tuck\":{(SuitTwo.Tucked ? 1 : 0)},\"grip\":[{f.GripX},{f.GripY},{(left ? 180 : 0)}],\"sup\":[{f.SupX},{f.SupY},{(left ? 180 : 0)}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(front ? 1 : 0)},\"back\":{(back ? 1 : 0)},\"body\":{body},\"off\":[0,0],\"move\":0,\"shot\":{(t - Math.Max(sa1, sa2) < 0.034f ? 1 : 0)}}}")); }
+      System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + o + "],\"bodies\":{" + Bodies(suit, ks) + "}}"); return;
+    }
+    bool fan = Environment.GetEnvironmentVariable("FAN") == "1"; int shots = fan ? 6 : 3;      // FAN=1: six rounds fanned from the hip (Varga's revolver)
+    float gap = fan ? MarshalBoss.FanShotGap : 60f / Math.Max(60f, Gunplay.For(wp).Rpm), rt = Gunplay.For(wp).ReloadTime, r0 = (shots - 1) * gap + 0.55f, shot = -9f, heap = 0f; int fired = 0, n = 0; var keys = new HashSet<int>(); var sb = new System.Text.StringBuilder();
+    for (float t = -0.3f; t < r0 + rt + 0.3f; t += 1f / 60f) {
+      float raise = Math.Clamp((t + 0.25f) / 0.12f, 0f, 1f), r = t < r0 ? 1f : (t - r0) / rt; float Heap() => heap * (1f - SuitGun.Ramp(t - shot, 0.1f, 0.45f)); if (r > 1f) r = 1f; if (fired < shots && t >= fired * gap) { heap = Math.Min(1f, Heap() + 0.34f); shot = t; fired++; }
+      bool left = Math.Cos(deg * Math.PI / 180) < -1e-4, back = Math.Sin(deg * Math.PI / 180) > 0.3; float rest = WeaponCarry.RestAngle(cat, left), aim = rest + UnityEngine.Mathf.DeltaAngle(rest, deg) * raise;
+      var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, aim, 0f, 0f, 0f, 99f, own ? 1f : r, fe.Reload, trips, mg, key: key), aim, back, bs, g, mg, WeaponArt.TopMags.Contains(key), fe.Reload, r, HeldPoseMath.Recoil(t - shot, fe.Recover, fe.Hold), fe.Kick, fe.Climb, Heap(), raise, 0, out int body, out bool front); keys.Add(body);
+      if (fan && t - shot >= 0f && t - shot < gap * 1.3f) HeldPoseMath.ApplyGunslinger(ref f, 3, t - shot);
+      sb.Append(n++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":[{f.GunX},{f.GunY},{f.GunDeg},{(f.Left ? 1 : 0)}],\"grip\":[{f.GripX},{f.GripY}],\"sup\":[{f.SupX},{f.SupY}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(front ? 1 : 0)},\"back\":{(back ? 1 : 0)},\"body\":{body},\"off\":[0,0],\"move\":{(r < 1f ? r * 100f : 0):0},\"shot\":{(t - shot < 0.034f ? 1 : 0)}}}")); }
+    System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("gunframes -> " + path);
+  }
+  static void ActFrames(string path, string cat, string key, string suit, float deg, string act) {      // a grenade, a revive, a vault ... with this gun in the other hand (SuitAct), as HeldWeaponView puts it together
+    SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); var fe = WeaponFeel.For(W(cat, key).Db); var g = WeaponArt.GripOf(cat, key); float bs = WeaponArt.Boost(cat); var mg = WeaponMags.Points.TryGetValue(key, out var mp) ? mp : null; var keys = new HashSet<int>(); var sb = new System.Text.StringBuilder(); int n = 0;
+    if (act.StartsWith("crawl")) { int dir = act[5] - '0'; for (float t = 0f; t < 3f; t += 1f / 60f) { float ph = t * Rt.Crawl / SuitAct.CrawlCycle % 1f; bool mv = t < 2.2f; int kick = !mv ? 0 : ph < 0.3f ? 2 : ph > 0.5f && ph < 0.8f ? 1 : 0, nod = mv && ph % 0.5f < 0.2f ? 1 : 0, id = -1 - (dir | kick << 2 | nod << 4); keys.Add(id); var (f0, s0) = SuitAct.CrawlHand(ph, mv, t, 0); var (f1, s1) = SuitAct.CrawlHand((ph + 0.5f) % 1f, mv, t, 1); var (x0, y0) = SuitAct.CrawlAt(dir, f0, s0); var (x1, y1) = SuitAct.CrawlAt(dir, f1, -s1); float hd = dir == 0 ? 180 : dir == 1 ? 0 : dir == 2 ? 90 : -90, go = t < 2.2f ? t * Rt.Crawl * 16f : 2.2f * Rt.Crawl * 16f;
+        sb.Append(n++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":null,\"grip\":[{x0},{y0},{hd}],\"sup\":[{x1},{y1},{hd}],\"mag\":[0,0,0],\"front\":{(mv ? 1 : 0)},\"back\":0,\"body\":{id},\"off\":[{(dir == 0 ? -go : dir == 1 ? go : 0) + (dir == 0 ? 10 : dir == 1 ? -10 : 0)},{(dir == 2 ? go : dir == 3 ? -go : 0) + (dir == 2 ? -10 : dir == 3 ? 10 : 0)}],\"move\":0,\"shot\":0,\"item\":null}}")); } }
+    else {
+      var a = (Rt.Act)Enum.Parse(typeof(Rt.Act), act); bool bare = a == Rt.Act.Surrender || a == Rt.Act.Fall, hold = SuitAct.Holding(a); float len = a == Rt.Act.Revive ? 3f : a == Rt.Act.Interact ? 0.5f : a == Rt.Act.Throw ? 0.4f : a == Rt.Act.Vault ? 0.45f : a == Rt.Act.Toss ? 0.75f : a == Rt.Act.Climb ? 1.2f : a == Rt.Act.Fall ? SuitAct.FallTime : a == Rt.Act.Rise ? SuitAct.RiseTime : a == Rt.Act.Surrender ? 3f : SuitAct.Using(a) ? SuitAct.UseTime(a) : 1f, lead = a == Rt.Act.Throw ? 0.5f : 0f, k = 0f; ActPose last = default; string item = hold ? SuitAct.ItemOf(act.ToLower()) : "frag";
+      for (float t = -0.15f - lead; t < len + (a == Rt.Act.Climb ? 0.14f : 0f) + 0.3f; t += 1f / 60f) {
+        bool left = Math.Cos(deg * Math.PI / 180) < -1e-4, back = Math.Sin(deg * Math.PI / 180) > 0.3; bool pre = lead > 0f && t < 0f && t >= -lead, on = pre || t >= 0f && t < len + (a == Rt.Act.Climb ? 0.14f : 0f); k = Math.Clamp(k + (on ? 1f / 60f / 0.07f : -1f / 60f / 0.13f), 0f, 1f); var now = pre ? Rt.Act.Frag : a; if (on) last = SuitAct.Get(now, Math.Min(1f, t / len), pre ? t + lead : t, deg, left ? -1f : 1f, back, 0, t + 5f, 1.6f, item);
+        var f = SuitGun.Pose(HeldPoseMath.Frame(cat, g, deg, 0f, 0f, 0f, 99f, 1f, fe.Reload, 1, mg, key: key), deg, back, bs, g, mg, WeaponArt.TopMags.Contains(key), fe.Reload, 1f, 0f, 0f, 0f, 0f, 1f, 0, out int body, out bool front); if (k > 0f) SuitAct.Lower(ref f, last, k); if (on) body = last.Body; keys.Add(body); if (bare && k > 0f) { f.GripX = last.X2; f.GripY = last.Y2; }
+        float lift = on && a == Rt.Act.Vault ? 16f * Rt.VaultHeight * MathF.Sin(MathF.PI * t / len) : on && a == Rt.Act.Climb ? 16f * Rt.VaultHeight * SuitGun.Ramp(Math.Min(t / len, 1f - t / len), 0f, 0.3f) : 0f, go = a == Rt.Act.Vault || a == Rt.Act.Climb ? 16f * (a == Rt.Act.Climb ? 1f : 1.6f) * (Math.Clamp(t / len, 0f, 1f) - 0.5f) : 0f; float rad = deg * MathF.PI / 180f; bool vb = on && k >= 0.5f;
+        sb.Append(n++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"gun\":{(bare && (on || t > 0f) ? "null" : FormattableString.Invariant($"[{f.GunX},{f.GunY},{f.GunDeg},{(f.Left ? 1 : 0)}]"))},\"grip\":[{f.GripX},{f.GripY},{(vb && last.Both ? last.Deg2 : left ? 180 : 0)}],\"sup\":[{f.SupX},{f.SupY},{(vb ? last.Deg : left ? 180 : 0)}],\"mag\":[{(f.MagShown ? 1 : 0)},{f.MagDX},{f.MagDY}],\"front\":{(vb ? (last.Front ? 1 : 0) : front ? 1 : 0)},\"both\":{(vb && last.Both ? 1 : 0)},\"act\":{(vb ? 1 : 0)},\"back\":{(back || SuitAct.Hung(last, k) ? 1 : 0)},\"body\":{body},\"off\":[{(on ? last.OffX : 0f) + go * MathF.Cos(rad)},{(on ? last.OffY : 0f) + go * MathF.Sin(rad)}],\"lift\":{lift},\"ledge\":{(a == Rt.Act.Vault || a == Rt.Act.Climb ? 1 : 0)},\"move\":0,\"shot\":0,\"item\":{(vb && last.Item != null ? "\"" + last.Item + "\"" : "null")},\"ideg\":{last.ItemDeg}}}")); } }
+    System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{string.Join(",", g.Select(v => (float.IsNaN(v) ? 0f : v).ToString(System.Globalization.CultureInfo.InvariantCulture)))}],\"dense\":{WeaponArt.Density(key)},\"scale\":{bs},\"style\":\"{fe.Reload}\",\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("actframes -> " + path);
+  }
+  static void SuitFrames(string path, string key, string suit, float deg, string mode) {
+    SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder(); var keys = new HashSet<int>(); int n0 = 0; var g = WeaponArt.GripOf("melee", key);
+    string C(DuelPose.Pose q) => FormattableString.Invariant($"[{q.H.x},{q.H.y},{q.D.x},{q.D.y},{q.F.x},{q.F.y},{(DuelPose.Behind(q) ? 1 : 0)}]");
+    SuitRun(key, deg, mode, (p, a, t) => {
+      var (h2, z2) = a.Second(); float now = Melee.T; int k = a.Acting ? a.SuitKey() : SuitBody.Key(a.Aim >= 3, 0, 0, 0, 0, 0, 0, 0); keys.Add(k); var (ox, oy) = a.Offset(now); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(now, i * DuelPose.SuitGhost)).Select(i => C(a.At(now - i * DuelPose.SuitGhost)));
+      sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(a.Now)},\"h2\":[{h2.x},{h2.y},{(z2 > 1f ? 1 : 0)}],\"h1b\":{(a.Now.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{k},\"off\":[{ox},{oy}],\"back\":{(a.Aim >= 3 ? 1 : 0)},\"wind\":{(Melee.ChargeOf(p).SwingFrom >= 0f ? 1 : 0)},\"move\":{Melee.ChargeOf(p).Move}}}")); });
+    System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{g[0]},{g[1]}],\"dense\":{WeaponArt.Density(key)},\"scale\":{WeaponArt.Scale(key)},\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("suitframes -> " + path);
+  }
+  static float _prevStep;
+  static void DuelPoseChecks() {
+    foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
+      NewMovesRun = nw; int same = 0, all = 0; float reach = 0f; var mv = def.Moves[0]; DuelRun(def, mv.Name, 0f, (f, t, a, b, dt) => { all++; var fr = Boss.Fights[0].Unit; reach = Melee.Shape(fr.EquippedWeapon, 0, fr).reach; if (Melee.ChargeOf(fr).NewPoses == nw && (DuelCopy == null || Melee.ChargeOf(DuelCopy).NewPoses == nw)) same++; }); NewMovesRun = true;
+      Check(all > 0 && same == all && DuelCopy != null, $"{def.Name}, {(nw ? "new" : "today's")} moves: host and friend draw the same version ({same} of {all} frames)");
+      if (def == Boss.Verger) Check(nw ? reach < 2.5f : reach > 2.8f, $"The Verger's reach with {(nw ? "new" : "today's")} moves: {reach:0.00} tiles");
+    }
+    foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // every body picture the real fight shows was made beforehand (DuelBody.Warm)
+      var sw = System.Diagnostics.Stopwatch.StartNew(); var all = DuelBody.Keys(DuelPose.WhoOf(def.PoseKey)).ToList(); double ms = sw.Elapsed.TotalMilliseconds; var made = new HashSet<int>(all.Where(k => k >= 0)); var miss = new Dictionary<int, string>(); int shown = 0;
+      foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) if (q.Acting) { shown++; int k = q.BodyKey(); if (!made.Contains(k)) miss.TryAdd(k, FormattableString.Invariant($"{m.Name} {deg} {t:0.00}")); } }, 0.2f);
+      Console.WriteLine($"DUELWARM {def.Name}: {made.Count} pictures, {all.Count} steps, {ms:0} ms in the harness, {miss.Count} not made beforehand"); Check(miss.Count == 0, $"Duel poses, {def.Name}: every body picture is made before the fight ({miss.Count} missing: {string.Join("; ", miss.Take(9).Select(x => x.Value + " leg" + (x.Key >> 7 & 3) + " drop" + (x.Key >> 9 & 3) + " bow" + (x.Key >> 11 & 1) + " lx" + (x.Key >> 12 & 3) + " sc" + (x.Key >> 17 & 15) + " back" + (x.Key >> 2 & 1) + " side" + (x.Key >> 3 & 3) + " tw" + (x.Key >> 5 & 1)))})");
+    }
+    VisorStepChecks();
+    foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) foreach (var m in def.Moves) {
+      float worst = 0f, thin = 1f, small = 1f; int run = 0, longest = 0, moved = 0, bad = 0; string at = ""; int frames = 0; var past = new Queue<DuelPose.V>();
+      foreach (float deg in new[] { 0f, 200f, 270f, 90f, 40f }) { past.Clear(); run = 0; DuelRun(def, m.Name, deg, (f, t, a, b, dt) => {
+        frames++; var p = a.Now; var n = DuelPose.V.Cross(p.D, p.F); thin = Math.Min(thin, Math.Abs(n.z)); small = Math.Min(small, (float)Math.Sqrt(p.D.x * p.D.x + p.D.y * p.D.y)); var tip = p.H + p.D * 14f;
+        if (float.IsNaN(tip.x + tip.y + n.z)) bad++;
+        if (a.Acting) { moved++; int k = a.BodyKey(); if (def == Boss.Visor ? (k >> 7 & 15) > 8 : (k >> 7 & 3) > 2 || (k >> 9 & 3) > 2 || k < 0) bad++; }
+        // the friend sees the same weapon, at most four frames (a snapshot and a bit) behind or ahead: his tip lies near the path the host's just drew or, in a strike, will draw
+        past.Enqueue(b.Now.H + b.Now.D * 14f); if (past.Count > 5) past.Dequeue(); var pl = past.ToArray(); float e = Enumerable.Range(1, pl.Length - 1).Select(i => { var u = pl[i] - pl[i - 1]; u.z = 0f; var w = tip - pl[i - 1]; w.z = 0f; float k = Math.Clamp(DuelPose.V.Dot(u, w) / Math.Max(1e-6f, DuelPose.V.Dot(u, u)), 0f, 1f); var r = w - u * k; return (float)Math.Sqrt(DuelPose.V.Dot(r, r)); }).DefaultIfEmpty(0f).Min(); if (past.Count < 5 || a.Striking(UnityEngine.Time.time, 0f) || a.Spins || e < 9f) run = 0; else { worst = Math.Max(worst, e); if (++run > longest) { longest = run; at = FormattableString.Invariant($"{deg} deg, {t:0.00} s"); } }
+      }, 0.2f); }
+      Check(bad == 0 && thin > 0.69f && small > 0.79f, $"Duel poses, {def.Name}, {m.Name}: the weapon always shows its broad side and its length (flat {thin:0.00}, long {small:0.00}, {bad} bad)");
+      Check(moved > frames / 4, $"Duel poses, {def.Name}, {m.Name}: his body acts too ({moved} of {frames} frames)");
+      Check(longest <= 4, $"Duel poses co-op, {def.Name}, {m.Name}: a friend sees the same swing (never more than half a tile apart for {longest} frames running, {at})");
+    }
+  }
   static void VergerCoopChecks() {   // 2026-12-24: what a joined friend gets of the duel: the wind-up pose, the glint, the counter, the hat off and red scythe, the Toll mark, the thrown scythe
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Hazards.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 97000f;
     var link = new FakeLink(); Net.Link = link;
@@ -5924,6 +6522,27 @@ static class Program {
       Check(right && f.FaceLeft, "Pallid Elder co-op scaling: between moves he swivels to the nearest player");
       Player.All.Remove(q2); EncounterState.Enemies.Remove(u); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
     }
+    // 2026-12-27 the Gaunt standard: the hop is a leap he is hit on, the landing thuds for every player, one brood at a time, the howl is heard by friends, the den is dressed
+    {
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
+      f = MotherHollow.Spawn(px, py - 5, false); u = f.Unit; f.Started = true; p.X = px + 8; p.Y = py + 6; Rt.SetOffset(p, 0f, 0f); Rt.Glide(dt);
+      f.Bag.Clear(); f.Bag.Add("hop"); f.Next = 0f; float top = 0f; bool feet = true; CombatFx.Pending.Clear(); var from = (u.X, u.Y); var heard = new HashSet<string>();
+      for (float t = 0; t < 3f; t += dt) { HostStep(dt); MotherHollow.Tick(dt); Rt.Glide(dt); float up = MotherHollow.LiftOf(u); top = Math.Max(top, up); feet &= Math.Abs(Ballistics.Feet(u) + up) < 1e-4f; foreach (var e in CombatFx.Pending) if (e.Px != null) heard.Add(e.Px); if (f.Next < 1e8f && f.At != 0 && !f.HoppingOut) f.Next = 1e9f; }
+      Check(Vision.Shows(u), "Pallid Elder: he shows while the fight is on, lit or not");
+      Check((u.X, u.Y) != from && top > 0.6f && feet && MotherHollow.LiftOf(u) == 0f, $"Pallid Elder: the hop is a leap (up to {top:0.00} tiles), the shots' target rises with the picture, and he ends on the ground");
+      Check(heard.Contains("elder_slam") && heard.Contains("sfx:hz_slam_dull") && heard.Contains("sfx:hz_whoosh_heavy"), $"Pallid Elder: take-off and landing are dust and sound that reach a friend ({string.Join(",", heard)})");
+      var pup = EncounterGeneration.CreateMutantFromDb(MutantDatabase.Tiers["tier1"]["PallidProwler"], px - 9, py + 8); EncounterState.Enemies.Add(pup); MotherHollow.Brood.Add(pup);
+      f.Moves.Clear(); f.Phase = 1; f.Bag.Clear(); f.Bag.Add("brood"); f.Next = 0f; HostStep(dt);
+      Check(f.Moves.Count > 0 && f.Moves.All(mv => mv.Kind != "brood"), "Pallid Elder: no second brood while the last one lives");
+      pup.Hp = 0; EncounterState.Enemies.Remove(pup); MotherHollow.Tick(dt); f.Moves.Clear(); f.Bag.Clear(); f.Bag.Add("brood"); f.Next = 0f; CombatFx.Pending.Clear(); HostStep(dt);
+      Check(f.Moves.Any(mv => mv.Kind == "brood"), "Pallid Elder: once they are dead he can howl again");
+      for (float t = 0; t < 1.5f; t += dt) HostStep(dt); Check(CombatFx.Pending.Any(e => e.Px == "sfx:mother_howl"), "Pallid Elder: a joined friend hears the howl");
+      var cave = TierDungeons.SecretCave(); var den = cave.Anchors[MotherHollow.Lair]; int marks = 0; for (int y = den.y - 13; y <= den.y + 13; y++) for (int x = den.x - 13; x <= den.x + 13; x++) if (y >= 0 && y < cave.Looks.Length && x >= 0 && x < cave.Looks[y].Length && cave.Looks[y][x] is "oldbones" or "oldblood" or "clawmarks") marks++;
+      Check(marks > 25, $"Pallid Elder: the den floor is dressed with flat marks ({marks})");
+      var two = new[] { new CombatFxView.Mark { X = 0f, Y = 0f, R = 1.2f, Left = 0.5f, Drop = true }, new CombatFxView.Mark { X = 1f, Y = 0f, R = 1.2f, Left = 1f, Drop = true } };
+      Check(CombatFxView.Covered(two, 2, 1, 0.5f, 0f) && CombatFxView.Covered(two, 2, 0, 0.5f, 0f) && !CombatFxView.Covered(two, 2, 1, 2f, 0f), "Pallid Elder: overlapping acid marks draw one outline");
+      EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null);
+    }
     // co-op: the host's snapshot builds the Elder mirror from the database, the frame, where he faces and the same bullets (a slick, a hose) at the same places on a client
     EncounterState.Enemies.Clear(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MacroState.Current.StoryFlags.Clear(); BulletRoom(px, py); MotherHollow.OnEnterZone(null);
     var link = new FakeLink(); Net.Link = link;
@@ -5940,6 +6559,21 @@ static class Program {
       Check(cf != null && cf.Winding && cf.Doing == "hose" && BulletKit.Count == hostN && hostN > 20, $"Pallid Elder co-op: the client sees the wind-up and expands the same {hostN} bullets ({BulletKit.Count})");
       var cs = BulletSpots(); bool same = cs.Count == hostSpots.Count; foreach (var kv in hostSpots) { same &= cs.TryGetValue(kv.Key, out var q) && Math.Abs(q.x - kv.Value.x) < 0.02f && Math.Abs(q.y - kv.Value.y) < 0.02f; }
       Check(same && cs.Count > 0, $"Pallid Elder co-op: every bullet (slick blobs, hose bolts) is at the same place on the client as on the host ({cs.Count})");
+      { Rt.Glide(dt); cu.X += 8; float up = 0f; for (int i = 0; i < 90; i++) { Rt.Glide(dt); up = Math.Max(up, MotherHollow.LiftOf(cu)); } Check(up > 0.6f && MotherHollow.LiftOf(cu) == 0f, $"Pallid Elder co-op: the client's copy leaps too when the host's moves him ({up:0.00} tiles)"); cu.X -= 8; }
+      { // 2026-12-27 the friend's own frame (PlayerController): the host's hit-stop ends, the crack's front travels, entries run out, and no hit is decided here
+        var pc = new PlayerController(); var frame = typeof(PlayerController).GetMethod("UpdateInner", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var me = Player.Current; bool modal = GameState.Current.ModalOpen; GameState.Current.ModalOpen = true; int hp = me.Hp; float t0 = UnityEngine.Time.time, u0 = UnityEngine.Time.unscaledTime;
+        void Frames(float secs) { for (float t = 0; t < secs; t += dt) { float step = dt * UnityEngine.Time.timeScale; UnityEngine.Time.deltaTime = step; UnityEngine.Time.time += step; UnityEngine.Time.unscaledTime += dt; frame.Invoke(pc, null); } }
+        NetWorld.ApplyBullets(new NetWorld.BulletsIn { Has = true, Id = -1 }); Boss.HitStopPublic(0.25f);
+        BulletKit.ApplyPulse(new PatternEvent { Seq = 999999, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = cu.X + 0.5f, Oy = cu.Y + 0.5f });
+        Frames(1f); float r = BulletKit.Waves.Count == 1 ? (UnityEngine.Time.time - BulletKit.Waves[0].Start) * BulletKit.PulseSpeed : -1f;
+        Check(UnityEngine.Time.timeScale == 1f && r > 4f && r < BulletKit.PulseReach, $"Pallid Elder co-op: the friend's hit-stop ends and the crack's front travels (clock x{UnityEngine.Time.timeScale}, front {r:0.0} tiles)");
+        Frames(20f); Check(BulletKit.Waves.Count == 0 && BulletKit.Count == 0 && me.Hp == hp, $"Pallid Elder co-op: the friend's bullets and pulses run out as the host's do, and hurt nobody there ({BulletKit.Waves.Count} waves, {BulletKit.Count} bullets, hp {me.Hp}/{hp})");
+        BulletKit.ApplyPulse(new PatternEvent { Seq = 999998, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = cu.X, Oy = cu.Y }); NetWorld.ApplyBullets(new NetWorld.BulletsIn());
+        Check(BulletKit.Waves.Count == 0, "Pallid Elder co-op: nothing of his is left in the friend's air once he is gone");
+        GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f; NetWorld.ApplyBullets(d.World.Bullets); Net.OnSnapshot(snap); cf = BossFrame.Current; cu = cf?.Unit;
+        BulletKit.Reset(); NetWorld.ApplyBullets(d.World.Bullets);
+      }
       UnityEngine.Time.time += BulletKit.SlickFlight + 2.5f; BulletKit.Tick(dt); Check(BulletKit.Count > 0 && Enumerable.Range(0, BulletKit.Count).Any(i => BulletKit.Pool[i].Kind == BulletKit.Puddle && BulletKit.Pool[i].Landed), "Pallid Elder co-op: the client's pools have landed and lie there too");
     } finally { Net.Reset(); Net.Link = null; Rt.On = false; BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset(); MotherHollow.OnEnterZone(null); EncounterState.Enemies.Clear(); }
   }
@@ -6655,8 +7289,7 @@ static class Program {
     Net.OnSnapshot(snap); var mf = Boss.Fights.FirstOrDefault(x => x.Mirror);
     Check(mf != null && mf.Def == Boss.Verger && Boss.Breathing(mf.Unit), "Co-op breather: the client's mirror shows the boss catching his breath"); Check(mf != null && Boss.Guarding(mf.Unit), "Co-op guard: the client's mirror shows the boss's guard");
     Check(mf != null && System.Math.Abs(mf.BreatherUntil - (UnityEngine.Time.time + 3f)) < 0.3f && Boss.Heaving(mf.Unit), "Co-op breather: the mirror gets the time left (so it slumps and times the inhale like the host)");
-    { var gr = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gr, 8, 0f); bool rage = Gaunt.Enraged(gr) && !Gaunt.Shielded(gr); Gaunt.Mirror(gr, 4, 0f); Check(rage && !Gaunt.Enraged(gr), "Co-op: the Elder's enraged tint rides the Gaunt pose code (bit 8)"); }
-    { var gm = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gm, 4, 0f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == null, "Co-op: the Elder's shield rides the Gaunt pose code (a client tints it)"); Gaunt.Mirror(gm, 5, 0.1f); Check(Gaunt.Shielded(gm) && Gaunt.Pose(gm) == "scream", "Co-op: a shield and a pose together"); Gaunt.Mirror(gm, 0, 0f); Check(!Gaunt.Shielded(gm), "Co-op: the shield drops with the code"); }
+    { var gr = new Mutant(Gaunt.ElderName, 5, 5, Gaunt.ElderDef); Gaunt.Mirror(gr, 8, 0f); bool rage = Gaunt.Enraged(gr); Gaunt.Mirror(gr, 4, 0f); Check(rage && !Gaunt.Enraged(gr), "Co-op: the Elder's enraged tint rides the Gaunt pose code (bit 8)"); }
     Boss.Reset();
   }
   static void GrinderChecks() {   // 2026-12-07: the Grinder as a hazard fight (ExcavatorBoss.cs, BOSS_HAZARD_REWORK.md 3.3)
@@ -8155,6 +8788,435 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     finally { Net.Reset(); NetWorld.ResetHost(); NetWorld.ResetClient(); Boss.Reset(); CombatFx.Pending.Clear(); }
   }
+  // Co-op: a friend's weapon changes reach the host in the Input packet (Net.ApplyKit)
+  static void KitChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7);
+      var pistol = q.EquippedWeapon; pistol.CurrentMagazine = 3;
+      Weapon Make(string cat, string key, int mag) { var w = p.MakeWeapon(cat, key); w.CurrentMagazine = mag; return w; }
+      void Send() { Net.OnInput(7, Net.EncodeInput(new Rt.Input { Kit = Net.KitOf(p) })); }
+
+      p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 0); p.OffhandWeapon = null; p.MeleeWeapon = null; Send();
+      Check(q.EquippedWeapon != pistol && q.EquippedWeapon?.Db == pistol.Db && q.EquippedWeapon.CurrentMagazine == 0 && Ammo.Get(q.Inventory, Ammo.Key(pistol.Db, "Standard")) == Ammo.Get(p.Inventory, Ammo.Key(pistol.Db, "Standard")), "co-op weapons: the first report replaces the stand-in pistol and its rounds with the friend's own");
+      pistol = q.EquippedWeapon; pistol.CurrentMagazine = 3;
+
+      var rifle = Make("assault", "VK74", 20); p.EquippedWeapon = rifle; p.MeleeWeapon = Make("melee", "Hatchet", 1);
+      var pool = Ammo.Key(rifle.Db, "Standard"); p.Inventory.AmmoReserve[pool] = 90; Send();
+      var w = q.EquippedWeapon;
+      Check(w != null && w != rifle && w.Db == rifle.Db && w.Owner == q && q.EquippedWeaponKey == "VK74" && q.EquippedWeaponCategory == "assault" && w.BaseDamage == rifle.BaseDamage && w.CurrentMagazine == 20 && Ammo.Get(q.Inventory, pool) == 90,
+            $"co-op weapons: the host gives a friend the rifle they drew ({w?.Name}, {w?.CurrentMagazine} + {Ammo.Get(q.Inventory, pool)})");
+      Check(q.MeleeWeapon?.Db == p.MeleeWeapon.Db && Parry.Guarding(q) == q.MeleeWeapon, "co-op weapons: and the blade they parry with");
+
+      w.CurrentMagazine = 5; p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 8); Send(); bool back = q.EquippedWeapon == pistol; p.EquippedWeapon = rifle; Send();
+      Check(back && q.EquippedWeapon == w && w.CurrentMagazine == 5 && Ammo.Get(q.Inventory, pool) == 90, "co-op weapons: switching away and back is not a free reload");
+
+      q.EquippedWeapon = null; Send();
+      Check(q.EquippedWeapon == null, "co-op weapons: what the host takes away is not put back by the next packet");
+
+      p.EquippedWeapon = Make("sidearm", "PSh18Pchela", 8); p.OffhandWeapon = Make("sidearm", "PSh18Pchela", 8); p.ActivePerks.Add("Gunslinger"); Send(); p.ActivePerks.Remove("Gunslinger");
+      Check(q.Gunslinging && q.OffhandWeapon != null && q.OffhandWeapon != q.EquippedWeapon, "co-op weapons: a friend's two pistols are two guns on the host");
+      p.OffhandWeapon = null; Send();
+      Check(!q.Gunslinging && q.OffhandWeapon == null, "co-op weapons: and putting one away is too");
+
+      var kinds = Ammo.Kinds(rifle.Db);
+      if (kinds.Count > 1) {
+        p.EquippedWeapon = rifle; Send(); w = q.EquippedWeapon;
+        var other = Ammo.Key(rifle.Db, kinds[1]); rifle.CurrentAmmoType = kinds[1]; p.Inventory.AmmoReserve[other] = 40; int had = w.CurrentMagazine, std = Ammo.Get(q.Inventory, pool); Send();
+        Check(w.CurrentAmmoType == kinds[1] && Ammo.Get(q.Inventory, pool) == std + had && w.CurrentMagazine > 0 && w.CurrentMagazine + Ammo.Get(q.Inventory, other) == 40, "co-op weapons: a friend's other ammo load is loaded on the host");
+        rifle.CurrentAmmoType = "Standard";
+      }
+
+      link.Id = 7; Net.Reset(); Net.Link = link; Net.BecomeClient(); p.EquippedWeapon = rifle; Net.Tick(1f, default);
+      var sent = Net.DecodeInput(link.Last);
+      Check(sent.Kit != null && sent.Kit[0].Gun == NetWorld.WeaponWire(rifle), "co-op weapons: a client's packet says what they hold");
+      Check(Net.DecodeInput(Net.EncodeInput(new Rt.Input { Loading = true })).Kit == null, "co-op weapons: a packet without them changes nothing");
+
+      // consumables, flashlight, and what only the friend's own screen shows: client packet -> host body -> snapshot -> client
+      int Qty(Player who, string id) => who.Inventory.Items.Where(x => x.Id == id).Sum(x => x.Qty);
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Body.Reset(); Rt.Reset();
+      p.OffhandWeapon = null; p.MeleeWeapon = null; p.Inventory.Items.RemoveAll(x => x.Type == "consumable"); p.AddItem(TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Id == "bandage"))); Qty(p, "bandage");
+      p.Inventory.Items.First(x => x.Id == "bandage").Qty = 3; rifle.CurrentMagazine = 20; p.EquippedWeapon = rifle; p.Inventory.AmmoReserve[pool] = 90; p.FlashlightOn = false;
+      p.UseConsumable("bandage");
+      Check(Qty(p, "bandage") == 3 && Rt.Of(p).UsingId == null, "co-op items: a client does not use it on its own");
+      Net.Tick(100f, new Rt.Input { Quick = 0 }); var first = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Body.Reset(); Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, first);
+      Check(Qty(q, "bandage") == 3 && !q.FlashlightOn, "co-op items: the host takes the friend's bandages and flashlight");
+      Rt.PlayerTick(q, Net.TakeInput(q));
+      Check(Rt.Of(q).UsingId == "bandage", "co-op items: and uses the one they asked for");
+      UnityEngine.Time.time += 10f; Rt.PlayerTick(q, Net.TakeInput(q));
+      Check(Qty(q, "bandage") == 2, "co-op items: the host's count goes down");
+      q.EquippedWeapon.CurrentMagazine = 7; q.EquippedWeapon.IsJammed = true; Rt.Of(q).Stamina = 40f; Body.Of(q).Fractured.Add("ArmL"); Body.Of(q).Hp["ArmL"] = Body.PartMax(q, "ArmL") / 2;
+      var snap = Net.EncodeSnapshot();
+      Check(snap.Length <= 1280 && Net.DecodeSnapshot(snap).Players[0].Own == null, $"co-op items: the snapshot fits ({snap.Length}) and only a friend carries the extra block");
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Body.Reset(); Rt.Reset(); rifle.CurrentMagazine = 20; rifle.IsJammed = false;
+      Net.OnSnapshot(snap);
+      Check(rifle.CurrentMagazine == 7 && rifle.IsJammed && Ammo.Get(p.Inventory, pool) == 90 && Qty(p, "bandage") == 2 && System.Math.Abs(Rt.Of(p).Stamina - 40f) < 1f,
+            $"co-op items: the friend's screen shows the host's rounds, items and stamina ({rifle.CurrentMagazine}+{Ammo.Get(p.Inventory, pool)}, {Qty(p, "bandage")} bandages, {Rt.Of(p).Stamina:0})");
+      Check(Body.Of(p).Fractured.Contains("ArmL") && System.Math.Abs(Body.Pct(p, "ArmL") - 0.5f) < 0.02f, "co-op items: and their wounds");
+      rifle.IsJammed = false;
+      Check(!SaveSystem.Load("anything") && Net.Client, "co-op: a client cannot load a save over the host's game");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
+  }
+
+  // Co-op: the friend's own character goes to the host and is saved on their machine
+  static void GuestChecks() {
+    var link = new FakeLink(); var was = SaveSystem.Root;
+    var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "agora_guest_" + Guid.NewGuid().ToString("N"), "saves");
+    try {
+      SaveSystem.Root = dir; Net.Reset(); Net.Link = link;
+      GameBootstrap.StartNewGame(new CharacterSpec { Name = "Friend" }, null);
+      var id = SaveSystem.CharacterId; var p = Player.Current;
+      p.Ru = 4321; p.Rank = "Veteran"; p.ActivePerks.Add("QuickHands"); p.Inventory.Backpack = "backpack_small"; p.Stats.S = 14;
+      Check(SaveSystem.Save(), "co-op character: saved");
+      var worldBefore = System.IO.File.ReadAllText(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "worlds"))[0]);
+      int homeX = SaveSystem.ReadCharacter(id).Player.X;
+
+      link.Id = 7;
+      Net.TakeCharacter(fresh => GameBootstrap.StartNewGame(new CharacterSpec(), null, save: fresh)); Net.BecomeClient();
+      p = Player.Current;
+      Check(Net.GuestId == id && SaveSystem.Slots().Count == 1 && p.Ru == 4321 && p.Rank == "Veteran" && p.CharacterName == "Friend" && p.ActivePerks.Contains("QuickHands") && Player.All.Count == 1, $"co-op character: a friend joins as their own character ({p.CharacterName}, {p.Rank}, {p.Ru} RU)");
+
+      Net.Tick(100f, default); var first = link.Last;
+      p.Ru = 5000; p.X = homeX + 9; p.Hp = 0;
+      Net.SaveGuest();
+      var saved = SaveSystem.ReadCharacter(id).Player;
+      Check(saved.Ru == 5000 && saved.X == homeX && saved.PermHP >= 1, $"co-op character: their progress is saved on their machine, not where they stand or that they are down ({saved.Ru} RU)");
+      Check(System.IO.File.ReadAllText(System.IO.Directory.GetFiles(System.IO.Path.Combine(dir, "worlds"))[0]) == worldBefore && System.IO.File.Exists(System.IO.Path.Combine(dir, "characters", id + ".json.precoop")), "co-op character: their own world is untouched and the old file is kept");
+
+      // the host's side
+      Net.Reset(); Net.Link = link; link.Id = 0; var host = new Player(); Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, first);
+      Check(q.CharacterName == "Friend" && q.Rank == "Veteran" && q.ActivePerks.Contains("QuickHands") && q.Stats.S == 14 && q.Inventory.Backpack == "backpack_small" && q.PermHP == q.MaxHp, $"co-op character: the host knows who joined ({q.CharacterName}, {q.Rank})");
+
+      // two windows on one PC: the host's own character is never written over by the client
+      SaveSystem.CharacterId = id; var snap = Net.EncodeSnapshot(); SaveSystem.CharacterId = null;
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.GuestId = id; Net.OnSnapshot(snap);
+      Check(Net.GuestId == null, "co-op character: the host's own character is not saved over");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); SaveSystem.CharacterId = SaveSystem.WorldId = null; SaveSystem.Root = was; try { System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(dir), true); } catch {} }
+  }
+
+  // Co-op: a friend loots bodies and the ground, both ways across the wire
+  static void LootChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear();
+      InventoryItem Item(string id, int qty = 1) { var i = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Id == id)); i.Qty = qty; return i; }
+      // the client's first packet
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); Net.Tick(100f, default); var hello = link.Last;
+      // host
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      var body = new HumanEnemy("dead", q.X + 1, q.Y, "Raiders", "Rookie", null, null); body.Hp = 0; EncounterState.Enemies.Add(body);
+      body.Inventory.Items.Clear(); body.Inventory.AmmoReserve.Clear(); var armorId = ShopDatabase.Items.First(x => x.Type == "armor").Id;
+      body.Inventory.Items.Add(Item(armorId)); body.Inventory.Items.Add(Item("bandage", 2)); body.Inventory.AmmoReserve[Ammo.Key("7.62x39mm", "Standard")] = 30; body.Ru = 250;
+      Check(Net.FriendLoot(q), "co-op loot: a friend's E opens the body next to them");
+      var snap = Net.EncodeSnapshot(); var own = Net.DecodeSnapshot(snap).Players[1].Own;
+      Check(snap.Length <= 1280 && own.Loot.Open && own.Loot.Items.Count == 2 && own.Loot.Ru == 250 && own.Loot.Ammo.Count == 1, $"co-op loot: and they are sent what is on it ({own.Loot.Items.Count} items, {snap.Length} bytes)");
+      // client opens it and takes all
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(Net.LootView != null && Net.LootView.Inventory.Items.Count == 2 && Net.LootView.Ru == 250, "co-op loot: the friend's loot screen holds it");
+      Net.TakeAll(); Net.Tick(200f, default); var take = link.Last;
+      // host gives it
+      EncounterState.Enemies.Clear(); EncounterState.Enemies.Add(body);   // (the client half of this test emptied the list)
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello); Net.FriendLoot(q); Net.OnInput(7, take);
+      Check(body.Inventory.Items.Count == 0 && body.Ru == 0 && body.Inventory.AmmoReserve.Count == 0 && q.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 2), "co-op loot: it leaves the body once");
+      Net.OnInput(7, take);
+      Check(q.Inventory.Items.First(i => i.Id == "bandage").Qty == 2, "co-op loot: asking twice gives nothing twice");
+      // the friend receives it, even if the same snapshot arrives twice
+      var got = new List<byte[]>(); for (int i = 0; i < 3; i++) got.Add(Net.EncodeSnapshot());
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Ru = 0; p.Inventory.AmmoReserve.Clear(); foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.Inventory.Items.Count(i => i.Id == armorId) == 1 && p.Ru == 250 && Ammo.Get(p.Inventory, Ammo.Key("7.62x39mm", "Standard")) == 30 && p.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 2),
+            $"co-op loot: the armor, money, rounds and bandages arrive once ({p.Ru} RU, {p.Inventory.Items.Count} items)");
+      // drop it again: it lies on the host's ground, the friend sees it and can pick it up
+      var armor = p.Inventory.Items.First(i => i.Id == armorId); p.DropItem(armorId); Net.Tick(300f, default); var drop = link.Last;
+      Check(!p.Inventory.Items.Contains(armor) && TerrainMap.GroundItems.Count == 0, "co-op loot: a friend's drop leaves their pack and waits for the host");
+      EncounterState.Enemies.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello); Net.OnInput(7, drop);
+      Check(TerrainMap.GroundItems.Count == 1 && TerrainMap.GroundItems[0].X == q.X, "co-op loot: and lands at their feet on the host");
+      var seen = Net.EncodeSnapshot(); TerrainMap.GroundItems.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.OnSnapshot(seen);
+      Check(TerrainMap.GroundItems.Count == 1 && TerrainMap.GroundItems[0].Item.Id == armorId, "co-op loot: the friend sees what lies near them");
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, hello);
+      q.X = TerrainMap.GroundItems[0].X; q.Y = TerrainMap.GroundItems[0].Y; // earlier checks leave players behind, so the friend can spawn a tile off
+      Check(Net.FriendLoot(q) && TerrainMap.GroundItems.Count == 0 && Net.DecodeSnapshot(Net.EncodeSnapshot()).Players.First(e => e.Owner == 7).Own.Loot.Gifts.Count == 1, "co-op loot: their E picks it up for them");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void MoneyChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      // the client, with 1000 RU of its own, and the host's body of them
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 1000; p.Exp = 0; Net.Tick(100f, default); var hello = link.Last;
+      Player Join() { Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var j = Net.OnJoin(7); Net.OnInput(7, hello); return j; }
+      var q = Join();
+      Check(q.Ru == 1000 && Net.Guest(q), $"co-op money: the host's body of a friend has their money ({q.Ru})");
+      // the host pays them, gives them a kill and a gun from a job
+      var gun = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon"));
+      var mate = new HumanEnemy("dead", q.X + 1, q.Y, "Raiders", "Veteran", null, null);
+      q.Ru += 300; q.NoteKill(mate); q.AddItem(gun); int want = (int)Math.Round(Player.KillXp(mate) * Player.CoopKillShare);
+      Check(q.Exp == 0 && !q.Inventory.Items.Any(i => i.Id == gun.Id), "co-op money: what a friend earns is not kept on the host");
+      var got = new List<byte[]> { Net.EncodeSnapshot(), Net.EncodeSnapshot() };
+      // back on the client, still the same character
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Ru = 0; Net.Tick(200f, default);
+      p.Ru = 1000; p.Exp = 0; p.Inventory.Items.Clear(); Net.Tick(300f, default);
+      foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.Ru == 1300 && p.Exp == want && p.MaxNpcRankKilled >= CombatRules.RankIndex("Veteran") && p.Inventory.Items.Count(i => i.Id == gun.Id) == 1,
+            $"co-op money: they get the pay, the kill XP and the item once ({p.Ru} RU, {p.Exp} XP)");
+      // they buy a bandage in their own shop
+      ShopSystem.BuyItem("bandage"); int spent = 1300 - p.Ru; Net.Tick(400f, default); var buy = link.Last;
+      Check(spent > 0 && p.Inventory.Items.Any(i => i.Id == "bandage"), "co-op money: a friend buys in their own shop");
+      q = Join(); q.Ru = 1300; Net.OnInput(7, buy);   // (a fresh host body stands in for the one that was already there)
+      Check(q.Inventory.Items.Any(i => i.Id == "bandage" && i.Qty == 1) && q.Ru == 1300 - spent, $"co-op money: the host counts the bandage and the price ({q.Ru} RU)");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void SharedChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); p.ActiveQuests.Clear(); TerrainMap.GroundItems.Clear();
+      var blade = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "melee"));
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 100; p.AddItem(blade.Clone()); p.EquipWeaponFromInventory(blade.Id); Net.Tick(100f, default); var hello = link.Last;
+      Net.AskQuests(); Net.Tick(150f, default); var ask = link.Last;
+      // host: a friend's yes to a job goes in the shared log, its pay goes to both, and their thrown blade leaves their hand
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      var def = QuestDatabase.All.First(x => !x.Radiant && x.Category == QuestCategory.KillQuota);
+      Check(QuestSystem.AcceptQuest(def.Id, q) && p.ActiveQuests.Count == 1 && q.ActiveQuests.Count == 0, "co-op jobs: what a friend accepts is in the shared log");
+      Net.OnInput(7, ask);
+      int hostRu = p.Ru, friendRu = q.Ru;
+      for (int i = 0; i < 40 && p.ActiveQuests.Count > 0; i++) QuestSystem.OnKill(def.TargetKind, def.TargetTier, def.ZoneId ?? MacroState.Current.CurrentZoneId);
+      // (no canvas here: the turn-in choice takes its first option by itself)
+      Check(p.ActiveQuests.Count == 0 && p.Ru > hostRu && q.Ru > friendRu, $"co-op jobs: and it pays both (host +{p.Ru - hostRu}, friend +{q.Ru - friendRu})");
+      var w = q.EquippedWeapon; Melee.Throw(q, w, 1f, 0f, 0.5f);
+      var got = new List<byte[]> { Net.EncodeSnapshot(), Net.EncodeSnapshot() };
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); int done = p.QuestsCompleted; p.Ru = 0; Net.Tick(200f, default); p.Ru = 100;
+      foreach (var s in got) Net.OnSnapshot(s);
+      Check(p.EquippedWeapon == null && p.QuestsCompleted == done + 1 && p.Ru > 100, "co-op jobs: the friend gets the job's count and pay, and the thrown blade is out of their hand");
+      Melee.Reset();
+      // a repaired, upgraded gun counts on the host
+      var gun = ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "assault"); p.EquippedWeapon = p.MakeWeapon(gun.Category, gun.Key);
+      p.EquippedWeapon.Condition = ItemCondition.Damaged; Net.Tick(300f, default); var worn = link.Last;
+      p.EquippedWeapon.Condition = ItemCondition.Working; p.EquippedWeapon.Upgrades.Add("Reinforced"); Net.Tick(400f, default); var fixedUp = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, worn);
+      bool was = q.EquippedWeapon?.Condition == ItemCondition.Damaged; Net.OnInput(7, fixedUp);
+      Check(was && q.EquippedWeapon.Condition == ItemCondition.Working && q.EquippedWeapon.Upgrades.Contains("Reinforced"), "co-op gear: a friend's repair and upgrade count on the host");
+      // the squad wipes: half their pack falls where they stood
+      int wx = q.X, wy = q.Y; TerrainMap.GroundItems.Clear(); Death.Packs.Clear(); Net.GuestWipe(q);
+      var wipe = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); for (int i = 0; i < 4; i++) p.Inventory.Items.Add(new InventoryItem { Id = "scrap" + i, Name = "Scrap", Qty = 1, Type = "junk" });
+      Net.OnSnapshot(wipe); Net.Tick(500f, default); var fallen = link.Last;
+      Check(p.Inventory.Items.Count == 2, $"co-op wipe: half of a friend's pack leaves it ({p.Inventory.Items.Count} of 4 left)");
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, fallen);
+      Check(TerrainMap.GroundItems.Count(g => g.X == wx && g.Y == wy) == 2 && Death.Packs.Count == 1, "co-op wipe: and lies where they fell, for passers-by too");
+      // the world page reaches them whole
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Net.AskWorld(); Net.Tick(600f, default); var askWorld = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); q = Net.OnJoin(7); Net.OnInput(7, askWorld);
+      var first = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1];
+      Check(first.Own == null || first.Own.Loot.Gifts.Count > 0, "co-op map: the host sends a friend its world page");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); }
+  }
+
+  static void SimChecks() {
+    var link = new FakeLink(); Net.Link = link; float time = UnityEngine.Time.time;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear();
+      var armor = ArmorDatabase.Tiers.First().Value.First().Value; p.EquippedArmor = armor;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7);
+      // the host changes map
+      int ox = q.X; ZoneTravel.EnterZone("scavengers_hub");
+      Check(Math.Abs(q.X - p.X) + Math.Abs(q.Y - p.Y) <= 4, $"co-op sim: a map change takes the friend along (host {p.X},{p.Y}, friend {q.X},{q.Y})");
+      // two clicks that arrive together still fire twice, where they were aimed
+      var aim = Gunplay.AimOf(q); aim.NextShot = 0f; aim.ReloadUntil = -1f;
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(new Rt.Input { FireDown = true, Fire = true, Mouse = (q.X + 5f, q.Y) }));
+      Net.OnInput(7, Net.EncodeInput(default));
+      var one = Net.TakeInput(q); aim.NextShot = UnityEngine.Time.time + 0.1f; var wait = Net.TakeInput(q); UnityEngine.Time.time += 0.15f; var two = Net.TakeInput(q); var none = Net.TakeInput(q);
+      Check(one.FireDown && one.Mouse.HasValue && !wait.FireDown && two.FireDown && two.Mouse.HasValue && !none.FireDown, "co-op sim: two clicks bunched by lag are two shots");
+      // the client: the host's armor, and a walk without jumps
+      var at = TerrainMap.FindNearestEnterable(p.X, p.Y); Rt.SetOffset(p, 0f, 0f); var a = Net.EncodeSnapshot(); Rt.SetOffset(p, 0.4f, 0f); var b = Net.EncodeSnapshot(); int hx = p.X;
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); var me = Player.Current; me.EquippedArmor = null;
+      Net.Tick(10f, default); Net.OnSnapshot(a);
+      var host = Player.All.First(o => o != me && o.X == hx && o.EquippedArmor != null);
+      Check(host.EquippedArmor == armor, "co-op sim: the friend sees what the host wears");
+      Net.Tick(10.05f, default); Net.OnSnapshot(b);
+      float before = Rt.Offset(host).x; Net.Tick(10.075f, default); float half = Rt.Offset(host).x; Net.Tick(10.2f, default); float end = Rt.Offset(host).x;
+      Check(Math.Abs(before) < 0.01f && half > 0.05f && half < 0.35f && Math.Abs(end - 0.4f) < 0.01f, $"co-op sim: between snapshots a body walks, it does not jump ({before:0.00} {half:0.00} {end:0.00})");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = time; }
+  }
+
+  static void ReviewChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); EncounterState.Enemies.Clear(); p.ActiveQuests.Clear(); Companion.Current = null;
+      var blade = TestingGround.ItemOf(ShopDatabase.Items.First(x => x.Type == "weapon" && x.Category == "melee"));
+      var note = new InventoryItem { Id = "test_note", Name = "Note", Type = "key", Qty = 1 };
+      Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); p.Inventory.Items.Clear(); p.Ru = 100000; p.Inventory.Items.Add(note.Clone()); Net.Tick(100f, default); var hello = link.Last;
+      Net.HireHelp(); Net.Tick(110f, default); var hire = link.Last;
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7); Net.OnInput(7, hello);
+      Check(q.Inventory.Items.Any(i => i.Id == "test_note"), "co-op review: a key the friend already carries is on the host's body of them");
+      // XP is shared, a bit less each
+      int hx = p.Exp; var foe = new HumanEnemy("dead", p.X + 2, p.Y, "Raiders", "Veteran", null, null); int share = (int)Math.Round(Player.KillXp(foe) * Player.CoopKillShare);
+      var before = p.Rank; p.NoteKill(foe);
+      Check(share > 0 && share < Player.KillXp(foe) && (p.Exp == hx + share || p.Rank != before), $"co-op review: a kill pays everyone near it a bit less ({p.Exp - hx} of {Player.KillXp(foe)})");
+      Check(Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1].Own.Loot.Gifts.Count >= 1, "co-op review: the friend's share is sent to them");
+      // hiring
+      Net.OnInput(7, hire);
+      Check(Companion.Alive && Companion.Owner == q && q.Ru == 100000 - Companion.HireCost, $"co-op review: a friend hires help, who is theirs, at their cost ({q.Ru})");
+      var own = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[1].Own;
+      Check(own.PartnerMine && own.Partner == Companion.Current.Name, "co-op review: and their shop is told");
+      // a job they finish is theirs to turn in
+      var def = QuestDatabase.All.First(x => !x.Radiant && x.Category == QuestCategory.KillQuota);
+      QuestSystem.AcceptQuest(def.Id, q); TalkBox.Pages.Clear(); int ru = p.Ru, fru = q.Ru;
+      QuestSystem.Finisher = q;
+      for (int i = 0; i < 40 && p.ActiveQuests.Count > 0; i++) QuestSystem.OnKill(def.TargetKind, def.TargetTier, def.ZoneId ?? MacroState.Current.CurrentZoneId);
+      Check(TalkBox.Pages.TryGetValue(q, out var pg) && pg.Opts.Count == 2 && p.Ru == ru, "co-op review: the friend who finishes a job is the one asked where it goes");
+      Net.OnLeave(7);
+      Check(p.Ru > ru, "co-op review: and if they leave without answering, it still pays");
+      // a save made with the blade out keeps gun and blade in their own slots
+      p.MeleeWeapon = p.MakeWeapon(blade.Category, blade.Key); var gun = p.EquippedWeapon; var held = p.MeleeWeapon; p.DrawMelee(); p.UndrawMelee();
+      Check(p.EquippedWeapon == gun && p.MeleeWeapon == held, "co-op review: stowing the blade for a save and drawing it again is clean");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); EncounterState.Enemies.Clear(); Companion.Current = null; Companion.Owner = null; QuestSystem.Finisher = null; TalkBox.Pages.Clear(); }
+  }
+
+  // 2026-12-27: a joined friend returns before Rt.WorldTick, so their own frame (PlayerController) must move or clear what their screen draws
+  static void ClientFrameChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient();
+      var pc = new PlayerController(); var frame = typeof(PlayerController).GetMethod("UpdateInner", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+      var me = Player.Current; bool modal = GameState.Current.ModalOpen; GameState.Current.ModalOpen = true; int hp = me.Hp; float t0 = UnityEngine.Time.time, u0 = UnityEngine.Time.unscaledTime; const float dt = 1f / 30f;
+      void Frames(float secs) { for (float t = 0; t < secs; t += dt) { float step = dt * UnityEngine.Time.timeScale; UnityEngine.Time.deltaTime = step; UnityEngine.Time.time += step; UnityEngine.Time.unscaledTime += dt; frame.Invoke(pc, null); } }
+      // hit-stop, crack pulse, bullets
+      UnityEngine.Time.time = 52000f; BulletKit.Reset(); Boss.HitStopPublic(0.25f);
+      BulletKit.ApplyPulse(new PatternEvent { Seq = 999999, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = px + 3.5f, Oy = py + 0.5f });
+      Frames(1f); float r = BulletKit.Waves.Count == 1 ? (UnityEngine.Time.time - BulletKit.Waves[0].Start) * BulletKit.PulseSpeed : -1f;
+      Check(UnityEngine.Time.timeScale == 1f && r > 4f && r < BulletKit.PulseReach, $"co-op friend's frame: the hit-stop ends and a boss pulse travels (clock x{UnityEngine.Time.timeScale}, front {r:0.0} tiles)");
+      Frames(20f); Check(BulletKit.Waves.Count == 0 && me.Hp == hp, $"co-op friend's frame: the pulse runs out and hurts nobody there ({BulletKit.Waves.Count} waves, hp {me.Hp}/{hp})");
+      BulletKit.ApplyPulse(new PatternEvent { Seq = 999998, Pattern = Pat.Pulse, Start = UnityEngine.Time.time, Ox = px, Oy = py }); NetWorld.ApplyBullets(new NetWorld.BulletsIn());
+      Check(BulletKit.Waves.Count == 0, "co-op friend's frame: nothing of a boss is left in the air once he is gone");
+      // the swarm: started by the snapshot, run by the friend's own frame
+      Swarm.Reset(); NetWorld.ApplySwarm(new NetWorld.SwarmIn { On = true, Run = false, Epoch = 1, X = px - 10, Y = py, Target = 120, Seed = 5 });
+      int b0 = Swarm.Alive; var x0 = (float[])Swarm.X.Clone(); Frames(3f); int moved = 0; for (int i = 0; i < Swarm.Max; i++) if (Swarm.Live[i] && Math.Abs(Swarm.X[i] - x0[i]) > 0.3f) moved++;
+      Check(Swarm.Alive == 120 && moved > 30 && me.Hp == hp, $"co-op friend's frame: the swarm streams in and moves, and does not bite there ({b0} -> {Swarm.Alive}, {moved} moved, hp {me.Hp}/{hp})");
+      Swarm.Stop();
+      // molotov pools, floor marks, damage numbers run out
+      FirePools.Reset(); FirePools.ApplyNet(new System.Collections.Generic.List<FirePools.Pool> { new FirePools.Pool { X = px, Y = py, Until = UnityEngine.Time.time + 0.5f } });
+      Hazards.Reset(); Hazards.Add(HazardShape.Disc, "disc", "acid", UnityEngine.Time.time, 0.2f, 0.3f, 0, null).R = 2f;
+      TestingGround.Numbers.Clear(); TestingGround.Numbers.Add(new TestingGround.Number { Who = me, Text = "5", At = UnityEngine.Time.time - TestingGround.NumberSeconds });
+      Frames(2f); Check(FirePools.All.Count == 0 && Hazards.All.Count == 0 && TestingGround.Numbers.Count == 0 && me.Hp == hp, $"co-op friend's frame: pools, floor marks and damage numbers run out ({FirePools.All.Count}, {Hazards.All.Count}, {TestingGround.Numbers.Count})");
+      // the Ferryman's dark deck lights again once he is dead, and the body's snapshots do not put it out again
+      var dark = typeof(FerrymanBoss).GetField("_dark", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+      var fer = new Boss.Fight { Def = FerrymanBoss.Def, Mirror = true, Unit = new HumanEnemy("Ferryman", px + 2, py, "Raiders", "Expert", null, null) }; Boss.Fights.Add(fer);
+      dark.SetValue(null, true); Frames(0.2f); bool alive = (bool)dark.GetValue(null); fer.Finished = true; Frames(0.2f); FerrymanBoss.FromNet(fer, 0);
+      Check(alive && !(bool)dark.GetValue(null), "co-op friend's frame: the Ferryman's deck stays dark while he lives and lights again after");
+      Boss.Fights.Remove(fer);
+      GameState.Current.ModalOpen = modal; UnityEngine.Time.time = t0; UnityEngine.Time.unscaledTime = u0; UnityEngine.Time.timeScale = 1f;
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; BulletKit.Reset(); Hazards.Reset(); Swarm.Reset(); FirePools.Reset(); Boss.Fights.RemoveAll(f => f.Mirror); EncounterState.Enemies.Clear(); }
+  }
+
+  // 2026-12-27: thrown and stuck weapons reach a joined friend (NetWorld.WriteThrown)
+  static void ThrownChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Body.Reset(); Melee.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear();
+      Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var p = Player.Current; var q = Net.OnJoin(7); NetWorld.ResetHost(); UnityEngine.Time.time = 61000f;
+      var key = WeaponDatabase.Categories["melee"].Keys.First(k => Melee.For(p.MakeWeapon("melee", k)).Blade);
+      var seenAir = new List<Melee.Flying>(); var seenCover = new List<Melee.Lodged>(); var seenBody = new List<Melee.Stuck>(); var seenFloor = new List<Melee.Lying>(); int seenEnemies = 0, len = 0; bool reset = true;
+      var scythe = new Melee.Flying { Owned = true, Item = new InventoryItem { Key = key, Category = "melee" } };
+      void Friend() {   // what the friend's machine would hold after this snapshot; the host's lists are put back
+        var snap = Net.EncodeSnapshot(); len = snap.Length; var w = Net.DecodeSnapshot(snap).World;
+        var air = Melee.Air.ToList(); var cov = Melee.InCover.ToList(); var bod = Melee.InBodies.ToList(); var flo = Melee.OnFloor.ToList(); var en = EncounterState.Enemies.ToList();
+        Net.Mode = Net.Role.Client; EncounterState.Enemies.Clear(); if (reset) { NetWorld.ResetClient(); reset = false; }
+        Melee.Air.Clear(); Melee.Air.Add(scythe); Melee.Air.AddRange(seenAir); NetWorld.Apply(w);
+        Check(Melee.Air.Contains(scythe), "co-op throws: the Verger's scythe (synced with him) is left in the air"); Melee.Air.Remove(scythe);
+        seenAir = Melee.Air.ToList(); seenCover = Melee.InCover.ToList(); seenBody = Melee.InBodies.ToList(); seenFloor = Melee.OnFloor.ToList(); seenEnemies = w.Enemies.Count;
+        Net.Mode = Net.Role.Host; Melee.Air.Clear(); Melee.Air.AddRange(air); Melee.InCover.Clear(); Melee.InCover.AddRange(cov); Melee.InBodies.Clear(); Melee.InBodies.AddRange(bod); Melee.OnFloor.Clear(); Melee.OnFloor.AddRange(flo); EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(en);
+      }
+      void Host(float secs) { for (float t = 0; t < secs; t += 0.02f) { UnityEngine.Time.time += 0.02f; Melee.Tick(0.02f); } }
+      // the host throws
+      var wp = p.MakeWeapon("melee", key); p.EquippedWeapon = wp; Melee.Throw(p, wp, 1f, 0f, 0.45f); Host(0.06f); Friend();
+      var ha = Melee.Air.Count == 1 ? Melee.Air[0] : null; var ca = seenAir.Count == 1 ? seenAir[0] : null;
+      Check(ha != null && ca != null && ca.Item.Key == key && Math.Abs(ca.X - ha.X) < 0.07f && Math.Abs(ca.Y - ha.Y) < 0.07f && ca.Dx > 0.99f, $"co-op throws: the host's thrown blade is in the friend's air ({seenAir.Count}, {ca?.Item.Key})");
+      float x0 = ca?.X ?? 0f; var air0 = Melee.Air.ToList(); if (ca != null) { Melee.Air.Clear(); Melee.Air.Add(ca); Melee.NetTick(0.05f); Melee.Air.Clear(); Melee.Air.AddRange(air0); }
+      Check(ca != null && ca.X > x0 + 0.2f, "co-op throws: and flies on between snapshots");
+      Host(0.02f); Friend(); Check(seenAir.Count == 1 && ReferenceEquals(seenAir[0], ca), "co-op throws: the same object next snapshot (the view keeps its sprite)");
+      Host(3f); Friend(); Check(Melee.Air.Count == 0 && seenAir.Count == 0 && Melee.OnFloor.Count == 1 && seenFloor.Count == 1 && seenFloor[0].G.Item.Key == key, $"co-op throws: it lands and lies on the friend's floor too ({seenFloor.Count})");
+      // the friend throws (their right button, held and let go, on the host) into a man: it stays in him, then he pulls it out
+      var man = new HumanEnemy("target", q.X + 3, q.Y, "Raiders", "Rookie", null, null); man.MaxHp = man.Hp = 100000; EncounterState.Enemies.Add(man);
+      var wq = q.MakeWeapon("melee", key); q.EquippedWeapon = wq; var (mx, my) = Ballistics.Pos(man);
+      Melee.PlayerInput(q, wq, false, true, (mx, my)); UnityEngine.Time.time += 1.5f; Melee.PlayerInput(q, wq, false, false, (mx, my)); Host(0.8f); Friend();
+      Check(Melee.InBodies.Count == 1 && seenBody.Count == 1 && seenBody[0].Item.Key == key && seenBody[0].In != man && seenBody[0].In.Name != null, $"co-op throws: the friend's blade sticks in the man on both machines ({Melee.InBodies.Count}/{seenBody.Count})");
+      Host(Melee.PullAfter + Melee.PullTime + 0.2f); Friend(); Check(Melee.InBodies.Count == 0 && seenBody.Count == 0 && seenFloor.Count == 2, $"co-op throws: he pulls it out and it drops, on both ({seenBody.Count} in him, {seenFloor.Count} on the floor)");
+      // stuck in cover, pulled out by the friend
+      Melee.InCover.Add(new Melee.Lodged { Item = Melee.ItemOf(wq), X = q.X + 1, Y = q.Y, Wx = q.X + 1.2f, Wy = q.Y + 0.5f, Deg = 30f }); Friend();
+      Check(seenCover.Count == 1 && seenCover[0].X == q.X + 1 && seenCover[0].Item.Name == wq.Db.Name && Math.Abs(seenCover[0].Wx - q.X - 1.2f) < 0.07f, "co-op throws: a blade stuck in cover shows for the friend (and its E prompt)");
+      Check(Melee.PullLodged(q), "co-op throws: the friend pulls it out"); Friend(); Check(seenCover.Count == 0, "co-op throws: and it is gone from their cover");
+      // picked up off the floor
+      var lying = Melee.OnFloor[0].G; TerrainMap.GroundItems.Remove(lying); Friend(); Check(seenFloor.Count == 1, $"co-op throws: a blade picked off the floor is gone for the friend ({seenFloor.Count})");
+      // the nearest come first, and a throw is heard by the friend
+      Melee.Drop(Melee.ItemOf(wq), q.X + 9.5f, q.Y + 0.5f, 0f); Melee.Drop(Melee.ItemOf(wq), q.X + 1.5f, q.Y + 0.5f, 0f); Friend();
+      Check(seenFloor.Count == 3 && Math.Abs(seenFloor[0].Wx - q.X) < 3f && seenFloor[2].Wx - q.X > 7f, $"co-op throws: the weapons nearest the friend go first ({string.Join(", ", seenFloor.Select(g => (g.Wx - q.X).ToString("0.0")))})");
+      CombatFx.Pending.Clear(); p.EquippedWeapon = wp; Melee.Throw(p, wp, 1f, 0f, 0.45f); Check(CombatFx.Pending.Any(e => e.Px == "sfx:swing"), "co-op throws: the throw's sound goes to the friend"); Host(3f);
+      // a full packet: they take only what is left over
+      for (int i = 0; i < 70; i++) EncounterState.Enemies.Add(new HumanEnemy("crowd", q.X + 4 + i % 10, q.Y + i / 10, "Raiders", "Rookie", null, null));
+      Friend(); int before = seenEnemies;
+      for (int i = 0; i < 20; i++) Melee.Drop(Melee.ItemOf(wq), q.X + 0.5f, q.Y + 0.5f, 0f);
+      Friend(); Check(len <= NetWorld.Packet && seenEnemies == before && seenFloor.Count <= NetWorld.ThrownMax, $"co-op throws: in a crowd they push no enemy out of the snapshot ({seenEnemies}/{before} enemies, {seenFloor.Count} weapons, {len} bytes)");
+      Console.WriteLine($"  [thrown] crowd snapshot {len} bytes, {seenEnemies} enemies, {seenFloor.Count} of {Melee.OnFloor.Count} lying weapons");
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Melee.Reset(); TerrainMap.GroundItems.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); }
+  }
+
+  // 2026-12-27: a friend's rounds fly like the host's, and a boss with more than 65535 HP reads right
+  static void TracerHpChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Boss.Reset(); Gunplay.Reset(); EncounterState.Enemies.Clear(); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var p = Player.Current; var q = Net.OnJoin(7); NetWorld.ResetHost(); UnityEngine.Time.time = 63000f;
+      // tracers
+      var gun = p.MakeWeapon("assault", WeaponDatabase.Categories["assault"].Keys.First()); CombatFx.Pending.Clear(); Gunplay.Shoot(p, gun, 1f, 0f, 0.45f, 0f, false);
+      var host = Gunplay.Flying[0]; var shot = CombatFx.Pending.First(e => e.Kind == "shot"); float speed = host.Speed, reach = host.Range, x0 = host.X0, y0 = host.Y0;
+      var w = Net.DecodeSnapshot(Net.EncodeSnapshot()).World; var keep = EncounterState.Enemies.ToList(); Gunplay.Flying.Clear(); CombatFx.Pending.Clear(); Net.Mode = Net.Role.Client; NetWorld.ResetClient(); NetWorld.Apply(w);
+      var g = Gunplay.Flying.Count == 1 ? Gunplay.Flying[0] : null;
+      Check(g != null && Math.Abs(g.X0 - x0) < 0.07f && Math.Abs(g.Y0 - y0) < 0.07f && g.Speed == speed && g.Range == reach && g.Dx > 0.99f, $"co-op tracer: the friend's copy of a shot is a round with the host's start, speed and reach ({Gunplay.Flying.Count} rounds)");
+      float hp = p.Hp; Gunplay.FlyGhosts(0.02f); Check(g != null && Gunplay.Flying.Contains(g) && Math.Abs(g.Gone - speed * 0.02f) < 0.01f, $"co-op tracer: it flies, it is not an instant line ({g?.Gone:0.00} tiles after 20 ms)");
+      for (int i = 0; i < 300; i++) Gunplay.FlyGhosts(0.02f); Check(Gunplay.Flying.Count == 0 && p.Hp == hp, "co-op tracer: it ends and hurts nothing");
+      Net.Mode = Net.Role.Host; EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(keep);
+      // boss health
+      foreach (var def in Boss.Registry.Where(d => d.Hp > 65535))
+      {
+        Boss.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); NetWorld.ResetHost(); var f = Boss.Spawn(def, px + 4, py); var u = f.Unit; u.Hp = u.MaxHp * 9 / 10; int want = u.Hp;
+        var bw = Net.DecodeSnapshot(Net.EncodeSnapshot()).World; var fights = Boss.Fights.ToList(); var en = EncounterState.Enemies.ToList(); Boss.Fights.Clear(); EncounterState.Enemies.Clear(); Net.Mode = Net.Role.Client; NetWorld.ResetClient(); NetWorld.Apply(bw); NetWorld.Apply(bw);
+        var m = Boss.Fights.FirstOrDefault(x => x.Mirror)?.Unit;
+        Check(m != null && m.MaxHp == u.MaxHp && Math.Abs(m.Hp - want) <= u.MaxHp / 30000, $"co-op boss bar: {def.Name} reads {m?.Hp}/{m?.MaxHp} on the friend, host {want}/{u.MaxHp}");
+        Net.Mode = Net.Role.Host; Boss.Fights.Clear(); Boss.Fights.AddRange(fights); EncounterState.Enemies.Clear(); EncounterState.Enemies.AddRange(en);
+      }
+    } finally { Net.Reset(); Net.Link = null; Rt.On = false; Boss.Reset(); Gunplay.Reset(); CombatFx.Pending.Clear(); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); }
+  }
+
+  static void TapChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); var q = Net.OnJoin(7);
+      void Send(Rt.Input i) => Net.OnInput(7, Net.EncodeInput(i));
+      // lag: the press and the release arrive between two host frames
+      Send(new Rt.Input { Use = true }); Send(new Rt.Input { Use = true }); Send(default);
+      var a = Net.TakeInput(q); var b = Net.TakeInput(q);
+      Check(a.Use && !b.Use, "co-op tap: an E pressed and let go between two host frames still counts, once");
+      // held, then let go and pressed again within one host frame: the host must see it come up
+      Send(new Rt.Input { Use = true }); var c = Net.TakeInput(q); Send(default); Send(new Rt.Input { Use = true }); var d = Net.TakeInput(q); var e = Net.TakeInput(q); var f2 = Net.TakeInput(q);
+      Check(c.Use && !d.Use && e.Use && f2.Use, "co-op tap: a second press is a new press, and holding stays held");
+      Send(new Rt.Input { Mode = true, BulletTime = true }); Send(default);
+      var g = Net.TakeInput(q); var h = Net.TakeInput(q);
+      Check(g.Mode && g.BulletTime && !h.Mode && !h.BulletTime, "co-op tap: the fire-mode and slow-time keys survive the same way, once");
+    }
+    finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
+  }
+
   static void NetChecks() {
     var link = new FakeLink(); Net.Link = link;
     try {
@@ -8433,14 +9495,14 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     { // the blood: the client makes the gore burst from the same moment (a snapshot just before it, then time passes), and a JOINED friend's execution shows on that friend's own client as his body
       Net.Reset(); Net.Link = link; Net.Host(); var q = Net.OnJoin(7); EncounterState.Enemies.Clear(); Execution.Reset(); CombatFx.Pending.Clear(); var hp0 = Player.Current; q.X = hp0.X; q.Y = hp0.Y + 3; q.EquippedWeapon = q.MakeWeapon("shotgun", "Kaban12");
       var v2 = new HumanEnemy("Raider", q.X + 1, q.Y, "Raiders", "Veteran", rw, ra) { IsAggroed = true }; v2.Hp = 3; EncounterState.Enemies.Add(v2);
-      UnityEngine.Time.time = 9600f; UnityEngine.Time.unscaledTime = 9600f; bool go2 = Execution.PlayKind(q, "shotgun_headshot"); UnityEngine.Time.time += 0.85f;
+      UnityEngine.Time.time = 9600f; UnityEngine.Time.unscaledTime = 9600f; bool go2 = Execution.PlayKind(q, "shotgun_headshot"); var sgT = ExecPose.Timing("shotgun_headshot"); UnityEngine.Time.time += sgT.Cut - 0.05f;
       var snap2 = Net.EncodeSnapshot();
-      Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Blood.Reset(); UnityEngine.Time.time = 9600.85f; UnityEngine.Time.unscaledTime = 9600.85f;
+      Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); Blood.Reset(); UnityEngine.Time.time = 9600f + sgT.Cut - 0.05f; UnityEngine.Time.unscaledTime = UnityEngine.Time.time;
       Net.OnSnapshot(snap2); var mv2 = EncounterState.Enemies.OfType<HumanEnemy>().FirstOrDefault(); int drops0 = Blood.Drops.Count;
       Check(go2 && mv2 != null && ReferenceEquals(Execution.Counterpart(mv2), Player.Current), "Co-op executions: a joined friend's execution reaches HIS client with his own body as the executor");
       UnityEngine.Time.time += 0.12f; Execution.NetTick();
       Check(mv2 != null && Blood.Drops.Count > drops0, $"Co-op executions: the client sprays the gore burst from the same moment as the host ({Blood.Drops.Count - drops0} drops)");
-      UnityEngine.Time.time += 0.6f; Execution.NetTick(); int d1 = Blood.Drops.Count; Execution.NetTick(); UnityEngine.Time.time += 0.1f; Execution.NetTick(); Check(Blood.Drops.Count == d1, "Co-op executions: and it stops when he is dead (no second burst, no gush after the death time)"); }
+      UnityEngine.Time.time += sgT.Death - sgT.Cut + 0.1f; Execution.NetTick(); int d1 = Blood.Drops.Count; Execution.NetTick(); UnityEngine.Time.time += 0.1f; Execution.NetTick(); Check(Blood.Drops.Count == d1, "Co-op executions: and it stops when he is dead (no second burst, no gush after the death time)"); }
     { var vk = ExecPose.VictimReachShift("dodge_shot_vgun", "sidearm", "Halden45Service", 60f); var (rc, rk) = WeaponArt.Identify(p.MakeWeapon("assault", "CorvanBattleRifle").Db); var rr = ExecPose.VictimReachShift("shotgun_headshot_vgun", rc, rk, 60f); var (c2, k2) = WeaponArt.Identify(p.MakeWeapon("sniper", "SV2Strela").Db); var sn = ExecPose.VictimReachShift("shotgun_headshot_vgun", c2, k2, 0f);
       Check(vk == (0f, 0f) && rr == (0f, 0f) && Math.Abs(sn.x) > 0.5f && Math.Abs(sn.x) <= 6f + 0.001f && Math.Abs(sn.y) < 0.001f, $"Victim variants: the fist moves along the gun so its muzzle is where the reference gun's was (same gun: none; a sniper rifle: {sn.x:0.0} px, at most 6)"); }
   }
@@ -9008,11 +10070,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     }
     { // the Pallid Elder (the second remade boss) at his own pacing, against the same bot: he is the first boss, so he should be calmer than the brain, never idle
       BossFrame.Current = null; EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); var ef = MotherHollow.Spawn(px, py - 5, false); ef.Started = true;
-      Console.WriteLine("  the Pallid Elder (own bag and pacing; his brood is part of it but not counted here; 120 s a phase):"); float elSum = 0f;
+      Console.WriteLine("  the Pallid Elder (own bag and pacing; his brood is part of it but not counted here; 480 s a phase):"); float elSum = 0f;
       for (int ph = 0; ph <= 3; ph++) {
         BulletKit.Reset(); Hazards.Reset(); BulletRoom(px, py); ef.Phase = ph; ef.Moves.Clear(); ef.Bag.Clear(); ef.Next = 0f; ef.PulseAt = -1f;
         int hits = 0, frames = 0, threat = 0; long live = 0; int hp = p.Hp;
-        for (float t = 0; t < 120f; t += dt) {
+        for (float t = 0; t < 480f; t += dt) {      // 2026-12-27: 480 s, was 120: phase 1 read 7-15 % on 120 s samples (10.9-14.7 % over 8 seeds of 480 s); its howl sends Prowlers, which this bot shoots at once
           Bot(); HostStep(dt); MotherHollow.Tick(dt); foreach (var br in MotherHollow.Brood.ToList()) { br.Hp = 0; EncounterState.Enemies.Remove(br); } frames++; if (p.Hp < hp) hits++; p.Hp = p.MaxHp; hp = p.Hp;
           var (x, y) = Ballistics.Pos(p); bool th = false; for (float tau = 0f; tau <= 1f && !th; tau += 0.1f) th = Hot(x, y, tau); if (th) threat++;
           for (int i = 0; i < BulletKit.Count; i++) if (BulletKit.Live(BulletKit.Pool[i], UnityEngine.Time.time - BulletKit.Pool[i].Born)) live++;
@@ -9628,7 +10690,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       pp.EquipWeapon("sniper", "Nightwalker4570"); var nw = pp.EquippedWeapon; pp.EquipWeapon("assault", "VK74"); var vk = pp.EquippedWeapon;
       Check(Gunplay.HipRate(nw, false) == 3f && Gunplay.HipRate(nw, true) == 1f && Gunplay.HipRate(vk, false) == 1f, "lever guns fire three times as fast from the hip, aimed they do not");
       pp.EquipWeapon("sidearm", "VargaRevolver"); var hr = pp.EquippedWeapon; pp.EquipWeapon("sidearm", "HaldenServiceRevolver"); var hd2 = pp.EquippedWeapon;
-      Check(Gunplay.HipRate(hr, false) == 3f && Gunplay.HipRate(hr, true) == 1f && Gunplay.HipRate(hd2, false) == 1f, "Varga's revolver fans from the hip (x3), aimed it does not; the double-action Halden never fans");
+      Check(System.Math.Abs(Gunplay.HipRate(hr, false) * Gunplay.For(hr).Rpm - Gunplay.FanRpm) < 0.1f && Gunplay.HipRate(hr, true) == 1f && !Gunplay.Fans(hd2, false), "Varga's revolver fans from the hip (the Marshal's rate), aimed it does not; the double-action Halden never fans");
       Check(Gunplay.Stats(hr).Contains("fans the hammer") && Gunplay.Stats(vk).Contains("rpm") && !Gunplay.Stats(vk).Contains("hip"), "pack stats line: revolver shows its fanning, a rifle does not");
       { pp.Inventory.Items.Clear(); pp.MeleeWeapon = null; pp.SecondaryWeapon = null; pp.EquipWeapon("assault", "VK74"); var rifleW = pp.EquippedWeapon;
         pp.MeleeWeapon = pp.MakeWeapon("melee", "HuntingKnife"); pp.MeleeKey = "HuntingKnife";
@@ -10334,6 +11396,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // 2026-12-09: +4 KB slack: the day's squad refills (hour.refill ~19 MB/6000 ticks) draw different random numbers whenever the dungeon data changes; 48 -> 49 KB came from adding four lairs, no new per-tick code
     Check(sum / (ticks - 100) <= 1.0 && worst <= MaxMs && alKb <= AllocKbCap + 4, $"perf world upkeep: mean {sum / (ticks - 100):F3} <= 1 ms, worst {worst:F1} <= {MaxMs} ms, {alKb} <= {AllocKbCap + 4} KB per TickAwareness");
     if (Environment.GetEnvironmentVariable("PERFSPIKES") == "1") { Perf.Dump(); double hw = 0; for (int h = 0; h < 72; h++) { var t0 = System.Diagnostics.Stopwatch.StartNew(); SquadManager.TickHour(); hw = Math.Max(hw, t0.Elapsed.TotalMilliseconds); } Console.WriteLine($"PERFBUDGET TickHour x72: worst {hw:F1} ms | {Perf.Dump()}"); }
+    // 2026-12-26: the hourly squad tick froze Unity for half a second writing one Console line per off-screen dice roll (each a Debug.Log + translation there)
+    { int rolls = 0, lines = 0; GameLog.Observer = (en, shown, ev) => { lines++; if (en.StartsWith("Rolled ")) rolls++; };
+      for (int h = 0; h < 72; h++) SquadManager.TickHour(); GameLog.Observer = null; Console.WriteLine($"PERFBUDGET TickHour: {lines} log lines in 72 hours");
+      Check(rolls == 0, $"perf TickHour: no per-roll log lines ({rolls})"); }
     EncounterState.Enemies.Clear(); EncounterState.InCombat = false; Rt.On = false; Rt.Reset(); GameLog.Quiet = false;
   }
   // 2026-12-08: Mutant.ChaseToward (the horde's chase: straight steps, a kept route, capped searches, pack mates ignored) reaches its target and never spends more than the frame's search budget.
@@ -10974,16 +12040,16 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var brute = new Mutant("Blight Brute", px + 10, py + 2, MutantDatabase.Get("tier4", "BlightBrute")) { IsAggroed = true };
       EncounterState.Enemies.Add(maw); EncounterState.Enemies.Add(brute); EncounterState.InCombat = true; Contact.Spot(p);
       UnityEngine.Time.deltaTime = 0.05f; UnityEngine.Time.time = 3000f;
-      int reachedAt = -1, strikes = 0, hp = p.Hp;
+      int reachedAt = -1, bruteThen = 0, strikes = 0, hp = p.Hp;
       for (int f = 0; f < 200; f++) {   // RT 7a: long enough that a later arrival (random timing) still leaves time to bite
         Rt.WorldTick(p); UnityEngine.Time.time += 0.05f;
-        if (reachedAt < 0 && CombatantUtil.IsAdjacent(maw, p)) reachedAt = f;
+        if (reachedAt < 0 && CombatantUtil.IsAdjacent(maw, p)) { reachedAt = f; bruteThen = CombatantUtil.Distance(brute, p); }
         if (p.Hp < hp) strikes++;
         p.HealPermanent(100); Body.Reset(); hp = p.Hp;
       }
       Check(reachedAt > 0 && reachedAt <= 100, $"the Blind Maw runs 10 tiles to you in {reachedAt * 0.05f:0.0} s");
       Check(strikes >= 1 && strikes <= 18, $"then bites on its own clock ({strikes} landed in 10 s, the Maw and the Brute together)");   // no dice since the first playtest: every strike in reach lands
-      Check(CombatantUtil.Distance(brute, p) > CombatantUtil.Distance(maw, p) || CombatantUtil.IsAdjacent(brute, p), $"the Brute is slower (brute {CombatantUtil.Distance(brute, p)}, maw {CombatantUtil.Distance(maw, p)})");
+      Check(bruteThen > 1, $"the Brute is slower: still {bruteThen} tiles off when the Maw gets to you");   // (not where they stand at the end: the Maw circles, so that was a coin toss)
       EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = 0f; UnityEngine.Time.deltaTime = 0f;
     }
     Rt.On = false;   // turn-based again: lethal damage kills

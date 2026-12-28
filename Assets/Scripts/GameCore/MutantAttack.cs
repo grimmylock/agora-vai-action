@@ -129,7 +129,7 @@ namespace GameCore
                 if (now < nextShot) return false;
                 nextShot = Gunplay.Next(nextShot, BiteCooldown(m, Random.value));      // (2026-12-02: counted from the last bite's time, not from this frame, so the cadence does not depend on the frame rate)
                 if (rules.SlamCd > 0f && now >= st.NextSlam) { st.NextSlam = now + rules.SlamCd; st.DustStart = -99f; Begin(m, st, "slam", now); return true; }
-                if (m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null) { string sk = Random.value < 0.5f ? "stab" : "swipe"; Begin(m, st, sk, now); nextShot = now + Anim(m.Db.Name, sk).TotalMs / 1000f + 0.5f; return true; }   // the small Gaunt: a double stab or a claw swipe, then a breath
+                if (m.Db.Name == Gaunt.Name && ElderClips.Get(Gaunt.Name, "stab") != null) { string sk = Random.value < 0.5f ? "stab" : "swipe"; float lead = GauntBoss.IsMini(m) ? GauntBoss.ComboLead : 0f; Begin(m, st, sk, now + lead); RtAi.Hold(m, lead); nextShot = now + lead + Anim(m.Db.Name, sk).TotalMs / 1000f + 0.5f; return true; }   // the small Gaunt: a double stab or a claw swipe, then a breath
                 if (Gaunt.IsElder(m) && ElderClips.Get(GauntBoss.ComboKind(m)) != null) { string ck = GauntBoss.ComboKind(m); Begin(m, st, ck, now + GauntBoss.ComboLead); RtAi.Hold(m, GauntBoss.ComboLead); nextShot = now + GauntBoss.ComboLead + Anim(m.Db.Name, ck).TotalMs / 1000f + 1.0f; return true; }   // the Elder fights in combos (2, 3, then 4 hits as its health drops), then a breath
                 Begin(m, st, rules.MeleeB != null && Random.value < BiteBShare ? rules.MeleeB : rules.MeleeA, now); return true;
             }
@@ -183,7 +183,7 @@ namespace GameCore
                 }
                 if (st.Launched) { float k = 1f - TravelAt(a.Ms, a.Travel, tMs); Rt.SetSlide(m, (st.FromX - st.ToX) * k, (st.FromY - st.ToY) * k); }
             }
-            if (a is ElderClips.ComboAnim ca) { if (Gaunt.IsElder(m)) GauntBoss.ComboMarks(m, st.Start, ca.Contacts, ca.SlamLast, ref st.Marks, now); while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
+            if (a is ElderClips.ComboAnim ca) { if (Gaunt.IsElder(m) || GauntBoss.IsMini(m)) GauntBoss.ComboMarks(m, st.Start, ca.Contacts, ca.SlamLast, ref st.Marks, now); while (st.Hits < ca.Contacts.Length && tMs >= ca.Contacts[st.Hits]) { ComboHit(m, p, ca, st.Hits); st.Hits++; } }
             else if (!st.Hit && tMs >= a.ContactMs) { st.Hit = true; Contact(m, p, st, now); }
             bool ranged = st.Kind == "spit" || st.Kind == "throw";
             if (ranged && st.SpitArrive > 0f && !st.SpitDone && now >= st.SpitArrive) { st.SpitDone = true; st.SplatStart = now; if (st.Kind == "throw") BoulderLands(m, st); else SpitLands(m, p, st); }
@@ -296,7 +296,7 @@ namespace GameCore
             if (ca.SlamLast && i == ca.Contacts.Length - 1) { GauntBoss.SlamAt(m); return; }
             if (Gaunt.IsElder(m)) { GauntBoss.Claw(m, pl => Strike(m, pl, ComboHitShare, true)); return; }     // the Elder's claw hits everyone inside its marked disc
             if (p == null || !p.IsAlive() || !CombatantUtil.IsAdjacent(m, p) || Body.Down(p)) return;     // the target stepped away: the swipe finds nothing
-            Strike(m, p, ComboHitShare, false);
+            Strike(m, p, GauntBoss.IsMini(m) ? ComboHitShare * GauntBoss.MiniHitShare : ComboHitShare, false);
         }
 
         /// <summary>Yan, 2026-12-19 ("they hit it without actually attacking it"): a mutant going for a hound plays its bite; the hound is hit on the contact frame if still in reach (Companion.Engage).</summary>

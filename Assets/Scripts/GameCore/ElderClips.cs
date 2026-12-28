@@ -18,12 +18,13 @@ namespace GameCore
         static Dictionary<string, Clip> _moves;
         public static Dictionary<string, Clip> Moves => _moves ??= new Dictionary<string, Clip>
         {
-            ["rake"] = Cut("combo2", new[] { 0, 1, 2, 3, 4, 5, 6, 11, 12 }, new[] { 120, 140, 200, 640, 120, 160, 160, 160, 160 }),                                                  // the arm drawn back and held, let go at 1.1 s (GauntBoss.RakeTele)
-            ["crouch"] = Cut("combo3", new[] { 11, 12, 13 }, new[] { 150, 200, 750 }),                                                                                           // coils before a charge (GauntBoss.ChargeTele)
+            // 2026-12-25 (Yan: more weight): the wind-up held longer, a snap into the hit, the hit cell held like a freeze. Every total and every hit moment is as before (the harness checks both).
+            ["rake"] = Cut("combo2", new[] { 0, 1, 2, 3, 4, 5, 6, 11, 12 }, new[] { 80, 100, 140, 780, 220, 135, 135, 135, 135 }),                                                  // the arm drawn back and held, let go at 1.1 s (GauntBoss.RakeTele)
+            ["crouch"] = Cut("combo3", new[] { 11, 12, 13 }, new[] { 90, 90, 920 }),                                                                                              // coils before a charge (GauntBoss.ChargeTele)
             ["run"] = Cut("walk", Enumerable.Range(0, 64).Select(i => i % 8).ToArray(), Enumerable.Repeat(40, 64).ToArray()),                            // the walk at almost three times its pace, tipped forward (GauntBoss.Lean)
-            ["crash"] = Cut("death", new[] { 2, 4, 5, 6, 5, 4, 2, 0 }, new[] { 80, 90, 110, 1000, 160, 140, 120, 100 }),                                                          // into the wall: down on one knee, then up again
-            ["smash"] = Cut("slam", new[] { 4, 5, 6, 7, 8 }, new[] { 80, 80, 240, 200, 200 }),                                                                                   // through a boulder, or a lane that ran out
-            ["pound"] = Cut("slam", new[] { 0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 6, 7, 8 }, new[] { 140, 240, 300, 420, 100, 80, 140, 80, 400, 100, 80, 250, 200, 250 }),            // both fists twice: 1.2 s and 2 s (GauntBoss.PoundTele, RingGap)
+            ["crash"] = Cut("death", new[] { 2, 4, 5, 6, 5, 4, 2, 0 }, new[] { 170, 50, 70, 1000, 160, 140, 110, 100 }),                                                          // into the wall: down on one knee, then up again
+            ["smash"] = Cut("slam", new[] { 4, 5, 6, 7, 8 }, new[] { 60, 180, 200, 180, 180 }),                                                                                   // through a boulder, or a lane that ran out
+            ["pound"] = Cut("slam", new[] { 0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 6, 7, 8 }, new[] { 100, 180, 260, 600, 60, 180, 60, 60, 440, 60, 200, 180, 200, 200 }),            // both fists twice: 1.2 s and 2 s (GauntBoss.PoundTele, RingGap)
         };
         static Clip Cut(string src, int[] step, int[] ms) => new Clip { Src = src, Cells = All[src].Cells, Step = step, Ms = ms, Contacts = new int[0], TotalMs = ms.Sum() };
         static Dictionary<string, Clip> Table(string who) => who == Gaunt.ElderName ? All : who == Gaunt.Name ? Small : null;

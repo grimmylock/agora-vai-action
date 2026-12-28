@@ -34,9 +34,13 @@ namespace GameCore
             Load();
             if (Husk.Is(unit)) return null;                                          // a Husk keeps its hunched stand: no clean-suit pose frames
             var armor = unit is Player p ? p.EquippedArmor : unit is HumanEnemy h ? h.EquippedArmor : null;
+            return armor != null ? PoseCell(armor.Name, key, away) : null;
+        }
+        public static Sprite PoseCell(string suit, string key, bool away)
+        {
             string set = (away ? "armor_back_pose_" : "armor_pose_") + key;
             if (!_poses.TryGetValue(set, out var d)) _poses[set] = d = Slice("Sprites/" + set, SpriteAtlasIndex.Armor);
-            return armor != null && d.TryGetValue(armor.Name, out var s) ? s : null;
+            return d.TryGetValue(suit, out var s) ? s : null;
         }
 
         /// <summary>Batch 128 (Yan: "add the back as well so the player can know which way the npc's are looking"): a unit
@@ -244,6 +248,17 @@ namespace GameCore
         {
             Load();
             return armor != null && _armor.TryGetValue(armor.Name, out var s) ? s : null;
+        }
+
+        /// <summary>The suit a person is drawn in (null: none), whether he is drawn as a Husk, and its six cells: front, walk a, walk b, back, back walk a, back walk b (SuitBody).</summary>
+        public static string SuitOf(ICombatant u, out bool husk)
+        {
+            Load(); var a = u is Player p ? p.EquippedArmor : u is HumanEnemy h ? h.EquippedArmor : null; husk = a != null && Husk.Is(u) && _hArmor.ContainsKey(a.Name); return a != null && _armor.ContainsKey(a.Name) ? a.Name : null;
+        }
+        public static Sprite SuitCell(string suit, bool husk, int i)
+        {
+            Load(); var set = husk ? (i == 0 ? _hArmor : i == 1 ? _hWalkA : i == 2 ? _hWalkB : i == 3 ? _hBack : i == 4 ? _hBackWalkA : _hBackWalkB) : i == 0 ? _armor : i == 1 ? _walkA : i == 2 ? _walkB : i == 3 ? _back : i == 4 ? _backWalkA : _backWalkB;
+            return set.TryGetValue(suit, out var s) ? s : null;
         }
 
         public static Sprite ForArmorName(string name) { Load(); return name != null && _armor.TryGetValue(name, out var s) ? s : null; }

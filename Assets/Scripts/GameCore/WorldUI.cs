@@ -20,6 +20,14 @@ namespace GameCore
         private void ToggleInternal()
         {
             if (_panel != null && _panel.activeSelf) { Close(); return; }
+            if (Net.Client) { Net.AskWorld(); return; }   // the world is the host's: its page is on its way (WorldUI.Show)
+            Open(Describe());
+        }
+
+        public static void Show(string text) => _instance?.Open(text);
+
+        private void Open(string text)
+        {
             if (_panel == null)
             {
                 var canvas = FindAnyObjectByType<Canvas>();
@@ -31,7 +39,7 @@ namespace GameCore
                 _body = UIBuildUtil.CreateText(_panel.transform, "Body", new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.91f),
                     "", 15, Color.white, TextAlignmentOptions.TopLeft);
             }
-            _body.text = Describe();
+            _body.text = text;
             _panel.SetActive(true);
             GameState.Current.ModalOpen = true;
         }

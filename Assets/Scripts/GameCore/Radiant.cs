@@ -206,7 +206,7 @@ namespace GameCore
 
         public static bool Take(RadiantJob j, Player who = null)
         {
-            who = who ?? Player.Current;   // co-op: the talker takes it, not always the local player
+            who = who == null || Net.Guest(who) ? Player.Current : who;   // jobs are shared: a friend's yes goes in the host's log
             if (j == null || j.Taken || who == null) return false;
             if (who.ActiveQuests.Count(a => Find(a.QuestId) != null) >= MaxActive) { GameLog.Event($"You already carry {MaxActive} jobs."); return false; }
             if (!QuestSystem.AcceptQuest(j.Id, who)) return false;

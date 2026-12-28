@@ -149,7 +149,8 @@ public static partial class AutoCheck
             ("visor", TestingGround.VisorDuel), ("spool", TestingGround.SpoolDuel), ("verger", TestingGround.VergerDuel),
             ("mother_hollow", TestingGround.MotherHollowFight), ("singer", TestingGround.SingerFight), ("ferryman", TestingGround.FerrymanFight),
             ("specimen", TestingGround.SpecimenGrownFight), ("excavator", TestingGround.ExcavatorFight), ("orderly", p => TestingGround.OrderlyFight(p)),
-            ("king", TestingGround.KingDuel), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
+            ("king", TestingGround.KingDuel), ("king_new", TestingGround.KingDuelNew), ("verger_new", TestingGround.VergerDuelNew), 
+            ("visor_new", p => { TestingGround.VisorDuelNew(p); var l = Lm(Boss.VisorMark); if (l != null) Boss.WakeVisor(p, l.X, l.Y); }), ("brain", TestingGround.BrainFight), ("eel_sump", p => TestingGround.EelFight(p)),
             ("eel_platform1", p => TestingGround.EelPlatformFight(p, 1)), ("eel_platform2", p => TestingGround.EelPlatformFight(p, 2)) };
         foreach (var (name, fight) in bosses)
         {
@@ -167,6 +168,7 @@ public static partial class AutoCheck
         if (!string.IsNullOrEmpty(ph) && On("saves")) yield return SavesTest();
         if (On("low")) yield return LowLighting();
         if (On("weaver")) yield return WeaverTest();
+        if (!string.IsNullOrEmpty(ph) && On("suit")) yield return SuitTest();
         if (On("closeup")) yield return CloseUps();
         if (On("gaunt")) { var gm = typeof(AutoCheck).GetMethod("GauntTest", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); if (gm != null) yield return (IEnumerator)gm.Invoke(null, null); else Prof.Add("gaunt: no GauntTest in this build"); }   // AutoCheckGaunt.cs exists only while the Gaunt fight is under test
     }

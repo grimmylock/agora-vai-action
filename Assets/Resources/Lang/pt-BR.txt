@@ -896,7 +896,8 @@ SCREAM - TAKE COVER	GRITO - PROTEJAM-SE
 SLAM!	PANCADA!
 ENRAGED	ENFURECIDO
 PHASE 2	FASE 2
-The Elder throws back its head. Something in it breaks. It is faster now - and it is not going to call again: it is going to hunt.	O Ancião joga a cabeça para trás. Algo nele se quebra. Agora está mais rápido - e não vai chamar de novo: vai caçar.
+The Elder throws back its head. Something in it breaks. It is faster now: it is going to hunt.	O Ancião joga a cabeça para trás. Algo nele se quebra. Agora está mais rápido: vai caçar.
+The Elder points at the floor. Small ones claw their way up, and it walks to the middle of the cavern.	O Ancião aponta para o chão. Pequenos abrem caminho para cima com as garras, e ele anda até o meio da caverna.
 The call fades. The Elder turns its head toward you.	O chamado se dissipa. O Ancião vira a cabeça na sua direção.
 The Elder plants itself and draws a breath.	O Ancião finca os pés e puxa o ar.
 The Elder raises both fists over its head.	O Ancião ergue os dois punhos acima da cabeça.
@@ -906,7 +907,6 @@ The boulder bursts over you	O rochedo explode em cima de você
 The second ring catches you	O segundo anel pega você
 The claw's echo rakes you	O eco da garra rasga você
 The ground bursts open under you	O chão se abre debaixo de você
-Something is digging. The ground is moving.	Tem alguma coisa cavando. O chão está se mexendo.
 The Elder drops low. It is going to run straight through everything.	O Ancião se abaixa. Ele vai atravessar tudo correndo.
 The Elder drops low and stares at the rock you are behind.	O Ancião se abaixa e encara a pedra atrás da qual você está.
 The Elder runs into the cavern wall and drops to one knee. Now.	O Ancião bate na parede da caverna e cai sobre um joelho. Agora.
@@ -915,7 +915,6 @@ The scream hits you like a wall: you stagger and lose your aim.	O grito te ating
 A boulder bursts under the scream.	Um pedregulho explode sob o grito.
 {} boulders burst under the scream.	{1} pedregulhos explodem sob o grito.
 The slam catches you for {} damage.	A pancada te atinge com {1} de dano.
-The Elder points. Out of the dark mouths of the cavern, north and south, something comes running - and the Elder goes still, breathing, listening.	O Ancião aponta. Das bocas escuras da caverna, ao norte e ao sul, algo vem correndo - e o Ancião fica imóvel, respirando, escutando.
 It points again. This time the whole cavern answers, and the Elder stands in the middle of it, breathing.	Aponta de novo. Desta vez a caverna inteira responde, e o Ancião fica no meio dela, respirando.
 The scream cuts off mid-breath. Everything it was driving drops, shudders, and scatters into the dark.	O grito se corta no meio do fôlego. Tudo o que ele conduzia cai, estremece e se dispersa no escuro.
 The ladder up from the Garrison's dig under the Loading Dock.	A escada que sobe da escavação da Garrison sob a Doca de Carga.
@@ -3603,3 +3602,11 @@ THE BELL CALLS THEM. COME.	O SINO OS CHAMA. VENHAM.
 The Verger calls: {} husks come dragging in through the doors.	O Sacristão chama: {1} Husks entram se arrastando pelas portas.
 The Verger calls, but nothing answers.	O Sacristão chama, mas nada responde.
 SCYTHE THROW!	ARREMESSO DE FOICE!
+The host runs this game - leave it from the pause menu first.	O anfitrião comanda esta partida - saia dela pelo menu de pausa primeiro.
+Co-op: that character is the host's own, so nothing is saved here.	Co-op: esse personagem é o do próprio anfitrião, então nada é salvo aqui.
+Only the host can hire help.	Só o anfitrião pode contratar ajuda.
+Acid flies off the blade.	Ácido espirra da lâmina.
+The acid burns into it.	O ácido corrói a carne.
+The bite opens a bleeding wound.	A mordida abre um ferimento que sangra.
+The tail cuts it open.	A cauda o rasga.
+{} walks with the squad ({} HP)	{1} anda com o esquadrão ({2} HP)

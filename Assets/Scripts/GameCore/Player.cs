@@ -142,6 +142,7 @@ namespace GameCore
         public void AdjustReputation(string faction, int delta)
         {
             if (string.IsNullOrEmpty(faction) || delta == 0) return;
+            if (Net.Guest(this)) Net.GuestRep(this, faction, delta);
             faction = FactionDatabase.NormalizeFactionName(faction);
             int before = Reputation.TryGetValue(faction, out var s) ? s : 0;
             int after = System.Math.Max(-100, System.Math.Min(100, before + delta));
@@ -313,6 +314,7 @@ namespace GameCore
         /// <summary>Ported from addItem(item).</summary>
         public void AddItem(InventoryItem item)
         {
+            if (Net.GuestItem(this, item)) return;   // co-op: a friend keeps their things on their own machine
             // loose rounds go straight into the ammo stash (Key = ammo type)
             if (item.Type == "ammo")
             {
@@ -346,6 +348,7 @@ namespace GameCore
             int idx = Inventory.Items.FindIndex(i => i.Id == itemId);
             if (idx < 0) return false;
             var it = Inventory.Items[idx];
+            if (Net.Guest(this) && Net.Mirrored(it)) Net.GuestRemove(this, itemId, qty);   // a job took it: gone from their machine too
             if (it.Qty <= qty) Inventory.Items.RemoveAt(idx);
             else it.Qty -= qty;
             ApplyCarryEffects();
@@ -367,7 +370,7 @@ namespace GameCore
 
             if (!RemoveItem(itemId, dropped)) return false;
 
-            TerrainMap.DropItem(X, Y, groundCopy);
+            if (Net.Client && this == Current) Net.DropOnGround(groundCopy); else TerrainMap.DropItem(X, Y, groundCopy);   // co-op: the ground is the host's
             GameLog.Write($"Dropped {groundCopy.Name} x{dropped} on the ground.");
             return true;
         }

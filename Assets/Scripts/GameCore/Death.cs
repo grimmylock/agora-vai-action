@@ -30,7 +30,7 @@ namespace GameCore
                 s.Dead = true;
                 GameLog.Event("A squadmate is dead. Get them back on their feet once the fighting's over (hold E over them).");
                 p.LoseXp(DeadXp);
-                WearOne(p);
+                if (Net.Guest(p)) Net.GuestWear(p); else WearOne(p);
             }
         }
 
@@ -55,6 +55,7 @@ namespace GameCore
             foreach (var p in Player.All)
             {
                 if (solo) Rescue(p);                                                       // Yan (2026-11-16): someone "saved" you - a note, a medkit and a bandage, but you pay for it
+                else if (Net.Guest(p)) Net.GuestWipe(p);                                   // the same rule, run on their own machine
                 else
                 {
                     if (p.EquippedArmor != null && !ItemCondition.IsBroken(p.EquippedArmorCondition)) p.EquippedArmorCondition = ItemCondition.Worse(p.EquippedArmorCondition);
@@ -133,13 +134,22 @@ namespace GameCore
 
         static void DropPack(Player p, System.Collections.Generic.List<InventoryItem> items)
         {
-            if (items.Count == 0) return;
-            var pack = new Pack { X = p.X, Y = p.Y, Zone = TerrainMap.ZoneId };
+            foreach (var it in items) p.Inventory.Items.Remove(it);
+            DropPackAt(p.X, p.Y, TerrainMap.ZoneId, items);
+        }
+
+        /// <summary>A dropped pack on the ground of `zone`, which by now may not be the loaded map.</summary>
+        public static void DropPackAt(int x, int y, string zone, System.Collections.Generic.List<InventoryItem> items)
+        {
+            if (items.Count == 0 || zone == null) return;
+            var ground = TerrainMap.GroundItems;
+            if (zone != TerrainMap.ZoneId && !MacroState.Current.PersistedZoneGroundItems.TryGetValue(zone, out ground))
+                MacroState.Current.PersistedZoneGroundItems[zone] = ground = new System.Collections.Generic.List<GroundItem>();
+            var pack = new Pack { X = x, Y = y, Zone = zone };
             foreach (var it in items)
             {
-                p.Inventory.Items.Remove(it);
-                var g = new GroundItem { X = p.X, Y = p.Y, Item = it };
-                TerrainMap.GroundItems.Add(g); pack.Items.Add(g);
+                var g = new GroundItem { X = x, Y = y, Item = it };
+                ground.Add(g); pack.Items.Add(g);
             }
             Packs.Add(pack);
             GameLog.Event($"Some of your gear is left lying where you fell ({items.Count} item{(items.Count == 1 ? "" : "s")}).");
@@ -166,7 +176,7 @@ namespace GameCore
             }
         }
 
-        static void WearOne(Player p)
+        public static void WearOne(Player p)
         {
             var picks = new System.Collections.Generic.List<System.Action>();
             if (p.EquippedWeapon != null && !ItemCondition.IsBroken(p.EquippedWeapon.Condition)) picks.Add(() => p.EquippedWeapon.Condition = ItemCondition.Worse(p.EquippedWeapon.Condition));

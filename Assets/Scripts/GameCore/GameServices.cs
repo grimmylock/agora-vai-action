@@ -42,7 +42,7 @@ namespace GameCore
         float CalculateDamage(float baseDamage, string ammoType, float physDR, float anomDR);
 
         /// <summary>Ports rollAttack(advantageState, modifier, targetAc). advantageState is "standard" | "advantage" | "disadvantage".</summary>
-        AttackRollResult RollAttack(string advantageState, int modifier, int targetAc, string breakdown = null);
+        AttackRollResult RollAttack(string advantageState, int modifier, int targetAc);
 
         /// <summary>Ports getCoverBonus(attacker, target, weapon) - now AC-based, see CoverUtil.</summary>
         CoverResult GetCover(ICombatant attacker, ICombatant target, Weapon weapon);

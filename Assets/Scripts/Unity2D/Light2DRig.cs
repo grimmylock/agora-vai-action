@@ -69,7 +69,7 @@ namespace GameCore
         static float TileUnits() => (TacticalGridView.GridToWorld(1, 0) - TacticalGridView.GridToWorld(0, 0)).magnitude;
 
         // One spot per player (co-op: friends' flashlight state and aim arrive in the host snapshot, Net.cs); the first is the local player and takes the shadow cost.
-        readonly List<Light2D> _flashes = new List<Light2D>();
+        readonly List<Light2D> _flashes = new List<Light2D>(), _spills = new List<Light2D>();
         void Flashlight(Player me, AtmosphereLook look)
         {
             float u = TileUnits(); int n = Player.All.Count;
@@ -82,9 +82,18 @@ namespace GameCore
                 float aim = p == me ? Vision.Aim : FriendAim(p);
                 L.transform.position = PlayerWorld(p) + new Vector3(Mathf.Cos(aim), Mathf.Sin(aim), 0f) * (MuzzleAhead * u); L.transform.rotation = Quaternion.Euler(0f, 0f, aim * Mathf.Rad2Deg - 90f);
                 L.pointLightOuterRadius = look.Cone * u; L.pointLightInnerRadius = 1f * u;
-                L.pointLightOuterAngle = 78f; L.pointLightInnerAngle = 24f;   // 2026-12-17 (Yan: "50% wider"): was 52 / 16
+                L.pointLightOuterAngle = 101f; L.pointLightInnerAngle = 31f;   // 2026-12-25 (Yan: "30% wider"): was 78 / 24
                 L.shadowsEnabled = Lighting2D.Shadows && (p == me || i < 3); L.shadowIntensity = 0.85f;
                 L.falloffIntensity = 0.55f; L.intensity = 1.35f; L.color = new Color(1f, 0.96f, 0.85f);
+            }
+            // 2026-12-25 (Yan: wider "including the base", and "illuminates the player just a bit"): the spill round whoever holds it. No shadows: a light inside the body's own caster lights nothing with them on.
+            while (_spills.Count < n) _spills.Add(Make("FlashSpill" + _spills.Count, Light2D.LightType.Point));
+            for (int i = 0; i < _spills.Count; i++)
+            {
+                var L = _spills[i]; bool on = i < n && _flashes[i].gameObject.activeSelf;
+                L.gameObject.SetActive(on); if (!on) continue;
+                L.transform.position = PlayerWorld(Player.All[i]) + new Vector3(0f, 0.3f * u, 0f); L.pointLightOuterRadius = 2.2f * u; L.pointLightInnerRadius = 0.6f * u;
+                L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f; L.shadowsEnabled = false; L.falloffIntensity = 0.7f; L.intensity = 0.45f; L.color = new Color(1f, 0.94f, 0.82f);
             }
         }
         const float MuzzleAhead = 0.4f;   // tiles in front of the body: past the 0.5x0.3 player caster (UnitCasters), so the beam starts outside it
@@ -334,6 +343,7 @@ namespace GameCore
         {
             float now = Time.time, u = TileUnits(); FxLights.Prune(now); int cap = Lighting2D.Quality >= 2 ? 8 : 4, k = 0;
             k = FxPool(FxLights.All, now, u, cap, k); k = FxPool(FxLights.Frame, now, u, cap, k);   // the short effects first, then the steady glows the views rebuilt this frame
+            k = FxPool(FxLights.Scene, now, u, k + FxLights.SceneMax, k);   // a boss's own light, on top of the effect cap
             for (; k < _fx.Count; k++) _fx[k].gameObject.SetActive(false);
         }
         int FxPool(List<FxLights.L> all, float now, float u, int cap, int k)
@@ -360,7 +370,7 @@ namespace GameCore
         // New world sprites are lit the moment they are made (Lighting2D.OnSprite, called by TacticalGridView.PlaceStanding); this scan is only the safety net for everything else, every 3 s.
         void ApplyLit(SpriteRenderer sr)
         {
-            if (sr == null || _lit == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40) return;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
+            if (sr == null || _lit == null || _orig.ContainsKey(sr) || sr.sortingOrder >= WorldArt.SortTop - 40 || sr.name == "HazardFloor" || sr.name == "HazardGlow") return;   // the overlays (wash, fog, rain, the night/sight mask) and the effects over everything stay unlit
             _orig[sr] = sr.sharedMaterial; sr.sharedMaterial = _lit;
         }
         void Lit()
@@ -378,6 +388,7 @@ namespace GameCore
             foreach (var l in _muted) if (l != null) l.enabled = true;
             _muted.Clear(); _muteDone = false;
             foreach (var l in _flashes) if (l != null) l.gameObject.SetActive(false);
+            foreach (var l in _spills) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _beams) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _lamps) if (l != null) l.gameObject.SetActive(false);
             foreach (var l in _fx) if (l != null) l.gameObject.SetActive(false);

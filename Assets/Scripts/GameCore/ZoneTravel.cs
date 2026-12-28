@@ -181,6 +181,8 @@ namespace GameCore
             }
 
             player.NoteZoneTier(zone.Tier);
+            foreach (var mate in Player.All)   // co-op: the friends come through with you (a client's own copy is placed by the next snapshot)
+                if (mate != player) { var at = TerrainMap.FindNearestEnterable(player.X + 1, player.Y); Rt.Teleport(mate, at.x, at.y); }
             Companion.OnEnterZone(player);   // Batch 69
             Hound.OnEnterZone();             // 2026-12-18: every player's hound
             StorySystem.OnEnterZone(zone);
@@ -229,9 +231,9 @@ namespace GameCore
             return System.Math.Max(1, r) + (heard ? 3 : 0);
         }
 
-        static System.Collections.Generic.IEnumerable<(ZoneDef hidden, int dist, int dx, int dy)> HiddenNear(ZoneDef zone)
+        static System.Collections.Generic.IEnumerable<(ZoneDef hidden, int dist, int dx, int dy)> HiddenNear(ZoneDef zone, Player who = null)
         {
-            var p = Player.Current;
+            var p = who ?? Player.Current;
             if (zone == null || p == null) yield break;
             var hiddenIds = MacroMapDatabase.RegionsOf(zone.Id).Where(r => r.HiddenConnections != null).SelectMany(r => r.HiddenConnections).Distinct().ToList();
             foreach (var id in hiddenIds.Where(id => !MacroState.Current.DiscoveredHiddenNodes.Contains(id)))
@@ -252,7 +254,7 @@ namespace GameCore
             if (found.Count > 0) TerrainMap.RecomputeExits();
         }
 
-        public static void SearchArea()
+        public static void SearchArea(Player who = null)
         {
             var zone = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId);
             var hiddenIds = zone == null ? new System.Collections.Generic.List<string>() : MacroMapDatabase.RegionsOf(zone.Id).Where(r => r.HiddenConnections != null).SelectMany(r => r.HiddenConnections).ToList();
@@ -261,7 +263,7 @@ namespace GameCore
                 GameLog.Write(hiddenIds.Count == 0 ? "There is nothing hidden to find here." : "You have already found everything hidden in this area.");
                 return;
             }
-            var near = HiddenNear(zone).OrderBy(h => h.dist).ToList();
+            var near = HiddenNear(zone, who).OrderBy(h => h.dist).ToList();
             var found = near.Where(h => h.dist <= 2 * HiddenSenseRange(h.hidden, zone)).ToList();
             foreach (var h in found) Discover(h.hidden);
             if (found.Count > 0) { TerrainMap.RecomputeExits(); return; }

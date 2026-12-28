@@ -30,6 +30,7 @@ namespace GameCore
 
         private void Close()
         {
+            if (Net.Client) Net.CloseLoot();
             _open = false; _corpse = null;
             GameState.Current.ModalOpen = false;
             HudView.Instance?.LootStop();

@@ -149,23 +149,26 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - [ ] **Elder Gaunt, the new fight, 2026-12-22** (Testing Ground > BOSS The Elder Gaunt; also from 75 % / 40 %):
   - [ ] Phase 1: Bone Rake. Can you see the gap between the three lanes in time, and do the bone shards look right on that floor? A boulder must stop a lane.
-  - [ ] Phase 1-2: the ground bubbles near you, then Prowlers climb out. Fair warning, or annoying?
+  - [ ] ~~Phase 1-2 ground bubbles and Prowler packs~~ removed 2026-12-27 (mini-gaunts, see the bottom).
   - [ ] Phase 2: he coils and charges. Hiding behind a boulder must get you hurt; the boulder is gone after it. Does the sped-up walk pass for a run?
   - [ ] Phase 2, not confirmed by the Unity check (its log cannot tell them from the other claw marks): claw marks open a second later where you stood. Do they appear, and are they readable among the claw discs?
   - [ ] Phase 3: bait the charge into the cavern wall: he kneels 1.8 s. Long enough to be worth it?
   - [ ] Phase 3, not confirmed by the Unity check either: both fists, twice. Out of the first ring, back in for the second. Does his second pound match the second ring?
   - [ ] The boulder burst (`gaunt_rock`) and the pound (`gaunt_pound`): does the picture match the marked area it goes off in (burst radius 1.9 tiles, first ring 3.8)? They are drawn at a fixed size, not scaled to the area.
   - [ ] Damage (slam 200, ring 140, rake 150, echo 130, charge 280) and the length of the fight: all first guesses.
-  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; packs and charges go for whoever stands farthest away.
+  - [ ] **[2P]** A friend sees every mark, the charge, the broken boulders and the boss bar; charges go for whoever stands farthest away.
 
 - 2026-12-23 pause stutter: cause was SaveSystem.HasSave() parsing every save (6 s with 16 saves); it now only looks for a character file. Test: ESC opens instantly; LOAD still shows with saves.
 
 - Ward Hulk (2026-12-23): HP 10000 -> 3000; melee damage now lands on frame 5 (the fists-down slam) at 660 ms, was frame 3 (arms still raised) at 465 ms. Check in the morgue: the hit should land as the fists hit the ground. Co-op: the clip and the hit are host-side, nothing new to sync. Note: `ArtSource/export_room_mutants.py` picks the contact frame by widest extent and would regenerate 3 for the Hulk.
-- [ ] Elder Gaunt, 2026-12-24 (harness only): at 75 % he throws his head back and points as the horde comes (no stun). The double ring and the wall crash shake the screen (too much? too little?). He now waits for a claw combo to end before calling.
+- [ ] Elder Gaunt, 2026-12-24 (harness only): The double ring and the wall crash shake the screen (too much? too little?).
   - [ ] **[2P]** The friend hears the Elder's rake claw, his screams, the rock breaks, pounds and burrows, and their screen shakes.
 
 - 2026-12-24 EVERY hazard boss: floor discs, rings and lanes were drawn as faint squares (a code bug); they now draw as round discs, real rings and soft lanes at the written strength, about 3-4x stronger. Look: too strong or right? The eel's extra 2.6x is removed (it only made up for this).
 - 2026-12-24 Elder Gaunt: rake gouges are torn (jagged, thinning), not three ruled lines; the double ring's second hit throws rocks up round the ring.
+- 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
+
+- 2026-12-24 Elder Gaunt: warnings have crisp edges; the rake is claw marks in the dirt; dust and chips on claw, slam, ring, echo and burrow hits. Edges and rake marks lie under characters and props; on Low lighting they dim with the night. Check on a joined friend too.
 - [ ] **Scrap King polish, 2026-12-24** (harness only):
   - [ ] Ground pound: grit hops in the ring while he lifts, is thrown up when the hammer lands, with a shake. Does it read as "not there, not here either: stand close"?
   - [ ] Crush: a thud and a small shake when he lands, even when it misses.
@@ -181,8 +184,116 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Ground pound: the ground round his feet stays clear (only the ring is red). Testing Ground: only one Scrap King at the Nest.
 - 2026-12-24 Ring attacks (Gaunt double ring, Choir, Scrap King, Array Commander): no floor light in the safe middle any more. Check the centre looks safe.
 - [ ] 2026-12-24 tinted effect puffs now show their tint (they drew in the art's own colour): the Verger's phase-2 motes and every boss's phase aura should be red, not purple; the red warning spark red; the white one and the parry spark warm white.
+- [ ] **Scrap King and Verger, new moves** (Testing Ground > Humans tab > orange "TEST WITH NEW MOVES", right under each boss's normal entry; today's bosses are unchanged everywhere else). Fight both versions and compare:
+  - [ ] **[2P]** The friend sees the version the host picked.
+- [ ] **The Visor, new moves** (Testing Ground > Humans tab > orange entry under the Visor's; pull the hatchet and he gets up). Harness and code renders only:
+  - [ ] He springs back up to 3/4 of a tile before each blow and comes in again. Can you still hit him in his wind-ups, and do bullets and blades land where you see him?
+  - [ ] Corners and walls: he never slides into one. Ice pick, Lunge and Execution: spring back, then the rush, one smooth motion.
+  - [ ] The longer knife: does it stop where his hits land? Knife throw and line dash still look right.
+  - [ ] **[2P]** The friend sees the same steps and leaps (his leaps were never shown to a friend before, today's version included).
+  - [ ] Every attack: the body crouches, steps and lunges, the weapon follows your direction. Do the wind-ups still tell the moves apart in time to dodge?
+  - [ ] Weapon and hands sit right on the body, the shadow follows, nothing jumps between two moves, when stunned, thrown, parried or executed.
+  - [ ] Verger's reach went from 2.9 to 2.35 tiles (his hands are closer to the body now). Do hits land where the blade is? Up and down the blade looks shorter than sideways. Is he too easy?
+  - [ ] Verger without his hat (phase 2), and his coat tail and scarf while he moves.
+  - [ ] **[2P]** The friend sees the same poses, also on a guard and when the weapon is knocked aside.
+  - [ ] After the finisher the hammer / scythe lies on the floor at the body's feet, not standing up. **[2P]** for the friend too.
+  - [ ] No stutter the first time he does a move (Feint Cut and Hook were the worst). Is the cathedral's loading screen much longer?
+
+
+- 2026-12-25 Elder Gaunt light: a soft light over him for host and friend, does not read as a halo (Medium or High lighting; none on Low).
+- 2026-12-24 Elder Gaunt: hit chips look like rock? Far ring of the double slam readable? No gold square under him during the fight (host and friend).
+- 2026-12-24 Elder Gaunt double slam: far ring edge stays cream in the dark (not grey), centre still reads safe; dust pixels match the rocks. No console errors from the unlit material.
+- 2026-12-25 Elder Gaunt moves: wind-ups read longer, hits feel heavy, smear sits at his claws (both facings), ghosts trail the charge, friend sees the same.
+- 2026-12-25 Elder Gaunt arena: claw marks, old blood and bones show on the floor, warnings still read over them, nothing blocks; new rocks look right.
+- 2026-12-25 Elder Gaunt: rake reads as claw marks; you are easy to find in the arena; late in the fight he stands out from the red adds.
 - [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
 - [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
 - [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
 - [ ] **Tree fade, not tested at all**: two walls stacked in front of you in a small building (they now go more see-through than before). Still readable as walls? **[2P]** a friend behind trees fades them on your screen too.
 - Deep forest and behind walls: you (and a co-op friend) show through at about half strength; not too bright at night, gone the moment you step out.
+
+- [ ] Flashlight (all maps): cone 30% wider; your own character is a bit lit with it on, not a halo; Lighting Low still looks right.
+- [ ] Elder Gaunt rake: warning reads as a splitting, glowing crack in all directions; no flat rows under the bone shards.
+
+- [ ] **Your own new moves, 2026-12-26** (harness only until the Unity recording passes): Testing Ground > Humans tab > "YOUR MOVES": NEW / TODAY'S. Off by default, everything else unchanged.
+  - [ ] Every melee weapon: click string, held swing, throw, guard, in all directions, standing and walking. Is the blade's edge in front, does the overhead go over the head when you aim up and down?
+  - [ ] Every long gun: raise, bursts, reload. Aimed down it sits at his side. Is the kick too much or too little?
+  - [ ] Does what the blade touches match what gets hit? (Reach is unchanged; the hands are drawn nearer the body.)
+  - [ ] **[2P]** A friend sees your swings (he never did before, in today's moves either) and both of you see the host's choice.
+  - [ ] Pistols and one-handed SMGs too. Ordinary soldiers use the same moves while the switch is on (bosses keep their own); is a swinging soldier as easy to read as before?
+- [ ] **New moves, the other actions, 2026-12-26** (same switch: Testing Ground > Humans tab > "NEW MOVES"): throw each grenade kind, a molotov, search a body, vault, get downed and crawl; do they read, and does the flying grenade help? Soldiers now wind up 0.4 s before a grenade leaves: fair? [2P] revive each other and watch the friend's vault, throw and search.
+- [ ] **New moves, items and two pistols, 2026-12-26** (same switch): use a medkit, a bandage, a stim and food standing, walking and crouched; do you recognise each at a glance? With the Gunslinger kit (Testing Ground): fire both, reload (R does one after the other), throw a grenade, dive. In co-op: does a friend see the gun you hold and your second pistol?
+- [ ] **New moves, walking, 2026-12-26** (same switch, harness only until the Unity recording passes): walk, run and crouch in every direction. Is the turned body right when you walk one way and look another? Does the crouch read as steps? Does the gun go back to rest after you stop aiming? Swing an axe out of the rest: any snap? [2P] does a crouching friend step too?
+
+- [ ] **[2P]** Co-op weapons (harness only): as the joined friend, press Y and Q, and change weapons in the pack. Does the host see the right gun, and do the shots hit as hard as that gun should? Known gaps: your own ammo counter does not move (it never did), and U (flashlight) probably does nothing for you.
+
+- [ ] **Hourly freeze, 2026-12-26** (harness only): stand in the open world through a few in-game hours (F10 is +1 hour): does the half-second freeze still happen? If it does, send the [PERF] HITCH line with SquadManager.TickHour.
+- [ ] **[2P]** Co-op, second pass (harness only), as the joined friend: does your ammo counter move when you fire and reload? Do keys 1-6 and USE in the pack heal you? Do grenades fly (T)? Does U change what the host sees? Does the camera lean to your crosshair? Does your pause menu leave the game running? Do wounds show on your body panel? After MAIN MENU, does a New Game run normally?
+- [ ] **[2P]** Co-op step 1, the friend's own character (harness only): Join with a PC that has a saved character. Does it arrive with its own gear, rank and perks, and does the host see that gear? Fire, use a bandage, leave by MAIN MENU: is the change there when that character is played again? Is their own world as they left it?
+- [ ] **[2P]** Co-op step 2, looting and pickups (harness only), as the joined friend: press E next to a body. Does the loot screen open, do Take / Take all / money / ammo / Put work, and can the host no longer take what you took? Pick up and drop items on the ground. Walk away: does the screen close?
+- [ ] **[2P]** Co-op step 3, money, XP and shop (harness only), as the joined friend: does your XP go up on kills and your money on loot and pay? Press B at a shop: buy a gun, ammo and a bandage, sell something. Can you use what you bought? Press P after a rank-up to pick a perk. Does a locker or a job reward reach your pack?
+- [ ] **[2P]** Co-op step 4 (harness only), as the joined friend: take a job from a board or a person: does it show in the host's J, and in yours? When it is done, do you both get paid? Press G near an anomaly with an artifact: does it reach your pack? Throw a blade: does it leave your hand, and can you get it back with E (on the floor and stuck in cover)? Buy and equip an artifact and a perk: does anything change?
+- [ ] **[2P]** Co-op, after step 4 (harness only), as the joined friend: repair and upgrade your gun: does it hit as hard as yours should? Press M and J: do you see the host's world and jobs? Die with a friend still up, then wipe: does your gear wear, and does half your pack lie where you fell?
+- [ ] **Marshal Varga's new revolver picture** (Gemini B, 2026-12-26): in his hand it sits in the glove, the muzzle flash comes from the barrel end, the hammer cocks cleanly, and fanning the hammer still lines up. Seen only in the Python held preview.
+- [ ] **Executions, slower and bigger** (2026-12-26, harness only): Testing Ground > Humans > EXECUTION TEST, one of each weapon class. Can you read what happens now? Is any of them too long to sit through in a fight (you are untouchable and the others wait, about half a second longer than before)? **[2P]** Both screens need the same build, or the timing drifts.
+- [ ] **Executions, the barrel on the victim** (2026-12-27, harness only): shotgun, pistol, rifle, SMG and sniper executions, starting on his left and on his right. Does the barrel point at him when it fires, with the flash at its tip, and only then kick up? **[2P]** The same seen by a friend.
+- [ ] **Trinta e Doze** (joke weapon, harness only): in Testing Ground take it from the armory crate or buy it at a Tier 2 trader. Is the grip in the glove and the other hand on the foregrip, aiming all round? Does the muzzle flash come from the barrel end? Does the hammer cock, and the cylinder swing out on reload (never seen)? Do the kick and the wide pattern feel funny and still useful? **[2P]** does your friend see it in your hands and hear it fire?
+
+- [ ] **[2P]** Co-op after the simulated session (harness only): change map as host: does the friend come with you? As the friend: does the host wear their suit on your screen, does your own walk look smooth, and do quick clicks on a laggy link all fire?
+- [ ] **[2P]** Co-op, hire and turn-in (harness only), as the joined friend: hire the Wanderer from a shop (B, Hire): do they walk with you, and can you dismiss them? Finish a job yourself: is the turn-in question on your screen? Do you both get XP from a kill near each other, a bit less than solo? Do job items you pick up count at turn-in?
+- [ ] **New moves, looking up-left and up-right** (2026-12-27, harness only): with NEW MOVES on, aim, walk and swing in all four diagonals. Does the head look the way you aim? **[2P]** The same for a friend.
+- [ ] **New moves, upright while aiming** (2026-12-27, harness only): aim each gun class around you and fire. Is he upright, does the stock stay on the shoulder, does the recoil still feel strong enough?
+- [ ] **Morgue doorway flicker, 2026-12-27** (harness only): in the Hospital Morgue, stand well inside a Dissection or Cold Storage room, off to one side of its door, with a Hulk in the corridor. Does it walk in through the door without flickering in and out or jumping? Also lure any mutant round a wall corner, and your hound too. **[2P]** does the friend see the same?
+- [ ] **Painted guns and fatter barrels, 2026-12-27** (pictures only, not seen in Unity): Testing Ground armory. Painted: Kaban-12, TR-30, HR36K, VK-74 Obelisk, PPZ Zubr, Bayou Pump, NA-94, Corvan LMG, Marksman, Sayan-12, Tambour-12; fatter barrels: Sayan-12, Kaban-12, Karusel-5; Wasp-9 stray dot gone. For each: the hand, the pack picture, a reload (does the loose magazine match the gun's colour?), Bayou's pump, Karusel's hammer and reload, Tambour's drum, Zubr's tube magazine. Do rounds still leave from the barrel end?
+- **Knives 20% longer (2026-12-27, Yan):** the four knives' blades are 20% longer, same handles. Look at them in the hand, mid-swing and thrown/stuck; the Visor (old moves), Marshal Varga and the Array Commander share these pictures, so theirs grew too. Hit reach unchanged.
+- [ ] **Shots on the Elder Gaunt** (2026-12-27, harness only; F6 shows the hit outline): aim at his feet, chest, head and raised arms from left, right and below. Does the blood burst on the crosshair, not at his feet? Does the tracer climb straight to it, and does your gun stay on the crosshair while firing? Do rounds past him miss? Same quick look on the Pallid Elder, a Brute and one tall boss (the landing height is shared code). Co-op: the friend's blood lands at height too **[2P]**.
+- [ ] **The Great Bell** (2026-12-27, harness only): shoot its posts, sides and crown. It had a tiny hit column before.
+- [ ] **Elder Gaunt, mini-gaunts, 2026-12-27** (side branch `claude/gaunt-minis`, harness only; Testing Ground > BOSS The Elder Gaunt):
+  - [ ] First call at 30 s: two small Gaunts claw out of the floor, he walks to the middle. No Prowlers or Veil Prowlers at any point, and no call for a minute or while one is alive.
+  - [ ] Is 1,000 HP right for a mini-gaunt with your gun, and are two enough (or too many)? Their claws have floor marks and hit for half a wild Gaunt: dodgeable?
+  - [ ] During the call: he stands mid-cavern throwing a longer rake and ground bursts under you (20 s at most). Readable while two minis are on you? He is not shielded.
+  - [ ] Mini-gaunt art is the wild Gaunt at its normal size (not shrunk). Can you tell it from the Elder at a glance? Does its health bar look right, also on a joined friend?
+  - [ ] Phase 1 has only the rake between calls now (the packs are gone). Too empty?
+  - [ ] **[2P]** Three mini-gaunts with two players; the friend sees them climb out, shoot them, and sees every mark.
+- [ ] **Varga's revolver fanned from the hip** (2026-12-27, side branch claude/project-thread-nx4l32-fan): hold the trigger without aiming = all six at ~353 rpm with the free hand slapping the hammer; aimed = one shot a click; NEW MOVES off and on; holding fire through a reload does not cut it. **[2P]** the friend fires and sees the same. Harness + Python previews only.
+- 2026-12-27 Pallid Elder to the Gaunt standard (branch claude/project-thread-suhssd, not merged): the hop is a coil, leap and thud (no flicker); acid gathers at his mouth on every wind-up; lobs, drops, pools and burrow lanes have crisp green edges at the real burn size; pools look bigger (they now match what burns); marks are bubbling acid and overlapping ones merge; he is visible in the dark; crack ring is green and fine; soft light on him; bones and claw marks in the den; howl/landing/death sounds and shake, also for a friend; he howls only when the last Prowlers are dead; body stays after death (until you quit). Play it with sound: does the leap read, is the den too busy, are the sounds right? Never tried with a real second player.
+- [ ] **[2P]** Co-op on a bad link, as the joined friend: tap E quickly at bodies, doors, people and items: does every press do something?
+- [ ] **[2P]** Co-op, as the joined friend: the clock is normal after a boss hit-stop; you see tracers from your gun, the host's and enemies'; the morgue swarm moves and can be burnt; the Ferryman's deck lights again after the kill.
+- [ ] **[2P]** Co-op throws: host and friend each throw a blade (into a man, into a wooden wall, onto the floor): the other sees it fly, stick and fall; pull it out and pick it up: it goes from both screens.
+- Known small gap (not built): **[2P]** NPC idle small talk only triggers near the host, so a friend away from the host hears none.
+- Known limit: in a crowd that fills the snapshot (about 55+ enemies sent) the friend sees no thrown or lying weapons until it thins; the nearest to a friend are sent first. Kept on purpose: enemies matter more.
+- [ ] **[2P]** Co-op, as the friend: your shots and enemies' look like the host's flying streaks; the Ferryman's (and Verger's, Array Commander's) health bar moves from the first hit and matches the host's.
+- [ ] 2026-12-27 Co-op, as the joined friend: after any boss hit-stop the game runs at normal speed again; the Pallid Elder's crack front travels; no ring or bullets left after a kill. Same for Specimen and Orderly bullets (they now stop at walls on your screen).
+
+- Trinta e Doze, after the first film: on a reload the cylinder leaves the frame window where you can see it; the second glove is visible on the foregrip.
+- [ ] **Halden Service Revolver barrel 10 px longer** (2026-12-27, Yan asked): hold, fire and reload it facing all ways; the muzzle flash should start at the barrel tip; the laser still sits under the barrel.
+- [ ] **Guns seen from above** (2026-12-27; Testing Ground > Humans > GUNS SEEN FROM ABOVE, off by default): aim straight down and up with a pistol, a rifle, a shotgun and a heavy gun. Do the gloves sit under the gun on the grip and handguard? Aimed up, does the barrel show above the head? Does the muzzle flash start at the barrel tip? Is the switch to and from the side view acceptable? Reload, carry and two pistols keep the side view. **[2P]** the friend sees it too.
+- [ ] **New gun models in every angle** (2026-12-27, harness only; Testing Ground > Humans > GUN MODELS, ON by default since the stale-picture fix): for a pistol, SMG, rifle, shotgun, heavy gun, revolver, break-action and each blunt weapon: all eight aims, reload, fire, a swing. Does the grip stay in the glove when you flip the switch? Do magazine, cylinder, barrels, pump, slide, lever and hammer still line up? **[2P]** the friend sees the same.
+- [ ] **Guns turn smoothly with the aim** (2026-12-27, harness only, NOT in realtime-proto; same GUN MODELS switch, on by default): sweep the mouse a full circle with a pistol, revolver, rifle, shotgun, heavy; standing and walking; NEW MOVES off and on. Any jump of gun, hands or flash? Does the change from hd side picture to the 4 px tilt pictures show as a blur or size change? Fire while turning near straight up/down; reload and two pistols there. Hitch when first drawing a gun? **[2P]** the friend sees your gun turn and you see theirs.
+
+- v2 gun reloads (after the cap fix): magazines, cylinders, break actions and tube shells have no raised lip over the gun when seated (try PPZ Zubr, Tambour-12, RK-12).
+
+- Smooth gun turning, not confirmed in Unity yet: (1) reloads in game, also aiming straight up or down and on the other player's screen; (2) a friend's gun turning on the HOST's screen.
+
+- Gun turning, pop fix: aim slowly from level to straight down and up with a pistol and a rifle; no jump from the side picture to the angled ones. Watch the very last step into the from-above picture, memory/hitch when first drawing a gun.
+
+- Melee with NEW MOVES off: swing an axe and a knife aimed straight up, down and diagonal, standing and walking; also a soldier swinging at you from above/below, and on the friend's screen.
+
+- Raising a lowered gun to aim (2026-12-28): pistol and rifle, mouse left and right, above and below: it should glide quickly, no hop; a click to fire still snaps up at once; friend's screen too.
+
+- **LIVE RK-12 test (2026-12-28, never run in Unity):** Testing Ground > Weapons, give yourself an RK-12 Kuvalda; then the tab with "RK-12 AS A LIVE 3D MODEL", Turn on. Look: does it show at all (pink or invisible = the shader); sides not inside out; lit like the hands in the dark (try Lighting High and Low); hands over/under it right; turn the aim a full circle; fire (hammer, drum) and reload (drum swings out); walk behind cover; a friend sees it; [PERF] lines with several armed with it. Hands fix (2026-12-28): at every aim the grip glove should cover the grip, not float over the trigger; aiming straight up or down both gloves peek out from under the gun; reload hand at the drum.
+- **LIVE 3D, four more guns, hand-modelled (2026-12-28, never run in Unity):** Testing Ground > Humans > LIVE 3D GUNS on; take a Steppe Eagle, VK-74, Kaban-12 and M91 Trekhlineyka from Weapons. Look: hands still on grip and handguard; slide kicks back on a shot; magazine leaves and returns on reload; the M91 bolt works; charging handle; raising from lowered; aim straight up and down; a friend sees it.
+- **Guns from above, hands (2026-12-28):** aim straight down and up with a pistol, a revolver and a rifle, NEW GUN MODELS on, live 3D on and off: the hands are on the gun's own line (stacked at the pistol grip, under the handguard on a long gun), not one each side, and do not vanish completely; a friend sees it. Testing Ground dummies no longer show a 2147... damage number when they stand up again.
+- **Live 3D pistols and revolvers (2026-12-28):** Testing Ground > Humans > LIVE 3D GUNS on, take each pistol and revolver from the Weapons tab: aim all round (left side shows its own side), fire (slide runs back, hammer, trigger, revolver drum turns), reload (magazine drops and goes in; revolver cylinder swings out and shuts), hands on the grip, a friend sees the same.
+- **Live 3D guns, drawing-faced redo (2026-12-28, harness only):** LIVE 3D GUNS on, every gun except the RK-12: the side view should look like the normal gun; no gaps or seams when tilted; moving parts carry their own drawing when they move; [PERF] lines with several 3D-gun soldiers around (more triangles per gun now).
+- **Live 3D SMGs (2026-12-28, harness only):** LIVE 3D GUNS on, the five SMGs: looks like the drawing; magazine out and in on reload; handle moves (Wasp and Hornet: face left to see it); gun in the hands as before; a friend sees it; [PERF] lines with several around.
+- **RK-12 redo (2026-12-28, harness only):** LIVE 3D switch for the RK-12 on: looks like its drawing all round; hammer and trigger on a shot; drum out, brass out and back on reload. Better or worse than the old model? (old one can be put back).
+- **Painted gun tops (2026-12-28, harness only):** LIVE 3D GUNS on: RK-12, Halden .45, Wasp-9, VK-74 aimed straight down/up and diagonally: does the top read as part of the gun?
+- **3D guns, B look (2026-12-28, harness only):** LIVE 3D GUNS on: no black lines; do dark guns still read against dark armour and at night (Lighting High and Low)?
+- **Live 3D assault rifles (2026-12-28, harness only):** LIVE 3D GUNS on, each assault rifle: looks like its drawing; magazine out and in; charging handle; bullpups (Bulldog, Corvan Bullpup) magazine behind the grip; hands as before.
+- **Live 3D marksman, bolt and lever rifles (2026-12-28, harness only):** LIVE 3D GUNS on, the ten sniper-class rifles: looks like its drawing; lever swings after a shot (Frontier, Nightwalker, facing both ways); bolt lifts and runs back (Sever-98, Grom, Trekhlineyka); magazine out and in; hands follow lever and bolt; a friend sees it.
+- **Live 3D shotguns (2026-12-28, harness only):** LIVE 3D GUNS on, the twelve other shotguns: looks like its drawing; Obrez and Sever-34 break open on their hinge (both ways); pumps and lever move and the hands follow; Trinta cylinder and Sayan magazine come out; the shell now shows in the loading hand (it was hidden with any 3D gun); a friend sees it.
+- **Live 3D heavy guns (2026-12-28, harness only):** LIVE 3D GUNS on, the six heavy guns: looks like its drawing; ammo box, drum or pan comes off and goes back on reload; charging handle; hands as before; a friend sees it; [PERF] with several around.
+- **3D gun animation fixes (2026-12-28, harness only):** LIVE 3D GUNS on: pump back on Ranger P8, Bayou, Hound-13 leaves a plain grey tube, nothing stays in front; VK-74 family charging handle visible on each shot; on a reload the new magazine passes in front of the grip (both facings), then seats behind.
+- **3D melee trial (2026-12-28, harness only):** LIVE 3D WEAPONS on, fire axe, sledgehammer, hunting knife: follows every swing with NEW MOVES on and off, edge leads as with the flat picture, flips when facing left, no hitch on the first swings, a friend sees it. Thrown/stuck ones are still flat.
+- **Tambour drum arm (2026-12-28, harness only):** LIVE 3D WEAPONS on, reload the Tambour-12: the drum hangs from an arm under the frame and the barrel stays joined to the gun.

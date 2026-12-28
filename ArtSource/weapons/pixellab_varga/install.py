@@ -1,4 +1,5 @@
 """Installs crisp_b.png (from crisp.py; Yan, 2026-12-14: the 244 px one was "blurry and washed out") as weapon_VargaRevolver_hd/_body/_part.
+# Replaced 2026-12-26 by ../gemini_varga/install.py: do not run, it would overwrite the new picture.
 py ArtSource/weapons/pixellab_varga/install.py  """
 import os
 from PIL import Image, ImageDraw

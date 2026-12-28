@@ -77,11 +77,12 @@ namespace GameCore
             // 2026-12-15 the King: slam, wide sweep, rising (as the heavy set); ground pound, scrap throw, hammer spin do their damage as hazards (KingHammer), so these three only matter if a swing ever lands
             new[] { (1f, 60f, false, 1.25f), (1f, 160f, true, 0.85f), (1.05f, 90f, false, 1f), (1f, 360f, true, 1f), (1f, 60f, false, 1f), (1f, 360f, true, 1f) },
         };
+        public const float VergerReach = 0.8f;   // 2026-12-25: his hands stay by his body in the new poses (DuelPose), so his blows stop where the drawn blade does (2.9 -> 2.35 tiles, to your middle); a player's scythe and the Verger with his old moves are unchanged
         public static (float reach, float arc, bool all, float dmg) Shape(Weapon w, int move, ICombatant by = null)
         {
             var st = HeldPoseMath.StyleOf(by != null && ChargeOf(by).PoseKey != null ? ChargeOf(by).PoseKey : w?.Db != null ? KeyOf(w) : null); var row = Shapes[(int)st];
             var m = row[((move % row.Length) + row.Length) % row.Length];
-            return (For(w).Reach * m.reach * WeaponArt.Scale(w?.Db != null ? KeyOf(w) : null), m.arc, m.all, m.dmg);       // 2026-11-23: the weapon is drawn bigger in the hand (WeaponArt.HandScale), so it reaches as far as it looks
+            return (For(w).Reach * m.reach * WeaponArt.Scale(w?.Db != null ? KeyOf(w) : null) * (by is HumanEnemy && st == HeldPoseMath.Style.Verger && ChargeOf(by).NewPoses ? VergerReach : 1f), m.arc, m.all, m.dmg);       // 2026-11-23: the weapon is drawn bigger in the hand (WeaponArt.HandScale), so it reaches as far as it looks
         }
         /// <summary>RT 7v: how long a blunt hit leaves a human dazed: the heavier, the longer (4 s for a 1 kg bat, 8 for the sledge).</summary>
         public static float ConcussSeconds(Weapon w) => Mathf.Clamp(3f + (w?.Db?.WeightKg ?? 1f) * 1.25f, 3f, 8f);
@@ -121,6 +122,7 @@ namespace GameCore
             }
             public bool Red;                                    // Melee 4: this swing can't be parried (a boss's red move): its smear is red
             public string PoseKey;
+            public bool NewPoses;                               // 2026-12-26: drawn by DuelPose (the Testing Ground's "test with new moves" bosses); Boss.Fight.NewMoves, DuelNet
             public float Pace = 1f;                             // Visor 4: how fast his swings play (0.5 = half speed: a strike you can see coming)
             public float Since(float now) => (now - SwungAt) * Pace;                              // Visor 2: a boss's own pose and shape set (HeldPoseMath.VisorPoses), else his weapon's       // Melee 2d: the parry guard went up; his guard was broken by a perfect parry
             public void Next(float now)
@@ -281,6 +283,8 @@ namespace GameCore
             float dx = tx - ox, dy = ty - oy, len = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= len; dy /= len;
             Pending.Add((now + HitDelay, by, w, dx, dy, 0.45f, 1f));
         }
+        /// <summary>A joined friend's machine: an ordinary man on the host just swung (the "melee" event). Pose only; a boss's poses come with his fight.</summary>
+        public static void NetSwing(ICombatant by, int move) { if (!(by is HumanEnemy) || Boss.Is(by)) return; var c = ChargeOf(by); c.Move = move; c.From = -1f; c.SwungAt = T; }
         /// <summary>2026-12-11: every pending NPC swing and how long until it lands (BossBeatsView draws the rhythm mark; reused list, no allocation).</summary>
         public static void NpcBeats(List<(ICombatant by, float inSec)> into) { into.Clear(); float now = T; for (int i = 0; i < Pending.Count; i++) { var q = Pending[i]; if (!(q.by is Player) && q.at >= now) into.Add((q.by, q.at - now)); } }
         /// <summary>Melee 2c: how long until a pending NPC swing from `by` lands (the bot in the duel sim reads it like a player reads
@@ -332,8 +336,9 @@ namespace GameCore
             Air.Add(new Flying { W = w, Item = ItemOf(w), By = p, X = px, Y = py, Dx = dx, Dy = dy, H = h, Left = st.ThrowRange * k,
                 Speed = st.ThrowSpeed * k, Blade = st.Blade, Deg = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg, Spin = dx >= 0f ? -900f : 900f });
             if (p.EquippedWeapon == w) { p.EquippedWeapon = null; p.EquippedWeaponCategory = null; p.EquippedWeaponKey = null; }
+            if (Net.Guest(p)) Net.GuestThrew(p, w);
             GameLog.Write($"You throw the {w.Name}.");
-            Sfx.Play("swing", TacticalGridView.GridToWorld(p.X, p.Y));
+            CombatFx.SoundAt("swing", p.X, p.Y);
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
         }
 
@@ -384,12 +389,12 @@ namespace GameCore
                     if (f.Blade && hit.CoverX >= 0 && Materials.Pierced(mat))
                     {
                         InCover.Add(new Lodged { Item = f.Item, X = hit.CoverX, Y = hit.CoverY, Wx = hit.EndX, Wy = hit.EndY, Deg = f.Deg });
-                        Sfx.Play("hit_wood", TacticalGridView.GridToWorld(hit.CoverX, hit.CoverY));
+                        CombatFx.SoundAt("hit_wood", hit.CoverX, hit.CoverY);
                     }
                     else
                     {
                         Drop(f.Item, hit.EndX - f.Dx * 0.6f, hit.EndY - f.Dy * 0.6f, f.Deg);                                  // bounced back onto the floor
-                        Sfx.Play(mat == Material.Wood ? "hit_wood" : mat == Material.Tin ? "hit_tin" : "hit_concrete", TacticalGridView.GridToWorld(hit.CoverX >= 0 ? hit.CoverX : (int)hit.EndX, hit.CoverY >= 0 ? hit.CoverY : (int)hit.EndY));
+                        CombatFx.SoundAt(mat == Material.Wood ? "hit_wood" : mat == Material.Tin ? "hit_tin" : "hit_concrete", hit.CoverX >= 0 ? hit.CoverX : (int)hit.EndX, hit.CoverY >= 0 ? hit.CoverY : (int)hit.EndY);
                     }
                     continue;
                 }
@@ -418,6 +423,9 @@ namespace GameCore
 
             OnFloor.RemoveAll(l => !TerrainMap.GroundItems.Contains(l.G));                          // picked up
         }
+
+        /// <summary>A joined friend: a weapon in the air moves on between the host's snapshots (nothing is hit here).</summary>
+        public static void NetTick(float dt) { for (int i = 0; i < Air.Count; i++) { var f = Air[i]; if (f.Owned) continue; f.X += f.Dx * f.Speed * dt; f.Y += f.Dy * f.Speed * dt; f.Deg += f.Spin * dt; } }
 
         /// <summary>Onto the floor as an ordinary ground item (tile under the point), drawn where it fell.</summary>
         public static void Drop(InventoryItem item, float x, float y, float deg)
@@ -448,7 +456,7 @@ namespace GameCore
             InCover.Remove(l);
             p.AddItem(l.Item);
             GameLog.Write($"You pull the {l.Item.Name} out.");
-            Sfx.Play("pickup");
+            CombatFx.SoundAt("pickup", p.X, p.Y);
             EquipIfEmptyHanded(p, l.Item);
             return true;
         }

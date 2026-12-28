@@ -190,7 +190,7 @@ if __name__ == '__main__':
             var marks = new Dictionary<char, (string, string)> { ['E'] = ("Hatch Ladder", "industrial_basin"), ['F'] = ("Lab Door", null), ['B'] = ("Broken Wall", null), ['H'] = ("Nest", null), ['A'] = ("Gaunt Arena", null), ['J'] = ("Arena North Mouth", null), ['K'] = ("Arena South Mouth", null), ['X'] = ("Gaunt Dais", null), ['M'] = ("Loading Bay", null), ['L'] = ("Freight Lift", "loading_annex") };
             var m = FloorPlan("taken_tunnels", TakenPlan, "cliff", CaveFloor, marks, null);
             for (int i = 0; i + 2 < TakenTrail.Length; i += 3) if (m.Looks != null && TakenTrail[i + 1] < m.Looks.Length && m.Looks[TakenTrail[i + 1]][TakenTrail[i]] == null) m.Looks[TakenTrail[i + 1]][TakenTrail[i]] = TakenTrail[i + 2] == 2 ? "blood" : "bloodtrail";
-            return m;
+            DressGauntArena(m);\n            return m;
         }
     }
 }

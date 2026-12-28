@@ -13,6 +13,7 @@ namespace GameCore
     {
         public const int HireCost = 600;
         public static HumanEnemy Current;
+        public static Player Owner;   // co-op: who hired them (they walk with that player); null = the local player
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Current = null; Fighting.Clear(); }
@@ -24,12 +25,14 @@ namespace GameCore
 
         public static void Hire(Player p)
         {
+            if (Net.Client) { Net.HireHelp(); return; }   // the host's world is where help walks
             if (Alive) { GameLog.Write($"{Current.Name} is already walking with you."); return; }
             if (p.Ru < HireCost) { GameLog.Write($"Hiring a Wanderer costs {HireCost} RU."); return; }
             string rank = CombatRules.RankIndex(p.Rank) >= CombatRules.RankIndex("Experienced") ? "Experienced" : "Rookie";
             var (w, a) = EncounterGeneration.PickFactionLoadout("Wanderers", rank, 1);
             p.Ru -= HireCost;
             Spawn(Names[UnityEngine.Random.Range(0, Names.Length)], rank, w, a, -1, p);
+            Owner = p;
             GameLog.Write($"{Current.Name} ({rank}, {Current.EquippedWeapon?.Name ?? "bare hands"}) shoulders a pack: \"Lead the way.\"");
         }
 
@@ -54,6 +57,7 @@ namespace GameCore
         static void Spawn(string name, string rank, WeaponDef w, ArmorDef a, int hp, Player p)
         {
             var spot = FreeSpotNear(p);
+            Owner = null;
             Current = new HumanEnemy(name, spot.x, spot.y, "Wanderers", rank, w, a) { IsAggroed = false };
             if (hp > 0) Current.Hp = System.Math.Min(hp, Current.MaxHp);
             if (!EncounterState.Enemies.Contains(Current)) EncounterState.Enemies.Add(Current);
@@ -81,6 +85,7 @@ namespace GameCore
         {
             var c = Current;
             if (c == null || !c.IsAlive()) return;
+            if (Owner != null && Owner.IsAlive() && Player.All.Contains(Owner)) p = Owner;
             c.IsAggroed = false;
             byte mode = Squad.ModeOf(p); bool onSight = mode == Squad.Attack;        // 2026-12-18: the squad wheel (Squad.cs): attack on sight also takes hostiles that aren't fighting you yet, Ignore holds fire
             ICombatant foe = Squad.FocusOf(p);                                       // a pinged enemy comes first, whatever the order

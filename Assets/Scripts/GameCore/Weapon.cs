@@ -111,7 +111,7 @@ namespace GameCore
             if (isMelee)
             {
                 if (Owner == null || Owner is Player) return new WeaponFireResult { Hit = false };
-                var swing = CombatFx.Push("melee", Owner, target, this); swing.Now = true;
+                var swing = CombatFx.Push("melee", Owner, target, this); swing.Now = true; swing.Rounds = Melee.ChargeOf(Owner).Move + 1 & 255;      // (which swing: a friend's machine poses it, Melee.NetSwing)
                 Melee.NpcSwing(Owner, this, target);                         // Melee 2c: it winds up and lands at the strike
                 return new WeaponFireResult { Hit = false };
             }
@@ -174,11 +174,11 @@ namespace GameCore
                     // single fight from being free, without the swings AdjustReputation's
                     // Hostile-lockout guard already exists to prevent (see its doc comment).
                     ((Player)attacker).AdjustReputation(npcKilled.FactionName, -10);   // 2026-12-10 (review A3): the killer pays, not the host   // file 00 §12: a skirmish -1, several kills -2/-3
-                    QuestSystem.OnKill("NPC", QuestSystem.NpcRankBucket(npcKilled.Rank), MacroState.Current.CurrentZoneId, SquadManager.QuestIdOf(npcKilled));
+                    QuestSystem.Finisher = attacker as Player; QuestSystem.OnKill("NPC", QuestSystem.NpcRankBucket(npcKilled.Rank), MacroState.Current.CurrentZoneId, SquadManager.QuestIdOf(npcKilled));
                 }
                 else if (target is Mutant mutantKilled)
                 {
-                    QuestSystem.OnKill("Mutant", mutantKilled.Db?.Tier ?? 1, MacroState.Current.CurrentZoneId);
+                    QuestSystem.Finisher = attacker as Player; QuestSystem.OnKill("Mutant", mutantKilled.Db?.Tier ?? 1, MacroState.Current.CurrentZoneId);
                 }
 
             }
