@@ -17,9 +17,11 @@ namespace GameCore
             "Obrez66", "HaldenLeverShotgun", "Hound13", "TrintaEDoze", "RangerP8", "Karusel5", "MorgueTorch", "BayouPump", "Sever34", "Tambour12", "SP14Warden", "Sayan12",
             "PL62Kobza", "CorvanLMG", "RL44", "PL74", "PL74PPolovets", "PL74PPolovetsZulu" };
         /// <summary>The melee weapons modelled so far (2026-12-28, the first three, on trial).</summary>
-        public static readonly string[] Blades = { "FireAxe", "Sledgehammer", "HuntingKnife" };
-        public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
-        static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
+        public const string VisorKnife = "VisorKnife";      // his longer blade in the new moves
+        public static readonly string[] Blades = { "FireAxe", "Sledgehammer", "HuntingKnife", "SpetsnazSwitchblade", "SteppeMachete", "SerratedTrenchKnife",
+            "ObeliskRitualBlade", "Hatchet", "WoodenBaseballBat", "Hammer", "BarbedWireBat", "TacticalHatchet", "VergerScythe" };
+        public static bool Has(string key) => key == Key || key == VisorKnife || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
+        static float PixelsPerTile(string key) => key == "VergerScythe" ? 32f * 2f / 1.4f : key == VisorKnife ? 32f * 2.86f / 1.15f : 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
 
         /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
@@ -120,15 +122,15 @@ namespace GameCore
 
         /// <summary>A melee weapon turned as its flat picture is: the same euler turn (6 degree steps), shortened along its length by `length`, mirrored top to bottom by `flip`,
         /// and rolled a little toward the camera where it points up or down, so its thickness shows.</summary>
-        public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip)
+        public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip, bool rolled = true)
         {
             int Step(float a) => (Mathf.RoundToInt(a / 6f) % 60 + 60) % 60;
             int ex = Step(euler.x), ey = Step(euler.y), ez = Step(euler.z), len = Mathf.Clamp(Mathf.RoundToInt(length * 10f), -20, 20);
-            var id = (key, ex + 60 * (ey + 60 * (ez + 60 * (len + 20 + 41 * (flip ? 1 : 0)))), default(Move), default(Move), default(Move));
+            var id = (key, ex + 60 * (ey + 60 * (ez + 60 * (len + 20 + 41 * ((flip ? 1 : 0) + (rolled ? 0 : 2))))), default(Move), default(Move), default(Move));
             if (Cache.TryGetValue(id, out var have) && have != null) return have;
             var model = For(key); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
             float rx = ex * 6f * Mathf.Deg2Rad, ry = ey * 6f * Mathf.Deg2Rad, rz = ez * 6f * Mathf.Deg2Rad, sin = Mathf.Sin(rz);
-            float cx = Mathf.Cos(rx), sx = Mathf.Sin(rx), cy = Mathf.Cos(ry), sy = Mathf.Sin(ry), cz = Mathf.Cos(rz), sz = sin, roll = BladeRoll * sin * sin, along = len / 10f, up = flip ? -1f : 1f;
+            float cx = Mathf.Cos(rx), sx = Mathf.Sin(rx), cy = Mathf.Cos(ry), sy = Mathf.Sin(ry), cz = Mathf.Cos(rz), sz = sin, roll = rolled ? BladeRoll * sin * sin : 0f, along = len / 10f, up = flip ? -1f : 1f;
             bool mirrored = flip ^ (len < 0);
             // model (along, depth, up) -> the screen's (right, up, away), then Unity's turn: z first, then x, then y
             Vector3 See(Vector3 v)

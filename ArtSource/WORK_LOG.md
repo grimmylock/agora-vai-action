@@ -9736,3 +9736,9 @@ Tambour-12: the swung-out drum now hangs from an arm, and the top strap stays wh
 - `Grit.Widen`: a wreck/carrier/van adds "carpart" tiles (unseen, steel) beside it, 2 or 3 tiles in all, the same on every machine (map generation, so nothing to sync in co-op). A side tile stays open if it is next to a door or landmark, or if blocking it could cut a route; then a smaller wreck is drawn (`WorldArt` picks a drawing as wide as the blocked tiles). Carriers/vans with no room for 3 become wrecks.
 - Damage to any tile of a car counts on the middle one; when it breaks, the whole car goes to rubble.
 - Harness: 247 one-tile, 325 two, 62 three, 16 carriers/vans, no side tile splits open ground; only the 3 hound-commit failures. Not run in Unity. North-south cars are still 1 tile deep.
+
+## 2026-12-28 - NEW MOVES on by default
+Yan, asked whether NEW MOVES for you and the soldiers should be on by default: "yes". `SuitPose.On` starts true in every game (also after leaving play mode in the Editor); the Testing Ground switch turns it off for that run, and a friend follows the host as before. The bosses' TEST WITH NEW MOVES entries stay separate. Not only looks: with it on, soldiers wind up 0.4 s before a grenade leaves and a smoke can flies to its spot instead of opening at once (`Explosions.Throw`). Full harness: one failure, the known chance one (density probe, "close alone can't kill a fresh character"); not run in Unity with this default.
+
+### Trees and props combined (2026-12-28)
+Yan: yes to putting both in. realtime-proto + trees 80f5be0c + props 81e7b7b9 on claude/project-thread-0j8ll5, atlas packed again. Every sprite of each side is pixel-identical in the new atlas. Full harness: one failure ("Density probe: close alone can't kill a fresh character"), which realtime-proto 6b0cdc45 fails the same way. Waits for a Unity check before realtime-proto moves to it.
