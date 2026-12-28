@@ -41,7 +41,7 @@ namespace GameCore
                 for (int x = System.Math.Max(0, tx0); x <= System.Math.Min(_w - 1, tx1); x++)
                 {
                     if (!LightKind(TerrainMap.GetTile(x, y)?.Look, out var l)) continue;
-                    if (SkinOn && (TerrainMap.GetTile(x, y).Look == "light" || TerrainMap.GetTile(x, y).Look == "redlight") && SkinLamp(x, y, out float lx, out float ly)) { l.X = lx * Px; l.Y = ly * Px; }   // the Blender map's lamps are on the walls
+                    if (SkinOn && (TerrainMap.GetTile(x, y).Look == "light" || TerrainMap.GetTile(x, y).Look == "redlight") && SkinLamp(x, y, out float lx, out float ly)) { l.X = lx * Px; l.Y = ly * Px; if (ly % 1f > 0.4f) l.H = 20f; else if (IsDoorTile(x, (int)ly - 1)) { l.H = 39f; l.Y += 3f; } else { l.H = 18f; l.Y += 8f; } }   // the Blender map's lamps are on the walls: the glow sits on the lens, which the light draws at Y - H (bracket, over the door, wall)
                     else if (StandingAt(x, y, out var st)) { l.X = st.X; l.Y = st.Y; } else { l.X = x * Px + 8; l.Y = y * Px + 13; }
                     list.Add(l);
                 }
@@ -86,12 +86,12 @@ namespace GameCore
                     float h0 = u <= hw ? u : hw, gyp0 = u <= hw ? st.Y : st.Y - (u - hw);
                     for (int sx = 0; sx < s.MW; sx++)
                     {
-                        if (AtM(s, sx, sy).a < 128) continue;
+                        if (AtM(s, sx, sy).a < 128 && !(rock && (At(s, sx * 2, sy * 2).a >= 128 || At(s, sx * 2, sy * 2 + 1).a >= 128 || At(s, sx * 2 + 1, sy * 2).a >= 128))) continue;   // (2 px a map px: a half-covered pixel is still rock, or the lamp lights it as floor)
                         int gx = left + sx, lx = gx - ox, ly = gy - oy;
                         float h = h0, gyp = gyp0; int uu = u;
                         if (rock)                                                  // the Blender map's curved rock is cut into tile pictures: face or top is read from the curve, not from the tile's foot
                         {
-                            int k = 2; while (k <= Px && RockAt((gx + 0.5f) / Px, (gy + k) / (float)Px)) k += 2;   // this far south the rock ends: a face that high; further and it is the top
+                            int k = 2; while (k <= Px && (RockAt((gx + 0.5f) / Px, (gy + k) / (float)Px) || RockAt((gx + 0.5f) / Px, (gy + k + 4) / (float)Px))) k += 2;   // (a notch under 4 px is not the edge: it left bright dashes on the tops)   // this far south the rock ends: a face that high; further and it is the top
                             bool face = k <= Px; int up = face ? k : Px; uu = up; h = up; gyp = gy + up;
                             if (lx >= 0 && ly >= 0 && lx < mw && ly < mw) { int i = ly * mw + lx; b.Up[i] = (short)up; b.Foot[i] = gy + up; b.Kind[i] = (byte)(face ? 1 : 2); }
                         }

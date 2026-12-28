@@ -447,6 +447,7 @@ namespace GameCore
             _look[y * _w + x] = TerrainArt.ObjectLook(x, y, _theme);
             if (relight) Lighting.Invalidate(x, y);   // a prop moved, a wall broke: the lights round it must look again (not for water rising: it blocks no light)
             _ground[y * _w + x] = SkinOn && x > 0 && (_look[y * _w + x] == "light" || _look[y * _w + x] == "redlight") ? TileAt(x - 1, y).Ground : TileAt(x, y).Ground;   // a lamp's mark is not a hole in the slab
+            if (SkinOn && _ground[y * _w + x] == GroundType.CaveFloor && DirtSpeck(x, y)) _ground[y * _w + x] = GroundType.Concrete;   // Blender map: a tile or three of dirt in a slab reads as a square patch
             if (_buried != null)
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
@@ -455,6 +456,20 @@ namespace GameCore
                             _buried[(y + dy) * _w + x + dx] = Buried(x + dx, y + dy);
                             _core[(y + dy) * _w + x + dx] = MassCore(x + dx, y + dy);
                         }
+        }
+
+        /// <summary>A patch of 4 cave-floor tiles or fewer (walls not counted), so it is a speck in a slab and not a dirt floor.</summary>
+        private static bool DirtSpeck(int x, int y)
+        {
+            var seen = new List<(int x, int y)> { (x, y) };
+            for (int i = 0; i < seen.Count; i++)
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    var n = (x: seen[i].x + dx, y: seen[i].y + dy); var t = TerrainMap.GetTile(n.x, n.y);
+                    if (t == null || t.Type == TileType.Solid || t.Ground != GroundType.CaveFloor || seen.Contains(n)) continue;
+                    seen.Add(n); if (seen.Count > 4) return false;
+                }
+            return true;
         }
 
         // Batch 95 (Yan: "cover like this needs to be drawn sideways too"): a wall-like prop in a north-south run (same kind above

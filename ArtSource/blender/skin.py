@@ -203,7 +203,7 @@ def fittings(H):
     def Y(row): return H - row * 16 - 5                                  # 5 px in front of the tile edge: proud of the roughest stone
     for x, row in north:
         cx, y = x * 16 + 8, Y(row)
-        box(cx - 5.5, y, 5, cx + 5.5, y + 6, 16, hx('46403a'), bev=.8)             # the plate it is bolted to
+        box(cx - 3, y + 1.4, 9, cx + 3, y + 6, 12, STEEL[0])                       # the stud it is bolted on, hidden behind the lamp: anything showing above the hood catches the light as a block
         lamp_cage(cx, y - .6, 8.4)
     runs = []                                                             # lamps in one straight stretch of wall share a cable
     for x, row in north:
@@ -303,21 +303,22 @@ def walls():
     owner_y = ((ground_row + 1) // 32).astype(int); owner_x = ((np.arange(W * S)[None, :] + 1) // 32) + np.zeros((H * S, 1), int)
     have = c[..., 3] > 0
     for ty in range(MH):
-        r0, r1 = ty * 32 - 33, ty * 32 + 31
+        r0, r1 = ty * 32 - 41, ty * 32 + 31
         if r1 <= 0: continue
         for tx in range(MW):
             c0, c1 = tx * 32 - 1, tx * 32 + 31
             a0, b0 = max(r0, 0), max(c0, 0); a1, b1 = min(r1, H * S), min(c1, W * S)
             mine = have[a0:a1, b0:b1] & (owner_y[a0:a1, b0:b1] == ty) & (owner_x[a0:a1, b0:b1] == tx)
             if not mine.any() or ROCKMAP[ty][tx] == 'D' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
-            pc = np.zeros((64, 32, 4)); pn = np.zeros((64, 32, 4)); pn[...] = (.5, .5, 1, 0)
+            pc = np.zeros((72, 32, 4)); pn = np.zeros((72, 32, 4)); pn[...] = (.5, .5, 1, 0)
             pc[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], c[a0:a1, b0:b1], 0)
             pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], nn[a0:a1, b0:b1], pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0])
+            assert not (have[:a0, b0:b1] & (owner_y[:a0, b0:b1] == ty) & (owner_x[:a0, b0:b1] == tx)).any(), f'rock slice {tx},{ty} is cut off at the top'
             rows = np.nonzero((mine & a[a0:a1, b0:b1]).any(1))[0]
             low = (int(ground_row[a0:a1, b0:b1][mine & a[a0:a1, b0:b1]].max()) - (ty * 32 - 1)) if len(rows) else 0      # sorted by its southmost rock: a unit south of it stands in front
             lift = -(15 - min(15, max(0, low // 2)))
-            tall = int(np.nonzero(pc[..., 3].any(1))[0].max()) + 1                     # (the empty rows below are not stored: most slices are flat top)
-            PACK.append((f'w_rock_{tx}_{ty}', pc[:tall], pn[:tall], (32, tall, 17, 63, 0, 0, 0, lift, 0, 2)))
+            full = np.nonzero(pc[..., 3].any(1))[0]; t0, t1 = int(full.min()), int(full.max()) + 1     # (empty rows are not stored, so the atlas stays 4096: most slices are flat top)
+            PACK.append((f'w_rock_{tx}_{ty}', pc[t0:t1], pn[t0:t1], (32, t1 - t0, 17, 71 - t0, 0, 0, 0, lift, 0, 2)))
 
 # ------------------------------------------------------------ props
 def parts(mask, least):
@@ -385,23 +386,18 @@ def paint_block(col, n, a, z):
     return np.where(on[..., None], tone * (col.mean(-1, keepdims=True) / .5), col)
 
 def b_pillar(mw, mh, ox, oy, bb):
-    """A roof support ('+' in the plan: a timber prop): a crib of squared timbers laid crosswise, two one way, two the other, wedged tight under a cap. It fills the tile it blocks."""
-    base = oy + 1; T = 3.4; n = 5 + VAR % 2; cx = ox
-    for k in range(n):
-        z = k * T; tone = [WOOD[2], WOOD[3], WOOD[4]]
-        if k % 2 == 0:                                                       # two beams running east-west, near and far
-            for y in (base, base + 8.4): box(cx - 7.8 + rnd.uniform(-.5, .5), y, z + .1, cx + 7.8 + rnd.uniform(-.5, .5), y + 3.2, z + T - .25, rnd.choice(tone), jit=.1, bev=.35)
-            box(cx - 4, base + 2.8, z, cx + 4, base + 8.4, z + T - .4, WOOD[0])
-        else:                                                                # two running north-south: their end grain faces you
-            for x in (cx - 7, cx + 3.4):
-                e = rnd.uniform(-.4, .4); box(x, base - 1.2 + e, z + .1, x + 3.6, base + 11.8, z + T - .25, rnd.choice(tone), jit=.1, bev=.35)
-                box(x + .8, base - 1.5 + e, z + .7, x + 2.8, base - 1.2 + e, z + T - .9, hx('9a8460'), shade=False)
-            box(cx - 3.2, base + 2, z, cx + 3.2, base + 9, z + T - .4, WOOD[0])
-    top = n * T
-    for x in (cx - 5, cx + 2): box(x, base + 1, top, x + 3, base + 9, top + 1.2, WOOD[1], tilt=rnd.uniform(-.12, .12), bev=.2)      # wedges
-    box(cx - 7.4, base + 1.4, top + 1.1, cx + 7.4, base + 9.6, top + 3, WOOD[2], jit=.12, bev=.45)
-    for x in (cx - 6.6, cx + 5.6): box(x, base - .2, top - 1.6, x + 1, base + .3, top + 2, STEEL[2], shade=False)                        # steel dogs holding the cap
-    for _ in range(3): rock(cx + rnd.uniform(-7, 7), base - rnd.uniform(.5, 1.5), .4, rnd.uniform(.7, 1.4), .9, rnd.uniform(.5, 1), ROCK[2:4], sub=0)
+    """A roof support ('+' in the plan: a timber prop): a mine set - sill, two round posts, a cap beam, corner braces. The open middle is what tells it from a stack of crates."""
+    base = oy + 1; cx = ox; lean = (VAR % 3 - 1) * .35
+    box(cx - 7.8, base, 0, cx + 7.8, base + 5.4, 2.4, WOOD[1], jit=.1, bev=.5)                                    # the sill: as wide as the tile it blocks
+    for x, dx in ((cx - 5.4, lean), (cx + 5.4, -lean)):
+        rod((x, base + 2.6, 2.2), (x + dx, base + 2.6, 20.4), 1.8, rnd.choice([WOOD[2], WOOD[3]]), 9)
+        rod((x - .5, base + .9, 3), (x - .5 + dx, base + .9, 19.6), .35, WOOD[4], 5)                               # the grain catching the light
+        for z in (3.2, 18.6): box(x + dx * z / 20 - 2.2, base + .5, z, x + dx * z / 20 + 2.2, base + 4.7, z + 1, STEEL[2], bev=.2)     # steel collars
+    box(cx - 7.9, base - .2, 20.2, cx + 7.9, base + 5.4, 23.6, WOOD[3], jit=.1, bev=.7)                           # the cap holding the roof
+    for x, d in ((cx - 3.8, 1), (cx + 3.8, -1)): rod((x, base + 1.4, 15), (x + d * 3.2, base + 1.4, 20.4), .8, WOOD[2], 6)       # braces
+    for x in (cx - 5.4, cx + 5.4): box(x - .5, base - .6, 21.4, x + .5, base - .2, 22.4, STEEL[4], shade=False)     # bolt heads
+    for x in (cx - 4, cx + 2.6): box(x, base + .6, 23.4, x + 1.8, base + 5, 24.6, WOOD[0], tilt=rnd.uniform(-.15, .15), bev=.2)     # wedges
+    for _ in range(4): rock(cx + rnd.uniform(-7, 7), base - rnd.uniform(.5, 1.6), .4, rnd.uniform(.7, 1.4), .9, rnd.uniform(.5, 1), ROCK[2:4], sub=0)
 
 def trace(name, col, n, a):
     """Cracks and crevices put where today's picture has them (same canvas, same pivot)."""
@@ -505,7 +501,6 @@ def door(kind):
     box(43.6, yf - 1.6, 5.6, 44.4, yf - 1.3, 9, hx('08090a'), shade=False); box(42.8, yf - 1.6, 10.4, 45.2, yf - 1.3, 11.3, lit, shade=False)
     box(41.6, yf - .8, 17, 46.4, yf + .2, 20.4, STEEL[0], bev=.4); box(42.4, yf - 1.3, 17.8, 45.6, yf - .8, 19.6, lit, bev=.5, shade=False)    # locked / open lamp
     for x_ in (7, 13, 43, 49): rod((x_, yf + 4, 30.5), (x_, yf + 4, 33.5), .8, STEEL[1], 6)                                       # anchor bolts
-    for p, q in (((5, yf + 9, 26), (19, yf + 9, 33)), ((19, yf + 9, 33), (37, yf + 9, 33)), ((37, yf + 9, 33), (51, yf + 9, 26))): rod(p, q, .9, RUST[2], 7)   # the lab's service pipe
     lamp_cage(X, yf - 1.4, 26)                                                                                                  # the lamp over the door
     conduit = hx('1d1f21')
     for p, q in (((X + 2.6, yf - 1.1, 28.5), (48.5, yf - 1.1, 28.5)), ((48.5, yf - 1.1, 28.5), (48.5, yf - 1.1, 8)), ((48.5, yf - 1.1, 8), (46.6, yf - 1.1, 8))): rod(p, q, .45, conduit, 6)
