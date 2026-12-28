@@ -560,6 +560,11 @@ namespace GameCore
             st = default;
             if (_atlas == null || x < 0 || y < 0 || x >= _w || y >= _h) return false;
             var t = TileAt(x, y);
+            if (SkinOn)
+            {
+                if (Get($"w_rock_{x}_{y}") is Spr face) { st = new Standing { Spr = face, CellX = x, CellY = y, X = x * Px + 8, Y = y * Px + 15, SortOff = face.ShDy }; return true; }   // the curved rock, a tile's slice (it may lap onto floor tiles)
+                if (t.Type == TileType.Solid && _look[y * _w + x] == "cliff") return false;
+            }
             string l = _look[y * _w + x];
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;

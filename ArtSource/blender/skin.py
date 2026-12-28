@@ -54,16 +54,29 @@ def emit(bm, col, shade=True):
     """bm in map px (x east, y north, z up) -> a mesh with colour (sun baked in), true normal and height per corner, sheared into the game's view."""
     bm.normal_update()
     me = bpy.data.meshes.new('m'); bm.to_mesh(me); bm.free()
-    A = {k: me.attributes.new(k, 'FLOAT_COLOR', 'CORNER') for k in ('col', 'nrm', 'pos')}
+    A = {k: me.attributes.new(k, 'FLOAT_COLOR', 'CORNER') for k in ('col', 'nrm', 'pos')} if SINK is None else None
     for p in me.polygons:
         n = np.array(p.normal); c = col(p) if callable(col) else col
         if isinstance(c, list): c = rnd.choice(c)
         k = max(.46, .66 + .45 * float(n @ SUN)) if shade else 1.0      # from the front left: faces read, right sides go dark
+        if SINK is not None:
+            base = len(SINK['v']); face = []
+            for li in p.loop_indices:
+                co = me.vertices[me.loops[li].vertex_index].co; face.append(len(SINK['v'])); SINK['v'].append((co.x, co.y + co.z, co.z))
+                SINK['col'].append((*[min(1, v * k) for v in c], 1)); SINK['nrm'].append((*(n * .5 + .5), 1)); SINK['pos'].append((co.z, 0, 0, 1))
+            SINK['f'].append(face); continue
         for li in p.loop_indices:
             z = me.vertices[me.loops[li].vertex_index].co.z
             A['col'].data[li].color = (*[min(1, v * k) for v in c], 1); A['nrm'].data[li].color = (*(n * .5 + .5), 1); A['pos'].data[li].color = (z, 0, 0, 1)
+    if SINK is not None: bpy.data.meshes.remove(me); return None
     for v in me.vertices: v.co.y += v.co.z
     o = bpy.data.objects.new('m', me); scene.collection.objects.link(o); return o
+SINK = None
+def gathered():
+    me = bpy.data.meshes.new('all'); me.from_pydata(SINK['v'], [], SINK['f'])
+    for k in ('col', 'nrm', 'pos'):
+        a = me.attributes.new(k, 'FLOAT_COLOR', 'CORNER'); a.data.foreach_set('color', np.array(SINK[k], np.float32).ravel())
+    scene.collection.objects.link(bpy.data.objects.new('all', me))
 
 def box(x0, y0, z0, x1, y1, z1, col, jit=0.0, bev=0.0, rot=0.0, tilt=0.0, shade=True):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(x1 - x0, y1 - y0, z1 - z0), verts=bm.verts)
@@ -87,6 +100,17 @@ def rock(x, y, z, rx, ry, rz, col, rough=.28, sub=1, cuts=0):    # sub=0: 12 cor
         if v.co.z + z < 0: v.co.z = -z
     bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); c = rnd.choice(col)
     return emit(bm, c)
+def chunk(x, y, z0, w, dep, h, col, jit=.16):
+    """A faceted stone: the hull of three jittered rings (foot, shoulder, flat top), so its faces are few, big and flat."""
+    bm = bmesh.new(); turn = rnd.uniform(0, 1)
+    for k, r, n in ((0, .9, 6), (rnd.uniform(.5, .68), 1.0, 6), (1.0, .6, 4)):
+        for i in range(n):
+            a = (i + turn + rnd.uniform(-.2, .2)) / n * math.tau
+            bm.verts.new((x + math.cos(a) * w / 2 * r * rnd.uniform(1 - jit, 1 + jit), y + math.sin(a) * dep / 2 * r * rnd.uniform(1 - jit, 1 + jit), z0 + h * max(0, k + (rnd.uniform(-.1, .1) if k else 0))))
+    g = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    bmesh.ops.delete(bm, geom=[v for v in g['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return emit(bm, rnd.choice(col))
 def cyl(x, y, z0, z1, r, col, seg=18, ry=None):
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=z1 - z0)
     if ry: bmesh.ops.scale(bm, vec=(1, ry / r, 1), verts=bm.verts)
@@ -94,8 +118,8 @@ def cyl(x, y, z0, z1, r, col, seg=18, ry=None):
 
 def render(w, h, s):
     """Canvas w x h map px at s px a map px, origin bottom left. -> (colour, normal, height, alpha) arrays, top row first."""
-    pw, ph = w * s, h * s
-    cam.ortho_scale = max(w, h); co.location = (w / 2, h / 2, 3000)
+    pw, ph = round(w * s), round(h * s)                                # odd-sized canvases keep their last pixel row
+    cam.ortho_scale = max(pw, ph) / s; co.location = (pw / s / 2, ph / s / 2, 3000)
     scene.render.resolution_x, scene.render.resolution_y = pw, ph
     got = {}
     for k in ('col', 'nrm', 'pos'):
@@ -132,76 +156,139 @@ def sprite(name, build, s, seed=None):
     bb = (xs.min() / sc - ox, (xs.max() + 1) / sc - ox, (h - ys.max() - 1) / sc - oy, (h - ys.min()) / sc - oy)   # left, right, bottom, top
     clear(); rnd.seed(seed if seed is not None else zlib.crc32(name.encode()))
     build(mw, mh, ox, oy, bb)
-    col, nr, z, a = render(int(mw), int(mh), s)
+    col, nr, z, a = render(mw, mh, s)
     if build is b_block: col = paint_block(col, nr, a, z)
-    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build is b_block else .5)
-    W, H = int(mw) * s, int(mh) * s
+    if build in (b_rock, b_pillar): col, nr, a = trace(name, col, nr, a)
+    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build in (b_block, b_rock, b_pillar) else .5)
+    W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
     else: meta = (W, H, pvx * s + 1, pvy * s + 1, shw, shh, shdx, shdy, tall, s)
     PACK.append((name, c, n, meta))
 PACK = []
 
-# ------------------------------------------------------------ cave walls (w_cliff_<mask>_<variant>): mask bit set = the wall goes on that way (N1 E2 S4 W8)
+# ------------------------------------------------------------ cave walls: the whole map's rock as ONE curved mass, then cut into one picture a tile (w_rock_<x>_<y>)
 WH = 16
-def cliff(mask, v):
-    name = f'w_cliff_{mask}_{v}'
-    def build(mw, mh, ox, oy, bb):
-        N, E, S, W = (mask & 1, mask & 2, mask & 4, mask & 8)
-        inset = [0 if W else 2.5, 16 - (0 if E else 2.5), 1.5 if not S else 0, 16 - (0 if N else 3)]
-        x0, x1, y0, y1 = inset
-        # solid core under the rocks, so no ground shows through
-        box(x0 + (1 if not W else -1), y0 + (5 if not S else 0), 0, x1 - (1 if not E else -1), y1 - (1.5 if not N else -1), WH - 3, ROCK[0])
-        def at(x, y, z, rx, ry, rz, cols, key=None):
-            keep = rnd.getstate()
-            if key is not None: rnd.seed(zlib.crc32(key.encode()))     # stones on a joined edge are the same in every tile: neighbours meet
-            rock(x, y, z, rx * rnd.uniform(.85, 1.2), ry * rnd.uniform(.85, 1.15), rz * rnd.uniform(.85, 1.15), cols, rough=.32, sub=0)
-            if key is not None: rnd.setstate(keep)
-        cy0 = y0 + (4.5 if not S else -1)
-        box(x0 + (2 if not W else -1), cy0, WH - 3, x1 - (2 if not E else -1), y1 - (2 if not N else -1), WH - .5, CAP[1])     # the cap
-        for _ in range(9): at(rnd.uniform(x0 + 1.5, x1 - 1.5), rnd.uniform(cy0 + 1, y1 - 1.5), WH - .9, 1.9, 1.6, .9, CAP[1:3])
-        for side, open_, ex in (('w', not W, x0 + 2), ('e', not E, x1 - 2)):     # a ragged edge where the wall ends sideways
-            if open_:
-                for gy in (1.5, 5.5, 9.5, 13): at(ex + rnd.uniform(-.8, .8), min(max(gy, cy0 + .5), y1 - 1.5), WH - rnd.uniform(1.2, 2.6), 2.0, 2.4, 1.6, ROCK[2:4])
-        if not N:
-            for gx in (2, 6, 10, 14): at(min(max(gx, x0 + 2), x1 - 2), y1 - 2 + rnd.uniform(-.8, .8), WH - rnd.uniform(1.2, 2.6), 2.4, 1.7, 1.6, ROCK[2:4])
-        if not S:                                                      # the face: tall stones side by side, broken ones at the foot, a pale lip on top
-            x = -1.0 if W else x0 + 1.5
-            while x <= (17 if E else x1 - 1):                          # boulders of uneven size, piled, not a row of posts
-                key = f'face{int(x > 8)}' if (x < 1 and W) or (x > 15 and E) else None
-                rx = rnd.uniform(2.2, 4.6); hh = rnd.uniform(.28, .72) * (WH - 1)
-                at(x, y0 + 4.4 + rnd.uniform(-1.2, .8), hh * .6, rx, 2.6, hh * .75, ROCK[1:4], key)
-                at(x + rnd.uniform(-2, 2), y0 + 4.8, hh + (WH - hh) * .4, rx * rnd.uniform(.6, 1.05), 2.2, (WH - hh) * .6, ROCK[1:4], key)
-                x += rx * rnd.uniform(1.15, 1.7)
-            if E: at(16, y0 + 4.2, 4, 3.2, 2.4, 5, ROCK[1:4], 'face0'); at(16, y0 + 4.6, 11, 2.7, 2.2, 5, ROCK[1:4], 'face0')
-            box(x0 + (.5 if not W else -1), y0 + 3.2, WH - 1.4, x1 - (.5 if not E else -1), y0 + 5, WH - .2, CAP[3], jit=.3, bev=.4)
-            for _ in range(rnd.randrange(2, 4)): at(rnd.uniform(x0 + 2, x1 - 2), y0 + 2.4, 1.0, 1.7, 1.4, 1.4, ROCK[1:4])
-    t = today(name); S = 2
-    x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]
-    clear(); rnd.seed(zlib.crc32(name.encode()))
-    build(16, h, 0, 0, None)
-    col, n, z, a = render(16, h, S)
-    a_in = a
-    # anything a neighbour-less side would hang over the canvas is cut by the canvas itself; outline only inside it
-    c, nn = finish(col, n, z, a_in, seed=zlib.crc32(name.encode()) % 9999, ao=True)
-    PACK.append((name, c, nn, (16 * S, h * S, pvx * S + 1, pvy * S + 1, shw, shh, shdx, shdy, tall, S)))
+ROCKMAP = [l for l in open(f'{HERE}/taken_rock.txt').read().split('\n') if l]     # Tools/render: DUMPROCK=ArtSource/blender/taken_rock.txt (# rock, D door)
+MH, MW = len(ROCKMAP), len(ROCKMAP[0])
+SOFT, WARP, LAP = 11.0, 3.0, 5.0                                                              # the same numbers as WorldArt.RockAt (GameCore/WorldArt.Skin.cs): drawn and solid agree
+def rock_field(x, y):
+    """How much rock is at map px (x east, y SOUTH): the tile grid blurred and bent. >= .5 is rock."""
+    S = np.array([[c in '#D' for c in l] for l in ROCKMAP], float)
+    def step(u): t = np.clip(.5 + u / (2 * SOFT), 0, 1); return t * t * (3 - 2 * t)
+    x2 = x + WARP * (np.sin(y / 23) + .6 * np.sin(y / 9 + x / 31)); y2 = y + WARP * (np.sin(x / 27) + .6 * np.sin(x / 11 + y / 29))
+    ti = np.floor(x2 / 16).astype(int); tj = np.floor(y2 / 16).astype(int); F = 0.0
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            i = ti + di; j = tj + dj; inside = (i >= 0) & (j >= 0) & (i < MW) & (j < MH)
+            v = np.where(inside, S[np.clip(j, 0, MH - 1), np.clip(i, 0, MW - 1)], 1.0)
+            F = F + v * (step(16 * (i + 1) - x2) - step(16 * i - x2)) * (step(16 * (j + 1) - y2) - step(16 * j - y2))
+    return F
+def walls():
+    global SINK
+    from scipy import ndimage
+    W, H = MW * 16, MH * 16                                                         # map px; row 0 of these arrays is the NORTH edge
+    X, Y = np.meshgrid(np.arange(W) + .5, np.arange(H) + .5)
+    tiles = np.array([[c in '#D' for c in l] for l in ROCKMAP], bool).repeat(16, 0).repeat(16, 1)
+    solid = (rock_field(X, Y) >= .5) & (ndimage.distance_transform_edt(~tiles) <= LAP)          # never more than LAP px onto an open tile: no way through is pinched
+    deep = ndimage.distance_transform_edt(solid)                                    # how far into the rock from any floor
+    edge = ndimage.gaussian_filter(np.random.default_rng(5).random((H, W)), 18); edge = (edge - edge.mean()) / edge.std()
+    band = 52 + 4 * edge                                                            # the rock fades into the dark along a wandering line, not a tile edge
+    cap = solid & (deep > 3.2) & (deep < band)
+    clear(); rnd.seed(77); SINK = {k: [] for k in ('v', 'f', 'col', 'nrm', 'pos')}
+    # ---- the top: flat broken plates, a pixel grid cut to the curve
+    g = np.random.default_rng(11); cell = 12
+    pts = (np.stack(np.meshgrid(np.arange(-1, H // cell + 2), np.arange(-1, W // cell + 2), indexing='ij'), -1) + g.random((H // cell + 3, W // cell + 3, 2)) * .9) * cell
+    cj, ci = (Y // cell).astype(int) + 1, (X // cell).astype(int) + 1; best = np.full((H, W), 1e9); second = best.copy(); who = np.zeros((H, W), int)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            a, b = np.clip(cj + dj, 0, pts.shape[0] - 1), np.clip(ci + di, 0, pts.shape[1] - 1)
+            d = np.hypot(Y - pts[a, b, 0], X - pts[a, b, 1]); near = d < best
+            second = np.where(near, best, np.minimum(second, d)); who = np.where(near, a * 1000 + b, who); best = np.minimum(best, d)
+    crease = (second - best) < 1.0
+    capc = np.array(CAP[1]); shade = .9 + .2 * ((who * 2654435761 % 97) / 97.0)
+    ccol = capc[None, None, :] * np.where(crease & (edge > .5), .8, shade)[..., None]
+    fade = np.clip((band - deep) / 34, 0, 1)
+    ccol = ccol * fade[..., None] + np.array(hx('121213')) * (1 - fade[..., None])
+    ys, xs = np.nonzero(cap)
+    for j, i in zip(ys.tolist(), xs.tolist()):                                      # one quad a map px
+        base = len(SINK['v']); y0 = H - 1 - j; z = WH - .6
+        SINK['v'] += [(i, y0 + z, z), (i + 1, y0 + z, z), (i + 1, y0 + 1 + z, z), (i, y0 + 1 + z, z)]; SINK['f'].append([base, base + 1, base + 2, base + 3])
+        c = (*ccol[j, i], 1); SINK['col'] += [c] * 4; SINK['nrm'] += [(.5, .5, 1, 1)] * 4; SINK['pos'] += [(z, 0, 0, 1)] * 4
+    # ---- behind the stones: dark, so no gap shows the floor through the wall
+    for j, i in zip(*[a.tolist() for a in np.nonzero(solid & (deep > 6) & (deep < 9))]):
+        box(i, H - 1 - j, 0, i + 1, H - j, WH - 1.5, hx('232327'), shade=False)
+    # ---- the face and the ragged rim: broken stones of many sizes stood along the curve
+    gy, gx = np.gradient(ndimage.gaussian_filter(solid.astype(float), 3))
+    border = solid & (deep <= 1.5)
+    order = np.argwhere(border); np.random.default_rng(3).shuffle(order); taken = np.zeros((H, W), bool)
+    for j, i in order.tolist():
+        if taken[j, i]: continue
+        sp = rnd.uniform(4.0, 7.5); r = int(sp)
+        yy, xx = np.ogrid[-r:r + 1, -r:r + 1]; disc = xx * xx + yy * yy <= sp * sp
+        a0, a1, b0, b1 = max(0, j - r), min(H, j + r + 1), max(0, i - r), min(W, i + r + 1)
+        taken[a0:a1, b0:b1] |= disc[a0 - j + r:a1 - j + r, b0 - i + r:b1 - i + r]
+        nx, ny = gx[j, i], -gy[j, i]; L = math.hypot(nx, ny) or 1; nx /= L; ny /= L          # into the rock, y north
+        x, y = i + .5, H - j - .5
+        w = rnd.uniform(8, 15); d = rnd.uniform(7.5, 10); hh = rnd.uniform(.35, .85) * 13.5      # big, so they touch: a wall of broken blocks, not teeth
+        chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, ROCK[1:5])
+        chunk(x + nx * 4.8 + rnd.uniform(-2.5, 2.5), y + ny * 4.8, max(0, hh - 3), w * rnd.uniform(.75, 1.05), d * .9, 14.8 - max(0, hh - 3) - .3, ROCK[2:5])
+        if rnd.random() < .1: chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
+    gathered(); SINK = None
+
+    S = 2
+    col, n, z, a = render(W, H, S)                                                  # (the rock's far north rows are deep dark: nothing is lost above the map)
+    n = n * .55 + np.array((0, 0, .45))
+    c, nn = finish(col, n, z, a, seed=4242, ao=True)
+    # a soft shadow on the floor at the foot
+    sol2 = solid.repeat(S, 0).repeat(S, 1)
+    near = ndimage.distance_transform_edt(~sol2)
+    shadow = (~a) & (~sol2) & (near < 9)
+    c = np.where(shadow[..., None], np.dstack([np.zeros((H * S, W * S, 3)), .42 * np.clip(1 - near / 9, 0, 1)]), c)
+    ground_row = np.arange(H * S)[:, None] + np.where(a, z, 0) * S                   # the row of floor under each picture pixel: which tile it belongs to
+    owner_y = ((ground_row + 1) // 32).astype(int); owner_x = ((np.arange(W * S)[None, :] + 1) // 32) + np.zeros((H * S, 1), int)
+    have = c[..., 3] > 0
+    for ty in range(MH):
+        r0, r1 = ty * 32 - 33, ty * 32 + 31
+        if r1 <= 0: continue
+        for tx in range(MW):
+            c0, c1 = tx * 32 - 1, tx * 32 + 31
+            a0, b0 = max(r0, 0), max(c0, 0); a1, b1 = min(r1, H * S), min(c1, W * S)
+            mine = have[a0:a1, b0:b1] & (owner_y[a0:a1, b0:b1] == ty) & (owner_x[a0:a1, b0:b1] == tx)
+            if not mine.any() or ROCKMAP[ty][tx] == 'D' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
+            pc = np.zeros((64, 32, 4)); pn = np.zeros((64, 32, 4)); pn[...] = (.5, .5, 1, 0)
+            pc[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], c[a0:a1, b0:b1], 0)
+            pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], nn[a0:a1, b0:b1], pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0])
+            rows = np.nonzero((mine & a[a0:a1, b0:b1]).any(1))[0]
+            low = (int(ground_row[a0:a1, b0:b1][mine & a[a0:a1, b0:b1]].max()) - (ty * 32 - 1)) if len(rows) else 0      # sorted by its southmost rock: a unit south of it stands in front
+            lift = -(15 - min(15, max(0, low // 2)))
+            tall = int(np.nonzero(pc[..., 3].any(1))[0].max()) + 1                     # (the empty rows below are not stored: most slices are flat top)
+            PACK.append((f'w_rock_{tx}_{ty}', pc[:tall], pn[:tall], (32, tall, 17, 63, 0, 0, 0, lift, 0, 2)))
 
 # ------------------------------------------------------------ props
+def parts(mask, least):
+    """Connected pieces of a mask -> [(x0, y0, x1, y1)] picture px, far to near."""
+    H, W = mask.shape; seen = ~mask; out = []
+    for j in range(H):
+        for i in range(W):
+            if seen[j, i]: continue
+            todo = [(i, j)]; seen[j, i] = True; xs = []; ys = []
+            while todo:
+                x, y = todo.pop(); xs.append(x); ys.append(y)
+                for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= a < W and 0 <= b < H and not seen[b, a]: seen[b, a] = True; todo.append((a, b))
+            if len(xs) >= least: out.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+    return sorted(out, key=lambda r: r[3])
+def lum(t): return t[..., :3].astype(float) @ (.3, .59, .11)
+def dark(t):
+    """Today's crevices and cracks: pixels clearly darker than the stone round them, inside the shape."""
+    a = t[..., 3] > 127; L = lum(t); p = np.pad(a, 1)
+    inside = a & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    return inside & (L < np.median(L[a]) * .68)
 def b_rock(mw, mh, ox, oy, bb):
-    l, r, b, t = bb; wid = r - l; hi = t - b
-    cx = ox + (l + r) / 2; base = oy + b
-    d, hz = hi * .55, hi * .52
-    def stone(x, w, z, y, dep):
-        rock(x, y, z * .45, w * .56, dep * .55, z * .7, STONE[:2], rough=.2, sub=1, cuts=4)
-        rock(x + rnd.choice((-1, 1)) * w * .22, y - dep * .25, z * .3, w * .28, dep * .28, z * .4, STONE, rough=.2, sub=1, cuts=3)
-        kx = x + rnd.uniform(-.2, .2) * w
-        for k in range(int(z * .55)): h = z * .75 - k * 1.2; box(kx, y - dep * .5 - .15, h, kx + .4, y - dep * .5 + .1, h + 1.1, STONE[0], shade=False); kx += rnd.uniform(-.5, .5)
-    if rnd.random() < .55:
-        stone(cx - wid * .04, wid * .8, hz, base + d * .55, d)
-        for side in rnd.sample((-1, 1), rnd.randrange(1, 3)): stone(cx + side * wid * .34, wid * .3, hz * .5, base + d * .25, d * .45)
-    else:
-        stone(cx - wid * .2, wid * .52, hz * .95, base + d * .65, d * .75); stone(cx + wid * .24, wid * .46, hz * .75, base + d * .5, d * .65)
-        stone(cx + rnd.uniform(-.1, .1) * wid, wid * .38, hz * .5, base + d * .2, d * .45)
-    if rnd.random() < .3: rock(cx - wid * .1, base + d * .6, hz * .95, wid * .14, d * .16, 1.0, MOSS, sub=0)
+    t = today(f'p_rock_{VAR}'); H, W = t.shape[:2]; S = META[f'p_rock_{VAR}'][11]
+    for x0, y0, x1, y1 in parts((t[..., 3] > 127) & ~dark(t), 10):
+        w = (x1 - x0 + 2) / S; hi = (y1 - y0 + 2) / S; base = (H - y1 - 1) / S
+        d = min(hi * .48, w * .8); chunk((x0 + x1) / 2 / S, base + d / 2, 0, w, d, max(1.2, hi - d * .75), STONE, jit=.13)
 
 def b_block(mw, mh, ox, oy, bb):
     """Precast concrete blocks, two courses laid like bricks, rusty lifting loops; cracked, stained, mossy or painted like today's variant."""
@@ -249,35 +336,39 @@ def chop(o, cx, cy, z, sx, sy):
     edges = [e for e in g['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
     if edges: bmesh.ops.contextual_create(bm, geom=edges)
     bm.to_mesh(o.data); bm.free()
+def rebar_px(t): r, g = t[..., 0].astype(float), t[..., 1].astype(float); return (t[..., 3] > 127) & (r > g * 1.3) & (r > 55)
 def b_pillar(mw, mh, ox, oy, bb):
-    """A broken concrete column on its plinth, snapped off at a slant, bent red rebar out of the break, rubble round it - round or square."""
-    l, r, b, t = bb; wid = r - l; base = oy + b; cx = ox + (l + r) / 2; hi = t - b
-    square = VAR in (1, 2, 3, 8, 10, 14); R = min(wid * .36, 6.2); d = R * 1.5
-    hz = hi - d * .75 - 4
-    cy = base + d * .62
-    sx, sy = rnd.choice((-1, 1)) * rnd.uniform(.25, .75), rnd.uniform(-.2, .5)
-    if square:
-        box(cx - R * 1.25, cy - R * .8, 0, cx + R * 1.25, cy + R * .8, 3.6, CAST[0], jit=.15, bev=.7)
-        o = box(cx - R * .9, cy - R * .6, 3.6, cx + R * .9, cy + R * .6, hz + 5, CAST[1], jit=.25, bev=.8)
-    else:
-        cyl(cx, cy, 0, 2.4, R * 1.18, CAST[0], 14, ry=R * .8); cyl(cx, cy, 2.4, 3.8, R, CAST[1], 14, ry=R * .68)
-        o = cyl(cx, cy, 3.6, hz + 5, R * .82, lambda p: CAST[2], 11, ry=R * .6)
-    chop(o, cx, cy, hz - 1.5, sx, sy)
-    for _ in range(4):                                                  # jagged teeth left on the break
-        dx = rnd.uniform(-R, R) * .6
-        rock(cx + dx, cy + rnd.uniform(-R, R) * .25, hz - 1.5 + sx * dx, 1.3, 1.0, rnd.uniform(1, 2.6), CAST, rough=.45, sub=0)
-    for _ in range(rnd.randrange(3, 6)):                                # rebar, bent over
-        dx = rnd.uniform(-R, R) * .6; x = cx + dx; y = cy + rnd.uniform(-R, R) * .35; z = hz - 2.5 + sx * dx; bend = rnd.choice((-1, 1)) * rnd.uniform(.5, 1.1); c = REBAR[rnd.randrange(3)]
-        for k in range(int(rnd.uniform(5, 8))): box(x, y, z + k * .9, x + .8, y + .8, z + k * .9 + 1.1, c, shade=False); x += bend * (k / 6.0)     # a bent strand
-    front = cy - R * .62
-    x = cx + rnd.uniform(-R, R) * .4; z = hz - 3
-    for k in range(int(rnd.uniform(5, 11))):                              # a long crack down the face
-        box(x, front - .5, z - 1.2, x + .8, front, z, hx('3a3a35'), shade=False); x += rnd.uniform(-.8, .8); z -= 1.05
-        if z < 4: break
-    z = rnd.uniform(6, max(7, hz - 6)); x = cx + rnd.uniform(-R, R) * .4   # a spall showing rebar
-    rock(x, front, z, 1.9, .6, 2.6, CONC[:2], sub=0)
-    for dx in (-.8, .5): box(x + dx, front - .9, z - 2, x + dx + .45, front - .5, z + 2, REBAR[1])
-    for _ in range(6): rock(cx + rnd.uniform(-wid, wid) * .44, base + rnd.uniform(.3, 2.2), .8, rnd.uniform(.9, 2.3), 1.3, rnd.uniform(.8, 1.9), CAST, sub=0)
+    """A broken concrete column whose outline, lean and break are today's: rings lofted up its rows, a corner (square) or a facet toward the viewer."""
+    t = today(f'p_pillar_{VAR}'); H, W = t.shape[:2]; S = META[f'p_pillar_{VAR}'][11]
+    mask = (t[..., 3] > 127) & ~rebar_px(t)
+    big = max(parts(mask, 6), key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+    n = 4 if VAR in (0, 1, 2, 3, 8, 10, 14) else 9
+    rows = []
+    for j in range(big[3] - 1, big[1] - 1, -2):                        # bottom up, the widest unbroken run of each row
+        xs = np.nonzero(mask[j, big[0]:big[2]])[0]
+        if not len(xs): continue
+        run = max(np.split(xs, np.nonzero(np.diff(xs) > 1)[0] + 1), key=len)
+        if len(run) >= 3: rows.append(((H - 1 - j) / S, (big[0] + (run[0] + run[-1] + 1) / 2) / S, len(run) / S / 2))
+    foot = rows[0][0]; bm = bmesh.new(); rings = []
+    for sy, cx, R in rows:
+        ry = R * .45; z = max(0, sy - foot - ry * .5); y = foot + ry
+        if rings and z <= rings[-1][0]: continue
+        rings.append((z, [bm.verts.new((cx + math.cos(math.tau * i / n - math.pi / 2) * R, y + math.sin(math.tau * i / n - math.pi / 2) * ry, z)) for i in range(n)]))
+    for (_, a), (_, b) in zip(rings, rings[1:]):
+        for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bm.faces.new(rings[0][1][::-1]); bm.faces.new(rings[-1][1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, CAST[1])
+    for x0, y0, x1, y1 in parts(mask, 8):                              # the rubble round the foot
+        if (x0, y0, x1, y1) == big: continue
+        w = (x1 - x0 + 1) / S; hi = (y1 - y0 + 1) / S; chunk((x0 + x1) / 2 / S, (H - y1) / S + hi * .25, 0, w, hi * .6, hi * .65, CAST)
+
+def trace(name, col, n, a):
+    """Cracks, crevices and rebar put where today's picture has them (same canvas, same pivot)."""
+    t = today(name)
+    col = np.where((dark(t) & a)[..., None], col * .58, col)
+    if name.startswith('p_pillar_'):
+        r = rebar_px(t); col = np.where(r[..., None], t[..., :3] / 255.0, col); n = np.where(r[..., None], np.array((0., 0., 1.)), n); a = a | r
+    return col, n, a
 
 def b_crate(mw, mh, ox, oy, bb):
     l, r, b, t = bb; x0, x1, base = ox + l + .3, ox + r - .3, oy + b; hi = t - b; d = hi * .3; hz = hi - d - .3
@@ -361,6 +452,9 @@ def door(kind):
 
 # ------------------------------------------------------------ floors: 128 x 128 map px, wraps both ways, 1 px a map px (the ground is painted at that)
 G = 128
+def tile(n):
+    global G
+    G = n
 def wrap(f, x, y, r):
     for dx in (-G, 0, G):
         for dy in (-G, 0, G):
@@ -381,9 +475,8 @@ def g_cave():
             rock(x, y, rz * .2, rx * rnd.uniform(.8, 1.3), rx * rnd.uniform(.6, 1), rz, cols, rough=.3, sub=sub)
             rnd.setstate(keep)
         return f
-    for _ in range(70): wrap(stone(rnd.uniform(5, 10), .3, DIRT[1:3], 1), rnd.uniform(0, G), rnd.uniform(0, G), 16)      # the lumpy earth
-    for _ in range(260): x, y = rnd.uniform(0, G), rnd.uniform(0, G); wrap(stone(rnd.uniform(.7, 1.6), 1.0, DIRT[1:] + rgb('4a4339')), x, y, 3)
-    for _ in range(36): x, y = rnd.uniform(0, G), rnd.uniform(0, G); wrap(stone(rnd.uniform(2, 3.4), 1.9, rgb('45413a', '4e4942', '3b3732')), x, y, 6)
+    for _ in range(G * G // 130): x, y = rnd.uniform(0, G), rnd.uniform(0, G); wrap(stone(rnd.uniform(.6, 1.5), .8, DIRT[1:] + rgb('4a4339')), x, y, 3)
+    for _ in range(G * G // 1400): x, y = rnd.uniform(0, G), rnd.uniform(0, G); wrap(stone(rnd.uniform(1.6, 2.8), 1.5, rgb('45413a', '4e4942', '3b3732')), x, y, 6)
 def g_concrete():
     box(-20, -20, -6, G + 20, G + 20, -1, hx('34332f'))
     S = 32; tones = rgb('575955', '5c5d59', '60625c', '54554f')
@@ -409,8 +502,7 @@ def g_concrete():
         wrap(lambda a, b: box(a, b, 0, a + r, b + r, r * .7, c, bev=r * .25), x, y, 3)
 
 # ------------------------------------------------------------ build it all
-for m in range(16):
-    for v in range(3): cliff(m, v)
+walls()
 def family(prefix, build):
     global VAR
     for n in sorted(k for k in META if k.startswith(prefix) and k[len(prefix):].isdigit()):
@@ -419,18 +511,20 @@ family('p_rock_', b_rock); family('p_block_', b_block); family('p_pillar_', b_pi
 family('p_rustbarrel_', b_barrel); family('p_rubble_', b_rubble)
 sprite('p_stash_footlocker_0', b_footlocker(False), 2); sprite('p_stash_footlocker_open_0', b_footlocker(True), 2)
 for k in ('badgedoor', 'badgedoor_on', 'dooropen'): door(k)
-ground('g_cavefloor_pl', g_cave); ground('g_concrete_pl', g_concrete)
+tile(256); ground('g_cavefloor_pl', g_cave); tile(128); ground('g_concrete_pl', g_concrete)
 
 # pack: shelves, 1024 wide; meta lines as ArtSource/world/pack.py writes them
 order = sorted(range(len(PACK)), key=lambda i: -PACK[i][1].shape[0])
 x = y = rowh = 0; pos = {}
+AW = 2048
 for i in order:
     h, w = PACK[i][1].shape[:2]
-    if x + w > 1024: x = 0; y += rowh + 1; rowh = 0
+    if x + w > AW: x = 0; y += rowh + 1; rowh = 0
     pos[i] = (x, y); x += w + 1; rowh = max(rowh, h)
 AH = 1
 while AH < y + rowh: AH *= 2
-col = np.zeros((AH, 1024, 4)); nrm = np.zeros((AH, 1024, 4)); nrm[..., :] = (.5, .5, 1, 0)
+assert AH <= 4096, AH
+col = np.zeros((AH, AW, 4), np.float32); nrm = np.zeros((AH, AW, 4), np.float32); nrm[..., :] = (.5, .5, 1, 0)
 lines = []
 for i, (name, c, n, m) in enumerate(PACK):
     x, y = pos[i]; h, w = c.shape[:2]
@@ -441,4 +535,4 @@ nrm[..., 3] = 1
 Image.fromarray((col * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender.bytes', 'PNG')
 Image.fromarray((nrm * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender_n.bytes', 'PNG')
 open(f'{OUT}/skin_blender_meta.txt', 'w').write('\n'.join(lines) + '\n')
-print('skin', len(PACK), 'sprites', 1024, AH)
+print('skin', len(PACK), 'sprites', AW, AH)

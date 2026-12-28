@@ -138,6 +138,8 @@ static class RenderMain {
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
       if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;
+      if (Environment.GetEnvironmentVariable("DUMPROCK") is string rockFile)   // the rock of this map, one letter a tile, for ArtSource/blender/skin.py: # rock, D a door in it, . the rest
+        System.IO.File.WriteAllLines(rockFile, Enumerable.Range(0, TerrainMap.Height).Select(y => new string(Enumerable.Range(0, TerrainMap.Width).Select(x => { var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid && t.Look == "cliff" ? '#' : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? 'D' : '.'; }).ToArray())));
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();

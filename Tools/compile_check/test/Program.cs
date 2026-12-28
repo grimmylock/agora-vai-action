@@ -5916,7 +5916,7 @@ static class Program {
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
     var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
-    var odd = skin.Where(f => !f[0].StartsWith("g_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
     Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
     const string Z = WorldArt.SkinZone;
     try {
@@ -5926,6 +5926,20 @@ static class Program {
         Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; Net.OnSnapshot(snap);
         Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z, $"Taken in Blender: a friend sees the host's version ({on})");
       }
+      // the curved rock: every open tile and every step between two open neighbours stays clear of it (a body probes 0.6 of its radius), so no route is pinched shut
+      Net.Reset(); link.Id = 0; WorldArt.Blender = true; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+      int pinched = 0, curved = 0, steps = 0; float rad = Rt.Radius * 0.6f;
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) {
+        if (!TerrainMap.CanEnterTile(x, y)) continue;
+        foreach (var (dx, dy) in new[] { (1, 0), (0, 1) }) {
+          if (!TerrainMap.CanEnterTile(x + dx, y + dy)) continue;
+          steps++; for (int k = 0; k <= 8; k++) { float cx = x + 0.5f + dx * k / 8f, cy = y + 0.5f + dy * k / 8f; if (WorldArt.RockAt(cx - rad, cy - rad) || WorldArt.RockAt(cx + rad, cy - rad) || WorldArt.RockAt(cx - rad, cy + rad) || WorldArt.RockAt(cx + rad, cy + rad)) { pinched++; break; } }
+        }
+        for (int k = 0; k < 16; k++) if (WorldArt.RockAt(x + (k % 4 + 0.5f) / 4f, y + (k / 4 + 0.5f) / 4f)) { curved++; break; }
+      }
+      Check(steps > 1000 && pinched == 0, $"Taken in Blender: the curved walls pinch no way through ({pinched} of {steps} steps between open tiles touch rock)");
+      Check(curved > 50, $"Taken in Blender: the rock curves onto open tiles and walking and bullets know it ({curved} tiles)");
+      WorldArt.Blender = false; Check(!WorldArt.RockOn, "Taken in Blender: the original dungeon keeps its square walls");
     } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)

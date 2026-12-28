@@ -66,5 +66,37 @@ namespace GameCore
             }
         }
         private static Color32 NormalAt(Spr s, int x, int y) => s.NSrc[(s.SrcH - 1 - (s.Y + y)) * s.SrcW + s.X + x];
+
+        // ---- the rock as it is DRAWN in the Blender version: curved, so walking and bullets ask this and not only the tile. Same numbers as ArtSource/blender/skin.py rock_field.
+        const float RockSoft = 11f, RockWarp = 3f, RockLap = 5f;
+        public static bool RockOn => Blender && TerrainMap.ZoneId == SkinZone;
+        static bool Rocky(int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return true;
+            var t = TerrainMap.Tiles[y, x];
+            return t != null && (t.Type == TileType.Solid && t.Look == "cliff" || t.Type == TileType.Door || t.Type == TileType.DoorOpen);
+        }
+        static float Ramp01(float u) { float k = Mathf.Clamp01(0.5f + u / (2f * RockSoft)); return k * k * (3f - 2f * k); }
+        /// <summary>Is the point (in tiles; y grows south) inside the drawn rock?</summary>
+        public static bool RockAt(float tx, float ty)
+        {
+            float x = tx * 16f, y = ty * 16f;
+            float x2 = x + RockWarp * (Mathf.Sin(y / 23f) + 0.6f * Mathf.Sin(y / 9f + x / 31f)), y2 = y + RockWarp * (Mathf.Sin(x / 27f) + 0.6f * Mathf.Sin(x / 11f + y / 29f));
+            int ti = Mathf.FloorToInt(x2 / 16f), tj = Mathf.FloorToInt(y2 / 16f); float f = 0f;
+            for (int j = tj - 1; j <= tj + 1; j++)
+                for (int i = ti - 1; i <= ti + 1; i++)
+                    if (Rocky(i, j)) f += (Ramp01(16f * (i + 1) - x2) - Ramp01(16f * i - x2)) * (Ramp01(16f * (j + 1) - y2) - Ramp01(16f * j - y2));
+            if (f < 0.5f) return false;
+            int cx = Mathf.FloorToInt(tx), cy = Mathf.FloorToInt(ty);
+            if (Rocky(cx, cy)) return !(cx >= 0 && cy >= 0 && cx < TerrainMap.Width && cy < TerrainMap.Height && TerrainMap.Tiles[cy, cx]?.Type == TileType.DoorOpen);   // an open door is a way through
+            for (int j = cy - 1; j <= cy + 1; j++)                          // on an open tile: only RockLap px in from a rock neighbour, so no way through is pinched
+                for (int i = cx - 1; i <= cx + 1; i++)
+                {
+                    if (!Rocky(i, j)) continue;
+                    float dx = x - Mathf.Clamp(x, 16f * i, 16f * (i + 1)), dy = y - Mathf.Clamp(y, 16f * j, 16f * (j + 1));
+                    if (dx * dx + dy * dy <= RockLap * RockLap) return true;
+                }
+            return false;
+        }
     }
 }
