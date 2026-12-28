@@ -1328,12 +1328,13 @@ namespace GameCore
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
-        MeshFilter _liveMesh; MeshRenderer _live;
+        MeshFilter _liveMesh; MeshRenderer _live; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
+        string LiveKey(Weapon w) => _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.Visor ? LiveGun.VisorKnife : WeaponArt.Identify(w.Db).Item2;
         /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
         void ShowLive(Weapon weapon, bool visible, Vector3? aim)
         {
-            bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))
-                && !_gun2.gameObject.activeSelf && LiveGun.Loaded(WeaponArt.Identify(weapon.Db).Item2);
+            bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !BossArt.Drawn(h))      // (human bosses too, 2026-12-28; creature bosses have no weapon to model)
+                && !_gun2.gameObject.activeSelf && LiveGun.Loaded(LiveKey(weapon));
             _gun.enabled = _mag.enabled = _magHd.enabled = _barrels.enabled = _part2.enabled = !on;      // (the shell in the loading hand stays: it is not part of the gun)
             if (_live != null) _live.gameObject.SetActive(on);
             if (!on) return;
@@ -1342,12 +1343,15 @@ namespace GameCore
                 var go = new GameObject("LiveGun"); go.transform.SetParent(_gun.transform.parent, false);
                 _liveMesh = go.AddComponent<MeshFilter>(); _live = go.AddComponent<MeshRenderer>();
             }
-            var key = WeaponArt.Identify(weapon.Db).Item2;
+            var key = LiveKey(weapon);
             if (CombatRules.IsMelee(weapon))      // the model takes the picture's own turn, shortening and flip, so it follows every swing, old moves and new
             {
                 var tf = _gun.transform; var e = tf.localEulerAngles; var sc = tf.localScale;
                 _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
                 _live.transform.localPosition = tf.localPosition; _live.transform.localRotation = Quaternion.identity; _live.transform.localScale = new Vector3(sc.y, sc.y, 1f);
+                if (key == "VergerScythe") _live.sharedMaterial.color = _gun.color;      // his second-phase red glow (only he carries it)
+                if (_duelPose is DuelPose.Pose d)      // a boss's new move: the pose itself, not the baked cell standing in for it (there the picture's upper side is the edge's way)
+                    { _liveMesh.sharedMesh = LiveGun.Swung(key, DuelPose.Turn(new DuelPose.Pose { H = d.H, D = d.D, F = d.F * -1f }).eulerAngles, 1f, false, false); return; }
                 _liveMesh.sharedMesh = LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY);
                 return;
             }
@@ -1427,7 +1431,7 @@ namespace GameCore
         const float TopStack = 0.8f;         // px the second hand of a pistol sits ahead of the first, seen from above
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
-            ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible, aimAt.HasValue ? aimAt.Value - unitPos : (Vector3?)null);
+            _duelPose = null; ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible, aimAt.HasValue ? aimAt.Value - unitPos : (Vector3?)null);
         }
         void ShowMixed(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
@@ -1678,6 +1682,7 @@ namespace GameCore
         void DuelBlade(SpriteRenderer r, DuelPose.Pose p, int who)
         {
             var (tilt, roll, flip, deg) = DuelPose.Cell(p); r.sprite = DuelBody.Weapon(who, tilt, roll); r.flipY = flip; r.sortingOrder = _base + (DuelPose.Behind(p) ? -3 : 2);
+            if (r == _gun) _duelPose = p;
             r.transform.localPosition = new Vector3(p.H.x / 16f, (p.H.y - 8f) / 16f, 0f); r.transform.localRotation = Quaternion.Euler(0f, 0f, deg); r.transform.localScale = Vector3.one;
         }
         const float RestTurnSpeed = 900f, RestSideSpeed = 10f;     // degrees a second the resting angle turns to the new side; 1 / seconds for the sideways offset (full switch about 0.2 s)

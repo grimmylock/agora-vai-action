@@ -29,14 +29,19 @@ MELEE = {
                      # the wire: small barbs only (Yan: the big wire was "way too big")
                      + [(f'barb {x} {v}', [(x, v+3), (x+1.5, v), (x+3, v+3)] if v < 16 else [(x, v), (x+3, v), (x+1.5, v+3)], 1.0) for x in range(29, 58, 6) for v in (9, 20)],
 }
+# the two boss weapons the players never carry (2026-12-28): the Verger's scythe and the Visor's longer knife
+MELEE['VergerScythe'] = [('butt cap', R(1, 29, 4, 35), 2.3), ('haft', R(3, 30, 58, 34), 1.7), ('spur', R(31, 34, 33, 39), 1.2), ('collar', R(57, 29, 65, 36), 2.7),
+                         ('blade', [(32, 4), (38, 5), (45, 8), (52, 11), (58, 17), (64, 24), (68, 30), (65, 31), (57, 31), (55, 24), (50, 18), (44, 11), (37, 6)], .6)]
+MELEE['VisorKnife'] = [(n, [(x+9 if x >= 54 else x, v) for x, v in p], hw) for n, p, hw in MELEE['SerratedTrenchKnife']]
+PLACE = dict(VisorKnife=(2.86, (5, 4.5)), VergerScythe=(2, (7, 15)))      # as make_duel_art.py places them
 ROUND = {'WoodenBaseballBat': (1, 62, 16)}      # turned on a lathe: the drawing's own outline all the way round
 MELEE['WoodenBaseballBat'] = []
-ROUND_PINS = dict(SpetsnazSwitchblade=(10, 16, 1.7), SteppeMachete=(7, 15, 1.8), SerratedTrenchKnife=(15, 14.5, 1.8), ObeliskRitualBlade=(8, 16.5, 1.9), Hatchet=(54, 8, 2.4),
+ROUND_PINS = dict(VergerScythe=(33, 32, 2.2), VisorKnife=(15, 14.5, 1.8), SpetsnazSwitchblade=(10, 16, 1.7), SteppeMachete=(7, 15, 1.8), SerratedTrenchKnife=(15, 14.5, 1.8), ObeliskRitualBlade=(8, 16.5, 1.9), Hatchet=(54, 8, 2.4),
                   WoodenBaseballBat=(9, 16, 2.6), Hammer=(54, 16, 3.4), TacticalHatchet=(22, 13, 1.7), BarbedWireBat=(9, 16, 2.1))
 RIVET = dict(FireAxe=(25, 16.5, 1.8), Sledgehammer=(56, 15, 5.0), HuntingKnife=(16, 16, 1.8))      # a pin on the LEFT side only: the two sides are not mirrors
 
 def build(Model, key):
-    m = Model(key, *placing(key))
+    m = Model(key, *(PLACE.get(key) or placing(key)))
     for name, poly, hw in MELEE[key]: m.prism(name, poly, hw, None, 0, True, .6)
     if key == 'BarbedWireBat':      # the drawing's black line round the barbs would read as a thick band of wire: cut it, the barbs stay
         A = m.g.A; rows = [y for y in range(A.shape[0]) if y < 12 or y > 20]
