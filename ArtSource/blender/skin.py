@@ -196,8 +196,7 @@ def lamp_spots():
             west = next((k for k in (1, 2, 3) if at(x - k, y) == '#'), None)
             if west: out.append(('west', x - west + 1, y))
     return out
-# ------------------------------------------------------------ lamp designs offered to Yan (2026-12-28, "im unsure on the lights"): LAMPS=A or B builds them; unset keeps today's. Delete the loser once he picks.
-LAMPS = os.environ.get('LAMPS')
+# ------------------------------------------------------------ lamps (Yan, 2026-12-28: wall lamp A and the plain beacon; both floodlights, "they need to light up the corridor")
 def disc(x, y, z, rx, rz, depth, col, seg=16, shade=True):
     """An oval plate facing the camera: rx wide, rz tall, standing from y back to y - depth toward you."""
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=1, radius2=1, depth=1)
@@ -213,27 +212,19 @@ def lamp_oval(x, y, z, warm=True):
     for dx in (-1.6, 1.6): box(x + dx - .28, y - 2.6, cz - 2.9, x + dx + .28, y - 2.1, cz + 2.9, CAGE, shade=False)
     box(x - 3.6, y - 2.6, cz - .3, x + 3.6, y - 2.1, cz + .3, CAGE, shade=False)
     box(x - 1.7, y - .6, z + 6.6, x + 1.7, y + 1.4, z + 9.0, RIM, bev=.35); box(x - .3, y - .9, z + 7.5, x + .3, y - .6, z + 8.1, CAGE, shade=False)   # the cable box
-def lamp_well(x, y, z, warm=True):
-    """B: a mine pendant - a cable box on a wall plate, a round hood, a hanging glass in a wire cage."""
-    y += 1.4
-    glass, core = (hx('ffe9a8'), hx('fffbe6')) if warm else (hx('b0241a'), hx('ff5a40'))
-    box(x - 2.2, y + .4, z + 6.4, x + 2.2, y + 1.6, z + 10.4, IRON, bev=.4)                                   # wall plate
-    box(x - 1.6, y - 1.4, z + 7.2, x + 1.6, y + .4, z + 9.6, RIM, bev=.35)                                    # the cable box
-    cyl(x, y - 2, z + 5.6, z + 7.2, 1.2, RIM, 10); cyl(x, y - 2, z + 5.0, z + 5.8, 3.4, hx('50575c'), 14, ry=1.3)      # neck, a shallow hood
-    cyl(x, y - 2, z + .4, z + 5.0, 2.4, glass, 12, ry=1.2); rock(x, y - 2, z + .5, 2.4, 1.2, 1.3, [glass], rough=.01, sub=1)
-    box(x - .7, y - 3.6, z + 1.2, x + .7, y - 3.3, z + 4.2, core, shade=False)
-    for dx in (-2.6, 0, 2.6): box(x + dx - .25, y - 3.9 + abs(dx) * .3, z - 1.0, x + dx + .25, y - 3.5 + abs(dx) * .3, z + 5.0, CAGE, shade=False)
-    for zz in (z - 1.0, z + 2.4): box(x - 2.85, y - 3.8, zz, x + 2.85, y - 3.4, zz + .45, CAGE, shade=False)
-JUNCTION = {'A': 16.2, 'B': 16.8}.get(LAMPS, 13.6)                                                            # the height the cable meets each wall lamp at
+JUNCTION = 16.2                                                                                               # the height the cable meets each wall lamp at (its cable box)
 FYEL, HOUS = hx('9d8434'), hx('26292c')
-def head(cx, y, z, w, h, lit, grid=(3, 2)):
-    """A floodlight head: dark housing, a visor over a lens cut into cells."""
-    box(cx - w / 2, y, z, cx + w / 2, y + 2.6, z + h, HOUS, bev=.45)
-    box(cx - w / 2 - .2, y - 1.6, z + h - .5, cx + w / 2 + .2, y + .2, z + h + .5, hx('3c4145'), bev=.15)      # visor
-    box(cx - w / 2 + .7, y - .4, z + .7, cx + w / 2 - .7, y, z + h - .9, hx('fff3c4') if lit else hx('7b8a94'), shade=False)
-    nx, nz = grid; iw, ih = w - 1.4, h - 1.6
-    for i in range(1, nx): box(cx - iw / 2 + iw * i / nx - .16, y - .6, z + .7, cx - iw / 2 + iw * i / nx + .16, y - .35, z + h - .9, HOUS, shade=False)
-    for j in range(1, nz): box(cx - iw / 2, y - .6, z + .7 + ih * j / nz - .16, cx + iw / 2, y - .35, z + .7 + ih * j / nz + .16, HOUS, shade=False)
+def head(cx, y, z, h, lit):
+    """A floodlight head in SIDE VIEW, aimed west along the corridor (the game mirrors the sprite for the eastward ones): rear cap, deep body, a wide rim, the bulging glass and a hood reaching out over it.
+    shortcut: flat profile, not a turned box: the view's shear made a turned head read as tipped toward the floor."""
+    lens, hot = (hx('ffeeb0'), hx('fffdf0')) if lit else (hx('8c9ca8'), hx('b4c2cc'))
+    box(cx + 3.0, y - .2, z + 1.8, cx + 4.8, y + 1.6, z + h - 1.8, IRON, bev=.5)                                # rear cap
+    box(cx - 2.4, y - .6, z + .9, cx + 3.2, y + 1.8, z + h - .9, HOUS, bev=.6)                                  # body
+    for x in (cx - .2, cx + 1.4): box(x, y - .9, z + 1.6, x + .5, y - .6, z + h - 1.6, hx('3c4246'), shade=False)     # cooling ribs
+    box(cx - 4.2, y - 1.0, z - .1, cx - 2.2, y + 1.8, z + h + .1, hx('565d63'), bev=.3)                         # the rim round the glass
+    box(cx - 6.2, y - 1.2, z + .7, cx - 4.1, y + 1.4, z + h - .7, lens, bev=.5, shade=False)                    # the glass, seen edge on
+    box(cx - 5.7, y - 1.5, z + h * .3, cx - 4.4, y - 1.2, z + h * .7, hot, shade=False)
+    box(cx - 7.6, y - 1.2, z + h - .1, cx - 3.0, y + 1.6, z + h + .9, hx('44494e'), bev=.2)                     # the hood
 def genset(lit):
     for x in (2.2, 11.8): box(x, 1.2, 0, x + 2, 3, 2.2, BLACK, bev=.6)                                        # wheels
     box(1.4, 1.6, 1.4, 14.6, 6.6, 7.6, FYEL, bev=.8)
@@ -241,22 +232,23 @@ def genset(lit):
     box(9.2, 1.2, 3.2, 13.2, 1.6, 6.4, IRON); box(10, 1.0, 4.4, 10.9, 1.2, 5.4, hx('5ad070') if lit else hx('33403a'), shade=False); box(11.6, 1.0, 4.4, 12.5, 1.2, 5.4, hx('8a2a20'), shade=False)
     rod((14.4, 5, 3), (15.6, 6, .3), .35, BLACK, 6)
 def flood_tower(lit):
-    def build():                                                     # A: 16 x 30: a light tower - slim tall mast, a crossbar, two boxed heads
+    def build():                                                     # A: 16 x 40: a light tower - a stout mast, two heads one over the other, both aimed the same way
         genset(lit)
-        rod((8, 4.4, 7.4), (8, 4.4, 14), .9, STEEL[2], 8); rod((8, 4.4, 14), (8, 4.4, 22), .55, STEEL[3], 8)
-        box(6.8, 3.6, 13.4, 9.2, 5.2, 14.6, IRON)
-        box(2.4, 4.0, 21.4, 13.6, 4.8, 22.4, STEEL[2])
-        for cx in (4.2, 11.8): head(cx, 2.6, 22.4, 6.4, 5.4, lit)
+        rod((9, 4.4, 7.4), (9, 4.4, 15), 1.4, STEEL[2], 10); rod((9, 4.4, 15), (9, 4.4, 30), 1.0, STEEL[3], 10)
+        box(7.4, 3.2, 14.2, 10.6, 5.6, 15.8, IRON)
+        for z in (19.5, 26.5):
+            box(6.6, 3.8, z + 1.8, 9.4, 4.8, z + 3, STEEL[2])
+            head(8.2, 3.4, z, 5.8, lit)
     return build
 def flood_panel(lit):
-    def build():                                                     # B: 16 x 28: one wide LED panel on a yoke, a shorter twin-leg mast
+    def build():                                                     # B: 16 x 36: one big panel on a yoke and twin posts
         genset(lit)
-        for x in (3.6, 12.4): rod((x, 4.4, 7.4), (x, 4.4, 17.6), .55, STEEL[2], 8)
-        box(3.6, 4.0, 12, 12.4, 4.6, 12.8, STEEL[1])
-        for x in (1.0, 14.0): box(x, 3.6, 16.6, x + 1, 4.8, 21.4, STEEL[3])                                    # the yoke
-        head(8, 2.4, 16.8, 13.2, 8, lit, grid=(4, 2))
+        for x in (7, 11.6): rod((x, 4.4, 7.4), (x, 4.4, 18), .75, STEEL[2], 8)
+        box(6.4, 3.8, 12, 12.2, 4.8, 13.2, STEEL[1])
+        box(7.6, 3.2, 17.2, 11.4, 5.2, 19, IRON)
+        head(8.6, 3.2, 18.4, 10, lit)
     return build
-def beacon_new(lit):
+def b_beacon(lit):
     def build():                                                     # 10 x 12: one plate, one bracket, a red dome in two guard hoops
         box(2.0, 3.8, .6, 8.0, 4.6, 7.4, hx('45494d'), bev=.35)                                                # base plate
         for x in (2.9, 7.1): box(x - .3, 3.5, 1.3, x + .3, 3.8, 1.9, RIM, shade=False)
@@ -275,7 +267,7 @@ def fittings(H):
     for x, row in north:
         cx, y = x * 16 + 8, Y(row)
         box(cx - 3, y + 1.4, 9, cx + 3, y + 6, 12, STEEL[0])                       # the stud it is bolted on, hidden behind the lamp: anything showing above the hood catches the light as a block
-        {'A': lamp_oval, 'B': lamp_well}.get(LAMPS, lamp_cage)(cx, y - .6, 8.4)
+        lamp_oval(cx, y - .6, 8.4)
     runs = []                                                             # lamps in one straight stretch of wall share a cable
     for x, row in north:
         if runs and runs[-1][-1][1] == row and x - runs[-1][-1][0] <= 14 and 'D' not in ROCKMAP[row - 1][runs[-1][-1][0]:x]: runs[-1].append((x, row))
@@ -303,7 +295,7 @@ def fittings(H):
         if k != 'west': continue
         ex, y = x * 16, H - row * 16 - 9
         box(ex - 9, y, 16, ex - 4, y + 4, 19, STEEL[1], bev=.5); rod((ex - 6, y + 2, 19), (ex - 6, y + 2, 23), .7, STEEL[2])
-        rod((ex - 6, y + 2, 23), (ex + 2, y + 2, 23), .7, STEEL[2]); {'A': lamp_oval, 'B': lamp_well}.get(LAMPS, lamp_cage)(ex + 2, y + 2, 18.4)
+        rod((ex - 6, y + 2, 23), (ex + 2, y + 2, 23), .7, STEEL[2]); lamp_oval(ex + 2, y + 2, 18.4)
         for p, q in (((ex - 6, y + 2, 19), (ex - 14, y + 9, 16)), ((ex - 14, y + 9, 16), (ex - 15, y + 22, 16))): rod(p, q, .45, hx('141516'), 5)
 def walls():
     global SINK
@@ -340,6 +332,7 @@ def walls():
         box(i, H - 1 - j, 0, i + 1, H - j, WH - 7, hx('232327'), shade=False)
     # ---- the face and the ragged rim: broken stones of many sizes stood along the curve
     gy, gx = np.gradient(ndimage.gaussian_filter(solid.astype(float), 3))
+    beacons = [(x * 16 + 40, row * 16) for k, x, row in lamp_spots() if k == 'north']          # a beacon hangs two tiles along from a wall lamp
     border = solid & (deep <= 1.5)
     order = np.argwhere(border); np.random.default_rng(3).shuffle(order); taken = np.zeros((H, W), bool)
     for j, i in order.tolist():
@@ -353,7 +346,7 @@ def walls():
         w = rnd.uniform(7.5, 14); d = rnd.uniform(7.5, 10); hh = rnd.uniform(.62, 1.0) * 13.5   # upright broken slabs, steep sides: a face, not a heap
         chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, CLIFF, jit=.13, prof=((0, 1.0, 6), (rnd.uniform(.72, .85), .97, 6), (1.0, .72, 4)))
         chunk(x + nx * 5.5 + rnd.uniform(-2.5, 2.5), y + ny * 5.5, 9, w * rnd.uniform(1.1, 1.4), d, 14.8 - 9 - rnd.uniform(0, 1.5), CLIFF)      # the rolled-over edge
-        if rnd.random() < .1: chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
+        if rnd.random() < .1 and not any(abs(i - bx) < 14 and abs(j - by) < 24 for bx, by in beacons): chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
     fittings(H)
     gathered(); SINK = None
 
@@ -530,14 +523,6 @@ def rod(a, b, r, col, seg=8):
     bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2); return emit(bm, col)
 # ------------------------------------------------------------ the lab's bulkhead: a concrete collar three tiles wide cast between the two rock faces, a steel frame, the door recessed in it
 CAST2 = rgb('585a55', '5e605a', '535550')
-def lamp_cage(x, y, z, warm=True):
-    """A caged bulkhead lamp: iron backplate, hood, glass, bars across it."""
-    box(x - 4, y - .2, z - 1, x + 4, y + 1.6, z + 6, hx('33363a'), bev=.8)
-    box(x - 2.8, y - 1.6, z, x + 2.8, y - .1, z + 4.6, hx('fff2bc') if warm else hx('8a2018'), bev=1.1, shade=False)
-    box(x - 1.4, y - 1.8, z + 1, x + 1.4, y - 1.5, z + 3.6, hx('ffffe8') if warm else hx('b03020'), shade=False)
-    for dx in (-1.9, 1.9): box(x + dx - .3, y - 2.2, z - .4, x + dx + .3, y - 1.7, z + 5, hx('26282a'), shade=False)
-    box(x - 3.2, y - 2.2, z + 2.1, x + 3.2, y - 1.7, z + 2.6, hx('26282a'), shade=False)
-    box(x - 3.6, y - 2.6, z + 5, x + 3.6, y + 1.4, z + 6.2, hx('5a6064'), bev=.4)
 def door(kind):
     """Canvas 56 x 48 map px, 2 px a map px; the ground line at the bottom, the door's tile centred. All three faces share one seed: only what differs between closed and open may move."""
     name = 'w_wall_10_' + kind; clear(); rnd.seed(11)
@@ -572,7 +557,7 @@ def door(kind):
     box(43.6, yf - 1.6, 5.6, 44.4, yf - 1.3, 9, hx('08090a'), shade=False); box(42.8, yf - 1.6, 10.4, 45.2, yf - 1.3, 11.3, lit, shade=False)
     box(41.6, yf - .8, 17, 46.4, yf + .2, 20.4, STEEL[0], bev=.4); box(42.4, yf - 1.3, 17.8, 45.6, yf - .8, 19.6, lit, bev=.5, shade=False)    # locked / open lamp
     for x_ in (7, 13, 43, 49): rod((x_, yf + 4, 30.5), (x_, yf + 4, 33.5), .8, STEEL[1], 6)                                       # anchor bolts
-    lamp_cage(X, yf - 1.4, 26)                                                                                                  # the lamp over the door
+    lamp_oval(X, yf - 1.4, 26)                                                                                                  # the lamp over the door
     conduit = hx('1d1f21')
     for p, q in (((X + 2.6, yf - 1.1, 28.5), (48.5, yf - 1.1, 28.5)), ((48.5, yf - 1.1, 28.5), (48.5, yf - 1.1, 8)), ((48.5, yf - 1.1, 8), (46.6, yf - 1.1, 8))): rod(p, q, .45, conduit, 6)
     col, n, z, a = render(56, 48, 2)
@@ -625,30 +610,6 @@ def own(name, build, w, h, s=2):
     c, _ = finish(col, n, z, a, seed=7, grime=.6, ao=False, rim=.45)
     Image.fromarray((c * 255 + .5).astype(np.uint8), 'RGBA').save(f'{OUT}/Props/blender_{name}.bytes', 'PNG')
 YELLOW = hx('d9ad1c'); BLACK = hx('232326')
-def b_worklight(lit):
-    def build():                                                     # 16 x 20 map px, ground at y 1: a site floodlight on its own generator - the box is as wide as the tile it blocks; the heads face WEST (the game flips it)
-        for x in (1.6, 13): box(x, 1, 0, x + 1.6, 7, 1.4, BLACK, bev=.3)                                  # skids
-        box(2, 1.4, 1.2, 14, 6.4, 7.4, YELLOW, bev=.9)
-        for i in range(4): box(3.2 + i * 1.3, 1.1, 2.6, 4 + i * 1.3, 1.4, 5.8, BLACK, shade=False)          # cooling slots
-        box(9.4, 1.0, 3, 12.6, 1.4, 6, STEEL[1]); box(10, .8, 4.2, 10.8, 1.0, 5.2, hx('b0281e'), shade=False); box(11.4, .8, 3.6, 12, 1.0, 4.2, hx('5ad070') if lit else hx('33403a'), shade=False)
-        box(2.6, 2.4, 7.2, 13.4, 3.2, 8, BLACK)                                                            # the handle rail
-        rod((8, 4.4, 7), (8, 4.4, 14), .8, STEEL[2])
-        rod((4.6, 4, 14), (11.4, 4, 14), .55, STEEL[1])
-        for cx in (4.8, 11.2):                                                                             # two heads, turned west
-            box(cx - 2.7, 2.6, 13.4, cx + 2.7, 5.4, 18.4, BLACK, bev=.7, rot=-.5)
-            box(cx - 3.0, 2.0, 14.0, cx + 1.2, 2.5, 17.8, hx('fff3c4') if lit else hx('6d7880'), rot=-.5, shade=False)
-        for p, q in (((8, 5, 14), (9.6, 6.4, 8)), ((14, 5, 4), (15.6, 6, .3))): rod(p, q, .35, BLACK, 6)
-    return build
-def b_beacon(lit):
-    def build():                                                     # 10 x 12 map px; the game hangs it with its centre 5 px up: horn below, red dome above
-        box(1, 3.6, .4, 9, 4.6, 9, hx('4a4e52'), bev=.5)                                                   # its bracket plate
-        for x, z in ((2, 1.6), (8, 1.6), (2, 7.8), (8, 7.8)): box(x - .5, 3.2, z - .5, x + .5, 3.7, z + .5, hx('b8bcbe'), shade=False)
-        box(2.2, 1, .2, 7.8, 3.5, 3.2, hx('1b1b1e'), bev=.8); cyl(5, 1, 1.2, 2.4, 1.3, hx('46505a'), 10)
-        box(2.4, .8, 3.4, 7.6, 3.8, 5, hx('d8d4c4'), bev=.4); box(3.4, .5, 3.8, 6.6, .9, 4.6, hx('b01a1a'), shade=False)
-        dome = hx('ff4a32') if lit else hx('6a1614')
-        cyl(5, 2.2, 5, 6.6, 2.3, dome, 12); rock(5, 2.2, 6.6, 2.3, 2.3, 1.9, [dome], rough=.02, sub=1)
-        box(3.6, -.4, 6.6, 4.5, 0, 7.6, hx('ffd0c0') if lit else hx('a0504a'), shade=False)
-    return build
 # ------------------------------------------------------------ floors: 128 x 128 map px, wraps both ways, 1 px a map px (the ground is painted at that)
 G = 128
 def tile(n):
@@ -711,10 +672,9 @@ family('p_rustbarrel_', b_barrel); family('p_rubble_', b_rubble)
 sprite('p_stash_footlocker_0', b_footlocker(False), 2); sprite('p_stash_footlocker_open_0', b_footlocker(True), 2)
 for k in ('badgedoor', 'badgedoor_on', 'dooropen'): door(k)
 for n in sorted(k for k in META if k.startswith('d_') and k.split('_')[1] in ('blood', 'bloodtrail', 'oldblood', 'clawmarks', 'bones', 'oldbones', 'crack', 'litter', 'oil', 'pebbles')): shaped(n)
-flood, fh = {'A': (flood_tower, 34), 'B': (flood_panel, 32)}.get(LAMPS, (b_worklight, 20))
-wall = {'A': lamp_oval, 'B': lamp_well}.get(LAMPS, lamp_cage)
-own('worklight_off', flood(False), 16, fh); own('worklight_on', flood(True), 16, fh)
-own('walllamp_red', lambda: wall(5, 2.6, 1.5, False), 10, 20 if LAMPS else 12); beacon = beacon_new if LAMPS else b_beacon; own('beacon_off', beacon(False), 10, 12); own('beacon_on', beacon(True), 10, 12)
+own('worklight_off', flood_tower(False), 16, 40); own('worklight_on', flood_tower(True), 16, 40)     # two floodlights, mixed down the corridor (Beacon.LampVariant)
+own('worklightb_off', flood_panel(False), 16, 36); own('worklightb_on', flood_panel(True), 16, 36)
+own('walllamp_red', lambda: lamp_oval(5, 2.6, 1.5, False), 10, 16); own('beacon_off', b_beacon(False), 10, 12); own('beacon_on', b_beacon(True), 10, 12)
 tile(256); ground('g_cavefloor_pl', g_cave); tile(128); ground('g_concrete_pl', g_concrete)
 
 # pack: shelves, 1024 wide; meta lines as ArtSource/world/pack.py writes them

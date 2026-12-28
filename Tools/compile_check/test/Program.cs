@@ -5921,7 +5921,7 @@ static class Program {
     var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
     var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
     var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
-    var own = new[] { "worklight_off", "worklight_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
+    var own = new[] { "worklight_off", "worklight_on", "worklightb_off", "worklightb_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
     Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the view's lamps have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
     const string Z = WorldArt.SkinZone;
     try {
@@ -5948,6 +5948,14 @@ static class Program {
       }
       Check(steps > 1000 && pinched == 0, $"Taken in Blender: the curved walls pinch no way through ({pinched} of {steps} steps between open tiles touch rock)");
       Check(curved > 50, $"Taken in Blender: the rock curves onto open tiles and walking and bullets know it ({curved} tiles)");
+      var floods = WorldArt.PlacedLights(0, 0, TerrainMap.Width - 1, TerrainMap.Height - 1).Where(l => l.Dir != 0f).ToList();
+      bool match = floods.Count == Beacon.LampSpots.Count && floods.Select((l, i) => l.Dir == (MathF.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f)).All(v => v);
+      Check(match && floods.Any(l => l.Dir > 0) && floods.Any(l => l.Dir < 0) && Enumerable.Range(0, floods.Count).Select(Beacon.LampVariant).Distinct().Count() == 2, $"Taken in Blender: {floods.Count} floodlights, both designs, each throwing light the way it faces");
+      var east = floods.First(l => l.Dir > 0); var bake = WorldArt.BakeLight(east); Array.Clear(bake.Mask, 0, bake.Mask.Length);
+      (float ahead, float behind) Lit() { int r = 80, gx = (int)east.X - r, gy = (int)east.Y - r; var lr = new float[4 * r * r]; var lg = new float[4 * r * r]; var lb = new float[4 * r * r];
+        WorldArt.AddLight(bake, 0f, lr, lg, lb, gx, gy, 2 * r, 2 * r); int row = (r + 8) * 2 * r; return (lr[row + r + 50], lr[row + r - 50]); }
+      int was = Story.Step("taken"); var dark = Lit(); Story.SetStep("taken", 4); var lit = Lit(); Story.SetStep("taken", was);
+      Check(dark.ahead == 0f && lit.ahead > 0.1f && lit.behind == 0f, $"Taken in Blender: a floodlight is dark before the alarm, then lights ahead of it and not behind ({dark.ahead:0.00}, {lit.ahead:0.00}, {lit.behind:0.00})");
       WorldArt.Blender = false; Check(!WorldArt.RockOn, "Taken in Blender: the original dungeon keeps its square walls");
     } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }

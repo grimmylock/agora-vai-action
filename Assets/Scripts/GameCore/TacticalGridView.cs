@@ -1625,6 +1625,7 @@ namespace GameCore
             for (int i = 0; i < n; i++)
             {
                 var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
+                WorkLightArt.Pick(Beacon.LampVariant(i));
                 if (WorkLightArt.Have)   // Yan's own pixel art (WorkLightArt.cs): one sprite, the code-drawn parts hidden; the glow below still applies
                 {
                     var sr0 = _lampR[b]; sr0.gameObject.SetActive(true); sr0.sprite = on ? WorkLightArt.On : WorkLightArt.Off; sr0.color = Color.white; sr0.flipX = f > 0f;   // the PNG's LED faces left: flipped for the lamps that face east

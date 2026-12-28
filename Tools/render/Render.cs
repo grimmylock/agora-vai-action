@@ -145,6 +145,7 @@ static class RenderMain {
         if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen, TerrainMap.GetTile(x, y).Look);
       if (Environment.GetEnvironmentVariable("VIEWLAMPS") == "2") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // alarm on: the ceiling lights turn red, as Tier2Story.RedLights does
         if (TerrainMap.GetTile(x, y).Look == "light") TerrainMap.SetTileType(x, y, TileType.Empty, "redlight");
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") == "2") Story.SetStep("taken", 4);   // ...and the floodlights' light is on
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
@@ -152,12 +153,12 @@ static class RenderMain {
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
       if (Environment.GetEnvironmentVariable("VIEWLAMPS") is string vl && WorldArt.SkinOn) {   // the lamps the game's VIEW draws (not in the atlas), at the game's own cells: 1 = before the alarm, 2 = alarm on. Their pictures are 2 px a map px.
         bool alarm = vl == "2";
-        void Stamp(string name, float cx, float bottom) {   // cx = middle, bottom = lower edge, both in tiles, y south
+        void Stamp(string name, float cx, float bottom, bool flip = false) {   // cx = middle, bottom = lower edge, both in tiles, y south
           var t = WorldArt.OwnTexture(name); if (t == null) return; var p = t.GetPixels32();
           int W = t.width * xs / 2, H = t.height * xs / 2, x0 = (int)Math.Round(cx * 16 * xs) - W / 2, y1 = (int)Math.Round(bottom * 16 * xs);
           for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
-            var c = p[(j * 2 / xs) * t.width + i * 2 / xs]; int x = x0 + i, y = y1 - 1 - j; if (c.a < 128 || x < 0 || y < 0 || x >= w || y >= h) continue; px[(h - 1 - y) * w + x] = c; } }
-        foreach (var s in Beacon.LampSpots) Stamp(alarm ? "worklight_on" : "worklight_off", s.x + 0.5f, s.y + 0.8f);
+            int u = i * 2 / xs; var c = p[(j * 2 / xs) * t.width + (flip ? t.width - 1 - u : u)]; int x = x0 + i, y = y1 - 1 - j; if (c.a < 128 || x < 0 || y < 0 || x >= w || y >= h) continue; px[(h - 1 - y) * w + x] = c; } }
+        for (int i = 0; i < Beacon.LampSpots.Count; i++) { var s = Beacon.LampSpots[i]; Stamp((Beacon.LampVariant(i) == 1 ? "worklightb" : "worklight") + (alarm ? "_on" : "_off"), s.x + 0.5f, s.y + 0.8f, Math.Cos(Beacon.LampFacing(i)) >= 0); }
         foreach (var s in Beacon.Spots) Stamp(alarm ? "beacon_on" : "beacon_off", s.x + 0.5f + Beacon.SkinShift, s.y + 0.5f - 0.85f + 7f / 16f);
         if (alarm) foreach (var s in WorldArt.WallLamps) Stamp("walllamp_red", s.x, s.y + 1.3f / 16f);
       }

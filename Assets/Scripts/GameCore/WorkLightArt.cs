@@ -10,16 +10,27 @@ namespace GameCore
     public static class WorkLightArt
     {
         public const float Ppu = 96f; public const string Dir = "Sprites/Props/";
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetCaches() { _tried = false; Off = On = null; }   // 2026-12-10 (review A10): a second Play run kept _tried with destroyed sprites
-        static bool _tried, _skin; public static Sprite Off, On; public static Vector2 Head;   // Head: from the pivot, in tiles (x in the PNG's own direction, i.e. +x = right of the unflipped picture; y up)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetCaches() { _loaded.Clear(); Off = On = null; }   // 2026-12-10 (review A10): a second Play run kept _tried with destroyed sprites
+        public static Sprite Off, On; public static Vector2 Head; static int _variant;
+        static readonly System.Collections.Generic.Dictionary<(bool skin, int v), (Sprite off, Sprite on, Vector2 head)> _loaded = new System.Collections.Generic.Dictionary<(bool, int), (Sprite, Sprite, Vector2)>();
+          // Head: from the pivot, in tiles (x in the PNG's own direction, i.e. +x = right of the unflipped picture; y up)
 
         public static bool Have { get { Load(); return Off != null && On != null; } }
+        /// <summary>Makes Off, On and Head those of one lamp's design (only the Blender map has more than one).</summary>
+        public static void Pick(int variant) { _variant = variant; Load(); }
 
         static void Load()
         {
-            if (_tried && _skin == WorldArt.SkinOn) return; _tried = true; _skin = WorldArt.SkinOn; Off = On = null;   // the Blender version of the map has its own two pictures
-            float ppu = _skin ? 32f : Ppu;
-            var a = _skin ? WorldArt.OwnTexture("worklight_off") : Resources.Load<Texture2D>(Dir + "worklight_off"); var b = _skin ? WorldArt.OwnTexture("worklight_on") : Resources.Load<Texture2D>(Dir + "worklight_on");
+            bool skin = WorldArt.SkinOn; var key = (skin, skin ? _variant : 0);
+            if (_loaded.TryGetValue(key, out var got)) { Off = got.off; On = got.on; Head = got.head; return; }
+            Off = On = null; Head = default; Read(skin, key.Item2); _loaded[key] = (Off, On, Head);
+        }
+
+        static void Read(bool skin, int variant)
+        {
+            string set = variant == 1 ? "worklightb" : "worklight";   // the Blender version of the map has its own pictures, two designs
+            float ppu = skin ? 32f : Ppu;
+            var a = skin ? WorldArt.OwnTexture(set + "_off") : Resources.Load<Texture2D>(Dir + "worklight_off"); var b = skin ? WorldArt.OwnTexture(set + "_on") : Resources.Load<Texture2D>(Dir + "worklight_on");
             if (a == null || b == null || a.width != b.width || a.height != b.height) { if (a != null || b != null) Debug.LogWarning("[worklight] needs worklight_off.png and worklight_on.png with the same size in Resources/Sprites/Props"); return; }
             a.filterMode = b.filterMode = FilterMode.Point;
             var pivot = new Vector2(0.5f, 0f);

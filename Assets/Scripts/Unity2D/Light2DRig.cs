@@ -114,7 +114,8 @@ namespace GameCore
         void Points(Player p)
         {
             var src = Lighting.Placed(); float u = TileUnits(); var near = new List<(float d, WorldArt.PointLight l)>();
-            foreach (var l in src) { float tx = l.X / WorldArt.Px, ty = l.Y / WorldArt.Px, d = Mathf.Sqrt((tx - p.X) * (tx - p.X) + (ty - p.Y) * (ty - p.Y)); if (d <= 36f) near.Add((d, l)); }
+            foreach (var l in src) { if (l.Dir != 0f) continue;   // the floodlights have their own spot (WorkLights)
+                float tx = l.X / WorldArt.Px, ty = l.Y / WorldArt.Px, d = Mathf.Sqrt((tx - p.X) * (tx - p.X) + (ty - p.Y) * (ty - p.Y)); if (d <= 36f) near.Add((d, l)); }
             near.Sort((a, b) => a.d.CompareTo(b.d));
             int n = Mathf.Min(near.Count, 32);
             while (_points.Count < n) { _points.Add(Make("Point" + _points.Count, Light2D.LightType.Point)); _flicker.Add(0f); _base.Add(1f); }
@@ -342,6 +343,7 @@ namespace GameCore
                 var L = _lamps[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.LampSpots[i]; L.gameObject.SetActive(true);
                 var w = TacticalGridView.GridToWorld(s.x, s.y); float fs = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f;
+                WorkLightArt.Pick(Beacon.LampVariant(i));
                 L.transform.position = WorkLightArt.Have ? new Vector3(w.x - WorkLightArt.Head.x * fs * u, w.y + Mathf.Min(WorkLightArt.Head.y - 0.3f, 0.4f) * u, 0f)   // the lamp head found in Yan's sprite (feet = cell centre - 0.3), but kept inside the lamp's own cell: the head is drawn ~1.1 tiles up, which is inside the wall's shadow caster, and a light inside a caster lights nothing
                                                          : new Vector3(w.x + 0.15f * fs * u, w.y + 0.3f * u, 0f);
                 L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.LampFacing(i) * Mathf.Rad2Deg - 90f);

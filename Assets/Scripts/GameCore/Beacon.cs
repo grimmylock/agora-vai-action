@@ -41,6 +41,8 @@ namespace GameCore
         public static bool LampAt(int x, int y) { if (TerrainMap.ZoneId != Tier2Story.Maze) return false; var _ = LampSpots; return _lampSet.Contains((x, y)); }
         /// <summary>The Blender map: a wall lamp hangs at each ceiling light's column, so the beacons sit two tiles along from them.</summary>
         public static float SkinShift => WorldArt.SkinOn ? 2f : 0f;
+        /// <summary>The Blender map mixes two floodlight designs down the corridor, both ways round (same on every machine).</summary>
+        public static int LampVariant(int i) => i / 2 % 2;
         public static float LampFacing(int i) => i % 2 == 0 ? 0f : 3.14159265f;      // radians, world angle (y up): east, west, east...
         public static void Reset() { _tiles = null; _ltiles = null; ClientZone = null; }
     }
