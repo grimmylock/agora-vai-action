@@ -19,7 +19,7 @@ public static partial class AutoCheck
         _case = "suit"; TestingGround.Start(); yield return Idle(60); try { TestingGround.Clear(); } catch { } var p = Player.Current; int x0 = p.X, y0 = p.Y; Atmosphere.Current = Weather.Clear; MacroState.Current.Hour = 12f; float dt0 = Time.captureDeltaTime;
         var suit = ShopDatabase.Items.FirstOrDefault(d => d.Name == "Contractor Plate Carrier"); if (suit != null) TestingGround.Take(p, suit, true); else Prof.Add("suit: no Contractor Plate Carrier in the shop list (filmed in the starting clothes)");
         if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>(); if (Mouse.current == null) InputSystem.AddDevice<Mouse>();      // batch mode has neither, and without a keyboard the world stands still
-        _suitView = UnityEngine.Object.FindFirstObjectByType<TacticalGridView>(); Time.captureDeltaTime = 1f / 30f;
+        _suitView = UnityEngine.Object.FindFirstObjectByType<TacticalGridView>(); Time.captureDeltaTime = 1f / 30f; LiveGun.On = Environment.GetEnvironmentVariable("AUTOCHECK_LIVE") == "1";      // the live 3D weapons, with their own swings
         try
         {
             if (only == null || only == "" || only == "acts") yield return SuitActs(p, x0, y0); if (only == "acts") yield break;
@@ -46,7 +46,7 @@ public static partial class AutoCheck
                 SuitSheet("suit_soldier_" + key, cells); try { TestingGround.Clear(); } catch { }
             }
         }
-        finally { PlayerController.TestInput = null; PlayerController.TestAt = null; SuitPose.On = true; Time.captureDeltaTime = dt0; }
+        finally { PlayerController.TestInput = null; PlayerController.TestAt = null; SuitPose.On = true; LiveGun.On = false; Time.captureDeltaTime = dt0; }
     }
 
     // Every other action, through the real controls where there are some. who = whom the camera follows; wide = 9 x 7.5 tiles instead of 3 x 2.5.

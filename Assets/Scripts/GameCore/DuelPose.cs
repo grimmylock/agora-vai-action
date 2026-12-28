@@ -88,7 +88,7 @@ namespace GameCore
         /// <summary>One frame. `deg` = the aim on screen; `hitIn` = seconds to the next blow while he winds up (NaN when it is not known).</summary>
         public void Update(Melee.Charge c, float deg, float hitIn, float now, float dt)
         {
-            Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : IsVerger ? HeldPoseMath.Style.Verger : Who == Visor ? HeldPoseMath.Style.Visor : HeldPoseMath.Style.Chop; int n = SetOf(Who).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
+            _free = Real && Suit; if (Suit && _wind && c.SwingFrom < 0f) _let = now; Turn(deg); var st = IsKing ? HeldPoseMath.Style.King : IsVerger ? HeldPoseMath.Style.Verger : Who == Visor ? HeldPoseMath.Style.Visor : HeldPoseMath.Style.Chop; int n = SetOf(Who).Length, move = ((c.Move % n) + n) % n; float pace = Mathf.Max(0.1f, c.Pace);
             bool wind = c.SwingFrom >= 0f; float chop = HeldPoseMath.ChopOf(st, move) / pace, hitAt = c.SwungAt + HeldPoseMath.WindUp / pace + chop;
             if (wind && (!_wind || move != _pose)) Begin(move, Mathf.Min(now, c.SwingFrom), now);
             else if (!wind && c.SwungAt > _swung + 0.1f && !(_wind && move == _pose)) Begin(move, Mathf.Min(now, hitAt - chop), now);     // a swing with no wind-up of its own (the zigzag's later legs, the catch)
@@ -99,7 +99,7 @@ namespace GameCore
                 else if (c.SwungAt > _swung + 0.1f) { if (!_wind || Suit) _hit = hitAt; else if (_hit > now + 2f) _hit = now + chop; }      // the counter's own time stands: in a quick string the pose clock runs late
                 else if (_hit > now + (_wind ? 0f : 2f)) _pose = -1;                                 // the blow was called off
                 if (!wind) _end = Mathf.Max(_end, _hit + (Suit ? HeldPoseMath.Follow : 0.35f));
-                if (!wind && c.OpenUntil > _hit) _end = Mathf.Max(_end, c.OpenUntil); _go = Mathf.Max(_t0 + 0.1f, _hit - s); if (!wind && s > 0.3f) _go = _hit - s;
+                if (!wind && c.OpenUntil > _hit) _end = Mathf.Max(_end, c.OpenUntil); _go = Mathf.Max(_t0 + 0.1f, _hit - s); if (!wind && s > 0.3f) _go = _hit - s; if (_free && !SwingOf(_pose).Whirl) _go = RealGo();
                 if (c.BrokenAt > _t0 && now - c.BrokenAt < 0.9f || !wind && now > _end + Tail) _pose = -1;
             }
             if (c.SwungAt > -50f) _swung = c.SwungAt; _wind = wind;
@@ -108,7 +108,7 @@ namespace GameCore
             _trem = c.FeintAt > 0f && now >= c.FeintAt && now < c.FeintAt + 0.4f ? -28f * Mathf.Sin((now - c.FeintAt) / 0.4f * Mathf.PI) * (Left ? -1f : 1f) : 0f;      // a held blow: the arm flicks
             var want = _pose >= 0 ? At(now) : Rest(c, now); if (_trem != 0f) want = Roll(want, _trem);
             Now = !_init || _strike || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f)));
-            Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Suit) { Stance.Leg = Walk; Stance.Drop = Mathf.Min(Stance.Drop, 1); Stance.Hop = 0f; } if (OneHand) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true;
+            Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Suit) { Stance.Leg = Walk; Stance.Drop = Mathf.Min(Stance.Drop, 1); Stance.Hop = 0f; } if (OneHand) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true; _free = false;
         }
         void Begin(int move, float t0, float now) { _prev = _pose >= 0 && now - _hit < 0.4f ? _pose : -1; _prevHit = _hit; _odd = _prev >= 0 && !_odd; _from = Now; _pose = move; _t0 = t0; _hit = now + 9f; _end = 0f; }
 
@@ -146,7 +146,7 @@ namespace GameCore
         const float FlatMin = 0.72f, LongFull = 0.82f; static float LongMin = LongFull;      // players dodge on this shape: the shaft never points so far at us that it shrinks, and the weapon never shows only its edge
         static Pose Seen(Pose p)
         {
-            var d = p.D; float l = Mathf.Sqrt(d.x * d.x + d.y * d.y); if (l > 1e-3f && l < LongMin) p = Axes(p.H, new V(d.x / l * LongMin, d.y / l * LongMin, (d.z < 0f ? -1f : 1f) * Mathf.Sqrt(1f - LongMin * LongMin)), p.F);
+            if (_free) return p; var d = p.D; float l = Mathf.Sqrt(d.x * d.x + d.y * d.y); if (l > 1e-3f && l < LongMin) p = Axes(p.H, new V(d.x / l * LongMin, d.y / l * LongMin, (d.z < 0f ? -1f : 1f) * Mathf.Sqrt(1f - LongMin * LongMin)), p.F);
             var nv = V.Cross(p.D, p.F); float n = nv.z, f = p.F.z, a = Mathf.Sqrt(n * n + f * f); if (Mathf.Abs(n) >= FlatMin || a < 1e-3f) return p;
             float ph = Mathf.Atan2(f, n), lim = Mathf.Acos(Mathf.Min(FlatMin, a * 0.999f) / a), flip = n >= 0f ? 0f : Mathf.PI, r1 = Wrap(ph + lim + flip), r2 = Wrap(ph - lim + flip), r = Mathf.Abs(r1) < Mathf.Abs(r2) ? r1 : r2;
             p.F = p.F * Mathf.Cos(r) - nv * Mathf.Sin(r); return p;
@@ -177,7 +177,7 @@ namespace GameCore
         }
 
         bool Away => Aim >= 3;
-        Pose Stand() => Suit ? Flat(SuitStand[Who - Chop], SuitStand[Who - Chop], 0f, Away) : IsKing ? Flat(KingStand, KingStand, 0f, Away) : Who == Visor ? Flat(VisorStand, VisorStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
+        Pose Stand() => Suit ? Rested(Flat(SuitStand[Who - Chop], SuitStand[Who - Chop], 0f, Away)) : IsKing ? Flat(KingStand, KingStand, 0f, Away) : Who == Visor ? Flat(VisorStand, VisorStand, 0f, Away) : Flat(VergerStand[Aim], VergerStand[Aim], 0f, Away);
         Pose Rest(Melee.Charge c, float now) => Suit && Throwing(c, now) is Pose thrown ? thrown : now - c.BrokenAt < 0.9f ? Lerp3(K(-70, 40, 5, 9), K(-60, 40, 5, 9), 0f)                       // knocked aside
             : now - c.GuardAt < 0.5f ? Lerp3(K(-20, 24, 5, 6, 62), K(-10, 24, 5, 6, 62), 0f)                                                                  // the shaft held across him
             : c.OpenUntil > now && c.OpenFrom <= now ? Lerp3(K(30, -30, 5, 6), K(34, -30, 5, 6), 0f) : Stand();
@@ -188,6 +188,7 @@ namespace GameCore
         /// <summary>The weapon at `now` (the ghosts of a strike ask for a moment ago).</summary>
         public Pose At(float now)
         {
+            if (Real && Suit) { bool was = _free; _free = true; var q = SwingOf(_pose).Whirl ? Posed(now) : RealAt(now); _free = was; return q; }
             if (!Suit || now < _go || now >= _hit) return Posed(now); LongMin = 0.5f; var p = Posed(now); LongMin = LongFull; return p;      // over his head, not round his side: for a frame it may point at us
         }
         Pose Posed(float now)

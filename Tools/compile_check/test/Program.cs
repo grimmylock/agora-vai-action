@@ -273,11 +273,12 @@ static class Program {
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
     if (args.Length > 4 && args[0] == "duelframes") { DuelFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json king|verger "<move>" <aim degrees>: the new duel poses from the real fight, for Tools/render/duel_frames.py
+    if (args.Length > 0 && args[0] == "bossposes") { foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) Console.WriteLine($"{def.Name} {BossPoses(def, false):x}"); return 0; }   // compare two builds
     if (args.Length > 0 && args[0] == "suitchecks") { SuitChecks(); return 0; }
     if (args.Length > 0 && args[0] == "topchecks") { TopGunChecks(); Console.WriteLine(fails == 0 ? "topchecks OK" : fails + " FAILURES"); return 0; }
     if (args.Length > 6 && args[0] == "actframes") { ActFrames(args[1], args[2], args[3], args[4], float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture), args[6]); return 0; }   // out.json category key suit degrees act (Rt.Act, or crawl0..3): Tools/render/suit_frames.py <category>:<key>@<act>
     if (args.Length > 5 && args[0] == "gunframes") { GunFrames(args[1], args[2], args[3], args[4], float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture)); return 0; }   // out.json category key suit degrees: Tools/render/suit_frames.py <category>:<key>
-    if (args.Length > 5 && args[0] == "suitframes") { SuitFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture), args[5]); return 0; }   // out.json <melee weapon key> "<suit>" <aim degrees> combo|held|throw|guard: an ordinary person's new melee moves, for Tools/render/suit_frames.py
+    if (args.Length > 5 && args[0] == "suitframes") { LiveGun.On = args.Length > 6; SuitFrames(args[1], args[2], args[3], float.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture), args[5]); return 0; }   // out.json <melee weapon key> "<suit>" <aim degrees> combo|held|throw|guard: an ordinary person's new melee moves, for Tools/render/suit_frames.py
     if (args.Length > 0 && args[0] == "pistolttk") { PistolTtk(); return 0; }
     if (args.Length > 0 && args[0] == "mutantmaps") { MutantMaps(); return 0; }
     if (args.Length > 0 && args[0] == "mutanthits") { MutantHits(); return 0; }
@@ -5789,7 +5790,7 @@ static class Program {
   static void SuitRun(string key, float deg, string mode, Action<Player, DuelPose, float> frame, float fps = 60f) {   // the real mouse buttons (Melee.PlayerInput) on the real clock
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 500f; float dt = 1f / fps; UnityEngine.Time.deltaTime = dt;
     try {
-      var w = W("melee", key); p.EquippedWeapon = w; float rad = deg * MathF.PI / 180f; var at = (Ballistics.Pos(p).x + 3f * MathF.Cos(rad), Ballistics.Pos(p).y - 3f * MathF.Sin(rad)); var d = new DuelPose { Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)) }; float end = mode == "combo" ? 3.2f : 1.7f;
+      var w = W("melee", key); p.EquippedWeapon = w; float rad = deg * MathF.PI / 180f; var at = (Ballistics.Pos(p).x + 3f * MathF.Cos(rad), Ballistics.Pos(p).y - 3f * MathF.Sin(rad)); var d = new DuelPose { Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)), Real = LiveGun.On }; float end = mode == "combo" ? 3.2f : 1.7f;
       for (float t = -0.2f; t < end; t += dt) {
         UnityEngine.Time.time += dt; bool l = mode == "combo" ? t >= 0f && t < 2.2f && (t % 0.12f) < 0.06f : mode == "held" && t >= 0f && t < 0.6f, r = mode == "throw" && t >= 0f && t < 0.7f; if (mode == "guard" && t >= 0f && t < dt) Melee.ChargeOf(p).GuardAt = Melee.T; if (mode == "guard" && t >= 0.8f && t < 0.8f + dt) Melee.ChargeOf(p).BrokenAt = Melee.T;
         Melee.PlayerInput(p, w, l, r, at); d.Update(Melee.ChargeOf(p), deg, float.NaN, Melee.T, dt); frame(p, d, t);
@@ -6056,6 +6057,7 @@ static class Program {
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
     Check(SuitPose.On, "New moves for the players and soldiers: on by default");
+    SwingChecks();
     SuitFacing();
     foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
       Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
@@ -6166,13 +6168,65 @@ static class Program {
   }
   static void SuitFrames(string path, string key, string suit, float deg, string mode) {
     SuitArt(Environment.GetEnvironmentVariable("SUIT_ART")); GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); var sb = new System.Text.StringBuilder(); var keys = new HashSet<int>(); int n0 = 0; var g = WeaponArt.GripOf("melee", key);
-    string C(DuelPose.Pose q) => FormattableString.Invariant($"[{q.H.x},{q.H.y},{q.D.x},{q.D.y},{q.F.x},{q.F.y},{(DuelPose.Behind(q) ? 1 : 0)}]");
+    string C(DuelPose.Pose q) => FormattableString.Invariant($"[{q.H.x},{q.H.y},{q.D.x},{q.D.y},{q.F.x},{q.F.y},{(DuelPose.Behind(q) ? 1 : 0)},{q.D.z},{q.F.z},{q.H.z}]");
     SuitRun(key, deg, mode, (p, a, t) => {
-      var (h2, z2) = a.Second(); float now = Melee.T; int k = a.Acting ? a.SuitKey() : SuitBody.Key(a.Aim >= 3, 0, 0, 0, 0, 0, 0, 0); keys.Add(k); var (ox, oy) = a.Offset(now); var gh = Enumerable.Range(1, 4).Where(i => a.Striking(now, i * DuelPose.SuitGhost)).Select(i => C(a.At(now - i * DuelPose.SuitGhost)));
+      var (h2, z2) = a.Second(); float now = Melee.T; int k = a.Acting ? a.SuitKey() : SuitBody.Key(a.Aim >= 3, 0, 0, 0, 0, 0, 0, 0); keys.Add(k); var (ox, oy) = a.Offset(now); var gh = Enumerable.Range(a.Real ? 0 : 1, a.Real ? DuelPose.TrailCuts : 4).Where(i => a.Striking(now, i * (a.Real ? DuelPose.TrailStep : DuelPose.SuitGhost))).Select(i => C(a.At(now - i * (a.Real ? DuelPose.TrailStep : DuelPose.SuitGhost))));
       sb.Append(n0++ > 0 ? "," : "").Append(FormattableString.Invariant($"{{\"t\":{t},\"w\":{C(a.Now)},\"h2\":[{h2.x},{h2.y},{(z2 > 1f ? 1 : 0)}],\"h1b\":{(a.Now.H.z > 1f ? 1 : 0)},\"ghost\":[{string.Join(",", gh)}],\"body\":{k},\"off\":[{ox},{oy}],\"back\":{(a.Aim >= 3 ? 1 : 0)},\"wind\":{(Melee.ChargeOf(p).SwingFrom >= 0f ? 1 : 0)},\"move\":{Melee.ChargeOf(p).Move}}}")); });
     System.IO.File.WriteAllText(path, FormattableString.Invariant($"{{\"g\":[{g[0]},{g[1]}],\"dense\":{WeaponArt.Density(key)},\"scale\":{WeaponArt.Scale(key)},\"f\":[") + sb + "],\"bodies\":{" + Bodies(suit, keys) + "}}"); Console.WriteLine("suitframes -> " + path);
   }
   static float _prevStep;
+  static long PosesOf(Boss.Def def, bool live) {
+    int who = DuelPose.WhoOf(def.PoseKey); long s = 17; LiveGun.On = live;
+    foreach (float deg in new[] { 0f, 40f, 90f, 200f, 270f }) { var d = new DuelPose { Who = who, Sheet = who == DuelPose.Visor ? 3 : who }; var c = new Melee.Charge { PoseKey = def.PoseKey, NewPoses = true }; var pl = new DuelPose { Who = DuelPose.Heavy, Real = live }; var pc = new Melee.Charge(); float now = 100f, dt = 1f / 60f;
+      for (int m = 0; m < DuelPose.Moves(who); m++) { float t0 = now + 0.1f, hit = t0 + (m % 2 == 0 ? 0.9f : 0.35f); bool swung = false; c.Move = pc.Move = m; pc.SwungAt = now;
+        for (float e = now + 2f; now < e; now += dt) { if (now >= t0 && !swung) c.SwingFrom = t0; if (now >= hit - 0.1f && !swung) { swung = true; c.SwingFrom = -1f; c.SwungAt = hit - HeldPoseMath.WindUp - HeldPoseMath.ChopTime; } if (live) { pl.Update(pc, deg, float.NaN, now, dt); if (pl.Striking(now, 0f)) pl.At(now); }
+          d.Update(c, deg, now < hit ? hit - now : float.NaN, now, dt); var p = d.Now; var g = d.Striking(now, 0.01f) ? d.At(now - 0.01f) : p; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, g.D.x, g.D.y, d.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(v); s = s * 31 + d.BodyKey(); } } }
+    LiveGun.On = false; return s;
+  }
+  /// <summary>Every pose a boss strikes in every move, host and friend, as one number: the same on two builds = nothing of his changed (command `bossposes`).</summary>
+  static long BossPoses(Boss.Def def, bool live) {
+    GameServices.Grid ??= new TacticalGridSystem(); GameServices.Combat ??= new CombatResolver(); GameServices.AnomalyTrigger ??= new AnomalyTriggerService(); NewMovesRun = true; LiveGun.On = live; long s = 17;
+    foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f }) { UnityEngine.Random.InitState(11); DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) { var p = q.Now; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, q.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(MathF.Round(v, 3) + 0f); s = s * 31 + q.BodyKey(); } }, 0.2f); }
+    LiveGun.On = false; return s;
+  }
+  /// <summary>2026-12-28: the live weapons' own swings (SwingPose.cs): the blow at the same moment, the edge leading, the head never through the floor, a friend sees them, and no boss touched.</summary>
+  static void SwingChecks() {
+    Check(!LiveGun.On, "3D swings: off with the live weapons, which are off by default"); bool on0 = SuitPose.On; var hook0 = UnityEngine.Resources.Hook;
+    try {
+      UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.TextAsset) && q.StartsWith("Models/") && System.IO.File.Exists("../../Assets/Resources/" + q + ".bytes") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + q + ".bytes") } : hook0?.Invoke(q, t);
+      foreach (string key in LiveGun.Blades.Where(k => WeaponDatabase.Categories["melee"].ContainsKey(k) && HeldPoseMath.StyleOf(k) != HeldPoseMath.Style.Verger)) {
+        var drawn = new List<float>(); var real_ = new List<float>(); float lead = 1f, step = 0f; int bad = 0, cuts = 0, n = 0, acting = 0, seen = 0; string at = ""; float L = LiveGun.Head(key).tip * 16f;
+        foreach (float deg in new[] { 0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f }) foreach (string mode in new[] { "combo", "held" }) {
+          var hits = new[] { new List<float>(), new List<float>() }; DuelPose.V was = default; bool had = false; Player friend = null; DuelPose his = null; float sent = -9f;
+          foreach (bool real in new[] { false, true }) { LiveGun.On = real; bool struck = false; float swung = -99f;
+            SuitRun(key, deg, mode, (p, d, t) => {
+              float now = Melee.T; var c = Melee.ChargeOf(p); if (c.SwungAt != swung && c.SwungAt > 0f) { swung = c.SwungAt; hits[real ? 1 : 0].Add(t + swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime - now); struck = false; } if (!real) return; n++;
+              if (float.IsNaN(d.Now.H.x + d.Now.D.x + d.Now.F.z) || Math.Abs(DuelPose.V.Dot(d.Now.D, d.Now.F)) > 0.02f || Math.Abs(DuelPose.V.Dot(d.Now.D, d.Now.D) - 1f) > 0.02f) bad++;
+              float blow = swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime; if (deg == 0f && mode == "combo" && !d.Spins && now >= blow - 1e-4f && now < blow + 1f / 60f - 1e-4f) { var (ox, _) = d.Offset(now); drawn.Add((d.Now.H.x + d.Now.D.x * L) / 16f + ox); real_.Add(Melee.Shape(p.EquippedWeapon, c.Move, p).reach); }
+              if (had) { var u = d.Now.H - was; float s = MathF.Sqrt(u.x * u.x + u.y * u.y); if (s > step) { step = s; at = FormattableString.Invariant($"{deg} {mode} {t:0.00}"); } } was = d.Now.H; had = true;
+              if (d.Striking(now, 0f) && d.Striking(now, 0.004f) && !d.Spins) { cuts++; var a = d.At(now - 0.004f); var b = d.At(now); if (now < swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime) { var v = (b.H + b.D * L) - (a.H + a.D * L); float l = MathF.Sqrt(DuelPose.V.Dot(v, v)); if (l > 0.6f && HeldPoseMath.StyleOf(key) != HeldPoseMath.Style.Knife && now > swung + HeldPoseMath.WindUp + 0.03f) lead = Math.Min(lead, DuelPose.V.Dot(v, b.F) / l); } }
+              if (friend == null) { friend = Player.Join(); friend.EquippedWeapon = p.EquippedWeapon; his = new DuelPose { Who = d.Who }; }
+              if (t - sent >= 0.05f) { sent = t; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; LiveGun.On = false; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); if (!LiveGun.On) bad++; }
+              his.Real = LiveGun.On; his.Update(Melee.ChargeOf(friend), deg, float.NaN, now, 1f / 60f); if (d.Acting) acting++; if (his.Acting) seen++;
+            }); Net.Reset(); }
+          Check(hits[0].Count > 0 && hits[0].Count == hits[1].Count && hits[0].Zip(hits[1], (x, y) => Math.Abs(x - y)).Max() < 0.001f, $"3D swings, {key} {deg} {mode}: every blow lands at the moment it did ({hits[1].Count})");
+        }
+        Console.WriteLine(FormattableString.Invariant($"SWING {key}: edge leads {lead:0.00}, reach drawn {string.Join(" ", drawn.Select(v => v.ToString("0.0")))} of {string.Join(" ", real_.Select(v => v.ToString("0.0")))} tiles, hand's largest step {step:0.0} px ({at}), {cuts} strike frames, friend {seen}/{acting}"));
+        Check(bad == 0 && cuts > 40 && lead > 0.6f && Math.Abs(seen - acting) < acting / 8, $"3D swings, {key}: the edge leads ({lead:0.00}), a friend sees them ({seen} of {acting} frames), {bad} bad poses");
+      }
+      { // the real view: the model and the band are drawn, the flat ghosts are not, and drawing it costs little
+        LiveGun.On = true; HeldWeaponView hv = null; int band = 0, ghosts = 0, frames = 0; long most = 0, sum = 0; object F(string f) => typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv);
+        for (int round = 0; round < 2; round++) { if (round == 1) Console.WriteLine($"SWINGVIEW first time: {sum / frames / 1024f:0.0} KB a frame, {most / 1024f:0.0} at most"); band = ghosts = frames = 0; most = sum = 0; SuitRun("FireAxe", 30f, "combo", (p, d, t) => {
+          if (hv == null || hv.Unit != p) hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p, MeleeCharge = Melee.ChargeOf(p) }; long b0 = GC.GetAllocatedBytesForCurrentThread();
+          hv.Show(p.EquippedWeapon, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1.7f, 0f), true); long used = GC.GetAllocatedBytesForCurrentThread() - b0; frames++; most = Math.Max(most, used); sum += used;
+          if (F("_band") is SwingBand sb && sb.Shown) band++; if (((UnityEngine.SpriteRenderer[])F("_smear")).Any(x => x.gameObject.activeSelf)) ghosts++; }); }
+        Console.WriteLine($"SWINGVIEW band {band}, ghosts {ghosts} of {frames} frames; {sum / frames / 1024f:0.0} KB a frame, {most / 1024f:0.0} at most");
+        Check(band > 20 && ghosts == 0 && most < 48 * 1024, $"3D swings in the view: the band is drawn ({band} frames), no flat ghosts ({ghosts}), {most / 1024f:0.0} KB in the worst frame");
+      }
+      // no boss is touched, by the switch or by what a player did just before
+      foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) { long off = PosesOf(def, false), on = PosesOf(def, true); Check(off == on, $"3D swings: {def.Name}'s poses and timing are the same with a player's 3D swing drawn between his frames"); }      // (whole fights, against another build: the command bossposes)
+    } finally { LiveGun.On = false; SuitPose.On = on0; UnityEngine.Resources.Hook = hook0; WeaponArt.ResetCaches(); Net.Reset(); }
+  }
   static void DuelPoseChecks() {
     foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
       NewMovesRun = nw; int same = 0, all = 0; float reach = 0f; var mv = def.Moves[0]; DuelRun(def, mv.Name, 0f, (f, t, a, b, dt) => { all++; var fr = Boss.Fights[0].Unit; reach = Melee.Shape(fr.EquippedWeapon, 0, fr).reach; if (Melee.ChargeOf(fr).NewPoses == nw && (DuelCopy == null || Melee.ChargeOf(DuelCopy).NewPoses == nw)) same++; }); NewMovesRun = true;

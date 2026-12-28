@@ -28,7 +28,7 @@ def glove(suit, rows=('.KKK.', 'KcllK', 'KcgdK', '.KKK.')):
 def draw(j, f, im, gl):
     c = Image.new('RGBA', (W * S, H * S), BG); ox, oy = f['off'][0] * 16, f['off'][1] * 16; at = lambda x, y: ((CX + ox + x) * S, (CY - oy - y) * S); ImageDraw.Draw(c).ellipse([(CX + ox - 5) * S, (CY - oy - 2) * S, (CX + ox + 5) * S, (CY - oy + 1) * S], fill=(62, 54, 44, 255))
     def blade(q, a=None):
-        x, y, dx, dy, fx, fy, _ = q; k = .5 * j['scale'] / j['dense'] * S * Q; X, Y = at(x, y); A = np.array([[dx * k, fx * k], [-dy * k, -fy * k]])      # the picture's x runs along the shaft, its y (down) toward the edge
+        x, y, dx, dy, fx, fy, *_ = q; k = .5 * j['scale'] / j['dense'] * S * Q; X, Y = at(x, y); A = np.array([[dx * k, fx * k], [-dy * k, -fy * k]])      # the picture's x runs along the shaft, its y (down) toward the edge
         gx, gy = j['g'][0] * j['dense'], j['g'][1] * j['dense']; t = np.array([X * Q, Y * Q]) - A @ (gx, gy); I = np.linalg.inv(A); L = im.transform((c.width * Q, c.height * Q), Image.AFFINE, (*I[0], -I[0] @ t, *I[1], -I[1] @ t), Image.NEAREST).resize(c.size, Image.BOX)
         al = L.getchannel('A').point(lambda v: 255 if v > 110 else 0); L.putalpha(al)
         if a: L = Image.composite(Image.new('RGBA', c.size, (255, 247, 224, a)), Image.new('RGBA', c.size), al)

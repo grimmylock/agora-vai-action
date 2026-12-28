@@ -120,6 +120,15 @@ namespace GameCore
             return Flatten(id, model, pos, uv, depth);
         }
 
+        /// <summary>Where a melee weapon's head ends along the shaft and toward the edge, in tiles from the grip (for the band it leaves behind it: SwingBand).</summary>
+        public static (float tip, float edge) Head(string key)
+        {
+            if (Heads.TryGetValue(key, out var h)) return h; var m = For(key);
+            foreach (var p in m.Parts) foreach (var v in p.V) { h.tip = Mathf.Max(h.tip, v.x); h.edge = Mathf.Max(h.edge, -v.z); }
+            return Heads[key] = (h.tip / m.PerTile, h.edge / m.PerTile);
+        }
+        static readonly Dictionary<string, (float tip, float edge)> Heads = new Dictionary<string, (float, float)>();
+
         /// <summary>A melee weapon turned as its flat picture is: the same euler turn (6 degree steps), shortened along its length by `length`, mirrored top to bottom by `flip`,
         /// and rolled a little toward the camera where it points up or down, so its thickness shows.</summary>
         public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip, bool rolled = true)
@@ -151,7 +160,7 @@ namespace GameCore
                 }
             return Flatten(id, model, pos, uv, depth);
         }
-        const float BladeRoll = 35f;
+        public const float BladeRoll = 35f;
 
         static UnityEngine.Mesh Flatten((string, int, Move, Move, Move) id, Model model, List<Vector3> pos, List<Vector2> uv, List<float> depth)
         {

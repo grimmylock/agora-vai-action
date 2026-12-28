@@ -1328,7 +1328,7 @@ namespace GameCore
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
-        MeshFilter _liveMesh; MeshRenderer _live; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
+        MeshFilter _liveMesh; MeshRenderer _live; SwingBand _band; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
         string LiveKey(Weapon w) => _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.Visor ? LiveGun.VisorKnife : WeaponArt.Identify(w.Db).Item2;
         /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
         void ShowLive(Weapon weapon, bool visible, Vector3? aim)
@@ -1352,7 +1352,7 @@ namespace GameCore
                 if (key == "VergerScythe") _live.sharedMaterial.color = _gun.color;      // his second-phase red glow (only he carries it)
                 if (_duelPose is DuelPose.Pose d)      // a boss's new move: the pose itself, not the baked cell standing in for it (there the picture's upper side is the edge's way)
                     { _liveMesh.sharedMesh = LiveGun.Swung(key, DuelPose.Turn(new DuelPose.Pose { H = d.H, D = d.D, F = d.F * -1f }).eulerAngles, 1f, false, false); return; }
-                _liveMesh.sharedMesh = LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY);
+                _liveMesh.sharedMesh = LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY, !(_suitDrawn && _duel.Real));
                 return;
             }
             float rot = _gun.transform.localEulerAngles.z, since = Time.time - _shotAt;
@@ -1435,7 +1435,7 @@ namespace GameCore
         }
         void ShowMixed(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
-            _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? _faceLeft ? 3 : 2 : 0;
+            _suitDrawn = _suitRest = false; _band?.Hide(); ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? _faceLeft ? 3 : 2 : 0;
             bool raise = _wasCarry && !Carry && !CarrySnap && weapon?.Db != null && !CombatRules.IsMelee(weapon); _wasCarry = Carry;
             // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
             if (raise || src != 0 && _mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = raise ? CarryRaise : src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
@@ -1589,7 +1589,7 @@ namespace GameCore
         {
             var mc = MeleeCharge; if (!visible || mc == null || mc.PoseKey != null || weapon?.Db == null || UseKind != null || JawHold || mc.ScriptKind != null && Melee.T >= mc.ScriptAt) return false;
             var (cat, key) = WeaponArt.Identify(weapon.Db); if (cat != "melee" || key == null || Mathf.Abs(Mathf.DeltaAngle(0f, _gun.transform.parent.localEulerAngles.z)) > 20f) return false;      // (turned over: a dive)
-            if (_duel == null || !_duel.Suit) _duel = new DuelPose(); _duel.Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)); _duel.Walk = WalkLeg;
+            if (_duel == null || !_duel.Suit) _duel = new DuelPose(); _duel.Who = DuelPose.WhoOf(HeldPoseMath.StyleOf(key)); _duel.Walk = WalkLeg; bool real = _duel.Real = LiveGun.On && !_gun2.gameObject.activeSelf && LiveGun.Loaded(key);      // the live models have swings of their own (SwingPose.cs)
             if (aimAt.HasValue) { float ax = aimAt.Value.x - unitPos.x + _slid.x, ay = aimAt.Value.y - unitPos.y + _slid.y; if (ax * ax + ay * ay > 0.0001f) _angle = Mathf.Atan2(ay, ax) * Mathf.Rad2Deg; }
             float now = Melee.T; _duel.Update(mc, _angle, float.NaN, now, Time.deltaTime); var p = _duel.Now; float side = _duel.Left ? -1f : 1f; if (SuitAct.Using(Act) || SuitAct.Holding(Act) || Act == Rt.Act.Throw || Act == Rt.Act.Toss) side = _duel.Lowered(1f, SuitAct.UseDeg, 0f).H.x < 0f ? -1f : 1f;      // the free hand is the one across from where the weapon hangs
             bool busy = Acting(side, Mathf.Sin(_angle * Mathf.Deg2Rad) > 0.3f, out var act); if (!busy && !_duel.Acting && now - mc.GuardAt >= 0.5f && now >= mc.OpenUntil) { _suitRest = true; return false; }      // at rest he holds it as he always did
@@ -1598,8 +1598,9 @@ namespace GameCore
             float bob = _duel.Acting || StepAt >= 0f ? 0f : Mathf.Round((Mathf.Sin(_phase2 * 2f) > 0.2f ? 1f : 0f) * _walkK) / 16f; bob -= BodyDrop / 16f; _gun.gameObject.SetActive(true); SuitBlade(_gun, sprite, p, bob); _gun.color = Color.white;
             for (int i = 0; i < _smear.Length; i++)
             {
-                float back = (i + 1) * DuelPose.SuitGhost; bool on = _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
+                float back = (i + 1) * DuelPose.SuitGhost; bool on = !real && _duel.Striking(now, back); _smear[i].gameObject.SetActive(on); if (!on) continue; SuitBlade(_smear[i], sprite, _duel.At(now - back), bob); _smear[i].sortingOrder = _base - 5; _smear[i].color = new Color(1f, 0.97f, 0.88f, 0.5f * (1f - i / (float)_smear.Length));
             }
+            if (real) (_band ??= new SwingBand(_gun.transform.parent)).Show(_duel, now, key, bob, _base + (DuelPose.Behind(p) ? -4 : 1), _gun.sortingLayerID); else _band?.Hide();
             var (second, far) = _duel.Second();
             if (busy) { p = _duel.Lowered(act.Low, act.LowDeg, act.Floor); SuitBlade(_gun, sprite, p, bob); var free = new DuelPose.V(act.X - 8f, 16f - act.Y - bob * 16f, act.Front ? -5f : 5f); second = second + (free - second) * _actK; far = act.Front ? -5f : 5f; }
             float rot = Mathf.Repeat(Mathf.Atan2(p.D.y, p.D.x) * Mathf.Rad2Deg + 90f, 180f) - 90f;
